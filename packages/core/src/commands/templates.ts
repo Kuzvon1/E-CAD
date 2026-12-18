@@ -1,0 +1,89 @@
+import type { EntityChange } from '../contracts/changes';
+import type { Command } from '../contracts/commands';
+import type { EntityId } from '../contracts/document';
+import { BuiltinIds, ProjectSettingsId } from '../contracts/document';
+import type { TitleBlockDefinition, TitleBlockTemplate } from '../contracts/titleBlock';
+import { ok } from '../result';
+import { failResult } from './helpers';
+
+/** Fügt eine Vorlage hinzu (z. B. aus einer importierten Datei; Definition wird beim Anwenden geprüft). */
+export function addTitleBlockTemplate(name: string, definition: TitleBlockDefinition): Command {
+  return {
+    labelKey: 'commands.addTitleBlockTemplate',
+    prepare({ generateId }) {
+      const t: TitleBlockTemplate = { id: generateId(), name, builtinKey: null, definition };
+      return ok({ changes: [{ kind: 'titleBlockTemplate', id: t.id, before: null, after: t }] });
+    },
+  };
+}
+
+/** Kopiert eine (auch mitgelieferte) Vorlage als eigene. */
+export function copyTitleBlockTemplate(sourceId: EntityId, name?: string): Command {
+  return {
+    labelKey: 'commands.copyTitleBlockTemplate',
+    prepare({ state, generateId }) {
+      const src = state.titleBlockTemplates.get(sourceId);
+      if (src === undefined) return failResult('unknownTemplate', { id: sourceId });
+      const t: TitleBlockTemplate = {
+        id: generateId(),
+        name: name ?? `${src.name} (Kopie)`,
+        builtinKey: null,
+        definition: src.definition,
+      };
+      return ok({ changes: [{ kind: 'titleBlockTemplate', id: t.id, before: null, after: t }] });
+    },
+  };
+}
+
+export function renameTitleBlockTemplate(id: EntityId, name: string): Command {
+  return {
+    labelKey: 'commands.renameTitleBlockTemplate',
+    prepare({ state }) {
+      const t = state.titleBlockTemplates.get(id);
+      if (t === undefined) return failResult('unknownTemplate', { id });
+      if (t.builtinKey !== null) return failResult('builtinModify', { id });
+      return ok({
+        changes: [{ kind: 'titleBlockTemplate', id, before: t, after: { ...t, name } }],
+      });
+    },
+  };
+}
+
+/**
+ * Löscht eine eigene Vorlage. Seiten (und die Projekteinstellung), die sie verwenden, wechseln im selben
+ * ChangeSet auf die mitgelieferte Standardvorlage.
+ */
+export function deleteTitleBlockTemplate(id: EntityId): Command {
+  return {
+    labelKey: 'commands.deleteTitleBlockTemplate',
+    prepare({ state }) {
+      const t = state.titleBlockTemplates.get(id);
+      if (t === undefined) return failResult('unknownTemplate', { id });
+      if (t.builtinKey !== null) return failResult('builtinDelete', { id });
+      const fallback = state.titleBlockTemplates.has(BuiltinIds.defaultTitleBlockTemplate)
+        ? BuiltinIds.defaultTitleBlockTemplate
+        : null;
+      const changes: EntityChange[] = [];
+      for (const p of state.pages.values()) {
+        if (p.templateId === id) {
+          changes.push({
+            kind: 'page',
+            id: p.id,
+            before: p,
+            after: { ...p, templateId: fallback },
+          });
+        }
+      }
+      if (state.settings.defaultTemplateId === id) {
+        changes.push({
+          kind: 'settings',
+          id: ProjectSettingsId,
+          before: state.settings,
+          after: { ...state.settings, defaultTemplateId: fallback },
+        });
+      }
+      changes.push({ kind: 'titleBlockTemplate', id, before: t, after: null });
+      return ok({ changes });
+    },
+  };
+}

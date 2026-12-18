@@ -5,3 +5,8 @@ export * from './rules/index';
 export * from './geometry/index';
 export * from './text/index';
 export * from './model/index';
+export * from './spatial/index';
+export * from './editor/index';
+export * from './commands/index';
+export * from './queries/index';
+export * from './titleblock/index';
