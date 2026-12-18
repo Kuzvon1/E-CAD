@@ -1,0 +1,86 @@
+import { dialog, type BrowserWindow, type MessageBoxOptions } from 'electron';
+import type { EcadError } from '@ecad/core/contracts';
+import type { MainI18n } from './i18n/mainI18n';
+import type { Dialogs, UnsavedChoice } from './project/ProjectController';
+
+/**
+ * Native Dialoge. `dialog.*` wird bewusst zur Aufrufzeit über das Objekt angesprochen,
+ * damit E2E-Tests es in Main per `electronApp.evaluate` ersetzen können (ADR 0004).
+ */
+export function createElectronDialogs(
+  getWindow: () => BrowserWindow | null,
+  i18n: MainI18n,
+): Dialogs {
+  const t = i18n.t;
+  const box = (options: MessageBoxOptions) => {
+    const win = getWindow();
+    return win === null ? dialog.showMessageBox(options) : dialog.showMessageBox(win, options);
+  };
+  return {
+    async confirmUnsaved(projectName): Promise<UnsavedChoice> {
+      const { response } = await box({
+        type: 'warning',
+        title: t('dialog.unsaved.title'),
+        message: t('dialog.unsaved.message', { name: projectName }),
+        detail: t('dialog.unsaved.detail'),
+        buttons: [
+          t('dialog.unsaved.save'),
+          t('dialog.unsaved.discard'),
+          t('dialog.unsaved.cancel'),
+        ],
+        defaultId: 0,
+        cancelId: 2,
+        noLink: true,
+      });
+      return response === 0 ? 'save' : response === 1 ? 'discard' : 'cancel';
+    },
+    async confirmOverwriteExternal(fileName) {
+      const { response } = await box({
+        type: 'warning',
+        title: t('dialog.overwrite.title'),
+        message: t('dialog.overwrite.message', { name: fileName }),
+        detail: t('dialog.overwrite.detail'),
+        buttons: [t('dialog.overwrite.overwrite'), t('dialog.overwrite.cancel')],
+        defaultId: 1,
+        cancelId: 1,
+        noLink: true,
+      });
+      return response === 0;
+    },
+    async pickOpenPath() {
+      const options = {
+        title: t('dialog.open.title'),
+        properties: ['openFile' as const],
+        filters: [{ name: t('dialog.filter.ecad'), extensions: ['ecad'] }],
+      };
+      const win = getWindow();
+      const result =
+        win === null
+          ? await dialog.showOpenDialog(options)
+          : await dialog.showOpenDialog(win, options);
+      return result.canceled ? null : (result.filePaths[0] ?? null);
+    },
+    async pickSavePath(suggestedFileName) {
+      const options = {
+        title: t('dialog.saveAs.title'),
+        defaultPath: suggestedFileName,
+        filters: [{ name: t('dialog.filter.ecad'), extensions: ['ecad'] }],
+      };
+      const win = getWindow();
+      const result =
+        win === null
+          ? await dialog.showSaveDialog(options)
+          : await dialog.showSaveDialog(win, options);
+      return result.canceled ? null : result.filePath;
+    },
+    async showError(error: EcadError) {
+      await box({
+        type: 'error',
+        title: t('dialog.error.title'),
+        message: i18n.translateError(error),
+        buttons: ['OK'],
+        noLink: true,
+      });
+    },
+  };
+}

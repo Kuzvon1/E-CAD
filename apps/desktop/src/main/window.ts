@@ -1,0 +1,89 @@
+import { BrowserWindow, type Session } from 'electron';
+import type { Logger } from '@ecad/core/contracts';
+import { isAllowedRequestUrl } from './ipc/trust';
+
+export interface RendererTarget {
+  readonly devServerUrl?: string | undefined;
+  /** Pfad der gebauten index.html. */
+  readonly indexHtmlPath: string;
+}
+
+/** Sitzungsweite Sperren: Berechtigungen verweigern, Netzwerkzugriffe außerhalb der App blockieren. */
+export function hardenSession(
+  target: Session,
+  devServerUrl: string | undefined,
+  logger: Logger,
+): void {
+  target.setPermissionRequestHandler((_contents, permission, callback) => {
+    logger.warn('permission request denied', { permission });
+    callback(false);
+  });
+  target.setPermissionCheckHandler(() => false);
+  target.webRequest.onBeforeRequest((details, callback) => {
+    const allowed = isAllowedRequestUrl(details.url, devServerUrl);
+    if (!allowed) logger.warn('blocked request', { url: details.url });
+    callback({ cancel: !allowed });
+  });
+}
+
+/** Globale Sperren für jedes WebContents: keine Navigation, keine neuen Fenster, keine Webviews. */
+export function lockDownWebContents(contents: Electron.WebContents, logger: Logger): void {
+  contents.on('will-navigate', (event) => {
+    logger.warn('navigation blocked', { url: event.url });
+    event.preventDefault();
+  });
+  contents.on('will-redirect', (event) => {
+    event.preventDefault();
+  });
+  contents.on('will-attach-webview', (event) => {
+    event.preventDefault();
+  });
+  contents.setWindowOpenHandler(({ url }) => {
+    logger.warn('window.open blocked', { url });
+    return { action: 'deny' };
+  });
+}
+
+export interface CreateWindowOptions {
+  readonly preloadPath: string;
+  readonly target: RendererTarget;
+  readonly title: string;
+  readonly logger: Logger;
+}
+
+export function createMainWindow(options: CreateWindowOptions): BrowserWindow {
+  const win = new BrowserWindow({
+    width: 1280,
+    height: 800,
+    minWidth: 800,
+    minHeight: 500,
+    show: false,
+    title: options.title,
+    backgroundColor: '#ffffff',
+    webPreferences: {
+      preload: options.preloadPath,
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+      webSecurity: true,
+      allowRunningInsecureContent: false,
+      webviewTag: false,
+      spellcheck: false,
+    },
+  });
+  // Der Titel kommt aus Main (Projektname, Dirty-Markierung), nicht aus dem HTML.
+  win.on('page-title-updated', (event) => {
+    event.preventDefault();
+  });
+  win.once('ready-to-show', () => {
+    win.show();
+  });
+  const load =
+    options.target.devServerUrl === undefined
+      ? win.loadFile(options.target.indexHtmlPath)
+      : win.loadURL(options.target.devServerUrl);
+  load.catch((cause: unknown) => {
+    options.logger.error('renderer failed to load', { cause });
+  });
+  return win;
+}

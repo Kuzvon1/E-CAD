@@ -1,0 +1,83 @@
+{
+  "app": {
+    "title": "ECAD Studio"
+  },
+  "menu": {
+    "file": {
+      "label": "File",
+      "new": "New",
+      "open": "Open …",
+      "save": "Save",
+      "saveAs": "Save As …",
+      "close": "Close Project",
+      "quit": "Exit"
+    },
+    "view": {
+      "label": "View",
+      "language": "Language",
+      "toggleDevTools": "Developer Tools"
+    },
+    "language": {
+      "de": "Deutsch",
+      "en": "English"
+    }
+  },
+  "dialog": {
+    "unsaved": {
+      "title": "Unsaved changes",
+      "message": "The project \"{{name}}\" has unsaved changes.",
+      "detail": "Do you want to save your changes?",
+      "save": "Save",
+      "discard": "Don't Save",
+      "cancel": "Cancel"
+    },
+    "overwrite": {
+      "title": "File changed externally",
+      "message": "The file \"{{name}}\" was modified by another program since it was opened.",
+      "detail": "Do you want to overwrite it anyway?",
+      "overwrite": "Overwrite",
+      "cancel": "Cancel"
+    },
+    "error": {
+      "title": "Error"
+    },
+    "open": {
+      "title": "Open Project"
+    },
+    "saveAs": {
+      "title": "Save Project As"
+    },
+    "filter": {
+      "ecad": "ECAD project"
+    }
+  },
+  "project": {
+    "defaultName": "New Project",
+    "none": "No project open",
+    "unsavedMarker": "Unsaved",
+    "notYetSaved": "Not saved yet",
+    "migrated": "Project migrated from schema v{{from}} to v{{to}}"
+  },
+  "status": {
+    "project": "Project",
+    "file": "File",
+    "schema": "Schema v{{version}}",
+    "saved": "Saved",
+    "modified": "Modified"
+  },
+  "errors": {
+    "CANCELLED": "The operation was cancelled.",
+    "FILE_NOT_FOUND": "The file was not found.",
+    "FILE_ACCESS_DENIED": "The file cannot be accessed (missing permissions or locked by another program).",
+    "NOT_AN_ECAD_FILE": "The file is not an ECAD Studio project.",
+    "FILE_CORRUPT": "The file is damaged and cannot be opened.",
+    "SCHEMA_TOO_NEW": "The project was created with a newer version of the program (file version {{fileVersion}}, this version supports up to {{appVersion}}). Please update ECAD Studio.",
+    "MIGRATION_FAILED": "The project could not be upgraded to the current format. The original file was not changed.",
+    "FILE_CHANGED_EXTERNALLY": "The file was modified externally since it was opened.",
+    "NO_FILE_PATH": "The project has no file path yet. Please use \"Save As\".",
+    "SAVE_FAILED": "The project could not be saved. The target file was not changed.",
+    "NO_PROJECT_OPEN": "No project is open.",
+    "VALIDATION_FAILED": "The input is invalid.",
+    "INTERNAL": "An unexpected error occurred. See the log file for details."
+  }
+}

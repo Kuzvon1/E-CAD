@@ -1,0 +1,83 @@
+{
+  "app": {
+    "title": "ECAD Studio"
+  },
+  "menu": {
+    "file": {
+      "label": "Datei",
+      "new": "Neu",
+      "open": "Öffnen …",
+      "save": "Speichern",
+      "saveAs": "Speichern unter …",
+      "close": "Projekt schließen",
+      "quit": "Beenden"
+    },
+    "view": {
+      "label": "Ansicht",
+      "language": "Sprache",
+      "toggleDevTools": "Entwicklerwerkzeuge"
+    },
+    "language": {
+      "de": "Deutsch",
+      "en": "English"
+    }
+  },
+  "dialog": {
+    "unsaved": {
+      "title": "Ungespeicherte Änderungen",
+      "message": "Das Projekt „{{name}}“ hat ungespeicherte Änderungen.",
+      "detail": "Möchten Sie die Änderungen speichern?",
+      "save": "Speichern",
+      "discard": "Nicht speichern",
+      "cancel": "Abbrechen"
+    },
+    "overwrite": {
+      "title": "Datei wurde extern geändert",
+      "message": "Die Datei „{{name}}“ wurde seit dem Öffnen von einem anderen Programm geändert.",
+      "detail": "Möchten Sie die Datei trotzdem überschreiben?",
+      "overwrite": "Überschreiben",
+      "cancel": "Abbrechen"
+    },
+    "error": {
+      "title": "Fehler"
+    },
+    "open": {
+      "title": "Projekt öffnen"
+    },
+    "saveAs": {
+      "title": "Projekt speichern unter"
+    },
+    "filter": {
+      "ecad": "ECAD-Projekt"
+    }
+  },
+  "project": {
+    "defaultName": "Neues Projekt",
+    "none": "Kein Projekt geöffnet",
+    "unsavedMarker": "Ungespeichert",
+    "notYetSaved": "Noch nicht gespeichert",
+    "migrated": "Projekt von Schema v{{from}} auf v{{to}} migriert"
+  },
+  "status": {
+    "project": "Projekt",
+    "file": "Datei",
+    "schema": "Schema v{{version}}",
+    "saved": "Gespeichert",
+    "modified": "Geändert"
+  },
+  "errors": {
+    "CANCELLED": "Der Vorgang wurde abgebrochen.",
+    "FILE_NOT_FOUND": "Die Datei wurde nicht gefunden.",
+    "FILE_ACCESS_DENIED": "Auf die Datei kann nicht zugegriffen werden (fehlende Rechte oder von einem anderen Programm gesperrt).",
+    "NOT_AN_ECAD_FILE": "Die Datei ist kein ECAD-Studio-Projekt.",
+    "FILE_CORRUPT": "Die Datei ist beschädigt und kann nicht geöffnet werden.",
+    "SCHEMA_TOO_NEW": "Das Projekt wurde mit einer neueren Programmversion erstellt (Dateiversion {{fileVersion}}, diese Version unterstützt bis {{appVersion}}). Bitte aktualisieren Sie ECAD Studio.",
+    "MIGRATION_FAILED": "Das Projekt konnte nicht auf das aktuelle Format aktualisiert werden. Die Originaldatei wurde nicht verändert.",
+    "FILE_CHANGED_EXTERNALLY": "Die Datei wurde seit dem Öffnen von außen verändert.",
+    "NO_FILE_PATH": "Das Projekt hat noch keinen Dateipfad. Bitte verwenden Sie „Speichern unter“.",
+    "SAVE_FAILED": "Das Projekt konnte nicht gespeichert werden. Die Zieldatei wurde nicht verändert.",
+    "NO_PROJECT_OPEN": "Es ist kein Projekt geöffnet.",
+    "VALIDATION_FAILED": "Die Eingabe ist ungültig.",
+    "INTERNAL": "Ein unerwarteter Fehler ist aufgetreten. Einzelheiten stehen in der Protokolldatei."
+  }
+}

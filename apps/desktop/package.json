@@ -1,17 +1,32 @@
-{
+﻿{
   "name": "@ecad/desktop",
   "version": "0.0.0",
   "private": true,
   "type": "module",
   "description": "ECAD Studio Desktop-App (Electron + React + Vite)",
-  "exports": {
-    ".": "./src/index.ts"
-  },
+  "main": "./out/main/index.js",
   "scripts": {
-    "typecheck": "tsc -p tsconfig.json"
+    "dev": "electron-vite dev",
+    "build": "electron-vite build",
+    "typecheck": "tsc -p tsconfig.json",
+    "test:e2e": "electron-vite build && playwright test"
   },
   "dependencies": {
     "@ecad/core": "workspace:*",
     "@ecad/db": "workspace:*"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "electron": "45.8.2",
+    "electron-vite": "^6.0.0",
+    "i18next": "^27.2.13",
+    "jsdom": "^31.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-i18next": "^18.0.3",
+    "vite": "^8.4.4"
   }
 }
