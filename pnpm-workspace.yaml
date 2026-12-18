@@ -1,3 +1,7 @@
 packages:
   - 'packages/*'
   - 'apps/*'
+
+# Electron exakt gepinnt (ADR 0004); Version ist jünger als die Mindest-Alterspolitik von pnpm
+minimumReleaseAgeExclude:
+  - electron@45.8.2
