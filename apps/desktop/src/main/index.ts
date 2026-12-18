@@ -55,6 +55,9 @@ process.on(
     },
   }),
 );
+// Bewusst nur protokolliert, kein Abbruch: Ein vergessenes Promise (z. B. in einem IPC-Handler oder
+// Autosave) soll die Sitzung samt ungespeicherter Arbeitskopie nicht beenden; der Fehler bleibt im Log
+// für die Diagnose. Synchrone uncaughtException werden getrennt behandelt.
 process.on('unhandledRejection', (cause) => {
   logger.error('unhandled rejection', { cause });
 });

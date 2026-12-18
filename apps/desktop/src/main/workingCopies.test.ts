@@ -46,6 +46,35 @@ describe('cleanupOrphanedWorkingCopies', () => {
     expect(records.some((r) => r.message === 'removed expired orphaned working copy')).toBe(true);
   });
 
+  it('bewertet je Sitzung: alte Hauptdatei mit jungem WAL bleibt komplett erhalten', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'ecad-wc-'));
+    const now = Date.now();
+    const main = makeEntry(dir, 'aaaa-1111.sqlite', 20 * DAY, now);
+    const wal = makeEntry(dir, 'aaaa-1111.sqlite-wal', 1 * DAY, now);
+    const { logger, records } = memoryLogger();
+    expect(cleanupOrphanedWorkingCopies({ workDir: dir, logger, now: () => now })).toBe(0);
+    expect(existsSync(main)).toBe(true);
+    expect(existsSync(wal)).toBe(true);
+    const found = records.find((r) => r.message === 'orphaned working copies found');
+    expect(found?.context).toMatchObject({ count: 1, files: 2 });
+  });
+
+  it('entfernt eine komplett alte Sitzungsgruppe vollständig, andere Sitzungen bleiben', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'ecad-wc-'));
+    const now = Date.now();
+    const files = [
+      'bbbb-2222.sqlite',
+      'bbbb-2222.sqlite-wal',
+      'bbbb-2222.sqlite-shm',
+      'bbbb-2222.sqlite.src1',
+    ].map((n, i) => makeEntry(dir, n, (16 + i) * DAY, now));
+    const other = makeEntry(dir, 'cccc-3333.sqlite', 3 * DAY, now);
+    const { logger } = memoryLogger();
+    expect(cleanupOrphanedWorkingCopies({ workDir: dir, logger, now: () => now })).toBe(4);
+    for (const f of files) expect(existsSync(f)).toBe(false);
+    expect(existsSync(other)).toBe(true);
+  });
+
   it('legt fehlendes Verzeichnis an und protokolliert nichts bei leerem Verzeichnis', () => {
     const dir = join(mkdtempSync(join(tmpdir(), 'ecad-wc-')), 'working');
     const { logger, records } = memoryLogger();

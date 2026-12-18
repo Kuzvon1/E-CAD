@@ -13,11 +13,18 @@ export interface OrphanCleanupOptions {
   readonly maxAgeMs?: number;
 }
 
+/** Sitzungs-ID eines Eintrags: Präfix bis zum ersten Punkt (`<id>.sqlite`, `<id>.sqlite-wal`, `<id>.sqlite.src*`). */
+function sessionIdOf(entry: string): string {
+  const dot = entry.indexOf('.');
+  return dot > 0 ? entry.slice(0, dot) : entry;
+}
+
 /**
- * Protokolliert verwaiste Arbeitskopien früherer Sitzungen (Anzahl, Alter) und entfernt nur
- * Einträge, die älter als `maxAgeMs` sind (mtime). Jüngere bleiben für eine Wiederherstellung liegen.
+ * Protokolliert verwaiste Arbeitskopien früherer Sitzungen (Anzahl Sitzungen, Alter) und entfernt nur
+ * ganze Sitzungsgruppen, deren jüngste Datei (mtime) älter als `maxAgeMs` ist. Das Alter wird je Sitzung
+ * bewertet, damit nie die Hauptdatei ohne das jüngere WAL (oder umgekehrt) gelöscht wird.
  * Wegen des Single-Instance-Locks (index.ts) gehört beim Start alles in `workDir` keiner laufenden Sitzung.
- * @returns Anzahl entfernter Einträge.
+ * @returns Anzahl entfernter Einträge (Dateien/Verzeichnisse).
  */
 export function cleanupOrphanedWorkingCopies(options: OrphanCleanupOptions): number {
   const { workDir, logger } = options;
@@ -26,23 +33,40 @@ export function cleanupOrphanedWorkingCopies(options: OrphanCleanupOptions): num
   let removed = 0;
   try {
     mkdirSync(workDir, { recursive: true });
-    const entries = readdirSync(workDir).map((entry) => ({
-      entry,
-      ageMs: Math.max(0, now - statSync(join(workDir, entry)).mtimeMs),
+    const groups = new Map<string, { entries: string[]; newestMtimeMs: number }>();
+    for (const entry of readdirSync(workDir)) {
+      const mtimeMs = statSync(join(workDir, entry)).mtimeMs;
+      const id = sessionIdOf(entry);
+      const group = groups.get(id) ?? { entries: [], newestMtimeMs: 0 };
+      group.entries.push(entry);
+      group.newestMtimeMs = Math.max(group.newestMtimeMs, mtimeMs);
+      groups.set(id, group);
+    }
+    const sessions = [...groups.entries()].map(([id, g]) => ({
+      id,
+      entries: g.entries,
+      ageMs: Math.max(0, now - g.newestMtimeMs),
     }));
-    if (entries.length > 0) {
+    if (sessions.length > 0) {
       const days = (ms: number) => Math.round((ms / 86_400_000) * 10) / 10;
       logger.info('orphaned working copies found', {
-        count: entries.length,
-        oldestAgeDays: days(Math.max(...entries.map((e) => e.ageMs))),
-        newestAgeDays: days(Math.min(...entries.map((e) => e.ageMs))),
+        count: sessions.length,
+        files: sessions.reduce((n, s) => n + s.entries.length, 0),
+        oldestAgeDays: days(Math.max(...sessions.map((s) => s.ageMs))),
+        newestAgeDays: days(Math.min(...sessions.map((s) => s.ageMs))),
       });
     }
-    for (const { entry, ageMs } of entries) {
+    for (const { id, entries, ageMs } of sessions) {
       if (ageMs <= maxAgeMs) continue;
-      rmSync(join(workDir, entry), { recursive: true, force: true });
-      removed += 1;
-      logger.info('removed expired orphaned working copy', { entry, ageDays: ageMs / 86_400_000 });
+      for (const entry of entries) {
+        rmSync(join(workDir, entry), { recursive: true, force: true });
+        removed += 1;
+      }
+      logger.info('removed expired orphaned working copy', {
+        session: id,
+        entries,
+        ageDays: ageMs / 86_400_000,
+      });
     }
   } catch (cause) {
     logger.warn('could not clean working directory', { cause });

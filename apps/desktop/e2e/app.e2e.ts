@@ -259,16 +259,23 @@ test('Arbeitskopien werden nach Schließen entfernt, verwaiste beim Start protok
   } finally {
     await first.app.close();
   }
-  const young = join(working, 'jung.work.ecad');
-  const old = join(working, 'alt.work.ecad');
-  writeFileSync(young, 'x');
-  writeFileSync(old, 'x');
+  const youngId = '11111111-1111-4111-8111-111111111111';
+  const oldId = '22222222-2222-4222-8222-222222222222';
   const oldTime = new Date(Date.now() - 15 * 86_400_000);
-  utimesSync(old, oldTime, oldTime);
+  // Sitzung "jung": alte Hauptdatei, aber junges WAL -> bleibt komplett erhalten.
+  writeFileSync(join(working, `${youngId}.sqlite`), 'x');
+  writeFileSync(join(working, `${youngId}.sqlite-wal`), 'x');
+  utimesSync(join(working, `${youngId}.sqlite`), oldTime, oldTime);
+  // Sitzung "alt": alle Dateien älter als 14 Tage -> wird komplett entfernt.
+  for (const suffix of ['.sqlite', '.sqlite-wal']) {
+    const file = join(working, `${oldId}${suffix}`);
+    writeFileSync(file, 'x');
+    utimesSync(file, oldTime, oldTime);
+  }
   const second = await launchApp(first.userDataDir);
   try {
     await expect(second.page.getByTestId('placeholder')).toHaveText('Kein Projekt geöffnet');
-    expect(readdirSync(working)).toEqual(['jung.work.ecad']);
+    expect(readdirSync(working).sort()).toEqual([`${youngId}.sqlite`, `${youngId}.sqlite-wal`]);
   } finally {
     await second.app.close();
   }
