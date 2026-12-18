@@ -1,0 +1,50 @@
+import { ErrorCodes } from '@ecad/core/contracts';
+import { describe, expect, it } from 'vitest';
+import { createI18n } from './index';
+import de from './locales/de.json';
+import en from './locales/en.json';
+
+function flatten(value: unknown, prefix = ''): string[] {
+  if (typeof value === 'string') return [prefix];
+  if (typeof value === 'object' && value !== null) {
+    return Object.entries(value).flatMap(([key, child]) =>
+      flatten(child, prefix === '' ? key : `${prefix}.${key}`),
+    );
+  }
+  throw new Error(`unexpected value at ${prefix}`);
+}
+
+function placeholders(text: string): string[] {
+  return [...text.matchAll(/\{\{(\w+)\}\}/g)].map((m) => m[1] ?? '').sort();
+}
+
+describe('i18n-Ressourcen', () => {
+  it('de und en haben dieselben Schlüssel', () => {
+    expect(flatten(en).sort()).toEqual(flatten(de).sort());
+  });
+
+  it('jeder ErrorCode hat errors.<CODE> in beiden Sprachen', () => {
+    for (const code of ErrorCodes) {
+      expect(de.errors).toHaveProperty(code);
+      expect(en.errors).toHaveProperty(code);
+    }
+  });
+
+  it('Platzhalter stimmen in beiden Sprachen überein', () => {
+    const lookup = (tree: unknown, key: string): string =>
+      key
+        .split('.')
+        .reduce<unknown>((node, part) => (node as Record<string, unknown>)[part], tree) as string;
+    for (const key of flatten(de)) {
+      expect(placeholders(lookup(en, key)), key).toEqual(placeholders(lookup(de, key)));
+    }
+  });
+
+  it('übersetzt mit Parametern und wechselt die Sprache', async () => {
+    const i18n = createI18n('de');
+    expect(i18n.t('menu.file.save')).toBe('Speichern');
+    expect(i18n.t('errors.SCHEMA_TOO_NEW', { fileVersion: 5, appVersion: 3 })).toContain('5');
+    await i18n.changeLanguage('en');
+    expect(i18n.t('menu.file.save')).toBe('Save');
+  });
+});

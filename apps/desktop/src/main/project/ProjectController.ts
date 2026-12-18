@@ -1,0 +1,262 @@
+import { basename } from 'node:path';
+import { ecadError, err, ok } from '@ecad/core';
+import type {
+  EcadAsyncResult,
+  EcadError,
+  EcadResult,
+  Logger,
+  MigrationReport,
+  NewProjectRequest,
+  ProjectInfoPatch,
+  ProjectSession,
+  ProjectState,
+  ProjectStore,
+  SaveOptions,
+  SaveReport,
+} from '@ecad/core/contracts';
+
+export type UnsavedChoice = 'save' | 'discard' | 'cancel';
+
+/** Native Dialoge, in Main von Electron bereitgestellt, in Tests ersetzt. */
+export interface Dialogs {
+  confirmUnsaved(projectName: string): Promise<UnsavedChoice>;
+  confirmOverwriteExternal(fileName: string): Promise<boolean>;
+  /** Absoluter Pfad oder `null` bei Abbruch. */
+  pickOpenPath(): Promise<string | null>;
+  /** Absoluter Pfad oder `null` bei Abbruch. */
+  pickSavePath(suggestedFileName: string): Promise<string | null>;
+  showError(error: EcadError): Promise<void>;
+}
+
+export interface ProjectControllerDeps {
+  readonly store: ProjectStore;
+  readonly dialogs: Dialogs;
+  readonly logger: Logger;
+  /** Übersetzter Standardname für „Neu“ (`project.defaultName`). */
+  readonly defaultProjectName: () => string;
+  /** Wird nach jeder Zustandsänderung aufgerufen (Titel, Menü, Renderer-Event). */
+  readonly onStateChanged: (state: ProjectState) => void;
+}
+
+const cancelled = (): EcadResult<never> => err(ecadError('CANCELLED'));
+
+/** Zeichen, die in Dateinamen unter Windows nicht vorkommen dürfen. */
+function toFileName(name: string): string {
+  // eslint-disable-next-line no-control-regex -- Steuerzeichen sind in Dateinamen ungültig
+  const cleaned = name.replace(/[<>:"/\\|?*\u0000-\u001f]/g, '_').trim();
+  return `${cleaned.length > 0 ? cleaned : 'project'}.ecad`;
+}
+
+/**
+ * Steuert den Projektlebenszyklus gegen den `ProjectStore`-Contract (ADR 0003):
+ * Neu/Öffnen/Speichern/Speichern unter/Schließen/Beenden inklusive Rückfragen.
+ * Aktionen laufen strikt nacheinander (offene Dialoge blockieren Folgeaktionen).
+ * Fehler werden hier einmalig protokolliert und per Dialog angezeigt (außer `CANCELLED`);
+ * der Aufrufer bekommt zusätzlich das `Err`.
+ */
+export class ProjectController {
+  readonly #deps: ProjectControllerDeps;
+  #session: ProjectSession | null = null;
+  #lastMigration: MigrationReport | null = null;
+  #queue: Promise<unknown> = Promise.resolve();
+
+  constructor(deps: ProjectControllerDeps) {
+    this.#deps = deps;
+  }
+
+  getState(): Promise<EcadResult<ProjectState>> {
+    return this.#buildState();
+  }
+
+  newProject(request?: NewProjectRequest): Promise<EcadResult<ProjectState>> {
+    return this.#action(async () => {
+      const guard = await this.#ensureSaved();
+      if (!guard.ok) return guard;
+      const created = await this.#deps.store.createNew({
+        name: request?.name ?? this.#deps.defaultProjectName(),
+      });
+      if (!created.ok) return created;
+      await this.#replaceSession(created.value, null);
+      return this.#stateAndNotify();
+    });
+  }
+
+  open(): Promise<EcadResult<ProjectState>> {
+    return this.#action(async () => {
+      const guard = await this.#ensureSaved();
+      if (!guard.ok) return guard;
+      const path = await this.#deps.dialogs.pickOpenPath();
+      if (path === null) return cancelled();
+      const opened = await this.#deps.store.open(path);
+      if (!opened.ok) return opened;
+      await this.#replaceSession(opened.value.session, opened.value.migration);
+      return this.#stateAndNotify();
+    });
+  }
+
+  save(): Promise<EcadResult<ProjectState>> {
+    return this.#action(async () => {
+      const saved = await this.#saveCore();
+      if (!saved.ok) return saved;
+      return this.#stateAndNotify();
+    });
+  }
+
+  saveAs(): Promise<EcadResult<ProjectState>> {
+    return this.#action(async () => {
+      const saved = await this.#saveAsCore();
+      if (!saved.ok) return saved;
+      return this.#stateAndNotify();
+    });
+  }
+
+  close(): Promise<EcadResult<ProjectState>> {
+    return this.#action(async () => {
+      const guard = await this.#ensureSaved();
+      if (!guard.ok) return guard;
+      await this.#replaceSession(null, null);
+      return this.#stateAndNotify();
+    });
+  }
+
+  updateInfo(patch: ProjectInfoPatch): Promise<EcadResult<ProjectState>> {
+    return this.#action(async () => {
+      const session = this.#session;
+      if (session === null) return err(ecadError('NO_PROJECT_OPEN'));
+      const updated = await session.updateInfo(patch);
+      if (!updated.ok) return updated;
+      return this.#stateAndNotify();
+    });
+  }
+
+  /**
+   * Beenden/Fenster schließen: fragt bei ungespeicherten Änderungen nach und schließt die Sitzung.
+   * `true` = Beenden erlaubt, `false` = Anwender hat abgebrochen (oder Speichern schlug fehl).
+   */
+  async requestQuit(): Promise<boolean> {
+    const result = await this.#action(async () => {
+      const guard = await this.#ensureSaved();
+      if (!guard.ok) return guard;
+      await this.#replaceSession(null, null);
+      return ok(true);
+    });
+    return result.ok;
+  }
+
+  // -------------------------------------------------------------------------
+
+  /** Serialisiert Aktionen, fängt Ausnahmen und zeigt Fehler genau einmal an. */
+  #action<T>(fn: () => Promise<EcadResult<T>>): Promise<EcadResult<T>> {
+    const run = async (): Promise<EcadResult<T>> => {
+      let result: EcadResult<T>;
+      try {
+        result = await fn();
+      } catch (cause) {
+        this.#deps.logger.error('project action threw', { cause });
+        result = err(ecadError('INTERNAL', undefined, 'unexpected exception'));
+      }
+      if (!result.ok && result.error.code !== 'CANCELLED') {
+        await this.#report(result.error);
+      }
+      return result;
+    };
+    const next = this.#queue.then(run);
+    this.#queue = next.catch(() => undefined);
+    return next;
+  }
+
+  async #report(error: EcadError): Promise<void> {
+    this.#deps.logger.warn('project action failed', {
+      code: error.code,
+      params: error.params,
+      detail: error.detail,
+    });
+    try {
+      await this.#deps.dialogs.showError(error);
+    } catch (cause) {
+      this.#deps.logger.error('error dialog failed', { cause });
+    }
+  }
+
+  /** `ok` = fortfahren erlaubt; `CANCELLED` oder Speicherfehler = abbrechen. */
+  async #ensureSaved(): Promise<EcadResult<true>> {
+    const session = this.#session;
+    if (!session?.isDirty()) return ok(true);
+    const info = await session.getInfo();
+    const name = info.ok ? info.value.name : '';
+    const choice = await this.#deps.dialogs.confirmUnsaved(name);
+    if (choice === 'cancel') return cancelled();
+    if (choice === 'discard') return ok(true);
+    const saved = await this.#saveCore();
+    return saved.ok ? ok(true) : saved;
+  }
+
+  async #saveCore(): Promise<EcadResult<SaveReport>> {
+    const session = this.#session;
+    if (session === null) return err(ecadError('NO_PROJECT_OPEN'));
+    if (session.getFilePath() === null) return this.#saveAsCore();
+    return this.#withOverwritePrompt(session, (options) => session.save(options));
+  }
+
+  async #saveAsCore(): Promise<EcadResult<SaveReport>> {
+    const session = this.#session;
+    if (session === null) return err(ecadError('NO_PROJECT_OPEN'));
+    const info = await session.getInfo();
+    if (!info.ok) return info;
+    const path = await this.#deps.dialogs.pickSavePath(toFileName(info.value.name));
+    if (path === null) return cancelled();
+    return this.#withOverwritePrompt(session, (options) => session.saveAs(path, options));
+  }
+
+  async #withOverwritePrompt(
+    session: ProjectSession,
+    attempt: (options?: SaveOptions) => EcadAsyncResult<SaveReport>,
+  ): Promise<EcadResult<SaveReport>> {
+    const first = await attempt();
+    if (first.ok || first.error.code !== 'FILE_CHANGED_EXTERNALLY') return first;
+    const filePath = session.getFilePath() ?? '';
+    const overwrite = await this.#deps.dialogs.confirmOverwriteExternal(basename(filePath));
+    if (!overwrite) return cancelled();
+    return attempt({ overwriteExternalChanges: true });
+  }
+
+  /** Ersetzt die Sitzung erst nach erfolgreichem Anlegen/Öffnen der neuen (alte bleibt bei Fehler). */
+  async #replaceSession(
+    next: ProjectSession | null,
+    migration: MigrationReport | null,
+  ): Promise<void> {
+    const previous = this.#session;
+    this.#session = next;
+    this.#lastMigration = migration;
+    if (previous !== null) {
+      try {
+        await previous.close();
+      } catch (cause) {
+        this.#deps.logger.error('closing previous session failed', { cause });
+      }
+    }
+  }
+
+  async #stateAndNotify(): Promise<EcadResult<ProjectState>> {
+    const state = await this.#buildState();
+    if (state.ok) this.#deps.onStateChanged(state.value);
+    return state;
+  }
+
+  async #buildState(): Promise<EcadResult<ProjectState>> {
+    const session = this.#session;
+    if (session === null) return ok({ status: 'none' });
+    const info = await session.getInfo();
+    if (!info.ok) return info;
+    const filePath = session.getFilePath();
+    return ok({
+      status: 'open',
+      info: info.value,
+      filePath,
+      fileName: filePath === null ? null : basename(filePath),
+      isDirty: session.isDirty(),
+      schemaVersion: session.getSchemaVersion(),
+      lastMigration: this.#lastMigration,
+    });
+  }
+}

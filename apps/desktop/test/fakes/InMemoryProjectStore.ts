@@ -1,0 +1,251 @@
+import { ecadError, err, ok } from '@ecad/core';
+import {
+  ProjectInfoLimits,
+  type EcadAsyncResult,
+  type EcadError,
+  type EcadResult,
+  type MigrationReport,
+  type NewProjectInput,
+  type OpenedProject,
+  type ProjectInfo,
+  type ProjectInfoPatch,
+  type ProjectSession,
+  type ProjectStore,
+  type SaveOptions,
+  type SaveReport,
+} from '@ecad/core/contracts';
+
+interface DiskFile {
+  info: ProjectInfo;
+  schemaVersion: number;
+  /** Zählt externe Änderungen; Abweichung zur Sitzung → FILE_CHANGED_EXTERNALLY. */
+  revision: number;
+}
+
+export interface InMemoryStoreOptions {
+  readonly appVersion?: string;
+  readonly currentSchemaVersion?: number;
+  readonly now?: () => Date;
+}
+
+/**
+ * Speicher-Fake für `ProjectStore` (Phase A, Unit-Tests, E2E). Bildet die relevanten Verträge nach:
+ * Dirty-Flag, `.ecad`-Endung, externe Änderung, Migration, `NO_PROJECT_OPEN` nach `close()`.
+ * Die echte Implementierung liefert `@ecad/db`.
+ */
+export class InMemoryProjectStore implements ProjectStore {
+  readonly currentSchemaVersion: number;
+  /** „Festplatte“: Pfad → gespeicherte Datei. */
+  readonly disk = new Map<string, DiskFile>();
+  /** Nächste `save`/`saveAs`-Operation schlägt mit diesem Fehler fehl (einmalig). */
+  failNextSaveWith: EcadError | null = null;
+  readonly sessions: InMemorySession[] = [];
+  readonly #appVersion: string;
+  readonly #now: () => Date;
+  #counter = 0;
+
+  constructor(options: InMemoryStoreOptions = {}) {
+    this.currentSchemaVersion = options.currentSchemaVersion ?? 1;
+    this.#appVersion = options.appVersion ?? '0.0.0';
+    this.#now = options.now ?? (() => new Date());
+  }
+
+  /** Legt eine Datei „auf der Festplatte“ an (z. B. mit älterer Schemaversion). */
+  seed(path: string, name: string, schemaVersion = this.currentSchemaVersion): void {
+    this.disk.set(path, {
+      info: this.#newInfo({ name }),
+      schemaVersion,
+      revision: 0,
+    });
+  }
+
+  /** Simuliert eine Änderung der Datei durch ein anderes Programm. */
+  touchExternally(path: string): void {
+    const file = this.disk.get(path);
+    if (file !== undefined) file.revision += 1;
+  }
+
+  createNew(input: NewProjectInput): EcadAsyncResult<ProjectSession> {
+    const name = input.name.trim();
+    if (name.length < 1 || name.length > ProjectInfoLimits.nameMaxLength) {
+      return Promise.resolve(err(ecadError('VALIDATION_FAILED', undefined, 'name')));
+    }
+    const session = this.#createSession(
+      this.#newInfo({ name, description: input.description ?? '' }),
+      null,
+      0,
+    );
+    return Promise.resolve(ok(session));
+  }
+
+  open(filePath: string): EcadAsyncResult<OpenedProject> {
+    const file = this.disk.get(filePath);
+    if (file === undefined) return Promise.resolve(err(ecadError('FILE_NOT_FOUND')));
+    if (file.schemaVersion > this.currentSchemaVersion) {
+      return Promise.resolve(
+        err(
+          ecadError('SCHEMA_TOO_NEW', {
+            fileVersion: file.schemaVersion,
+            appVersion: this.currentSchemaVersion,
+          }),
+        ),
+      );
+    }
+    const migration: MigrationReport | null =
+      file.schemaVersion < this.currentSchemaVersion
+        ? { fromVersion: file.schemaVersion, toVersion: this.currentSchemaVersion, applied: [] }
+        : null;
+    const session = this.#createSession({ ...file.info }, filePath, file.revision);
+    return Promise.resolve(ok({ session, migration }));
+  }
+
+  #newInfo(input: { name: string; description?: string }): ProjectInfo {
+    const time = this.#now().toISOString();
+    this.#counter += 1;
+    return {
+      projectId: `00000000-0000-4000-8000-${String(this.#counter).padStart(12, '0')}`,
+      name: input.name,
+      description: input.description ?? '',
+      createdAt: time,
+      modifiedAt: time,
+      createdWithAppVersion: this.#appVersion,
+    };
+  }
+
+  #createSession(info: ProjectInfo, filePath: string | null, revision: number): InMemorySession {
+    const session = new InMemorySession(
+      this,
+      `session-${String(this.sessions.length + 1)}`,
+      info,
+      filePath,
+      revision,
+    );
+    this.sessions.push(session);
+    return session;
+  }
+
+  /** @internal für Sitzungen */
+  now(): Date {
+    return this.#now();
+  }
+}
+
+export class InMemorySession implements ProjectSession {
+  #info: ProjectInfo;
+  #filePath: string | null;
+  #revision: number;
+  #dirty = false;
+  #closed = false;
+
+  constructor(
+    private readonly store: InMemoryProjectStore,
+    readonly sessionId: string,
+    info: ProjectInfo,
+    filePath: string | null,
+    revision: number,
+  ) {
+    this.#info = info;
+    this.#filePath = filePath;
+    this.#revision = revision;
+  }
+
+  get closed(): boolean {
+    return this.#closed;
+  }
+
+  getFilePath(): string | null {
+    return this.#filePath;
+  }
+
+  getSchemaVersion(): number {
+    return this.store.currentSchemaVersion;
+  }
+
+  isDirty(): boolean {
+    return this.#dirty;
+  }
+
+  getInfo(): EcadAsyncResult<ProjectInfo> {
+    return Promise.resolve(this.#guard(() => ok(this.#info)));
+  }
+
+  updateInfo(patch: ProjectInfoPatch): EcadAsyncResult<ProjectInfo> {
+    return Promise.resolve(
+      this.#guard(() => {
+        const name = patch.name?.trim() ?? this.#info.name;
+        const description = patch.description ?? this.#info.description;
+        if (
+          name.length < 1 ||
+          name.length > ProjectInfoLimits.nameMaxLength ||
+          description.length > ProjectInfoLimits.descriptionMaxLength
+        ) {
+          return err(ecadError('VALIDATION_FAILED'));
+        }
+        this.#info = {
+          ...this.#info,
+          name,
+          description,
+          modifiedAt: this.store.now().toISOString(),
+        };
+        this.#dirty = true;
+        return ok(this.#info);
+      }),
+    );
+  }
+
+  save(options?: SaveOptions): EcadAsyncResult<SaveReport> {
+    return Promise.resolve(
+      this.#guard(() =>
+        this.#filePath === null
+          ? err(ecadError('NO_FILE_PATH'))
+          : this.#write(this.#filePath, options, true),
+      ),
+    );
+  }
+
+  saveAs(filePath: string, options?: SaveOptions): EcadAsyncResult<SaveReport> {
+    const target = filePath.toLowerCase().endsWith('.ecad') ? filePath : `${filePath}.ecad`;
+    return Promise.resolve(
+      this.#guard(() => this.#write(target, options, target === this.#filePath)),
+    );
+  }
+
+  close(): Promise<void> {
+    this.#closed = true;
+    return Promise.resolve();
+  }
+
+  #write(
+    path: string,
+    options: SaveOptions | undefined,
+    checkExternal: boolean,
+  ): EcadResult<SaveReport> {
+    const failure = this.store.failNextSaveWith;
+    if (failure !== null) {
+      this.store.failNextSaveWith = null;
+      return err(failure);
+    }
+    const existing = this.store.disk.get(path);
+    if (
+      checkExternal &&
+      existing !== undefined &&
+      existing.revision !== this.#revision &&
+      options?.overwriteExternalChanges !== true
+    ) {
+      return err(ecadError('FILE_CHANGED_EXTERNALLY'));
+    }
+    this.store.disk.set(path, {
+      info: { ...this.#info },
+      schemaVersion: this.store.currentSchemaVersion,
+      revision: (existing?.revision ?? 0) + (existing === undefined ? 0 : 1),
+    });
+    this.#revision = this.store.disk.get(path)?.revision ?? 0;
+    this.#filePath = path;
+    this.#dirty = false;
+    return ok({ filePath: path, savedAt: this.store.now().toISOString(), backupPath: null });
+  }
+
+  #guard<T>(fn: () => EcadResult<T>): EcadResult<T> {
+    return this.#closed ? err(ecadError('NO_PROJECT_OPEN')) : fn();
+  }
+}

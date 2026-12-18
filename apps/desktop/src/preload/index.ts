@@ -1,0 +1,63 @@
+import { contextBridge, ipcRenderer } from 'electron';
+import {
+  IpcEventChannels,
+  IpcInvokeChannels,
+  IpcSendChannels,
+  RendererApiKey,
+  type AppSettings,
+  type EcadApi,
+  type EcadLogApi,
+  type EcadProjectApi,
+  type EcadSettingsApi,
+  type ProjectState,
+  type Unsubscribe,
+} from '@ecad/core/contracts';
+
+/** Registriert einen Listener für ein Main→Renderer-Event; das Electron-Event-Objekt wird nicht durchgereicht. */
+// eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- T verknüpft nur Listener und Event-Payload
+function subscribe<T>(channel: string, listener: (value: T) => void): Unsubscribe {
+  const wrapped = (_event: unknown, value: T): void => {
+    listener(value);
+  };
+  ipcRenderer.on(channel, wrapped);
+  return () => {
+    ipcRenderer.removeListener(channel, wrapped);
+  };
+}
+
+/**
+ * Genau ein eingefrorenes Objekt `window.ecad` (ADR 0004): feste Methoden je Kanal,
+ * kein generischer `invoke`, kein `ipcRenderer`.
+ */
+const project: EcadProjectApi = {
+  getState: () => ipcRenderer.invoke(IpcInvokeChannels.projectGetState),
+  newProject: (request) => ipcRenderer.invoke(IpcInvokeChannels.projectNew, request),
+  open: () => ipcRenderer.invoke(IpcInvokeChannels.projectOpen),
+  save: () => ipcRenderer.invoke(IpcInvokeChannels.projectSave),
+  saveAs: () => ipcRenderer.invoke(IpcInvokeChannels.projectSaveAs),
+  close: () => ipcRenderer.invoke(IpcInvokeChannels.projectClose),
+  updateInfo: (patch) => ipcRenderer.invoke(IpcInvokeChannels.projectUpdateInfo, patch),
+  onStateChanged: (listener) =>
+    subscribe<ProjectState>(IpcEventChannels.projectStateChanged, listener),
+};
+
+const settings: EcadSettingsApi = {
+  get: () => ipcRenderer.invoke(IpcInvokeChannels.settingsGet),
+  setLanguage: (language) =>
+    ipcRenderer.invoke(IpcInvokeChannels.settingsSetLanguage, { language }),
+  onChanged: (listener) => subscribe<AppSettings>(IpcEventChannels.settingsChanged, listener),
+};
+
+const log: EcadLogApi = {
+  write: (level, message, context) => {
+    ipcRenderer.send(IpcSendChannels.logWrite, { level, message, context });
+  },
+};
+
+const api: EcadApi = Object.freeze({
+  project: Object.freeze(project),
+  settings: Object.freeze(settings),
+  log: Object.freeze(log),
+});
+
+contextBridge.exposeInMainWorld(RendererApiKey, api);

@@ -1,0 +1,195 @@
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { app, type BrowserWindow, ipcMain, Menu, session } from 'electron';
+import { ok } from '@ecad/core';
+import { IpcEventChannels, type Language, type ProjectState } from '@ecad/core/contracts';
+import { createComposition } from './composition';
+import { createElectronDialogs } from './dialogs';
+import { createMainI18n } from './i18n/mainI18n';
+import { registerIpc, type IpcHandlers } from './ipc/register';
+import { isTrustedRendererUrl } from './ipc/trust';
+import { requestValidators, sendValidators } from './ipc/validators';
+import { createConsoleSink, createFileSink } from './logging/fileLogger';
+import { combineSinks, createLogger, resolveLogLevel } from './logging/logger';
+import { createRendererLogForwarder } from './logging/rendererLog';
+import { applyMenu } from './menu';
+import { ProjectController } from './project/ProjectController';
+import { formatWindowTitle } from './project/windowTitle';
+import { createSettingsStore } from './settings/settingsStore';
+import { createMainWindow, hardenSession, lockDownWebContents } from './window';
+
+// --- Pfade und Logging (vor `ready`) ----------------------------------------------------------
+const userDataOverride = process.env['ECAD_USER_DATA_DIR'];
+if (userDataOverride !== undefined && userDataOverride !== '') {
+  app.setPath('userData', userDataOverride);
+}
+const userDataDir = app.getPath('userData');
+const devServerUrl = app.isPackaged ? undefined : process.env['ELECTRON_RENDERER_URL'];
+const isDev = devServerUrl !== undefined;
+
+const sinks = [createFileSink({ dir: join(userDataDir, 'logs') })];
+if (isDev) sinks.push(createConsoleSink());
+const logger = createLogger({
+  sink: combineSinks(...sinks),
+  minLevel: resolveLogLevel(process.env['ECAD_LOG_LEVEL'], isDev),
+  scope: 'main',
+});
+
+process.on('uncaughtException', (cause) => {
+  logger.error('uncaught exception', { cause });
+});
+process.on('unhandledRejection', (cause) => {
+  logger.error('unhandled rejection', { cause });
+});
+app.on('render-process-gone', (_event, _contents, details) => {
+  logger.error('render process gone', { reason: details.reason, exitCode: details.exitCode });
+});
+app.on('child-process-gone', (_event, details) => {
+  logger.error('child process gone', { type: details.type, reason: details.reason });
+});
+app.on('web-contents-created', (_event, contents) => {
+  lockDownWebContents(contents, logger);
+});
+
+if (!app.requestSingleInstanceLock()) {
+  logger.info('second instance, quitting');
+  app.quit();
+} else {
+  void start();
+}
+
+async function start(): Promise<void> {
+  await app.whenReady();
+  logger.info('app starting', { version: app.getVersion(), userDataDir, isDev });
+
+  const indexHtmlPath = join(import.meta.dirname, '../renderer/index.html');
+  const preloadPath = join(import.meta.dirname, '../preload/index.cjs');
+  const trust = { devServerUrl, rendererFileUrl: pathToFileURL(indexHtmlPath).href };
+
+  hardenSession(session.defaultSession, devServerUrl, logger);
+
+  const settings = createSettingsStore(join(userDataDir, 'settings.json'), logger);
+  const i18n = createMainI18n(settings.get().language);
+  const { store } = createComposition({
+    workDir: join(userDataDir, 'working'),
+    appVersion: app.getVersion(),
+    logger: logger.child('project'),
+  });
+
+  let win: BrowserWindow | null = null;
+  let lastState: ProjectState = { status: 'none' };
+  let allowQuit = false;
+
+  const refreshMenu = (): void => {
+    applyMenu(Menu, {
+      t: i18n.t,
+      language: i18n.language,
+      hasProject: lastState.status === 'open',
+      isDev,
+      actions: {
+        newProject: () => void controller.newProject(),
+        open: () => void controller.open(),
+        save: () => void controller.save(),
+        saveAs: () => void controller.saveAs(),
+        closeProject: () => void controller.close(),
+        quit: () => void guardedQuit(),
+        setLanguage: (language) => void changeLanguage(language),
+      },
+    });
+  };
+  const refreshTitle = (): void => {
+    win?.setTitle(formatWindowTitle(lastState, i18n.t('app.title')));
+  };
+
+  const controller = new ProjectController({
+    store,
+    dialogs: createElectronDialogs(() => win, i18n),
+    logger: logger.child('project'),
+    defaultProjectName: () => i18n.t('project.defaultName'),
+    onStateChanged: (state) => {
+      lastState = state;
+      refreshTitle();
+      refreshMenu();
+      win?.webContents.send(IpcEventChannels.projectStateChanged, state);
+    },
+  });
+
+  const changeLanguage = (language: Language) => {
+    const updated = settings.setLanguage(language);
+    i18n.setLanguage(language);
+    refreshMenu();
+    refreshTitle();
+    win?.webContents.send(IpcEventChannels.settingsChanged, updated);
+    return Promise.resolve(updated);
+  };
+
+  async function guardedQuit(): Promise<void> {
+    if (allowQuit) return;
+    if (await controller.requestQuit()) {
+      allowQuit = true;
+      app.quit();
+    }
+  }
+
+  const handlers: IpcHandlers = {
+    'project:get-state': () => controller.getState(),
+    'project:new': (request) => controller.newProject(request),
+    'project:open': () => controller.open(),
+    'project:save': () => controller.save(),
+    'project:save-as': () => controller.saveAs(),
+    'project:close': () => controller.close(),
+    'project:update-info': (patch) => controller.updateInfo(patch),
+    'settings:get': () => Promise.resolve(ok(settings.get())),
+    'settings:set-language': async (request) => ok(await changeLanguage(request.language)),
+  };
+
+  registerIpc({
+    ipcMain,
+    handlers,
+    sendHandlers: { 'log:write': createRendererLogForwarder(logger) },
+    validators: requestValidators,
+    sendValidators,
+    isTrustedSender: (event) => {
+      const frame = event.senderFrame;
+      return (
+        win !== null &&
+        !win.isDestroyed() &&
+        event.sender === win.webContents &&
+        frame !== null &&
+        frame === win.webContents.mainFrame &&
+        isTrustedRendererUrl(frame.url, trust)
+      );
+    },
+    logger: logger.child('ipc'),
+  });
+
+  win = createMainWindow({
+    preloadPath,
+    target: { devServerUrl, indexHtmlPath },
+    title: i18n.t('app.title'),
+    logger,
+  });
+  win.on('close', (event) => {
+    if (allowQuit) return;
+    event.preventDefault();
+    void guardedQuit();
+  });
+  win.on('closed', () => {
+    win = null;
+  });
+  refreshMenu();
+
+  app.on('before-quit', (event) => {
+    if (allowQuit) return;
+    event.preventDefault();
+    void guardedQuit();
+  });
+  app.on('second-instance', () => {
+    if (win === null) return;
+    if (win.isMinimized()) win.restore();
+    win.focus();
+  });
+  app.on('window-all-closed', () => {
+    app.quit();
+  });
+}
