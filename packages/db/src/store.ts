@@ -28,6 +28,7 @@ import {
   SIDECAR_SUFFIXES,
   readProjectInfo,
   removeWorkCopy,
+  statCompanions,
   validateDescription,
   validateName,
 } from './session';
@@ -57,14 +58,16 @@ function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-function fsErrorToEcad(error: unknown, path: string): EcadError {
+function fsErrorToEcad(error: unknown, path: string, companion?: string): EcadError {
   const code = errnoCode(error);
-  if (code === 'ENOENT') return ecadError('FILE_NOT_FOUND', { path });
+  const params = companion === undefined ? { path } : { path, companionPath: companion };
+  const detail = companion === undefined ? errorText(error) : `${companion}: ${errorText(error)}`;
+  if (code === 'ENOENT') return ecadError('FILE_NOT_FOUND', params, detail);
   if (code === 'EACCES' || code === 'EPERM' || code === 'EBUSY') {
-    return ecadError('FILE_ACCESS_DENIED', { path }, errorText(error));
+    return ecadError('FILE_ACCESS_DENIED', params, detail);
   }
-  if (code === 'EISDIR') return ecadError('NOT_AN_ECAD_FILE', { path }, 'Path is a directory');
-  return ecadError('INTERNAL', undefined, errorText(error));
+  if (code === 'EISDIR') return ecadError('NOT_AN_ECAD_FILE', params, 'Path is a directory');
+  return ecadError('INTERNAL', companion === undefined ? undefined : params, detail);
 }
 
 function sourceErrorToEcad(error: unknown, path: string): EcadError {
@@ -132,6 +135,7 @@ export function createStore(options: ProjectStoreOptions, internals: StoreIntern
         workCopyPath: work.path,
         filePath: null,
         knownStat: null,
+        knownCompanions: {},
         pendingBackup: null,
         fs,
         logger,
@@ -160,6 +164,11 @@ export function createStore(options: ProjectStoreOptions, internals: StoreIntern
    * (`-wal`, `-shm`, `-journal`) in eine Wegwerfkopie im workDir kopiert und dort geöffnet. So
    * werden ein gültiges WAL und ein Hot-Journal korrekt eingespielt (kein Datenverlust, kein
    * irreführendes FILE_CORRUPT), und die Originale bleiben unberührt.
+   *
+   * Bekannte Einschränkung: Hauptdatei und Begleitdateien werden nacheinander und nicht atomar
+   * kopiert. Schreibt ein fremder Prozess dazwischen, entsteht ein inkonsistenter Satz; das fängt
+   * `quick_check` (bzw. SQLite beim Einspielen) meist ab und führt zu FILE_CORRUPT statt zu
+   * stillem Datenverlust.
    */
   async function copyToWorkCopy(
     source: string,
@@ -168,9 +177,11 @@ export function createStore(options: ProjectStoreOptions, internals: StoreIntern
     const probe = `${workCopy}.src`;
     let src: DatabaseSync | undefined;
     let fileVersion: number;
+    let companionInProgress: string | undefined;
     try {
       await fs.copyFileExclusive(source, probe);
       for (const suffix of SIDECAR_SUFFIXES) {
+        companionInProgress = source + suffix;
         if ((await fs.stat(source + suffix)) !== null) {
           logger.info('companion file found next to project, using it for recovery', {
             file: source + suffix,
@@ -178,6 +189,7 @@ export function createStore(options: ProjectStoreOptions, internals: StoreIntern
           await fs.copyFileExclusive(source + suffix, probe + suffix);
         }
       }
+      companionInProgress = undefined;
       src = openDatabase(probe, false);
       src.exec('PRAGMA trusted_schema = OFF');
       const appId = pragmaNumber(src, 'application_id');
@@ -215,7 +227,7 @@ export function createStore(options: ProjectStoreOptions, internals: StoreIntern
       src.exec(`VACUUM INTO ${sqlLiteral(workCopy)}`);
     } catch (error) {
       if (sqliteErrorCode(error) === undefined && errnoCode(error) !== undefined) {
-        return err(fsErrorToEcad(error, source));
+        return err(fsErrorToEcad(error, source, companionInProgress));
       }
       return err(sourceErrorToEcad(error, source));
     } finally {
@@ -256,6 +268,7 @@ export function createStore(options: ProjectStoreOptions, internals: StoreIntern
       }
 
       await fs.mkdir(options.workDir);
+      const knownCompanions = await statCompanions(fs, source);
       const copied = await copyToWorkCopy(source, work.path);
       if (!copied.ok) {
         await discard(undefined, work.path);
@@ -296,6 +309,7 @@ export function createStore(options: ProjectStoreOptions, internals: StoreIntern
         workCopyPath: work.path,
         filePath: source,
         knownStat: stat,
+        knownCompanions,
         pendingBackup:
           migration === null ? null : { fromVersion: migration.fromVersion, sourcePath: source },
         fs,

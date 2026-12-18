@@ -23,6 +23,8 @@ export interface SessionInit {
   readonly workCopyPath: string;
   readonly filePath: string | null;
   readonly knownStat: FsStat | null;
+  /** Zustand von `-wal`/`-journal` der bekannten Datei beim Öffnen (Schlüssel = Suffix). */
+  readonly knownCompanions: CompanionState;
   /** Gesetzt, wenn beim Öffnen migriert wurde: Original darf erst nach Backup überschrieben werden. */
   readonly pendingBackup: { readonly fromVersion: number; readonly sourcePath: string } | null;
   readonly fs: DbFs;
@@ -31,6 +33,25 @@ export interface SessionInit {
   readonly appVersion: string;
   readonly sleep: (ms: number) => Promise<void>;
   readonly renameRetryDelaysMs: readonly number[];
+}
+
+/** Zustand der Begleitdateien, deren Änderung auf einen fremden Schreiber hinweist. */
+export type CompanionState = Readonly<Record<string, FsStat | null>>;
+
+const WATCHED_SUFFIXES = ['-wal', '-journal'] as const;
+/** Reste eigener Temp-/Beiseite-Dateien werden nach dieser Zeit aufgeräumt. */
+const ORPHAN_MAX_AGE_MS = 60 * 60 * 1000;
+const ORPHAN_PATTERN = /^\.~ecad-[0-9a-f]{8}\.(tmp|stale-(wal|shm|journal))$/;
+
+export async function statCompanions(fs: DbFs, path: string): Promise<CompanionState> {
+  const state: Record<string, FsStat | null> = {};
+  for (const suffix of WATCHED_SUFFIXES) state[suffix] = await fs.stat(path + suffix);
+  return state;
+}
+
+function sameStat(a: FsStat | null, b: FsStat | null): boolean {
+  if (a === null || b === null) return a === b;
+  return a.mtimeMs === b.mtimeMs && a.size === b.size;
 }
 
 export function samePath(a: string, b: string): boolean {
@@ -132,6 +153,7 @@ export class ProjectSessionImpl implements ProjectSession {
 
   private filePath: string | null;
   private knownStat: FsStat | null;
+  private knownCompanions: CompanionState;
   private pendingBackup: SessionInit['pendingBackup'];
   private dirty = false;
   private closed = false;
@@ -144,6 +166,7 @@ export class ProjectSessionImpl implements ProjectSession {
     this.workCopyPath = init.workCopyPath;
     this.filePath = init.filePath;
     this.knownStat = init.knownStat;
+    this.knownCompanions = init.knownCompanions;
     this.pendingBackup = init.pendingBackup;
     this.fs = init.fs;
     this.logger = init.logger;
@@ -257,9 +280,14 @@ export class ProjectSessionImpl implements ProjectSession {
       samePath(target, this.filePath)
     ) {
       const current = await this.fs.stat(target);
+      const companions = await statCompanions(this.fs, target);
+      const companionChanged = WATCHED_SUFFIXES.some(
+        (suffix) => !sameStat(companions[suffix] ?? null, this.knownCompanions[suffix] ?? null),
+      );
       if (
-        current !== null &&
-        (current.mtimeMs !== this.knownStat.mtimeMs || current.size !== this.knownStat.size)
+        companionChanged ||
+        (current !== null &&
+          (current.mtimeMs !== this.knownStat.mtimeMs || current.size !== this.knownStat.size))
       ) {
         return err(
           ecadError(
@@ -307,20 +335,36 @@ export class ProjectSessionImpl implements ProjectSession {
         throw new SaveFailure(errnoCode(error) ?? 'SNAPSHOT', error);
       }
 
-      // 4. Atomar ersetzen (Windows: Retry bei EPERM/EBUSY).
-      await this.renameWithRetry(tempPath, target);
-      tempPath = null;
-
-      // 4b. Veraltete Begleitdateien des Ziels würden beim nächsten Öffnen den alten Stand
-      // über die neue Datei legen (WAL) bzw. zurückrollen (Hot-Journal): entfernen.
-      await this.removeStaleSidecars(target);
+      // 4. Begleitdateien des Ziels zur Seite schaffen, dann atomar ersetzen (Windows: Retry bei
+      // EPERM/EBUSY). Veraltete `-wal`/`-journal` würden sonst nach dem Rename den alten Stand
+      // über die neue Datei legen bzw. zurückrollen. Scheitert etwas, wird alles zurückgestellt.
+      const asides: { readonly original: string; readonly aside: string }[] = [];
+      try {
+        await this.setCompanionsAside(target, asides);
+        await this.renameWithRetry(tempPath, target);
+        tempPath = null;
+      } catch (error) {
+        await this.restoreAsides(asides);
+        throw error;
+      }
+      // Die Datei ist ersetzt; beiseitegeschaffte Reste überdecken sie nicht mehr.
+      await this.dropAsides(asides);
 
       // 5. Zustand nachziehen.
-      this.knownStat = await this.fs.stat(target);
       this.filePath = target;
       this.dirty = false;
       if (overwritesSource) this.pendingBackup = null;
+      try {
+        this.knownStat = await this.fs.stat(target);
+        this.knownCompanions = await statCompanions(this.fs, target);
+      } catch (error) {
+        // Die Datei ist bereits ersetzt: kein Fehlschlag melden, Erkennung aber aussetzen.
+        this.knownStat = null;
+        this.knownCompanions = {};
+        this.logger.warn('could not record file state after save', { error: errorText(error) });
+      }
       this.logger.info('project saved', { filePath: target });
+      await this.removeOrphans(dirname(target));
       return ok({ filePath: target, savedAt, backupPath });
     } catch (error) {
       const reason = error instanceof SaveFailure ? error.reason : (errnoCode(error) ?? 'UNKNOWN');
@@ -337,16 +381,80 @@ export class ProjectSessionImpl implements ProjectSession {
     }
   }
 
-  private async removeStaleSidecars(target: string): Promise<void> {
+  private async setCompanionsAside(
+    target: string,
+    asides: { readonly original: string; readonly aside: string }[],
+  ): Promise<void> {
+    const id = randomBytes(4).toString('hex');
     for (const suffix of SIDECAR_SUFFIXES) {
-      const path = target + suffix;
+      const original = target + suffix;
       try {
-        if ((await this.fs.stat(path)) === null) continue;
-        await this.fs.remove(path);
-        this.logger.warn('removed stale companion file next to saved project', { file: path });
+        if ((await this.fs.stat(original)) === null) continue;
+        const aside = join(dirname(target), `.~ecad-${id}.stale${suffix}`);
+        await this.renameWithRetry(original, aside);
+        asides.push({ original, aside });
       } catch (error) {
-        throw new SaveFailure('STALE_COMPANION_FILE', error);
+        throw new SaveFailure(
+          'STALE_COMPANION_FILE',
+          error instanceof SaveFailure ? error.cause : error,
+        );
       }
+    }
+  }
+
+  private async restoreAsides(
+    asides: readonly { readonly original: string; readonly aside: string }[],
+  ): Promise<void> {
+    for (const { original, aside } of asides) {
+      try {
+        await this.fs.rename(aside, original);
+      } catch (error) {
+        this.logger.error('could not restore companion file after failed save', {
+          file: original,
+          kept: aside,
+          error: errorText(error),
+        });
+      }
+    }
+  }
+
+  private async dropAsides(
+    asides: readonly { readonly original: string; readonly aside: string }[],
+  ): Promise<void> {
+    for (const { original, aside } of asides) {
+      try {
+        await this.fs.remove(aside);
+        this.logger.warn('removed stale companion file next to saved project', { file: original });
+      } catch (error) {
+        this.logger.warn('could not delete set-aside companion file', {
+          file: aside,
+          error: errorText(error),
+        });
+      }
+    }
+  }
+
+  /** Entfernt eigene Temp-/Beiseite-Reste älter als 1 Stunde; fasst sonst nichts an. */
+  private async removeOrphans(dir: string): Promise<void> {
+    try {
+      const now = this.clock().getTime();
+      for (const name of await this.fs.readdir(dir)) {
+        if (!ORPHAN_PATTERN.test(name)) continue;
+        const path = join(dir, name);
+        try {
+          const st = await this.fs.stat(path);
+          if (st === null || now - st.mtimeMs <= ORPHAN_MAX_AGE_MS) continue;
+          await this.fs.remove(path);
+          this.logger.warn('removed orphaned temporary file', { file: path });
+        } catch (error) {
+          this.logger.warn('could not remove orphaned file', {
+            file: path,
+            error: errorText(error),
+          });
+        }
+      }
+    } catch (error) {
+      this.logger.warn('could not scan for orphaned files', { dir, error: errorText(error) });
     }
   }
 

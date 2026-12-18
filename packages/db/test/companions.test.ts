@@ -262,3 +262,186 @@ describe('H6: Zieldatei während der Sitzung gelöscht', () => {
     await s.close();
   });
 });
+
+async function openWith(path: string, fs: DbFs, entries: LogEntry[] = []): Promise<ProjectSession> {
+  const store = createProjectStoreForTesting(
+    storeOptions(root, { logger: memoryLogger(entries) }),
+    { migrations, fs, renameRetryDelaysMs: [] },
+  );
+  const r = await store.open(path);
+  if (!r.ok) throw new Error(JSON.stringify(r.error));
+  return r.value.session;
+}
+
+function einval(code: string): Error {
+  return Object.assign(new Error(`injected ${code}`), { code });
+}
+
+describe('N1: Begleitdateien vor dem Ersetzen beiseiteschaffen', () => {
+  it('Beiseiteschaffen von -wal scheitert -> SAVE_FAILED, Ziel bytegleich, dirty, keine Reste', async () => {
+    const target = await makeForeignWal();
+    const fs: DbFs = {
+      ...nodeFs,
+      rename: async (from, to) => {
+        if (from === `${target}-wal`) throw einval('ENOSPC');
+        await nodeFs.rename(from, to);
+      },
+    };
+    const s = await openWith(target, fs);
+    const main = await readFile(target);
+    const wal = await readFile(`${target}-wal`);
+    expect((await s.updateInfo({ name: 'X' })).ok).toBe(true);
+    const r = await s.save();
+    expect(!r.ok && r.error.code).toBe('SAVE_FAILED');
+    expect(!r.ok && r.error.params).toMatchObject({ reason: 'STALE_COMPANION_FILE' });
+    expect(await readFile(target)).toEqual(main);
+    expect(await readFile(`${target}-wal`)).toEqual(wal);
+    expect(s.isDirty()).toBe(true);
+    expect((await listDir(root)).filter((f) => f.startsWith('.~ecad'))).toEqual([]);
+    await s.close();
+  });
+
+  it('Rename der Hauptdatei scheitert nach dem Beiseiteschaffen -> -wal wird zurückgestellt', async () => {
+    const target = await makeForeignWal();
+    const fs: DbFs = {
+      ...nodeFs,
+      rename: async (from, to) => {
+        if (to === target) throw einval('EIO');
+        await nodeFs.rename(from, to);
+      },
+    };
+    const s = await openWith(target, fs);
+    const main = await readFile(target);
+    const wal = await readFile(`${target}-wal`);
+    expect((await s.updateInfo({ name: 'X' })).ok).toBe(true);
+    const r = await s.save();
+    expect(!r.ok && r.error.code).toBe('SAVE_FAILED');
+    expect(await readFile(target)).toEqual(main);
+    expect(await readFile(`${target}-wal`)).toEqual(wal);
+    expect((await listDir(root)).filter((f) => f.startsWith('.~ecad'))).toEqual([]);
+    await s.close();
+  });
+
+  it('Löschen der beiseitegeschafften Datei scheitert -> save ok, Stand gespeichert, kein Selbstkonflikt', async () => {
+    const target = await makeForeignWal();
+    const entries: LogEntry[] = [];
+    const fs: DbFs = {
+      ...nodeFs,
+      remove: async (path) => {
+        if (path.includes('.stale-')) throw einval('EBUSY');
+        await nodeFs.remove(path);
+      },
+    };
+    const s = await openWith(target, fs, entries);
+    expect((await s.updateInfo({ name: 'Gespeichert' })).ok).toBe(true);
+    expect((await s.save()).ok).toBe(true);
+    expect(entries.some((e) => e.level === 'warn' && e.message.includes('set-aside'))).toBe(true);
+    expect((await listDir(root)).filter((f) => f.startsWith('b.'))).toEqual(['b.ecad']);
+    const o = await openOk(target);
+    const info = await o.getInfo();
+    expect(info.ok && info.value.name).toBe('Gespeichert');
+    await o.close();
+    expect((await s.updateInfo({ name: 'Nochmal' })).ok).toBe(true);
+    expect((await s.save()).ok).toBe(true);
+    await s.close();
+  });
+});
+
+describe('N2: fremde Änderungen an Begleitdateien', () => {
+  it('Geändertes -wal seit dem Öffnen -> FILE_CHANGED_EXTERNALLY, mit overwrite erlaubt', async () => {
+    const target = await makeForeignWal();
+    const s = await openOk(target);
+    const wal = await readFile(`${target}-wal`);
+    await writeFile(`${target}-wal`, Buffer.concat([wal, Buffer.alloc(32)]));
+    expect((await s.updateInfo({ name: 'X' })).ok).toBe(true);
+    const r = await s.save();
+    expect(!r.ok && r.error.code).toBe('FILE_CHANGED_EXTERNALLY');
+    expect((await s.save({ overwriteExternalChanges: true })).ok).toBe(true);
+    expect((await listDir(root)).filter((f) => f.startsWith('b.'))).toEqual(['b.ecad']);
+    await s.close();
+  });
+
+  it('Neu aufgetauchtes -wal -> FILE_CHANGED_EXTERNALLY; danach kein Konflikt mehr', async () => {
+    const target = join(root, 'c.ecad');
+    await copyFile(fixture, target);
+    const s = await openOk(target);
+    await writeFile(`${target}-wal`, Buffer.alloc(64));
+    const r = await s.save();
+    expect(!r.ok && r.error.code).toBe('FILE_CHANGED_EXTERNALLY');
+    expect((await s.save({ overwriteExternalChanges: true })).ok).toBe(true);
+    expect((await s.save()).ok).toBe(true);
+    await s.close();
+  });
+
+  it('Beim Öffnen vorhandenes, unverändertes -wal darf beim Speichern beseitigt werden', async () => {
+    const target = await makeForeignWal();
+    const s = await openOk(target);
+    expect((await s.save()).ok).toBe(true);
+    await s.close();
+    expect((await listDir(root)).filter((f) => f.startsWith('b.'))).toEqual(['b.ecad']);
+  });
+});
+
+describe('H-a: Fehler beim Kopieren einer Begleitdatei nennt deren Pfad', () => {
+  it('FILE_ACCESS_DENIED mit companionPath', async () => {
+    const target = await makeForeignWal();
+    const fs: DbFs = {
+      ...nodeFs,
+      copyFileExclusive: async (from, to) => {
+        if (from === `${target}-wal`) throw einval('EACCES');
+        await nodeFs.copyFileExclusive(from, to);
+      },
+    };
+    const store = createProjectStoreForTesting(storeOptions(root), { migrations, fs });
+    const r = await store.open(target);
+    expect(!r.ok && r.error.code).toBe('FILE_ACCESS_DENIED');
+    expect(!r.ok && r.error.params).toMatchObject({ path: target, companionPath: `${target}-wal` });
+    expect(!r.ok && r.error.detail).toContain(`${target}-wal`);
+    expect(await listDir(join(root, 'work'))).toEqual([]);
+  });
+});
+
+describe('H-d: virtuelle Tabellen', () => {
+  it('CREATE VIRTUAL TABLE in der Datei -> FILE_CORRUPT / UNEXPECTED_SCHEMA_OBJECT', async () => {
+    const target = join(root, 'virt.ecad');
+    await copyFile(fixture, target);
+    const db = new DatabaseSync(target);
+    db.exec('CREATE VIRTUAL TABLE r USING rtree(id, a, b)');
+    db.close();
+    const before = await readFile(target);
+    const r = await createProjectStore(storeOptions(root)).open(target);
+    expect(!r.ok && r.error.code).toBe('FILE_CORRUPT');
+    expect(!r.ok && r.error.params).toMatchObject({ reason: 'UNEXPECTED_SCHEMA_OBJECT' });
+    expect(await readFile(target)).toEqual(before);
+  });
+});
+
+describe('H-e: verwaiste Reste aufräumen', () => {
+  it('Entfernt alte .~ecad-Reste, lässt junge und fremde Dateien unberührt', async () => {
+    const { utimes } = await import('node:fs/promises');
+    const old = new Date('2020-01-01T00:00:00Z');
+    const files = {
+      oldTmp: '.~ecad-deadbeef.tmp',
+      oldAside: '.~ecad-cafebabe.stale-wal',
+      young: '.~ecad-00000001.tmp',
+      foreign: 'foo.tmp',
+      foreignEcad: '.~ecad-xyz.tmp',
+    };
+    for (const name of Object.values(files)) await writeFile(join(root, name), 'x');
+    for (const name of [files.oldTmp, files.oldAside, files.foreign, files.foreignEcad]) {
+      await utimes(join(root, name), old, old);
+    }
+    // Uhr der Tests: 2026-03-04T05:06:07Z; "jung" = eine Minute davor.
+    const young = new Date('2026-03-04T05:05:07Z');
+    await utimes(join(root, files.young), young, young);
+
+    const entries: LogEntry[] = [];
+    const s = await openOk(fixture, entries);
+    expect((await s.saveAs(join(root, 'o.ecad'))).ok).toBe(true);
+    await s.close();
+    expect((await listDir(root)).filter((f) => f !== 'work')).toEqual(
+      ['.~ecad-00000001.tmp', '.~ecad-xyz.tmp', 'foo.tmp', 'o.ecad'].sort(),
+    );
+    expect(entries.filter((e) => e.message.includes('orphaned')).length).toBe(2);
+  });
+});
