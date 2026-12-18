@@ -393,6 +393,16 @@ export class ProjectSessionImpl implements ProjectSession {
         const aside = join(dirname(target), `.~ecad-${id}.stale${suffix}`);
         await this.renameWithRetry(original, aside);
         asides.push({ original, aside });
+        // Rename behält die mtime des Originals; ohne Auffrischen hielte removeOrphans eine liegengebliebene
+        // Beiseite-Datei sofort für uralt. Best effort: Fehler hier dürfen das Speichern nicht verhindern.
+        try {
+          await this.fs.touch(aside, this.clock());
+        } catch (touchError) {
+          this.logger.warn('could not refresh mtime of set-aside companion file', {
+            file: aside,
+            error: errorText(touchError),
+          });
+        }
       } catch (error) {
         throw new SaveFailure(
           'STALE_COMPANION_FILE',

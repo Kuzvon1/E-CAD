@@ -416,6 +416,54 @@ describe('H-d: virtuelle Tabellen', () => {
   });
 });
 
+describe('H3-1: virtuelle Tabelle mit verschleiertem SQL-Text', () => {
+  it('CREATE /**/ VIRTUAL TABLE (writable_schema) -> FILE_CORRUPT / UNEXPECTED_SCHEMA_OBJECT', async () => {
+    const target = join(root, 'virt2.ecad');
+    await copyFile(fixture, target);
+    // node:sqlite setzt standardmäßig das defensive-Flag, das writable_schema sperrt.
+    const db = new DatabaseSync(target, { defensive: false });
+    db.exec('CREATE VIRTUAL TABLE r USING rtree(id, a, b)');
+    db.exec('PRAGMA writable_schema = ON');
+    db.exec(
+      "UPDATE sqlite_schema SET sql = replace(sql, 'CREATE VIRTUAL', 'CREATE /**/ VIRTUAL') WHERE name = 'r'",
+    );
+    const patched = db.prepare("SELECT sql FROM sqlite_schema WHERE name = 'r'").get();
+    expect(String(patched?.['sql'])).toContain('/**/');
+    db.exec('PRAGMA writable_schema = OFF');
+    db.close();
+    const before = await readFile(target);
+    const r = await createProjectStore(storeOptions(root)).open(target);
+    expect(!r.ok && r.error.code).toBe('FILE_CORRUPT');
+    expect(!r.ok && r.error.params).toMatchObject({ reason: 'UNEXPECTED_SCHEMA_OBJECT' });
+    expect(await readFile(target)).toEqual(before);
+  });
+});
+
+describe('H3-2: Alter beiseitegeschaffter Dateien', () => {
+  it('beiseitegeschaffte Datei mit alter Original-mtime wird von removeOrphans nicht entfernt', async () => {
+    const { utimes } = await import('node:fs/promises');
+    const target = await makeForeignWal();
+    const old = new Date('2020-01-01T00:00:00Z');
+    await utimes(`${target}-wal`, old, old);
+    const fs: DbFs = {
+      ...nodeFs,
+      remove: async (path) => {
+        if (path.includes('.stale-')) throw einval('EBUSY');
+        await nodeFs.remove(path);
+      },
+    };
+    const s = await openWith(target, fs);
+    expect((await s.updateInfo({ name: 'X' })).ok).toBe(true);
+    expect((await s.save()).ok).toBe(true);
+    const asides = (await listDir(root)).filter((f) => /^\.~ecad-[0-9a-f]{8}\.stale-wal$/.test(f));
+    expect(asides.length).toBe(1);
+    for (const name of asides) {
+      expect((await stat(join(root, name))).mtimeMs).toBeGreaterThan(old.getTime());
+    }
+    await s.close();
+  });
+});
+
 describe('H-e: verwaiste Reste aufräumen', () => {
   it('Entfernt alte .~ecad-Reste, lässt junge und fremde Dateien unberührt', async () => {
     const { utimes } = await import('node:fs/promises');
