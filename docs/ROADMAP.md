@@ -2,8 +2,8 @@
 
 Jeder Meilenstein hat Abnahmekriterien. Fertig heißt: alle Kriterien erfüllt, Tests grün, FEATURES.md und STATUS.md aktualisiert.
 
-## M0 – Fundament
-- Monorepo (pnpm), TS strict, ESLint, Prettier, Vitest, Playwright, CI-Skript lokal (`pnpm ci`)
+## M0 – Fundament ✅ (2026-12-18)
+- Monorepo (pnpm), TS strict, ESLint, Prettier, Vitest, Playwright, CI-Skript lokal (`pnpm run ci`; `pnpm ci` ist ein pnpm-Builtin)
 - Electron-Shell mit leerem Fenster, i18n-Gerüst (de/en), Logging
 - Projektdatei `.ecad` (SQLite) anlegen, öffnen, speichern, Migrationsframework
 - **Abnahme:** `pnpm dev` startet die App, Neu/Öffnen/Speichern funktioniert, Migrationstest vorhanden

@@ -2,10 +2,16 @@
 
 Status: ☐ offen · ◐ in Arbeit · ☑ fertig. Priorität: P0 Kern, P1 wichtig, P2 sinnvoll, P3 später. MS = Meilenstein.
 
+## Fundament (M0)
+| Feature | Prio | MS | Status |
+|---|---|---|---|
+| Monorepo, TS strict, Lint, Tests, lokales CI (`pnpm run ci`) | P0 | M0 | ☑ |
+| Electron-Shell (sicher konfiguriert), Menü Datei, i18n de/en, Logging | P0 | M0 | ☑ |
+
 ## Projekt und Struktur
 | Feature | Prio | MS | Status |
 |---|---|---|---|
-| Projektdatei (.ecad, SQLite, Migrationen) | P0 | M0 | ☐ |
+| Projektdatei (.ecad, SQLite, Migrationen) | P0 | M0 | ☑ |
 | Strukturkennzeichen Anlage/Ort/Funktion (=, +, -) | P0 | M1 | ☐ |
 | Seitenbaum, Seitentypen, Seitenformate A4–A0 | P0 | M1 | ☐ |
 | Zeichnungsrahmen und Schriftfeld mit Feldern | P0 | M1 | ☐ |

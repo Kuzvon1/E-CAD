@@ -20,7 +20,9 @@ Ziel: Ein eigenständiges Elektro-CAD-Programm für den Schaltplan- und Schaltsc
 - Tests: Vitest (Unit), Playwright (E2E), Golden-File-Tests für Reports und Renderer
 
 ## Befehle (nach M0 verfügbar)
-- `pnpm install`, `pnpm build`, `pnpm test`, `pnpm lint`, `pnpm typecheck`, `pnpm dev`
+- `pnpm install`, `pnpm build`, `pnpm test`, `pnpm lint`, `pnpm typecheck`, `pnpm dev`, `pnpm e2e`
+- Gesamtprüfung: `pnpm run ci` (nicht `pnpm ci` – das ist ein pnpm-Builtin)
+- Einmalig nach Neuinstallation: `pnpm --filter @ecad/desktop exec install-electron`
 
 ## Arbeitsweise mit Subagents
 - Du bist Orchestrator. Du schreibst wenig Code selbst, du zerlegst, delegierst und integrierst.
