@@ -77,7 +77,7 @@ describe('Migrationsliste', () => {
 });
 
 describe('Migration v1 -> v3', () => {
-  const list = [...migrations, v2, v3];
+  const list = [v1, v2, v3];
 
   it('migriert beim Öffnen, Original bleibt bis Save bytegleich, Backup beim Save', async () => {
     const original = await readFile(v1file);
@@ -148,7 +148,7 @@ describe('Migration v1 -> v3', () => {
   it('fehlschlagende Migration -> MIGRATION_FAILED, Original bytegleich, keine Arbeitskopie', async () => {
     const original = await readFile(v1file);
     const store = createProjectStoreForTesting(storeOptions(root), {
-      migrations: [...migrations, failing2],
+      migrations: [v1, failing2],
     });
     const r = await store.open(v1file);
     expect(!r.ok && r.error.code).toBe('MIGRATION_FAILED');

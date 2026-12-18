@@ -3,6 +3,7 @@ import { isAbsolute, join, resolve } from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import {
   EcadFile,
+  defaultTitleBlockTemplate,
   ecadError,
   err,
   ok,
@@ -11,11 +12,14 @@ import {
   type Migration,
   type MigrationReport,
   type NewProjectInput,
-  type OpenedProject,
-  type ProjectSession,
-  type ProjectStore,
+  type OpenedDocumentProject,
+  type Page,
+  type ProjectDocumentSession,
+  type ProjectDocumentStore,
+  type ProjectSettings,
   type ProjectStoreOptions,
 } from '@ecad/core';
+import { insertPage, upsertTemplate } from './documentMapping';
 import { errnoCode, nodeFs, type DbFs } from './fsFacade';
 import {
   MigrationError,
@@ -78,7 +82,10 @@ function sourceErrorToEcad(error: unknown, path: string): EcadError {
   return ecadError('FILE_CORRUPT', { path }, errorText(error));
 }
 
-export function createStore(options: ProjectStoreOptions, internals: StoreInternals): ProjectStore {
+export function createStore(
+  options: ProjectStoreOptions,
+  internals: StoreInternals,
+): ProjectDocumentStore {
   validateMigrations(internals.migrations);
   const list = internals.migrations;
   const currentVersion = latestVersion(list);
@@ -113,7 +120,7 @@ export function createStore(options: ProjectStoreOptions, internals: StoreIntern
     await removeWorkCopy(fs, path);
   }
 
-  async function createNew(input: NewProjectInput): Promise<EcadResult<ProjectSession>> {
+  async function createNew(input: NewProjectInput): Promise<EcadResult<ProjectDocumentSession>> {
     const name = validateName(input.name);
     if (!name.ok) return name;
     const description = validateDescription(input.description ?? '');
@@ -129,6 +136,7 @@ export function createStore(options: ProjectStoreOptions, internals: StoreIntern
       db.prepare(
         'INSERT INTO project (id, project_id, name, description, created_at, modified_at, created_with_app_version) VALUES (1, ?, ?, ?, ?, ?, ?)',
       ).run(generateId(), name.value, description.value, now, now, options.appVersion);
+      seedNewProject(db, generateId());
       const session = new ProjectSessionImpl({
         sessionId: work.sessionId,
         db,
@@ -154,6 +162,37 @@ export function createStore(options: ProjectStoreOptions, internals: StoreIntern
       }
       return err(ecadError('INTERNAL', undefined, errorText(error)));
     }
+  }
+
+  /**
+   * Inhalt eines neuen Projekts (ADR 0010): aktuelle Standardvorlage aus core und Seite 1 (Schaltplan,
+   * Format/Ausrichtung/Vorlage aus den Einstellungen). Nur, wenn das Schema Seiten kennt (synthetische
+   * Migrationslisten in Tests haben sie nicht).
+   */
+  function seedNewProject(db: DatabaseSync, pageId: string): void {
+    const hasPages = db
+      .prepare("SELECT 1 FROM sqlite_schema WHERE type = 'table' AND name = 'page'")
+      .get();
+    if (hasPages === undefined) return;
+    upsertTemplate(db, defaultTitleBlockTemplate);
+    const row = db.prepare('SELECT data FROM project_settings WHERE id = 1').get();
+    const raw = row?.['data'];
+    if (typeof raw !== 'string') throw new Error('project_settings row missing');
+    const settings = JSON.parse(raw) as ProjectSettings;
+    const page: Page = {
+      id: pageId,
+      kind: 'schematic',
+      functionNodeId: null,
+      locationNodeId: null,
+      number: 1,
+      title: '',
+      format: settings.defaultPageFormat,
+      orientation: settings.defaultPageOrientation,
+      templateId: settings.defaultTemplateId,
+      gridSize: null,
+      fieldValues: {},
+    };
+    insertPage(db, page);
   }
 
   /**
@@ -241,7 +280,10 @@ export function createStore(options: ProjectStoreOptions, internals: StoreIntern
     return ok({ fileVersion });
   }
 
-  async function open(filePath: string): Promise<EcadResult<OpenedProject>> {
+  async function openInternal(
+    filePath: string,
+    template: NewProjectInput | null,
+  ): Promise<EcadResult<OpenedDocumentProject>> {
     if (!isAbsolute(filePath)) {
       return err(ecadError('VALIDATION_FAILED', { field: 'filePath' }, 'Path must be absolute'));
     }
@@ -284,6 +326,19 @@ export function createStore(options: ProjectStoreOptions, internals: StoreIntern
           logger: migrationLogger,
         });
         readProjectInfo(db);
+        if (template !== null) {
+          const now = clock().toISOString();
+          db.prepare(
+            'UPDATE project SET project_id = ?, name = ?, description = ?, created_at = ?, modified_at = ?, created_with_app_version = ? WHERE id = 1',
+          ).run(
+            generateId(),
+            template.name.trim(),
+            template.description ?? '',
+            now,
+            now,
+            options.appVersion,
+          );
+        }
       } catch (error) {
         await discard(db, work.path);
         db = undefined;
@@ -307,9 +362,9 @@ export function createStore(options: ProjectStoreOptions, internals: StoreIntern
         sessionId: work.sessionId,
         db,
         workCopyPath: work.path,
-        filePath: source,
-        knownStat: stat,
-        knownCompanions,
+        filePath: template === null ? source : null,
+        knownStat: template === null ? stat : null,
+        knownCompanions: template === null ? knownCompanions : {},
         pendingBackup:
           migration === null ? null : { fromVersion: migration.fromVersion, sourcePath: source },
         fs,
@@ -328,5 +383,24 @@ export function createStore(options: ProjectStoreOptions, internals: StoreIntern
     }
   }
 
-  return { currentSchemaVersion: currentVersion, createNew, open };
+  function open(filePath: string): Promise<EcadResult<OpenedDocumentProject>> {
+    return openInternal(filePath, null);
+  }
+
+  async function createFromTemplate(
+    templateFilePath: string,
+    input: NewProjectInput,
+  ): Promise<EcadResult<ProjectDocumentSession>> {
+    const name = validateName(input.name);
+    if (!name.ok) return name;
+    const description = validateDescription(input.description ?? '');
+    if (!description.ok) return description;
+    const opened = await openInternal(templateFilePath, {
+      name: name.value,
+      description: description.value,
+    });
+    return opened.ok ? ok(opened.value.session) : opened;
+  }
+
+  return { currentSchemaVersion: currentVersion, createNew, open, createFromTemplate };
 }

@@ -3,17 +3,28 @@ import { basename, dirname, join, resolve } from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import {
   ProjectInfoLimits,
+  applyChangeSet,
+  canonicalEquals,
+  createDocumentState,
   ecadError,
   err,
+  getEntity,
   ok,
+  toDocumentSnapshot,
+  validateChangeSet,
+  type ApplyChangesRequest,
+  type ApplyChangesResult,
+  type DocumentSnapshot,
+  type DocumentState,
   type EcadResult,
   type Logger,
+  type ProjectDocumentSession,
   type ProjectInfo,
   type ProjectInfoPatch,
-  type ProjectSession,
   type SaveOptions,
   type SaveReport,
 } from '@ecad/core';
+import { ChangeWriter, CorruptRowError, readDocumentRows } from './documentMapping';
 import { errnoCode, type DbFs, type FsStat } from './fsFacade';
 import { pragmaNumber, sqlLiteral } from './sqlite';
 
@@ -140,7 +151,7 @@ function withExtension(path: string): string {
   return path.toLowerCase().endsWith('.ecad') ? path : `${path}.ecad`;
 }
 
-export class ProjectSessionImpl implements ProjectSession {
+export class ProjectSessionImpl implements ProjectDocumentSession {
   readonly sessionId: string;
   private readonly db: DatabaseSync;
   private readonly workCopyPath: string;
@@ -159,6 +170,10 @@ export class ProjectSessionImpl implements ProjectSession {
   private closed = false;
   private readonly schemaVersion: number;
   private tail: Promise<unknown> = Promise.resolve();
+  private revision = 0;
+  /** Zwischenspeicher des Dokumentzustands (== Inhalt der Arbeitskopie); `null` = neu lesen. */
+  private docState: DocumentState | null = null;
+  private writer: ChangeWriter | null = null;
 
   constructor(init: SessionInit) {
     this.sessionId = init.sessionId;
@@ -187,6 +202,121 @@ export class ProjectSessionImpl implements ProjectSession {
 
   isDirty(): boolean {
     return !this.closed && this.dirty;
+  }
+
+  getRevision(): number {
+    return this.revision;
+  }
+
+  loadDocument(): Promise<EcadResult<DocumentSnapshot>> {
+    return this.enqueue(() => {
+      this.docState = null;
+      const state = this.readState();
+      if (!state.ok) return state;
+      this.docState = state.value;
+      return ok(toDocumentSnapshot(state.value, this.sessionId, this.revision));
+    });
+  }
+
+  applyChanges(request: ApplyChangesRequest): Promise<EcadResult<ApplyChangesResult>> {
+    return this.enqueue(() => {
+      if (request.sessionId !== this.sessionId || request.baseRevision !== this.revision) {
+        return err(
+          ecadError(
+            'REVISION_CONFLICT',
+            { expectedRevision: this.revision, baseRevision: request.baseRevision },
+            'Session or base revision does not match the current session',
+          ),
+        );
+      }
+      const cs = request.changeSet;
+      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- Eingabe kommt über IPC, Typen sind dort nicht garantiert
+      if (typeof cs !== 'object' || cs === null) {
+        return err(ecadError('VALIDATION_FAILED', { field: 'changeSet' }, 'changeSet missing'));
+      }
+      const shape = validateChangeSet(cs);
+      if (!shape.ok) return shape;
+      const loaded = this.currentState();
+      if (!loaded.ok) return loaded;
+      const state = loaded.value;
+      for (let i = 0; i < cs.changes.length; i++) {
+        const change = cs.changes[i];
+        if (change === undefined) continue;
+        const current = getEntity(state, change.kind, change.id) ?? null;
+        if (!canonicalEquals(change.before, current)) {
+          return err(
+            ecadError(
+              'REVISION_CONFLICT',
+              { index: i, kind: change.kind },
+              'before value does not match the stored state',
+            ),
+          );
+        }
+      }
+      const next = applyChangeSet(state, cs);
+      if (!next.ok) return next;
+      if (cs.changes.length > 0) {
+        this.writeChanges(cs);
+        this.docState = next.value;
+        this.dirty = true;
+      }
+      this.revision += 1;
+      return ok({ revision: this.revision });
+    });
+  }
+
+  /** Eine Transaktion; bei Fehler Rollback und Zwischenspeicher verwerfen. */
+  private writeChanges(cs: ApplyChangesRequest['changeSet']): void {
+    this.writer ??= new ChangeWriter(this.db);
+    this.db.exec('BEGIN IMMEDIATE');
+    try {
+      this.db.exec('PRAGMA defer_foreign_keys = ON');
+      for (const change of cs.changes) this.writer.write(change);
+      this.db
+        .prepare('UPDATE project SET modified_at = ? WHERE id = 1')
+        .run(this.clock().toISOString());
+      this.db.exec('COMMIT');
+    } catch (error) {
+      this.docState = null;
+      try {
+        this.db.exec('ROLLBACK');
+      } catch {
+        // Transaktion ist bereits beendet.
+      }
+      throw error;
+    }
+  }
+
+  private currentState(): EcadResult<DocumentState> {
+    if (this.docState !== null) return ok(this.docState);
+    const read = this.readState();
+    if (read.ok) this.docState = read.value;
+    return read;
+  }
+
+  /** Liest die Arbeitskopie und validiert sie über core. Verstöße -> FILE_CORRUPT. */
+  private readState(): EcadResult<DocumentState> {
+    try {
+      const rows = readDocumentRows(this.db);
+      const state = createDocumentState({
+        sessionId: this.sessionId,
+        revision: this.revision,
+        ...rows,
+      });
+      if (state.ok) return state;
+      return err(
+        ecadError(
+          'FILE_CORRUPT',
+          { reason: 'INVALID_DOCUMENT', ...(state.error.params ?? {}) },
+          state.error.detail ?? 'document content invalid',
+        ),
+      );
+    } catch (error) {
+      if (error instanceof CorruptRowError) {
+        return err(ecadError('FILE_CORRUPT', { reason: 'INVALID_ROW' }, error.message));
+      }
+      throw error;
+    }
   }
 
   getInfo(): Promise<EcadResult<ProjectInfo>> {

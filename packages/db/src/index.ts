@@ -1,11 +1,11 @@
-import type { ProjectStoreFactory } from '@ecad/core';
+import type { ProjectDocumentStoreFactory, ProjectStoreFactory } from '@ecad/core';
 import { migrations } from './migrations/index';
 import { createStore, type StoreInternals } from './store';
 
 export { migrations, CURRENT_SCHEMA_VERSION } from './migrations/index';
 
 /** Persistenz-Contract (`ProjectStoreFactory`) mit der echten Migrationsliste. */
-export const createProjectStore: ProjectStoreFactory = (options) =>
+export const createProjectStore: ProjectDocumentStoreFactory = (options) =>
   createStore(options, { migrations });
 
 /**

@@ -1,0 +1,380 @@
+import type { DatabaseSync, SQLInputValue, StatementSync } from 'node:sqlite';
+import {
+  canonicalJson,
+  type DocumentSnapshot,
+  type EntityChange,
+  type Layer,
+  type Page,
+  type PageObject,
+  type ProjectProperty,
+  type ProjectSettings,
+  type StructureNode,
+  type TitleBlockTemplate,
+} from '@ecad/core';
+
+/**
+ * Abbildung Entität <-> Tabellenzeile (ADR 0010) als reine Funktionen plus dünne Lese-/Schreibschicht.
+ * Die Zeilen werden beim Lesen nur strukturell auf Spaltentypen geprüft; die inhaltliche Prüfung
+ * (Wertebereiche, Referenzen, Eindeutigkeit) macht core über `createDocumentState`.
+ */
+
+/** Zeile verletzt das Dateiformat (falscher Spaltentyp, ungültiges JSON). Führt zu FILE_CORRUPT. */
+export class CorruptRowError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'CorruptRowError';
+  }
+}
+
+export type Row = Readonly<Record<string, unknown>>;
+export type Params = SQLInputValue[];
+
+function text(row: Row, column: string): string {
+  const v = row[column];
+  if (typeof v === 'string') return v;
+  throw new CorruptRowError(`column ${column} is not text`);
+}
+
+function textOrNull(row: Row, column: string): string | null {
+  const v = row[column];
+  if (v === null) return null;
+  if (typeof v === 'string') return v;
+  throw new CorruptRowError(`column ${column} is not text or NULL`);
+}
+
+function int(row: Row, column: string): number {
+  const v = row[column];
+  if (typeof v === 'number' && Number.isSafeInteger(v)) return v;
+  throw new CorruptRowError(`column ${column} is not an integer`);
+}
+
+function intOrNull(row: Row, column: string): number | null {
+  return row[column] === null ? null : int(row, column);
+}
+
+function flag(row: Row, column: string): boolean {
+  const v = int(row, column);
+  if (v === 0) return false;
+  if (v === 1) return true;
+  throw new CorruptRowError(`column ${column} is not 0 or 1`);
+}
+
+function jsonObject(row: Row, column: string): Record<string, unknown> {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text(row, column));
+  } catch (error) {
+    if (error instanceof CorruptRowError) throw error;
+    throw new CorruptRowError(`column ${column} is not valid JSON`);
+  }
+  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+    throw new CorruptRowError(`column ${column} is not a JSON object`);
+  }
+  return parsed as Record<string, unknown>;
+}
+
+// --- Zeile -> Entität -------------------------------------------------------------------------
+
+export function rowToSettings(row: Row): ProjectSettings {
+  return jsonObject(row, 'data') as unknown as ProjectSettings;
+}
+
+export function rowToProperty(row: Row): ProjectProperty {
+  return { key: text(row, 'key'), value: text(row, 'value') };
+}
+
+export function rowToStructureNode(row: Row): StructureNode {
+  return {
+    id: text(row, 'id'),
+    aspect: text(row, 'aspect') as StructureNode['aspect'],
+    parentId: textOrNull(row, 'parent_id'),
+    code: text(row, 'code'),
+    description: text(row, 'description'),
+    sortOrder: int(row, 'sort_order'),
+  };
+}
+
+export function rowToLayer(row: Row): Layer {
+  return {
+    id: text(row, 'id'),
+    name: text(row, 'name'),
+    builtinKey: textOrNull(row, 'builtin_key') as Layer['builtinKey'],
+    color: text(row, 'color'),
+    lineWidth: int(row, 'line_width'),
+    lineType: text(row, 'line_type') as Layer['lineType'],
+    visible: flag(row, 'visible'),
+    locked: flag(row, 'locked'),
+    printable: flag(row, 'printable'),
+    sortOrder: int(row, 'sort_order'),
+  };
+}
+
+export function rowToTemplate(row: Row): TitleBlockTemplate {
+  return {
+    id: text(row, 'id'),
+    name: text(row, 'name'),
+    builtinKey: textOrNull(row, 'builtin_key'),
+    definition: jsonObject(row, 'definition') as unknown as TitleBlockTemplate['definition'],
+  };
+}
+
+export function rowToPage(row: Row): Page {
+  const fieldValues = jsonObject(row, 'field_values');
+  return {
+    id: text(row, 'id'),
+    kind: text(row, 'kind') as Page['kind'],
+    functionNodeId: textOrNull(row, 'function_node_id'),
+    locationNodeId: textOrNull(row, 'location_node_id'),
+    number: int(row, 'number'),
+    title: text(row, 'title'),
+    format: text(row, 'format') as Page['format'],
+    orientation: text(row, 'orientation') as Page['orientation'],
+    templateId: textOrNull(row, 'template_id'),
+    gridSize: intOrNull(row, 'grid_size'),
+    fieldValues: fieldValues as Page['fieldValues'],
+  };
+}
+
+export function rowToPageObject(row: Row): PageObject {
+  const data = jsonObject(row, 'data');
+  return {
+    ...data,
+    id: text(row, 'id'),
+    pageId: text(row, 'page_id'),
+    layerId: text(row, 'layer_id'),
+    kind: text(row, 'kind'),
+    z: int(row, 'z'),
+  } as unknown as PageObject;
+}
+
+// --- Entität -> Parameter ---------------------------------------------------------------------
+
+export function settingsToData(settings: ProjectSettings): string {
+  return canonicalJson(settings);
+}
+
+export function structureNodeToParams(n: StructureNode): Params {
+  return [n.id, n.aspect, n.parentId, n.code, n.description, n.sortOrder];
+}
+
+export function layerToParams(l: Layer): Params {
+  return [
+    l.id,
+    l.name,
+    l.builtinKey,
+    l.color,
+    l.lineWidth,
+    l.lineType,
+    l.visible ? 1 : 0,
+    l.locked ? 1 : 0,
+    l.printable ? 1 : 0,
+    l.sortOrder,
+  ];
+}
+
+export function templateToParams(t: TitleBlockTemplate): Params {
+  return [t.id, t.name, t.builtinKey, canonicalJson(t.definition)];
+}
+
+export function pageToParams(p: Page): Params {
+  return [
+    p.id,
+    p.kind,
+    p.functionNodeId,
+    p.locationNodeId,
+    p.number,
+    p.title,
+    p.format,
+    p.orientation,
+    p.templateId,
+    p.gridSize,
+    canonicalJson(p.fieldValues),
+  ];
+}
+
+/** Art-spezifische Felder eines Objekts (alles außer den Spalten `id`, `page_id`, `layer_id`, `kind`, `z`). */
+export function pageObjectData(o: PageObject): string {
+  const { id: _id, pageId: _pageId, layerId: _layerId, kind: _kind, z: _z, ...rest } = o;
+  return canonicalJson(rest);
+}
+
+export function pageObjectToParams(o: PageObject): Params {
+  return [o.id, o.pageId, o.layerId, o.kind, o.z, pageObjectData(o)];
+}
+
+// --- Tabellen ---------------------------------------------------------------------------------
+
+interface TableSpec {
+  readonly table: string;
+  readonly key: string;
+  readonly columns: readonly string[];
+  readonly orderBy: string;
+}
+
+const TABLES = {
+  property: {
+    table: 'project_property',
+    key: 'key',
+    columns: ['key', 'value'],
+    orderBy: 'key',
+  },
+  structureNode: {
+    table: 'structure_node',
+    key: 'id',
+    columns: ['id', 'aspect', 'parent_id', 'code', 'description', 'sort_order'],
+    orderBy: 'id',
+  },
+  layer: {
+    table: 'layer',
+    key: 'id',
+    columns: [
+      'id',
+      'name',
+      'builtin_key',
+      'color',
+      'line_width',
+      'line_type',
+      'visible',
+      'locked',
+      'printable',
+      'sort_order',
+    ],
+    orderBy: 'id',
+  },
+  titleBlockTemplate: {
+    table: 'title_block_template',
+    key: 'id',
+    columns: ['id', 'name', 'builtin_key', 'definition'],
+    orderBy: 'id',
+  },
+  page: {
+    table: 'page',
+    key: 'id',
+    columns: [
+      'id',
+      'kind',
+      'function_node_id',
+      'location_node_id',
+      'number',
+      'title',
+      'format',
+      'orientation',
+      'template_id',
+      'grid_size',
+      'field_values',
+    ],
+    orderBy: 'id',
+  },
+  pageObject: {
+    table: 'page_object',
+    key: 'id',
+    columns: ['id', 'page_id', 'layer_id', 'kind', 'z', 'data'],
+    orderBy: 'id',
+  },
+} as const satisfies Record<string, TableSpec>;
+
+function upsertSql(spec: TableSpec): string {
+  const placeholders = spec.columns.map(() => '?').join(', ');
+  const updates = spec.columns
+    .filter((c) => c !== spec.key)
+    .map((c) => `${c} = excluded.${c}`)
+    .join(', ');
+  return `INSERT INTO ${spec.table} (${spec.columns.join(', ')}) VALUES (${placeholders}) ON CONFLICT (${spec.key}) DO UPDATE SET ${updates}`;
+}
+
+// --- Lesen ------------------------------------------------------------------------------------
+
+/** Liest alle Dokumentzeilen (sortiert nach ID bzw. Schlüssel). Wirft `CorruptRowError`. */
+export function readDocumentRows(
+  db: DatabaseSync,
+): Omit<DocumentSnapshot, 'sessionId' | 'revision'> {
+  const all = (spec: TableSpec): Row[] =>
+    db.prepare(`SELECT * FROM ${spec.table} ORDER BY ${spec.orderBy}`).all();
+  const settingsRows = db.prepare('SELECT data FROM project_settings WHERE id = 1').all();
+  const settingsRow = settingsRows[0];
+  if (settingsRow === undefined) throw new CorruptRowError('project_settings row missing');
+  return {
+    settings: rowToSettings(settingsRow),
+    properties: all(TABLES.property).map(rowToProperty),
+    structureNodes: all(TABLES.structureNode).map(rowToStructureNode),
+    layers: all(TABLES.layer).map(rowToLayer),
+    titleBlockTemplates: all(TABLES.titleBlockTemplate).map(rowToTemplate),
+    pages: all(TABLES.page).map(rowToPage),
+    pageObjects: all(TABLES.pageObject).map(rowToPageObject),
+  };
+}
+
+// --- Schreiben --------------------------------------------------------------------------------
+
+/** Vorbereitete Statements zum Schreiben von Änderungen (pro Sitzung einmal). */
+export class ChangeWriter {
+  private readonly upserts = new Map<string, StatementSync>();
+  private readonly deletes = new Map<string, StatementSync>();
+  private readonly updateSettings: StatementSync;
+
+  constructor(private readonly db: DatabaseSync) {
+    this.updateSettings = db.prepare('UPDATE project_settings SET data = ? WHERE id = 1');
+  }
+
+  private upsert(kind: keyof typeof TABLES): StatementSync {
+    let stmt = this.upserts.get(kind);
+    if (stmt === undefined) {
+      stmt = this.db.prepare(upsertSql(TABLES[kind]));
+      this.upserts.set(kind, stmt);
+    }
+    return stmt;
+  }
+
+  private remove(kind: keyof typeof TABLES): StatementSync {
+    let stmt = this.deletes.get(kind);
+    if (stmt === undefined) {
+      const spec = TABLES[kind];
+      stmt = this.db.prepare(`DELETE FROM ${spec.table} WHERE ${spec.key} = ?`);
+      this.deletes.set(kind, stmt);
+    }
+    return stmt;
+  }
+
+  /** Schreibt eine Änderung (Nachher-Zustand bzw. Löschen). Muss in einer Transaktion laufen. */
+  write(change: EntityChange): void {
+    if (change.kind === 'settings') {
+      if (change.after !== null) this.updateSettings.run(settingsToData(change.after));
+      return;
+    }
+    const kind = change.kind;
+    if (change.after === null) {
+      this.remove(kind).run(change.id);
+      return;
+    }
+    switch (change.kind) {
+      case 'property':
+        this.upsert('property').run(...([change.after.key, change.after.value] as Params));
+        break;
+      case 'structureNode':
+        this.upsert('structureNode').run(...structureNodeToParams(change.after));
+        break;
+      case 'layer':
+        this.upsert('layer').run(...layerToParams(change.after));
+        break;
+      case 'titleBlockTemplate':
+        this.upsert('titleBlockTemplate').run(...templateToParams(change.after));
+        break;
+      case 'page':
+        this.upsert('page').run(...pageToParams(change.after));
+        break;
+      case 'pageObject':
+        this.upsert('pageObject').run(...pageObjectToParams(change.after));
+        break;
+    }
+  }
+}
+
+/** Fügt eine Seite ein (für „Neu“). */
+export function insertPage(db: DatabaseSync, page: Page): void {
+  db.prepare(upsertSql(TABLES.page)).run(...pageToParams(page));
+}
+
+/** Ersetzt die Vorlage mit gleicher ID (für „Neu“: aktuelle Standardvorlage aus core). */
+export function upsertTemplate(db: DatabaseSync, template: TitleBlockTemplate): void {
+  db.prepare(upsertSql(TABLES.titleBlockTemplate)).run(...templateToParams(template));
+}

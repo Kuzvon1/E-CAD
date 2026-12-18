@@ -1,0 +1,1962 @@
+{
+  "settings": {
+    "designationStyle": "repeatPrefix",
+    "defaultPageFormat": "A3",
+    "defaultPageOrientation": "landscape",
+    "defaultTemplateId": "00000000-0000-4000-8000-000000000201",
+    "gridSize": 400,
+    "defaultTextHeight": 350
+  },
+  "properties": [
+    {
+      "key": "customer",
+      "value": "Beispiel GmbH"
+    },
+    {
+      "key": "projectNumber",
+      "value": "P-2026-001"
+    }
+  ],
+  "structureNodes": [
+    {
+      "id": "1705ad44-0000-4000-8000-000000000002",
+      "aspect": "function",
+      "parentId": null,
+      "code": "A1",
+      "description": "Förderanlage 1",
+      "sortOrder": 10
+    },
+    {
+      "id": "1705ad44-0000-4000-8000-000000000003",
+      "aspect": "location",
+      "parentId": null,
+      "code": "S1",
+      "description": "Schaltschrank 1",
+      "sortOrder": 10
+    },
+    {
+      "id": "5eed0000-0000-4000-8000-000000000002",
+      "aspect": "function",
+      "parentId": "1705ad44-0000-4000-8000-000000000002",
+      "code": "M2",
+      "description": "Motor 2",
+      "sortOrder": 20
+    }
+  ],
+  "layers": [
+    {
+      "name": "",
+      "visible": true,
+      "locked": false,
+      "printable": true,
+      "lineType": "solid",
+      "id": "00000000-0000-4000-8000-000000000101",
+      "builtinKey": "graphics",
+      "color": "#000000",
+      "lineWidth": 25,
+      "sortOrder": 0
+    },
+    {
+      "name": "",
+      "visible": true,
+      "locked": false,
+      "printable": true,
+      "lineType": "solid",
+      "id": "00000000-0000-4000-8000-000000000102",
+      "builtinKey": "text",
+      "color": "#000000",
+      "lineWidth": 25,
+      "sortOrder": 1
+    },
+    {
+      "name": "",
+      "visible": true,
+      "locked": false,
+      "printable": true,
+      "lineType": "solid",
+      "id": "00000000-0000-4000-8000-000000000103",
+      "builtinKey": "dimensions",
+      "color": "#1f4e79",
+      "lineWidth": 18,
+      "sortOrder": 2
+    },
+    {
+      "name": "",
+      "visible": true,
+      "locked": false,
+      "printable": true,
+      "lineType": "solid",
+      "id": "00000000-0000-4000-8000-000000000104",
+      "builtinKey": "frame",
+      "color": "#000000",
+      "lineWidth": 50,
+      "sortOrder": 3
+    },
+    {
+      "id": "1705ad44-0000-4000-8000-000000000001",
+      "name": "Hilfslinien",
+      "builtinKey": null,
+      "color": "#c00000",
+      "lineWidth": 35,
+      "lineType": "dashed",
+      "visible": true,
+      "locked": false,
+      "printable": true,
+      "sortOrder": 4
+    }
+  ],
+  "titleBlockTemplates": [
+    {
+      "id": "00000000-0000-4000-8000-000000000201",
+      "name": "Standard",
+      "builtinKey": "default",
+      "definition": {
+        "format": "ecad-studio.title-block",
+        "formatVersion": 1,
+        "frame": {
+          "margins": {
+            "left": 2000,
+            "top": 500,
+            "right": 500,
+            "bottom": 500
+          },
+          "lineWidth": 70,
+          "zones": {
+            "targetSize": 5000,
+            "stripWidth": 500,
+            "textHeight": 250
+          }
+        },
+        "titleBlock": {
+          "width": 18000,
+          "height": 5600,
+          "graphics": [
+            {
+              "kind": "rectangle",
+              "origin": {
+                "x": 0,
+                "y": 0
+              },
+              "width": 18000,
+              "height": 5600,
+              "lineWidth": 50,
+              "fill": null
+            },
+            {
+              "kind": "line",
+              "start": {
+                "x": 0,
+                "y": 1400
+              },
+              "end": {
+                "x": 18000,
+                "y": 1400
+              },
+              "width": 25,
+              "lineType": "solid"
+            },
+            {
+              "kind": "line",
+              "start": {
+                "x": 0,
+                "y": 2800
+              },
+              "end": {
+                "x": 18000,
+                "y": 2800
+              },
+              "width": 25,
+              "lineType": "solid"
+            },
+            {
+              "kind": "line",
+              "start": {
+                "x": 0,
+                "y": 4200
+              },
+              "end": {
+                "x": 18000,
+                "y": 4200
+              },
+              "width": 25,
+              "lineType": "solid"
+            },
+            {
+              "kind": "line",
+              "start": {
+                "x": 9000,
+                "y": 0
+              },
+              "end": {
+                "x": 9000,
+                "y": 5600
+              },
+              "width": 25,
+              "lineType": "solid"
+            },
+            {
+              "kind": "text",
+              "position": {
+                "x": 150,
+                "y": 120
+              },
+              "content": "Kunde",
+              "labelKey": "titleBlock.labels.customer",
+              "height": 180,
+              "rotation": 0,
+              "hAlign": "left",
+              "vAlign": "top",
+              "font": "standard"
+            },
+            {
+              "kind": "text",
+              "position": {
+                "x": 9150,
+                "y": 120
+              },
+              "content": "Seitenbeschreibung",
+              "labelKey": "titleBlock.labels.title",
+              "height": 180,
+              "rotation": 0,
+              "hAlign": "left",
+              "vAlign": "top",
+              "font": "standard"
+            },
+            {
+              "kind": "text",
+              "position": {
+                "x": 150,
+                "y": 1520
+              },
+              "content": "Projekt",
+              "labelKey": "titleBlock.labels.project",
+              "height": 180,
+              "rotation": 0,
+              "hAlign": "left",
+              "vAlign": "top",
+              "font": "standard"
+            },
+            {
+              "kind": "text",
+              "position": {
+                "x": 9150,
+                "y": 1520
+              },
+              "content": "Kennzeichnung",
+              "labelKey": "titleBlock.labels.designation",
+              "height": 180,
+              "rotation": 0,
+              "hAlign": "left",
+              "vAlign": "top",
+              "font": "standard"
+            },
+            {
+              "kind": "text",
+              "position": {
+                "x": 150,
+                "y": 2920
+              },
+              "content": "Projektnummer",
+              "labelKey": "titleBlock.labels.projectNumber",
+              "height": 180,
+              "rotation": 0,
+              "hAlign": "left",
+              "vAlign": "top",
+              "font": "standard"
+            },
+            {
+              "kind": "text",
+              "position": {
+                "x": 9150,
+                "y": 2920
+              },
+              "content": "Bearbeiter",
+              "labelKey": "titleBlock.labels.drawnBy",
+              "height": 180,
+              "rotation": 0,
+              "hAlign": "left",
+              "vAlign": "top",
+              "font": "standard"
+            },
+            {
+              "kind": "text",
+              "position": {
+                "x": 150,
+                "y": 4320
+              },
+              "content": "Firma",
+              "labelKey": "titleBlock.labels.company",
+              "height": 180,
+              "rotation": 0,
+              "hAlign": "left",
+              "vAlign": "top",
+              "font": "standard"
+            },
+            {
+              "kind": "text",
+              "position": {
+                "x": 9150,
+                "y": 4320
+              },
+              "content": "Datum",
+              "labelKey": "titleBlock.labels.date",
+              "height": 180,
+              "rotation": 0,
+              "hAlign": "left",
+              "vAlign": "top",
+              "font": "standard"
+            },
+            {
+              "kind": "text",
+              "position": {
+                "x": 17000,
+                "y": 5450
+              },
+              "content": "/",
+              "labelKey": null,
+              "height": 350,
+              "rotation": 0,
+              "hAlign": "center",
+              "vAlign": "baseline",
+              "font": "standard"
+            }
+          ],
+          "fields": [
+            {
+              "key": "customer",
+              "source": "project.property.customer",
+              "position": {
+                "x": 150,
+                "y": 1250
+              },
+              "height": 350,
+              "hAlign": "left",
+              "vAlign": "baseline",
+              "font": "standard",
+              "maxWidth": 8700
+            },
+            {
+              "key": "title",
+              "source": "page.title",
+              "position": {
+                "x": 9150,
+                "y": 1250
+              },
+              "height": 350,
+              "hAlign": "left",
+              "vAlign": "baseline",
+              "font": "standard",
+              "maxWidth": 8700
+            },
+            {
+              "key": "project",
+              "source": "project.name",
+              "position": {
+                "x": 150,
+                "y": 2650
+              },
+              "height": 350,
+              "hAlign": "left",
+              "vAlign": "baseline",
+              "font": "standard",
+              "maxWidth": 8700
+            },
+            {
+              "key": "designation",
+              "source": "page.designation",
+              "position": {
+                "x": 9150,
+                "y": 2650
+              },
+              "height": 350,
+              "hAlign": "left",
+              "vAlign": "baseline",
+              "font": "standard",
+              "maxWidth": 8700
+            },
+            {
+              "key": "projectNumber",
+              "source": "project.property.projectNumber",
+              "position": {
+                "x": 150,
+                "y": 4050
+              },
+              "height": 350,
+              "hAlign": "left",
+              "vAlign": "baseline",
+              "font": "standard",
+              "maxWidth": 8700
+            },
+            {
+              "key": "drawnBy",
+              "source": "page.field.drawnBy",
+              "position": {
+                "x": 9150,
+                "y": 4050
+              },
+              "height": 350,
+              "hAlign": "left",
+              "vAlign": "baseline",
+              "font": "standard",
+              "maxWidth": 8700
+            },
+            {
+              "key": "company",
+              "source": "project.property.company",
+              "position": {
+                "x": 150,
+                "y": 5450
+              },
+              "height": 350,
+              "hAlign": "left",
+              "vAlign": "baseline",
+              "font": "standard",
+              "maxWidth": 8700
+            },
+            {
+              "key": "date",
+              "source": "page.field.date",
+              "position": {
+                "x": 9150,
+                "y": 5450
+              },
+              "height": 350,
+              "hAlign": "left",
+              "vAlign": "baseline",
+              "font": "standard",
+              "maxWidth": 8700
+            },
+            {
+              "key": "sheetIndex",
+              "source": "page.index",
+              "position": {
+                "x": 16300,
+                "y": 5450
+              },
+              "height": 350,
+              "hAlign": "right",
+              "vAlign": "baseline",
+              "font": "standard",
+              "maxWidth": 800
+            },
+            {
+              "key": "sheetCount",
+              "source": "page.count",
+              "position": {
+                "x": 17850,
+                "y": 5450
+              },
+              "height": 350,
+              "hAlign": "right",
+              "vAlign": "baseline",
+              "font": "standard",
+              "maxWidth": 800
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "5eed0000-0000-4000-8000-000000000001",
+      "name": "Eigene Vorlage",
+      "builtinKey": null,
+      "definition": {
+        "format": "ecad-studio.title-block",
+        "formatVersion": 1,
+        "frame": {
+          "margins": {
+            "left": 2000,
+            "top": 500,
+            "right": 500,
+            "bottom": 500
+          },
+          "lineWidth": 70,
+          "zones": null
+        },
+        "titleBlock": {
+          "width": 18000,
+          "height": 5600,
+          "graphics": [
+            {
+              "kind": "rectangle",
+              "origin": {
+                "x": 0,
+                "y": 0
+              },
+              "width": 18000,
+              "height": 5600,
+              "lineWidth": 50,
+              "fill": null
+            },
+            {
+              "kind": "line",
+              "start": {
+                "x": 0,
+                "y": 1400
+              },
+              "end": {
+                "x": 18000,
+                "y": 1400
+              },
+              "width": 25,
+              "lineType": "solid"
+            },
+            {
+              "kind": "line",
+              "start": {
+                "x": 0,
+                "y": 2800
+              },
+              "end": {
+                "x": 18000,
+                "y": 2800
+              },
+              "width": 25,
+              "lineType": "solid"
+            },
+            {
+              "kind": "line",
+              "start": {
+                "x": 0,
+                "y": 4200
+              },
+              "end": {
+                "x": 18000,
+                "y": 4200
+              },
+              "width": 25,
+              "lineType": "solid"
+            },
+            {
+              "kind": "line",
+              "start": {
+                "x": 9000,
+                "y": 0
+              },
+              "end": {
+                "x": 9000,
+                "y": 5600
+              },
+              "width": 25,
+              "lineType": "solid"
+            },
+            {
+              "kind": "text",
+              "position": {
+                "x": 150,
+                "y": 120
+              },
+              "content": "Kunde",
+              "labelKey": "titleBlock.labels.customer",
+              "height": 180,
+              "rotation": 0,
+              "hAlign": "left",
+              "vAlign": "top",
+              "font": "standard"
+            },
+            {
+              "kind": "text",
+              "position": {
+                "x": 9150,
+                "y": 120
+              },
+              "content": "Seitenbeschreibung",
+              "labelKey": "titleBlock.labels.title",
+              "height": 180,
+              "rotation": 0,
+              "hAlign": "left",
+              "vAlign": "top",
+              "font": "standard"
+            },
+            {
+              "kind": "text",
+              "position": {
+                "x": 150,
+                "y": 1520
+              },
+              "content": "Projekt",
+              "labelKey": "titleBlock.labels.project",
+              "height": 180,
+              "rotation": 0,
+              "hAlign": "left",
+              "vAlign": "top",
+              "font": "standard"
+            },
+            {
+              "kind": "text",
+              "position": {
+                "x": 9150,
+                "y": 1520
+              },
+              "content": "Kennzeichnung",
+              "labelKey": "titleBlock.labels.designation",
+              "height": 180,
+              "rotation": 0,
+              "hAlign": "left",
+              "vAlign": "top",
+              "font": "standard"
+            },
+            {
+              "kind": "text",
+              "position": {
+                "x": 150,
+                "y": 2920
+              },
+              "content": "Projektnummer",
+              "labelKey": "titleBlock.labels.projectNumber",
+              "height": 180,
+              "rotation": 0,
+              "hAlign": "left",
+              "vAlign": "top",
+              "font": "standard"
+            },
+            {
+              "kind": "text",
+              "position": {
+                "x": 9150,
+                "y": 2920
+              },
+              "content": "Bearbeiter",
+              "labelKey": "titleBlock.labels.drawnBy",
+              "height": 180,
+              "rotation": 0,
+              "hAlign": "left",
+              "vAlign": "top",
+              "font": "standard"
+            },
+            {
+              "kind": "text",
+              "position": {
+                "x": 150,
+                "y": 4320
+              },
+              "content": "Firma",
+              "labelKey": "titleBlock.labels.company",
+              "height": 180,
+              "rotation": 0,
+              "hAlign": "left",
+              "vAlign": "top",
+              "font": "standard"
+            },
+            {
+              "kind": "text",
+              "position": {
+                "x": 9150,
+                "y": 4320
+              },
+              "content": "Datum",
+              "labelKey": "titleBlock.labels.date",
+              "height": 180,
+              "rotation": 0,
+              "hAlign": "left",
+              "vAlign": "top",
+              "font": "standard"
+            },
+            {
+              "kind": "text",
+              "position": {
+                "x": 17000,
+                "y": 5450
+              },
+              "content": "/",
+              "labelKey": null,
+              "height": 350,
+              "rotation": 0,
+              "hAlign": "center",
+              "vAlign": "baseline",
+              "font": "standard"
+            }
+          ],
+          "fields": [
+            {
+              "key": "customer",
+              "source": "project.property.customer",
+              "position": {
+                "x": 150,
+                "y": 1250
+              },
+              "height": 350,
+              "hAlign": "left",
+              "vAlign": "baseline",
+              "font": "standard",
+              "maxWidth": 8700
+            },
+            {
+              "key": "title",
+              "source": "page.title",
+              "position": {
+                "x": 9150,
+                "y": 1250
+              },
+              "height": 350,
+              "hAlign": "left",
+              "vAlign": "baseline",
+              "font": "standard",
+              "maxWidth": 8700
+            },
+            {
+              "key": "project",
+              "source": "project.name",
+              "position": {
+                "x": 150,
+                "y": 2650
+              },
+              "height": 350,
+              "hAlign": "left",
+              "vAlign": "baseline",
+              "font": "standard",
+              "maxWidth": 8700
+            },
+            {
+              "key": "designation",
+              "source": "page.designation",
+              "position": {
+                "x": 9150,
+                "y": 2650
+              },
+              "height": 350,
+              "hAlign": "left",
+              "vAlign": "baseline",
+              "font": "standard",
+              "maxWidth": 8700
+            },
+            {
+              "key": "projectNumber",
+              "source": "project.property.projectNumber",
+              "position": {
+                "x": 150,
+                "y": 4050
+              },
+              "height": 350,
+              "hAlign": "left",
+              "vAlign": "baseline",
+              "font": "standard",
+              "maxWidth": 8700
+            },
+            {
+              "key": "drawnBy",
+              "source": "page.field.drawnBy",
+              "position": {
+                "x": 9150,
+                "y": 4050
+              },
+              "height": 350,
+              "hAlign": "left",
+              "vAlign": "baseline",
+              "font": "standard",
+              "maxWidth": 8700
+            },
+            {
+              "key": "company",
+              "source": "project.property.company",
+              "position": {
+                "x": 150,
+                "y": 5450
+              },
+              "height": 350,
+              "hAlign": "left",
+              "vAlign": "baseline",
+              "font": "standard",
+              "maxWidth": 8700
+            },
+            {
+              "key": "date",
+              "source": "page.field.date",
+              "position": {
+                "x": 9150,
+                "y": 5450
+              },
+              "height": 350,
+              "hAlign": "left",
+              "vAlign": "baseline",
+              "font": "standard",
+              "maxWidth": 8700
+            },
+            {
+              "key": "sheetIndex",
+              "source": "page.index",
+              "position": {
+                "x": 16300,
+                "y": 5450
+              },
+              "height": 350,
+              "hAlign": "right",
+              "vAlign": "baseline",
+              "font": "standard",
+              "maxWidth": 800
+            },
+            {
+              "key": "sheetCount",
+              "source": "page.count",
+              "position": {
+                "x": 17850,
+                "y": 5450
+              },
+              "height": 350,
+              "hAlign": "right",
+              "vAlign": "baseline",
+              "font": "standard",
+              "maxWidth": 800
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "pages": [
+    {
+      "id": "1705ad44-0000-4000-8000-000000000004",
+      "kind": "schematic",
+      "functionNodeId": "1705ad44-0000-4000-8000-000000000002",
+      "locationNodeId": "1705ad44-0000-4000-8000-000000000003",
+      "number": 1,
+      "title": "Gesamtübersicht",
+      "format": "A3",
+      "orientation": "landscape",
+      "templateId": "00000000-0000-4000-8000-000000000201",
+      "gridSize": null,
+      "fieldValues": {
+        "drawnBy": "LK",
+        "date": "2026-12-18"
+      }
+    },
+    {
+      "id": "1705ad44-0000-4000-8000-000000000005",
+      "kind": "cover",
+      "functionNodeId": null,
+      "locationNodeId": null,
+      "number": 1,
+      "title": "Deckblatt",
+      "format": "A4",
+      "orientation": "portrait",
+      "templateId": "00000000-0000-4000-8000-000000000201",
+      "gridSize": 500,
+      "fieldValues": {}
+    },
+    {
+      "id": "5eed0000-0000-4000-8000-000000000003",
+      "kind": "overview",
+      "functionNodeId": "5eed0000-0000-4000-8000-000000000002",
+      "locationNodeId": null,
+      "number": 7,
+      "title": "Übersicht Motor",
+      "format": "A2",
+      "orientation": "landscape",
+      "templateId": "5eed0000-0000-4000-8000-000000000001",
+      "gridSize": 250,
+      "fieldValues": {
+        "drawnBy": "ÄÖÜ"
+      }
+    }
+  ],
+  "pageObjects": [
+    {
+      "id": "1705ad44-0000-4000-8000-000000000006",
+      "pageId": "1705ad44-0000-4000-8000-000000000004",
+      "layerId": "00000000-0000-4000-8000-000000000101",
+      "z": 0,
+      "kind": "line",
+      "start": {
+        "x": 3000,
+        "y": 2000
+      },
+      "end": {
+        "x": 9000,
+        "y": 2000
+      },
+      "stroke": {
+        "color": null,
+        "width": 25,
+        "lineType": "solid"
+      }
+    },
+    {
+      "id": "1705ad44-0000-4000-8000-000000000007",
+      "pageId": "1705ad44-0000-4000-8000-000000000004",
+      "layerId": "00000000-0000-4000-8000-000000000101",
+      "z": 1,
+      "kind": "line",
+      "start": {
+        "x": 3000,
+        "y": 2600
+      },
+      "end": {
+        "x": 9000,
+        "y": 2600
+      },
+      "stroke": {
+        "color": "#0000ff",
+        "width": 40,
+        "lineType": "dashed"
+      }
+    },
+    {
+      "id": "1705ad44-0000-4000-8000-000000000008",
+      "pageId": "1705ad44-0000-4000-8000-000000000004",
+      "layerId": "00000000-0000-4000-8000-000000000101",
+      "z": 2,
+      "kind": "line",
+      "start": {
+        "x": 3000,
+        "y": 3200
+      },
+      "end": {
+        "x": 9000,
+        "y": 3200
+      },
+      "stroke": {
+        "color": null,
+        "width": 55,
+        "lineType": "dotted"
+      }
+    },
+    {
+      "id": "1705ad44-0000-4000-8000-000000000009",
+      "pageId": "1705ad44-0000-4000-8000-000000000004",
+      "layerId": "00000000-0000-4000-8000-000000000101",
+      "z": 3,
+      "kind": "line",
+      "start": {
+        "x": 3000,
+        "y": 3800
+      },
+      "end": {
+        "x": 9000,
+        "y": 3800
+      },
+      "stroke": {
+        "color": "#0000ff",
+        "width": 70,
+        "lineType": "dashDot"
+      }
+    },
+    {
+      "id": "1705ad44-0000-4000-8000-00000000000a",
+      "pageId": "1705ad44-0000-4000-8000-000000000004",
+      "layerId": "00000000-0000-4000-8000-000000000101",
+      "z": 4,
+      "kind": "line",
+      "start": {
+        "x": 3000,
+        "y": 4400
+      },
+      "end": {
+        "x": 9000,
+        "y": 4400
+      },
+      "stroke": {
+        "color": null,
+        "width": 85,
+        "lineType": "dashDotDot"
+      }
+    },
+    {
+      "id": "1705ad44-0000-4000-8000-00000000000b",
+      "pageId": "1705ad44-0000-4000-8000-000000000004",
+      "layerId": "00000000-0000-4000-8000-000000000101",
+      "z": 5,
+      "kind": "line",
+      "start": {
+        "x": 3000,
+        "y": 5500
+      },
+      "end": {
+        "x": 9000,
+        "y": 7500
+      },
+      "stroke": {
+        "color": null,
+        "width": null,
+        "lineType": null
+      }
+    },
+    {
+      "id": "1705ad44-0000-4000-8000-00000000000c",
+      "pageId": "1705ad44-0000-4000-8000-000000000004",
+      "layerId": "00000000-0000-4000-8000-000000000104",
+      "z": 6,
+      "kind": "line",
+      "start": {
+        "x": 3000,
+        "y": 8000
+      },
+      "end": {
+        "x": 9000,
+        "y": 8000
+      },
+      "stroke": {
+        "color": null,
+        "width": 100,
+        "lineType": null
+      }
+    },
+    {
+      "id": "1705ad44-0000-4000-8000-00000000000d",
+      "pageId": "1705ad44-0000-4000-8000-000000000004",
+      "layerId": "00000000-0000-4000-8000-000000000101",
+      "z": 7,
+      "kind": "polyline",
+      "points": [
+        {
+          "x": 10000,
+          "y": 2000
+        },
+        {
+          "x": 12000,
+          "y": 3000
+        },
+        {
+          "x": 13000,
+          "y": 2000
+        },
+        {
+          "x": 14500,
+          "y": 3500
+        },
+        {
+          "x": 16000,
+          "y": 2500
+        }
+      ],
+      "closed": false,
+      "stroke": {
+        "color": "#006400",
+        "width": 35,
+        "lineType": "solid"
+      },
+      "fill": null
+    },
+    {
+      "id": "1705ad44-0000-4000-8000-00000000000e",
+      "pageId": "1705ad44-0000-4000-8000-000000000004",
+      "layerId": "00000000-0000-4000-8000-000000000101",
+      "z": 8,
+      "kind": "polyline",
+      "points": [
+        {
+          "x": 10000,
+          "y": 5000
+        },
+        {
+          "x": 13000,
+          "y": 5000
+        },
+        {
+          "x": 14000,
+          "y": 7000
+        },
+        {
+          "x": 11000,
+          "y": 8000
+        }
+      ],
+      "closed": true,
+      "stroke": {
+        "color": null,
+        "width": null,
+        "lineType": null
+      },
+      "fill": "#cce5ff"
+    },
+    {
+      "id": "1705ad44-0000-4000-8000-00000000000f",
+      "pageId": "1705ad44-0000-4000-8000-000000000004",
+      "layerId": "00000000-0000-4000-8000-000000000101",
+      "z": 9,
+      "kind": "polyline",
+      "points": [
+        {
+          "x": 15000,
+          "y": 5000
+        },
+        {
+          "x": 17000,
+          "y": 5000
+        },
+        {
+          "x": 16000,
+          "y": 7500
+        }
+      ],
+      "closed": true,
+      "stroke": {
+        "color": null,
+        "width": 50,
+        "lineType": "dashDot"
+      },
+      "fill": null
+    },
+    {
+      "id": "1705ad44-0000-4000-8000-000000000010",
+      "pageId": "1705ad44-0000-4000-8000-000000000004",
+      "layerId": "00000000-0000-4000-8000-000000000101",
+      "z": 10,
+      "kind": "rectangle",
+      "origin": {
+        "x": 18000,
+        "y": 2000
+      },
+      "width": 4000,
+      "height": 2500,
+      "stroke": {
+        "color": null,
+        "width": null,
+        "lineType": null
+      },
+      "fill": null
+    },
+    {
+      "id": "1705ad44-0000-4000-8000-000000000011",
+      "pageId": "1705ad44-0000-4000-8000-000000000004",
+      "layerId": "00000000-0000-4000-8000-000000000101",
+      "z": 11,
+      "kind": "rectangle",
+      "origin": {
+        "x": 18000,
+        "y": 5500
+      },
+      "width": 4000,
+      "height": 2500,
+      "stroke": {
+        "color": "#800080",
+        "width": 50,
+        "lineType": "solid"
+      },
+      "fill": "#f0d0f0"
+    },
+    {
+      "id": "1705ad44-0000-4000-8000-000000000012",
+      "pageId": "1705ad44-0000-4000-8000-000000000004",
+      "layerId": "00000000-0000-4000-8000-000000000101",
+      "z": 12,
+      "kind": "circle",
+      "center": {
+        "x": 25000,
+        "y": 3500
+      },
+      "radius": 1500,
+      "stroke": {
+        "color": null,
+        "width": null,
+        "lineType": null
+      },
+      "fill": null
+    },
+    {
+      "id": "1705ad44-0000-4000-8000-000000000013",
+      "pageId": "1705ad44-0000-4000-8000-000000000004",
+      "layerId": "00000000-0000-4000-8000-000000000101",
+      "z": 13,
+      "kind": "circle",
+      "center": {
+        "x": 25000,
+        "y": 6800
+      },
+      "radius": 1000,
+      "stroke": {
+        "color": "#b45f06",
+        "width": 40,
+        "lineType": "dotted"
+      },
+      "fill": "#ffe599"
+    },
+    {
+      "id": "1705ad44-0000-4000-8000-000000000014",
+      "pageId": "1705ad44-0000-4000-8000-000000000004",
+      "layerId": "00000000-0000-4000-8000-000000000101",
+      "z": 14,
+      "kind": "arc",
+      "center": {
+        "x": 29000,
+        "y": 3500
+      },
+      "radius": 1500,
+      "startAngle": 315000,
+      "sweepAngle": 90000,
+      "stroke": {
+        "color": null,
+        "width": null,
+        "lineType": null
+      }
+    },
+    {
+      "id": "1705ad44-0000-4000-8000-000000000015",
+      "pageId": "1705ad44-0000-4000-8000-000000000004",
+      "layerId": "00000000-0000-4000-8000-000000000101",
+      "z": 15,
+      "kind": "arc",
+      "center": {
+        "x": 33000,
+        "y": 3500
+      },
+      "radius": 1500,
+      "startAngle": 0,
+      "sweepAngle": 270000,
+      "stroke": {
+        "color": "#cc0000",
+        "width": 35,
+        "lineType": "solid"
+      }
+    },
+    {
+      "id": "1705ad44-0000-4000-8000-000000000016",
+      "pageId": "1705ad44-0000-4000-8000-000000000004",
+      "layerId": "00000000-0000-4000-8000-000000000101",
+      "z": 16,
+      "kind": "arc",
+      "center": {
+        "x": 29000,
+        "y": 7000
+      },
+      "radius": 1500,
+      "startAngle": 90000,
+      "sweepAngle": -120000,
+      "stroke": {
+        "color": null,
+        "width": null,
+        "lineType": null
+      }
+    },
+    {
+      "id": "1705ad44-0000-4000-8000-000000000017",
+      "pageId": "1705ad44-0000-4000-8000-000000000004",
+      "layerId": "00000000-0000-4000-8000-000000000101",
+      "z": 17,
+      "kind": "arc",
+      "center": {
+        "x": 33000,
+        "y": 7000
+      },
+      "radius": 1200,
+      "startAngle": 200000,
+      "sweepAngle": 359999,
+      "stroke": {
+        "color": null,
+        "width": 25,
+        "lineType": "dashed"
+      }
+    },
+    {
+      "id": "1705ad44-0000-4000-8000-000000000018",
+      "pageId": "1705ad44-0000-4000-8000-000000000004",
+      "layerId": "00000000-0000-4000-8000-000000000101",
+      "z": 18,
+      "kind": "line",
+      "start": {
+        "x": 3800,
+        "y": 11500
+      },
+      "end": {
+        "x": 4200,
+        "y": 11500
+      },
+      "stroke": {
+        "color": null,
+        "width": null,
+        "lineType": null
+      }
+    },
+    {
+      "id": "1705ad44-0000-4000-8000-000000000019",
+      "pageId": "1705ad44-0000-4000-8000-000000000004",
+      "layerId": "00000000-0000-4000-8000-000000000102",
+      "z": 19,
+      "kind": "text",
+      "position": {
+        "x": 4000,
+        "y": 11500
+      },
+      "content": "Ag left/top",
+      "height": 350,
+      "rotation": 0,
+      "hAlign": "left",
+      "vAlign": "top",
+      "font": "standard",
+      "color": null
+    },
+    {
+      "id": "1705ad44-0000-4000-8000-00000000001a",
+      "pageId": "1705ad44-0000-4000-8000-000000000004",
+      "layerId": "00000000-0000-4000-8000-000000000101",
+      "z": 20,
+      "kind": "line",
+      "start": {
+        "x": 3800,
+        "y": 13500
+      },
+      "end": {
+        "x": 4200,
+        "y": 13500
+      },
+      "stroke": {
+        "color": null,
+        "width": null,
+        "lineType": null
+      }
+    },
+    {
+      "id": "1705ad44-0000-4000-8000-00000000001b",
+      "pageId": "1705ad44-0000-4000-8000-000000000004",
+      "layerId": "00000000-0000-4000-8000-000000000102",
+      "z": 21,
+      "kind": "text",
+      "position": {
+        "x": 4000,
+        "y": 13500
+      },
+      "content": "Ag left/middle",
+      "height": 350,
+      "rotation": 0,
+      "hAlign": "left",
+      "vAlign": "middle",
+      "font": "standard",
+      "color": null
+    },
+    {
+      "id": "1705ad44-0000-4000-8000-00000000001c",
+      "pageId": "1705ad44-0000-4000-8000-000000000004",
+      "layerId": "00000000-0000-4000-8000-000000000101",
+      "z": 22,
+      "kind": "line",
+      "start": {
+        "x": 3800,
+        "y": 15500
+      },
+      "end": {
+        "x": 4200,
+        "y": 15500
+      },
+      "stroke": {
+        "color": null,
+        "width": null,
+        "lineType": null
+      }
+    },
+    {
+      "id": "1705ad44-0000-4000-8000-00000000001d",
+      "pageId": "1705ad44-0000-4000-8000-000000000004",
+      "layerId": "00000000-0000-4000-8000-000000000102",
+      "z": 23,
+      "kind": "text",
+      "position": {
+        "x": 4000,
+        "y": 15500
+      },
+      "content": "Ag left/baseline",
+      "height": 350,
+      "rotation": 0,
+      "hAlign": "left",
+      "vAlign": "baseline",
+      "font": "standard",
+      "color": null
+    },
+    {
+      "id": "1705ad44-0000-4000-8000-00000000001e",
+      "pageId": "1705ad44-0000-4000-8000-000000000004",
+      "layerId": "00000000-0000-4000-8000-000000000101",
+      "z": 24,
+      "kind": "line",
+      "start": {
+        "x": 3800,
+        "y": 17500
+      },
+      "end": {
+        "x": 4200,
+        "y": 17500
+      },
+      "stroke": {
+        "color": null,
+        "width": null,
+        "lineType": null
+      }
+    },
+    {
+      "id": "1705ad44-0000-4000-8000-00000000001f",
+      "pageId": "1705ad44-0000-4000-8000-000000000004",
+      "layerId": "00000000-0000-4000-8000-000000000102",
+      "z": 25,
+      "kind": "text",
+      "position": {
+        "x": 4000,
+        "y": 17500
+      },
+      "content": "Ag left/bottom",
+      "height": 350,
+      "rotation": 0,
+      "hAlign": "left",
+      "vAlign": "bottom",
+      "font": "standard",
+      "color": null
+    },
+    {
+      "id": "1705ad44-0000-4000-8000-000000000020",
+      "pageId": "1705ad44-0000-4000-8000-000000000004",
+      "layerId": "00000000-0000-4000-8000-000000000101",
+      "z": 26,
+      "kind": "line",
+      "start": {
+        "x": 8800,
+        "y": 11500
+      },
+      "end": {
+        "x": 9200,
+        "y": 11500
+      },
+      "stroke": {
+        "color": null,
+        "width": null,
+        "lineType": null
+      }
+    },
+    {
+      "id": "1705ad44-0000-4000-8000-000000000021",
+      "pageId": "1705ad44-0000-4000-8000-000000000004",
+      "layerId": "00000000-0000-4000-8000-000000000102",
+      "z": 27,
+      "kind": "text",
+      "position": {
+        "x": 9000,
+        "y": 11500
+      },
+      "content": "Ag center/top",
+      "height": 350,
+      "rotation": 0,
+      "hAlign": "center",
+      "vAlign": "top",
+      "font": "standard",
+      "color": null
+    },
+    {
+      "id": "1705ad44-0000-4000-8000-000000000022",
+      "pageId": "1705ad44-0000-4000-8000-000000000004",
+      "layerId": "00000000-0000-4000-8000-000000000101",
+      "z": 28,
+      "kind": "line",
+      "start": {
+        "x": 8800,
+        "y": 13500
+      },
+      "end": {
+        "x": 9200,
+        "y": 13500
+      },
+      "stroke": {
+        "color": null,
+        "width": null,
+        "lineType": null
+      }
+    },
+    {
+      "id": "1705ad44-0000-4000-8000-000000000023",
+      "pageId": "1705ad44-0000-4000-8000-000000000004",
+      "layerId": "00000000-0000-4000-8000-000000000102",
+      "z": 29,
+      "kind": "text",
+      "position": {
+        "x": 9000,
+        "y": 13500
+      },
+      "content": "Ag center/middle",
+      "height": 350,
+      "rotation": 0,
+      "hAlign": "center",
+      "vAlign": "middle",
+      "font": "standard",
+      "color": null
+    },
+    {
+      "id": "1705ad44-0000-4000-8000-000000000024",
+      "pageId": "1705ad44-0000-4000-8000-000000000004",
+      "layerId": "00000000-0000-4000-8000-000000000101",
+      "z": 30,
+      "kind": "line",
+      "start": {
+        "x": 8800,
+        "y": 15500
+      },
+      "end": {
+        "x": 9200,
+        "y": 15500
+      },
+      "stroke": {
+        "color": null,
+        "width": null,
+        "lineType": null
+      }
+    },
+    {
+      "id": "1705ad44-0000-4000-8000-000000000025",
+      "pageId": "1705ad44-0000-4000-8000-000000000004",
+      "layerId": "00000000-0000-4000-8000-000000000102",
+      "z": 31,
+      "kind": "text",
+      "position": {
+        "x": 9000,
+        "y": 15500
+      },
+      "content": "Ag center/baseline",
+      "height": 350,
+      "rotation": 0,
+      "hAlign": "center",
+      "vAlign": "baseline",
+      "font": "standard",
+      "color": null
+    },
+    {
+      "id": "1705ad44-0000-4000-8000-000000000026",
+      "pageId": "1705ad44-0000-4000-8000-000000000004",
+      "layerId": "00000000-0000-4000-8000-000000000101",
+      "z": 32,
+      "kind": "line",
+      "start": {
+        "x": 8800,
+        "y": 17500
+      },
+      "end": {
+        "x": 9200,
+        "y": 17500
+      },
+      "stroke": {
+        "color": null,
+        "width": null,
+        "lineType": null
+      }
+    },
+    {
+      "id": "1705ad44-0000-4000-8000-000000000027",
+      "pageId": "1705ad44-0000-4000-8000-000000000004",
+      "layerId": "00000000-0000-4000-8000-000000000102",
+      "z": 33,
+      "kind": "text",
+      "position": {
+        "x": 9000,
+        "y": 17500
+      },
+      "content": "Ag center/bottom",
+      "height": 350,
+      "rotation": 0,
+      "hAlign": "center",
+      "vAlign": "bottom",
+      "font": "standard",
+      "color": null
+    },
+    {
+      "id": "1705ad44-0000-4000-8000-000000000028",
+      "pageId": "1705ad44-0000-4000-8000-000000000004",
+      "layerId": "00000000-0000-4000-8000-000000000101",
+      "z": 34,
+      "kind": "line",
+      "start": {
+        "x": 13800,
+        "y": 11500
+      },
+      "end": {
+        "x": 14200,
+        "y": 11500
+      },
+      "stroke": {
+        "color": null,
+        "width": null,
+        "lineType": null
+      }
+    },
+    {
+      "id": "1705ad44-0000-4000-8000-000000000029",
+      "pageId": "1705ad44-0000-4000-8000-000000000004",
+      "layerId": "00000000-0000-4000-8000-000000000102",
+      "z": 35,
+      "kind": "text",
+      "position": {
+        "x": 14000,
+        "y": 11500
+      },
+      "content": "Ag right/top",
+      "height": 350,
+      "rotation": 0,
+      "hAlign": "right",
+      "vAlign": "top",
+      "font": "standard",
+      "color": null
+    },
+    {
+      "id": "1705ad44-0000-4000-8000-00000000002a",
+      "pageId": "1705ad44-0000-4000-8000-000000000004",
+      "layerId": "00000000-0000-4000-8000-000000000101",
+      "z": 36,
+      "kind": "line",
+      "start": {
+        "x": 13800,
+        "y": 13500
+      },
+      "end": {
+        "x": 14200,
+        "y": 13500
+      },
+      "stroke": {
+        "color": null,
+        "width": null,
+        "lineType": null
+      }
+    },
+    {
+      "id": "1705ad44-0000-4000-8000-00000000002b",
+      "pageId": "1705ad44-0000-4000-8000-000000000004",
+      "layerId": "00000000-0000-4000-8000-000000000102",
+      "z": 37,
+      "kind": "text",
+      "position": {
+        "x": 14000,
+        "y": 13500
+      },
+      "content": "Ag right/middle",
+      "height": 350,
+      "rotation": 0,
+      "hAlign": "right",
+      "vAlign": "middle",
+      "font": "standard",
+      "color": null
+    },
+    {
+      "id": "1705ad44-0000-4000-8000-00000000002c",
+      "pageId": "1705ad44-0000-4000-8000-000000000004",
+      "layerId": "00000000-0000-4000-8000-000000000101",
+      "z": 38,
+      "kind": "line",
+      "start": {
+        "x": 13800,
+        "y": 15500
+      },
+      "end": {
+        "x": 14200,
+        "y": 15500
+      },
+      "stroke": {
+        "color": null,
+        "width": null,
+        "lineType": null
+      }
+    },
+    {
+      "id": "1705ad44-0000-4000-8000-00000000002d",
+      "pageId": "1705ad44-0000-4000-8000-000000000004",
+      "layerId": "00000000-0000-4000-8000-000000000102",
+      "z": 39,
+      "kind": "text",
+      "position": {
+        "x": 14000,
+        "y": 15500
+      },
+      "content": "Ag right/baseline",
+      "height": 350,
+      "rotation": 0,
+      "hAlign": "right",
+      "vAlign": "baseline",
+      "font": "standard",
+      "color": null
+    },
+    {
+      "id": "1705ad44-0000-4000-8000-00000000002e",
+      "pageId": "1705ad44-0000-4000-8000-000000000004",
+      "layerId": "00000000-0000-4000-8000-000000000101",
+      "z": 40,
+      "kind": "line",
+      "start": {
+        "x": 13800,
+        "y": 17500
+      },
+      "end": {
+        "x": 14200,
+        "y": 17500
+      },
+      "stroke": {
+        "color": null,
+        "width": null,
+        "lineType": null
+      }
+    },
+    {
+      "id": "1705ad44-0000-4000-8000-00000000002f",
+      "pageId": "1705ad44-0000-4000-8000-000000000004",
+      "layerId": "00000000-0000-4000-8000-000000000102",
+      "z": 41,
+      "kind": "text",
+      "position": {
+        "x": 14000,
+        "y": 17500
+      },
+      "content": "Ag right/bottom",
+      "height": 350,
+      "rotation": 0,
+      "hAlign": "right",
+      "vAlign": "bottom",
+      "font": "standard",
+      "color": null
+    },
+    {
+      "id": "1705ad44-0000-4000-8000-000000000030",
+      "pageId": "1705ad44-0000-4000-8000-000000000004",
+      "layerId": "00000000-0000-4000-8000-000000000102",
+      "z": 42,
+      "kind": "text",
+      "position": {
+        "x": 20000,
+        "y": 13000
+      },
+      "content": "Zeile 1\nZeile zwei\n0°",
+      "height": 500,
+      "rotation": 0,
+      "hAlign": "left",
+      "vAlign": "top",
+      "font": "standard",
+      "color": "#003366"
+    },
+    {
+      "id": "1705ad44-0000-4000-8000-000000000031",
+      "pageId": "1705ad44-0000-4000-8000-000000000004",
+      "layerId": "00000000-0000-4000-8000-000000000102",
+      "z": 43,
+      "kind": "text",
+      "position": {
+        "x": 23500,
+        "y": 13000
+      },
+      "content": "Zeile 1\nZeile zwei\n90°",
+      "height": 500,
+      "rotation": 90000,
+      "hAlign": "left",
+      "vAlign": "top",
+      "font": "standard",
+      "color": "#003366"
+    },
+    {
+      "id": "1705ad44-0000-4000-8000-000000000032",
+      "pageId": "1705ad44-0000-4000-8000-000000000004",
+      "layerId": "00000000-0000-4000-8000-000000000102",
+      "z": 44,
+      "kind": "text",
+      "position": {
+        "x": 27000,
+        "y": 13000
+      },
+      "content": "Zeile 1\nZeile zwei\n45°",
+      "height": 500,
+      "rotation": 45000,
+      "hAlign": "left",
+      "vAlign": "top",
+      "font": "standard",
+      "color": "#003366"
+    },
+    {
+      "id": "1705ad44-0000-4000-8000-000000000033",
+      "pageId": "1705ad44-0000-4000-8000-000000000004",
+      "layerId": "00000000-0000-4000-8000-000000000102",
+      "z": 45,
+      "kind": "text",
+      "position": {
+        "x": 31000,
+        "y": 13000
+      },
+      "content": "Mitte\nzentriert",
+      "height": 700,
+      "rotation": 315000,
+      "hAlign": "center",
+      "vAlign": "middle",
+      "font": "standard",
+      "color": null
+    },
+    {
+      "id": "1705ad44-0000-4000-8000-000000000034",
+      "pageId": "1705ad44-0000-4000-8000-000000000004",
+      "layerId": "00000000-0000-4000-8000-000000000103",
+      "z": 46,
+      "kind": "dimension",
+      "start": {
+        "x": 20000,
+        "y": 18000
+      },
+      "end": {
+        "x": 26000,
+        "y": 20500
+      },
+      "orientation": "aligned",
+      "offset": 1500,
+      "decimals": 1,
+      "textOverride": null,
+      "textHeight": 350,
+      "stroke": {
+        "color": null,
+        "width": null,
+        "lineType": null
+      }
+    },
+    {
+      "id": "1705ad44-0000-4000-8000-000000000035",
+      "pageId": "1705ad44-0000-4000-8000-000000000004",
+      "layerId": "00000000-0000-4000-8000-000000000103",
+      "z": 47,
+      "kind": "dimension",
+      "start": {
+        "x": 20000,
+        "y": 22000
+      },
+      "end": {
+        "x": 27500,
+        "y": 23000
+      },
+      "orientation": "horizontal",
+      "offset": 2000,
+      "decimals": 0,
+      "textOverride": null,
+      "textHeight": 350,
+      "stroke": {
+        "color": "#1f4e79",
+        "width": 25,
+        "lineType": "solid"
+      }
+    },
+    {
+      "id": "1705ad44-0000-4000-8000-000000000036",
+      "pageId": "1705ad44-0000-4000-8000-000000000004",
+      "layerId": "00000000-0000-4000-8000-000000000103",
+      "z": 48,
+      "kind": "dimension",
+      "start": {
+        "x": 29000,
+        "y": 18000
+      },
+      "end": {
+        "x": 30000,
+        "y": 24500
+      },
+      "orientation": "vertical",
+      "offset": -1800,
+      "decimals": 2,
+      "textOverride": null,
+      "textHeight": 350,
+      "stroke": {
+        "color": null,
+        "width": null,
+        "lineType": null
+      }
+    },
+    {
+      "id": "1705ad44-0000-4000-8000-000000000037",
+      "pageId": "1705ad44-0000-4000-8000-000000000004",
+      "layerId": "00000000-0000-4000-8000-000000000103",
+      "z": 49,
+      "kind": "dimension",
+      "start": {
+        "x": 33000,
+        "y": 18000
+      },
+      "end": {
+        "x": 33600,
+        "y": 18000
+      },
+      "orientation": "aligned",
+      "offset": 1200,
+      "decimals": 1,
+      "textOverride": "ca. 6",
+      "textHeight": 300,
+      "stroke": {
+        "color": null,
+        "width": null,
+        "lineType": null
+      }
+    },
+    {
+      "id": "1705ad44-0000-4000-8000-000000000038",
+      "pageId": "1705ad44-0000-4000-8000-000000000004",
+      "layerId": "1705ad44-0000-4000-8000-000000000001",
+      "z": 50,
+      "kind": "line",
+      "start": {
+        "x": 3000,
+        "y": 16000
+      },
+      "end": {
+        "x": 17000,
+        "y": 16000
+      },
+      "stroke": {
+        "color": null,
+        "width": null,
+        "lineType": null
+      }
+    },
+    {
+      "id": "1705ad44-0000-4000-8000-000000000039",
+      "pageId": "1705ad44-0000-4000-8000-000000000004",
+      "layerId": "1705ad44-0000-4000-8000-000000000001",
+      "z": 51,
+      "kind": "rectangle",
+      "origin": {
+        "x": 3000,
+        "y": 17000
+      },
+      "width": 14000,
+      "height": 6000,
+      "stroke": {
+        "color": null,
+        "width": null,
+        "lineType": null
+      },
+      "fill": null
+    },
+    {
+      "id": "1705ad44-0000-4000-8000-00000000003a",
+      "pageId": "1705ad44-0000-4000-8000-000000000005",
+      "layerId": "00000000-0000-4000-8000-000000000102",
+      "z": 0,
+      "kind": "text",
+      "position": {
+        "x": 10500,
+        "y": 8000
+      },
+      "content": "Elektrokonstruktion\nSchaltschrank 1",
+      "height": 1000,
+      "rotation": 0,
+      "hAlign": "center",
+      "vAlign": "middle",
+      "font": "standard",
+      "color": null
+    },
+    {
+      "id": "1705ad44-0000-4000-8000-00000000003b",
+      "pageId": "1705ad44-0000-4000-8000-000000000005",
+      "layerId": "00000000-0000-4000-8000-000000000101",
+      "z": 1,
+      "kind": "rectangle",
+      "origin": {
+        "x": 3000,
+        "y": 4000
+      },
+      "width": 15000,
+      "height": 8000,
+      "stroke": {
+        "color": null,
+        "width": 70,
+        "lineType": null
+      },
+      "fill": null
+    },
+    {
+      "id": "5eed0000-0000-4000-8000-000000000004",
+      "pageId": "5eed0000-0000-4000-8000-000000000003",
+      "layerId": "00000000-0000-4000-8000-000000000102",
+      "z": 0,
+      "kind": "text",
+      "position": {
+        "x": 1000,
+        "y": 1000
+      },
+      "content": "Zeile 1\nZeile 2 ß €",
+      "height": 350,
+      "rotation": 0,
+      "hAlign": "left",
+      "vAlign": "top",
+      "font": "standard",
+      "color": null
+    }
+  ]
+}
