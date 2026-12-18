@@ -1,0 +1,76 @@
+import { constants } from 'node:fs';
+import { copyFile, mkdir, open, rename, rm, stat } from 'node:fs/promises';
+
+export interface FsStat {
+  readonly mtimeMs: number;
+  readonly size: number;
+}
+
+/**
+ * Dünne, injizierbare Fassade über das Dateisystem. Nur so lassen sich Fehler beim
+ * Schreiben/Umbenennen (ADR 0003) deterministisch testen.
+ */
+export interface DbFs {
+  /** `null`, wenn die Datei nicht existiert. */
+  stat(path: string): Promise<FsStat | null>;
+  /** Liest die ersten `length` Bytes (weniger bei kürzerer Datei). */
+  readHead(path: string, length: number): Promise<Uint8Array>;
+  mkdir(dir: string): Promise<void>;
+  /** Kopiert exklusiv; wirft `EEXIST`, wenn das Ziel existiert. */
+  copyFileExclusive(source: string, target: string): Promise<void>;
+  /** Erzwingt das Schreiben der Datei auf den Datenträger. */
+  fsync(path: string): Promise<void>;
+  rename(from: string, to: string): Promise<void>;
+  /** Löscht die Datei, wenn vorhanden (kein Fehler, wenn nicht). */
+  remove(path: string): Promise<void>;
+}
+
+export function errnoCode(error: unknown): string | undefined {
+  if (typeof error === 'object' && error !== null && 'code' in error) {
+    const code = error.code;
+    return typeof code === 'string' ? code : undefined;
+  }
+  return undefined;
+}
+
+export const nodeFs: DbFs = {
+  async stat(path) {
+    try {
+      const s = await stat(path);
+      return { mtimeMs: s.mtimeMs, size: s.size };
+    } catch (error) {
+      if (errnoCode(error) === 'ENOENT') return null;
+      throw error;
+    }
+  },
+  async readHead(path, length) {
+    const handle = await open(path, 'r');
+    try {
+      const buffer = new Uint8Array(length);
+      const { bytesRead } = await handle.read(buffer, 0, length, 0);
+      return buffer.subarray(0, bytesRead);
+    } finally {
+      await handle.close();
+    }
+  },
+  async mkdir(dir) {
+    await mkdir(dir, { recursive: true });
+  },
+  async copyFileExclusive(source, target) {
+    await copyFile(source, target, constants.COPYFILE_EXCL);
+  },
+  async fsync(path) {
+    const handle = await open(path, 'r+');
+    try {
+      await handle.sync();
+    } finally {
+      await handle.close();
+    }
+  },
+  async rename(from, to) {
+    await rename(from, to);
+  },
+  async remove(path) {
+    await rm(path, { force: true, maxRetries: 5, retryDelay: 50 });
+  },
+};
