@@ -1,4 +1,4 @@
-// @ts-check
+﻿// @ts-check
 import js from '@eslint/js';
 import prettier from 'eslint-config-prettier';
 import globals from 'globals';
@@ -16,6 +16,7 @@ export default tseslint.config(
   {
     ignores: [
       '**/node_modules/**',
+      '.claude/**',
       '**/dist/**',
       '**/out/**',
       '**/build/**',

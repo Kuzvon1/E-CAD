@@ -36,3 +36,6 @@ Thumbs.db
 .env
 .env.*
 .claude/settings.local.json
+
+# Agent-Worktrees
+.claude/worktrees/
