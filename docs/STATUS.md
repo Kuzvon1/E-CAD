@@ -28,11 +28,12 @@ M1 – Projekt, Seiten, Zeichenkern (nicht begonnen)
 - Verwaiste Arbeitskopien werden nicht beim Start gelöscht, sondern erst nach 14 Tagen, damit eine spätere Wiederherstellung möglich bleibt (ADR 0003, Nachtrag).
 - Begleitdateien (`-wal` usw.) werden beim Öffnen in einer Wegwerfkopie eingespielt statt abgelehnt, weil das echte Absturzreste rettet statt den Anwender auszusperren.
 - Electron 45.8.2 ist von der pnpm-Mindestalter-Regel ausgenommen (`pnpm-workspace.yaml`), weil die Version exakt gepinnt ist; Eintrag entfernen, sobald sie alt genug ist.
-- M0 setzt Windows als Entwicklungs- und Zielplattform voraus, bis die Frage unten beantwortet ist.
+- Zielplattform ist Windows (Anwender, 2026-12-18). Code bleibt plattformneutral, wo es nichts kostet; Linux/macOS werden nicht aktiv unterstützt.
+
+- Lizenz des Projekts: **Apache-2.0** (Anwender, 2026-12-18). `LICENSE` (offizieller Text von apache.org) und `NOTICE` liegen im Root. Neue Abhängigkeiten müssen Apache-2.0-kompatibel sein (MIT/Apache/BSD/ISC; kein GPL/AGPL im ausgelieferten Code). Offen: `"license": "Apache-2.0"` in allen package.json eintragen (nach M1-Planung, Root-Dateien gehören gerade dem architect).
 
 ## Offene Fragen an den Anwender
-- Zielplattform zuerst: Windows, Linux oder beides?
-- Lizenzmodell des Projekts (nur intern, Open Source, kommerziell)? Alle bisherigen Abhängigkeiten sind permissiv (MIT/Apache/BSD/ISC; MPL-2.0 und CC-BY-4.0 nur zur Build-Zeit) und mit jeder Variante vereinbar. Eine LICENSE-Datei fehlt noch.
+(keine)
 
 ## Offene Punkte aus dem Review (nicht blockierend)
 - H3-1 (db): Erkennung virtueller Tabellen per SQL-Text ist umgehbar; zusätzlich `type='table' AND rootpage=0` prüfen.
