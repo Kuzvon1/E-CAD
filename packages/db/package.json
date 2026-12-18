@@ -1,0 +1,16 @@
+{
+  "name": "@ecad/db",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Projektdatei .ecad (SQLite), Migrationen, Artikeldatenbank",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@ecad/core": "workspace:*"
+  }
+}

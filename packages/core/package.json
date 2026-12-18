@@ -1,0 +1,14 @@
+{
+  "name": "@ecad/core",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Domänenmodell, Contracts und reine Logik (ohne UI, DB, Dateisystem)",
+  "exports": {
+    ".": "./src/index.ts",
+    "./contracts": "./src/contracts/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  }
+}

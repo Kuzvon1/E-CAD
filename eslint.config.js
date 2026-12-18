@@ -1,0 +1,134 @@
+// @ts-check
+import js from '@eslint/js';
+import prettier from 'eslint-config-prettier';
+import globals from 'globals';
+import reactHooks from 'eslint-plugin-react-hooks';
+import tseslint from 'typescript-eslint';
+
+/**
+ * Paketgrenzen (siehe docs/ARCHITECTURE.md): Abhängigkeiten zeigen nur zum Kern.
+ * Diese Regeln erzwingen das statisch, damit Verstöße in `pnpm lint` auffallen.
+ */
+const nodeBuiltins = ['node:*', 'fs', 'fs/*', 'path', 'os', 'child_process', 'worker_threads'];
+const uiAndRuntime = ['electron', 'react', 'react-dom', 'react/*', 'react-dom/*'];
+
+export default tseslint.config(
+  {
+    ignores: [
+      '**/node_modules/**',
+      '**/dist/**',
+      '**/out/**',
+      '**/build/**',
+      '**/release/**',
+      '**/coverage/**',
+      '**/playwright-report/**',
+      '**/test-results/**',
+    ],
+  },
+  js.configs.recommended,
+  ...tseslint.configs.strictTypeChecked,
+  ...tseslint.configs.stylisticTypeChecked,
+  {
+    languageOptions: {
+      ecmaVersion: 2023,
+      sourceType: 'module',
+      globals: { ...globals.node },
+      parserOptions: {
+        projectService: true,
+        tsconfigRootDir: import.meta.dirname,
+      },
+    },
+    rules: {
+      '@typescript-eslint/consistent-type-imports': ['error', { fixStyle: 'inline-type-imports' }],
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
+      ],
+      '@typescript-eslint/restrict-template-expressions': ['error', { allowNumber: true }],
+      eqeqeq: ['error', 'always'],
+      'no-console': 'error',
+    },
+  },
+  {
+    files: ['**/*.js', '**/*.mjs', '**/*.cjs'],
+    ...tseslint.configs.disableTypeChecked,
+  },
+  // core: rein, keine UI, keine DB, kein Dateisystem, keine anderen @ecad-Pakete
+  {
+    files: ['packages/core/src/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: [...nodeBuiltins, ...uiAndRuntime, '@ecad/*'],
+              message:
+                '@ecad/core darf weder Node/Dateisystem, UI, Electron noch andere Pakete importieren.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  // contracts: nur Typen und Konstanten, keine Laufzeitabhängigkeiten
+  {
+    files: ['packages/core/src/contracts/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              regex: '^(?!\\./)',
+              message:
+                'Contracts importieren nur relativ aus contracts/ (keine Laufzeitabhängigkeiten).',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  // Bibliothekspakete: keine UI/Electron, keine App-Abhängigkeit
+  {
+    files: ['packages/*/src/**/*.ts'],
+    ignores: ['packages/core/src/**'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['electron', '@ecad/desktop', '@ecad/desktop/*'],
+              message: 'Pakete unter packages/ dürfen Electron und die App nicht kennen.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  // React-Regeln für alle TSX-Dateien
+  {
+    files: ['apps/**/*.tsx'],
+    ...reactHooks.configs.flat.recommended,
+  },
+  // Renderer: läuft in der Sandbox, kein Node, kein Electron, keine DB
+  {
+    files: ['apps/desktop/src/renderer/**/*.{ts,tsx}'],
+    languageOptions: { globals: { ...globals.browser } },
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: [...nodeBuiltins, 'electron', '@ecad/db', '@ecad/db/*'],
+              message: 'Der Renderer greift nur über window.ecad (Preload) auf Main zu.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  prettier,
+);

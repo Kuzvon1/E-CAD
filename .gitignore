@@ -1,0 +1,38 @@
+# Abhängigkeiten
+node_modules/
+.pnpm-store/
+
+# Build-Ausgaben
+dist/
+out/
+build/
+release/
+*.tsbuildinfo
+
+# Tests
+coverage/
+playwright-report/
+test-results/
+blob-report/
+.vitest-cache/
+
+# Laufzeit / lokale Daten
+*.log
+logs/
+*.ecad.tmp
+*.ecad-journal
+*.ecad-wal
+*.ecad-shm
+tmp/
+
+# Editor / OS
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+
+# Secrets und lokale Einstellungen
+.env
+.env.*
+.claude/settings.local.json

@@ -1,0 +1,3 @@
+// Öffentliche API von @ecad/core.
+export * from './contracts/index';
+export { ok, err, ecadError } from './result';

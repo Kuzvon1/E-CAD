@@ -1,0 +1,14 @@
+node_modules
+pnpm-lock.yaml
+dist
+out
+build
+release
+coverage
+playwright-report
+test-results
+*.ecad
+
+# Doku und Agent-Definitionen werden von Hand gepflegt (deutsche Prosa, Tabellen)
+*.md
+.claude/
