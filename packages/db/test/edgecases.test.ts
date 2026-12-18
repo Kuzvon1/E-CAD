@@ -86,7 +86,7 @@ describe('Sonderzeichen in Name und Pfad', () => {
     await o.close();
   });
 
-  it('extrem langer Pfad (> MAX_PATH): definierter Fehler statt Exception, keine Reste', async () => {
+  it('extrem langer Pfad (> MAX_PATH, Temp-Name ist kurz und fest, siehe companions.test): definierter Fehler statt Exception, keine Reste', async () => {
     const { path, dir } = await longPathCase(280);
     expect(path.length).toBeGreaterThan(260);
     const s = await create('Zu lang');

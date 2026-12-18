@@ -25,12 +25,20 @@ import {
 } from './migrationRunner';
 import {
   ProjectSessionImpl,
+  SIDECAR_SUFFIXES,
   readProjectInfo,
   removeWorkCopy,
   validateDescription,
   validateName,
 } from './session';
-import { openDatabase, pragmaNumber, quickCheckOk, sqlLiteral, sqliteErrorCode } from './sqlite';
+import {
+  openDatabase,
+  pragmaNumber,
+  quickCheckOk,
+  sqlLiteral,
+  sqliteErrorCode,
+  unexpectedSchemaObjects,
+} from './sqlite';
 
 /** Test-Hooks. Nicht Teil des Contracts. */
 export interface StoreInternals {
@@ -87,6 +95,7 @@ export function createStore(options: ProjectStoreOptions, internals: StoreIntern
 
   function openWorkCopy(path: string): DatabaseSync {
     const db = openDatabase(path, false);
+    db.exec('PRAGMA trusted_schema = OFF');
     db.exec('PRAGMA journal_mode = WAL');
     db.exec('PRAGMA foreign_keys = ON');
     return db;
@@ -143,12 +152,34 @@ export function createStore(options: ProjectStoreOptions, internals: StoreIntern
     }
   }
 
-  /** Prüft die Quelldatei read-only und kopiert sie per VACUUM INTO in die Arbeitskopie. */
-  function copyToWorkCopy(source: string, workCopy: string): EcadResult<{ fileVersion: number }> {
+  /**
+   * Prüft die Quelldatei und kopiert sie per VACUUM INTO in die Arbeitskopie.
+   *
+   * Die Quelle wird nie direkt von SQLite geöffnet: SQLite würde dabei `-shm`/`-wal` neben ihr
+   * anlegen bzw. ein WAL einspielen. Stattdessen werden Datei und vorhandene Begleitdateien
+   * (`-wal`, `-shm`, `-journal`) in eine Wegwerfkopie im workDir kopiert und dort geöffnet. So
+   * werden ein gültiges WAL und ein Hot-Journal korrekt eingespielt (kein Datenverlust, kein
+   * irreführendes FILE_CORRUPT), und die Originale bleiben unberührt.
+   */
+  async function copyToWorkCopy(
+    source: string,
+    workCopy: string,
+  ): Promise<EcadResult<{ fileVersion: number }>> {
+    const probe = `${workCopy}.src`;
     let src: DatabaseSync | undefined;
     let fileVersion: number;
     try {
-      src = openDatabase(source, true);
+      await fs.copyFileExclusive(source, probe);
+      for (const suffix of SIDECAR_SUFFIXES) {
+        if ((await fs.stat(source + suffix)) !== null) {
+          logger.info('companion file found next to project, using it for recovery', {
+            file: source + suffix,
+          });
+          await fs.copyFileExclusive(source + suffix, probe + suffix);
+        }
+      }
+      src = openDatabase(probe, false);
+      src.exec('PRAGMA trusted_schema = OFF');
       const appId = pragmaNumber(src, 'application_id');
       if (appId !== EcadFile.applicationId) {
         return err(
@@ -171,8 +202,21 @@ export function createStore(options: ProjectStoreOptions, internals: StoreIntern
       if (!quickCheckOk(src)) {
         return err(ecadError('FILE_CORRUPT', { path: source }, 'quick_check failed'));
       }
+      const foreign = unexpectedSchemaObjects(src);
+      if (foreign.length > 0) {
+        return err(
+          ecadError(
+            'FILE_CORRUPT',
+            { path: source, reason: 'UNEXPECTED_SCHEMA_OBJECT' },
+            `Unexpected schema objects: ${foreign.join(', ')}`,
+          ),
+        );
+      }
       src.exec(`VACUUM INTO ${sqlLiteral(workCopy)}`);
     } catch (error) {
+      if (sqliteErrorCode(error) === undefined && errnoCode(error) !== undefined) {
+        return err(fsErrorToEcad(error, source));
+      }
       return err(sourceErrorToEcad(error, source));
     } finally {
       try {
@@ -180,6 +224,7 @@ export function createStore(options: ProjectStoreOptions, internals: StoreIntern
       } catch {
         // ignore
       }
+      await removeWorkCopy(fs, probe);
     }
     return ok({ fileVersion });
   }
@@ -211,7 +256,7 @@ export function createStore(options: ProjectStoreOptions, internals: StoreIntern
       }
 
       await fs.mkdir(options.workDir);
-      const copied = copyToWorkCopy(source, work.path);
+      const copied = await copyToWorkCopy(source, work.path);
       if (!copied.ok) {
         await discard(undefined, work.path);
         return copied;
