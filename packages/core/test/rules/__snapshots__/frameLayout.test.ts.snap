@@ -1,0 +1,456 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`computeFrameLayout > Snapshot der drei Layouts 1`] = `
+{
+  "A0l": {
+    "inner": {
+      "height": 82100,
+      "width": 115400,
+      "x": 2500,
+      "y": 1000,
+    },
+    "outer": {
+      "height": 83100,
+      "width": 116400,
+      "x": 2000,
+      "y": 500,
+    },
+    "titleBlockOrigin": {
+      "x": 99900,
+      "y": 77600,
+    },
+    "zones": {
+      "columns": [
+        {
+          "center": 5008,
+          "end": 7517,
+          "label": "1",
+          "start": 2500,
+        },
+        {
+          "center": 10026,
+          "end": 12535,
+          "label": "2",
+          "start": 7517,
+        },
+        {
+          "center": 15043,
+          "end": 17552,
+          "label": "3",
+          "start": 12535,
+        },
+        {
+          "center": 20061,
+          "end": 22570,
+          "label": "4",
+          "start": 17552,
+        },
+        {
+          "center": 25078,
+          "end": 27587,
+          "label": "5",
+          "start": 22570,
+        },
+        {
+          "center": 30095,
+          "end": 32604,
+          "label": "6",
+          "start": 27587,
+        },
+        {
+          "center": 35113,
+          "end": 37622,
+          "label": "7",
+          "start": 32604,
+        },
+        {
+          "center": 40130,
+          "end": 42639,
+          "label": "8",
+          "start": 37622,
+        },
+        {
+          "center": 45148,
+          "end": 47657,
+          "label": "9",
+          "start": 42639,
+        },
+        {
+          "center": 50165,
+          "end": 52674,
+          "label": "10",
+          "start": 47657,
+        },
+        {
+          "center": 55182,
+          "end": 57691,
+          "label": "11",
+          "start": 52674,
+        },
+        {
+          "center": 60200,
+          "end": 62709,
+          "label": "12",
+          "start": 57691,
+        },
+        {
+          "center": 65217,
+          "end": 67726,
+          "label": "13",
+          "start": 62709,
+        },
+        {
+          "center": 70234,
+          "end": 72743,
+          "label": "14",
+          "start": 67726,
+        },
+        {
+          "center": 75252,
+          "end": 77761,
+          "label": "15",
+          "start": 72743,
+        },
+        {
+          "center": 80269,
+          "end": 82778,
+          "label": "16",
+          "start": 77761,
+        },
+        {
+          "center": 85287,
+          "end": 87796,
+          "label": "17",
+          "start": 82778,
+        },
+        {
+          "center": 90304,
+          "end": 92813,
+          "label": "18",
+          "start": 87796,
+        },
+        {
+          "center": 95321,
+          "end": 97830,
+          "label": "19",
+          "start": 92813,
+        },
+        {
+          "center": 100339,
+          "end": 102848,
+          "label": "20",
+          "start": 97830,
+        },
+        {
+          "center": 105356,
+          "end": 107865,
+          "label": "21",
+          "start": 102848,
+        },
+        {
+          "center": 110374,
+          "end": 112883,
+          "label": "22",
+          "start": 107865,
+        },
+        {
+          "center": 115391,
+          "end": 117900,
+          "label": "23",
+          "start": 112883,
+        },
+      ],
+      "rows": [
+        {
+          "center": 3565,
+          "end": 6131,
+          "label": "A",
+          "start": 1000,
+        },
+        {
+          "center": 8697,
+          "end": 11263,
+          "label": "B",
+          "start": 6131,
+        },
+        {
+          "center": 13828,
+          "end": 16394,
+          "label": "C",
+          "start": 11263,
+        },
+        {
+          "center": 18959,
+          "end": 21525,
+          "label": "D",
+          "start": 16394,
+        },
+        {
+          "center": 24090,
+          "end": 26656,
+          "label": "E",
+          "start": 21525,
+        },
+        {
+          "center": 29222,
+          "end": 31788,
+          "label": "F",
+          "start": 26656,
+        },
+        {
+          "center": 34353,
+          "end": 36919,
+          "label": "G",
+          "start": 31788,
+        },
+        {
+          "center": 39484,
+          "end": 42050,
+          "label": "H",
+          "start": 36919,
+        },
+        {
+          "center": 44615,
+          "end": 47181,
+          "label": "J",
+          "start": 42050,
+        },
+        {
+          "center": 49747,
+          "end": 52313,
+          "label": "K",
+          "start": 47181,
+        },
+        {
+          "center": 54878,
+          "end": 57444,
+          "label": "L",
+          "start": 52313,
+        },
+        {
+          "center": 60009,
+          "end": 62575,
+          "label": "M",
+          "start": 57444,
+        },
+        {
+          "center": 65140,
+          "end": 67706,
+          "label": "N",
+          "start": 62575,
+        },
+        {
+          "center": 70272,
+          "end": 72838,
+          "label": "P",
+          "start": 67706,
+        },
+        {
+          "center": 75403,
+          "end": 77969,
+          "label": "Q",
+          "start": 72838,
+        },
+        {
+          "center": 80534,
+          "end": 83100,
+          "label": "R",
+          "start": 77969,
+        },
+      ],
+    },
+  },
+  "A3l": {
+    "inner": {
+      "height": 27700,
+      "width": 38500,
+      "x": 2500,
+      "y": 1000,
+    },
+    "outer": {
+      "height": 28700,
+      "width": 39500,
+      "x": 2000,
+      "y": 500,
+    },
+    "titleBlockOrigin": {
+      "x": 23000,
+      "y": 23200,
+    },
+    "zones": {
+      "columns": [
+        {
+          "center": 4906,
+          "end": 7313,
+          "label": "1",
+          "start": 2500,
+        },
+        {
+          "center": 9719,
+          "end": 12125,
+          "label": "2",
+          "start": 7313,
+        },
+        {
+          "center": 14531,
+          "end": 16938,
+          "label": "3",
+          "start": 12125,
+        },
+        {
+          "center": 19344,
+          "end": 21750,
+          "label": "4",
+          "start": 16938,
+        },
+        {
+          "center": 24156,
+          "end": 26563,
+          "label": "5",
+          "start": 21750,
+        },
+        {
+          "center": 28969,
+          "end": 31375,
+          "label": "6",
+          "start": 26563,
+        },
+        {
+          "center": 33781,
+          "end": 36188,
+          "label": "7",
+          "start": 31375,
+        },
+        {
+          "center": 38594,
+          "end": 41000,
+          "label": "8",
+          "start": 36188,
+        },
+      ],
+      "rows": [
+        {
+          "center": 3308,
+          "end": 5617,
+          "label": "A",
+          "start": 1000,
+        },
+        {
+          "center": 7925,
+          "end": 10233,
+          "label": "B",
+          "start": 5617,
+        },
+        {
+          "center": 12541,
+          "end": 14850,
+          "label": "C",
+          "start": 10233,
+        },
+        {
+          "center": 17158,
+          "end": 19467,
+          "label": "D",
+          "start": 14850,
+        },
+        {
+          "center": 21775,
+          "end": 24083,
+          "label": "E",
+          "start": 19467,
+        },
+        {
+          "center": 26391,
+          "end": 28700,
+          "label": "F",
+          "start": 24083,
+        },
+      ],
+    },
+  },
+  "A4p": {
+    "inner": {
+      "height": 27700,
+      "width": 17500,
+      "x": 2500,
+      "y": 1000,
+    },
+    "outer": {
+      "height": 28700,
+      "width": 18500,
+      "x": 2000,
+      "y": 500,
+    },
+    "titleBlockOrigin": {
+      "x": 2000,
+      "y": 23200,
+    },
+    "zones": {
+      "columns": [
+        {
+          "center": 4687,
+          "end": 6875,
+          "label": "1",
+          "start": 2500,
+        },
+        {
+          "center": 9062,
+          "end": 11250,
+          "label": "2",
+          "start": 6875,
+        },
+        {
+          "center": 13437,
+          "end": 15625,
+          "label": "3",
+          "start": 11250,
+        },
+        {
+          "center": 17812,
+          "end": 20000,
+          "label": "4",
+          "start": 15625,
+        },
+      ],
+      "rows": [
+        {
+          "center": 3308,
+          "end": 5617,
+          "label": "A",
+          "start": 1000,
+        },
+        {
+          "center": 7925,
+          "end": 10233,
+          "label": "B",
+          "start": 5617,
+        },
+        {
+          "center": 12541,
+          "end": 14850,
+          "label": "C",
+          "start": 10233,
+        },
+        {
+          "center": 17158,
+          "end": 19467,
+          "label": "D",
+          "start": 14850,
+        },
+        {
+          "center": 21775,
+          "end": 24083,
+          "label": "E",
+          "start": 19467,
+        },
+        {
+          "center": 26391,
+          "end": 28700,
+          "label": "F",
+          "start": 24083,
+        },
+      ],
+    },
+  },
+}
+`;
