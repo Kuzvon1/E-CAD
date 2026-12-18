@@ -29,6 +29,8 @@ Ablauf:
 ## Folgen
 - „Nicht speichern“ verwirft zuverlässig; Abstürze beschädigen nie die Originaldatei.
 - Speichern kostet Zeit proportional zur Dateigröße (`VACUUM INTO`). Für M0 vernachlässigbar; ab großen Projekten (M12, 500+ Seiten) messen. Autosave kann denselben Mechanismus in eine Sicherungsdatei nutzen.
-- Arbeitskopien verwaister Sitzungen (Absturz) bleiben in `workDir` liegen. Sie sind die Grundlage für eine spätere Wiederherstellung; Aufräumen/Wiederherstellen ist ein offener Punkt (spätestens M12).
+- Arbeitskopien verwaister Sitzungen (Absturz) bleiben in `workDir` liegen. Sie sind die Grundlage für eine spätere Wiederherstellung; Wiederherstellen ist ein offener Punkt (spätestens M12).
+- **Nachtrag M0-Review:** Beim Start werden verwaiste Arbeitskopien nicht pauschal gelöscht. Die App protokolliert sie (Anzahl, Alter) und entfernt nur Einträge, die älter als 14 Tage sind. So bleibt ein abgestürzter Stand zwei Wochen lang für die spätere Wiederherstellung erhalten, ohne dass `workDir` unbegrenzt wächst.
+- **Nachtrag M0-Review:** Begleitdateien (`-wal`, `-shm`, `-journal`) neben einer `.ecad` werden beim Öffnen und Speichern definiert behandelt; das Öffnen legt nie Dateien neben der Quelle an (Details in packages/db).
 - Keine Dateisperre in M0: zwei Instanzen können dieselbe Datei öffnen. Die Prüfung auf externe Änderung verhindert stilles Überschreiben. Echte Mehrbenutzer-Regeln kommen in M10.
 - Das Dirty-Flag lebt in der Sitzung (db), damit alle Schreibwege es zwangsläufig setzen; die UI liest es nur.
