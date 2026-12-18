@@ -16,6 +16,7 @@ function devContentSecurityPolicy(): Plugin {
     "script-src 'self' 'unsafe-inline'",
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data:",
+    "font-src 'self'",
     "connect-src 'self' ws://localhost:* http://localhost:*",
     "object-src 'none'",
     "base-uri 'none'",

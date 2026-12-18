@@ -103,7 +103,8 @@
     "snapOff": "Fang: aus",
     "zoom": "Zoom {{percent}} %",
     "objects": "Objekte: {{count}}",
-    "page": "Seite"
+    "page": "Seite",
+    "selection": "Auswahl: {{count}}"
   },
   "errors": {
     "CANCELLED": "Der Vorgang wurde abgebrochen.",
@@ -330,7 +331,8 @@
       "inUse": "in {{count}} Seiten verwendet",
       "copySuffix": "{{name}} (Kopie)",
       "newName": "Neuer Name"
-    }
+    },
+    "confirm": "Bestätigen"
   },
   "propertyKeys": {
     "projectNumber": "Projektnummer",
@@ -347,10 +349,11 @@
     "commandFailed": "Die Aktion konnte nicht ausgeführt werden."
   },
   "errorReasons": {
-    "locked": "Das Objekt liegt auf einem gesperrten Layer.",
-    "pageNumberTaken": "Die Seitennummer ist in dieser Struktur bereits vergeben.",
-    "inUse": "Das Element wird noch verwendet.",
+    "layerLocked": "Das Objekt liegt auf einem gesperrten Layer.",
+    "duplicatePageNumber": "Die Seitennummer ist in dieser Struktur bereits vergeben.",
     "duplicateCode": "Dieser Code existiert auf dieser Ebene bereits.",
-    "builtin": "Mitgelieferte Elemente können nicht gelöscht oder geändert werden."
+    "inUse": "Das Element wird noch verwendet.",
+    "builtin": "Mitgelieferte Elemente können nicht gelöscht oder geändert werden.",
+    "cycle": "Die Änderung würde einen Zyklus in der Struktur erzeugen."
   }
 }

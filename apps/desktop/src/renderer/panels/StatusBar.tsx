@@ -1,0 +1,99 @@
+import { useSyncExternalStore } from 'react';
+import { useTranslation } from 'react-i18next';
+import type { ProjectState } from '@ecad/core/contracts';
+import type { EditorController } from '../editor/EditorController';
+
+export interface StatusBarProps {
+  readonly project: ProjectState;
+  readonly controller: EditorController | null;
+  readonly message: { readonly text: string; readonly kind: 'error' | 'info' } | null;
+  readonly onDismissMessage: () => void;
+}
+
+const noopSubscribe = () => () => undefined;
+
+const formatMm = (value: number, language: string): string => {
+  const mm = (value / 100).toFixed(2);
+  return language === 'de' ? mm.replace('.', ',') : mm;
+};
+
+/** Statusleiste: Projektstatus (M0) und Zeichenflächen-Anzeigen (Koordinaten, Zoom, Objekte). */
+export function StatusBar({ project, controller, message, onDismissMessage }: StatusBarProps) {
+  const { t, i18n } = useTranslation();
+  const status = useSyncExternalStore(
+    controller?.subscribeStatus ?? noopSubscribe,
+    controller?.getStatus ?? (() => null),
+  );
+  const open = project.status === 'open';
+  const projectName = open ? project.info.name : null;
+  return (
+    <footer className="statusbar" data-testid="statusbar">
+      <span data-testid="status-project">
+        {t('status.project')}: {projectName ?? '–'}
+        {open && project.isDirty ? (
+          <strong className="dirty" data-testid="status-dirty" title={t('project.unsavedMarker')}>
+            {' '}
+            *
+          </strong>
+        ) : null}
+      </span>
+      {open ? (
+        <>
+          <span data-testid="status-file">
+            {t('status.file')}: {project.fileName ?? t('project.notYetSaved')}
+          </span>
+          <span data-testid="status-state">
+            {project.isDirty ? t('status.modified') : t('status.saved')}
+          </span>
+          <span>{t('status.schema', { version: project.schemaVersion })}</span>
+          {project.lastMigration === null ? null : (
+            <span data-testid="status-migration">
+              {t('project.migrated', {
+                from: project.lastMigration.fromVersion,
+                to: project.lastMigration.toVersion,
+              })}
+            </span>
+          )}
+          {status === null ? null : (
+            <>
+              <span data-testid="status-cursor">
+                {status.cursor === null
+                  ? `${t('status.cursor')}: –`
+                  : `X ${formatMm(status.cursor.x, i18n.language)}  Y ${formatMm(
+                      status.cursor.y,
+                      i18n.language,
+                    )} mm`}
+              </span>
+              <span data-testid="status-grid">
+                {status.gridVisible ? t('status.gridOn') : t('status.gridOff')}
+              </span>
+              <span data-testid="status-snap">
+                {status.snapEnabled ? t('status.snapOn') : t('status.snapOff')}
+              </span>
+              <span data-testid="status-zoom">
+                {t('status.zoom', { percent: status.zoomPercent })}
+              </span>
+              <span data-testid="status-selection">
+                {t('status.selection', { count: status.selectionCount })}
+              </span>
+              <span data-testid="status-objects">
+                {t('status.objects', { count: status.objectCount })}
+              </span>
+            </>
+          )}
+        </>
+      ) : null}
+      {message === null ? null : (
+        <button
+          type="button"
+          className={`message ${message.kind}`}
+          role={message.kind === 'error' ? 'alert' : 'status'}
+          data-testid="message"
+          onClick={onDismissMessage}
+        >
+          {message.text}
+        </button>
+      )}
+    </footer>
+  );
+}

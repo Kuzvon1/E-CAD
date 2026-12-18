@@ -76,3 +76,86 @@ export async function stubOpenPath(app: ElectronApplication, path: string): Prom
     dialog.showOpenDialog = () => Promise.resolve({ canceled: false, filePaths: [filePath] });
   }, path);
 }
+
+/** Feste Fenstergröße (Inhaltsbereich), damit Kamera und Pixel reproduzierbar sind. */
+export async function setContentSize(
+  app: ElectronApplication,
+  width: number,
+  height: number,
+): Promise<void> {
+  await app.evaluate(
+    ({ BrowserWindow }, size) => {
+      const win = BrowserWindow.getAllWindows()[0];
+      if (!win) throw new Error('no window');
+      win.setContentSize(size.width, size.height);
+    },
+    { width, height },
+  );
+}
+
+/** Wartet, bis die Zeichenfläche den ersten Frame gezeichnet hat und die Schrift geladen ist. */
+export async function waitForRender(page: Page): Promise<void> {
+  await page.waitForSelector('[data-testid=scene-canvas][data-render-ready=true]');
+  await page.evaluate(async () => {
+    await document.fonts.load("16px 'ECAD Standard'");
+    await document.fonts.ready;
+    await new Promise<void>((resolve) => {
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          resolve();
+        });
+      });
+    });
+  });
+}
+
+/** Seitenkoordinaten (mm, Blatt A3 quer: 420 × 297) → Seitenkoordinaten im Fenster (Pixel) bei „Ganze Seite“. */
+export async function pagePoint(
+  page: Page,
+  xMm: number,
+  yMm: number,
+  sheetMm = { width: 420, height: 297 },
+): Promise<{ x: number; y: number }> {
+  const box = await page.getByTestId('overlay-canvas').boundingBox();
+  if (!box) throw new Error('canvas not visible');
+  const margin = 16;
+  const scale = Math.min(
+    (box.width - 2 * margin) / sheetMm.width,
+    (box.height - 2 * margin) / sheetMm.height,
+  );
+  return {
+    x: box.x + box.width / 2 + (xMm - sheetMm.width / 2) * scale,
+    y: box.y + box.height / 2 + (yMm - sheetMm.height / 2) * scale,
+  };
+}
+
+export async function clickPage(page: Page, xMm: number, yMm: number): Promise<void> {
+  const p = await pagePoint(page, xMm, yMm);
+  await page.mouse.click(p.x, p.y);
+}
+
+/** Inhalt beider Canvas als Daten-URL (pixelgenauer Vergleich innerhalb eines Laufs). */
+export async function canvasPixels(page: Page): Promise<string> {
+  return page.evaluate(() => {
+    const scene = document.querySelector<HTMLCanvasElement>('[data-testid=scene-canvas]');
+    const overlay = document.querySelector<HTMLCanvasElement>('[data-testid=overlay-canvas]');
+    return `${scene?.toDataURL() ?? ''}|${overlay?.toDataURL() ?? ''}`;
+  });
+}
+
+/** Texte der Menüeinträge nach ID. */
+export async function menuItem(
+  app: ElectronApplication,
+  id: string,
+): Promise<{ label: string; enabled: boolean; checked: boolean } | null> {
+  return app.evaluate(({ Menu }, itemId) => {
+    const item = Menu.getApplicationMenu()?.getMenuItemById(itemId);
+    return item ? { label: item.label, enabled: item.enabled, checked: item.checked } : null;
+  }, id);
+}
+
+/** Beendet die App ohne Rückfrage zu ungespeicherten Änderungen („Verwerfen“). */
+export async function closeApp(app: ElectronApplication): Promise<void> {
+  await stubMessageBox(app, 1);
+  await app.close();
+}

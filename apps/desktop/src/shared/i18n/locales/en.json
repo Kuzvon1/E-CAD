@@ -103,7 +103,8 @@
     "snapOff": "Snap: off",
     "zoom": "Zoom {{percent}} %",
     "objects": "Objects: {{count}}",
-    "page": "Page"
+    "page": "Page",
+    "selection": "Selection: {{count}}"
   },
   "errors": {
     "CANCELLED": "The operation was cancelled.",
@@ -330,7 +331,8 @@
       "inUse": "used on {{count}} pages",
       "copySuffix": "{{name}} (copy)",
       "newName": "New name"
-    }
+    },
+    "confirm": "Confirm"
   },
   "propertyKeys": {
     "projectNumber": "Project number",
@@ -347,10 +349,11 @@
     "commandFailed": "The action could not be performed."
   },
   "errorReasons": {
-    "locked": "The object is on a locked layer.",
-    "pageNumberTaken": "The page number is already used in this structure.",
-    "inUse": "The item is still in use.",
+    "layerLocked": "The object is on a locked layer.",
+    "duplicatePageNumber": "The page number is already used in this structure.",
     "duplicateCode": "This code already exists on this level.",
-    "builtin": "Built-in items cannot be deleted or changed."
+    "inUse": "The item is still in use.",
+    "builtin": "Built-in items cannot be deleted or changed.",
+    "cycle": "The change would create a cycle in the structure."
   }
 }

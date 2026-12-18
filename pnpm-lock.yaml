@@ -224,6 +224,9 @@ importers:
       '@ecad/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@ecad/render':
+        specifier: workspace:*
+        version: link:../../packages/render
       i18next:
         specifier: ^27.2.13
         version: 27.2.13(typescript@6.0.3)

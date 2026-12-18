@@ -2,7 +2,8 @@
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { I18nextProvider } from 'react-i18next';
-import type { AppSettings, EcadApi, ProjectState } from '@ecad/core/contracts';
+import { ecadError, err } from '@ecad/core';
+import type { AppSettings, EcadRendererApi, ProjectState } from '@ecad/core/contracts';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createI18n } from '../shared/i18n';
 import { App } from './App';
@@ -31,7 +32,14 @@ function fakeApi(initial: ProjectState) {
       },
     },
     log: { write: () => undefined },
-  } as unknown as EcadApi;
+    document: {
+      getSnapshot: () => Promise.resolve(err(ecadError('NO_PROJECT_OPEN'))),
+      onReset: () => () => undefined,
+      onFlushRequested: () => () => undefined,
+      onMenuCommand: () => () => undefined,
+      sendMenuState: () => undefined,
+    },
+  } as unknown as EcadRendererApi;
   return {
     api,
     emitState: (s: ProjectState) => stateListener?.(s),
@@ -56,12 +64,15 @@ const openState = (dirty: boolean): ProjectState => ({
   lastMigration: null,
 });
 
+// jsdom hat keinen Canvas: der Renderer wird dann bewusst nicht erzeugt.
+HTMLCanvasElement.prototype.getContext = () => null;
+
 let container: HTMLElement | undefined;
 afterEach(() => {
   container?.remove();
 });
 
-async function mount(api: EcadApi) {
+async function mount(api: EcadRendererApi) {
   const host = document.createElement('div');
   container = host;
   document.body.append(host);

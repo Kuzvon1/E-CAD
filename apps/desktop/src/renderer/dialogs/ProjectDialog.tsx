@@ -1,0 +1,280 @@
+import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import {
+  DesignationStyles,
+  GridPresets,
+  KnownProjectPropertyKeys,
+  PageFormatIds,
+  PageOrientations,
+  PropertyLimits,
+  type DesignationStyle,
+  type DocumentState,
+  type EcadError,
+  type PageFormatId,
+  type PageOrientation,
+  type ProjectInfo,
+  type ProjectSettings,
+} from '@ecad/core/contracts';
+import { Field, Modal } from '../ui/Modal';
+
+export interface ProjectDialogResult {
+  readonly name: string;
+  readonly description: string;
+  readonly properties: Readonly<Record<string, string>>;
+  readonly settings: Partial<ProjectSettings>;
+}
+
+export interface ProjectDialogProps {
+  readonly state: DocumentState;
+  readonly info: ProjectInfo;
+  readonly onClose: () => void;
+  readonly onSubmit: (result: ProjectDialogResult) => Promise<EcadError | null>;
+  readonly describe: (error: EcadError) => string;
+}
+
+export function ProjectDialog({ state, info, onClose, onSubmit, describe }: ProjectDialogProps) {
+  const { t } = useTranslation();
+  const [name, setName] = useState(info.name);
+  const [description, setDescription] = useState(info.description);
+  const [properties, setProperties] = useState<Record<string, string>>(() =>
+    Object.fromEntries([...state.properties.values()].map((p) => [p.key, p.value])),
+  );
+  const [style, setStyle] = useState<DesignationStyle>(state.settings.designationStyle);
+  const [format, setFormat] = useState<PageFormatId>(state.settings.defaultPageFormat);
+  const [orientation, setOrientation] = useState<PageOrientation>(
+    state.settings.defaultPageOrientation,
+  );
+  const [templateId, setTemplateId] = useState(state.settings.defaultTemplateId);
+  const [grid, setGrid] = useState(String(state.settings.gridSize / 100));
+  const [textHeight, setTextHeight] = useState(String(state.settings.defaultTextHeight / 100));
+  const [customKey, setCustomKey] = useState('');
+  const [customValue, setCustomValue] = useState('');
+  const [error, setError] = useState<string | null>(null);
+
+  const templates = useMemo(
+    () => [...state.titleBlockTemplates.values()].sort((a, b) => a.name.localeCompare(b.name)),
+    [state],
+  );
+  const customKeys = Object.keys(properties).filter(
+    (key) => !(KnownProjectPropertyKeys as readonly string[]).includes(key),
+  );
+  const setProperty = (key: string, value: string): void => {
+    setProperties((current) => {
+      const rest = Object.fromEntries(Object.entries(current).filter(([k]) => k !== key));
+      return value === '' ? rest : { ...rest, [key]: value };
+    });
+  };
+  const num = (text: string): number => Number(text.trim().replace(',', '.'));
+
+  const submit = async (): Promise<void> => {
+    const gridMm = num(grid);
+    const textMm = num(textHeight);
+    if (!Number.isFinite(gridMm) || gridMm < 0.1 || gridMm > 50) {
+      setError(t('errors.VALIDATION_FAILED'));
+      return;
+    }
+    if (!Number.isFinite(textMm) || textMm < 0.5 || textMm > 100) {
+      setError(t('errors.VALIDATION_FAILED'));
+      return;
+    }
+    const failure = await onSubmit({
+      name,
+      description,
+      properties,
+      settings: {
+        designationStyle: style,
+        defaultPageFormat: format,
+        defaultPageOrientation: orientation,
+        defaultTemplateId: templateId,
+        gridSize: Math.round(gridMm * 100),
+        defaultTextHeight: Math.round(textMm * 100),
+      },
+    });
+    if (failure !== null) setError(describe(failure));
+  };
+
+  const addCustom = (): void => {
+    if (!new RegExp(PropertyLimits.keyPattern).test(customKey)) {
+      setError(t('errors.VALIDATION_FAILED'));
+      return;
+    }
+    setError(null);
+    setProperty(customKey, customValue);
+    setCustomKey('');
+    setCustomValue('');
+  };
+
+  return (
+    <Modal
+      title={t('dialogs.project.title')}
+      testId="project-dialog"
+      onClose={onClose}
+      onSubmit={() => void submit()}
+      error={error}
+      wide
+    >
+      <Field label={t('dialogs.project.name')}>
+        <input
+          data-testid="project-name"
+          value={name}
+          maxLength={200}
+          onChange={(e) => {
+            setName(e.target.value);
+          }}
+        />
+      </Field>
+      <Field label={t('dialogs.project.description')}>
+        <textarea
+          data-testid="project-description"
+          value={description}
+          rows={2}
+          maxLength={4000}
+          onChange={(e) => {
+            setDescription(e.target.value);
+          }}
+        />
+      </Field>
+      <fieldset>
+        <legend>{t('dialogs.project.properties')}</legend>
+        {KnownProjectPropertyKeys.map((key) => (
+          <Field key={key} label={t(`propertyKeys.${key}`)}>
+            <input
+              data-testid={`project-property-${key}`}
+              value={properties[key] ?? ''}
+              maxLength={PropertyLimits.valueMaxLength}
+              onChange={(e) => {
+                setProperty(key, e.target.value);
+              }}
+            />
+          </Field>
+        ))}
+        {customKeys.map((key) => (
+          <Field key={key} label={key}>
+            <input
+              value={properties[key] ?? ''}
+              maxLength={PropertyLimits.valueMaxLength}
+              onChange={(e) => {
+                setProperty(key, e.target.value);
+              }}
+            />
+          </Field>
+        ))}
+        <div className="row">
+          <input
+            aria-label={t('dialogs.project.key')}
+            placeholder={t('dialogs.project.key')}
+            data-testid="project-custom-key"
+            value={customKey}
+            onChange={(e) => {
+              setCustomKey(e.target.value);
+            }}
+          />
+          <input
+            aria-label={t('dialogs.project.value')}
+            placeholder={t('dialogs.project.value')}
+            data-testid="project-custom-value"
+            value={customValue}
+            onChange={(e) => {
+              setCustomValue(e.target.value);
+            }}
+          />
+          <button type="button" data-testid="project-custom-add" onClick={addCustom}>
+            {t('dialogs.project.addProperty')}
+          </button>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>{t('dialogs.project.settings')}</legend>
+        <div className="grid2">
+          <Field label={t('dialogs.project.designationStyle')}>
+            <select
+              data-testid="project-style"
+              value={style}
+              onChange={(e) => {
+                setStyle(e.target.value as DesignationStyle);
+              }}
+            >
+              {DesignationStyles.map((s) => (
+                <option key={s} value={s}>
+                  {t(`dialogs.project.${s}`)}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label={t('dialogs.project.defaultTemplate')}>
+            <select
+              data-testid="project-template"
+              value={templateId ?? ''}
+              onChange={(e) => {
+                setTemplateId(e.target.value === '' ? null : e.target.value);
+              }}
+            >
+              <option value="">{t('dialogs.page.noTemplate')}</option>
+              {templates.map((tpl) => (
+                <option key={tpl.id} value={tpl.id}>
+                  {tpl.name}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label={t('dialogs.project.defaultFormat')}>
+            <select
+              data-testid="project-format"
+              value={format}
+              onChange={(e) => {
+                setFormat(e.target.value as PageFormatId);
+              }}
+            >
+              {PageFormatIds.map((f) => (
+                <option key={f} value={f}>
+                  {f}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label={t('dialogs.project.defaultOrientation')}>
+            <select
+              data-testid="project-orientation"
+              value={orientation}
+              onChange={(e) => {
+                setOrientation(e.target.value as PageOrientation);
+              }}
+            >
+              {PageOrientations.map((o) => (
+                <option key={o} value={o}>
+                  {t(`dialogs.page.${o}`)}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label={t('dialogs.project.grid')}>
+            <input
+              data-testid="project-grid"
+              inputMode="decimal"
+              list="grid-presets"
+              value={grid}
+              onChange={(e) => {
+                setGrid(e.target.value);
+              }}
+            />
+            <datalist id="grid-presets">
+              {GridPresets.map((g) => (
+                <option key={g} value={String(g / 100)} />
+              ))}
+            </datalist>
+          </Field>
+          <Field label={t('dialogs.project.textHeight')}>
+            <input
+              data-testid="project-text-height"
+              inputMode="decimal"
+              value={textHeight}
+              onChange={(e) => {
+                setTextHeight(e.target.value);
+              }}
+            />
+          </Field>
+        </div>
+      </fieldset>
+    </Modal>
+  );
+}
