@@ -1,0 +1,109 @@
+# Feature-Matrix
+
+Status: ☐ offen · ◐ in Arbeit · ☑ fertig. Priorität: P0 Kern, P1 wichtig, P2 sinnvoll, P3 später. MS = Meilenstein.
+
+## Projekt und Struktur
+| Feature | Prio | MS | Status |
+|---|---|---|---|
+| Projektdatei (.ecad, SQLite, Migrationen) | P0 | M0 | ☐ |
+| Strukturkennzeichen Anlage/Ort/Funktion (=, +, -) | P0 | M1 | ☐ |
+| Seitenbaum, Seitentypen, Seitenformate A4–A0 | P0 | M1 | ☐ |
+| Zeichnungsrahmen und Schriftfeld mit Feldern | P0 | M1 | ☐ |
+| Projektvorlagen, Projekteigenschaften | P1 | M1 | ☐ |
+| Mehrsprachige Texte, Übersetzungsmanager | P2 | M10 | ☐ |
+
+## Zeichnen und Bearbeiten
+| Feature | Prio | MS | Status |
+|---|---|---|---|
+| Zoom/Pan/Raster/Fang, Auswahl, Mehrfachauswahl | P0 | M1 | ☐ |
+| Undo/Redo (Command-Pattern) | P0 | M1 | ☐ |
+| Grafikprimitive und Bemaßung | P0 | M1 | ☐ |
+| Layer und Sichtbarkeiten | P1 | M1 | ☐ |
+| Kopieren/Einfügen über Seiten, Spiegeln, Drehen | P0 | M2 | ☐ |
+| Suchen/Ersetzen über das Projekt | P1 | M6 | ☐ |
+| Navigator, Eigenschaftenfenster | P0 | M2 | ☐ |
+
+## Symbole und Betriebsmittel
+| Feature | Prio | MS | Status |
+|---|---|---|---|
+| Symbolformat mit Anschlusspunkten und Varianten | P0 | M2 | ☐ |
+| Symbolbibliothek IEC 60617 (≥150 Symbole) | P0 | M2 | ☐ |
+| Symbol-Editor | P1 | M2 | ☐ |
+| Betriebsmittelkennzeichnung (IEC 81346) und Auto-BMK | P0 | M2 | ☐ |
+| Mehrere Symbole pro Betriebsmittel | P0 | M2 | ☐ |
+| Betriebsmittel-Eigenschaften, Funktionsdefinitionen | P1 | M2 | ☐ |
+
+## Leitungen und Potenziale
+| Feature | Prio | MS | Status |
+|---|---|---|---|
+| Leitungen ziehen, Knoten, Abzweige, Auto-Routing | P0 | M3 | ☐ |
+| Potenzialverfolgung, Netzliste | P0 | M3 | ☐ |
+| Sprungmarken und Potenzialverbinder | P0 | M3 | ☐ |
+| Leitungsnummerierung, Querschnitt, Farbe | P0 | M3 | ☐ |
+| Regelprüfung Basis | P1 | M3 | ☐ |
+
+## Querverweise und Pfade
+| Feature | Prio | MS | Status |
+|---|---|---|---|
+| Strompfade und Pfadraster | P0 | M4 | ☐ |
+| Automatische Querverweise Spule↔Kontakte | P0 | M4 | ☐ |
+| Kontaktspiegel, Navigation per Klick | P1 | M4 | ☐ |
+
+## Klemmen, Stecker, Kabel
+| Feature | Prio | MS | Status |
+|---|---|---|---|
+| Klemmenleisten, Brücken, Zubehör | P0 | M5 | ☐ |
+| Steckverbinder mit Pins | P1 | M5 | ☐ |
+| Kabelverwaltung (Adern, Schirm) | P1 | M5 | ☐ |
+| Klemmenplan, Kabelplan, Verbindungsliste | P0 | M5 | ☐ |
+
+## Artikel und Berichte
+| Feature | Prio | MS | Status |
+|---|---|---|---|
+| Artikeldatenbank, CSV/XLSX-Import, ECLASS-Feld | P0 | M6 | ☐ |
+| Artikelzuordnung, Zubehör, Varianten | P0 | M6 | ☐ |
+| Stückliste, Betriebsmittelliste | P0 | M6 | ☐ |
+| Inhaltsverzeichnis, Deckblatt automatisch | P0 | M6 | ☐ |
+| Anpassbare Berichtsvorlagen | P1 | M6 | ☐ |
+
+## SPS und Bus
+| Feature | Prio | MS | Status |
+|---|---|---|---|
+| SPS-Racks, Karten, Kanäle | P1 | M7 | ☐ |
+| E/A-Adressierung und Symbolik | P1 | M7 | ☐ |
+| SPS-Belegungsliste, Export | P1 | M7 | ☐ |
+| Busteilnehmer, Topologie-Übersicht | P2 | M7 | ☐ |
+
+## Schaltschrank
+| Feature | Prio | MS | Status |
+|---|---|---|---|
+| Montageplatte, Hutschiene, Kanäle (2D) | P1 | M8 | ☐ |
+| Bauteilplatzierung mit Maßen, Kollisionsprüfung | P1 | M8 | ☐ |
+| Kanalfüllgrad, Beschriftungsliste | P2 | M8 | ☐ |
+| Verdrahtungsliste für Montage | P1 | M8 | ☐ |
+| 3D-Schaltschrank | P3 | M11+ | ☐ |
+
+## Import/Export
+| Feature | Prio | MS | Status |
+|---|---|---|---|
+| PDF-Export (vektor, Bookmarks) | P0 | M9 | ☐ |
+| DXF Import/Export | P1 | M9 | ☐ |
+| AutomationML/CAEX | P2 | M9 | ☐ |
+| Excel-Roundtrip | P2 | M9 | ☐ |
+| JSON-Diff-Format (git-freundlich) | P1 | M9 | ☐ |
+
+## Qualität und Zusammenarbeit
+| Feature | Prio | MS | Status |
+|---|---|---|---|
+| Vollständige Regelprüfung, eigene Regeln | P1 | M10 | ☐ |
+| Revisionen, Änderungsverfolgung | P1 | M10 | ☐ |
+| Mehrbenutzer (Sperren/Merge), Rechte | P2 | M10 | ☐ |
+
+## Erweiterungen
+| Feature | Prio | MS | Status |
+|---|---|---|---|
+| Makros und Fensterschablonen | P1 | M11 | ☐ |
+| Einzeiler/Übersichtsplan | P2 | M11 | ☐ |
+| Fluidtechnik (ISO 1219), P&ID | P3 | M11 | ☐ |
+| Gebäudeautomation (KNX) | P3 | M11 | ☐ |
+| Plugin-API und Skripting | P2 | M11 | ☐ |
