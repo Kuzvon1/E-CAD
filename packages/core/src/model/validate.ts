@@ -1,0 +1,597 @@
+import {
+  BuiltinIds,
+  BuiltinLayerKeys,
+  DesignationStyles,
+  DimensionOrientations,
+  FontKeys,
+  LayerLimits,
+  LineTypes,
+  PageFormatIds,
+  PageKinds,
+  PageLimits,
+  PageObjectLimits,
+  PageOrientations,
+  PropertyLimits,
+  StructureAspects,
+  StructureLimits,
+  TextHAligns,
+  TextVAligns,
+} from '../contracts/document';
+import { CoordLimits, Units } from '../contracts/geometry';
+import { TitleBlockFormat, TitleBlockLimits } from '../contracts/titleBlock';
+import type { EcadError, EcadResult } from '../contracts/errors';
+import { ecadError, err, ok } from '../result';
+
+/**
+ * Validatoren für Dokumententitäten (Wertebereiche, Ganzzahligkeit, Enums, Limits). Sie prüfen nur
+ * die Entität selbst; Referenzen und Eindeutigkeit prüft `validateChangeSet`/`createDocumentState`.
+ * Fehler: `INVALID_DOCUMENT_CHANGE` mit `params.reason` (maschinenlesbar) und `params.field`.
+ */
+
+export const IdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const ColorPattern = /^#[0-9a-f]{6}$/;
+const StructureCodePattern = new RegExp(StructureLimits.codePattern);
+const PageFieldKeyPattern = new RegExp(PageLimits.fieldKeyPattern);
+const PropertyKeyPattern = new RegExp(PropertyLimits.keyPattern);
+
+/** Interner Abbruch: Prüffunktionen werfen, die öffentlichen Funktionen fangen. */
+export class ValidationFailure extends Error {
+  readonly reason: string;
+  readonly field: string;
+  constructor(reason: string, field: string) {
+    super(`${reason} at ${field}`);
+    this.reason = reason;
+    this.field = field;
+  }
+}
+
+function fail(reason: string, field: string): never {
+  throw new ValidationFailure(reason, field);
+}
+
+/** Wandelt eine Prüffunktion in ein Ergebnis um. */
+export function validationResult(check: () => void): EcadResult<void> {
+  try {
+    check();
+    return ok(undefined);
+  } catch (e) {
+    if (e instanceof ValidationFailure) {
+      return err(invalidChange(e.reason, e.field));
+    }
+    throw e;
+  }
+}
+
+export function invalidChange(
+  reason: string,
+  field?: string,
+  extra?: Readonly<Record<string, string | number | boolean>>,
+): EcadError {
+  return ecadError(
+    'INVALID_DOCUMENT_CHANGE',
+    { reason, ...(field === undefined ? {} : { field }), ...extra },
+    `invalid document change: ${reason}${field === undefined ? '' : ` (${field})`}`,
+  );
+}
+
+// --- Primitive -----------------------------------------------------------------------------------
+
+type Rec = Readonly<Record<string, unknown>>;
+
+function isRec(v: unknown): v is Rec {
+  return typeof v === 'object' && v !== null && !Array.isArray(v);
+}
+
+function asRec(v: unknown, field: string): Rec {
+  if (!isRec(v)) fail('notObject', field);
+  return v;
+}
+
+function checkKeys(rec: Rec, keys: readonly string[], field: string): void {
+  for (const k of Object.keys(rec)) {
+    if (!keys.includes(k) && rec[k] !== undefined) fail('unknownField', `${field}.${k}`);
+  }
+  for (const k of keys) {
+    if (!(k in rec) || rec[k] === undefined) fail('missingField', `${field}.${k}`);
+  }
+}
+
+function str(v: unknown, field: string, max: number, min = 0): string {
+  if (typeof v !== 'string') fail('notString', field);
+  if (v.length > max) fail('tooLong', field);
+  if (v.length < min) fail('tooShort', field);
+  return v;
+}
+
+function bool(v: unknown, field: string): boolean {
+  if (typeof v !== 'boolean') fail('notBoolean', field);
+  return v;
+}
+
+function int(v: unknown, field: string, min: number, max: number): number {
+  if (typeof v !== 'number' || !Number.isSafeInteger(v)) fail('notInteger', field);
+  if (v < min || v > max) fail('outOfRange', field);
+  return v;
+}
+
+function oneOf<T extends string>(v: unknown, allowed: readonly T[], field: string): T {
+  if (typeof v !== 'string' || !(allowed as readonly string[]).includes(v))
+    fail('invalidEnum', field);
+  return v as T;
+}
+
+function id(v: unknown, field: string): string {
+  if (typeof v !== 'string' || !IdPattern.test(v)) fail('invalidId', field);
+  return v;
+}
+
+function idOrNull(v: unknown, field: string): string | null {
+  return v === null ? null : id(v, field);
+}
+
+function color(v: unknown, field: string): string {
+  if (typeof v !== 'string' || !ColorPattern.test(v)) fail('invalidColor', field);
+  return v;
+}
+
+function colorOrNull(v: unknown, field: string): string | null {
+  return v === null ? null : color(v, field);
+}
+
+function coord(v: unknown, field: string): number {
+  return int(v, field, CoordLimits.min, CoordLimits.max);
+}
+
+const maxSpan = CoordLimits.max - CoordLimits.min;
+
+function length(v: unknown, field: string): number {
+  return int(v, field, 1, maxSpan);
+}
+
+function point(v: unknown, field: string): void {
+  const r = asRec(v, field);
+  checkKeys(r, ['x', 'y'], field);
+  coord(r['x'], `${field}.x`);
+  coord(r['y'], `${field}.y`);
+}
+
+function lineWidth(v: unknown, field: string): number {
+  return int(v, field, 1, PageObjectLimits.maxLineWidth);
+}
+
+function stroke(v: unknown, field: string): void {
+  const r = asRec(v, field);
+  checkKeys(r, ['color', 'width', 'lineType'], field);
+  colorOrNull(r['color'], `${field}.color`);
+  if (r['width'] !== null) lineWidth(r['width'], `${field}.width`);
+  if (r['lineType'] !== null) oneOf(r['lineType'], LineTypes, `${field}.lineType`);
+}
+
+function angle(v: unknown, field: string): number {
+  return int(v, field, 0, Units.fullCircle - 1);
+}
+
+// --- Entitäten -----------------------------------------------------------------------------------
+
+const GridMin = 10;
+const GridMax = 5_000;
+
+export function validateSettings(value: unknown): EcadResult<void> {
+  return validationResult(() => {
+    checkSettings(value);
+  });
+}
+export function checkSettings(value: unknown, field = 'settings'): void {
+  const r = asRec(value, field);
+  checkKeys(
+    r,
+    [
+      'designationStyle',
+      'defaultPageFormat',
+      'defaultPageOrientation',
+      'defaultTemplateId',
+      'gridSize',
+      'defaultTextHeight',
+    ],
+    field,
+  );
+  oneOf(r['designationStyle'], DesignationStyles, `${field}.designationStyle`);
+  oneOf(r['defaultPageFormat'], PageFormatIds, `${field}.defaultPageFormat`);
+  oneOf(r['defaultPageOrientation'], PageOrientations, `${field}.defaultPageOrientation`);
+  idOrNull(r['defaultTemplateId'], `${field}.defaultTemplateId`);
+  int(r['gridSize'], `${field}.gridSize`, GridMin, GridMax);
+  int(
+    r['defaultTextHeight'],
+    `${field}.defaultTextHeight`,
+    PageObjectLimits.minTextHeight,
+    PageObjectLimits.maxTextHeight,
+  );
+}
+
+export function validateProperty(value: unknown): EcadResult<void> {
+  return validationResult(() => {
+    checkProperty(value);
+  });
+}
+export function checkProperty(value: unknown, field = 'property'): void {
+  const r = asRec(value, field);
+  checkKeys(r, ['key', 'value'], field);
+  const key = str(r['key'], `${field}.key`, 40, 1);
+  if (!PropertyKeyPattern.test(key)) fail('invalidKey', `${field}.key`);
+  str(r['value'], `${field}.value`, PropertyLimits.valueMaxLength);
+}
+
+export function validateStructureNode(value: unknown): EcadResult<void> {
+  return validationResult(() => {
+    checkStructureNode(value);
+  });
+}
+export function checkStructureNode(value: unknown, field = 'structureNode'): void {
+  const r = asRec(value, field);
+  checkKeys(r, ['id', 'aspect', 'parentId', 'code', 'description', 'sortOrder'], field);
+  const nodeId = id(r['id'], `${field}.id`);
+  oneOf(r['aspect'], StructureAspects, `${field}.aspect`);
+  const parent = idOrNull(r['parentId'], `${field}.parentId`);
+  if (parent === nodeId) fail('selfReference', `${field}.parentId`);
+  const code = str(r['code'], `${field}.code`, StructureLimits.codeMaxLength, 1);
+  if (!StructureCodePattern.test(code)) fail('invalidCode', `${field}.code`);
+  str(r['description'], `${field}.description`, StructureLimits.descriptionMaxLength);
+  int(r['sortOrder'], `${field}.sortOrder`, Number.MIN_SAFE_INTEGER, Number.MAX_SAFE_INTEGER);
+}
+
+export function validateLayer(value: unknown): EcadResult<void> {
+  return validationResult(() => {
+    checkLayer(value);
+  });
+}
+export function checkLayer(value: unknown, field = 'layer'): void {
+  const r = asRec(value, field);
+  checkKeys(
+    r,
+    [
+      'id',
+      'name',
+      'builtinKey',
+      'color',
+      'lineWidth',
+      'lineType',
+      'visible',
+      'locked',
+      'printable',
+      'sortOrder',
+    ],
+    field,
+  );
+  const layerId = id(r['id'], `${field}.id`);
+  str(r['name'], `${field}.name`, LayerLimits.nameMaxLength);
+  const key = r['builtinKey'];
+  if (key !== null) {
+    const k = oneOf(key, BuiltinLayerKeys, `${field}.builtinKey`);
+    if (BuiltinIds.layers[k] !== layerId) fail('builtinIdMismatch', `${field}.id`);
+  }
+  color(r['color'], `${field}.color`);
+  lineWidth(r['lineWidth'], `${field}.lineWidth`);
+  oneOf(r['lineType'], LineTypes, `${field}.lineType`);
+  bool(r['visible'], `${field}.visible`);
+  bool(r['locked'], `${field}.locked`);
+  bool(r['printable'], `${field}.printable`);
+  int(r['sortOrder'], `${field}.sortOrder`, Number.MIN_SAFE_INTEGER, Number.MAX_SAFE_INTEGER);
+}
+
+export function validatePage(value: unknown): EcadResult<void> {
+  return validationResult(() => {
+    checkPage(value);
+  });
+}
+export function checkPage(value: unknown, field = 'page'): void {
+  const r = asRec(value, field);
+  checkKeys(
+    r,
+    [
+      'id',
+      'kind',
+      'functionNodeId',
+      'locationNodeId',
+      'number',
+      'title',
+      'format',
+      'orientation',
+      'templateId',
+      'gridSize',
+      'fieldValues',
+    ],
+    field,
+  );
+  id(r['id'], `${field}.id`);
+  oneOf(r['kind'], PageKinds, `${field}.kind`);
+  idOrNull(r['functionNodeId'], `${field}.functionNodeId`);
+  idOrNull(r['locationNodeId'], `${field}.locationNodeId`);
+  int(r['number'], `${field}.number`, 1, PageLimits.maxNumber);
+  str(r['title'], `${field}.title`, PageLimits.titleMaxLength);
+  oneOf(r['format'], PageFormatIds, `${field}.format`);
+  oneOf(r['orientation'], PageOrientations, `${field}.orientation`);
+  idOrNull(r['templateId'], `${field}.templateId`);
+  if (r['gridSize'] !== null) int(r['gridSize'], `${field}.gridSize`, GridMin, GridMax);
+  const fv = asRec(r['fieldValues'], `${field}.fieldValues`);
+  const keys = Object.keys(fv);
+  if (keys.length > PageLimits.maxFieldValues) fail('tooMany', `${field}.fieldValues`);
+  for (const k of keys) {
+    if (!PageFieldKeyPattern.test(k)) fail('invalidKey', `${field}.fieldValues.${k}`);
+    str(fv[k], `${field}.fieldValues.${k}`, PageLimits.fieldValueMaxLength);
+  }
+}
+
+const BASE_KEYS = ['id', 'pageId', 'layerId', 'z', 'kind'] as const;
+
+export function validatePageObject(value: unknown): EcadResult<void> {
+  return validationResult(() => {
+    checkPageObject(value);
+  });
+}
+export function checkPageObject(value: unknown, field = 'pageObject'): void {
+  const r = asRec(value, field);
+  const kind = r['kind'];
+  const base = (extra: readonly string[]): void => {
+    checkKeys(r, [...BASE_KEYS, ...extra], field);
+    id(r['id'], `${field}.id`);
+    id(r['pageId'], `${field}.pageId`);
+    id(r['layerId'], `${field}.layerId`);
+    int(r['z'], `${field}.z`, Number.MIN_SAFE_INTEGER, Number.MAX_SAFE_INTEGER);
+  };
+  switch (kind) {
+    case 'line':
+      base(['start', 'end', 'stroke']);
+      point(r['start'], `${field}.start`);
+      point(r['end'], `${field}.end`);
+      stroke(r['stroke'], `${field}.stroke`);
+      break;
+    case 'polyline': {
+      base(['points', 'closed', 'stroke', 'fill']);
+      const pts = r['points'];
+      if (!Array.isArray(pts)) fail('notArray', `${field}.points`);
+      if (pts.length < 2) fail('tooFewPoints', `${field}.points`);
+      if (pts.length > PageObjectLimits.maxPolylinePoints) fail('tooMany', `${field}.points`);
+      pts.forEach((p, i) => {
+        point(p, `${field}.points[${String(i)}]`);
+      });
+      const closed = bool(r['closed'], `${field}.closed`);
+      stroke(r['stroke'], `${field}.stroke`);
+      const fill = colorOrNull(r['fill'], `${field}.fill`);
+      if (fill !== null && !closed) fail('fillRequiresClosed', `${field}.fill`);
+      break;
+    }
+    case 'rectangle': {
+      base(['origin', 'width', 'height', 'stroke', 'fill']);
+      point(r['origin'], `${field}.origin`);
+      const w = length(r['width'], `${field}.width`);
+      const h = length(r['height'], `${field}.height`);
+      const o = r['origin'] as { x: number; y: number };
+      if (o.x + w > CoordLimits.max || o.y + h > CoordLimits.max)
+        fail('outOfRange', `${field}.width`);
+      stroke(r['stroke'], `${field}.stroke`);
+      colorOrNull(r['fill'], `${field}.fill`);
+      break;
+    }
+    case 'circle':
+      base(['center', 'radius', 'stroke', 'fill']);
+      point(r['center'], `${field}.center`);
+      length(r['radius'], `${field}.radius`);
+      stroke(r['stroke'], `${field}.stroke`);
+      colorOrNull(r['fill'], `${field}.fill`);
+      break;
+    case 'arc': {
+      base(['center', 'radius', 'startAngle', 'sweepAngle', 'stroke']);
+      point(r['center'], `${field}.center`);
+      length(r['radius'], `${field}.radius`);
+      angle(r['startAngle'], `${field}.startAngle`);
+      const sweep = int(
+        r['sweepAngle'],
+        `${field}.sweepAngle`,
+        -(Units.fullCircle - 1),
+        Units.fullCircle - 1,
+      );
+      if (sweep === 0) fail('zeroSweep', `${field}.sweepAngle`);
+      stroke(r['stroke'], `${field}.stroke`);
+      break;
+    }
+    case 'text':
+      base(['position', 'content', 'height', 'rotation', 'hAlign', 'vAlign', 'font', 'color']);
+      point(r['position'], `${field}.position`);
+      str(r['content'], `${field}.content`, PageObjectLimits.maxTextLength, 1);
+      int(
+        r['height'],
+        `${field}.height`,
+        PageObjectLimits.minTextHeight,
+        PageObjectLimits.maxTextHeight,
+      );
+      angle(r['rotation'], `${field}.rotation`);
+      oneOf(r['hAlign'], TextHAligns, `${field}.hAlign`);
+      oneOf(r['vAlign'], TextVAligns, `${field}.vAlign`);
+      oneOf(r['font'], FontKeys, `${field}.font`);
+      colorOrNull(r['color'], `${field}.color`);
+      break;
+    case 'dimension':
+      base([
+        'start',
+        'end',
+        'orientation',
+        'offset',
+        'decimals',
+        'textOverride',
+        'textHeight',
+        'stroke',
+      ]);
+      point(r['start'], `${field}.start`);
+      point(r['end'], `${field}.end`);
+      oneOf(r['orientation'], DimensionOrientations, `${field}.orientation`);
+      int(r['offset'], `${field}.offset`, -maxSpan, maxSpan);
+      int(r['decimals'], `${field}.decimals`, 0, 2);
+      if (r['textOverride'] !== null) str(r['textOverride'], `${field}.textOverride`, 200);
+      int(
+        r['textHeight'],
+        `${field}.textHeight`,
+        PageObjectLimits.minTextHeight,
+        PageObjectLimits.maxTextHeight,
+      );
+      stroke(r['stroke'], `${field}.stroke`);
+      break;
+    default:
+      fail('invalidEnum', `${field}.kind`);
+  }
+}
+
+// --- Schriftfeld-Vorlage -------------------------------------------------------------------------
+
+function checkTemplateGraphic(v: unknown, field: string): void {
+  const r = asRec(v, field);
+  switch (r['kind']) {
+    case 'line':
+      checkKeys(r, ['kind', 'start', 'end', 'width', 'lineType'], field);
+      point(r['start'], `${field}.start`);
+      point(r['end'], `${field}.end`);
+      lineWidth(r['width'], `${field}.width`);
+      oneOf(r['lineType'], LineTypes, `${field}.lineType`);
+      break;
+    case 'rectangle':
+      checkKeys(r, ['kind', 'origin', 'width', 'height', 'lineWidth', 'fill'], field);
+      point(r['origin'], `${field}.origin`);
+      length(r['width'], `${field}.width`);
+      length(r['height'], `${field}.height`);
+      lineWidth(r['lineWidth'], `${field}.lineWidth`);
+      colorOrNull(r['fill'], `${field}.fill`);
+      break;
+    case 'text':
+      checkKeys(
+        r,
+        [
+          'kind',
+          'position',
+          'content',
+          'labelKey',
+          'height',
+          'rotation',
+          'hAlign',
+          'vAlign',
+          'font',
+        ],
+        field,
+      );
+      point(r['position'], `${field}.position`);
+      str(r['content'], `${field}.content`, PageObjectLimits.maxTextLength);
+      if (r['labelKey'] !== null) str(r['labelKey'], `${field}.labelKey`, 200, 1);
+      int(
+        r['height'],
+        `${field}.height`,
+        PageObjectLimits.minTextHeight,
+        PageObjectLimits.maxTextHeight,
+      );
+      angle(r['rotation'], `${field}.rotation`);
+      oneOf(r['hAlign'], TextHAligns, `${field}.hAlign`);
+      oneOf(r['vAlign'], TextVAligns, `${field}.vAlign`);
+      oneOf(r['font'], FontKeys, `${field}.font`);
+      break;
+    default:
+      fail('invalidEnum', `${field}.kind`);
+  }
+}
+
+function checkTemplateField(v: unknown, field: string): string {
+  const r = asRec(v, field);
+  checkKeys(
+    r,
+    ['key', 'source', 'position', 'height', 'hAlign', 'vAlign', 'font', 'maxWidth'],
+    field,
+  );
+  const key = str(r['key'], `${field}.key`, 40, 1);
+  // Unbekannte Quellen sind erlaubt (Vorlage bleibt ladbar, Feld bleibt leer).
+  str(r['source'], `${field}.source`, 200, 1);
+  point(r['position'], `${field}.position`);
+  int(
+    r['height'],
+    `${field}.height`,
+    PageObjectLimits.minTextHeight,
+    PageObjectLimits.maxTextHeight,
+  );
+  oneOf(r['hAlign'], TextHAligns, `${field}.hAlign`);
+  oneOf(r['vAlign'], TextVAligns, `${field}.vAlign`);
+  oneOf(r['font'], FontKeys, `${field}.font`);
+  if (r['maxWidth'] !== null) length(r['maxWidth'], `${field}.maxWidth`);
+  return key;
+}
+
+const MarginMax = 100_000;
+
+export function checkTitleBlockDefinition(value: unknown, field = 'definition'): void {
+  const r = asRec(value, field);
+  checkKeys(r, ['format', 'formatVersion', 'frame', 'titleBlock'], field);
+  if (r['format'] !== TitleBlockFormat.id) fail('invalidFormat', `${field}.format`);
+  int(r['formatVersion'], `${field}.formatVersion`, 1, TitleBlockFormat.version);
+
+  const frame = asRec(r['frame'], `${field}.frame`);
+  checkKeys(frame, ['margins', 'lineWidth', 'zones'], `${field}.frame`);
+  const m = asRec(frame['margins'], `${field}.frame.margins`);
+  checkKeys(m, ['left', 'top', 'right', 'bottom'], `${field}.frame.margins`);
+  for (const side of ['left', 'top', 'right', 'bottom']) {
+    int(m[side], `${field}.frame.margins.${side}`, 0, MarginMax);
+  }
+  lineWidth(frame['lineWidth'], `${field}.frame.lineWidth`);
+  if (frame['zones'] !== null) {
+    const z = asRec(frame['zones'], `${field}.frame.zones`);
+    checkKeys(z, ['targetSize', 'stripWidth', 'textHeight'], `${field}.frame.zones`);
+    int(z['targetSize'], `${field}.frame.zones.targetSize`, 1_000, maxSpan);
+    int(z['stripWidth'], `${field}.frame.zones.stripWidth`, 0, MarginMax);
+    int(
+      z['textHeight'],
+      `${field}.frame.zones.textHeight`,
+      PageObjectLimits.minTextHeight,
+      PageObjectLimits.maxTextHeight,
+    );
+  }
+
+  const tb = asRec(r['titleBlock'], `${field}.titleBlock`);
+  checkKeys(tb, ['width', 'height', 'graphics', 'fields'], `${field}.titleBlock`);
+  length(tb['width'], `${field}.titleBlock.width`);
+  length(tb['height'], `${field}.titleBlock.height`);
+  const graphics = tb['graphics'];
+  if (!Array.isArray(graphics)) fail('notArray', `${field}.titleBlock.graphics`);
+  if (graphics.length > TitleBlockLimits.maxGraphics)
+    fail('tooMany', `${field}.titleBlock.graphics`);
+  graphics.forEach((g, i) => {
+    checkTemplateGraphic(g, `${field}.titleBlock.graphics[${String(i)}]`);
+  });
+  const fields = tb['fields'];
+  if (!Array.isArray(fields)) fail('notArray', `${field}.titleBlock.fields`);
+  if (fields.length > TitleBlockLimits.maxFields) fail('tooMany', `${field}.titleBlock.fields`);
+  const seen = new Set<string>();
+  fields.forEach((f, i) => {
+    const key = checkTemplateField(f, `${field}.titleBlock.fields[${String(i)}]`);
+    if (seen.has(key)) fail('duplicateKey', `${field}.titleBlock.fields[${String(i)}].key`);
+    seen.add(key);
+  });
+}
+
+export function validateTitleBlockDefinition(value: unknown): EcadResult<void> {
+  return validationResult(() => {
+    checkTitleBlockDefinition(value);
+  });
+}
+
+export function validateTitleBlockTemplate(value: unknown): EcadResult<void> {
+  return validationResult(() => {
+    checkTitleBlockTemplate(value);
+  });
+}
+export function checkTitleBlockTemplate(value: unknown, field = 'titleBlockTemplate'): void {
+  const r = asRec(value, field);
+  checkKeys(r, ['id', 'name', 'builtinKey', 'definition'], field);
+  const tid = id(r['id'], `${field}.id`);
+  str(r['name'], `${field}.name`, TitleBlockLimits.nameMaxLength, 1);
+  const key = r['builtinKey'];
+  if (key !== null) {
+    str(key, `${field}.builtinKey`, 100, 1);
+    if (key === 'default' && tid !== BuiltinIds.defaultTitleBlockTemplate) {
+      fail('builtinIdMismatch', `${field}.id`);
+    }
+  }
+  checkTitleBlockDefinition(r['definition'], `${field}.definition`);
+}

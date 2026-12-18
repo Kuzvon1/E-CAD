@@ -1,0 +1,136 @@
+import {
+  BuiltinIds,
+  BuiltinLayerKeys,
+  LayerLimits,
+  PageObjectLimits,
+  PropertyLimits,
+  StructureLimits,
+} from '../contracts/document';
+import type {
+  DocumentSnapshot,
+  EntityId,
+  StructureAspect,
+  StructureNode,
+} from '../contracts/document';
+import type { EcadResult } from '../contracts/errors';
+import { err, ok } from '../result';
+import {
+  ValidationFailure,
+  checkLayer,
+  checkPage,
+  checkPageObject,
+  checkProperty,
+  checkSettings,
+  checkStructureNode,
+  checkTitleBlockTemplate,
+  invalidChange,
+} from './validate';
+import type { StateParts } from './state';
+
+/** Schlüssel für Seitennummer-Eindeutigkeit je (Funktion, Ort). */
+export function pageNumberKey(page: {
+  readonly functionNodeId: EntityId | null;
+  readonly locationNodeId: EntityId | null;
+  readonly number: number;
+}): string {
+  return `${page.functionNodeId ?? ''}|${page.locationNodeId ?? ''}|${String(page.number)}`;
+}
+
+export function siblingCodeKey(node: Pick<StructureNode, 'aspect' | 'parentId' | 'code'>): string {
+  return `${node.aspect}|${node.parentId ?? ''}|${node.code}`;
+}
+
+/** Prüft Tiefe/Zyklus eines Knotens über Elternverweise. `get` liefert den Zielzustand. */
+export function checkNodeAncestry(
+  node: StructureNode,
+  get: (id: EntityId) => StructureNode | undefined,
+): void {
+  let depth = 1;
+  let current = node;
+  const aspect: StructureAspect = node.aspect;
+  while (current.parentId !== null) {
+    const parent = get(current.parentId);
+    if (parent === undefined)
+      throw new ValidationFailure('unknownReference', 'structureNode.parentId');
+    if (parent.aspect !== aspect)
+      throw new ValidationFailure('aspectMismatch', 'structureNode.parentId');
+    if (parent.id === node.id) throw new ValidationFailure('cycle', 'structureNode.parentId');
+    depth++;
+    if (depth > StructureLimits.maxDepth)
+      throw new ValidationFailure('maxDepth', 'structureNode.parentId');
+    current = parent;
+  }
+}
+
+/** Vollständige Prüfung eines Schnappschusses (alle Entitäten, Referenzen, Eindeutigkeit). */
+export function checkSnapshotIntegrity(
+  parts: StateParts,
+  snapshot: DocumentSnapshot,
+): EcadResult<void> {
+  try {
+    checkSettings(parts.settings);
+    if (
+      parts.settings.defaultTemplateId !== null &&
+      !parts.titleBlockTemplates.has(parts.settings.defaultTemplateId)
+    ) {
+      throw new ValidationFailure('unknownReference', 'settings.defaultTemplateId');
+    }
+    if (snapshot.properties.length > PropertyLimits.maxProperties)
+      throw new ValidationFailure('tooMany', 'properties');
+    for (const p of parts.properties.values()) checkProperty(p);
+    for (const t of parts.titleBlockTemplates.values()) checkTitleBlockTemplate(t);
+    if (parts.layers.size > LayerLimits.maxLayers) throw new ValidationFailure('tooMany', 'layers');
+    for (const l of parts.layers.values()) checkLayer(l);
+    for (const key of BuiltinLayerKeys) {
+      if (parts.layers.get(BuiltinIds.layers[key])?.builtinKey !== key) {
+        throw new ValidationFailure('missingBuiltinLayer', `layers.${key}`);
+      }
+    }
+
+    const codes = new Set<string>();
+    for (const n of parts.structureNodes.values()) {
+      checkStructureNode(n);
+      const k = siblingCodeKey(n);
+      if (codes.has(k)) throw new ValidationFailure('duplicateCode', 'structureNode.code');
+      codes.add(k);
+      checkNodeAncestry(n, (id) => parts.structureNodes.get(id));
+    }
+
+    const numbers = new Set<string>();
+    for (const p of parts.pages.values()) {
+      checkPage(p);
+      const fn = p.functionNodeId === null ? undefined : parts.structureNodes.get(p.functionNodeId);
+      if (p.functionNodeId !== null && fn?.aspect !== 'function') {
+        throw new ValidationFailure('unknownReference', 'page.functionNodeId');
+      }
+      const loc =
+        p.locationNodeId === null ? undefined : parts.structureNodes.get(p.locationNodeId);
+      if (p.locationNodeId !== null && loc?.aspect !== 'location') {
+        throw new ValidationFailure('unknownReference', 'page.locationNodeId');
+      }
+      if (p.templateId !== null && !parts.titleBlockTemplates.has(p.templateId)) {
+        throw new ValidationFailure('unknownReference', 'page.templateId');
+      }
+      const k = pageNumberKey(p);
+      if (numbers.has(k)) throw new ValidationFailure('duplicatePageNumber', 'page.number');
+      numbers.add(k);
+    }
+
+    const perPage = new Map<EntityId, number>();
+    for (const o of parts.pageObjects.values()) {
+      checkPageObject(o);
+      if (!parts.pages.has(o.pageId))
+        throw new ValidationFailure('unknownReference', 'pageObject.pageId');
+      if (!parts.layers.has(o.layerId))
+        throw new ValidationFailure('unknownReference', 'pageObject.layerId');
+      const c = (perPage.get(o.pageId) ?? 0) + 1;
+      if (c > PageObjectLimits.maxObjectsPerPage)
+        throw new ValidationFailure('tooMany', 'pageObject');
+      perPage.set(o.pageId, c);
+    }
+    return ok(undefined);
+  } catch (e) {
+    if (e instanceof ValidationFailure) return err(invalidChange(e.reason, e.field));
+    throw e;
+  }
+}

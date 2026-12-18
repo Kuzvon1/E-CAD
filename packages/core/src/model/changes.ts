@@ -1,0 +1,248 @@
+import type { ChangeSet, EntityChange, EntityKind } from '../contracts/changes';
+import type { DocumentState } from '../contracts/commands';
+import type {
+  EntityId,
+  Layer,
+  Page,
+  PageObject,
+  ProjectProperty,
+  ProjectSettings,
+  StructureNode,
+} from '../contracts/document';
+import type { EcadResult } from '../contracts/errors';
+import type { TitleBlockTemplate } from '../contracts/titleBlock';
+import { ecadError, err, ok } from '../result';
+import { canonicalEquals } from './canonical';
+import { getEntity, validateChangeSet } from './changeValidation';
+import {
+  buildPageIndex,
+  createObjectComparator,
+  getPageIndex,
+  makeState,
+  type PageIndex,
+} from './state';
+
+/** Kehrt ein ChangeSet um: Vorher/Nachher tauschen, Reihenfolge umkehren. */
+export function invertChangeSet(cs: ChangeSet): ChangeSet {
+  const changes: EntityChange[] = [];
+  for (let i = cs.changes.length - 1; i >= 0; i--) {
+    const c = cs.changes[i];
+    if (c === undefined) continue;
+    changes.push({ kind: c.kind, id: c.id, before: c.after, after: c.before } as EntityChange);
+  }
+  return { changes };
+}
+
+/**
+ * Fasst `a` (zuerst) und `b` (danach) zusammen: je (kind, id) Vorher aus `a`, Nachher aus `b`.
+ * Anlegen+Löschen hebt sich auf; Änderungen, die den Ausgangswert wiederherstellen, entfallen.
+ * Reihenfolge: Einträge von `a` in ihrer Reihenfolge, dann neue Einträge von `b`.
+ */
+export function composeChangeSets(a: ChangeSet, b: ChangeSet): ChangeSet {
+  const bByKey = new Map<string, EntityChange>();
+  for (const c of b.changes) bByKey.set(`${c.kind}\u0000${c.id}`, c);
+  const used = new Set<string>();
+  const out: EntityChange[] = [];
+  for (const ca of a.changes) {
+    const key = `${ca.kind}\u0000${ca.id}`;
+    const cb = bByKey.get(key);
+    if (cb === undefined) {
+      out.push(ca);
+      continue;
+    }
+    used.add(key);
+    const before = ca.before;
+    const after = cb.after;
+    if (before === null && after === null) continue;
+    if (before !== null && after !== null && canonicalEquals(before, after)) continue;
+    out.push({ kind: ca.kind, id: ca.id, before, after } as EntityChange);
+  }
+  for (const cb of b.changes) {
+    if (!used.has(`${cb.kind}\u0000${cb.id}`)) out.push(cb);
+  }
+  return { changes: out };
+}
+
+type Mutable<K extends EntityKind> = K extends 'property'
+  ? Map<string, ProjectProperty>
+  : K extends 'structureNode'
+    ? Map<EntityId, StructureNode>
+    : K extends 'layer'
+      ? Map<EntityId, Layer>
+      : K extends 'titleBlockTemplate'
+        ? Map<EntityId, TitleBlockTemplate>
+        : K extends 'page'
+          ? Map<EntityId, Page>
+          : K extends 'pageObject'
+            ? Map<EntityId, PageObject>
+            : never;
+
+function mismatch(index: number, c: EntityChange): EcadResult<never> {
+  return err(
+    ecadError(
+      'INVALID_DOCUMENT_CHANGE',
+      { reason: 'beforeMismatch', index, kind: c.kind },
+      `before value of change ${String(index)} (${c.kind}) does not match the current state`,
+    ),
+  );
+}
+
+/**
+ * Wendet ein ChangeSet auf einen Zustand an und liefert einen NEUEN Zustand (Strukturteilung:
+ * unveränderte Entitäten und unberührte Maps bleiben referenzgleich). Prüft zuerst `before` gegen den
+ * aktuellen Zustand (kanonisch), dann `validateChangeSet(cs, state)`. Fehler ändern nichts.
+ * Ein leeres ChangeSet liefert denselben Zustand zurück. Sonst steigt `revision` um 1.
+ */
+export function applyChangeSet(state: DocumentState, cs: ChangeSet): EcadResult<DocumentState> {
+  if (cs.changes.length === 0) return ok(state);
+
+  for (let i = 0; i < cs.changes.length; i++) {
+    const c = cs.changes[i];
+    if (c === undefined) continue;
+    const current = getEntity(state, c.kind, c.id) ?? null;
+    if (c.before !== current && !canonicalEquals(c.before, current)) return mismatch(i, c);
+  }
+  const valid = validateChangeSet(cs, state);
+  if (!valid.ok) return valid;
+
+  let settings: ProjectSettings = state.settings;
+  let properties: Map<string, ProjectProperty> | null = null;
+  let structureNodes: Map<EntityId, StructureNode> | null = null;
+  let layers: Map<EntityId, Layer> | null = null;
+  let templates: Map<EntityId, TitleBlockTemplate> | null = null;
+  let pages: Map<EntityId, Page> | null = null;
+  let objects: Map<EntityId, PageObject> | null = null;
+  let layerOrderChanged = false;
+
+  const edit = <K extends EntityKind>(
+    current: Mutable<K> | null,
+    source: ReadonlyMap<string, unknown>,
+  ): Mutable<K> => (current ?? new Map(source)) as Mutable<K>;
+
+  for (const c of cs.changes) {
+    switch (c.kind) {
+      case 'settings':
+        if (c.after !== null) settings = c.after;
+        break;
+      case 'property':
+        properties = edit<'property'>(properties, state.properties);
+        if (c.after === null) properties.delete(c.id);
+        else properties.set(c.id, c.after);
+        break;
+      case 'structureNode':
+        structureNodes = edit<'structureNode'>(structureNodes, state.structureNodes);
+        if (c.after === null) structureNodes.delete(c.id);
+        else structureNodes.set(c.id, c.after);
+        break;
+      case 'layer':
+        layers = edit<'layer'>(layers, state.layers);
+        if (c.before?.sortOrder !== c.after?.sortOrder) {
+          layerOrderChanged = true;
+        }
+        if (c.after === null) layers.delete(c.id);
+        else layers.set(c.id, c.after);
+        break;
+      case 'titleBlockTemplate':
+        templates = edit<'titleBlockTemplate'>(templates, state.titleBlockTemplates);
+        if (c.after === null) templates.delete(c.id);
+        else templates.set(c.id, c.after);
+        break;
+      case 'page':
+        pages = edit<'page'>(pages, state.pages);
+        if (c.after === null) pages.delete(c.id);
+        else pages.set(c.id, c.after);
+        break;
+      case 'pageObject':
+        objects = edit<'pageObject'>(objects, state.pageObjects);
+        if (c.after === null) objects.delete(c.id);
+        else objects.set(c.id, c.after);
+        break;
+    }
+  }
+
+  const newLayers = layers ?? state.layers;
+  const newObjects = objects ?? state.pageObjects;
+  const oldIndex = getPageIndex(state);
+  let index: PageIndex;
+  if (layerOrderChanged) index = buildPageIndex(newLayers, newObjects);
+  else if (objects === null) index = oldIndex;
+  else index = updatePageIndex(oldIndex, newLayers, newObjects, cs.changes);
+
+  return ok(
+    makeState(
+      {
+        revision: state.revision + 1,
+        settings,
+        properties: properties ?? state.properties,
+        structureNodes: structureNodes ?? state.structureNodes,
+        layers: newLayers,
+        titleBlockTemplates: templates ?? state.titleBlockTemplates,
+        pages: pages ?? state.pages,
+        pageObjects: newObjects,
+      },
+      index,
+    ),
+  );
+}
+
+/** Pflegt den Seitenindex inkrementell; Seiten ohne Objektänderung bleiben referenzgleich. */
+function updatePageIndex(
+  old: PageIndex,
+  layers: ReadonlyMap<EntityId, Layer>,
+  objects: ReadonlyMap<EntityId, PageObject>,
+  changes: readonly EntityChange[],
+): PageIndex {
+  const removals = new Map<EntityId, Set<EntityId>>();
+  const insertions = new Map<EntityId, EntityId[]>();
+  const touch = <T>(m: Map<EntityId, T>, page: EntityId, make: () => T): T => {
+    let v = m.get(page);
+    if (v === undefined) {
+      v = make();
+      m.set(page, v);
+    }
+    return v;
+  };
+
+  for (const c of changes) {
+    if (c.kind !== 'pageObject') continue;
+    const b = c.before;
+    const a = c.after;
+    const samePosition =
+      b !== null && a !== null
+        ? b.pageId === a.pageId && b.layerId === a.layerId && b.z === a.z
+        : false;
+    if (samePosition) continue; // Position in der Zeichenreihenfolge unverändert
+    if (b !== null) touch(removals, b.pageId, () => new Set()).add(c.id);
+    if (a !== null) touch(insertions, a.pageId, () => []).push(c.id);
+  }
+  if (removals.size === 0 && insertions.size === 0) return old;
+
+  const result = new Map(old);
+  const cmp = createObjectComparator(layers, objects);
+  const pagesTouched = new Set<EntityId>([...removals.keys(), ...insertions.keys()]);
+  for (const pageId of pagesTouched) {
+    const gone = removals.get(pageId);
+    const add = insertions.get(pageId) ?? [];
+    let list: EntityId[] = (old.get(pageId) ?? []).slice();
+    if (gone !== undefined) list = list.filter((id) => !gone.has(id));
+    if (add.length > 64) {
+      for (const id of add) list.push(id);
+      list.sort(cmp);
+    } else {
+      for (const id of add) {
+        let lo = 0;
+        let hi = list.length;
+        while (lo < hi) {
+          const mid = (lo + hi) >>> 1;
+          const m = list[mid];
+          if (m !== undefined && cmp(m, id) < 0) lo = mid + 1;
+          else hi = mid;
+        }
+        list.splice(lo, 0, id);
+      }
+    }
+    if (list.length === 0) result.delete(pageId);
+    else result.set(pageId, list);
+  }
+  return result;
+}
