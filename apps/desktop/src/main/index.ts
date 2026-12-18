@@ -1,11 +1,12 @@
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { app, type BrowserWindow, ipcMain, Menu, session } from 'electron';
+import { app, type BrowserWindow, dialog, ipcMain, Menu, session } from 'electron';
 import { ok } from '@ecad/core';
 import { IpcEventChannels, type Language, type ProjectState } from '@ecad/core/contracts';
 import { createComposition } from './composition';
 import { createElectronDialogs } from './dialogs';
-import { createMainI18n } from './i18n/mainI18n';
+import { createFatalErrorHandler } from './fatalError';
+import { createMainI18n, type MainI18n } from './i18n/mainI18n';
 import { registerIpc, type IpcHandlers } from './ipc/register';
 import { isTrustedRendererUrl } from './ipc/trust';
 import { requestValidators, sendValidators } from './ipc/validators';
@@ -20,7 +21,8 @@ import { createMainWindow, hardenSession, lockDownWebContents } from './window';
 
 // --- Pfade und Logging (vor `ready`) ----------------------------------------------------------
 const userDataOverride = process.env['ECAD_USER_DATA_DIR'];
-if (userDataOverride !== undefined && userDataOverride !== '') {
+// Testpfad nur in Entwicklung/E2E (nicht paketiert), damit eine installierte App nicht umgelenkt werden kann.
+if (!app.isPackaged && userDataOverride !== undefined && userDataOverride !== '') {
   app.setPath('userData', userDataOverride);
 }
 const userDataDir = app.getPath('userData');
@@ -35,9 +37,24 @@ const logger = createLogger({
   scope: 'main',
 });
 
-process.on('uncaughtException', (cause) => {
-  logger.error('uncaught exception', { cause });
-});
+let mainI18n: MainI18n | null = null;
+process.on(
+  'uncaughtException',
+  createFatalErrorHandler({
+    logger,
+    showError: () => {
+      const i18n = mainI18n ?? createMainI18n('de');
+      dialog.showErrorBox(
+        i18n.t('dialog.crash.title'),
+        `${i18n.t('dialog.crash.message')}\n\n${i18n.t('dialog.crash.detail')}`,
+      );
+    },
+    // app.exit statt app.quit: kein Unsaved-Dialog, Arbeitskopien bleiben erhalten (ADR 0003).
+    exit: (code) => {
+      app.exit(code);
+    },
+  }),
+);
 process.on('unhandledRejection', (cause) => {
   logger.error('unhandled rejection', { cause });
 });
@@ -70,6 +87,7 @@ async function start(): Promise<void> {
 
   const settings = createSettingsStore(join(userDataDir, 'settings.json'), logger);
   const i18n = createMainI18n(settings.get().language);
+  mainI18n = i18n;
   const { store } = createComposition({
     workDir: join(userDataDir, 'working'),
     appVersion: app.getVersion(),

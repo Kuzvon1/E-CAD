@@ -49,6 +49,11 @@
     },
     "filter": {
       "ecad": "ECAD-Projekt"
+    },
+    "crash": {
+      "title": "Unerwarteter Fehler",
+      "message": "ECAD Studio hat einen unerwarteten Fehler festgestellt und wird beendet.",
+      "detail": "Ungespeicherte Änderungen bleiben als Arbeitskopie erhalten. Details stehen im Protokoll im Ordner „logs“ des Benutzerdatenverzeichnisses."
     }
   },
   "project": {

@@ -49,6 +49,11 @@
     },
     "filter": {
       "ecad": "ECAD project"
+    },
+    "crash": {
+      "title": "Unexpected error",
+      "message": "ECAD Studio encountered an unexpected error and will close.",
+      "detail": "Unsaved changes are kept as a working copy. Details are in the log in the \"logs\" folder of the user data directory."
     }
   },
   "project": {

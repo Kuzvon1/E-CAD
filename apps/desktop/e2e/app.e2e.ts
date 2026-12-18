@@ -4,6 +4,7 @@ import {
   mkdtempSync,
   readdirSync,
   readFileSync,
+  utimesSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -246,7 +247,7 @@ test('Beenden mit ungespeicherten Änderungen: Abbrechen, Verwerfen, Speichern',
   await closed2;
 });
 
-test('Arbeitskopien werden nach Schließen entfernt, verwaiste beim Start aufgeräumt', async () => {
+test('Arbeitskopien werden nach Schließen entfernt, verwaiste beim Start protokolliert, nur alte (>14 Tage) entfernt', async () => {
   const first = await launchApp();
   const working = join(first.userDataDir, 'working');
   try {
@@ -258,14 +259,24 @@ test('Arbeitskopien werden nach Schließen entfernt, verwaiste beim Start aufger
   } finally {
     await first.app.close();
   }
-  writeFileSync(join(working, 'verwaist.work.ecad'), 'x');
+  const young = join(working, 'jung.work.ecad');
+  const old = join(working, 'alt.work.ecad');
+  writeFileSync(young, 'x');
+  writeFileSync(old, 'x');
+  const oldTime = new Date(Date.now() - 15 * 86_400_000);
+  utimesSync(old, oldTime, oldTime);
   const second = await launchApp(first.userDataDir);
   try {
     await expect(second.page.getByTestId('placeholder')).toHaveText('Kein Projekt geöffnet');
-    expect(readdirSync(working)).toEqual([]);
+    expect(readdirSync(working)).toEqual(['jung.work.ecad']);
   } finally {
     await second.app.close();
   }
+  const logDir = join(first.userDataDir, 'logs');
+  const log = readdirSync(logDir)
+    .map((f) => readFileSync(join(logDir, f), 'utf8'))
+    .join('\n');
+  expect(log).toContain('orphaned working copies found');
 });
 
 test('Ungültige IPC-Payloads liefern VALIDATION_FAILED', async () => {
