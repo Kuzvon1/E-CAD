@@ -7,12 +7,14 @@ import { buildMenuTemplate, type MenuActions } from './menu';
 function actions(): MenuActions {
   return {
     newProject: vi.fn(),
+    newFromTemplate: vi.fn(),
     open: vi.fn(),
     save: vi.fn(),
     saveAs: vi.fn(),
     closeProject: vi.fn(),
     quit: vi.fn(),
     setLanguage: vi.fn(),
+    editorCommand: vi.fn(),
   };
 }
 
@@ -22,6 +24,7 @@ function find(
 ):
   | {
       id?: string;
+      label?: string;
       accelerator?: string;
       enabled?: boolean;
       click?: () => void;
@@ -98,5 +101,54 @@ describe('buildMenuTemplate', () => {
     const base = { t: i18n.t, language: 'de' as const, hasProject: false, actions: actions() };
     expect(find(buildMenuTemplate({ ...base, isDev: false }), 'view.devtools')).toBeUndefined();
     expect(find(buildMenuTemplate({ ...base, isDev: true }), 'view.devtools')).toBeDefined();
+  });
+
+  it('Bearbeiten-Menü: Beschriftung und Aktivierung folgen dem Editorzustand', () => {
+    const i18n = createMainI18n('de');
+    const a = actions();
+    const base = { t: i18n.t, language: 'de' as const, hasProject: true, actions: a, isDev: false };
+    const without = buildMenuTemplate(base);
+    expect(find(without, 'edit.undo')).toMatchObject({ label: 'Rückgängig', enabled: false });
+    expect(find(without, 'edit.undo')?.accelerator).toBe('CmdOrCtrl+Z');
+    expect(find(without, 'edit.redo')?.accelerator).toBe('CmdOrCtrl+Y');
+    expect(find(without, 'edit.delete')).toMatchObject({ accelerator: 'Delete', enabled: false });
+    const withState = buildMenuTemplate({
+      ...base,
+      editorState: {
+        canUndo: true,
+        canRedo: true,
+        undoLabelKey: 'commands.drawLine',
+        redoLabelKey: 'commands.moveObjects',
+        hasSelection: true,
+        gridVisible: false,
+        snapEnabled: true,
+      },
+    });
+    expect(find(withState, 'edit.undo')).toMatchObject({
+      label: 'Rückgängig: Linie zeichnen',
+      enabled: true,
+    });
+    expect(find(withState, 'edit.redo')?.label).toBe('Wiederholen: Objekte verschieben');
+    expect(find(withState, 'edit.delete')?.enabled).toBe(true);
+    expect(find(withState, 'view.grid')).toMatchObject({ checked: false, accelerator: 'F7' });
+    expect(find(withState, 'view.snap')).toMatchObject({ checked: true, accelerator: 'F9' });
+    find(withState, 'edit.undo')?.click?.();
+    find(withState, 'edit.redoAlt')?.click?.();
+    expect(a.editorCommand).toHaveBeenNthCalledWith(1, 'undo');
+    expect(a.editorCommand).toHaveBeenNthCalledWith(2, 'redo');
+  });
+
+  it('Bearbeiten und Ansicht sind ohne Projekt deaktiviert', () => {
+    const i18n = createMainI18n('de');
+    const tpl = buildMenuTemplate({
+      t: i18n.t,
+      language: 'de',
+      hasProject: false,
+      actions: actions(),
+      isDev: false,
+    });
+    for (const id of ['edit.undo', 'edit.selectAll', 'view.zoomFit', 'file.projectProperties']) {
+      expect(find(tpl, id)?.enabled).toBe(false);
+    }
   });
 });

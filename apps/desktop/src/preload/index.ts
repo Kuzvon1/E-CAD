@@ -1,11 +1,18 @@
 import { contextBridge, ipcRenderer } from 'electron';
 import {
+  DocumentIpcEventChannels,
+  DocumentIpcInvokeChannels,
+  DocumentIpcSendChannels,
   IpcEventChannels,
   IpcInvokeChannels,
   IpcSendChannels,
   RendererApiKey,
   type AppSettings,
-  type EcadApi,
+  type DocumentResetEvent,
+  type EcadDocumentApi,
+  type EcadRendererApi,
+  type EditorMenuCommandEvent,
+  type FlushRequestedEvent,
   type EcadLogApi,
   type EcadProjectApi,
   type EcadSettingsApi,
@@ -54,10 +61,33 @@ const log: EcadLogApi = {
   },
 };
 
-const api: EcadApi = Object.freeze({
+const documentApi: EcadDocumentApi = {
+  getSnapshot: () => ipcRenderer.invoke(DocumentIpcInvokeChannels.documentGetSnapshot),
+  applyChanges: (request) =>
+    ipcRenderer.invoke(DocumentIpcInvokeChannels.documentApplyChanges, request),
+  flushCompleted: (request) =>
+    ipcRenderer.invoke(DocumentIpcInvokeChannels.documentFlushCompleted, request),
+  newProjectFromTemplate: (request) =>
+    ipcRenderer.invoke(DocumentIpcInvokeChannels.projectNewFromTemplate, request),
+  importTitleBlock: () => ipcRenderer.invoke(DocumentIpcInvokeChannels.titleBlockImport),
+  exportTitleBlock: (request) =>
+    ipcRenderer.invoke(DocumentIpcInvokeChannels.titleBlockExport, request),
+  onReset: (listener) =>
+    subscribe<DocumentResetEvent>(DocumentIpcEventChannels.documentReset, listener),
+  onFlushRequested: (listener) =>
+    subscribe<FlushRequestedEvent>(DocumentIpcEventChannels.documentFlushRequested, listener),
+  onMenuCommand: (listener) =>
+    subscribe<EditorMenuCommandEvent>(DocumentIpcEventChannels.editorMenuCommand, listener),
+  sendMenuState: (state) => {
+    ipcRenderer.send(DocumentIpcSendChannels.editorMenuState, state);
+  },
+};
+
+const api: EcadRendererApi = Object.freeze({
   project: Object.freeze(project),
   settings: Object.freeze(settings),
   log: Object.freeze(log),
+  document: Object.freeze(documentApi),
 });
 
 contextBridge.exposeInMainWorld(RendererApiKey, api);

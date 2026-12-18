@@ -2,6 +2,7 @@ import { dialog, type BrowserWindow, type MessageBoxOptions } from 'electron';
 import type { EcadError } from '@ecad/core/contracts';
 import type { MainI18n } from './i18n/mainI18n';
 import type { Dialogs, UnsavedChoice } from './project/ProjectController';
+import type { TitleBlockFileDialogs } from './titleBlockFiles';
 
 /**
  * Native Dialoge. `dialog.*` wird bewusst zur Aufrufzeit über das Objekt angesprochen,
@@ -10,8 +11,24 @@ import type { Dialogs, UnsavedChoice } from './project/ProjectController';
 export function createElectronDialogs(
   getWindow: () => BrowserWindow | null,
   i18n: MainI18n,
-): Dialogs {
+): Dialogs & TitleBlockFileDialogs {
   const t = i18n.t;
+  const openDialog = async (options: Electron.OpenDialogOptions): Promise<string | null> => {
+    const win = getWindow();
+    const result =
+      win === null
+        ? await dialog.showOpenDialog(options)
+        : await dialog.showOpenDialog(win, options);
+    return result.canceled ? null : (result.filePaths[0] ?? null);
+  };
+  const saveDialog = async (options: Electron.SaveDialogOptions): Promise<string | null> => {
+    const win = getWindow();
+    const result =
+      win === null
+        ? await dialog.showSaveDialog(options)
+        : await dialog.showSaveDialog(win, options);
+    return result.canceled ? null : result.filePath;
+  };
   const box = (options: MessageBoxOptions) => {
     const win = getWindow();
     return win === null ? dialog.showMessageBox(options) : dialog.showMessageBox(win, options);
@@ -72,6 +89,27 @@ export function createElectronDialogs(
           ? await dialog.showSaveDialog(options)
           : await dialog.showSaveDialog(win, options);
       return result.canceled ? null : result.filePath;
+    },
+    pickTemplatePath() {
+      return openDialog({
+        title: t('dialog.template.title'),
+        properties: ['openFile'],
+        filters: [{ name: t('dialog.filter.ecad'), extensions: ['ecad'] }],
+      });
+    },
+    pickTitleBlockImportPath() {
+      return openDialog({
+        title: t('dialog.titleBlockImport.title'),
+        properties: ['openFile'],
+        filters: [{ name: t('dialog.filter.titleBlock'), extensions: ['json'] }],
+      });
+    },
+    pickTitleBlockExportPath(suggestedFileName) {
+      return saveDialog({
+        title: t('dialog.titleBlockExport.title'),
+        defaultPath: suggestedFileName,
+        filters: [{ name: t('dialog.filter.titleBlock'), extensions: ['json'] }],
+      });
     },
     async showError(error: EcadError) {
       await box({

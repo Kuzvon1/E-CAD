@@ -1,9 +1,9 @@
-import type { Logger, ProjectStore } from '@ecad/core/contracts';
+import type { Logger, ProjectDocumentStore } from '@ecad/core/contracts';
 import { createProjectStore } from '@ecad/db';
 import { cleanupOrphanedWorkingCopies } from './workingCopies';
 
 export interface Composition {
-  readonly store: ProjectStore;
+  readonly store: ProjectDocumentStore;
 }
 
 export interface CompositionOptions {
@@ -15,7 +15,7 @@ export interface CompositionOptions {
 }
 
 /**
- * Composition Root: die EINZIGE Stelle, die eine `ProjectStore`-Implementierung auswählt.
+ * Composition Root: die EINZIGE Stelle, die eine `ProjectDocumentStore`-Implementierung auswählt.
  * Der In-Memory-Fake (`test/fakes`) wird nur in Tests verwendet.
  */
 export function createComposition(options: CompositionOptions): Composition {

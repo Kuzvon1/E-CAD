@@ -9,6 +9,7 @@ interface Script {
   unsaved: UnsavedChoice[];
   overwrite: boolean[];
   openPath: (string | null)[];
+  templatePath: (string | null)[];
   savePath: (string | null)[];
 }
 
@@ -16,7 +17,13 @@ function setup(options: { schemaVersion?: number; showErrorThrows?: boolean } = 
   const store = new InMemoryProjectStore(
     options.schemaVersion === undefined ? {} : { currentSchemaVersion: options.schemaVersion },
   );
-  const script: Script = { unsaved: [], overwrite: [], openPath: [], savePath: [] };
+  const script: Script = {
+    unsaved: [],
+    overwrite: [],
+    openPath: [],
+    templatePath: [],
+    savePath: [],
+  };
   const calls = {
     unsaved: [] as string[],
     overwrite: [] as string[],
@@ -34,6 +41,7 @@ function setup(options: { schemaVersion?: number; showErrorThrows?: boolean } = 
       return Promise.resolve(script.overwrite.shift() ?? false);
     },
     pickOpenPath: () => Promise.resolve(script.openPath.shift() ?? null),
+    pickTemplatePath: () => Promise.resolve(script.templatePath.shift() ?? null),
     pickSavePath: (suggested) => {
       calls.suggested.push(suggested);
       return Promise.resolve(script.savePath.shift() ?? null);
@@ -46,14 +54,24 @@ function setup(options: { schemaVersion?: number; showErrorThrows?: boolean } = 
     },
   };
   const sink = createMemorySink();
+  const events: string[] = [];
+  const resets: unknown[] = [];
   const controller = new ProjectController({
     store,
     dialogs,
+    flush: () => {
+      events.push('flush');
+      return Promise.resolve();
+    },
+    onSessionChanged: (e) => {
+      events.push('reset');
+      resets.push(e);
+    },
     logger: createLogger({ sink, minLevel: 'debug', scope: 'test' }),
     defaultProjectName: () => 'Neues Projekt',
     onStateChanged: (s) => states.push(s),
   });
-  return { store, script, calls, states, controller, sink };
+  return { store, script, calls, states, controller, sink, events, resets };
 }
 
 async function openState(c: ProjectController) {
@@ -326,5 +344,77 @@ describe('Robustheit', () => {
     expect(r).toMatchObject({ ok: false, error: { code: 'VALIDATION_FAILED' } });
     expect(m.sink.records.some((x) => x.message === 'error dialog failed')).toBe(true);
     expect((await m.controller.getState()).ok).toBe(true);
+  });
+});
+
+describe('Dokument (M1)', () => {
+  it('meldet neue Sitzungen per Reset und liefert den Schnappschuss', async () => {
+    await t.controller.newProject({ name: 'A' });
+    expect(t.resets).toEqual([{ sessionId: 'session-1', revision: 0 }]);
+    const snapshot = await t.controller.getSnapshot();
+    expect(snapshot).toMatchObject({ ok: true, value: { sessionId: 'session-1', revision: 0 } });
+    await t.controller.close();
+    expect(t.resets.at(-1)).toBeNull();
+    expect(await t.controller.getSnapshot()).toMatchObject({
+      ok: false,
+      error: { code: 'NO_PROJECT_OPEN' },
+    });
+  });
+
+  it('applyChanges schreibt, setzt dirty und meldet den Zustand genau einmal', async () => {
+    await t.controller.newProject({ name: 'A' });
+    const before = t.states.length;
+    const request = { sessionId: 'session-1', baseRevision: 0, changeSet: { changes: [] } };
+    expect(await t.controller.applyChanges(request)).toEqual({ ok: true, value: { revision: 1 } });
+    expect(t.states.length).toBe(before + 1);
+    expect(t.states.at(-1)).toMatchObject({ isDirty: true });
+    await t.controller.applyChanges({ ...request, baseRevision: 1 });
+    expect(t.states.length).toBe(before + 1);
+  });
+
+  it('lehnt fremde Sitzung und falsche Revision ab, ohne Dialog', async () => {
+    await t.controller.newProject({ name: 'A' });
+    const base = { baseRevision: 0, changeSet: { changes: [] } };
+    expect(await t.controller.applyChanges({ sessionId: 'andere', ...base })).toMatchObject({
+      ok: false,
+      error: { code: 'REVISION_CONFLICT' },
+    });
+    expect(
+      await t.controller.applyChanges({ sessionId: 'session-1', ...base, baseRevision: 5 }),
+    ).toMatchObject({ ok: false, error: { code: 'REVISION_CONFLICT' } });
+    expect(t.calls.errors).toHaveLength(0);
+  });
+
+  it('Flush läuft vor Speichern, Speichern unter, Schließen, Neu und Öffnen', async () => {
+    await t.controller.newProject({ name: 'A' });
+    t.events.length = 0;
+    t.script.savePath.push('C:/x/a.ecad');
+    await t.controller.saveAs();
+    expect(t.events).toEqual(['flush']);
+    t.events.length = 0;
+    await t.controller.save();
+    expect(t.events).toEqual(['flush']);
+    t.events.length = 0;
+    await t.controller.newProject({ name: 'B' });
+    expect(t.events).toEqual(['flush', 'reset']);
+    t.events.length = 0;
+    await t.controller.close();
+    expect(t.events).toEqual(['flush', 'reset']);
+    t.events.length = 0;
+    await t.controller.newProject({ name: 'C' });
+    expect(t.events).toEqual(['reset']);
+  });
+
+  it('Neu aus Vorlage: Dialog, neue Sitzung ohne Pfad, Abbruch ändert nichts', async () => {
+    t.store.seed('C:/v/vorlage.ecad', 'Vorlage');
+    await t.controller.newProject({ name: 'A' });
+    expect((await t.controller.newFromTemplate()).ok).toBe(false); // kein Pfad im Skript → Abbruch
+    expect((await openState(t.controller)).info.name).toBe('A');
+    t.script.templatePath.push('C:/v/vorlage.ecad');
+    const r = await t.controller.newFromTemplate();
+    expect(r.ok).toBe(true);
+    const s = await openState(t.controller);
+    expect(s).toMatchObject({ info: { name: 'Neues Projekt' }, filePath: null, isDirty: false });
+    expect(t.resets.at(-1)).toMatchObject({ sessionId: 'session-2' });
   });
 });

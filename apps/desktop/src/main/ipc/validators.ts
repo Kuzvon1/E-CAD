@@ -1,6 +1,17 @@
-import { ecadError, err, ok } from '@ecad/core';
+import { ecadError, err, ok, validateChangeSet, validateTitleBlockDefinition } from '@ecad/core';
 import {
+  DocumentIpcLimits,
   IpcLimits,
+  TitleBlockFormat,
+  TitleBlockLimits,
+  type ApplyChangesRequest,
+  type ChangeSet,
+  type DocumentIpcRequestValidators,
+  type DocumentIpcSendValidators,
+  type EditorMenuState,
+  type FlushCompletedRequest,
+  type TitleBlockExportRequest,
+  type TitleBlockTemplateFile,
   LogLevels,
   ProjectInfoLimits,
   SupportedLanguages,
@@ -124,4 +135,114 @@ export const requestValidators: IpcRequestValidators = {
 
 export const sendValidators: IpcSendValidators = {
   'log:write': validateLogWrite,
+};
+
+// ---------------------------------------------------------------------------
+// Kanalgruppe document:* (M1, ADR 0013)
+// ---------------------------------------------------------------------------
+
+function validateApplyChanges(payload: unknown): EcadResult<ApplyChangesRequest> {
+  if (!isPlainObject(payload)) return invalid('expected object');
+  const extra = unknownKey(payload, ['sessionId', 'baseRevision', 'changeSet']);
+  if (extra !== null) return invalid(`unknown field ${extra}`);
+  const { sessionId, baseRevision, changeSet } = payload;
+  if (typeof sessionId !== 'string' || sessionId.length < 1 || sessionId.length > 100) {
+    return invalid('invalid sessionId');
+  }
+  if (typeof baseRevision !== 'number' || !Number.isSafeInteger(baseRevision) || baseRevision < 0) {
+    return invalid('invalid baseRevision');
+  }
+  if (!isPlainObject(changeSet) || unknownKey(changeSet, ['changes']) !== null) {
+    return invalid('invalid changeSet');
+  }
+  if (!Array.isArray(changeSet['changes'])) return invalid('changeSet.changes must be an array');
+  let size: number;
+  try {
+    size = JSON.stringify(changeSet).length;
+  } catch {
+    return invalid('changeSet not serializable');
+  }
+  if (size > DocumentIpcLimits.applyChangesMaxBytes) return invalid('changeSet too large');
+  const checked = validateChangeSet(changeSet as unknown as ChangeSet);
+  if (!checked.ok) return checked;
+  return ok({ sessionId, baseRevision, changeSet: changeSet as unknown as ChangeSet });
+}
+
+function validateFlushCompleted(payload: unknown): EcadResult<FlushCompletedRequest> {
+  if (!isPlainObject(payload)) return invalid('expected object');
+  const extra = unknownKey(payload, ['requestId', 'revision']);
+  if (extra !== null) return invalid(`unknown field ${extra}`);
+  const { requestId, revision } = payload;
+  if (typeof requestId !== 'string' || requestId.length < 1 || requestId.length > 100) {
+    return invalid('invalid requestId');
+  }
+  if (typeof revision !== 'number' || !Number.isSafeInteger(revision) || revision < 0) {
+    return invalid('invalid revision');
+  }
+  return ok({ requestId, revision });
+}
+
+/** Prüft eine Vorlagendatei (`*.ecadframe.json`) strukturell; wird auch für den Export verwendet. */
+export function validateTitleBlockFile(value: unknown): EcadResult<TitleBlockTemplateFile> {
+  if (!isPlainObject(value)) return invalid('expected object');
+  const extra = unknownKey(value, ['format', 'formatVersion', 'name', 'definition']);
+  if (extra !== null) return invalid(`unknown field ${extra}`);
+  if (value['format'] !== TitleBlockFormat.id) return invalid('unknown format');
+  const version = value['formatVersion'];
+  if (typeof version !== 'number' || !Number.isSafeInteger(version) || version < 1) {
+    return invalid('invalid formatVersion');
+  }
+  const name = value['name'];
+  if (typeof name !== 'string' || name.length < 1 || name.length > TitleBlockLimits.nameMaxLength) {
+    return invalid('invalid name');
+  }
+  const definition = validateTitleBlockDefinition(value['definition']);
+  if (!definition.ok) return definition;
+  return ok(value as unknown as TitleBlockTemplateFile);
+}
+
+function validateTitleBlockExport(payload: unknown): EcadResult<TitleBlockExportRequest> {
+  if (!isPlainObject(payload)) return invalid('expected object');
+  const extra = unknownKey(payload, ['file']);
+  if (extra !== null) return invalid(`unknown field ${extra}`);
+  const file = validateTitleBlockFile(payload['file']);
+  return file.ok ? ok({ file: file.value }) : file;
+}
+
+function validateMenuState(payload: unknown): EcadResult<EditorMenuState> {
+  if (!isPlainObject(payload)) return invalid('expected object');
+  const keys = [
+    'canUndo',
+    'canRedo',
+    'undoLabelKey',
+    'redoLabelKey',
+    'hasSelection',
+    'gridVisible',
+    'snapEnabled',
+  ];
+  const extra = unknownKey(payload, keys);
+  if (extra !== null) return invalid(`unknown field ${extra}`);
+  for (const key of ['canUndo', 'canRedo', 'hasSelection', 'gridVisible', 'snapEnabled']) {
+    if (typeof payload[key] !== 'boolean') return invalid(`${key} must be boolean`);
+  }
+  for (const key of ['undoLabelKey', 'redoLabelKey']) {
+    const value = payload[key];
+    if (value !== null && (typeof value !== 'string' || value.length > 100)) {
+      return invalid(`${key} invalid`);
+    }
+  }
+  return ok(payload as unknown as EditorMenuState);
+}
+
+export const documentRequestValidators: DocumentIpcRequestValidators = {
+  'document:get-snapshot': validateEmpty,
+  'document:apply-changes': validateApplyChanges,
+  'document:flush-completed': validateFlushCompleted,
+  'project:new-from-template': validateNewProject,
+  'title-block:import': validateEmpty,
+  'title-block:export': validateTitleBlockExport,
+};
+
+export const documentSendValidators: DocumentIpcSendValidators = {
+  'editor:menu-state': validateMenuState,
 };

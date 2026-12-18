@@ -10,16 +10,33 @@
       "save": "Save",
       "saveAs": "Save As …",
       "close": "Close Project",
-      "quit": "Exit"
+      "quit": "Exit",
+      "newFromTemplate": "New from Template …",
+      "projectProperties": "Project Properties …"
     },
     "view": {
       "label": "View",
       "language": "Language",
-      "toggleDevTools": "Developer Tools"
+      "toggleDevTools": "Developer Tools",
+      "zoomFit": "Whole Page",
+      "zoomIn": "Zoom In",
+      "zoomOut": "Zoom Out",
+      "grid": "Grid",
+      "snap": "Snap"
     },
     "language": {
       "de": "Deutsch",
       "en": "English"
+    },
+    "edit": {
+      "label": "Edit",
+      "undo": "Undo",
+      "undoWith": "Undo: {{label}}",
+      "redo": "Redo",
+      "redoWith": "Redo: {{label}}",
+      "delete": "Delete",
+      "selectAll": "Select All",
+      "pageProperties": "Page Properties …"
     }
   },
   "dialog": {
@@ -48,12 +65,22 @@
       "title": "Save Project As"
     },
     "filter": {
-      "ecad": "ECAD project"
+      "ecad": "ECAD project",
+      "titleBlock": "Title block template"
     },
     "crash": {
       "title": "Unexpected error",
       "message": "ECAD Studio encountered an unexpected error and will close.",
       "detail": "Unsaved changes are kept as a working copy. Details are in the log in the \"logs\" folder of the user data directory."
+    },
+    "template": {
+      "title": "Choose project template"
+    },
+    "titleBlockImport": {
+      "title": "Import title block template"
+    },
+    "titleBlockExport": {
+      "title": "Export title block template"
     }
   },
   "project": {
@@ -68,7 +95,15 @@
     "file": "File",
     "schema": "Schema v{{version}}",
     "saved": "Saved",
-    "modified": "Modified"
+    "modified": "Modified",
+    "cursor": "Position",
+    "gridOn": "Grid: on",
+    "gridOff": "Grid: off",
+    "snapOn": "Snap: on",
+    "snapOff": "Snap: off",
+    "zoom": "Zoom {{percent}} %",
+    "objects": "Objects: {{count}}",
+    "page": "Page"
   },
   "errors": {
     "CANCELLED": "The operation was cancelled.",
@@ -87,5 +122,235 @@
     "REVISION_CONFLICT": "The editing state was out of date. The project has been reloaded; the last change was not applied.",
     "INVALID_DOCUMENT_CHANGE": "The change is invalid and was not applied.",
     "INVALID_TEMPLATE_FILE": "The template file is invalid or has an unknown format."
+  },
+  "commands": {
+    "createObjects": "Create objects",
+    "updateObjects": "Change objects",
+    "deleteObjects": "Delete objects",
+    "moveObjects": "Move objects",
+    "changeLayer": "Change layer",
+    "bringToFront": "Bring to front",
+    "sendToBack": "Send to back",
+    "createPage": "Create page",
+    "updatePage": "Change page",
+    "deletePage": "Delete page",
+    "duplicatePage": "Duplicate page",
+    "createStructureNode": "Create structure node",
+    "updateStructureNode": "Change structure node",
+    "deleteStructureNode": "Delete structure node",
+    "moveStructureNode": "Move structure node",
+    "createLayer": "Create layer",
+    "updateLayer": "Change layer",
+    "deleteLayer": "Delete layer",
+    "setProjectProperty": "Set project property",
+    "removeProjectProperty": "Remove project property",
+    "updateSettings": "Change settings",
+    "addTitleBlockTemplate": "Add title block template",
+    "copyTitleBlockTemplate": "Copy title block template",
+    "renameTitleBlockTemplate": "Rename title block template",
+    "deleteTitleBlockTemplate": "Delete title block template",
+    "drawLine": "Draw line",
+    "drawPolyline": "Draw polyline",
+    "drawRectangle": "Draw rectangle",
+    "drawCircle": "Draw circle",
+    "drawArc": "Draw arc",
+    "drawText": "Write text",
+    "drawDimension": "Draw dimension",
+    "editProjectProperties": "Change project properties"
+  },
+  "pageKinds": {
+    "schematic": "Schematic",
+    "cover": "Cover sheet",
+    "overview": "Overview"
+  },
+  "page": {
+    "kind": {
+      "schematic": "Schematic",
+      "cover": "Cover sheet",
+      "overview": "Overview"
+    }
+  },
+  "rules": {
+    "structure": {
+      "empty": "The code must not be empty.",
+      "tooLong": "The code is too long (at most 16 characters).",
+      "mustStartWithLetter": "The code must start with a letter.",
+      "lowercase": "Only uppercase letters are allowed.",
+      "umlaut": "Umlauts and ß are not allowed (e.g. AE instead of Ä).",
+      "invalidChar": "Only uppercase letters A–Z and digits are allowed.",
+      "ambiguousLetter": "The letters I and O are easily confused with 1 and 0.",
+      "missingPrefix": "The designation must start with a prefix (=, + or -).",
+      "emptySegment": "A segment of the designation is empty.",
+      "misplacedSeparator": "Separators are not allowed at this position.",
+      "tooDeep": "The structure is nested too deeply.",
+      "invalidPageNumber": "The page number is invalid."
+    }
+  },
+  "layers": {
+    "builtin": {
+      "graphics": "Graphics",
+      "text": "Text",
+      "dimensions": "Dimensions",
+      "frame": "Frame"
+    }
+  },
+  "titleBlock": {
+    "labels": {
+      "customer": "Customer",
+      "title": "Page description",
+      "project": "Project",
+      "designation": "Designation",
+      "projectNumber": "Project number",
+      "drawnBy": "Drawn by",
+      "company": "Company",
+      "date": "Date"
+    }
+  },
+  "tools": {
+    "label": "Tools",
+    "select": "Select",
+    "line": "Line",
+    "polyline": "Polyline",
+    "rectangle": "Rectangle",
+    "circle": "Circle",
+    "arc": "Arc",
+    "text": "Text",
+    "dimension": "Dimension",
+    "hint": {
+      "select": "Click to select, drag for box selection, Shift for multiple selection.",
+      "line": "Click start and end point.",
+      "polyline": "Click points, double-click or Enter finishes.",
+      "rectangle": "Click two corners.",
+      "circle": "Click center and radius.",
+      "arc": "Click center, start and end point.",
+      "text": "Click a position, then enter the text.",
+      "dimension": "Click start, end point and position of the dimension line."
+    },
+    "textPrompt": "Enter text",
+    "textPlaceholder": "Text"
+  },
+  "view": {
+    "toggleGrid": "Toggle grid",
+    "toggleSnap": "Toggle snap",
+    "zoomFit": "Whole page",
+    "templates": "Templates …"
+  },
+  "navigator": {
+    "title": "Pages",
+    "newFunction": "Function =",
+    "newLocation": "Location +",
+    "newPage": "Page +",
+    "edit": "Edit",
+    "delete": "Delete",
+    "duplicate": "Duplicate",
+    "unassigned": "unassigned",
+    "emptyProject": "No project open",
+    "page": "Page {{number}}",
+    "confirmDeletePage": "Delete page “{{name}}” with all its objects?",
+    "confirmDeleteNode": "Delete structure node “{{name}}”?"
+  },
+  "layerPanel": {
+    "title": "Layers",
+    "visible": "Visible",
+    "locked": "Locked",
+    "color": "Color",
+    "name": "Name",
+    "new": "New layer",
+    "newName": "Layer {{number}}",
+    "delete": "Delete layer"
+  },
+  "dialogs": {
+    "ok": "OK",
+    "cancel": "Cancel",
+    "close": "Close",
+    "apply": "Apply",
+    "none": "– none –",
+    "error": "Error",
+    "structure": {
+      "newTitle": "Create structure node",
+      "editTitle": "Edit structure node",
+      "aspect": "Aspect",
+      "function": "Function (=)",
+      "location": "Location (+)",
+      "code": "Code",
+      "description": "Description",
+      "parent": "Parent",
+      "hintCode": "Uppercase letters and digits, starting with a letter, e.g. A1."
+    },
+    "page": {
+      "title": "Page Properties",
+      "kind": "Page kind",
+      "function": "Function (=)",
+      "location": "Location (+)",
+      "number": "Number",
+      "pageTitle": "Title",
+      "format": "Format",
+      "orientation": "Orientation",
+      "landscape": "Landscape",
+      "portrait": "Portrait",
+      "template": "Title block template",
+      "noTemplate": "– no frame –",
+      "grid": "Grid (mm)",
+      "gridDefault": "Project default",
+      "fieldValues": "Title block values",
+      "drawnBy": "Drawn by",
+      "date": "Date",
+      "customKey": "Key",
+      "customValue": "Value",
+      "addField": "Add field",
+      "designation": "Designation"
+    },
+    "project": {
+      "title": "Project Properties",
+      "name": "Project name",
+      "description": "Description",
+      "properties": "Properties",
+      "addProperty": "Add property",
+      "key": "Key",
+      "value": "Value",
+      "remove": "Remove",
+      "settings": "Settings",
+      "designationStyle": "Designation style",
+      "repeatPrefix": "Prefix per segment (=A1=M2)",
+      "dotSeparated": "Dot separated (=A1.M2)",
+      "defaultFormat": "Default format",
+      "defaultOrientation": "Default orientation",
+      "defaultTemplate": "Default template",
+      "grid": "Grid (mm)",
+      "textHeight": "Text height (mm)"
+    },
+    "templates": {
+      "title": "Title Block Templates",
+      "import": "Import …",
+      "export": "Export …",
+      "copy": "Copy",
+      "rename": "Rename",
+      "delete": "Delete",
+      "builtin": "built-in",
+      "inUse": "used on {{count}} pages",
+      "copySuffix": "{{name}} (copy)",
+      "newName": "New name"
+    }
+  },
+  "propertyKeys": {
+    "projectNumber": "Project number",
+    "customer": "Customer",
+    "customerAddress": "Customer address",
+    "plantName": "Plant name",
+    "author": "Author",
+    "approvedBy": "Approved by",
+    "company": "Company",
+    "companyAddress": "Company address"
+  },
+  "feedback": {
+    "resync": "The editing state was reloaded from the working copy.",
+    "commandFailed": "The action could not be performed."
+  },
+  "errorReasons": {
+    "locked": "The object is on a locked layer.",
+    "pageNumberTaken": "The page number is already used in this structure.",
+    "inUse": "The item is still in use.",
+    "duplicateCode": "This code already exists on this level.",
+    "builtin": "Built-in items cannot be deleted or changed."
   }
 }

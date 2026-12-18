@@ -1,16 +1,21 @@
 import { basename } from 'node:path';
 import { ecadError, err, ok } from '@ecad/core';
 import type {
+  ApplyChangesRequest,
+  ApplyChangesResult,
+  DocumentResetEvent,
+  DocumentSnapshot,
   EcadAsyncResult,
   EcadError,
   EcadResult,
   Logger,
   MigrationReport,
   NewProjectRequest,
+  ProjectDocumentSession,
+  ProjectDocumentStore,
   ProjectInfoPatch,
   ProjectSession,
   ProjectState,
-  ProjectStore,
   SaveOptions,
   SaveReport,
 } from '@ecad/core/contracts';
@@ -25,17 +30,26 @@ export interface Dialogs {
   pickOpenPath(): Promise<string | null>;
   /** Absoluter Pfad oder `null` bei Abbruch. */
   pickSavePath(suggestedFileName: string): Promise<string | null>;
+  /** Projektvorlage (*.ecad) wählen, absoluter Pfad oder `null` bei Abbruch. */
+  pickTemplatePath(): Promise<string | null>;
   showError(error: EcadError): Promise<void>;
 }
 
 export interface ProjectControllerDeps {
-  readonly store: ProjectStore;
+  readonly store: ProjectDocumentStore;
   readonly dialogs: Dialogs;
   readonly logger: Logger;
   /** Übersetzter Standardname für „Neu“ (`project.defaultName`). */
   readonly defaultProjectName: () => string;
   /** Wird nach jeder Zustandsänderung aufgerufen (Titel, Menü, Renderer-Event). */
   readonly onStateChanged: (state: ProjectState) => void;
+  /**
+   * Bittet den Renderer, offene Werkzeug-Transaktionen zu verwerfen und ausstehende Änderungen zu
+   * übertragen (Flush-Handshake, ADR 0013). Löst nach Bestätigung oder Zeitüberschreitung auf.
+   */
+  readonly flush?: () => Promise<void>;
+  /** Neue oder geschlossene Sitzung (`null`): Renderer lädt den Schnappschuss neu (`document:reset`). */
+  readonly onSessionChanged?: (event: DocumentResetEvent) => void;
 }
 
 const cancelled = (): EcadResult<never> => err(ecadError('CANCELLED'));
@@ -56,7 +70,8 @@ function toFileName(name: string): string {
  */
 export class ProjectController {
   readonly #deps: ProjectControllerDeps;
-  #session: ProjectSession | null = null;
+  #session: ProjectDocumentSession | null = null;
+  #lastDirty = false;
   #lastMigration: MigrationReport | null = null;
   #queue: Promise<unknown> = Promise.resolve();
 
@@ -81,6 +96,51 @@ export class ProjectController {
     });
   }
 
+  /** „Neu aus Vorlage“: Vorlagendatei per Dialog wählen, Inhalt übernehmen (ohne Dateipfad). */
+  newFromTemplate(request?: NewProjectRequest): Promise<EcadResult<ProjectState>> {
+    return this.#action(async () => {
+      const guard = await this.#ensureSaved();
+      if (!guard.ok) return guard;
+      const path = await this.#deps.dialogs.pickTemplatePath();
+      if (path === null) return cancelled();
+      const created = await this.#deps.store.createFromTemplate(path, {
+        name: request?.name ?? this.#deps.defaultProjectName(),
+      });
+      if (!created.ok) return created;
+      await this.#replaceSession(created.value, null);
+      return this.#stateAndNotify();
+    });
+  }
+
+  /** Schnappschuss der Arbeitskopie für den Renderer (`document:get-snapshot`). */
+  async getSnapshot(): Promise<EcadResult<DocumentSnapshot>> {
+    const session = this.#session;
+    if (session === null) return err(ecadError('NO_PROJECT_OPEN'));
+    return session.loadDocument();
+  }
+
+  /**
+   * ChangeSet des Renderers in die Arbeitskopie schreiben. Läuft bewusst nicht in der Aktionswarteschlange
+   * (Dialoge dürfen Änderungen nicht blockieren); db serialisiert selbst. Fehler zeigt der Renderer an.
+   */
+  async applyChanges(request: ApplyChangesRequest): Promise<EcadResult<ApplyChangesResult>> {
+    const session = this.#session;
+    if (session === null) return err(ecadError('NO_PROJECT_OPEN'));
+    if (request.sessionId !== session.sessionId) {
+      return err(ecadError('REVISION_CONFLICT', undefined, 'session mismatch'));
+    }
+    const result = await session.applyChanges(request);
+    if (result.ok && session === this.#session && session.isDirty() !== this.#lastDirty) {
+      await this.#stateAndNotify();
+    }
+    return result;
+  }
+
+  /** Revision der aktuellen Sitzung oder `null` (für den Flush-Abgleich im Log). */
+  getRevision(): number | null {
+    return this.#session?.getRevision() ?? null;
+  }
+
   open(): Promise<EcadResult<ProjectState>> {
     return this.#action(async () => {
       const guard = await this.#ensureSaved();
@@ -96,6 +156,7 @@ export class ProjectController {
 
   save(): Promise<EcadResult<ProjectState>> {
     return this.#action(async () => {
+      await this.#flush();
       const saved = await this.#saveCore();
       if (!saved.ok) return saved;
       return this.#stateAndNotify();
@@ -104,6 +165,7 @@ export class ProjectController {
 
   saveAs(): Promise<EcadResult<ProjectState>> {
     return this.#action(async () => {
+      await this.#flush();
       const saved = await this.#saveAsCore();
       if (!saved.ok) return saved;
       return this.#stateAndNotify();
@@ -180,6 +242,7 @@ export class ProjectController {
 
   /** `ok` = fortfahren erlaubt; `CANCELLED` oder Speicherfehler = abbrechen. */
   async #ensureSaved(): Promise<EcadResult<true>> {
+    await this.#flush();
     const session = this.#session;
     if (!session?.isDirty()) return ok(true);
     const info = await session.getInfo();
@@ -189,6 +252,15 @@ export class ProjectController {
     if (choice === 'discard') return ok(true);
     const saved = await this.#saveCore();
     return saved.ok ? ok(true) : saved;
+  }
+
+  async #flush(): Promise<void> {
+    if (this.#session === null || this.#deps.flush === undefined) return;
+    try {
+      await this.#deps.flush();
+    } catch (cause) {
+      this.#deps.logger.warn('flush failed', { cause });
+    }
   }
 
   async #saveCore(): Promise<EcadResult<SaveReport>> {
@@ -222,12 +294,16 @@ export class ProjectController {
 
   /** Ersetzt die Sitzung erst nach erfolgreichem Anlegen/Öffnen der neuen (alte bleibt bei Fehler). */
   async #replaceSession(
-    next: ProjectSession | null,
+    next: ProjectDocumentSession | null,
     migration: MigrationReport | null,
   ): Promise<void> {
     const previous = this.#session;
     this.#session = next;
     this.#lastMigration = migration;
+    this.#lastDirty = false;
+    this.#deps.onSessionChanged?.(
+      next === null ? null : { sessionId: next.sessionId, revision: next.getRevision() },
+    );
     if (previous !== null) {
       try {
         await previous.close();
@@ -239,7 +315,10 @@ export class ProjectController {
 
   async #stateAndNotify(): Promise<EcadResult<ProjectState>> {
     const state = await this.#buildState();
-    if (state.ok) this.#deps.onStateChanged(state.value);
+    if (state.ok) {
+      this.#lastDirty = state.value.status === 'open' && state.value.isDirty;
+      this.#deps.onStateChanged(state.value);
+    }
     return state;
   }
 

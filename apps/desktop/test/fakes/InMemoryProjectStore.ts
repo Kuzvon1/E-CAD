@@ -1,16 +1,21 @@
 import { ecadError, err, ok } from '@ecad/core';
+import { buildEmptySnapshot } from '@ecad/core/test-support';
 import {
   ProjectInfoLimits,
+  type ApplyChangesRequest,
+  type ApplyChangesResult,
+  type ChangeSet,
+  type DocumentSnapshot,
+  type ProjectDocumentSession,
+  type ProjectDocumentStore,
   type EcadAsyncResult,
   type EcadError,
   type EcadResult,
   type MigrationReport,
   type NewProjectInput,
-  type OpenedProject,
+  type OpenedDocumentProject,
   type ProjectInfo,
   type ProjectInfoPatch,
-  type ProjectSession,
-  type ProjectStore,
   type SaveOptions,
   type SaveReport,
 } from '@ecad/core/contracts';
@@ -33,7 +38,7 @@ export interface InMemoryStoreOptions {
  * Dirty-Flag, `.ecad`-Endung, externe Änderung, Migration, `NO_PROJECT_OPEN` nach `close()`.
  * Die echte Implementierung liefert `@ecad/db`.
  */
-export class InMemoryProjectStore implements ProjectStore {
+export class InMemoryProjectStore implements ProjectDocumentStore {
   readonly currentSchemaVersion: number;
   /** „Festplatte“: Pfad → gespeicherte Datei. */
   readonly disk = new Map<string, DiskFile>();
@@ -65,7 +70,7 @@ export class InMemoryProjectStore implements ProjectStore {
     if (file !== undefined) file.revision += 1;
   }
 
-  createNew(input: NewProjectInput): EcadAsyncResult<ProjectSession> {
+  createNew(input: NewProjectInput): EcadAsyncResult<ProjectDocumentSession> {
     const name = input.name.trim();
     if (name.length < 1 || name.length > ProjectInfoLimits.nameMaxLength) {
       return Promise.resolve(err(ecadError('VALIDATION_FAILED', undefined, 'name')));
@@ -78,7 +83,7 @@ export class InMemoryProjectStore implements ProjectStore {
     return Promise.resolve(ok(session));
   }
 
-  open(filePath: string): EcadAsyncResult<OpenedProject> {
+  open(filePath: string): EcadAsyncResult<OpenedDocumentProject> {
     const file = this.disk.get(filePath);
     if (file === undefined) return Promise.resolve(err(ecadError('FILE_NOT_FOUND')));
     if (file.schemaVersion > this.currentSchemaVersion) {
@@ -97,6 +102,16 @@ export class InMemoryProjectStore implements ProjectStore {
         : null;
     const session = this.#createSession({ ...file.info }, filePath, file.revision);
     return Promise.resolve(ok({ session, migration }));
+  }
+
+  createFromTemplate(
+    templateFilePath: string,
+    input: NewProjectInput,
+  ): EcadAsyncResult<ProjectDocumentSession> {
+    if (!this.disk.has(templateFilePath)) {
+      return Promise.resolve(err(ecadError('FILE_NOT_FOUND')));
+    }
+    return this.createNew(input);
   }
 
   #newInfo(input: { name: string; description?: string }): ProjectInfo {
@@ -130,12 +145,15 @@ export class InMemoryProjectStore implements ProjectStore {
   }
 }
 
-export class InMemorySession implements ProjectSession {
+export class InMemorySession implements ProjectDocumentSession {
   #info: ProjectInfo;
   #filePath: string | null;
   #revision: number;
   #dirty = false;
   #closed = false;
+  #docRevision = 0;
+  /** Alle über `applyChanges` angenommenen ChangeSets (für Tests). */
+  readonly applied: ChangeSet[] = [];
 
   constructor(
     private readonly store: InMemoryProjectStore,
@@ -207,6 +225,32 @@ export class InMemorySession implements ProjectSession {
     const target = filePath.toLowerCase().endsWith('.ecad') ? filePath : `${filePath}.ecad`;
     return Promise.resolve(
       this.#guard(() => this.#write(target, options, target === this.#filePath)),
+    );
+  }
+
+  getRevision(): number {
+    return this.#docRevision;
+  }
+
+  loadDocument(): EcadAsyncResult<DocumentSnapshot> {
+    return Promise.resolve(
+      this.#guard(() =>
+        ok(buildEmptySnapshot({ sessionId: this.sessionId, revision: this.#docRevision })),
+      ),
+    );
+  }
+
+  applyChanges(request: ApplyChangesRequest): EcadAsyncResult<ApplyChangesResult> {
+    return Promise.resolve(
+      this.#guard(() => {
+        if (request.sessionId !== this.sessionId || request.baseRevision !== this.#docRevision) {
+          return err(ecadError('REVISION_CONFLICT'));
+        }
+        this.applied.push(request.changeSet);
+        this.#docRevision += 1;
+        this.#dirty = true;
+        return ok({ revision: this.#docRevision });
+      }),
     );
   }
 

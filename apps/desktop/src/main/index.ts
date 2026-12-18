@@ -2,21 +2,34 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { app, type BrowserWindow, dialog, ipcMain, Menu, session } from 'electron';
 import { ok } from '@ecad/core';
-import { IpcEventChannels, type Language, type ProjectState } from '@ecad/core/contracts';
+import {
+  DocumentIpcEventChannels,
+  IpcEventChannels,
+  type EditorMenuState,
+  type Language,
+  type ProjectState,
+} from '@ecad/core/contracts';
 import { createComposition } from './composition';
 import { createElectronDialogs } from './dialogs';
 import { createFatalErrorHandler } from './fatalError';
 import { createMainI18n, type MainI18n } from './i18n/mainI18n';
-import { registerIpc, type IpcHandlers } from './ipc/register';
+import { registerIpc, type DocumentIpcHandlers, type IpcHandlers } from './ipc/register';
 import { isTrustedRendererUrl } from './ipc/trust';
-import { requestValidators, sendValidators } from './ipc/validators';
+import {
+  documentRequestValidators,
+  documentSendValidators,
+  requestValidators,
+  sendValidators,
+} from './ipc/validators';
 import { createConsoleSink, createFileSink } from './logging/fileLogger';
 import { combineSinks, createLogger, resolveLogLevel } from './logging/logger';
 import { createRendererLogForwarder } from './logging/rendererLog';
 import { applyMenu } from './menu';
+import { FlushCoordinator } from './project/flushCoordinator';
 import { ProjectController } from './project/ProjectController';
 import { formatWindowTitle } from './project/windowTitle';
 import { createSettingsStore } from './settings/settingsStore';
+import { createTitleBlockFiles } from './titleBlockFiles';
 import { createMainWindow, hardenSession, lockDownWebContents } from './window';
 
 // --- Pfade und Logging (vor `ready`) ----------------------------------------------------------
@@ -100,15 +113,22 @@ async function start(): Promise<void> {
   let win: BrowserWindow | null = null;
   let lastState: ProjectState = { status: 'none' };
   let allowQuit = false;
+  let editorState: EditorMenuState | null = null;
+  let menuTimer: ReturnType<typeof setTimeout> | null = null;
 
   const refreshMenu = (): void => {
     applyMenu(Menu, {
       t: i18n.t,
       language: i18n.language,
       hasProject: lastState.status === 'open',
+      editorState,
       isDev,
       actions: {
         newProject: () => void controller.newProject(),
+        newFromTemplate: () => void controller.newFromTemplate(),
+        editorCommand: (command) => {
+          win?.webContents.send(DocumentIpcEventChannels.editorMenuCommand, { command });
+        },
         open: () => void controller.open(),
         save: () => void controller.save(),
         saveAs: () => void controller.saveAs(),
@@ -122,9 +142,25 @@ async function start(): Promise<void> {
     win?.setTitle(formatWindowTitle(lastState, i18n.t('app.title')));
   };
 
+  const flushCoordinator = new FlushCoordinator({
+    sendRequest: (requestId) => {
+      if (win === null || win.isDestroyed()) return false;
+      win.webContents.send(DocumentIpcEventChannels.documentFlushRequested, { requestId });
+      return true;
+    },
+    logger: logger.child('flush'),
+  });
+  const dialogs = createElectronDialogs(() => win, i18n);
+  const titleBlockFiles = createTitleBlockFiles({ dialogs, logger: logger.child('title-block') });
+
   const controller = new ProjectController({
     store,
-    dialogs: createElectronDialogs(() => win, i18n),
+    dialogs,
+    flush: () => flushCoordinator.request(),
+    onSessionChanged: (event) => {
+      editorState = null;
+      win?.webContents.send(DocumentIpcEventChannels.documentReset, event);
+    },
     logger: logger.child('project'),
     defaultProjectName: () => i18n.t('project.defaultName'),
     onStateChanged: (state) => {
@@ -164,12 +200,45 @@ async function start(): Promise<void> {
     'settings:set-language': async (request) => ok(await changeLanguage(request.language)),
   };
 
+  const documentHandlers: DocumentIpcHandlers = {
+    'document:get-snapshot': () => controller.getSnapshot(),
+    'document:apply-changes': (request) => controller.applyChanges(request),
+    'document:flush-completed': (request) => {
+      if (!flushCoordinator.complete(request.requestId)) {
+        logger.debug('late flush completion ignored', { requestId: request.requestId });
+      } else if (request.revision !== controller.getRevision()) {
+        logger.warn('flush revision differs from session revision', {
+          renderer: request.revision,
+          session: controller.getRevision(),
+        });
+      }
+      return Promise.resolve(ok(null));
+    },
+    'project:new-from-template': (request) => controller.newFromTemplate(request),
+    'title-block:import': () => titleBlockFiles.importFile(),
+    'title-block:export': async (request) => titleBlockFiles.exportFile(request.file),
+  };
+
   registerIpc({
     ipcMain,
     handlers,
+    documentHandlers,
     sendHandlers: { 'log:write': createRendererLogForwarder(logger) },
+    documentSendHandlers: {
+      'editor:menu-state': (state) => {
+        editorState = state;
+        // Menü-Neuaufbau höchstens alle 100 ms (Contract).
+        if (menuTimer !== null) return;
+        menuTimer = setTimeout(() => {
+          menuTimer = null;
+          refreshMenu();
+        }, 100);
+      },
+    },
     validators: requestValidators,
+    documentValidators: documentRequestValidators,
     sendValidators,
+    documentSendValidators,
     isTrustedSender: (event) => {
       const frame = event.senderFrame;
       return (

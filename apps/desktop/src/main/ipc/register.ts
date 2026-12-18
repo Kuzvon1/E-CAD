@@ -1,7 +1,16 @@
 import { ecadError, err } from '@ecad/core';
 import {
+  DocumentIpcInvokeChannels,
+  DocumentIpcSendChannels,
   IpcInvokeChannels,
   IpcSendChannels,
+  type DocumentIpcInvokeChannel,
+  type DocumentIpcRequest,
+  type DocumentIpcResponse,
+  type DocumentIpcSendChannel,
+  type DocumentIpcSendMap,
+  type DocumentIpcRequestValidators,
+  type DocumentIpcSendValidators,
   type IpcInvokeChannel,
   type IpcRequest,
   type IpcRequestValidators,
@@ -17,8 +26,19 @@ export type IpcHandlers = {
   readonly [C in IpcInvokeChannel]: (request: IpcRequest<C>) => Promise<IpcResponse<C>>;
 };
 
+/** Handler der Kanalgruppe `document:*` (M1). */
+export type DocumentIpcHandlers = {
+  readonly [C in DocumentIpcInvokeChannel]: (
+    request: DocumentIpcRequest<C>,
+  ) => Promise<DocumentIpcResponse<C>>;
+};
+
 export type IpcSendHandlers = {
   readonly [C in IpcSendChannel]: (request: IpcSendMap[C]) => void;
+};
+
+export type DocumentIpcSendHandlers = {
+  readonly [C in DocumentIpcSendChannel]: (request: DocumentIpcSendMap[C]) => void;
 };
 
 /** Minimale Sicht auf `ipcMain`, damit die Registrierung ohne Electron testbar ist. */
@@ -30,59 +50,88 @@ export interface IpcMainLike<Event> {
 export interface RegisterIpcOptions<Event> {
   readonly ipcMain: IpcMainLike<Event>;
   readonly handlers: IpcHandlers;
+  readonly documentHandlers: DocumentIpcHandlers;
   readonly sendHandlers: IpcSendHandlers;
+  readonly documentSendHandlers: DocumentIpcSendHandlers;
   readonly validators: IpcRequestValidators;
+  readonly documentValidators: DocumentIpcRequestValidators;
   readonly sendValidators: IpcSendValidators;
+  readonly documentSendValidators: DocumentIpcSendValidators;
   /** Prüft Absender (eigenes Hauptfenster, erwartete Herkunft). */
   readonly isTrustedSender: (event: Event) => boolean;
   readonly logger: Logger;
 }
 
-/** Registriert alle Kanäle aus dem Contract, jeweils mit Absenderprüfung und Validierung. */
-export function registerIpc<Event>(options: RegisterIpcOptions<Event>): void {
-  const { ipcMain, handlers, sendHandlers, validators, sendValidators, logger } = options;
+type AnyHandler = (request: never) => Promise<unknown>;
+type AnyValidator = (payload: unknown) => { ok: boolean };
 
-  // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- C korreliert Validator und Handler
-  function registerInvoke<C extends IpcInvokeChannel>(channel: C): void {
+/** Registriert alle Kanäle beider Gruppen, jeweils mit Absenderprüfung und Validierung. */
+export function registerIpc<Event>(options: RegisterIpcOptions<Event>): void {
+  const { ipcMain, logger } = options;
+
+  const registerInvoke = (channel: string, validate: AnyValidator, handle: AnyHandler): void => {
     ipcMain.handle(channel, async (event, payload) => {
       if (!options.isTrustedSender(event)) {
         logger.warn('ipc request from untrusted sender rejected', { channel });
         return err(ecadError('VALIDATION_FAILED', undefined, 'untrusted sender'));
       }
-      const validated = validators[channel](payload);
+      const validated = validate(payload) as { ok: boolean; value?: unknown; error?: unknown };
       if (!validated.ok) {
-        logger.warn('ipc payload rejected', { channel, detail: validated.error.detail });
+        logger.warn('ipc payload rejected', {
+          channel,
+          detail: (validated.error as { detail?: string } | undefined)?.detail,
+        });
         return validated;
       }
       try {
-        return await handlers[channel](validated.value);
+        return await (handle as (request: unknown) => Promise<unknown>)(validated.value);
       } catch (cause) {
         logger.error('ipc handler failed', { channel, cause });
         return err(ecadError('INTERNAL', undefined, 'handler threw'));
       }
     });
-  }
+  };
 
-  // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- C korreliert Validator und Handler
-  function registerSend<C extends IpcSendChannel>(channel: C): void {
+  const registerSend = (
+    channel: string,
+    validate: AnyValidator,
+    handle: (request: never) => void,
+  ): void => {
     ipcMain.on(channel, (event, payload) => {
       if (!options.isTrustedSender(event)) {
         logger.warn('ipc message from untrusted sender dropped', { channel });
         return;
       }
-      const validated = sendValidators[channel](payload);
+      const validated = validate(payload) as { ok: boolean; value?: unknown; error?: unknown };
       if (!validated.ok) {
-        logger.warn('ipc payload rejected', { channel, detail: validated.error.detail });
+        logger.warn('ipc payload rejected', {
+          channel,
+          detail: (validated.error as { detail?: string } | undefined)?.detail,
+        });
         return;
       }
       try {
-        sendHandlers[channel](validated.value);
+        (handle as (request: unknown) => void)(validated.value);
       } catch (cause) {
         logger.error('ipc send handler failed', { channel, cause });
       }
     });
-  }
+  };
 
-  for (const channel of Object.values(IpcInvokeChannels)) registerInvoke(channel);
-  for (const channel of Object.values(IpcSendChannels)) registerSend(channel);
+  for (const channel of Object.values(IpcInvokeChannels)) {
+    registerInvoke(channel, options.validators[channel], options.handlers[channel]);
+  }
+  for (const channel of Object.values(DocumentIpcInvokeChannels)) {
+    registerInvoke(channel, options.documentValidators[channel], options.documentHandlers[channel]);
+  }
+  for (const channel of Object.values(IpcSendChannels)) {
+    registerSend(channel, options.sendValidators[channel], options.sendHandlers[channel]);
+  }
+  for (const channel of Object.values(DocumentIpcSendChannels)) {
+    registerSend(
+      channel,
+      options.documentSendValidators[channel],
+      options.documentSendHandlers[channel],
+    );
+  }
 }
