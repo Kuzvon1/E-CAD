@@ -159,3 +159,39 @@ export async function closeApp(app: ElectronApplication): Promise<void> {
   await stubMessageBox(app, 1);
   await app.close();
 }
+
+/** Display-Liste der ersten Seite einer .ecad-Datei, berechnet im Testprozess (db + core + render). */
+export async function displayListOfFile(filePath: string, pageIndex = 0): Promise<string> {
+  const { createProjectStore } = await import('@ecad/db');
+  const { createDocumentState, getOrderedPages } = await import('@ecad/core');
+  const { buildPageDisplayList, displayListToJson } = await import('@ecad/render');
+  const workDir = mkdtempSync(join(tmpdir(), 'ecad-dl-'));
+  const silent = {
+    debug: () => undefined,
+    info: () => undefined,
+    warn: () => undefined,
+    error: () => undefined,
+    child: () => silent,
+  };
+  const store = createProjectStore({ workDir, appVersion: '0.0.0', logger: silent });
+  const opened = await store.open(filePath);
+  if (!opened.ok) throw new Error(`open failed: ${opened.error.code}`);
+  const snapshot = await opened.value.session.loadDocument();
+  if (!snapshot.ok) throw new Error(`loadDocument failed: ${snapshot.error.code}`);
+  const created = createDocumentState(snapshot.value);
+  if (!created.ok) throw new Error(`state failed: ${created.error.code}`);
+  const state = created.value;
+  const info = await opened.value.session.getInfo();
+  if (!info.ok) throw new Error(`info failed: ${info.error.code}`);
+  const page = getOrderedPages(state)[pageIndex];
+  if (page === undefined) throw new Error('no page');
+  const list = buildPageDisplayList(page.id, {
+    state,
+    projectInfo: info.value,
+    translate: (key: string) => key,
+    language: 'de',
+    purpose: 'screen',
+  });
+  await opened.value.session.close();
+  return displayListToJson(list);
+}

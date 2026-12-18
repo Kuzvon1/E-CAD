@@ -27,6 +27,7 @@ import type {
   ViewOptions,
 } from '@ecad/core/contracts';
 import type { DocumentAdapter } from '../document/DocumentAdapter';
+import { buildInteractionList, LodMinItems } from './interactionLod';
 import {
   buildObject,
   previewCommands,
@@ -120,6 +121,11 @@ export class EditorController {
   #box: OverlayState['selectionBox'] = null;
   #interaction: Interaction = { type: 'idle' };
   #gridVisible = true;
+  /** Volle Display-Liste der Seite und deren vereinfachte Fassung für laufende Zoom-/Pan-Gesten. */
+  #fullList: PageDisplayList | null = null;
+  #lightList: PageDisplayList | null | undefined;
+  #lodActive = false;
+  #lodTimer: ReturnType<typeof setTimeout> | null = null;
   #snapEnabled = true;
   #fitMode = true;
   #spaceDown = false;
@@ -154,6 +160,7 @@ export class EditorController {
     this.#offState?.();
     this.#offAdapter = null;
     this.#offState = null;
+    this.#endLod(false);
     this.cancel();
   }
 
@@ -358,6 +365,7 @@ export class EditorController {
     const interaction = this.#interaction;
     if (interaction.type === 'pan') {
       this.#fitMode = false;
+      this.#beginLod();
       const r = this.#deps.renderer;
       r.setCamera(panBy(r.getCamera(), px.x - interaction.lastX, px.y - interaction.lastY));
       interaction.lastX = px.x;
@@ -573,6 +581,7 @@ export class EditorController {
           }),
         );
       }
+      this.#endLod(true);
       this.#deps.renderer.updateItems(items, removed);
     }
     this.#pushOverlay();
@@ -585,6 +594,9 @@ export class EditorController {
     const context = this.#deps.getContext();
     if (state === null || this.#pageId === null || context.projectInfo === null) {
       const empty: PageDisplayList = { pageId: '', sheetWidth: 0, sheetHeight: 0, items: [] };
+      this.#endLod(false);
+      this.#fullList = null;
+      this.#lightList = undefined;
       renderer.setDisplayList(empty);
       this.#setReady(false);
       return;
@@ -596,6 +608,9 @@ export class EditorController {
       language: context.language,
       purpose: 'screen',
     });
+    this.#endLod(false);
+    this.#fullList = list;
+    this.#lightList = undefined;
     renderer.setLayers([...state.layers.values()]);
     renderer.setDisplayList(list);
     if (this.#fitMode) renderer.zoomToFit();
@@ -647,9 +662,48 @@ export class EditorController {
 
   // --- intern: Kamera ----------------------------------------------------------------------
 
+  /**
+   * Während einer Zoom-/Pan-Geste werden Texte vereinfacht (Balken) gezeichnet, damit auch Seiten mit
+   * sehr vielen verschiedenen Textgrößen flüssig bleiben. 150 ms nach der letzten Eingabe folgt das
+   * volle Bild.
+   */
+  #beginLod(): void {
+    const full = this.#fullList;
+    if (full === null) return;
+    if (this.#lightList === undefined) this.#lightList = buildInteractionList(full);
+    if (full.items.length < LodMinItems) return;
+    if (!this.#lodActive) {
+      this.#lodActive = true;
+      // Halbe Auflösung (Software-Rasterung ist pixelgebunden) und Texte als Balken.
+      const vp = this.#viewport;
+      this.#deps.renderer.setViewport({ ...vp, devicePixelRatio: vp.devicePixelRatio / 2 });
+      if (this.#lightList !== null) this.#deps.renderer.setDisplayList(this.#lightList);
+    }
+    if (this.#lodTimer !== null) clearTimeout(this.#lodTimer);
+    this.#lodTimer = setTimeout(() => {
+      this.#lodTimer = null;
+      this.#endLod(true);
+    }, 150);
+  }
+
+  #endLod(restore: boolean): void {
+    if (this.#lodTimer !== null) {
+      clearTimeout(this.#lodTimer);
+      this.#lodTimer = null;
+    }
+    if (!this.#lodActive) return;
+    this.#lodActive = false;
+    this.#deps.renderer.setViewport(this.#viewport);
+    if (restore && this.#fullList !== null) {
+      this.#deps.renderer.setDisplayList(this.#fullList);
+      this.#deps.renderer.requestRender();
+    }
+  }
+
   #zoom(cursor: Vec2, factor: number): void {
     const r = this.#deps.renderer;
     this.#fitMode = false;
+    this.#beginLod();
     r.setCamera(zoomAt(r.getCamera(), this.#viewport, cursor, factor));
     this.#touchStatus();
   }

@@ -10,6 +10,8 @@ export default defineConfig({
   fullyParallel: false,
   timeout: 60_000,
   expect: { timeout: 10_000 },
+  // Referenzbilder liegen plattformunabhängig neben den Tests.
+  snapshotPathTemplate: '{testDir}/golden/{arg}{ext}',
   reporter: [['list']],
   outputDir: 'test-results',
 });
