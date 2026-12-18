@@ -12,3 +12,6 @@ test-results
 # Doku und Agent-Definitionen werden von Hand gepflegt (deutsche Prosa, Tabellen)
 *.md
 .claude/
+
+# Golden-Dateien werden byte-genau verglichen
+packages/render/test/golden/
