@@ -1,0 +1,360 @@
+import { randomBytes } from 'node:crypto';
+import { basename, dirname, join, resolve } from 'node:path';
+import type { DatabaseSync } from 'node:sqlite';
+import {
+  ProjectInfoLimits,
+  ecadError,
+  err,
+  ok,
+  type EcadResult,
+  type Logger,
+  type ProjectInfo,
+  type ProjectInfoPatch,
+  type ProjectSession,
+  type SaveOptions,
+  type SaveReport,
+} from '@ecad/core';
+import { errnoCode, type DbFs, type FsStat } from './fsFacade';
+import { pragmaNumber, sqlLiteral } from './sqlite';
+
+export interface SessionInit {
+  readonly sessionId: string;
+  readonly db: DatabaseSync;
+  readonly workCopyPath: string;
+  readonly filePath: string | null;
+  readonly knownStat: FsStat | null;
+  /** Gesetzt, wenn beim Öffnen migriert wurde: Original darf erst nach Backup überschrieben werden. */
+  readonly pendingBackup: { readonly fromVersion: number; readonly sourcePath: string } | null;
+  readonly fs: DbFs;
+  readonly logger: Logger;
+  readonly clock: () => Date;
+  readonly appVersion: string;
+  readonly sleep: (ms: number) => Promise<void>;
+  readonly renameRetryDelaysMs: readonly number[];
+}
+
+export function samePath(a: string, b: string): boolean {
+  const left = resolve(a);
+  const right = resolve(b);
+  return process.platform === 'win32' ? left.toLowerCase() === right.toLowerCase() : left === right;
+}
+
+function asText(value: unknown, column: string): string {
+  if (typeof value === 'string') return value;
+  throw new Error(`Column ${column} is not text`);
+}
+
+/** Liest die Projektzeile; wirft, wenn sie fehlt oder unlesbar ist. */
+export function readProjectInfo(db: DatabaseSync): ProjectInfo {
+  const row = db
+    .prepare(
+      'SELECT project_id, name, description, created_at, modified_at, created_with_app_version FROM project WHERE id = 1',
+    )
+    .get();
+  if (row === undefined) throw new Error('project row missing');
+  return {
+    projectId: asText(row['project_id'], 'project_id'),
+    name: asText(row['name'], 'name'),
+    description: asText(row['description'], 'description'),
+    createdAt: asText(row['created_at'], 'created_at'),
+    modifiedAt: asText(row['modified_at'], 'modified_at'),
+    createdWithAppVersion: asText(row['created_with_app_version'], 'created_with_app_version'),
+  };
+}
+
+export function validateName(name: string): EcadResult<string> {
+  const trimmed = name.trim();
+  if (trimmed.length < 1 || trimmed.length > ProjectInfoLimits.nameMaxLength) {
+    return err(
+      ecadError(
+        'VALIDATION_FAILED',
+        { field: 'name', max: ProjectInfoLimits.nameMaxLength },
+        'Project name must be 1..200 characters after trimming',
+      ),
+    );
+  }
+  return ok(trimmed);
+}
+
+export function validateDescription(description: string): EcadResult<string> {
+  if (description.length > ProjectInfoLimits.descriptionMaxLength) {
+    return err(
+      ecadError(
+        'VALIDATION_FAILED',
+        { field: 'description', max: ProjectInfoLimits.descriptionMaxLength },
+        'Project description too long',
+      ),
+    );
+  }
+  return ok(description);
+}
+
+/** Löscht Arbeitskopie samt WAL-Begleitdateien (best effort). */
+export async function removeWorkCopy(fs: DbFs, workCopyPath: string): Promise<void> {
+  for (const suffix of ['', '-wal', '-shm', '-journal']) {
+    try {
+      await fs.remove(workCopyPath + suffix);
+    } catch {
+      // Eine verwaiste Arbeitskopie ist laut ADR 0003 tolerierbar.
+    }
+  }
+}
+
+class SaveFailure extends Error {
+  readonly reason: string;
+  constructor(reason: string, cause: unknown) {
+    super(`save failed: ${errorText(cause)}`, { cause });
+    this.reason = reason;
+  }
+}
+
+function errorText(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+function withExtension(path: string): string {
+  return path.toLowerCase().endsWith('.ecad') ? path : `${path}.ecad`;
+}
+
+export class ProjectSessionImpl implements ProjectSession {
+  readonly sessionId: string;
+  private readonly db: DatabaseSync;
+  private readonly workCopyPath: string;
+  private readonly fs: DbFs;
+  private readonly logger: Logger;
+  private readonly clock: () => Date;
+  private readonly appVersion: string;
+  private readonly sleep: (ms: number) => Promise<void>;
+  private readonly retryDelays: readonly number[];
+
+  private filePath: string | null;
+  private knownStat: FsStat | null;
+  private pendingBackup: SessionInit['pendingBackup'];
+  private dirty = false;
+  private closed = false;
+  private readonly schemaVersion: number;
+  private tail: Promise<unknown> = Promise.resolve();
+
+  constructor(init: SessionInit) {
+    this.sessionId = init.sessionId;
+    this.db = init.db;
+    this.workCopyPath = init.workCopyPath;
+    this.filePath = init.filePath;
+    this.knownStat = init.knownStat;
+    this.pendingBackup = init.pendingBackup;
+    this.fs = init.fs;
+    this.logger = init.logger;
+    this.clock = init.clock;
+    this.appVersion = init.appVersion;
+    this.sleep = init.sleep;
+    this.retryDelays = init.renameRetryDelaysMs;
+    this.schemaVersion = pragmaNumber(init.db, 'user_version');
+  }
+
+  getFilePath(): string | null {
+    return this.closed ? null : this.filePath;
+  }
+
+  getSchemaVersion(): number {
+    return this.schemaVersion;
+  }
+
+  isDirty(): boolean {
+    return !this.closed && this.dirty;
+  }
+
+  getInfo(): Promise<EcadResult<ProjectInfo>> {
+    return this.enqueue(() => ok(readProjectInfo(this.db)));
+  }
+
+  updateInfo(patch: ProjectInfoPatch): Promise<EcadResult<ProjectInfo>> {
+    return this.enqueue(() => {
+      let name: string | undefined;
+      if (patch.name !== undefined) {
+        const checked = validateName(patch.name);
+        if (!checked.ok) return checked;
+        name = checked.value;
+      }
+      if (patch.description !== undefined) {
+        const checked = validateDescription(patch.description);
+        if (!checked.ok) return checked;
+      }
+      const current = readProjectInfo(this.db);
+      if (name === undefined && patch.description === undefined) return ok(current);
+      this.db
+        .prepare('UPDATE project SET name = ?, description = ?, modified_at = ? WHERE id = 1')
+        .run(
+          name ?? current.name,
+          patch.description ?? current.description,
+          this.clock().toISOString(),
+        );
+      this.dirty = true;
+      return ok(readProjectInfo(this.db));
+    });
+  }
+
+  save(options?: SaveOptions): Promise<EcadResult<SaveReport>> {
+    return this.enqueue(async () => {
+      if (this.filePath === null) {
+        return err(ecadError('NO_FILE_PATH', undefined, 'Project has never been saved'));
+      }
+      return this.persist(this.filePath, options?.overwriteExternalChanges === true);
+    });
+  }
+
+  saveAs(filePath: string, options?: SaveOptions): Promise<EcadResult<SaveReport>> {
+    return this.enqueue(() =>
+      this.persist(withExtension(resolve(filePath)), options?.overwriteExternalChanges === true),
+    );
+  }
+
+  close(): Promise<void> {
+    const run = this.tail.then(async () => {
+      if (this.closed) return;
+      this.closed = true;
+      try {
+        this.db.close();
+      } catch (error) {
+        this.logger.warn('closing work copy failed', { error: errorText(error) });
+      }
+      await removeWorkCopy(this.fs, this.workCopyPath);
+    });
+    this.tail = run.catch(() => undefined);
+    return run;
+  }
+
+  /** Führt `fn` nach allen vorherigen Operationen aus; unerwartete Fehler werden zu `INTERNAL`. */
+  private enqueue<T>(fn: () => EcadResult<T> | Promise<EcadResult<T>>): Promise<EcadResult<T>> {
+    const run = this.tail.then(async (): Promise<EcadResult<T>> => {
+      if (this.closed) {
+        return err(ecadError('NO_PROJECT_OPEN', undefined, 'Session is closed'));
+      }
+      try {
+        return await fn();
+      } catch (error) {
+        this.logger.error('unexpected error in session operation', {
+          error: error instanceof Error ? (error.stack ?? error.message) : String(error),
+        });
+        return err(ecadError('INTERNAL', undefined, errorText(error)));
+      }
+    });
+    this.tail = run.catch(() => undefined);
+    return run;
+  }
+
+  private async persist(
+    target: string,
+    overwriteExternal: boolean,
+  ): Promise<EcadResult<SaveReport>> {
+    // 1. Externe Änderung der bekannten Zieldatei erkennen.
+    if (
+      !overwriteExternal &&
+      this.filePath !== null &&
+      this.knownStat !== null &&
+      samePath(target, this.filePath)
+    ) {
+      const current = await this.fs.stat(target);
+      if (
+        current !== null &&
+        (current.mtimeMs !== this.knownStat.mtimeMs || current.size !== this.knownStat.size)
+      ) {
+        return err(
+          ecadError(
+            'FILE_CHANGED_EXTERNALLY',
+            { path: target },
+            'Target modified since last load/save',
+          ),
+        );
+      }
+    }
+
+    let tempPath: string | null = null;
+    try {
+      // 2. Backup vor dem ersten Überschreiben einer migrierten Originaldatei.
+      const pending = this.pendingBackup;
+      const overwritesSource = pending !== null && samePath(target, pending.sourcePath);
+      let backupPath: string | null = null;
+      if (pending !== null && overwritesSource && (await this.fs.stat(target)) !== null) {
+        backupPath = await this.createBackup(target, pending.fromVersion);
+      }
+
+      // 3. Metadaten, Schnappschuss in Temp-Datei im Zielordner, fsync.
+      const savedAt = this.clock().toISOString();
+      this.db
+        .prepare('INSERT OR REPLACE INTO file_meta (key, value) VALUES (?, ?)')
+        .run('last_saved_with_app_version', this.appVersion);
+
+      tempPath = join(
+        dirname(target),
+        `.${basename(target)}.${randomBytes(6).toString('hex')}.tmp`,
+      );
+      try {
+        this.db.exec(`VACUUM INTO ${sqlLiteral(tempPath)}`);
+        await this.fs.fsync(tempPath);
+      } catch (error) {
+        throw new SaveFailure(errnoCode(error) ?? 'SNAPSHOT', error);
+      }
+
+      // 4. Atomar ersetzen (Windows: Retry bei EPERM/EBUSY).
+      await this.renameWithRetry(tempPath, target);
+      tempPath = null;
+
+      // 5. Zustand nachziehen.
+      this.knownStat = await this.fs.stat(target);
+      this.filePath = target;
+      this.dirty = false;
+      if (overwritesSource) this.pendingBackup = null;
+      this.logger.info('project saved', { filePath: target });
+      return ok({ filePath: target, savedAt, backupPath });
+    } catch (error) {
+      const reason = error instanceof SaveFailure ? error.reason : (errnoCode(error) ?? 'UNKNOWN');
+      this.logger.error('save failed', { filePath: target, reason, error: errorText(error) });
+      return err(ecadError('SAVE_FAILED', { reason }, errorText(error)));
+    } finally {
+      if (tempPath !== null) {
+        try {
+          await this.fs.remove(tempPath);
+        } catch {
+          // best effort
+        }
+      }
+    }
+  }
+
+  private async renameWithRetry(from: string, to: string): Promise<void> {
+    for (let attempt = 0; ; attempt++) {
+      try {
+        await this.fs.rename(from, to);
+        return;
+      } catch (error) {
+        const code = errnoCode(error);
+        const retryable = code === 'EPERM' || code === 'EBUSY' || code === 'EACCES';
+        const delay = this.retryDelays[attempt];
+        if (!retryable || delay === undefined) throw new SaveFailure(code ?? 'RENAME', error);
+        this.logger.warn('rename failed, retrying', { attempt: attempt + 1, code });
+        await this.sleep(delay);
+      }
+    }
+  }
+
+  /** Legt `<name>.v<N>-backup.ecad` an; existiert es schon, mit Zeitstempel-Suffix. */
+  private async createBackup(target: string, fromVersion: number): Promise<string> {
+    const dir = dirname(target);
+    const base = basename(target).replace(/\.ecad$/i, '');
+    const prefix = join(dir, `${base}.v${String(fromVersion)}-backup`);
+    const stamp = this.clock().toISOString().replaceAll(/[-:.]/g, '');
+    const candidates = [`${prefix}.ecad`, `${prefix}-${stamp}.ecad`];
+    for (let i = 1; i < 100; i++) candidates.push(`${prefix}-${stamp}-${String(i)}.ecad`);
+    for (const candidate of candidates) {
+      try {
+        await this.fs.copyFileExclusive(target, candidate);
+        this.logger.info('migration backup created', { backupPath: candidate });
+        return candidate;
+      } catch (error) {
+        if (errnoCode(error) === 'EEXIST') continue;
+        throw new SaveFailure(errnoCode(error) ?? 'BACKUP', error);
+      }
+    }
+    throw new SaveFailure('BACKUP', new Error('no free backup file name'));
+  }
+}
