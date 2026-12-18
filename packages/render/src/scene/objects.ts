@@ -1,0 +1,166 @@
+import type {
+  Box,
+  DisplayItem,
+  DrawCommand,
+  EntityId,
+  Language,
+  Layer,
+  PageObject,
+  TextMetricsProvider,
+} from '@ecad/core';
+import { computeDimensionGeometry, getObjectBounds } from '@ecad/core';
+import { r } from './round';
+import { resolveStroke, resolveTextColor } from './style';
+import { textCommands } from './text';
+
+/** Eingaben zum Aufbau der Items eines Objekts. */
+export interface ObjectBuildContext {
+  readonly layers: ReadonlyMap<EntityId, Layer>;
+  readonly metrics: TextMetricsProvider;
+  readonly language: Language;
+}
+
+/** Hüllkörper nach außen auf ganze 1/100 mm gerundet. */
+export function integerBox(b: Box): Box {
+  return {
+    minX: Math.floor(b.minX) + 0,
+    minY: Math.floor(b.minY) + 0,
+    maxX: Math.ceil(b.maxX) + 0,
+    maxY: Math.ceil(b.maxY) + 0,
+  };
+}
+
+function commandsFor(object: PageObject, ctx: ObjectBuildContext): DrawCommand[] {
+  const layer = ctx.layers.get(object.layerId);
+  switch (object.kind) {
+    case 'line':
+      return [
+        {
+          op: 'line',
+          x1: r(object.start.x),
+          y1: r(object.start.y),
+          x2: r(object.end.x),
+          y2: r(object.end.y),
+          stroke: resolveStroke(object.stroke, layer),
+        },
+      ];
+    case 'polyline': {
+      const points: number[] = [];
+      for (const p of object.points) points.push(r(p.x), r(p.y));
+      return [
+        {
+          op: 'polyline',
+          points,
+          closed: object.closed,
+          stroke: resolveStroke(object.stroke, layer),
+          fill: object.closed ? object.fill : null,
+        },
+      ];
+    }
+    case 'rectangle':
+      return [
+        {
+          op: 'rect',
+          x: r(object.origin.x),
+          y: r(object.origin.y),
+          width: r(object.width),
+          height: r(object.height),
+          stroke: resolveStroke(object.stroke, layer),
+          fill: object.fill,
+        },
+      ];
+    case 'circle':
+      return [
+        {
+          op: 'circle',
+          cx: r(object.center.x),
+          cy: r(object.center.y),
+          r: r(object.radius),
+          stroke: resolveStroke(object.stroke, layer),
+          fill: object.fill,
+        },
+      ];
+    case 'arc':
+      return [
+        {
+          op: 'arc',
+          cx: r(object.center.x),
+          cy: r(object.center.y),
+          r: r(object.radius),
+          startAngle: r(object.startAngle),
+          sweepAngle: r(object.sweepAngle),
+          stroke: resolveStroke(object.stroke, layer),
+        },
+      ];
+    case 'text':
+      return textCommands(object, resolveTextColor(object.color, layer), ctx.metrics);
+    case 'dimension': {
+      const g = computeDimensionGeometry(object, { locale: ctx.language });
+      const stroke = resolveStroke(object.stroke, layer);
+      const out: DrawCommand[] = [];
+      for (const e of g.extensionLines) {
+        out.push({
+          op: 'line',
+          x1: r(e.start.x),
+          y1: r(e.start.y),
+          x2: r(e.end.x),
+          y2: r(e.end.y),
+          stroke,
+        });
+      }
+      out.push({
+        op: 'line',
+        x1: r(g.dimensionLine.start.x),
+        y1: r(g.dimensionLine.start.y),
+        x2: r(g.dimensionLine.end.x),
+        y2: r(g.dimensionLine.end.y),
+        stroke,
+      });
+      for (const a of g.arrowheads) {
+        out.push({
+          op: 'polyline',
+          points: [r(a.tip.x), r(a.tip.y), r(a.base1.x), r(a.base1.y), r(a.base2.x), r(a.base2.y)],
+          closed: true,
+          stroke: null,
+          fill: stroke.color,
+        });
+      }
+      out.push(
+        ...textCommands(
+          {
+            position: g.textPosition,
+            content: g.text,
+            height: object.textHeight,
+            rotation: g.textRotation,
+            hAlign: 'center',
+            vAlign: 'baseline',
+            font: 'standard',
+          },
+          stroke.color,
+          ctx.metrics,
+        ),
+      );
+      return out;
+    }
+  }
+}
+
+/**
+ * Zeichenbefehle eines Objekts als Display-Item (genau eines). Rein; Hüllkörper über core
+ * (`getObjectBounds`), damit Culling und Auswahl übereinstimmen.
+ */
+export function buildObjectItems(object: PageObject, ctx: ObjectBuildContext): DisplayItem[] {
+  const bounds = integerBox(
+    getObjectBounds(object, ctx.metrics, {
+      resolveLineWidth: (layerId) => ctx.layers.get(layerId)?.lineWidth ?? 0,
+    }),
+  );
+  return [
+    {
+      source: { type: 'object', objectId: object.id },
+      layerId: object.layerId,
+      bounds,
+      commands: commandsFor(object, ctx),
+    },
+  ];
+}
