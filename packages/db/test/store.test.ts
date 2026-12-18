@@ -54,7 +54,18 @@ describe('Abnahme 1-3: neu, speichern, öffnen', () => {
     expect(info.userVersion).toBe(CURRENT_SCHEMA_VERSION);
     expect(info.journalMode).toBe('delete');
     expect(info.integrity).toBe('ok');
-    expect(info.tables).toEqual(['file_meta', 'project', 'schema_migrations']);
+    expect(info.tables).toEqual([
+      'file_meta',
+      'layer',
+      'page',
+      'page_object',
+      'project',
+      'project_property',
+      'project_settings',
+      'schema_migrations',
+      'structure_node',
+      'title_block_template',
+    ]);
     await s.close();
   });
 

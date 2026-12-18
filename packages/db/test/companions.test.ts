@@ -17,6 +17,9 @@ import {
 
 const fixture = resolve(dirname(fileURLToPath(import.meta.url)), 'fixtures/schema-v1.ecad');
 
+/** Die M0-Begleitdatei-Tests laufen gegen die v1-Fixture ohne Migration auf v2 (kein Backup-Rauschen). */
+const v1Only: readonly Migration[] = migrations.slice(0, 1);
+
 let root: string;
 beforeEach(async () => {
   root = await makeTempDir();
@@ -26,9 +29,10 @@ afterEach(async () => {
 });
 
 async function openOk(path: string, entries: LogEntry[] = []): Promise<ProjectSession> {
-  const r = await createProjectStore(storeOptions(root, { logger: memoryLogger(entries) })).open(
-    path,
-  );
+  const r = await createProjectStoreForTesting(
+    storeOptions(root, { logger: memoryLogger(entries) }),
+    { migrations: v1Only },
+  ).open(path);
   if (!r.ok) throw new Error(JSON.stringify(r.error));
   return r.value.session;
 }
@@ -178,7 +182,7 @@ describe('H3/H4: Migrations-Backup', () => {
       ctx.exec('CREATE TABLE notes (id INTEGER PRIMARY KEY) STRICT');
     },
   };
-  const list = [...migrations, v2];
+  const list = [...v1Only, v2];
 
   it('Backup wird per fsync gesichert', async () => {
     const target = join(root, 'p.ecad');
@@ -266,7 +270,7 @@ describe('H6: Zieldatei während der Sitzung gelöscht', () => {
 async function openWith(path: string, fs: DbFs, entries: LogEntry[] = []): Promise<ProjectSession> {
   const store = createProjectStoreForTesting(
     storeOptions(root, { logger: memoryLogger(entries) }),
-    { migrations, fs, renameRetryDelaysMs: [] },
+    { migrations: v1Only, fs, renameRetryDelaysMs: [] },
   );
   const r = await store.open(path);
   if (!r.ok) throw new Error(JSON.stringify(r.error));
@@ -392,7 +396,7 @@ describe('H-a: Fehler beim Kopieren einer Begleitdatei nennt deren Pfad', () => 
         await nodeFs.copyFileExclusive(from, to);
       },
     };
-    const store = createProjectStoreForTesting(storeOptions(root), { migrations, fs });
+    const store = createProjectStoreForTesting(storeOptions(root), { migrations: v1Only, fs });
     const r = await store.open(target);
     expect(!r.ok && r.error.code).toBe('FILE_ACCESS_DENIED');
     expect(!r.ok && r.error.params).toMatchObject({ path: target, companionPath: `${target}-wal` });
