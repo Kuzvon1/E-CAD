@@ -1,5 +1,5 @@
 import { constants } from 'node:fs';
-import { copyFile, mkdir, open, rename, rm, stat } from 'node:fs/promises';
+import { copyFile, mkdir, open, readdir, rename, rm, stat } from 'node:fs/promises';
 
 export interface FsStat {
   readonly mtimeMs: number;
@@ -21,6 +21,8 @@ export interface DbFs {
   /** Erzwingt das Schreiben der Datei auf den Datenträger. */
   fsync(path: string): Promise<void>;
   rename(from: string, to: string): Promise<void>;
+  /** Namen der Einträge eines Ordners; leer, wenn er nicht existiert. */
+  readdir(dir: string): Promise<string[]>;
   /** Löscht die Datei, wenn vorhanden (kein Fehler, wenn nicht). */
   remove(path: string): Promise<void>;
 }
@@ -69,6 +71,14 @@ export const nodeFs: DbFs = {
   },
   async rename(from, to) {
     await rename(from, to);
+  },
+  async readdir(dir) {
+    try {
+      return await readdir(dir);
+    } catch (error) {
+      if (errnoCode(error) === 'ENOENT') return [];
+      throw error;
+    }
   },
   async remove(path) {
     await rm(path, { force: true, maxRetries: 5, retryDelay: 50 });

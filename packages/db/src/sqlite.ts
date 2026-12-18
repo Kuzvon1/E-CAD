@@ -88,13 +88,18 @@ export function sqliteErrorCode(error: unknown): number | undefined {
 }
 
 /**
- * Triggers und Views kennt kein ECAD-Schema (Stand: alle Versionen). Eine präparierte Datei
+ * Triggers, Views und virtuelle Tabellen kennt kein ECAD-Schema (Stand: alle Versionen). Eine präparierte Datei
  * könnte darüber beim Schreiben Code ausführen; solche Objekte führen zur Ablehnung.
  * Pro Schemaversion erlaubte Objekte würden hier ergänzt.
  */
 export function unexpectedSchemaObjects(db: DatabaseSync): string[] {
   return db
-    .prepare("SELECT type, name FROM sqlite_schema WHERE type IN ('trigger', 'view') ORDER BY name")
+    .prepare(
+      `SELECT type, name FROM sqlite_schema
+       WHERE type IN ('trigger', 'view')
+          OR (type = 'table' AND ltrim(sql) LIKE 'CREATE VIRTUAL TABLE%')
+       ORDER BY name`,
+    )
     .all()
     .map((r) => `${String(r['type'])} ${String(r['name'])}`);
 }
