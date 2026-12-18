@@ -1,0 +1,413 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="297mm" height="210mm" viewBox="0 0 29700 21000">
+  <g data-source="sheet">
+    <rect x="0" y="0" width="29700" height="21000" fill="#ffffff" stroke="none"/>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c001">
+    <line x1="1500" y1="2000" x2="6500" y2="2000" stroke="#000000" stroke-width="50"/>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c002">
+    <polyline points="7500,2000 8500,3200 9500,2000 10500,3200" fill="none" stroke="#000000" stroke-width="50" stroke-linejoin="round"/>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c003">
+    <rect x="11500" y="2000" width="3000" height="1200" fill="none" stroke="#000000" stroke-width="50"/>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c004">
+    <circle cx="17000" cy="2600" r="600" fill="none" stroke="#000000" stroke-width="50"/>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c005">
+    <path d="M20200 2600A700 700 0 1 1 19500 1900" fill="none" stroke="#000000" stroke-width="50"/>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c006">
+    <line x1="1500" y1="4200" x2="6500" y2="4200" stroke="#000000" stroke-width="50" stroke-dasharray="600 300"/>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c007">
+    <polyline points="7500,4200 8500,5400 9500,4200 10500,5400" fill="none" stroke="#000000" stroke-width="50" stroke-dasharray="600 300" stroke-linejoin="round"/>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c008">
+    <rect x="11500" y="4200" width="3000" height="1200" fill="none" stroke="#000000" stroke-width="50" stroke-dasharray="600 300"/>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c009">
+    <circle cx="17000" cy="4800" r="600" fill="none" stroke="#000000" stroke-width="50" stroke-dasharray="600 300"/>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c010">
+    <path d="M20200 4800A700 700 0 1 1 19500 4100" fill="none" stroke="#000000" stroke-width="50" stroke-dasharray="600 300"/>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c011">
+    <line x1="1500" y1="6400" x2="6500" y2="6400" stroke="#000000" stroke-width="50" stroke-dasharray="50 200"/>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c012">
+    <polyline points="7500,6400 8500,7600 9500,6400 10500,7600" fill="none" stroke="#000000" stroke-width="50" stroke-dasharray="50 200" stroke-linejoin="round"/>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c013">
+    <rect x="11500" y="6400" width="3000" height="1200" fill="none" stroke="#000000" stroke-width="50" stroke-dasharray="50 200"/>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c014">
+    <circle cx="17000" cy="7000" r="600" fill="none" stroke="#000000" stroke-width="50" stroke-dasharray="50 200"/>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c015">
+    <path d="M20200 7000A700 700 0 1 1 19500 6300" fill="none" stroke="#000000" stroke-width="50" stroke-dasharray="50 200"/>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c016">
+    <line x1="1500" y1="8600" x2="6500" y2="8600" stroke="#000000" stroke-width="50" stroke-dasharray="600 200 50 200"/>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c017">
+    <polyline points="7500,8600 8500,9800 9500,8600 10500,9800" fill="none" stroke="#000000" stroke-width="50" stroke-dasharray="600 200 50 200" stroke-linejoin="round"/>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c018">
+    <rect x="11500" y="8600" width="3000" height="1200" fill="none" stroke="#000000" stroke-width="50" stroke-dasharray="600 200 50 200"/>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c019">
+    <circle cx="17000" cy="9200" r="600" fill="none" stroke="#000000" stroke-width="50" stroke-dasharray="600 200 50 200"/>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c020">
+    <path d="M20200 9200A700 700 0 1 1 19500 8500" fill="none" stroke="#000000" stroke-width="50" stroke-dasharray="600 200 50 200"/>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c021">
+    <line x1="1500" y1="10800" x2="6500" y2="10800" stroke="#000000" stroke-width="50" stroke-dasharray="600 200 50 200 50 200"/>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c022">
+    <polyline points="7500,10800 8500,12000 9500,10800 10500,12000" fill="none" stroke="#000000" stroke-width="50" stroke-dasharray="600 200 50 200 50 200" stroke-linejoin="round"/>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c023">
+    <rect x="11500" y="10800" width="3000" height="1200" fill="none" stroke="#000000" stroke-width="50" stroke-dasharray="600 200 50 200 50 200"/>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c024">
+    <circle cx="17000" cy="11400" r="600" fill="none" stroke="#000000" stroke-width="50" stroke-dasharray="600 200 50 200 50 200"/>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c025">
+    <path d="M20200 11400A700 700 0 1 1 19500 10700" fill="none" stroke="#000000" stroke-width="50" stroke-dasharray="600 200 50 200 50 200"/>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c027">
+    <line x1="23900" y1="3000" x2="24100" y2="3000" stroke="#ff0000" stroke-width="10"/>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c028">
+    <line x1="24000" y1="2900" x2="24000" y2="3100" stroke="#ff0000" stroke-width="10"/>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c030">
+    <line x1="23900" y1="6000" x2="24100" y2="6000" stroke="#ff0000" stroke-width="10"/>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c031">
+    <line x1="24000" y1="5900" x2="24000" y2="6100" stroke="#ff0000" stroke-width="10"/>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c033">
+    <line x1="23900" y1="9000" x2="24100" y2="9000" stroke="#ff0000" stroke-width="10"/>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c034">
+    <line x1="24000" y1="8900" x2="24000" y2="9100" stroke="#ff0000" stroke-width="10"/>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c036">
+    <line x1="23900" y1="12000" x2="24100" y2="12000" stroke="#ff0000" stroke-width="10"/>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c037">
+    <line x1="24000" y1="11900" x2="24000" y2="12100" stroke="#ff0000" stroke-width="10"/>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c039">
+    <line x1="25500" y1="3000" x2="25700" y2="3000" stroke="#ff0000" stroke-width="10"/>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c040">
+    <line x1="25600" y1="2900" x2="25600" y2="3100" stroke="#ff0000" stroke-width="10"/>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c042">
+    <line x1="25500" y1="6000" x2="25700" y2="6000" stroke="#ff0000" stroke-width="10"/>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c043">
+    <line x1="25600" y1="5900" x2="25600" y2="6100" stroke="#ff0000" stroke-width="10"/>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c045">
+    <line x1="25500" y1="9000" x2="25700" y2="9000" stroke="#ff0000" stroke-width="10"/>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c046">
+    <line x1="25600" y1="8900" x2="25600" y2="9100" stroke="#ff0000" stroke-width="10"/>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c048">
+    <line x1="25500" y1="12000" x2="25700" y2="12000" stroke="#ff0000" stroke-width="10"/>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c049">
+    <line x1="25600" y1="11900" x2="25600" y2="12100" stroke="#ff0000" stroke-width="10"/>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c051">
+    <line x1="27100" y1="3000" x2="27300" y2="3000" stroke="#ff0000" stroke-width="10"/>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c052">
+    <line x1="27200" y1="2900" x2="27200" y2="3100" stroke="#ff0000" stroke-width="10"/>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c054">
+    <line x1="27100" y1="6000" x2="27300" y2="6000" stroke="#ff0000" stroke-width="10"/>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c055">
+    <line x1="27200" y1="5900" x2="27200" y2="6100" stroke="#ff0000" stroke-width="10"/>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c057">
+    <line x1="27100" y1="9000" x2="27300" y2="9000" stroke="#ff0000" stroke-width="10"/>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c058">
+    <line x1="27200" y1="8900" x2="27200" y2="9100" stroke="#ff0000" stroke-width="10"/>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c060">
+    <line x1="27100" y1="12000" x2="27300" y2="12000" stroke="#ff0000" stroke-width="10"/>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c061">
+    <line x1="27200" y1="11900" x2="27200" y2="12100" stroke="#ff0000" stroke-width="10"/>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c063">
+    <line x1="29100" y1="3000" x2="29300" y2="3000" stroke="#ff0000" stroke-width="10"/>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c064">
+    <line x1="29200" y1="2900" x2="29200" y2="3100" stroke="#ff0000" stroke-width="10"/>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c066">
+    <line x1="29100" y1="6000" x2="29300" y2="6000" stroke="#ff0000" stroke-width="10"/>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c067">
+    <line x1="29200" y1="5900" x2="29200" y2="6100" stroke="#ff0000" stroke-width="10"/>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c069">
+    <line x1="29100" y1="9000" x2="29300" y2="9000" stroke="#ff0000" stroke-width="10"/>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c070">
+    <line x1="29200" y1="8900" x2="29200" y2="9100" stroke="#ff0000" stroke-width="10"/>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c072">
+    <line x1="29100" y1="12000" x2="29300" y2="12000" stroke="#ff0000" stroke-width="10"/>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c073">
+    <line x1="29200" y1="11900" x2="29200" y2="12100" stroke="#ff0000" stroke-width="10"/>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c075">
+    <line x1="30700" y1="3000" x2="30900" y2="3000" stroke="#ff0000" stroke-width="10"/>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c076">
+    <line x1="30800" y1="2900" x2="30800" y2="3100" stroke="#ff0000" stroke-width="10"/>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c078">
+    <line x1="30700" y1="6000" x2="30900" y2="6000" stroke="#ff0000" stroke-width="10"/>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c079">
+    <line x1="30800" y1="5900" x2="30800" y2="6100" stroke="#ff0000" stroke-width="10"/>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c081">
+    <line x1="30700" y1="9000" x2="30900" y2="9000" stroke="#ff0000" stroke-width="10"/>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c082">
+    <line x1="30800" y1="8900" x2="30800" y2="9100" stroke="#ff0000" stroke-width="10"/>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c084">
+    <line x1="30700" y1="12000" x2="30900" y2="12000" stroke="#ff0000" stroke-width="10"/>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c085">
+    <line x1="30800" y1="11900" x2="30800" y2="12100" stroke="#ff0000" stroke-width="10"/>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c087">
+    <line x1="32300" y1="3000" x2="32500" y2="3000" stroke="#ff0000" stroke-width="10"/>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c088">
+    <line x1="32400" y1="2900" x2="32400" y2="3100" stroke="#ff0000" stroke-width="10"/>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c090">
+    <line x1="32300" y1="6000" x2="32500" y2="6000" stroke="#ff0000" stroke-width="10"/>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c091">
+    <line x1="32400" y1="5900" x2="32400" y2="6100" stroke="#ff0000" stroke-width="10"/>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c093">
+    <line x1="32300" y1="9000" x2="32500" y2="9000" stroke="#ff0000" stroke-width="10"/>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c094">
+    <line x1="32400" y1="8900" x2="32400" y2="9100" stroke="#ff0000" stroke-width="10"/>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c096">
+    <line x1="32300" y1="12000" x2="32500" y2="12000" stroke="#ff0000" stroke-width="10"/>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c097">
+    <line x1="32400" y1="11900" x2="32400" y2="12100" stroke="#ff0000" stroke-width="10"/>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c099">
+    <line x1="34300" y1="3000" x2="34500" y2="3000" stroke="#ff0000" stroke-width="10"/>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c100">
+    <line x1="34400" y1="2900" x2="34400" y2="3100" stroke="#ff0000" stroke-width="10"/>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c102">
+    <line x1="34300" y1="6000" x2="34500" y2="6000" stroke="#ff0000" stroke-width="10"/>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c103">
+    <line x1="34400" y1="5900" x2="34400" y2="6100" stroke="#ff0000" stroke-width="10"/>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c105">
+    <line x1="34300" y1="9000" x2="34500" y2="9000" stroke="#ff0000" stroke-width="10"/>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c106">
+    <line x1="34400" y1="8900" x2="34400" y2="9100" stroke="#ff0000" stroke-width="10"/>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c108">
+    <line x1="34300" y1="12000" x2="34500" y2="12000" stroke="#ff0000" stroke-width="10"/>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c109">
+    <line x1="34400" y1="11900" x2="34400" y2="12100" stroke="#ff0000" stroke-width="10"/>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c111">
+    <line x1="35900" y1="3000" x2="36100" y2="3000" stroke="#ff0000" stroke-width="10"/>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c112">
+    <line x1="36000" y1="2900" x2="36000" y2="3100" stroke="#ff0000" stroke-width="10"/>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c114">
+    <line x1="35900" y1="6000" x2="36100" y2="6000" stroke="#ff0000" stroke-width="10"/>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c115">
+    <line x1="36000" y1="5900" x2="36000" y2="6100" stroke="#ff0000" stroke-width="10"/>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c117">
+    <line x1="35900" y1="9000" x2="36100" y2="9000" stroke="#ff0000" stroke-width="10"/>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c118">
+    <line x1="36000" y1="8900" x2="36000" y2="9100" stroke="#ff0000" stroke-width="10"/>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c120">
+    <line x1="35900" y1="12000" x2="36100" y2="12000" stroke="#ff0000" stroke-width="10"/>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c121">
+    <line x1="36000" y1="11900" x2="36000" y2="12100" stroke="#ff0000" stroke-width="10"/>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c123">
+    <line x1="37500" y1="3000" x2="37700" y2="3000" stroke="#ff0000" stroke-width="10"/>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c124">
+    <line x1="37600" y1="2900" x2="37600" y2="3100" stroke="#ff0000" stroke-width="10"/>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c126">
+    <line x1="37500" y1="6000" x2="37700" y2="6000" stroke="#ff0000" stroke-width="10"/>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c127">
+    <line x1="37600" y1="5900" x2="37600" y2="6100" stroke="#ff0000" stroke-width="10"/>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c129">
+    <line x1="37500" y1="9000" x2="37700" y2="9000" stroke="#ff0000" stroke-width="10"/>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c130">
+    <line x1="37600" y1="8900" x2="37600" y2="9100" stroke="#ff0000" stroke-width="10"/>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c132">
+    <line x1="37500" y1="12000" x2="37700" y2="12000" stroke="#ff0000" stroke-width="10"/>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c133">
+    <line x1="37600" y1="11900" x2="37600" y2="12100" stroke="#ff0000" stroke-width="10"/>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c026">
+    <text transform="translate(24000 3350)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="486.111" text-anchor="start" fill="#000000">lt</text>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c029">
+    <text transform="translate(24000 6175)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="486.111" text-anchor="start" fill="#000000">lm</text>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c032">
+    <text transform="translate(24000 9000)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="486.111" text-anchor="start" fill="#000000">lb</text>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c035">
+    <text transform="translate(24000 11475)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="486.111" text-anchor="start" fill="#000000">Zeile 1</text>
+    <text transform="translate(24000 12000)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="486.111" text-anchor="start" fill="#000000">Zeile 2</text>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c038">
+    <text transform="translate(25600 3350)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="486.111" text-anchor="middle" fill="#000000">ct</text>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c041">
+    <text transform="translate(25600 6175)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="486.111" text-anchor="middle" fill="#000000">cm</text>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c044">
+    <text transform="translate(25600 9000)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="486.111" text-anchor="middle" fill="#000000">cb</text>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c047">
+    <text transform="translate(25600 11475)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="486.111" text-anchor="middle" fill="#000000">Zeile 1</text>
+    <text transform="translate(25600 12000)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="486.111" text-anchor="middle" fill="#000000">Zeile 2</text>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c050">
+    <text transform="translate(27200 3350)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="486.111" text-anchor="end" fill="#000000">rt</text>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c053">
+    <text transform="translate(27200 6175)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="486.111" text-anchor="end" fill="#000000">rm</text>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c056">
+    <text transform="translate(27200 9000)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="486.111" text-anchor="end" fill="#000000">rb</text>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c059">
+    <text transform="translate(27200 11475)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="486.111" text-anchor="end" fill="#000000">Zeile 1</text>
+    <text transform="translate(27200 12000)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="486.111" text-anchor="end" fill="#000000">Zeile 2</text>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c062">
+    <text transform="translate(28850 3000) rotate(90)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="486.111" text-anchor="start" fill="#000000">lt</text>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c065">
+    <text transform="translate(29025 6000) rotate(90)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="486.111" text-anchor="start" fill="#000000">lm</text>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c068">
+    <text transform="translate(29200 9000) rotate(90)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="486.111" text-anchor="start" fill="#000000">lb</text>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c071">
+    <text transform="translate(29725 12000) rotate(90)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="486.111" text-anchor="start" fill="#000000">Zeile 1</text>
+    <text transform="translate(29200 12000) rotate(90)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="486.111" text-anchor="start" fill="#000000">Zeile 2</text>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c074">
+    <text transform="translate(30450 3000) rotate(90)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="486.111" text-anchor="middle" fill="#000000">ct</text>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c077">
+    <text transform="translate(30625 6000) rotate(90)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="486.111" text-anchor="middle" fill="#000000">cm</text>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c080">
+    <text transform="translate(30800 9000) rotate(90)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="486.111" text-anchor="middle" fill="#000000">cb</text>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c083">
+    <text transform="translate(31325 12000) rotate(90)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="486.111" text-anchor="middle" fill="#000000">Zeile 1</text>
+    <text transform="translate(30800 12000) rotate(90)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="486.111" text-anchor="middle" fill="#000000">Zeile 2</text>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c086">
+    <text transform="translate(32050 3000) rotate(90)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="486.111" text-anchor="end" fill="#000000">rt</text>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c089">
+    <text transform="translate(32225 6000) rotate(90)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="486.111" text-anchor="end" fill="#000000">rm</text>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c092">
+    <text transform="translate(32400 9000) rotate(90)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="486.111" text-anchor="end" fill="#000000">rb</text>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c095">
+    <text transform="translate(32925 12000) rotate(90)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="486.111" text-anchor="end" fill="#000000">Zeile 1</text>
+    <text transform="translate(32400 12000) rotate(90)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="486.111" text-anchor="end" fill="#000000">Zeile 2</text>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c098">
+    <text transform="translate(34153 3247) rotate(45)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="486.111" text-anchor="start" fill="#000000">lt</text>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c101">
+    <text transform="translate(34276 6124) rotate(45)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="486.111" text-anchor="start" fill="#000000">lm</text>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c104">
+    <text transform="translate(34400 9000) rotate(45)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="486.111" text-anchor="start" fill="#000000">lb</text>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c107">
+    <text transform="translate(34771 11629) rotate(45)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="486.111" text-anchor="start" fill="#000000">Zeile 1</text>
+    <text transform="translate(34400 12000) rotate(45)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="486.111" text-anchor="start" fill="#000000">Zeile 2</text>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c110">
+    <text transform="translate(35753 3247) rotate(45)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="486.111" text-anchor="middle" fill="#000000">ct</text>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c113">
+    <text transform="translate(35876 6124) rotate(45)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="486.111" text-anchor="middle" fill="#000000">cm</text>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c116">
+    <text transform="translate(36000 9000) rotate(45)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="486.111" text-anchor="middle" fill="#000000">cb</text>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c119">
+    <text transform="translate(36371 11629) rotate(45)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="486.111" text-anchor="middle" fill="#000000">Zeile 1</text>
+    <text transform="translate(36000 12000) rotate(45)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="486.111" text-anchor="middle" fill="#000000">Zeile 2</text>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c122">
+    <text transform="translate(37353 3247) rotate(45)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="486.111" text-anchor="end" fill="#000000">rt</text>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c125">
+    <text transform="translate(37476 6124) rotate(45)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="486.111" text-anchor="end" fill="#000000">rm</text>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c128">
+    <text transform="translate(37600 9000) rotate(45)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="486.111" text-anchor="end" fill="#000000">rb</text>
+  </g>
+  <g data-object="00000000-0000-4000-8000-00000000c131">
+    <text transform="translate(37971 11629) rotate(45)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="486.111" text-anchor="end" fill="#000000">Zeile 1</text>
+    <text transform="translate(37600 12000) rotate(45)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="486.111" text-anchor="end" fill="#000000">Zeile 2</text>
+  </g>
+</svg>
