@@ -73,7 +73,7 @@ async function start(): Promise<void> {
   const { store } = createComposition({
     workDir: join(userDataDir, 'working'),
     appVersion: app.getVersion(),
-    logger: logger.child('project'),
+    logger,
   });
 
   let win: BrowserWindow | null = null;
