@@ -1,0 +1,11 @@
+/**
+ * Testunterstützung (Subpfad `@ecad/core/test-support`): deterministische Generatoren und
+ * Referenzdokumente für Tests in core, db, render und desktop. Nicht für Produktionscode.
+ */
+export * from './golden';
+export * from './ids';
+export * from './perf';
+export * from './randomChangeSet';
+export * from './randomObjects';
+export * from './rng';
+export * from './snapshot';

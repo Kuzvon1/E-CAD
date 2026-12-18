@@ -1,0 +1,98 @@
+import type { Coord, Box, Vec2 } from '../contracts/geometry';
+import type { EntityId, PageObject, StrokeStyle } from '../contracts/document';
+import type { TextMetricsProvider } from '../contracts/query';
+import { arcBox } from '../geometry/arc';
+import { boxExpand, boxFromPoints, boxUnion } from '../geometry/box';
+import { layoutText } from '../text/layout';
+import { computeDimensionGeometry } from './dimension';
+
+export interface BoundsOptions {
+  /**
+   * Liefert die Linienbreite des Layers für Objekte mit `stroke.width === null` (ByLayer).
+   * Fehlt die Funktion, zählt ByLayer-Breite als 0.
+   */
+  readonly resolveLineWidth?: ((layerId: EntityId) => Coord) | undefined;
+}
+
+function strokeWidth(object: PageObject, stroke: StrokeStyle, options?: BoundsOptions): number {
+  if (stroke.width !== null) return stroke.width;
+  return options?.resolveLineWidth?.(object.layerId) ?? 0;
+}
+
+function must(box: Box | null): Box {
+  if (box === null) throw new Error('bounds of empty point list');
+  return box;
+}
+
+/**
+ * Hüllkörper (Dokumentkoordinaten) eines Seitenobjekts inklusive halber Linienbreite. Texte über
+ * `layoutText` (identisch zum Zeichnen). Bemaßung: Maßhilfslinien, Maßlinie, Pfeile und Text.
+ */
+export function getObjectBounds(
+  object: PageObject,
+  metrics: TextMetricsProvider,
+  options?: BoundsOptions,
+): Box {
+  switch (object.kind) {
+    case 'line':
+      return boxExpand(
+        must(boxFromPoints([object.start, object.end])),
+        strokeWidth(object, object.stroke, options) / 2,
+      );
+    case 'polyline':
+      return boxExpand(
+        must(boxFromPoints(object.points)),
+        strokeWidth(object, object.stroke, options) / 2,
+      );
+    case 'rectangle':
+      return boxExpand(
+        {
+          minX: object.origin.x,
+          minY: object.origin.y,
+          maxX: object.origin.x + object.width,
+          maxY: object.origin.y + object.height,
+        },
+        strokeWidth(object, object.stroke, options) / 2,
+      );
+    case 'circle':
+      return boxExpand(
+        {
+          minX: object.center.x - object.radius,
+          minY: object.center.y - object.radius,
+          maxX: object.center.x + object.radius,
+          maxY: object.center.y + object.radius,
+        },
+        strokeWidth(object, object.stroke, options) / 2,
+      );
+    case 'arc':
+      return boxExpand(
+        arcBox(object.center, object.radius, object.startAngle, object.sweepAngle),
+        strokeWidth(object, object.stroke, options) / 2,
+      );
+    case 'text':
+      return layoutText(object, metrics).bounds;
+    case 'dimension': {
+      const g = computeDimensionGeometry(object);
+      const pts: Vec2[] = [g.dimensionLine.start, g.dimensionLine.end];
+      for (const e of g.extensionLines) pts.push(e.start, e.end);
+      for (const a of g.arrowheads) pts.push(a.tip, a.base1, a.base2);
+      const lineBox = boxExpand(
+        must(boxFromPoints(pts)),
+        strokeWidth(object, object.stroke, options) / 2,
+      );
+      const text = layoutText(
+        {
+          position: { x: g.textPosition.x, y: g.textPosition.y },
+          content: g.text,
+          height: object.textHeight,
+          rotation: g.textRotation,
+          hAlign: 'center',
+          vAlign: 'baseline',
+          font: 'standard',
+        },
+        metrics,
+      );
+      return boxUnion(lineBox, text.bounds);
+    }
+  }
+}
