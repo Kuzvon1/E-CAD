@@ -89,9 +89,12 @@ export function validateDescription(description: string): EcadResult<string> {
   return ok(description);
 }
 
+/** Begleitdateien, die SQLite neben einer Datenbank anlegt bzw. beim Öffnen auswertet. */
+export const SIDECAR_SUFFIXES = ['-wal', '-shm', '-journal'] as const;
+
 /** Löscht Arbeitskopie samt WAL-Begleitdateien (best effort). */
 export async function removeWorkCopy(fs: DbFs, workCopyPath: string): Promise<void> {
-  for (const suffix of ['', '-wal', '-shm', '-journal']) {
+  for (const suffix of ['', ...SIDECAR_SUFFIXES]) {
     try {
       await fs.remove(workCopyPath + suffix);
     } catch {
@@ -268,6 +271,17 @@ export class ProjectSessionImpl implements ProjectSession {
       }
     }
 
+    if (
+      this.filePath !== null &&
+      this.knownStat !== null &&
+      samePath(target, this.filePath) &&
+      (await this.fs.stat(target)) === null
+    ) {
+      this.logger.warn('target file was deleted during the session, recreating it', {
+        filePath: target,
+      });
+    }
+
     let tempPath: string | null = null;
     try {
       // 2. Backup vor dem ersten Überschreiben einer migrierten Originaldatei.
@@ -284,10 +298,8 @@ export class ProjectSessionImpl implements ProjectSession {
         .prepare('INSERT OR REPLACE INTO file_meta (key, value) VALUES (?, ?)')
         .run('last_saved_with_app_version', this.appVersion);
 
-      tempPath = join(
-        dirname(target),
-        `.${basename(target)}.${randomBytes(6).toString('hex')}.tmp`,
-      );
+      // Kurzer, fester Name: der Zielpfad bleibt auch nahe MAX_PATH nutzbar.
+      tempPath = join(dirname(target), `.~ecad-${randomBytes(4).toString('hex')}.tmp`);
       try {
         this.db.exec(`VACUUM INTO ${sqlLiteral(tempPath)}`);
         await this.fs.fsync(tempPath);
@@ -298,6 +310,10 @@ export class ProjectSessionImpl implements ProjectSession {
       // 4. Atomar ersetzen (Windows: Retry bei EPERM/EBUSY).
       await this.renameWithRetry(tempPath, target);
       tempPath = null;
+
+      // 4b. Veraltete Begleitdateien des Ziels würden beim nächsten Öffnen den alten Stand
+      // über die neue Datei legen (WAL) bzw. zurückrollen (Hot-Journal): entfernen.
+      await this.removeStaleSidecars(target);
 
       // 5. Zustand nachziehen.
       this.knownStat = await this.fs.stat(target);
@@ -317,6 +333,19 @@ export class ProjectSessionImpl implements ProjectSession {
         } catch {
           // best effort
         }
+      }
+    }
+  }
+
+  private async removeStaleSidecars(target: string): Promise<void> {
+    for (const suffix of SIDECAR_SUFFIXES) {
+      const path = target + suffix;
+      try {
+        if ((await this.fs.stat(path)) === null) continue;
+        await this.fs.remove(path);
+        this.logger.warn('removed stale companion file next to saved project', { file: path });
+      } catch (error) {
+        throw new SaveFailure('STALE_COMPANION_FILE', error);
       }
     }
   }
@@ -348,6 +377,7 @@ export class ProjectSessionImpl implements ProjectSession {
     for (const candidate of candidates) {
       try {
         await this.fs.copyFileExclusive(target, candidate);
+        await this.fs.fsync(candidate);
         this.logger.info('migration backup created', { backupPath: candidate });
         return candidate;
       } catch (error) {
