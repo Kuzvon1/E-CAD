@@ -1,0 +1,128 @@
+import type { EntityChange } from '../contracts/changes';
+import type { Command } from '../contracts/commands';
+import type {
+  EntityId,
+  Page,
+  PageFormatId,
+  PageKind,
+  PageObject,
+  PageOrientation,
+} from '../contracts/document';
+import { ok } from '../result';
+import { hasPageNumber, lookupPage, nextPageNumber, pageObjectChange, roundDeep } from './helpers';
+
+export interface NewPageOptions {
+  readonly kind?: PageKind;
+  readonly functionNodeId?: EntityId | null;
+  readonly locationNodeId?: EntityId | null;
+  /** Fehlt → nächste freie Nummer je (Funktion, Ort). */
+  readonly number?: number;
+  readonly title?: string;
+  /** Fehlen Format/Ausrichtung/Vorlage → Vorgaben aus den Projekteinstellungen. */
+  readonly format?: PageFormatId;
+  readonly orientation?: PageOrientation;
+  readonly templateId?: EntityId | null;
+  readonly gridSize?: number | null;
+  readonly fieldValues?: Readonly<Record<string, string>>;
+}
+
+export function createPage(options: NewPageOptions = {}): Command {
+  return {
+    labelKey: 'commands.createPage',
+    prepare({ state, generateId }) {
+      const fn = options.functionNodeId ?? null;
+      const loc = options.locationNodeId ?? null;
+      const s = state.settings;
+      const page: Page = {
+        id: generateId(),
+        kind: options.kind ?? 'schematic',
+        functionNodeId: fn,
+        locationNodeId: loc,
+        number: options.number ?? nextPageNumber(state, fn, loc),
+        title: options.title ?? '',
+        format: options.format ?? s.defaultPageFormat,
+        orientation: options.orientation ?? s.defaultPageOrientation,
+        templateId: options.templateId === undefined ? s.defaultTemplateId : options.templateId,
+        gridSize: options.gridSize === undefined ? null : roundDeep(options.gridSize),
+        fieldValues: options.fieldValues ?? {},
+      };
+      return ok({ changes: [{ kind: 'page', id: page.id, before: null, after: page }] });
+    },
+  };
+}
+
+export type PagePatch = Partial<Omit<Page, 'id'>>;
+
+/**
+ * Ändert Seiteneigenschaften. Wechselt die Seite Funktion/Ort ohne neue Nummer und kollidiert die
+ * Nummer, bekommt sie die nächste freie Nummer der Zielstruktur.
+ */
+export function updatePage(pageId: EntityId, patch: PagePatch): Command {
+  return {
+    labelKey: 'commands.updatePage',
+    prepare({ state }) {
+      const r = lookupPage(state, pageId);
+      if (!r.ok) return r;
+      const p = roundDeep(patch);
+      const merged: Page = { ...r.value, ...p, id: r.value.id };
+      let after = merged;
+      const structureChanged =
+        merged.functionNodeId !== r.value.functionNodeId ||
+        merged.locationNodeId !== r.value.locationNodeId;
+      if (
+        structureChanged &&
+        patch.number === undefined &&
+        hasPageNumber(state, merged.functionNodeId, merged.locationNodeId, merged.number, pageId)
+      ) {
+        after = {
+          ...merged,
+          number: nextPageNumber(state, merged.functionNodeId, merged.locationNodeId, pageId),
+        };
+      }
+      return ok({ changes: [{ kind: 'page', id: pageId, before: r.value, after }] });
+    },
+  };
+}
+
+/** Löscht die Seite samt allen Objekten (auch auf gesperrten Layern). */
+export function deletePage(pageId: EntityId): Command {
+  return {
+    labelKey: 'commands.deletePage',
+    prepare({ state }) {
+      const r = lookupPage(state, pageId);
+      if (!r.ok) return r;
+      const changes: EntityChange[] = [];
+      for (const id of state.getPageObjectIds(pageId)) {
+        const o = state.pageObjects.get(id);
+        if (o !== undefined) changes.push(pageObjectChange(o, null));
+      }
+      changes.push({ kind: 'page', id: pageId, before: r.value, after: null });
+      return ok({ changes });
+    },
+  };
+}
+
+/** Dupliziert eine Seite mit allen Objekten (neue IDs). Nummer: nächste freie derselben Struktur. */
+export function duplicatePage(pageId: EntityId): Command {
+  return {
+    labelKey: 'commands.duplicatePage',
+    prepare({ state, generateId }) {
+      const r = lookupPage(state, pageId);
+      if (!r.ok) return r;
+      const src = r.value;
+      const copy: Page = {
+        ...src,
+        id: generateId(),
+        number: nextPageNumber(state, src.functionNodeId, src.locationNodeId),
+      };
+      const changes: EntityChange[] = [{ kind: 'page', id: copy.id, before: null, after: copy }];
+      for (const id of state.getPageObjectIds(pageId)) {
+        const o = state.pageObjects.get(id);
+        if (o === undefined) continue;
+        const clone = { ...o, id: generateId(), pageId: copy.id } as PageObject;
+        changes.push(pageObjectChange(null, clone));
+      }
+      return ok({ changes });
+    },
+  };
+}
