@@ -1,2 +1,5 @@
-// Paketgerüst (M0). Implementierung folgt durch den zuständigen Fachagent, siehe docs/plans/M0.md.
-export {};
+// Öffentliche API von @ecad/render. `scene` und `svg` sind DOM-frei (ADR 0007).
+export * from './scene/index';
+export * from './svg/index';
+export * from './camera/index';
+export * from './canvas/index';

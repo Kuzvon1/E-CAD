@@ -4,9 +4,11 @@
   "license": "Apache-2.0",
   "private": true,
   "type": "module",
-  "description": "Renderer für Seiten, Symbole und Leitungen",
+  "description": "Renderer für Seiten: Display-Liste, SVG- und Canvas-2D-Backend, Kamera",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./scene": "./src/scene/index.ts",
+    "./svg": "./src/svg/index.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json"

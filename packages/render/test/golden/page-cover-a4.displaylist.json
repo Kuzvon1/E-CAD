@@ -1,0 +1,888 @@
+{
+  "pageId": "1705ad44-0000-4000-8000-000000000005",
+  "sheetWidth": 21000,
+  "sheetHeight": 29700,
+  "items": [
+    {
+      "source": {
+        "type": "sheet"
+      },
+      "layerId": null,
+      "bounds": {
+        "minX": 0,
+        "minY": 0,
+        "maxX": 21000,
+        "maxY": 29700
+      },
+      "commands": [
+        {
+          "op": "rect",
+          "x": 0,
+          "y": 0,
+          "width": 21000,
+          "height": 29700,
+          "stroke": null,
+          "fill": "#ffffff"
+        }
+      ]
+    },
+    {
+      "source": {
+        "type": "frame"
+      },
+      "layerId": "00000000-0000-4000-8000-000000000104",
+      "bounds": {
+        "minX": 1982,
+        "minY": 482,
+        "maxX": 20518,
+        "maxY": 29218
+      },
+      "commands": [
+        {
+          "op": "rect",
+          "x": 2000,
+          "y": 500,
+          "width": 18500,
+          "height": 28700,
+          "stroke": {
+            "color": "#000000",
+            "width": 35,
+            "lineType": "solid"
+          },
+          "fill": null
+        },
+        {
+          "op": "rect",
+          "x": 2500,
+          "y": 1000,
+          "width": 17500,
+          "height": 27700,
+          "stroke": {
+            "color": "#000000",
+            "width": 70,
+            "lineType": "solid"
+          },
+          "fill": null
+        }
+      ]
+    },
+    {
+      "source": {
+        "type": "frame"
+      },
+      "layerId": "00000000-0000-4000-8000-000000000104",
+      "bounds": {
+        "minX": 1982,
+        "minY": 482,
+        "maxX": 20518,
+        "maxY": 29218
+      },
+      "commands": [
+        {
+          "op": "text",
+          "x": 4687,
+          "y": 875,
+          "text": "1",
+          "height": 250,
+          "rotation": 0,
+          "hAlign": "center",
+          "vAlign": "baseline",
+          "font": "standard",
+          "color": "#000000",
+          "scaleX": 1
+        },
+        {
+          "op": "text",
+          "x": 4687,
+          "y": 29075,
+          "text": "1",
+          "height": 250,
+          "rotation": 0,
+          "hAlign": "center",
+          "vAlign": "baseline",
+          "font": "standard",
+          "color": "#000000",
+          "scaleX": 1
+        },
+        {
+          "op": "line",
+          "x1": 6875,
+          "y1": 500,
+          "x2": 6875,
+          "y2": 1000,
+          "stroke": {
+            "color": "#000000",
+            "width": 35,
+            "lineType": "solid"
+          }
+        },
+        {
+          "op": "line",
+          "x1": 6875,
+          "y1": 28700,
+          "x2": 6875,
+          "y2": 29200,
+          "stroke": {
+            "color": "#000000",
+            "width": 35,
+            "lineType": "solid"
+          }
+        },
+        {
+          "op": "text",
+          "x": 9062,
+          "y": 875,
+          "text": "2",
+          "height": 250,
+          "rotation": 0,
+          "hAlign": "center",
+          "vAlign": "baseline",
+          "font": "standard",
+          "color": "#000000",
+          "scaleX": 1
+        },
+        {
+          "op": "text",
+          "x": 9062,
+          "y": 29075,
+          "text": "2",
+          "height": 250,
+          "rotation": 0,
+          "hAlign": "center",
+          "vAlign": "baseline",
+          "font": "standard",
+          "color": "#000000",
+          "scaleX": 1
+        },
+        {
+          "op": "line",
+          "x1": 11250,
+          "y1": 500,
+          "x2": 11250,
+          "y2": 1000,
+          "stroke": {
+            "color": "#000000",
+            "width": 35,
+            "lineType": "solid"
+          }
+        },
+        {
+          "op": "line",
+          "x1": 11250,
+          "y1": 28700,
+          "x2": 11250,
+          "y2": 29200,
+          "stroke": {
+            "color": "#000000",
+            "width": 35,
+            "lineType": "solid"
+          }
+        },
+        {
+          "op": "text",
+          "x": 13437,
+          "y": 875,
+          "text": "3",
+          "height": 250,
+          "rotation": 0,
+          "hAlign": "center",
+          "vAlign": "baseline",
+          "font": "standard",
+          "color": "#000000",
+          "scaleX": 1
+        },
+        {
+          "op": "text",
+          "x": 13437,
+          "y": 29075,
+          "text": "3",
+          "height": 250,
+          "rotation": 0,
+          "hAlign": "center",
+          "vAlign": "baseline",
+          "font": "standard",
+          "color": "#000000",
+          "scaleX": 1
+        },
+        {
+          "op": "line",
+          "x1": 15625,
+          "y1": 500,
+          "x2": 15625,
+          "y2": 1000,
+          "stroke": {
+            "color": "#000000",
+            "width": 35,
+            "lineType": "solid"
+          }
+        },
+        {
+          "op": "line",
+          "x1": 15625,
+          "y1": 28700,
+          "x2": 15625,
+          "y2": 29200,
+          "stroke": {
+            "color": "#000000",
+            "width": 35,
+            "lineType": "solid"
+          }
+        },
+        {
+          "op": "text",
+          "x": 17812,
+          "y": 875,
+          "text": "4",
+          "height": 250,
+          "rotation": 0,
+          "hAlign": "center",
+          "vAlign": "baseline",
+          "font": "standard",
+          "color": "#000000",
+          "scaleX": 1
+        },
+        {
+          "op": "text",
+          "x": 17812,
+          "y": 29075,
+          "text": "4",
+          "height": 250,
+          "rotation": 0,
+          "hAlign": "center",
+          "vAlign": "baseline",
+          "font": "standard",
+          "color": "#000000",
+          "scaleX": 1
+        },
+        {
+          "op": "text",
+          "x": 2250,
+          "y": 3433,
+          "text": "A",
+          "height": 250,
+          "rotation": 0,
+          "hAlign": "center",
+          "vAlign": "baseline",
+          "font": "standard",
+          "color": "#000000",
+          "scaleX": 1
+        },
+        {
+          "op": "text",
+          "x": 20250,
+          "y": 3433,
+          "text": "A",
+          "height": 250,
+          "rotation": 0,
+          "hAlign": "center",
+          "vAlign": "baseline",
+          "font": "standard",
+          "color": "#000000",
+          "scaleX": 1
+        },
+        {
+          "op": "line",
+          "x1": 2000,
+          "y1": 5617,
+          "x2": 2500,
+          "y2": 5617,
+          "stroke": {
+            "color": "#000000",
+            "width": 35,
+            "lineType": "solid"
+          }
+        },
+        {
+          "op": "line",
+          "x1": 20000,
+          "y1": 5617,
+          "x2": 20500,
+          "y2": 5617,
+          "stroke": {
+            "color": "#000000",
+            "width": 35,
+            "lineType": "solid"
+          }
+        },
+        {
+          "op": "text",
+          "x": 2250,
+          "y": 8050,
+          "text": "B",
+          "height": 250,
+          "rotation": 0,
+          "hAlign": "center",
+          "vAlign": "baseline",
+          "font": "standard",
+          "color": "#000000",
+          "scaleX": 1
+        },
+        {
+          "op": "text",
+          "x": 20250,
+          "y": 8050,
+          "text": "B",
+          "height": 250,
+          "rotation": 0,
+          "hAlign": "center",
+          "vAlign": "baseline",
+          "font": "standard",
+          "color": "#000000",
+          "scaleX": 1
+        },
+        {
+          "op": "line",
+          "x1": 2000,
+          "y1": 10233,
+          "x2": 2500,
+          "y2": 10233,
+          "stroke": {
+            "color": "#000000",
+            "width": 35,
+            "lineType": "solid"
+          }
+        },
+        {
+          "op": "line",
+          "x1": 20000,
+          "y1": 10233,
+          "x2": 20500,
+          "y2": 10233,
+          "stroke": {
+            "color": "#000000",
+            "width": 35,
+            "lineType": "solid"
+          }
+        },
+        {
+          "op": "text",
+          "x": 2250,
+          "y": 12666,
+          "text": "C",
+          "height": 250,
+          "rotation": 0,
+          "hAlign": "center",
+          "vAlign": "baseline",
+          "font": "standard",
+          "color": "#000000",
+          "scaleX": 1
+        },
+        {
+          "op": "text",
+          "x": 20250,
+          "y": 12666,
+          "text": "C",
+          "height": 250,
+          "rotation": 0,
+          "hAlign": "center",
+          "vAlign": "baseline",
+          "font": "standard",
+          "color": "#000000",
+          "scaleX": 1
+        },
+        {
+          "op": "line",
+          "x1": 2000,
+          "y1": 14850,
+          "x2": 2500,
+          "y2": 14850,
+          "stroke": {
+            "color": "#000000",
+            "width": 35,
+            "lineType": "solid"
+          }
+        },
+        {
+          "op": "line",
+          "x1": 20000,
+          "y1": 14850,
+          "x2": 20500,
+          "y2": 14850,
+          "stroke": {
+            "color": "#000000",
+            "width": 35,
+            "lineType": "solid"
+          }
+        },
+        {
+          "op": "text",
+          "x": 2250,
+          "y": 17283,
+          "text": "D",
+          "height": 250,
+          "rotation": 0,
+          "hAlign": "center",
+          "vAlign": "baseline",
+          "font": "standard",
+          "color": "#000000",
+          "scaleX": 1
+        },
+        {
+          "op": "text",
+          "x": 20250,
+          "y": 17283,
+          "text": "D",
+          "height": 250,
+          "rotation": 0,
+          "hAlign": "center",
+          "vAlign": "baseline",
+          "font": "standard",
+          "color": "#000000",
+          "scaleX": 1
+        },
+        {
+          "op": "line",
+          "x1": 2000,
+          "y1": 19467,
+          "x2": 2500,
+          "y2": 19467,
+          "stroke": {
+            "color": "#000000",
+            "width": 35,
+            "lineType": "solid"
+          }
+        },
+        {
+          "op": "line",
+          "x1": 20000,
+          "y1": 19467,
+          "x2": 20500,
+          "y2": 19467,
+          "stroke": {
+            "color": "#000000",
+            "width": 35,
+            "lineType": "solid"
+          }
+        },
+        {
+          "op": "text",
+          "x": 2250,
+          "y": 21900,
+          "text": "E",
+          "height": 250,
+          "rotation": 0,
+          "hAlign": "center",
+          "vAlign": "baseline",
+          "font": "standard",
+          "color": "#000000",
+          "scaleX": 1
+        },
+        {
+          "op": "text",
+          "x": 20250,
+          "y": 21900,
+          "text": "E",
+          "height": 250,
+          "rotation": 0,
+          "hAlign": "center",
+          "vAlign": "baseline",
+          "font": "standard",
+          "color": "#000000",
+          "scaleX": 1
+        },
+        {
+          "op": "line",
+          "x1": 2000,
+          "y1": 24083,
+          "x2": 2500,
+          "y2": 24083,
+          "stroke": {
+            "color": "#000000",
+            "width": 35,
+            "lineType": "solid"
+          }
+        },
+        {
+          "op": "line",
+          "x1": 20000,
+          "y1": 24083,
+          "x2": 20500,
+          "y2": 24083,
+          "stroke": {
+            "color": "#000000",
+            "width": 35,
+            "lineType": "solid"
+          }
+        },
+        {
+          "op": "text",
+          "x": 2250,
+          "y": 26516,
+          "text": "F",
+          "height": 250,
+          "rotation": 0,
+          "hAlign": "center",
+          "vAlign": "baseline",
+          "font": "standard",
+          "color": "#000000",
+          "scaleX": 1
+        },
+        {
+          "op": "text",
+          "x": 20250,
+          "y": 26516,
+          "text": "F",
+          "height": 250,
+          "rotation": 0,
+          "hAlign": "center",
+          "vAlign": "baseline",
+          "font": "standard",
+          "color": "#000000",
+          "scaleX": 1
+        }
+      ]
+    },
+    {
+      "source": {
+        "type": "frame"
+      },
+      "layerId": "00000000-0000-4000-8000-000000000104",
+      "bounds": {
+        "minX": 1975,
+        "minY": 23075,
+        "maxX": 20025,
+        "maxY": 28725
+      },
+      "commands": [
+        {
+          "op": "rect",
+          "x": 2000,
+          "y": 23100,
+          "width": 18000,
+          "height": 5600,
+          "stroke": {
+            "color": "#000000",
+            "width": 50,
+            "lineType": "solid"
+          },
+          "fill": null
+        },
+        {
+          "op": "line",
+          "x1": 2000,
+          "y1": 24500,
+          "x2": 20000,
+          "y2": 24500,
+          "stroke": {
+            "color": "#000000",
+            "width": 25,
+            "lineType": "solid"
+          }
+        },
+        {
+          "op": "line",
+          "x1": 2000,
+          "y1": 25900,
+          "x2": 20000,
+          "y2": 25900,
+          "stroke": {
+            "color": "#000000",
+            "width": 25,
+            "lineType": "solid"
+          }
+        },
+        {
+          "op": "line",
+          "x1": 2000,
+          "y1": 27300,
+          "x2": 20000,
+          "y2": 27300,
+          "stroke": {
+            "color": "#000000",
+            "width": 25,
+            "lineType": "solid"
+          }
+        },
+        {
+          "op": "line",
+          "x1": 11000,
+          "y1": 23100,
+          "x2": 11000,
+          "y2": 28700,
+          "stroke": {
+            "color": "#000000",
+            "width": 25,
+            "lineType": "solid"
+          }
+        },
+        {
+          "op": "text",
+          "x": 2150,
+          "y": 23400,
+          "text": "Kunde",
+          "height": 180,
+          "rotation": 0,
+          "hAlign": "left",
+          "vAlign": "baseline",
+          "font": "standard",
+          "color": "#000000",
+          "scaleX": 1
+        },
+        {
+          "op": "text",
+          "x": 11150,
+          "y": 23400,
+          "text": "Seitenbeschreibung",
+          "height": 180,
+          "rotation": 0,
+          "hAlign": "left",
+          "vAlign": "baseline",
+          "font": "standard",
+          "color": "#000000",
+          "scaleX": 1
+        },
+        {
+          "op": "text",
+          "x": 2150,
+          "y": 24800,
+          "text": "Projekt",
+          "height": 180,
+          "rotation": 0,
+          "hAlign": "left",
+          "vAlign": "baseline",
+          "font": "standard",
+          "color": "#000000",
+          "scaleX": 1
+        },
+        {
+          "op": "text",
+          "x": 11150,
+          "y": 24800,
+          "text": "Kennzeichnung",
+          "height": 180,
+          "rotation": 0,
+          "hAlign": "left",
+          "vAlign": "baseline",
+          "font": "standard",
+          "color": "#000000",
+          "scaleX": 1
+        },
+        {
+          "op": "text",
+          "x": 2150,
+          "y": 26200,
+          "text": "Projektnummer",
+          "height": 180,
+          "rotation": 0,
+          "hAlign": "left",
+          "vAlign": "baseline",
+          "font": "standard",
+          "color": "#000000",
+          "scaleX": 1
+        },
+        {
+          "op": "text",
+          "x": 11150,
+          "y": 26200,
+          "text": "Bearbeiter",
+          "height": 180,
+          "rotation": 0,
+          "hAlign": "left",
+          "vAlign": "baseline",
+          "font": "standard",
+          "color": "#000000",
+          "scaleX": 1
+        },
+        {
+          "op": "text",
+          "x": 2150,
+          "y": 27600,
+          "text": "Firma",
+          "height": 180,
+          "rotation": 0,
+          "hAlign": "left",
+          "vAlign": "baseline",
+          "font": "standard",
+          "color": "#000000",
+          "scaleX": 1
+        },
+        {
+          "op": "text",
+          "x": 11150,
+          "y": 27600,
+          "text": "Datum",
+          "height": 180,
+          "rotation": 0,
+          "hAlign": "left",
+          "vAlign": "baseline",
+          "font": "standard",
+          "color": "#000000",
+          "scaleX": 1
+        },
+        {
+          "op": "text",
+          "x": 19000,
+          "y": 28550,
+          "text": "/",
+          "height": 350,
+          "rotation": 0,
+          "hAlign": "center",
+          "vAlign": "baseline",
+          "font": "standard",
+          "color": "#000000",
+          "scaleX": 1
+        },
+        {
+          "op": "text",
+          "x": 2150,
+          "y": 24350,
+          "text": "Beispiel GmbH",
+          "height": 350,
+          "rotation": 0,
+          "hAlign": "left",
+          "vAlign": "baseline",
+          "font": "standard",
+          "color": "#000000",
+          "scaleX": 1
+        },
+        {
+          "op": "text",
+          "x": 11150,
+          "y": 24350,
+          "text": "Deckblatt",
+          "height": 350,
+          "rotation": 0,
+          "hAlign": "left",
+          "vAlign": "baseline",
+          "font": "standard",
+          "color": "#000000",
+          "scaleX": 1
+        },
+        {
+          "op": "text",
+          "x": 2150,
+          "y": 25750,
+          "text": "Testprojekt",
+          "height": 350,
+          "rotation": 0,
+          "hAlign": "left",
+          "vAlign": "baseline",
+          "font": "standard",
+          "color": "#000000",
+          "scaleX": 1
+        },
+        {
+          "op": "text",
+          "x": 11150,
+          "y": 25750,
+          "text": "/1",
+          "height": 350,
+          "rotation": 0,
+          "hAlign": "left",
+          "vAlign": "baseline",
+          "font": "standard",
+          "color": "#000000",
+          "scaleX": 1
+        },
+        {
+          "op": "text",
+          "x": 2150,
+          "y": 27150,
+          "text": "P-2026-001",
+          "height": 350,
+          "rotation": 0,
+          "hAlign": "left",
+          "vAlign": "baseline",
+          "font": "standard",
+          "color": "#000000",
+          "scaleX": 1
+        },
+        {
+          "op": "text",
+          "x": 18300,
+          "y": 28550,
+          "text": "1",
+          "height": 350,
+          "rotation": 0,
+          "hAlign": "right",
+          "vAlign": "baseline",
+          "font": "standard",
+          "color": "#000000",
+          "scaleX": 1
+        },
+        {
+          "op": "text",
+          "x": 19850,
+          "y": 28550,
+          "text": "2",
+          "height": 350,
+          "rotation": 0,
+          "hAlign": "right",
+          "vAlign": "baseline",
+          "font": "standard",
+          "color": "#000000",
+          "scaleX": 1
+        }
+      ]
+    },
+    {
+      "source": {
+        "type": "object",
+        "objectId": "1705ad44-0000-4000-8000-00000000003b"
+      },
+      "layerId": "00000000-0000-4000-8000-000000000101",
+      "bounds": {
+        "minX": 2965,
+        "minY": 3965,
+        "maxX": 18035,
+        "maxY": 12035
+      },
+      "commands": [
+        {
+          "op": "rect",
+          "x": 3000,
+          "y": 4000,
+          "width": 15000,
+          "height": 8000,
+          "stroke": {
+            "color": "#000000",
+            "width": 70,
+            "lineType": "solid"
+          },
+          "fill": null
+        }
+      ]
+    },
+    {
+      "source": {
+        "type": "object",
+        "objectId": "1705ad44-0000-4000-8000-00000000003a"
+      },
+      "layerId": "00000000-0000-4000-8000-000000000102",
+      "bounds": {
+        "minX": 4800,
+        "minY": 6750,
+        "maxX": 16200,
+        "maxY": 9500
+      },
+      "commands": [
+        {
+          "op": "text",
+          "x": 10500,
+          "y": 7750,
+          "text": "Elektrokonstruktion",
+          "height": 1000,
+          "rotation": 0,
+          "hAlign": "center",
+          "vAlign": "baseline",
+          "font": "standard",
+          "color": "#000000",
+          "scaleX": 1
+        },
+        {
+          "op": "text",
+          "x": 10500,
+          "y": 9250,
+          "text": "Schaltschrank 1",
+          "height": 1000,
+          "rotation": 0,
+          "hAlign": "center",
+          "vAlign": "baseline",
+          "font": "standard",
+          "color": "#000000",
+          "scaleX": 1
+        }
+      ]
+    }
+  ]
+}

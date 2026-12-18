@@ -1,0 +1,187 @@
+import type {
+  Box,
+  Camera,
+  DisplayItem,
+  EntityId,
+  Layer,
+  OverlayState,
+  PageDisplayList,
+  Viewport,
+} from '@ecad/core';
+import type { Context2DLike } from './context';
+import { CommandPainter, applyCameraTransform, boxesIntersect } from './painter';
+
+export const GridMinSpacingPx = 8;
+
+export interface SceneDrawParams {
+  readonly camera: Camera;
+  readonly viewport: Viewport;
+  readonly visible: Box;
+  readonly layers: ReadonlyMap<EntityId, Layer>;
+  readonly grid: { readonly size: number; readonly color: string } | null;
+}
+
+export interface SceneDrawResult {
+  readonly drawnItems: number;
+  readonly culledItems: number;
+  readonly strokeCalls: number;
+  readonly fillCalls: number;
+  readonly textCalls: number;
+  readonly barCalls: number;
+}
+
+/** Raster-Vielfaches: kleinste ganze Zahl k, sodass `size · k · scale ≥ 8 px`. */
+export function gridStep(size: number, scale: number): number {
+  const k = Math.ceil(GridMinSpacingPx / (size * scale));
+  return size * Math.max(1, k);
+}
+
+function drawGrid(
+  ctx: Context2DLike,
+  params: SceneDrawParams,
+  sheet: { width: number; height: number },
+): void {
+  if (!params.grid) return;
+  const step = gridStep(params.grid.size, params.camera.scale);
+  const v = params.visible;
+  const x0 = Math.max(0, Math.ceil(v.minX / step) * step);
+  const y0 = Math.max(0, Math.ceil(v.minY / step) * step);
+  const x1 = Math.min(sheet.width, v.maxX);
+  const y1 = Math.min(sheet.height, v.maxY);
+  const dot = 1 / (params.camera.scale * params.viewport.devicePixelRatio);
+  ctx.fillStyle = params.grid.color;
+  ctx.beginPath();
+  for (let x = x0; x <= x1; x += step) {
+    for (let y = y0; y <= y1; y += step) ctx.rect(x - dot / 2, y - dot / 2, dot, dot);
+  }
+  ctx.fill();
+}
+
+/** Zeichnet die Szene: Blatt, Raster, Items (kulliert, gestapelt). Layer-Filter für Bildschirm. */
+export function drawScene(
+  ctx: Context2DLike,
+  list: PageDisplayList,
+  params: SceneDrawParams,
+): SceneDrawResult {
+  const { camera, viewport } = params;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(
+    0,
+    0,
+    viewport.width * viewport.devicePixelRatio,
+    viewport.height * viewport.devicePixelRatio,
+  );
+  applyCameraTransform(ctx, camera, viewport);
+  const painter = new CommandPainter(ctx, { camera, viewport });
+  let drawn = 0;
+  let culled = 0;
+  let gridDone = false;
+  const sheet = { width: list.sheetWidth, height: list.sheetHeight };
+  for (const item of list.items) {
+    if (item.source.type !== 'sheet' && !gridDone) {
+      painter.flush();
+      drawGrid(ctx, params, sheet);
+      gridDone = true;
+    }
+    if (!boxesIntersect(item.bounds, params.visible)) {
+      culled++;
+      continue;
+    }
+    if (item.layerId !== null && params.layers.get(item.layerId)?.visible === false) {
+      culled++;
+      continue;
+    }
+    for (const c of item.commands) painter.draw(c);
+    drawn++;
+  }
+  painter.flush();
+  if (!gridDone) drawGrid(ctx, params, sheet);
+  return {
+    drawnItems: drawn,
+    culledItems: culled,
+    strokeCalls: painter.strokeCalls,
+    fillCalls: painter.fillCalls,
+    textCalls: painter.textCalls,
+    barCalls: painter.barCalls,
+  };
+}
+
+export const OverlayColors = {
+  selection: '#1a73e8',
+  hover: '#7fb2f0',
+  insideBox: '#1a73e8',
+  intersectBox: '#2e9d4a',
+  snap: '#d93025',
+  preview: '#e37400',
+} as const;
+
+/** Zeichnet das Overlay (Auswahl, Hover, Vorschau, Auswahlrahmen, Fangmarke). */
+export function drawOverlay(
+  ctx: Context2DLike,
+  overlay: OverlayState,
+  itemsByObject: ReadonlyMap<EntityId, DisplayItem>,
+  params: Pick<SceneDrawParams, 'camera' | 'viewport' | 'visible'>,
+): void {
+  const { camera, viewport } = params;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(
+    0,
+    0,
+    viewport.width * viewport.devicePixelRatio,
+    viewport.height * viewport.devicePixelRatio,
+  );
+  applyCameraTransform(ctx, camera, viewport);
+
+  const paint = (ids: Iterable<EntityId>, color: string, extra: number): void => {
+    const p = new CommandPainter(ctx, {
+      camera,
+      viewport,
+      colorOverride: color,
+      extraWidthPx: extra,
+    });
+    for (const id of ids) {
+      const item = itemsByObject.get(id);
+      if (!item || !boxesIntersect(item.bounds, params.visible)) continue;
+      for (const c of item.commands) p.draw(c);
+    }
+    p.flush();
+  };
+  if (overlay.hoverId !== null && !overlay.selectedIds.has(overlay.hoverId)) {
+    paint([overlay.hoverId], OverlayColors.hover, 1);
+  }
+  paint(overlay.selectedIds, OverlayColors.selection, 1);
+
+  if (overlay.preview.length > 0) {
+    const p = new CommandPainter(ctx, { camera, viewport, colorOverride: OverlayColors.preview });
+    for (const c of overlay.preview) p.draw(c);
+    p.flush();
+  }
+
+  const css = 1 / camera.scale;
+  const px = css / viewport.devicePixelRatio;
+  if (overlay.selectionBox) {
+    const { box, mode } = overlay.selectionBox;
+    const color = mode === 'inside' ? OverlayColors.insideBox : OverlayColors.intersectBox;
+    ctx.lineWidth = px;
+    ctx.strokeStyle = color;
+    ctx.setLineDash(mode === 'intersect' ? [4 * css, 4 * css] : []);
+    ctx.beginPath();
+    ctx.rect(box.minX, box.minY, box.maxX - box.minX, box.maxY - box.minY);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  if (overlay.snapMarker) {
+    const { point } = overlay.snapMarker;
+    const s = 5 * css;
+    ctx.lineWidth = px * 1.5;
+    ctx.strokeStyle = OverlayColors.snap;
+    ctx.setLineDash([]);
+    ctx.beginPath();
+    ctx.rect(point.x - s, point.y - s, 2 * s, 2 * s);
+    ctx.moveTo(point.x - s, point.y);
+    ctx.lineTo(point.x + s, point.y);
+    ctx.moveTo(point.x, point.y - s);
+    ctx.lineTo(point.x, point.y + s);
+    ctx.stroke();
+  }
+}
