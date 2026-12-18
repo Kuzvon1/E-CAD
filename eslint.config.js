@@ -108,6 +108,27 @@ export default tseslint.config(
       ],
     },
   },
+  // render: Szenenaufbau und SVG-Backend sind DOM-frei (ADR 0007), damit Golden-Tests in Node laufen
+  // und packages/io (PDF, M9) dieselbe Display-Liste nutzen kann.
+  {
+    files: ['packages/render/src/scene/**/*.ts', 'packages/render/src/svg/**/*.ts'],
+    rules: {
+      'no-restricted-globals': [
+        'error',
+        ...[
+          'window',
+          'document',
+          'navigator',
+          'requestAnimationFrame',
+          'Path2D',
+          'OffscreenCanvas',
+          'HTMLCanvasElement',
+          'CanvasRenderingContext2D',
+          'performance',
+        ].map((name) => ({ name, message: 'Szene/SVG müssen DOM-frei bleiben (ADR 0007).' })),
+      ],
+    },
+  },
   // React-Regeln für alle TSX-Dateien
   {
     files: ['apps/**/*.tsx'],

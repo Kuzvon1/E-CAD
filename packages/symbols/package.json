@@ -1,6 +1,7 @@
 {
   "name": "@ecad/symbols",
   "version": "0.0.0",
+  "license": "Apache-2.0",
   "private": true,
   "type": "module",
   "description": "Symbolbibliothek IEC 60617 (JSON + SVG, selbst gezeichnet)",

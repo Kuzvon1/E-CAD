@@ -83,6 +83,9 @@
     "SAVE_FAILED": "The project could not be saved. The target file was not changed.",
     "NO_PROJECT_OPEN": "No project is open.",
     "VALIDATION_FAILED": "The input is invalid.",
-    "INTERNAL": "An unexpected error occurred. See the log file for details."
+    "INTERNAL": "An unexpected error occurred. See the log file for details.",
+    "REVISION_CONFLICT": "The editing state was out of date. The project has been reloaded; the last change was not applied.",
+    "INVALID_DOCUMENT_CHANGE": "The change is invalid and was not applied.",
+    "INVALID_TEMPLATE_FILE": "The template file is invalid or has an unknown format."
   }
 }

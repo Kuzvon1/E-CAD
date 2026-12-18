@@ -31,6 +31,12 @@ export const ErrorCodes = [
   'VALIDATION_FAILED',
   /** Unerwarteter Fehler; Details nur im Log. */
   'INTERNAL',
+  /** M1: Dokumentstand von Renderer und Arbeitskopie weicht ab (Sitzung/Revision); Renderer lädt neu. */
+  'REVISION_CONFLICT',
+  /** M1: Änderung verletzt Modellregeln (Referenz, Wertebereich, gesperrter Layer, Mitgeliefertes löschen). */
+  'INVALID_DOCUMENT_CHANGE',
+  /** M1: Schriftfeld-Vorlagendatei ist ungültig oder hat ein unbekanntes Format. */
+  'INVALID_TEMPLATE_FILE',
 ] as const;
 
 export type ErrorCode = (typeof ErrorCodes)[number];

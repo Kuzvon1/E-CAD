@@ -83,6 +83,9 @@
     "SAVE_FAILED": "Das Projekt konnte nicht gespeichert werden. Die Zieldatei wurde nicht verändert.",
     "NO_PROJECT_OPEN": "Es ist kein Projekt geöffnet.",
     "VALIDATION_FAILED": "Die Eingabe ist ungültig.",
-    "INTERNAL": "Ein unerwarteter Fehler ist aufgetreten. Einzelheiten stehen in der Protokolldatei."
+    "INTERNAL": "Ein unerwarteter Fehler ist aufgetreten. Einzelheiten stehen in der Protokolldatei.",
+    "REVISION_CONFLICT": "Der Bearbeitungsstand war nicht mehr aktuell. Das Projekt wurde neu geladen; die letzte Änderung wurde nicht übernommen.",
+    "INVALID_DOCUMENT_CHANGE": "Die Änderung ist ungültig und wurde nicht übernommen.",
+    "INVALID_TEMPLATE_FILE": "Die Vorlagendatei ist ungültig oder hat ein unbekanntes Format."
   }
 }

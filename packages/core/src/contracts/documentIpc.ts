@@ -1,0 +1,176 @@
+import type { ApplyChangesRequest, ApplyChangesResult } from './documentPersistence';
+import type { DocumentSnapshot } from './document';
+import type { EcadResult } from './errors';
+import type { EcadApi, EmptyPayload, NewProjectRequest, ProjectState, Unsubscribe } from './ipc';
+import type { TitleBlockTemplateFile } from './titleBlock';
+
+/**
+ * IPC-Erweiterung M1: Dokumentmodell (docs/adr/0013-datenfluss-dokument-main-renderer.md).
+ *
+ * Eigene Kanalgruppe mit eigener Validator-Map, damit die M0-Gruppe (ipc.ts) unverändert bleibt.
+ * Main MUSS beide Gruppen vollständig registrieren (`IpcRequestValidators` und
+ * `DocumentIpcRequestValidators`). Es gelten alle Regeln aus ipc.ts (Renderer nicht vertrauenswürdig,
+ * strikte Validierung, keine Dateipfade aus dem Renderer, Antworten als EcadResult).
+ *
+ * Datenfluss:
+ * - Das Modell (DocumentEditor) lebt im Renderer. Nach `document:reset` holt der Renderer den
+ *   Schnappschuss (`document:get-snapshot`) und baut daraus den DocumentState.
+ * - Jedes abgeschlossene ChangeSet (`onCommitted`) schickt der Renderer sofort und streng
+ *   nacheinander per `document:apply-changes`. Fehler → Renderer lädt neu (Resync) und meldet den Fehler.
+ * - Vor Speichern/Schließen/Beenden sendet Main `document:flush-requested`; der Renderer beendet bzw.
+ *   verwirft offene Werkzeug-Transaktionen (Rollback), wartet auf ausstehende `apply-changes` und
+ *   antwortet mit `document:flush-completed`. Main wartet höchstens `DocumentIpcLimits.flushTimeoutMs`;
+ *   bei Zeitüberschreitung wird trotzdem gespeichert und eine Warnung geloggt.
+ */
+
+export const DocumentIpcInvokeChannels = {
+  documentGetSnapshot: 'document:get-snapshot',
+  documentApplyChanges: 'document:apply-changes',
+  documentFlushCompleted: 'document:flush-completed',
+  /** Öffnet Dialog „Projektvorlage wählen“ (*.ecad), fragt vorher nach ungespeicherten Änderungen. */
+  projectNewFromTemplate: 'project:new-from-template',
+  /** Öffnet Dialog, liest/prüft `*.ecadframe.json`, liefert die Vorlage; Hinzufügen macht der Renderer per ChangeSet. */
+  titleBlockImport: 'title-block:import',
+  /** Speichern-Dialog, schreibt die übergebene Vorlage als `*.ecadframe.json`. */
+  titleBlockExport: 'title-block:export',
+} as const;
+
+export const DocumentIpcEventChannels = {
+  /** Neue Sitzung oder Sitzung geschlossen: Renderer verwirft Modell und Undo und lädt ggf. neu. */
+  documentReset: 'document:reset',
+  documentFlushRequested: 'document:flush-requested',
+  /** Menüeintrag/Tastenkürzel aus dem nativen Menü, das der Renderer ausführt (Undo lebt im Renderer). */
+  editorMenuCommand: 'editor:menu-command',
+} as const;
+
+/** Renderer → Main ohne Antwort. */
+export const DocumentIpcSendChannels = {
+  /** Zustand für Menüeinträge (aktiv/inaktiv, Undo-Beschriftung). Main baut das Menü daraus neu. */
+  editorMenuState: 'editor:menu-state',
+} as const;
+
+export type DocumentIpcSendChannel =
+  (typeof DocumentIpcSendChannels)[keyof typeof DocumentIpcSendChannels];
+
+/** Befehle aus dem Menü „Bearbeiten“/„Ansicht“, ausgeführt im Renderer. Nur ergänzen, nie umbenennen. */
+export const EditorMenuCommands = [
+  'undo',
+  'redo',
+  'delete',
+  'selectAll',
+  'zoomToFit',
+  'zoomIn',
+  'zoomOut',
+  'toggleGrid',
+  'toggleSnap',
+  'projectProperties',
+  'pageProperties',
+] as const;
+export type EditorMenuCommand = (typeof EditorMenuCommands)[number];
+
+export interface EditorMenuCommandEvent {
+  readonly command: EditorMenuCommand;
+}
+
+export interface EditorMenuState {
+  readonly canUndo: boolean;
+  readonly canRedo: boolean;
+  /** i18n-Schlüssel des nächsten Undo/Redo-Schritts (für „Rückgängig: Linie zeichnen“) oder `null`. */
+  readonly undoLabelKey: string | null;
+  readonly redoLabelKey: string | null;
+  readonly hasSelection: boolean;
+  readonly gridVisible: boolean;
+  readonly snapEnabled: boolean;
+}
+
+export type DocumentIpcInvokeChannel =
+  (typeof DocumentIpcInvokeChannels)[keyof typeof DocumentIpcInvokeChannels];
+export type DocumentIpcEventChannel =
+  (typeof DocumentIpcEventChannels)[keyof typeof DocumentIpcEventChannels];
+
+export const DocumentIpcLimits = {
+  /** Maximale serialisierte Größe eines apply-changes-Payloads (Bytes, grob über JSON-Länge geprüft). */
+  applyChangesMaxBytes: 64 * 1024 * 1024,
+  flushTimeoutMs: 2_000,
+} as const;
+
+export interface FlushCompletedRequest {
+  readonly requestId: string;
+  /** Sitzungsrevision nach dem letzten bestätigten apply-changes. */
+  readonly revision: number;
+}
+
+export interface TitleBlockExportRequest {
+  readonly file: TitleBlockTemplateFile;
+}
+
+/** Nutzlast von `document:reset`: aktive Sitzung oder `null` (kein Projekt). */
+export type DocumentResetEvent = { readonly sessionId: string; readonly revision: number } | null;
+
+export interface FlushRequestedEvent {
+  readonly requestId: string;
+}
+
+export interface DocumentIpcInvokeMap {
+  'document:get-snapshot': { request: EmptyPayload; response: DocumentSnapshot };
+  'document:apply-changes': { request: ApplyChangesRequest; response: ApplyChangesResult };
+  'document:flush-completed': { request: FlushCompletedRequest; response: null };
+  'project:new-from-template': { request: NewProjectRequest | undefined; response: ProjectState };
+  'title-block:import': { request: EmptyPayload; response: TitleBlockTemplateFile };
+  'title-block:export': { request: TitleBlockExportRequest; response: null };
+}
+
+export interface DocumentIpcEventMap {
+  'document:reset': DocumentResetEvent;
+  'document:flush-requested': FlushRequestedEvent;
+  'editor:menu-command': EditorMenuCommandEvent;
+}
+
+export interface DocumentIpcSendMap {
+  'editor:menu-state': EditorMenuState;
+}
+
+export type DocumentIpcRequest<C extends DocumentIpcInvokeChannel> =
+  DocumentIpcInvokeMap[C]['request'];
+export type DocumentIpcResponse<C extends DocumentIpcInvokeChannel> = EcadResult<
+  DocumentIpcInvokeMap[C]['response']
+>;
+
+export type DocumentIpcSendValidators = {
+  readonly [C in DocumentIpcSendChannel]: (payload: unknown) => EcadResult<DocumentIpcSendMap[C]>;
+};
+
+/** Laufzeitvalidierung in Main, vollständig je Kanal (wie `IpcRequestValidators`). ChangeSets prüft core `validateChangeSet`. */
+export type DocumentIpcRequestValidators = {
+  readonly [C in DocumentIpcInvokeChannel]: (payload: unknown) => EcadResult<DocumentIpcRequest<C>>;
+};
+
+export interface EcadDocumentApi {
+  getSnapshot(): Promise<DocumentIpcResponse<'document:get-snapshot'>>;
+  applyChanges(
+    request: ApplyChangesRequest,
+  ): Promise<DocumentIpcResponse<'document:apply-changes'>>;
+  flushCompleted(
+    request: FlushCompletedRequest,
+  ): Promise<DocumentIpcResponse<'document:flush-completed'>>;
+  newProjectFromTemplate(
+    request?: NewProjectRequest,
+  ): Promise<DocumentIpcResponse<'project:new-from-template'>>;
+  importTitleBlock(): Promise<DocumentIpcResponse<'title-block:import'>>;
+  exportTitleBlock(
+    request: TitleBlockExportRequest,
+  ): Promise<DocumentIpcResponse<'title-block:export'>>;
+  onReset(listener: (event: DocumentResetEvent) => void): Unsubscribe;
+  onFlushRequested(listener: (event: FlushRequestedEvent) => void): Unsubscribe;
+  onMenuCommand(listener: (event: EditorMenuCommandEvent) => void): Unsubscribe;
+  /** Fire-and-forget; Main drosselt (höchstens ein Menü-Neuaufbau je 100 ms). */
+  sendMenuState(state: EditorMenuState): void;
+}
+
+/**
+ * Renderer-API ab M1. Der Preload exponiert dieses Objekt (eingefroren) als `window.ecad`;
+ * `global.d.ts` typisiert `window.ecad` ab M1 als `EcadRendererApi`.
+ */
+export interface EcadRendererApi extends EcadApi {
+  readonly document: EcadDocumentApi;
+}

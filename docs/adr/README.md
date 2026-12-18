@@ -11,3 +11,10 @@ Eine überholte Entscheidung wird nicht gelöscht, sondern durch ein neues ADR m
 | [0004](0004-electron-build-und-sicherheit.md) | Electron-Build (electron-vite) und Sicherheitsmodell | angenommen |
 | [0005](0005-logging-und-i18n.md) | Logging (eigener Logger) und i18n (i18next) | angenommen |
 | [0006](0006-schema-und-migrationen.md) | Schema-Grundlage und Migrationen | angenommen |
+| [0007](0007-renderer-canvas2d-zeichenbefehle.md) | Renderer: Canvas 2D mit Display-Liste, Golden-Tests über Zeichenbefehle | angenommen |
+| [0008](0008-koordinaten-einheiten-raster.md) | Koordinaten, Einheiten, Raster und Fang | angenommen |
+| [0009](0009-dokumentmodell-und-undo.md) | Dokumentmodell, ChangeSets, Commands und Undo/Redo | angenommen |
+| [0010](0010-persistenz-dokumentmodell.md) | Persistenz des Dokumentmodells (Migration 2) | angenommen |
+| [0011](0011-spatial-index.md) | Spatial Index (eigener R-Baum) | angenommen |
+| [0012](0012-schriftfeld-vorlagen-und-projektvorlagen.md) | Rahmen-/Schriftfeld-Vorlagen (eigenes JSON-Format) und Projektvorlagen | angenommen |
+| [0013](0013-datenfluss-dokument-main-renderer.md) | Datenfluss des Dokumentmodells zwischen Renderer und Main | angenommen |
