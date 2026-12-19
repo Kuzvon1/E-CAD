@@ -19,6 +19,8 @@ export interface SceneDrawParams {
   readonly visible: Box;
   readonly layers: ReadonlyMap<EntityId, Layer>;
   readonly grid: { readonly size: number; readonly color: string } | null;
+  /** Interaktions-LOD (nur Bildschirm-Backend, nie die Display-Liste). */
+  readonly lod?: { readonly textBars: boolean; readonly solidLines: boolean } | undefined;
 }
 
 export interface SceneDrawResult {
@@ -72,7 +74,12 @@ export function drawScene(
     viewport.height * viewport.devicePixelRatio,
   );
   applyCameraTransform(ctx, camera, viewport);
-  const painter = new CommandPainter(ctx, { camera, viewport });
+  const painter = new CommandPainter(ctx, {
+    camera,
+    viewport,
+    textBars: params.lod?.textBars,
+    solidLines: params.lod?.solidLines,
+  });
   let drawn = 0;
   let culled = 0;
   let gridDone = false;

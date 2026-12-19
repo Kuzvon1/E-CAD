@@ -200,6 +200,12 @@ export interface PageRenderer {
   setDisplayList(list: PageDisplayList): void;
   /** Ersetzt nur die Items der genannten Objekte (inkrementell nach Änderungen). */
   updateItems(changed: readonly DisplayItem[], removedObjectIds: readonly EntityId[]): void;
+  /**
+   * Interaktions-LOD (Zoom/Pan/Ziehen): bei großen Seiten zeichnet das Backend vereinfacht
+   * (Texte als Balken, Strichlinien durchgezogen, halbe Pixeldichte). Entscheidet nur das
+   * Bildschirm-Backend; die Display-Liste bleibt unverändert. `false` stellt das volle Bild her.
+   */
+  setInteracting?(on: boolean): void;
   setLayers(layers: readonly Layer[]): void;
   setCamera(camera: Camera): void;
   getCamera(): Camera;

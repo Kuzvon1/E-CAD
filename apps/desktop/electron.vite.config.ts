@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'electron-vite';
 import type { Plugin } from 'vite';
@@ -33,6 +34,22 @@ function devContentSecurityPolicy(): Plugin {
   };
 }
 
+/** Legt die OFL-Lizenz der gebündelten Schrift neben das Renderer-Bundle (Lizenzpflicht, M4). */
+function bundleFontLicense(): Plugin {
+  const source = new URL('./src/renderer/assets/fonts/OFL.txt', import.meta.url);
+  return {
+    name: 'ecad-font-license',
+    apply: 'build',
+    generateBundle() {
+      this.emitFile({
+        type: 'asset',
+        fileName: 'licenses/NotoSans-OFL.txt',
+        source: readFileSync(source),
+      });
+    },
+  };
+}
+
 export default defineConfig({
   main: {
     build: {
@@ -49,6 +66,6 @@ export default defineConfig({
     },
   },
   renderer: {
-    plugins: [react(), devContentSecurityPolicy()],
+    plugins: [react(), devContentSecurityPolicy(), bundleFontLicense()],
   },
 });

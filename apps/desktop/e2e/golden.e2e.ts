@@ -80,8 +80,12 @@ test('Golden: sieben Objekte zeichnen, speichern, schließen, öffnen', async ()
       '<id>',
     );
     const reference = join(import.meta.dirname, 'golden', 'roundtrip.displaylist.json');
-    if (!existsSync(reference) || process.env['ECAD_UPDATE_GOLDEN'] === '1') {
+    if (process.env['ECAD_UPDATE_GOLDEN'] === '1') {
       writeFileSync(reference, normalized);
+    } else if (!existsSync(reference)) {
+      throw new Error(
+        `Referenz fehlt: ${reference} (mit ECAD_UPDATE_GOLDEN=1 bewusst neu erzeugen)`,
+      );
     }
     expect(normalized).toBe(readFileSync(reference, 'utf8'));
     await expect(page.getByTestId('scene-canvas')).toHaveScreenshot('golden.png', {

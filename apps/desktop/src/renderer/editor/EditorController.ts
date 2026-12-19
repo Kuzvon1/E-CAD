@@ -27,7 +27,6 @@ import type {
   ViewOptions,
 } from '@ecad/core/contracts';
 import type { DocumentAdapter } from '../document/DocumentAdapter';
-import { buildInteractionList, LodMinItems } from './interactionLod';
 import {
   buildObject,
   previewCommands,
@@ -121,9 +120,7 @@ export class EditorController {
   #box: OverlayState['selectionBox'] = null;
   #interaction: Interaction = { type: 'idle' };
   #gridVisible = true;
-  /** Volle Display-Liste der Seite und deren vereinfachte Fassung für laufende Zoom-/Pan-Gesten. */
-  #fullList: PageDisplayList | null = null;
-  #lightList: PageDisplayList | null | undefined;
+  /** Interaktions-LOD läuft im Renderer (`setInteracting`); hier nur der Rückkehr-Timer. */
   #lodActive = false;
   #lodTimer: ReturnType<typeof setTimeout> | null = null;
   #snapEnabled = true;
@@ -160,7 +157,7 @@ export class EditorController {
     this.#offState?.();
     this.#offAdapter = null;
     this.#offState = null;
-    this.#endLod(false);
+    this.#endLod();
     this.cancel();
   }
 
@@ -581,7 +578,6 @@ export class EditorController {
           }),
         );
       }
-      this.#endLod(true);
       this.#deps.renderer.updateItems(items, removed);
     }
     this.#pushOverlay();
@@ -594,9 +590,6 @@ export class EditorController {
     const context = this.#deps.getContext();
     if (state === null || this.#pageId === null || context.projectInfo === null) {
       const empty: PageDisplayList = { pageId: '', sheetWidth: 0, sheetHeight: 0, items: [] };
-      this.#endLod(false);
-      this.#fullList = null;
-      this.#lightList = undefined;
       renderer.setDisplayList(empty);
       this.#setReady(false);
       return;
@@ -608,9 +601,6 @@ export class EditorController {
       language: context.language,
       purpose: 'screen',
     });
-    this.#endLod(false);
-    this.#fullList = list;
-    this.#lightList = undefined;
     renderer.setLayers([...state.layers.values()]);
     renderer.setDisplayList(list);
     if (this.#fitMode) renderer.zoomToFit();
@@ -668,36 +658,27 @@ export class EditorController {
    * volle Bild.
    */
   #beginLod(): void {
-    const full = this.#fullList;
-    if (full === null) return;
-    if (this.#lightList === undefined) this.#lightList = buildInteractionList(full);
-    if (full.items.length < LodMinItems) return;
+    // Messhook der E2E-Tests (volle Darstellung ohne LOD); im Produktivbetrieb nie gesetzt.
+    if ((globalThis as { __ECAD_NO_LOD__?: boolean }).__ECAD_NO_LOD__ === true) return;
     if (!this.#lodActive) {
       this.#lodActive = true;
-      // Halbe Auflösung (Software-Rasterung ist pixelgebunden) und Texte als Balken.
-      const vp = this.#viewport;
-      this.#deps.renderer.setViewport({ ...vp, devicePixelRatio: vp.devicePixelRatio / 2 });
-      if (this.#lightList !== null) this.#deps.renderer.setDisplayList(this.#lightList);
+      this.#deps.renderer.setInteracting?.(true);
     }
     if (this.#lodTimer !== null) clearTimeout(this.#lodTimer);
     this.#lodTimer = setTimeout(() => {
       this.#lodTimer = null;
-      this.#endLod(true);
+      this.#endLod();
     }, 150);
   }
 
-  #endLod(restore: boolean): void {
+  #endLod(): void {
     if (this.#lodTimer !== null) {
       clearTimeout(this.#lodTimer);
       this.#lodTimer = null;
     }
     if (!this.#lodActive) return;
     this.#lodActive = false;
-    this.#deps.renderer.setViewport(this.#viewport);
-    if (restore && this.#fullList !== null) {
-      this.#deps.renderer.setDisplayList(this.#fullList);
-      this.#deps.renderer.requestRender();
-    }
+    this.#deps.renderer.setInteracting?.(false);
   }
 
   #zoom(cursor: Vec2, factor: number): void {

@@ -229,4 +229,108 @@ describe('PageRenderer', () => {
     expect(renderer.getStats().drawnItems).toBe(1);
     renderer.dispose();
   });
+
+  describe('Interaktions-LOD (setInteracting)', () => {
+    const dashed: ResolvedStroke = { color: '#000000', width: 25, lineType: 'dashed' };
+    const textItem = (i: number): DisplayItem => ({
+      source: { type: 'object', objectId: `t${String(i)}` },
+      layerId: null,
+      bounds: { minX: 0, minY: 0, maxX: 5000, maxY: 5000 },
+      commands: [
+        {
+          op: 'text',
+          x: 100,
+          y: 400,
+          text: 'Hallo',
+          height: 350,
+          rotation: 0,
+          hAlign: 'left',
+          vAlign: 'baseline',
+          font: 'standard',
+          color: '#000000',
+          scaleX: 1,
+        },
+      ],
+    });
+    const big = (n: number): DisplayItem[] =>
+      Array.from({ length: n }, (_, i) => lineItem(i, (i * 7) % 9000, dashed));
+
+    it('Regression H1: verschobene/gelöschte Objekte bleiben nach Interaktion an/aus korrekt', () => {
+      const { renderer, flush, scene } = setup();
+      renderer.setViewport({ width: 1000, height: 800, devicePixelRatio: 1 });
+      renderer.setCamera(camera);
+      const items = big(2500);
+      renderer.setDisplayList(listOf(items));
+      flush();
+      renderer.updateItems([lineItem(5, 8888, dashed)], []); // o5 verschoben
+      renderer.updateItems([], ['o0']); // o0 gelöscht
+      renderer.setInteracting(true);
+      renderer.setCamera({ ...camera, scale: 0.051 });
+      flush();
+      expect(renderer.getStats().drawnItems).toBe(2499);
+      renderer.setInteracting(false);
+      scene.ctx.calls.length = 0;
+      flush();
+      expect(renderer.getStats().drawnItems).toBe(2499);
+      const moves = scene.ctx.calls.filter((c) => c.name === 'moveTo').map((c) => c.args);
+      expect(moves).toHaveLength(2499);
+      expect(moves.some((a) => a[0] === 8888 && a[1] === 5)).toBe(true);
+      expect(moves.some((a) => a[0] === 0 && a[1] === 0)).toBe(false);
+      expect(moves.some((a) => a[0] === 35 && a[1] === 5)).toBe(false);
+    });
+
+    it('vereinfacht nur ab 2000 Items: halbe Pixeldichte, durchgezogene Linien', () => {
+      const small = setup();
+      small.renderer.setViewport({ width: 400, height: 300, devicePixelRatio: 2 });
+      small.renderer.setDisplayList(listOf(big(10)));
+      small.renderer.setInteracting(true);
+      expect(small.scene.width).toBe(800);
+
+      const { renderer, flush, scene } = setup();
+      renderer.setViewport({ width: 400, height: 300, devicePixelRatio: 2 });
+      renderer.setCamera(camera);
+      renderer.setDisplayList(listOf(big(2500)));
+      renderer.setInteracting(true);
+      expect(scene.width).toBe(400);
+      flush();
+      expect(
+        scene.ctx.calls
+          .filter((c) => c.name === 'setLineDash')
+          .every((c) => (c.args[0] as number[]).length === 0),
+      ).toBe(true);
+      renderer.setInteracting(false);
+      expect(scene.width).toBe(800);
+      flush();
+      expect(scene.ctx.calls.filter((c) => c.name === 'setLineDash').at(-1)?.args[0]).not.toEqual(
+        [],
+      );
+    });
+
+    it('Texte werden ab 200 Textbefehlen als Balken gezeichnet, danach wieder als Text', () => {
+      const { renderer, flush, scene } = setup();
+      renderer.setViewport({ width: 1000, height: 800, devicePixelRatio: 1 });
+      renderer.setCamera(camera);
+      renderer.setDisplayList(
+        listOf([...big(2000), ...Array.from({ length: 200 }, (_, i) => textItem(i))]),
+      );
+      flush();
+      expect(scene.ctx.count('fillText')).toBe(200);
+      renderer.setInteracting(true);
+      flush();
+      expect(scene.ctx.count('fillText')).toBe(200);
+      expect(scene.ctx.count('fillRect')).toBe(200);
+      renderer.setInteracting(false);
+      flush();
+      expect(scene.ctx.count('fillText')).toBe(400);
+    });
+
+    it('updateItems ist linear: 2000 Änderungen auf 10 000 Items in wenigen Millisekunden', () => {
+      const { renderer } = setup();
+      renderer.setDisplayList(listOf(big(10_000)));
+      const changed = Array.from({ length: 2000 }, (_, i) => lineItem(i, 1234, dashed));
+      const t0 = performance.now();
+      renderer.updateItems(changed, []);
+      expect(performance.now() - t0).toBeLessThan(500);
+    });
+  });
 });
