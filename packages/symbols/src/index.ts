@@ -11,3 +11,4 @@ export {
   type SymbolSvgOptions,
 } from './svg';
 export { checkSymbolDefinition, checkSymbolLibrary } from './check';
+export * from './editor/index';
