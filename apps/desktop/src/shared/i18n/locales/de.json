@@ -845,5 +845,143 @@
     "createStructureMessage": "Folgende Strukturknoten existieren nicht: {{codes}}. Jetzt anlegen?",
     "createStructureYes": "Anlegen",
     "confirmDelete": "Betriebsmittel {{name}} mit allen Darstellungen löschen?"
+  },
+  "symbolEditor": {
+    "title": "Symbol-Editor",
+    "startNew": "Neues Symbol",
+    "startProject": "Projektsymbol bearbeiten",
+    "startCopy": "Kopie eines Bibliothekssymbols bearbeiten",
+    "newSymbol": "Neues Symbol anlegen",
+    "editCopy": "Kopie bearbeiten",
+    "noProjectSymbols": "Das Projekt enthält noch keine eigenen Symbole.",
+    "tools": "Werkzeuge",
+    "tool": {
+      "select": "Auswahl",
+      "line": "Linie",
+      "polyline": "Polylinie",
+      "rectangle": "Rechteck",
+      "circle": "Kreis",
+      "arc": "Bogen",
+      "text": "Text",
+      "connection": "Anschlusspunkt",
+      "textSlot": "Textplatzhalter"
+    },
+    "rotate": "Drehen 90°",
+    "mirrorH": "Spiegeln waagerecht",
+    "mirrorV": "Spiegeln senkrecht",
+    "fit": "Alles zeigen",
+    "metadata": "Eigenschaften des Symbols",
+    "field": {
+      "key": "Schlüssel",
+      "nameDe": "Name (de)",
+      "nameEn": "Name (en)",
+      "descriptionDe": "Beschreibung (de)",
+      "descriptionEn": "Beschreibung (en)",
+      "category": "Kategorie",
+      "function": "Funktion",
+      "contactKind": "Kontaktart",
+      "keywords": "Stichwörter (Komma)"
+    },
+    "noCategory": "(keine)",
+    "contactKindDefault": "Standard der Funktion ({{kind}})",
+    "contactKind": {
+      "NO": "Schließer",
+      "NC": "Öffner",
+      "CO": "Wechsler",
+      "none": "kein Kontakt"
+    },
+    "toolOptions": "Werkzeugoptionen",
+    "option": {
+      "text": "Text",
+      "textHeight": "Texthöhe (mm)",
+      "connectionName": "Anschlussbezeichnung",
+      "direction": "Richtung",
+      "slotSource": "Inhalt"
+    },
+    "direction": {
+      "up": "nach oben",
+      "right": "nach rechts",
+      "down": "nach unten",
+      "left": "nach links"
+    },
+    "slotSource": {
+      "device": {
+        "designation": "Kennzeichen",
+        "description": "Funktionstext"
+      },
+      "crossReference": "Querverweis"
+    },
+    "hint": {
+      "noConnections": "Hinweis: Das Symbol hat noch keine Anschlusspunkte.",
+      "noDesignation": "Hinweis: Es gibt keinen Textplatzhalter für das Kennzeichen.",
+      "spaceDirection": "Leertaste dreht die Richtung. Anschlüsse rasten auf dem Anschlussraster ein.",
+      "polyline": "Klicken setzt Punkte, Doppelklick oder Eingabetaste beendet, Klick auf den Startpunkt schließt die Form.",
+      "arc": "Drei Klicks: Mittelpunkt, Startpunkt, Endpunkt.",
+      "select": "Klicken wählt aus, Ziehen verschiebt oder zieht einen Auswahlrahmen auf. Entf löscht."
+    },
+    "selection": "Auswahl",
+    "position": "Position: x {{x}} mm, y {{y}} mm",
+    "filled": "Gefüllt",
+    "checks": "Prüfung",
+    "valid": "Das Symbol ist gültig und kann gespeichert werden.",
+    "notInProject": "Noch nicht im Projekt gespeichert.",
+    "usage": "{{count}} Instanzen werden beim Speichern geändert.",
+    "unused": "Im Projekt gespeichert, bisher nicht platziert.",
+    "saved": "Symbol im Projekt gespeichert.",
+    "exported": "Symbol als Bibliothek exportiert.",
+    "keyTaken": "Der Schlüssel „{{key}}“ wird im Projekt bereits von einem anderen Symbol verwendet.",
+    "discardQuestion": "Ungespeicherte Änderungen verwerfen?",
+    "discard": "Verwerfen",
+    "keepEditing": "Weiter bearbeiten",
+    "export": "Exportieren …",
+    "save": "Im Projekt speichern",
+    "saveNew": "Im Projekt speichern",
+    "undo": {
+      "metadata": "Eigenschaften ändern",
+      "line": "Linie zeichnen",
+      "polyline": "Polylinie zeichnen",
+      "rectangle": "Rechteck zeichnen",
+      "circle": "Kreis zeichnen",
+      "arc": "Bogen zeichnen",
+      "text": "Text einfügen",
+      "connection": "Anschlusspunkt setzen",
+      "textSlot": "Textplatzhalter setzen",
+      "move": "Verschieben",
+      "delete": "Löschen",
+      "transform": "Drehen oder Spiegeln",
+      "edit": "Element ändern"
+    },
+    "fieldName": {
+      "key": "Der Schlüssel",
+      "name": "Der Name",
+      "description": "Die Beschreibung",
+      "categoryId": "Die Kategorie",
+      "functionKind": "Die Funktion",
+      "contactKind": "Die Kontaktart",
+      "keywords": "Die Stichwörter",
+      "graphics": "Zeichnungselement",
+      "connections": "Anschlusspunkt",
+      "textSlots": "Textplatzhalter",
+      "representation": "Die Darstellungsart",
+      "revision": "Die Revision",
+      "other": "Eine Angabe"
+    },
+    "issue": {
+      "tooShort": "{{what}} darf nicht leer sein.",
+      "tooLong": "{{what}} ist zu lang.",
+      "outOfRange": "{{what}} liegt außerhalb des erlaubten Bereichs.",
+      "notInteger": "{{what}} muss eine ganze Zahl sein.",
+      "offGrid": "{{what}} liegt nicht auf dem Anschlussraster. Anschlusspunkte müssen auf Rasterpunkten liegen.",
+      "duplicateKey": "{{what}} ist doppelt vergeben.",
+      "invalidKey": "{{what}} hat ein ungültiges Format. Erlaubt sind Kleinbuchstaben, Ziffern, Punkt und Bindestrich (Schlüssel) bzw. Buchstaben, Ziffern und Unterstrich (Anschluss-ID, Platzhalter).",
+      "noGraphics": "Das Symbol braucht mindestens ein Zeichnungselement (Linie, Rechteck, Kreis …).",
+      "tooFewPoints": "{{what}} braucht mindestens zwei Punkte.",
+      "tooMany": "{{what}}: Es sind zu viele Elemente vorhanden.",
+      "fillRequiresClosed": "{{what}}: Füllen ist nur bei geschlossenen Formen möglich.",
+      "zeroSweep": "{{what}} hat keinen Öffnungswinkel.",
+      "unknownReference": "{{what}} verweist auf ein nicht vorhandenes Element.",
+      "invalidEnum": "{{what}} hat einen ungültigen Wert.",
+      "other": "{{what}} ist ungültig."
+    }
   }
 }

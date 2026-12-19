@@ -20,6 +20,7 @@ import {
   setProjectProperty,
   updateLayer,
   updateProjectSymbolsFromLibrary,
+  upsertProjectSymbol,
   updatePage,
   updateSettings,
   updateStructureNode,
@@ -50,6 +51,7 @@ import { PageDialog } from './dialogs/PageDialog';
 import { ProjectDialog, type ProjectDialogResult } from './dialogs/ProjectDialog';
 import { ConfirmDialog, TextPrompt } from './dialogs/SmallDialogs';
 import { StructureDialog } from './dialogs/StructureDialog';
+import { SymbolEditorDialog } from './symbolEditor/SymbolEditorDialog';
 import { TemplatesDialog } from './dialogs/TemplatesDialog';
 import { ClipboardStore } from './clipboard/ClipboardStore';
 import { DocumentAdapter } from './document/DocumentAdapter';
@@ -83,6 +85,7 @@ type Dialog =
     }
   | { readonly type: 'page'; readonly pageId: EntityId }
   | { readonly type: 'project' }
+  | { readonly type: 'symbolEditor' }
   | { readonly type: 'templates' }
   | { readonly type: 'confirm'; readonly message: string; readonly action: () => void }
   | { readonly type: 'text'; readonly resolve: (text: string | null) => void }
@@ -495,6 +498,7 @@ export function App({ api }: AppProps) {
             break;
           }
           case 'symbolEditor':
+            if (adapter.state !== null) setDialog({ type: 'symbolEditor' });
             break;
           case 'importSymbolLibrary':
             void importLibrary();
@@ -937,6 +941,19 @@ export function App({ api }: AppProps) {
             describe={describe}
             onClose={closeDialog}
             onSubmit={submitProject}
+          />
+        );
+      case 'symbolEditor':
+        if (state === null) return null;
+        return (
+          <SymbolEditorDialog
+            api={api}
+            state={state}
+            store={catalogStore}
+            language={i18n.language === 'en' ? 'en' : 'de'}
+            describe={describe}
+            onSave={(symbol) => execute(upsertProjectSymbol(symbol))}
+            onClose={closeDialog}
           />
         );
       case 'templates':

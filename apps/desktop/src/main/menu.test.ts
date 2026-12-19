@@ -183,7 +183,7 @@ describe('buildMenuTemplate', () => {
     expect(find(tpl, 'edit.rotate')?.enabled).toBe(false);
     expect(find(tpl, 'edit.renumberDevices')?.enabled).toBe(false);
     expect(find(tpl, 'insert.symbol')).toMatchObject({ accelerator: 'CmdOrCtrl+I', enabled: true });
-    expect(find(tpl, 'tools.symbolEditor')?.enabled).toBe(false);
+    expect(find(tpl, 'tools.symbolEditor')?.enabled).toBe(true);
 
     const enabled = buildMenuTemplate({
       ...base,

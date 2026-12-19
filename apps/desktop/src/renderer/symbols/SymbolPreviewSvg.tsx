@@ -18,7 +18,7 @@ function arcPoint(cx: number, cy: number, r: number, angle: number): [number, nu
   return [cx + r * Math.cos(a), cy + r * Math.sin(a)];
 }
 
-function renderCommand(command: DrawCommand, index: number) {
+export function renderCommand(command: DrawCommand, index: number) {
   const stroke = (s: {
     color: string;
     width: number;

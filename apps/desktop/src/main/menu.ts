@@ -252,10 +252,9 @@ export function buildMenuTemplate(input: MenuInput): MenuItemConstructorOptions[
     label: t('menu.tools.label'),
     submenu: [
       {
-        // Aktiv ab T7 (Symbol-Editor-Oberfläche).
         id: 'tools.symbolEditor',
         label: t('menu.tools.symbolEditor'),
-        enabled: false,
+        enabled: active,
         click: command('symbolEditor'),
       },
       { type: 'separator' },

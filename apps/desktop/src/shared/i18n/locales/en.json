@@ -845,5 +845,143 @@
     "createStructureMessage": "These structure nodes do not exist: {{codes}}. Create them now?",
     "createStructureYes": "Create",
     "confirmDelete": "Delete device {{name}} with all its representations?"
+  },
+  "symbolEditor": {
+    "title": "Symbol editor",
+    "startNew": "New symbol",
+    "startProject": "Edit project symbol",
+    "startCopy": "Edit a copy of a library symbol",
+    "newSymbol": "Create new symbol",
+    "editCopy": "Edit copy",
+    "noProjectSymbols": "The project does not contain custom symbols yet.",
+    "tools": "Tools",
+    "tool": {
+      "select": "Select",
+      "line": "Line",
+      "polyline": "Polyline",
+      "rectangle": "Rectangle",
+      "circle": "Circle",
+      "arc": "Arc",
+      "text": "Text",
+      "connection": "Connection point",
+      "textSlot": "Text placeholder"
+    },
+    "rotate": "Rotate 90°",
+    "mirrorH": "Mirror horizontally",
+    "mirrorV": "Mirror vertically",
+    "fit": "Show all",
+    "metadata": "Symbol properties",
+    "field": {
+      "key": "Key",
+      "nameDe": "Name (de)",
+      "nameEn": "Name (en)",
+      "descriptionDe": "Description (de)",
+      "descriptionEn": "Description (en)",
+      "category": "Category",
+      "function": "Function",
+      "contactKind": "Contact kind",
+      "keywords": "Keywords (comma)"
+    },
+    "noCategory": "(none)",
+    "contactKindDefault": "Function default ({{kind}})",
+    "contactKind": {
+      "NO": "Normally open",
+      "NC": "Normally closed",
+      "CO": "Changeover",
+      "none": "no contact"
+    },
+    "toolOptions": "Tool options",
+    "option": {
+      "text": "Text",
+      "textHeight": "Text height (mm)",
+      "connectionName": "Connection name",
+      "direction": "Direction",
+      "slotSource": "Content"
+    },
+    "direction": {
+      "up": "up",
+      "right": "right",
+      "down": "down",
+      "left": "left"
+    },
+    "slotSource": {
+      "device": {
+        "designation": "Designation",
+        "description": "Function text"
+      },
+      "crossReference": "Cross reference"
+    },
+    "hint": {
+      "noConnections": "Note: the symbol has no connection points yet.",
+      "noDesignation": "Note: there is no text placeholder for the designation.",
+      "spaceDirection": "Space rotates the direction. Connections snap to the connection grid.",
+      "polyline": "Click to add points, double-click or Enter to finish, click the start point to close the shape.",
+      "arc": "Three clicks: center, start point, end point.",
+      "select": "Click to select, drag to move or draw a selection box. Del deletes."
+    },
+    "selection": "Selection",
+    "position": "Position: x {{x}} mm, y {{y}} mm",
+    "filled": "Filled",
+    "checks": "Check",
+    "valid": "The symbol is valid and can be saved.",
+    "notInProject": "Not saved to the project yet.",
+    "usage": "{{count}} instances will change when you save.",
+    "unused": "Saved in the project, not placed yet.",
+    "saved": "Symbol saved to the project.",
+    "exported": "Symbol exported as a library.",
+    "keyTaken": "The key \"{{key}}\" is already used by another symbol in the project.",
+    "discardQuestion": "Discard unsaved changes?",
+    "discard": "Discard",
+    "keepEditing": "Keep editing",
+    "export": "Export …",
+    "save": "Save to project",
+    "saveNew": "Save to project",
+    "undo": {
+      "metadata": "Change properties",
+      "line": "Draw line",
+      "polyline": "Draw polyline",
+      "rectangle": "Draw rectangle",
+      "circle": "Draw circle",
+      "arc": "Draw arc",
+      "text": "Insert text",
+      "connection": "Place connection point",
+      "textSlot": "Place text placeholder",
+      "move": "Move",
+      "delete": "Delete",
+      "transform": "Rotate or mirror",
+      "edit": "Change element"
+    },
+    "fieldName": {
+      "key": "The key",
+      "name": "The name",
+      "description": "The description",
+      "categoryId": "The category",
+      "functionKind": "The function",
+      "contactKind": "The contact kind",
+      "keywords": "The keywords",
+      "graphics": "Drawing element",
+      "connections": "Connection point",
+      "textSlots": "Text placeholder",
+      "representation": "The representation",
+      "revision": "The revision",
+      "other": "A value"
+    },
+    "issue": {
+      "tooShort": "{{what}} must not be empty.",
+      "tooLong": "{{what}} is too long.",
+      "outOfRange": "{{what}} is outside the allowed range.",
+      "notInteger": "{{what}} must be a whole number.",
+      "offGrid": "{{what}} is not on the connection grid. Connection points must lie on grid points.",
+      "duplicateKey": "{{what}} is used twice.",
+      "invalidKey": "{{what}} has an invalid format. Allowed: lowercase letters, digits, dot and hyphen (key) or letters, digits and underscore (connection ID, placeholder).",
+      "noGraphics": "The symbol needs at least one drawing element (line, rectangle, circle …).",
+      "tooFewPoints": "{{what}} needs at least two points.",
+      "tooMany": "{{what}}: there are too many elements.",
+      "fillRequiresClosed": "{{what}}: filling is only possible for closed shapes.",
+      "zeroSweep": "{{what}} has no opening angle.",
+      "unknownReference": "{{what}} refers to an element that does not exist.",
+      "invalidEnum": "{{what}} has an invalid value.",
+      "other": "{{what}} is invalid."
+    }
   }
 }
