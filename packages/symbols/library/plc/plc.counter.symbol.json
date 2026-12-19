@@ -1,0 +1,100 @@
+{
+  "categoryId": "plc",
+  "connections": [
+    {
+      "defaultName": "1",
+      "direction": "up",
+      "id": "c1",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 0
+      }
+    }
+  ],
+  "description": {
+    "de": "Zähleingang, allpolige Darstellung.",
+    "en": "Counter input, multi-line representation."
+  },
+  "functionKind": "plcCounterInput",
+  "graphics": [
+    {
+      "filled": false,
+      "height": 800,
+      "kind": "rectangle",
+      "origin": {
+        "x": -400,
+        "y": 400
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      },
+      "width": 800
+    },
+    {
+      "end": {
+        "x": 0,
+        "y": 400
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 0
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "content": "CNT",
+      "hAlign": "center",
+      "height": 300,
+      "keepUpright": true,
+      "kind": "text",
+      "position": {
+        "x": 0,
+        "y": 800
+      },
+      "rotation": 0,
+      "vAlign": "middle"
+    }
+  ],
+  "key": "plc.counter",
+  "keywords": ["Impulseingang", "schneller Zähler", "counter input", "pulse input"],
+  "name": {
+    "de": "Zähleingang",
+    "en": "Counter input"
+  },
+  "representation": "multiLine",
+  "revision": 1,
+  "textSlots": [
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "designation",
+      "position": {
+        "x": -600,
+        "y": 600
+      },
+      "rotation": 0,
+      "source": "device.designation",
+      "vAlign": "middle"
+    },
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "description",
+      "position": {
+        "x": -600,
+        "y": 1000
+      },
+      "rotation": 0,
+      "source": "device.description",
+      "vAlign": "middle"
+    }
+  ]
+}

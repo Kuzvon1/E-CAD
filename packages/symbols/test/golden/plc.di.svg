@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2650 -400 3450 2000" width="34.5mm" height="20mm">
+  <g fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="-400" y="400" width="800" height="800" stroke-width="25"/>
+    <line x1="0" y1="0" x2="0" y2="400" stroke-width="25"/>
+    <text x="0" y="800" font-size="300" font-family="sans-serif" text-anchor="middle" dominant-baseline="central" fill="#000000" stroke="none">DI</text>
+  </g>
+  <g fill="none" stroke="#cc0000" stroke-width="15">
+    <circle cx="0" cy="0" r="60"/>
+    <text x="-100" y="150" font-size="150" font-family="sans-serif" text-anchor="end" dominant-baseline="central" fill="#cc0000" stroke="none">1</text>
+  </g>
+  <g fill="#888888">
+    <text x="-600" y="600" font-size="250" font-family="sans-serif" text-anchor="end" dominant-baseline="central" fill="#888888" stroke="none">designation</text>
+    <text x="-600" y="1000" font-size="250" font-family="sans-serif" text-anchor="end" dominant-baseline="central" fill="#888888" stroke="none">description</text>
+  </g>
+</svg>

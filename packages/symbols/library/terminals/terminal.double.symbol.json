@@ -1,0 +1,189 @@
+{
+  "categoryId": "terminals",
+  "connections": [
+    {
+      "defaultName": "1",
+      "direction": "up",
+      "id": "c1",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "defaultName": "2",
+      "direction": "down",
+      "id": "c2",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 800
+      }
+    },
+    {
+      "defaultName": "3",
+      "direction": "up",
+      "id": "c3",
+      "nameLabel": null,
+      "position": {
+        "x": 800,
+        "y": 0
+      }
+    },
+    {
+      "defaultName": "4",
+      "direction": "down",
+      "id": "c4",
+      "nameLabel": null,
+      "position": {
+        "x": 800,
+        "y": 800
+      }
+    }
+  ],
+  "description": {
+    "de": "Doppelstockklemme, allpolige Darstellung.",
+    "en": "Double-level terminal, multi-line representation."
+  },
+  "functionKind": "terminal",
+  "graphics": [
+    {
+      "end": {
+        "x": 0,
+        "y": 200
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 0
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "center": {
+        "x": 0,
+        "y": 400
+      },
+      "filled": false,
+      "kind": "circle",
+      "radius": 200,
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 0,
+        "y": 800
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 600
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 800,
+        "y": 200
+      },
+      "kind": "line",
+      "start": {
+        "x": 800,
+        "y": 0
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "center": {
+        "x": 800,
+        "y": 400
+      },
+      "filled": false,
+      "kind": "circle",
+      "radius": 200,
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 800,
+        "y": 800
+      },
+      "kind": "line",
+      "start": {
+        "x": 800,
+        "y": 600
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 600,
+        "y": 400
+      },
+      "kind": "line",
+      "start": {
+        "x": 200,
+        "y": 400
+      },
+      "stroke": {
+        "lineType": "dashed",
+        "width": null
+      }
+    }
+  ],
+  "key": "terminal.double",
+  "keywords": ["Etagenklemme", "zweistöckig", "double level terminal"],
+  "name": {
+    "de": "Doppelstockklemme",
+    "en": "Double-level terminal"
+  },
+  "representation": "multiLine",
+  "revision": 1,
+  "textSlots": [
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "designation",
+      "position": {
+        "x": -400,
+        "y": 400
+      },
+      "rotation": 0,
+      "source": "device.designation",
+      "vAlign": "middle"
+    },
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "description",
+      "position": {
+        "x": -400,
+        "y": 800
+      },
+      "rotation": 0,
+      "source": "device.description",
+      "vAlign": "middle"
+    }
+  ]
+}

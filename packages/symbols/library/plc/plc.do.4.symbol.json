@@ -1,0 +1,175 @@
+{
+  "categoryId": "plc",
+  "connections": [
+    {
+      "defaultName": "0",
+      "direction": "down",
+      "id": "c1",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 1600
+      }
+    },
+    {
+      "defaultName": "1",
+      "direction": "down",
+      "id": "c2",
+      "nameLabel": null,
+      "position": {
+        "x": 400,
+        "y": 1600
+      }
+    },
+    {
+      "defaultName": "2",
+      "direction": "down",
+      "id": "c3",
+      "nameLabel": null,
+      "position": {
+        "x": 800,
+        "y": 1600
+      }
+    },
+    {
+      "defaultName": "3",
+      "direction": "down",
+      "id": "c4",
+      "nameLabel": null,
+      "position": {
+        "x": 1200,
+        "y": 1600
+      }
+    }
+  ],
+  "description": {
+    "de": "Digitalausgang, 4 Kanäle, allpolige Darstellung.",
+    "en": "Digital output, 4 channels, multi-line representation."
+  },
+  "functionKind": "plcDigitalOutput",
+  "graphics": [
+    {
+      "filled": false,
+      "height": 800,
+      "kind": "rectangle",
+      "origin": {
+        "x": -400,
+        "y": 400
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      },
+      "width": 2000
+    },
+    {
+      "end": {
+        "x": 0,
+        "y": 1600
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 1200
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 400,
+        "y": 1600
+      },
+      "kind": "line",
+      "start": {
+        "x": 400,
+        "y": 1200
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 800,
+        "y": 1600
+      },
+      "kind": "line",
+      "start": {
+        "x": 800,
+        "y": 1200
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 1200,
+        "y": 1600
+      },
+      "kind": "line",
+      "start": {
+        "x": 1200,
+        "y": 1200
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "content": "DO 4",
+      "hAlign": "center",
+      "height": 300,
+      "keepUpright": true,
+      "kind": "text",
+      "position": {
+        "x": 600,
+        "y": 800
+      },
+      "rotation": 0,
+      "vAlign": "middle"
+    }
+  ],
+  "key": "plc.do.4",
+  "keywords": ["DO", "Ausgangsblock", "digital output"],
+  "name": {
+    "de": "Digitalausgang, 4 Kanäle",
+    "en": "Digital output, 4 channels"
+  },
+  "representation": "multiLine",
+  "revision": 1,
+  "textSlots": [
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "designation",
+      "position": {
+        "x": -600,
+        "y": 1000
+      },
+      "rotation": 0,
+      "source": "device.designation",
+      "vAlign": "middle"
+    },
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "description",
+      "position": {
+        "x": -600,
+        "y": 1400
+      },
+      "rotation": 0,
+      "source": "device.description",
+      "vAlign": "middle"
+    }
+  ]
+}

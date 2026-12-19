@@ -1,0 +1,179 @@
+{
+  "categoryId": "transformers",
+  "connections": [
+    {
+      "defaultName": "U1",
+      "direction": "up",
+      "id": "c1",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "defaultName": "U2",
+      "direction": "down",
+      "id": "c2",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 2400
+      }
+    },
+    {
+      "defaultName": "U3",
+      "direction": "right",
+      "id": "c3",
+      "nameLabel": null,
+      "position": {
+        "x": 400,
+        "y": 1200
+      }
+    }
+  ],
+  "description": {
+    "de": "Spartransformator, allpolige Darstellung.",
+    "en": "Autotransformer, multi-line representation."
+  },
+  "functionKind": "autotransformer",
+  "graphics": [
+    {
+      "end": {
+        "x": 0,
+        "y": 400
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 0
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 0,
+        "y": 2400
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 2000
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "center": {
+        "x": 0,
+        "y": 600
+      },
+      "kind": "arc",
+      "radius": 200,
+      "startAngle": 90000,
+      "stroke": {
+        "lineType": null,
+        "width": null
+      },
+      "sweepAngle": 180000
+    },
+    {
+      "center": {
+        "x": 0,
+        "y": 1000
+      },
+      "kind": "arc",
+      "radius": 200,
+      "startAngle": 90000,
+      "stroke": {
+        "lineType": null,
+        "width": null
+      },
+      "sweepAngle": 180000
+    },
+    {
+      "center": {
+        "x": 0,
+        "y": 1400
+      },
+      "kind": "arc",
+      "radius": 200,
+      "startAngle": 90000,
+      "stroke": {
+        "lineType": null,
+        "width": null
+      },
+      "sweepAngle": 180000
+    },
+    {
+      "center": {
+        "x": 0,
+        "y": 1800
+      },
+      "kind": "arc",
+      "radius": 200,
+      "startAngle": 90000,
+      "stroke": {
+        "lineType": null,
+        "width": null
+      },
+      "sweepAngle": 180000
+    },
+    {
+      "end": {
+        "x": 400,
+        "y": 1200
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 1200
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    }
+  ],
+  "key": "autotransformer",
+  "keywords": ["Spartrafo", "Stelltransformator", "autotransformer"],
+  "name": {
+    "de": "Spartransformator",
+    "en": "Autotransformer"
+  },
+  "representation": "multiLine",
+  "revision": 1,
+  "textSlots": [
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "designation",
+      "position": {
+        "x": -400,
+        "y": 1200
+      },
+      "rotation": 0,
+      "source": "device.designation",
+      "vAlign": "middle"
+    },
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "description",
+      "position": {
+        "x": -400,
+        "y": 1600
+      },
+      "rotation": 0,
+      "source": "device.description",
+      "vAlign": "middle"
+    }
+  ]
+}

@@ -1,0 +1,185 @@
+{
+  "categoryId": "motors",
+  "connections": [
+    {
+      "defaultName": "U1",
+      "direction": "up",
+      "id": "c1",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "defaultName": "V1",
+      "direction": "up",
+      "id": "c2",
+      "nameLabel": null,
+      "position": {
+        "x": 800,
+        "y": 0
+      }
+    },
+    {
+      "defaultName": "W1",
+      "direction": "up",
+      "id": "c3",
+      "nameLabel": null,
+      "position": {
+        "x": 1600,
+        "y": 0
+      }
+    }
+  ],
+  "description": {
+    "de": "Pumpe, 3-phasig, allpolige Darstellung.",
+    "en": "Pump, 3-phase, multi-line representation."
+  },
+  "functionKind": "pump",
+  "graphics": [
+    {
+      "center": {
+        "x": 800,
+        "y": 1400
+      },
+      "filled": false,
+      "kind": "circle",
+      "radius": 1000,
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 0,
+        "y": 800
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 0
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 800,
+        "y": 400
+      },
+      "kind": "line",
+      "start": {
+        "x": 800,
+        "y": 0
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 1600,
+        "y": 800
+      },
+      "kind": "line",
+      "start": {
+        "x": 1600,
+        "y": 0
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "content": "M",
+      "hAlign": "center",
+      "height": 500,
+      "keepUpright": true,
+      "kind": "text",
+      "position": {
+        "x": 800,
+        "y": 1200
+      },
+      "rotation": 0,
+      "vAlign": "middle"
+    },
+    {
+      "closed": true,
+      "filled": false,
+      "kind": "polyline",
+      "points": [
+        {
+          "x": 650,
+          "y": 1750
+        },
+        {
+          "x": 650,
+          "y": 2150
+        },
+        {
+          "x": 1000,
+          "y": 1950
+        }
+      ],
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "content": "3~",
+      "hAlign": "center",
+      "height": 250,
+      "keepUpright": true,
+      "kind": "text",
+      "position": {
+        "x": 800,
+        "y": 1600
+      },
+      "rotation": 0,
+      "vAlign": "middle"
+    }
+  ],
+  "key": "pump.3ph",
+  "keywords": ["Pumpenmotor", "Kreiselpumpe", "pump"],
+  "name": {
+    "de": "Pumpe, 3-phasig",
+    "en": "Pump, 3-phase"
+  },
+  "representation": "multiLine",
+  "revision": 1,
+  "textSlots": [
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "designation",
+      "position": {
+        "x": -400,
+        "y": 1200
+      },
+      "rotation": 0,
+      "source": "device.designation",
+      "vAlign": "middle"
+    },
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "description",
+      "position": {
+        "x": -400,
+        "y": 1600
+      },
+      "rotation": 0,
+      "source": "device.description",
+      "vAlign": "middle"
+    }
+  ]
+}

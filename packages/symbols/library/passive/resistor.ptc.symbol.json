@@ -1,0 +1,148 @@
+{
+  "categoryId": "passive",
+  "connections": [
+    {
+      "defaultName": "1",
+      "direction": "up",
+      "id": "c1",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "defaultName": "2",
+      "direction": "down",
+      "id": "c2",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 2000
+      }
+    }
+  ],
+  "description": {
+    "de": "Kaltleiter (PTC), allpolige Darstellung.",
+    "en": "PTC thermistor, multi-line representation."
+  },
+  "functionKind": "resistor",
+  "graphics": [
+    {
+      "end": {
+        "x": 0,
+        "y": 400
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 0
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "filled": false,
+      "height": 1200,
+      "kind": "rectangle",
+      "origin": {
+        "x": -150,
+        "y": 400
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      },
+      "width": 300
+    },
+    {
+      "end": {
+        "x": 0,
+        "y": 2000
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 1600
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "closed": false,
+      "filled": false,
+      "kind": "polyline",
+      "points": [
+        {
+          "x": -500,
+          "y": 1700
+        },
+        {
+          "x": -300,
+          "y": 1700
+        },
+        {
+          "x": 300,
+          "y": 300
+        }
+      ],
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "content": "PTC",
+      "hAlign": "left",
+      "height": 250,
+      "keepUpright": true,
+      "kind": "text",
+      "position": {
+        "x": 500,
+        "y": 1000
+      },
+      "rotation": 0,
+      "vAlign": "middle"
+    }
+  ],
+  "key": "resistor.ptc",
+  "keywords": ["PTC", "Thermistor", "Temperaturwiderstand", "thermistor"],
+  "name": {
+    "de": "Kaltleiter (PTC)",
+    "en": "PTC thermistor"
+  },
+  "representation": "multiLine",
+  "revision": 1,
+  "textSlots": [
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "designation",
+      "position": {
+        "x": -700,
+        "y": 1000
+      },
+      "rotation": 0,
+      "source": "device.designation",
+      "vAlign": "middle"
+    },
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "description",
+      "position": {
+        "x": -700,
+        "y": 1400
+      },
+      "rotation": 0,
+      "source": "device.description",
+      "vAlign": "middle"
+    }
+  ]
+}

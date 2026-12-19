@@ -1,0 +1,96 @@
+{
+  "categoryId": "terminals",
+  "connections": [
+    {
+      "defaultName": "1",
+      "direction": "up",
+      "id": "c1",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 0
+      }
+    }
+  ],
+  "description": {
+    "de": "Steckerstift, allpolige Darstellung.",
+    "en": "Plug pin, multi-line representation."
+  },
+  "functionKind": "plugPin",
+  "graphics": [
+    {
+      "end": {
+        "x": 0,
+        "y": 300
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 0
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "closed": true,
+      "filled": true,
+      "kind": "polyline",
+      "points": [
+        {
+          "x": -150,
+          "y": 300
+        },
+        {
+          "x": 150,
+          "y": 300
+        },
+        {
+          "x": 0,
+          "y": 650
+        }
+      ],
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    }
+  ],
+  "key": "plug.pin",
+  "keywords": ["Stecker", "Steckverbinder", "plug", "connector"],
+  "name": {
+    "de": "Steckerstift",
+    "en": "Plug pin"
+  },
+  "representation": "multiLine",
+  "revision": 1,
+  "textSlots": [
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "designation",
+      "position": {
+        "x": -350,
+        "y": 350
+      },
+      "rotation": 0,
+      "source": "device.designation",
+      "vAlign": "middle"
+    },
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "description",
+      "position": {
+        "x": -350,
+        "y": 750
+      },
+      "rotation": 0,
+      "source": "device.description",
+      "vAlign": "middle"
+    }
+  ]
+}

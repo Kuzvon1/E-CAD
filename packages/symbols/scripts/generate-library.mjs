@@ -1,5 +1,6 @@
 // Erzeugt die JSON-Dateien der mitgelieferten Symbolbibliothek (Kategorien general, contacts, switches,
-// pushbuttons, coils, protection) und die `index.ts` je Kategorie.
+// pushbuttons, coils, protection, motors, transformers, terminals, signaling, sensors, plc,
+// passive) und die `index.ts` je Kategorie.
 // Aufruf: `node packages/symbols/scripts/generate-library.mjs` (die Ausgabe wird hier schon mit
 // Prettier formatiert).
 // Alle Symbole sind eigene Zeichnungen nach der allgemeinen Gestalt der IEC-60617-Schaltzeichen.
@@ -873,6 +874,1364 @@ for (const n of [1, 3]) {
     m.c,
   );
 }
+
+// --- motors ----------------------------------------------------------------
+// Maschinenkreis: Mittelpunkt (800, 1400), Radius 1000; Anschlüsse oben bei x = 0, 800, 1600.
+// Bei dx = +-800 liegt der Kreisrand exakt bei dy = 600 (3-4-5-Dreieck), deshalb enden die Stummel dort.
+const MO = cat('motors');
+const pair16 = (a, b) => [
+  [a, 0, 0, 'up'],
+  [b, 0, 1600, 'down'],
+];
+const machineCircle = () => circle(800, 1400, 1000);
+const topStub = (x) => line(x, 0, x, x === 800 ? 400 : 800);
+const bottomStub = (x) => line(x, 2000, x, 2400);
+const motorLabel = (letter, sub) => [
+  text(800, 1200, letter, 500),
+  ...(sub === null ? [] : [text(800, 1700, sub, 350)]),
+];
+const dcMark = () => [line(500, 1700, 1100, 1700), line(500, 1850, 1100, 1850, true)];
+const machine3 =
+  (letter, sub, extra = []) =>
+  () => [
+    machineCircle(),
+    topStub(0),
+    topStub(800),
+    topStub(1600),
+    ...motorLabel(letter, sub),
+    ...extra,
+  ];
+const machine1 =
+  (letter, sub, extra = []) =>
+  () => [machineCircle(), topStub(0), topStub(1600), ...motorLabel(letter, sub), ...extra];
+const uvw = (a = 'U1', b = 'V1', c = 'W1') => [
+  [a, 0, 0, 'up'],
+  [b, 800, 0, 'up'],
+  [c, 1600, 0, 'up'],
+];
+const peConn = [['PE', 800, 2400, 'down']];
+const sideConns = (a, b) => [
+  [a, 0, 0, 'up'],
+  [b, 1600, 0, 'up'],
+];
+MO(
+  'motor.3ph',
+  'motor',
+  'Motor, 3-phasig',
+  'Motor, 3-phase',
+  ['Drehstrommotor', 'Asynchronmotor', 'Drehstrom', 'motor', 'induction motor'],
+  machine3('M', '3~'),
+  uvw(),
+);
+MO(
+  'motor.3ph.pe',
+  'motor',
+  'Motor, 3-phasig mit Schutzleiter',
+  'Motor, 3-phase with protective earth',
+  ['Drehstrommotor', 'PE', 'motor'],
+  machine3('M', '3~'),
+  [...uvw(), ...peConn],
+);
+MO(
+  'motor.1ph',
+  'motor',
+  'Motor, 1-phasig',
+  'Motor, single-phase',
+  ['Wechselstrommotor', 'Einphasenmotor', 'motor', 'single-phase'],
+  machine1('M', '1~'),
+  sideConns('U1', 'U2'),
+);
+MO(
+  'motor.1ph.pe',
+  'motor',
+  'Motor, 1-phasig mit Schutzleiter',
+  'Motor, single-phase with protective earth',
+  ['Wechselstrommotor', 'PE', 'motor'],
+  machine1('M', '1~'),
+  [...sideConns('U1', 'U2'), ...peConn],
+);
+MO(
+  'motor.dc',
+  'motor',
+  'Gleichstrommotor',
+  'DC motor',
+  ['DC-Motor', 'Motor', 'direct current'],
+  machine1('M', null, dcMark()),
+  sideConns('A1', 'A2'),
+);
+MO(
+  'motor.3ph.6',
+  'motor',
+  'Motor, 3-phasig, 6 Anschlüsse (Stern-Dreieck)',
+  'Motor, 3-phase, 6 terminals (star-delta)',
+  ['Stern-Dreieck', 'Drehstrommotor', '6 Klemmen', 'star delta'],
+  () => [
+    machineCircle(),
+    topStub(0),
+    topStub(800),
+    topStub(1600),
+    bottomStub(0),
+    bottomStub(1600),
+    ...motorLabel('M', '3~'),
+  ],
+  [...uvw(), ['W2', 0, 2400, 'down'], ['U2', 800, 2400, 'down'], ['V2', 1600, 2400, 'down']],
+);
+MO(
+  'generator.3ph',
+  'generator',
+  'Generator, 3-phasig',
+  'Generator, 3-phase',
+  ['Drehstromgenerator', 'Generator', 'generator'],
+  machine3('G', '3~'),
+  uvw('U', 'V', 'W'),
+);
+MO(
+  'generator.dc',
+  'generator',
+  'Gleichstromgenerator',
+  'DC generator',
+  ['Dynamo', 'Generator', 'generator'],
+  machine1('G', null, dcMark()),
+  sideConns('A1', 'A2'),
+);
+MO(
+  'fan.3ph',
+  'fan',
+  'Lüfter, 3-phasig',
+  'Fan, 3-phase',
+  ['Ventilator', 'Gebläse', 'fan', 'blower'],
+  machine3('M', null, [
+    line(800, 1950, 800, 1750),
+    line(800, 1950, 600, 2100),
+    line(800, 1950, 1000, 2100),
+    text(800, 1600, '3~', 250),
+  ]),
+  uvw(),
+);
+MO(
+  'pump.3ph',
+  'pump',
+  'Pumpe, 3-phasig',
+  'Pump, 3-phase',
+  ['Pumpenmotor', 'Kreiselpumpe', 'pump'],
+  machine3('M', null, [
+    poly(
+      [
+        [650, 1750],
+        [650, 2150],
+        [1000, 1950],
+      ],
+      { closed: true },
+    ),
+    text(800, 1600, '3~', 250),
+  ]),
+  uvw(),
+);
+const heaterPole = (ox) => [
+  line(ox, 0, ox, 400),
+  rect(ox - 300, 400, 600, 1600),
+  line(ox, 2000, ox, 2400),
+  poly([
+    [ox, 600],
+    [ox - 200, 850],
+    [ox + 200, 1250],
+    [ox - 200, 1650],
+    [ox, 1850],
+  ]),
+];
+MO(
+  'heater.1p',
+  'heater',
+  'Heizung, 1-polig',
+  'Heater, single element',
+  ['Heizelement', 'Heizpatrone', 'heater', 'heating element'],
+  () => heaterPole(0),
+  [
+    ['1', 0, 0, 'up'],
+    ['2', 0, 2400, 'down'],
+  ],
+);
+{
+  const h = multiPoles(3, heaterPole, 2400);
+  MO(
+    'heater.3p',
+    'heater',
+    'Heizung, 3-polig',
+    'Heater, three elements',
+    ['Heizelemente', 'Heizregister', 'heater', 'heating elements'],
+    () => h.g,
+    h.c,
+  );
+}
+
+// --- transformers ----------------------------------------------------------
+const TR = cat('transformers');
+// Wicklung aus n Halbkreisen (r = 2 mm), beginnt bei y0; side 'L' wölbt nach links, 'R' nach rechts.
+const humps = (x, y0, n, side) =>
+  Array.from({ length: n }, (_, i) =>
+    arc(x, y0 + 200 + 400 * i, 200, side === 'L' ? 90 : 270, 180),
+  );
+const windingWire = (x, n) => [line(x, 0, x, 400), line(x, 400 + 400 * n, x, 800 + 400 * n)];
+const trafo1 = () => [
+  ...windingWire(0, 4),
+  ...humps(0, 400, 4, 'L'),
+  ...windingWire(800, 4),
+  ...humps(800, 400, 4, 'R'),
+  line(350, 400, 350, 2000),
+  line(450, 400, 450, 2000),
+];
+const trafo1Conns = [
+  ['1U1', 0, 0, 'up'],
+  ['1U2', 0, 2400, 'down'],
+  ['2U1', 800, 0, 'up'],
+  ['2U2', 800, 2400, 'down'],
+];
+TR(
+  'transformer.1ph',
+  'transformer',
+  'Transformator, 1-phasig',
+  'Transformer, single-phase',
+  ['Trafo', 'Trenntransformator', 'Wechselstromtransformator', 'transformer'],
+  trafo1,
+  trafo1Conns,
+);
+TR(
+  'transformer.control',
+  'transformer',
+  'Steuertransformator mit Mittelanzapfung',
+  'Control transformer with centre tap',
+  ['Steuertrafo', 'Anzapfung', 'control transformer', 'centre tap'],
+  () => [...trafo1(), line(800, 1200, 1600, 1200)],
+  [...trafo1Conns, ['2U3', 1600, 1200, 'right']],
+);
+{
+  const phase = (ox) => [
+    line(ox, 0, ox, 450),
+    circle(ox, 800, 350),
+    circle(ox, 1300, 350),
+    line(ox, 1650, ox, 2000),
+  ];
+  TR(
+    'transformer.3ph',
+    'transformer',
+    'Transformator, 3-phasig',
+    'Transformer, three-phase',
+    ['Drehstromtransformator', 'Drehstromtrafo', '3~', 'transformer'],
+    () => [...phase(0), ...phase(800), ...phase(1600)],
+    [
+      ['1U1', 0, 0, 'up'],
+      ['1V1', 800, 0, 'up'],
+      ['1W1', 1600, 0, 'up'],
+      ['2U1', 0, 2000, 'down'],
+      ['2V1', 800, 2000, 'down'],
+      ['2W1', 1600, 2000, 'down'],
+    ],
+  );
+}
+TR(
+  'autotransformer',
+  'autotransformer',
+  'Spartransformator',
+  'Autotransformer',
+  ['Spartrafo', 'Stelltransformator', 'autotransformer'],
+  () => [...windingWire(0, 4), ...humps(0, 400, 4, 'L'), line(0, 1200, 400, 1200)],
+  [
+    ['U1', 0, 0, 'up'],
+    ['U2', 0, 2400, 'down'],
+    ['U3', 400, 1200, 'right'],
+  ],
+);
+TR(
+  'transformer.current',
+  'currentTransformer',
+  'Stromwandler',
+  'Current transformer',
+  ['Wandler', 'Messwandler', 'Stromwandler', 'current transformer'],
+  () => [
+    line(0, 0, 0, 2400),
+    circle(0, 1200, 500),
+    line(300, 800, 1200, 800),
+    line(300, 1600, 1200, 1600),
+  ],
+  [
+    ['P1', 0, 0, 'up'],
+    ['P2', 0, 2400, 'down'],
+    ['S1', 1200, 800, 'right'],
+    ['S2', 1200, 1600, 'right'],
+  ],
+);
+// Gerätekasten mit Diagonale (Umformer); Anschlussstummel oben/unten.
+const converterBox = (w) => [rect(-400, 400, w, 1600), line(-400, 2000, -400 + w, 400)];
+const rowConns = (names, y, dir) => names.map((n, i) => [n, i * 800, y, dir]);
+const legs = (n, top) =>
+  Array.from({ length: n }, (_, i) =>
+    top ? line(i * 800, 0, i * 800, 400) : line(i * 800, 2000, i * 800, 2400),
+  );
+TR(
+  'psu.1ph',
+  'powerSupply',
+  'Netzteil AC/DC, 1-phasig',
+  'Power supply AC/DC, single-phase',
+  ['Netzgerät', 'Stromversorgung', '24 V', 'power supply', 'PSU'],
+  () => [
+    ...converterBox(1600),
+    ...legs(2, true),
+    ...legs(2, false),
+    text(50, 850, '~', 450),
+    text(750, 1600, '=', 450),
+  ],
+  [...rowConns(['L', 'N'], 0, 'up'), ...rowConns(['+', '-'], 2400, 'down')],
+);
+TR(
+  'psu.3ph',
+  'powerSupply',
+  'Netzteil AC/DC, 3-phasig',
+  'Power supply AC/DC, three-phase',
+  ['Netzgerät', 'Stromversorgung', 'Drehstrom', 'power supply', 'PSU'],
+  () => [
+    ...converterBox(2400),
+    ...legs(3, true),
+    ...legs(2, false),
+    text(100, 850, '3~', 400),
+    text(1500, 1600, '=', 450),
+  ],
+  [...rowConns(['L1', 'L2', 'L3'], 0, 'up'), ...rowConns(['+', '-'], 2400, 'down')],
+);
+TR(
+  'rectifier',
+  'rectifier',
+  'Gleichrichter',
+  'Rectifier',
+  ['Brückengleichrichter', 'Graetz', 'rectifier', 'bridge'],
+  () => [
+    rect(-400, 400, 1600, 1600),
+    ...legs(2, true),
+    ...legs(2, false),
+    line(400, 700, 400, 900),
+    poly(
+      [
+        [200, 900],
+        [600, 900],
+        [400, 1300],
+      ],
+      { closed: true },
+    ),
+    line(200, 1300, 600, 1300),
+    line(400, 1300, 400, 1700),
+    text(-100, 900, '~', 400),
+  ],
+  [...rowConns(['AC1', 'AC2'], 0, 'up'), ...rowConns(['+', '-'], 2400, 'down')],
+);
+TR(
+  'converter.freq.3ph',
+  'frequencyConverter',
+  'Frequenzumrichter, 3-phasig',
+  'Frequency converter, three-phase',
+  ['Umrichter', 'Frequenzumformer', 'VFD', 'drive', 'frequency converter'],
+  () => [
+    ...converterBox(2400),
+    ...legs(3, true),
+    ...legs(3, false),
+    text(100, 850, 'f1', 350),
+    text(1500, 1600, 'f2', 350),
+  ],
+  [...rowConns(['L1', 'L2', 'L3'], 0, 'up'), ...rowConns(['U', 'V', 'W'], 2400, 'down')],
+);
+TR(
+  'converter.freq.1ph',
+  'frequencyConverter',
+  'Frequenzumrichter, 1-phasig Eingang',
+  'Frequency converter, single-phase input',
+  ['Umrichter', 'Frequenzumformer', 'VFD', 'drive', 'frequency converter'],
+  () => [
+    ...converterBox(2400),
+    ...legs(2, true),
+    ...legs(3, false),
+    text(100, 850, 'f1', 350),
+    text(1500, 1600, 'f2', 350),
+  ],
+  [...rowConns(['L', 'N'], 0, 'up'), ...rowConns(['U', 'V', 'W'], 2400, 'down')],
+);
+
+// --- terminals -------------------------------------------------------------
+const TE = cat('terminals');
+const terminalCircle = () => [line(0, 0, 0, 200), circle(0, 400, 200), line(0, 600, 0, 800)];
+const termPair = [
+  ['1', 0, 0, 'up'],
+  ['2', 0, 800, 'down'],
+];
+TE(
+  'terminal',
+  'terminal',
+  'Klemme',
+  'Terminal',
+  ['Reihenklemme', 'Anschlussklemme', 'terminal block'],
+  terminalCircle,
+  termPair,
+);
+TE(
+  'terminal.disconnect',
+  'terminalDisconnect',
+  'Trennklemme',
+  'Disconnect terminal',
+  ['Messerklemme', 'Trennklemme', 'disconnect terminal', 'knife terminal'],
+  () => [...terminalCircle(), line(-300, 550, 300, 250)],
+  termPair,
+);
+TE(
+  'terminal.pe',
+  'terminalPE',
+  'PE-Klemme',
+  'PE terminal',
+  ['Schutzleiterklemme', 'Erdklemme', 'protective earth terminal'],
+  () => [
+    ...terminalCircle(),
+    line(200, 400, 400, 400),
+    line(400, 200, 400, 600),
+    line(500, 300, 500, 500),
+    line(600, 350, 600, 450),
+  ],
+  termPair,
+);
+TE(
+  'terminal.n',
+  'terminalN',
+  'N-Klemme',
+  'N terminal',
+  ['Neutralleiterklemme', 'Nullleiterklemme', 'neutral terminal'],
+  () => [...terminalCircle(), text(400, 400, 'N', 300, { h: 'left' })],
+  termPair,
+);
+TE(
+  'terminal.fuse',
+  'terminalFuse',
+  'Sicherungsklemme',
+  'Fuse terminal',
+  ['Sicherungstrennklemme', 'fuse terminal'],
+  () => [line(0, 0, 0, 200), circle(0, 400, 200), line(0, 600, 0, 2000), rect(-200, 900, 400, 800)],
+  [
+    ['1', 0, 0, 'up'],
+    ['2', 0, 2000, 'down'],
+  ],
+);
+TE(
+  'terminal.double',
+  'terminal',
+  'Doppelstockklemme',
+  'Double-level terminal',
+  ['Etagenklemme', 'zweistöckig', 'double level terminal'],
+  () => [
+    ...terminalCircle(),
+    line(800, 0, 800, 200),
+    circle(800, 400, 200),
+    line(800, 600, 800, 800),
+    line(200, 400, 600, 400, true),
+  ],
+  [
+    ['1', 0, 0, 'up'],
+    ['2', 0, 800, 'down'],
+    ['3', 800, 0, 'up'],
+    ['4', 800, 800, 'down'],
+  ],
+);
+const pinGraphic = (ox) => [
+  line(ox, 0, ox, 300),
+  poly(
+    [
+      [ox - 150, 300],
+      [ox + 150, 300],
+      [ox, 650],
+    ],
+    { closed: true, filled: true },
+  ),
+];
+const socketGraphic = (ox) => [arc(ox, 400, 200, 0, 180), line(ox, 600, ox, 1200)];
+TE(
+  'plug.pin',
+  'plugPin',
+  'Steckerstift',
+  'Plug pin',
+  ['Stecker', 'Steckverbinder', 'plug', 'connector'],
+  () => pinGraphic(0),
+  [['1', 0, 0, 'up']],
+);
+TE(
+  'socket.pin',
+  'socketPin',
+  'Steckbuchse',
+  'Socket contact',
+  ['Buchse', 'Kupplung', 'Steckverbinder', 'socket', 'connector'],
+  () => socketGraphic(0),
+  [['1', 0, 1200, 'down']],
+);
+TE(
+  'plug.3p',
+  'plugPin',
+  'Stecker, 3-polig',
+  'Plug, 3-pole',
+  ['Steckverbinder', 'Stecker', 'plug', 'connector'],
+  () => [...pinGraphic(0), ...pinGraphic(800), ...pinGraphic(1600), line(0, 450, 1600, 450, true)],
+  [
+    ['1', 0, 0, 'up'],
+    ['2', 800, 0, 'up'],
+    ['3', 1600, 0, 'up'],
+  ],
+);
+TE(
+  'socket.3p',
+  'socketPin',
+  'Steckdose, 3-polig',
+  'Socket, 3-pole',
+  ['Steckverbinder', 'Kupplung', 'Buchse', 'socket', 'connector'],
+  () => [
+    ...socketGraphic(0),
+    ...socketGraphic(800),
+    ...socketGraphic(1600),
+    line(0, 800, 1600, 800, true),
+  ],
+  [
+    ['1', 0, 1200, 'down'],
+    ['2', 800, 1200, 'down'],
+    ['3', 1600, 1200, 'down'],
+  ],
+);
+
+// --- signaling -------------------------------------------------------------
+const SI = cat('signaling');
+const lampGraphic = () => [
+  line(0, 0, 0, 500),
+  circle(0, 800, 300),
+  line(-200, 600, 200, 1000),
+  line(-200, 1000, 200, 600),
+  line(0, 1100, 0, 1600),
+];
+SI(
+  'lamp',
+  'lamp',
+  'Leuchtmelder',
+  'Indicator lamp',
+  ['Meldeleuchte', 'Signalleuchte', 'Leuchte', 'lamp', 'indicator'],
+  lampGraphic,
+  pair16('X1', 'X2'),
+);
+for (const [k, de, en, code] of [
+  ['red', 'rot', 'red', 'RD'],
+  ['green', 'grün', 'green', 'GN'],
+  ['yellow', 'gelb', 'yellow', 'YE'],
+  ['blue', 'blau', 'blue', 'BU'],
+  ['white', 'weiß', 'white', 'WH'],
+]) {
+  SI(
+    `lamp.${k}`,
+    'lamp',
+    `Leuchtmelder, ${de}`,
+    `Indicator lamp, ${en}`,
+    ['Meldeleuchte', 'Signalleuchte', de, en, code],
+    () => [...lampGraphic(), text(550, 800, code, 250, { h: 'left' })],
+    pair16('X1', 'X2'),
+  );
+}
+SI(
+  'horn',
+  'horn',
+  'Hupe',
+  'Horn',
+  ['Signalhorn', 'Sirene', 'horn', 'siren'],
+  () => [
+    line(0, 0, 0, 500),
+    rect(-250, 500, 500, 600),
+    poly(
+      [
+        [250, 650],
+        [650, 350],
+        [650, 1250],
+        [250, 950],
+      ],
+      { closed: true },
+    ),
+    line(0, 1100, 0, 1600),
+  ],
+  pair16('X1', 'X2'),
+);
+SI(
+  'buzzer',
+  'buzzer',
+  'Summer',
+  'Buzzer',
+  ['Wecker', 'Signalgeber', 'buzzer', 'beeper'],
+  () => [
+    line(0, 0, 0, 400),
+    arc(0, 800, 400, 180, 180),
+    line(-400, 800, 400, 800),
+    line(0, 800, 0, 1200),
+  ],
+  pair('X1', 'X2'),
+);
+const meterGraphic = (label, h) => () => [
+  line(0, 0, 0, 400),
+  circle(0, 800, 400),
+  line(0, 1200, 0, 1600),
+  text(0, 800, label, h),
+];
+for (const [k, de, en, label, kw, h] of [
+  ['v', 'Spannungsmesser', 'Voltmeter', 'V', ['Voltmeter', 'Spannung', 'voltage'], 450],
+  ['a', 'Strommesser', 'Ammeter', 'A', ['Amperemeter', 'Strom', 'current'], 450],
+  ['w', 'Leistungsmesser', 'Wattmeter', 'W', ['Wattmeter', 'Leistung', 'power'], 450],
+  ['hz', 'Frequenzmesser', 'Frequency meter', 'Hz', ['Hertz', 'Frequenz', 'frequency'], 350],
+  ['temp', 'Temperaturanzeige', 'Temperature indicator', 'ϑ', ['Thermometer', 'temperature'], 450],
+  [
+    'general',
+    'Messgerät allgemein',
+    'Measuring instrument, general',
+    '*',
+    ['Anzeige', 'instrument'],
+    450,
+  ],
+]) {
+  SI(
+    `meter.${k}`,
+    'meter',
+    de,
+    en,
+    ['Messgerät', 'Anzeige', ...kw],
+    meterGraphic(label, h),
+    pair16('1', '2'),
+  );
+}
+const counterGraphic = (label, hw, h) => () => [
+  line(0, 0, 0, 400),
+  rect(-hw, 400, 2 * hw, 800),
+  line(0, 1200, 0, 1600),
+  text(0, 800, label, h),
+];
+SI(
+  'counter.pulse',
+  'counter',
+  'Zähler',
+  'Counter',
+  ['Impulszähler', 'Zählwerk', 'counter', 'pulse counter'],
+  counterGraphic('CNT', 400, 250),
+  pair16('1', '2'),
+);
+SI(
+  'counter.hours',
+  'counter',
+  'Betriebsstundenzähler',
+  'Operating hours counter',
+  ['Stundenzähler', 'Laufzeit', 'hour meter', 'hours counter'],
+  counterGraphic('h', 400, 450),
+  pair16('1', '2'),
+);
+SI(
+  'counter.energy',
+  'counter',
+  'Energiezähler (kWh)',
+  'Energy meter (kWh)',
+  ['Stromzähler', 'Wirkenergie', 'kWh', 'energy meter'],
+  counterGraphic('kWh', 600, 350),
+  pair16('1', '2'),
+);
+
+// --- sensors ---------------------------------------------------------------
+const SE = cat('sensors');
+const diamondAt = (cx, cy, r) =>
+  poly(
+    [
+      [cx - r, cy],
+      [cx, cy - r],
+      [cx + r, cy],
+      [cx, cy + r],
+    ],
+    { closed: true },
+  );
+// Fühlerkopf (Raute mit Kennbuchstabe) links vom Kontakt, über Wirkverbindung gekoppelt.
+const sensorHead = (letter) => [
+  line(-200, 600, -800, 600, true),
+  diamondAt(-1200, 600, 400),
+  text(-1200, 600, letter, 350),
+];
+const proxGraphic = (nc, letter, threeWire) => () => [
+  ...(nc ? ncPole(0) : noPole(0)),
+  ...sensorHead(letter),
+  ...(threeWire ? [line(-1200, 1000, -1200, 1200)] : []),
+];
+const threeWireConns = [
+  ['1', 0, 0, 'up'],
+  ['4', 0, 1200, 'down'],
+  ['3', -1200, 1200, 'down'],
+];
+for (const [type, de, en, letter, kw] of [
+  ['ind', 'induktiv', 'inductive', 'L', ['induktiver Sensor', 'inductive sensor']],
+  ['cap', 'kapazitiv', 'capacitive', 'C', ['kapazitiver Sensor', 'capacitive sensor']],
+]) {
+  for (const wires of [2, 3]) {
+    for (const nc of [false, true]) {
+      SE(
+        `prox.${type}.${wires}w.${nc ? 'nc' : 'no'}`,
+        'proximitySensor',
+        `Näherungsschalter, ${de}, ${wires}-Leiter, ${nc ? 'Öffner' : 'Schließer'}`,
+        `Proximity switch, ${en}, ${wires}-wire, ${nc ? 'NC' : 'NO'}`,
+        ['Näherungsinitiator', 'Initiator', 'Sensor', 'proximity sensor', ...kw],
+        proxGraphic(nc, letter, wires === 3),
+        wires === 2 ? pair(nc ? '21' : '13', nc ? '22' : '14') : threeWireConns,
+      );
+    }
+  }
+}
+const arrowHeadR = (x, y) =>
+  poly([
+    [x - 200, y - 100],
+    [x, y],
+    [x - 200, y + 100],
+  ]);
+const arrowHeadL = (x, y) =>
+  poly([
+    [x + 200, y - 100],
+    [x, y],
+    [x + 200, y + 100],
+  ]);
+const photoBox = (label) => [
+  line(0, 0, 0, 400),
+  rect(-400, 400, 800, 800),
+  line(0, 1200, 0, 1600),
+  text(0, 800, label, 300),
+];
+SE(
+  'photo.tx',
+  'photoelectricSensor',
+  'Lichtschranke, Sender',
+  'Photoelectric barrier, transmitter',
+  ['Lichtsender', 'Lichtschranke', 'Sender', 'light barrier', 'emitter'],
+  () => [...photoBox('TX'), line(400, 800, 1000, 800), arrowHeadR(1000, 800)],
+  pair16('1', '3'),
+);
+SE(
+  'photo.rx',
+  'photoelectricSensor',
+  'Lichtschranke, Empfänger',
+  'Photoelectric barrier, receiver',
+  ['Lichtempfänger', 'Lichtschranke', 'Empfänger', 'light barrier', 'receiver'],
+  () => [
+    ...photoBox('RX'),
+    line(1000, 800, 400, 800),
+    arrowHeadL(400, 800),
+    line(-800, 800, -400, 800),
+  ],
+  [...pair16('1', '3'), ['4', -800, 800, 'left']],
+);
+for (const nc of [false, true]) {
+  SE(
+    `photo.3w.${nc ? 'nc' : 'no'}`,
+    'photoelectricSensor',
+    `Lichttaster, 3-Leiter, ${nc ? 'Öffner' : 'Schließer'}`,
+    `Photoelectric sensor, 3-wire, ${nc ? 'NC' : 'NO'}`,
+    ['Reflexlichttaster', 'optischer Sensor', 'Lichttaster', 'photoelectric sensor'],
+    proxGraphic(nc, 'O', true),
+    threeWireConns,
+  );
+}
+const thresholdGraphic = (letter, nc) => () => [
+  ...(nc ? ncPole(0) : noPole(0)),
+  line(-200, 600, -700, 600, true),
+  rect(-1500, 200, 800, 800),
+  text(-1100, 600, letter, 450),
+];
+for (const [k, kind, de, en, letter, kw] of [
+  [
+    'pressure',
+    'pressureSwitch',
+    'Druckschalter',
+    'Pressure switch',
+    'p',
+    ['Druckwächter', 'Pressostat', 'pressure'],
+  ],
+  [
+    'temperature',
+    'temperatureSwitch',
+    'Temperaturschalter',
+    'Temperature switch',
+    'ϑ',
+    ['Thermostat', 'Temperaturwächter', 'thermostat'],
+  ],
+  [
+    'level',
+    'levelSwitch',
+    'Schwimmerschalter',
+    'Float switch',
+    'L',
+    ['Niveauschalter', 'Füllstand', 'level switch'],
+  ],
+  [
+    'flow',
+    'flowSwitch',
+    'Strömungsschalter',
+    'Flow switch',
+    'q',
+    ['Strömungswächter', 'Durchfluss', 'flow'],
+  ],
+]) {
+  for (const nc of [false, true]) {
+    SE(
+      `${k}.switch.${nc ? 'nc' : 'no'}`,
+      kind,
+      `${de}, ${nc ? 'Öffner' : 'Schließer'}`,
+      `${en}, ${nc ? 'NC' : 'NO'}`,
+      kw,
+      thresholdGraphic(letter, nc),
+      pair(nc ? '21' : '13', nc ? '22' : '14'),
+    );
+  }
+}
+SE(
+  'temperature.sensor',
+  'temperatureSensor',
+  'Temperatursensor',
+  'Temperature sensor',
+  ['Pt100', 'NTC', 'Widerstandsthermometer', 'Fühler', 'RTD', 'thermometer'],
+  () => [
+    line(0, 0, 0, 400),
+    rect(-150, 400, 300, 1200),
+    line(0, 1600, 0, 2000),
+    line(-350, 1700, 350, 300),
+    text(500, 1100, 'ϑ', 350, { h: 'left' }),
+  ],
+  [
+    ['1', 0, 0, 'up'],
+    ['2', 0, 2000, 'down'],
+  ],
+);
+SE(
+  'analog.2w',
+  'analogSensor',
+  'Analogsensor, 2-Leiter',
+  'Analog sensor, 2-wire',
+  ['Messumformer', '4-20 mA', 'Stromschleife', 'transmitter', 'current loop'],
+  () => [
+    line(0, 0, 0, 400),
+    rect(-400, 400, 800, 1200),
+    line(0, 1600, 0, 2000),
+    text(0, 1000, 'I', 500),
+  ],
+  [
+    ['1', 0, 0, 'up'],
+    ['2', 0, 2000, 'down'],
+  ],
+);
+SE(
+  'analog.3w',
+  'analogSensor',
+  'Analogsensor, 3-Leiter',
+  'Analog sensor, 3-wire',
+  ['Messumformer', '0-10 V', 'Spannungsausgang', 'transmitter', 'voltage output'],
+  () => [
+    line(0, 0, 0, 400),
+    rect(-400, 400, 1600, 1200),
+    line(0, 1600, 0, 2000),
+    line(1200, 800, 1600, 800),
+    text(400, 1000, 'U', 500),
+  ],
+  [
+    ['1', 0, 0, 'up'],
+    ['3', 0, 2000, 'down'],
+    ['4', 1600, 800, 'right'],
+  ],
+);
+SE(
+  'encoder',
+  'encoder',
+  'Drehgeber',
+  'Rotary encoder',
+  ['Inkrementalgeber', 'Encoder', 'Impulsgeber', 'incremental encoder'],
+  () => [
+    line(0, 0, 0, 400),
+    line(800, 0, 800, 400),
+    rect(-400, 400, 2800, 1200),
+    line(0, 1600, 0, 2000),
+    line(800, 1600, 800, 2000),
+    line(1600, 1600, 1600, 2000),
+    poly([
+      [-200, 1300],
+      [100, 1300],
+      [100, 900],
+      [500, 900],
+      [500, 1300],
+      [900, 1300],
+      [900, 900],
+      [1300, 900],
+      [1300, 1300],
+      [1700, 1300],
+      [1700, 900],
+      [2100, 900],
+    ]),
+  ],
+  [
+    ['1', 0, 0, 'up'],
+    ['2', 800, 0, 'up'],
+    ['A', 0, 2000, 'down'],
+    ['B', 800, 2000, 'down'],
+    ['Z', 1600, 2000, 'down'],
+  ],
+);
+
+// --- plc -------------------------------------------------------------------
+const PL = cat('plc');
+// Kanalblock: n Anschlüsse im 4-mm-Abstand oben (Eingänge) oder unten (Ausgänge).
+function plcChannels(n, side, label) {
+  const w = Math.max((n - 1) * 400 + 800, 800);
+  const xs = Array.from({ length: n }, (_, i) => i * 400);
+  const y = side === 'top' ? 0 : 1600;
+  return {
+    g: () => [
+      rect(-400, 400, w, 800),
+      ...xs.map((x) => (side === 'top' ? line(x, 0, x, 400) : line(x, 1200, x, 1600))),
+      text(((n - 1) * 400) / 2, 800, label, 300),
+    ],
+    c: xs.map((x, i) => [n === 1 ? '1' : String(i), x, y, side === 'top' ? 'up' : 'down']),
+  };
+}
+for (const [key, fn, de, en, n, side, label, kw] of [
+  [
+    'plc.di',
+    'plcDigitalInput',
+    'Digitaleingang, 1 Kanal',
+    'Digital input, 1 channel',
+    1,
+    'top',
+    'DI',
+    ['DI', 'Eingang', 'digital input'],
+  ],
+  [
+    'plc.di.4',
+    'plcDigitalInput',
+    'Digitaleingang, 4 Kanäle',
+    'Digital input, 4 channels',
+    4,
+    'top',
+    'DI 4',
+    ['DI', 'Eingangsblock', 'digital input'],
+  ],
+  [
+    'plc.di.8',
+    'plcDigitalInput',
+    'Digitaleingang, 8 Kanäle',
+    'Digital input, 8 channels',
+    8,
+    'top',
+    'DI 8',
+    ['DI', 'Eingangsblock', 'digital input'],
+  ],
+  [
+    'plc.do',
+    'plcDigitalOutput',
+    'Digitalausgang, 1 Kanal',
+    'Digital output, 1 channel',
+    1,
+    'bottom',
+    'DO',
+    ['DO', 'Ausgang', 'digital output'],
+  ],
+  [
+    'plc.do.4',
+    'plcDigitalOutput',
+    'Digitalausgang, 4 Kanäle',
+    'Digital output, 4 channels',
+    4,
+    'bottom',
+    'DO 4',
+    ['DO', 'Ausgangsblock', 'digital output'],
+  ],
+  [
+    'plc.do.8',
+    'plcDigitalOutput',
+    'Digitalausgang, 8 Kanäle',
+    'Digital output, 8 channels',
+    8,
+    'bottom',
+    'DO 8',
+    ['DO', 'Ausgangsblock', 'digital output'],
+  ],
+  [
+    'plc.counter',
+    'plcCounterInput',
+    'Zähleingang',
+    'Counter input',
+    1,
+    'top',
+    'CNT',
+    ['Impulseingang', 'schneller Zähler', 'counter input', 'pulse input'],
+  ],
+]) {
+  const b = plcChannels(n, side, label);
+  PL(key, fn, de, en, kw, b.g, b.c);
+}
+// Zweipoliger Kanalblock (Analog, Versorgung)
+const plcTwo = (label, side, names) => ({
+  g: () => [
+    rect(-400, 400, 1200, 800),
+    ...[0, 400].map((x) => (side === 'top' ? line(x, 0, x, 400) : line(x, 1200, x, 1600))),
+    text(200, 800, label, 300),
+  ],
+  c: [0, 400].map((x, i) => [
+    names[i],
+    x,
+    side === 'top' ? 0 : 1600,
+    side === 'top' ? 'up' : 'down',
+  ]),
+});
+for (const [key, fn, de, en, side, label, kw] of [
+  [
+    'plc.ai.u',
+    'plcAnalogInput',
+    'Analogeingang, Spannung',
+    'Analog input, voltage',
+    'top',
+    'AI U',
+    ['AI', '0-10 V', 'analog input'],
+  ],
+  [
+    'plc.ai.i',
+    'plcAnalogInput',
+    'Analogeingang, Strom',
+    'Analog input, current',
+    'top',
+    'AI I',
+    ['AI', '4-20 mA', 'analog input'],
+  ],
+  [
+    'plc.ao.u',
+    'plcAnalogOutput',
+    'Analogausgang, Spannung',
+    'Analog output, voltage',
+    'bottom',
+    'AO U',
+    ['AO', '0-10 V', 'analog output'],
+  ],
+  [
+    'plc.ao.i',
+    'plcAnalogOutput',
+    'Analogausgang, Strom',
+    'Analog output, current',
+    'bottom',
+    'AO I',
+    ['AO', '4-20 mA', 'analog output'],
+  ],
+]) {
+  const b = plcTwo(label, side, ['+', '-']);
+  PL(key, fn, de, en, kw, b.g, b.c);
+}
+{
+  const b = plcTwo('PWR', 'top', ['L+', 'M']);
+  PL(
+    'plc.supply',
+    'plcPowerSupply',
+    'Versorgung SPS-Baugruppe',
+    'PLC module power supply',
+    ['Spannungsversorgung', '24 V', 'L+', 'power supply'],
+    b.g,
+    b.c,
+  );
+}
+PL(
+  'plc.ai.rtd',
+  'plcAnalogInput',
+  'Analogeingang, Widerstandsthermometer',
+  'Analog input, RTD',
+  ['AI', 'Pt100', 'Temperatureingang', 'RTD input'],
+  () => [
+    rect(-400, 400, 1600, 800),
+    line(0, 0, 0, 400),
+    line(400, 0, 400, 400),
+    line(800, 0, 800, 400),
+    text(400, 800, 'AI RTD', 300),
+  ],
+  [
+    ['1', 0, 0, 'up'],
+    ['2', 400, 0, 'up'],
+    ['3', 800, 0, 'up'],
+  ],
+);
+PL(
+  'plc.relay',
+  'plcRelayOutput',
+  'Relaisausgang, Schließer',
+  'Relay output, NO',
+  ['Relaisausgang', 'Relaiskontakt', 'relay output'],
+  () => [...noPole(0), rect(-800, 200, 1600, 800)],
+  pair('1', '2'),
+);
+PL(
+  'plc.relay.co',
+  'plcRelayOutput',
+  'Relaisausgang, Wechsler',
+  'Relay output, CO',
+  ['Relaisausgang', 'Relaiskontakt', 'relay output', 'changeover'],
+  () => [...coPole(0), rect(-800, 200, 1600, 800)],
+  co3('1', '2', '4'),
+);
+
+// --- passive ---------------------------------------------------------------
+const PA = cat('passive');
+const resistorBody = () => [line(0, 0, 0, 400), rect(-150, 400, 300, 1200), line(0, 1600, 0, 2000)];
+const twoPin2000 = [
+  ['1', 0, 0, 'up'],
+  ['2', 0, 2000, 'down'],
+];
+PA(
+  'resistor',
+  'resistor',
+  'Widerstand',
+  'Resistor',
+  ['Ohmscher Widerstand', 'resistor'],
+  resistorBody,
+  twoPin2000,
+);
+PA(
+  'resistor.variable',
+  'resistor',
+  'Widerstand, einstellbar',
+  'Resistor, adjustable',
+  ['Stellwiderstand', 'Trimmer', 'variable resistor', 'rheostat'],
+  () => [
+    ...resistorBody(),
+    line(-400, 1700, 400, 300),
+    poly([
+      [150, 300],
+      [400, 300],
+      [400, 550],
+    ]),
+  ],
+  twoPin2000,
+);
+const thermistorMark = () => [
+  poly([
+    [-500, 1700],
+    [-300, 1700],
+    [300, 300],
+  ]),
+];
+PA(
+  'resistor.ntc',
+  'resistor',
+  'Heißleiter (NTC)',
+  'NTC thermistor',
+  ['NTC', 'Thermistor', 'Temperaturwiderstand', 'thermistor'],
+  () => [...resistorBody(), ...thermistorMark(), text(500, 1000, 'NTC', 250, { h: 'left' })],
+  twoPin2000,
+);
+PA(
+  'resistor.ptc',
+  'resistor',
+  'Kaltleiter (PTC)',
+  'PTC thermistor',
+  ['PTC', 'Thermistor', 'Temperaturwiderstand', 'thermistor'],
+  () => [...resistorBody(), ...thermistorMark(), text(500, 1000, 'PTC', 250, { h: 'left' })],
+  twoPin2000,
+);
+PA(
+  'varistor',
+  'resistor',
+  'Varistor (VDR)',
+  'Varistor (VDR)',
+  ['VDR', 'spannungsabhängiger Widerstand', 'varistor'],
+  () => [...resistorBody(), ...thermistorMark(), text(500, 1000, 'U', 300, { h: 'left' })],
+  twoPin2000,
+);
+PA(
+  'potentiometer',
+  'potentiometer',
+  'Potentiometer',
+  'Potentiometer',
+  ['Poti', 'Spannungsteiler', 'Schleifer', 'potentiometer', 'wiper'],
+  () => [
+    ...resistorBody(),
+    line(800, 1200, 150, 1200),
+    poly([
+      [350, 1100],
+      [150, 1200],
+      [350, 1300],
+    ]),
+  ],
+  [
+    ['1', 0, 0, 'up'],
+    ['3', 0, 2000, 'down'],
+    ['2', 800, 1200, 'right'],
+  ],
+);
+PA(
+  'capacitor',
+  'capacitor',
+  'Kondensator',
+  'Capacitor',
+  ['Kapazität', 'capacitor'],
+  () => [
+    line(0, 0, 0, 900),
+    line(-350, 900, 350, 900),
+    line(-350, 1100, 350, 1100),
+    line(0, 1100, 0, 2000),
+  ],
+  twoPin2000,
+);
+PA(
+  'capacitor.polarized',
+  'capacitor',
+  'Elektrolytkondensator',
+  'Electrolytic capacitor',
+  ['Elko', 'gepolter Kondensator', 'electrolytic', 'polarized capacitor'],
+  () => [
+    line(0, 0, 0, 900),
+    line(-350, 900, 350, 900),
+    rect(-350, 1100, 700, 150),
+    line(0, 1250, 0, 2000),
+    text(-600, 700, '+', 300),
+  ],
+  twoPin2000,
+);
+const diodeBody = () => [
+  line(0, 0, 0, 600),
+  poly(
+    [
+      [-300, 600],
+      [300, 600],
+      [0, 1000],
+    ],
+    { closed: true },
+  ),
+  line(0, 1000, 0, 1600),
+];
+const diodePair = [
+  ['A', 0, 0, 'up'],
+  ['K', 0, 1600, 'down'],
+];
+PA(
+  'diode',
+  'diode',
+  'Diode',
+  'Diode',
+  ['Gleichrichterdiode', 'Halbleiterdiode', 'diode', 'rectifier diode'],
+  () => [...diodeBody(), line(-300, 1000, 300, 1000)],
+  diodePair,
+);
+PA(
+  'diode.zener',
+  'zenerDiode',
+  'Z-Diode',
+  'Zener diode',
+  ['Zenerdiode', 'Referenzdiode', 'zener'],
+  () => [
+    ...diodeBody(),
+    poly([
+      [-450, 850],
+      [-300, 1000],
+      [300, 1000],
+      [450, 1150],
+    ]),
+  ],
+  diodePair,
+);
+PA(
+  'diode.schottky',
+  'diode',
+  'Schottky-Diode',
+  'Schottky diode',
+  ['Schottky', 'Schottkydiode', 'schottky'],
+  () => [
+    ...diodeBody(),
+    poly([
+      [-450, 1150],
+      [-300, 1150],
+      [-300, 1000],
+      [300, 1000],
+      [300, 850],
+      [450, 850],
+    ]),
+  ],
+  diodePair,
+);
+PA(
+  'led',
+  'lightEmittingDiode',
+  'Leuchtdiode (LED)',
+  'Light emitting diode (LED)',
+  ['LED', 'Leuchtdiode', 'light emitting diode'],
+  () => [
+    ...diodeBody(),
+    line(-300, 1000, 300, 1000),
+    line(450, 600, 750, 300),
+    poly([
+      [600, 300],
+      [750, 300],
+      [750, 450],
+    ]),
+    line(450, 900, 750, 600),
+    poly([
+      [600, 600],
+      [750, 600],
+      [750, 750],
+    ]),
+  ],
+  diodePair,
+);
+const inductorBody = () => [line(0, 0, 0, 400), ...humps(0, 400, 4, 'R'), line(0, 2000, 0, 2400)];
+const twoPin2400 = [
+  ['1', 0, 0, 'up'],
+  ['2', 0, 2400, 'down'],
+];
+PA(
+  'inductor',
+  'inductor',
+  'Drossel',
+  'Inductor',
+  ['Spule', 'Induktivität', 'inductor', 'choke'],
+  inductorBody,
+  twoPin2400,
+);
+PA(
+  'inductor.core',
+  'inductor',
+  'Drossel mit Eisenkern',
+  'Inductor with iron core',
+  ['Eisenkerndrossel', 'Netzdrossel', 'iron core', 'choke'],
+  () => [...inductorBody(), line(350, 400, 350, 2000)],
+  twoPin2400,
+);
+PA(
+  'battery.1cell',
+  'battery',
+  'Batterie, 1 Zelle',
+  'Battery, 1 cell',
+  ['Akku', 'Zelle', 'battery', 'cell'],
+  () => [
+    line(0, 0, 0, 900),
+    line(-400, 900, 400, 900),
+    line(-200, 1100, 200, 1100),
+    line(0, 1100, 0, 2000),
+    text(-600, 700, '+', 300),
+  ],
+  [
+    ['+', 0, 0, 'up'],
+    ['-', 0, 2000, 'down'],
+  ],
+);
+PA(
+  'battery.2cell',
+  'battery',
+  'Batterie, 2 Zellen',
+  'Battery, 2 cells',
+  ['Akku', 'Batterie', 'Zellen', 'battery', 'cells'],
+  () => [
+    line(0, 0, 0, 900),
+    line(-400, 900, 400, 900),
+    line(-200, 1050, 200, 1050),
+    line(-400, 1250, 400, 1250),
+    line(-200, 1400, 200, 1400),
+    line(0, 1400, 0, 2000),
+    text(-600, 700, '+', 300),
+  ],
+  [
+    ['+', 0, 0, 'up'],
+    ['-', 0, 2000, 'down'],
+  ],
+);
 
 // ---------------------------------------------------------------------------
 // Zusammenbau

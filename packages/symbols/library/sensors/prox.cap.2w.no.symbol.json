@@ -1,0 +1,175 @@
+{
+  "categoryId": "sensors",
+  "connections": [
+    {
+      "defaultName": "13",
+      "direction": "up",
+      "id": "c1",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "defaultName": "14",
+      "direction": "down",
+      "id": "c2",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 1200
+      }
+    }
+  ],
+  "description": {
+    "de": "Näherungsschalter, kapazitiv, 2-Leiter, Schließer, allpolige Darstellung.",
+    "en": "Proximity switch, capacitive, 2-wire, NO, multi-line representation."
+  },
+  "functionKind": "proximitySensor",
+  "graphics": [
+    {
+      "end": {
+        "x": 0,
+        "y": 400
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 0
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 0,
+        "y": 1200
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 800
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": -400,
+        "y": 800
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 400
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": -800,
+        "y": 600
+      },
+      "kind": "line",
+      "start": {
+        "x": -200,
+        "y": 600
+      },
+      "stroke": {
+        "lineType": "dashed",
+        "width": null
+      }
+    },
+    {
+      "closed": true,
+      "filled": false,
+      "kind": "polyline",
+      "points": [
+        {
+          "x": -1600,
+          "y": 600
+        },
+        {
+          "x": -1200,
+          "y": 200
+        },
+        {
+          "x": -800,
+          "y": 600
+        },
+        {
+          "x": -1200,
+          "y": 1000
+        }
+      ],
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "content": "C",
+      "hAlign": "center",
+      "height": 350,
+      "keepUpright": true,
+      "kind": "text",
+      "position": {
+        "x": -1200,
+        "y": 600
+      },
+      "rotation": 0,
+      "vAlign": "middle"
+    }
+  ],
+  "key": "prox.cap.2w.no",
+  "keywords": [
+    "Näherungsinitiator",
+    "Initiator",
+    "Sensor",
+    "proximity sensor",
+    "kapazitiver Sensor",
+    "capacitive sensor"
+  ],
+  "name": {
+    "de": "Näherungsschalter, kapazitiv, 2-Leiter, Schließer",
+    "en": "Proximity switch, capacitive, 2-wire, NO"
+  },
+  "representation": "multiLine",
+  "revision": 1,
+  "textSlots": [
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "designation",
+      "position": {
+        "x": -1800,
+        "y": 600
+      },
+      "rotation": 0,
+      "source": "device.designation",
+      "vAlign": "middle"
+    },
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "description",
+      "position": {
+        "x": -1800,
+        "y": 1000
+      },
+      "rotation": 0,
+      "source": "device.description",
+      "vAlign": "middle"
+    }
+  ]
+}
