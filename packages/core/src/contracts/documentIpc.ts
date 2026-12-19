@@ -65,6 +65,21 @@ export const EditorMenuCommands = [
   'toggleSnap',
   'projectProperties',
   'pageProperties',
+  // M2
+  'cut',
+  'copy',
+  'paste',
+  'duplicate',
+  'rotate',
+  'mirrorHorizontal',
+  'mirrorVertical',
+  'placeSymbol',
+  'properties',
+  'renumberDevices',
+  'symbolEditor',
+  'importSymbolLibrary',
+  'exportSymbolLibrary',
+  'updateSymbolsFromLibrary',
 ] as const;
 export type EditorMenuCommand = (typeof EditorMenuCommands)[number];
 
@@ -81,6 +96,12 @@ export interface EditorMenuState {
   readonly hasSelection: boolean;
   readonly gridVisible: boolean;
   readonly snapEnabled: boolean;
+  /** M2 (optional, damit M1-Sender gültig bleiben): Zwischenablage nicht leer. */
+  readonly canPaste?: boolean | undefined;
+  /** M2: Auswahl enthält drehbare/spiegelbare Objekte auf nicht gesperrten Layern. */
+  readonly canTransform?: boolean | undefined;
+  /** M2: Auswahl enthält Symbolinstanzen mit Betriebsmittel (für „Neu kennzeichnen“). */
+  readonly hasDeviceSelection?: boolean | undefined;
 }
 
 export type DocumentIpcInvokeChannel =

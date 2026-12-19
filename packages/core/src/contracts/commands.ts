@@ -83,6 +83,8 @@ export interface UndoStack {
   popUndo(): UndoEntry | null;
   /** Nimmt den obersten Redo-Eintrag und legt ihn auf Undo. */
   popRedo(): UndoEntry | null;
+  /** Verwirft den obersten Undo-Eintrag, ohne ihn auf Redo zu legen (z. B. Zusammenfassen ergab leeres ChangeSet). */
+  discardTop(): void;
   clear(): void;
   readonly undoSize: number;
   readonly redoSize: number;

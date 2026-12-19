@@ -37,6 +37,15 @@ export const ErrorCodes = [
   'INVALID_DOCUMENT_CHANGE',
   /** M1: Schriftfeld-Vorlagendatei ist ungültig oder hat ein unbekanntes Format. */
   'INVALID_TEMPLATE_FILE',
+  /**
+   * M2: Begleitdatei (`-wal`/`-shm`/`-journal`) neben der Zieldatei konnte beim Speichern nicht beiseite
+   * geschafft werden; Zieldatei unverändert. Bisher `SAVE_FAILED` mit `params.reason`.
+   */
+  'STALE_COMPANION_FILE',
+  /** M2: Datei enthält fremde Schemaobjekte (Trigger, Views …) und wird nicht geöffnet. Bisher `FILE_CORRUPT` mit `params.reason`. */
+  'UNEXPECTED_SCHEMA_OBJECT',
+  /** M2: Symbolbibliotheksdatei ist ungültig, zu groß oder hat ein unbekanntes Format (`params.reason`). */
+  'INVALID_SYMBOL_LIBRARY',
 ] as const;
 
 export type ErrorCode = (typeof ErrorCodes)[number];

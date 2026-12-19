@@ -122,7 +122,10 @@
     "INTERNAL": "Ein unerwarteter Fehler ist aufgetreten. Einzelheiten stehen in der Protokolldatei.",
     "REVISION_CONFLICT": "Der Bearbeitungsstand war nicht mehr aktuell. Das Projekt wurde neu geladen; die letzte Änderung wurde nicht übernommen.",
     "INVALID_DOCUMENT_CHANGE": "Die Änderung ist ungültig und wurde nicht übernommen.",
-    "INVALID_TEMPLATE_FILE": "Die Vorlagendatei ist ungültig oder hat ein unbekanntes Format."
+    "INVALID_TEMPLATE_FILE": "Die Vorlagendatei ist ungültig oder hat ein unbekanntes Format.",
+    "STALE_COMPANION_FILE": "Eine Begleitdatei neben der Zieldatei (z. B. „-wal“) konnte nicht entfernt werden. Die Zieldatei wurde nicht verändert.",
+    "UNEXPECTED_SCHEMA_OBJECT": "Die Datei enthält unerwartete Datenbankobjekte und wird aus Sicherheitsgründen nicht geöffnet.",
+    "INVALID_SYMBOL_LIBRARY": "Die Symbolbibliothek ist ungültig oder hat ein unbekanntes Format."
   },
   "commands": {
     "createObjects": "Objekte anlegen",

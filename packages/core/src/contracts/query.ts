@@ -96,6 +96,11 @@ export interface PageQueries {
   hitTest(pageId: EntityId, point: Vec2, tolerance: number): readonly HitResult[];
   selectInBox(pageId: EntityId, box: Box, mode: SelectionMode): readonly EntityId[];
   snap(pageId: EntityId, point: Vec2, options: SnapOptions): SnapResult;
-  /** Auf neuen Zustand bringen (aufgerufen vom Editor-Listener). */
+  /**
+   * Auf neuen Zustand bringen (aufgerufen vom Editor-Listener).
+   * `delta = null` (Reset/Laden): alle Seitenindizes verwerfen, Neuaufbau lazy beim nächsten Zugriff.
+   * Sonst inkrementell; Änderungen, die viele Hüllkörper betreffen (Layer-Linienbreite, ab M2 auch
+   * Projektsymbol-Definition oder Kennzeichen-Einstellungen), verwerfen die betroffenen Indizes.
+   */
   update(state: DocumentState, delta: ChangeSet | null): void;
 }

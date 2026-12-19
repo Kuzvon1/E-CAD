@@ -122,7 +122,10 @@
     "INTERNAL": "An unexpected error occurred. See the log file for details.",
     "REVISION_CONFLICT": "The editing state was out of date. The project has been reloaded; the last change was not applied.",
     "INVALID_DOCUMENT_CHANGE": "The change is invalid and was not applied.",
-    "INVALID_TEMPLATE_FILE": "The template file is invalid or has an unknown format."
+    "INVALID_TEMPLATE_FILE": "The template file is invalid or has an unknown format.",
+    "STALE_COMPANION_FILE": "A companion file next to the target file (e.g. \"-wal\") could not be removed. The target file was not changed.",
+    "UNEXPECTED_SCHEMA_OBJECT": "The file contains unexpected database objects and is not opened for safety reasons.",
+    "INVALID_SYMBOL_LIBRARY": "The symbol library is invalid or has an unknown format."
   },
   "commands": {
     "createObjects": "Create objects",

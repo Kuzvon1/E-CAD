@@ -72,6 +72,12 @@ export type DrawCommand =
       readonly stroke: ResolvedStroke;
     }
   | {
+      /**
+       * Eine Textzeile. (x, y) ist der Ankerpunkt AUF DER GRUNDLINIE nach Drehung um den Einfügepunkt;
+       * mehrzeilige Texte werden im Szenenaufbau in je einen Befehl je Zeile zerlegt. `hAlign` bezieht
+       * sich auf diesen Anker; `vAlign` ist in der Display-Liste immer 'baseline' (die vertikale
+       * Ausrichtung ist bereits in (x, y) eingerechnet, Textlayout aus core `layoutText`).
+       */
       readonly op: 'text';
       readonly x: number;
       readonly y: number;
@@ -181,6 +187,22 @@ export interface OverlayState {
   readonly preview: readonly DrawCommand[];
   readonly selectionBox: { readonly box: Box; readonly mode: 'inside' | 'intersect' } | null;
   readonly snapMarker: { readonly point: Vec2; readonly kind: string } | null;
+  /**
+   * M2 (optional): Anschlusspunkte hervorheben (z. B. bei Hover/Auswahl von Symbolen, beim Platzieren).
+   * Nur Bildschirm, nie gedruckt.
+   */
+  readonly connectionMarkers?: readonly Vec2[] | undefined;
+}
+
+/**
+ * M2: Vorschau eines Symbols ohne Seite (Bibliotheksbrowser, Symbol-Editor). Rein, DOM-frei
+ * (packages/render `buildSymbolPreview`). Koordinaten lokal (Ursprung = Einfügepunkt), ganzzahlig.
+ */
+export interface SymbolPreviewList {
+  readonly bounds: Box;
+  readonly commands: readonly DrawCommand[];
+  /** Anschlusspunkte (lokal) für Markierungen. */
+  readonly connections: readonly Vec2[];
 }
 
 export interface RenderStats {
@@ -206,6 +228,11 @@ export interface PageRenderer {
    * Bildschirm-Backend; die Display-Liste bleibt unverändert. `false` stellt das volle Bild her.
    */
   setInteracting?(on: boolean): void;
+  /**
+   * Layer-Stile und -Sichtbarkeit. Der Renderer blendet Items unsichtbarer Layer aus. Items von Layern,
+   * die beim Aufbau der Display-Liste (purpose `screen`) bereits unsichtbar waren, fehlen in der Liste:
+   * Beim WIEDER-Einblenden muss der Aufrufer die Display-Liste neu aufbauen (`setDisplayList`).
+   */
   setLayers(layers: readonly Layer[]): void;
   setCamera(camera: Camera): void;
   getCamera(): Camera;

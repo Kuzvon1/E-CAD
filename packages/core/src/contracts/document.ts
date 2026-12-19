@@ -100,8 +100,9 @@ export const LineTypes = ['solid', 'dashed', 'dotted', 'dashDot', 'dashDotDot'] 
 export type LineType = (typeof LineTypes)[number];
 
 /**
- * Strichmuster je Linienart in Vielfachen der Linienbreite (Strich, Lücke, …), mindestens aber in
- * 1/100 mm aus `minSegment`. Gemeinsam für Bildschirm und PDF, damit beide gleich aussehen.
+ * Strichmuster je Linienart in Vielfachen der Linienbreite (Strich, Lücke, …). Es gibt keine
+ * Mindestlänge im Dokument; das Bildschirm-Backend zeichnet Linien mindestens 1 Gerätepixel breit,
+ * dadurch wachsen auch die Muster mit. Gemeinsam für Bildschirm und PDF, damit beide gleich aussehen.
  */
 export const LineTypePatterns: Readonly<Record<LineType, readonly number[]>> = {
   solid: [],
