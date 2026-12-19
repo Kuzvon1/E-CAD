@@ -142,6 +142,9 @@ function commandsFor(object: PageObject, ctx: ObjectBuildContext): DrawCommand[]
       );
       return out;
     }
+    case 'symbol':
+      // M2: T3/T6 (Symbolinstanzen zeichnen)
+      return [];
   }
 }
 
