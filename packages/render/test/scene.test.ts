@@ -102,6 +102,31 @@ describe('ByLayer und Layersichtbarkeit', () => {
 });
 
 describe('Rahmen und Schriftfeld', () => {
+  it('unbrauchbare Ränder werfen nicht: nur Blattkante', () => {
+    // Die Validierung lässt so etwas nicht mehr zu; der Renderer muss trotzdem robust bleiben.
+    const templates = new Map(
+      [...state.titleBlockTemplates].map(([id, t]) => [
+        id,
+        {
+          ...t,
+          definition: {
+            ...t.definition,
+            frame: {
+              ...t.definition.frame,
+              margins: { left: 15_000, right: 15_000, top: 500, bottom: 500 },
+            },
+          },
+        },
+      ]),
+    );
+    const broken = { ...state, titleBlockTemplates: templates };
+    const l = buildPageDisplayList(a4, sceneContext(broken));
+    const frame = l.items.filter((i) => i.source.type === 'frame');
+    expect(frame).toHaveLength(1);
+    expect(frame[0]?.commands).toHaveLength(1);
+    expect(frame[0]?.commands[0]?.op).toBe('rect');
+  });
+
   const texts = (id: string): DrawCommand[] =>
     buildPageDisplayList(id, sceneContext(state))
       .items.filter((i) => i.source.type === 'frame')

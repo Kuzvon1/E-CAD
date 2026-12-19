@@ -520,6 +520,16 @@ function checkTemplateField(v: unknown, field: string): string {
 }
 
 const MarginMax = 100_000;
+/**
+ * Kleinstes unterstütztes Blatt ist A4 hoch (210 x 297 mm). Damit der Rahmen auf jedem Format ein
+ * positives, brauchbares Innenmaß behält, müssen je Richtung mindestens 50 mm (5000 = 1/100 mm)
+ * übrig bleiben: linker + rechter Rand (+ 2 x Streifenbreite) <= 210 - 50 mm, oberer + unterer
+ * Rand (+ 2 x Streifenbreite) <= 297 - 50 mm. Die Grenze gilt formatunabhängig, weil die Vorlage
+ * auf jedem Blatt verwendbar sein muss.
+ */
+const MinInnerSize = 5_000;
+const SmallestSheetWidth = 21_000;
+const SmallestSheetHeight = 29_700;
 
 export function checkTitleBlockDefinition(value: unknown, field = 'definition'): void {
   const r = asRec(value, field);
@@ -547,6 +557,11 @@ export function checkTitleBlockDefinition(value: unknown, field = 'definition'):
       PageObjectLimits.maxTextHeight,
     );
   }
+  const strip = frame['zones'] === null ? 0 : (frame['zones'] as { stripWidth: number }).stripWidth;
+  const horizontal = (m['left'] as number) + (m['right'] as number) + 2 * strip;
+  const vertical = (m['top'] as number) + (m['bottom'] as number) + 2 * strip;
+  if (horizontal > SmallestSheetWidth - MinInnerSize) fail('outOfRange', `${field}.frame.margins`);
+  if (vertical > SmallestSheetHeight - MinInnerSize) fail('outOfRange', `${field}.frame.margins`);
 
   const tb = asRec(r['titleBlock'], `${field}.titleBlock`);
   checkKeys(tb, ['width', 'height', 'graphics', 'fields'], `${field}.titleBlock`);

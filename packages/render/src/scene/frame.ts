@@ -3,6 +3,7 @@ import type {
   DisplayItem,
   DrawCommand,
   EntityId,
+  FrameLayout,
   Layer,
   Page,
   ResolvedStroke,
@@ -111,10 +112,35 @@ export function buildFrameItems(ctx: FrameBuildContext): DisplayItem[] {
     lineType: 'solid',
   });
   const tb = def.titleBlock;
-  const layout = computeFrameLayout(ctx.sheetWidth, ctx.sheetHeight, def.frame, {
-    width: tb.width,
-    height: tb.height,
-  });
+  let layout: FrameLayout;
+  try {
+    layout = computeFrameLayout(ctx.sheetWidth, ctx.sheetHeight, def.frame, {
+      width: tb.width,
+      height: tb.height,
+    });
+  } catch {
+    // Unbrauchbares Layout (z. B. Ränder größer als das Blatt): nur die Blattkante zeichnen,
+    // niemals werfen, damit die Seite bedienbar bleibt.
+    const commands: DrawCommand[] = [
+      {
+        op: 'rect',
+        x: 0,
+        y: 0,
+        width: ctx.sheetWidth,
+        height: ctx.sheetHeight,
+        stroke: solid(def.frame.lineWidth),
+        fill: null,
+      },
+    ];
+    return [
+      {
+        source: { type: 'frame' },
+        layerId: BuiltinIds.layers.frame,
+        bounds: boundsOfCommands(commands, ctx.metrics),
+        commands,
+      },
+    ];
+  }
   const items: DisplayItem[] = [];
   const push = (commands: DrawCommand[]): void => {
     if (commands.length === 0) return;

@@ -302,6 +302,26 @@ describe('Validatoren: weitere Entitäten', () => {
       { path: ['titleBlock', 'fields', 0, 'hAlign'], value: 'x', reason: 'invalidEnum' },
       { path: ['titleBlock', 'fields', 0, 'source'], value: '', reason: 'tooShort' },
     ]);
+    // Ränder müssen auf A4 hoch mindestens 50 mm Innenmaß lassen (kein Layout-Fehler später)
+    const wide = setAt(defaultTitleBlockDefinition, ['frame', 'margins'], {
+      left: 15_000,
+      right: 10_000,
+      top: 500,
+      bottom: 500,
+    });
+    const r = validateTitleBlockDefinition(wide);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.error.params?.['reason']).toBe('outOfRange');
+    const edge = setAt(defaultTitleBlockDefinition, ['frame', 'margins'], {
+      left: 8_000,
+      right: 8_000,
+      top: 500,
+      bottom: 500,
+    });
+    const edgeZones = setAt(edge, ['frame', 'zones', 'stripWidth'], 0);
+    expect(validateTitleBlockDefinition(edgeZones).ok).toBe(true);
+    const strips = setAt(edge, ['frame', 'zones', 'stripWidth'], 1_000);
+    expect(validateTitleBlockDefinition(strips).ok).toBe(false);
     // doppelte Feldschlüssel
     const f0 = defaultTitleBlockDefinition.titleBlock.fields[0];
     const dup = setAt(defaultTitleBlockDefinition, ['titleBlock', 'fields'], [f0, f0]);

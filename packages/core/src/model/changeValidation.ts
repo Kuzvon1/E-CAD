@@ -114,6 +114,12 @@ function checkChangeShape(change: unknown, i: number): EntityChange {
   }
   if (k === 'titleBlockTemplate') {
     const b = before as EntityTypeMap['titleBlockTemplate'] | null;
+    const a = after as EntityTypeMap['titleBlockTemplate'] | null;
+    // Mitgelieferte Vorlagen entstehen nur per Migration (SQL), nie per ChangeSet; sonst wären
+    // sie danach weder änderbar noch löschbar.
+    if (b === null && a !== null && a.builtinKey !== null) {
+      throw new ValidationFailure('builtinCreate', at);
+    }
     if (b !== null && b.builtinKey !== null) {
       throw new ValidationFailure(after === null ? 'builtinDelete' : 'builtinModify', at);
     }
