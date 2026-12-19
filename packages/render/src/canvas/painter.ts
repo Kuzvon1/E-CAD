@@ -15,6 +15,10 @@ export interface PaintOptions {
   readonly colorOverride?: string | undefined;
   /** Zusätzliche Linienbreite in Gerätepixeln (Hervorhebung). */
   readonly extraWidthPx?: number | undefined;
+  /** Interaktions-LOD: alle Texte als Balken. */
+  readonly textBars?: boolean | undefined;
+  /** Interaktions-LOD: Strichlinien durchgezogen. */
+  readonly solidLines?: boolean | undefined;
 }
 
 /** Setzt die Basistransformation: danach gelten Seitenkoordinaten (1/100 mm). */
@@ -30,8 +34,8 @@ export function applyCameraTransform(ctx: Context2DLike, camera: Camera, viewpor
   );
 }
 
-function strokeKey(s: ResolvedStroke, color: string): string {
-  return `${color}|${String(s.width)}|${s.lineType}`;
+function strokeKey(s: ResolvedStroke, color: string, lineType: string): string {
+  return `${color}|${String(s.width)}|${lineType}`;
 }
 
 /**
@@ -77,7 +81,8 @@ export class CommandPainter {
 
   private begin(s: ResolvedStroke): void {
     const color = this.colorFor(s.color);
-    const key = strokeKey(s, color);
+    const lineType = this.opts.solidLines === true ? 'solid' : s.lineType;
+    const key = strokeKey(s, color, lineType);
     if (this.batchKey === key && this.batchSegments < MaxSegmentsPerBatch) {
       this.batchSegments++;
       return;
@@ -86,7 +91,7 @@ export class CommandPainter {
     const ctx = this.ctx;
     ctx.strokeStyle = color;
     ctx.lineWidth = this.lineWidthFor(s);
-    ctx.setLineDash(LineTypePatterns[s.lineType].map((p) => p * s.width));
+    ctx.setLineDash(LineTypePatterns[lineType].map((p) => p * s.width));
     ctx.beginPath();
     this.batchKey = key;
     this.batchSegments = 1;
@@ -157,7 +162,7 @@ export class CommandPainter {
     if (c.rotation !== 0) ctx.rotate((c.rotation * Math.PI) / 180_000);
     if (c.scaleX !== 1) ctx.scale(c.scaleX, 1);
     ctx.fillStyle = this.colorFor(c.color);
-    if (screenHeight < TextBarThresholdPx) {
+    if (this.opts.textBars === true || screenHeight < TextBarThresholdPx) {
       // LOD: Balken statt Glyphen
       const w = approximateTextMetrics.measureLine(c.text, c.height, c.font);
       const x0 = c.hAlign === 'left' ? 0 : c.hAlign === 'center' ? -w / 2 : -w;

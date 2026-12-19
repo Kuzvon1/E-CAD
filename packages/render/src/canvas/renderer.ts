@@ -41,6 +41,13 @@ function defaultEnvironment(): RendererEnvironment {
   };
 }
 
+/** Ab dieser Anzahl Display-Items vereinfacht `setInteracting(true)` die Darstellung. */
+export const LodMinItems = 2000;
+/** Ab dieser Anzahl Textbefehle werden Texte während der Interaktion als Balken gezeichnet. */
+export const LodMinTextCommands = 200;
+/** Faktor auf das Gerätepixelverhältnis während der Interaktion (Software-Rasterung ist pixelgebunden). */
+export const LodPixelDensity = 0.5;
+
 const EmptyOverlay: OverlayState = {
   selectedIds: new Set(),
   hoverId: null,
@@ -53,11 +60,17 @@ const EmptyOverlay: OverlayState = {
  * Bildschirm-Renderer (ADR 0007): zwei Canvas-Ebenen (Szene, Overlay), höchstens ein Frame je
  * Animationsframe, nur bei Änderung. Mausbewegung (Overlay) zeichnet die Szene nie neu.
  */
+function countTexts(items: readonly DisplayItem[]): number {
+  let n = 0;
+  for (const item of items) for (const c of item.commands) if (c.op === 'text') n++;
+  return n;
+}
+
 export function createPageRenderer(
   sceneCanvas: CanvasLike,
   overlayCanvas: CanvasLike,
   environment?: RendererEnvironment,
-): PageRenderer {
+): PageRenderer & { setInteracting(on: boolean): void } {
   const env = environment ?? defaultEnvironment();
   const sceneCtxOrNull = sceneCanvas.getContext('2d');
   const overlayCtxOrNull = overlayCanvas.getContext('2d');
@@ -69,6 +82,11 @@ export function createPageRenderer(
   let list: PageDisplayList | null = null;
   let items: DisplayItem[] = [];
   const byObject = new Map<EntityId, DisplayItem>();
+  /** Position jedes Objekt-Items in `items` (nur bei Strukturänderung neu aufgebaut). */
+  const indexOf = new Map<EntityId, number>();
+  let interacting = false;
+  let lodActive = false;
+  let lodTextBars: boolean | undefined;
   let layers = new Map<EntityId, Layer>();
   let camera: Camera = { center: { x: 0, y: 0 }, scale: 0.05 };
   let viewport: Viewport = { width: 1, height: 1, devicePixelRatio: 1 };
@@ -84,7 +102,41 @@ export function createPageRenderer(
 
   const reindex = (): void => {
     byObject.clear();
-    for (const it of items) if (it.source.type === 'object') byObject.set(it.source.objectId, it);
+    indexOf.clear();
+    items.forEach((it, i) => {
+      if (it.source.type !== 'object') return;
+      byObject.set(it.source.objectId, it);
+      indexOf.set(it.source.objectId, i);
+    });
+  };
+  const hasManyTexts = (): boolean => {
+    lodTextBars ??= countTexts(items) >= LodMinTextCommands;
+    return lodTextBars;
+  };
+  const effectiveViewport = (): Viewport =>
+    lodActive
+      ? { ...viewport, devicePixelRatio: viewport.devicePixelRatio * LodPixelDensity }
+      : viewport;
+  const applySize = (): void => {
+    const vp = effectiveViewport();
+    const w = Math.max(1, Math.round(vp.width * vp.devicePixelRatio));
+    const h = Math.max(1, Math.round(vp.height * vp.devicePixelRatio));
+    for (const c of [sceneCanvas, overlayCanvas]) {
+      c.width = w;
+      c.height = h;
+      if (c.style) {
+        c.style.width = `${String(vp.width)}px`;
+        c.style.height = `${String(vp.height)}px`;
+      }
+    }
+  };
+  /** LOD ist nur aktiv, wenn Interaktion läuft und die Seite groß genug ist. */
+  const syncLod = (): void => {
+    const next = interacting && items.length >= LodMinItems;
+    if (next === lodActive) return;
+    lodActive = next;
+    applySize();
+    markScene();
   };
   const markScene = (): void => {
     sceneDirty = true;
@@ -103,7 +155,8 @@ export function createPageRenderer(
     frame = null;
     if (disposed) return;
     const t0 = env.now();
-    const visible = cameraVisibleBox(camera, viewport);
+    const vp = effectiveViewport();
+    const visible = cameraVisibleBox(camera, vp);
     let drawn = stats.drawnItems;
     let culled = stats.culledItems;
     if (sceneDirty) {
@@ -113,10 +166,11 @@ export function createPageRenderer(
           { ...list, items },
           {
             camera,
-            viewport,
+            viewport: vp,
             visible,
             layers,
             grid: viewOptions.gridVisible ? { size: gridSize, color: '#9aa0a6' } : null,
+            lod: lodActive ? { textBars: hasManyTexts(), solidLines: true } : undefined,
           },
         );
         drawn = res.drawnItems;
@@ -128,7 +182,7 @@ export function createPageRenderer(
       sceneDirty = false;
     }
     if (overlayDirty) {
-      drawOverlay(overlayCtx, overlay, byObject, { camera, viewport, visible });
+      drawOverlay(overlayCtx, overlay, byObject, { camera, viewport: vp, visible });
       overlayDirty = false;
     }
     const ms = env.now() - t0;
@@ -146,23 +200,39 @@ export function createPageRenderer(
     setDisplayList(next): void {
       list = next;
       items = [...next.items];
+      lodTextBars = undefined;
       reindex();
+      syncLod();
       markScene();
     },
     updateItems(changed, removedObjectIds): void {
+      let structural = false;
       if (removedObjectIds.length > 0) {
         const gone = new Set(removedObjectIds);
+        const before = items.length;
         items = items.filter((it) => it.source.type !== 'object' || !gone.has(it.source.objectId));
+        if (items.length !== before) structural = true;
       }
+      if (structural) reindex();
       for (const it of changed) {
         if (it.source.type !== 'object') continue;
-        const old = byObject.get(it.source.objectId);
-        const idx = old ? items.indexOf(old) : -1;
-        if (idx >= 0) items[idx] = it;
-        else items.push(it);
+        const id = it.source.objectId;
+        const idx = indexOf.get(id);
+        if (idx !== undefined) items[idx] = it;
+        else {
+          items.push(it);
+          indexOf.set(id, items.length - 1);
+        }
+        byObject.set(id, it);
       }
-      reindex();
+      lodTextBars = undefined;
+      syncLod();
       markScene();
+    },
+    setInteracting(on): void {
+      if (interacting === on) return;
+      interacting = on;
+      syncLod();
     },
     setLayers(next): void {
       layers = new Map(next.map((l) => [l.id, l]));
@@ -175,16 +245,7 @@ export function createPageRenderer(
     getCamera: () => camera,
     setViewport(next): void {
       viewport = next;
-      const w = Math.max(1, Math.round(next.width * next.devicePixelRatio));
-      const h = Math.max(1, Math.round(next.height * next.devicePixelRatio));
-      for (const c of [sceneCanvas, overlayCanvas]) {
-        c.width = w;
-        c.height = h;
-        if (c.style) {
-          c.style.width = `${String(next.width)}px`;
-          c.style.height = `${String(next.height)}px`;
-        }
-      }
+      applySize();
       markScene();
     },
     setViewOptions(options, size): void {

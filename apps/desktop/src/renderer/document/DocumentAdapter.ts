@@ -252,11 +252,17 @@ export class DocumentAdapter {
         if (item === undefined) break;
         if (item.generation !== this.#generation || this.#sessionId === null) continue;
         const sessionId = this.#sessionId;
-        const response = await this.#options.api.applyChanges({
-          sessionId,
-          baseRevision: this.#revision,
-          changeSet: item.changeSet,
-        });
+        let response: Awaited<ReturnType<EcadDocumentApi['applyChanges']>>;
+        try {
+          response = await this.#options.api.applyChanges({
+            sessionId,
+            baseRevision: this.#revision,
+            changeSet: item.changeSet,
+          });
+        } catch {
+          // Ausnahme (z. B. IPC-Bruch) wie ein abgelehntes Ergebnis behandeln.
+          response = err(ecadError('INTERNAL', undefined, 'applyChanges threw'));
+        }
         if (item.generation !== this.#generation) continue;
         if (response.ok) {
           this.#revision = response.value.revision;

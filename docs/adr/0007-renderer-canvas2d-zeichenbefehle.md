@@ -44,3 +44,14 @@ DocumentState ──buildPageDisplayList (rein, DOM-frei)──► PageDisplayLi
 - `packages/io` darf ab M9 `@ecad/render` (nur DOM-freie Teile `scene`/Display-Liste) importieren; Abhängigkeitsrichtung bleibt azyklisch (io → render → core).
 - Text in sehr großer Zahl ist der Engpass; LOD-Regel ist Teil der Abnahme-Messung.
 - Display-Liste ist ein interner, versionierbarer Vertrag: Änderungen an der Zerlegung (z. B. Pfeilform der Bemaßung) ändern Golden-Dateien und müssen im Review begründet werden.
+
+## Nachtrag (M1, Abschluss)
+
+**Schrift.** Gewählt ist Noto Sans Regular, unhinted TrueType, SIL Open Font License 1.1 (Copyright 2022 The Noto Project Authors), SHA-256 `f3961a9cde016d41a4879aecda1474d3a36d6bf54fa0e4643de029cc2248b0e8`. Begründung: freie Lizenz mit Weitergabe im Produkt, vollständige Abdeckung der deutschen Umlaute und der Zeichen °, ², µ, Ω; die unhinted-Fassung ist kleiner (431 kB statt 622 kB) und rastert bei stufenlosem Zoom auf dem Canvas schneller, weil kein TrueType-Bytecode je Schriftgröße läuft. Die Schrift wird unverändert verwendet. Der OFL-Text liegt im Repo (`apps/desktop/src/renderer/assets/fonts/OFL.txt`), steht in `NOTICE` und wird als `licenses/NotoSans-OFL.txt` in den Renderer-Build kopiert.
+
+**Interaktions-LOD.** Grund: Die Software-Rasterung ohne GPU ist pixel- und befehlsgebunden; ein volles Bild mit 10 000 Objekten überschreitet während Zoom/Pan das Frame-Budget. Der Renderer (`PageRenderer.setInteracting(on)`, optional im Contract) vereinfacht deshalb nur das Bildschirm-Bild, die Display-Liste bleibt unverändert und der Renderer hält nur eine Item-Liste:
+- Aktiv nur ab 2000 Display-Items (`LodMinItems`).
+- Pixeldichte halbiert (`LodPixelDensity` 0,5).
+- Strichlinien werden durchgezogen gezeichnet.
+- Ab 200 Textbefehlen (`LodMinTextCommands`) werden alle Texte als Balken gezeichnet (unabhängig von der Schwelle 3 px).
+- Der `EditorController` meldet bei Zoom/Pan `setInteracting(true)` und 150 ms nach der letzten Eingabe `setInteracting(false)`; dann folgt das volle Bild. Inkrementelle Änderungen (`updateItems`) wirken sofort auch auf das vereinfachte Bild.

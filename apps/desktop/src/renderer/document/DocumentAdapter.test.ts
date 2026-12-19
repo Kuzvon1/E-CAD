@@ -11,7 +11,7 @@ import { ecadError, err, ok } from '@ecad/core';
 import { describe, expect, it, vi } from 'vitest';
 import { DocumentAdapter } from './DocumentAdapter';
 
-function setup(options: { failApply?: boolean } = {}) {
+function setup(options: { failApply?: boolean; throwApply?: boolean } = {}) {
   let resetListener: ((e: DocumentResetEvent) => void) | undefined;
   let flushListener: ((e: FlushRequestedEvent) => void) | undefined;
   const gate: { release: (() => void) | null } = { release: null };
@@ -30,6 +30,7 @@ function setup(options: { failApply?: boolean } = {}) {
       });
     }
     order.push(`end:${String(request.baseRevision)}`);
+    if (options.throwApply === true) throw new Error('ipc down');
     if (options.failApply === true) return err(ecadError('REVISION_CONFLICT'));
     applied.push(request);
     serverRevision += 1;
@@ -104,6 +105,19 @@ describe('DocumentAdapter', () => {
     expect(t.order).toEqual(['start:0', 'end:0', 'start:1', 'end:1']);
     expect(t.applied.map((a) => a.baseRevision)).toEqual([0, 1]);
     expect(t.adapter.revision).toBe(2);
+  });
+
+  it('Ausnahme in applyChanges: Meldung, Resync, Warteschlange läuft nicht fest', async () => {
+    const t = setup({ throwApply: true });
+    await t.adapter.load();
+    t.adapter.execute(createPage());
+    t.adapter.execute(createPage());
+    await t.adapter.whenIdle();
+    await tick();
+    expect(t.errors).toHaveLength(1);
+    expect(t.errors[0]?.code).toBe('INTERNAL');
+    expect(t.adapter.pending).toBe(0);
+    expect(t.adapter.state?.pages.size).toBe(0);
   });
 
   it('Undo und Redo werden ebenfalls persistiert', async () => {

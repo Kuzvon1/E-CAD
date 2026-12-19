@@ -45,6 +45,7 @@ class FakeRenderer implements PageRenderer {
   updates: { changed: readonly DisplayItem[]; removed: readonly EntityId[] }[] = [];
   fitCalls = 0;
   viewportCalls: Viewport[] = [];
+  interacting: boolean[] = [];
   options: { gridVisible: boolean; snapEnabled: boolean } | null = null;
   disposed = false;
 
@@ -53,6 +54,9 @@ class FakeRenderer implements PageRenderer {
   }
   updateItems(changed: readonly DisplayItem[], removed: readonly EntityId[]): void {
     this.updates.push({ changed, removed });
+  }
+  setInteracting(on: boolean): void {
+    this.interacting.push(on);
   }
   setLayers(): void {
     // nicht benötigt
@@ -745,24 +749,17 @@ describe('EditorController: Kamera', () => {
     expect(s.controller.getStatus().cursor).toBeNull();
   });
 
-  it('Interaktions-LOD: bei vielen Objekten halbe Auflösung während der Geste, danach volles Bild', async () => {
+  it('Interaktions-LOD: Zoom meldet setInteracting(true), 150 ms später false; Liste bleibt unangetastet', async () => {
     vi.useFakeTimers();
     const s = await setup();
-    const inputs = Array.from({ length: 4000 }, (_, i) => ({
-      kind: 'line' as const,
-      pageId: s.pageId,
-      start: { x: (i % 100) * 400, y: Math.floor(i / 100) * 400 },
-      end: { x: (i % 100) * 400 + 200, y: Math.floor(i / 100) * 400 },
-      stroke: { color: null, width: null, lineType: null },
-    }));
-    s.adapter.execute(createObjects(inputs));
-    s.renderer.viewportCalls.length = 0;
+    const lists = s.renderer.lists.length;
     s.controller.wheel({ x: 500, y: 400, deltaY: -100 });
-    expect(s.renderer.viewportCalls.at(-1)?.devicePixelRatio).toBe(0.5);
     s.controller.wheel({ x: 500, y: 400, deltaY: -100 });
+    expect(s.renderer.interacting).toEqual([true]);
     vi.advanceTimersByTime(200);
-    expect(s.renderer.viewportCalls.at(-1)?.devicePixelRatio).toBe(1);
-    expect(s.renderer.lists.at(-1)?.items.length).toBeGreaterThan(4000);
+    expect(s.renderer.interacting).toEqual([true, false]);
+    expect(s.renderer.lists.length).toBe(lists);
+    expect(s.renderer.viewportCalls.every((v) => v.devicePixelRatio === 1)).toBe(true);
   });
 });
 
