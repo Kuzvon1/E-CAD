@@ -4,14 +4,11 @@ import type { DatabaseSync } from 'node:sqlite';
 import {
   ProjectInfoLimits,
   applyChangeSet,
-  canonicalEquals,
   createDocumentState,
   ecadError,
   err,
-  getEntity,
   ok,
   toDocumentSnapshot,
-  validateChangeSet,
   type ApplyChangesRequest,
   type ApplyChangesResult,
   type DocumentSnapshot,
@@ -234,27 +231,23 @@ export class ProjectSessionImpl implements ProjectDocumentSession {
       if (typeof cs !== 'object' || cs === null) {
         return err(ecadError('VALIDATION_FAILED', { field: 'changeSet' }, 'changeSet missing'));
       }
-      const shape = validateChangeSet(cs);
-      if (!shape.ok) return shape;
       const loaded = this.currentState();
       if (!loaded.ok) return loaded;
-      const state = loaded.value;
-      for (let i = 0; i < cs.changes.length; i++) {
-        const change = cs.changes[i];
-        if (change === undefined) continue;
-        const current = getEntity(state, change.kind, change.id) ?? null;
-        if (!canonicalEquals(change.before, current)) {
+      // applyChangeSet vergleicht `before` und validiert das Set (inkl. Struktur) selbst.
+      const next = applyChangeSet(loaded.value, cs);
+      if (!next.ok) {
+        const p = next.error.params ?? {};
+        if (next.error.code === 'INVALID_DOCUMENT_CHANGE' && p['reason'] === 'beforeMismatch') {
           return err(
             ecadError(
               'REVISION_CONFLICT',
-              { index: i, kind: change.kind },
+              { index: p['index'] ?? -1, kind: p['kind'] ?? '' },
               'before value does not match the stored state',
             ),
           );
         }
+        return next;
       }
-      const next = applyChangeSet(state, cs);
-      if (!next.ok) return next;
       if (cs.changes.length > 0) {
         this.writeChanges(cs);
         this.docState = next.value;

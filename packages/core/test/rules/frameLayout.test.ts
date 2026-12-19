@@ -42,12 +42,21 @@ describe('computeFrameLayout', () => {
   });
 
   it('A0 quer: Zonenzahl und Beschriftung, I und O entfallen', () => {
-    expect(A0l.zones?.columns).toHaveLength(23);
-    expect(A0l.zones?.columns.at(-1)?.label).toBe('23');
+    expect(A0l.zones?.columns).toHaveLength(24);
+    expect(A0l.zones?.columns.at(-1)?.label).toBe('24');
     const rows = A0l.zones?.rows.map((z) => z.label) ?? [];
     expect(rows.join('')).toBe('ABCDEFGHJKLMNPQRSTUVWXYZ'.slice(0, rows.length));
     expect(rows).not.toContain('I');
     expect(rows).not.toContain('O');
+  });
+
+  it('gerade Feldzahl je Richtung (ISO 5457), mindestens 2', () => {
+    for (const l of [A4p, A3l, A0l, layout(PageFormats.A2.height, PageFormats.A2.width)]) {
+      expect((l.zones?.columns.length ?? 1) % 2).toBe(0);
+      expect((l.zones?.rows.length ?? 1) % 2).toBe(0);
+    }
+    const tiny = computeFrameLayout(8000, 8000, frame, { width: 0, height: 0 });
+    expect(tiny.zones?.columns).toHaveLength(2);
   });
 
   it('Snapshot der drei Layouts', () => {

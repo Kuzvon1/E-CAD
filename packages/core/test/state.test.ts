@@ -401,6 +401,19 @@ describe('validateChangeSet (mit Zustand)', () => {
     expect(cycle).toBe('cycle');
   });
 
+  it('Vorlage mit builtinKey lässt sich nicht per ChangeSet anlegen', () => {
+    const t = golden.titleBlockTemplates[0];
+    if (t === undefined) throw new Error('fixture');
+    const fake = { ...t, id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', builtinKey: 'x' };
+    expect(
+      reason({ changes: [{ kind: 'titleBlockTemplate', id: fake.id, before: null, after: fake }] }),
+    ).toBe('builtinCreate');
+    const user = { ...fake, builtinKey: null };
+    expect(
+      reason({ changes: [{ kind: 'titleBlockTemplate', id: user.id, before: null, after: user }] }),
+    ).toBeNull();
+  });
+
   it('mitgelieferte Vorlage nicht ändern/löschen, benutzte nicht löschen', () => {
     const t = golden.titleBlockTemplates[0];
     if (t === undefined) throw new Error('fixture');

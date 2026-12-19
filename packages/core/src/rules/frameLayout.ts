@@ -10,7 +10,7 @@ import type { FrameDefinition } from '../contracts/titleBlock';
  * - Spalten werden von links mit 1, 2, 3 … beschriftet, Zeilen von oben mit A, B, C ….
  *   Die Buchstaben I und O entfallen (Verwechslung mit 1 und 0).
  * - Vereinfachung: Die Norm schreibt feste Teilungen je Blattformat vor; hier gilt stattdessen
- *   die Zielweite aus der Vorlage, Anzahl = gerundet(Länge / Zielweite), mindestens 1, und alle
+ *   die Zielweite aus der Vorlage, Anzahl = Länge / Zielweite, auf eine gerade Zahl gerundet (ISO 5457), mindestens 2, und alle
  *   Felder einer Seite sind (bis auf Rundung auf 1/100 mm) gleich breit.
  */
 
@@ -80,8 +80,8 @@ function requireInt(name: string, value: number, min: number): void {
  * ganzzahlig (1/100 mm). Wirft `RangeError` bei nicht ganzzahligen/negativen Eingaben oder wenn
  * der Rahmen kein positives Innenmaß mehr hat (Eingaben werden vorher von core validiert).
  * Anzahl der Felder bezieht sich auf die Länge der inneren Rahmenlinie; Trennlinien laufen quer
- * durch den Beschriftungsstreifen. Bei sehr kleinen Rahmen (< halbe Zielweite) bleibt es bei
- * einem Feld, das dann schmaler als die Hälfte der Zielweite ist.
+ * durch den Beschriftungsstreifen. Bei sehr kleinen Rahmen bleibt es bei
+ * zwei Feldern, die dann schmaler als die Zielweite sind.
  */
 export function computeFrameLayout(
   sheetWidth: Coord,
@@ -121,7 +121,8 @@ export function computeFrameLayout(
     y: inner.y + inner.height - titleBlockSize.height,
   };
   if (!z) return { outer, inner, zones: null, titleBlockOrigin };
-  const count = (len: number): number => Math.max(1, Math.round(len / z.targetSize));
+  // ISO 5457: gerade Teilung (Mittelmarken). Auf gerade Anzahl runden, mindestens 2.
+  const count = (len: number): number => Math.max(2, 2 * Math.round(len / z.targetSize / 2));
   return {
     outer,
     inner,
