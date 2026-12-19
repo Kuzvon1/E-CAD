@@ -105,6 +105,8 @@ export interface DeviceCommandFactories {
       readonly projectSymbolId: EntityId;
       readonly libraryVersion: string;
       readonly definition: SymbolDefinition;
+      /** Anschlussraster der Bibliothek; wird am Projektsymbol übernommen (fehlt → unverändert). */
+      readonly connectionGrid?: number;
     }[],
   ): Command;
   transformObjects(request: TransformRequest): Command;

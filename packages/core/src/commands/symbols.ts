@@ -60,6 +60,7 @@ export function updateProjectSymbolsFromLibrary(
     readonly projectSymbolId: EntityId;
     readonly libraryVersion: string;
     readonly definition: SymbolDefinition;
+    readonly connectionGrid?: number;
   }[],
 ): Command {
   return {
@@ -76,7 +77,12 @@ export function updateProjectSymbolsFromLibrary(
         if (s.definition.key !== u.definition.key) {
           return failResult('symbolKeyMismatch', { id: u.projectSymbolId });
         }
-        b.putSymbol({ ...s, libraryVersion: u.libraryVersion, definition: u.definition });
+        b.putSymbol({
+          ...s,
+          libraryVersion: u.libraryVersion,
+          connectionGrid: u.connectionGrid ?? s.connectionGrid,
+          definition: u.definition,
+        });
         cleanOverrides(b, s.id, u.definition);
       }
       return ok(b.build());

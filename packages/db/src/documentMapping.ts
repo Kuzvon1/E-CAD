@@ -149,12 +149,18 @@ export function rowToDevice(row: Row): Device {
 }
 
 export function rowToProjectSymbol(row: Row): ProjectSymbol {
+  const definition = jsonObject(row, 'definition') as unknown as ProjectSymbol['definition'];
+  // Die Spalte symbol_key (eindeutiger Index) muss zur Definition passen, sonst findet
+  // findProjectSymbol das falsche Symbol.
+  if (text(row, 'symbol_key') !== definition.key) {
+    throw new CorruptRowError('column symbol_key does not match definition.key');
+  }
   return {
     id: text(row, 'id'),
     libraryId: text(row, 'library_id'),
     libraryVersion: text(row, 'library_version'),
     connectionGrid: int(row, 'connection_grid'),
-    definition: jsonObject(row, 'definition') as unknown as ProjectSymbol['definition'],
+    definition,
   };
 }
 

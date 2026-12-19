@@ -2,6 +2,7 @@ import {
   ecadError,
   err,
   ok,
+  ProjectSymbolLibraryId,
   type EcadResult,
   type SymbolCatalog,
   type SymbolCategory,
@@ -142,6 +143,9 @@ export function createSymbolCatalog(): SymbolCatalog {
     addLibrary: (file): EcadResult<SymbolLibraryInfo> => {
       if (file.libraryId === builtinId) {
         return err(ecadError('INVALID_SYMBOL_LIBRARY', { reason: 'builtinId' }));
+      }
+      if (file.libraryId === ProjectSymbolLibraryId) {
+        return err(ecadError('INVALID_SYMBOL_LIBRARY', { reason: 'reservedId' }));
       }
       libs.set(file.libraryId, file);
       return ok(info(file, false));

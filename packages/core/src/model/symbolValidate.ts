@@ -370,6 +370,8 @@ function checkLibraryFile(raw: unknown): void {
   if (fv > SymbolLibraryFormat.version) fail('unsupportedVersion', 'library.formatVersion');
   const lib = str(r['libraryId'], 'library.libraryId', SymbolLimits.libraryIdMaxLength, 1);
   if (!LibraryIdPattern.test(lib)) fail('invalidKey', 'library.libraryId');
+  // 'project' ist den Projektsymbolen vorbehalten (sonst würden Bibliotheks- und Eigensymbole vermischt)
+  if (lib === ProjectSymbolLibraryId) fail('reservedId', 'library.libraryId');
   const version = str(r['version'], 'library.version', 32, 1);
   if (!VersionPattern.test(version)) fail('invalidVersion', 'library.version');
   localizedText(r['name'], 'library.name', SymbolLimits.nameMaxLength, true);

@@ -337,9 +337,14 @@ export function App({ api }: AppProps) {
     const symbols = [...current.projectSymbols.values()].filter(
       (symbol) => symbol.libraryId === 'project',
     );
-    const all = symbols.length > 0 ? symbols : [...current.projectSymbols.values()];
+    const all = symbols;
     if (all.length === 0) {
       setMessage({ text: tRef.current('symbolLibrary.noProjectSymbols'), kind: 'info' });
+      return;
+    }
+    const grid = all[0]?.connectionGrid ?? 250;
+    if (all.some((symbol) => symbol.connectionGrid !== grid)) {
+      setMessage({ text: tRef.current('symbolLibrary.mixedGrids'), kind: 'error' });
       return;
     }
     const file: SymbolLibraryFile = {
@@ -348,8 +353,9 @@ export function App({ api }: AppProps) {
       libraryId: 'user.project-symbols',
       version: '1.0.0',
       name: { de: 'Projektsymbole', en: 'Project symbols' },
-      license: 'CC0-1.0',
-      connectionGrid: all[0]?.connectionGrid ?? 250,
+      // eigene Werke des Anwenders: keine Lizenz vorgeben (Pflichtfeld → neutraler Verweis)
+      license: 'LicenseRef-User-Defined',
+      connectionGrid: grid,
       categories: [
         {
           id: 'project',
@@ -381,6 +387,7 @@ export function App({ api }: AppProps) {
         updates.push({
           projectSymbolId: symbol.id,
           libraryVersion: info.version,
+          connectionGrid: info.connectionGrid,
           definition,
         });
       }

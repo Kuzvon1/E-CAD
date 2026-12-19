@@ -248,6 +248,7 @@ const KnownReasons = new Set([
   'offGrid',
   'duplicateKey',
   'invalidKey',
+  'reservedId',
   'noGraphics',
   'tooFewPoints',
   'tooMany',
