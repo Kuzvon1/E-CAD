@@ -1,0 +1,1214 @@
+{
+  "nodes": [
+    {
+      "id": "f-a1",
+      "aspect": "function",
+      "parentId": null,
+      "code": "A1"
+    },
+    {
+      "id": "f-a1m2",
+      "aspect": "function",
+      "parentId": "f-a1",
+      "code": "M2"
+    },
+    {
+      "id": "f-a2",
+      "aspect": "function",
+      "parentId": null,
+      "code": "A2"
+    },
+    {
+      "id": "l-s1",
+      "aspect": "location",
+      "parentId": null,
+      "code": "S1"
+    },
+    {
+      "id": "l-s1x3",
+      "aspect": "location",
+      "parentId": "l-s1",
+      "code": "X3"
+    },
+    {
+      "id": "l-s2",
+      "aspect": "location",
+      "parentId": null,
+      "code": "S2"
+    }
+  ],
+  "format": [
+    {
+      "name": "a1s1k1 full repeatPrefix",
+      "style": "repeatPrefix",
+      "device": {
+        "functionNodeId": "f-a1",
+        "locationNodeId": "l-s1",
+        "productCode": "K1"
+      },
+      "mode": "full",
+      "relativeTo": null,
+      "expected": "=A1+S1-K1"
+    },
+    {
+      "name": "a1s1k1 productOnly repeatPrefix",
+      "style": "repeatPrefix",
+      "device": {
+        "functionNodeId": "f-a1",
+        "locationNodeId": "l-s1",
+        "productCode": "K1"
+      },
+      "mode": "productOnly",
+      "relativeTo": null,
+      "expected": "-K1"
+    },
+    {
+      "name": "a1s1k1 differing auf a1s1 repeatPrefix",
+      "style": "repeatPrefix",
+      "device": {
+        "functionNodeId": "f-a1",
+        "locationNodeId": "l-s1",
+        "productCode": "K1"
+      },
+      "mode": "differing",
+      "relativeTo": {
+        "functionNodeId": "f-a1",
+        "locationNodeId": "l-s1"
+      },
+      "expected": "-K1"
+    },
+    {
+      "name": "a1s1k1 differing auf a2s1 repeatPrefix",
+      "style": "repeatPrefix",
+      "device": {
+        "functionNodeId": "f-a1",
+        "locationNodeId": "l-s1",
+        "productCode": "K1"
+      },
+      "mode": "differing",
+      "relativeTo": {
+        "functionNodeId": "f-a2",
+        "locationNodeId": "l-s1"
+      },
+      "expected": "=A1-K1"
+    },
+    {
+      "name": "a1s1k1 differing auf none repeatPrefix",
+      "style": "repeatPrefix",
+      "device": {
+        "functionNodeId": "f-a1",
+        "locationNodeId": "l-s1",
+        "productCode": "K1"
+      },
+      "mode": "differing",
+      "relativeTo": {
+        "functionNodeId": null,
+        "locationNodeId": null
+      },
+      "expected": "=A1+S1-K1"
+    },
+    {
+      "name": "a1only full repeatPrefix",
+      "style": "repeatPrefix",
+      "device": {
+        "functionNodeId": "f-a1",
+        "locationNodeId": null,
+        "productCode": "Q2"
+      },
+      "mode": "full",
+      "relativeTo": null,
+      "expected": "=A1-Q2"
+    },
+    {
+      "name": "a1only productOnly repeatPrefix",
+      "style": "repeatPrefix",
+      "device": {
+        "functionNodeId": "f-a1",
+        "locationNodeId": null,
+        "productCode": "Q2"
+      },
+      "mode": "productOnly",
+      "relativeTo": null,
+      "expected": "-Q2"
+    },
+    {
+      "name": "a1only differing auf a1s1 repeatPrefix",
+      "style": "repeatPrefix",
+      "device": {
+        "functionNodeId": "f-a1",
+        "locationNodeId": null,
+        "productCode": "Q2"
+      },
+      "mode": "differing",
+      "relativeTo": {
+        "functionNodeId": "f-a1",
+        "locationNodeId": "l-s1"
+      },
+      "expected": "-Q2"
+    },
+    {
+      "name": "a1only differing auf a2s1 repeatPrefix",
+      "style": "repeatPrefix",
+      "device": {
+        "functionNodeId": "f-a1",
+        "locationNodeId": null,
+        "productCode": "Q2"
+      },
+      "mode": "differing",
+      "relativeTo": {
+        "functionNodeId": "f-a2",
+        "locationNodeId": "l-s1"
+      },
+      "expected": "=A1-Q2"
+    },
+    {
+      "name": "a1only differing auf none repeatPrefix",
+      "style": "repeatPrefix",
+      "device": {
+        "functionNodeId": "f-a1",
+        "locationNodeId": null,
+        "productCode": "Q2"
+      },
+      "mode": "differing",
+      "relativeTo": {
+        "functionNodeId": null,
+        "locationNodeId": null
+      },
+      "expected": "=A1-Q2"
+    },
+    {
+      "name": "s1only full repeatPrefix",
+      "style": "repeatPrefix",
+      "device": {
+        "functionNodeId": null,
+        "locationNodeId": "l-s1",
+        "productCode": "F10"
+      },
+      "mode": "full",
+      "relativeTo": null,
+      "expected": "+S1-F10"
+    },
+    {
+      "name": "s1only productOnly repeatPrefix",
+      "style": "repeatPrefix",
+      "device": {
+        "functionNodeId": null,
+        "locationNodeId": "l-s1",
+        "productCode": "F10"
+      },
+      "mode": "productOnly",
+      "relativeTo": null,
+      "expected": "-F10"
+    },
+    {
+      "name": "s1only differing auf a1s1 repeatPrefix",
+      "style": "repeatPrefix",
+      "device": {
+        "functionNodeId": null,
+        "locationNodeId": "l-s1",
+        "productCode": "F10"
+      },
+      "mode": "differing",
+      "relativeTo": {
+        "functionNodeId": "f-a1",
+        "locationNodeId": "l-s1"
+      },
+      "expected": "-F10"
+    },
+    {
+      "name": "s1only differing auf a2s1 repeatPrefix",
+      "style": "repeatPrefix",
+      "device": {
+        "functionNodeId": null,
+        "locationNodeId": "l-s1",
+        "productCode": "F10"
+      },
+      "mode": "differing",
+      "relativeTo": {
+        "functionNodeId": "f-a2",
+        "locationNodeId": "l-s1"
+      },
+      "expected": "-F10"
+    },
+    {
+      "name": "s1only differing auf none repeatPrefix",
+      "style": "repeatPrefix",
+      "device": {
+        "functionNodeId": null,
+        "locationNodeId": "l-s1",
+        "productCode": "F10"
+      },
+      "mode": "differing",
+      "relativeTo": {
+        "functionNodeId": null,
+        "locationNodeId": null
+      },
+      "expected": "+S1-F10"
+    },
+    {
+      "name": "bare full repeatPrefix",
+      "style": "repeatPrefix",
+      "device": {
+        "functionNodeId": null,
+        "locationNodeId": null,
+        "productCode": "K1"
+      },
+      "mode": "full",
+      "relativeTo": null,
+      "expected": "-K1"
+    },
+    {
+      "name": "bare productOnly repeatPrefix",
+      "style": "repeatPrefix",
+      "device": {
+        "functionNodeId": null,
+        "locationNodeId": null,
+        "productCode": "K1"
+      },
+      "mode": "productOnly",
+      "relativeTo": null,
+      "expected": "-K1"
+    },
+    {
+      "name": "bare differing auf a1s1 repeatPrefix",
+      "style": "repeatPrefix",
+      "device": {
+        "functionNodeId": null,
+        "locationNodeId": null,
+        "productCode": "K1"
+      },
+      "mode": "differing",
+      "relativeTo": {
+        "functionNodeId": "f-a1",
+        "locationNodeId": "l-s1"
+      },
+      "expected": "-K1"
+    },
+    {
+      "name": "bare differing auf a2s1 repeatPrefix",
+      "style": "repeatPrefix",
+      "device": {
+        "functionNodeId": null,
+        "locationNodeId": null,
+        "productCode": "K1"
+      },
+      "mode": "differing",
+      "relativeTo": {
+        "functionNodeId": "f-a2",
+        "locationNodeId": "l-s1"
+      },
+      "expected": "-K1"
+    },
+    {
+      "name": "bare differing auf none repeatPrefix",
+      "style": "repeatPrefix",
+      "device": {
+        "functionNodeId": null,
+        "locationNodeId": null,
+        "productCode": "K1"
+      },
+      "mode": "differing",
+      "relativeTo": {
+        "functionNodeId": null,
+        "locationNodeId": null
+      },
+      "expected": "-K1"
+    },
+    {
+      "name": "deep full repeatPrefix",
+      "style": "repeatPrefix",
+      "device": {
+        "functionNodeId": "f-a1m2",
+        "locationNodeId": "l-s1x3",
+        "productCode": "QA12"
+      },
+      "mode": "full",
+      "relativeTo": null,
+      "expected": "=A1=M2+S1+X3-QA12"
+    },
+    {
+      "name": "deep productOnly repeatPrefix",
+      "style": "repeatPrefix",
+      "device": {
+        "functionNodeId": "f-a1m2",
+        "locationNodeId": "l-s1x3",
+        "productCode": "QA12"
+      },
+      "mode": "productOnly",
+      "relativeTo": null,
+      "expected": "-QA12"
+    },
+    {
+      "name": "deep differing auf a1s1 repeatPrefix",
+      "style": "repeatPrefix",
+      "device": {
+        "functionNodeId": "f-a1m2",
+        "locationNodeId": "l-s1x3",
+        "productCode": "QA12"
+      },
+      "mode": "differing",
+      "relativeTo": {
+        "functionNodeId": "f-a1",
+        "locationNodeId": "l-s1"
+      },
+      "expected": "=A1=M2+S1+X3-QA12"
+    },
+    {
+      "name": "deep differing auf a2s1 repeatPrefix",
+      "style": "repeatPrefix",
+      "device": {
+        "functionNodeId": "f-a1m2",
+        "locationNodeId": "l-s1x3",
+        "productCode": "QA12"
+      },
+      "mode": "differing",
+      "relativeTo": {
+        "functionNodeId": "f-a2",
+        "locationNodeId": "l-s1"
+      },
+      "expected": "=A1=M2+S1+X3-QA12"
+    },
+    {
+      "name": "deep differing auf none repeatPrefix",
+      "style": "repeatPrefix",
+      "device": {
+        "functionNodeId": "f-a1m2",
+        "locationNodeId": "l-s1x3",
+        "productCode": "QA12"
+      },
+      "mode": "differing",
+      "relativeTo": {
+        "functionNodeId": null,
+        "locationNodeId": null
+      },
+      "expected": "=A1=M2+S1+X3-QA12"
+    },
+    {
+      "name": "empty full repeatPrefix",
+      "style": "repeatPrefix",
+      "device": {
+        "functionNodeId": "f-a1",
+        "locationNodeId": "l-s1",
+        "productCode": ""
+      },
+      "mode": "full",
+      "relativeTo": null,
+      "expected": "=A1+S1-?"
+    },
+    {
+      "name": "empty productOnly repeatPrefix",
+      "style": "repeatPrefix",
+      "device": {
+        "functionNodeId": "f-a1",
+        "locationNodeId": "l-s1",
+        "productCode": ""
+      },
+      "mode": "productOnly",
+      "relativeTo": null,
+      "expected": "-?"
+    },
+    {
+      "name": "empty differing auf a1s1 repeatPrefix",
+      "style": "repeatPrefix",
+      "device": {
+        "functionNodeId": "f-a1",
+        "locationNodeId": "l-s1",
+        "productCode": ""
+      },
+      "mode": "differing",
+      "relativeTo": {
+        "functionNodeId": "f-a1",
+        "locationNodeId": "l-s1"
+      },
+      "expected": "-?"
+    },
+    {
+      "name": "empty differing auf a2s1 repeatPrefix",
+      "style": "repeatPrefix",
+      "device": {
+        "functionNodeId": "f-a1",
+        "locationNodeId": "l-s1",
+        "productCode": ""
+      },
+      "mode": "differing",
+      "relativeTo": {
+        "functionNodeId": "f-a2",
+        "locationNodeId": "l-s1"
+      },
+      "expected": "=A1-?"
+    },
+    {
+      "name": "empty differing auf none repeatPrefix",
+      "style": "repeatPrefix",
+      "device": {
+        "functionNodeId": "f-a1",
+        "locationNodeId": "l-s1",
+        "productCode": ""
+      },
+      "mode": "differing",
+      "relativeTo": {
+        "functionNodeId": null,
+        "locationNodeId": null
+      },
+      "expected": "=A1+S1-?"
+    },
+    {
+      "name": "a2s2 full repeatPrefix",
+      "style": "repeatPrefix",
+      "device": {
+        "functionNodeId": "f-a2",
+        "locationNodeId": "l-s2",
+        "productCode": "X1"
+      },
+      "mode": "full",
+      "relativeTo": null,
+      "expected": "=A2+S2-X1"
+    },
+    {
+      "name": "a2s2 productOnly repeatPrefix",
+      "style": "repeatPrefix",
+      "device": {
+        "functionNodeId": "f-a2",
+        "locationNodeId": "l-s2",
+        "productCode": "X1"
+      },
+      "mode": "productOnly",
+      "relativeTo": null,
+      "expected": "-X1"
+    },
+    {
+      "name": "a2s2 differing auf a1s1 repeatPrefix",
+      "style": "repeatPrefix",
+      "device": {
+        "functionNodeId": "f-a2",
+        "locationNodeId": "l-s2",
+        "productCode": "X1"
+      },
+      "mode": "differing",
+      "relativeTo": {
+        "functionNodeId": "f-a1",
+        "locationNodeId": "l-s1"
+      },
+      "expected": "=A2+S2-X1"
+    },
+    {
+      "name": "a2s2 differing auf a2s1 repeatPrefix",
+      "style": "repeatPrefix",
+      "device": {
+        "functionNodeId": "f-a2",
+        "locationNodeId": "l-s2",
+        "productCode": "X1"
+      },
+      "mode": "differing",
+      "relativeTo": {
+        "functionNodeId": "f-a2",
+        "locationNodeId": "l-s1"
+      },
+      "expected": "+S2-X1"
+    },
+    {
+      "name": "a2s2 differing auf none repeatPrefix",
+      "style": "repeatPrefix",
+      "device": {
+        "functionNodeId": "f-a2",
+        "locationNodeId": "l-s2",
+        "productCode": "X1"
+      },
+      "mode": "differing",
+      "relativeTo": {
+        "functionNodeId": null,
+        "locationNodeId": null
+      },
+      "expected": "=A2+S2-X1"
+    },
+    {
+      "name": "a1s1k1 full dotSeparated",
+      "style": "dotSeparated",
+      "device": {
+        "functionNodeId": "f-a1",
+        "locationNodeId": "l-s1",
+        "productCode": "K1"
+      },
+      "mode": "full",
+      "relativeTo": null,
+      "expected": "=A1+S1-K1"
+    },
+    {
+      "name": "a1s1k1 productOnly dotSeparated",
+      "style": "dotSeparated",
+      "device": {
+        "functionNodeId": "f-a1",
+        "locationNodeId": "l-s1",
+        "productCode": "K1"
+      },
+      "mode": "productOnly",
+      "relativeTo": null,
+      "expected": "-K1"
+    },
+    {
+      "name": "a1s1k1 differing auf a1s1 dotSeparated",
+      "style": "dotSeparated",
+      "device": {
+        "functionNodeId": "f-a1",
+        "locationNodeId": "l-s1",
+        "productCode": "K1"
+      },
+      "mode": "differing",
+      "relativeTo": {
+        "functionNodeId": "f-a1",
+        "locationNodeId": "l-s1"
+      },
+      "expected": "-K1"
+    },
+    {
+      "name": "a1s1k1 differing auf a2s1 dotSeparated",
+      "style": "dotSeparated",
+      "device": {
+        "functionNodeId": "f-a1",
+        "locationNodeId": "l-s1",
+        "productCode": "K1"
+      },
+      "mode": "differing",
+      "relativeTo": {
+        "functionNodeId": "f-a2",
+        "locationNodeId": "l-s1"
+      },
+      "expected": "=A1-K1"
+    },
+    {
+      "name": "a1s1k1 differing auf none dotSeparated",
+      "style": "dotSeparated",
+      "device": {
+        "functionNodeId": "f-a1",
+        "locationNodeId": "l-s1",
+        "productCode": "K1"
+      },
+      "mode": "differing",
+      "relativeTo": {
+        "functionNodeId": null,
+        "locationNodeId": null
+      },
+      "expected": "=A1+S1-K1"
+    },
+    {
+      "name": "a1only full dotSeparated",
+      "style": "dotSeparated",
+      "device": {
+        "functionNodeId": "f-a1",
+        "locationNodeId": null,
+        "productCode": "Q2"
+      },
+      "mode": "full",
+      "relativeTo": null,
+      "expected": "=A1-Q2"
+    },
+    {
+      "name": "a1only productOnly dotSeparated",
+      "style": "dotSeparated",
+      "device": {
+        "functionNodeId": "f-a1",
+        "locationNodeId": null,
+        "productCode": "Q2"
+      },
+      "mode": "productOnly",
+      "relativeTo": null,
+      "expected": "-Q2"
+    },
+    {
+      "name": "a1only differing auf a1s1 dotSeparated",
+      "style": "dotSeparated",
+      "device": {
+        "functionNodeId": "f-a1",
+        "locationNodeId": null,
+        "productCode": "Q2"
+      },
+      "mode": "differing",
+      "relativeTo": {
+        "functionNodeId": "f-a1",
+        "locationNodeId": "l-s1"
+      },
+      "expected": "-Q2"
+    },
+    {
+      "name": "a1only differing auf a2s1 dotSeparated",
+      "style": "dotSeparated",
+      "device": {
+        "functionNodeId": "f-a1",
+        "locationNodeId": null,
+        "productCode": "Q2"
+      },
+      "mode": "differing",
+      "relativeTo": {
+        "functionNodeId": "f-a2",
+        "locationNodeId": "l-s1"
+      },
+      "expected": "=A1-Q2"
+    },
+    {
+      "name": "a1only differing auf none dotSeparated",
+      "style": "dotSeparated",
+      "device": {
+        "functionNodeId": "f-a1",
+        "locationNodeId": null,
+        "productCode": "Q2"
+      },
+      "mode": "differing",
+      "relativeTo": {
+        "functionNodeId": null,
+        "locationNodeId": null
+      },
+      "expected": "=A1-Q2"
+    },
+    {
+      "name": "s1only full dotSeparated",
+      "style": "dotSeparated",
+      "device": {
+        "functionNodeId": null,
+        "locationNodeId": "l-s1",
+        "productCode": "F10"
+      },
+      "mode": "full",
+      "relativeTo": null,
+      "expected": "+S1-F10"
+    },
+    {
+      "name": "s1only productOnly dotSeparated",
+      "style": "dotSeparated",
+      "device": {
+        "functionNodeId": null,
+        "locationNodeId": "l-s1",
+        "productCode": "F10"
+      },
+      "mode": "productOnly",
+      "relativeTo": null,
+      "expected": "-F10"
+    },
+    {
+      "name": "s1only differing auf a1s1 dotSeparated",
+      "style": "dotSeparated",
+      "device": {
+        "functionNodeId": null,
+        "locationNodeId": "l-s1",
+        "productCode": "F10"
+      },
+      "mode": "differing",
+      "relativeTo": {
+        "functionNodeId": "f-a1",
+        "locationNodeId": "l-s1"
+      },
+      "expected": "-F10"
+    },
+    {
+      "name": "s1only differing auf a2s1 dotSeparated",
+      "style": "dotSeparated",
+      "device": {
+        "functionNodeId": null,
+        "locationNodeId": "l-s1",
+        "productCode": "F10"
+      },
+      "mode": "differing",
+      "relativeTo": {
+        "functionNodeId": "f-a2",
+        "locationNodeId": "l-s1"
+      },
+      "expected": "-F10"
+    },
+    {
+      "name": "s1only differing auf none dotSeparated",
+      "style": "dotSeparated",
+      "device": {
+        "functionNodeId": null,
+        "locationNodeId": "l-s1",
+        "productCode": "F10"
+      },
+      "mode": "differing",
+      "relativeTo": {
+        "functionNodeId": null,
+        "locationNodeId": null
+      },
+      "expected": "+S1-F10"
+    },
+    {
+      "name": "bare full dotSeparated",
+      "style": "dotSeparated",
+      "device": {
+        "functionNodeId": null,
+        "locationNodeId": null,
+        "productCode": "K1"
+      },
+      "mode": "full",
+      "relativeTo": null,
+      "expected": "-K1"
+    },
+    {
+      "name": "bare productOnly dotSeparated",
+      "style": "dotSeparated",
+      "device": {
+        "functionNodeId": null,
+        "locationNodeId": null,
+        "productCode": "K1"
+      },
+      "mode": "productOnly",
+      "relativeTo": null,
+      "expected": "-K1"
+    },
+    {
+      "name": "bare differing auf a1s1 dotSeparated",
+      "style": "dotSeparated",
+      "device": {
+        "functionNodeId": null,
+        "locationNodeId": null,
+        "productCode": "K1"
+      },
+      "mode": "differing",
+      "relativeTo": {
+        "functionNodeId": "f-a1",
+        "locationNodeId": "l-s1"
+      },
+      "expected": "-K1"
+    },
+    {
+      "name": "bare differing auf a2s1 dotSeparated",
+      "style": "dotSeparated",
+      "device": {
+        "functionNodeId": null,
+        "locationNodeId": null,
+        "productCode": "K1"
+      },
+      "mode": "differing",
+      "relativeTo": {
+        "functionNodeId": "f-a2",
+        "locationNodeId": "l-s1"
+      },
+      "expected": "-K1"
+    },
+    {
+      "name": "bare differing auf none dotSeparated",
+      "style": "dotSeparated",
+      "device": {
+        "functionNodeId": null,
+        "locationNodeId": null,
+        "productCode": "K1"
+      },
+      "mode": "differing",
+      "relativeTo": {
+        "functionNodeId": null,
+        "locationNodeId": null
+      },
+      "expected": "-K1"
+    },
+    {
+      "name": "deep full dotSeparated",
+      "style": "dotSeparated",
+      "device": {
+        "functionNodeId": "f-a1m2",
+        "locationNodeId": "l-s1x3",
+        "productCode": "QA12"
+      },
+      "mode": "full",
+      "relativeTo": null,
+      "expected": "=A1.M2+S1.X3-QA12"
+    },
+    {
+      "name": "deep productOnly dotSeparated",
+      "style": "dotSeparated",
+      "device": {
+        "functionNodeId": "f-a1m2",
+        "locationNodeId": "l-s1x3",
+        "productCode": "QA12"
+      },
+      "mode": "productOnly",
+      "relativeTo": null,
+      "expected": "-QA12"
+    },
+    {
+      "name": "deep differing auf a1s1 dotSeparated",
+      "style": "dotSeparated",
+      "device": {
+        "functionNodeId": "f-a1m2",
+        "locationNodeId": "l-s1x3",
+        "productCode": "QA12"
+      },
+      "mode": "differing",
+      "relativeTo": {
+        "functionNodeId": "f-a1",
+        "locationNodeId": "l-s1"
+      },
+      "expected": "=A1.M2+S1.X3-QA12"
+    },
+    {
+      "name": "deep differing auf a2s1 dotSeparated",
+      "style": "dotSeparated",
+      "device": {
+        "functionNodeId": "f-a1m2",
+        "locationNodeId": "l-s1x3",
+        "productCode": "QA12"
+      },
+      "mode": "differing",
+      "relativeTo": {
+        "functionNodeId": "f-a2",
+        "locationNodeId": "l-s1"
+      },
+      "expected": "=A1.M2+S1.X3-QA12"
+    },
+    {
+      "name": "deep differing auf none dotSeparated",
+      "style": "dotSeparated",
+      "device": {
+        "functionNodeId": "f-a1m2",
+        "locationNodeId": "l-s1x3",
+        "productCode": "QA12"
+      },
+      "mode": "differing",
+      "relativeTo": {
+        "functionNodeId": null,
+        "locationNodeId": null
+      },
+      "expected": "=A1.M2+S1.X3-QA12"
+    },
+    {
+      "name": "empty full dotSeparated",
+      "style": "dotSeparated",
+      "device": {
+        "functionNodeId": "f-a1",
+        "locationNodeId": "l-s1",
+        "productCode": ""
+      },
+      "mode": "full",
+      "relativeTo": null,
+      "expected": "=A1+S1-?"
+    },
+    {
+      "name": "empty productOnly dotSeparated",
+      "style": "dotSeparated",
+      "device": {
+        "functionNodeId": "f-a1",
+        "locationNodeId": "l-s1",
+        "productCode": ""
+      },
+      "mode": "productOnly",
+      "relativeTo": null,
+      "expected": "-?"
+    },
+    {
+      "name": "empty differing auf a1s1 dotSeparated",
+      "style": "dotSeparated",
+      "device": {
+        "functionNodeId": "f-a1",
+        "locationNodeId": "l-s1",
+        "productCode": ""
+      },
+      "mode": "differing",
+      "relativeTo": {
+        "functionNodeId": "f-a1",
+        "locationNodeId": "l-s1"
+      },
+      "expected": "-?"
+    },
+    {
+      "name": "empty differing auf a2s1 dotSeparated",
+      "style": "dotSeparated",
+      "device": {
+        "functionNodeId": "f-a1",
+        "locationNodeId": "l-s1",
+        "productCode": ""
+      },
+      "mode": "differing",
+      "relativeTo": {
+        "functionNodeId": "f-a2",
+        "locationNodeId": "l-s1"
+      },
+      "expected": "=A1-?"
+    },
+    {
+      "name": "empty differing auf none dotSeparated",
+      "style": "dotSeparated",
+      "device": {
+        "functionNodeId": "f-a1",
+        "locationNodeId": "l-s1",
+        "productCode": ""
+      },
+      "mode": "differing",
+      "relativeTo": {
+        "functionNodeId": null,
+        "locationNodeId": null
+      },
+      "expected": "=A1+S1-?"
+    },
+    {
+      "name": "a2s2 full dotSeparated",
+      "style": "dotSeparated",
+      "device": {
+        "functionNodeId": "f-a2",
+        "locationNodeId": "l-s2",
+        "productCode": "X1"
+      },
+      "mode": "full",
+      "relativeTo": null,
+      "expected": "=A2+S2-X1"
+    },
+    {
+      "name": "a2s2 productOnly dotSeparated",
+      "style": "dotSeparated",
+      "device": {
+        "functionNodeId": "f-a2",
+        "locationNodeId": "l-s2",
+        "productCode": "X1"
+      },
+      "mode": "productOnly",
+      "relativeTo": null,
+      "expected": "-X1"
+    },
+    {
+      "name": "a2s2 differing auf a1s1 dotSeparated",
+      "style": "dotSeparated",
+      "device": {
+        "functionNodeId": "f-a2",
+        "locationNodeId": "l-s2",
+        "productCode": "X1"
+      },
+      "mode": "differing",
+      "relativeTo": {
+        "functionNodeId": "f-a1",
+        "locationNodeId": "l-s1"
+      },
+      "expected": "=A2+S2-X1"
+    },
+    {
+      "name": "a2s2 differing auf a2s1 dotSeparated",
+      "style": "dotSeparated",
+      "device": {
+        "functionNodeId": "f-a2",
+        "locationNodeId": "l-s2",
+        "productCode": "X1"
+      },
+      "mode": "differing",
+      "relativeTo": {
+        "functionNodeId": "f-a2",
+        "locationNodeId": "l-s1"
+      },
+      "expected": "+S2-X1"
+    },
+    {
+      "name": "a2s2 differing auf none dotSeparated",
+      "style": "dotSeparated",
+      "device": {
+        "functionNodeId": "f-a2",
+        "locationNodeId": "l-s2",
+        "productCode": "X1"
+      },
+      "mode": "differing",
+      "relativeTo": {
+        "functionNodeId": null,
+        "locationNodeId": null
+      },
+      "expected": "=A2+S2-X1"
+    }
+  ],
+  "parse": [
+    {
+      "text": "=A1+S1-K1",
+      "style": "repeatPrefix",
+      "ok": {
+        "functionCodes": ["A1"],
+        "locationCodes": ["S1"],
+        "productCode": "K1"
+      }
+    },
+    {
+      "text": "-K1",
+      "style": "repeatPrefix",
+      "ok": {
+        "functionCodes": [],
+        "locationCodes": [],
+        "productCode": "K1"
+      }
+    },
+    {
+      "text": "K1",
+      "style": "repeatPrefix",
+      "ok": {
+        "functionCodes": [],
+        "locationCodes": [],
+        "productCode": "K1"
+      }
+    },
+    {
+      "text": "  K12 ",
+      "style": "dotSeparated",
+      "ok": {
+        "functionCodes": [],
+        "locationCodes": [],
+        "productCode": "K12"
+      }
+    },
+    {
+      "text": "=A1=M2+S1-QA3",
+      "style": "repeatPrefix",
+      "ok": {
+        "functionCodes": ["A1", "M2"],
+        "locationCodes": ["S1"],
+        "productCode": "QA3"
+      }
+    },
+    {
+      "text": "=A1.M2+S1.X3-QA3",
+      "style": "dotSeparated",
+      "ok": {
+        "functionCodes": ["A1", "M2"],
+        "locationCodes": ["S1", "X3"],
+        "productCode": "QA3"
+      }
+    },
+    {
+      "text": "+S1-K1",
+      "style": "repeatPrefix",
+      "ok": {
+        "functionCodes": [],
+        "locationCodes": ["S1"],
+        "productCode": "K1"
+      }
+    },
+    {
+      "text": "=A1",
+      "style": "repeatPrefix",
+      "ok": {
+        "functionCodes": ["A1"],
+        "locationCodes": [],
+        "productCode": ""
+      }
+    },
+    {
+      "text": "",
+      "style": "repeatPrefix",
+      "fail": "empty"
+    },
+    {
+      "text": "   ",
+      "style": "repeatPrefix",
+      "fail": "empty"
+    },
+    {
+      "text": "k1",
+      "style": "repeatPrefix",
+      "fail": "lowercase"
+    },
+    {
+      "text": "=A1+-K1",
+      "style": "repeatPrefix",
+      "fail": "emptySegment"
+    },
+    {
+      "text": "=A1.M2-K1",
+      "style": "repeatPrefix",
+      "fail": "misplacedSeparator"
+    },
+    {
+      "text": "=A1=M2-K1",
+      "style": "dotSeparated",
+      "fail": "misplacedSeparator"
+    },
+    {
+      "text": "-K1-K2",
+      "style": "repeatPrefix",
+      "fail": "tooDeep"
+    },
+    {
+      "text": "K1$",
+      "style": "repeatPrefix",
+      "fail": "invalidChar"
+    },
+    {
+      "text": "-1K",
+      "style": "repeatPrefix",
+      "fail": "mustStartWithLetter"
+    }
+  ],
+  "productCodes": [
+    {
+      "code": "K1",
+      "valid": true,
+      "hint": null
+    },
+    {
+      "code": "QA12",
+      "valid": true,
+      "hint": null
+    },
+    {
+      "code": "KF1",
+      "valid": true,
+      "hint": null
+    },
+    {
+      "code": "X10",
+      "valid": true,
+      "hint": null
+    },
+    {
+      "code": "K",
+      "valid": true,
+      "hint": "noNumber"
+    },
+    {
+      "code": "K1A",
+      "valid": true,
+      "hint": "unusualPattern"
+    },
+    {
+      "code": "K1.2",
+      "valid": false,
+      "reason": "invalidChar"
+    },
+    {
+      "code": "I1",
+      "valid": true,
+      "hint": "ambiguousLetter"
+    },
+    {
+      "code": "O2",
+      "valid": true,
+      "hint": "ambiguousLetter"
+    },
+    {
+      "code": "",
+      "valid": false,
+      "reason": "empty"
+    },
+    {
+      "code": "k1",
+      "valid": false,
+      "reason": "lowercase"
+    },
+    {
+      "code": "Ä1",
+      "valid": false,
+      "reason": "umlaut"
+    },
+    {
+      "code": "1K",
+      "valid": false,
+      "reason": "mustStartWithLetter"
+    },
+    {
+      "code": "K-1",
+      "valid": false,
+      "reason": "invalidChar"
+    },
+    {
+      "code": "ABCDEFGHIJKLMNOP1",
+      "valid": false,
+      "reason": "tooLong"
+    },
+    {
+      "code": "ABCDEFGHIJKLMNO1",
+      "valid": true,
+      "hint": "unusualPattern"
+    },
+    {
+      "code": "K 1",
+      "valid": false,
+      "reason": "invalidChar"
+    }
+  ]
+}
