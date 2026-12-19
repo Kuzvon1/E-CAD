@@ -1,0 +1,112 @@
+{
+  "categoryId": "coils",
+  "connections": [
+    {
+      "defaultName": "A1",
+      "direction": "up",
+      "id": "c1",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "defaultName": "A2",
+      "direction": "down",
+      "id": "c2",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 1200
+      }
+    }
+  ],
+  "description": {
+    "de": "Spule allgemein, allpolige Darstellung.",
+    "en": "Coil, general, multi-line representation."
+  },
+  "functionKind": "coil",
+  "graphics": [
+    {
+      "filled": false,
+      "height": 800,
+      "kind": "rectangle",
+      "origin": {
+        "x": -400,
+        "y": 200
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      },
+      "width": 800
+    },
+    {
+      "end": {
+        "x": 0,
+        "y": 200
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 0
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 0,
+        "y": 1200
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 1000
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    }
+  ],
+  "key": "coil.general",
+  "keywords": ["Antrieb", "actuator"],
+  "name": {
+    "de": "Spule allgemein",
+    "en": "Coil, general"
+  },
+  "representation": "multiLine",
+  "revision": 1,
+  "textSlots": [
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "designation",
+      "position": {
+        "x": -600,
+        "y": 600
+      },
+      "rotation": 0,
+      "source": "device.designation",
+      "vAlign": "middle"
+    },
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "description",
+      "position": {
+        "x": -600,
+        "y": 1000
+      },
+      "rotation": 0,
+      "source": "device.description",
+      "vAlign": "middle"
+    }
+  ]
+}

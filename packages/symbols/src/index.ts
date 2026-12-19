@@ -1,2 +1,13 @@
-// Paketgerüst (M0). Implementierung folgt durch den zuständigen Fachagent, siehe docs/plans/M0.md.
-export {};
+// Öffentliche API von @ecad/symbols: mitgelieferte Bibliothek, Katalog, SVG-Ausgabe, Strukturprüfung.
+export { BuiltinLibraryId, builtinLibrary, builtinSymbolsByCategory } from './library';
+export { createSymbolCatalog } from './catalog';
+export {
+  catalogToSvg,
+  symbolBounds,
+  symbolSvgElements,
+  symbolToSvg,
+  type CatalogSvgOptions,
+  type SymbolBounds,
+  type SymbolSvgOptions,
+} from './svg';
+export { checkSymbolDefinition, checkSymbolLibrary } from './check';

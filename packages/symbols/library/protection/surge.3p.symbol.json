@@ -1,0 +1,321 @@
+{
+  "categoryId": "protection",
+  "connections": [
+    {
+      "defaultName": "1",
+      "direction": "up",
+      "id": "c1",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "defaultName": "2",
+      "direction": "down",
+      "id": "c2",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 1200
+      }
+    },
+    {
+      "defaultName": "3",
+      "direction": "up",
+      "id": "c3",
+      "nameLabel": null,
+      "position": {
+        "x": 800,
+        "y": 0
+      }
+    },
+    {
+      "defaultName": "4",
+      "direction": "down",
+      "id": "c4",
+      "nameLabel": null,
+      "position": {
+        "x": 800,
+        "y": 1200
+      }
+    },
+    {
+      "defaultName": "5",
+      "direction": "up",
+      "id": "c5",
+      "nameLabel": null,
+      "position": {
+        "x": 1600,
+        "y": 0
+      }
+    },
+    {
+      "defaultName": "6",
+      "direction": "down",
+      "id": "c6",
+      "nameLabel": null,
+      "position": {
+        "x": 1600,
+        "y": 1200
+      }
+    }
+  ],
+  "description": {
+    "de": "Überspannungsschutz, 3-polig, allpolige Darstellung.",
+    "en": "Surge protector, 3-pole, multi-line representation."
+  },
+  "functionKind": "surgeProtector",
+  "graphics": [
+    {
+      "end": {
+        "x": 0,
+        "y": 200
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 0
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "filled": false,
+      "height": 800,
+      "kind": "rectangle",
+      "origin": {
+        "x": -200,
+        "y": 200
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      },
+      "width": 400
+    },
+    {
+      "end": {
+        "x": 0,
+        "y": 1200
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 1000
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "closed": false,
+      "filled": false,
+      "kind": "polyline",
+      "points": [
+        {
+          "x": 100,
+          "y": 350
+        },
+        {
+          "x": -100,
+          "y": 600
+        },
+        {
+          "x": 100,
+          "y": 600
+        },
+        {
+          "x": -100,
+          "y": 850
+        }
+      ],
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 800,
+        "y": 200
+      },
+      "kind": "line",
+      "start": {
+        "x": 800,
+        "y": 0
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "filled": false,
+      "height": 800,
+      "kind": "rectangle",
+      "origin": {
+        "x": 600,
+        "y": 200
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      },
+      "width": 400
+    },
+    {
+      "end": {
+        "x": 800,
+        "y": 1200
+      },
+      "kind": "line",
+      "start": {
+        "x": 800,
+        "y": 1000
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "closed": false,
+      "filled": false,
+      "kind": "polyline",
+      "points": [
+        {
+          "x": 900,
+          "y": 350
+        },
+        {
+          "x": 700,
+          "y": 600
+        },
+        {
+          "x": 900,
+          "y": 600
+        },
+        {
+          "x": 700,
+          "y": 850
+        }
+      ],
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 1600,
+        "y": 200
+      },
+      "kind": "line",
+      "start": {
+        "x": 1600,
+        "y": 0
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "filled": false,
+      "height": 800,
+      "kind": "rectangle",
+      "origin": {
+        "x": 1400,
+        "y": 200
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      },
+      "width": 400
+    },
+    {
+      "end": {
+        "x": 1600,
+        "y": 1200
+      },
+      "kind": "line",
+      "start": {
+        "x": 1600,
+        "y": 1000
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "closed": false,
+      "filled": false,
+      "kind": "polyline",
+      "points": [
+        {
+          "x": 1700,
+          "y": 350
+        },
+        {
+          "x": 1500,
+          "y": 600
+        },
+        {
+          "x": 1700,
+          "y": 600
+        },
+        {
+          "x": 1500,
+          "y": 850
+        }
+      ],
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    }
+  ],
+  "key": "surge.3p",
+  "keywords": ["Überspannungsableiter", "Blitzschutz", "SPD", "surge arrester"],
+  "name": {
+    "de": "Überspannungsschutz, 3-polig",
+    "en": "Surge protector, 3-pole"
+  },
+  "representation": "multiLine",
+  "revision": 1,
+  "textSlots": [
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "designation",
+      "position": {
+        "x": -400,
+        "y": 600
+      },
+      "rotation": 0,
+      "source": "device.designation",
+      "vAlign": "middle"
+    },
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "description",
+      "position": {
+        "x": -400,
+        "y": 1000
+      },
+      "rotation": 0,
+      "source": "device.description",
+      "vAlign": "middle"
+    }
+  ]
+}

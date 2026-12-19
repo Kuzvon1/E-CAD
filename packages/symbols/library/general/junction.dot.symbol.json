@@ -1,0 +1,44 @@
+{
+  "categoryId": "general",
+  "connections": [
+    {
+      "defaultName": "",
+      "direction": "up",
+      "id": "c1",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 0
+      }
+    }
+  ],
+  "description": {
+    "de": "Verbindungspunkt, allpolige Darstellung.",
+    "en": "Junction point, multi-line representation."
+  },
+  "functionKind": "graphic",
+  "graphics": [
+    {
+      "center": {
+        "x": 0,
+        "y": 0
+      },
+      "filled": true,
+      "kind": "circle",
+      "radius": 100,
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    }
+  ],
+  "key": "junction.dot",
+  "keywords": ["Knoten", "Punkt", "dot", "node"],
+  "name": {
+    "de": "Verbindungspunkt",
+    "en": "Junction point"
+  },
+  "representation": "multiLine",
+  "revision": 1,
+  "textSlots": []
+}

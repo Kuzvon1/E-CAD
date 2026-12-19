@@ -1,0 +1,59 @@
+{
+  "categoryId": "general",
+  "connections": [
+    {
+      "defaultName": "",
+      "direction": "up",
+      "id": "c1",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 0
+      }
+    }
+  ],
+  "description": {
+    "de": "Schirm, allpolige Darstellung.",
+    "en": "Shield, multi-line representation."
+  },
+  "functionKind": "shield",
+  "graphics": [
+    {
+      "end": {
+        "x": 0,
+        "y": 400
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 0
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "center": {
+        "x": 0,
+        "y": 800
+      },
+      "filled": false,
+      "kind": "circle",
+      "radius": 400,
+      "stroke": {
+        "lineType": "dashed",
+        "width": null
+      }
+    }
+  ],
+  "key": "shield.cable",
+  "keywords": ["Kabelschirm", "screen"],
+  "name": {
+    "de": "Schirm",
+    "en": "Shield"
+  },
+  "representation": "multiLine",
+  "revision": 1,
+  "textSlots": []
+}

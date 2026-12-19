@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-900 -400 1700 1400" width="17mm" height="14mm">
+  <g fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round">
+    <line x1="0" y1="0" x2="0" y2="400" stroke-width="25"/>
+    <line x1="-400" y1="400" x2="400" y2="400" stroke-width="25"/>
+    <line x1="-300" y1="400" x2="-500" y2="600" stroke-width="25"/>
+    <line x1="0" y1="400" x2="-200" y2="600" stroke-width="25"/>
+    <line x1="300" y1="400" x2="100" y2="600" stroke-width="25"/>
+  </g>
+  <g fill="none" stroke="#cc0000" stroke-width="15">
+    <circle cx="0" cy="0" r="60"/>
+  </g>
+  <g fill="#888888">
+  </g>
+</svg>

@@ -1,0 +1,104 @@
+{
+  "categoryId": "general",
+  "connections": [
+    {
+      "defaultName": "PE",
+      "direction": "up",
+      "id": "c1",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 0
+      }
+    }
+  ],
+  "description": {
+    "de": "Schutzleiter (Schutzerde), allpolige Darstellung.",
+    "en": "Protective earth, multi-line representation."
+  },
+  "functionKind": "protectiveEarth",
+  "graphics": [
+    {
+      "end": {
+        "x": 0,
+        "y": 400
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 0
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 400,
+        "y": 400
+      },
+      "kind": "line",
+      "start": {
+        "x": -400,
+        "y": 400
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 250,
+        "y": 550
+      },
+      "kind": "line",
+      "start": {
+        "x": -250,
+        "y": 550
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 100,
+        "y": 700
+      },
+      "kind": "line",
+      "start": {
+        "x": -100,
+        "y": 700
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "center": {
+        "x": 0,
+        "y": 550
+      },
+      "filled": false,
+      "kind": "circle",
+      "radius": 500,
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    }
+  ],
+  "key": "earth.protective",
+  "keywords": ["PE", "Schutzerde", "protective conductor"],
+  "name": {
+    "de": "Schutzleiter (Schutzerde)",
+    "en": "Protective earth"
+  },
+  "representation": "multiLine",
+  "revision": 1,
+  "textSlots": []
+}
