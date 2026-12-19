@@ -1,0 +1,128 @@
+{
+  "categoryId": "passive",
+  "connections": [
+    {
+      "defaultName": "1",
+      "direction": "up",
+      "id": "c1",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "defaultName": "2",
+      "direction": "down",
+      "id": "c2",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 2000
+      }
+    }
+  ],
+  "description": {
+    "de": "Kondensator, allpolige Darstellung.",
+    "en": "Capacitor, multi-line representation."
+  },
+  "functionKind": "capacitor",
+  "graphics": [
+    {
+      "end": {
+        "x": 0,
+        "y": 900
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 0
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 350,
+        "y": 900
+      },
+      "kind": "line",
+      "start": {
+        "x": -350,
+        "y": 900
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 350,
+        "y": 1100
+      },
+      "kind": "line",
+      "start": {
+        "x": -350,
+        "y": 1100
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 0,
+        "y": 2000
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 1100
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    }
+  ],
+  "key": "capacitor",
+  "keywords": ["Kapazität", "capacitor"],
+  "name": {
+    "de": "Kondensator",
+    "en": "Capacitor"
+  },
+  "representation": "multiLine",
+  "revision": 1,
+  "textSlots": [
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "designation",
+      "position": {
+        "x": -550,
+        "y": 1000
+      },
+      "rotation": 0,
+      "source": "device.designation",
+      "vAlign": "middle"
+    },
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "description",
+      "position": {
+        "x": -550,
+        "y": 1400
+      },
+      "rotation": 0,
+      "source": "device.description",
+      "vAlign": "middle"
+    }
+  ]
+}

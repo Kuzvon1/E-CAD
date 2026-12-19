@@ -1,0 +1,275 @@
+{
+  "categoryId": "plc",
+  "connections": [
+    {
+      "defaultName": "0",
+      "direction": "up",
+      "id": "c1",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "defaultName": "1",
+      "direction": "up",
+      "id": "c2",
+      "nameLabel": null,
+      "position": {
+        "x": 400,
+        "y": 0
+      }
+    },
+    {
+      "defaultName": "2",
+      "direction": "up",
+      "id": "c3",
+      "nameLabel": null,
+      "position": {
+        "x": 800,
+        "y": 0
+      }
+    },
+    {
+      "defaultName": "3",
+      "direction": "up",
+      "id": "c4",
+      "nameLabel": null,
+      "position": {
+        "x": 1200,
+        "y": 0
+      }
+    },
+    {
+      "defaultName": "4",
+      "direction": "up",
+      "id": "c5",
+      "nameLabel": null,
+      "position": {
+        "x": 1600,
+        "y": 0
+      }
+    },
+    {
+      "defaultName": "5",
+      "direction": "up",
+      "id": "c6",
+      "nameLabel": null,
+      "position": {
+        "x": 2000,
+        "y": 0
+      }
+    },
+    {
+      "defaultName": "6",
+      "direction": "up",
+      "id": "c7",
+      "nameLabel": null,
+      "position": {
+        "x": 2400,
+        "y": 0
+      }
+    },
+    {
+      "defaultName": "7",
+      "direction": "up",
+      "id": "c8",
+      "nameLabel": null,
+      "position": {
+        "x": 2800,
+        "y": 0
+      }
+    }
+  ],
+  "description": {
+    "de": "Digitaleingang, 8 Kanäle, allpolige Darstellung.",
+    "en": "Digital input, 8 channels, multi-line representation."
+  },
+  "functionKind": "plcDigitalInput",
+  "graphics": [
+    {
+      "filled": false,
+      "height": 800,
+      "kind": "rectangle",
+      "origin": {
+        "x": -400,
+        "y": 400
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      },
+      "width": 3600
+    },
+    {
+      "end": {
+        "x": 0,
+        "y": 400
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 0
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 400,
+        "y": 400
+      },
+      "kind": "line",
+      "start": {
+        "x": 400,
+        "y": 0
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 800,
+        "y": 400
+      },
+      "kind": "line",
+      "start": {
+        "x": 800,
+        "y": 0
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 1200,
+        "y": 400
+      },
+      "kind": "line",
+      "start": {
+        "x": 1200,
+        "y": 0
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 1600,
+        "y": 400
+      },
+      "kind": "line",
+      "start": {
+        "x": 1600,
+        "y": 0
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 2000,
+        "y": 400
+      },
+      "kind": "line",
+      "start": {
+        "x": 2000,
+        "y": 0
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 2400,
+        "y": 400
+      },
+      "kind": "line",
+      "start": {
+        "x": 2400,
+        "y": 0
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 2800,
+        "y": 400
+      },
+      "kind": "line",
+      "start": {
+        "x": 2800,
+        "y": 0
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "content": "DI 8",
+      "hAlign": "center",
+      "height": 300,
+      "keepUpright": true,
+      "kind": "text",
+      "position": {
+        "x": 1400,
+        "y": 800
+      },
+      "rotation": 0,
+      "vAlign": "middle"
+    }
+  ],
+  "key": "plc.di.8",
+  "keywords": ["DI", "Eingangsblock", "digital input"],
+  "name": {
+    "de": "Digitaleingang, 8 Kanäle",
+    "en": "Digital input, 8 channels"
+  },
+  "representation": "multiLine",
+  "revision": 1,
+  "textSlots": [
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "designation",
+      "position": {
+        "x": -600,
+        "y": 600
+      },
+      "rotation": 0,
+      "source": "device.designation",
+      "vAlign": "middle"
+    },
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "description",
+      "position": {
+        "x": -600,
+        "y": 1000
+      },
+      "rotation": 0,
+      "source": "device.description",
+      "vAlign": "middle"
+    }
+  ]
+}

@@ -1,0 +1,141 @@
+{
+  "categoryId": "passive",
+  "connections": [
+    {
+      "defaultName": "+",
+      "direction": "up",
+      "id": "c1",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "defaultName": "-",
+      "direction": "down",
+      "id": "c2",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 2000
+      }
+    }
+  ],
+  "description": {
+    "de": "Batterie, 1 Zelle, allpolige Darstellung.",
+    "en": "Battery, 1 cell, multi-line representation."
+  },
+  "functionKind": "battery",
+  "graphics": [
+    {
+      "end": {
+        "x": 0,
+        "y": 900
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 0
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 400,
+        "y": 900
+      },
+      "kind": "line",
+      "start": {
+        "x": -400,
+        "y": 900
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 200,
+        "y": 1100
+      },
+      "kind": "line",
+      "start": {
+        "x": -200,
+        "y": 1100
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 0,
+        "y": 2000
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 1100
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "content": "+",
+      "hAlign": "center",
+      "height": 300,
+      "keepUpright": true,
+      "kind": "text",
+      "position": {
+        "x": -600,
+        "y": 700
+      },
+      "rotation": 0,
+      "vAlign": "middle"
+    }
+  ],
+  "key": "battery.1cell",
+  "keywords": ["Akku", "Zelle", "battery", "cell"],
+  "name": {
+    "de": "Batterie, 1 Zelle",
+    "en": "Battery, 1 cell"
+  },
+  "representation": "multiLine",
+  "revision": 1,
+  "textSlots": [
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "designation",
+      "position": {
+        "x": -900,
+        "y": 1000
+      },
+      "rotation": 0,
+      "source": "device.designation",
+      "vAlign": "middle"
+    },
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "description",
+      "position": {
+        "x": -900,
+        "y": 1400
+      },
+      "rotation": 0,
+      "source": "device.description",
+      "vAlign": "middle"
+    }
+  ]
+}

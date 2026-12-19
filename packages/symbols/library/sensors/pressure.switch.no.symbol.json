@@ -1,0 +1,155 @@
+{
+  "categoryId": "sensors",
+  "connections": [
+    {
+      "defaultName": "13",
+      "direction": "up",
+      "id": "c1",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "defaultName": "14",
+      "direction": "down",
+      "id": "c2",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 1200
+      }
+    }
+  ],
+  "description": {
+    "de": "Druckschalter, Schließer, allpolige Darstellung.",
+    "en": "Pressure switch, NO, multi-line representation."
+  },
+  "functionKind": "pressureSwitch",
+  "graphics": [
+    {
+      "end": {
+        "x": 0,
+        "y": 400
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 0
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 0,
+        "y": 1200
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 800
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": -400,
+        "y": 800
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 400
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": -700,
+        "y": 600
+      },
+      "kind": "line",
+      "start": {
+        "x": -200,
+        "y": 600
+      },
+      "stroke": {
+        "lineType": "dashed",
+        "width": null
+      }
+    },
+    {
+      "filled": false,
+      "height": 800,
+      "kind": "rectangle",
+      "origin": {
+        "x": -1500,
+        "y": 200
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      },
+      "width": 800
+    },
+    {
+      "content": "p",
+      "hAlign": "center",
+      "height": 450,
+      "keepUpright": true,
+      "kind": "text",
+      "position": {
+        "x": -1100,
+        "y": 600
+      },
+      "rotation": 0,
+      "vAlign": "middle"
+    }
+  ],
+  "key": "pressure.switch.no",
+  "keywords": ["Druckwächter", "Pressostat", "pressure"],
+  "name": {
+    "de": "Druckschalter, Schließer",
+    "en": "Pressure switch, NO"
+  },
+  "representation": "multiLine",
+  "revision": 1,
+  "textSlots": [
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "designation",
+      "position": {
+        "x": -1700,
+        "y": 600
+      },
+      "rotation": 0,
+      "source": "device.designation",
+      "vAlign": "middle"
+    },
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "description",
+      "position": {
+        "x": -1700,
+        "y": 1000
+      },
+      "rotation": 0,
+      "source": "device.description",
+      "vAlign": "middle"
+    }
+  ]
+}

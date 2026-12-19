@@ -1,0 +1,207 @@
+{
+  "categoryId": "terminals",
+  "connections": [
+    {
+      "defaultName": "1",
+      "direction": "up",
+      "id": "c1",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "defaultName": "2",
+      "direction": "up",
+      "id": "c2",
+      "nameLabel": null,
+      "position": {
+        "x": 800,
+        "y": 0
+      }
+    },
+    {
+      "defaultName": "3",
+      "direction": "up",
+      "id": "c3",
+      "nameLabel": null,
+      "position": {
+        "x": 1600,
+        "y": 0
+      }
+    }
+  ],
+  "description": {
+    "de": "Stecker, 3-polig, allpolige Darstellung.",
+    "en": "Plug, 3-pole, multi-line representation."
+  },
+  "functionKind": "plugPin",
+  "graphics": [
+    {
+      "end": {
+        "x": 0,
+        "y": 300
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 0
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "closed": true,
+      "filled": true,
+      "kind": "polyline",
+      "points": [
+        {
+          "x": -150,
+          "y": 300
+        },
+        {
+          "x": 150,
+          "y": 300
+        },
+        {
+          "x": 0,
+          "y": 650
+        }
+      ],
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 800,
+        "y": 300
+      },
+      "kind": "line",
+      "start": {
+        "x": 800,
+        "y": 0
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "closed": true,
+      "filled": true,
+      "kind": "polyline",
+      "points": [
+        {
+          "x": 650,
+          "y": 300
+        },
+        {
+          "x": 950,
+          "y": 300
+        },
+        {
+          "x": 800,
+          "y": 650
+        }
+      ],
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 1600,
+        "y": 300
+      },
+      "kind": "line",
+      "start": {
+        "x": 1600,
+        "y": 0
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "closed": true,
+      "filled": true,
+      "kind": "polyline",
+      "points": [
+        {
+          "x": 1450,
+          "y": 300
+        },
+        {
+          "x": 1750,
+          "y": 300
+        },
+        {
+          "x": 1600,
+          "y": 650
+        }
+      ],
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 1600,
+        "y": 450
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 450
+      },
+      "stroke": {
+        "lineType": "dashed",
+        "width": null
+      }
+    }
+  ],
+  "key": "plug.3p",
+  "keywords": ["Steckverbinder", "Stecker", "plug", "connector"],
+  "name": {
+    "de": "Stecker, 3-polig",
+    "en": "Plug, 3-pole"
+  },
+  "representation": "multiLine",
+  "revision": 1,
+  "textSlots": [
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "designation",
+      "position": {
+        "x": -350,
+        "y": 350
+      },
+      "rotation": 0,
+      "source": "device.designation",
+      "vAlign": "middle"
+    },
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "description",
+      "position": {
+        "x": -350,
+        "y": 750
+      },
+      "rotation": 0,
+      "source": "device.description",
+      "vAlign": "middle"
+    }
+  ]
+}

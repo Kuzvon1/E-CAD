@@ -1,0 +1,140 @@
+{
+  "categoryId": "passive",
+  "connections": [
+    {
+      "defaultName": "1",
+      "direction": "up",
+      "id": "c1",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "defaultName": "2",
+      "direction": "down",
+      "id": "c2",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 2000
+      }
+    }
+  ],
+  "description": {
+    "de": "Elektrolytkondensator, allpolige Darstellung.",
+    "en": "Electrolytic capacitor, multi-line representation."
+  },
+  "functionKind": "capacitor",
+  "graphics": [
+    {
+      "end": {
+        "x": 0,
+        "y": 900
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 0
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 350,
+        "y": 900
+      },
+      "kind": "line",
+      "start": {
+        "x": -350,
+        "y": 900
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "filled": false,
+      "height": 150,
+      "kind": "rectangle",
+      "origin": {
+        "x": -350,
+        "y": 1100
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      },
+      "width": 700
+    },
+    {
+      "end": {
+        "x": 0,
+        "y": 2000
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 1250
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "content": "+",
+      "hAlign": "center",
+      "height": 300,
+      "keepUpright": true,
+      "kind": "text",
+      "position": {
+        "x": -600,
+        "y": 700
+      },
+      "rotation": 0,
+      "vAlign": "middle"
+    }
+  ],
+  "key": "capacitor.polarized",
+  "keywords": ["Elko", "gepolter Kondensator", "electrolytic", "polarized capacitor"],
+  "name": {
+    "de": "Elektrolytkondensator",
+    "en": "Electrolytic capacitor"
+  },
+  "representation": "multiLine",
+  "revision": 1,
+  "textSlots": [
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "designation",
+      "position": {
+        "x": -900,
+        "y": 1000
+      },
+      "rotation": 0,
+      "source": "device.designation",
+      "vAlign": "middle"
+    },
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "description",
+      "position": {
+        "x": -900,
+        "y": 1400
+      },
+      "rotation": 0,
+      "source": "device.description",
+      "vAlign": "middle"
+    }
+  ]
+}

@@ -1,0 +1,125 @@
+{
+  "categoryId": "plc",
+  "connections": [
+    {
+      "defaultName": "L+",
+      "direction": "up",
+      "id": "c1",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "defaultName": "M",
+      "direction": "up",
+      "id": "c2",
+      "nameLabel": null,
+      "position": {
+        "x": 400,
+        "y": 0
+      }
+    }
+  ],
+  "description": {
+    "de": "Versorgung SPS-Baugruppe, allpolige Darstellung.",
+    "en": "PLC module power supply, multi-line representation."
+  },
+  "functionKind": "plcPowerSupply",
+  "graphics": [
+    {
+      "filled": false,
+      "height": 800,
+      "kind": "rectangle",
+      "origin": {
+        "x": -400,
+        "y": 400
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      },
+      "width": 1200
+    },
+    {
+      "end": {
+        "x": 0,
+        "y": 400
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 0
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 400,
+        "y": 400
+      },
+      "kind": "line",
+      "start": {
+        "x": 400,
+        "y": 0
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "content": "PWR",
+      "hAlign": "center",
+      "height": 300,
+      "keepUpright": true,
+      "kind": "text",
+      "position": {
+        "x": 200,
+        "y": 800
+      },
+      "rotation": 0,
+      "vAlign": "middle"
+    }
+  ],
+  "key": "plc.supply",
+  "keywords": ["Spannungsversorgung", "24 V", "L+", "power supply"],
+  "name": {
+    "de": "Versorgung SPS-Baugruppe",
+    "en": "PLC module power supply"
+  },
+  "representation": "multiLine",
+  "revision": 1,
+  "textSlots": [
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "designation",
+      "position": {
+        "x": -600,
+        "y": 600
+      },
+      "rotation": 0,
+      "source": "device.designation",
+      "vAlign": "middle"
+    },
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "description",
+      "position": {
+        "x": -600,
+        "y": 1000
+      },
+      "rotation": 0,
+      "source": "device.description",
+      "vAlign": "middle"
+    }
+  ]
+}

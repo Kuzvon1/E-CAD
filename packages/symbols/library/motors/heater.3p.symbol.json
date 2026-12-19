@@ -1,0 +1,333 @@
+{
+  "categoryId": "motors",
+  "connections": [
+    {
+      "defaultName": "1",
+      "direction": "up",
+      "id": "c1",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "defaultName": "2",
+      "direction": "down",
+      "id": "c2",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 2400
+      }
+    },
+    {
+      "defaultName": "3",
+      "direction": "up",
+      "id": "c3",
+      "nameLabel": null,
+      "position": {
+        "x": 800,
+        "y": 0
+      }
+    },
+    {
+      "defaultName": "4",
+      "direction": "down",
+      "id": "c4",
+      "nameLabel": null,
+      "position": {
+        "x": 800,
+        "y": 2400
+      }
+    },
+    {
+      "defaultName": "5",
+      "direction": "up",
+      "id": "c5",
+      "nameLabel": null,
+      "position": {
+        "x": 1600,
+        "y": 0
+      }
+    },
+    {
+      "defaultName": "6",
+      "direction": "down",
+      "id": "c6",
+      "nameLabel": null,
+      "position": {
+        "x": 1600,
+        "y": 2400
+      }
+    }
+  ],
+  "description": {
+    "de": "Heizung, 3-polig, allpolige Darstellung.",
+    "en": "Heater, three elements, multi-line representation."
+  },
+  "functionKind": "heater",
+  "graphics": [
+    {
+      "end": {
+        "x": 0,
+        "y": 400
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 0
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "filled": false,
+      "height": 1600,
+      "kind": "rectangle",
+      "origin": {
+        "x": -300,
+        "y": 400
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      },
+      "width": 600
+    },
+    {
+      "end": {
+        "x": 0,
+        "y": 2400
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 2000
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "closed": false,
+      "filled": false,
+      "kind": "polyline",
+      "points": [
+        {
+          "x": 0,
+          "y": 600
+        },
+        {
+          "x": -200,
+          "y": 850
+        },
+        {
+          "x": 200,
+          "y": 1250
+        },
+        {
+          "x": -200,
+          "y": 1650
+        },
+        {
+          "x": 0,
+          "y": 1850
+        }
+      ],
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 800,
+        "y": 400
+      },
+      "kind": "line",
+      "start": {
+        "x": 800,
+        "y": 0
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "filled": false,
+      "height": 1600,
+      "kind": "rectangle",
+      "origin": {
+        "x": 500,
+        "y": 400
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      },
+      "width": 600
+    },
+    {
+      "end": {
+        "x": 800,
+        "y": 2400
+      },
+      "kind": "line",
+      "start": {
+        "x": 800,
+        "y": 2000
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "closed": false,
+      "filled": false,
+      "kind": "polyline",
+      "points": [
+        {
+          "x": 800,
+          "y": 600
+        },
+        {
+          "x": 600,
+          "y": 850
+        },
+        {
+          "x": 1000,
+          "y": 1250
+        },
+        {
+          "x": 600,
+          "y": 1650
+        },
+        {
+          "x": 800,
+          "y": 1850
+        }
+      ],
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 1600,
+        "y": 400
+      },
+      "kind": "line",
+      "start": {
+        "x": 1600,
+        "y": 0
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "filled": false,
+      "height": 1600,
+      "kind": "rectangle",
+      "origin": {
+        "x": 1300,
+        "y": 400
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      },
+      "width": 600
+    },
+    {
+      "end": {
+        "x": 1600,
+        "y": 2400
+      },
+      "kind": "line",
+      "start": {
+        "x": 1600,
+        "y": 2000
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "closed": false,
+      "filled": false,
+      "kind": "polyline",
+      "points": [
+        {
+          "x": 1600,
+          "y": 600
+        },
+        {
+          "x": 1400,
+          "y": 850
+        },
+        {
+          "x": 1800,
+          "y": 1250
+        },
+        {
+          "x": 1400,
+          "y": 1650
+        },
+        {
+          "x": 1600,
+          "y": 1850
+        }
+      ],
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    }
+  ],
+  "key": "heater.3p",
+  "keywords": ["Heizelemente", "Heizregister", "heater", "heating elements"],
+  "name": {
+    "de": "Heizung, 3-polig",
+    "en": "Heater, three elements"
+  },
+  "representation": "multiLine",
+  "revision": 1,
+  "textSlots": [
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "designation",
+      "position": {
+        "x": -500,
+        "y": 1200
+      },
+      "rotation": 0,
+      "source": "device.designation",
+      "vAlign": "middle"
+    },
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "description",
+      "position": {
+        "x": -500,
+        "y": 1600
+      },
+      "rotation": 0,
+      "source": "device.description",
+      "vAlign": "middle"
+    }
+  ]
+}

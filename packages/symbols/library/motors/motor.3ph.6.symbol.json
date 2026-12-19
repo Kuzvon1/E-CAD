@@ -1,0 +1,222 @@
+{
+  "categoryId": "motors",
+  "connections": [
+    {
+      "defaultName": "U1",
+      "direction": "up",
+      "id": "c1",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "defaultName": "V1",
+      "direction": "up",
+      "id": "c2",
+      "nameLabel": null,
+      "position": {
+        "x": 800,
+        "y": 0
+      }
+    },
+    {
+      "defaultName": "W1",
+      "direction": "up",
+      "id": "c3",
+      "nameLabel": null,
+      "position": {
+        "x": 1600,
+        "y": 0
+      }
+    },
+    {
+      "defaultName": "W2",
+      "direction": "down",
+      "id": "c4",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 2400
+      }
+    },
+    {
+      "defaultName": "U2",
+      "direction": "down",
+      "id": "c5",
+      "nameLabel": null,
+      "position": {
+        "x": 800,
+        "y": 2400
+      }
+    },
+    {
+      "defaultName": "V2",
+      "direction": "down",
+      "id": "c6",
+      "nameLabel": null,
+      "position": {
+        "x": 1600,
+        "y": 2400
+      }
+    }
+  ],
+  "description": {
+    "de": "Motor, 3-phasig, 6 Anschlüsse (Stern-Dreieck), allpolige Darstellung.",
+    "en": "Motor, 3-phase, 6 terminals (star-delta), multi-line representation."
+  },
+  "functionKind": "motor",
+  "graphics": [
+    {
+      "center": {
+        "x": 800,
+        "y": 1400
+      },
+      "filled": false,
+      "kind": "circle",
+      "radius": 1000,
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 0,
+        "y": 800
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 0
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 800,
+        "y": 400
+      },
+      "kind": "line",
+      "start": {
+        "x": 800,
+        "y": 0
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 1600,
+        "y": 800
+      },
+      "kind": "line",
+      "start": {
+        "x": 1600,
+        "y": 0
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 0,
+        "y": 2400
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 2000
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 1600,
+        "y": 2400
+      },
+      "kind": "line",
+      "start": {
+        "x": 1600,
+        "y": 2000
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "content": "M",
+      "hAlign": "center",
+      "height": 500,
+      "keepUpright": true,
+      "kind": "text",
+      "position": {
+        "x": 800,
+        "y": 1200
+      },
+      "rotation": 0,
+      "vAlign": "middle"
+    },
+    {
+      "content": "3~",
+      "hAlign": "center",
+      "height": 350,
+      "keepUpright": true,
+      "kind": "text",
+      "position": {
+        "x": 800,
+        "y": 1700
+      },
+      "rotation": 0,
+      "vAlign": "middle"
+    }
+  ],
+  "key": "motor.3ph.6",
+  "keywords": ["Stern-Dreieck", "Drehstrommotor", "6 Klemmen", "star delta"],
+  "name": {
+    "de": "Motor, 3-phasig, 6 Anschlüsse (Stern-Dreieck)",
+    "en": "Motor, 3-phase, 6 terminals (star-delta)"
+  },
+  "representation": "multiLine",
+  "revision": 1,
+  "textSlots": [
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "designation",
+      "position": {
+        "x": -400,
+        "y": 1200
+      },
+      "rotation": 0,
+      "source": "device.designation",
+      "vAlign": "middle"
+    },
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "description",
+      "position": {
+        "x": -400,
+        "y": 1600
+      },
+      "rotation": 0,
+      "source": "device.description",
+      "vAlign": "middle"
+    }
+  ]
+}

@@ -1,0 +1,169 @@
+{
+  "categoryId": "passive",
+  "connections": [
+    {
+      "defaultName": "1",
+      "direction": "up",
+      "id": "c1",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "defaultName": "2",
+      "direction": "down",
+      "id": "c2",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 2400
+      }
+    }
+  ],
+  "description": {
+    "de": "Drossel mit Eisenkern, allpolige Darstellung.",
+    "en": "Inductor with iron core, multi-line representation."
+  },
+  "functionKind": "inductor",
+  "graphics": [
+    {
+      "end": {
+        "x": 0,
+        "y": 400
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 0
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "center": {
+        "x": 0,
+        "y": 600
+      },
+      "kind": "arc",
+      "radius": 200,
+      "startAngle": 270000,
+      "stroke": {
+        "lineType": null,
+        "width": null
+      },
+      "sweepAngle": 180000
+    },
+    {
+      "center": {
+        "x": 0,
+        "y": 1000
+      },
+      "kind": "arc",
+      "radius": 200,
+      "startAngle": 270000,
+      "stroke": {
+        "lineType": null,
+        "width": null
+      },
+      "sweepAngle": 180000
+    },
+    {
+      "center": {
+        "x": 0,
+        "y": 1400
+      },
+      "kind": "arc",
+      "radius": 200,
+      "startAngle": 270000,
+      "stroke": {
+        "lineType": null,
+        "width": null
+      },
+      "sweepAngle": 180000
+    },
+    {
+      "center": {
+        "x": 0,
+        "y": 1800
+      },
+      "kind": "arc",
+      "radius": 200,
+      "startAngle": 270000,
+      "stroke": {
+        "lineType": null,
+        "width": null
+      },
+      "sweepAngle": 180000
+    },
+    {
+      "end": {
+        "x": 0,
+        "y": 2400
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 2000
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 350,
+        "y": 2000
+      },
+      "kind": "line",
+      "start": {
+        "x": 350,
+        "y": 400
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    }
+  ],
+  "key": "inductor.core",
+  "keywords": ["Eisenkerndrossel", "Netzdrossel", "iron core", "choke"],
+  "name": {
+    "de": "Drossel mit Eisenkern",
+    "en": "Inductor with iron core"
+  },
+  "representation": "multiLine",
+  "revision": 1,
+  "textSlots": [
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "designation",
+      "position": {
+        "x": -400,
+        "y": 1200
+      },
+      "rotation": 0,
+      "source": "device.designation",
+      "vAlign": "middle"
+    },
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "description",
+      "position": {
+        "x": -400,
+        "y": 1600
+      },
+      "rotation": 0,
+      "source": "device.description",
+      "vAlign": "middle"
+    }
+  ]
+}

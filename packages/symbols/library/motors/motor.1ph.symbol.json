@@ -1,0 +1,137 @@
+{
+  "categoryId": "motors",
+  "connections": [
+    {
+      "defaultName": "U1",
+      "direction": "up",
+      "id": "c1",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "defaultName": "U2",
+      "direction": "up",
+      "id": "c2",
+      "nameLabel": null,
+      "position": {
+        "x": 1600,
+        "y": 0
+      }
+    }
+  ],
+  "description": {
+    "de": "Motor, 1-phasig, allpolige Darstellung.",
+    "en": "Motor, single-phase, multi-line representation."
+  },
+  "functionKind": "motor",
+  "graphics": [
+    {
+      "center": {
+        "x": 800,
+        "y": 1400
+      },
+      "filled": false,
+      "kind": "circle",
+      "radius": 1000,
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 0,
+        "y": 800
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 0
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 1600,
+        "y": 800
+      },
+      "kind": "line",
+      "start": {
+        "x": 1600,
+        "y": 0
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "content": "M",
+      "hAlign": "center",
+      "height": 500,
+      "keepUpright": true,
+      "kind": "text",
+      "position": {
+        "x": 800,
+        "y": 1200
+      },
+      "rotation": 0,
+      "vAlign": "middle"
+    },
+    {
+      "content": "1~",
+      "hAlign": "center",
+      "height": 350,
+      "keepUpright": true,
+      "kind": "text",
+      "position": {
+        "x": 800,
+        "y": 1700
+      },
+      "rotation": 0,
+      "vAlign": "middle"
+    }
+  ],
+  "key": "motor.1ph",
+  "keywords": ["Wechselstrommotor", "Einphasenmotor", "motor", "single-phase"],
+  "name": {
+    "de": "Motor, 1-phasig",
+    "en": "Motor, single-phase"
+  },
+  "representation": "multiLine",
+  "revision": 1,
+  "textSlots": [
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "designation",
+      "position": {
+        "x": -400,
+        "y": 1200
+      },
+      "rotation": 0,
+      "source": "device.designation",
+      "vAlign": "middle"
+    },
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "description",
+      "position": {
+        "x": -400,
+        "y": 1600
+      },
+      "rotation": 0,
+      "source": "device.description",
+      "vAlign": "middle"
+    }
+  ]
+}

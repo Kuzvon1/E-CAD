@@ -1,0 +1,203 @@
+{
+  "categoryId": "transformers",
+  "connections": [
+    {
+      "defaultName": "L",
+      "direction": "up",
+      "id": "c1",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "defaultName": "N",
+      "direction": "up",
+      "id": "c2",
+      "nameLabel": null,
+      "position": {
+        "x": 800,
+        "y": 0
+      }
+    },
+    {
+      "defaultName": "+",
+      "direction": "down",
+      "id": "c3",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 2400
+      }
+    },
+    {
+      "defaultName": "-",
+      "direction": "down",
+      "id": "c4",
+      "nameLabel": null,
+      "position": {
+        "x": 800,
+        "y": 2400
+      }
+    }
+  ],
+  "description": {
+    "de": "Netzteil AC/DC, 1-phasig, allpolige Darstellung.",
+    "en": "Power supply AC/DC, single-phase, multi-line representation."
+  },
+  "functionKind": "powerSupply",
+  "graphics": [
+    {
+      "filled": false,
+      "height": 1600,
+      "kind": "rectangle",
+      "origin": {
+        "x": -400,
+        "y": 400
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      },
+      "width": 1600
+    },
+    {
+      "end": {
+        "x": 1200,
+        "y": 400
+      },
+      "kind": "line",
+      "start": {
+        "x": -400,
+        "y": 2000
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 0,
+        "y": 400
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 0
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 800,
+        "y": 400
+      },
+      "kind": "line",
+      "start": {
+        "x": 800,
+        "y": 0
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 0,
+        "y": 2400
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 2000
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 800,
+        "y": 2400
+      },
+      "kind": "line",
+      "start": {
+        "x": 800,
+        "y": 2000
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "content": "~",
+      "hAlign": "center",
+      "height": 450,
+      "keepUpright": true,
+      "kind": "text",
+      "position": {
+        "x": 50,
+        "y": 850
+      },
+      "rotation": 0,
+      "vAlign": "middle"
+    },
+    {
+      "content": "=",
+      "hAlign": "center",
+      "height": 450,
+      "keepUpright": true,
+      "kind": "text",
+      "position": {
+        "x": 750,
+        "y": 1600
+      },
+      "rotation": 0,
+      "vAlign": "middle"
+    }
+  ],
+  "key": "psu.1ph",
+  "keywords": ["Netzgerät", "Stromversorgung", "24 V", "power supply", "PSU"],
+  "name": {
+    "de": "Netzteil AC/DC, 1-phasig",
+    "en": "Power supply AC/DC, single-phase"
+  },
+  "representation": "multiLine",
+  "revision": 1,
+  "textSlots": [
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "designation",
+      "position": {
+        "x": -600,
+        "y": 1200
+      },
+      "rotation": 0,
+      "source": "device.designation",
+      "vAlign": "middle"
+    },
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "description",
+      "position": {
+        "x": -600,
+        "y": 1600
+      },
+      "rotation": 0,
+      "source": "device.description",
+      "vAlign": "middle"
+    }
+  ]
+}

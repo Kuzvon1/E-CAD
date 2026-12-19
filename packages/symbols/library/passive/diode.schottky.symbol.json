@@ -1,0 +1,156 @@
+{
+  "categoryId": "passive",
+  "connections": [
+    {
+      "defaultName": "A",
+      "direction": "up",
+      "id": "c1",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "defaultName": "K",
+      "direction": "down",
+      "id": "c2",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 1600
+      }
+    }
+  ],
+  "description": {
+    "de": "Schottky-Diode, allpolige Darstellung.",
+    "en": "Schottky diode, multi-line representation."
+  },
+  "functionKind": "diode",
+  "graphics": [
+    {
+      "end": {
+        "x": 0,
+        "y": 600
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 0
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "closed": true,
+      "filled": false,
+      "kind": "polyline",
+      "points": [
+        {
+          "x": -300,
+          "y": 600
+        },
+        {
+          "x": 300,
+          "y": 600
+        },
+        {
+          "x": 0,
+          "y": 1000
+        }
+      ],
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 0,
+        "y": 1600
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 1000
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "closed": false,
+      "filled": false,
+      "kind": "polyline",
+      "points": [
+        {
+          "x": -450,
+          "y": 1150
+        },
+        {
+          "x": -300,
+          "y": 1150
+        },
+        {
+          "x": -300,
+          "y": 1000
+        },
+        {
+          "x": 300,
+          "y": 1000
+        },
+        {
+          "x": 300,
+          "y": 850
+        },
+        {
+          "x": 450,
+          "y": 850
+        }
+      ],
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    }
+  ],
+  "key": "diode.schottky",
+  "keywords": ["Schottky", "Schottkydiode", "schottky"],
+  "name": {
+    "de": "Schottky-Diode",
+    "en": "Schottky diode"
+  },
+  "representation": "multiLine",
+  "revision": 1,
+  "textSlots": [
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "designation",
+      "position": {
+        "x": -650,
+        "y": 800
+      },
+      "rotation": 0,
+      "source": "device.designation",
+      "vAlign": "middle"
+    },
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "description",
+      "position": {
+        "x": -650,
+        "y": 1200
+      },
+      "rotation": 0,
+      "source": "device.description",
+      "vAlign": "middle"
+    }
+  ]
+}

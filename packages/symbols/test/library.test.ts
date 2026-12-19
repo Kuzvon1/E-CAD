@@ -2,15 +2,21 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import type { FunctionKind, SymbolLibraryFile } from '@ecad/core';
-import { builtinLibrary, builtinSymbolsByCategory, checkSymbolLibrary } from '../src/index';
+import { FunctionDefinitions } from '@ecad/core';
+import type { FunctionCategory, SymbolLibraryFile } from '@ecad/core';
+import {
+  builtinLibrary,
+  builtinSymbolsByCategory,
+  checkSymbolLibrary,
+  createSymbolCatalog,
+} from '../src/index';
 
 const libraryDir = join(fileURLToPath(new URL('.', import.meta.url)), '..', 'library');
 
-/** Abnahmegrenze gesamt; T5b setzt sie auf 150. */
-const MIN_TOTAL = 72;
+/** Abnahmegrenze gesamt (Plan M2: mindestens 150 Symbole). */
+const MIN_TOTAL = 150;
 
-/** Mindestanzahl je Kategorie (Plan M2, Tabelle T5a). T5b ergänzt ihre Kategorien. */
+/** Mindestanzahl je Kategorie (Plan M2, Tabelle der Kategorien und des Mindestumfangs). */
 const MIN_PER_CATEGORY: Readonly<Record<string, number>> = {
   general: 8,
   contacts: 14,
@@ -18,78 +24,35 @@ const MIN_PER_CATEGORY: Readonly<Record<string, number>> = {
   pushbuttons: 9,
   coils: 12,
   protection: 16,
+  motors: 9,
+  transformers: 9,
+  terminals: 8,
+  signaling: 10,
+  sensors: 16,
+  plc: 12,
+  passive: 10,
 };
 
 /**
- * Erlaubte Funktionen je Kategorie. Vorläufig lokal; ersetzt die Tabelle aus rules, sobald T4 und T1a
- * gemergt sind.
+ * Erlaubte Funktionskategorien (Tabelle `FunctionDefinitions` aus @ecad/core) je Bibliothekskategorie.
+ * Positionsschalter (Kategorie switches) zählen funktional zur Sensorik, Leistungskontakte im
+ * Ordner coils zu den Kontakten.
  */
-const CATEGORY_FUNCTIONS: Readonly<Record<string, readonly FunctionKind[]>> = {
-  general: [
-    'earth',
-    'protectiveEarth',
-    'functionalEarth',
-    'chassis',
-    'shield',
-    'graphic',
-    'blackBox',
-  ],
-  contacts: [
-    'contactNO',
-    'contactNC',
-    'contactCO',
-    'contactNOEarly',
-    'contactNCLate',
-    'contactNOOnDelay',
-    'contactNCOnDelay',
-    'contactNOOffDelay',
-    'contactNCOffDelay',
-    'powerContactNO',
-    'thermalContactNC',
-  ],
-  switches: [
-    'selectorSwitch',
-    'keySwitch',
-    'footSwitch',
-    'positionSwitchNO',
-    'positionSwitchNC',
-    'rotarySwitch',
-    'mainSwitch',
-    'loadBreakSwitch',
-  ],
-  pushbuttons: ['pushbuttonNO', 'pushbuttonNC', 'pushbuttonCO', 'emergencyStop'],
-  coils: [
-    'coil',
-    'contactorCoil',
-    'relayCoil',
-    'timeRelayOnDelayCoil',
-    'timeRelayOffDelayCoil',
-    'latchingRelayCoil',
-    'thermalTrip',
-    'solenoidValveCoil',
-    'powerContactNO',
-  ],
-  protection: [
-    'fuse',
-    'fuseDisconnector',
-    'circuitBreaker',
-    'residualCurrentDevice',
-    'residualCurrentBreakerOvercurrent',
-    'motorProtectiveSwitch',
-    'overloadRelay',
-    'surgeProtector',
-  ],
+const CATEGORY_FUNCTION_CATEGORIES: Readonly<Record<string, readonly FunctionCategory[]>> = {
+  general: ['potential', 'other'],
+  contacts: ['contact'],
+  switches: ['manualSwitch', 'sensor'],
+  pushbuttons: ['manualSwitch'],
+  coils: ['actuator', 'contact'],
+  protection: ['protection'],
+  motors: ['machine'],
+  transformers: ['transformer'],
+  terminals: ['terminal'],
+  signaling: ['signaling'],
+  sensors: ['sensor'],
+  plc: ['plc'],
+  passive: ['passive'],
 };
-
-/** Funktionen ohne Betriebsmittel (Spiegel von `requiresDevice = false`, vorläufig lokal). */
-const NO_DEVICE: readonly FunctionKind[] = [
-  'earth',
-  'protectiveEarth',
-  'functionalEarth',
-  'chassis',
-  'shield',
-  'graphic',
-];
 
 describe('mitgelieferte Bibliothek', () => {
   it('besteht die Strukturprüfung', () => {
@@ -154,16 +117,19 @@ describe('mitgelieferte Bibliothek', () => {
 
   it('Funktion passt zur Kategorie', () => {
     for (const s of builtinLibrary.symbols) {
-      const allowed = CATEGORY_FUNCTIONS[s.categoryId];
-      if (allowed === undefined) continue; // T5b-Kategorien
-      expect(allowed, `${s.key}: ${s.functionKind}`).toContain(s.functionKind);
+      const allowed = CATEGORY_FUNCTION_CATEGORIES[s.categoryId];
+      expect(allowed, `Kategorie ${s.categoryId}`).toBeDefined();
+      const functionCategory = FunctionDefinitions[s.functionKind].category;
+      expect(allowed, `${s.key}: ${s.functionKind} (${functionCategory})`).toContain(
+        functionCategory,
+      );
     }
   });
 
   it('Betriebsmittel-Symbole haben die Textplatzhalter designation und description', () => {
     for (const s of builtinLibrary.symbols) {
       const keys = s.textSlots.map((t) => t.key);
-      if (NO_DEVICE.includes(s.functionKind)) {
+      if (!FunctionDefinitions[s.functionKind].requiresDevice) {
         expect(keys, s.key).toEqual([]);
       } else {
         expect(keys, s.key).toContain('designation');
@@ -199,6 +165,20 @@ describe('mitgelieferte Bibliothek', () => {
   it('Suchbegriffe, Namen und Schlüssel sind eindeutig verwendbar', () => {
     const names = builtinLibrary.symbols.map((s) => s.name.de);
     expect(new Set(names).size).toBe(names.length);
+  });
+});
+
+describe('Katalogsuche über die Bibliothek', () => {
+  const catalog = createSymbolCatalog();
+  it.each([
+    ['Motor', 'motors'],
+    ['Klemme', 'terminals'],
+    ['Näherungsschalter', 'sensors'],
+    ['Digitaleingang', 'plc'],
+  ])('findet %s in %s', (query, category) => {
+    const hits = catalog.search(query, { language: 'de' });
+    const cats = hits.map((h) => catalog.getSymbol(h.libraryId, h.key)?.categoryId);
+    expect(cats, query).toContain(category);
   });
 });
 

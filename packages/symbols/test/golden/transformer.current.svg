@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2750 -400 4350 3200" width="43.5mm" height="32mm">
+  <g fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round">
+    <line x1="0" y1="0" x2="0" y2="2400" stroke-width="25"/>
+    <circle cx="0" cy="1200" r="500" stroke-width="25"/>
+    <line x1="300" y1="800" x2="1200" y2="800" stroke-width="25"/>
+    <line x1="300" y1="1600" x2="1200" y2="1600" stroke-width="25"/>
+  </g>
+  <g fill="none" stroke="#cc0000" stroke-width="15">
+    <circle cx="0" cy="0" r="60"/>
+    <text x="-100" y="150" font-size="150" font-family="sans-serif" text-anchor="end" dominant-baseline="central" fill="#cc0000" stroke="none">P1</text>
+    <circle cx="0" cy="2400" r="60"/>
+    <text x="-100" y="2250" font-size="150" font-family="sans-serif" text-anchor="end" dominant-baseline="central" fill="#cc0000" stroke="none">P2</text>
+    <circle cx="1200" cy="800" r="60"/>
+    <text x="1100" y="950" font-size="150" font-family="sans-serif" text-anchor="end" dominant-baseline="central" fill="#cc0000" stroke="none">S1</text>
+    <circle cx="1200" cy="1600" r="60"/>
+    <text x="1100" y="1750" font-size="150" font-family="sans-serif" text-anchor="end" dominant-baseline="central" fill="#cc0000" stroke="none">S2</text>
+  </g>
+  <g fill="#888888">
+    <text x="-700" y="1200" font-size="250" font-family="sans-serif" text-anchor="end" dominant-baseline="central" fill="#888888" stroke="none">designation</text>
+    <text x="-700" y="1600" font-size="250" font-family="sans-serif" text-anchor="end" dominant-baseline="central" fill="#888888" stroke="none">description</text>
+  </g>
+</svg>

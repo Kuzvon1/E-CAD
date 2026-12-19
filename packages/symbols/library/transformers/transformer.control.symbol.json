@@ -1,0 +1,315 @@
+{
+  "categoryId": "transformers",
+  "connections": [
+    {
+      "defaultName": "1U1",
+      "direction": "up",
+      "id": "c1",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "defaultName": "1U2",
+      "direction": "down",
+      "id": "c2",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 2400
+      }
+    },
+    {
+      "defaultName": "2U1",
+      "direction": "up",
+      "id": "c3",
+      "nameLabel": null,
+      "position": {
+        "x": 800,
+        "y": 0
+      }
+    },
+    {
+      "defaultName": "2U2",
+      "direction": "down",
+      "id": "c4",
+      "nameLabel": null,
+      "position": {
+        "x": 800,
+        "y": 2400
+      }
+    },
+    {
+      "defaultName": "2U3",
+      "direction": "right",
+      "id": "c5",
+      "nameLabel": null,
+      "position": {
+        "x": 1600,
+        "y": 1200
+      }
+    }
+  ],
+  "description": {
+    "de": "Steuertransformator mit Mittelanzapfung, allpolige Darstellung.",
+    "en": "Control transformer with centre tap, multi-line representation."
+  },
+  "functionKind": "transformer",
+  "graphics": [
+    {
+      "end": {
+        "x": 0,
+        "y": 400
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 0
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 0,
+        "y": 2400
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 2000
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "center": {
+        "x": 0,
+        "y": 600
+      },
+      "kind": "arc",
+      "radius": 200,
+      "startAngle": 90000,
+      "stroke": {
+        "lineType": null,
+        "width": null
+      },
+      "sweepAngle": 180000
+    },
+    {
+      "center": {
+        "x": 0,
+        "y": 1000
+      },
+      "kind": "arc",
+      "radius": 200,
+      "startAngle": 90000,
+      "stroke": {
+        "lineType": null,
+        "width": null
+      },
+      "sweepAngle": 180000
+    },
+    {
+      "center": {
+        "x": 0,
+        "y": 1400
+      },
+      "kind": "arc",
+      "radius": 200,
+      "startAngle": 90000,
+      "stroke": {
+        "lineType": null,
+        "width": null
+      },
+      "sweepAngle": 180000
+    },
+    {
+      "center": {
+        "x": 0,
+        "y": 1800
+      },
+      "kind": "arc",
+      "radius": 200,
+      "startAngle": 90000,
+      "stroke": {
+        "lineType": null,
+        "width": null
+      },
+      "sweepAngle": 180000
+    },
+    {
+      "end": {
+        "x": 800,
+        "y": 400
+      },
+      "kind": "line",
+      "start": {
+        "x": 800,
+        "y": 0
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 800,
+        "y": 2400
+      },
+      "kind": "line",
+      "start": {
+        "x": 800,
+        "y": 2000
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "center": {
+        "x": 800,
+        "y": 600
+      },
+      "kind": "arc",
+      "radius": 200,
+      "startAngle": 270000,
+      "stroke": {
+        "lineType": null,
+        "width": null
+      },
+      "sweepAngle": 180000
+    },
+    {
+      "center": {
+        "x": 800,
+        "y": 1000
+      },
+      "kind": "arc",
+      "radius": 200,
+      "startAngle": 270000,
+      "stroke": {
+        "lineType": null,
+        "width": null
+      },
+      "sweepAngle": 180000
+    },
+    {
+      "center": {
+        "x": 800,
+        "y": 1400
+      },
+      "kind": "arc",
+      "radius": 200,
+      "startAngle": 270000,
+      "stroke": {
+        "lineType": null,
+        "width": null
+      },
+      "sweepAngle": 180000
+    },
+    {
+      "center": {
+        "x": 800,
+        "y": 1800
+      },
+      "kind": "arc",
+      "radius": 200,
+      "startAngle": 270000,
+      "stroke": {
+        "lineType": null,
+        "width": null
+      },
+      "sweepAngle": 180000
+    },
+    {
+      "end": {
+        "x": 350,
+        "y": 2000
+      },
+      "kind": "line",
+      "start": {
+        "x": 350,
+        "y": 400
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 450,
+        "y": 2000
+      },
+      "kind": "line",
+      "start": {
+        "x": 450,
+        "y": 400
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 1600,
+        "y": 1200
+      },
+      "kind": "line",
+      "start": {
+        "x": 800,
+        "y": 1200
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    }
+  ],
+  "key": "transformer.control",
+  "keywords": ["Steuertrafo", "Anzapfung", "control transformer", "centre tap"],
+  "name": {
+    "de": "Steuertransformator mit Mittelanzapfung",
+    "en": "Control transformer with centre tap"
+  },
+  "representation": "multiLine",
+  "revision": 1,
+  "textSlots": [
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "designation",
+      "position": {
+        "x": -400,
+        "y": 1200
+      },
+      "rotation": 0,
+      "source": "device.designation",
+      "vAlign": "middle"
+    },
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "description",
+      "position": {
+        "x": -400,
+        "y": 1600
+      },
+      "rotation": 0,
+      "source": "device.description",
+      "vAlign": "middle"
+    }
+  ]
+}

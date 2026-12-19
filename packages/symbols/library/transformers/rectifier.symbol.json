@@ -1,0 +1,243 @@
+{
+  "categoryId": "transformers",
+  "connections": [
+    {
+      "defaultName": "AC1",
+      "direction": "up",
+      "id": "c1",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "defaultName": "AC2",
+      "direction": "up",
+      "id": "c2",
+      "nameLabel": null,
+      "position": {
+        "x": 800,
+        "y": 0
+      }
+    },
+    {
+      "defaultName": "+",
+      "direction": "down",
+      "id": "c3",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 2400
+      }
+    },
+    {
+      "defaultName": "-",
+      "direction": "down",
+      "id": "c4",
+      "nameLabel": null,
+      "position": {
+        "x": 800,
+        "y": 2400
+      }
+    }
+  ],
+  "description": {
+    "de": "Gleichrichter, allpolige Darstellung.",
+    "en": "Rectifier, multi-line representation."
+  },
+  "functionKind": "rectifier",
+  "graphics": [
+    {
+      "filled": false,
+      "height": 1600,
+      "kind": "rectangle",
+      "origin": {
+        "x": -400,
+        "y": 400
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      },
+      "width": 1600
+    },
+    {
+      "end": {
+        "x": 0,
+        "y": 400
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 0
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 800,
+        "y": 400
+      },
+      "kind": "line",
+      "start": {
+        "x": 800,
+        "y": 0
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 0,
+        "y": 2400
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 2000
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 800,
+        "y": 2400
+      },
+      "kind": "line",
+      "start": {
+        "x": 800,
+        "y": 2000
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 400,
+        "y": 900
+      },
+      "kind": "line",
+      "start": {
+        "x": 400,
+        "y": 700
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "closed": true,
+      "filled": false,
+      "kind": "polyline",
+      "points": [
+        {
+          "x": 200,
+          "y": 900
+        },
+        {
+          "x": 600,
+          "y": 900
+        },
+        {
+          "x": 400,
+          "y": 1300
+        }
+      ],
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 600,
+        "y": 1300
+      },
+      "kind": "line",
+      "start": {
+        "x": 200,
+        "y": 1300
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 400,
+        "y": 1700
+      },
+      "kind": "line",
+      "start": {
+        "x": 400,
+        "y": 1300
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "content": "~",
+      "hAlign": "center",
+      "height": 400,
+      "keepUpright": true,
+      "kind": "text",
+      "position": {
+        "x": -100,
+        "y": 900
+      },
+      "rotation": 0,
+      "vAlign": "middle"
+    }
+  ],
+  "key": "rectifier",
+  "keywords": ["Brückengleichrichter", "Graetz", "rectifier", "bridge"],
+  "name": {
+    "de": "Gleichrichter",
+    "en": "Rectifier"
+  },
+  "representation": "multiLine",
+  "revision": 1,
+  "textSlots": [
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "designation",
+      "position": {
+        "x": -600,
+        "y": 1200
+      },
+      "rotation": 0,
+      "source": "device.designation",
+      "vAlign": "middle"
+    },
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "description",
+      "position": {
+        "x": -600,
+        "y": 1600
+      },
+      "rotation": 0,
+      "source": "device.description",
+      "vAlign": "middle"
+    }
+  ]
+}
