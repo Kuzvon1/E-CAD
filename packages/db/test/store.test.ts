@@ -55,6 +55,7 @@ describe('Abnahme 1-3: neu, speichern, öffnen', () => {
     expect(info.journalMode).toBe('delete');
     expect(info.integrity).toBe('ok');
     expect(info.tables).toEqual([
+      'device',
       'file_meta',
       'layer',
       'page',
@@ -62,6 +63,7 @@ describe('Abnahme 1-3: neu, speichern, öffnen', () => {
       'project',
       'project_property',
       'project_settings',
+      'project_symbol',
       'schema_migrations',
       'structure_node',
       'title_block_template',

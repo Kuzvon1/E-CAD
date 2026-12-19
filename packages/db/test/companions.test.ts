@@ -162,12 +162,11 @@ describe('H2: präpariertes Schema', () => {
     ],
     ['View', 'CREATE VIEW v AS SELECT * FROM project'],
   ] as const) {
-    it(`${label} in der Datei -> FILE_CORRUPT mit reason, Datei unverändert`, async () => {
+    it(`${label} in der Datei -> UNEXPECTED_SCHEMA_OBJECT, Datei unverändert`, async () => {
       const target = await withObject(sql);
       const before = await readFile(target);
       const r = await createProjectStore(storeOptions(root)).open(target);
-      expect(!r.ok && r.error.code).toBe('FILE_CORRUPT');
-      expect(!r.ok && r.error.params).toMatchObject({ reason: 'UNEXPECTED_SCHEMA_OBJECT' });
+      expect(!r.ok && r.error.code).toBe('UNEXPECTED_SCHEMA_OBJECT');
       expect(await readFile(target)).toEqual(before);
       expect(await listDir(join(root, 'work'))).toEqual([]);
     });
@@ -296,8 +295,7 @@ describe('N1: Begleitdateien vor dem Ersetzen beiseiteschaffen', () => {
     const wal = await readFile(`${target}-wal`);
     expect((await s.updateInfo({ name: 'X' })).ok).toBe(true);
     const r = await s.save();
-    expect(!r.ok && r.error.code).toBe('SAVE_FAILED');
-    expect(!r.ok && r.error.params).toMatchObject({ reason: 'STALE_COMPANION_FILE' });
+    expect(!r.ok && r.error.code).toBe('STALE_COMPANION_FILE');
     expect(await readFile(target)).toEqual(main);
     expect(await readFile(`${target}-wal`)).toEqual(wal);
     expect(s.isDirty()).toBe(true);
@@ -406,7 +404,7 @@ describe('H-a: Fehler beim Kopieren einer Begleitdatei nennt deren Pfad', () => 
 });
 
 describe('H-d: virtuelle Tabellen', () => {
-  it('CREATE VIRTUAL TABLE in der Datei -> FILE_CORRUPT / UNEXPECTED_SCHEMA_OBJECT', async () => {
+  it('CREATE VIRTUAL TABLE in der Datei -> UNEXPECTED_SCHEMA_OBJECT', async () => {
     const target = join(root, 'virt.ecad');
     await copyFile(fixture, target);
     const db = new DatabaseSync(target);
@@ -414,14 +412,13 @@ describe('H-d: virtuelle Tabellen', () => {
     db.close();
     const before = await readFile(target);
     const r = await createProjectStore(storeOptions(root)).open(target);
-    expect(!r.ok && r.error.code).toBe('FILE_CORRUPT');
-    expect(!r.ok && r.error.params).toMatchObject({ reason: 'UNEXPECTED_SCHEMA_OBJECT' });
+    expect(!r.ok && r.error.code).toBe('UNEXPECTED_SCHEMA_OBJECT');
     expect(await readFile(target)).toEqual(before);
   });
 });
 
 describe('H3-1: virtuelle Tabelle mit verschleiertem SQL-Text', () => {
-  it('CREATE /**/ VIRTUAL TABLE (writable_schema) -> FILE_CORRUPT / UNEXPECTED_SCHEMA_OBJECT', async () => {
+  it('CREATE /**/ VIRTUAL TABLE (writable_schema) -> UNEXPECTED_SCHEMA_OBJECT', async () => {
     const target = join(root, 'virt2.ecad');
     await copyFile(fixture, target);
     // node:sqlite setzt standardmäßig das defensive-Flag, das writable_schema sperrt.
@@ -437,8 +434,7 @@ describe('H3-1: virtuelle Tabelle mit verschleiertem SQL-Text', () => {
     db.close();
     const before = await readFile(target);
     const r = await createProjectStore(storeOptions(root)).open(target);
-    expect(!r.ok && r.error.code).toBe('FILE_CORRUPT');
-    expect(!r.ok && r.error.params).toMatchObject({ reason: 'UNEXPECTED_SCHEMA_OBJECT' });
+    expect(!r.ok && r.error.code).toBe('UNEXPECTED_SCHEMA_OBJECT');
     expect(await readFile(target)).toEqual(before);
   });
 });

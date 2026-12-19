@@ -1,0 +1,1728 @@
+{
+  "devices": [
+    {
+      "description": "Netzschütz",
+      "functionNodeId": "168926d6-0000-4000-8000-000000000001",
+      "id": "168926d6-0000-4000-8000-00000000000b",
+      "locationNodeId": "168926d6-0000-4000-8000-000000000002",
+      "productCode": "K1",
+      "properties": {}
+    },
+    {
+      "description": "Hilfsrelais",
+      "functionNodeId": "168926d6-0000-4000-8000-000000000001",
+      "id": "168926d6-0000-4000-8000-00000000000c",
+      "locationNodeId": "168926d6-0000-4000-8000-000000000002",
+      "productCode": "K2",
+      "properties": {}
+    },
+    {
+      "description": "Förderband",
+      "functionNodeId": "168926d6-0000-4000-8000-000000000001",
+      "id": "168926d6-0000-4000-8000-00000000000d",
+      "locationNodeId": "168926d6-0000-4000-8000-000000000002",
+      "productCode": "M1",
+      "properties": {
+        "technicalData": "3~ 400 V, 1,5 kW"
+      }
+    },
+    {
+      "description": "Reserve (nicht platziert)",
+      "functionNodeId": "168926d6-0000-4000-8000-000000000001",
+      "id": "168926d6-0000-4000-8000-00000000000e",
+      "locationNodeId": "168926d6-0000-4000-8000-000000000002",
+      "productCode": "Q1",
+      "properties": {}
+    }
+  ],
+  "layers": [
+    {
+      "builtinKey": "graphics",
+      "color": "#000000",
+      "id": "00000000-0000-4000-8000-000000000101",
+      "lineType": "solid",
+      "lineWidth": 25,
+      "locked": false,
+      "name": "",
+      "printable": true,
+      "sortOrder": 0,
+      "visible": true
+    },
+    {
+      "builtinKey": "text",
+      "color": "#000000",
+      "id": "00000000-0000-4000-8000-000000000102",
+      "lineType": "solid",
+      "lineWidth": 25,
+      "locked": false,
+      "name": "",
+      "printable": true,
+      "sortOrder": 1,
+      "visible": true
+    },
+    {
+      "builtinKey": "dimensions",
+      "color": "#1f4e79",
+      "id": "00000000-0000-4000-8000-000000000103",
+      "lineType": "solid",
+      "lineWidth": 18,
+      "locked": false,
+      "name": "",
+      "printable": true,
+      "sortOrder": 2,
+      "visible": true
+    },
+    {
+      "builtinKey": "frame",
+      "color": "#000000",
+      "id": "00000000-0000-4000-8000-000000000104",
+      "lineType": "solid",
+      "lineWidth": 50,
+      "locked": false,
+      "name": "",
+      "printable": true,
+      "sortOrder": 3,
+      "visible": true
+    },
+    {
+      "builtinKey": "symbols",
+      "color": "#000000",
+      "id": "00000000-0000-4000-8000-000000000105",
+      "lineType": "solid",
+      "lineWidth": 25,
+      "locked": false,
+      "name": "",
+      "printable": true,
+      "sortOrder": 4,
+      "visible": true
+    },
+    {
+      "builtinKey": "deviceTexts",
+      "color": "#000000",
+      "id": "00000000-0000-4000-8000-000000000106",
+      "lineType": "solid",
+      "lineWidth": 25,
+      "locked": false,
+      "name": "",
+      "printable": true,
+      "sortOrder": 5,
+      "visible": true
+    },
+    {
+      "builtinKey": "connectionNames",
+      "color": "#555555",
+      "id": "00000000-0000-4000-8000-000000000107",
+      "lineType": "solid",
+      "lineWidth": 25,
+      "locked": false,
+      "name": "",
+      "printable": true,
+      "sortOrder": 6,
+      "visible": true
+    }
+  ],
+  "pageObjects": [
+    {
+      "end": {
+        "x": 9000,
+        "y": 1000
+      },
+      "id": "00000000-0000-4000-8000-0000000f0002",
+      "kind": "line",
+      "layerId": "00000000-0000-4000-8000-000000000101",
+      "pageId": "168926d6-0000-4000-8000-000000000003",
+      "start": {
+        "x": 1000,
+        "y": 1000
+      },
+      "stroke": {
+        "color": null,
+        "lineType": "solid",
+        "width": 25
+      },
+      "z": 100
+    },
+    {
+      "connectionNames": {},
+      "deviceId": "168926d6-0000-4000-8000-00000000000b",
+      "id": "168926d6-0000-4000-8000-00000000000f",
+      "kind": "symbol",
+      "layerId": "00000000-0000-4000-8000-000000000105",
+      "mirrored": false,
+      "pageId": "168926d6-0000-4000-8000-000000000003",
+      "position": {
+        "x": 6000,
+        "y": 5000
+      },
+      "role": "main",
+      "rotation": 0,
+      "symbolId": "168926d6-0000-4000-8000-000000000005",
+      "textPlacements": {},
+      "z": 0
+    },
+    {
+      "connectionNames": {},
+      "deviceId": "168926d6-0000-4000-8000-00000000000d",
+      "id": "168926d6-0000-4000-8000-000000000010",
+      "kind": "symbol",
+      "layerId": "00000000-0000-4000-8000-000000000105",
+      "mirrored": false,
+      "pageId": "168926d6-0000-4000-8000-000000000003",
+      "position": {
+        "x": 16000,
+        "y": 6000
+      },
+      "role": "main",
+      "rotation": 0,
+      "symbolId": "168926d6-0000-4000-8000-000000000008",
+      "textPlacements": {
+        "description": {
+          "offset": {
+            "x": 0,
+            "y": 0
+          },
+          "visible": false
+        },
+        "designation": {
+          "offset": {
+            "x": 500,
+            "y": -300
+          },
+          "visible": true
+        }
+      },
+      "z": 1
+    },
+    {
+      "connectionNames": {},
+      "deviceId": null,
+      "id": "168926d6-0000-4000-8000-000000000011",
+      "kind": "symbol",
+      "layerId": "00000000-0000-4000-8000-000000000105",
+      "mirrored": false,
+      "pageId": "168926d6-0000-4000-8000-000000000003",
+      "position": {
+        "x": 24000,
+        "y": 6000
+      },
+      "role": "secondary",
+      "rotation": 0,
+      "symbolId": "168926d6-0000-4000-8000-000000000009",
+      "textPlacements": {},
+      "z": 2
+    },
+    {
+      "connectionNames": {
+        "c1": "13",
+        "c2": "14"
+      },
+      "deviceId": "168926d6-0000-4000-8000-00000000000b",
+      "id": "168926d6-0000-4000-8000-000000000012",
+      "kind": "symbol",
+      "layerId": "00000000-0000-4000-8000-000000000105",
+      "mirrored": false,
+      "pageId": "168926d6-0000-4000-8000-000000000004",
+      "position": {
+        "x": 6000,
+        "y": 5000
+      },
+      "role": "secondary",
+      "rotation": 0,
+      "symbolId": "168926d6-0000-4000-8000-000000000006",
+      "textPlacements": {},
+      "z": 3
+    },
+    {
+      "connectionNames": {},
+      "deviceId": "168926d6-0000-4000-8000-00000000000b",
+      "id": "168926d6-0000-4000-8000-000000000013",
+      "kind": "symbol",
+      "layerId": "00000000-0000-4000-8000-000000000105",
+      "mirrored": false,
+      "pageId": "168926d6-0000-4000-8000-000000000004",
+      "position": {
+        "x": 10000,
+        "y": 5000
+      },
+      "role": "secondary",
+      "rotation": 90000,
+      "symbolId": "168926d6-0000-4000-8000-000000000007",
+      "textPlacements": {},
+      "z": 4
+    },
+    {
+      "connectionNames": {},
+      "deviceId": "168926d6-0000-4000-8000-00000000000c",
+      "id": "168926d6-0000-4000-8000-000000000014",
+      "kind": "symbol",
+      "layerId": "00000000-0000-4000-8000-000000000105",
+      "mirrored": false,
+      "pageId": "168926d6-0000-4000-8000-000000000003",
+      "position": {
+        "x": 4000,
+        "y": 14000
+      },
+      "role": "secondary",
+      "rotation": 0,
+      "symbolId": "168926d6-0000-4000-8000-000000000006",
+      "textPlacements": {},
+      "z": 5
+    },
+    {
+      "connectionNames": {},
+      "deviceId": "168926d6-0000-4000-8000-00000000000c",
+      "id": "168926d6-0000-4000-8000-000000000015",
+      "kind": "symbol",
+      "layerId": "00000000-0000-4000-8000-000000000105",
+      "mirrored": false,
+      "pageId": "168926d6-0000-4000-8000-000000000003",
+      "position": {
+        "x": 7000,
+        "y": 14000
+      },
+      "role": "secondary",
+      "rotation": 90000,
+      "symbolId": "168926d6-0000-4000-8000-000000000006",
+      "textPlacements": {},
+      "z": 6
+    },
+    {
+      "connectionNames": {},
+      "deviceId": "168926d6-0000-4000-8000-00000000000c",
+      "id": "168926d6-0000-4000-8000-000000000016",
+      "kind": "symbol",
+      "layerId": "00000000-0000-4000-8000-000000000105",
+      "mirrored": false,
+      "pageId": "168926d6-0000-4000-8000-000000000003",
+      "position": {
+        "x": 10000,
+        "y": 14000
+      },
+      "role": "secondary",
+      "rotation": 180000,
+      "symbolId": "168926d6-0000-4000-8000-000000000006",
+      "textPlacements": {},
+      "z": 7
+    },
+    {
+      "connectionNames": {
+        "c1": "23",
+        "c2": "24"
+      },
+      "deviceId": "168926d6-0000-4000-8000-00000000000c",
+      "id": "168926d6-0000-4000-8000-000000000017",
+      "kind": "symbol",
+      "layerId": "00000000-0000-4000-8000-000000000105",
+      "mirrored": false,
+      "pageId": "168926d6-0000-4000-8000-000000000003",
+      "position": {
+        "x": 13000,
+        "y": 14000
+      },
+      "role": "secondary",
+      "rotation": 270000,
+      "symbolId": "168926d6-0000-4000-8000-000000000006",
+      "textPlacements": {},
+      "z": 8
+    },
+    {
+      "connectionNames": {},
+      "deviceId": "168926d6-0000-4000-8000-00000000000c",
+      "id": "168926d6-0000-4000-8000-000000000018",
+      "kind": "symbol",
+      "layerId": "00000000-0000-4000-8000-000000000105",
+      "mirrored": true,
+      "pageId": "168926d6-0000-4000-8000-000000000003",
+      "position": {
+        "x": 16000,
+        "y": 14000
+      },
+      "role": "secondary",
+      "rotation": 0,
+      "symbolId": "168926d6-0000-4000-8000-000000000006",
+      "textPlacements": {},
+      "z": 9
+    },
+    {
+      "connectionNames": {},
+      "deviceId": "168926d6-0000-4000-8000-00000000000c",
+      "id": "168926d6-0000-4000-8000-000000000019",
+      "kind": "symbol",
+      "layerId": "00000000-0000-4000-8000-000000000105",
+      "mirrored": true,
+      "pageId": "168926d6-0000-4000-8000-000000000003",
+      "position": {
+        "x": 19000,
+        "y": 14000
+      },
+      "role": "secondary",
+      "rotation": 90000,
+      "symbolId": "168926d6-0000-4000-8000-000000000006",
+      "textPlacements": {},
+      "z": 10
+    },
+    {
+      "connectionNames": {},
+      "deviceId": "168926d6-0000-4000-8000-00000000000c",
+      "id": "168926d6-0000-4000-8000-00000000001a",
+      "kind": "symbol",
+      "layerId": "00000000-0000-4000-8000-000000000105",
+      "mirrored": true,
+      "pageId": "168926d6-0000-4000-8000-000000000003",
+      "position": {
+        "x": 22000,
+        "y": 14000
+      },
+      "role": "secondary",
+      "rotation": 180000,
+      "symbolId": "168926d6-0000-4000-8000-000000000006",
+      "textPlacements": {},
+      "z": 11
+    },
+    {
+      "connectionNames": {},
+      "deviceId": "168926d6-0000-4000-8000-00000000000c",
+      "id": "168926d6-0000-4000-8000-00000000001b",
+      "kind": "symbol",
+      "layerId": "00000000-0000-4000-8000-000000000105",
+      "mirrored": true,
+      "pageId": "168926d6-0000-4000-8000-000000000003",
+      "position": {
+        "x": 25000,
+        "y": 14000
+      },
+      "role": "secondary",
+      "rotation": 270000,
+      "symbolId": "168926d6-0000-4000-8000-000000000006",
+      "textPlacements": {},
+      "z": 12
+    }
+  ],
+  "pages": [
+    {
+      "fieldValues": {},
+      "format": "A3",
+      "functionNodeId": "168926d6-0000-4000-8000-000000000001",
+      "gridSize": null,
+      "id": "168926d6-0000-4000-8000-000000000003",
+      "kind": "schematic",
+      "locationNodeId": "168926d6-0000-4000-8000-000000000002",
+      "number": 1,
+      "orientation": "landscape",
+      "templateId": "00000000-0000-4000-8000-000000000201",
+      "title": "Leistungsteil"
+    },
+    {
+      "fieldValues": {},
+      "format": "A3",
+      "functionNodeId": "168926d6-0000-4000-8000-000000000001",
+      "gridSize": null,
+      "id": "168926d6-0000-4000-8000-000000000004",
+      "kind": "schematic",
+      "locationNodeId": "168926d6-0000-4000-8000-000000000002",
+      "number": 2,
+      "orientation": "landscape",
+      "templateId": "00000000-0000-4000-8000-000000000201",
+      "title": "Steuerung"
+    }
+  ],
+  "projectSymbols": [
+    {
+      "connectionGrid": 400,
+      "definition": {
+        "categoryId": "test",
+        "connections": [
+          {
+            "defaultName": "A1",
+            "direction": "up",
+            "id": "c1",
+            "nameLabel": null,
+            "position": {
+              "x": 0,
+              "y": 0
+            }
+          },
+          {
+            "defaultName": "A2",
+            "direction": "down",
+            "id": "c2",
+            "nameLabel": null,
+            "position": {
+              "x": 0,
+              "y": 1600
+            }
+          }
+        ],
+        "description": {
+          "de": "",
+          "en": ""
+        },
+        "functionKind": "contactorCoil",
+        "graphics": [
+          {
+            "end": {
+              "x": 0,
+              "y": 400
+            },
+            "kind": "line",
+            "start": {
+              "x": 0,
+              "y": 0
+            },
+            "stroke": {
+              "lineType": null,
+              "width": null
+            }
+          },
+          {
+            "filled": false,
+            "height": 800,
+            "kind": "rectangle",
+            "origin": {
+              "x": -400,
+              "y": 400
+            },
+            "stroke": {
+              "lineType": null,
+              "width": null
+            },
+            "width": 800
+          },
+          {
+            "end": {
+              "x": 0,
+              "y": 1600
+            },
+            "kind": "line",
+            "start": {
+              "x": 0,
+              "y": 1200
+            },
+            "stroke": {
+              "lineType": null,
+              "width": null
+            }
+          },
+          {
+            "end": {
+              "x": 400,
+              "y": 1200
+            },
+            "kind": "line",
+            "start": {
+              "x": -400,
+              "y": 400
+            },
+            "stroke": {
+              "lineType": "dashed",
+              "width": null
+            }
+          }
+        ],
+        "key": "eigen.spule",
+        "keywords": ["spule", "coil"],
+        "name": {
+          "de": "Eigene Spule",
+          "en": "Own coil"
+        },
+        "representation": "multiLine",
+        "revision": 1,
+        "textSlots": [
+          {
+            "hAlign": "right",
+            "height": 250,
+            "keepUpright": true,
+            "key": "designation",
+            "position": {
+              "x": -600,
+              "y": 800
+            },
+            "rotation": 0,
+            "source": "device.designation",
+            "vAlign": "middle"
+          },
+          {
+            "hAlign": "left",
+            "height": 250,
+            "keepUpright": true,
+            "key": "description",
+            "position": {
+              "x": 600,
+              "y": 800
+            },
+            "rotation": 0,
+            "source": "device.description",
+            "vAlign": "middle"
+          }
+        ]
+      },
+      "id": "00000000-0000-4000-8000-0000000f0001",
+      "libraryId": "project",
+      "libraryVersion": ""
+    },
+    {
+      "connectionGrid": 400,
+      "definition": {
+        "categoryId": "test",
+        "connections": [
+          {
+            "defaultName": "A1",
+            "direction": "up",
+            "id": "c1",
+            "nameLabel": null,
+            "position": {
+              "x": 0,
+              "y": 0
+            }
+          },
+          {
+            "defaultName": "A2",
+            "direction": "down",
+            "id": "c2",
+            "nameLabel": null,
+            "position": {
+              "x": 0,
+              "y": 1600
+            }
+          }
+        ],
+        "description": {
+          "de": "",
+          "en": ""
+        },
+        "functionKind": "contactorCoil",
+        "graphics": [
+          {
+            "end": {
+              "x": 0,
+              "y": 400
+            },
+            "kind": "line",
+            "start": {
+              "x": 0,
+              "y": 0
+            },
+            "stroke": {
+              "lineType": null,
+              "width": null
+            }
+          },
+          {
+            "filled": false,
+            "height": 800,
+            "kind": "rectangle",
+            "origin": {
+              "x": -400,
+              "y": 400
+            },
+            "stroke": {
+              "lineType": null,
+              "width": null
+            },
+            "width": 800
+          },
+          {
+            "end": {
+              "x": 0,
+              "y": 1600
+            },
+            "kind": "line",
+            "start": {
+              "x": 0,
+              "y": 1200
+            },
+            "stroke": {
+              "lineType": null,
+              "width": null
+            }
+          },
+          {
+            "end": {
+              "x": 400,
+              "y": 1200
+            },
+            "kind": "line",
+            "start": {
+              "x": -400,
+              "y": 400
+            },
+            "stroke": {
+              "lineType": "dashed",
+              "width": null
+            }
+          }
+        ],
+        "key": "test.coil",
+        "keywords": ["spule", "coil"],
+        "name": {
+          "de": "Testspule",
+          "en": "Testspule"
+        },
+        "representation": "multiLine",
+        "revision": 1,
+        "textSlots": [
+          {
+            "hAlign": "right",
+            "height": 250,
+            "keepUpright": true,
+            "key": "designation",
+            "position": {
+              "x": -600,
+              "y": 800
+            },
+            "rotation": 0,
+            "source": "device.designation",
+            "vAlign": "middle"
+          },
+          {
+            "hAlign": "left",
+            "height": 250,
+            "keepUpright": true,
+            "key": "description",
+            "position": {
+              "x": 600,
+              "y": 800
+            },
+            "rotation": 0,
+            "source": "device.description",
+            "vAlign": "middle"
+          }
+        ]
+      },
+      "id": "168926d6-0000-4000-8000-000000000005",
+      "libraryId": "ecad.test",
+      "libraryVersion": "1.0.0"
+    },
+    {
+      "connectionGrid": 400,
+      "definition": {
+        "categoryId": "test",
+        "connections": [
+          {
+            "defaultName": "13",
+            "direction": "up",
+            "id": "c1",
+            "nameLabel": null,
+            "position": {
+              "x": 0,
+              "y": 0
+            }
+          },
+          {
+            "defaultName": "14",
+            "direction": "down",
+            "id": "c2",
+            "nameLabel": null,
+            "position": {
+              "x": 0,
+              "y": 1600
+            }
+          }
+        ],
+        "description": {
+          "de": "",
+          "en": ""
+        },
+        "functionKind": "contactNO",
+        "graphics": [
+          {
+            "end": {
+              "x": 0,
+              "y": 400
+            },
+            "kind": "line",
+            "start": {
+              "x": 0,
+              "y": 0
+            },
+            "stroke": {
+              "lineType": null,
+              "width": null
+            }
+          },
+          {
+            "end": {
+              "x": -300,
+              "y": 1100
+            },
+            "kind": "line",
+            "start": {
+              "x": 0,
+              "y": 400
+            },
+            "stroke": {
+              "lineType": null,
+              "width": 35
+            }
+          },
+          {
+            "end": {
+              "x": 0,
+              "y": 1600
+            },
+            "kind": "line",
+            "start": {
+              "x": 0,
+              "y": 1200
+            },
+            "stroke": {
+              "lineType": null,
+              "width": null
+            }
+          },
+          {
+            "center": {
+              "x": 0,
+              "y": 400
+            },
+            "filled": true,
+            "kind": "circle",
+            "radius": 50,
+            "stroke": {
+              "lineType": null,
+              "width": null
+            }
+          }
+        ],
+        "key": "test.contact.no",
+        "keywords": [],
+        "name": {
+          "de": "Testschließer",
+          "en": "Testschließer"
+        },
+        "representation": "multiLine",
+        "revision": 1,
+        "textSlots": [
+          {
+            "hAlign": "right",
+            "height": 250,
+            "keepUpright": true,
+            "key": "designation",
+            "position": {
+              "x": -600,
+              "y": 800
+            },
+            "rotation": 0,
+            "source": "device.designation",
+            "vAlign": "middle"
+          }
+        ]
+      },
+      "id": "168926d6-0000-4000-8000-000000000006",
+      "libraryId": "ecad.test",
+      "libraryVersion": "1.0.0"
+    },
+    {
+      "connectionGrid": 400,
+      "definition": {
+        "categoryId": "test",
+        "connections": [
+          {
+            "defaultName": "21",
+            "direction": "up",
+            "id": "c1",
+            "nameLabel": null,
+            "position": {
+              "x": 0,
+              "y": 0
+            }
+          },
+          {
+            "defaultName": "22",
+            "direction": "down",
+            "id": "c2",
+            "nameLabel": null,
+            "position": {
+              "x": 0,
+              "y": 1600
+            }
+          }
+        ],
+        "description": {
+          "de": "",
+          "en": ""
+        },
+        "functionKind": "contactNC",
+        "graphics": [
+          {
+            "end": {
+              "x": 0,
+              "y": 400
+            },
+            "kind": "line",
+            "start": {
+              "x": 0,
+              "y": 0
+            },
+            "stroke": {
+              "lineType": null,
+              "width": null
+            }
+          },
+          {
+            "end": {
+              "x": 150,
+              "y": 1100
+            },
+            "kind": "line",
+            "start": {
+              "x": 0,
+              "y": 400
+            },
+            "stroke": {
+              "lineType": null,
+              "width": 35
+            }
+          },
+          {
+            "end": {
+              "x": 0,
+              "y": 1600
+            },
+            "kind": "line",
+            "start": {
+              "x": 0,
+              "y": 1200
+            },
+            "stroke": {
+              "lineType": null,
+              "width": null
+            }
+          },
+          {
+            "closed": true,
+            "filled": true,
+            "kind": "polyline",
+            "points": [
+              {
+                "x": -150,
+                "y": 700
+              },
+              {
+                "x": -50,
+                "y": 700
+              },
+              {
+                "x": -100,
+                "y": 850
+              }
+            ],
+            "stroke": {
+              "lineType": null,
+              "width": null
+            }
+          },
+          {
+            "content": "NC",
+            "hAlign": "left",
+            "height": 200,
+            "keepUpright": true,
+            "kind": "text",
+            "position": {
+              "x": 250,
+              "y": 800
+            },
+            "rotation": 0,
+            "vAlign": "middle"
+          }
+        ],
+        "key": "test.contact.nc",
+        "keywords": [],
+        "name": {
+          "de": "Testöffner",
+          "en": "Testöffner"
+        },
+        "representation": "multiLine",
+        "revision": 1,
+        "textSlots": [
+          {
+            "hAlign": "right",
+            "height": 250,
+            "keepUpright": true,
+            "key": "designation",
+            "position": {
+              "x": -600,
+              "y": 800
+            },
+            "rotation": 0,
+            "source": "device.designation",
+            "vAlign": "middle"
+          }
+        ]
+      },
+      "id": "168926d6-0000-4000-8000-000000000007",
+      "libraryId": "ecad.test",
+      "libraryVersion": "1.0.0"
+    },
+    {
+      "connectionGrid": 400,
+      "definition": {
+        "categoryId": "test",
+        "connections": [
+          {
+            "defaultName": "U1",
+            "direction": "up",
+            "id": "c1",
+            "nameLabel": null,
+            "position": {
+              "x": -400,
+              "y": 0
+            }
+          },
+          {
+            "defaultName": "V1",
+            "direction": "up",
+            "id": "c2",
+            "nameLabel": null,
+            "position": {
+              "x": 0,
+              "y": 0
+            }
+          },
+          {
+            "defaultName": "W1",
+            "direction": "up",
+            "id": "c3",
+            "nameLabel": null,
+            "position": {
+              "x": 400,
+              "y": 0
+            }
+          }
+        ],
+        "description": {
+          "de": "",
+          "en": ""
+        },
+        "functionKind": "motor",
+        "graphics": [
+          {
+            "end": {
+              "x": -400,
+              "y": 400
+            },
+            "kind": "line",
+            "start": {
+              "x": -400,
+              "y": 0
+            },
+            "stroke": {
+              "lineType": null,
+              "width": null
+            }
+          },
+          {
+            "end": {
+              "x": 0,
+              "y": 400
+            },
+            "kind": "line",
+            "start": {
+              "x": 0,
+              "y": 0
+            },
+            "stroke": {
+              "lineType": null,
+              "width": null
+            }
+          },
+          {
+            "end": {
+              "x": 400,
+              "y": 400
+            },
+            "kind": "line",
+            "start": {
+              "x": 400,
+              "y": 0
+            },
+            "stroke": {
+              "lineType": null,
+              "width": null
+            }
+          },
+          {
+            "center": {
+              "x": 0,
+              "y": 1000
+            },
+            "filled": false,
+            "kind": "circle",
+            "radius": 600,
+            "stroke": {
+              "lineType": null,
+              "width": 35
+            }
+          },
+          {
+            "center": {
+              "x": 0,
+              "y": 1250
+            },
+            "kind": "arc",
+            "radius": 250,
+            "startAngle": 20000,
+            "stroke": {
+              "lineType": null,
+              "width": null
+            },
+            "sweepAngle": 140000
+          },
+          {
+            "content": "M",
+            "hAlign": "center",
+            "height": 350,
+            "keepUpright": true,
+            "kind": "text",
+            "position": {
+              "x": 0,
+              "y": 900
+            },
+            "rotation": 0,
+            "vAlign": "middle"
+          }
+        ],
+        "key": "test.motor",
+        "keywords": [],
+        "name": {
+          "de": "Testmotor",
+          "en": "Testmotor"
+        },
+        "representation": "multiLine",
+        "revision": 1,
+        "textSlots": [
+          {
+            "hAlign": "right",
+            "height": 250,
+            "keepUpright": true,
+            "key": "designation",
+            "position": {
+              "x": -800,
+              "y": 1000
+            },
+            "rotation": 0,
+            "source": "device.designation",
+            "vAlign": "middle"
+          },
+          {
+            "hAlign": "left",
+            "height": 250,
+            "keepUpright": true,
+            "key": "description",
+            "position": {
+              "x": 800,
+              "y": 1000
+            },
+            "rotation": 0,
+            "source": "device.description",
+            "vAlign": "middle"
+          },
+          {
+            "hAlign": "left",
+            "height": 200,
+            "keepUpright": false,
+            "key": "technicalData",
+            "position": {
+              "x": 0,
+              "y": 1800
+            },
+            "rotation": 90000,
+            "source": "device.property.technicalData",
+            "vAlign": "bottom"
+          }
+        ]
+      },
+      "id": "168926d6-0000-4000-8000-000000000008",
+      "libraryId": "ecad.test",
+      "libraryVersion": "1.0.0"
+    },
+    {
+      "connectionGrid": 400,
+      "definition": {
+        "categoryId": "test",
+        "connections": [
+          {
+            "defaultName": "",
+            "direction": "up",
+            "id": "c1",
+            "nameLabel": null,
+            "position": {
+              "x": 0,
+              "y": 0
+            }
+          }
+        ],
+        "description": {
+          "de": "",
+          "en": ""
+        },
+        "functionKind": "earth",
+        "graphics": [
+          {
+            "end": {
+              "x": 0,
+              "y": 400
+            },
+            "kind": "line",
+            "start": {
+              "x": 0,
+              "y": 0
+            },
+            "stroke": {
+              "lineType": null,
+              "width": null
+            }
+          },
+          {
+            "end": {
+              "x": 300,
+              "y": 400
+            },
+            "kind": "line",
+            "start": {
+              "x": -300,
+              "y": 400
+            },
+            "stroke": {
+              "lineType": null,
+              "width": null
+            }
+          },
+          {
+            "end": {
+              "x": 200,
+              "y": 550
+            },
+            "kind": "line",
+            "start": {
+              "x": -200,
+              "y": 550
+            },
+            "stroke": {
+              "lineType": null,
+              "width": null
+            }
+          },
+          {
+            "end": {
+              "x": 100,
+              "y": 700
+            },
+            "kind": "line",
+            "start": {
+              "x": -100,
+              "y": 700
+            },
+            "stroke": {
+              "lineType": null,
+              "width": null
+            }
+          }
+        ],
+        "key": "test.earth",
+        "keywords": [],
+        "name": {
+          "de": "Testerde",
+          "en": "Testerde"
+        },
+        "representation": "multiLine",
+        "revision": 1,
+        "textSlots": []
+      },
+      "id": "168926d6-0000-4000-8000-000000000009",
+      "libraryId": "ecad.test",
+      "libraryVersion": "1.0.0"
+    },
+    {
+      "connectionGrid": 400,
+      "definition": {
+        "categoryId": "test",
+        "connections": [
+          {
+            "defaultName": "1",
+            "direction": "up",
+            "id": "c1",
+            "nameLabel": null,
+            "position": {
+              "x": 0,
+              "y": 0
+            }
+          },
+          {
+            "defaultName": "2",
+            "direction": "down",
+            "id": "c2",
+            "nameLabel": null,
+            "position": {
+              "x": 0,
+              "y": 800
+            }
+          }
+        ],
+        "description": {
+          "de": "",
+          "en": ""
+        },
+        "functionKind": "terminal",
+        "graphics": [
+          {
+            "end": {
+              "x": 0,
+              "y": 300
+            },
+            "kind": "line",
+            "start": {
+              "x": 0,
+              "y": 0
+            },
+            "stroke": {
+              "lineType": null,
+              "width": null
+            }
+          },
+          {
+            "center": {
+              "x": 0,
+              "y": 400
+            },
+            "filled": false,
+            "kind": "circle",
+            "radius": 100,
+            "stroke": {
+              "lineType": null,
+              "width": null
+            }
+          },
+          {
+            "end": {
+              "x": 0,
+              "y": 800
+            },
+            "kind": "line",
+            "start": {
+              "x": 0,
+              "y": 500
+            },
+            "stroke": {
+              "lineType": null,
+              "width": null
+            }
+          }
+        ],
+        "key": "test.terminal",
+        "keywords": [],
+        "name": {
+          "de": "Testklemme",
+          "en": "Testklemme"
+        },
+        "representation": "multiLine",
+        "revision": 1,
+        "textSlots": [
+          {
+            "hAlign": "right",
+            "height": 250,
+            "keepUpright": true,
+            "key": "designation",
+            "position": {
+              "x": -600,
+              "y": 800
+            },
+            "rotation": 0,
+            "source": "device.designation",
+            "vAlign": "middle"
+          }
+        ]
+      },
+      "id": "168926d6-0000-4000-8000-00000000000a",
+      "libraryId": "ecad.test",
+      "libraryVersion": "1.0.0"
+    }
+  ],
+  "properties": [],
+  "settings": {
+    "defaultPageFormat": "A3",
+    "defaultPageOrientation": "landscape",
+    "defaultTemplateId": "00000000-0000-4000-8000-000000000201",
+    "defaultTextHeight": 350,
+    "designation": {
+      "autoAssignOnPlace": true,
+      "displayMode": "differing",
+      "letterCodeScheme": "singleLetter",
+      "numbering": "fillGaps",
+      "numberingScope": "structure",
+      "renumberOnPaste": true
+    },
+    "designationStyle": "repeatPrefix",
+    "gridSize": 400
+  },
+  "structureNodes": [
+    {
+      "aspect": "function",
+      "code": "A1",
+      "description": "Förderanlage 1",
+      "id": "168926d6-0000-4000-8000-000000000001",
+      "parentId": null,
+      "sortOrder": 10
+    },
+    {
+      "aspect": "location",
+      "code": "S1",
+      "description": "Schaltschrank 1",
+      "id": "168926d6-0000-4000-8000-000000000002",
+      "parentId": null,
+      "sortOrder": 10
+    }
+  ],
+  "titleBlockTemplates": [
+    {
+      "builtinKey": "default",
+      "definition": {
+        "format": "ecad-studio.title-block",
+        "formatVersion": 1,
+        "frame": {
+          "lineWidth": 70,
+          "margins": {
+            "bottom": 500,
+            "left": 2000,
+            "right": 500,
+            "top": 500
+          },
+          "zones": {
+            "stripWidth": 500,
+            "targetSize": 5000,
+            "textHeight": 250
+          }
+        },
+        "titleBlock": {
+          "fields": [
+            {
+              "font": "standard",
+              "hAlign": "left",
+              "height": 350,
+              "key": "customer",
+              "maxWidth": 8700,
+              "position": {
+                "x": 150,
+                "y": 1250
+              },
+              "source": "project.property.customer",
+              "vAlign": "baseline"
+            },
+            {
+              "font": "standard",
+              "hAlign": "left",
+              "height": 350,
+              "key": "title",
+              "maxWidth": 8700,
+              "position": {
+                "x": 9150,
+                "y": 1250
+              },
+              "source": "page.title",
+              "vAlign": "baseline"
+            },
+            {
+              "font": "standard",
+              "hAlign": "left",
+              "height": 350,
+              "key": "project",
+              "maxWidth": 8700,
+              "position": {
+                "x": 150,
+                "y": 2650
+              },
+              "source": "project.name",
+              "vAlign": "baseline"
+            },
+            {
+              "font": "standard",
+              "hAlign": "left",
+              "height": 350,
+              "key": "designation",
+              "maxWidth": 8700,
+              "position": {
+                "x": 9150,
+                "y": 2650
+              },
+              "source": "page.designation",
+              "vAlign": "baseline"
+            },
+            {
+              "font": "standard",
+              "hAlign": "left",
+              "height": 350,
+              "key": "projectNumber",
+              "maxWidth": 8700,
+              "position": {
+                "x": 150,
+                "y": 4050
+              },
+              "source": "project.property.projectNumber",
+              "vAlign": "baseline"
+            },
+            {
+              "font": "standard",
+              "hAlign": "left",
+              "height": 350,
+              "key": "drawnBy",
+              "maxWidth": 8700,
+              "position": {
+                "x": 9150,
+                "y": 4050
+              },
+              "source": "page.field.drawnBy",
+              "vAlign": "baseline"
+            },
+            {
+              "font": "standard",
+              "hAlign": "left",
+              "height": 350,
+              "key": "company",
+              "maxWidth": 8700,
+              "position": {
+                "x": 150,
+                "y": 5450
+              },
+              "source": "project.property.company",
+              "vAlign": "baseline"
+            },
+            {
+              "font": "standard",
+              "hAlign": "left",
+              "height": 350,
+              "key": "date",
+              "maxWidth": 8700,
+              "position": {
+                "x": 9150,
+                "y": 5450
+              },
+              "source": "page.field.date",
+              "vAlign": "baseline"
+            },
+            {
+              "font": "standard",
+              "hAlign": "right",
+              "height": 350,
+              "key": "sheetIndex",
+              "maxWidth": 800,
+              "position": {
+                "x": 16300,
+                "y": 5450
+              },
+              "source": "page.index",
+              "vAlign": "baseline"
+            },
+            {
+              "font": "standard",
+              "hAlign": "right",
+              "height": 350,
+              "key": "sheetCount",
+              "maxWidth": 800,
+              "position": {
+                "x": 17850,
+                "y": 5450
+              },
+              "source": "page.count",
+              "vAlign": "baseline"
+            }
+          ],
+          "graphics": [
+            {
+              "fill": null,
+              "height": 5600,
+              "kind": "rectangle",
+              "lineWidth": 50,
+              "origin": {
+                "x": 0,
+                "y": 0
+              },
+              "width": 18000
+            },
+            {
+              "end": {
+                "x": 18000,
+                "y": 1400
+              },
+              "kind": "line",
+              "lineType": "solid",
+              "start": {
+                "x": 0,
+                "y": 1400
+              },
+              "width": 25
+            },
+            {
+              "end": {
+                "x": 18000,
+                "y": 2800
+              },
+              "kind": "line",
+              "lineType": "solid",
+              "start": {
+                "x": 0,
+                "y": 2800
+              },
+              "width": 25
+            },
+            {
+              "end": {
+                "x": 18000,
+                "y": 4200
+              },
+              "kind": "line",
+              "lineType": "solid",
+              "start": {
+                "x": 0,
+                "y": 4200
+              },
+              "width": 25
+            },
+            {
+              "end": {
+                "x": 9000,
+                "y": 5600
+              },
+              "kind": "line",
+              "lineType": "solid",
+              "start": {
+                "x": 9000,
+                "y": 0
+              },
+              "width": 25
+            },
+            {
+              "content": "Kunde",
+              "font": "standard",
+              "hAlign": "left",
+              "height": 180,
+              "kind": "text",
+              "labelKey": "titleBlock.labels.customer",
+              "position": {
+                "x": 150,
+                "y": 120
+              },
+              "rotation": 0,
+              "vAlign": "top"
+            },
+            {
+              "content": "Seitenbeschreibung",
+              "font": "standard",
+              "hAlign": "left",
+              "height": 180,
+              "kind": "text",
+              "labelKey": "titleBlock.labels.title",
+              "position": {
+                "x": 9150,
+                "y": 120
+              },
+              "rotation": 0,
+              "vAlign": "top"
+            },
+            {
+              "content": "Projekt",
+              "font": "standard",
+              "hAlign": "left",
+              "height": 180,
+              "kind": "text",
+              "labelKey": "titleBlock.labels.project",
+              "position": {
+                "x": 150,
+                "y": 1520
+              },
+              "rotation": 0,
+              "vAlign": "top"
+            },
+            {
+              "content": "Kennzeichnung",
+              "font": "standard",
+              "hAlign": "left",
+              "height": 180,
+              "kind": "text",
+              "labelKey": "titleBlock.labels.designation",
+              "position": {
+                "x": 9150,
+                "y": 1520
+              },
+              "rotation": 0,
+              "vAlign": "top"
+            },
+            {
+              "content": "Projektnummer",
+              "font": "standard",
+              "hAlign": "left",
+              "height": 180,
+              "kind": "text",
+              "labelKey": "titleBlock.labels.projectNumber",
+              "position": {
+                "x": 150,
+                "y": 2920
+              },
+              "rotation": 0,
+              "vAlign": "top"
+            },
+            {
+              "content": "Bearbeiter",
+              "font": "standard",
+              "hAlign": "left",
+              "height": 180,
+              "kind": "text",
+              "labelKey": "titleBlock.labels.drawnBy",
+              "position": {
+                "x": 9150,
+                "y": 2920
+              },
+              "rotation": 0,
+              "vAlign": "top"
+            },
+            {
+              "content": "Firma",
+              "font": "standard",
+              "hAlign": "left",
+              "height": 180,
+              "kind": "text",
+              "labelKey": "titleBlock.labels.company",
+              "position": {
+                "x": 150,
+                "y": 4320
+              },
+              "rotation": 0,
+              "vAlign": "top"
+            },
+            {
+              "content": "Datum",
+              "font": "standard",
+              "hAlign": "left",
+              "height": 180,
+              "kind": "text",
+              "labelKey": "titleBlock.labels.date",
+              "position": {
+                "x": 9150,
+                "y": 4320
+              },
+              "rotation": 0,
+              "vAlign": "top"
+            },
+            {
+              "content": "/",
+              "font": "standard",
+              "hAlign": "center",
+              "height": 350,
+              "kind": "text",
+              "labelKey": null,
+              "position": {
+                "x": 17000,
+                "y": 5450
+              },
+              "rotation": 0,
+              "vAlign": "baseline"
+            }
+          ],
+          "height": 5600,
+          "width": 18000
+        }
+      },
+      "id": "00000000-0000-4000-8000-000000000201",
+      "name": "Standard"
+    }
+  ]
+}
