@@ -241,16 +241,27 @@ test('G4: Bibliothek exportieren, importieren, defekte Datei ändert nichts', as
     await startPlacing(page, 'Schützspule');
     await placeAt(page, [[100, 100]]);
 
+    // Nur Bibliothekssymbole im Projekt: nichts zu exportieren, Hinweis statt Datei
     const lib = join(dir, 'projekt.ecadlib.json');
     await stubSavePath(app, lib);
     await clickMenu(app, 'tools.exportSymbolLibrary');
-    await expect.poll(() => existsSync(lib)).toBe(true);
-    const exported = JSON.parse(readFileSync(lib, 'utf8')) as {
-      format: string;
-      symbols: unknown[];
-    };
-    expect(exported.format).toBe('ecad-studio.symbol-library');
-    expect(exported.symbols.length).toBeGreaterThan(0);
+    await expect(page.getByTestId('message')).toBeVisible();
+    expect(existsSync(lib)).toBe(false);
+    const libDir = resolve(process.cwd(), '../../packages/symbols/library');
+    const manifest = JSON.parse(readFileSync(join(libDir, 'manifest.json'), 'utf8')) as object;
+    const symbol = JSON.parse(
+      readFileSync(join(libDir, 'contacts', 'contact.co.symbol.json'), 'utf8'),
+    ) as object;
+    writeFileSync(
+      lib,
+      JSON.stringify({
+        format: 'ecad-studio.symbol-library',
+        formatVersion: 1,
+        ...manifest,
+        libraryId: 'user.test-lib',
+        symbols: [symbol],
+      }),
+    );
 
     const select = page.getByTestId('library-select');
     await page.getByTestId('tab-library').click();

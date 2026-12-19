@@ -92,14 +92,17 @@ const rows: Readonly<Record<FunctionKind, Row>> = {
   mainSwitch: row('manualSwitch', 'Q', 'QB', { main: true }),
   loadBreakSwitch: row('manualSwitch', 'Q', 'QB', { main: true }),
   // Schutz
-  fuse: row('protection', 'F', 'FA', { main: true }),
-  fuseDisconnector: row('protection', 'F', 'FA', { main: true }),
-  circuitBreaker: row('protection', 'Q', 'QA', { main: true }),
-  residualCurrentDevice: row('protection', 'F', 'FD', { main: true }),
-  residualCurrentBreakerOvercurrent: row('protection', 'F', 'FD', { main: true }),
+  // Vom Reviewer anhand IEC 81346-2:2019 korrigiert (Anwender-Gegenprüfung offen):
+  // FA Überspannungsschutz, FB Fehlerstromschutz (RCD, RCBO), FC Überstromschutz
+  // (Sicherung, Sicherungstrenner, Leitungsschutzschalter, Überlast).
+  fuse: row('protection', 'F', 'FC', { main: true }),
+  fuseDisconnector: row('protection', 'F', 'FC', { main: true }),
+  circuitBreaker: row('protection', 'Q', 'FC', { main: true }),
+  residualCurrentDevice: row('protection', 'F', 'FB', { main: true }),
+  residualCurrentBreakerOvercurrent: row('protection', 'F', 'FB', { main: true }),
   motorProtectiveSwitch: row('protection', 'Q', 'QA', { main: true }),
   overloadRelay: row('protection', 'F', 'FC', { main: true }),
-  surgeProtector: row('protection', 'F', 'FB', { main: true }),
+  surgeProtector: row('protection', 'F', 'FA', { main: true }),
   // Maschinen
   motor: row('machine', 'M', 'MA', { main: true }),
   generator: row('machine', 'G', 'GA', { main: true }),

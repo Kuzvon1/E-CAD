@@ -1,4 +1,6 @@
-import { readFile, stat, writeFile } from 'node:fs/promises';
+import { randomUUID } from 'node:crypto';
+import { readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
+import { basename, dirname, join } from 'node:path';
 import { ecadError, err, ok, validateSymbolLibraryFile } from '@ecad/core';
 import {
   SymbolLibraryFormat,
@@ -24,8 +26,20 @@ export interface SymbolLibraryFileSystem {
 export const nodeSymbolLibraryFileSystem: SymbolLibraryFileSystem = {
   fileSize: async (path) => (await stat(path)).size,
   readText: (path) => readFile(path, 'utf8'),
-  writeText: (path, content) => writeFile(path, content, 'utf8'),
+  writeText: writeTextAtomic,
 };
+
+/** Schreibt in eine Temp-Datei im Zielordner und benennt sie um: ein Abbruch lässt das Ziel intakt. */
+export async function writeTextAtomic(path: string, content: string): Promise<void> {
+  const temp = join(dirname(path), `.${basename(path)}.${String(process.pid)}.${randomUUID()}.tmp`);
+  try {
+    await writeFile(temp, content, 'utf8');
+    await rename(temp, path);
+  } catch (cause) {
+    await rm(temp, { force: true }).catch(() => undefined);
+    throw cause;
+  }
+}
 
 export interface SymbolLibraryFiles {
   /** Dialog → Größe prüfen → lesen → prüfen. `CANCELLED`, `FILE_ACCESS_DENIED`, `INVALID_SYMBOL_LIBRARY`. */
@@ -68,7 +82,8 @@ export function createSymbolLibraryFiles(deps: {
       }
       let parsed: unknown;
       try {
-        parsed = JSON.parse(text);
+        // UTF-8-BOM (Windows-Editoren) vor dem Parsen entfernen
+        parsed = JSON.parse(text.charCodeAt(0) === 0xfeff ? text.slice(1) : text);
       } catch {
         return invalid('notJson');
       }

@@ -8,8 +8,10 @@ import type { EcadResult } from '../contracts/errors';
 import type { Point } from '../contracts/geometry';
 import type { TextMetricsProvider } from '../contracts/query';
 import type { ProjectSymbol } from '../contracts/symbol';
+import { ProjectSymbolLibraryId, SymbolLimits } from '../contracts/symbol';
 import { boxUnion } from '../geometry/box';
 import { getObjectBounds } from '../model/bounds';
+import { canonicalEquals } from '../model/canonical';
 import { ok } from '../result';
 import { layoutSymbolInstance } from '../symbols/layout';
 import { getOrderedPages } from '../titleblock/pageOrder';
@@ -122,6 +124,15 @@ interface PastePlan {
   readonly sameProject: boolean;
 }
 
+/** Erster freier Schlüssel `<key>2`, `<key>3` …; hält die Längengrenze der Schlüssel ein. */
+function freeSymbolKey(key: string, taken: (candidate: string) => boolean): string {
+  for (let n = 2; ; n++) {
+    const suffix = String(n);
+    const candidate = `${key.slice(0, SymbolLimits.keyMaxLength - suffix.length)}${suffix}`;
+    if (!taken(candidate)) return candidate;
+  }
+}
+
 /** Gemeinsame Logik von Einfügen und Duplizieren; schreibt in den Entwurf. */
 function planPaste(
   b: ChangeBuilder,
@@ -144,14 +155,46 @@ function planPaste(
   // Projektsymbole übernehmen oder vorhandene verwenden
   const symbolMap = new Map<EntityId, ProjectSymbol>();
   const payloadSymbols = new Map(payload.projectSymbols.map((s) => [s.id, s] as const));
+  // In diesem Einfügen neu angelegte Symbole (der Zustand kennt sie noch nicht), je (libraryId, key)
+  const createdByKey = new Map<string, ProjectSymbol>();
+  const keyOf = (libraryId: string, key: string): string => `${libraryId}\u0000${key}`;
+  const lookup = (libraryId: string, key: string): ProjectSymbol | undefined =>
+    createdByKey.get(keyOf(libraryId, key)) ?? state.findProjectSymbol(libraryId, key);
+  const create = (symbol: ProjectSymbol): ProjectSymbol => {
+    b.putSymbol(symbol);
+    createdByKey.set(keyOf(symbol.libraryId, symbol.definition.key), symbol);
+    return symbol;
+  };
   for (const s of payload.projectSymbols) {
-    const existing = state.findProjectSymbol(s.libraryId, s.definition.key);
-    if (existing !== undefined) {
+    const existing = lookup(s.libraryId, s.definition.key);
+    if (existing === undefined) {
+      symbolMap.set(s.id, create({ ...s, id: generateId() }));
+    } else if (
+      s.libraryId !== ProjectSymbolLibraryId ||
+      canonicalEquals(existing.definition, s.definition)
+    ) {
+      // Bibliothekssymbole: die Kopie im Ziel gilt (ADR 0014); Überschreibungen der eingefügten
+      // Instanzen werden unten bereinigt. Gleiche Definition: wiederverwenden.
       symbolMap.set(s.id, existing);
     } else {
-      const created: ProjectSymbol = { ...s, id: generateId() };
-      b.putSymbol(created);
-      symbolMap.set(s.id, created);
+      // Eigenes Symbol mit gleichem Schlüssel, aber anderer Zeichnung: Kopie unter freiem Schlüssel
+      // (eine frühere Kopie derselben Zeichnung unter Suffix-Schlüssel wird wiederverwendet)
+      const sameDrawing = (c: ProjectSymbol): boolean =>
+        c.libraryId === s.libraryId &&
+        c.definition.key.startsWith(s.definition.key) &&
+        canonicalEquals({ ...c.definition, key: '' }, { ...s.definition, key: '' });
+      const earlier =
+        [...createdByKey.values()].find(sameDrawing) ??
+        [...state.projectSymbols.values()].find(sameDrawing);
+      if (earlier !== undefined) {
+        symbolMap.set(s.id, earlier);
+      } else {
+        const key = freeSymbolKey(s.definition.key, (k) => lookup(s.libraryId, k) !== undefined);
+        symbolMap.set(
+          s.id,
+          create({ ...s, id: generateId(), definition: { ...s.definition, key } }),
+        );
+      }
     }
   }
 
@@ -265,7 +308,21 @@ function planPaste(
       } else {
         role = 'secondary';
       }
-      moved = { ...moved, symbolId: target.id, deviceId, role };
+      // Überschreibungen, die die (ggf. abweichende) Zieldefinition nicht kennt, entfernen
+      const connections = new Set(target.definition.connections.map((c) => c.id));
+      const slots = new Set(target.definition.textSlots.map((sl) => sl.key));
+      moved = {
+        ...moved,
+        symbolId: target.id,
+        deviceId,
+        role,
+        connectionNames: Object.fromEntries(
+          Object.entries(moved.connectionNames).filter(([k]) => connections.has(k)),
+        ),
+        textPlacements: Object.fromEntries(
+          Object.entries(moved.textPlacements).filter(([k]) => slots.has(k)),
+        ),
+      };
     }
     b.putObject(
       roundDeep({
