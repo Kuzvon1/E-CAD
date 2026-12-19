@@ -2,6 +2,7 @@ import { dialog, type BrowserWindow, type MessageBoxOptions } from 'electron';
 import type { EcadError } from '@ecad/core/contracts';
 import type { MainI18n } from './i18n/mainI18n';
 import type { Dialogs, UnsavedChoice } from './project/ProjectController';
+import type { SymbolLibraryFileDialogs } from './symbolLibraryFiles';
 import type { TitleBlockFileDialogs } from './titleBlockFiles';
 
 /**
@@ -11,7 +12,7 @@ import type { TitleBlockFileDialogs } from './titleBlockFiles';
 export function createElectronDialogs(
   getWindow: () => BrowserWindow | null,
   i18n: MainI18n,
-): Dialogs & TitleBlockFileDialogs {
+): Dialogs & TitleBlockFileDialogs & SymbolLibraryFileDialogs {
   const t = i18n.t;
   const openDialog = async (options: Electron.OpenDialogOptions): Promise<string | null> => {
     const win = getWindow();
@@ -109,6 +110,20 @@ export function createElectronDialogs(
         title: t('dialog.titleBlockExport.title'),
         defaultPath: suggestedFileName,
         filters: [{ name: t('dialog.filter.titleBlock'), extensions: ['json'] }],
+      });
+    },
+    pickSymbolLibraryImportPath() {
+      return openDialog({
+        title: t('dialog.symbolLibraryImport.title'),
+        properties: ['openFile'],
+        filters: [{ name: t('dialog.filter.symbolLibrary'), extensions: ['json'] }],
+      });
+    },
+    pickSymbolLibraryExportPath(suggestedFileName) {
+      return saveDialog({
+        title: t('dialog.symbolLibraryExport.title'),
+        defaultPath: suggestedFileName,
+        filters: [{ name: t('dialog.filter.symbolLibrary'), extensions: ['json'] }],
       });
     },
     async showError(error: EcadError) {

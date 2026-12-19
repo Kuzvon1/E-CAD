@@ -227,6 +227,9 @@ importers:
       '@ecad/render':
         specifier: workspace:*
         version: link:../../packages/render
+      '@ecad/symbols':
+        specifier: workspace:*
+        version: link:../../packages/symbols
       i18next:
         specifier: ^27.2.13
         version: 27.2.13(typescript@6.0.3)

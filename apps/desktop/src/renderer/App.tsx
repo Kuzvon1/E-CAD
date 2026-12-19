@@ -2,10 +2,13 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { useTranslation } from 'react-i18next';
 import {
   addTitleBlockTemplate,
+  createStateDesignationFormatter,
   copyTitleBlockTemplate,
+  createDevice,
   createLayer,
   createPage,
   createStructureNode,
+  deleteDevices,
   deleteLayer,
   deletePage,
   deleteStructureNode,
@@ -13,8 +16,10 @@ import {
   duplicatePage,
   removeProjectProperty,
   renameTitleBlockTemplate,
+  renumberDevices,
   setProjectProperty,
   updateLayer,
+  updateProjectSymbolsFromLibrary,
   updatePage,
   updateSettings,
   updateStructureNode,
@@ -23,8 +28,15 @@ import {
   TitleBlockFormat,
   type AppSettings,
   type Command,
+  type DeviceAssignment,
   type EcadError,
-  type EcadRendererApi,
+  type EcadRendererApiM2,
+  type PasteDesignationMode,
+  type PropertyEdit,
+  type PropertyTarget,
+  type SymbolLibraryFile,
+  type SymbolSource,
+  SymbolLibraryFormat,
   type EditorMenuCommand,
   type EditorMenuState,
   type EntityId,
@@ -33,24 +45,33 @@ import {
   type StructureAspect,
   type StructureNode,
 } from '@ecad/core/contracts';
+import { AskDialog, DesignationDialog, PasteDialog } from './dialogs/DeviceDialogs';
 import { PageDialog } from './dialogs/PageDialog';
 import { ProjectDialog, type ProjectDialogResult } from './dialogs/ProjectDialog';
 import { ConfirmDialog, TextPrompt } from './dialogs/SmallDialogs';
 import { StructureDialog } from './dialogs/StructureDialog';
 import { TemplatesDialog } from './dialogs/TemplatesDialog';
+import { ClipboardStore } from './clipboard/ClipboardStore';
 import { DocumentAdapter } from './document/DocumentAdapter';
-import type { EditorController } from './editor/EditorController';
+import type { EditorCallbacks, EditorController } from './editor/EditorController';
 import { EditorSurface } from './editor/EditorSurface';
 import { describeError } from './errors';
+import { applyPropertyEdit, type DesignationFlowUi } from './flows/designationFlows';
+import { DeviceNavigator } from './panels/DeviceNavigator';
 import { LayerPanel } from './panels/LayerPanel';
 import { Navigator, type NavSelection } from './panels/Navigator';
+import { PropertyPanel } from './panels/PropertyPanel';
 import { StatusBar } from './panels/StatusBar';
+import { SymbolLibraryPanel, type AssignTarget } from './panels/SymbolLibraryPanel';
 import { Toolbar } from './panels/Toolbar';
+import { CatalogStore } from './symbols/CatalogStore';
+import { ContextMenu, type ContextMenuItem } from './ui/ContextMenu';
+import { PanelTabs } from './ui/PanelTabs';
 import { useLatest } from './ui/useLatest';
 import { useProjectState, useSettingsChanged } from './useProjectState';
 
 export interface AppProps {
-  readonly api: EcadRendererApi;
+  readonly api: EcadRendererApiM2;
 }
 
 type Dialog =
@@ -64,7 +85,27 @@ type Dialog =
   | { readonly type: 'project' }
   | { readonly type: 'templates' }
   | { readonly type: 'confirm'; readonly message: string; readonly action: () => void }
-  | { readonly type: 'text'; readonly resolve: (text: string | null) => void };
+  | { readonly type: 'text'; readonly resolve: (text: string | null) => void }
+  | {
+      readonly type: 'designation';
+      readonly initial: string;
+      readonly onSubmit: (text: string) => void;
+    }
+  | {
+      readonly type: 'ask';
+      readonly title: string;
+      readonly message: string;
+      readonly testId: string;
+      readonly yesLabel: string;
+      readonly resolve: (yes: boolean) => void;
+    }
+  | {
+      readonly type: 'paste';
+      readonly defaultMode: PasteDesignationMode;
+      readonly resolve: (mode: PasteDesignationMode | null) => void;
+    };
+
+type LeftTab = 'pages' | 'devices' | 'library';
 
 interface Message {
   readonly text: string;
@@ -76,6 +117,9 @@ const EDITABLE_COMMANDS: Partial<Record<EditorMenuCommand, string>> = {
   redo: 'redo',
   delete: 'delete',
   selectAll: 'selectAll',
+  cut: 'cut',
+  copy: 'copy',
+  paste: 'paste',
 };
 
 function isTextInputFocused(): boolean {
@@ -94,6 +138,13 @@ export function App({ api }: AppProps) {
   const [controller, setController] = useState<EditorController | null>(null);
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const [message, setMessage] = useState<Message | null>(null);
+  const [leftTab, setLeftTab] = useState<LeftTab>('pages');
+  const [libraryFocus, setLibraryFocus] = useState(0);
+  const [assignTarget, setAssignTarget] = useState<AssignTarget | null>(null);
+  const [contextMenu, setContextMenu] = useState<{ x: number; y: number } | null>(null);
+  const catalogStore = useMemo(() => new CatalogStore(), []);
+  const clipboard = useMemo(() => new ClipboardStore(), []);
+  const clipboardPayload = useSyncExternalStore(clipboard.subscribe, clipboard.getSnapshot);
 
   const describe = useCallback(
     (error: EcadError): string =>
@@ -167,16 +218,179 @@ export function App({ api }: AppProps) {
     [describeRef],
   );
 
-  const callbacks = useMemo(
+  const askYesNo = useCallback(
+    (title: string, message: string, testId: string, yesLabel: string) =>
+      new Promise<boolean>((resolve) => {
+        setDialog({ type: 'ask', title, message, testId, yesLabel, resolve });
+      }),
+    [],
+  );
+
+  const flowUi = useMemo<DesignationFlowUi>(
+    () => ({
+      askAssign: (label) =>
+        askYesNo(
+          tRef.current('devices.assignTitle'),
+          tRef.current('devices.assignMessage', { device: label }),
+          'assign-dialog',
+          tRef.current('devices.assignYes'),
+        ),
+      askCreate: (codes) =>
+        askYesNo(
+          tRef.current('devices.createStructureTitle'),
+          tRef.current('devices.createStructureMessage', { codes: codes.join(' ') }),
+          'create-structure-dialog',
+          tRef.current('devices.createStructureYes'),
+        ),
+      showError,
+      labelOfDevice: (docState, deviceId) => {
+        const device = docState.devices.get(deviceId);
+        return device === undefined
+          ? ''
+          : createStateDesignationFormatter(docState)(device, { mode: 'full' });
+      },
+    }),
+    [askYesNo, showError, tRef],
+  );
+
+  const applyEdit = useCallback(
+    (target: PropertyTarget, edits: readonly PropertyEdit[]) => {
+      void applyPropertyEdit(adapter, target, edits, flowUi);
+    },
+    [adapter, flowUi],
+  );
+
+  const showLibrary = useCallback(() => {
+    setLeftTab('library');
+    setLibraryFocus((n) => n + 1);
+  }, []);
+
+  const callbacks = useMemo<EditorCallbacks>(
     () => ({
       promptText: () =>
         new Promise<string | null>((resolve) => {
           setDialog({ type: 'text', resolve });
         }),
       onError: showError,
+      choosePasteMode: (defaultMode) =>
+        new Promise<PasteDesignationMode | null>((resolve) => {
+          setDialog({ type: 'paste', defaultMode, resolve });
+        }),
+      onSymbolPlaced: (event) => {
+        setAssignTarget(null);
+        if (event.needsDesignation) {
+          setDialog({
+            type: 'designation',
+            initial: '',
+            onSubmit: (text) => {
+              setDialog(null);
+              applyEdit({ type: 'objects', ids: [event.objectId] }, [
+                { key: 'device.designation', value: text },
+              ]);
+            },
+          });
+        }
+      },
+      onContextMenu: (position) => {
+        setContextMenu(position);
+      },
+      onShowLibrary: showLibrary,
     }),
-    [showError],
+    [showError, applyEdit, showLibrary],
   );
+
+  const startPlacement = useCallback(
+    (source: SymbolSource, device: DeviceAssignment | 'auto' = 'auto') => {
+      if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+      controller?.startPlacement({ source, device });
+    },
+    [controller],
+  );
+
+  const importLibrary = useCallback(async () => {
+    const result = await api.symbolLibrary.importLibrary();
+    if (!result.ok) {
+      if (result.error.code !== 'CANCELLED') showError(result.error);
+      return;
+    }
+    const added = catalogStore.addLibrary(result.value);
+    if (!added.ok) {
+      showError(added.error);
+      return;
+    }
+    setMessage({
+      text: tRef.current('symbolLibrary.imported', { name: result.value.name.de }),
+      kind: 'info',
+    });
+  }, [api, catalogStore, showError, tRef]);
+
+  const exportLibrary = useCallback(async () => {
+    const current = adapter.state;
+    if (current === null) return;
+    const symbols = [...current.projectSymbols.values()].filter(
+      (symbol) => symbol.libraryId === 'project',
+    );
+    const all = symbols.length > 0 ? symbols : [...current.projectSymbols.values()];
+    if (all.length === 0) {
+      setMessage({ text: tRef.current('symbolLibrary.noProjectSymbols'), kind: 'info' });
+      return;
+    }
+    const file: SymbolLibraryFile = {
+      format: SymbolLibraryFormat.id,
+      formatVersion: SymbolLibraryFormat.version,
+      libraryId: 'user.project-symbols',
+      version: '1.0.0',
+      name: { de: 'Projektsymbole', en: 'Project symbols' },
+      license: 'CC0-1.0',
+      connectionGrid: all[0]?.connectionGrid ?? 250,
+      categories: [
+        {
+          id: 'project',
+          parentId: null,
+          name: { de: 'Projektsymbole', en: 'Project symbols' },
+          sortOrder: 0,
+        },
+      ],
+      symbols: all.map((symbol) => ({ ...symbol.definition, categoryId: 'project' })),
+    };
+    const result = await api.symbolLibrary.exportLibrary({ file });
+    if (!result.ok) {
+      if (result.error.code !== 'CANCELLED') showError(result.error);
+      return;
+    }
+    setMessage({ text: tRef.current('symbolLibrary.exported'), kind: 'info' });
+  }, [adapter, api, showError, tRef]);
+
+  const updateSymbolsFromLibrary = useCallback(() => {
+    const current = adapter.state;
+    if (current === null) return;
+    const updates = [];
+    for (const symbol of current.projectSymbols.values()) {
+      if (symbol.libraryId === 'project') continue;
+      const info = catalogStore.catalog.libraries().find((l) => l.libraryId === symbol.libraryId);
+      const definition = catalogStore.catalog.getSymbol(symbol.libraryId, symbol.definition.key);
+      if (info === undefined || definition === undefined) continue;
+      if (definition.revision > symbol.definition.revision) {
+        updates.push({
+          projectSymbolId: symbol.id,
+          libraryVersion: info.version,
+          definition,
+        });
+      }
+    }
+    if (updates.length === 0) {
+      setMessage({ text: tRef.current('symbolLibrary.upToDate'), kind: 'info' });
+      return;
+    }
+    const result = adapter.execute(updateProjectSymbolsFromLibrary(updates));
+    if (!result.ok) showError(result.error);
+    else {
+      setMessage({
+        text: tRef.current('symbolLibrary.updated', { count: updates.length }),
+        kind: 'info',
+      });
+    }
+  }, [adapter, catalogStore, showError, tRef]);
 
   // --- Menü: Befehle ausführen und Zustand melden -----------------------------------------
   const closeDialog = useCallback(() => {
@@ -232,9 +446,73 @@ export function App({ api }: AppProps) {
             if (pageId !== null && pageId !== undefined) setDialog({ type: 'page', pageId });
             break;
           }
+          case 'cut':
+            controller?.cut();
+            break;
+          case 'copy':
+            controller?.copy();
+            break;
+          case 'paste':
+            controller?.startPaste();
+            break;
+          case 'duplicate':
+            controller?.duplicateSelection();
+            break;
+          case 'rotate':
+            controller?.transformSelection('rotate');
+            break;
+          case 'mirrorHorizontal':
+            controller?.transformSelection('mirrorHorizontal');
+            break;
+          case 'mirrorVertical':
+            controller?.transformSelection('mirrorVertical');
+            break;
+          case 'placeSymbol':
+            showLibrary();
+            break;
+          case 'properties':
+            document
+              .querySelector<HTMLElement>(
+                '[data-testid="property-panel"] input, [data-testid="property-panel"] select',
+              )
+              ?.focus();
+            break;
+          case 'renumberDevices': {
+            const ids = new Set<EntityId>();
+            const docState = adapter.state;
+            for (const id of controller?.getSelectionIds() ?? []) {
+              const object = docState?.pageObjects.get(id);
+              if (object?.kind === 'symbol' && object.deviceId !== null) ids.add(object.deviceId);
+            }
+            if (ids.size > 0) {
+              const result = adapter.execute(renumberDevices([...ids]));
+              if (!result.ok) showError(result.error);
+            }
+            break;
+          }
+          case 'symbolEditor':
+            break;
+          case 'importSymbolLibrary':
+            void importLibrary();
+            break;
+          case 'exportSymbolLibrary':
+            void exportLibrary();
+            break;
+          case 'updateSymbolsFromLibrary':
+            updateSymbolsFromLibrary();
+            break;
         }
       }),
-    [api, adapter, controller],
+    [
+      api,
+      adapter,
+      controller,
+      showLibrary,
+      showError,
+      importLibrary,
+      exportLibrary,
+      updateSymbolsFromLibrary,
+    ],
   );
 
   const lastMenuState = useRef('');
@@ -242,6 +520,7 @@ export function App({ api }: AppProps) {
     const publish = (): void => {
       const editor = adapter.editor;
       const status = controller?.getStatus();
+      const info = controller?.selectionInfo();
       const next: EditorMenuState = {
         canUndo: editor?.canUndo() ?? false,
         canRedo: editor?.canRedo() ?? false,
@@ -250,6 +529,9 @@ export function App({ api }: AppProps) {
         hasSelection: (status?.selectionCount ?? 0) > 0,
         gridVisible: status?.gridVisible ?? true,
         snapEnabled: status?.snapEnabled ?? true,
+        canPaste: clipboard.get() !== null,
+        canTransform: info?.transformable ?? false,
+        hasDeviceSelection: info?.hasDevice ?? false,
       };
       const json = JSON.stringify(next);
       if (json === lastMenuState.current) return;
@@ -259,11 +541,13 @@ export function App({ api }: AppProps) {
     publish();
     const offAdapter = adapter.subscribe(publish);
     const offStatus = controller?.subscribeStatus(publish);
+    const offClipboard = clipboard.subscribe(publish);
     return () => {
       offAdapter();
       offStatus?.();
+      offClipboard();
     };
-  }, [api, adapter, controller]);
+  }, [api, adapter, controller, clipboard]);
 
   // --- Befehle der Oberfläche -------------------------------------------------------------
   const execute = useCallback(
@@ -286,6 +570,123 @@ export function App({ api }: AppProps) {
     controller?.getStatus ?? (() => null),
   );
   const currentPageId = status?.pageId ?? null;
+  const selectionRevision = status?.selectionRevision ?? 0;
+  const propertyTarget = useMemo<PropertyTarget | null>(() => {
+    const ids = controller?.getSelectionIds() ?? [];
+    if (ids.length > 0) return { type: 'objects', ids };
+    return currentPageId === null ? null : { type: 'page', id: currentPageId };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- selectionRevision zählt Auswahländerungen
+  }, [controller, selectionRevision, currentPageId]);
+
+  // --- Betriebsmittel (Navigator) ---------------------------------------------------------
+  const labelOf = useCallback(
+    (deviceId: EntityId): string => {
+      return state === null ? '' : flowUi.labelOfDevice(state, deviceId);
+    },
+    [state, flowUi],
+  );
+  const onNewDevice = (): void => {
+    if (state === null) return;
+    const page = currentPageId === null ? undefined : state.pages.get(currentPageId);
+    const result = adapter.execute(
+      createDevice({
+        functionNodeId: page?.functionNodeId ?? null,
+        locationNodeId: page?.locationNodeId ?? null,
+        productCode: '',
+        description: '',
+        properties: {},
+      }),
+    );
+    if (!result.ok) {
+      showError(result.error);
+      return;
+    }
+    const created = result.value.changes.find((c) => c.kind === 'device');
+    if (created === undefined) return;
+    setDialog({
+      type: 'designation',
+      initial: '',
+      onSubmit: (text) => {
+        setDialog(null);
+        applyEdit({ type: 'device', id: created.id }, [{ key: 'device.designation', value: text }]);
+      },
+    });
+  };
+  const onRenameDevice = (deviceId: EntityId): void => {
+    setDialog({
+      type: 'designation',
+      initial: labelOf(deviceId),
+      onSubmit: (text) => {
+        setDialog(null);
+        applyEdit({ type: 'device', id: deviceId }, [{ key: 'device.designation', value: text }]);
+      },
+    });
+  };
+  const onDeleteDevice = (deviceId: EntityId): void => {
+    setDialog({
+      type: 'confirm',
+      message: t('devices.confirmDelete', { name: labelOf(deviceId) }),
+      action: () => {
+        run(deleteDevices([deviceId]));
+      },
+    });
+  };
+  const onPlaceRepresentation = (deviceId: EntityId): void => {
+    setAssignTarget({ deviceId, label: labelOf(deviceId) });
+    showLibrary();
+  };
+
+  const contextItems = (): ContextMenuItem[] => {
+    const info = controller?.selectionInfo();
+    const has = (info?.count ?? 0) > 0;
+    return [
+      { id: 'cut', label: t('menu.edit.cut'), disabled: !has, onSelect: () => controller?.cut() },
+      {
+        id: 'copy',
+        label: t('menu.edit.copy'),
+        disabled: !has,
+        onSelect: () => controller?.copy(),
+      },
+      {
+        id: 'paste',
+        label: t('menu.edit.paste'),
+        disabled: clipboardPayload === null,
+        onSelect: () => controller?.startPaste(),
+      },
+      {
+        id: 'duplicate',
+        label: t('menu.edit.duplicate'),
+        disabled: !has,
+        onSelect: () => controller?.duplicateSelection(),
+      },
+      {
+        id: 'rotate',
+        label: t('menu.edit.rotate'),
+        separator: true,
+        disabled: info?.transformable !== true,
+        onSelect: () => controller?.transformSelection('rotate'),
+      },
+      {
+        id: 'mirrorHorizontal',
+        label: t('menu.edit.mirrorHorizontal'),
+        disabled: info?.transformable !== true,
+        onSelect: () => controller?.transformSelection('mirrorHorizontal'),
+      },
+      {
+        id: 'mirrorVertical',
+        label: t('menu.edit.mirrorVertical'),
+        disabled: info?.transformable !== true,
+        onSelect: () => controller?.transformSelection('mirrorVertical'),
+      },
+      {
+        id: 'delete',
+        label: t('menu.edit.delete'),
+        separator: true,
+        disabled: !has,
+        onSelect: () => controller?.deleteSelection(),
+      },
+    ];
+  };
 
   const structureContext = (selection: NavSelection) => {
     if (selection === null || state === null) return { functionNodeId: null, locationNodeId: null };
@@ -381,7 +782,9 @@ export function App({ api }: AppProps) {
     }
     const changed = Object.fromEntries(
       Object.entries(result.settings).filter(
-        ([key, value]) => state.settings[key as keyof typeof state.settings] !== value,
+        ([key, value]) =>
+          JSON.stringify(state.settings[key as keyof typeof state.settings]) !==
+          JSON.stringify(value),
       ),
     );
     if (Object.keys(changed).length > 0) commands.push(updateSettings(changed));
@@ -426,6 +829,45 @@ export function App({ api }: AppProps) {
             }}
             onSubmit={(text) => {
               dialog.resolve(text);
+              setDialog(null);
+            }}
+          />
+        );
+      case 'designation':
+        return (
+          <DesignationDialog
+            initial={dialog.initial}
+            onCancel={closeDialog}
+            onSubmit={dialog.onSubmit}
+          />
+        );
+      case 'ask':
+        return (
+          <AskDialog
+            title={dialog.title}
+            message={dialog.message}
+            testId={dialog.testId}
+            yesLabel={dialog.yesLabel}
+            onYes={() => {
+              dialog.resolve(true);
+              setDialog(null);
+            }}
+            onNo={() => {
+              dialog.resolve(false);
+              setDialog(null);
+            }}
+          />
+        );
+      case 'paste':
+        return (
+          <PasteDialog
+            defaultMode={dialog.defaultMode}
+            onCancel={() => {
+              dialog.resolve(null);
+              setDialog(null);
+            }}
+            onChoose={(mode) => {
+              dialog.resolve(mode);
               setDialog(null);
             }}
           />
@@ -544,27 +986,78 @@ export function App({ api }: AppProps) {
         }}
       />
       <div className="main">
-        <Navigator
-          state={state}
-          currentPageId={currentPageId}
-          onOpenPage={(id) => controller?.setPage(id)}
-          onNewStructure={(aspect, selection) => {
-            const parentId =
-              selection?.type === 'structure' && selection.aspect === aspect ? selection.id : null;
-            setDialog({ type: 'structure', node: null, aspect, parentId });
-          }}
-          onNewPage={onNewPage}
-          onEdit={onEdit}
-          onDuplicate={(id) => {
-            run(duplicatePage(id));
-          }}
-          onDelete={onDelete}
-        />
+        <div className="left-column">
+          <PanelTabs<LeftTab>
+            testId="left-tabs"
+            active={leftTab}
+            onChange={setLeftTab}
+            tabs={[
+              { id: 'pages', label: t('leftTabs.pages') },
+              { id: 'devices', label: t('leftTabs.devices') },
+              { id: 'library', label: t('leftTabs.library') },
+            ]}
+            panes={{
+              pages: (
+                <Navigator
+                  state={state}
+                  currentPageId={currentPageId}
+                  onOpenPage={(id) => controller?.setPage(id)}
+                  onNewStructure={(aspect, selection) => {
+                    const parentId =
+                      selection?.type === 'structure' && selection.aspect === aspect
+                        ? selection.id
+                        : null;
+                    setDialog({ type: 'structure', node: null, aspect, parentId });
+                  }}
+                  onNewPage={onNewPage}
+                  onEdit={onEdit}
+                  onDuplicate={(id) => {
+                    run(duplicatePage(id));
+                  }}
+                  onDelete={onDelete}
+                />
+              ),
+              devices: (
+                <DeviceNavigator
+                  state={state}
+                  language={i18n.language === 'en' ? 'en' : 'de'}
+                  onReveal={(pageId, objectId) => controller?.revealObject(pageId, objectId)}
+                  onNewDevice={onNewDevice}
+                  onRename={onRenameDevice}
+                  onDelete={onDeleteDevice}
+                  onPlaceRepresentation={onPlaceRepresentation}
+                />
+              ),
+              library: (
+                <SymbolLibraryPanel
+                  store={catalogStore}
+                  state={state}
+                  language={i18n.language === 'en' ? 'en' : 'de'}
+                  enabled={enabled}
+                  focusSignal={libraryFocus}
+                  assignTarget={assignTarget}
+                  onClearAssignTarget={() => {
+                    setAssignTarget(null);
+                  }}
+                  onPlace={(source) => {
+                    startPlacement(
+                      source,
+                      assignTarget === null
+                        ? 'auto'
+                        : { type: 'existing', deviceId: assignTarget.deviceId },
+                    );
+                  }}
+                />
+              ),
+            }}
+          />
+        </div>
         <main className="workspace" data-testid="workspace">
           <EditorSurface
             adapter={adapter}
             getContext={getContext}
             callbacks={callbacks}
+            clipboard={clipboard}
             onController={setController}
             onLog={(text, context) => {
               api.log.write('warn', text, context);
@@ -572,14 +1065,22 @@ export function App({ api }: AppProps) {
           />
           {open ? null : <p className="empty-hint">{t('project.none')}</p>}
         </main>
-        <LayerPanel
-          state={state}
-          onUpdate={onUpdateLayer}
-          onCreate={onCreateLayer}
-          onDelete={(id) => {
-            run(deleteLayer(id));
-          }}
-        />
+        <div className="right-column">
+          <aside className="properties-panel" aria-label={t('inspector.panelTitle')}>
+            <header>
+              <h2>{t('inspector.panelTitle')}</h2>
+            </header>
+            <PropertyPanel state={state} target={propertyTarget} onEdit={applyEdit} />
+          </aside>
+          <LayerPanel
+            state={state}
+            onUpdate={onUpdateLayer}
+            onCreate={onCreateLayer}
+            onDelete={(id) => {
+              run(deleteLayer(id));
+            }}
+          />
+        </div>
       </div>
       <StatusBar
         project={project}
@@ -590,6 +1091,16 @@ export function App({ api }: AppProps) {
         }}
       />
       {renderDialog()}
+      {contextMenu === null ? null : (
+        <ContextMenu
+          x={contextMenu.x}
+          y={contextMenu.y}
+          items={contextItems()}
+          onClose={() => {
+            setContextMenu(null);
+          }}
+        />
+      )}
     </div>
   );
 }

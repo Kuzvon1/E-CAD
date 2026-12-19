@@ -36,7 +36,27 @@
       "redoWith": "Redo: {{label}}",
       "delete": "Delete",
       "selectAll": "Select All",
-      "pageProperties": "Page Properties …"
+      "pageProperties": "Page Properties …",
+      "cut": "Cut",
+      "copy": "Copy",
+      "paste": "Paste",
+      "duplicate": "Duplicate",
+      "rotate": "Rotate",
+      "mirrorHorizontal": "Mirror horizontally",
+      "mirrorVertical": "Mirror vertically",
+      "properties": "Properties …",
+      "renumberDevices": "Renumber devices"
+    },
+    "insert": {
+      "label": "Insert",
+      "symbol": "Symbol …"
+    },
+    "tools": {
+      "label": "Tools",
+      "symbolEditor": "Symbol editor …",
+      "importSymbolLibrary": "Import symbol library …",
+      "exportSymbolLibrary": "Export project symbols …",
+      "updateSymbolsFromLibrary": "Update symbols from library"
     }
   },
   "dialog": {
@@ -66,7 +86,8 @@
     },
     "filter": {
       "ecad": "ECAD project",
-      "titleBlock": "Title block template"
+      "titleBlock": "Title block template",
+      "symbolLibrary": "Symbol library"
     },
     "crash": {
       "title": "Unexpected error",
@@ -81,6 +102,12 @@
     },
     "titleBlockExport": {
       "title": "Export title block template"
+    },
+    "symbolLibraryImport": {
+      "title": "Import symbol library"
+    },
+    "symbolLibraryExport": {
+      "title": "Export symbol library"
     }
   },
   "project": {
@@ -160,7 +187,26 @@
     "drawArc": "Draw arc",
     "drawText": "Write text",
     "drawDimension": "Draw dimension",
-    "editProjectProperties": "Change project properties"
+    "editProjectProperties": "Change project properties",
+    "editProperties": "Edit properties",
+    "placeSymbol": "Place symbol",
+    "createDevice": "Create device",
+    "updateDevice": "Update device",
+    "deleteDevices": "Delete devices",
+    "assignDevice": "Assign device",
+    "setMainSymbol": "Set main symbol",
+    "updateSymbolInstance": "Update symbol",
+    "renumberDevices": "Renumber devices",
+    "upsertProjectSymbol": "Save project symbol",
+    "deleteProjectSymbols": "Delete project symbols",
+    "updateProjectSymbolsFromLibrary": "Update symbols from library",
+    "rotateObjects": "Rotate",
+    "mirrorObjects": "Mirror",
+    "pasteObjects": "Paste",
+    "duplicateObjects": "Duplicate",
+    "cutObjects": "Cut",
+    "assignDeviceAndCleanup": "Assign device",
+    "createStructureAndEdit": "Create structure and edit designation"
   },
   "pageKinds": {
     "schematic": "Schematic",
@@ -188,6 +234,21 @@
       "misplacedSeparator": "Separators are not allowed at this position.",
       "tooDeep": "The structure is nested too deeply.",
       "invalidPageNumber": "The page number is invalid."
+    },
+    "designation": {
+      "empty": "The designation must not be empty.",
+      "tooLong": "The code is too long (at most 16 characters).",
+      "lowercase": "Only uppercase letters are allowed.",
+      "umlaut": "Umlauts and ß are not allowed (e.g. AE instead of Ä).",
+      "invalidChar": "Only uppercase letters A–Z and digits are allowed.",
+      "mustStartWithLetter": "The code must start with a letter.",
+      "missingPrefix": "The designation must start with a prefix (=, + or -).",
+      "emptySegment": "A segment of the designation is empty.",
+      "misplacedSeparator": "Separators are not allowed here.",
+      "tooDeep": "The structure is nested too deeply.",
+      "noNumber": "Hint: the designation contains no running number.",
+      "unusualPattern": "Hint: usual form is letter(s) followed by a number, e.g. K1.",
+      "ambiguousLetter": "Hint: the letters I and O are easily confused with 1 and 0."
     }
   },
   "layers": {
@@ -195,7 +256,10 @@
       "graphics": "Graphics",
       "text": "Text",
       "dimensions": "Dimensions",
-      "frame": "Frame"
+      "frame": "Frame",
+      "symbols": "Symbols",
+      "deviceTexts": "Device texts",
+      "connectionNames": "Connection names"
     }
   },
   "titleBlock": {
@@ -321,7 +385,37 @@
       "defaultOrientation": "Default orientation",
       "defaultTemplate": "Default template",
       "grid": "Grid (mm)",
-      "textHeight": "Text height (mm)"
+      "textHeight": "Text height (mm)",
+      "designationSettings": "Designation",
+      "designation": {
+        "label": {
+          "letterCodeScheme": "Letter codes",
+          "numbering": "Numbering",
+          "numberingScope": "Counting scope",
+          "displayMode": "Display",
+          "autoAssignOnPlace": "Designate automatically when placing",
+          "renumberOnPaste": "Assign new designations when pasting (default)"
+        },
+        "option": {
+          "letterCodeScheme": {
+            "singleLetter": "Single letter (K)",
+            "twoLetter": "Two letters (KF)"
+          },
+          "numbering": {
+            "fillGaps": "Fill gaps",
+            "increment": "Increment"
+          },
+          "numberingScope": {
+            "structure": "per structure",
+            "project": "project-wide"
+          },
+          "displayMode": {
+            "differing": "Differing parts",
+            "full": "Full",
+            "productOnly": "Product only"
+          }
+        }
+      }
     },
     "templates": {
       "title": "Title Block Templates",
@@ -358,5 +452,398 @@
     "inUse": "The item is still in use.",
     "builtin": "Built-in items cannot be deleted or changed.",
     "cycle": "The change would create a cycle in the structure."
+  },
+  "commandErrors": {
+    "aspectMismatch": "The structure node belongs to a different aspect.",
+    "builtinIdMismatch": "Built-in elements cannot be replaced.",
+    "beforeMismatch": "The state has changed; the change no longer applies.",
+    "deviceRequired": "This symbol requires a device.",
+    "duplicateDesignation": "This designation is already in use.",
+    "duplicateId": "Duplicate identifier in the document.",
+    "duplicateKey": "This key already exists.",
+    "duplicateObject": "The object already exists.",
+    "duplicateSymbol": "This symbol already exists in the project.",
+    "empty": "The input must not be empty.",
+    "emptySegment": "A segment is empty.",
+    "fillRequiresClosed": "Fill requires a closed shape.",
+    "hasChildren": "The node still has children.",
+    "invalidChar": "The input contains invalid characters.",
+    "invalidClipboard": "The clipboard does not contain valid data.",
+    "invalidCode": "The code is invalid.",
+    "invalidColor": "The color is invalid.",
+    "invalidDesignation": "The designation has an invalid syntax.",
+    "invalidEnum": "The value is not allowed.",
+    "invalidFormat": "The format is invalid.",
+    "invalidGrid": "The grid is invalid.",
+    "invalidId": "The identifier is invalid.",
+    "invalidKey": "The key is invalid.",
+    "invalidOffset": "The offset is invalid.",
+    "invalidPivot": "The pivot is invalid.",
+    "invalidRotation": "Symbols can only be rotated in 90° steps.",
+    "invalidStructureCode": "The structure code is invalid.",
+    "invalidText": "The text is invalid.",
+    "invalidVersion": "The version is invalid.",
+    "layerLocked": "The object is on a locked layer.",
+    "lowercase": "Only uppercase letters are allowed.",
+    "maxDepth": "The structure is nested too deeply.",
+    "misplacedSeparator": "Separators are not allowed here.",
+    "missingField": "A required field is missing.",
+    "multipleDevices": "The selection belongs to several devices. Designation and structure can only be changed for one device.",
+    "mustStartWithLetter": "The code must start with a letter.",
+    "noDevice": "The object has no device.",
+    "noGraphics": "The symbol contains no graphics.",
+    "notApplicable": "This property does not apply to the object.",
+    "notArray": "A list was expected.",
+    "notASymbol": "The object is not a symbol.",
+    "notBoolean": "A boolean was expected.",
+    "notInteger": "An integer was expected.",
+    "notObject": "An object was expected.",
+    "notString": "A string was expected.",
+    "offGrid": "The point is not on the grid.",
+    "outOfRange": "The value is out of range.",
+    "selfReference": "An element cannot reference itself.",
+    "symbolInUse": "The symbol is still in use.",
+    "symbolKeyMismatch": "The symbol key does not match the existing definition.",
+    "tooDeep": "The structure is nested too deeply.",
+    "tooFewPoints": "Too few points.",
+    "tooLong": "The input is too long.",
+    "tooMany": "There are too many entries.",
+    "tooManyObjects": "There are too many objects.",
+    "tooShort": "The input is too short.",
+    "transactionClosed": "The transaction is already closed.",
+    "transactionOpen": "A transaction is already open.",
+    "umlaut": "Umlauts and ß are not allowed (e.g. AE instead of Ä).",
+    "unknownCategory": "The category is unknown.",
+    "unknownConnection": "The connection is unknown.",
+    "unknownDevice": "The device is unknown.",
+    "unknownField": "The field is unknown.",
+    "unknownLayer": "The layer is unknown.",
+    "unknownObject": "The object is unknown.",
+    "unknownPage": "The page is unknown.",
+    "unknownProperty": "The property is unknown.",
+    "unknownReference": "A reference points to a missing element.",
+    "unknownSource": "The text source is unknown.",
+    "unknownStructureNode": "The structure node “{{code}}” does not exist.",
+    "unknownSymbol": "The symbol is unknown.",
+    "unknownTemplate": "The template is unknown.",
+    "unknownTextSlot": "The text slot is unknown.",
+    "unsupportedVersion": "The version is not supported.",
+    "usedByPages": "The element is still used by pages.",
+    "zeroSweep": "The arc has no sweep angle.",
+    "builtinDelete": "Built-in elements cannot be deleted.",
+    "builtinModify": "Built-in elements cannot be modified.",
+    "cycle": "The change would create a cycle in the structure."
+  },
+  "functions": {
+    "earth": "Earth",
+    "protectiveEarth": "Protective earth (PE)",
+    "functionalEarth": "Functional earth",
+    "chassis": "Chassis",
+    "shield": "Shield",
+    "graphic": "Graphic",
+    "coil": "Coil",
+    "contactorCoil": "Contactor coil",
+    "relayCoil": "Relay coil",
+    "timeRelayOnDelayCoil": "Time relay, on-delay",
+    "timeRelayOffDelayCoil": "Time relay, off-delay",
+    "latchingRelayCoil": "Latching relay",
+    "thermalTrip": "Thermal trip",
+    "solenoidValveCoil": "Solenoid valve coil",
+    "contactNO": "Normally open contact",
+    "contactNC": "Normally closed contact",
+    "contactCO": "Changeover contact",
+    "contactNOEarly": "Normally open, early",
+    "contactNCLate": "Normally closed, late",
+    "contactNOOnDelay": "Normally open, on-delay",
+    "contactNCOnDelay": "Normally closed, on-delay",
+    "contactNOOffDelay": "Normally open, off-delay",
+    "contactNCOffDelay": "Normally closed, off-delay",
+    "powerContactNO": "Power contact (NO)",
+    "thermalContactNC": "Thermal contact (NC)",
+    "pushbuttonNO": "Pushbutton, NO",
+    "pushbuttonNC": "Pushbutton, NC",
+    "pushbuttonCO": "Pushbutton, CO",
+    "emergencyStop": "Emergency stop",
+    "selectorSwitch": "Selector switch",
+    "keySwitch": "Key switch",
+    "footSwitch": "Foot switch",
+    "positionSwitchNO": "Position switch, NO",
+    "positionSwitchNC": "Position switch, NC",
+    "rotarySwitch": "Rotary switch",
+    "mainSwitch": "Main switch",
+    "loadBreakSwitch": "Load break switch",
+    "fuse": "Fuse",
+    "fuseDisconnector": "Fuse disconnector",
+    "circuitBreaker": "Circuit breaker",
+    "residualCurrentDevice": "Residual current device",
+    "residualCurrentBreakerOvercurrent": "RCBO",
+    "motorProtectiveSwitch": "Motor protective switch",
+    "overloadRelay": "Overload relay",
+    "surgeProtector": "Surge protector",
+    "motor": "Motor",
+    "generator": "Generator",
+    "fan": "Fan",
+    "pump": "Pump",
+    "heater": "Heater",
+    "transformer": "Transformer",
+    "autotransformer": "Autotransformer",
+    "currentTransformer": "Current transformer",
+    "powerSupply": "Power supply",
+    "rectifier": "Rectifier",
+    "frequencyConverter": "Frequency converter",
+    "terminal": "Terminal",
+    "terminalDisconnect": "Disconnect terminal",
+    "terminalPE": "PE terminal",
+    "terminalN": "N terminal",
+    "terminalFuse": "Fuse terminal",
+    "plugPin": "Plug pin",
+    "socketPin": "Socket contact",
+    "lamp": "Lamp",
+    "horn": "Horn",
+    "buzzer": "Buzzer",
+    "meter": "Meter",
+    "counter": "Counter",
+    "proximitySensor": "Proximity sensor",
+    "photoelectricSensor": "Photoelectric sensor",
+    "pressureSwitch": "Pressure switch",
+    "temperatureSwitch": "Temperature switch",
+    "levelSwitch": "Level switch",
+    "flowSwitch": "Flow switch",
+    "temperatureSensor": "Temperature sensor",
+    "analogSensor": "Analog sensor",
+    "encoder": "Encoder",
+    "plcDigitalInput": "PLC digital input",
+    "plcDigitalOutput": "PLC digital output",
+    "plcAnalogInput": "PLC analog input",
+    "plcAnalogOutput": "PLC analog output",
+    "plcRelayOutput": "PLC relay output",
+    "plcCounterInput": "PLC counter input",
+    "plcPowerSupply": "PLC power supply",
+    "resistor": "Resistor",
+    "potentiometer": "Potentiometer",
+    "capacitor": "Capacitor",
+    "diode": "Diode",
+    "zenerDiode": "Zener diode",
+    "lightEmittingDiode": "Light-emitting diode",
+    "inductor": "Inductor",
+    "battery": "Battery",
+    "blackBox": "General device"
+  },
+  "deviceProperties": {
+    "technicalData": "Technical data",
+    "remark": "Remark"
+  },
+  "inspector": {
+    "title": {
+      "page": "Page",
+      "device": "Device",
+      "objects": "Objects",
+      "mixed": "Multiple objects",
+      "symbol": "Symbol",
+      "line": "Line",
+      "polyline": "Polyline",
+      "rectangle": "Rectangle",
+      "circle": "Circle",
+      "arc": "Arc",
+      "text": "Text",
+      "dimension": "Dimension"
+    },
+    "group": {
+      "general": "General",
+      "device": "Device",
+      "symbol": "Symbol",
+      "geometry": "Geometry",
+      "text": "Text",
+      "dimension": "Dimension",
+      "style": "Appearance",
+      "deviceProperties": "Technical data"
+    },
+    "field": {
+      "object": {
+        "layerId": "Layer"
+      },
+      "style": {
+        "stroke": {
+          "color": "Line color",
+          "width": "Line width (mm)",
+          "lineType": "Line type"
+        },
+        "fill": "Fill color"
+      },
+      "geometry": {
+        "start": {
+          "x": "Start X (mm)",
+          "y": "Start Y (mm)"
+        },
+        "end": {
+          "x": "End X (mm)",
+          "y": "End Y (mm)"
+        },
+        "center": {
+          "x": "Center X (mm)",
+          "y": "Center Y (mm)"
+        },
+        "radius": "Radius (mm)",
+        "origin": {
+          "x": "Corner X (mm)",
+          "y": "Corner Y (mm)"
+        },
+        "width": "Width (mm)",
+        "height": "Height (mm)",
+        "position": {
+          "x": "Position X (mm)",
+          "y": "Position Y (mm)"
+        },
+        "closed": "Closed"
+      },
+      "arc": {
+        "startAngle": "Start angle (°)",
+        "sweepAngle": "Sweep angle (°)"
+      },
+      "text": {
+        "content": "Text",
+        "height": "Text height (mm)",
+        "rotation": "Rotation (°)",
+        "hAlign": "Horizontal alignment",
+        "vAlign": "Vertical alignment",
+        "color": "Text color"
+      },
+      "dimension": {
+        "orientation": "Orientation",
+        "offset": "Dimension line offset (mm)",
+        "decimals": "Decimals",
+        "textOverride": "Text override",
+        "textHeight": "Text height (mm)"
+      },
+      "symbol": {
+        "name": "Symbol",
+        "functionKind": "Function",
+        "rotation": "Rotation (°)",
+        "mirrored": "Mirrored",
+        "role": "Role",
+        "connectionName": "Connection name",
+        "textVisible": "Text visible"
+      },
+      "device": {
+        "designation": "Designation",
+        "description": "Function text",
+        "functionNodeId": "Function (=)",
+        "locationNodeId": "Location (+)"
+      },
+      "page": {
+        "kind": "Page kind",
+        "title": "Title",
+        "number": "Number",
+        "format": "Format",
+        "orientation": "Orientation",
+        "functionNodeId": "Function (=)",
+        "locationNodeId": "Location (+)",
+        "gridSize": "Grid (mm)",
+        "templateId": "Title block template"
+      }
+    },
+    "option": {
+      "lineType": {
+        "solid": "Solid",
+        "dashed": "Dashed",
+        "dotted": "Dotted",
+        "dashDot": "Dash-dot",
+        "dashDotDot": "Dash-dot-dot"
+      },
+      "role": {
+        "main": "Main symbol",
+        "secondary": "Additional representation"
+      },
+      "hAlign": {
+        "left": "Left",
+        "center": "Center",
+        "right": "Right"
+      },
+      "vAlign": {
+        "top": "Top",
+        "middle": "Middle",
+        "baseline": "Baseline",
+        "bottom": "Bottom"
+      },
+      "dimensionOrientation": {
+        "aligned": "Aligned",
+        "horizontal": "Horizontal",
+        "vertical": "Vertical"
+      },
+      "pageKind": {
+        "schematic": "Schematic",
+        "cover": "Cover",
+        "overview": "Overview"
+      },
+      "pageOrientation": {
+        "landscape": "Landscape",
+        "portrait": "Portrait"
+      }
+    },
+    "noStructure": "– none –",
+    "noTemplate": "– no frame –",
+    "errors": {
+      "unknownField": "The field is unknown.",
+      "readOnly": "The field is read-only.",
+      "invalidValue": "The value is invalid for this field.",
+      "notApplicable": "The field does not apply to this selection."
+    },
+    "empty": "Nothing selected.",
+    "mixed": "(mixed)",
+    "clearValue": "Clear value",
+    "panelTitle": "Properties"
+  },
+  "leftTabs": {
+    "pages": "Pages",
+    "devices": "Devices",
+    "library": "Symbols"
+  },
+  "symbolLibrary": {
+    "search": "Search symbols",
+    "searchPlaceholder": "Search symbol …",
+    "libraries": "Library",
+    "projectLibrary": "Used in project",
+    "allSymbols": "All symbols",
+    "noResults": "No symbols found.",
+    "newerRevision": "newer revision available",
+    "selectHint": "Select a symbol; double-click places it.",
+    "place": "Place",
+    "assignHint": "Place a representation for {{device}}.",
+    "imported": "Library \"{{name}}\" imported.",
+    "exported": "Library exported.",
+    "noProjectSymbols": "The project has no symbols to export yet.",
+    "upToDate": "All project symbols are up to date.",
+    "updated": "{{count}} project symbol(s) updated."
+  },
+  "devices": {
+    "unnamed": "(no designation)",
+    "unplaced": "not placed",
+    "main": "main",
+    "open": "Open",
+    "rename": "Change designation …",
+    "placeRepresentation": "Place representation",
+    "delete": "Delete device",
+    "filter": "Filter",
+    "grouping": "Grouping",
+    "byStructure": "By structure",
+    "flat": "Flat",
+    "new": "New",
+    "none": "No devices.",
+    "designationTitle": "Designation",
+    "designationLabel": "Designation",
+    "designationHint": "e.g. -K1 or =A1+S1-K1",
+    "pasteTitle": "Paste",
+    "pasteMessage": "The selection contains devices. How should they be designated?",
+    "pasteMode": {
+      "renumber": "Assign new",
+      "keep": "Keep"
+    },
+    "assignTitle": "Assign device",
+    "assignMessage": "The designation {{device}} already exists. Assign the symbol to that device?",
+    "assignYes": "Assign",
+    "createStructureTitle": "Create structure",
+    "createStructureMessage": "These structure nodes do not exist: {{codes}}. Create them now?",
+    "createStructureYes": "Create",
+    "confirmDelete": "Delete device {{name}} with all its representations?"
   }
 }

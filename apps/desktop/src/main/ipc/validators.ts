@@ -1,4 +1,11 @@
-import { ecadError, err, ok, validateChangeSet, validateTitleBlockDefinition } from '@ecad/core';
+import {
+  ecadError,
+  err,
+  ok,
+  validateChangeSet,
+  validateSymbolLibraryFile,
+  validateTitleBlockDefinition,
+} from '@ecad/core';
 import {
   DocumentIpcLimits,
   IpcLimits,
@@ -19,6 +26,9 @@ import {
   type IpcRequestValidators,
   type IpcSendValidators,
   type NewProjectRequest,
+  type SymbolIpcRequestValidators,
+  type SymbolLibraryExportRequest,
+  SymbolLimits,
   type ProjectInfoPatch,
   type RendererLogRequest,
 } from '@ecad/core/contracts';
@@ -219,6 +229,9 @@ function validateMenuState(payload: unknown): EcadResult<EditorMenuState> {
     'hasSelection',
     'gridVisible',
     'snapEnabled',
+    'canPaste',
+    'canTransform',
+    'hasDeviceSelection',
   ];
   const extra = unknownKey(payload, keys);
   if (extra !== null) return invalid(`unknown field ${extra}`);
@@ -230,6 +243,10 @@ function validateMenuState(payload: unknown): EcadResult<EditorMenuState> {
     if (value !== null && (typeof value !== 'string' || value.length > 100)) {
       return invalid(`${key} invalid`);
     }
+  }
+  for (const key of ['canPaste', 'canTransform', 'hasDeviceSelection']) {
+    const value = payload[key];
+    if (value !== undefined && typeof value !== 'boolean') return invalid(`${key} must be boolean`);
   }
   return ok(payload as unknown as EditorMenuState);
 }
@@ -245,4 +262,30 @@ export const documentRequestValidators: DocumentIpcRequestValidators = {
 
 export const documentSendValidators: DocumentIpcSendValidators = {
   'editor:menu-state': validateMenuState,
+};
+
+// ---------------------------------------------------------------------------
+// Kanalgruppe symbol-library:* (M2, ADR 0014)
+// ---------------------------------------------------------------------------
+
+function validateSymbolLibraryExport(payload: unknown): EcadResult<SymbolLibraryExportRequest> {
+  if (!isPlainObject(payload)) return invalid('expected object');
+  const extra = unknownKey(payload, ['file']);
+  if (extra !== null) return invalid(`unknown field ${extra}`);
+  const file = payload['file'];
+  let size: number;
+  try {
+    size = new TextEncoder().encode(JSON.stringify(file)).length;
+  } catch {
+    return invalid('file not serializable');
+  }
+  if (size > SymbolLimits.libraryFileMaxBytes) return invalid('file too large');
+  // Bibliotheksinhalt prüft core; Fehlercode INVALID_SYMBOL_LIBRARY bleibt erhalten.
+  const checked = validateSymbolLibraryFile(file);
+  return checked.ok ? ok({ file: checked.value }) : checked;
+}
+
+export const symbolRequestValidators: SymbolIpcRequestValidators = {
+  'symbol-library:import': validateEmpty,
+  'symbol-library:export': validateSymbolLibraryExport,
 };

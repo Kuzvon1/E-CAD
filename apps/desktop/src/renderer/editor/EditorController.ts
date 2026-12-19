@@ -1,32 +1,56 @@
 import {
   approximateTextMetrics,
+  copyToClipboard,
   createObjects,
+  createSymbolLayoutResolver,
   deleteObjects,
+  duplicateObjects,
+  FunctionDefinitions,
   getOrderedPages,
   moveObjects,
+  pasteObjects,
+  placeSymbol,
+  transformObjects,
   type BoundPageQueries,
 } from '@ecad/core';
-import { buildObjectItems, buildPageDisplayList, panBy, wheelFactor, zoomAt } from '@ecad/render';
-import type {
-  Box,
-  Command,
-  DisplayItem,
-  DocumentState,
-  EcadError,
-  EcadResult,
-  EntityChange,
-  EntityId,
-  Language,
-  OverlayState,
-  PageDisplayList,
-  PageRenderer,
-  ProjectInfo,
-  Transaction,
-  Unsubscribe,
-  Vec2,
-  ViewOptions,
+import {
+  buildAffectedItems,
+  buildObjectItems,
+  buildPageDisplayList,
+  buildSymbolPreview,
+  panBy,
+  wheelFactor,
+  zoomAt,
+} from '@ecad/render';
+import {
+  BuiltinIds,
+  type Box,
+  type Command,
+  type DeviceAssignment,
+  type DocumentState,
+  type DrawCommand,
+  type EcadError,
+  type EcadResult,
+  type EntityChange,
+  type EntityId,
+  type Language,
+  type OverlayState,
+  type PageDisplayList,
+  type PageRenderer,
+  type PasteDesignationMode,
+  type ProjectInfo,
+  type SymbolDefinition,
+  type SymbolPreviewList,
+  type SymbolRotation,
+  type SymbolSource,
+  type Transaction,
+  type Unsubscribe,
+  type Vec2,
+  type ViewOptions,
 } from '@ecad/core/contracts';
+import type { ClipboardStore } from '../clipboard/ClipboardStore';
 import type { DocumentAdapter } from '../document/DocumentAdapter';
+import { gridPivot, translateCommands, translateVecs, unionBoxes } from './commandGeometry';
 import {
   buildObject,
   previewCommands,
@@ -55,6 +79,12 @@ export interface EditorStatus {
   readonly snapEnabled: boolean;
   /** Hinweis des aktiven Werkzeugs (Anzahl bisher geklickter Punkte). */
   readonly toolPoints: number;
+  /** M2: Symbol wird platziert (Vorschau am Cursor). */
+  readonly placing: boolean;
+  /** M2: Zwischenablage wird eingefügt (Vorschau am Cursor). */
+  readonly pasting: boolean;
+  /** M2: zählt jede Änderung der Auswahl (für Eigenschaftenfenster und Menüzustand). */
+  readonly selectionRevision: number;
 }
 
 export interface EditorContext {
@@ -63,11 +93,39 @@ export interface EditorContext {
   readonly language: Language;
 }
 
+/** Ergebnis eines Platzierens: Instanz und Betriebsmittel (für den BMK-Dialog bei abgeschalteter Auto-BMK). */
+export interface SymbolPlacedEvent {
+  readonly objectId: EntityId;
+  readonly deviceId: EntityId | null;
+  readonly needsDesignation: boolean;
+}
+
+/** Was platziert werden soll. `device: 'auto'` = neues Betriebsmittel bzw. keines (je nach Funktion). */
+export interface PlacementRequest {
+  readonly source: SymbolSource;
+  readonly device: DeviceAssignment | 'auto';
+}
+
+/** Kennzahlen der Auswahl für Menüs (Aktivierung von Drehen, Neu kennzeichnen …). */
+export interface SelectionInfo {
+  readonly count: number;
+  readonly hasDevice: boolean;
+  readonly transformable: boolean;
+  readonly symbolCount: number;
+}
+
 export interface EditorCallbacks {
   /** Fragt den Text für das Text-Werkzeug ab; `null` = abgebrochen. */
   promptText(): Promise<string | null>;
   /** Fehler eines Befehls (gesperrter Layer, ungültige Änderung …). */
   onError(error: EcadError): void;
+  /** Dialog „Kennzeichen beibehalten / neu vergeben“; `null` = abgebrochen. */
+  choosePasteMode?(defaultMode: PasteDesignationMode): Promise<PasteDesignationMode | null>;
+  onSymbolPlaced?(event: SymbolPlacedEvent): void;
+  /** Rechtsklick auf der Zeichenfläche (Bildschirmkoordinaten des Fensters). */
+  onContextMenu?(position: { readonly x: number; readonly y: number }): void;
+  /** Taste „I“ im Canvas: Symbolbibliothek zeigen. */
+  onShowLibrary?(): void;
 }
 
 export interface EditorControllerDeps {
@@ -75,6 +133,8 @@ export interface EditorControllerDeps {
   readonly renderer: PageRenderer;
   readonly getContext: () => EditorContext;
   readonly callbacks: EditorCallbacks;
+  /** Zwischenablage (Speicher des Renderers). */
+  readonly clipboard?: ClipboardStore | undefined;
   /** Abstand der Seitenränder zum Rand des Viewports beim Einpassen ist Sache des Renderers. */
   readonly requestFrame?: (cb: () => void) => number;
 }
@@ -136,6 +196,21 @@ export class EditorController {
   #status: EditorStatus;
   #ready = false;
   readonly #readyListeners = new Set<() => void>();
+  #selectionRev = 0;
+  #placement: {
+    readonly request: PlacementRequest;
+    readonly def: SymbolDefinition;
+    rotation: SymbolRotation;
+    mirrored: boolean;
+    preview: SymbolPreviewList;
+    position: Vec2 | null;
+  } | null = null;
+  #paste: {
+    readonly payload: NonNullable<ReturnType<ClipboardStore['get']>>;
+    readonly ghost: readonly DrawCommand[];
+    position: Vec2 | null;
+  } | null = null;
+  #symbolLayout: ReturnType<typeof createSymbolLayoutResolver> | null = null;
 
   constructor(deps: EditorControllerDeps) {
     this.#deps = deps;
@@ -251,7 +326,7 @@ export class EditorController {
     if (pageId === this.#pageId) return;
     this.cancel();
     this.#pageId = pageId;
-    this.#selected = new Set();
+    this.#setSelected(new Set());
     this.#hover = null;
     this.#rebuildDisplay();
     this.zoomToFit();
@@ -265,6 +340,8 @@ export class EditorController {
     this.#interaction = { type: 'idle' };
     this.#points = [];
     this.#box = null;
+    this.#placement = null;
+    this.#paste = null;
     this.#pushOverlay();
     this.#touchStatus();
   }
@@ -297,14 +374,14 @@ export class EditorController {
       { minX: -1e9, minY: -1e9, maxX: 1e9, maxY: 1e9 },
       'intersect',
     );
-    this.#selected = new Set(ids);
+    this.#setSelected(new Set(ids));
     this.#pushOverlay();
     this.#touchStatus();
   }
 
   clearSelection(): void {
     if (this.#selected.size === 0) return;
-    this.#selected = new Set();
+    this.#setSelected(new Set());
     this.#pushOverlay();
     this.#touchStatus();
   }
@@ -314,6 +391,182 @@ export class EditorController {
     const result = this.#deps.adapter.execute(command);
     if (!result.ok) this.#deps.callbacks.onError(result.error);
     return result;
+  }
+
+  // --- M2: Auswahl, Drehen/Spiegeln, Zwischenablage ---------------------------------------
+
+  /** IDs der ausgewählten Objekte (Kopie). */
+  getSelectionIds(): EntityId[] {
+    return [...this.#selected];
+  }
+
+  /** Wählt die genannten Objekte der aktuellen Seite aus. */
+  select(ids: readonly EntityId[]): void {
+    this.#setSelected(new Set(ids));
+    this.#pushOverlay();
+    this.#touchStatus();
+  }
+
+  selectionInfo(): SelectionInfo {
+    const state = this.#state();
+    let hasDevice = false;
+    let symbolCount = 0;
+    let transformable = this.#selected.size > 0;
+    if (state !== null) {
+      for (const id of this.#selected) {
+        const object = state.pageObjects.get(id);
+        if (object === undefined) continue;
+        if (object.kind === 'symbol') {
+          symbolCount += 1;
+          if (object.deviceId !== null) hasDevice = true;
+        }
+        if (state.layers.get(object.layerId)?.locked === true) transformable = false;
+      }
+    }
+    return { count: this.#selected.size, hasDevice, transformable, symbolCount };
+  }
+
+  /** Drehen (90°) bzw. Spiegeln der Auswahl um die Mitte des Hüllkörpers (auf Raster gerundet). */
+  transformSelection(operation: 'rotate' | 'mirrorHorizontal' | 'mirrorVertical'): void {
+    if (this.#selected.size === 0) return;
+    const pivot = this.#selectionPivot();
+    if (pivot === null) return;
+    this.run(
+      transformObjects({
+        objectIds: [...this.#selected],
+        pivot,
+        operation:
+          operation === 'rotate'
+            ? { type: 'rotate', quarterTurns: 1 }
+            : // „waagerecht spiegeln“ vertauscht links und rechts = Spiegelung an der senkrechten Achse.
+              {
+                type: 'mirror',
+                axis: operation === 'mirrorHorizontal' ? 'vertical' : 'horizontal',
+              },
+      }),
+    );
+  }
+
+  copy(): boolean {
+    const clipboard = this.#deps.clipboard;
+    const state = this.#state();
+    const projectId = this.#deps.getContext().projectInfo?.projectId;
+    if (clipboard === undefined || state === null || projectId === undefined) return false;
+    if (this.#selected.size === 0) return false;
+    clipboard.set(copyToClipboard(state, [...this.#selected], projectId));
+    return true;
+  }
+
+  cut(): void {
+    if (this.copy()) this.deleteSelection();
+  }
+
+  /** Startet das Einfügen: Vorschau am Cursor, Klick setzt die Objekte. */
+  startPaste(): boolean {
+    const payload = this.#deps.clipboard?.get() ?? null;
+    const state = this.#state();
+    if (payload === null || state === null || this.#pageId === null) return false;
+    this.cancel();
+    this.#tool = 'select';
+    const ghost: DrawCommand[] = [];
+    const metrics = approximateTextMetrics;
+    const language = this.#deps.getContext().language;
+    for (const object of payload.objects.slice(0, 500)) {
+      const dx = -payload.anchor.x;
+      const dy = -payload.anchor.y;
+      if (object.kind === 'symbol') {
+        const symbol = payload.projectSymbols.find((candidate) => candidate.id === object.symbolId);
+        if (symbol === undefined) continue;
+        const preview = buildSymbolPreview(symbol.definition, {
+          rotation: object.rotation,
+          mirrored: object.mirrored,
+          color: state.layers.get(BuiltinIds.layers.symbols)?.color,
+        });
+        ghost.push(
+          ...translateCommands(preview.commands, object.position.x + dx, object.position.y + dy),
+        );
+      } else {
+        for (const item of buildObjectItems(object, { layers: state.layers, metrics, language })) {
+          ghost.push(...translateCommands(item.commands, dx, dy));
+        }
+      }
+    }
+    this.#paste = { payload, ghost, position: null };
+    this.#pushOverlay();
+    this.#touchStatus();
+    return true;
+  }
+
+  /** Duplizieren mit Versatz um zwei Rasterschritte; die Kopien sind danach ausgewählt. */
+  duplicateSelection(): void {
+    const state = this.#state();
+    if (state === null || this.#selected.size === 0) return;
+    const grid = this.#gridSize();
+    const mode: PasteDesignationMode = state.settings.designation.renumberOnPaste
+      ? 'renumber'
+      : 'keep';
+    const result = this.run(
+      duplicateObjects([...this.#selected], { x: 2 * grid, y: 2 * grid }, { designation: mode }),
+    );
+    if (result.ok) this.#selectCreated(result.value);
+  }
+
+  /** Startet das Platzieren eines Symbols (Vorschau, Drehen, Spiegeln, Fang an Anschlüssen). */
+  startPlacement(request: PlacementRequest): boolean {
+    const def = this.#definitionOf(request.source);
+    if (def === null || this.#pageId === null) return false;
+    this.cancel();
+    this.#tool = 'select';
+    const placement = {
+      request,
+      def,
+      rotation: 0 as SymbolRotation,
+      mirrored: false,
+      preview: this.#buildPreview(def, 0, false),
+      position: null,
+    };
+    this.#placement = placement;
+    this.#pushOverlay();
+    this.#touchStatus();
+    return true;
+  }
+
+  /** Sprung zu einer Darstellung: Seite wechseln, auswählen, zentrieren. */
+  revealObject(pageId: EntityId, objectId: EntityId): void {
+    const state = this.#state();
+    const object = state?.pageObjects.get(objectId);
+    if (state === null || object === undefined || !state.pages.has(pageId)) return;
+    this.setPage(pageId);
+    this.#setSelected(new Set([objectId]));
+    const box = this.#queries()?.getBounds(object);
+    if (box !== undefined) {
+      const camera = this.#deps.renderer.getCamera();
+      this.#fitMode = false;
+      this.#deps.renderer.setCamera({
+        center: { x: (box.minX + box.maxX) / 2, y: (box.minY + box.maxY) / 2 },
+        scale: Math.max(camera.scale, ScaleAt100Percent * 1.5),
+      });
+    }
+    this.#pushOverlay();
+    this.#touchStatus();
+  }
+
+  /** Rechtsklick: Objekt unter dem Cursor auswählen, dann Menü anzeigen (oder Platzieren beenden). */
+  contextMenuAt(local: Vec2, client: Vec2): void {
+    if (this.#placement !== null || this.#paste !== null) {
+      this.cancel();
+      return;
+    }
+    if (this.#pageId === null) return;
+    const hit = this.#hitAt(this.#deps.renderer.screenToPage(local));
+    if (hit === null) {
+      this.#setSelected(new Set());
+    } else if (!this.#selected.has(hit)) {
+      this.#setSelected(new Set([hit]));
+    }
+    this.#pushOverlay();
+    this.#touchStatus();
+    this.#deps.callbacks.onContextMenu?.(client);
   }
 
   // --- Eingabe -----------------------------------------------------------------------------
@@ -328,6 +581,16 @@ export class EditorController {
     }
     if (event.button !== 0 || this.#pageId === null) return;
     const page = camera.screenToPage(px);
+    if (this.#placement !== null) {
+      this.#updatePlacementGhost(page);
+      this.#placeAtGhost();
+      return;
+    }
+    if (this.#paste !== null) {
+      this.#updatePasteGhost(page);
+      void this.#pasteAtGhost();
+      return;
+    }
     if (this.#tool === 'select') {
       const hit = this.#hitAt(page);
       if (event.shift) {
@@ -339,7 +602,7 @@ export class EditorController {
         return;
       }
       if (hit !== null) {
-        if (!this.#selected.has(hit)) this.#selected = new Set([hit]);
+        if (!this.#selected.has(hit)) this.#setSelected(new Set([hit]));
         this.#interaction = {
           type: 'press',
           startPx: px,
@@ -372,6 +635,13 @@ export class EditorController {
     }
     const page = this.#deps.renderer.screenToPage(px);
     this.#cursor = px;
+    if (this.#placement !== null || this.#paste !== null) {
+      if (this.#placement !== null) this.#updatePlacementGhost(page);
+      else this.#updatePasteGhost(page);
+      this.#pushOverlay();
+      this.#touchStatus();
+      return;
+    }
     const snapped = this.#snap(page);
     this.#cursorPage = snapped.point;
     this.#snapMarker =
@@ -418,7 +688,7 @@ export class EditorController {
     } else if (interaction.type === 'press') {
       // Klick ohne Ziehen auf ein Objekt einer Mehrfachauswahl: nur dieses auswählen.
       if (this.#selected.size > 1 && interaction.hitId !== null) {
-        this.#selected = new Set([interaction.hitId]);
+        this.#setSelected(new Set([interaction.hitId]));
       }
       this.#interaction = { type: 'idle' };
     } else if (interaction.type === 'box') {
@@ -448,12 +718,18 @@ export class EditorController {
   }
 
   /** Tastatur. Rückgabe `true` = Ereignis verbraucht (preventDefault). */
-  keyDown(event: { key: string; shift: boolean; ctrl: boolean }): boolean {
+  keyDown(event: { key: string; shift: boolean; ctrl: boolean; repeat?: boolean }): boolean {
     if (this.#promptOpen) return false;
     switch (event.key) {
       case 'Escape':
-        if (this.#interaction.type !== 'idle' || this.#points.length > 0) this.cancel();
-        else if (this.#selected.size > 0) this.clearSelection();
+        if (
+          this.#interaction.type !== 'idle' ||
+          this.#points.length > 0 ||
+          this.#placement !== null ||
+          this.#paste !== null
+        ) {
+          this.cancel();
+        } else if (this.#selected.size > 0) this.clearSelection();
         else if (this.#tool !== 'select') this.setTool('select');
         return true;
       case 'Enter':
@@ -463,7 +739,41 @@ export class EditorController {
         }
         return false;
       case ' ':
+        if (this.#placement !== null) {
+          if (event.repeat !== true) this.#rotateGhost();
+          return true;
+        }
+        if (this.#paste !== null) return true;
+        if (this.#interaction.type === 'move') {
+          if (event.repeat !== true) this.#rotateDuringMove();
+          return true;
+        }
         this.#spaceDown = true;
+        return true;
+      case 'r':
+      case 'R':
+        if (event.repeat === true) return true;
+        if (this.#placement !== null) {
+          this.#rotateGhost();
+          return true;
+        }
+        if (this.#selected.size === 0) return false;
+        this.transformSelection('rotate');
+        return true;
+      case 'm':
+      case 'M':
+        if (event.repeat === true) return true;
+        if (this.#placement !== null) {
+          this.#mirrorGhost();
+          return true;
+        }
+        if (this.#selected.size === 0) return false;
+        this.transformSelection(event.shift ? 'mirrorVertical' : 'mirrorHorizontal');
+        return true;
+      case 'i':
+      case 'I':
+        if (this.#deps.callbacks.onShowLibrary === undefined) return false;
+        this.#deps.callbacks.onShowLibrary();
         return true;
       case 'ArrowLeft':
       case 'ArrowRight':
@@ -499,7 +809,7 @@ export class EditorController {
     const editor = adapter.editor;
     if (state === null || editor === null) {
       this.#pageId = null;
-      this.#selected = new Set();
+      this.#setSelected(new Set());
       this.#rebuildDisplay();
       this.#setReady(false);
       this.#touchStatus();
@@ -511,7 +821,7 @@ export class EditorController {
     const pages = getOrderedPages(state);
     const keep = this.#pageId !== null && state.pages.has(this.#pageId);
     this.#pageId = keep ? this.#pageId : (pages[0]?.id ?? null);
-    this.#selected = new Set();
+    this.#setSelected(new Set());
     this.#rebuildDisplay();
     this.zoomToFit();
     this.#touchStatus();
@@ -535,9 +845,19 @@ export class EditorController {
       return;
     }
     let rebuild = false;
-    const changed: EntityId[] = [];
-    const removed: EntityId[] = [];
+    const objectIds: EntityId[] = [];
+    const deviceIds: EntityId[] = [];
+    const projectSymbolIds: EntityId[] = [];
+    let removedAny = false;
     for (const change of delta.changes) {
+      if (change.kind === 'device') {
+        deviceIds.push(change.id);
+        continue;
+      }
+      if (change.kind === 'projectSymbol') {
+        projectSymbolIds.push(change.id);
+        continue;
+      }
       if (change.kind !== 'pageObject') {
         rebuild = true;
         continue;
@@ -548,40 +868,44 @@ export class EditorController {
       if (!onPage) continue;
       if (before !== null && after !== null) {
         if (before.layerId !== after.layerId || before.z !== after.z) rebuild = true;
-        else changed.push(change.id);
+        else objectIds.push(change.id);
       } else if (after === null) {
-        removed.push(change.id);
+        removedAny = true;
+        objectIds.push(change.id);
       } else {
         rebuild = true;
       }
     }
     // Auswahl bereinigen
-    if (removed.length > 0 || rebuild) {
+    if (removedAny || rebuild) {
       const kept = new Set<EntityId>();
       for (const id of this.#selected) if (state.pageObjects.has(id)) kept.add(id);
-      if (kept.size !== this.#selected.size) this.#selected = kept;
+      if (kept.size !== this.#selected.size) this.#setSelected(kept);
       if (this.#hover !== null && !state.pageObjects.has(this.#hover)) this.#hover = null;
     }
     if (rebuild) {
       this.#rebuildDisplay();
-    } else if (changed.length > 0 || removed.length > 0) {
+    } else if (objectIds.length > 0 || deviceIds.length > 0 || projectSymbolIds.length > 0) {
       const context = this.#deps.getContext();
-      const items: DisplayItem[] = [];
-      for (const id of changed) {
-        const object = state.pageObjects.get(id);
-        if (object === undefined) continue;
-        items.push(
-          ...buildObjectItems(object, {
-            layers: state.layers,
-            metrics: approximateTextMetrics,
-            language: context.language,
-          }),
-        );
-      }
-      this.#deps.renderer.updateItems(items, removed);
+      const affected = buildAffectedItems(
+        state,
+        { language: context.language, purpose: 'screen' },
+        { objectIds, deviceIds, projectSymbolIds },
+        { pageId, metrics: approximateTextMetrics, symbolLayout: this.#layoutResolver() },
+      );
+      this.#deps.renderer.updateItems(affected.changed, affected.removedObjectIds);
     }
     this.#pushOverlay();
     this.#touchStatus();
+  }
+
+  #layoutResolver(): ReturnType<typeof createSymbolLayoutResolver> {
+    this.#symbolLayout ??= createSymbolLayoutResolver(() => {
+      const state = this.#state();
+      if (state === null) throw new Error('kein Dokument geöffnet');
+      return state;
+    }, approximateTextMetrics);
+    return this.#symbolLayout;
   }
 
   #rebuildDisplay(): void {
@@ -631,7 +955,25 @@ export class EditorController {
   }
 
   #pushOverlay(): void {
-    const preview =
+    const placement = this.#placement;
+    const paste = this.#paste;
+    let ghost: readonly DrawCommand[] | null = null;
+    let markers: Vec2[] | undefined;
+    if (placement?.position !== undefined && placement.position !== null) {
+      ghost = translateCommands(
+        placement.preview.commands,
+        placement.position.x,
+        placement.position.y,
+      );
+      markers = translateVecs(
+        placement.preview.connections,
+        placement.position.x,
+        placement.position.y,
+      );
+    } else if (paste?.position !== undefined && paste.position !== null) {
+      ghost = translateCommands(paste.ghost, paste.position.x, paste.position.y);
+    }
+    const drawing =
       this.#tool !== 'select' && this.#cursorPage !== null && this.#points.length > 0
         ? previewCommands(
             this.#tool,
@@ -641,12 +983,14 @@ export class EditorController {
             { textHeight: this.#state()?.settings.defaultTextHeight ?? 350 },
           )
         : [];
+    const preview = ghost ?? drawing;
     this.#deps.renderer.setOverlay({
       selectedIds: this.#selected,
       hoverId: this.#hover,
       preview,
       selectionBox: this.#box,
       snapMarker: this.#snapMarker,
+      ...(markers === undefined ? {} : { connectionMarkers: markers }),
     });
   }
 
@@ -705,7 +1049,7 @@ export class EditorController {
       return { point: { x: Math.round(page.x), y: Math.round(page.y) }, kind: null };
     }
     const result = queries.snap(this.#pageId, page, {
-      kinds: ['endpoint', 'center', 'midpoint', 'quadrant', 'grid'],
+      kinds: ['connection', 'endpoint', 'center', 'midpoint', 'quadrant', 'grid'],
       tolerance: this.#toleranceFor(SnapRadiusPx),
       gridSize: this.#gridSize(),
     });
@@ -724,7 +1068,7 @@ export class EditorController {
     const next = new Set(this.#selected);
     if (next.has(id)) next.delete(id);
     else next.add(id);
-    this.#selected = next;
+    this.#setSelected(next);
     this.#pushOverlay();
     this.#touchStatus();
   }
@@ -788,7 +1132,7 @@ export class EditorController {
     const queries = this.#queries();
     const moved = Math.hypot(px.x - interaction.startPx.x, px.y - interaction.startPx.y);
     if (moved < DragThresholdPx || queries === null || this.#pageId === null) {
-      if (!interaction.shift) this.#selected = new Set();
+      if (!interaction.shift) this.#setSelected(new Set());
       return;
     }
     const end = this.#deps.renderer.screenToPage(px);
@@ -803,7 +1147,7 @@ export class EditorController {
     const ids = queries.selectInBox(this.#pageId, box, mode);
     const next = interaction.shift ? new Set(this.#selected) : new Set<EntityId>();
     for (const id of ids) next.add(id);
-    this.#selected = next;
+    this.#setSelected(next);
   }
 
   #beginMove(startPage: Vec2): void {
@@ -871,6 +1215,230 @@ export class EditorController {
     return true;
   }
 
+  // --- intern: M2 Auswahl, Platzieren, Einfügen -------------------------------------------
+
+  #setSelected(next: Set<EntityId>): void {
+    const a = this.#selected;
+    let same = a.size === next.size;
+    if (same) for (const id of next) if (!a.has(id)) same = false;
+    this.#selected = next;
+    if (!same) this.#selectionRev += 1;
+  }
+
+  #selectionPivot(): Vec2 | null {
+    const state = this.#state();
+    const queries = this.#queries();
+    if (state === null || queries === null) return null;
+    const boxes: Box[] = [];
+    for (const id of this.#selected) {
+      const object = state.pageObjects.get(id);
+      if (object !== undefined) boxes.push(queries.getBounds(object));
+    }
+    const union = unionBoxes(boxes);
+    return union === null ? null : gridPivot(union, this.#gridSize());
+  }
+
+  #definitionOf(source: SymbolSource): SymbolDefinition | null {
+    if (source.type === 'library') return source.definition;
+    return this.#state()?.projectSymbols.get(source.projectSymbolId)?.definition ?? null;
+  }
+
+  #buildPreview(def: SymbolDefinition, rotation: SymbolRotation, mirrored: boolean) {
+    const color = this.#state()?.layers.get(BuiltinIds.layers.symbols)?.color;
+    return buildSymbolPreview(def, { rotation, mirrored, color });
+  }
+
+  #rotateGhost(): void {
+    const placement = this.#placement;
+    if (placement === null) return;
+    placement.rotation = ((placement.rotation + 90_000) % 360_000) as SymbolRotation;
+    placement.preview = this.#buildPreview(placement.def, placement.rotation, placement.mirrored);
+    if (this.#cursor !== null) {
+      this.#updatePlacementGhost(this.#deps.renderer.screenToPage(this.#cursor));
+    }
+    this.#pushOverlay();
+    this.#touchStatus();
+  }
+
+  #mirrorGhost(): void {
+    const placement = this.#placement;
+    if (placement === null) return;
+    placement.mirrored = !placement.mirrored;
+    placement.preview = this.#buildPreview(placement.def, placement.rotation, placement.mirrored);
+    if (this.#cursor !== null) {
+      this.#updatePlacementGhost(this.#deps.renderer.screenToPage(this.#cursor));
+    }
+    this.#pushOverlay();
+    this.#touchStatus();
+  }
+
+  #rotateDuringMove(): void {
+    const interaction = this.#interaction;
+    if (interaction.type !== 'move') return;
+    const pivot = this.#selectionPivot();
+    if (pivot === null) return;
+    const result = interaction.tx.execute(
+      transformObjects({
+        objectIds: interaction.ids,
+        pivot,
+        operation: { type: 'rotate', quarterTurns: 1 },
+      }),
+    );
+    if (!result.ok) {
+      interaction.tx.rollback();
+      this.#interaction = { type: 'idle' };
+      this.#deps.callbacks.onError(result.error);
+    }
+  }
+
+  /** Rasterpunkt nahe `page`; ohne Fang nur gerundet. */
+  #gridPoint(page: Vec2): Vec2 {
+    if (!this.#snapEnabled) return { x: Math.round(page.x), y: Math.round(page.y) };
+    const grid = this.#gridSize();
+    return { x: Math.round(page.x / grid) * grid, y: Math.round(page.y / grid) * grid };
+  }
+
+  /** Lage der Platzieren-Vorschau: Raster, dann Fang der eigenen Anschlüsse an vorhandene Anschlüsse. */
+  #updatePlacementGhost(page: Vec2): void {
+    const placement = this.#placement;
+    if (placement === null) return;
+    let position = this.#gridPoint(page);
+    this.#snapMarker = null;
+    const queries = this.#queries();
+    if (queries !== null && this.#pageId !== null && this.#snapEnabled) {
+      let best: { d: number; position: Vec2; marker: Vec2 } | null = null;
+      const tolerance = this.#toleranceFor(SnapRadiusPx);
+      for (const c of placement.preview.connections) {
+        const probe = { x: position.x + c.x, y: position.y + c.y };
+        const hit = queries.snap(this.#pageId, probe, {
+          kinds: ['connection'],
+          tolerance,
+          gridSize: this.#gridSize(),
+        });
+        if (hit.kind !== 'connection') continue;
+        const d = Math.hypot(hit.point.x - probe.x, hit.point.y - probe.y);
+        if (best === null || d < best.d) {
+          best = {
+            d,
+            position: { x: hit.point.x - c.x, y: hit.point.y - c.y },
+            marker: hit.point,
+          };
+        }
+      }
+      if (best !== null) {
+        position = best.position;
+        this.#snapMarker = { point: best.marker, kind: 'connection' };
+      }
+    }
+    placement.position = position;
+    this.#cursorPage = position;
+  }
+
+  #updatePasteGhost(page: Vec2): void {
+    const paste = this.#paste;
+    if (paste === null) return;
+    const snapped = this.#snap(page);
+    paste.position = snapped.point;
+    this.#cursorPage = snapped.point;
+    this.#snapMarker = snapped.kind === null ? null : { point: snapped.point, kind: snapped.kind };
+  }
+
+  /** Setzt die Symbolinstanz an die Lage der Vorschau (mehrfach, bis Esc). */
+  #placeAtGhost(): void {
+    const placement = this.#placement;
+    const pageId = this.#pageId;
+    if (placement === null || pageId === null || placement.position === null) return;
+    const request = placement.request;
+    const device: DeviceAssignment =
+      request.device === 'auto'
+        ? FunctionDefinitions[placement.def.functionKind].requiresDevice
+          ? { type: 'new' }
+          : { type: 'none' }
+        : request.device;
+    const result = this.run(
+      placeSymbol({
+        pageId,
+        source: request.source,
+        placement: {
+          position: placement.position,
+          rotation: placement.rotation,
+          mirrored: placement.mirrored,
+        },
+        device,
+      }),
+    );
+    if (!result.ok) return;
+    const created = (result.value as { changes: readonly EntityChange[] }).changes.find(
+      (c) => c.kind === 'pageObject' && c.before === null && c.after?.kind === 'symbol',
+    );
+    if (created?.kind !== 'pageObject' || created.after?.kind !== 'symbol') return;
+    const deviceId = created.after.deviceId;
+    const createdDevice = deviceId === null ? undefined : this.#state()?.devices.get(deviceId);
+    this.#deps.callbacks.onSymbolPlaced?.({
+      objectId: created.id,
+      deviceId,
+      needsDesignation: createdDevice?.productCode === '',
+    });
+  }
+
+  async #pasteAtGhost(): Promise<void> {
+    const paste = this.#paste;
+    const pageId = this.#pageId;
+    const state = this.#state();
+    const projectId = this.#deps.getContext().projectInfo?.projectId;
+    if (paste === null || pageId === null || state === null || projectId === undefined) return;
+    if (paste.position === null) return;
+    const position = paste.position;
+    let mode: PasteDesignationMode = 'renumber';
+    if (paste.payload.devices.length > 0) {
+      const fallback: PasteDesignationMode = state.settings.designation.renumberOnPaste
+        ? 'renumber'
+        : 'keep';
+      const callbacks = this.#deps.callbacks;
+      if (callbacks.choosePasteMode !== undefined) {
+        this.#promptOpen = true;
+        let chosen: PasteDesignationMode | null;
+        try {
+          chosen = await callbacks.choosePasteMode(fallback);
+        } finally {
+          this.#promptOpen = false;
+        }
+        if (chosen === null) return;
+        mode = chosen;
+      } else {
+        mode = fallback;
+      }
+    }
+    if (this.#paste !== paste) return;
+    const result = this.run(
+      pasteObjects(paste.payload, {
+        targetPageId: pageId,
+        position,
+        designation: mode,
+        projectId,
+      }),
+    );
+    if (!result.ok) return;
+    this.#paste = null;
+    this.#selectCreated(result.value);
+    this.#pushOverlay();
+    this.#touchStatus();
+  }
+
+  /** Wählt die neu angelegten Objekte der aktuellen Seite aus (nach Einfügen/Duplizieren). */
+  #selectCreated(value: unknown): void {
+    const changes = (value as { changes?: readonly EntityChange[] }).changes ?? [];
+    const ids = new Set<EntityId>();
+    for (const c of changes) {
+      if (c.kind === 'pageObject' && c.before === null && c.after?.pageId === this.#pageId) {
+        ids.add(c.id);
+      }
+    }
+    this.#setSelected(ids);
+    this.#pushOverlay();
+    this.#touchStatus();
+  }
+
   // --- intern: Status ----------------------------------------------------------------------
 
   #computeStatus(): EditorStatus {
@@ -887,6 +1455,9 @@ export class EditorController {
       gridVisible: this.#gridVisible,
       snapEnabled: this.#snapEnabled,
       toolPoints: this.#points.length,
+      placing: this.#placement !== null,
+      pasting: this.#paste !== null,
+      selectionRevision: this.#selectionRev,
     };
   }
 
@@ -909,7 +1480,10 @@ export class EditorController {
         prev.selectionCount === next.selectionCount &&
         prev.gridVisible === next.gridVisible &&
         prev.snapEnabled === next.snapEnabled &&
-        prev.toolPoints === next.toolPoints;
+        prev.toolPoints === next.toolPoints &&
+        prev.placing === next.placing &&
+        prev.pasting === next.pasting &&
+        prev.selectionRevision === next.selectionRevision;
       if (same) return;
       this.#status = next;
       for (const listener of [...this.#statusListeners]) listener();

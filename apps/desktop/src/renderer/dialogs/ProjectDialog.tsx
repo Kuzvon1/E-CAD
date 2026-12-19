@@ -1,7 +1,12 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+  DesignationDisplayModes,
+  DesignationNumberings,
+  DesignationNumberingScopes,
   DesignationStyles,
+  LetterCodeSchemes,
+  type DesignationSettings,
   GridPresets,
   KnownProjectPropertyKeys,
   PageFormatIds,
@@ -47,6 +52,7 @@ export function ProjectDialog({ state, info, onClose, onSubmit, describe }: Proj
   const [templateId, setTemplateId] = useState(state.settings.defaultTemplateId);
   const [grid, setGrid] = useState(String(state.settings.gridSize / 100));
   const [textHeight, setTextHeight] = useState(String(state.settings.defaultTextHeight / 100));
+  const [designation, setDesignation] = useState<DesignationSettings>(state.settings.designation);
   const [customKey, setCustomKey] = useState('');
   const [customValue, setCustomValue] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -88,6 +94,7 @@ export function ProjectDialog({ state, info, onClose, onSubmit, describe }: Proj
         defaultTemplateId: templateId,
         gridSize: Math.round(gridMm * 100),
         defaultTextHeight: Math.round(textMm * 100),
+        designation,
       },
     });
     if (failure !== null) setError(describe(failure));
@@ -182,6 +189,48 @@ export function ProjectDialog({ state, info, onClose, onSubmit, describe }: Proj
             {t('dialogs.project.addProperty')}
           </button>
         </div>
+      </fieldset>
+      <fieldset data-testid="project-designation">
+        <legend>{t('dialogs.project.designationSettings')}</legend>
+        <div className="grid2">
+          {(
+            [
+              ['letterCodeScheme', LetterCodeSchemes],
+              ['numbering', DesignationNumberings],
+              ['numberingScope', DesignationNumberingScopes],
+              ['displayMode', DesignationDisplayModes],
+            ] as const
+          ).map(([key, values]) => (
+            <Field key={key} label={t(`dialogs.project.designation.label.${key}`)}>
+              <select
+                data-testid={`project-designation-${key}`}
+                value={designation[key]}
+                onChange={(e) => {
+                  setDesignation({ ...designation, [key]: e.target.value });
+                }}
+              >
+                {values.map((v) => (
+                  <option key={v} value={v}>
+                    {t(`dialogs.project.designation.option.${key}.${v}`)}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          ))}
+        </div>
+        {(['autoAssignOnPlace', 'renumberOnPaste'] as const).map((key) => (
+          <label key={key} className="radio-row">
+            <input
+              type="checkbox"
+              data-testid={`project-designation-${key}`}
+              checked={designation[key]}
+              onChange={(e) => {
+                setDesignation({ ...designation, [key]: e.target.checked });
+              }}
+            />
+            {t(`dialogs.project.designation.label.${key}`)}
+          </label>
+        ))}
       </fieldset>
       <fieldset>
         <legend>{t('dialogs.project.settings')}</legend>

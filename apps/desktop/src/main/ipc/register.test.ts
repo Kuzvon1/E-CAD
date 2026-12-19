@@ -4,6 +4,7 @@ import {
   DocumentIpcSendChannels,
   IpcInvokeChannels,
   IpcSendChannels,
+  SymbolIpcInvokeChannels,
   type IpcInvokeChannel,
 } from '@ecad/core/contracts';
 import { describe, expect, it, vi } from 'vitest';
@@ -13,12 +14,14 @@ import {
   type DocumentIpcHandlers,
   type IpcHandlers,
   type IpcMainLike,
+  type SymbolIpcHandlers,
 } from './register';
 import {
   documentRequestValidators,
   documentSendValidators,
   requestValidators,
   sendValidators,
+  symbolRequestValidators,
 } from './validators';
 
 interface FakeEvent {
@@ -42,6 +45,9 @@ function setup(trusted = true) {
       vi.fn(() => Promise.resolve(ok(null))),
     ]),
   ) as unknown as DocumentIpcHandlers;
+  const symbolHandlers = Object.fromEntries(
+    Object.values(SymbolIpcInvokeChannels).map((c) => [c, vi.fn(() => Promise.resolve(ok(null)))]),
+  ) as unknown as SymbolIpcHandlers;
   const menuState = vi.fn();
   const logWrite = vi.fn();
   const sink = createMemorySink();
@@ -49,23 +55,29 @@ function setup(trusted = true) {
     ipcMain,
     handlers,
     documentHandlers,
+    symbolHandlers,
     sendHandlers: { 'log:write': logWrite },
     documentSendHandlers: { 'editor:menu-state': menuState },
     validators: requestValidators,
     documentValidators: documentRequestValidators,
+    symbolValidators: symbolRequestValidators,
     sendValidators,
     documentSendValidators,
     isTrustedSender: (e) => e.trusted && trusted,
     logger: createLogger({ sink, minLevel: 'debug', scope: 'ipc' }),
   });
-  return { invoke, send, handlers, documentHandlers, menuState, logWrite, sink };
+  return { invoke, send, handlers, documentHandlers, symbolHandlers, menuState, logWrite, sink };
 }
 
 describe('registerIpc', () => {
   it('registriert alle Kanäle des Contracts', () => {
     const { invoke, send } = setup();
     expect([...invoke.keys()].sort()).toEqual(
-      [...Object.values(IpcInvokeChannels), ...Object.values(DocumentIpcInvokeChannels)].sort(),
+      [
+        ...Object.values(IpcInvokeChannels),
+        ...Object.values(DocumentIpcInvokeChannels),
+        ...Object.values(SymbolIpcInvokeChannels),
+      ].sort(),
     );
     expect([...send.keys()].sort()).toEqual(
       [...Object.values(IpcSendChannels), ...Object.values(DocumentIpcSendChannels)].sort(),
@@ -147,5 +159,37 @@ describe('registerIpc', () => {
     send.get('editor:menu-state')?.({ trusted: true }, state);
     send.get('editor:menu-state')?.({ trusted: true }, { ...state, canUndo: 'ja' });
     expect(menuState).toHaveBeenCalledTimes(1);
+    // M2: optionale Felder
+    send.get('editor:menu-state')?.(
+      { trusted: true },
+      { ...state, canPaste: true, canTransform: false, hasDeviceSelection: true },
+    );
+    send.get('editor:menu-state')?.({ trusted: true }, { ...state, canPaste: 'ja' });
+    send.get('editor:menu-state')?.({ trusted: true }, { ...state, unknown: true });
+    expect(menuState).toHaveBeenCalledTimes(2);
+  });
+
+  it('prüft symbol-library:* strikt (Absender, Nutzlast, Bibliotheksinhalt, Größe)', async () => {
+    const { invoke, symbolHandlers } = setup();
+    const imp = invoke.get('symbol-library:import');
+    const exp = invoke.get('symbol-library:export');
+    expect(await imp?.({ trusted: true }, undefined)).toMatchObject({ ok: true });
+    expect(await imp?.({ trusted: true }, { path: 'C:/x' })).toMatchObject({ ok: false });
+    expect(await imp?.({ trusted: false }, undefined)).toMatchObject({ ok: false });
+    expect(symbolHandlers['symbol-library:import']).toHaveBeenCalledTimes(1);
+    expect(await exp?.({ trusted: true }, { file: { format: 'x' } })).toMatchObject({
+      ok: false,
+      error: { code: 'INVALID_SYMBOL_LIBRARY' },
+    });
+    expect(await exp?.({ trusted: true }, { file: {}, path: 'C:/x' })).toMatchObject({
+      ok: false,
+      error: { code: 'VALIDATION_FAILED' },
+    });
+    const huge = { file: { text: 'x'.repeat(17 * 1024 * 1024) } };
+    expect(await exp?.({ trusted: true }, huge)).toMatchObject({
+      ok: false,
+      error: { code: 'VALIDATION_FAILED' },
+    });
+    expect(symbolHandlers['symbol-library:export']).not.toHaveBeenCalled();
   });
 });

@@ -7,10 +7,12 @@ import {
   IpcInvokeChannels,
   IpcSendChannels,
   RendererApiKey,
+  SymbolIpcInvokeChannels,
   type AppSettings,
   type DocumentResetEvent,
   type EcadDocumentApi,
-  type EcadRendererApi,
+  type EcadRendererApiM2,
+  type EcadSymbolLibraryApi,
   type EditorMenuCommandEvent,
   type FlushRequestedEvent,
   type EcadLogApi,
@@ -83,11 +85,18 @@ const documentApi: EcadDocumentApi = {
   },
 };
 
-const api: EcadRendererApi = Object.freeze({
+const symbolLibrary: EcadSymbolLibraryApi = {
+  importLibrary: () => ipcRenderer.invoke(SymbolIpcInvokeChannels.symbolLibraryImport),
+  exportLibrary: (request) =>
+    ipcRenderer.invoke(SymbolIpcInvokeChannels.symbolLibraryExport, request),
+};
+
+const api: EcadRendererApiM2 = Object.freeze({
   project: Object.freeze(project),
   settings: Object.freeze(settings),
   log: Object.freeze(log),
   document: Object.freeze(documentApi),
+  symbolLibrary: Object.freeze(symbolLibrary),
 });
 
 contextBridge.exposeInMainWorld(RendererApiKey, api);

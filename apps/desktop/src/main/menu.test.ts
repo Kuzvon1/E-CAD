@@ -151,4 +151,60 @@ describe('buildMenuTemplate', () => {
       expect(find(tpl, id)?.enabled).toBe(false);
     }
   });
+  it('M2: Bearbeiten-, Einfügen- und Extras-Menü mit Kürzeln und Zustand', () => {
+    const i18n = createMainI18n('de');
+    const act = actions();
+    const base = {
+      t: i18n.t,
+      language: 'de' as const,
+      hasProject: true,
+      actions: act,
+      isDev: false,
+      platform: 'win32' as const,
+    };
+    const state = {
+      canUndo: false,
+      canRedo: false,
+      undoLabelKey: null,
+      redoLabelKey: null,
+      hasSelection: true,
+      gridVisible: true,
+      snapEnabled: true,
+    };
+    const tpl = buildMenuTemplate({ ...base, editorState: state });
+    expect(find(tpl, 'edit.cut')).toMatchObject({ accelerator: 'CmdOrCtrl+X', enabled: true });
+    expect(find(tpl, 'edit.copy')).toMatchObject({ accelerator: 'CmdOrCtrl+C', enabled: true });
+    expect(find(tpl, 'edit.paste')).toMatchObject({ accelerator: 'CmdOrCtrl+V', enabled: false });
+    expect(find(tpl, 'edit.duplicate')).toMatchObject({ accelerator: 'CmdOrCtrl+D' });
+    expect(find(tpl, 'edit.properties')).toMatchObject({
+      accelerator: 'Alt+Return',
+      enabled: true,
+    });
+    expect(find(tpl, 'edit.rotate')?.enabled).toBe(false);
+    expect(find(tpl, 'edit.renumberDevices')?.enabled).toBe(false);
+    expect(find(tpl, 'insert.symbol')).toMatchObject({ accelerator: 'CmdOrCtrl+I', enabled: true });
+    expect(find(tpl, 'tools.symbolEditor')?.enabled).toBe(false);
+
+    const enabled = buildMenuTemplate({
+      ...base,
+      editorState: { ...state, canPaste: true, canTransform: true, hasDeviceSelection: true },
+    });
+    expect(find(enabled, 'edit.paste')?.enabled).toBe(true);
+    for (const id of ['edit.rotate', 'edit.mirrorHorizontal', 'edit.mirrorVertical']) {
+      expect(find(enabled, id)?.enabled).toBe(true);
+    }
+    expect(find(enabled, 'edit.renumberDevices')?.enabled).toBe(true);
+
+    find(enabled, 'edit.mirrorVertical')?.click?.();
+    find(enabled, 'tools.importSymbolLibrary')?.click?.();
+    find(enabled, 'tools.updateSymbolsFromLibrary')?.click?.();
+    expect(act.editorCommand).toHaveBeenCalledWith('mirrorVertical');
+    expect(act.editorCommand).toHaveBeenCalledWith('importSymbolLibrary');
+    expect(act.editorCommand).toHaveBeenCalledWith('updateSymbolsFromLibrary');
+
+    const noProject = buildMenuTemplate({ ...base, hasProject: false });
+    expect(find(noProject, 'insert.symbol')?.enabled).toBe(false);
+    expect(find(noProject, 'tools.exportSymbolLibrary')?.enabled).toBe(false);
+    expect(find(noProject, 'tools.importSymbolLibrary')?.enabled).toBeUndefined();
+  });
 });

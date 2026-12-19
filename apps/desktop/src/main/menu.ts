@@ -150,6 +150,34 @@ export function buildMenuTemplate(input: MenuInput): MenuItemConstructorOptions[
       },
       { type: 'separator' },
       {
+        id: 'edit.cut',
+        label: t('menu.edit.cut'),
+        accelerator: 'CmdOrCtrl+X',
+        enabled: active && state?.hasSelection === true,
+        click: command('cut'),
+      },
+      {
+        id: 'edit.copy',
+        label: t('menu.edit.copy'),
+        accelerator: 'CmdOrCtrl+C',
+        enabled: active && state?.hasSelection === true,
+        click: command('copy'),
+      },
+      {
+        id: 'edit.paste',
+        label: t('menu.edit.paste'),
+        accelerator: 'CmdOrCtrl+V',
+        enabled: active && state?.canPaste === true,
+        click: command('paste'),
+      },
+      {
+        id: 'edit.duplicate',
+        label: t('menu.edit.duplicate'),
+        accelerator: 'CmdOrCtrl+D',
+        enabled: active && state?.hasSelection === true,
+        click: command('duplicate'),
+      },
+      {
         id: 'edit.delete',
         label: t('menu.edit.delete'),
         accelerator: 'Delete',
@@ -165,10 +193,89 @@ export function buildMenuTemplate(input: MenuInput): MenuItemConstructorOptions[
       },
       { type: 'separator' },
       {
+        id: 'edit.rotate',
+        label: t('menu.edit.rotate'),
+        accelerator: 'CmdOrCtrl+R',
+        enabled: active && state?.canTransform === true,
+        click: command('rotate'),
+      },
+      {
+        id: 'edit.mirrorHorizontal',
+        label: t('menu.edit.mirrorHorizontal'),
+        enabled: active && state?.canTransform === true,
+        click: command('mirrorHorizontal'),
+      },
+      {
+        id: 'edit.mirrorVertical',
+        label: t('menu.edit.mirrorVertical'),
+        enabled: active && state?.canTransform === true,
+        click: command('mirrorVertical'),
+      },
+      { type: 'separator' },
+      {
+        id: 'edit.properties',
+        label: t('menu.edit.properties'),
+        accelerator: 'Alt+Return',
+        enabled: active && state?.hasSelection === true,
+        click: command('properties'),
+      },
+      {
+        id: 'edit.renumberDevices',
+        label: t('menu.edit.renumberDevices'),
+        enabled: active && state?.hasDeviceSelection === true,
+        click: command('renumberDevices'),
+      },
+      { type: 'separator' },
+      {
         id: 'edit.pageProperties',
         label: t('menu.edit.pageProperties'),
         enabled: active,
         click: command('pageProperties'),
+      },
+    ],
+  };
+  const insert: MenuItemConstructorOptions = {
+    id: 'insert',
+    label: t('menu.insert.label'),
+    submenu: [
+      {
+        id: 'insert.symbol',
+        label: t('menu.insert.symbol'),
+        accelerator: 'CmdOrCtrl+I',
+        enabled: active,
+        click: command('placeSymbol'),
+      },
+    ],
+  };
+  const tools: MenuItemConstructorOptions = {
+    id: 'tools',
+    label: t('menu.tools.label'),
+    submenu: [
+      {
+        // Aktiv ab T7 (Symbol-Editor-Oberfläche).
+        id: 'tools.symbolEditor',
+        label: t('menu.tools.symbolEditor'),
+        enabled: false,
+        click: command('symbolEditor'),
+      },
+      { type: 'separator' },
+      {
+        id: 'tools.importSymbolLibrary',
+        label: t('menu.tools.importSymbolLibrary'),
+        click: command('importSymbolLibrary'),
+      },
+      {
+        id: 'tools.exportSymbolLibrary',
+        label: t('menu.tools.exportSymbolLibrary'),
+        enabled: active,
+        click: command('exportSymbolLibrary'),
+      },
+      { type: 'separator' },
+      {
+        id: 'tools.updateSymbolsFromLibrary',
+        label: t('menu.tools.updateSymbolsFromLibrary'),
+        enabled: active,
+        click: command('updateSymbolsFromLibrary'),
       },
     ],
   };
@@ -222,7 +329,13 @@ export function buildMenuTemplate(input: MenuInput): MenuItemConstructorOptions[
       { id: 'view.devtools', label: t('menu.view.toggleDevTools'), role: 'toggleDevTools' },
     );
   }
-  return [file, edit, { id: 'view', label: t('menu.view.label'), submenu: viewSubmenu }];
+  return [
+    file,
+    edit,
+    insert,
+    tools,
+    { id: 'view', label: t('menu.view.label'), submenu: viewSubmenu },
+  ];
 }
 
 export function applyMenu(menuApi: typeof ElectronMenu, input: MenuInput): void {

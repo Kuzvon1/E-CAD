@@ -28,6 +28,16 @@ export function describeError(t: Translate, exists: Exists, error: EcadError): s
   if (typeof reason === 'string') {
     const key = ReasonKeys[reason];
     if (key !== undefined && exists(key)) return t(key);
+    const commandKey = `commandErrors.${reason}`;
+    if (exists(commandKey)) {
+      const params: Record<string, string | number | boolean> = {};
+      for (const [name, value] of Object.entries(error.params ?? {})) {
+        if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
+          params[name] = value;
+        }
+      }
+      return t(commandKey, params);
+    }
   }
   const key = exists(error.messageKey) ? error.messageKey : 'errors.INTERNAL';
   return t(key, error.params === undefined ? undefined : { ...error.params });

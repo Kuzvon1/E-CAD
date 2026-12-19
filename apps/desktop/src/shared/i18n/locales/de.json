@@ -36,7 +36,27 @@
       "redoWith": "Wiederholen: {{label}}",
       "delete": "Löschen",
       "selectAll": "Alles auswählen",
-      "pageProperties": "Seiteneigenschaften …"
+      "pageProperties": "Seiteneigenschaften …",
+      "cut": "Ausschneiden",
+      "copy": "Kopieren",
+      "paste": "Einfügen",
+      "duplicate": "Duplizieren",
+      "rotate": "Drehen",
+      "mirrorHorizontal": "Waagerecht spiegeln",
+      "mirrorVertical": "Senkrecht spiegeln",
+      "properties": "Eigenschaften …",
+      "renumberDevices": "Neu kennzeichnen"
+    },
+    "insert": {
+      "label": "Einfügen",
+      "symbol": "Symbol …"
+    },
+    "tools": {
+      "label": "Extras",
+      "symbolEditor": "Symbol-Editor …",
+      "importSymbolLibrary": "Symbolbibliothek importieren …",
+      "exportSymbolLibrary": "Projektsymbole exportieren …",
+      "updateSymbolsFromLibrary": "Symbole aus Bibliothek aktualisieren"
     }
   },
   "dialog": {
@@ -66,7 +86,8 @@
     },
     "filter": {
       "ecad": "ECAD-Projekt",
-      "titleBlock": "Schriftfeld-Vorlage"
+      "titleBlock": "Schriftfeld-Vorlage",
+      "symbolLibrary": "Symbolbibliothek"
     },
     "crash": {
       "title": "Unerwarteter Fehler",
@@ -81,6 +102,12 @@
     },
     "titleBlockExport": {
       "title": "Schriftfeld-Vorlage exportieren"
+    },
+    "symbolLibraryImport": {
+      "title": "Symbolbibliothek importieren"
+    },
+    "symbolLibraryExport": {
+      "title": "Symbolbibliothek exportieren"
     }
   },
   "project": {
@@ -160,7 +187,26 @@
     "drawArc": "Bogen zeichnen",
     "drawText": "Text schreiben",
     "drawDimension": "Bemaßung zeichnen",
-    "editProjectProperties": "Projekteigenschaften ändern"
+    "editProjectProperties": "Projekteigenschaften ändern",
+    "editProperties": "Eigenschaften ändern",
+    "placeSymbol": "Symbol platzieren",
+    "createDevice": "Betriebsmittel anlegen",
+    "updateDevice": "Betriebsmittel ändern",
+    "deleteDevices": "Betriebsmittel löschen",
+    "assignDevice": "Betriebsmittel zuordnen",
+    "setMainSymbol": "Hauptsymbol festlegen",
+    "updateSymbolInstance": "Symbol ändern",
+    "renumberDevices": "Neu kennzeichnen",
+    "upsertProjectSymbol": "Projektsymbol speichern",
+    "deleteProjectSymbols": "Projektsymbole löschen",
+    "updateProjectSymbolsFromLibrary": "Symbole aus Bibliothek aktualisieren",
+    "rotateObjects": "Drehen",
+    "mirrorObjects": "Spiegeln",
+    "pasteObjects": "Einfügen",
+    "duplicateObjects": "Duplizieren",
+    "cutObjects": "Ausschneiden",
+    "assignDeviceAndCleanup": "Betriebsmittel zuordnen",
+    "createStructureAndEdit": "Struktur anlegen und Kennzeichen ändern"
   },
   "pageKinds": {
     "schematic": "Schaltplan",
@@ -188,6 +234,21 @@
       "misplacedSeparator": "Trennzeichen sind an dieser Stelle nicht erlaubt.",
       "tooDeep": "Die Struktur ist zu tief verschachtelt.",
       "invalidPageNumber": "Die Seitennummer ist ungültig."
+    },
+    "designation": {
+      "empty": "Das Kennzeichen darf nicht leer sein.",
+      "tooLong": "Der Code ist zu lang (höchstens 16 Zeichen).",
+      "lowercase": "Nur Großbuchstaben sind erlaubt.",
+      "umlaut": "Umlaute und ß sind nicht erlaubt (z. B. AE statt Ä).",
+      "invalidChar": "Nur Großbuchstaben A–Z und Ziffern sind erlaubt.",
+      "mustStartWithLetter": "Der Code muss mit einem Buchstaben beginnen.",
+      "missingPrefix": "Das Kennzeichen muss mit einem Präfix (=, + oder -) beginnen.",
+      "emptySegment": "Ein Segment des Kennzeichens ist leer.",
+      "misplacedSeparator": "Trennzeichen sind an dieser Stelle nicht erlaubt.",
+      "tooDeep": "Die Struktur ist zu tief verschachtelt.",
+      "noNumber": "Hinweis: Das Kennzeichen enthält keine laufende Nummer.",
+      "unusualPattern": "Hinweis: Üblich ist Buchstabe(n) gefolgt von einer Zahl, z. B. K1.",
+      "ambiguousLetter": "Hinweis: Die Buchstaben I und O sind leicht mit 1 und 0 zu verwechseln."
     }
   },
   "layers": {
@@ -195,7 +256,10 @@
       "graphics": "Grafik",
       "text": "Text",
       "dimensions": "Bemaßung",
-      "frame": "Rahmen"
+      "frame": "Rahmen",
+      "symbols": "Symbole",
+      "deviceTexts": "Gerätetexte",
+      "connectionNames": "Anschlussbezeichnungen"
     }
   },
   "titleBlock": {
@@ -321,7 +385,37 @@
       "defaultOrientation": "Standardausrichtung",
       "defaultTemplate": "Standardvorlage",
       "grid": "Raster (mm)",
-      "textHeight": "Texthöhe (mm)"
+      "textHeight": "Texthöhe (mm)",
+      "designationSettings": "Kennzeichnung",
+      "designation": {
+        "label": {
+          "letterCodeScheme": "Kennbuchstaben",
+          "numbering": "Nummerierung",
+          "numberingScope": "Zählbereich",
+          "displayMode": "Anzeige",
+          "autoAssignOnPlace": "Beim Platzieren automatisch kennzeichnen",
+          "renumberOnPaste": "Beim Einfügen neu kennzeichnen (Vorgabe)"
+        },
+        "option": {
+          "letterCodeScheme": {
+            "singleLetter": "Ein Buchstabe (K)",
+            "twoLetter": "Zwei Buchstaben (KF)"
+          },
+          "numbering": {
+            "fillGaps": "Lücken füllen",
+            "increment": "Fortlaufend"
+          },
+          "numberingScope": {
+            "structure": "je Struktur",
+            "project": "im Projekt"
+          },
+          "displayMode": {
+            "differing": "Abweichende Teile",
+            "full": "Vollständig",
+            "productOnly": "Nur Produkt"
+          }
+        }
+      }
     },
     "templates": {
       "title": "Schriftfeld-Vorlagen",
@@ -358,5 +452,398 @@
     "inUse": "Das Element wird noch verwendet.",
     "builtin": "Mitgelieferte Elemente können nicht gelöscht oder geändert werden.",
     "cycle": "Die Änderung würde einen Zyklus in der Struktur erzeugen."
+  },
+  "commandErrors": {
+    "aspectMismatch": "Der Strukturknoten gehört zu einem anderen Aspekt.",
+    "builtinIdMismatch": "Mitgelieferte Elemente können nicht ersetzt werden.",
+    "beforeMismatch": "Der Zustand hat sich geändert; die Änderung passt nicht mehr.",
+    "deviceRequired": "Dieses Symbol benötigt ein Betriebsmittel.",
+    "duplicateDesignation": "Dieses Kennzeichen ist bereits vergeben.",
+    "duplicateId": "Doppelte Kennung im Dokument.",
+    "duplicateKey": "Dieser Schlüssel ist bereits vorhanden.",
+    "duplicateObject": "Das Objekt ist bereits vorhanden.",
+    "duplicateSymbol": "Dieses Symbol ist im Projekt bereits vorhanden.",
+    "empty": "Die Eingabe darf nicht leer sein.",
+    "emptySegment": "Ein Segment ist leer.",
+    "fillRequiresClosed": "Füllung ist nur bei geschlossenen Formen möglich.",
+    "hasChildren": "Der Knoten hat noch untergeordnete Knoten.",
+    "invalidChar": "Die Eingabe enthält unzulässige Zeichen.",
+    "invalidClipboard": "Die Zwischenablage enthält keine gültigen Daten.",
+    "invalidCode": "Der Code ist ungültig.",
+    "invalidColor": "Die Farbe ist ungültig.",
+    "invalidDesignation": "Das Kennzeichen hat eine ungültige Schreibweise.",
+    "invalidEnum": "Der Wert ist nicht zulässig.",
+    "invalidFormat": "Das Format ist ungültig.",
+    "invalidGrid": "Das Raster ist ungültig.",
+    "invalidId": "Die Kennung ist ungültig.",
+    "invalidKey": "Der Schlüssel ist ungültig.",
+    "invalidOffset": "Der Versatz ist ungültig.",
+    "invalidPivot": "Der Drehpunkt ist ungültig.",
+    "invalidRotation": "Symbole können nur in 90°-Schritten gedreht werden.",
+    "invalidStructureCode": "Der Strukturcode ist ungültig.",
+    "invalidText": "Der Text ist ungültig.",
+    "invalidVersion": "Die Version ist ungültig.",
+    "layerLocked": "Das Objekt liegt auf einem gesperrten Layer.",
+    "lowercase": "Nur Großbuchstaben sind erlaubt.",
+    "maxDepth": "Die Struktur ist zu tief verschachtelt.",
+    "misplacedSeparator": "Trennzeichen sind an dieser Stelle nicht erlaubt.",
+    "missingField": "Ein Pflichtfeld fehlt.",
+    "multipleDevices": "Die Auswahl gehört zu mehreren Betriebsmitteln. Kennzeichen und Struktur können nur für ein Betriebsmittel geändert werden.",
+    "mustStartWithLetter": "Der Code muss mit einem Buchstaben beginnen.",
+    "noDevice": "Das Objekt hat kein Betriebsmittel.",
+    "noGraphics": "Das Symbol enthält keine Grafik.",
+    "notApplicable": "Diese Eigenschaft gilt für das Objekt nicht.",
+    "notArray": "Eine Liste wurde erwartet.",
+    "notASymbol": "Das Objekt ist kein Symbol.",
+    "notBoolean": "Ein Wahrheitswert wurde erwartet.",
+    "notInteger": "Eine ganze Zahl wurde erwartet.",
+    "notObject": "Ein Objekt wurde erwartet.",
+    "notString": "Ein Text wurde erwartet.",
+    "offGrid": "Der Punkt liegt nicht auf dem Raster.",
+    "outOfRange": "Der Wert liegt außerhalb des zulässigen Bereichs.",
+    "selfReference": "Ein Element kann nicht auf sich selbst verweisen.",
+    "symbolInUse": "Das Symbol wird noch verwendet.",
+    "symbolKeyMismatch": "Der Symbolschlüssel passt nicht zur vorhandenen Definition.",
+    "tooDeep": "Die Struktur ist zu tief verschachtelt.",
+    "tooFewPoints": "Zu wenige Punkte.",
+    "tooLong": "Die Eingabe ist zu lang.",
+    "tooMany": "Es sind zu viele Einträge vorhanden.",
+    "tooManyObjects": "Es sind zu viele Objekte.",
+    "tooShort": "Die Eingabe ist zu kurz.",
+    "transactionClosed": "Die Transaktion ist bereits abgeschlossen.",
+    "transactionOpen": "Es ist bereits eine Transaktion offen.",
+    "umlaut": "Umlaute und ß sind nicht erlaubt (z. B. AE statt Ä).",
+    "unknownCategory": "Die Kategorie ist unbekannt.",
+    "unknownConnection": "Der Anschluss ist unbekannt.",
+    "unknownDevice": "Das Betriebsmittel ist unbekannt.",
+    "unknownField": "Das Feld ist unbekannt.",
+    "unknownLayer": "Der Layer ist unbekannt.",
+    "unknownObject": "Das Objekt ist unbekannt.",
+    "unknownPage": "Die Seite ist unbekannt.",
+    "unknownProperty": "Die Eigenschaft ist unbekannt.",
+    "unknownReference": "Ein Verweis zeigt auf ein nicht vorhandenes Element.",
+    "unknownSource": "Die Textquelle ist unbekannt.",
+    "unknownStructureNode": "Der Strukturknoten „{{code}}“ existiert nicht.",
+    "unknownSymbol": "Das Symbol ist unbekannt.",
+    "unknownTemplate": "Die Vorlage ist unbekannt.",
+    "unknownTextSlot": "Der Textplatzhalter ist unbekannt.",
+    "unsupportedVersion": "Die Version wird nicht unterstützt.",
+    "usedByPages": "Das Element wird noch von Seiten verwendet.",
+    "zeroSweep": "Der Bogen hat keinen Öffnungswinkel.",
+    "builtinDelete": "Mitgelieferte Elemente können nicht gelöscht werden.",
+    "builtinModify": "Mitgelieferte Elemente können nicht geändert werden.",
+    "cycle": "Die Änderung würde einen Zyklus in der Struktur erzeugen."
+  },
+  "functions": {
+    "earth": "Erde",
+    "protectiveEarth": "Schutzleiter (PE)",
+    "functionalEarth": "Funktionserde",
+    "chassis": "Masse/Gehäuse",
+    "shield": "Schirm",
+    "graphic": "Grafik",
+    "coil": "Spule",
+    "contactorCoil": "Schützspule",
+    "relayCoil": "Relaisspule",
+    "timeRelayOnDelayCoil": "Zeitrelais, anzugsverzögert",
+    "timeRelayOffDelayCoil": "Zeitrelais, abfallverzögert",
+    "latchingRelayCoil": "Stromstoßrelais",
+    "thermalTrip": "Thermischer Auslöser",
+    "solenoidValveCoil": "Magnetventilspule",
+    "contactNO": "Schließer",
+    "contactNC": "Öffner",
+    "contactCO": "Wechsler",
+    "contactNOEarly": "Schließer, voreilend",
+    "contactNCLate": "Öffner, nacheilend",
+    "contactNOOnDelay": "Schließer, anzugsverzögert",
+    "contactNCOnDelay": "Öffner, anzugsverzögert",
+    "contactNOOffDelay": "Schließer, abfallverzögert",
+    "contactNCOffDelay": "Öffner, abfallverzögert",
+    "powerContactNO": "Hauptkontakt (Schließer)",
+    "thermalContactNC": "Thermokontakt (Öffner)",
+    "pushbuttonNO": "Taster, Schließer",
+    "pushbuttonNC": "Taster, Öffner",
+    "pushbuttonCO": "Taster, Wechsler",
+    "emergencyStop": "Not-Halt",
+    "selectorSwitch": "Wahlschalter",
+    "keySwitch": "Schlüsselschalter",
+    "footSwitch": "Fußschalter",
+    "positionSwitchNO": "Positionsschalter, Schließer",
+    "positionSwitchNC": "Positionsschalter, Öffner",
+    "rotarySwitch": "Drehschalter",
+    "mainSwitch": "Hauptschalter",
+    "loadBreakSwitch": "Lasttrennschalter",
+    "fuse": "Sicherung",
+    "fuseDisconnector": "Sicherungstrenner",
+    "circuitBreaker": "Leitungsschutzschalter",
+    "residualCurrentDevice": "Fehlerstromschutzschalter",
+    "residualCurrentBreakerOvercurrent": "FI/LS-Kombination",
+    "motorProtectiveSwitch": "Motorschutzschalter",
+    "overloadRelay": "Überlastrelais",
+    "surgeProtector": "Überspannungsschutz",
+    "motor": "Motor",
+    "generator": "Generator",
+    "fan": "Lüfter",
+    "pump": "Pumpe",
+    "heater": "Heizung",
+    "transformer": "Transformator",
+    "autotransformer": "Spartransformator",
+    "currentTransformer": "Stromwandler",
+    "powerSupply": "Netzteil",
+    "rectifier": "Gleichrichter",
+    "frequencyConverter": "Frequenzumrichter",
+    "terminal": "Klemme",
+    "terminalDisconnect": "Trennklemme",
+    "terminalPE": "PE-Klemme",
+    "terminalN": "N-Klemme",
+    "terminalFuse": "Sicherungsklemme",
+    "plugPin": "Steckerstift",
+    "socketPin": "Buchsenkontakt",
+    "lamp": "Leuchte",
+    "horn": "Hupe",
+    "buzzer": "Summer",
+    "meter": "Messgerät",
+    "counter": "Zähler",
+    "proximitySensor": "Näherungsschalter",
+    "photoelectricSensor": "Lichtschranke",
+    "pressureSwitch": "Druckschalter",
+    "temperatureSwitch": "Temperaturschalter",
+    "levelSwitch": "Niveauschalter",
+    "flowSwitch": "Strömungsschalter",
+    "temperatureSensor": "Temperaturfühler",
+    "analogSensor": "Analogsensor",
+    "encoder": "Drehgeber",
+    "plcDigitalInput": "SPS-Digitaleingang",
+    "plcDigitalOutput": "SPS-Digitalausgang",
+    "plcAnalogInput": "SPS-Analogeingang",
+    "plcAnalogOutput": "SPS-Analogausgang",
+    "plcRelayOutput": "SPS-Relaisausgang",
+    "plcCounterInput": "SPS-Zähleingang",
+    "plcPowerSupply": "SPS-Spannungsversorgung",
+    "resistor": "Widerstand",
+    "potentiometer": "Potentiometer",
+    "capacitor": "Kondensator",
+    "diode": "Diode",
+    "zenerDiode": "Z-Diode",
+    "lightEmittingDiode": "Leuchtdiode",
+    "inductor": "Spule/Drossel",
+    "battery": "Batterie",
+    "blackBox": "Allgemeines Gerät"
+  },
+  "deviceProperties": {
+    "technicalData": "Technische Daten",
+    "remark": "Bemerkung"
+  },
+  "inspector": {
+    "title": {
+      "page": "Seite",
+      "device": "Betriebsmittel",
+      "objects": "Objekte",
+      "mixed": "Mehrere Objekte",
+      "symbol": "Symbol",
+      "line": "Linie",
+      "polyline": "Polylinie",
+      "rectangle": "Rechteck",
+      "circle": "Kreis",
+      "arc": "Bogen",
+      "text": "Text",
+      "dimension": "Bemaßung"
+    },
+    "group": {
+      "general": "Allgemein",
+      "device": "Betriebsmittel",
+      "symbol": "Symbol",
+      "geometry": "Geometrie",
+      "text": "Text",
+      "dimension": "Bemaßung",
+      "style": "Darstellung",
+      "deviceProperties": "Technische Angaben"
+    },
+    "field": {
+      "object": {
+        "layerId": "Layer"
+      },
+      "style": {
+        "stroke": {
+          "color": "Linienfarbe",
+          "width": "Linienbreite (mm)",
+          "lineType": "Linienart"
+        },
+        "fill": "Füllfarbe"
+      },
+      "geometry": {
+        "start": {
+          "x": "Start X (mm)",
+          "y": "Start Y (mm)"
+        },
+        "end": {
+          "x": "Ende X (mm)",
+          "y": "Ende Y (mm)"
+        },
+        "center": {
+          "x": "Mittelpunkt X (mm)",
+          "y": "Mittelpunkt Y (mm)"
+        },
+        "radius": "Radius (mm)",
+        "origin": {
+          "x": "Ecke X (mm)",
+          "y": "Ecke Y (mm)"
+        },
+        "width": "Breite (mm)",
+        "height": "Höhe (mm)",
+        "position": {
+          "x": "Position X (mm)",
+          "y": "Position Y (mm)"
+        },
+        "closed": "Geschlossen"
+      },
+      "arc": {
+        "startAngle": "Startwinkel (°)",
+        "sweepAngle": "Öffnungswinkel (°)"
+      },
+      "text": {
+        "content": "Text",
+        "height": "Texthöhe (mm)",
+        "rotation": "Drehung (°)",
+        "hAlign": "Horizontal ausrichten",
+        "vAlign": "Vertikal ausrichten",
+        "color": "Textfarbe"
+      },
+      "dimension": {
+        "orientation": "Ausrichtung",
+        "offset": "Abstand der Maßlinie (mm)",
+        "decimals": "Nachkommastellen",
+        "textOverride": "Text überschreiben",
+        "textHeight": "Texthöhe (mm)"
+      },
+      "symbol": {
+        "name": "Symbol",
+        "functionKind": "Funktion",
+        "rotation": "Drehung (°)",
+        "mirrored": "Gespiegelt",
+        "role": "Rolle",
+        "connectionName": "Anschlussbezeichnung",
+        "textVisible": "Text sichtbar"
+      },
+      "device": {
+        "designation": "Kennzeichen",
+        "description": "Funktionstext",
+        "functionNodeId": "Funktion (=)",
+        "locationNodeId": "Ort (+)"
+      },
+      "page": {
+        "kind": "Seitenart",
+        "title": "Titel",
+        "number": "Nummer",
+        "format": "Format",
+        "orientation": "Ausrichtung",
+        "functionNodeId": "Funktion (=)",
+        "locationNodeId": "Ort (+)",
+        "gridSize": "Raster (mm)",
+        "templateId": "Schriftfeld-Vorlage"
+      }
+    },
+    "option": {
+      "lineType": {
+        "solid": "Durchgezogen",
+        "dashed": "Gestrichelt",
+        "dotted": "Gepunktet",
+        "dashDot": "Strich-Punkt",
+        "dashDotDot": "Strich-Punkt-Punkt"
+      },
+      "role": {
+        "main": "Hauptsymbol",
+        "secondary": "Weitere Darstellung"
+      },
+      "hAlign": {
+        "left": "Links",
+        "center": "Mitte",
+        "right": "Rechts"
+      },
+      "vAlign": {
+        "top": "Oben",
+        "middle": "Mitte",
+        "baseline": "Grundlinie",
+        "bottom": "Unten"
+      },
+      "dimensionOrientation": {
+        "aligned": "Parallel",
+        "horizontal": "Waagerecht",
+        "vertical": "Senkrecht"
+      },
+      "pageKind": {
+        "schematic": "Schaltplan",
+        "cover": "Deckblatt",
+        "overview": "Übersicht"
+      },
+      "pageOrientation": {
+        "landscape": "Querformat",
+        "portrait": "Hochformat"
+      }
+    },
+    "noStructure": "– keine –",
+    "noTemplate": "– ohne Rahmen –",
+    "errors": {
+      "unknownField": "Das Feld ist unbekannt.",
+      "readOnly": "Das Feld ist schreibgeschützt.",
+      "invalidValue": "Der Wert ist für dieses Feld ungültig.",
+      "notApplicable": "Das Feld gilt für diese Auswahl nicht."
+    },
+    "empty": "Nichts ausgewählt.",
+    "mixed": "(verschieden)",
+    "clearValue": "Wert entfernen",
+    "panelTitle": "Eigenschaften"
+  },
+  "leftTabs": {
+    "pages": "Seiten",
+    "devices": "Betriebsmittel",
+    "library": "Symbole"
+  },
+  "symbolLibrary": {
+    "search": "Symbole suchen",
+    "searchPlaceholder": "Symbol suchen …",
+    "libraries": "Bibliothek",
+    "projectLibrary": "Im Projekt verwendet",
+    "allSymbols": "Alle Symbole",
+    "noResults": "Keine Symbole gefunden.",
+    "newerRevision": "neuere Revision verfügbar",
+    "selectHint": "Symbol auswählen; Doppelklick platziert es.",
+    "place": "Platzieren",
+    "assignHint": "Darstellung für {{device}} platzieren.",
+    "imported": "Bibliothek „{{name}}“ importiert.",
+    "exported": "Bibliothek exportiert.",
+    "noProjectSymbols": "Das Projekt enthält noch keine Symbole zum Exportieren.",
+    "upToDate": "Alle Projektsymbole sind aktuell.",
+    "updated": "{{count}} Projektsymbol(e) aktualisiert."
+  },
+  "devices": {
+    "unnamed": "(ohne Kennzeichen)",
+    "unplaced": "nicht platziert",
+    "main": "Haupt",
+    "open": "Öffnen",
+    "rename": "Kennzeichen ändern …",
+    "placeRepresentation": "Darstellung platzieren",
+    "delete": "Betriebsmittel löschen",
+    "filter": "Filter",
+    "grouping": "Gruppierung",
+    "byStructure": "Nach Struktur",
+    "flat": "Flach",
+    "new": "Neu",
+    "none": "Keine Betriebsmittel.",
+    "designationTitle": "Kennzeichen",
+    "designationLabel": "Kennzeichen",
+    "designationHint": "z. B. -K1 oder =A1+S1-K1",
+    "pasteTitle": "Einfügen",
+    "pasteMessage": "Die Auswahl enthält Betriebsmittel. Wie sollen sie gekennzeichnet werden?",
+    "pasteMode": {
+      "renumber": "Neu vergeben",
+      "keep": "Beibehalten"
+    },
+    "assignTitle": "Betriebsmittel zuordnen",
+    "assignMessage": "Das Kennzeichen {{device}} existiert bereits. Soll das Symbol diesem Betriebsmittel zugeordnet werden?",
+    "assignYes": "Zuordnen",
+    "createStructureTitle": "Struktur anlegen",
+    "createStructureMessage": "Folgende Strukturknoten existieren nicht: {{codes}}. Jetzt anlegen?",
+    "createStructureYes": "Anlegen",
+    "confirmDelete": "Betriebsmittel {{name}} mit allen Darstellungen löschen?"
   }
 }

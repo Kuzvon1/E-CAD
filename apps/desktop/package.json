@@ -16,6 +16,7 @@
     "@ecad/core": "workspace:*",
     "@ecad/db": "workspace:*",
     "@ecad/render": "workspace:*",
+    "@ecad/symbols": "workspace:*",
     "i18next": "^27.2.13",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

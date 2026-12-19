@@ -4,6 +4,7 @@ import {
   DocumentIpcSendChannels,
   IpcInvokeChannels,
   IpcSendChannels,
+  SymbolIpcInvokeChannels,
   type DocumentIpcInvokeChannel,
   type DocumentIpcRequest,
   type DocumentIpcResponse,
@@ -19,6 +20,10 @@ import {
   type IpcSendMap,
   type IpcSendValidators,
   type Logger,
+  type SymbolIpcInvokeChannel,
+  type SymbolIpcRequest,
+  type SymbolIpcRequestValidators,
+  type SymbolIpcResponse,
 } from '@ecad/core/contracts';
 
 /** Ein Handler je Invoke-Kanal; der Typ erzwingt Vollständigkeit. */
@@ -31,6 +36,13 @@ export type DocumentIpcHandlers = {
   readonly [C in DocumentIpcInvokeChannel]: (
     request: DocumentIpcRequest<C>,
   ) => Promise<DocumentIpcResponse<C>>;
+};
+
+/** Handler der Kanalgruppe `symbol-library:*` (M2). */
+export type SymbolIpcHandlers = {
+  readonly [C in SymbolIpcInvokeChannel]: (
+    request: SymbolIpcRequest<C>,
+  ) => Promise<SymbolIpcResponse<C>>;
 };
 
 export type IpcSendHandlers = {
@@ -51,10 +63,12 @@ export interface RegisterIpcOptions<Event> {
   readonly ipcMain: IpcMainLike<Event>;
   readonly handlers: IpcHandlers;
   readonly documentHandlers: DocumentIpcHandlers;
+  readonly symbolHandlers: SymbolIpcHandlers;
   readonly sendHandlers: IpcSendHandlers;
   readonly documentSendHandlers: DocumentIpcSendHandlers;
   readonly validators: IpcRequestValidators;
   readonly documentValidators: DocumentIpcRequestValidators;
+  readonly symbolValidators: SymbolIpcRequestValidators;
   readonly sendValidators: IpcSendValidators;
   readonly documentSendValidators: DocumentIpcSendValidators;
   /** Prüft Absender (eigenes Hauptfenster, erwartete Herkunft). */
@@ -65,7 +79,7 @@ export interface RegisterIpcOptions<Event> {
 type AnyHandler = (request: never) => Promise<unknown>;
 type AnyValidator = (payload: unknown) => { ok: boolean };
 
-/** Registriert alle Kanäle beider Gruppen, jeweils mit Absenderprüfung und Validierung. */
+/** Registriert alle Kanäle aller Gruppen, jeweils mit Absenderprüfung und Validierung. */
 export function registerIpc<Event>(options: RegisterIpcOptions<Event>): void {
   const { ipcMain, logger } = options;
 
@@ -123,6 +137,9 @@ export function registerIpc<Event>(options: RegisterIpcOptions<Event>): void {
   }
   for (const channel of Object.values(DocumentIpcInvokeChannels)) {
     registerInvoke(channel, options.documentValidators[channel], options.documentHandlers[channel]);
+  }
+  for (const channel of Object.values(SymbolIpcInvokeChannels)) {
+    registerInvoke(channel, options.symbolValidators[channel], options.symbolHandlers[channel]);
   }
   for (const channel of Object.values(IpcSendChannels)) {
     registerSend(channel, options.sendValidators[channel], options.sendHandlers[channel]);

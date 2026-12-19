@@ -3,7 +3,7 @@ import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { I18nextProvider } from 'react-i18next';
 import { ecadError, err } from '@ecad/core';
-import type { AppSettings, EcadRendererApi, ProjectState } from '@ecad/core/contracts';
+import type { AppSettings, EcadRendererApiM2, ProjectState } from '@ecad/core/contracts';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createI18n } from '../shared/i18n';
 import { App } from './App';
@@ -32,6 +32,10 @@ function fakeApi(initial: ProjectState) {
       },
     },
     log: { write: () => undefined },
+    symbolLibrary: {
+      importLibrary: () => Promise.resolve(err(ecadError('CANCELLED'))),
+      exportLibrary: () => Promise.resolve(err(ecadError('CANCELLED'))),
+    },
     document: {
       getSnapshot: () => Promise.resolve(err(ecadError('NO_PROJECT_OPEN'))),
       onReset: () => () => undefined,
@@ -39,7 +43,7 @@ function fakeApi(initial: ProjectState) {
       onMenuCommand: () => () => undefined,
       sendMenuState: () => undefined,
     },
-  } as unknown as EcadRendererApi;
+  } as unknown as EcadRendererApiM2;
   return {
     api,
     emitState: (s: ProjectState) => stateListener?.(s),
@@ -72,7 +76,7 @@ afterEach(() => {
   container?.remove();
 });
 
-async function mount(api: EcadRendererApi) {
+async function mount(api: EcadRendererApiM2) {
   const host = document.createElement('div');
   container = host;
   document.body.append(host);

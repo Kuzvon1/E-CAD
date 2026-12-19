@@ -13,13 +13,19 @@ import { createComposition } from './composition';
 import { createElectronDialogs } from './dialogs';
 import { createFatalErrorHandler } from './fatalError';
 import { createMainI18n, type MainI18n } from './i18n/mainI18n';
-import { registerIpc, type DocumentIpcHandlers, type IpcHandlers } from './ipc/register';
+import {
+  registerIpc,
+  type DocumentIpcHandlers,
+  type IpcHandlers,
+  type SymbolIpcHandlers,
+} from './ipc/register';
 import { isTrustedRendererUrl } from './ipc/trust';
 import {
   documentRequestValidators,
   documentSendValidators,
   requestValidators,
   sendValidators,
+  symbolRequestValidators,
 } from './ipc/validators';
 import { createConsoleSink, createFileSink } from './logging/fileLogger';
 import { combineSinks, createLogger, resolveLogLevel } from './logging/logger';
@@ -29,6 +35,7 @@ import { FlushCoordinator } from './project/flushCoordinator';
 import { ProjectController } from './project/ProjectController';
 import { formatWindowTitle } from './project/windowTitle';
 import { createSettingsStore } from './settings/settingsStore';
+import { createSymbolLibraryFiles } from './symbolLibraryFiles';
 import { createTitleBlockFiles } from './titleBlockFiles';
 import { createMainWindow, hardenSession, lockDownWebContents } from './window';
 
@@ -152,6 +159,10 @@ async function start(): Promise<void> {
   });
   const dialogs = createElectronDialogs(() => win, i18n);
   const titleBlockFiles = createTitleBlockFiles({ dialogs, logger: logger.child('title-block') });
+  const symbolLibraryFiles = createSymbolLibraryFiles({
+    dialogs,
+    logger: logger.child('symbol-library'),
+  });
 
   const controller = new ProjectController({
     store,
@@ -219,10 +230,16 @@ async function start(): Promise<void> {
     'title-block:export': async (request) => titleBlockFiles.exportFile(request.file),
   };
 
+  const symbolHandlers: SymbolIpcHandlers = {
+    'symbol-library:import': () => symbolLibraryFiles.importFile(),
+    'symbol-library:export': (request) => symbolLibraryFiles.exportFile(request.file),
+  };
+
   registerIpc({
     ipcMain,
     handlers,
     documentHandlers,
+    symbolHandlers,
     sendHandlers: { 'log:write': createRendererLogForwarder(logger) },
     documentSendHandlers: {
       'editor:menu-state': (state) => {
@@ -237,6 +254,7 @@ async function start(): Promise<void> {
     },
     validators: requestValidators,
     documentValidators: documentRequestValidators,
+    symbolValidators: symbolRequestValidators,
     sendValidators,
     documentSendValidators,
     isTrustedSender: (event) => {

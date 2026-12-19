@@ -1,13 +1,16 @@
 import { useEffect, useRef } from 'react';
 import { useLatest } from '../ui/useLatest';
 import { createPageRenderer } from '@ecad/render';
+import type { ClipboardStore } from '../clipboard/ClipboardStore';
 import type { DocumentAdapter } from '../document/DocumentAdapter';
+import { getDraggedSymbol } from '../symbols/dragState';
 import { EditorController, type EditorCallbacks, type EditorContext } from './EditorController';
 
 export interface EditorSurfaceProps {
   readonly adapter: DocumentAdapter;
   readonly getContext: () => EditorContext;
   readonly callbacks: EditorCallbacks;
+  readonly clipboard?: ClipboardStore;
   readonly onController: (controller: EditorController | null) => void;
   readonly onLog: (message: string, context?: Record<string, unknown>) => void;
 }
@@ -50,10 +53,22 @@ export function EditorSurface(props: EditorSurfaceProps) {
       adapter,
       renderer,
       getContext: () => propsRef.current.getContext(),
+      clipboard: propsRef.current.clipboard,
       callbacks: {
         promptText: () => propsRef.current.callbacks.promptText(),
         onError: (error) => {
           propsRef.current.callbacks.onError(error);
+        },
+        choosePasteMode: (mode) =>
+          propsRef.current.callbacks.choosePasteMode?.(mode) ?? Promise.resolve(mode),
+        onSymbolPlaced: (event) => {
+          propsRef.current.callbacks.onSymbolPlaced?.(event);
+        },
+        onContextMenu: (position) => {
+          propsRef.current.callbacks.onContextMenu?.(position);
+        },
+        onShowLibrary: () => {
+          propsRef.current.callbacks.onShowLibrary?.();
         },
       },
     });
@@ -126,6 +141,22 @@ export function EditorSurface(props: EditorSurfaceProps) {
     );
     on('contextmenu', (event) => {
       event.preventDefault();
+      controller.contextMenuAt(local(event), { x: event.clientX, y: event.clientY });
+    });
+    // Symbol aus dem Bibliotheksbrowser auf die Zeichenfläche ziehen: einmal platzieren.
+    on('dragover', (event) => {
+      if (getDraggedSymbol() === null) return;
+      event.preventDefault();
+      if (event.dataTransfer !== null) event.dataTransfer.dropEffect = 'copy';
+    });
+    on('drop', (event) => {
+      const source = getDraggedSymbol();
+      if (source === null) return;
+      event.preventDefault();
+      if (!controller.startPlacement({ source, device: 'auto' })) return;
+      controller.pointerMove(local(event));
+      controller.pointerDown({ ...local(event), button: 0, shift: false });
+      controller.cancel();
     });
     on('auxclick', (event) => {
       event.preventDefault();
@@ -144,6 +175,7 @@ export function EditorSurface(props: EditorSurfaceProps) {
         key: event.key,
         shift: event.shiftKey,
         ctrl: event.ctrlKey,
+        repeat: event.repeat,
       });
       if (consumed) event.preventDefault();
     };
