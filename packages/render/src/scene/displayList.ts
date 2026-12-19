@@ -6,16 +6,24 @@ import type {
   SceneContext,
   TextMetricsProvider,
 } from '@ecad/core';
-import { PageFormats, approximateTextMetrics } from '@ecad/core';
+import {
+  PageFormats,
+  approximateTextMetrics,
+  createSymbolLayoutResolver,
+  type SymbolLayoutResolver,
+} from '@ecad/core';
 import { SheetColor } from './constants';
 import { createFieldResolver } from './fields';
 import { buildFrameItems } from './frame';
 import { stableJson } from './json';
 import { buildObjectItems } from './objects';
+import { collectAffectedObjectIds, isLayerShown, type SymbolSceneChange } from './symbol';
 
 export interface BuildOptions {
   /** Textmaße; Standard: Näherung aus core (bis die gebündelte Schrift vermessen ist). */
   readonly metrics?: TextMetricsProvider | undefined;
+  /** Zwischengespeicherte Symbolauflösung (Standard: je Aufruf neu, an den Zustand gebunden). */
+  readonly symbolLayout?: SymbolLayoutResolver | undefined;
 }
 
 /**
@@ -77,7 +85,13 @@ export function buildPageDisplayListWith(
     for (const it of frameItems) if (it.layerId === null || shown(it.layerId)) items.push(it);
   }
 
-  const oc = { layers: state.layers, metrics, language: context.language };
+  const oc = {
+    layers: state.layers,
+    metrics,
+    language: context.language,
+    purpose: context.purpose,
+    symbolLayout: options?.symbolLayout ?? createSymbolLayoutResolver(() => state, metrics),
+  };
   for (const id of state.getPageObjectIds(pageId)) {
     const object = state.pageObjects.get(id);
     if (!object || !shown(object.layerId)) continue;
@@ -93,4 +107,48 @@ export const buildPageDisplayList: BuildPageDisplayList = (pageId, context) =>
 /** Stabile JSON-Darstellung der Display-Liste (2 Leerzeichen, Zeilenumbruch am Ende). */
 export function displayListToJson(list: PageDisplayList): string {
   return stableJson(list);
+}
+
+export interface AffectedItems {
+  /** Neu aufgebaute Items (für `PageRenderer.updateItems`). */
+  readonly changed: DisplayItem[];
+  /** Objekte, die nicht mehr gezeichnet werden (gelöscht oder Layer ausgeblendet). */
+  readonly removedObjectIds: EntityId[];
+}
+
+/**
+ * Inkrementelle Aktualisierung nach Änderungen: baut genau die Items der betroffenen Objekte neu
+ * (genannte Objekte, alle Darstellungen genannter Betriebsmittel, alle Instanzen genannter Projektsymbole).
+ * `pageId` beschränkt auf Objekte einer Seite. `state` ist der Zustand NACH der Änderung.
+ */
+export function buildAffectedItems(
+  state: SceneContext['state'],
+  context: Pick<SceneContext, 'language' | 'purpose'>,
+  change: SymbolSceneChange,
+  options?: BuildOptions & { readonly pageId?: EntityId | undefined },
+): AffectedItems {
+  const metrics = options?.metrics ?? approximateTextMetrics;
+  const oc = {
+    layers: state.layers,
+    metrics,
+    language: context.language,
+    purpose: context.purpose,
+    symbolLayout: options?.symbolLayout ?? createSymbolLayoutResolver(() => state, metrics),
+  };
+  const changed: DisplayItem[] = [];
+  const removedObjectIds: EntityId[] = [];
+  for (const id of collectAffectedObjectIds(state, change)) {
+    const object = state.pageObjects.get(id);
+    if (!object) {
+      removedObjectIds.push(id);
+      continue;
+    }
+    if (options?.pageId !== undefined && object.pageId !== options.pageId) continue;
+    if (!isLayerShown(state.layers, object.layerId, context.purpose)) {
+      removedObjectIds.push(id);
+      continue;
+    }
+    changed.push(...buildObjectItems(object, oc));
+  }
+  return { changed, removedObjectIds };
 }

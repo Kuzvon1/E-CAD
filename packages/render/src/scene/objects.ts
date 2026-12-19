@@ -6,11 +6,13 @@ import type {
   Language,
   Layer,
   PageObject,
+  SymbolLayoutResolver,
   TextMetricsProvider,
 } from '@ecad/core';
 import { computeDimensionGeometry, getObjectBounds } from '@ecad/core';
 import { r } from './round';
 import { resolveStroke, resolveTextColor } from './style';
+import { buildSymbolItem } from './symbol';
 import { textCommands } from './text';
 
 /** Eingaben zum Aufbau der Items eines Objekts. */
@@ -18,6 +20,13 @@ export interface ObjectBuildContext {
   readonly layers: ReadonlyMap<EntityId, Layer>;
   readonly metrics: TextMetricsProvider;
   readonly language: Language;
+  /** Zweck (Layer-Sichtbarkeit der Symboltexte); Standard `screen`. */
+  readonly purpose?: 'screen' | 'print' | undefined;
+  /**
+   * Auflösung von Symbolinstanzen (core `createSymbolLayoutResolver`). Fehlt sie, bleiben Symbolinstanzen
+   * ohne Zeichenbefehle.
+   */
+  readonly symbolLayout?: SymbolLayoutResolver | undefined;
 }
 
 /** Hüllkörper nach außen auf ganze 1/100 mm gerundet. */
@@ -143,7 +152,7 @@ function commandsFor(object: PageObject, ctx: ObjectBuildContext): DrawCommand[]
       return out;
     }
     case 'symbol':
-      // M2: T3/T6 (Symbolinstanzen zeichnen)
+      // Symbolinstanzen: siehe buildObjectItems (eigenes Item mit Layout-Hüllkörper)
       return [];
   }
 }
@@ -153,6 +162,9 @@ function commandsFor(object: PageObject, ctx: ObjectBuildContext): DrawCommand[]
  * (`getObjectBounds`), damit Culling und Auswahl übereinstimmen.
  */
 export function buildObjectItems(object: PageObject, ctx: ObjectBuildContext): DisplayItem[] {
+  if (object.kind === 'symbol') {
+    return [buildSymbolItem(object, ctx.symbolLayout?.(object) ?? null, ctx)];
+  }
   const bounds = integerBox(
     getObjectBounds(object, ctx.metrics, {
       resolveLineWidth: (layerId) => ctx.layers.get(layerId)?.lineWidth ?? 0,
