@@ -23,7 +23,7 @@ Stufen: **Fehler** = fachlich falsch. **Abweichung** = unüblich oder irreführe
 | --------- | -------------- | -------------------------- |
 | Fehler    | 1              | 9                          |
 | Abweichung | 13            | siehe Liste                |
-| Hinweis   | 22             | siehe Liste                |
+| Hinweis   | 28             | siehe Liste                |
 
 Keine Zeichnung ist grundsätzlich falsch. Die Anschlussnummern der Schütz-, Hilfs- und Hauptkontakte,
 Spulen, Motoren (inklusive Motor mit 6 Anschlüssen) und Sensoren entsprechen der Praxis. Die Mängel liegen bei
