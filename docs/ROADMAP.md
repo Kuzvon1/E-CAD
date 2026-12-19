@@ -8,7 +8,7 @@ Jeder Meilenstein hat Abnahmekriterien. Fertig heißt: alle Kriterien erfüllt, 
 - Projektdatei `.ecad` (SQLite) anlegen, öffnen, speichern, Migrationsframework
 - **Abnahme:** `pnpm dev` startet die App, Neu/Öffnen/Speichern funktioniert, Migrationstest vorhanden
 
-## M1 – Projekt, Seiten, Zeichenkern
+## M1 – Projekt, Seiten, Zeichenkern ✅ (2026-12-19)
 - Projektstruktur: Anlage / Aufstellungsort / Funktionszuordnung (=, +, -), Seitenbaum, Seitentypen (Schaltplan, Deckblatt, Übersicht)
 - Seitenformate A4–A0, Zeichnungsrahmen/Schriftfeld (Vorlagen, Platzhalter-Felder)
 - Canvas-Renderer: Zoom, Pan, Raster, Fang, Auswahl, Undo/Redo (Command-Pattern), Layer

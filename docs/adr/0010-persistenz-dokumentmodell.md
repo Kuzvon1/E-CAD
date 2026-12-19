@@ -73,3 +73,7 @@ CREATE INDEX page_by_structure ON page(function_node_id, location_node_id, numbe
 - Datei bleibt mit SQLite-Werkzeugen lesbar; Seitenobjekte sind per `json_extract` auswertbar.
 - Neue Objektarten (M2/M3) brauchen keine Migration, solange sie in `page_object` passen; Fachobjekte mit eigener Tabelle brauchen eine.
 - Das JSON-Format der `data`-Spalte ist Teil des Dateiformats: Feldnamen nie umbenennen, nur ergänzen (mit Migration, die Standardwerte einträgt).
+
+## Nachtrag M1-Review (2026-12-19)
+- Validierungen gelten auch beim Laden (`createDocumentState`). Eine spätere Verschärfung darf früher gültige Dateien nicht als FILE_CORRUPT aussperren: Verschärfungen nur zusammen mit einer Migration, die alte Daten in den gültigen Bereich bringt, oder mit einer ladetoleranten Prüfung (Warnung statt Ablehnung).
+- Die Randbegrenzung für Schriftfeldvorlagen (M1) ist davon ausgenommen, weil vor M1 keine Dateien weitergegeben wurden.

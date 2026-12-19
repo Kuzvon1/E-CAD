@@ -12,19 +12,19 @@ Status: ☐ offen · ◐ in Arbeit · ☑ fertig. Priorität: P0 Kern, P1 wichti
 | Feature | Prio | MS | Status |
 |---|---|---|---|
 | Projektdatei (.ecad, SQLite, Migrationen) | P0 | M0 | ☑ |
-| Strukturkennzeichen Anlage/Ort/Funktion (=, +, -) | P0 | M1 | ☐ |
-| Seitenbaum, Seitentypen, Seitenformate A4–A0 | P0 | M1 | ☐ |
-| Zeichnungsrahmen und Schriftfeld mit Feldern | P0 | M1 | ☐ |
-| Projektvorlagen, Projekteigenschaften | P1 | M1 | ☐ |
+| Strukturkennzeichen Anlage/Ort/Funktion (=, +, -) | P0 | M1 | ☑ |
+| Seitenbaum, Seitentypen, Seitenformate A4–A0 | P0 | M1 | ☑ |
+| Zeichnungsrahmen und Schriftfeld mit Feldern | P0 | M1 | ☑ |
+| Projektvorlagen, Projekteigenschaften | P1 | M1 | ☑ |
 | Mehrsprachige Texte, Übersetzungsmanager | P2 | M10 | ☐ |
 
 ## Zeichnen und Bearbeiten
 | Feature | Prio | MS | Status |
 |---|---|---|---|
-| Zoom/Pan/Raster/Fang, Auswahl, Mehrfachauswahl | P0 | M1 | ☐ |
-| Undo/Redo (Command-Pattern) | P0 | M1 | ☐ |
-| Grafikprimitive und Bemaßung | P0 | M1 | ☐ |
-| Layer und Sichtbarkeiten | P1 | M1 | ☐ |
+| Zoom/Pan/Raster/Fang, Auswahl, Mehrfachauswahl | P0 | M1 | ☑ |
+| Undo/Redo (Command-Pattern) | P0 | M1 | ☑ |
+| Grafikprimitive und Bemaßung | P0 | M1 | ☑ |
+| Layer und Sichtbarkeiten | P1 | M1 | ☑ |
 | Kopieren/Einfügen über Seiten, Spiegeln, Drehen | P0 | M2 | ☐ |
 | Suchen/Ersetzen über das Projekt | P1 | M6 | ☐ |
 | Navigator, Eigenschaftenfenster | P0 | M2 | ☐ |
