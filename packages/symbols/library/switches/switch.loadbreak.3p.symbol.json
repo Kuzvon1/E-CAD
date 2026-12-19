@@ -324,7 +324,7 @@
     "en": "Load break switch, 3-pole"
   },
   "representation": "multiLine",
-  "revision": 1,
+  "revision": 2,
   "textSlots": [
     {
       "hAlign": "right",

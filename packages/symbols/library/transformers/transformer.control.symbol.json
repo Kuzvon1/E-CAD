@@ -32,7 +32,7 @@
       }
     },
     {
-      "defaultName": "2U2",
+      "defaultName": "2U3",
       "direction": "down",
       "id": "c4",
       "nameLabel": null,
@@ -42,7 +42,7 @@
       }
     },
     {
-      "defaultName": "2U3",
+      "defaultName": "2U2",
       "direction": "right",
       "id": "c5",
       "nameLabel": null,
@@ -261,15 +261,27 @@
       }
     },
     {
-      "end": {
-        "x": 1600,
-        "y": 1200
-      },
-      "kind": "line",
-      "start": {
-        "x": 800,
-        "y": 1200
-      },
+      "closed": false,
+      "filled": false,
+      "kind": "polyline",
+      "points": [
+        {
+          "x": 1000,
+          "y": 1000
+        },
+        {
+          "x": 1200,
+          "y": 1000
+        },
+        {
+          "x": 1200,
+          "y": 1200
+        },
+        {
+          "x": 1600,
+          "y": 1200
+        }
+      ],
       "stroke": {
         "lineType": null,
         "width": null
@@ -283,7 +295,7 @@
     "en": "Control transformer with centre tap"
   },
   "representation": "multiLine",
-  "revision": 1,
+  "revision": 2,
   "textSlots": [
     {
       "hAlign": "right",

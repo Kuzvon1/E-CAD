@@ -22,6 +22,7 @@
       }
     }
   ],
+  "contactKind": "NO",
   "description": {
     "de": "Drehschalter, allpolige Darstellung.",
     "en": "Rotary switch, multi-line representation."
@@ -105,12 +106,27 @@
     },
     {
       "center": {
-        "x": -800,
+        "x": -900,
         "y": 600
       },
-      "filled": true,
+      "filled": false,
       "kind": "circle",
-      "radius": 100,
+      "radius": 200,
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": -900,
+        "y": 400
+      },
+      "kind": "line",
+      "start": {
+        "x": -900,
+        "y": 600
+      },
       "stroke": {
         "lineType": null,
         "width": null
@@ -147,7 +163,7 @@
     "en": "Rotary switch"
   },
   "representation": "multiLine",
-  "revision": 1,
+  "revision": 2,
   "textSlots": [
     {
       "hAlign": "right",
@@ -155,7 +171,7 @@
       "keepUpright": true,
       "key": "designation",
       "position": {
-        "x": -1100,
+        "x": -1300,
         "y": 600
       },
       "rotation": 0,
@@ -168,7 +184,7 @@
       "keepUpright": true,
       "key": "description",
       "position": {
-        "x": -1100,
+        "x": -1300,
         "y": 1000
       },
       "rotation": 0,

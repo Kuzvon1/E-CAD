@@ -22,6 +22,7 @@
       }
     }
   ],
+  "contactKind": "NC",
   "description": {
     "de": "Schalter allgemein, Öffner, allpolige Darstellung.",
     "en": "Switch, general, NC, multi-line representation."

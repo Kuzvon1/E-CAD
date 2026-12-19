@@ -32,6 +32,7 @@
       }
     }
   ],
+  "contactKind": "CO",
   "description": {
     "de": "Wahlschalter, 2 Stellungen, allpolige Darstellung.",
     "en": "Selector switch, 2 positions, multi-line representation."

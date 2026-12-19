@@ -30,3 +30,14 @@ Lizenz: Code Apache-2.0; die Symboldaten unter `library/` stehen unter CC0 1.0 (
   Symbole ohne Betriebsmittel (Erde, Schirm, Grafik) haben keine Platzhalter.
 - Standard-Anschlussnamen wie in der Praxis üblich: Spule A1/A2, Schließer 13/14, Öffner 21/22,
   Wechsler 11/12/14, Hauptkontakte 1/2, 3/4, 5/6.
+
+## Hinweise zur Fachprüfung (T4b/T5d)
+
+- Optionales Feld `contactKind` je Symbol überschreibt die Kontaktart der Funktionstabelle (ADR 0014, Nachtrag);
+  Auswertung über `resolveContactKind` aus `@ecad/core`.
+- Leuchtdrucktaster sind kein eigenes Symbol: ein Betriebsmittel (`push.no` bzw. `push.nc`) mit der Leuchte
+  `lamp.*` als zweiter, sekundärer Darstellung. Das Datenmodell erlaubt mehrere Symbole je Betriebsmittel.
+- `switch.main.*` und `switch.loadbreak.3p` sind gezeichnet gleich (Trennmarke); sie unterscheiden sich über die
+  Funktionsart (`mainSwitch`/`loadBreakSwitch`). Ein Lastschaltzeichen fehlt bewusst, bis der Anwender die Form prüft.
+- Kanalnummern der SPS-Blöcke zählen ab 1 (`plc.di.4`: 1…4).
+- Textplatzhalter einzelner Symbole (Wechsler, `photo.rx`) sind nach links verschoben, damit sie Anschlussnummern nicht überdecken.

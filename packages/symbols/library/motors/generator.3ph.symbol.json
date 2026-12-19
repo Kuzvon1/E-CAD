@@ -2,7 +2,7 @@
   "categoryId": "motors",
   "connections": [
     {
-      "defaultName": "U",
+      "defaultName": "U1",
       "direction": "up",
       "id": "c1",
       "nameLabel": null,
@@ -12,7 +12,7 @@
       }
     },
     {
-      "defaultName": "V",
+      "defaultName": "V1",
       "direction": "up",
       "id": "c2",
       "nameLabel": null,
@@ -22,7 +22,7 @@
       }
     },
     {
-      "defaultName": "W",
+      "defaultName": "W1",
       "direction": "up",
       "id": "c3",
       "nameLabel": null,
@@ -130,7 +130,7 @@
     "en": "Generator, 3-phase"
   },
   "representation": "multiLine",
-  "revision": 1,
+  "revision": 2,
   "textSlots": [
     {
       "hAlign": "right",

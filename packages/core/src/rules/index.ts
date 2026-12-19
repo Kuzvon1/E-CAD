@@ -2,4 +2,5 @@
 export * from './designation';
 export * from './deviceDesignation';
 export * from './frameLayout';
+export * from './contactKind';
 export * from './functionDefinitions';

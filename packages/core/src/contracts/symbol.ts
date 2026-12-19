@@ -1,4 +1,4 @@
-import type { FunctionKind } from './device';
+import type { ContactKind, FunctionKind } from './device';
 import type { EntityId, LineType, TextHAlign, TextVAlign } from './document';
 import type { EcadResult } from './errors';
 import type { AngleMdeg, Coord, Point } from './geometry';
@@ -250,6 +250,13 @@ export interface SymbolDefinition {
   readonly categoryId: string;
   /** Funktionsdefinition (device.ts): Kennbuchstabe, Hauptfunktion, Kontaktart. */
   readonly functionKind: FunctionKind;
+  /**
+   * Optionale Kontaktart des Symbols (ADR 0014, Nachtrag). Überschreibt die Kontaktart aus der
+   * Funktionstabelle (`FunctionDefinitions[functionKind].contactKind`), z. B. bei Öffner-Varianten von
+   * Sensoren und Schaltern, die sich die Funktionsart mit der Schließer-Variante teilen. Fehlt das Feld,
+   * gilt der Standard der Funktionstabelle (`resolveContactKind`).
+   */
+  readonly contactKind?: ContactKind;
   readonly representation: RepresentationKind;
   readonly graphics: readonly SymbolGraphic[];
   readonly connections: readonly SymbolConnectionPoint[];

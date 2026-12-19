@@ -156,7 +156,7 @@
     "en": "Photoelectric barrier, receiver"
   },
   "representation": "multiLine",
-  "revision": 1,
+  "revision": 2,
   "textSlots": [
     {
       "hAlign": "right",
@@ -164,7 +164,7 @@
       "keepUpright": true,
       "key": "designation",
       "position": {
-        "x": -1000,
+        "x": -1400,
         "y": 800
       },
       "rotation": 0,
@@ -177,7 +177,7 @@
       "keepUpright": true,
       "key": "description",
       "position": {
-        "x": -1000,
+        "x": -1400,
         "y": 1200
       },
       "rotation": 0,

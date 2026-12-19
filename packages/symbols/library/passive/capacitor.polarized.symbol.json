@@ -2,7 +2,7 @@
   "categoryId": "passive",
   "connections": [
     {
-      "defaultName": "1",
+      "defaultName": "+",
       "direction": "up",
       "id": "c1",
       "nameLabel": null,
@@ -12,7 +12,7 @@
       }
     },
     {
-      "defaultName": "2",
+      "defaultName": "-",
       "direction": "down",
       "id": "c2",
       "nameLabel": null,
@@ -108,7 +108,7 @@
     "en": "Electrolytic capacitor"
   },
   "representation": "multiLine",
-  "revision": 1,
+  "revision": 2,
   "textSlots": [
     {
       "hAlign": "right",

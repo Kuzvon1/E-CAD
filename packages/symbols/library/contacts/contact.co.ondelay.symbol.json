@@ -120,7 +120,7 @@
     "en": "CO contact, on-delay"
   },
   "representation": "multiLine",
-  "revision": 1,
+  "revision": 2,
   "textSlots": [
     {
       "hAlign": "right",
@@ -128,7 +128,7 @@
       "keepUpright": true,
       "key": "designation",
       "position": {
-        "x": -600,
+        "x": -1000,
         "y": 600
       },
       "rotation": 0,
@@ -141,7 +141,7 @@
       "keepUpright": true,
       "key": "description",
       "position": {
-        "x": -600,
+        "x": -1000,
         "y": 1000
       },
       "rotation": 0,

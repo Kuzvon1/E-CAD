@@ -22,6 +22,7 @@
       }
     }
   ],
+  "contactKind": "NC",
   "description": {
     "de": "Druckschalter, Öffner, allpolige Darstellung.",
     "en": "Pressure switch, NC, multi-line representation."

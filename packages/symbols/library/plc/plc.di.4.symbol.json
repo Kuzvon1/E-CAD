@@ -2,7 +2,7 @@
   "categoryId": "plc",
   "connections": [
     {
-      "defaultName": "0",
+      "defaultName": "1",
       "direction": "up",
       "id": "c1",
       "nameLabel": null,
@@ -12,7 +12,7 @@
       }
     },
     {
-      "defaultName": "1",
+      "defaultName": "2",
       "direction": "up",
       "id": "c2",
       "nameLabel": null,
@@ -22,7 +22,7 @@
       }
     },
     {
-      "defaultName": "2",
+      "defaultName": "3",
       "direction": "up",
       "id": "c3",
       "nameLabel": null,
@@ -32,7 +32,7 @@
       }
     },
     {
-      "defaultName": "3",
+      "defaultName": "4",
       "direction": "up",
       "id": "c4",
       "nameLabel": null,
@@ -143,7 +143,7 @@
     "en": "Digital input, 4 channels"
   },
   "representation": "multiLine",
-  "revision": 1,
+  "revision": 2,
   "textSlots": [
     {
       "hAlign": "right",

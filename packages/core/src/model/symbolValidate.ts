@@ -1,4 +1,4 @@
-import { FunctionKinds } from '../contracts/device';
+import { ContactKinds, FunctionKinds } from '../contracts/device';
 import { LineTypes, TextHAligns, TextVAligns } from '../contracts/document';
 import type { EcadError, EcadResult } from '../contracts/errors';
 import { Units } from '../contracts/geometry';
@@ -225,6 +225,8 @@ function checkList(v: unknown, field: string, max: number): readonly unknown[] {
 }
 
 function checkSymbolCommon(r: Rec, field: string, grid: number): void {
+  // `contactKind` ist optional (rückwärtskompatibel); `undefined` zählt wie "fehlt".
+  const hasContactKind = r['contactKind'] !== undefined;
   checkKeys(
     r,
     [
@@ -234,6 +236,7 @@ function checkSymbolCommon(r: Rec, field: string, grid: number): void {
       'description',
       'categoryId',
       'functionKind',
+      ...(hasContactKind ? ['contactKind'] : []),
       'representation',
       'graphics',
       'connections',
@@ -242,6 +245,7 @@ function checkSymbolCommon(r: Rec, field: string, grid: number): void {
     ],
     field,
   );
+  if (hasContactKind) oneOf(r['contactKind'], ContactKinds, `${field}.contactKind`);
   const key = str(r['key'], `${field}.key`, SymbolLimits.keyMaxLength, 1);
   if (!KeyPattern.test(key)) fail('invalidKey', `${field}.key`);
   int(r['revision'], `${field}.revision`, 1, MaxRevision);

@@ -22,6 +22,7 @@
       }
     }
   ],
+  "contactKind": "NC",
   "description": {
     "de": "Temperaturschalter, Öffner, allpolige Darstellung.",
     "en": "Temperature switch, NC, multi-line representation."

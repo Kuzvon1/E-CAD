@@ -1,0 +1,206 @@
+{
+  "name": "Motorstarter (Direktstart)",
+  "description": "Hauptschalter, Sicherung, Schütz, Überlastrelais, Motor; Steuerstromkreis mit Aus/Ein, Selbsthaltung und Meldeleuchte. Netznamen sind Fixture-intern; externe Einspeisung (L1, L2, L3, N, PE) hat nur einen Knoten.",
+  "devices": [
+    {
+      "productCode": "Q1",
+      "description": "Hauptschalter",
+      "symbols": [
+        {
+          "ref": "Q1",
+          "key": "switch.main.3p",
+          "role": "main"
+        }
+      ]
+    },
+    {
+      "productCode": "F1",
+      "description": "Leitungsschutz Hauptstromkreis",
+      "symbols": [
+        {
+          "ref": "F1",
+          "key": "fuse.3p",
+          "role": "main"
+        }
+      ]
+    },
+    {
+      "productCode": "K1",
+      "description": "Motorschütz",
+      "symbols": [
+        {
+          "ref": "K1.coil",
+          "key": "coil.contactor",
+          "role": "main"
+        },
+        {
+          "ref": "K1.main",
+          "key": "contactor.main.3p",
+          "role": "secondary"
+        },
+        {
+          "ref": "K1.hold",
+          "key": "contact.no",
+          "role": "secondary"
+        }
+      ]
+    },
+    {
+      "productCode": "F2",
+      "description": "Überlastrelais",
+      "symbols": [
+        {
+          "ref": "F2.main",
+          "key": "overload.3p",
+          "role": "main"
+        },
+        {
+          "ref": "F2.contact",
+          "key": "contact.thermal.nc",
+          "role": "secondary"
+        }
+      ]
+    },
+    {
+      "productCode": "M1",
+      "description": "Antriebsmotor",
+      "symbols": [
+        {
+          "ref": "M1",
+          "key": "motor.3ph.pe",
+          "role": "main"
+        }
+      ]
+    },
+    {
+      "productCode": "Q2",
+      "description": "Steuerstromsicherung",
+      "symbols": [
+        {
+          "ref": "Q2",
+          "key": "breaker.1p",
+          "role": "main"
+        }
+      ]
+    },
+    {
+      "productCode": "S1",
+      "description": "Taster Aus",
+      "symbols": [
+        {
+          "ref": "S1",
+          "key": "push.nc",
+          "role": "main"
+        }
+      ]
+    },
+    {
+      "productCode": "S2",
+      "description": "Taster Ein",
+      "symbols": [
+        {
+          "ref": "S2",
+          "key": "push.no",
+          "role": "main"
+        }
+      ]
+    },
+    {
+      "productCode": "H1",
+      "description": "Meldeleuchte Betrieb",
+      "symbols": [
+        {
+          "ref": "H1",
+          "key": "lamp.green",
+          "role": "main"
+        }
+      ]
+    }
+  ],
+  "nets": [
+    {
+      "name": "L1",
+      "nodes": ["Q1:1"]
+    },
+    {
+      "name": "L2",
+      "nodes": ["Q1:3"]
+    },
+    {
+      "name": "L3",
+      "nodes": ["Q1:5"]
+    },
+    {
+      "name": "L1.1",
+      "nodes": ["Q1:2", "F1:1", "Q2:1"]
+    },
+    {
+      "name": "L2.1",
+      "nodes": ["Q1:4", "F1:3"]
+    },
+    {
+      "name": "L3.1",
+      "nodes": ["Q1:6", "F1:5"]
+    },
+    {
+      "name": "L1.2",
+      "nodes": ["F1:2", "K1.main:1"]
+    },
+    {
+      "name": "L2.2",
+      "nodes": ["F1:4", "K1.main:3"]
+    },
+    {
+      "name": "L3.2",
+      "nodes": ["F1:6", "K1.main:5"]
+    },
+    {
+      "name": "L1.3",
+      "nodes": ["K1.main:2", "F2.main:1"]
+    },
+    {
+      "name": "L2.3",
+      "nodes": ["K1.main:4", "F2.main:3"]
+    },
+    {
+      "name": "L3.3",
+      "nodes": ["K1.main:6", "F2.main:5"]
+    },
+    {
+      "name": "U1",
+      "nodes": ["F2.main:2", "M1:U1"]
+    },
+    {
+      "name": "V1",
+      "nodes": ["F2.main:4", "M1:V1"]
+    },
+    {
+      "name": "W1",
+      "nodes": ["F2.main:6", "M1:W1"]
+    },
+    {
+      "name": "PE",
+      "nodes": ["M1:PE"]
+    },
+    {
+      "name": "C1",
+      "nodes": ["Q2:2", "S1:21"]
+    },
+    {
+      "name": "C2",
+      "nodes": ["S1:22", "S2:13", "K1.hold:13"]
+    },
+    {
+      "name": "C3",
+      "nodes": ["S2:14", "K1.hold:14", "F2.contact:95"]
+    },
+    {
+      "name": "C4",
+      "nodes": ["F2.contact:96", "K1.coil:A1", "H1:X1"]
+    },
+    {
+      "name": "N",
+      "nodes": ["K1.coil:A2", "H1:X2"]
+    }
+  ]
+}

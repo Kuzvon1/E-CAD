@@ -221,3 +221,16 @@ describe('validateSymbolLibraryFile', () => {
     expect(libReason(null)).toBe('notObject');
   });
 });
+
+describe('Symbol contactKind (optional)', () => {
+  it('akzeptiert NO/NC/CO und fehlendes Feld', () => {
+    expect(reasonOf(mod(() => undefined))).toBeUndefined();
+    for (const k of ['NO', 'NC', 'CO']) {
+      expect(reasonOf(mod((d) => (d['contactKind'] = k)))).toBeUndefined();
+    }
+  });
+  it('lehnt unbekannte Werte ab', () => {
+    expect(reasonOf(mod((d) => (d['contactKind'] = 'XX')))).toBe('invalidEnum');
+    expect(reasonOf(mod((d) => (d['contactKind'] = 1)))).toBeDefined();
+  });
+});
