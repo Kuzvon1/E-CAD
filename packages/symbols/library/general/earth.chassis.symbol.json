@@ -1,0 +1,106 @@
+{
+  "categoryId": "general",
+  "connections": [
+    {
+      "defaultName": "",
+      "direction": "up",
+      "id": "c1",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 0
+      }
+    }
+  ],
+  "description": {
+    "de": "Masse (Gehäuse), allpolige Darstellung.",
+    "en": "Frame (chassis), multi-line representation."
+  },
+  "functionKind": "chassis",
+  "graphics": [
+    {
+      "end": {
+        "x": 0,
+        "y": 400
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 0
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 400,
+        "y": 400
+      },
+      "kind": "line",
+      "start": {
+        "x": -400,
+        "y": 400
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": -500,
+        "y": 600
+      },
+      "kind": "line",
+      "start": {
+        "x": -300,
+        "y": 400
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": -200,
+        "y": 600
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 400
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 100,
+        "y": 600
+      },
+      "kind": "line",
+      "start": {
+        "x": 300,
+        "y": 400
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    }
+  ],
+  "key": "earth.chassis",
+  "keywords": ["Gehäuse", "Rahmen", "chassis", "frame"],
+  "name": {
+    "de": "Masse (Gehäuse)",
+    "en": "Frame (chassis)"
+  },
+  "representation": "multiLine",
+  "revision": 1,
+  "textSlots": []
+}

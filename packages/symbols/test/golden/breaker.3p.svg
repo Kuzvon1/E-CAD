@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-3150 -400 5250 2000" width="52.5mm" height="20mm">
+  <g fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round">
+    <line x1="0" y1="0" x2="0" y2="400" stroke-width="25"/>
+    <line x1="0" y1="800" x2="0" y2="1200" stroke-width="25"/>
+    <line x1="0" y1="400" x2="-400" y2="800" stroke-width="25"/>
+    <line x1="-100" y1="300" x2="100" y2="500" stroke-width="25"/>
+    <line x1="-100" y1="500" x2="100" y2="300" stroke-width="25"/>
+    <line x1="800" y1="0" x2="800" y2="400" stroke-width="25"/>
+    <line x1="800" y1="800" x2="800" y2="1200" stroke-width="25"/>
+    <line x1="800" y1="400" x2="400" y2="800" stroke-width="25"/>
+    <line x1="700" y1="300" x2="900" y2="500" stroke-width="25"/>
+    <line x1="700" y1="500" x2="900" y2="300" stroke-width="25"/>
+    <line x1="1600" y1="0" x2="1600" y2="400" stroke-width="25"/>
+    <line x1="1600" y1="800" x2="1600" y2="1200" stroke-width="25"/>
+    <line x1="1600" y1="400" x2="1200" y2="800" stroke-width="25"/>
+    <line x1="1500" y1="300" x2="1700" y2="500" stroke-width="25"/>
+    <line x1="1500" y1="500" x2="1700" y2="300" stroke-width="25"/>
+    <line x1="-200" y1="600" x2="-600" y2="600" stroke-width="25" stroke-dasharray="300 150"/>
+    <text x="-650" y="600" font-size="200" font-family="sans-serif" text-anchor="end" dominant-baseline="central" fill="#000000" stroke="none">I&gt;</text>
+    <line x1="-200" y1="600" x2="1400" y2="600" stroke-width="25" stroke-dasharray="300 150"/>
+  </g>
+  <g fill="none" stroke="#cc0000" stroke-width="15">
+    <circle cx="0" cy="0" r="60"/>
+    <text x="-100" y="150" font-size="150" font-family="sans-serif" text-anchor="end" dominant-baseline="central" fill="#cc0000" stroke="none">1</text>
+    <circle cx="0" cy="1200" r="60"/>
+    <text x="-100" y="1050" font-size="150" font-family="sans-serif" text-anchor="end" dominant-baseline="central" fill="#cc0000" stroke="none">2</text>
+    <circle cx="800" cy="0" r="60"/>
+    <text x="700" y="150" font-size="150" font-family="sans-serif" text-anchor="end" dominant-baseline="central" fill="#cc0000" stroke="none">3</text>
+    <circle cx="800" cy="1200" r="60"/>
+    <text x="700" y="1050" font-size="150" font-family="sans-serif" text-anchor="end" dominant-baseline="central" fill="#cc0000" stroke="none">4</text>
+    <circle cx="1600" cy="0" r="60"/>
+    <text x="1500" y="150" font-size="150" font-family="sans-serif" text-anchor="end" dominant-baseline="central" fill="#cc0000" stroke="none">5</text>
+    <circle cx="1600" cy="1200" r="60"/>
+    <text x="1500" y="1050" font-size="150" font-family="sans-serif" text-anchor="end" dominant-baseline="central" fill="#cc0000" stroke="none">6</text>
+  </g>
+  <g fill="#888888">
+    <text x="-1100" y="600" font-size="250" font-family="sans-serif" text-anchor="end" dominant-baseline="central" fill="#888888" stroke="none">designation</text>
+    <text x="-1100" y="1000" font-size="250" font-family="sans-serif" text-anchor="end" dominant-baseline="central" fill="#888888" stroke="none">description</text>
+  </g>
+</svg>

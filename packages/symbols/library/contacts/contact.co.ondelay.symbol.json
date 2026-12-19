@@ -1,0 +1,152 @@
+{
+  "categoryId": "contacts",
+  "connections": [
+    {
+      "defaultName": "15",
+      "direction": "up",
+      "id": "c1",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "defaultName": "16",
+      "direction": "down",
+      "id": "c2",
+      "nameLabel": null,
+      "position": {
+        "x": -400,
+        "y": 1200
+      }
+    },
+    {
+      "defaultName": "18",
+      "direction": "down",
+      "id": "c3",
+      "nameLabel": null,
+      "position": {
+        "x": 400,
+        "y": 1200
+      }
+    }
+  ],
+  "description": {
+    "de": "Wechsler anzugverzögert, allpolige Darstellung.",
+    "en": "CO contact, on-delay, multi-line representation."
+  },
+  "functionKind": "contactCO",
+  "graphics": [
+    {
+      "end": {
+        "x": 0,
+        "y": 400
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 0
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": -400,
+        "y": 800
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 400
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": -400,
+        "y": 1200
+      },
+      "kind": "line",
+      "start": {
+        "x": -400,
+        "y": 800
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 400,
+        "y": 1200
+      },
+      "kind": "line",
+      "start": {
+        "x": 400,
+        "y": 800
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "center": {
+        "x": -200,
+        "y": 600
+      },
+      "kind": "arc",
+      "radius": 200,
+      "startAngle": 90000,
+      "stroke": {
+        "lineType": null,
+        "width": null
+      },
+      "sweepAngle": 180000
+    }
+  ],
+  "key": "contact.co.ondelay",
+  "keywords": ["Zeitrelais", "timer", "anzugverzögert"],
+  "name": {
+    "de": "Wechsler anzugverzögert",
+    "en": "CO contact, on-delay"
+  },
+  "representation": "multiLine",
+  "revision": 1,
+  "textSlots": [
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "designation",
+      "position": {
+        "x": -600,
+        "y": 600
+      },
+      "rotation": 0,
+      "source": "device.designation",
+      "vAlign": "middle"
+    },
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "description",
+      "position": {
+        "x": -600,
+        "y": 1000
+      },
+      "rotation": 0,
+      "source": "device.description",
+      "vAlign": "middle"
+    }
+  ]
+}

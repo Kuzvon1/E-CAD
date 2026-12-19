@@ -1,0 +1,166 @@
+{
+  "categoryId": "switches",
+  "connections": [
+    {
+      "defaultName": "21",
+      "direction": "up",
+      "id": "c1",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "defaultName": "22",
+      "direction": "down",
+      "id": "c2",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 1200
+      }
+    }
+  ],
+  "description": {
+    "de": "Positionsschalter, Öffner, allpolige Darstellung.",
+    "en": "Position switch, NC, multi-line representation."
+  },
+  "functionKind": "positionSwitchNC",
+  "graphics": [
+    {
+      "end": {
+        "x": 0,
+        "y": 400
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 0
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 0,
+        "y": 1200
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 800
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": -400,
+        "y": 800
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 400
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 0,
+        "y": 800
+      },
+      "kind": "line",
+      "start": {
+        "x": -400,
+        "y": 800
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": -700,
+        "y": 600
+      },
+      "kind": "line",
+      "start": {
+        "x": -200,
+        "y": 600
+      },
+      "stroke": {
+        "lineType": "dashed",
+        "width": null
+      }
+    },
+    {
+      "closed": false,
+      "filled": false,
+      "kind": "polyline",
+      "points": [
+        {
+          "x": -500,
+          "y": 400
+        },
+        {
+          "x": -700,
+          "y": 600
+        },
+        {
+          "x": -500,
+          "y": 800
+        }
+      ],
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    }
+  ],
+  "key": "switch.position.nc",
+  "keywords": ["Endschalter", "limit switch"],
+  "name": {
+    "de": "Positionsschalter, Öffner",
+    "en": "Position switch, NC"
+  },
+  "representation": "multiLine",
+  "revision": 1,
+  "textSlots": [
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "designation",
+      "position": {
+        "x": -900,
+        "y": 600
+      },
+      "rotation": 0,
+      "source": "device.designation",
+      "vAlign": "middle"
+    },
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "description",
+      "position": {
+        "x": -900,
+        "y": 1000
+      },
+      "rotation": 0,
+      "source": "device.description",
+      "vAlign": "middle"
+    }
+  ]
+}

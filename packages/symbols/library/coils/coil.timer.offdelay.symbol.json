@@ -1,0 +1,141 @@
+{
+  "categoryId": "coils",
+  "connections": [
+    {
+      "defaultName": "A1",
+      "direction": "up",
+      "id": "c1",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "defaultName": "A2",
+      "direction": "down",
+      "id": "c2",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 1200
+      }
+    }
+  ],
+  "description": {
+    "de": "Zeitrelais abfallverzögert, allpolige Darstellung.",
+    "en": "Timer relay, off-delay, multi-line representation."
+  },
+  "functionKind": "timeRelayOffDelayCoil",
+  "graphics": [
+    {
+      "filled": false,
+      "height": 800,
+      "kind": "rectangle",
+      "origin": {
+        "x": -400,
+        "y": 200
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      },
+      "width": 800
+    },
+    {
+      "end": {
+        "x": 0,
+        "y": 200
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 0
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 0,
+        "y": 1200
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 1000
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "center": {
+        "x": 0,
+        "y": 600
+      },
+      "kind": "arc",
+      "radius": 200,
+      "startAngle": 0,
+      "stroke": {
+        "lineType": null,
+        "width": null
+      },
+      "sweepAngle": 180000
+    },
+    {
+      "end": {
+        "x": 200,
+        "y": 600
+      },
+      "kind": "line",
+      "start": {
+        "x": -200,
+        "y": 600
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    }
+  ],
+  "key": "coil.timer.offdelay",
+  "keywords": ["Zeitrelais", "timer", "Abfallverzögerung"],
+  "name": {
+    "de": "Zeitrelais abfallverzögert",
+    "en": "Timer relay, off-delay"
+  },
+  "representation": "multiLine",
+  "revision": 1,
+  "textSlots": [
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "designation",
+      "position": {
+        "x": -600,
+        "y": 600
+      },
+      "rotation": 0,
+      "source": "device.designation",
+      "vAlign": "middle"
+    },
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "description",
+      "position": {
+        "x": -600,
+        "y": 1000
+      },
+      "rotation": 0,
+      "source": "device.description",
+      "vAlign": "middle"
+    }
+  ]
+}

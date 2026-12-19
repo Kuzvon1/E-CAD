@@ -1,0 +1,179 @@
+{
+  "categoryId": "switches",
+  "connections": [
+    {
+      "defaultName": "13",
+      "direction": "up",
+      "id": "c1",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "defaultName": "14",
+      "direction": "down",
+      "id": "c2",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 1200
+      }
+    }
+  ],
+  "description": {
+    "de": "Drehschalter, allpolige Darstellung.",
+    "en": "Rotary switch, multi-line representation."
+  },
+  "functionKind": "rotarySwitch",
+  "graphics": [
+    {
+      "end": {
+        "x": 0,
+        "y": 400
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 0
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 0,
+        "y": 1200
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 800
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": -400,
+        "y": 800
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 400
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": -700,
+        "y": 600
+      },
+      "kind": "line",
+      "start": {
+        "x": -200,
+        "y": 600
+      },
+      "stroke": {
+        "lineType": "dashed",
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": -700,
+        "y": 850
+      },
+      "kind": "line",
+      "start": {
+        "x": -700,
+        "y": 350
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "center": {
+        "x": -800,
+        "y": 600
+      },
+      "filled": true,
+      "kind": "circle",
+      "radius": 100,
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "closed": true,
+      "filled": false,
+      "kind": "polyline",
+      "points": [
+        {
+          "x": -550,
+          "y": 600
+        },
+        {
+          "x": -350,
+          "y": 600
+        },
+        {
+          "x": -450,
+          "y": 800
+        }
+      ],
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    }
+  ],
+  "key": "switch.rotary",
+  "keywords": ["Drehbetätigung", "rotary"],
+  "name": {
+    "de": "Drehschalter",
+    "en": "Rotary switch"
+  },
+  "representation": "multiLine",
+  "revision": 1,
+  "textSlots": [
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "designation",
+      "position": {
+        "x": -1100,
+        "y": 600
+      },
+      "rotation": 0,
+      "source": "device.designation",
+      "vAlign": "middle"
+    },
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "description",
+      "position": {
+        "x": -1100,
+        "y": 1000
+      },
+      "rotation": 0,
+      "source": "device.description",
+      "vAlign": "middle"
+    }
+  ]
+}

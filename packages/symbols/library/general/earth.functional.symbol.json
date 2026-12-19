@@ -1,0 +1,104 @@
+{
+  "categoryId": "general",
+  "connections": [
+    {
+      "defaultName": "FE",
+      "direction": "up",
+      "id": "c1",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 0
+      }
+    }
+  ],
+  "description": {
+    "de": "Funktionserde, allpolige Darstellung.",
+    "en": "Functional earth, multi-line representation."
+  },
+  "functionKind": "functionalEarth",
+  "graphics": [
+    {
+      "end": {
+        "x": 0,
+        "y": 400
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 0
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 400,
+        "y": 400
+      },
+      "kind": "line",
+      "start": {
+        "x": -400,
+        "y": 400
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 250,
+        "y": 550
+      },
+      "kind": "line",
+      "start": {
+        "x": -250,
+        "y": 550
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 100,
+        "y": 700
+      },
+      "kind": "line",
+      "start": {
+        "x": -100,
+        "y": 700
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "center": {
+        "x": 0,
+        "y": 200
+      },
+      "filled": false,
+      "kind": "circle",
+      "radius": 100,
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    }
+  ],
+  "key": "earth.functional",
+  "keywords": ["FE", "rauscharme Erde", "clean earth"],
+  "name": {
+    "de": "Funktionserde",
+    "en": "Functional earth"
+  },
+  "representation": "multiLine",
+  "revision": 1,
+  "textSlots": []
+}
