@@ -146,7 +146,8 @@ export function deleteObjects(ids: readonly EntityId[], options: CommandOptions 
   };
 }
 
-function translate(o: PageObject, dx: number, dy: number): PageObject {
+/** Verschiebt ein Objekt um (dx, dy) (rein, ohne Rundung). */
+export function translatePageObject(o: PageObject, dx: number, dy: number): PageObject {
   const mv = (p: { x: number; y: number }): { x: number; y: number } => ({
     x: p.x + dx,
     y: p.y + dy,
@@ -193,7 +194,7 @@ export function moveObjects(
       for (const id of new Set(ids)) {
         const r = lookupObject(state, id);
         if (!r.ok) return r;
-        changes.push(pageObjectChange(r.value, translate(r.value, rx, ry)));
+        changes.push(pageObjectChange(r.value, translatePageObject(r.value, rx, ry)));
       }
       return ok({ changes });
     },
