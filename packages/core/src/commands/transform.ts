@@ -1,0 +1,169 @@
+import type { Command } from '../contracts/commands';
+import type { SymbolRotation } from '../contracts/symbol';
+import type { PageObject, TextHAlign, TextVAlign } from '../contracts/document';
+import type { TransformRequest } from '../contracts/editing';
+import type { Point } from '../contracts/geometry';
+import { Units } from '../contracts/geometry';
+import { ok } from '../result';
+import { ChangeBuilder } from './builder';
+import { failResult, isLayerLocked, roundDeep } from './helpers';
+
+type Operation = TransformRequest['operation'];
+
+const FULL = Units.fullCircle;
+const norm = (a: number): number => (((a % FULL) + FULL) % FULL) + 0;
+
+/** Punkt um den Drehpunkt um 90° drehen (Bildschirm: im Uhrzeigersinn, (x, y) → (−y, x)). */
+function rotatePoint90(p: Point, pivot: Point): Point {
+  return { x: pivot.x - (p.y - pivot.y) + 0, y: pivot.y + (p.x - pivot.x) + 0 };
+}
+
+function mirrorPoint(p: Point, pivot: Point, axis: 'vertical' | 'horizontal'): Point {
+  return axis === 'vertical'
+    ? { x: 2 * pivot.x - p.x + 0, y: p.y }
+    : { x: p.x, y: 2 * pivot.y - p.y + 0 };
+}
+
+const swapH = (a: TextHAlign): TextHAlign => (a === 'left' ? 'right' : a === 'right' ? 'left' : a);
+const swapV = (a: TextVAlign): TextVAlign => (a === 'top' ? 'bottom' : a === 'bottom' ? 'top' : a);
+
+/** Einzelschritt: Drehung um 90° (Maßlinienabstand je Orientierung nachführen). */
+function rotateObject90(o: PageObject, pivot: Point): PageObject {
+  const p = (pt: Point): Point => rotatePoint90(pt, pivot);
+  switch (o.kind) {
+    case 'line':
+      return { ...o, start: p(o.start), end: p(o.end) };
+    case 'polyline':
+      return { ...o, points: o.points.map(p) };
+    case 'rectangle': {
+      const a = p(o.origin);
+      const c = p({ x: o.origin.x + o.width, y: o.origin.y + o.height });
+      return {
+        ...o,
+        origin: { x: Math.min(a.x, c.x), y: Math.min(a.y, c.y) },
+        width: Math.abs(c.x - a.x),
+        height: Math.abs(c.y - a.y),
+      };
+    }
+    case 'circle':
+      return { ...o, center: p(o.center) };
+    case 'arc':
+      return { ...o, center: p(o.center), startAngle: norm(o.startAngle + 90_000) };
+    case 'text':
+      return { ...o, position: p(o.position), rotation: norm(o.rotation + 90_000) };
+    case 'dimension': {
+      const base = { ...o, start: p(o.start), end: p(o.end) };
+      if (o.orientation === 'horizontal') {
+        return { ...base, orientation: 'vertical', offset: -o.offset + 0 };
+      }
+      if (o.orientation === 'vertical') return { ...base, orientation: 'horizontal' };
+      return base;
+    }
+    case 'symbol': {
+      const move = (v: Point): Point => ({ x: -v.y + 0, y: v.x + 0 });
+      return {
+        ...o,
+        position: p(o.position),
+        rotation: ((o.rotation + 90_000) % FULL) as SymbolRotation,
+        textPlacements: mapPlacements(o.textPlacements, move),
+      };
+    }
+  }
+}
+
+function mapPlacements(
+  placements: Readonly<Record<string, { readonly offset: Point; readonly visible: boolean }>>,
+  f: (v: Point) => Point,
+): Record<string, { offset: Point; visible: boolean }> {
+  const out: Record<string, { offset: Point; visible: boolean }> = {};
+  for (const [k, v] of Object.entries(placements)) out[k] = { ...v, offset: f(v.offset) };
+  return out;
+}
+
+function mirrorObject(o: PageObject, pivot: Point, axis: 'vertical' | 'horizontal'): PageObject {
+  const p = (pt: Point): Point => mirrorPoint(pt, pivot, axis);
+  const vertical = axis === 'vertical';
+  switch (o.kind) {
+    case 'line':
+      return { ...o, start: p(o.start), end: p(o.end) };
+    case 'polyline':
+      return { ...o, points: o.points.map(p) };
+    case 'rectangle': {
+      const a = p(o.origin);
+      const c = p({ x: o.origin.x + o.width, y: o.origin.y + o.height });
+      return {
+        ...o,
+        origin: { x: Math.min(a.x, c.x), y: Math.min(a.y, c.y) },
+        width: Math.abs(c.x - a.x),
+        height: Math.abs(c.y - a.y),
+      };
+    }
+    case 'circle':
+      return { ...o, center: p(o.center) };
+    case 'arc': {
+      // Spiegelbild der überstrichenen Menge, Laufrichtung (Vorzeichen des Sweeps) bleibt erhalten
+      const start = vertical ? 180_000 - o.startAngle - o.sweepAngle : -o.startAngle - o.sweepAngle;
+      return { ...o, center: p(o.center), startAngle: norm(start) };
+    }
+    case 'text':
+      // Schrift wird nie spiegelverkehrt: Leserichtung bleibt ein Spiegelbild der alten, die
+      // Ausrichtung entlang der Spiegelachse wird getauscht.
+      return {
+        ...o,
+        position: p(o.position),
+        rotation: norm(-o.rotation),
+        hAlign: vertical ? swapH(o.hAlign) : o.hAlign,
+        vAlign: vertical ? o.vAlign : swapV(o.vAlign),
+      };
+    case 'dimension': {
+      const base = { ...o, start: p(o.start), end: p(o.end) };
+      if (o.orientation === 'aligned') return { ...base, offset: -o.offset + 0 };
+      // waagerechte Maßlinie: y gespiegelt → Vorzeichen bei Spiegelung an der waagerechten Achse;
+      // senkrechte Maßlinie: x gespiegelt → Vorzeichen bei Spiegelung an der senkrechten Achse
+      const flips = o.orientation === 'horizontal' ? !vertical : vertical;
+      return flips ? { ...base, offset: -o.offset + 0 } : base;
+    }
+    case 'symbol': {
+      const move = (v: Point): Point =>
+        vertical ? { x: -v.x + 0, y: v.y } : { x: v.x, y: -v.y + 0 };
+      // Spiegeln an der senkrechten Achse: Drehung −r; an der waagerechten Achse: 180° − r
+      // (My = R180 ∘ Mx); in beiden Fällen wechselt `mirrored`.
+      const rotation = norm((vertical ? 0 : 180_000) - o.rotation) as SymbolRotation;
+      return {
+        ...o,
+        position: p(o.position),
+        rotation,
+        mirrored: !o.mirrored,
+        textPlacements: mapPlacements(o.textPlacements, move),
+      };
+    }
+  }
+}
+
+/** Reine Transformation eines Objekts (Drehpunkt in Seitenkoordinaten, ganzzahlig). */
+export function transformPageObject(o: PageObject, pivot: Point, op: Operation): PageObject {
+  if (op.type === 'mirror') return mirrorObject(o, pivot, op.axis);
+  let cur = o;
+  for (let i = 0; i < op.quarterTurns; i++) cur = rotateObject90(cur, pivot);
+  return cur;
+}
+
+/** Drehen/Spiegeln mehrerer Objekte um einen Drehpunkt (ein Undo-Schritt). */
+export function transformObjects(request: TransformRequest): Command {
+  return {
+    labelKey:
+      request.operation.type === 'rotate' ? 'commands.rotateObjects' : 'commands.mirrorObjects',
+    prepare({ state }) {
+      const b = new ChangeBuilder(state);
+      const pivot = roundDeep(request.pivot);
+      if (!Number.isFinite(pivot.x) || !Number.isFinite(pivot.y)) return failResult('invalidPivot');
+      for (const id of new Set(request.objectIds)) {
+        const o = b.object(id);
+        if (o === undefined) return failResult('unknownObject', { id });
+        if (isLayerLocked(state, o.layerId)) return failResult('layerLocked', { id });
+        b.putObject(transformPageObject(o, pivot, request.operation));
+      }
+      return ok(b.build());
+    },
+  };
+}

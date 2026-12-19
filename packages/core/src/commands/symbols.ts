@@ -1,0 +1,85 @@
+import type { Command } from '../contracts/commands';
+import type { EntityId } from '../contracts/document';
+import type { ProjectSymbol, SymbolDefinition } from '../contracts/symbol';
+import { ok } from '../result';
+import { ChangeBuilder } from './builder';
+import { failResult } from './helpers';
+
+/** Entfernt Überschreibungen für Anschluss-IDs und Textplatzhalter, die die Definition nicht mehr kennt. */
+function cleanOverrides(b: ChangeBuilder, symbolId: EntityId, def: SymbolDefinition): void {
+  const connections = new Set(def.connections.map((c) => c.id));
+  const slots = new Set(def.textSlots.map((s) => s.key));
+  for (const inst of b.instancesOfSymbol(symbolId)) {
+    const names = Object.entries(inst.connectionNames).filter(([k]) => connections.has(k));
+    const placements = Object.entries(inst.textPlacements).filter(([k]) => slots.has(k));
+    if (
+      names.length !== Object.keys(inst.connectionNames).length ||
+      placements.length !== Object.keys(inst.textPlacements).length
+    ) {
+      b.putObject({
+        ...inst,
+        connectionNames: Object.fromEntries(names),
+        textPlacements: Object.fromEntries(placements),
+      });
+    }
+  }
+}
+
+/** Symbol-Editor: Projektsymbol anlegen oder vorhandenes (gleiche ID) ersetzen. */
+export function upsertProjectSymbol(symbol: ProjectSymbol): Command {
+  return {
+    labelKey: 'commands.upsertProjectSymbol',
+    prepare({ state }) {
+      const b = new ChangeBuilder(state);
+      b.putSymbol(symbol);
+      if (state.projectSymbols.has(symbol.id)) cleanOverrides(b, symbol.id, symbol.definition);
+      return ok(b.build());
+    },
+  };
+}
+
+/** Löscht nur unbenutzte Projektsymbole. */
+export function deleteProjectSymbols(ids: readonly EntityId[]): Command {
+  return {
+    labelKey: 'commands.deleteProjectSymbols',
+    prepare({ state }) {
+      const b = new ChangeBuilder(state);
+      for (const id of new Set(ids)) {
+        if (b.symbol(id) === undefined) return failResult('unknownSymbol', { id });
+        if (b.instancesOfSymbol(id).length > 0) return failResult('symbolInUse', { id });
+        b.removeSymbol(id);
+      }
+      return ok(b.build());
+    },
+  };
+}
+
+/** Ersetzt Projektsymbol-Definitionen durch neuere Bibliotheksstände. */
+export function updateProjectSymbolsFromLibrary(
+  updates: readonly {
+    readonly projectSymbolId: EntityId;
+    readonly libraryVersion: string;
+    readonly definition: SymbolDefinition;
+  }[],
+): Command {
+  return {
+    labelKey: 'commands.updateProjectSymbolsFromLibrary',
+    prepare({ state }) {
+      const b = new ChangeBuilder(state);
+      const seen = new Set<EntityId>();
+      for (const u of updates) {
+        if (seen.has(u.projectSymbolId))
+          return failResult('duplicateSymbol', { id: u.projectSymbolId });
+        seen.add(u.projectSymbolId);
+        const s = b.symbol(u.projectSymbolId);
+        if (s === undefined) return failResult('unknownSymbol', { id: u.projectSymbolId });
+        if (s.definition.key !== u.definition.key) {
+          return failResult('symbolKeyMismatch', { id: u.projectSymbolId });
+        }
+        b.putSymbol({ ...s, libraryVersion: u.libraryVersion, definition: u.definition });
+        cleanOverrides(b, s.id, u.definition);
+      }
+      return ok(b.build());
+    },
+  };
+}

@@ -1,0 +1,400 @@
+import type { Command, DocumentState } from '../contracts/commands';
+import type { Device } from '../contracts/device';
+import { DeviceLimits } from '../contracts/device';
+import type { EntityId, PageObject, StructureAspect } from '../contracts/document';
+import { PageObjectLimits } from '../contracts/document';
+import type { EcadResult } from '../contracts/errors';
+import type { Point } from '../contracts/geometry';
+import type {
+  CreatePropertyEditCommand,
+  PropertyEdit,
+  PropertyTarget,
+  PropertyValue,
+} from '../contracts/inspector';
+import { ChangeBuilder } from '../commands/builder';
+import { findDesignationConflict } from '../commands/deviceSupport';
+import { failResult, isLayerLocked, roundDeep } from '../commands/helpers';
+import { updatePage } from '../commands/pages';
+import { err, ok } from '../result';
+import { parseDeviceDesignation } from '../rules/deviceDesignation';
+import {
+  ConnectionNamePrefix,
+  DevicePropertyPrefix,
+  TextVisiblePrefix,
+  keySpec,
+  valueMatches,
+} from './keys';
+
+function invalidEdit(reason: string, key: string): EcadResult<never> {
+  return err({
+    code: 'VALIDATION_FAILED',
+    messageKey: `inspector.errors.${reason}`,
+    params: { reason, key },
+  });
+}
+
+const num = (v: PropertyValue): number => Math.round(v as number) + 0;
+const str = (v: PropertyValue): string => v as string;
+
+function objectEdit(
+  state: DocumentState,
+  b: ChangeBuilder,
+  o: PageObject,
+  key: string,
+  value: PropertyValue,
+): EcadResult<PageObject> {
+  const na = (): EcadResult<PageObject> => failResult('notApplicable', { key });
+  const any = o as Record<string, unknown> & PageObject;
+  const patch = (changes: Record<string, unknown>): EcadResult<PageObject> =>
+    ok({ ...o, ...changes });
+  switch (key) {
+    case 'object.layerId': {
+      const id = str(value);
+      const layer = state.layers.get(id);
+      if (layer === undefined) return failResult('unknownLayer', { id });
+      if (layer.locked && id !== o.layerId) return failResult('layerLocked', { id });
+      return patch({ layerId: id });
+    }
+    case 'style.stroke.color':
+    case 'style.stroke.width':
+    case 'style.stroke.lineType': {
+      if (!('stroke' in any)) return na();
+      const field = key.slice('style.stroke.'.length);
+      const v = key === 'style.stroke.width' && value !== null ? num(value) : value;
+      return patch({ stroke: { ...(any.stroke as object), [field]: v } });
+    }
+    case 'style.fill':
+      if (!('fill' in any)) return na();
+      return patch({ fill: value });
+    case 'geometry.start.x':
+    case 'geometry.start.y':
+    case 'geometry.end.x':
+    case 'geometry.end.y': {
+      if (o.kind !== 'line' && o.kind !== 'dimension') return na();
+      const [, which, axis] = key.split('.') as [string, 'start' | 'end', 'x' | 'y'];
+      return patch({ [which]: { ...o[which], [axis]: num(value) } });
+    }
+    case 'geometry.center.x':
+    case 'geometry.center.y':
+      if (o.kind !== 'circle' && o.kind !== 'arc') return na();
+      return patch({ center: { ...o.center, [key.slice(-1)]: num(value) } });
+    case 'geometry.radius':
+      if (o.kind !== 'circle' && o.kind !== 'arc') return na();
+      return patch({ radius: num(value) });
+    case 'geometry.origin.x':
+    case 'geometry.origin.y':
+      if (o.kind !== 'rectangle') return na();
+      return patch({ origin: { ...o.origin, [key.slice(-1)]: num(value) } });
+    case 'geometry.width':
+    case 'geometry.height':
+      if (o.kind !== 'rectangle') return na();
+      return patch({ [key.slice('geometry.'.length)]: num(value) });
+    case 'geometry.position.x':
+    case 'geometry.position.y':
+      if (o.kind !== 'text' && o.kind !== 'symbol') return na();
+      return patch({ position: { ...o.position, [key.slice(-1)]: num(value) } });
+    case 'geometry.closed':
+      if (o.kind !== 'polyline') return na();
+      return patch({ closed: value, ...(value === false ? { fill: null } : {}) });
+    case 'arc.startAngle':
+      if (o.kind !== 'arc') return na();
+      return patch({ startAngle: ((num(value) % 360_000) + 360_000) % 360_000 });
+    case 'arc.sweepAngle':
+      if (o.kind !== 'arc') return na();
+      return patch({ sweepAngle: num(value) });
+    case 'text.content':
+      if (o.kind !== 'text') return na();
+      if (str(value).length < 1 || str(value).length > PageObjectLimits.maxTextLength) {
+        return failResult('invalidText');
+      }
+      return patch({ content: value });
+    case 'text.height':
+    case 'dimension.textHeight':
+      if (o.kind !== (key.startsWith('text') ? 'text' : 'dimension')) return na();
+      return patch({ [key.startsWith('text') ? 'height' : 'textHeight']: num(value) });
+    case 'text.rotation':
+      if (o.kind !== 'text') return na();
+      return patch({ rotation: ((num(value) % 360_000) + 360_000) % 360_000 });
+    case 'text.hAlign':
+    case 'text.vAlign':
+    case 'text.color':
+      if (o.kind !== 'text') return na();
+      return patch({ [key.slice('text.'.length)]: value });
+    case 'dimension.orientation':
+      if (o.kind !== 'dimension') return na();
+      return patch({ orientation: value });
+    case 'dimension.offset':
+      if (o.kind !== 'dimension') return na();
+      return patch({ offset: num(value) });
+    case 'dimension.decimals':
+      if (o.kind !== 'dimension') return na();
+      return patch({ decimals: num(value) });
+    case 'dimension.textOverride':
+      if (o.kind !== 'dimension') return na();
+      return patch({ textOverride: value === '' ? null : value });
+    case 'symbol.rotation': {
+      if (o.kind !== 'symbol') return na();
+      const r = num(value);
+      if (r % 90_000 !== 0 || r < 0 || r > 270_000) return failResult('invalidRotation');
+      return patch({ rotation: r });
+    }
+    case 'symbol.mirrored':
+      if (o.kind !== 'symbol') return na();
+      return patch({ mirrored: value });
+    case 'symbol.role': {
+      if (o.kind !== 'symbol') return na();
+      if (value === 'main') {
+        if (o.deviceId === null) return failResult('noDevice', { id: o.id });
+        for (const i of b.instancesOfDevice(o.deviceId)) {
+          if (i.id !== o.id && i.role === 'main') b.putObject({ ...i, role: 'secondary' });
+        }
+      }
+      return patch({ role: value });
+    }
+  }
+  if (key.startsWith(ConnectionNamePrefix)) {
+    if (o.kind !== 'symbol') return na();
+    const id = key.slice(ConnectionNamePrefix.length);
+    const conn = b.symbol(o.symbolId)?.definition.connections.find((c) => c.id === id);
+    if (conn === undefined) return failResult('unknownConnection', { id });
+    const names: Record<string, string> = Object.fromEntries(
+      Object.entries(o.connectionNames).filter(([k]) => k !== id),
+    );
+    if (str(value) !== conn.defaultName) names[id] = str(value);
+    return patch({ connectionNames: names });
+  }
+  if (key.startsWith(TextVisiblePrefix)) {
+    if (o.kind !== 'symbol') return na();
+    const slot = key.slice(TextVisiblePrefix.length);
+    if (b.symbol(o.symbolId)?.definition.textSlots.some((s) => s.key === slot) !== true) {
+      return failResult('unknownTextSlot', { id: slot });
+    }
+    const placements: Record<string, { offset: Point; visible: boolean }> = Object.fromEntries(
+      Object.entries(o.textPlacements).filter(([k]) => k !== slot),
+    );
+    const offset = o.textPlacements[slot]?.offset ?? { x: 0, y: 0 };
+    if (!(value === true && offset.x === 0 && offset.y === 0)) {
+      placements[slot] = { offset, visible: value as boolean };
+    }
+    return patch({ textPlacements: placements });
+  }
+  return na();
+}
+
+/** Findet den Strukturknoten für eine Codefolge (Wurzel → Blatt); `undefined` = Folge leer. */
+function resolveChain(
+  state: DocumentState,
+  aspect: StructureAspect,
+  codes: readonly string[],
+): EcadResult<EntityId | null | undefined> {
+  if (codes.length === 0) return ok(undefined);
+  let parent: EntityId | null = null;
+  for (const code of codes) {
+    let found: EntityId | undefined;
+    for (const n of state.structureNodes.values()) {
+      if (n.aspect === aspect && n.parentId === parent && n.code === code) {
+        found = n.id;
+        break;
+      }
+    }
+    if (found === undefined) return failResult('unknownStructureNode', { code });
+    parent = found;
+  }
+  return ok(parent);
+}
+
+function deviceEdit(
+  state: DocumentState,
+  b: ChangeBuilder,
+  d: Device,
+  key: string,
+  value: PropertyValue,
+): EcadResult<Device> {
+  switch (key) {
+    case 'device.designation': {
+      const parsed = parseDeviceDesignation(str(value), state.settings.designationStyle);
+      if (!parsed.ok) {
+        const p = parsed.error.params;
+        return failResult('invalidDesignation', {
+          parseReason: String(p?.['reason'] ?? ''),
+          position: Number(p?.['position'] ?? 0),
+        });
+      }
+      const fn = resolveChain(state, 'function', parsed.value.functionCodes);
+      if (!fn.ok) return fn;
+      const loc = resolveChain(state, 'location', parsed.value.locationCodes);
+      if (!loc.ok) return loc;
+      const next: Device = {
+        ...d,
+        functionNodeId: fn.value === undefined ? d.functionNodeId : fn.value,
+        locationNodeId: loc.value === undefined ? d.locationNodeId : loc.value,
+        productCode: parsed.value.productCode,
+      };
+      const clash = findDesignationConflict(
+        b,
+        next.functionNodeId,
+        next.locationNodeId,
+        next.productCode,
+        d.id,
+      );
+      if (clash !== undefined) return failResult('duplicateDesignation', { deviceId: clash.id });
+      return ok(next);
+    }
+    case 'device.description':
+      if (str(value).length > DeviceLimits.descriptionMaxLength)
+        return failResult('tooLong', { key });
+      return ok({ ...d, description: str(value) });
+    case 'device.functionNodeId':
+    case 'device.locationNodeId': {
+      const aspect: StructureAspect = key === 'device.functionNodeId' ? 'function' : 'location';
+      const id = value === null || value === '' ? null : str(value);
+      if (id !== null && state.structureNodes.get(id)?.aspect !== aspect) {
+        return failResult('unknownStructureNode', { id });
+      }
+      const next: Device =
+        aspect === 'function' ? { ...d, functionNodeId: id } : { ...d, locationNodeId: id };
+      const clash = findDesignationConflict(
+        b,
+        next.functionNodeId,
+        next.locationNodeId,
+        next.productCode,
+        d.id,
+      );
+      if (clash !== undefined) return failResult('duplicateDesignation', { deviceId: clash.id });
+      return ok(next);
+    }
+  }
+  if (key.startsWith(DevicePropertyPrefix)) {
+    const k = key.slice(DevicePropertyPrefix.length);
+    if (str(value).length > DeviceLimits.propertyValueMaxLength)
+      return failResult('tooLong', { key });
+    const props: Record<string, string> = Object.fromEntries(
+      Object.entries(d.properties).filter(([key2]) => key2 !== k),
+    );
+    if (str(value) !== '') props[k] = str(value);
+    if (Object.keys(props).length > DeviceLimits.maxProperties)
+      return failResult('tooMany', { key });
+    return ok({ ...d, properties: props });
+  }
+  return failResult('notApplicable', { key });
+}
+
+function isDeviceKey(key: string): boolean {
+  return key.startsWith('device.');
+}
+
+/**
+ * Änderungen eines Eigenschaftenfensters als ein Command. Schlüssel, Typ und Schreibschutz werden beim
+ * Erzeugen geprüft (`VALIDATION_FAILED`, `params.reason`: `unknownField`, `readOnly`, `invalidValue`,
+ * `notApplicable`); Fachfehler (doppeltes Kennzeichen, gesperrter Layer …) erst beim `prepare`.
+ */
+export const createPropertyEditCommand: CreatePropertyEditCommand = (target, edits) => {
+  for (const e of edits) {
+    const spec = keySpec(e.key);
+    if (spec === undefined) return invalidEdit('unknownField', e.key);
+    if (spec.readOnly) return invalidEdit('readOnly', e.key);
+    if (!spec.targets.includes(target.type)) return invalidEdit('notApplicable', e.key);
+    if (!valueMatches(spec, e.value)) return invalidEdit('invalidValue', e.key);
+  }
+  switch (target.type) {
+    case 'page':
+      return ok(pageEditCommand(target.id, edits));
+    case 'device':
+      return ok(deviceTargetCommand(target.id, edits));
+    case 'objects':
+      return ok(objectsCommand(target, edits));
+  }
+};
+
+function pageEditCommand(pageId: EntityId, edits: readonly PropertyEdit[]): Command {
+  const patch: Record<string, unknown> = {};
+  for (const e of edits) {
+    const field = e.key.slice('page.'.length);
+    patch[field] =
+      (field === 'functionNodeId' || field === 'locationNodeId' || field === 'templateId') &&
+      e.value === ''
+        ? null
+        : e.value;
+  }
+  const inner = updatePage(pageId, patch);
+  return {
+    labelKey: 'commands.editProperties',
+    prepare(ctx) {
+      return inner.prepare(ctx);
+    },
+  };
+}
+
+function applyDeviceEdits(
+  state: DocumentState,
+  b: ChangeBuilder,
+  deviceId: EntityId,
+  edits: readonly PropertyEdit[],
+): EcadResult<void> {
+  for (const e of edits) {
+    const d = b.device(deviceId);
+    if (d === undefined) return failResult('unknownDevice', { id: deviceId });
+    const r = deviceEdit(state, b, d, e.key, e.value);
+    if (!r.ok) return r;
+    b.putDevice(r.value);
+  }
+  return ok(undefined);
+}
+
+function deviceTargetCommand(deviceId: EntityId, edits: readonly PropertyEdit[]): Command {
+  return {
+    labelKey: 'commands.editProperties',
+    prepare({ state }) {
+      const b = new ChangeBuilder(state);
+      const r = applyDeviceEdits(state, b, deviceId, edits);
+      if (!r.ok) return r;
+      return ok(b.build());
+    },
+  };
+}
+
+function objectsCommand(
+  target: Extract<PropertyTarget, { type: 'objects' }>,
+  edits: readonly PropertyEdit[],
+): Command {
+  const objectEdits = edits.filter((e) => !isDeviceKey(e.key));
+  const deviceEdits = edits.filter((e) => isDeviceKey(e.key));
+  return {
+    labelKey: 'commands.editProperties',
+    prepare({ state }) {
+      const b = new ChangeBuilder(state);
+      const deviceIds = new Set<EntityId>();
+      for (const id of new Set(target.ids)) {
+        let o = b.object(id);
+        if (o === undefined) return failResult('unknownObject', { id });
+        if (isLayerLocked(state, o.layerId)) return failResult('layerLocked', { id });
+        for (const e of objectEdits) {
+          const r = objectEdit(state, b, b.object(id) ?? o, e.key, e.value);
+          if (!r.ok) return r;
+          o = roundDeep(r.value);
+          b.putObject(o);
+        }
+        if (deviceEdits.length > 0) {
+          if (o.kind !== 'symbol' || o.deviceId === null) {
+            return failResult('notApplicable', { key: deviceEdits[0]?.key ?? '' });
+          }
+          deviceIds.add(o.deviceId);
+        }
+      }
+      if (deviceEdits.length > 0) {
+        const structural = deviceEdits.some(
+          (e) =>
+            e.key === 'device.designation' ||
+            e.key === 'device.functionNodeId' ||
+            e.key === 'device.locationNodeId',
+        );
+        if (structural && deviceIds.size > 1) return failResult('multipleDevices');
+        for (const id of deviceIds) {
+          const r = applyDeviceEdits(state, b, id, deviceEdits);
+          if (!r.ok) return r;
+        }
+      }
+      return ok(b.build());
+    },
+  };
+}

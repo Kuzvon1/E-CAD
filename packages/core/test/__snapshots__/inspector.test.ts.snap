@@ -1,0 +1,1709 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`Eigenschaftenfenster: Sheets je Zielart > Snapshots je Objektart, Betriebsmittel und Seite 1`] = `
+{
+  "arc": {
+    "count": 1,
+    "groups": [
+      {
+        "fields": [
+          {
+            "key": "object.layerId",
+            "labelKey": "inspector.field.object.layerId",
+            "options": [
+              {
+                "labelKey": "layers.builtin.graphics",
+                "value": "00000000-0000-4000-8000-000000000101",
+              },
+              {
+                "labelKey": "layers.builtin.text",
+                "value": "00000000-0000-4000-8000-000000000102",
+              },
+              {
+                "labelKey": "layers.builtin.dimensions",
+                "value": "00000000-0000-4000-8000-000000000103",
+              },
+              {
+                "labelKey": "layers.builtin.frame",
+                "value": "00000000-0000-4000-8000-000000000104",
+              },
+              {
+                "labelKey": "layers.builtin.symbols",
+                "value": "00000000-0000-4000-8000-000000000105",
+              },
+              {
+                "labelKey": "layers.builtin.deviceTexts",
+                "value": "00000000-0000-4000-8000-000000000106",
+              },
+              {
+                "labelKey": "layers.builtin.connectionNames",
+                "value": "00000000-0000-4000-8000-000000000107",
+              },
+            ],
+            "readOnly": false,
+            "type": "layer",
+            "value": "00000000-0000-4000-8000-000000000101",
+          },
+        ],
+        "id": "general",
+        "labelKey": "inspector.group.general",
+      },
+      {
+        "fields": [
+          {
+            "key": "geometry.center.x",
+            "labelKey": "inspector.field.geometry.center.x",
+            "readOnly": false,
+            "type": "length",
+            "value": 600,
+          },
+          {
+            "key": "geometry.center.y",
+            "labelKey": "inspector.field.geometry.center.y",
+            "readOnly": false,
+            "type": "length",
+            "value": 600,
+          },
+          {
+            "key": "geometry.radius",
+            "labelKey": "inspector.field.geometry.radius",
+            "min": 1,
+            "readOnly": false,
+            "type": "length",
+            "value": 250,
+          },
+          {
+            "key": "arc.startAngle",
+            "labelKey": "inspector.field.arc.startAngle",
+            "max": 359999,
+            "min": 0,
+            "readOnly": false,
+            "type": "angle",
+            "value": 10000,
+          },
+          {
+            "key": "arc.sweepAngle",
+            "labelKey": "inspector.field.arc.sweepAngle",
+            "max": 359999,
+            "min": -359999,
+            "readOnly": false,
+            "type": "angle",
+            "value": 90000,
+          },
+        ],
+        "id": "geometry",
+        "labelKey": "inspector.group.geometry",
+      },
+      {
+        "fields": [
+          {
+            "key": "style.stroke.color",
+            "labelKey": "inspector.field.style.stroke.color",
+            "readOnly": false,
+            "type": "color",
+            "value": null,
+          },
+          {
+            "key": "style.stroke.width",
+            "labelKey": "inspector.field.style.stroke.width",
+            "max": 1000,
+            "min": 1,
+            "readOnly": false,
+            "type": "length",
+            "value": null,
+          },
+          {
+            "key": "style.stroke.lineType",
+            "labelKey": "inspector.field.style.stroke.lineType",
+            "options": [
+              {
+                "labelKey": "inspector.option.lineType.solid",
+                "value": "solid",
+              },
+              {
+                "labelKey": "inspector.option.lineType.dashed",
+                "value": "dashed",
+              },
+              {
+                "labelKey": "inspector.option.lineType.dotted",
+                "value": "dotted",
+              },
+              {
+                "labelKey": "inspector.option.lineType.dashDot",
+                "value": "dashDot",
+              },
+              {
+                "labelKey": "inspector.option.lineType.dashDotDot",
+                "value": "dashDotDot",
+              },
+            ],
+            "readOnly": false,
+            "type": "enum",
+            "value": null,
+          },
+        ],
+        "id": "style",
+        "labelKey": "inspector.group.style",
+      },
+    ],
+    "target": {
+      "ids": [
+        "1e99db25-0000-4000-8000-000000000005",
+      ],
+      "type": "objects",
+    },
+    "titleKey": "inspector.title.arc",
+  },
+  "circle": {
+    "count": 1,
+    "groups": [
+      {
+        "fields": [
+          {
+            "key": "object.layerId",
+            "labelKey": "inspector.field.object.layerId",
+            "options": [
+              {
+                "labelKey": "layers.builtin.graphics",
+                "value": "00000000-0000-4000-8000-000000000101",
+              },
+              {
+                "labelKey": "layers.builtin.text",
+                "value": "00000000-0000-4000-8000-000000000102",
+              },
+              {
+                "labelKey": "layers.builtin.dimensions",
+                "value": "00000000-0000-4000-8000-000000000103",
+              },
+              {
+                "labelKey": "layers.builtin.frame",
+                "value": "00000000-0000-4000-8000-000000000104",
+              },
+              {
+                "labelKey": "layers.builtin.symbols",
+                "value": "00000000-0000-4000-8000-000000000105",
+              },
+              {
+                "labelKey": "layers.builtin.deviceTexts",
+                "value": "00000000-0000-4000-8000-000000000106",
+              },
+              {
+                "labelKey": "layers.builtin.connectionNames",
+                "value": "00000000-0000-4000-8000-000000000107",
+              },
+            ],
+            "readOnly": false,
+            "type": "layer",
+            "value": "00000000-0000-4000-8000-000000000101",
+          },
+        ],
+        "id": "general",
+        "labelKey": "inspector.group.general",
+      },
+      {
+        "fields": [
+          {
+            "key": "geometry.center.x",
+            "labelKey": "inspector.field.geometry.center.x",
+            "readOnly": false,
+            "type": "length",
+            "value": 500,
+          },
+          {
+            "key": "geometry.center.y",
+            "labelKey": "inspector.field.geometry.center.y",
+            "readOnly": false,
+            "type": "length",
+            "value": 500,
+          },
+          {
+            "key": "geometry.radius",
+            "labelKey": "inspector.field.geometry.radius",
+            "min": 1,
+            "readOnly": false,
+            "type": "length",
+            "value": 250,
+          },
+        ],
+        "id": "geometry",
+        "labelKey": "inspector.group.geometry",
+      },
+      {
+        "fields": [
+          {
+            "key": "style.stroke.color",
+            "labelKey": "inspector.field.style.stroke.color",
+            "readOnly": false,
+            "type": "color",
+            "value": null,
+          },
+          {
+            "key": "style.stroke.width",
+            "labelKey": "inspector.field.style.stroke.width",
+            "max": 1000,
+            "min": 1,
+            "readOnly": false,
+            "type": "length",
+            "value": null,
+          },
+          {
+            "key": "style.stroke.lineType",
+            "labelKey": "inspector.field.style.stroke.lineType",
+            "options": [
+              {
+                "labelKey": "inspector.option.lineType.solid",
+                "value": "solid",
+              },
+              {
+                "labelKey": "inspector.option.lineType.dashed",
+                "value": "dashed",
+              },
+              {
+                "labelKey": "inspector.option.lineType.dotted",
+                "value": "dotted",
+              },
+              {
+                "labelKey": "inspector.option.lineType.dashDot",
+                "value": "dashDot",
+              },
+              {
+                "labelKey": "inspector.option.lineType.dashDotDot",
+                "value": "dashDotDot",
+              },
+            ],
+            "readOnly": false,
+            "type": "enum",
+            "value": null,
+          },
+          {
+            "key": "style.fill",
+            "labelKey": "inspector.field.style.fill",
+            "readOnly": false,
+            "type": "color",
+            "value": null,
+          },
+        ],
+        "id": "style",
+        "labelKey": "inspector.group.style",
+      },
+    ],
+    "target": {
+      "ids": [
+        "1e99db25-0000-4000-8000-000000000004",
+      ],
+      "type": "objects",
+    },
+    "titleKey": "inspector.title.circle",
+  },
+  "device": {
+    "count": 1,
+    "groups": [
+      {
+        "fields": [
+          {
+            "key": "device.designation",
+            "labelKey": "inspector.field.device.designation",
+            "readOnly": false,
+            "type": "designation",
+            "value": "=A1+S1-K1",
+          },
+          {
+            "key": "device.description",
+            "labelKey": "inspector.field.device.description",
+            "maxLength": 500,
+            "readOnly": false,
+            "type": "text",
+            "value": "Netzschütz",
+          },
+          {
+            "key": "device.functionNodeId",
+            "labelKey": "inspector.field.device.functionNodeId",
+            "options": [
+              {
+                "labelKey": "inspector.noStructure",
+                "value": "",
+              },
+              {
+                "label": "=A1",
+                "value": "168926d6-0000-4000-8000-000000000001",
+              },
+            ],
+            "readOnly": false,
+            "type": "structureNode",
+            "value": "168926d6-0000-4000-8000-000000000001",
+          },
+          {
+            "key": "device.locationNodeId",
+            "labelKey": "inspector.field.device.locationNodeId",
+            "options": [
+              {
+                "labelKey": "inspector.noStructure",
+                "value": "",
+              },
+              {
+                "label": "+S1",
+                "value": "168926d6-0000-4000-8000-000000000002",
+              },
+            ],
+            "readOnly": false,
+            "type": "structureNode",
+            "value": "168926d6-0000-4000-8000-000000000002",
+          },
+        ],
+        "id": "device",
+        "labelKey": "inspector.group.device",
+      },
+      {
+        "fields": [
+          {
+            "key": "device.property.remark",
+            "labelKey": "deviceProperties.remark",
+            "maxLength": 1000,
+            "readOnly": false,
+            "type": "text",
+            "value": "",
+          },
+          {
+            "key": "device.property.technicalData",
+            "labelKey": "deviceProperties.technicalData",
+            "maxLength": 1000,
+            "readOnly": false,
+            "type": "text",
+            "value": "",
+          },
+        ],
+        "id": "deviceProperties",
+        "labelKey": "inspector.group.deviceProperties",
+      },
+    ],
+    "target": {
+      "id": "168926d6-0000-4000-8000-00000000000b",
+      "type": "device",
+    },
+    "titleKey": "inspector.title.device",
+  },
+  "dimension": {
+    "count": 1,
+    "groups": [
+      {
+        "fields": [
+          {
+            "key": "object.layerId",
+            "labelKey": "inspector.field.object.layerId",
+            "options": [
+              {
+                "labelKey": "layers.builtin.graphics",
+                "value": "00000000-0000-4000-8000-000000000101",
+              },
+              {
+                "labelKey": "layers.builtin.text",
+                "value": "00000000-0000-4000-8000-000000000102",
+              },
+              {
+                "labelKey": "layers.builtin.dimensions",
+                "value": "00000000-0000-4000-8000-000000000103",
+              },
+              {
+                "labelKey": "layers.builtin.frame",
+                "value": "00000000-0000-4000-8000-000000000104",
+              },
+              {
+                "labelKey": "layers.builtin.symbols",
+                "value": "00000000-0000-4000-8000-000000000105",
+              },
+              {
+                "labelKey": "layers.builtin.deviceTexts",
+                "value": "00000000-0000-4000-8000-000000000106",
+              },
+              {
+                "labelKey": "layers.builtin.connectionNames",
+                "value": "00000000-0000-4000-8000-000000000107",
+              },
+            ],
+            "readOnly": false,
+            "type": "layer",
+            "value": "00000000-0000-4000-8000-000000000103",
+          },
+        ],
+        "id": "general",
+        "labelKey": "inspector.group.general",
+      },
+      {
+        "fields": [
+          {
+            "key": "geometry.start.x",
+            "labelKey": "inspector.field.geometry.start.x",
+            "readOnly": false,
+            "type": "length",
+            "value": 0,
+          },
+          {
+            "key": "geometry.start.y",
+            "labelKey": "inspector.field.geometry.start.y",
+            "readOnly": false,
+            "type": "length",
+            "value": 0,
+          },
+          {
+            "key": "geometry.end.x",
+            "labelKey": "inspector.field.geometry.end.x",
+            "readOnly": false,
+            "type": "length",
+            "value": 1000,
+          },
+          {
+            "key": "geometry.end.y",
+            "labelKey": "inspector.field.geometry.end.y",
+            "readOnly": false,
+            "type": "length",
+            "value": 0,
+          },
+        ],
+        "id": "geometry",
+        "labelKey": "inspector.group.geometry",
+      },
+      {
+        "fields": [
+          {
+            "key": "dimension.orientation",
+            "labelKey": "inspector.field.dimension.orientation",
+            "options": [
+              {
+                "labelKey": "inspector.option.dimensionOrientation.aligned",
+                "value": "aligned",
+              },
+              {
+                "labelKey": "inspector.option.dimensionOrientation.horizontal",
+                "value": "horizontal",
+              },
+              {
+                "labelKey": "inspector.option.dimensionOrientation.vertical",
+                "value": "vertical",
+              },
+            ],
+            "readOnly": false,
+            "type": "enum",
+            "value": "aligned",
+          },
+          {
+            "key": "dimension.offset",
+            "labelKey": "inspector.field.dimension.offset",
+            "readOnly": false,
+            "type": "length",
+            "value": 300,
+          },
+          {
+            "key": "dimension.decimals",
+            "labelKey": "inspector.field.dimension.decimals",
+            "max": 2,
+            "min": 0,
+            "readOnly": false,
+            "type": "integer",
+            "value": 1,
+          },
+          {
+            "key": "dimension.textOverride",
+            "labelKey": "inspector.field.dimension.textOverride",
+            "readOnly": false,
+            "type": "text",
+            "value": null,
+          },
+          {
+            "key": "dimension.textHeight",
+            "labelKey": "inspector.field.dimension.textHeight",
+            "max": 10000,
+            "min": 50,
+            "readOnly": false,
+            "type": "length",
+            "value": 350,
+          },
+        ],
+        "id": "dimension",
+        "labelKey": "inspector.group.dimension",
+      },
+      {
+        "fields": [
+          {
+            "key": "style.stroke.color",
+            "labelKey": "inspector.field.style.stroke.color",
+            "readOnly": false,
+            "type": "color",
+            "value": null,
+          },
+          {
+            "key": "style.stroke.width",
+            "labelKey": "inspector.field.style.stroke.width",
+            "max": 1000,
+            "min": 1,
+            "readOnly": false,
+            "type": "length",
+            "value": null,
+          },
+          {
+            "key": "style.stroke.lineType",
+            "labelKey": "inspector.field.style.stroke.lineType",
+            "options": [
+              {
+                "labelKey": "inspector.option.lineType.solid",
+                "value": "solid",
+              },
+              {
+                "labelKey": "inspector.option.lineType.dashed",
+                "value": "dashed",
+              },
+              {
+                "labelKey": "inspector.option.lineType.dotted",
+                "value": "dotted",
+              },
+              {
+                "labelKey": "inspector.option.lineType.dashDot",
+                "value": "dashDot",
+              },
+              {
+                "labelKey": "inspector.option.lineType.dashDotDot",
+                "value": "dashDotDot",
+              },
+            ],
+            "readOnly": false,
+            "type": "enum",
+            "value": null,
+          },
+        ],
+        "id": "style",
+        "labelKey": "inspector.group.style",
+      },
+    ],
+    "target": {
+      "ids": [
+        "1e99db25-0000-4000-8000-000000000007",
+      ],
+      "type": "objects",
+    },
+    "titleKey": "inspector.title.dimension",
+  },
+  "line": {
+    "count": 1,
+    "groups": [
+      {
+        "fields": [
+          {
+            "key": "object.layerId",
+            "labelKey": "inspector.field.object.layerId",
+            "options": [
+              {
+                "labelKey": "layers.builtin.graphics",
+                "value": "00000000-0000-4000-8000-000000000101",
+              },
+              {
+                "labelKey": "layers.builtin.text",
+                "value": "00000000-0000-4000-8000-000000000102",
+              },
+              {
+                "labelKey": "layers.builtin.dimensions",
+                "value": "00000000-0000-4000-8000-000000000103",
+              },
+              {
+                "labelKey": "layers.builtin.frame",
+                "value": "00000000-0000-4000-8000-000000000104",
+              },
+              {
+                "labelKey": "layers.builtin.symbols",
+                "value": "00000000-0000-4000-8000-000000000105",
+              },
+              {
+                "labelKey": "layers.builtin.deviceTexts",
+                "value": "00000000-0000-4000-8000-000000000106",
+              },
+              {
+                "labelKey": "layers.builtin.connectionNames",
+                "value": "00000000-0000-4000-8000-000000000107",
+              },
+            ],
+            "readOnly": false,
+            "type": "layer",
+            "value": "00000000-0000-4000-8000-000000000101",
+          },
+        ],
+        "id": "general",
+        "labelKey": "inspector.group.general",
+      },
+      {
+        "fields": [
+          {
+            "key": "geometry.start.x",
+            "labelKey": "inspector.field.geometry.start.x",
+            "readOnly": false,
+            "type": "length",
+            "value": 100,
+          },
+          {
+            "key": "geometry.start.y",
+            "labelKey": "inspector.field.geometry.start.y",
+            "readOnly": false,
+            "type": "length",
+            "value": 200,
+          },
+          {
+            "key": "geometry.end.x",
+            "labelKey": "inspector.field.geometry.end.x",
+            "readOnly": false,
+            "type": "length",
+            "value": 300,
+          },
+          {
+            "key": "geometry.end.y",
+            "labelKey": "inspector.field.geometry.end.y",
+            "readOnly": false,
+            "type": "length",
+            "value": 400,
+          },
+        ],
+        "id": "geometry",
+        "labelKey": "inspector.group.geometry",
+      },
+      {
+        "fields": [
+          {
+            "key": "style.stroke.color",
+            "labelKey": "inspector.field.style.stroke.color",
+            "readOnly": false,
+            "type": "color",
+            "value": null,
+          },
+          {
+            "key": "style.stroke.width",
+            "labelKey": "inspector.field.style.stroke.width",
+            "max": 1000,
+            "min": 1,
+            "readOnly": false,
+            "type": "length",
+            "value": null,
+          },
+          {
+            "key": "style.stroke.lineType",
+            "labelKey": "inspector.field.style.stroke.lineType",
+            "options": [
+              {
+                "labelKey": "inspector.option.lineType.solid",
+                "value": "solid",
+              },
+              {
+                "labelKey": "inspector.option.lineType.dashed",
+                "value": "dashed",
+              },
+              {
+                "labelKey": "inspector.option.lineType.dotted",
+                "value": "dotted",
+              },
+              {
+                "labelKey": "inspector.option.lineType.dashDot",
+                "value": "dashDot",
+              },
+              {
+                "labelKey": "inspector.option.lineType.dashDotDot",
+                "value": "dashDotDot",
+              },
+            ],
+            "readOnly": false,
+            "type": "enum",
+            "value": null,
+          },
+        ],
+        "id": "style",
+        "labelKey": "inspector.group.style",
+      },
+    ],
+    "target": {
+      "ids": [
+        "1e99db25-0000-4000-8000-000000000001",
+      ],
+      "type": "objects",
+    },
+    "titleKey": "inspector.title.line",
+  },
+  "page": {
+    "count": 1,
+    "groups": [
+      {
+        "fields": [
+          {
+            "key": "page.kind",
+            "labelKey": "inspector.field.page.kind",
+            "options": [
+              {
+                "labelKey": "inspector.option.pageKind.schematic",
+                "value": "schematic",
+              },
+            ],
+            "readOnly": true,
+            "type": "enum",
+            "value": "schematic",
+          },
+          {
+            "key": "page.title",
+            "labelKey": "inspector.field.page.title",
+            "maxLength": 200,
+            "readOnly": false,
+            "type": "text",
+            "value": "Leistungsteil",
+          },
+          {
+            "key": "page.number",
+            "labelKey": "inspector.field.page.number",
+            "max": 99999,
+            "min": 1,
+            "readOnly": false,
+            "type": "integer",
+            "value": 1,
+          },
+          {
+            "key": "page.format",
+            "labelKey": "inspector.field.page.format",
+            "options": [
+              {
+                "label": "A4",
+                "value": "A4",
+              },
+              {
+                "label": "A3",
+                "value": "A3",
+              },
+              {
+                "label": "A2",
+                "value": "A2",
+              },
+              {
+                "label": "A1",
+                "value": "A1",
+              },
+              {
+                "label": "A0",
+                "value": "A0",
+              },
+            ],
+            "readOnly": false,
+            "type": "enum",
+            "value": "A3",
+          },
+          {
+            "key": "page.orientation",
+            "labelKey": "inspector.field.page.orientation",
+            "options": [
+              {
+                "labelKey": "inspector.option.pageOrientation.landscape",
+                "value": "landscape",
+              },
+              {
+                "labelKey": "inspector.option.pageOrientation.portrait",
+                "value": "portrait",
+              },
+            ],
+            "readOnly": false,
+            "type": "enum",
+            "value": "landscape",
+          },
+          {
+            "key": "page.functionNodeId",
+            "labelKey": "inspector.field.page.functionNodeId",
+            "options": [
+              {
+                "labelKey": "inspector.noStructure",
+                "value": "",
+              },
+              {
+                "label": "=A1",
+                "value": "168926d6-0000-4000-8000-000000000001",
+              },
+            ],
+            "readOnly": false,
+            "type": "structureNode",
+            "value": "168926d6-0000-4000-8000-000000000001",
+          },
+          {
+            "key": "page.locationNodeId",
+            "labelKey": "inspector.field.page.locationNodeId",
+            "options": [
+              {
+                "labelKey": "inspector.noStructure",
+                "value": "",
+              },
+              {
+                "label": "+S1",
+                "value": "168926d6-0000-4000-8000-000000000002",
+              },
+            ],
+            "readOnly": false,
+            "type": "structureNode",
+            "value": "168926d6-0000-4000-8000-000000000002",
+          },
+          {
+            "key": "page.gridSize",
+            "labelKey": "inspector.field.page.gridSize",
+            "max": 5000,
+            "min": 10,
+            "readOnly": false,
+            "type": "length",
+            "value": null,
+          },
+          {
+            "key": "page.templateId",
+            "labelKey": "inspector.field.page.templateId",
+            "options": [
+              {
+                "labelKey": "inspector.noTemplate",
+                "value": "",
+              },
+              {
+                "label": "Standard",
+                "value": "00000000-0000-4000-8000-000000000201",
+              },
+            ],
+            "readOnly": false,
+            "type": "enum",
+            "value": "00000000-0000-4000-8000-000000000201",
+          },
+        ],
+        "id": "general",
+        "labelKey": "inspector.group.general",
+      },
+    ],
+    "target": {
+      "id": "168926d6-0000-4000-8000-000000000003",
+      "type": "page",
+    },
+    "titleKey": "inspector.title.page",
+  },
+  "polyline": {
+    "count": 1,
+    "groups": [
+      {
+        "fields": [
+          {
+            "key": "object.layerId",
+            "labelKey": "inspector.field.object.layerId",
+            "options": [
+              {
+                "labelKey": "layers.builtin.graphics",
+                "value": "00000000-0000-4000-8000-000000000101",
+              },
+              {
+                "labelKey": "layers.builtin.text",
+                "value": "00000000-0000-4000-8000-000000000102",
+              },
+              {
+                "labelKey": "layers.builtin.dimensions",
+                "value": "00000000-0000-4000-8000-000000000103",
+              },
+              {
+                "labelKey": "layers.builtin.frame",
+                "value": "00000000-0000-4000-8000-000000000104",
+              },
+              {
+                "labelKey": "layers.builtin.symbols",
+                "value": "00000000-0000-4000-8000-000000000105",
+              },
+              {
+                "labelKey": "layers.builtin.deviceTexts",
+                "value": "00000000-0000-4000-8000-000000000106",
+              },
+              {
+                "labelKey": "layers.builtin.connectionNames",
+                "value": "00000000-0000-4000-8000-000000000107",
+              },
+            ],
+            "readOnly": false,
+            "type": "layer",
+            "value": "00000000-0000-4000-8000-000000000101",
+          },
+        ],
+        "id": "general",
+        "labelKey": "inspector.group.general",
+      },
+      {
+        "fields": [
+          {
+            "key": "geometry.closed",
+            "labelKey": "inspector.field.geometry.closed",
+            "readOnly": false,
+            "type": "boolean",
+            "value": true,
+          },
+        ],
+        "id": "geometry",
+        "labelKey": "inspector.group.geometry",
+      },
+      {
+        "fields": [
+          {
+            "key": "style.stroke.color",
+            "labelKey": "inspector.field.style.stroke.color",
+            "readOnly": false,
+            "type": "color",
+            "value": null,
+          },
+          {
+            "key": "style.stroke.width",
+            "labelKey": "inspector.field.style.stroke.width",
+            "max": 1000,
+            "min": 1,
+            "readOnly": false,
+            "type": "length",
+            "value": null,
+          },
+          {
+            "key": "style.stroke.lineType",
+            "labelKey": "inspector.field.style.stroke.lineType",
+            "options": [
+              {
+                "labelKey": "inspector.option.lineType.solid",
+                "value": "solid",
+              },
+              {
+                "labelKey": "inspector.option.lineType.dashed",
+                "value": "dashed",
+              },
+              {
+                "labelKey": "inspector.option.lineType.dotted",
+                "value": "dotted",
+              },
+              {
+                "labelKey": "inspector.option.lineType.dashDot",
+                "value": "dashDot",
+              },
+              {
+                "labelKey": "inspector.option.lineType.dashDotDot",
+                "value": "dashDotDot",
+              },
+            ],
+            "readOnly": false,
+            "type": "enum",
+            "value": null,
+          },
+          {
+            "key": "style.fill",
+            "labelKey": "inspector.field.style.fill",
+            "readOnly": false,
+            "type": "color",
+            "value": "#00ff00",
+          },
+        ],
+        "id": "style",
+        "labelKey": "inspector.group.style",
+      },
+    ],
+    "target": {
+      "ids": [
+        "1e99db25-0000-4000-8000-000000000002",
+      ],
+      "type": "objects",
+    },
+    "titleKey": "inspector.title.polyline",
+  },
+  "rectangle": {
+    "count": 1,
+    "groups": [
+      {
+        "fields": [
+          {
+            "key": "object.layerId",
+            "labelKey": "inspector.field.object.layerId",
+            "options": [
+              {
+                "labelKey": "layers.builtin.graphics",
+                "value": "00000000-0000-4000-8000-000000000101",
+              },
+              {
+                "labelKey": "layers.builtin.text",
+                "value": "00000000-0000-4000-8000-000000000102",
+              },
+              {
+                "labelKey": "layers.builtin.dimensions",
+                "value": "00000000-0000-4000-8000-000000000103",
+              },
+              {
+                "labelKey": "layers.builtin.frame",
+                "value": "00000000-0000-4000-8000-000000000104",
+              },
+              {
+                "labelKey": "layers.builtin.symbols",
+                "value": "00000000-0000-4000-8000-000000000105",
+              },
+              {
+                "labelKey": "layers.builtin.deviceTexts",
+                "value": "00000000-0000-4000-8000-000000000106",
+              },
+              {
+                "labelKey": "layers.builtin.connectionNames",
+                "value": "00000000-0000-4000-8000-000000000107",
+              },
+            ],
+            "readOnly": false,
+            "type": "layer",
+            "value": "00000000-0000-4000-8000-000000000101",
+          },
+        ],
+        "id": "general",
+        "labelKey": "inspector.group.general",
+      },
+      {
+        "fields": [
+          {
+            "key": "geometry.origin.x",
+            "labelKey": "inspector.field.geometry.origin.x",
+            "readOnly": false,
+            "type": "length",
+            "value": 10,
+          },
+          {
+            "key": "geometry.origin.y",
+            "labelKey": "inspector.field.geometry.origin.y",
+            "readOnly": false,
+            "type": "length",
+            "value": 20,
+          },
+          {
+            "key": "geometry.width",
+            "labelKey": "inspector.field.geometry.width",
+            "min": 1,
+            "readOnly": false,
+            "type": "length",
+            "value": 300,
+          },
+          {
+            "key": "geometry.height",
+            "labelKey": "inspector.field.geometry.height",
+            "min": 1,
+            "readOnly": false,
+            "type": "length",
+            "value": 200,
+          },
+        ],
+        "id": "geometry",
+        "labelKey": "inspector.group.geometry",
+      },
+      {
+        "fields": [
+          {
+            "key": "style.stroke.color",
+            "labelKey": "inspector.field.style.stroke.color",
+            "readOnly": false,
+            "type": "color",
+            "value": null,
+          },
+          {
+            "key": "style.stroke.width",
+            "labelKey": "inspector.field.style.stroke.width",
+            "max": 1000,
+            "min": 1,
+            "readOnly": false,
+            "type": "length",
+            "value": null,
+          },
+          {
+            "key": "style.stroke.lineType",
+            "labelKey": "inspector.field.style.stroke.lineType",
+            "options": [
+              {
+                "labelKey": "inspector.option.lineType.solid",
+                "value": "solid",
+              },
+              {
+                "labelKey": "inspector.option.lineType.dashed",
+                "value": "dashed",
+              },
+              {
+                "labelKey": "inspector.option.lineType.dotted",
+                "value": "dotted",
+              },
+              {
+                "labelKey": "inspector.option.lineType.dashDot",
+                "value": "dashDot",
+              },
+              {
+                "labelKey": "inspector.option.lineType.dashDotDot",
+                "value": "dashDotDot",
+              },
+            ],
+            "readOnly": false,
+            "type": "enum",
+            "value": null,
+          },
+          {
+            "key": "style.fill",
+            "labelKey": "inspector.field.style.fill",
+            "readOnly": false,
+            "type": "color",
+            "value": null,
+          },
+        ],
+        "id": "style",
+        "labelKey": "inspector.group.style",
+      },
+    ],
+    "target": {
+      "ids": [
+        "1e99db25-0000-4000-8000-000000000003",
+      ],
+      "type": "objects",
+    },
+    "titleKey": "inspector.title.rectangle",
+  },
+  "symbol": {
+    "count": 1,
+    "groups": [
+      {
+        "fields": [
+          {
+            "key": "object.layerId",
+            "labelKey": "inspector.field.object.layerId",
+            "options": [
+              {
+                "labelKey": "layers.builtin.graphics",
+                "value": "00000000-0000-4000-8000-000000000101",
+              },
+              {
+                "labelKey": "layers.builtin.text",
+                "value": "00000000-0000-4000-8000-000000000102",
+              },
+              {
+                "labelKey": "layers.builtin.dimensions",
+                "value": "00000000-0000-4000-8000-000000000103",
+              },
+              {
+                "labelKey": "layers.builtin.frame",
+                "value": "00000000-0000-4000-8000-000000000104",
+              },
+              {
+                "labelKey": "layers.builtin.symbols",
+                "value": "00000000-0000-4000-8000-000000000105",
+              },
+              {
+                "labelKey": "layers.builtin.deviceTexts",
+                "value": "00000000-0000-4000-8000-000000000106",
+              },
+              {
+                "labelKey": "layers.builtin.connectionNames",
+                "value": "00000000-0000-4000-8000-000000000107",
+              },
+            ],
+            "readOnly": false,
+            "type": "layer",
+            "value": "00000000-0000-4000-8000-000000000105",
+          },
+        ],
+        "id": "general",
+        "labelKey": "inspector.group.general",
+      },
+      {
+        "fields": [
+          {
+            "key": "device.designation",
+            "labelKey": "inspector.field.device.designation",
+            "readOnly": false,
+            "type": "designation",
+            "value": "=A1+S1-K1",
+          },
+          {
+            "key": "device.description",
+            "labelKey": "inspector.field.device.description",
+            "maxLength": 500,
+            "readOnly": false,
+            "type": "text",
+            "value": "Netzschütz",
+          },
+          {
+            "key": "device.functionNodeId",
+            "labelKey": "inspector.field.device.functionNodeId",
+            "options": [
+              {
+                "labelKey": "inspector.noStructure",
+                "value": "",
+              },
+              {
+                "label": "=A1",
+                "value": "168926d6-0000-4000-8000-000000000001",
+              },
+            ],
+            "readOnly": false,
+            "type": "structureNode",
+            "value": "168926d6-0000-4000-8000-000000000001",
+          },
+          {
+            "key": "device.locationNodeId",
+            "labelKey": "inspector.field.device.locationNodeId",
+            "options": [
+              {
+                "labelKey": "inspector.noStructure",
+                "value": "",
+              },
+              {
+                "label": "+S1",
+                "value": "168926d6-0000-4000-8000-000000000002",
+              },
+            ],
+            "readOnly": false,
+            "type": "structureNode",
+            "value": "168926d6-0000-4000-8000-000000000002",
+          },
+        ],
+        "id": "device",
+        "labelKey": "inspector.group.device",
+      },
+      {
+        "fields": [
+          {
+            "key": "symbol.name",
+            "labelKey": "inspector.field.symbol.name",
+            "readOnly": true,
+            "type": "text",
+            "value": "Testspule",
+          },
+          {
+            "key": "symbol.functionKind",
+            "labelKey": "inspector.field.symbol.functionKind",
+            "options": [
+              {
+                "labelKey": "functions.contactorCoil",
+                "value": "contactorCoil",
+              },
+            ],
+            "readOnly": true,
+            "type": "enum",
+            "value": "contactorCoil",
+          },
+          {
+            "key": "symbol.rotation",
+            "labelKey": "inspector.field.symbol.rotation",
+            "max": 270000,
+            "min": 0,
+            "readOnly": false,
+            "type": "angle",
+            "value": 0,
+          },
+          {
+            "key": "symbol.mirrored",
+            "labelKey": "inspector.field.symbol.mirrored",
+            "readOnly": false,
+            "type": "boolean",
+            "value": false,
+          },
+          {
+            "key": "symbol.role",
+            "labelKey": "inspector.field.symbol.role",
+            "options": [
+              {
+                "labelKey": "inspector.option.role.main",
+                "value": "main",
+              },
+              {
+                "labelKey": "inspector.option.role.secondary",
+                "value": "secondary",
+              },
+            ],
+            "readOnly": false,
+            "type": "enum",
+            "value": "main",
+          },
+          {
+            "key": "symbol.connectionName.c1",
+            "labelKey": "inspector.field.symbol.connectionName",
+            "maxLength": 16,
+            "readOnly": false,
+            "type": "text",
+            "value": "A1",
+          },
+          {
+            "key": "symbol.connectionName.c2",
+            "labelKey": "inspector.field.symbol.connectionName",
+            "maxLength": 16,
+            "readOnly": false,
+            "type": "text",
+            "value": "A2",
+          },
+          {
+            "key": "symbol.textVisible.designation",
+            "labelKey": "inspector.field.symbol.textVisible",
+            "readOnly": false,
+            "type": "boolean",
+            "value": true,
+          },
+          {
+            "key": "symbol.textVisible.description",
+            "labelKey": "inspector.field.symbol.textVisible",
+            "readOnly": false,
+            "type": "boolean",
+            "value": true,
+          },
+        ],
+        "id": "symbol",
+        "labelKey": "inspector.group.symbol",
+      },
+      {
+        "fields": [
+          {
+            "key": "geometry.position.x",
+            "labelKey": "inspector.field.geometry.position.x",
+            "readOnly": false,
+            "type": "length",
+            "value": 6000,
+          },
+          {
+            "key": "geometry.position.y",
+            "labelKey": "inspector.field.geometry.position.y",
+            "readOnly": false,
+            "type": "length",
+            "value": 5000,
+          },
+        ],
+        "id": "geometry",
+        "labelKey": "inspector.group.geometry",
+      },
+      {
+        "fields": [
+          {
+            "key": "device.property.remark",
+            "labelKey": "deviceProperties.remark",
+            "maxLength": 1000,
+            "readOnly": false,
+            "type": "text",
+            "value": "",
+          },
+          {
+            "key": "device.property.technicalData",
+            "labelKey": "deviceProperties.technicalData",
+            "maxLength": 1000,
+            "readOnly": false,
+            "type": "text",
+            "value": "",
+          },
+        ],
+        "id": "deviceProperties",
+        "labelKey": "inspector.group.deviceProperties",
+      },
+    ],
+    "target": {
+      "ids": [
+        "168926d6-0000-4000-8000-00000000000f",
+      ],
+      "type": "objects",
+    },
+    "titleKey": "inspector.title.symbol",
+  },
+  "text": {
+    "count": 1,
+    "groups": [
+      {
+        "fields": [
+          {
+            "key": "object.layerId",
+            "labelKey": "inspector.field.object.layerId",
+            "options": [
+              {
+                "labelKey": "layers.builtin.graphics",
+                "value": "00000000-0000-4000-8000-000000000101",
+              },
+              {
+                "labelKey": "layers.builtin.text",
+                "value": "00000000-0000-4000-8000-000000000102",
+              },
+              {
+                "labelKey": "layers.builtin.dimensions",
+                "value": "00000000-0000-4000-8000-000000000103",
+              },
+              {
+                "labelKey": "layers.builtin.frame",
+                "value": "00000000-0000-4000-8000-000000000104",
+              },
+              {
+                "labelKey": "layers.builtin.symbols",
+                "value": "00000000-0000-4000-8000-000000000105",
+              },
+              {
+                "labelKey": "layers.builtin.deviceTexts",
+                "value": "00000000-0000-4000-8000-000000000106",
+              },
+              {
+                "labelKey": "layers.builtin.connectionNames",
+                "value": "00000000-0000-4000-8000-000000000107",
+              },
+            ],
+            "readOnly": false,
+            "type": "layer",
+            "value": "00000000-0000-4000-8000-000000000102",
+          },
+        ],
+        "id": "general",
+        "labelKey": "inspector.group.general",
+      },
+      {
+        "fields": [
+          {
+            "key": "geometry.position.x",
+            "labelKey": "inspector.field.geometry.position.x",
+            "readOnly": false,
+            "type": "length",
+            "value": 700,
+          },
+          {
+            "key": "geometry.position.y",
+            "labelKey": "inspector.field.geometry.position.y",
+            "readOnly": false,
+            "type": "length",
+            "value": 700,
+          },
+        ],
+        "id": "geometry",
+        "labelKey": "inspector.group.geometry",
+      },
+      {
+        "fields": [
+          {
+            "key": "text.content",
+            "labelKey": "inspector.field.text.content",
+            "maxLength": 2000,
+            "readOnly": false,
+            "type": "multilineText",
+            "value": "Hallo",
+          },
+          {
+            "key": "text.height",
+            "labelKey": "inspector.field.text.height",
+            "max": 10000,
+            "min": 50,
+            "readOnly": false,
+            "type": "length",
+            "value": 350,
+          },
+          {
+            "key": "text.rotation",
+            "labelKey": "inspector.field.text.rotation",
+            "max": 359999,
+            "min": 0,
+            "readOnly": false,
+            "type": "angle",
+            "value": 0,
+          },
+          {
+            "key": "text.hAlign",
+            "labelKey": "inspector.field.text.hAlign",
+            "options": [
+              {
+                "labelKey": "inspector.option.hAlign.left",
+                "value": "left",
+              },
+              {
+                "labelKey": "inspector.option.hAlign.center",
+                "value": "center",
+              },
+              {
+                "labelKey": "inspector.option.hAlign.right",
+                "value": "right",
+              },
+            ],
+            "readOnly": false,
+            "type": "enum",
+            "value": "left",
+          },
+          {
+            "key": "text.vAlign",
+            "labelKey": "inspector.field.text.vAlign",
+            "options": [
+              {
+                "labelKey": "inspector.option.vAlign.top",
+                "value": "top",
+              },
+              {
+                "labelKey": "inspector.option.vAlign.middle",
+                "value": "middle",
+              },
+              {
+                "labelKey": "inspector.option.vAlign.baseline",
+                "value": "baseline",
+              },
+              {
+                "labelKey": "inspector.option.vAlign.bottom",
+                "value": "bottom",
+              },
+            ],
+            "readOnly": false,
+            "type": "enum",
+            "value": "baseline",
+          },
+        ],
+        "id": "text",
+        "labelKey": "inspector.group.text",
+      },
+      {
+        "fields": [
+          {
+            "key": "text.color",
+            "labelKey": "inspector.field.text.color",
+            "readOnly": false,
+            "type": "color",
+            "value": null,
+          },
+        ],
+        "id": "style",
+        "labelKey": "inspector.group.style",
+      },
+    ],
+    "target": {
+      "ids": [
+        "1e99db25-0000-4000-8000-000000000006",
+      ],
+      "type": "objects",
+    },
+    "titleKey": "inspector.title.text",
+  },
+}
+`;
+
+exports[`Navigator > Baum für das Golden-Gerätedokument (Snapshot) 1`] = `
+[
+  {
+    "children": [
+      {
+        "children": [
+          {
+            "description": "Netzschütz",
+            "deviceId": "168926d6-0000-4000-8000-00000000000b",
+            "label": "=A1+S1-K1",
+            "placed": true,
+            "representations": [
+              {
+                "functionKind": "contactorCoil",
+                "objectId": "168926d6-0000-4000-8000-00000000000f",
+                "pageId": "168926d6-0000-4000-8000-000000000003",
+                "pageLabel": "=A1+S1/1",
+                "role": "main",
+                "symbolName": "Testspule",
+              },
+              {
+                "functionKind": "contactNO",
+                "objectId": "168926d6-0000-4000-8000-000000000012",
+                "pageId": "168926d6-0000-4000-8000-000000000004",
+                "pageLabel": "=A1+S1/2",
+                "role": "secondary",
+                "symbolName": "Testschließer",
+              },
+              {
+                "functionKind": "contactNC",
+                "objectId": "168926d6-0000-4000-8000-000000000013",
+                "pageId": "168926d6-0000-4000-8000-000000000004",
+                "pageLabel": "=A1+S1/2",
+                "role": "secondary",
+                "symbolName": "Testöffner",
+              },
+            ],
+            "type": "device",
+          },
+          {
+            "description": "Hilfsrelais",
+            "deviceId": "168926d6-0000-4000-8000-00000000000c",
+            "label": "=A1+S1-K2",
+            "placed": true,
+            "representations": [
+              {
+                "functionKind": "contactNO",
+                "objectId": "168926d6-0000-4000-8000-000000000014",
+                "pageId": "168926d6-0000-4000-8000-000000000003",
+                "pageLabel": "=A1+S1/1",
+                "role": "secondary",
+                "symbolName": "Testschließer",
+              },
+              {
+                "functionKind": "contactNO",
+                "objectId": "168926d6-0000-4000-8000-000000000015",
+                "pageId": "168926d6-0000-4000-8000-000000000003",
+                "pageLabel": "=A1+S1/1",
+                "role": "secondary",
+                "symbolName": "Testschließer",
+              },
+              {
+                "functionKind": "contactNO",
+                "objectId": "168926d6-0000-4000-8000-000000000016",
+                "pageId": "168926d6-0000-4000-8000-000000000003",
+                "pageLabel": "=A1+S1/1",
+                "role": "secondary",
+                "symbolName": "Testschließer",
+              },
+              {
+                "functionKind": "contactNO",
+                "objectId": "168926d6-0000-4000-8000-000000000017",
+                "pageId": "168926d6-0000-4000-8000-000000000003",
+                "pageLabel": "=A1+S1/1",
+                "role": "secondary",
+                "symbolName": "Testschließer",
+              },
+              {
+                "functionKind": "contactNO",
+                "objectId": "168926d6-0000-4000-8000-000000000018",
+                "pageId": "168926d6-0000-4000-8000-000000000003",
+                "pageLabel": "=A1+S1/1",
+                "role": "secondary",
+                "symbolName": "Testschließer",
+              },
+              {
+                "functionKind": "contactNO",
+                "objectId": "168926d6-0000-4000-8000-000000000019",
+                "pageId": "168926d6-0000-4000-8000-000000000003",
+                "pageLabel": "=A1+S1/1",
+                "role": "secondary",
+                "symbolName": "Testschließer",
+              },
+              {
+                "functionKind": "contactNO",
+                "objectId": "168926d6-0000-4000-8000-00000000001a",
+                "pageId": "168926d6-0000-4000-8000-000000000003",
+                "pageLabel": "=A1+S1/1",
+                "role": "secondary",
+                "symbolName": "Testschließer",
+              },
+              {
+                "functionKind": "contactNO",
+                "objectId": "168926d6-0000-4000-8000-00000000001b",
+                "pageId": "168926d6-0000-4000-8000-000000000003",
+                "pageLabel": "=A1+S1/1",
+                "role": "secondary",
+                "symbolName": "Testschließer",
+              },
+            ],
+            "type": "device",
+          },
+          {
+            "description": "Förderband",
+            "deviceId": "168926d6-0000-4000-8000-00000000000d",
+            "label": "=A1+S1-M1",
+            "placed": true,
+            "representations": [
+              {
+                "functionKind": "motor",
+                "objectId": "168926d6-0000-4000-8000-000000000010",
+                "pageId": "168926d6-0000-4000-8000-000000000003",
+                "pageLabel": "=A1+S1/1",
+                "role": "main",
+                "symbolName": "Testmotor",
+              },
+            ],
+            "type": "device",
+          },
+          {
+            "description": "Reserve (nicht platziert)",
+            "deviceId": "168926d6-0000-4000-8000-00000000000e",
+            "label": "=A1+S1-Q1",
+            "placed": false,
+            "representations": [],
+            "type": "device",
+          },
+        ],
+        "id": "168926d6-0000-4000-8000-000000000002",
+        "label": "+S1",
+        "type": "structure",
+      },
+    ],
+    "id": "168926d6-0000-4000-8000-000000000001",
+    "label": "=A1",
+    "type": "structure",
+  },
+]
+`;

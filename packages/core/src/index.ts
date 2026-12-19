@@ -11,3 +11,5 @@ export * from './commands/index';
 export * from './queries/index';
 export * from './titleblock/index';
 export * from './symbols/index';
+export * from './inspector/index';
+export * from './navigator/index';

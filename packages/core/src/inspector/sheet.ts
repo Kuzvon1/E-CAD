@@ -1,0 +1,420 @@
+import type { DocumentState } from '../contracts/commands';
+import type { Device } from '../contracts/device';
+import { DeviceLimits, KnownDevicePropertyKeys } from '../contracts/device';
+import type { EntityId, PageObject, StructureAspect } from '../contracts/document';
+import {
+  DimensionOrientations,
+  LineTypes,
+  PageFormatIds,
+  PageObjectLimits,
+  PageOrientations,
+  TextHAligns,
+  TextVAligns,
+} from '../contracts/document';
+import type {
+  BuildPropertySheet,
+  PropertyField,
+  PropertyFieldType,
+  PropertyGroup,
+  PropertyOption,
+  PropertySheet,
+  PropertySheetContext,
+  PropertyTarget,
+  PropertyValue,
+} from '../contracts/inspector';
+import { SymbolRotations } from '../contracts/symbol';
+import { designationKeyFromNodes } from './labels';
+import { ConnectionNamePrefix, DevicePropertyPrefix, TextVisiblePrefix } from './keys';
+
+interface Entry {
+  readonly group: string;
+  readonly field: PropertyField;
+}
+
+interface FieldExtra {
+  readonly options?: readonly PropertyOption[];
+  readonly min?: number;
+  readonly max?: number;
+  readonly maxLength?: number;
+  readonly readOnly?: boolean;
+  readonly labelKey?: string;
+}
+
+function field(
+  group: string,
+  key: string,
+  type: PropertyFieldType,
+  value: PropertyValue,
+  extra: FieldExtra = {},
+): Entry {
+  return {
+    group,
+    field: {
+      key,
+      labelKey: extra.labelKey ?? `inspector.field.${key}`,
+      type,
+      value,
+      readOnly: extra.readOnly ?? false,
+      ...(extra.options === undefined ? {} : { options: extra.options }),
+      ...(extra.min === undefined ? {} : { min: extra.min }),
+      ...(extra.max === undefined ? {} : { max: extra.max }),
+      ...(extra.maxLength === undefined ? {} : { maxLength: extra.maxLength }),
+    },
+  };
+}
+
+const enumOptions = (prefix: string, values: readonly string[]): PropertyOption[] =>
+  values.map((v) => ({ value: v, labelKey: `inspector.option.${prefix}.${v}` }));
+
+function layerOptions(state: DocumentState): PropertyOption[] {
+  return [...state.layers.values()]
+    .sort((a, b) => a.sortOrder - b.sortOrder || (a.id < b.id ? -1 : 1))
+    .map((l) =>
+      l.builtinKey === null
+        ? { value: l.id, label: l.name }
+        : { value: l.id, labelKey: `layers.builtin.${l.builtinKey}` },
+    );
+}
+
+/** Auswahl der Strukturknoten eines Aspekts (Wert = ID, '' = keine Zuordnung). */
+export function structureOptions(state: DocumentState, aspect: StructureAspect): PropertyOption[] {
+  const style = state.settings.designationStyle;
+  const nodes = [...state.structureNodes.values()].filter((n) => n.aspect === aspect);
+  const labelled = nodes.map((n) => ({ n, label: designationKeyFromNodes(state, n.id, style) }));
+  labelled.sort((a, b) => (a.label < b.label ? -1 : a.label > b.label ? 1 : 0));
+  return [
+    { value: '', labelKey: 'inspector.noStructure' },
+    ...labelled.map((x) => ({ value: x.n.id, label: x.label })),
+  ];
+}
+
+function strokeFields(o: Extract<PageObject, { stroke: unknown }>): Entry[] {
+  return [
+    field('style', 'style.stroke.color', 'color', o.stroke.color),
+    field('style', 'style.stroke.width', 'length', o.stroke.width, {
+      min: 1,
+      max: PageObjectLimits.maxLineWidth,
+    }),
+    field('style', 'style.stroke.lineType', 'enum', o.stroke.lineType, {
+      options: enumOptions('lineType', LineTypes),
+    }),
+  ];
+}
+
+function symbolFields(state: DocumentState, o: Extract<PageObject, { kind: 'symbol' }>): Entry[] {
+  const out: Entry[] = [];
+  const sym = state.projectSymbols.get(o.symbolId);
+  const def = sym?.definition;
+  out.push(
+    field('geometry', 'geometry.position.x', 'length', o.position.x),
+    field('geometry', 'geometry.position.y', 'length', o.position.y),
+    field('symbol', 'symbol.name', 'text', def?.name.de ?? '', { readOnly: true }),
+    field('symbol', 'symbol.functionKind', 'enum', def?.functionKind ?? '', {
+      readOnly: true,
+      options:
+        def === undefined
+          ? []
+          : [{ value: def.functionKind, labelKey: `functions.${def.functionKind}` }],
+    }),
+    field('symbol', 'symbol.rotation', 'angle', o.rotation, {
+      min: 0,
+      max: SymbolRotations[SymbolRotations.length - 1] ?? 270_000,
+    }),
+    field('symbol', 'symbol.mirrored', 'boolean', o.mirrored),
+    field('symbol', 'symbol.role', 'enum', o.role, {
+      options: enumOptions('role', ['main', 'secondary']),
+    }),
+  );
+  if (def !== undefined) {
+    for (const c of def.connections) {
+      out.push(
+        field(
+          'symbol',
+          `${ConnectionNamePrefix}${c.id}`,
+          'text',
+          o.connectionNames[c.id] ?? c.defaultName,
+          { maxLength: 16, labelKey: 'inspector.field.symbol.connectionName' },
+        ),
+      );
+    }
+    for (const s of def.textSlots) {
+      out.push(
+        field(
+          'symbol',
+          `${TextVisiblePrefix}${s.key}`,
+          'boolean',
+          o.textPlacements[s.key]?.visible ?? true,
+          { labelKey: 'inspector.field.symbol.textVisible' },
+        ),
+      );
+    }
+  }
+  return out;
+}
+
+function objectEntries(state: DocumentState, o: PageObject): Entry[] {
+  const out: Entry[] = [
+    field('general', 'object.layerId', 'layer', o.layerId, { options: layerOptions(state) }),
+  ];
+  switch (o.kind) {
+    case 'line':
+      out.push(
+        field('geometry', 'geometry.start.x', 'length', o.start.x),
+        field('geometry', 'geometry.start.y', 'length', o.start.y),
+        field('geometry', 'geometry.end.x', 'length', o.end.x),
+        field('geometry', 'geometry.end.y', 'length', o.end.y),
+        ...strokeFields(o),
+      );
+      break;
+    case 'polyline':
+      out.push(field('geometry', 'geometry.closed', 'boolean', o.closed), ...strokeFields(o));
+      if (o.closed) out.push(field('style', 'style.fill', 'color', o.fill));
+      break;
+    case 'rectangle':
+      out.push(
+        field('geometry', 'geometry.origin.x', 'length', o.origin.x),
+        field('geometry', 'geometry.origin.y', 'length', o.origin.y),
+        field('geometry', 'geometry.width', 'length', o.width, { min: 1 }),
+        field('geometry', 'geometry.height', 'length', o.height, { min: 1 }),
+        ...strokeFields(o),
+        field('style', 'style.fill', 'color', o.fill),
+      );
+      break;
+    case 'circle':
+      out.push(
+        field('geometry', 'geometry.center.x', 'length', o.center.x),
+        field('geometry', 'geometry.center.y', 'length', o.center.y),
+        field('geometry', 'geometry.radius', 'length', o.radius, { min: 1 }),
+        ...strokeFields(o),
+        field('style', 'style.fill', 'color', o.fill),
+      );
+      break;
+    case 'arc':
+      out.push(
+        field('geometry', 'geometry.center.x', 'length', o.center.x),
+        field('geometry', 'geometry.center.y', 'length', o.center.y),
+        field('geometry', 'geometry.radius', 'length', o.radius, { min: 1 }),
+        field('geometry', 'arc.startAngle', 'angle', o.startAngle, { min: 0, max: 359_999 }),
+        field('geometry', 'arc.sweepAngle', 'angle', o.sweepAngle, { min: -359_999, max: 359_999 }),
+        ...strokeFields(o),
+      );
+      break;
+    case 'text':
+      out.push(
+        field('geometry', 'geometry.position.x', 'length', o.position.x),
+        field('geometry', 'geometry.position.y', 'length', o.position.y),
+        field('text', 'text.content', 'multilineText', o.content, {
+          maxLength: PageObjectLimits.maxTextLength,
+        }),
+        field('text', 'text.height', 'length', o.height, {
+          min: PageObjectLimits.minTextHeight,
+          max: PageObjectLimits.maxTextHeight,
+        }),
+        field('text', 'text.rotation', 'angle', o.rotation, { min: 0, max: 359_999 }),
+        field('text', 'text.hAlign', 'enum', o.hAlign, {
+          options: enumOptions('hAlign', TextHAligns),
+        }),
+        field('text', 'text.vAlign', 'enum', o.vAlign, {
+          options: enumOptions('vAlign', TextVAligns),
+        }),
+        field('style', 'text.color', 'color', o.color),
+      );
+      break;
+    case 'dimension':
+      out.push(
+        field('geometry', 'geometry.start.x', 'length', o.start.x),
+        field('geometry', 'geometry.start.y', 'length', o.start.y),
+        field('geometry', 'geometry.end.x', 'length', o.end.x),
+        field('geometry', 'geometry.end.y', 'length', o.end.y),
+        field('dimension', 'dimension.orientation', 'enum', o.orientation, {
+          options: enumOptions('dimensionOrientation', DimensionOrientations),
+        }),
+        field('dimension', 'dimension.offset', 'length', o.offset),
+        field('dimension', 'dimension.decimals', 'integer', o.decimals, { min: 0, max: 2 }),
+        field('dimension', 'dimension.textOverride', 'text', o.textOverride),
+        field('dimension', 'dimension.textHeight', 'length', o.textHeight, {
+          min: PageObjectLimits.minTextHeight,
+          max: PageObjectLimits.maxTextHeight,
+        }),
+        ...strokeFields(o),
+      );
+      break;
+    case 'symbol':
+      out.push(...symbolFields(state, o));
+      break;
+  }
+  return out;
+}
+
+function deviceEntries(
+  state: DocumentState,
+  d: Device,
+  ctx: PropertySheetContext,
+  withStructure: boolean,
+): Entry[] {
+  const out: Entry[] = [];
+  if (withStructure) {
+    out.push(
+      field(
+        'device',
+        'device.designation',
+        'designation',
+        ctx.formatDesignation(d, { mode: 'full' }),
+      ),
+    );
+  }
+  out.push(
+    field('device', 'device.description', 'text', d.description, {
+      maxLength: DeviceLimits.descriptionMaxLength,
+    }),
+  );
+  if (withStructure) {
+    out.push(
+      field('device', 'device.functionNodeId', 'structureNode', d.functionNodeId ?? '', {
+        options: structureOptions(state, 'function'),
+      }),
+      field('device', 'device.locationNodeId', 'structureNode', d.locationNodeId ?? '', {
+        options: structureOptions(state, 'location'),
+      }),
+    );
+  }
+  const keys = new Set<string>([...KnownDevicePropertyKeys, ...Object.keys(d.properties)]);
+  for (const k of [...keys].sort()) {
+    out.push(
+      field('deviceProperties', `${DevicePropertyPrefix}${k}`, 'text', d.properties[k] ?? '', {
+        maxLength: DeviceLimits.propertyValueMaxLength,
+        labelKey: `deviceProperties.${k}`,
+      }),
+    );
+  }
+  return out;
+}
+
+const GROUP_ORDER = [
+  'general',
+  'device',
+  'symbol',
+  'geometry',
+  'text',
+  'dimension',
+  'style',
+  'deviceProperties',
+];
+
+function mergeEntries(lists: readonly (readonly Entry[])[]): PropertyGroup[] {
+  const first = lists[0];
+  if (first === undefined) return [];
+  const maps = lists.map((l) => new Map(l.map((e) => [e.field.key, e] as const)));
+  const merged: Entry[] = [];
+  for (const e of first) {
+    const all = maps.map((m) => m.get(e.field.key));
+    if (all.some((x) => x === undefined)) continue;
+    const entries = all as Entry[];
+    const same = entries.every((x) => x.field.value === e.field.value);
+    merged.push({
+      group: e.group,
+      field: {
+        ...e.field,
+        value: same ? e.field.value : { mixed: true },
+        readOnly: entries.some((x) => x.field.readOnly),
+      },
+    });
+  }
+  const groups = new Map<string, PropertyField[]>();
+  for (const e of merged) {
+    const list = groups.get(e.group);
+    if (list === undefined) groups.set(e.group, [e.field]);
+    else list.push(e.field);
+  }
+  const ids = [...groups.keys()].sort(
+    (a, b) =>
+      (GROUP_ORDER.indexOf(a) + 1 || 99) - (GROUP_ORDER.indexOf(b) + 1 || 99) || (a < b ? -1 : 1),
+  );
+  return ids.map((id) => ({ id, labelKey: `inspector.group.${id}`, fields: groups.get(id) ?? [] }));
+}
+
+function emptySheet(target: PropertyTarget, titleKey: string): PropertySheet {
+  return { target, titleKey, count: 0, groups: [] };
+}
+
+/**
+ * Felder je Ziel (Schlüssel und Verhalten siehe `inspector/keys.ts`). Bei Mehrfachauswahl nur Felder,
+ * die ALLE Ziele haben; abweichende Werte als `{ mixed: true }`. Kennzeichen, Funktions- und Ortszuordnung
+ * erscheinen nur, wenn alle Instanzen zum selben Betriebsmittel gehören.
+ */
+export const buildPropertySheet: BuildPropertySheet = (state, target, context) => {
+  switch (target.type) {
+    case 'page': {
+      const p = state.pages.get(target.id);
+      if (p === undefined) return emptySheet(target, 'inspector.title.page');
+      const entries: Entry[] = [
+        field('general', 'page.kind', 'enum', p.kind, {
+          readOnly: true,
+          options: enumOptions('pageKind', [p.kind]),
+        }),
+        field('general', 'page.title', 'text', p.title, { maxLength: 200 }),
+        field('general', 'page.number', 'integer', p.number, { min: 1, max: 99_999 }),
+        field('general', 'page.format', 'enum', p.format, {
+          options: PageFormatIds.map((f) => ({ value: f, label: f })),
+        }),
+        field('general', 'page.orientation', 'enum', p.orientation, {
+          options: enumOptions('pageOrientation', PageOrientations),
+        }),
+        field('general', 'page.functionNodeId', 'structureNode', p.functionNodeId ?? '', {
+          options: structureOptions(state, 'function'),
+        }),
+        field('general', 'page.locationNodeId', 'structureNode', p.locationNodeId ?? '', {
+          options: structureOptions(state, 'location'),
+        }),
+        field('general', 'page.gridSize', 'length', p.gridSize, { min: 10, max: 5_000 }),
+        field('general', 'page.templateId', 'enum', p.templateId ?? '', {
+          options: [
+            { value: '', labelKey: 'inspector.noTemplate' },
+            ...[...state.titleBlockTemplates.values()]
+              .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))
+              .map((t) => ({ value: t.id, label: t.name })),
+          ],
+        }),
+      ];
+      return {
+        target,
+        titleKey: 'inspector.title.page',
+        count: 1,
+        groups: mergeEntries([entries]),
+      };
+    }
+    case 'device': {
+      const d = state.devices.get(target.id);
+      if (d === undefined) return emptySheet(target, 'inspector.title.device');
+      return {
+        target,
+        titleKey: 'inspector.title.device',
+        count: 1,
+        groups: mergeEntries([deviceEntries(state, d, context, true)]),
+      };
+    }
+    case 'objects': {
+      const objects: PageObject[] = [];
+      for (const id of new Set<EntityId>(target.ids)) {
+        const o = state.pageObjects.get(id);
+        if (o !== undefined) objects.push(o);
+      }
+      if (objects.length === 0) return emptySheet(target, 'inspector.title.objects');
+      const kinds = new Set(objects.map((o) => o.kind));
+      const only = kinds.size === 1 ? [...kinds][0] : undefined;
+      const titleKey = only === undefined ? 'inspector.title.mixed' : `inspector.title.${only}`;
+      const deviceIds = objects.map((o) => (o.kind === 'symbol' ? o.deviceId : null));
+      const distinct = new Set(deviceIds);
+      const lists: Entry[][] = objects.map((o) => {
+        const entries = objectEntries(state, o);
+        if (o.kind === 'symbol' && o.deviceId !== null) {
+          const d = state.devices.get(o.deviceId);
+          if (d !== undefined)
+            entries.push(...deviceEntries(state, d, context, distinct.size === 1));
+        }
+        return entries;
+      });
+      return { target, titleKey, count: objects.length, groups: mergeEntries(lists) };
+    }
+  }
+};
