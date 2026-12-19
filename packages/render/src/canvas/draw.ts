@@ -120,6 +120,7 @@ export const OverlayColors = {
   intersectBox: '#2e9d4a',
   snap: '#d93025',
   preview: '#e37400',
+  connection: '#d93025',
 } as const;
 
 /** Zeichnet das Overlay (Auswahl, Hover, Vorschau, Auswahlrahmen, Fangmarke). */
@@ -176,6 +177,19 @@ export function drawOverlay(
     ctx.rect(box.minX, box.minY, box.maxX - box.minX, box.maxY - box.minY);
     ctx.stroke();
     ctx.setLineDash([]);
+  }
+  if (overlay.connectionMarkers !== undefined && overlay.connectionMarkers.length > 0) {
+    // Bildschirmgröße fest: Radius 4 px
+    const rad = 4 * css;
+    ctx.lineWidth = px * 1.5;
+    ctx.strokeStyle = OverlayColors.connection;
+    ctx.setLineDash([]);
+    ctx.beginPath();
+    for (const m of overlay.connectionMarkers) {
+      ctx.moveTo(m.x + rad, m.y);
+      ctx.arc(m.x, m.y, rad, 0, Math.PI * 2);
+    }
+    ctx.stroke();
   }
   if (overlay.snapMarker) {
     const { point } = overlay.snapMarker;
