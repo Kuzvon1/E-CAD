@@ -3,11 +3,11 @@
 Stand: 2026-12-19 – M1 abgeschlossen (Reviewer-Freigabe nach Runde 2, `pnpm run ci` grün).
 
 ## Aktueller Meilenstein
-M2 – Symbole und Betriebsmittel (nicht begonnen)
+M2 – Symbole und Betriebsmittel (Planung und Contracts fertig, `docs/plans/M2.md`; Grundsatzentscheidungen beim Anwender)
 
 ## Nächster Schritt
-1. architect-Agent plant M2 (Symbolformat mit Anschlusspunkten und Varianten, Symbolbibliothek IEC 60617 selbst gezeichnet, Symbol-Editor, Betriebsmittel mit mehreren Darstellungen, BMK nach IEC 81346 mit Auto-BMK, Navigator/Eigenschaftenfenster, Kopieren/Einfügen/Drehen/Spiegeln) und legt die Contracts in `packages/core/src/contracts/` an.
-2. Dabei die Contract-Wünsche aus „Offene Punkte“ (Abschnitt Contracts) einarbeiten.
+1. Anwender bestätigt die offenen Entscheidungen aus `docs/plans/M2.md` (Symbolformat, Kopie im Projekt, Lizenz der Symbolbibliothek, Anschlussraster, Datenmodell).
+2. Welle 1 parallel starten: T1a (core-engine), T4 (standards-expert), T5a (symbol-librarian).
 
 ## Was M1 liefert
 - `packages/core`: Geometrie in 1/100 mm (Integer, y nach unten), Dokumentmodell (Projekt, Struktur `=`/`+`, Seiten A4–A0 hoch/quer, Seitentypen, Layer, sieben Objektarten Linie/Polylinie/Rechteck/Kreis/Bogen/Text/Bemaßung), ChangeSets mit Validierung, Undo/Redo (Merge-Fenster 1 s, Limit 500), Commands, R-Baum, Seitenabfragen und Seitenbaum, Kennzeichen nach IEC 81346, Rahmenraster (gerade Feldteilung), Schriftfeldvorlagen mit Platzhalterfeldern.
@@ -61,12 +61,12 @@ M2 – Symbole und Betriebsmittel (nicht begonnen)
 - Ortsknoten ohne Seiten erscheinen nicht im Seitenbaum (`PageTreeOptions` erweitern).
 - Rahmen: Zentriermarken nach ISO 5457 fehlen; Seitenkennung ohne Dokumentart nach IEC 61355.
 - Standard-Schriftfeld optisch verbessern (Vorschläge aus T1b).
-### Contracts (für den architect)
-- Text-DrawCommand dokumentieren (Anker auf der Grundlinie, `vAlign='baseline'`).
-- `minSegment` in `LineTypePatterns` erwähnt, aber nicht vorhanden.
-- `setLayers` kann Layer nur ausblenden, nicht wieder einblenden.
-- Optional `UndoStack.discardTop`, `TextLayoutResult`; Reset-Semantik von `PageQueries.update` klären.
-- Eigene ErrorCodes für `STALE_COMPANION_FILE` und `UNEXPECTED_SCHEMA_OBJECT` statt `params.reason`.
+### Contracts (für den architect) – mit M2-Planung erledigt (2026-12-19)
+- ✓ Text-DrawCommand dokumentiert (Anker auf der Grundlinie, `vAlign='baseline'`) in `render.ts`.
+- ✓ `minSegment`: Kommentar in `document.ts` korrigiert (keine Mindestlänge im Dokument, Bildschirm ≥ 1 Gerätepixel).
+- ✓ `setLayers`: Semantik dokumentiert (Wieder-Einblenden erfordert neue Display-Liste) in `render.ts`.
+- ✓ `UndoStack.discardTop` im Contract; Reset-Semantik `PageQueries.update` (`delta = null`) dokumentiert. `TextLayoutResult` bleibt intern in core (kein Paket außer render braucht ihn, render nutzt core `layoutText`).
+- ✓ ErrorCodes `STALE_COMPANION_FILE`, `UNEXPECTED_SCHEMA_OBJECT` (und `INVALID_SYMBOL_LIBRARY`) ergänzt inkl. de/en; Umstellung in db ist Teil von T1a.
 ### Aus M0
 - H3-3 (db): Absturzfenster zwischen Beiseiteschaffen der Begleitdateien und Rename – als bekannte Grenze akzeptiert.
 - Migrations-Backup sichert nur die Hauptdatei, nicht ein daneben liegendes `-wal`.

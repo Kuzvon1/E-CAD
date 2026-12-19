@@ -18,3 +18,7 @@ Eine überholte Entscheidung wird nicht gelöscht, sondern durch ein neues ADR m
 | [0011](0011-spatial-index.md) | Spatial Index (eigener R-Baum) | angenommen |
 | [0012](0012-schriftfeld-vorlagen-und-projektvorlagen.md) | Rahmen-/Schriftfeld-Vorlagen (eigenes JSON-Format) und Projektvorlagen | angenommen |
 | [0013](0013-datenfluss-dokument-main-renderer.md) | Datenfluss des Dokumentmodells zwischen Renderer und Main | angenommen |
+| [0014](0014-symbolformat-und-speicherung.md) | Symbolformat (eigenes JSON, SVG erzeugt) und Speicherung (Kopie im Projekt) | angenommen (Grundsätze vom Anwender zu bestätigen) |
+| [0015](0015-betriebsmittel-und-darstellungen.md) | Betriebsmittel, Darstellungen und Persistenz (Migration 3) | angenommen (Grundsatz vom Anwender zu bestätigen) |
+| [0016](0016-bmk-und-auto-bmk.md) | Betriebsmittelkennzeichnung (IEC 81346) und Auto-BMK | angenommen |
+| [0017](0017-bearbeitung-zwischenablage-symbol-editor.md) | Bearbeitung: Drehen/Spiegeln, Zwischenablage, Eigenschaftenfenster, Symbol-Editor | angenommen |
