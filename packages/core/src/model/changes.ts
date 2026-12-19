@@ -1,5 +1,6 @@
 import type { ChangeSet, EntityChange, EntityKind } from '../contracts/changes';
 import type { DocumentState } from '../contracts/commands';
+import type { Device } from '../contracts/device';
 import type {
   EntityId,
   Layer,
@@ -10,6 +11,7 @@ import type {
   StructureNode,
 } from '../contracts/document';
 import type { EcadResult } from '../contracts/errors';
+import type { ProjectSymbol } from '../contracts/symbol';
 import type { TitleBlockTemplate } from '../contracts/titleBlock';
 import { ecadError, err, ok } from '../result';
 import { canonicalEquals } from './canonical';
@@ -17,8 +19,10 @@ import { getEntity, validateChangeSet } from './changeValidation';
 import {
   buildPageIndex,
   createObjectComparator,
+  getModelIndex,
   getPageIndex,
   makeState,
+  updateModelIndex,
   type PageIndex,
 } from './state';
 
@@ -75,7 +79,11 @@ type Mutable<K extends EntityKind> = K extends 'property'
           ? Map<EntityId, Page>
           : K extends 'pageObject'
             ? Map<EntityId, PageObject>
-            : never;
+            : K extends 'device'
+              ? Map<EntityId, Device>
+              : K extends 'projectSymbol'
+                ? Map<EntityId, ProjectSymbol>
+                : never;
 
 function mismatch(index: number, c: EntityChange): EcadResult<never> {
   return err(
@@ -112,6 +120,8 @@ export function applyChangeSet(state: DocumentState, cs: ChangeSet): EcadResult<
   let templates: Map<EntityId, TitleBlockTemplate> | null = null;
   let pages: Map<EntityId, Page> | null = null;
   let objects: Map<EntityId, PageObject> | null = null;
+  let devices: Map<EntityId, Device> | null = null;
+  let projectSymbols: Map<EntityId, ProjectSymbol> | null = null;
   let layerOrderChanged = false;
 
   const edit = <K extends EntityKind>(
@@ -157,6 +167,16 @@ export function applyChangeSet(state: DocumentState, cs: ChangeSet): EcadResult<
         if (c.after === null) objects.delete(c.id);
         else objects.set(c.id, c.after);
         break;
+      case 'device':
+        devices = edit<'device'>(devices, state.devices);
+        if (c.after === null) devices.delete(c.id);
+        else devices.set(c.id, c.after);
+        break;
+      case 'projectSymbol':
+        projectSymbols = edit<'projectSymbol'>(projectSymbols, state.projectSymbols);
+        if (c.after === null) projectSymbols.delete(c.id);
+        else projectSymbols.set(c.id, c.after);
+        break;
     }
   }
 
@@ -179,8 +199,11 @@ export function applyChangeSet(state: DocumentState, cs: ChangeSet): EcadResult<
         titleBlockTemplates: templates ?? state.titleBlockTemplates,
         pages: pages ?? state.pages,
         pageObjects: newObjects,
+        devices: devices ?? state.devices,
+        projectSymbols: projectSymbols ?? state.projectSymbols,
       },
       index,
+      updateModelIndex(getModelIndex(state), cs.changes),
     ),
   );
 }

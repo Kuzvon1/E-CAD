@@ -63,7 +63,14 @@ export interface HitResult {
   readonly distance: number;
 }
 
-export const SnapKinds = ['grid', 'endpoint', 'midpoint', 'center', 'quadrant'] as const;
+export const SnapKinds = [
+  'grid',
+  'endpoint',
+  'midpoint',
+  'center',
+  'quadrant',
+  'connection',
+] as const;
 export type SnapKind = (typeof SnapKinds)[number];
 
 export interface SnapOptions {

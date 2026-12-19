@@ -2,6 +2,8 @@ import type { DatabaseSync, SQLInputValue, StatementSync } from 'node:sqlite';
 import {
   canonicalJson,
   type DocumentSnapshot,
+  type Device,
+  type ProjectSymbol,
   type EntityChange,
   type Layer,
   type Page,
@@ -135,10 +137,36 @@ export function rowToPage(row: Row): Page {
   };
 }
 
+export function rowToDevice(row: Row): Device {
+  return {
+    id: text(row, 'id'),
+    functionNodeId: textOrNull(row, 'function_node_id'),
+    locationNodeId: textOrNull(row, 'location_node_id'),
+    productCode: text(row, 'product_code'),
+    description: text(row, 'description'),
+    properties: jsonObject(row, 'properties') as Device['properties'],
+  };
+}
+
+export function rowToProjectSymbol(row: Row): ProjectSymbol {
+  return {
+    id: text(row, 'id'),
+    libraryId: text(row, 'library_id'),
+    libraryVersion: text(row, 'library_version'),
+    connectionGrid: int(row, 'connection_grid'),
+    definition: jsonObject(row, 'definition') as unknown as ProjectSymbol['definition'],
+  };
+}
+
 export function rowToPageObject(row: Row): PageObject {
   const data = jsonObject(row, 'data');
+  const symbolId = textOrNull(row, 'symbol_id');
+  const deviceId = textOrNull(row, 'device_id');
+  const kind = text(row, 'kind');
   return {
     ...data,
+    // symbol_id/device_id stehen nur als Spalten (ADR 0015); nur Symbolinstanzen haben sie im Objekt
+    ...(kind === 'symbol' ? { symbolId, deviceId } : {}),
     id: text(row, 'id'),
     pageId: text(row, 'page_id'),
     layerId: text(row, 'layer_id'),
@@ -192,14 +220,59 @@ export function pageToParams(p: Page): Params {
   ];
 }
 
-/** Art-spezifische Felder eines Objekts (alles außer den Spalten `id`, `page_id`, `layer_id`, `kind`, `z`). */
+export function deviceToParams(d: Device): Params {
+  return [
+    d.id,
+    d.functionNodeId,
+    d.locationNodeId,
+    d.productCode,
+    d.description,
+    canonicalJson(d.properties),
+  ];
+}
+
+export function projectSymbolToParams(s: ProjectSymbol): Params {
+  return [
+    s.id,
+    s.libraryId,
+    s.definition.key,
+    s.libraryVersion,
+    s.connectionGrid,
+    canonicalJson(s.definition),
+  ];
+}
+
+/**
+ * Art-spezifische Felder eines Objekts (alles außer den Spalten `id`, `page_id`, `layer_id`, `kind`, `z`,
+ * bei Symbolinstanzen auch `symbol_id`, `device_id`).
+ */
 export function pageObjectData(o: PageObject): string {
   const { id: _id, pageId: _pageId, layerId: _layerId, kind: _kind, z: _z, ...rest } = o;
+  if ('symbolId' in rest) {
+    const {
+      symbolId: _s,
+      deviceId: _d,
+      ...symbolRest
+    } = rest as typeof rest & {
+      symbolId?: unknown;
+      deviceId?: unknown;
+    };
+    return canonicalJson(symbolRest);
+  }
   return canonicalJson(rest);
 }
 
 export function pageObjectToParams(o: PageObject): Params {
-  return [o.id, o.pageId, o.layerId, o.kind, o.z, pageObjectData(o)];
+  return [
+    o.id,
+    o.pageId,
+    o.layerId,
+    o.kind,
+    o.z,
+    pageObjectData(o),
+    o.kind === 'symbol' ? o.symbolId : null,
+    o.kind === 'symbol' ? o.deviceId : null,
+  ];
 }
 
 // --- Tabellen ---------------------------------------------------------------------------------
@@ -268,7 +341,26 @@ const TABLES = {
   pageObject: {
     table: 'page_object',
     key: 'id',
-    columns: ['id', 'page_id', 'layer_id', 'kind', 'z', 'data'],
+    columns: ['id', 'page_id', 'layer_id', 'kind', 'z', 'data', 'symbol_id', 'device_id'],
+    orderBy: 'id',
+  },
+  device: {
+    table: 'device',
+    key: 'id',
+    columns: [
+      'id',
+      'function_node_id',
+      'location_node_id',
+      'product_code',
+      'description',
+      'properties',
+    ],
+    orderBy: 'id',
+  },
+  projectSymbol: {
+    table: 'project_symbol',
+    key: 'id',
+    columns: ['id', 'library_id', 'symbol_key', 'library_version', 'connection_grid', 'definition'],
     orderBy: 'id',
   },
 } as const satisfies Record<string, TableSpec>;
@@ -301,6 +393,8 @@ export function readDocumentRows(
     titleBlockTemplates: all(TABLES.titleBlockTemplate).map(rowToTemplate),
     pages: all(TABLES.page).map(rowToPage),
     pageObjects: all(TABLES.pageObject).map(rowToPageObject),
+    devices: all(TABLES.device).map(rowToDevice),
+    projectSymbols: all(TABLES.projectSymbol).map(rowToProjectSymbol),
   };
 }
 
@@ -364,6 +458,12 @@ export class ChangeWriter {
         break;
       case 'pageObject':
         this.upsert('pageObject').run(...pageObjectToParams(change.after));
+        break;
+      case 'device':
+        this.upsert('device').run(...deviceToParams(change.after));
+        break;
+      case 'projectSymbol':
+        this.upsert('projectSymbol').run(...projectSymbolToParams(change.after));
         break;
     }
   }

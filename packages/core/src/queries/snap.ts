@@ -1,4 +1,5 @@
 import type { PageObject } from '../contracts/document';
+import type { SymbolInstanceLayout } from '../contracts/editing';
 import { Units } from '../contracts/geometry';
 import type { Vec2 } from '../contracts/geometry';
 import type { SnapKind } from '../contracts/query';
@@ -18,7 +19,10 @@ export interface SnapCandidate {
 const mid = (a: Vec2, b: Vec2): Vec2 => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
 
 /** Fangpunkte eines Objekts (Gleitkomma; Rundung beim Ergebnis). */
-export function snapCandidates(o: PageObject): SnapCandidate[] {
+export function snapCandidates(
+  o: PageObject,
+  symbolLayout?: SymbolInstanceLayout | null,
+): SnapCandidate[] {
   const out: SnapCandidate[] = [];
   const add = (kind: SnapCandidate['kind'], point: Vec2): void => {
     out.push({ kind, point });
@@ -78,6 +82,9 @@ export function snapCandidates(o: PageObject): SnapCandidate[] {
       break;
     case 'text':
       add('endpoint', o.position);
+      break;
+    case 'symbol':
+      for (const c of symbolLayout?.connections ?? []) add('connection', c.position);
       break;
   }
   return out;

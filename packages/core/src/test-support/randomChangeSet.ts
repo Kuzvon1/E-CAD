@@ -1,8 +1,21 @@
 import type { ChangeSet, EntityChange } from '../contracts/changes';
 import type { DocumentState } from '../contracts/commands';
-import type { Layer, Page, PageObject, PageObjectKind, StructureNode } from '../contracts/document';
-import { PageObjectKinds, ProjectSettingsId } from '../contracts/document';
-import { createRandomObject, defaultLayerFor } from './randomObjects';
+import type { Device, SymbolInstanceObject } from '../contracts/device';
+import type { Layer, Page, PageObject, StructureNode } from '../contracts/document';
+import { BuiltinIds, ProjectSettingsId } from '../contracts/document';
+import { SymbolRotations, type ProjectSymbol } from '../contracts/symbol';
+import {
+  GraphicObjectKinds,
+  createRandomObject,
+  defaultLayerFor,
+  type GraphicObjectKind,
+} from './randomObjects';
+import {
+  TestConnectionGrid,
+  TestLibraryId,
+  TestLibraryVersion,
+  testSymbolList,
+} from './testSymbols';
 import type { Rng } from './rng';
 
 /**
@@ -33,10 +46,18 @@ export function generateRandomChangeSet(
     if (objectIds.length === 0) return undefined;
     return state.pageObjects.get(rng.pick(objectIds));
   };
+  const graphicIds = objectIds.filter((id) => state.pageObjects.get(id)?.kind !== 'symbol');
+  const pickGraphic = (): PageObject | undefined => {
+    if (graphicIds.length === 0) return undefined;
+    return state.pageObjects.get(rng.pick(graphicIds));
+  };
+  const usedSymbols = new Set<string>();
+  const reusedDevices = new Set<string>();
+  const createdSymbols = new Map<string, ProjectSymbol>();
 
   const ops = rng.int(1, 4);
   for (let n = 0; n < ops; n++) {
-    const op = rng.int(0, 11);
+    const op = rng.int(0, 16);
     switch (op) {
       case 0:
       case 1: {
@@ -48,7 +69,7 @@ export function generateRandomChangeSet(
         const count = rng.int(1, 5);
         const maxZ = state.getPageObjectIds(pageId).length;
         for (let i = 0; i < count; i++) {
-          const kind: PageObjectKind = rng.pick(PageObjectKinds);
+          const kind: GraphicObjectKind = rng.pick(GraphicObjectKinds);
           const id = generateId();
           const layerId = rng.bool(0.8) ? defaultLayerFor(kind) : rng.pick(layerIds);
           const after = createRandomObject(rng, { id, pageId, layerId, z: maxZ + i }, kind);
@@ -59,8 +80,8 @@ export function generateRandomChangeSet(
       }
       case 2: {
         // Objekt ändern (gleiche ID, neue Geometrie/Stil, evtl. Layer/z)
-        const o = pickObject();
-        if (o === undefined || !claim('pageObject', o.id)) break;
+        const o = pickGraphic();
+        if (o === undefined || o.kind === 'symbol' || !claim('pageObject', o.id)) break;
         const layerId = rng.bool(0.3) ? rng.pick(layerIds) : o.layerId;
         const after = createRandomObject(
           rng,
@@ -149,7 +170,7 @@ export function generateRandomChangeSet(
         changes.push({ kind: 'page', id, before: null, after: page });
         const count = rng.int(0, 3);
         for (let i = 0; i < count; i++) {
-          const kind: PageObjectKind = rng.pick(PageObjectKinds);
+          const kind: GraphicObjectKind = rng.pick(GraphicObjectKinds);
           const oid = generateId();
           const after = createRandomObject(
             rng,
@@ -242,6 +263,158 @@ export function generateRandomChangeSet(
             after: { key, value: `Wert ${String(rng.int(0, 99))}` },
           });
         }
+        break;
+      }
+      case 12: {
+        // Symbol platzieren (Projektsymbol bei Bedarf anlegen, Betriebsmittel neu oder vorhandenes)
+        if (pageIds.length === 0) break;
+        const pageId = rng.pick(pageIds);
+        if (deletedPages.has(pageId)) break;
+        const def = rng.pick(testSymbolList);
+        let sym: ProjectSymbol | undefined =
+          createdSymbols.get(def.key) ?? state.findProjectSymbol(TestLibraryId, def.key);
+        if (
+          sym !== undefined &&
+          touched.has(`projectSymbol\u0000${sym.id}`) &&
+          !createdSymbols.has(def.key)
+        )
+          break;
+        if (sym === undefined) {
+          const sid = generateId();
+          if (!claim('projectSymbol', sid)) break;
+          sym = {
+            id: sid,
+            libraryId: TestLibraryId,
+            libraryVersion: TestLibraryVersion,
+            connectionGrid: TestConnectionGrid,
+            definition: def,
+          };
+          createdSymbols.set(def.key, sym);
+          changes.push({ kind: 'projectSymbol', id: sid, before: null, after: sym });
+        }
+        usedSymbols.add(sym.id);
+        usedPages.add(pageId);
+        let deviceId: string | null = null;
+        let role: 'main' | 'secondary' = 'secondary';
+        const noDevice = def.functionKind === 'earth';
+        if (!noDevice) {
+          const existing = [...state.devices.keys()].sort();
+          if (existing.length > 0 && rng.bool(0.5)) {
+            deviceId = rng.pick(existing);
+            if (touched.has(`device\u0000${deviceId}`)) break;
+            reusedDevices.add(deviceId);
+          } else {
+            const did = generateId();
+            if (!claim('device', did)) break;
+            const device: Device = {
+              id: did,
+              functionNodeId: null,
+              locationNodeId: null,
+              productCode: rng.bool(0.8) ? `Q${did.slice(-8).toUpperCase()}` : '',
+              description: rng.bool() ? `Gerät ${String(rng.int(0, 99))}` : '',
+              properties: rng.bool(0.3) ? { technicalData: `${String(rng.int(1, 99))} kW` } : {},
+            };
+            changes.push({ kind: 'device', id: did, before: null, after: device });
+            deviceId = did;
+            role = 'main';
+          }
+        }
+        const oid = generateId();
+        if (!claim('pageObject', oid)) break;
+        const inst: SymbolInstanceObject = {
+          id: oid,
+          pageId,
+          layerId: BuiltinIds.layers.symbols,
+          z: state.getPageObjectIds(pageId).length,
+          kind: 'symbol',
+          symbolId: sym.id,
+          deviceId,
+          role,
+          position: { x: rng.int(10, 90) * 400, y: rng.int(10, 60) * 400 },
+          rotation: rng.pick(SymbolRotations),
+          mirrored: rng.bool(),
+          connectionNames: rng.bool(0.2) ? { c1: String(rng.int(1, 99)) } : {},
+          textPlacements: rng.bool(0.2)
+            ? { designation: { offset: { x: rng.int(-500, 500), y: 0 }, visible: rng.bool() } }
+            : {},
+        };
+        changes.push({ kind: 'pageObject', id: oid, before: null, after: inst });
+        break;
+      }
+      case 13: {
+        // Symbolinstanz ändern (Lage, Texte, Anschlussnamen)
+        const symbolIds = objectIds.filter((id) => state.pageObjects.get(id)?.kind === 'symbol');
+        if (symbolIds.length === 0) break;
+        const o = state.pageObjects.get(rng.pick(symbolIds));
+        if (o?.kind !== 'symbol' || !claim('pageObject', o.id)) break;
+        usedPages.add(o.pageId);
+        const after: SymbolInstanceObject = {
+          ...o,
+          position: { x: rng.int(10, 90) * 400, y: rng.int(10, 60) * 400 },
+          rotation: rng.pick(SymbolRotations),
+          mirrored: rng.bool(),
+          connectionNames: rng.bool(0.3) ? { c2: String(rng.int(1, 99)) } : {},
+          textPlacements: rng.bool(0.3)
+            ? { description: { offset: { x: 0, y: rng.int(-300, 300) }, visible: rng.bool() } }
+            : {},
+        };
+        changes.push({ kind: 'pageObject', id: o.id, before: o, after });
+        break;
+      }
+      case 14: {
+        // Betriebsmittel samt allen Darstellungen löschen
+        const deviceIds = [...state.devices.keys()].sort();
+        if (deviceIds.length === 0) break;
+        const did = rng.pick(deviceIds);
+        const dev = state.devices.get(did);
+        if (dev === undefined || reusedDevices.has(did)) break;
+        const ids = state.getDeviceObjectIds(did);
+        if (
+          ids.some(
+            (oid) =>
+              touched.has(`pageObject\u0000${oid}`) ||
+              deletedPages.has(state.pageObjects.get(oid)?.pageId ?? ''),
+          ) ||
+          !claim('device', did)
+        ) {
+          break;
+        }
+        for (const oid of ids) {
+          const o = state.pageObjects.get(oid);
+          if (o !== undefined && claim('pageObject', oid)) {
+            usedPages.add(o.pageId);
+            changes.push({ kind: 'pageObject', id: oid, before: o, after: null });
+          }
+        }
+        changes.push({ kind: 'device', id: did, before: dev, after: null });
+        break;
+      }
+      case 15: {
+        // Betriebsmittel ändern (Funktionstext, Eigenschaft)
+        const deviceIds = [...state.devices.keys()].sort();
+        if (deviceIds.length === 0) break;
+        const did = rng.pick(deviceIds);
+        const dev = state.devices.get(did);
+        if (dev === undefined || !claim('device', did)) break;
+        const after: Device = {
+          ...dev,
+          description: `Text ${String(rng.int(0, 999))}`,
+          properties: rng.bool() ? { technicalData: `${String(rng.int(1, 99))} A` } : {},
+        };
+        changes.push({ kind: 'device', id: did, before: dev, after });
+        break;
+      }
+      case 16: {
+        // unbenutztes Projektsymbol löschen
+        const free = [...state.projectSymbols.values()]
+          .filter((s) => state.getSymbolUsage(s.id).length === 0 && !usedSymbols.has(s.id))
+          .map((s) => s.id)
+          .sort();
+        if (free.length === 0) break;
+        const sid = rng.pick(free);
+        const before = state.projectSymbols.get(sid);
+        if (before === undefined || !claim('projectSymbol', sid)) break;
+        changes.push({ kind: 'projectSymbol', id: sid, before, after: null });
         break;
       }
       default: {

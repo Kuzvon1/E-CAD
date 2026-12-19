@@ -10,3 +10,4 @@ export * from './editor/index';
 export * from './commands/index';
 export * from './queries/index';
 export * from './titleblock/index';
+export * from './symbols/index';

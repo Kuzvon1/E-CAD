@@ -492,7 +492,11 @@ export class ProjectSessionImpl implements ProjectDocumentSession {
     } catch (error) {
       const reason = error instanceof SaveFailure ? error.reason : (errnoCode(error) ?? 'UNKNOWN');
       this.logger.error('save failed', { filePath: target, reason, error: errorText(error) });
-      return err(ecadError('SAVE_FAILED', { reason }, errorText(error)));
+      return err(
+        reason === 'STALE_COMPANION_FILE'
+          ? ecadError('STALE_COMPANION_FILE', { path: target }, errorText(error))
+          : ecadError('SAVE_FAILED', { reason }, errorText(error)),
+      );
     } finally {
       if (tempPath !== null) {
         try {

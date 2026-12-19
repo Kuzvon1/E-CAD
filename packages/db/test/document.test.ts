@@ -5,6 +5,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   BuiltinIds,
+  DefaultDesignationSettings,
   DefaultProjectSettings,
   canonicalJson,
   createDocumentState,
@@ -19,6 +20,7 @@ import {
 } from '@ecad/core';
 import {
   buildEmptySnapshot,
+  buildGoldenDeviceDocument,
   buildGoldenDocument,
   createRng,
   createSequentialIdGenerator,
@@ -30,6 +32,7 @@ import { inspectDb, listDir, makeTempDir, removeDir, storeOptions } from './help
 const fixtures = resolve(dirname(fileURLToPath(import.meta.url)), 'fixtures');
 const v1Fixture = join(fixtures, 'schema-v1.ecad');
 const v2Fixture = join(fixtures, 'schema-v2.ecad');
+const v3Fixture = join(fixtures, 'schema-v3.ecad');
 
 let root: string;
 beforeEach(async () => {
@@ -80,6 +83,8 @@ function diffChangeSet(base: DocumentSnapshot, target: DocumentSnapshot): Change
     ],
     ['page', base.pages, target.pages, (e: { id: string }) => e.id],
     ['pageObject', base.pageObjects, target.pageObjects, (e: { id: string }) => e.id],
+    ['device', base.devices, target.devices, (e: { id: string }) => e.id],
+    ['projectSymbol', base.projectSymbols, target.projectSymbols, (e: { id: string }) => e.id],
   ] as const;
   for (const [kind, a, b, key] of pairs) {
     const before = new Map<string, unknown>(
@@ -109,13 +114,13 @@ function diffChangeSet(base: DocumentSnapshot, target: DocumentSnapshot): Change
   return { changes };
 }
 
-describe('Migration v1 -> v2', () => {
+describe('Migration v1 -> aktuell', () => {
   it('öffnet die v1-Fixture: Bericht, ProjectInfo, Standardinhalte, Backup beim Speichern', async () => {
     const path = join(root, 'alt.ecad');
     await copyFile(v1Fixture, path);
     const original = await readFile(path);
     const { session, migration } = await openSession(path);
-    expect(migration).toMatchObject({ fromVersion: 1, toVersion: 2 });
+    expect(migration).toMatchObject({ fromVersion: 1, toVersion: 3 });
     const info = await session.getInfo();
     expect(info.ok && info.value).toMatchObject({
       projectId: '00000000-0000-4000-8000-000000000001',
@@ -128,9 +133,12 @@ describe('Migration v1 -> v2', () => {
     expect(snapshot.pageObjects).toEqual([]);
     expect(snapshot.settings).toEqual(DefaultProjectSettings);
     expect(snapshot.layers.map((l) => l.builtinKey).sort()).toEqual([
+      'connectionNames',
+      'deviceTexts',
       'dimensions',
       'frame',
       'graphics',
+      'symbols',
       'text',
     ]);
     expect(snapshot.layers.map((l) => l.id).sort()).toEqual(
@@ -142,7 +150,7 @@ describe('Migration v1 -> v2', () => {
     const saved = await session.save();
     expect(saved.ok && saved.value.backupPath).toBe(join(root, 'alt.v1-backup.ecad'));
     expect(await readFile(join(root, 'alt.v1-backup.ecad'))).toEqual(original);
-    expect(inspectDb(path).userVersion).toBe(2);
+    expect(inspectDb(path).userVersion).toBe(3);
     await session.close();
   });
 });
@@ -534,7 +542,7 @@ describe('createFromTemplate', () => {
     const store = createProjectStore(storeOptions(root));
     const ok = await store.createFromTemplate(v1Fixture, { name: 'Aus v1' });
     if (!ok.ok) throw new Error('createFromTemplate');
-    expect(ok.value.getSchemaVersion()).toBe(2);
+    expect(ok.value.getSchemaVersion()).toBe(3);
     await ok.value.close();
     const missing = await store.createFromTemplate(join(root, 'nix.ecad'), { name: 'x' });
     expect(!missing.ok && missing.error.code).toBe('FILE_NOT_FOUND');
@@ -548,14 +556,140 @@ describe('Fixture schema-v2 (eingefroren)', () => {
     const path = join(root, 'v2.ecad');
     await copyFile(v2Fixture, path);
     const { session, migration } = await openSession(path);
-    expect(migration).toBeNull();
+    expect(migration).toMatchObject({ fromVersion: 2, toVersion: 3 });
+    expect(migration).toMatchObject({ applied: [{ version: 3, name: 'devices_and_symbols' }] });
     const expected = JSON.parse(
       await readFile(join(fixtures, 'schema-v2.snapshot.json'), 'utf8'),
     ) as DocumentSnapshot;
-    expect(normalized(await loaded(session))).toBe(
-      normalized({ ...expected, sessionId: '', revision: 0 }),
+    // Objekte kanonisch identisch; Migration 3 ergänzt nur Layer, Kennzeichen-Einstellungen und leere Tabellen.
+    const actual = await loaded(session);
+    const empty = buildEmptySnapshot();
+    expect(actual.layers).toHaveLength(expected.layers.length + 3);
+    expect(normalized({ ...actual, layers: [], settings: expected.settings })).toBe(
+      normalized({
+        ...expected,
+        layers: [],
+        devices: [],
+        projectSymbols: [],
+        sessionId: '',
+        revision: 0,
+      }),
     );
+    expect(actual.layers.filter((l) => !expected.layers.some((e) => e.id === l.id))).toEqual(
+      empty.layers.filter((l) => !expected.layers.some((e) => e.id === l.id)),
+    );
+    expect(actual.layers.filter((l) => expected.layers.some((e) => e.id === l.id))).toEqual(
+      expected.layers,
+    );
+    expect(actual.settings).toEqual({
+      ...expected.settings,
+      designation: DefaultDesignationSettings,
+    });
     expect(inspectDb(v2Fixture).userVersion).toBe(2);
+    await session.close();
+  });
+
+  it('v2 -> v3: Objekte bleiben kanonisch identisch, Backup beim Speichern', async () => {
+    const path = join(root, 'v2b.ecad');
+    await copyFile(v2Fixture, path);
+    const original = await readFile(path);
+    const { session, migration } = await openSession(path);
+    expect(migration).toMatchObject({ fromVersion: 2, toVersion: 3 });
+    const saved = await session.save();
+    expect(saved.ok && saved.value.backupPath).toBe(join(root, 'v2b.v2-backup.ecad'));
+    expect(await readFile(join(root, 'v2b.v2-backup.ecad'))).toEqual(original);
+    expect(inspectDb(path).userVersion).toBe(3);
+    await session.close();
+  });
+
+  it('Fixture schema-v3 (eingefroren): öffnet ohne Migration, Snapshot-JSON stimmt', async () => {
+    const path = join(root, 'v3.ecad');
+    await copyFile(v3Fixture, path);
+    const { session, migration } = await openSession(path);
+    expect(migration).toBeNull();
+    const expected = JSON.parse(
+      await readFile(join(fixtures, 'schema-v3.snapshot.json'), 'utf8'),
+    ) as DocumentSnapshot;
+    expect(expected.devices.length).toBeGreaterThan(0);
+    expect(expected.pageObjects.some((o) => o.kind === 'symbol')).toBe(true);
+    expect(normalized(await loaded(session))).toBe(normalized(expected));
+    expect(inspectDb(v3Fixture).userVersion).toBe(3);
+    await session.close();
+  });
+
+  it('Roundtrip des Geräte-Golden-Dokuments: kanonisch gleich, symbol_id/device_id als Spalten', async () => {
+    const session = await newSession();
+    const base = await loaded(session);
+    const golden = buildGoldenDeviceDocument();
+    const cs = diffChangeSet(base, golden);
+    const w = await session.applyChanges({
+      sessionId: session.sessionId,
+      baseRevision: session.getRevision(),
+      changeSet: cs,
+    });
+    expect(w.ok).toBe(true);
+    const path = join(root, 'dev.ecad');
+    const saved = await session.saveAs(path);
+    expect(saved.ok).toBe(true);
+    await session.close();
+    const db = new DatabaseSync(path);
+    const row = db
+      .prepare(
+        "SELECT data, symbol_id, device_id FROM page_object WHERE kind = 'symbol' AND device_id IS NOT NULL LIMIT 1",
+      )
+      .get() as { data: string; symbol_id: string; device_id: string };
+    expect(row.symbol_id).toBeTruthy();
+    expect(row.data).not.toContain('symbolId');
+    expect(row.data).not.toContain('deviceId');
+    const nonSymbol = db
+      .prepare(
+        "SELECT count(*) AS n FROM page_object WHERE kind <> 'symbol' AND (symbol_id IS NOT NULL OR device_id IS NOT NULL)",
+      )
+      .get() as { n: number };
+    expect(nonSymbol.n).toBe(0);
+    db.close();
+    const reopened = await openSession(path);
+    expect(reopened.migration).toBeNull();
+    const snap = await loaded(reopened.session);
+    expect(normalized({ ...snap, layers: golden.layers })).toBe(
+      normalized({ ...golden, layers: golden.layers }),
+    );
+    await reopened.session.close();
+  });
+
+  it('Verstöße gegen Invarianten und alte Revision hinterlassen keine Teiländerung', async () => {
+    const session = await newSession();
+    const base = await loaded(session);
+    const golden = buildGoldenDeviceDocument();
+    const cs = diffChangeSet(base, golden);
+    // zweites Hauptsymbol für K1 -> INVALID_DOCUMENT_CHANGE
+    const bad = structuredClone(cs) as { changes: EntityChange[] };
+    const main = golden.pageObjects.find(
+      (o) => o.kind === 'symbol' && o.role === 'secondary' && o.deviceId !== null,
+    );
+    if (main?.kind !== 'symbol') throw new Error('golden');
+    const idx = bad.changes.findIndex((c) => c.kind === 'pageObject' && c.id === main.id);
+    bad.changes[idx] = {
+      kind: 'pageObject',
+      id: main.id,
+      before: null,
+      after: { ...main, role: 'main' },
+    };
+    const r = await session.applyChanges({
+      sessionId: session.sessionId,
+      baseRevision: session.getRevision(),
+      changeSet: bad,
+    });
+    expect(!r.ok && r.error.code).toBe('INVALID_DOCUMENT_CHANGE');
+    expect(session.getRevision()).toBe(0);
+    expect(normalized(await loaded(session))).toBe(normalized(base));
+    const stale = await session.applyChanges({
+      sessionId: session.sessionId,
+      baseRevision: 5,
+      changeSet: cs,
+    });
+    expect(!stale.ok && stale.error.code).toBe('REVISION_CONFLICT');
+    expect(normalized(await loaded(session))).toBe(normalized(base));
     await session.close();
   });
 
@@ -584,7 +718,7 @@ describe('Fixture schema-v2 (eingefroren)', () => {
     );
     db2.close();
     const refused = await createProjectStore(storeOptions(root)).open(trig);
-    expect(!refused.ok && refused.error.code).toBe('FILE_CORRUPT');
+    expect(!refused.ok && refused.error.code).toBe('UNEXPECTED_SCHEMA_OBJECT');
   });
 });
 

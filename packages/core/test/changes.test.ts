@@ -135,6 +135,8 @@ describe('Property-Tests (fester Seed, 1 000 ChangeSets)', () => {
             titleBlockTemplates: [...state.titleBlockTemplates.values()],
             pages: [...state.pages.values()],
             pageObjects: [...state.pageObjects.values()],
+            devices: [...state.devices.values()],
+            projectSymbols: [...state.projectSymbols.values()],
           }),
         );
         for (const pageId of state.pages.keys()) {

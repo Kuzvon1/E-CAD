@@ -1,4 +1,6 @@
+import type { EntityChange } from '../contracts/changes';
 import type { DocumentState } from '../contracts/commands';
+import type { Device, SymbolInstanceObject } from '../contracts/device';
 import type {
   DocumentSnapshot,
   EntityId,
@@ -10,8 +12,10 @@ import type {
   StructureNode,
 } from '../contracts/document';
 import type { EcadResult } from '../contracts/errors';
+import type { ProjectSymbol } from '../contracts/symbol';
 import type { TitleBlockTemplate } from '../contracts/titleBlock';
 import { ecadError, err, ok } from '../result';
+import { getOrderedPages } from '../titleblock/pageOrder';
 import { checkSnapshotIntegrity } from './integrity';
 
 /** Reihenfolge der Seitenobjekte: Layer.sortOrder, dann z, dann id (Zeichenreihenfolge). */
@@ -29,19 +33,73 @@ export interface StateParts {
   readonly titleBlockTemplates: ReadonlyMap<EntityId, TitleBlockTemplate>;
   readonly pages: ReadonlyMap<EntityId, Page>;
   readonly pageObjects: ReadonlyMap<EntityId, PageObject>;
+  readonly devices: ReadonlyMap<EntityId, Device>;
+  readonly projectSymbols: ReadonlyMap<EntityId, ProjectSymbol>;
+}
+
+/**
+ * Hilfsindizes für Betriebsmittel und Symbole (inkrementell gepflegt, Strukturteilung wie `PageIndex`).
+ * Listen sind nach ID sortiert; die Seitenreihenfolge für `getDeviceObjectIds` entsteht beim Abruf.
+ */
+export interface ModelIndex {
+  /** Betriebsmittel-ID → IDs ihrer Symbolinstanzen. */
+  readonly deviceObjects: ReadonlyMap<EntityId, readonly EntityId[]>;
+  /** Projektsymbol-ID → IDs der Instanzen. */
+  readonly symbolUsage: ReadonlyMap<EntityId, readonly EntityId[]>;
+  /** `symbolSourceKey(libraryId, key)` → Projektsymbol-ID. */
+  readonly symbolBySource: ReadonlyMap<string, EntityId>;
+}
+
+/** Schlüssel der Herkunft eines Projektsymbols (libraryId + Symbolschlüssel). */
+export function symbolSourceKey(libraryId: string, key: string): string {
+  return `${libraryId}\u0000${key}`;
 }
 
 const indexByState = new WeakMap<DocumentState, PageIndex>();
+const modelByState = new WeakMap<DocumentState, ModelIndex>();
+const rankByState = new WeakMap<DocumentState, ReadonlyMap<EntityId, number>>();
 
-/** Setzt einen Zustand samt Seitenindex zusammen. */
-export function makeState(parts: StateParts, index: PageIndex): DocumentState {
+function pageRanks(state: DocumentState): ReadonlyMap<EntityId, number> {
+  let ranks = rankByState.get(state);
+  if (ranks === undefined) {
+    ranks = new Map(getOrderedPages(state).map((p, i) => [p.id, i] as const));
+    rankByState.set(state, ranks);
+  }
+  return ranks;
+}
+
+/** Setzt einen Zustand samt Seiten- und Modellindex zusammen. */
+export function makeState(parts: StateParts, index: PageIndex, model: ModelIndex): DocumentState {
+  const sortedDeviceObjects = new Map<EntityId, readonly EntityId[]>();
   const state: DocumentState = {
     ...parts,
     getPageObjectIds(pageId: EntityId): readonly EntityId[] {
       return index.get(pageId) ?? EMPTY_IDS;
     },
+    getDeviceObjectIds(deviceId: EntityId): readonly EntityId[] {
+      const cached = sortedDeviceObjects.get(deviceId);
+      if (cached !== undefined) return cached;
+      const ids = model.deviceObjects.get(deviceId);
+      if (ids === undefined) return EMPTY_IDS;
+      const ranks = pageRanks(state);
+      const rank = (id: EntityId): number => {
+        const pageId = parts.pageObjects.get(id)?.pageId;
+        return (pageId === undefined ? undefined : ranks.get(pageId)) ?? Number.MAX_SAFE_INTEGER;
+      };
+      const sorted = ids.slice().sort((a, b) => rank(a) - rank(b) || cmpString(a, b));
+      sortedDeviceObjects.set(deviceId, sorted);
+      return sorted;
+    },
+    getSymbolUsage(projectSymbolId: EntityId): readonly EntityId[] {
+      return model.symbolUsage.get(projectSymbolId) ?? EMPTY_IDS;
+    },
+    findProjectSymbol(libraryId: string, key: string): ProjectSymbol | undefined {
+      const id = model.symbolBySource.get(symbolSourceKey(libraryId, key));
+      return id === undefined ? undefined : parts.projectSymbols.get(id);
+    },
   };
   indexByState.set(state, index);
+  modelByState.set(state, model);
   return state;
 }
 
@@ -52,6 +110,125 @@ export function getPageIndex(state: DocumentState): PageIndex {
   const built = buildPageIndex(state.layers, state.pageObjects);
   indexByState.set(state, built);
   return built;
+}
+
+/** Modellindex eines Zustands; für fremde `DocumentState`-Implementierungen wird er neu aufgebaut. */
+export function getModelIndex(state: DocumentState): ModelIndex {
+  const known = modelByState.get(state);
+  if (known !== undefined) return known;
+  const built = buildModelIndex(state.pageObjects, state.projectSymbols);
+  modelByState.set(state, built);
+  return built;
+}
+
+function insertSorted(list: readonly EntityId[], id: EntityId): EntityId[] {
+  const out = list.slice();
+  let lo = 0;
+  let hi = out.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >>> 1;
+    const m = out[mid];
+    if (m !== undefined && m < id) lo = mid + 1;
+    else hi = mid;
+  }
+  out.splice(lo, 0, id);
+  return out;
+}
+
+/** Baut den Modellindex vollständig auf (Laden). */
+export function buildModelIndex(
+  objects: ReadonlyMap<EntityId, PageObject>,
+  symbols: ReadonlyMap<EntityId, ProjectSymbol>,
+): ModelIndex {
+  const deviceObjects = new Map<EntityId, EntityId[]>();
+  const symbolUsage = new Map<EntityId, EntityId[]>();
+  const push = (m: Map<EntityId, EntityId[]>, key: EntityId, id: EntityId): void => {
+    const list = m.get(key);
+    if (list === undefined) m.set(key, [id]);
+    else list.push(id);
+  };
+  for (const o of objects.values()) {
+    if (o.kind !== 'symbol') continue;
+    push(symbolUsage, o.symbolId, o.id);
+    if (o.deviceId !== null) push(deviceObjects, o.deviceId, o.id);
+  }
+  for (const list of deviceObjects.values()) list.sort(cmpString);
+  for (const list of symbolUsage.values()) list.sort(cmpString);
+  const symbolBySource = new Map<EntityId, EntityId>();
+  for (const s of symbols.values()) {
+    symbolBySource.set(symbolSourceKey(s.libraryId, s.definition.key), s.id);
+  }
+  return { deviceObjects, symbolUsage, symbolBySource };
+}
+
+/** Pflegt den Modellindex inkrementell; ohne relevante Änderung bleibt `old` referenzgleich. */
+export function updateModelIndex(old: ModelIndex, changes: readonly EntityChange[]): ModelIndex {
+  const work: {
+    device: Map<EntityId, readonly EntityId[]> | null;
+    symbol: Map<EntityId, readonly EntityId[]> | null;
+    source: Map<string, EntityId> | null;
+  } = { device: null, symbol: null, source: null };
+
+  const list = (which: 'device' | 'symbol'): Map<EntityId, readonly EntityId[]> => {
+    if (which === 'device') return (work.device ??= new Map(old.deviceObjects));
+    return (work.symbol ??= new Map(old.symbolUsage));
+  };
+  const remove = (which: 'device' | 'symbol', key: EntityId, id: EntityId): void => {
+    const m = list(which);
+    const next = (m.get(key) ?? []).filter((x) => x !== id);
+    if (next.length === 0) m.delete(key);
+    else m.set(key, next);
+  };
+  const add = (which: 'device' | 'symbol', key: EntityId, id: EntityId): void => {
+    const m = list(which);
+    m.set(key, insertSorted(m.get(key) ?? [], id));
+  };
+  const instances = (
+    c: EntityChange,
+  ): { before: SymbolInstanceObject | null; after: SymbolInstanceObject | null } | null => {
+    if (c.kind !== 'pageObject') return null;
+    const before = c.before?.kind === 'symbol' ? c.before : null;
+    const after = c.after?.kind === 'symbol' ? c.after : null;
+    return before === null && after === null ? null : { before, after };
+  };
+
+  // Erst alle Entfernungen, dann alle Ergänzungen: unabhängig von der Reihenfolge im ChangeSet.
+  for (const c of changes) {
+    const inst = instances(c);
+    if (inst !== null) {
+      const { before, after } = inst;
+      if (before !== null && after?.symbolId !== before.symbolId) {
+        remove('symbol', before.symbolId, c.id);
+      }
+      if (typeof before?.deviceId === 'string' && after?.deviceId !== before.deviceId) {
+        remove('device', before.deviceId, c.id);
+      }
+    } else if (c.kind === 'projectSymbol' && c.before !== null) {
+      work.source ??= new Map(old.symbolBySource);
+      work.source.delete(symbolSourceKey(c.before.libraryId, c.before.definition.key));
+    }
+  }
+  for (const c of changes) {
+    const inst = instances(c);
+    if (inst !== null) {
+      const { before, after } = inst;
+      if (after !== null && before?.symbolId !== after.symbolId) {
+        add('symbol', after.symbolId, c.id);
+      }
+      if (typeof after?.deviceId === 'string' && before?.deviceId !== after.deviceId) {
+        add('device', after.deviceId, c.id);
+      }
+    } else if (c.kind === 'projectSymbol' && c.after !== null) {
+      work.source ??= new Map(old.symbolBySource);
+      work.source.set(symbolSourceKey(c.after.libraryId, c.after.definition.key), c.id);
+    }
+  }
+  if (work.device === null && work.symbol === null && work.source === null) return old;
+  return {
+    deviceObjects: work.device ?? old.deviceObjects,
+    symbolUsage: work.symbol ?? old.symbolUsage,
+    symbolBySource: work.source ?? old.symbolBySource,
+  };
 }
 
 function cmpString(a: string, b: string): number {
@@ -109,6 +286,8 @@ export function createDocumentState(snapshot: DocumentSnapshot): EcadResult<Docu
     titleBlockTemplates: toMap(snapshot.titleBlockTemplates, (t) => t.id),
     pages: toMap(snapshot.pages, (p) => p.id),
     pageObjects: toMap(snapshot.pageObjects, (o) => o.id),
+    devices: toMap(snapshot.devices, (d) => d.id),
+    projectSymbols: toMap(snapshot.projectSymbols, (s) => s.id),
   };
   const counts: [number, number][] = [
     [snapshot.properties.length, maps.properties.size],
@@ -117,6 +296,8 @@ export function createDocumentState(snapshot: DocumentSnapshot): EcadResult<Docu
     [snapshot.titleBlockTemplates.length, maps.titleBlockTemplates.size],
     [snapshot.pages.length, maps.pages.size],
     [snapshot.pageObjects.length, maps.pageObjects.size],
+    [snapshot.devices.length, maps.devices.size],
+    [snapshot.projectSymbols.length, maps.projectSymbols.size],
   ];
   if (counts.some(([a, b]) => a !== b)) {
     return err(
@@ -130,7 +311,13 @@ export function createDocumentState(snapshot: DocumentSnapshot): EcadResult<Docu
   const parts: StateParts = { revision: 0, settings: snapshot.settings, ...maps };
   const checked = checkSnapshotIntegrity(parts, snapshot);
   if (!checked.ok) return checked;
-  return ok(makeState(parts, buildPageIndex(maps.layers, maps.pageObjects)));
+  return ok(
+    makeState(
+      parts,
+      buildPageIndex(maps.layers, maps.pageObjects),
+      buildModelIndex(maps.pageObjects, maps.projectSymbols),
+    ),
+  );
 }
 
 function sortedBy<T>(map: ReadonlyMap<string, T>): T[] {
@@ -153,5 +340,7 @@ export function toDocumentSnapshot(
     titleBlockTemplates: sortedBy(state.titleBlockTemplates),
     pages: sortedBy(state.pages),
     pageObjects: sortedBy(state.pageObjects),
+    devices: sortedBy(state.devices),
+    projectSymbols: sortedBy(state.projectSymbols),
   };
 }

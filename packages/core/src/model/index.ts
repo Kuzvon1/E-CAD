@@ -4,5 +4,7 @@ export * from './changes';
 export * from './changeValidation';
 export * from './defaultTitleBlock';
 export * from './dimension';
+export * from './functionKinds';
 export * from './state';
+export * from './symbolValidate';
 export * from './validate';

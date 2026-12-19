@@ -1,5 +1,11 @@
 import type { EntityId, PageObject, PageObjectKind, StrokeStyle } from '../contracts/document';
-import { BuiltinIds, LineTypes, TextHAligns, TextVAligns } from '../contracts/document';
+import {
+  BuiltinIds,
+  LineTypes,
+  PageObjectKinds,
+  TextHAligns,
+  TextVAligns,
+} from '../contracts/document';
 import type { Rng } from './rng';
 
 /** Zeichenbereich für erzeugte Objekte: A3 quer mit Rand (1/100 mm). */
@@ -22,11 +28,17 @@ export interface RandomObjectContext {
   readonly z: number;
 }
 
+/** Objektarten ohne Symbolinstanz (Symbolinstanzen erzeugen `generatePerfSymbols` und `generateRandomChangeSet`). */
+export type GraphicObjectKind = Exclude<PageObjectKind, 'symbol'>;
+export const GraphicObjectKinds: readonly GraphicObjectKind[] = PageObjectKinds.filter(
+  (k): k is GraphicObjectKind => k !== 'symbol',
+);
+
 /** Erzeugt ein gültiges Zufallsobjekt der gewünschten Art innerhalb von `RandomArea`. */
 export function createRandomObject(
   rng: Rng,
   ctx: RandomObjectContext,
-  kind: PageObjectKind,
+  kind: GraphicObjectKind,
 ): PageObject {
   const base = { id: ctx.id, pageId: ctx.pageId, layerId: ctx.layerId, z: ctx.z };
   const x = rng.int(RandomArea.minX, RandomArea.maxX - 3000);
@@ -120,5 +132,6 @@ export function createRandomObject(
 export function defaultLayerFor(kind: PageObjectKind): EntityId {
   if (kind === 'text') return BuiltinIds.layers.text;
   if (kind === 'dimension') return BuiltinIds.layers.dimensions;
+  if (kind === 'symbol') return BuiltinIds.layers.symbols;
   return BuiltinIds.layers.graphics;
 }

@@ -9,3 +9,5 @@ export * from './randomChangeSet';
 export * from './randomObjects';
 export * from './rng';
 export * from './snapshot';
+export * from './goldenDevices';
+export * from './testSymbols';

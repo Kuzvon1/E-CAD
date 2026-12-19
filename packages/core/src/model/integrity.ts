@@ -12,10 +12,16 @@ import type {
   StructureAspect,
   StructureNode,
 } from '../contracts/document';
+import { DeviceLimits } from '../contracts/device';
 import type { EcadResult } from '../contracts/errors';
 import { err, ok } from '../result';
+import { designationKey } from '../rules/deviceDesignation';
+import { functionRequiresDevice } from './functionKinds';
+import { symbolSourceKey } from './state';
+import { checkProjectSymbol } from './symbolValidate';
 import {
   ValidationFailure,
+  checkDevice,
   checkLayer,
   checkPage,
   checkPageObject,
@@ -116,6 +122,39 @@ export function checkSnapshotIntegrity(
       numbers.add(k);
     }
 
+    if (parts.devices.size > DeviceLimits.maxDevices)
+      throw new ValidationFailure('tooMany', 'devices');
+    const designations = new Set<string>();
+    for (const d of parts.devices.values()) {
+      checkDevice(d);
+      if (
+        d.functionNodeId !== null &&
+        parts.structureNodes.get(d.functionNodeId)?.aspect !== 'function'
+      ) {
+        throw new ValidationFailure('unknownReference', 'device.functionNodeId');
+      }
+      if (
+        d.locationNodeId !== null &&
+        parts.structureNodes.get(d.locationNodeId)?.aspect !== 'location'
+      ) {
+        throw new ValidationFailure('unknownReference', 'device.locationNodeId');
+      }
+      if (d.productCode !== '') {
+        const k = designationKey(d.functionNodeId, d.locationNodeId, d.productCode);
+        if (designations.has(k))
+          throw new ValidationFailure('duplicateDesignation', 'device.productCode');
+        designations.add(k);
+      }
+    }
+    const sources = new Set<string>();
+    for (const s of parts.projectSymbols.values()) {
+      checkProjectSymbol(s);
+      const k = symbolSourceKey(s.libraryId, s.definition.key);
+      if (sources.has(k)) throw new ValidationFailure('duplicateSymbolSource', 'projectSymbol');
+      sources.add(k);
+    }
+
+    const mains = new Set<EntityId>();
     const perPage = new Map<EntityId, number>();
     for (const o of parts.pageObjects.values()) {
       checkPageObject(o);
@@ -127,6 +166,25 @@ export function checkSnapshotIntegrity(
       if (c > PageObjectLimits.maxObjectsPerPage)
         throw new ValidationFailure('tooMany', 'pageObject');
       perPage.set(o.pageId, c);
+      if (o.kind === 'symbol') {
+        const sym = parts.projectSymbols.get(o.symbolId);
+        if (sym === undefined)
+          throw new ValidationFailure('unknownReference', 'pageObject.symbolId');
+        if (o.deviceId === null) {
+          if (functionRequiresDevice(sym.definition.functionKind)) {
+            throw new ValidationFailure('deviceRequired', 'pageObject.deviceId');
+          }
+        } else {
+          if (!parts.devices.has(o.deviceId)) {
+            throw new ValidationFailure('unknownReference', 'pageObject.deviceId');
+          }
+          if (o.role === 'main') {
+            if (mains.has(o.deviceId))
+              throw new ValidationFailure('duplicateMain', 'pageObject.role');
+            mains.add(o.deviceId);
+          }
+        }
+      }
     }
     return ok(undefined);
   } catch (e) {

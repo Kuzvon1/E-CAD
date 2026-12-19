@@ -37,11 +37,13 @@ const drawLabel: Readonly<Record<PageObjectKind, string>> = {
   arc: 'commands.drawArc',
   text: 'commands.drawText',
   dimension: 'commands.drawDimension',
+  symbol: 'commands.placeSymbol',
 };
 
 function defaultLayer(kind: PageObjectKind): EntityId {
   if (kind === 'text') return BuiltinIds.layers.text;
   if (kind === 'dimension') return BuiltinIds.layers.dimensions;
+  if (kind === 'symbol') return BuiltinIds.layers.symbols;
   return BuiltinIds.layers.graphics;
 }
 
@@ -161,6 +163,7 @@ function translate(o: PageObject, dx: number, dy: number): PageObject {
     case 'arc':
       return { ...o, center: mv(o.center) };
     case 'text':
+    case 'symbol':
       return { ...o, position: mv(o.position) };
   }
 }

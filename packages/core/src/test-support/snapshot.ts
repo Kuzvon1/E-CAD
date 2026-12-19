@@ -8,7 +8,7 @@ export interface EmptySnapshotOptions {
   readonly settings?: ProjectSettings;
 }
 
-/** Die vier mitgelieferten Layer in Zeichenreihenfolge (Grafik, Text, Bemaßung, Rahmen). */
+/** Die sieben mitgelieferten Layer in Zeichenreihenfolge (Grafik, Text, Bemaßung, Rahmen, Symbole, Gerätetexte, Anschlussnamen). */
 export function builtinLayers(): Layer[] {
   const base = {
     name: '',
@@ -50,6 +50,30 @@ export function builtinLayers(): Layer[] {
       lineWidth: 50,
       sortOrder: 3,
     },
+    {
+      ...base,
+      id: BuiltinIds.layers.symbols,
+      builtinKey: 'symbols',
+      color: '#000000',
+      lineWidth: 25,
+      sortOrder: 4,
+    },
+    {
+      ...base,
+      id: BuiltinIds.layers.deviceTexts,
+      builtinKey: 'deviceTexts',
+      color: '#000000',
+      lineWidth: 25,
+      sortOrder: 5,
+    },
+    {
+      ...base,
+      id: BuiltinIds.layers.connectionNames,
+      builtinKey: 'connectionNames',
+      color: '#555555',
+      lineWidth: 25,
+      sortOrder: 6,
+    },
   ];
 }
 
@@ -68,5 +92,7 @@ export function buildEmptySnapshot(options: EmptySnapshotOptions = {}): Document
     titleBlockTemplates: [defaultTitleBlockTemplate],
     pages: [],
     pageObjects: [],
+    devices: [],
+    projectSymbols: [],
   };
 }

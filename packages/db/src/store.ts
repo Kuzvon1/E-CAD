@@ -257,8 +257,8 @@ export function createStore(
       if (foreign.length > 0) {
         return err(
           ecadError(
-            'FILE_CORRUPT',
-            { path: source, reason: 'UNEXPECTED_SCHEMA_OBJECT' },
+            'UNEXPECTED_SCHEMA_OBJECT',
+            { path: source },
             `Unexpected schema objects: ${foreign.join(', ')}`,
           ),
         );

@@ -17,10 +17,43 @@ import {
   TextHAligns,
   TextVAligns,
 } from '../contracts/document';
+import {
+  DesignationDisplayModes,
+  DesignationNumberings,
+  DesignationNumberingScopes,
+  DeviceLimits,
+  DeviceRoles,
+  LetterCodeSchemes,
+} from '../contracts/device';
+import { SymbolLimits, SymbolRotations, SymbolTextSlotKeyPattern } from '../contracts/symbol';
 import { CoordLimits, Units } from '../contracts/geometry';
 import { TitleBlockFormat, TitleBlockLimits } from '../contracts/titleBlock';
-import type { EcadError, EcadResult } from '../contracts/errors';
-import { ecadError, err, ok } from '../result';
+import type { EcadResult } from '../contracts/errors';
+import {
+  IdPattern,
+  ValidationFailure,
+  angle,
+  asRec,
+  bool,
+  checkKeys,
+  color,
+  colorOrNull,
+  fail,
+  id,
+  idOrNull,
+  int,
+  invalidChange,
+  length,
+  lineWidth,
+  maxSpan,
+  oneOf,
+  point,
+  str,
+  stroke,
+  validationResult,
+} from './primitives';
+
+export { IdPattern, ValidationFailure, invalidChange, validationResult };
 
 /**
  * Validatoren für Dokumententitäten (Wertebereiche, Ganzzahligkeit, Enums, Limits). Sie prüfen nur
@@ -28,148 +61,11 @@ import { ecadError, err, ok } from '../result';
  * Fehler: `INVALID_DOCUMENT_CHANGE` mit `params.reason` (maschinenlesbar) und `params.field`.
  */
 
-export const IdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-const ColorPattern = /^#[0-9a-f]{6}$/;
 const StructureCodePattern = new RegExp(StructureLimits.codePattern);
 const PageFieldKeyPattern = new RegExp(PageLimits.fieldKeyPattern);
 const PropertyKeyPattern = new RegExp(PropertyLimits.keyPattern);
-
-/** Interner Abbruch: Prüffunktionen werfen, die öffentlichen Funktionen fangen. */
-export class ValidationFailure extends Error {
-  readonly reason: string;
-  readonly field: string;
-  constructor(reason: string, field: string) {
-    super(`${reason} at ${field}`);
-    this.reason = reason;
-    this.field = field;
-  }
-}
-
-function fail(reason: string, field: string): never {
-  throw new ValidationFailure(reason, field);
-}
-
-/** Wandelt eine Prüffunktion in ein Ergebnis um. */
-export function validationResult(check: () => void): EcadResult<void> {
-  try {
-    check();
-    return ok(undefined);
-  } catch (e) {
-    if (e instanceof ValidationFailure) {
-      return err(invalidChange(e.reason, e.field));
-    }
-    throw e;
-  }
-}
-
-export function invalidChange(
-  reason: string,
-  field?: string,
-  extra?: Readonly<Record<string, string | number | boolean>>,
-): EcadError {
-  return ecadError(
-    'INVALID_DOCUMENT_CHANGE',
-    { reason, ...(field === undefined ? {} : { field }), ...extra },
-    `invalid document change: ${reason}${field === undefined ? '' : ` (${field})`}`,
-  );
-}
-
-// --- Primitive -----------------------------------------------------------------------------------
-
-type Rec = Readonly<Record<string, unknown>>;
-
-function isRec(v: unknown): v is Rec {
-  return typeof v === 'object' && v !== null && !Array.isArray(v);
-}
-
-function asRec(v: unknown, field: string): Rec {
-  if (!isRec(v)) fail('notObject', field);
-  return v;
-}
-
-function checkKeys(rec: Rec, keys: readonly string[], field: string): void {
-  for (const k of Object.keys(rec)) {
-    if (!keys.includes(k) && rec[k] !== undefined) fail('unknownField', `${field}.${k}`);
-  }
-  for (const k of keys) {
-    if (!(k in rec) || rec[k] === undefined) fail('missingField', `${field}.${k}`);
-  }
-}
-
-function str(v: unknown, field: string, max: number, min = 0): string {
-  if (typeof v !== 'string') fail('notString', field);
-  if (v.length > max) fail('tooLong', field);
-  if (v.length < min) fail('tooShort', field);
-  return v;
-}
-
-function bool(v: unknown, field: string): boolean {
-  if (typeof v !== 'boolean') fail('notBoolean', field);
-  return v;
-}
-
-function int(v: unknown, field: string, min: number, max: number): number {
-  if (typeof v !== 'number' || !Number.isSafeInteger(v)) fail('notInteger', field);
-  if (v < min || v > max) fail('outOfRange', field);
-  return v;
-}
-
-function oneOf<T extends string>(v: unknown, allowed: readonly T[], field: string): T {
-  if (typeof v !== 'string' || !(allowed as readonly string[]).includes(v))
-    fail('invalidEnum', field);
-  return v as T;
-}
-
-function id(v: unknown, field: string): string {
-  if (typeof v !== 'string' || !IdPattern.test(v)) fail('invalidId', field);
-  return v;
-}
-
-function idOrNull(v: unknown, field: string): string | null {
-  return v === null ? null : id(v, field);
-}
-
-function color(v: unknown, field: string): string {
-  if (typeof v !== 'string' || !ColorPattern.test(v)) fail('invalidColor', field);
-  return v;
-}
-
-function colorOrNull(v: unknown, field: string): string | null {
-  return v === null ? null : color(v, field);
-}
-
-function coord(v: unknown, field: string): number {
-  return int(v, field, CoordLimits.min, CoordLimits.max);
-}
-
-const maxSpan = CoordLimits.max - CoordLimits.min;
-
-function length(v: unknown, field: string): number {
-  return int(v, field, 1, maxSpan);
-}
-
-function point(v: unknown, field: string): void {
-  const r = asRec(v, field);
-  checkKeys(r, ['x', 'y'], field);
-  coord(r['x'], `${field}.x`);
-  coord(r['y'], `${field}.y`);
-}
-
-function lineWidth(v: unknown, field: string): number {
-  return int(v, field, 1, PageObjectLimits.maxLineWidth);
-}
-
-function stroke(v: unknown, field: string): void {
-  const r = asRec(v, field);
-  checkKeys(r, ['color', 'width', 'lineType'], field);
-  colorOrNull(r['color'], `${field}.color`);
-  if (r['width'] !== null) lineWidth(r['width'], `${field}.width`);
-  if (r['lineType'] !== null) oneOf(r['lineType'], LineTypes, `${field}.lineType`);
-}
-
-function angle(v: unknown, field: string): number {
-  return int(v, field, 0, Units.fullCircle - 1);
-}
+const ConnectionIdPattern = new RegExp(SymbolLimits.connectionIdPattern);
+const SlotKeyPattern = new RegExp(SymbolTextSlotKeyPattern);
 
 // --- Entitäten -----------------------------------------------------------------------------------
 
@@ -192,6 +88,7 @@ export function checkSettings(value: unknown, field = 'settings'): void {
       'defaultTemplateId',
       'gridSize',
       'defaultTextHeight',
+      'designation',
     ],
     field,
   );
@@ -206,6 +103,30 @@ export function checkSettings(value: unknown, field = 'settings'): void {
     PageObjectLimits.minTextHeight,
     PageObjectLimits.maxTextHeight,
   );
+  checkDesignationSettings(r['designation'], `${field}.designation`);
+}
+
+/** Kennzeichen-Einstellungen (`ProjectSettings.designation`, ab Migration 3). */
+export function checkDesignationSettings(value: unknown, field = 'designation'): void {
+  const r = asRec(value, field);
+  checkKeys(
+    r,
+    [
+      'letterCodeScheme',
+      'numbering',
+      'numberingScope',
+      'displayMode',
+      'autoAssignOnPlace',
+      'renumberOnPaste',
+    ],
+    field,
+  );
+  oneOf(r['letterCodeScheme'], LetterCodeSchemes, `${field}.letterCodeScheme`);
+  oneOf(r['numbering'], DesignationNumberings, `${field}.numbering`);
+  oneOf(r['numberingScope'], DesignationNumberingScopes, `${field}.numberingScope`);
+  oneOf(r['displayMode'], DesignationDisplayModes, `${field}.displayMode`);
+  bool(r['autoAssignOnPlace'], `${field}.autoAssignOnPlace`);
+  bool(r['renumberOnPaste'], `${field}.renumberOnPaste`);
 }
 
 export function validateProperty(value: unknown): EcadResult<void> {
@@ -435,8 +356,85 @@ export function checkPageObject(value: unknown, field = 'pageObject'): void {
       );
       stroke(r['stroke'], `${field}.stroke`);
       break;
+    case 'symbol': {
+      base([
+        'symbolId',
+        'deviceId',
+        'role',
+        'position',
+        'rotation',
+        'mirrored',
+        'connectionNames',
+        'textPlacements',
+      ]);
+      id(r['symbolId'], `${field}.symbolId`);
+      idOrNull(r['deviceId'], `${field}.deviceId`);
+      oneOf(r['role'], DeviceRoles, `${field}.role`);
+      point(r['position'], `${field}.position`);
+      checkSymbolRotation(r['rotation'], `${field}.rotation`);
+      bool(r['mirrored'], `${field}.mirrored`);
+      const names = asRec(r['connectionNames'], `${field}.connectionNames`);
+      const nameKeys = Object.keys(names);
+      if (nameKeys.length > SymbolLimits.maxConnections)
+        fail('tooMany', `${field}.connectionNames`);
+      for (const k of nameKeys) {
+        if (!ConnectionIdPattern.test(k)) fail('invalidKey', `${field}.connectionNames.${k}`);
+        str(names[k], `${field}.connectionNames.${k}`, SymbolLimits.connectionNameMaxLength);
+      }
+      const placements = asRec(r['textPlacements'], `${field}.textPlacements`);
+      const placementKeys = Object.keys(placements);
+      if (placementKeys.length > SymbolLimits.maxTextSlots)
+        fail('tooMany', `${field}.textPlacements`);
+      for (const k of placementKeys) {
+        const at = `${field}.textPlacements.${k}`;
+        if (!SlotKeyPattern.test(k)) fail('invalidKey', at);
+        const p = asRec(placements[k], at);
+        checkKeys(p, ['offset', 'visible'], at);
+        point(p['offset'], `${at}.offset`);
+        bool(p['visible'], `${at}.visible`);
+      }
+      break;
+    }
     default:
       fail('invalidEnum', `${field}.kind`);
+  }
+}
+
+function checkSymbolRotation(v: unknown, field: string): void {
+  if (typeof v !== 'number' || !(SymbolRotations as readonly number[]).includes(v)) {
+    fail('invalidEnum', field);
+  }
+}
+
+// --- Betriebsmittel ------------------------------------------------------------------------------
+
+const ProductCodePattern = new RegExp(DeviceLimits.productCodePattern);
+const DevicePropertyKeyPattern = new RegExp(DeviceLimits.propertyKeyPattern);
+
+export function validateDevice(value: unknown): EcadResult<void> {
+  return validationResult(() => {
+    checkDevice(value);
+  });
+}
+export function checkDevice(value: unknown, field = 'device'): void {
+  const r = asRec(value, field);
+  checkKeys(
+    r,
+    ['id', 'functionNodeId', 'locationNodeId', 'productCode', 'description', 'properties'],
+    field,
+  );
+  id(r['id'], `${field}.id`);
+  idOrNull(r['functionNodeId'], `${field}.functionNodeId`);
+  idOrNull(r['locationNodeId'], `${field}.locationNodeId`);
+  const code = str(r['productCode'], `${field}.productCode`, DeviceLimits.productCodeMaxLength);
+  if (!ProductCodePattern.test(code)) fail('invalidCode', `${field}.productCode`);
+  str(r['description'], `${field}.description`, DeviceLimits.descriptionMaxLength);
+  const props = asRec(r['properties'], `${field}.properties`);
+  const keys = Object.keys(props);
+  if (keys.length > DeviceLimits.maxProperties) fail('tooMany', `${field}.properties`);
+  for (const k of keys) {
+    if (!DevicePropertyKeyPattern.test(k)) fail('invalidKey', `${field}.properties.${k}`);
+    str(props[k], `${field}.properties.${k}`, DeviceLimits.propertyValueMaxLength);
   }
 }
 

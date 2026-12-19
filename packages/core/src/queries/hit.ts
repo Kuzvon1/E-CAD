@@ -1,6 +1,9 @@
+import type { SymbolInstanceObject } from '../contracts/device';
 import type { PageObject } from '../contracts/document';
+import type { SymbolInstanceLayout } from '../contracts/editing';
 import type { Box, Vec2 } from '../contracts/geometry';
 import type { TextMetricsProvider } from '../contracts/query';
+import { SymbolDefaults } from '../contracts/symbol';
 import { angleInSweep, angleOfPoint, arcEndPoint, arcStartPoint } from '../geometry/arc';
 import { rotateVector } from '../geometry/angle';
 import { boxContainsPoint, boxCorners, boxExpand } from '../geometry/box';
@@ -18,10 +21,13 @@ export interface GeometryContext {
   readonly metrics: TextMetricsProvider;
   /** Layer-Linienbreite für ByLayer-Konturen. */
   readonly layerLineWidth: (layerId: string) => number;
+  /** Aufgelöste Lage von Symbolinstanzen; fehlt sie, zählt der Einfügepunkt (Abstand) bzw. nichts (Rahmen). */
+  readonly symbolLayout?:
+    ((instance: SymbolInstanceObject) => SymbolInstanceLayout | null) | undefined;
 }
 
 export function strokeWidthOf(o: PageObject, ctx: GeometryContext): number {
-  if (o.kind === 'text') return 0;
+  if (o.kind === 'text' || o.kind === 'symbol') return 0;
   return o.stroke.width ?? ctx.layerLineWidth(o.layerId);
 }
 
@@ -184,6 +190,112 @@ function distanceToPolygonBoundary(p: Vec2, poly: readonly Vec2[]): number {
   return distancePointToPolyline(p, poly, true);
 }
 
+type SymbolPart = Exclude<SymbolInstanceLayout['graphics'][number], { kind: 'text' }>;
+
+function symbolGraphicHalfWidth(g: SymbolPart): number {
+  return (g.stroke.width ?? SymbolDefaults.lineWidth) / 2;
+}
+
+function symbolGraphicDistance(g: SymbolPart, p: Vec2): number {
+  switch (g.kind) {
+    case 'line':
+      return distancePointToSegment(p, g.start, g.end);
+    case 'polyline':
+      if (g.closed && g.filled && pointInPolygon(p, g.points)) return 0;
+      return distancePointToPolyline(p, g.points, g.closed);
+    case 'rectangle': {
+      const poly = [
+        g.origin,
+        { x: g.origin.x + g.width, y: g.origin.y },
+        { x: g.origin.x + g.width, y: g.origin.y + g.height },
+        { x: g.origin.x, y: g.origin.y + g.height },
+      ];
+      if (g.filled && pointInPolygon(p, poly)) return 0;
+      return distanceToPolygonBoundary(p, poly);
+    }
+    case 'circle':
+      if (g.filled && Math.hypot(p.x - g.center.x, p.y - g.center.y) <= g.radius) return 0;
+      return distancePointToCircle(p, g.center, g.radius);
+    case 'arc':
+      return distancePointToArc(p, g.center, g.radius, g.startAngle, g.sweepAngle);
+  }
+}
+
+function resolvedTextInput(
+  t: SymbolInstanceLayout['texts'][number],
+): Parameters<typeof layoutText>[0] {
+  return {
+    position: t.position,
+    content: t.content,
+    height: t.height,
+    rotation: t.rotation,
+    hAlign: t.hAlign,
+    vAlign: t.vAlign,
+    font: 'standard',
+  };
+}
+
+/** Abstand zu Grafik und sichtbaren Texten einer Symbolinstanz (Texte: 0 im Textrechteck). */
+function symbolDistance(o: SymbolInstanceObject, p: Vec2, ctx: GeometryContext): number {
+  const layout = ctx.symbolLayout?.(o) ?? null;
+  if (layout === null) return Math.hypot(p.x - o.position.x, p.y - o.position.y);
+  let best = Number.POSITIVE_INFINITY;
+  for (const g of layout.graphics) {
+    if (g.kind === 'text') continue;
+    best = Math.min(best, Math.max(0, symbolGraphicDistance(g, p) - symbolGraphicHalfWidth(g)));
+  }
+  for (const t of layout.texts) {
+    const poly = textPolygon(resolvedTextInput(t), ctx.metrics);
+    best = Math.min(best, pointInPolygon(p, poly) ? 0 : distanceToPolygonBoundary(p, poly));
+  }
+  return best;
+}
+
+/** Berührt die Grafik oder ein sichtbarer Text einer Symbolinstanz die Box? */
+function symbolIntersectsBox(o: SymbolInstanceObject, box: Box, ctx: GeometryContext): boolean {
+  const layout = ctx.symbolLayout?.(o) ?? null;
+  if (layout === null) return boxContainsPoint(box, o.position);
+  for (const g of layout.graphics) {
+    if (g.kind === 'text') continue;
+    const b = boxExpand(box, symbolGraphicHalfWidth(g));
+    switch (g.kind) {
+      case 'line':
+        if (segmentIntersectsBox(g.start, g.end, b)) return true;
+        break;
+      case 'polyline':
+        if (
+          g.closed && g.filled
+            ? polygonIntersectsBox(g.points, b)
+            : polylineIntersectsBox(g.points, g.closed, b)
+        ) {
+          return true;
+        }
+        break;
+      case 'rectangle': {
+        const poly = [
+          g.origin,
+          { x: g.origin.x + g.width, y: g.origin.y },
+          { x: g.origin.x + g.width, y: g.origin.y + g.height },
+          { x: g.origin.x, y: g.origin.y + g.height },
+        ];
+        if (g.filled ? polygonIntersectsBox(poly, b) : polylineIntersectsBox(poly, true, b)) {
+          return true;
+        }
+        break;
+      }
+      case 'circle':
+        if (circleIntersectsBox(g.center, g.radius, b, g.filled)) return true;
+        break;
+      case 'arc':
+        if (arcIntersectsBox(g.center, g.radius, g.startAngle, g.sweepAngle, b)) return true;
+        break;
+    }
+  }
+  return layout.texts.some((t) =>
+    polygonIntersectsBox(textPolygon(resolvedTextInput(t), ctx.metrics), box),
+  );
+}
+
 /** Abstand eines Punkts zur Geometrie (Kontur; gefüllte Flächen und Textrechtecke: 0 im Inneren), abzüglich halber Linienbreite. */
 export function objectDistance(o: PageObject, p: Vec2, ctx: GeometryContext): number {
   const half = strokeWidthOf(o, ctx) / 2;
@@ -220,6 +332,8 @@ export function objectDistance(o: PageObject, p: Vec2, ctx: GeometryContext): nu
       for (const s of segments) best = Math.min(best, distancePointToSegment(p, s.start, s.end));
       return sub(best);
     }
+    case 'symbol':
+      return symbolDistance(o, p, ctx);
   }
 }
 
@@ -248,5 +362,7 @@ export function objectIntersectsBox(o: PageObject, box: Box, ctx: GeometryContex
       if (polygonIntersectsBox(text, b)) return true;
       return segments.some((s) => segmentIntersectsBox(s.start, s.end, b));
     }
+    case 'symbol':
+      return symbolIntersectsBox(o, box, ctx);
   }
 }
