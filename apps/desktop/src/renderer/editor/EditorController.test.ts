@@ -21,9 +21,16 @@ import type {
   RenderStats,
   Viewport,
 } from '@ecad/core/contracts';
+import { createSymbolCatalog } from '@ecad/symbols';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ClipboardStore } from '../clipboard/ClipboardStore';
 import { DocumentAdapter } from '../document/DocumentAdapter';
-import { EditorController, ScaleAt100Percent } from './EditorController';
+import {
+  EditorController,
+  ScaleAt100Percent,
+  type EditorCallbacks,
+  type SymbolPlacedEvent,
+} from './EditorController';
 
 /** 1 px = 1 mm bei Maßstab 0,01; Kamera zeigt die Mitte eines A3-Blatts (42 000 × 29 700). */
 const ViewW = 1000;
@@ -129,7 +136,13 @@ interface Setup {
   api: { applyChanges: ReturnType<typeof vi.fn> };
 }
 
-async function setup(options: { withPage?: boolean } = {}): Promise<Setup> {
+async function setup(
+  options: {
+    withPage?: boolean;
+    clipboard?: ClipboardStore;
+    callbacks?: Partial<EditorCallbacks>;
+  } = {},
+): Promise<Setup> {
   const applyChanges = vi.fn((request: { baseRevision: number }) =>
     Promise.resolve(ok({ revision: request.baseRevision + 1 })),
   );
@@ -159,7 +172,8 @@ async function setup(options: { withPage?: boolean } = {}): Promise<Setup> {
       translate: (key) => key,
       language: 'de',
     }),
-    callbacks: { promptText, onError: (e) => errors.push(e) },
+    clipboard: options.clipboard,
+    callbacks: { promptText, onError: (e) => errors.push(e), ...options.callbacks },
     requestFrame: (cb) => frames.push(cb),
   });
   controller.attach();
@@ -833,5 +847,134 @@ describe('EditorController: Fehler und Seiten', () => {
     const lists = s.renderer.lists.length;
     s.controller.refresh();
     expect(s.renderer.lists.length).toBe(lists + 1);
+  });
+});
+
+describe('EditorController: Symbole (M2)', () => {
+  const catalog = createSymbolCatalog();
+  const librarySource = (query: string) => {
+    const hit = catalog.search(query, { language: 'de', limit: 1 })[0];
+    if (hit === undefined) throw new Error(`kein Treffer für ${query}`);
+    const def = catalog.getSymbol(hit.libraryId, hit.key);
+    const info = catalog.libraries().find((l) => l.libraryId === hit.libraryId);
+    if (def === undefined || info === undefined) throw new Error('Bibliothek fehlt');
+    return {
+      type: 'library' as const,
+      libraryId: hit.libraryId,
+      libraryVersion: info.version,
+      connectionGrid: info.connectionGrid,
+      definition: def,
+    };
+  };
+  const symbols = (s: Setup) =>
+    [...(s.adapter.state?.pageObjects.values() ?? [])].filter((o) => o.kind === 'symbol');
+
+  it('Platzieren: Vorschau folgt dem Zeiger, Klick setzt Symbol mit Auto-BMK, Esc beendet', async () => {
+    const placed: SymbolPlacedEvent[] = [];
+    const s = await setup({ callbacks: { onSymbolPlaced: (e) => placed.push(e) } });
+    expect(s.controller.startPlacement({ source: librarySource('Schütz'), device: 'auto' })).toBe(
+      true,
+    );
+    s.flushFrames();
+    expect(s.controller.getStatus().placing).toBe(true);
+    s.controller.pointerMove(px(8000, 8000));
+    expect(s.renderer.overlay?.preview.length).toBeGreaterThan(0);
+    s.controller.pointerDown({ ...px(8000, 8000), button: 0, shift: false });
+    s.controller.pointerUp({ ...px(8000, 8000), button: 0 });
+    expect(symbols(s)).toHaveLength(1);
+    expect(placed).toHaveLength(1);
+    expect(placed[0]?.needsDesignation).toBe(false);
+    const device = [...(s.adapter.state?.devices.values() ?? [])][0];
+    expect(device?.productCode).toBe('K1');
+    // bleibt im Platzieren-Modus (mehrfach), Esc beendet
+    s.flushFrames();
+    expect(s.controller.getStatus().placing).toBe(true);
+    s.controller.keyDown({ key: 'Escape', shift: false, ctrl: false });
+    s.flushFrames();
+    expect(s.controller.getStatus().placing).toBe(false);
+    expect(symbols(s)).toHaveLength(1);
+  });
+
+  it('Leertaste dreht die Vorschau um 90 Grad, M spiegelt; beides geht in die Instanz ein', async () => {
+    const s = await setup();
+    s.controller.startPlacement({ source: librarySource('Schließer'), device: 'auto' });
+    s.controller.pointerMove(px(8000, 8000));
+    s.controller.keyDown({ key: ' ', shift: false, ctrl: false });
+    s.controller.keyDown({ key: 'm', shift: false, ctrl: false });
+    s.controller.pointerDown({ ...px(8000, 8000), button: 0, shift: false });
+    const inst = symbols(s)[0];
+    expect(inst?.kind === 'symbol' ? inst.rotation : null).toBe(90_000);
+    expect(inst?.kind === 'symbol' ? inst.mirrored : null).toBe(true);
+  });
+
+  it('Drehen und Spiegeln der Auswahl sind je ein Undo-Schritt', async () => {
+    const s = await setup();
+    s.controller.startPlacement({ source: librarySource('Schließer'), device: 'auto' });
+    s.controller.pointerMove(px(8000, 8000));
+    s.controller.pointerDown({ ...px(8000, 8000), button: 0, shift: false });
+    s.controller.cancel();
+    s.controller.selectAll();
+    expect(s.controller.selectionInfo().transformable).toBe(true);
+    s.controller.keyDown({ key: 'r', shift: false, ctrl: false });
+    const rotated = symbols(s)[0];
+    expect(rotated?.kind === 'symbol' ? rotated.rotation : null).toBe(90_000);
+    s.controller.undo();
+    const back = symbols(s)[0];
+    expect(back?.kind === 'symbol' ? back.rotation : null).toBe(0);
+  });
+
+  it('Kopieren und Einfügen mit neuem Kennzeichen legt Symbol und Betriebsmittel K2 an', async () => {
+    const clipboard = new ClipboardStore();
+    const s = await setup({
+      clipboard,
+      callbacks: { choosePasteMode: () => Promise.resolve('renumber' as const) },
+    });
+    s.controller.startPlacement({ source: librarySource('Schütz'), device: 'auto' });
+    s.controller.pointerMove(px(8000, 8000));
+    s.controller.pointerDown({ ...px(8000, 8000), button: 0, shift: false });
+    s.controller.cancel();
+    s.controller.selectAll();
+    expect(s.controller.copy()).toBe(true);
+    expect(clipboard.get()).not.toBeNull();
+    expect(s.controller.startPaste()).toBe(true);
+    s.flushFrames();
+    expect(s.controller.getStatus().pasting).toBe(true);
+    s.controller.pointerDown({ ...px(16_000, 8000), button: 0, shift: false });
+    await tick();
+    expect(symbols(s)).toHaveLength(2);
+    const codes = [...(s.adapter.state?.devices.values() ?? [])].map((d) => d.productCode).sort();
+    expect(codes).toEqual(['K1', 'K2']);
+    s.flushFrames();
+    expect(s.controller.getStatus().pasting).toBe(false);
+  });
+
+  it('Ausschneiden entfernt die Auswahl und füllt die Zwischenablage', async () => {
+    const clipboard = new ClipboardStore();
+    const s = await setup({ clipboard });
+    s.controller.startPlacement({ source: librarySource('Schließer'), device: 'auto' });
+    s.controller.pointerMove(px(8000, 8000));
+    s.controller.pointerDown({ ...px(8000, 8000), button: 0, shift: false });
+    s.controller.cancel();
+    s.controller.selectAll();
+    s.controller.cut();
+    expect(symbols(s)).toHaveLength(0);
+    expect(clipboard.get()?.objects).toHaveLength(1);
+  });
+
+  it('revealObject wechselt die Seite, wählt das Objekt aus und zentriert', async () => {
+    const s = await setup();
+    s.adapter.execute(createPage({ title: 'S2' }));
+    s.controller.startPlacement({ source: librarySource('Schließer'), device: 'auto' });
+    s.controller.pointerMove(px(8000, 8000));
+    s.controller.pointerDown({ ...px(8000, 8000), button: 0, shift: false });
+    s.controller.cancel();
+    const obj = symbols(s)[0];
+    const second = [...(s.adapter.state?.pages.keys() ?? [])][1] ?? '';
+    s.controller.setPage(second);
+    expect(s.controller.pageId).toBe(second);
+    if (obj === undefined) throw new Error('kein Objekt');
+    s.controller.revealObject(s.pageId, obj.id);
+    expect(s.controller.pageId).toBe(s.pageId);
+    expect([...s.controller.selection]).toEqual([obj.id]);
   });
 });

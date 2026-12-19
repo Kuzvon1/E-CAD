@@ -195,3 +195,23 @@ export async function displayListOfFile(filePath: string, pageIndex = 0): Promis
   await opened.value.session.close();
   return displayListToJson(list);
 }
+
+/** Öffnet die Symbolbibliothek, sucht und beginnt per Doppelklick auf den ersten Treffer das Platzieren. */
+export async function startPlacing(page: Page, query: string): Promise<void> {
+  await page.getByTestId('tab-library').click();
+  await page.getByTestId('library-search').fill(query);
+  await page.getByTestId('library-symbol').first().dblclick();
+}
+
+/** Setzt `count` Symbole an den Punkten (mm) ab; beendet mit Esc. */
+export async function placeAt(
+  page: Page,
+  points: readonly (readonly [number, number])[],
+): Promise<void> {
+  for (const [x, y] of points) {
+    const p = await pagePoint(page, x, y);
+    await page.mouse.move(p.x, p.y);
+    await page.mouse.click(p.x, p.y);
+  }
+  await page.keyboard.press('Escape');
+}

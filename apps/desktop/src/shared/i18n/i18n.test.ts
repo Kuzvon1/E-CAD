@@ -132,4 +132,27 @@ describe('i18n-Ressourcen', () => {
     expect(missing).toEqual([]);
     expect(required.size).toBeGreaterThan(250);
   });
+
+  it('alle im Renderer statisch verwendeten Schlüssel existieren in de und en', () => {
+    const root = join(import.meta.dirname, '../../renderer');
+    const files: string[] = [];
+    const walk = (dir: string): void => {
+      for (const name of readdirSync(dir)) {
+        const full = join(dir, name);
+        if (statSync(full).isDirectory()) walk(full);
+        else if (/\.tsx?$/.test(name) && !/\.test\.tsx?$/.test(name)) files.push(full);
+      }
+    };
+    walk(root);
+    const have = new Set(flatten(de));
+    const haveEn = new Set(flatten(en));
+    const used = new Set<string>();
+    for (const file of files) {
+      const text = readFileSync(file, 'utf8');
+      for (const m of text.matchAll(/\bt\(\s*'([A-Za-z0-9_.]+)'/g)) used.add(m[1] ?? '');
+    }
+    const missing = [...used].filter((key) => !have.has(key) || !haveEn.has(key));
+    expect(missing).toEqual([]);
+    expect(used.size).toBeGreaterThan(100);
+  });
 });

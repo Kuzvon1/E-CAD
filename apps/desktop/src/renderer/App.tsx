@@ -107,6 +107,10 @@ type Dialog =
 
 type LeftTab = 'pages' | 'devices' | 'library';
 
+const editorKeys = new WeakMap<object, number>();
+const emptyKey = {};
+let editorKeyCounter = 0;
+
 interface Message {
   readonly text: string;
   readonly kind: 'error' | 'info';
@@ -533,7 +537,13 @@ export function App({ api }: AppProps) {
         canTransform: info?.transformable ?? false,
         hasDeviceSelection: info?.hasDevice ?? false,
       };
-      const json = JSON.stringify(next);
+      // Main verwirft den Menüzustand bei jedem Sitzungswechsel: neuer Editor = neu senden.
+      let editorKey = editorKeys.get(editor ?? emptyKey);
+      if (editorKey === undefined) {
+        editorKey = ++editorKeyCounter;
+        editorKeys.set(editor ?? emptyKey, editorKey);
+      }
+      const json = `${String(editorKey)}:${JSON.stringify(next)}`;
       if (json === lastMenuState.current) return;
       lastMenuState.current = json;
       api.document.sendMenuState(next);
