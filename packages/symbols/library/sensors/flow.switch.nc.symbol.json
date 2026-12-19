@@ -22,6 +22,7 @@
       }
     }
   ],
+  "contactKind": "NC",
   "description": {
     "de": "Strömungsschalter, Öffner, allpolige Darstellung.",
     "en": "Flow switch, NC, multi-line representation."

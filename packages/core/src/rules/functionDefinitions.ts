@@ -109,7 +109,8 @@ const rows: Readonly<Record<FunctionKind, Row>> = {
   // Umformer
   transformer: row('transformer', 'T', 'TA', { main: true }),
   autotransformer: row('transformer', 'T', 'TA', { main: true }),
-  currentTransformer: row('transformer', 'T', 'BE', { main: true }),
+  // Stromwandler ist ein Wandler (T), kein Sensor: eigener T-Code, damit BE nur beim Lichtschranken-Sensor bleibt.
+  currentTransformer: row('transformer', 'T', 'TD', { main: true }),
   powerSupply: row('transformer', 'G', 'GB', { main: true }),
   rectifier: row('transformer', 'T', 'TB', { main: true }),
   frequencyConverter: row('transformer', 'T', 'TC', { main: true }),
@@ -151,7 +152,8 @@ const rows: Readonly<Record<FunctionKind, Row>> = {
   capacitor: row('passive', 'C', 'CA', { main: true }),
   diode: row('passive', 'V', 'VA', { main: true }),
   zenerDiode: row('passive', 'V', 'VA', { main: true }),
-  lightEmittingDiode: row('passive', 'V', 'PF', { main: true }),
+  // LED: Halbleiter-Buchstabe V, daher auch Zweibuchstabencode aus der V-Reihe (nicht PF wie Meldeleuchte).
+  lightEmittingDiode: row('passive', 'V', 'VB', { main: true }),
   inductor: row('passive', 'L', 'LA', { main: true }),
   battery: row('passive', 'G', 'GC', { main: true }),
   // Sonstiges

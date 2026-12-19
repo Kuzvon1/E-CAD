@@ -25,7 +25,7 @@
       },
       "filled": true,
       "kind": "circle",
-      "radius": 100,
+      "radius": 50,
       "stroke": {
         "lineType": null,
         "width": null
@@ -39,6 +39,6 @@
     "en": "Junction point"
   },
   "representation": "multiLine",
-  "revision": 1,
+  "revision": 2,
   "textSlots": []
 }

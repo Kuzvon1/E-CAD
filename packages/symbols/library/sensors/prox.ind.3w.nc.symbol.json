@@ -32,6 +32,7 @@
       }
     }
   ],
+  "contactKind": "NC",
   "description": {
     "de": "Näherungsschalter, induktiv, 3-Leiter, Öffner, allpolige Darstellung.",
     "en": "Proximity switch, inductive, 3-wire, NC, multi-line representation."

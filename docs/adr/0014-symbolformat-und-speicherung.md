@@ -36,3 +36,13 @@ Begründung: SVG-Pfade (Bezier, Transformationen, CSS) müssten geparst, vereinf
 - Projektdateien wachsen um die benutzten Definitionen (typisch einige kB je Symbol, einmal je Projekt).
 - Ein Bibliotheks-Update erreicht bestehende Projekte nur über den Aktualisieren-Befehl (gewollt; Anzeige „neuere Revision verfügbar“ im Bibliotheksbrowser).
 - Formatänderungen am Symbol-JSON sind Dateiformatänderungen (es liegt in `project_symbol.definition`): nur additiv bzw. mit Migration.
+
+## Nachtrag (M2 T5d): optionales Feld `contactKind`
+
+Anlass: Fachprüfung E1 (`docs/reviews/M2-symbol-fachpruefung.md`). Öffner-Varianten von Sensoren und Schaltern teilen sich die Funktionsart mit der Schließer-Variante; die Funktionstabelle gibt dort fest `NO` vor.
+
+- `SymbolDefinition.contactKind?: 'NO' | 'NC' | 'CO'`. Optional und rückwärtskompatibel: Fehlt das Feld, gilt weiter `FunctionDefinitions[functionKind].contactKind`. Ein gesetztes Feld überschreibt diesen Standard. `formatVersion` bleibt 1 (rein additiv, alte Dateien bleiben gültig, ältere Programmstände lehnen Definitionen mit dem Feld wegen `unknownField` ab).
+- Auflösung an genau einer Stelle: `resolveContactKind(def)` in `@ecad/core` (`rules/contactKind.ts`). Auswertungen (Anschlussnamen, Kontaktspiegel, Netzliste) sollen diese Funktion nutzen, nicht die Tabelle direkt.
+- Validierung in `symbolValidate.ts`: Wert muss aus `ContactKinds` stammen, sonst `INVALID_SYMBOL_LIBRARY` (`invalidEnum`).
+- Persistenz und Render: `project_symbol.definition` speichert die Definition als kanonisches JSON, das Feld wird unverändert durchgereicht (keine Migration nötig). Render nutzt das Feld nicht.
+- Bibliothek: `*.nc`-Varianten von `prox.*`, `photo.3w`, `pressure/temperature/level/flow.switch` setzen `NC`; zusätzlich tragen `switch.general` (NO), `switch.general.nc` (NC), `switch.key` (NO), `switch.rotary` (NO) und `switch.selector.2pos` (CO) die Kontaktart, die ihre Anschlussnummern zeigen.

@@ -95,13 +95,13 @@
     },
     {
       "end": {
-        "x": 100,
-        "y": 500
+        "x": -50,
+        "y": 750
       },
       "kind": "line",
       "start": {
-        "x": -100,
-        "y": 300
+        "x": -350,
+        "y": 450
       },
       "stroke": {
         "lineType": null,
@@ -110,13 +110,13 @@
     },
     {
       "end": {
-        "x": 100,
-        "y": 300
+        "x": -50,
+        "y": 450
       },
       "kind": "line",
       "start": {
-        "x": -100,
-        "y": 500
+        "x": -350,
+        "y": 750
       },
       "stroke": {
         "lineType": null,
@@ -170,13 +170,13 @@
     },
     {
       "end": {
-        "x": 900,
-        "y": 500
+        "x": 750,
+        "y": 750
       },
       "kind": "line",
       "start": {
-        "x": 700,
-        "y": 300
+        "x": 450,
+        "y": 450
       },
       "stroke": {
         "lineType": null,
@@ -185,13 +185,13 @@
     },
     {
       "end": {
-        "x": 900,
-        "y": 300
+        "x": 750,
+        "y": 450
       },
       "kind": "line",
       "start": {
-        "x": 700,
-        "y": 500
+        "x": 450,
+        "y": 750
       },
       "stroke": {
         "lineType": null,
@@ -249,7 +249,7 @@
     "en": "Miniature circuit breaker, 2-pole"
   },
   "representation": "multiLine",
-  "revision": 1,
+  "revision": 2,
   "textSlots": [
     {
       "hAlign": "right",

@@ -75,13 +75,13 @@
     },
     {
       "end": {
-        "x": 100,
-        "y": 500
+        "x": -50,
+        "y": 750
       },
       "kind": "line",
       "start": {
-        "x": -100,
-        "y": 300
+        "x": -350,
+        "y": 450
       },
       "stroke": {
         "lineType": null,
@@ -90,13 +90,13 @@
     },
     {
       "end": {
-        "x": 100,
-        "y": 300
+        "x": -50,
+        "y": 450
       },
       "kind": "line",
       "start": {
-        "x": -100,
-        "y": 500
+        "x": -350,
+        "y": 750
       },
       "stroke": {
         "lineType": null,
@@ -130,21 +130,6 @@
       },
       "rotation": 0,
       "vAlign": "middle"
-    },
-    {
-      "end": {
-        "x": -200,
-        "y": 600
-      },
-      "kind": "line",
-      "start": {
-        "x": -200,
-        "y": 600
-      },
-      "stroke": {
-        "lineType": "dashed",
-        "width": null
-      }
     }
   ],
   "key": "breaker.1p",
@@ -154,7 +139,7 @@
     "en": "Miniature circuit breaker, 1-pole"
   },
   "representation": "multiLine",
-  "revision": 1,
+  "revision": 2,
   "textSlots": [
     {
       "hAlign": "right",

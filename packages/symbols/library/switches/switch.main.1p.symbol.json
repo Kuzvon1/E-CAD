@@ -75,6 +75,21 @@
     },
     {
       "end": {
+        "x": -250,
+        "y": 800
+      },
+      "kind": "line",
+      "start": {
+        "x": -550,
+        "y": 800
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
         "x": -700,
         "y": 600
       },
@@ -134,7 +149,7 @@
     "en": "Main switch, 1-pole"
   },
   "representation": "multiLine",
-  "revision": 1,
+  "revision": 2,
   "textSlots": [
     {
       "hAlign": "right",

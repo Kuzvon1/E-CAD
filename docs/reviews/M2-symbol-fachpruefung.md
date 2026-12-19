@@ -201,3 +201,29 @@ erwarteten Netzen als Grundlage für die M3-Netzliste und spätere E2E-/Golden-T
 - `star-delta.devices.json`: Stern-Dreieck-Anlauf mit Motor mit 6 Anschlüssen, Zeitrelais.
 - `circuits.test.ts`: prüft, dass jede Fixture gegen `validateChangeSet` mit `builtinLibrary` gültig ist, dass die
   Kennbuchstaben zur Funktionstabelle passen und dass jedes Netz nur vorhandene Anschlüsse nennt.
+
+## Erledigt/zurückgestellt (T5d)
+
+Umsetzung durch symbol-librarian. Bibliothek danach 175 Symbole (`junction.branch`, `push.lit.no`, `push.lit.nc`
+entfallen; `push.key.no`, `push.key.nc` kamen hinzu, damit die Mindestzahl der Pushbutton-Kategorie bleibt).
+Geänderte Symbole haben `revision` 2.
+
+| Punkt | Status | Umsetzung / Begründung |
+| ----- | ------ | ---------------------- |
+| E1 | erledigt | Optionales Feld `contactKind` an `SymbolDefinition`, `resolveContactKind` in core, Validierung, Test; neun Öffner-Symbole setzen `NC`. Zusätzlich (H2) Kontaktart für `switch.general(.nc)`, `switch.key`, `switch.rotary`, `switch.selector.2pos`. `switch.main.*`/`loadbreak` bleiben ohne Kontaktart (Anschlüsse 1/2). |
+| A1 | erledigt | `capacitor.polarized`: Anschlüsse `+` oben, `-` unten. |
+| A2 | zurückgestellt | Braucht neue Funktionsart (`FunctionKind`, Contract in `device.ts`) und Abstimmung T4/core; außerhalb der erlaubten Contract-Änderung. |
+| A3 | erledigt | `junction.branch` entfernt, `junction.dot` Radius 0,5 mm. |
+| A4 | erledigt | `push.lit.*` entfernt; Leuchtdrucktaster = Taster + `lamp.*` als zweites Symbol desselben Betriebsmittels (Modell erlaubt das ohne Contract-Änderung). |
+| A5 | erledigt | Textplatzhalter von `photo.rx`, `contact.co`, `contact.co.ondelay`, `contact.co.offdelay` 4 mm nach links. |
+| A6 | erledigt | SPS-Kanäle zählen ab 1 (`plc.di.4/8`, `plc.do.4/8`). Anschlussnamen ändern sich von 0…n-1 auf 1…n. |
+| A7 | erledigt (teilweise) | Trennmarke auch am Hauptschalter (`switch.main.1p/3p`). Lastschaltzeichen weiter offen (Anwender-Gegenprüfung, H5). |
+| A8 | erledigt (teilweise) | Marken von `contact.no.early`/`contact.nc.late` Radius 1 mm. Gegenstücke bewusst weggelassen, solange die Zuordnung gefüllt/leer (H6) nicht belegt ist. |
+| A9 | erledigt | Auslösekreuz 3 mm auf der Blattmitte; nulllange Linie bei `breaker.1p` entfernt; neuer Test „keine Linie der Länge 0“. |
+| A10 | erledigt | `generator.3ph`: `U1`, `V1`, `W1`. |
+| A11 | erledigt | `switch.rotary`: hohler Knopf mit Zeiger statt gefülltem Punkt. |
+| A12 | erledigt | `transformer.control`: Anzapfleitung beginnt am Wicklungsrand; Anschlüsse jetzt 2U1 (oben), 2U2 (Mittelanzapfung), 2U3 (unten, Wicklungsende). Änderung: bisher war 2U2 das untere Ende. |
+| A13 | erledigt | `currentTransformer` auf `TD`, LED auf `VB`; Test: `BE`, `TD`, `VB` je einmal, übrige geteilte Codes als Schnappschuss festgehalten (Varianten derselben Funktion teilen Codes bewusst). |
+| H2 | erledigt | siehe E1. |
+| H14 | erledigt | `rcbo.*`: Text `I> IΔ`. |
+| Übrige H | zurückgestellt | Normabgleich durch den Anwender bzw. keine klare, risikolose Korrektur (H1, H3–H13, H15–H28). |

@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { FunctionDefinitions } from '@ecad/core';
+import { FunctionDefinitions, resolveContactKind } from '@ecad/core';
 import type { FunctionCategory, SymbolLibraryFile } from '@ecad/core';
 import {
   builtinLibrary,
@@ -144,7 +144,7 @@ describe('mitgelieferte Bibliothek', () => {
         expect(c.position.x % 400 === 0, `${s.key}/${c.id}`).toBe(true);
         expect(c.position.y % 400 === 0, `${s.key}/${c.id}`).toBe(true);
       }
-      if (s.key !== 'junction.branch') expect(s.connections.length, s.key).toBeGreaterThan(0);
+      expect(s.connections.length, s.key).toBeGreaterThan(0);
     }
   });
 
@@ -208,5 +208,50 @@ describe('Strukturprüfung (negativ)', () => {
     expect(problems).toContain('Name de/en leer');
     expect(problems).toContain('nicht auf dem Raster');
     expect(problems).toContain('keine Grafik');
+  });
+});
+
+describe('Fachprüfung T4b (Umsetzung T5d)', () => {
+  it('keine Linie der Länge 0', () => {
+    for (const s of builtinLibrary.symbols) {
+      for (const g of s.graphics) {
+        if (g.kind === 'line') {
+          const zero = g.start.x === g.end.x && g.start.y === g.end.y;
+          expect(zero, s.key).toBe(false);
+        }
+      }
+    }
+  });
+
+  it('Öffner-Varianten tragen die Kontaktart NC (E1)', () => {
+    for (const s of builtinLibrary.symbols) {
+      if (s.key.endsWith('.nc') && FunctionDefinitions[s.functionKind].category === 'sensor') {
+        expect(resolveContactKind(s), s.key).toBe('NC');
+      }
+      if (s.key.endsWith('.no') && FunctionDefinitions[s.functionKind].category === 'sensor') {
+        expect(resolveContactKind(s), s.key).toBe('NO');
+      }
+    }
+  });
+
+  it('SPS-Kanäle zählen ab 1 (A6)', () => {
+    const di8 = builtinLibrary.symbols.find((s) => s.key === 'plc.di.8');
+    expect(di8?.connections.map((c) => c.defaultName)).toEqual([
+      '1',
+      '2',
+      '3',
+      '4',
+      '5',
+      '6',
+      '7',
+      '8',
+    ]);
+  });
+
+  it('Polarität und Drehstromanschlüsse (A1, A10)', () => {
+    const names = (k: string) =>
+      builtinLibrary.symbols.find((s) => s.key === k)?.connections.map((c) => c.defaultName);
+    expect(names('capacitor.polarized')).toEqual(['+', '-']);
+    expect(names('generator.3ph')).toEqual(['U1', 'V1', 'W1']);
   });
 });

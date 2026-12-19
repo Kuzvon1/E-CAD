@@ -22,6 +22,7 @@
       }
     }
   ],
+  "contactKind": "NC",
   "description": {
     "de": "Schwimmerschalter, Öffner, allpolige Darstellung.",
     "en": "Float switch, NC, multi-line representation."

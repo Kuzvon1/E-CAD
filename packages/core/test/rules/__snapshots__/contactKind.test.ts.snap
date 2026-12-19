@@ -1,0 +1,22 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`Zweibuchstabencodes > Codes werden nur in bewusst gewählten Gruppen geteilt 1`] = `
+[
+  "BG",
+  "BT",
+  "FA",
+  "FC",
+  "FD",
+  "GB",
+  "KF",
+  "MB",
+  "PF",
+  "QA",
+  "QB",
+  "SF",
+  "TA",
+  "VA",
+  "XA",
+  "XD",
+]
+`;

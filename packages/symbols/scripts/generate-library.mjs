@@ -102,7 +102,7 @@ function actuator(x0, type, latch = false) {
       g.push(line(e, 350, e, 850), circle(e - 150, 600, 150));
       break;
     case 'rotary':
-      g.push(line(e, 350, e, 850), circle(e - 100, 600, 100, { filled: true }));
+      g.push(line(e, 350, e, 850), circle(e - 200, 600, 200), line(e - 200, 600, e - 200, 400));
       break;
     case 'foot':
       g.push(
@@ -140,6 +140,9 @@ function actuator(x0, type, latch = false) {
   return g;
 }
 
+// Pol mit Trennmarke (Querstrich am Schaltmesser), für Hauptschalter und Lasttrenner (A7).
+const trennPole = (ox) => [...noPole(ox), line(ox - 550, 800, ox - 250, 800)];
+
 // Pole nebeneinander (Abstand 800), Namen 1,2 | 3,4 | ...
 function multiPoles(n, poleFn, height = 1200) {
   const g = [];
@@ -175,10 +178,11 @@ const fuseDiscPole = (ox) => [
   line(ox, 1200, ox, 1600),
 ];
 // Leistungsschalter-Pol: Schließer mit Kreuz am Drehpunkt
+// Auslösekreuz (3 mm) auf der Blattmitte des Schaltmessers (A9).
 const breakerPole = (ox) => [
   ...noPole(ox),
-  line(ox - 100, 300, ox + 100, 500),
-  line(ox - 100, 500, ox + 100, 300),
+  line(ox - 350, 450, ox - 50, 750),
+  line(ox - 350, 750, ox - 50, 450),
 ];
 const overloadPole = (ox) => [
   line(ox, 0, ox, 1200),
@@ -202,7 +206,7 @@ function tripMarks(n, label) {
   return [
     line(-200, 600, -600, 600, true),
     text(-650, 600, label, 200, { h: 'right' }),
-    coupling(n),
+    ...(n > 1 ? [coupling(n)] : []),
   ];
 }
 
@@ -273,17 +277,8 @@ G(
   'Verbindungspunkt',
   'Junction point',
   ['Knoten', 'Punkt', 'dot', 'node'],
-  () => [circle(0, 0, 100, { filled: true })],
+  () => [circle(0, 0, 50, { filled: true })],
   one,
-);
-G(
-  'junction.branch',
-  'graphic',
-  'Abzweigpunkt (Grafik)',
-  'Branch dot (graphic)',
-  ['Abzweig', 'branch', 'dot'],
-  () => [circle(0, 0, 100, { filled: true }), circle(0, 0, 200)],
-  [],
 );
 G(
   'blackbox.2pin',
@@ -353,7 +348,7 @@ K(
   'Schließer voreilend',
   'NO contact, early closing',
   ['voreilend', 'early'],
-  () => [...noPole(0), circle(-400, 800, 50, { filled: true })],
+  () => [...noPole(0), circle(-400, 800, 100, { filled: true })],
   pair('13', '14'),
 );
 K(
@@ -362,7 +357,7 @@ K(
   'Öffner nacheilend',
   'NC contact, late opening',
   ['nacheilend', 'late'],
-  () => [...ncPole(0), circle(-400, 800, 50)],
+  () => [...ncPole(0), circle(-400, 800, 100)],
   pair('21', '22'),
 );
 K(
@@ -548,11 +543,11 @@ SW(
   'Hauptschalter, 1-polig',
   'Main switch, 1-pole',
   ['Netzschalter', 'isolator'],
-  () => [...noPole(0), ...actuator(-200, 'hand', true)],
+  () => [...trennPole(0), ...actuator(-200, 'hand', true)],
   pair('1', '2'),
 );
 {
-  const m = multiPoles(3, noPole);
+  const m = multiPoles(3, trennPole);
   SW(
     'switch.main.3p',
     'mainSwitch',
@@ -562,7 +557,7 @@ SW(
     () => [...m.g, coupling(3), ...actuator(-200, 'hand', true)],
     m.c,
   );
-  const ld = multiPoles(3, (ox) => [...noPole(ox), line(ox - 550, 800, ox - 250, 800)]);
+  const ld = multiPoles(3, trennPole);
   SW(
     'switch.loadbreak.3p',
     'loadBreakSwitch',
@@ -630,37 +625,19 @@ PB(
   () => [...ncPole(0), ...actuator(-200, 'mushroom', true)],
   pair('11', '12'),
 );
-{
-  const lamp = () => [
-    line(1600, 0, 1600, 300),
-    circle(1600, 600, 300),
-    line(1400, 400, 1800, 800),
-    line(1400, 800, 1800, 400),
-    line(1600, 900, 1600, 1200),
-  ];
-  const lampC = [
-    ['X1', 1600, 0, 'up'],
-    ['X2', 1600, 1200, 'down'],
-  ];
+for (const nc of [false, true]) {
   PB(
-    'push.lit.no',
-    'pushbuttonNO',
-    'Leuchtdrucktaster, Schließer',
-    'Illuminated pushbutton, NO',
-    ['Leuchttaster', 'Meldeleuchte', 'illuminated'],
-    () => [...noPole(0), ...actuator(-200, 'push'), ...lamp()],
-    [...pair('13', '14'), ...lampC],
-  );
-  PB(
-    'push.lit.nc',
-    'pushbuttonNC',
-    'Leuchtdrucktaster, Öffner',
-    'Illuminated pushbutton, NC',
-    ['Leuchttaster', 'Meldeleuchte', 'illuminated'],
-    () => [...ncPole(0), ...actuator(-200, 'push'), ...lamp()],
-    [...pair('21', '22'), ...lampC],
+    `push.key.${nc ? 'nc' : 'no'}`,
+    nc ? 'pushbuttonNC' : 'pushbuttonNO',
+    `Schlüsseltaster, ${nc ? 'Öffner' : 'Schließer'}`,
+    `Key pushbutton, ${nc ? 'NC' : 'NO'}`,
+    ['Schlüsselschalter', 'Schlüsseltaster', 'key', 'key pushbutton'],
+    () => [...(nc ? ncPole(0) : noPole(0)), ...actuator(-200, 'key')],
+    pair(nc ? '21' : '13', nc ? '22' : '14'),
   );
 }
+// Leuchtdrucktaster (A4): kein zusammengesetztes Symbol, sondern ein Betriebsmittel mit zwei Symbolen,
+// z. B. push.no/push.nc plus lamp.* als zweite (sekundäre) Darstellung desselben Betriebsmittels.
 PB(
   'push.double',
   'pushbuttonCO',
@@ -836,7 +813,7 @@ for (const n of [2, 4]) {
     `FI/LS-Schalter, ${n}-polig`,
     `RCBO, ${n}-pole`,
     ['FI/LS', 'RCBO', 'Fehlerstrom-Leitungsschutz'],
-    () => [...m.g, ...tripMarks(n, 'I>IΔ')],
+    () => [...m.g, ...tripMarks(n, 'I> IΔ')],
     m.c,
   );
 }
@@ -983,7 +960,7 @@ MO(
   'Generator, 3-phase',
   ['Drehstromgenerator', 'Generator', 'generator'],
   machine3('G', '3~'),
-  uvw('U', 'V', 'W'),
+  uvw('U1', 'V1', 'W1'),
 );
 MO(
   'generator.dc',
@@ -1101,8 +1078,22 @@ TR(
   'Steuertransformator mit Mittelanzapfung',
   'Control transformer with centre tap',
   ['Steuertrafo', 'Anzapfung', 'control transformer', 'centre tap'],
-  () => [...trafo1(), line(800, 1200, 1600, 1200)],
-  [...trafo1Conns, ['2U3', 1600, 1200, 'right']],
+  () => [
+    ...trafo1(),
+    poly([
+      [1000, 1000],
+      [1200, 1000],
+      [1200, 1200],
+      [1600, 1200],
+    ]),
+  ],
+  [
+    ['1U1', 0, 0, 'up'],
+    ['1U2', 0, 2400, 'down'],
+    ['2U1', 800, 0, 'up'],
+    ['2U3', 800, 2400, 'down'],
+    ['2U2', 1600, 1200, 'right'],
+  ],
 );
 {
   const phase = (ox) => [
@@ -1786,7 +1777,7 @@ function plcChannels(n, side, label) {
       ...xs.map((x) => (side === 'top' ? line(x, 0, x, 400) : line(x, 1200, x, 1600))),
       text(((n - 1) * 400) / 2, 800, label, 300),
     ],
-    c: xs.map((x, i) => [n === 1 ? '1' : String(i), x, y, side === 'top' ? 'up' : 'down']),
+    c: xs.map((x, i) => [n === 1 ? '1' : String(i + 1), x, y, side === 'top' ? 'up' : 'down']),
   };
 }
 for (const [key, fn, de, en, n, side, label, kw] of [
@@ -2084,7 +2075,10 @@ PA(
     line(0, 1250, 0, 2000),
     text(-600, 700, '+', 300),
   ],
-  twoPin2000,
+  [
+    ['+', 0, 0, 'up'],
+    ['-', 0, 2000, 'down'],
+  ],
 );
 const diodeBody = () => [
   line(0, 0, 0, 600),
@@ -2284,11 +2278,63 @@ const noDeviceKinds = new Set([
   'graphic',
 ]);
 
+// Kontaktart je Symbol (überschreibt die Funktionstabelle, siehe ADR 0014 Nachtrag): Öffner-Varianten
+// von Sensoren/Schaltern teilen sich die Funktionsart mit dem Schließer; allgemeine Schalter erhalten
+// die Kontaktart, die ihre Anschlussnummern zeigen (E1, H2).
+const contactKinds = {
+  'prox.cap.2w.nc': 'NC',
+  'prox.cap.3w.nc': 'NC',
+  'prox.ind.2w.nc': 'NC',
+  'prox.ind.3w.nc': 'NC',
+  'photo.3w.nc': 'NC',
+  'pressure.switch.nc': 'NC',
+  'temperature.switch.nc': 'NC',
+  'level.switch.nc': 'NC',
+  'flow.switch.nc': 'NC',
+  'switch.general': 'NO',
+  'switch.general.nc': 'NC',
+  'switch.key': 'NO',
+  'switch.rotary': 'NO',
+  'switch.selector.2pos': 'CO',
+};
+// Revision 2 für sichtbar geänderte Symbole (Fachprüfung T4b, Umsetzung T5d).
+const revised = new Set([
+  'capacitor.polarized',
+  'junction.dot',
+  'contact.co',
+  'contact.co.ondelay',
+  'contact.co.offdelay',
+  'contact.no.early',
+  'contact.nc.late',
+  'photo.rx',
+  'plc.di.4',
+  'plc.di.8',
+  'plc.do.4',
+  'plc.do.8',
+  'switch.main.1p',
+  'switch.main.3p',
+  'switch.loadbreak.3p',
+  'switch.rotary',
+  'breaker.1p',
+  'breaker.2p',
+  'breaker.3p',
+  'breaker.4p',
+  'rcd.2p',
+  'rcd.4p',
+  'rcbo.2p',
+  'rcbo.4p',
+  'motor.protector.3p',
+  'generator.3ph',
+  'transformer.control',
+]);
+// Textplatzhalter, die wegen Anschlussnummern links des Symbols nach links verschoben werden (A5).
+const slotShift = new Set(['photo.rx', 'contact.co', 'contact.co.ondelay', 'contact.co.offdelay']);
+
 function build(spec) {
   const g = spec.g();
   const c = spec.c;
   const b = bounds(g, c);
-  const leftX = Math.floor((b.minX - 200) / 50) * 50;
+  const leftX = Math.floor((b.minX - 200) / 50) * 50 - (slotShift.has(spec.key) ? 400 : 0);
   const midY = Math.round((b.minY + b.maxY) / 2 / 50) * 50;
   const slot = (key, source, y) => ({
     key,
@@ -2308,7 +2354,7 @@ function build(spec) {
       ];
   return {
     key: spec.key,
-    revision: 1,
+    revision: revised.has(spec.key) ? 2 : 1,
     name: { de: spec.de, en: spec.en },
     description: {
       de: `${spec.de}, allpolige Darstellung.`,
@@ -2316,6 +2362,7 @@ function build(spec) {
     },
     categoryId: spec.category,
     functionKind: spec.fn,
+    ...(contactKinds[spec.key] !== undefined ? { contactKind: contactKinds[spec.key] } : {}),
     representation: 'multiLine',
     graphics: g,
     connections: c.map(([name, x, y, dir], i) => ({

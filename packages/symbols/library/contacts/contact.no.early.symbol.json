@@ -80,7 +80,7 @@
       },
       "filled": true,
       "kind": "circle",
-      "radius": 50,
+      "radius": 100,
       "stroke": {
         "lineType": null,
         "width": null
@@ -94,7 +94,7 @@
     "en": "NO contact, early closing"
   },
   "representation": "multiLine",
-  "revision": 1,
+  "revision": 2,
   "textSlots": [
     {
       "hAlign": "right",
@@ -102,7 +102,7 @@
       "keepUpright": true,
       "key": "designation",
       "position": {
-        "x": -650,
+        "x": -700,
         "y": 600
       },
       "rotation": 0,
@@ -115,7 +115,7 @@
       "keepUpright": true,
       "key": "description",
       "position": {
-        "x": -650,
+        "x": -700,
         "y": 1000
       },
       "rotation": 0,

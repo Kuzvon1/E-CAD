@@ -22,6 +22,7 @@
       }
     }
   ],
+  "contactKind": "NO",
   "description": {
     "de": "Schalter allgemein, Schließer, allpolige Darstellung.",
     "en": "Switch, general, NO, multi-line representation."
