@@ -1,3 +1,7 @@
+import type { DesignationSettings, SymbolInstanceObject } from './device';
+import { DefaultDesignationSettings } from './device';
+import type { DeviceModelSnapshotExtension } from './deviceModel';
+import { DeviceModelBuiltinLayerIds, DeviceModelBuiltinLayerKeys } from './deviceModel';
 import type { AngleMdeg, Coord, Point } from './geometry';
 import type { TitleBlockTemplate } from './titleBlock';
 
@@ -121,7 +125,13 @@ export interface StrokeStyle {
 }
 
 /** Schlüssel mitgelieferter Layer. Mitgelieferte Layer sind nicht löschbar, aber änderbar. */
-export const BuiltinLayerKeys = ['graphics', 'text', 'dimensions', 'frame'] as const;
+export const BuiltinLayerKeys = [
+  'graphics',
+  'text',
+  'dimensions',
+  'frame',
+  ...DeviceModelBuiltinLayerKeys,
+] as const;
 export type BuiltinLayerKey = (typeof BuiltinLayerKeys)[number];
 
 /**
@@ -135,6 +145,7 @@ export const BuiltinIds = {
     text: '00000000-0000-4000-8000-000000000102',
     dimensions: '00000000-0000-4000-8000-000000000103',
     frame: '00000000-0000-4000-8000-000000000104',
+    ...DeviceModelBuiltinLayerIds,
   },
   defaultTitleBlockTemplate: '00000000-0000-4000-8000-000000000201',
 } as const satisfies {
@@ -316,7 +327,7 @@ export interface DimensionObject extends PageObjectBase {
   readonly stroke: StrokeStyle;
 }
 
-/** Alle Seitenobjekte in M1. M2/M3 ergänzen Varianten (Symbolinstanz, Leitung), nie umbenennen. */
+/** Alle Seitenobjekte. Ab M2 mit Symbolinstanz; M3 ergänzt Leitungen, nie umbenennen. */
 export type PageObject =
   | LineObject
   | PolylineObject
@@ -324,7 +335,8 @@ export type PageObject =
   | CircleObject
   | ArcObject
   | TextObject
-  | DimensionObject;
+  | DimensionObject
+  | SymbolInstanceObject;
 
 export type PageObjectKind = PageObject['kind'];
 
@@ -336,6 +348,7 @@ export const PageObjectKinds = [
   'arc',
   'text',
   'dimension',
+  'symbol',
 ] as const satisfies readonly PageObjectKind[];
 
 export const PageObjectLimits = {
@@ -360,6 +373,8 @@ export interface ProjectSettings {
   /** Standardraster in 1/100 mm. */
   readonly gridSize: Coord;
   readonly defaultTextHeight: Coord;
+  /** Kennzeichnung (BMK), ab M2 (Migration 3). */
+  readonly designation: DesignationSettings;
 }
 
 /** ID des Einstellungs-Singletons im ChangeSet. */
@@ -372,6 +387,7 @@ export const DefaultProjectSettings: ProjectSettings = {
   defaultTemplateId: BuiltinIds.defaultTitleBlockTemplate,
   gridSize: 400,
   defaultTextHeight: 350,
+  designation: DefaultDesignationSettings,
 };
 
 /** Rasterweiten, die die UI anbietet (1/100 mm). Andere Werte 10..5000 sind gültig. */
@@ -412,7 +428,7 @@ export interface ProjectProperty {
  * Vollständiger, serialisierbarer Dokumentinhalt einer Sitzung (ohne ProjectInfo aus M0).
  * Arrays sind nach ID sortiert, damit Schnappschüsse deterministisch vergleichbar sind.
  */
-export interface DocumentSnapshot {
+export interface DocumentSnapshot extends DeviceModelSnapshotExtension {
   /** Sitzung, aus der der Schnappschuss stammt. */
   readonly sessionId: string;
   /** Revision der Sitzung (zählt angewendete ChangeSets, beginnt bei 0 je Sitzung). */

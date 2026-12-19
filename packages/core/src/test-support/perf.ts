@@ -1,10 +1,10 @@
-import type { EntityId, PageObject, PageObjectKind } from '../contracts/document';
+import type { EntityId, PageObject } from '../contracts/document';
 import { createSequentialIdGenerator } from './ids';
-import { createRandomObject, defaultLayerFor } from './randomObjects';
+import { createRandomObject, defaultLayerFor, type GraphicObjectKind } from './randomObjects';
 import { createRng } from './rng';
 
 /** Verteilung je 100 Objekte (Index modulo 100): 60 Linien, 10 Polylinien, 8 Rechtecke, 5 Kreise, 5 Bögen, 10 Texte, 2 Bemaßungen. */
-function kindForIndex(i: number): PageObjectKind {
+function kindForIndex(i: number): GraphicObjectKind {
   const m = i % 100;
   if (m < 60) return 'line';
   if (m < 70) return 'polyline';

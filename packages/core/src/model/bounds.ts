@@ -1,5 +1,7 @@
 import type { Coord, Box, Vec2 } from '../contracts/geometry';
+import type { SymbolInstanceObject } from '../contracts/device';
 import type { EntityId, PageObject, StrokeStyle } from '../contracts/document';
+import type { SymbolInstanceLayout } from '../contracts/editing';
 import type { TextMetricsProvider } from '../contracts/query';
 import { arcBox } from '../geometry/arc';
 import { boxExpand, boxFromPoints, boxUnion } from '../geometry/box';
@@ -12,6 +14,12 @@ export interface BoundsOptions {
    * Fehlt die Funktion, zählt ByLayer-Breite als 0.
    */
   readonly resolveLineWidth?: ((layerId: EntityId) => Coord) | undefined;
+  /**
+   * Liefert die aufgelöste Lage einer Symbolinstanz (siehe `createSymbolLayoutResolver`). Fehlt sie oder
+   * ist das Projektsymbol unbekannt, zählt der Einfügepunkt als Hüllkörper.
+   */
+  readonly resolveSymbolLayout?:
+    ((instance: SymbolInstanceObject) => SymbolInstanceLayout | null) | undefined;
 }
 
 function strokeWidth(object: PageObject, stroke: StrokeStyle, options?: BoundsOptions): number {
@@ -93,6 +101,16 @@ export function getObjectBounds(
         metrics,
       );
       return boxUnion(lineBox, text.bounds);
+    }
+    case 'symbol': {
+      const layout = options?.resolveSymbolLayout?.(object) ?? null;
+      if (layout !== null) return layout.bounds;
+      return {
+        minX: object.position.x,
+        minY: object.position.y,
+        maxX: object.position.x,
+        maxY: object.position.y,
+      };
     }
   }
 }

@@ -1,5 +1,6 @@
 import type { ChangeSet } from '../contracts/changes';
 import type { DocumentEditor, DocumentState } from '../contracts/commands';
+import type { DeviceDesignationFormatter } from '../contracts/device';
 import type { EntityId, PageObject } from '../contracts/document';
 import type { Box } from '../contracts/geometry';
 import type {
@@ -16,12 +17,21 @@ import { roundCoord } from '../geometry/angle';
 import { getObjectBounds } from '../model/bounds';
 import { createObjectComparator } from '../model/state';
 import { createSpatialIndex } from '../spatial/rtree';
+import { createSymbolLayoutResolver } from '../symbols/resolver';
 import { objectDistance, objectIntersectsBox, type GeometryContext } from './hit';
 import { snapCandidates } from './snap';
 
 interface PageIndex {
   readonly tree: SpatialIndex<EntityId>;
   readonly boxes: Map<EntityId, Box>;
+}
+
+export interface PageQueriesOptions {
+  /**
+   * Erzeugt den Formatierer für Gerätekennzeichen (Textplatzhalter `device.designation`) für einen Zustand.
+   * Standard: `createStateDesignationFormatter` (rules `formatDeviceDesignation`).
+   */
+  readonly createFormatter?: ((state: DocumentState) => DeviceDesignationFormatter) | undefined;
 }
 
 /** Wie `PageQueries`, mit Freigabe des Editor-Listeners (siehe `bindPageQueries`). */
@@ -38,14 +48,19 @@ export interface BoundPageQueries extends PageQueries {
 export function createPageQueries(
   initial: DocumentState,
   metrics: TextMetricsProvider,
+  options: PageQueriesOptions = {},
 ): PageQueries {
   let state = initial;
   const pages = new Map<EntityId, PageIndex>();
 
   const layerWidth = (layerId: EntityId): number => state.layers.get(layerId)?.lineWidth ?? 0;
-  const geomCtx: GeometryContext = { metrics, layerLineWidth: layerWidth };
+  const symbolLayout = createSymbolLayoutResolver(() => state, metrics, options.createFormatter);
+  const geomCtx: GeometryContext = { metrics, layerLineWidth: layerWidth, symbolLayout };
   const boundsOf = (o: PageObject): Box =>
-    getObjectBounds(o, metrics, { resolveLineWidth: layerWidth });
+    getObjectBounds(o, metrics, {
+      resolveLineWidth: layerWidth,
+      resolveSymbolLayout: symbolLayout,
+    });
 
   function pageIndex(pageId: EntityId): PageIndex {
     let idx = pages.get(pageId);
@@ -124,8 +139,10 @@ export function createPageQueries(
       for (const id of idx.tree.search(box)) {
         const o = state.pageObjects.get(id);
         if (o === undefined || !interactive(o)) continue;
-        const b = idx.boxes.get(id);
-        if (b === undefined) continue;
+        const full = idx.boxes.get(id);
+        if (full === undefined) continue;
+        // Symbole: `inside` gilt gegen die Grafik (Texte dürfen aus dem Rahmen ragen).
+        const b = o.kind === 'symbol' ? (symbolLayout(o)?.graphicBounds ?? full) : full;
         if (mode === 'inside' ? boxContains(box, b) : objectIntersectsBox(o, box, geomCtx)) {
           out.push(id);
         }
@@ -144,6 +161,7 @@ export function createPageQueries(
           maxX: point.x + tol,
           maxY: point.y + tol,
         };
+        let bestConnection: { d: number; id: EntityId; x: number; y: number } | null = null;
         let best: {
           d: number;
           prio: number;
@@ -156,13 +174,24 @@ export function createPageQueries(
           if (options.excludeIds?.has(id) === true) continue;
           const o = state.pageObjects.get(id);
           if (o === undefined || !interactive(o)) continue;
-          for (const c of snapCandidates(o)) {
+          for (const c of snapCandidates(o, o.kind === 'symbol' ? symbolLayout(o) : null)) {
             const prio = objectKinds.indexOf(c.kind);
             if (prio < 0) continue;
             const x = roundCoord(c.point.x);
             const y = roundCoord(c.point.y);
             const d = Math.hypot(x - point.x, y - point.y);
             if (d > tol) continue;
+            if (c.kind === 'connection') {
+              // Anschlusspunkte haben Vorrang vor allen anderen Fangarten (auch bei größerem Abstand).
+              if (
+                bestConnection === null ||
+                d < bestConnection.d ||
+                (d === bestConnection.d && id < bestConnection.id)
+              ) {
+                bestConnection = { d, id, x, y };
+              }
+              continue;
+            }
             if (
               best === null ||
               d < best.d ||
@@ -171,6 +200,13 @@ export function createPageQueries(
               best = { d, prio, id, x, y, kind: c.kind };
             }
           }
+        }
+        if (bestConnection !== null) {
+          return {
+            point: { x: bestConnection.x, y: bestConnection.y },
+            kind: 'connection',
+            sourceId: bestConnection.id,
+          };
         }
         if (best !== null) {
           return { point: { x: best.x, y: best.y }, kind: best.kind, sourceId: best.id };
@@ -206,6 +242,34 @@ export function createPageQueries(
         if (c.kind === 'layer' && c.before?.lineWidth !== c.after?.lineWidth) {
           pages.clear();
           return;
+        }
+        // Symbolgeometrie hängt von Projektsymbolen, Kennzeichen (Strukturcodes, Einstellungen) und
+        // Betriebsmitteln ab: betroffene Indizes verwerfen.
+        if (c.kind === 'projectSymbol' || c.kind === 'structureNode') {
+          pages.clear();
+          return;
+        }
+        if (c.kind === 'settings' && prev.settings !== next.settings) {
+          pages.clear();
+          return;
+        }
+        if (c.kind === 'device') {
+          for (const oid of new Set([
+            ...prev.getDeviceObjectIds(c.id),
+            ...next.getDeviceObjectIds(c.id),
+          ])) {
+            const pid = (next.pageObjects.get(oid) ?? prev.pageObjects.get(oid))?.pageId;
+            if (pid !== undefined) pages.delete(pid);
+          }
+        }
+        if (c.kind === 'page' && c.after !== null && c.before !== null) {
+          // Seitenstruktur (=/+) beeinflusst die angezeigten Kennzeichen
+          if (
+            c.before.functionNodeId !== c.after.functionNodeId ||
+            c.before.locationNodeId !== c.after.locationNodeId
+          ) {
+            pages.delete(c.id);
+          }
         }
       }
       for (const c of delta.changes) {
@@ -248,8 +312,9 @@ export function createPageQueries(
 export function bindPageQueries(
   editor: DocumentEditor,
   metrics: TextMetricsProvider,
+  options: PageQueriesOptions = {},
 ): BoundPageQueries {
-  const q = createPageQueries(editor.getState(), metrics);
+  const q = createPageQueries(editor.getState(), metrics, options);
   const off = editor.onStateChanged((e) => {
     q.update(e.state, e.origin === 'reset' ? null : e.delta);
   });

@@ -1,6 +1,7 @@
 import type { ChangeSet, EntityChange, EntityKind, EntityTypeMap } from '../contracts/changes';
 import { ChangeSetLimits, EntityKinds } from '../contracts/changes';
 import type { DocumentState } from '../contracts/commands';
+import { DeviceLimits, type Device, type SymbolInstanceObject } from '../contracts/device';
 import type { EntityId, Layer, Page, PageObject, StructureNode } from '../contracts/document';
 import {
   LayerLimits,
@@ -10,9 +11,14 @@ import {
 } from '../contracts/document';
 import type { EcadError, EcadResult } from '../contracts/errors';
 import { err, ok } from '../result';
+import { designationKey } from '../rules/deviceDesignation';
+import { functionRequiresDevice } from './functionKinds';
 import { checkNodeAncestry, pageNumberKey, siblingCodeKey } from './integrity';
+import { symbolSourceKey } from './state';
+import { checkProjectSymbol } from './symbolValidate';
 import {
   ValidationFailure,
+  checkDevice,
   checkLayer,
   checkPage,
   checkPageObject,
@@ -46,6 +52,12 @@ function checkEntity(kind: EntityKind, value: unknown, field: string): void {
     case 'pageObject':
       checkPageObject(value, field);
       break;
+    case 'device':
+      checkDevice(value, field);
+      break;
+    case 'projectSymbol':
+      checkProjectSymbol(value, field);
+      break;
   }
 }
 
@@ -73,6 +85,10 @@ export function getEntity(state: DocumentState, kind: EntityKind, id: string): u
       return state.pages.get(id);
     case 'pageObject':
       return state.pageObjects.get(id);
+    case 'device':
+      return state.devices.get(id);
+    case 'projectSymbol':
+      return state.projectSymbols.get(id);
   }
 }
 
@@ -186,6 +202,8 @@ function checkReferences(
     titleBlockTemplate: new Map(),
     page: new Map(),
     pageObject: new Map(),
+    device: new Map(),
+    projectSymbol: new Map(),
   };
   changes.forEach((c) => byKind[c.kind].set(c.id, c));
 
@@ -227,6 +245,76 @@ function checkReferences(
     return out;
   };
 
+  let devices: Device[] | undefined;
+  const finalDevices = (): Device[] => {
+    if (devices !== undefined) return devices;
+    const out: Device[] = [];
+    for (const d of state.devices.values()) {
+      const c = byKind.device.get(d.id);
+      if (c === undefined) out.push(d);
+      else if (c.after !== null) out.push(c.after as Device);
+    }
+    for (const c of byKind.device.values()) {
+      if (c.before === null && c.after !== null) out.push(c.after as Device);
+    }
+    devices = out;
+    return out;
+  };
+
+  /** Symbolinstanzen aus dem ChangeSet (Nachher-Zustand), je Betriebsmittel bzw. Projektsymbol. */
+  const changed = {
+    byDevice: new Map<EntityId, EntityId[]>(),
+    bySymbol: new Map<EntityId, EntityId[]>(),
+    built: false,
+  };
+  const indexChangedInstances = (): void => {
+    if (changed.built) return;
+    changed.built = true;
+    const push = (m: Map<EntityId, EntityId[]>, key: EntityId, oid: EntityId): void => {
+      const list = m.get(key);
+      if (list === undefined) m.set(key, [oid]);
+      else list.push(oid);
+    };
+    for (const c of byKind.pageObject.values()) {
+      const a = c.after as PageObject | null;
+      if (a?.kind !== 'symbol') continue;
+      if (a.deviceId !== null) push(changed.byDevice, a.deviceId, c.id);
+      push(changed.bySymbol, a.symbolId, c.id);
+    }
+  };
+  const finalInstance = (oid: EntityId): SymbolInstanceObject | undefined => {
+    const o = finalOf('pageObject', oid);
+    return o?.kind === 'symbol' ? o : undefined;
+  };
+  /** Endzustand der Instanzen eines Betriebsmittels (bestehende + im Set hinzugefügte). */
+  const deviceInstances = (deviceId: EntityId): SymbolInstanceObject[] => {
+    indexChangedInstances();
+    const ids = new Set<EntityId>(state.getDeviceObjectIds(deviceId));
+    for (const oid of changed.byDevice.get(deviceId) ?? []) ids.add(oid);
+    const out: SymbolInstanceObject[] = [];
+    for (const oid of ids) {
+      const inst = finalInstance(oid);
+      if (inst?.deviceId === deviceId) out.push(inst);
+    }
+    return out;
+  };
+  const symbolInstances = (symbolId: EntityId): SymbolInstanceObject[] => {
+    indexChangedInstances();
+    const ids = new Set<EntityId>(state.getSymbolUsage(symbolId));
+    for (const oid of changed.bySymbol.get(symbolId) ?? []) ids.add(oid);
+    const out: SymbolInstanceObject[] = [];
+    for (const oid of ids) {
+      const inst = finalInstance(oid);
+      if (inst?.symbolId === symbolId) out.push(inst);
+    }
+    return out;
+  };
+
+  let designationKeys: Map<string, string> | undefined;
+  let sourceKeys: Map<string, string> | undefined;
+  const mainCandidates = new Set<EntityId>();
+  let deviceDelta = 0;
+
   let codeKeys: Map<string, string> | undefined;
   let numberKeys: Map<string, string> | undefined;
 
@@ -267,6 +355,9 @@ function checkReferences(
           if (finalNodes().some((n) => n.parentId === c.id))
             throw new ValidationFailure('inUse', 'structureNode');
           if (finalPages().some((p) => p.functionNodeId === c.id || p.locationNodeId === c.id)) {
+            throw new ValidationFailure('inUse', 'structureNode');
+          }
+          if (finalDevices().some((d) => d.functionNodeId === c.id || d.locationNodeId === c.id)) {
             throw new ValidationFailure('inUse', 'structureNode');
           }
         } else {
@@ -347,6 +438,102 @@ function checkReferences(
             throw new ValidationFailure('unknownReference', 'pageObject.pageId');
           if (finalOf('layer', after.layerId) === undefined)
             throw new ValidationFailure('unknownReference', 'pageObject.layerId');
+          if (after.kind === 'symbol') {
+            const sym = finalOf('projectSymbol', after.symbolId);
+            if (sym === undefined)
+              throw new ValidationFailure('unknownReference', 'pageObject.symbolId');
+            if (after.deviceId === null) {
+              if (functionRequiresDevice(sym.definition.functionKind)) {
+                throw new ValidationFailure('deviceRequired', 'pageObject.deviceId');
+              }
+            } else {
+              if (finalOf('device', after.deviceId) === undefined) {
+                throw new ValidationFailure('unknownReference', 'pageObject.deviceId');
+              }
+              if (after.role === 'main') mainCandidates.add(after.deviceId);
+            }
+          }
+        }
+        break;
+      }
+      case 'device': {
+        deviceDelta += (c.after === null ? 0 : 1) - (c.before === null ? 0 : 1);
+        const after = c.after;
+        if (after === null) {
+          if (deviceInstances(c.id).length > 0) throw new ValidationFailure('inUse', 'device');
+        } else {
+          if (
+            after.functionNodeId !== null &&
+            finalOf('structureNode', after.functionNodeId)?.aspect !== 'function'
+          ) {
+            throw new ValidationFailure('unknownReference', 'device.functionNodeId');
+          }
+          if (
+            after.locationNodeId !== null &&
+            finalOf('structureNode', after.locationNodeId)?.aspect !== 'location'
+          ) {
+            throw new ValidationFailure('unknownReference', 'device.locationNodeId');
+          }
+          if (designationKeys === undefined) {
+            const keys = new Map<string, string>();
+            designationKeys = keys;
+            for (const d of finalDevices()) {
+              if (d.productCode === '') continue;
+              const k = designationKey(d.functionNodeId, d.locationNodeId, d.productCode);
+              const prev = keys.get(k);
+              if (prev !== undefined && (byKind.device.has(prev) || byKind.device.has(d.id))) {
+                throw new ValidationFailure('duplicateDesignation', 'device.productCode');
+              }
+              keys.set(k, d.id);
+            }
+          }
+        }
+        break;
+      }
+      case 'projectSymbol': {
+        const after = c.after;
+        if (after === null) {
+          if (symbolInstances(c.id).length > 0)
+            throw new ValidationFailure('inUse', 'projectSymbol');
+        } else {
+          if (sourceKeys === undefined) {
+            const keys = new Map<string, string>();
+            sourceKeys = keys;
+            const consider = (s: EntityTypeMap['projectSymbol']): void => {
+              const k = symbolSourceKey(s.libraryId, s.definition.key);
+              const prev = keys.get(k);
+              if (
+                prev !== undefined &&
+                (byKind.projectSymbol.has(prev) || byKind.projectSymbol.has(s.id))
+              ) {
+                throw new ValidationFailure(
+                  'duplicateSymbolSource',
+                  'projectSymbol.definition.key',
+                );
+              }
+              keys.set(k, s.id);
+            };
+            for (const s of state.projectSymbols.values()) {
+              const ch = byKind.projectSymbol.get(s.id);
+              if (ch === undefined) consider(s);
+              else if (ch.after !== null) consider(ch.after as EntityTypeMap['projectSymbol']);
+            }
+            for (const ch of byKind.projectSymbol.values()) {
+              if (ch.before === null && ch.after !== null) {
+                consider(ch.after as EntityTypeMap['projectSymbol']);
+              }
+            }
+          }
+          const wasDeviceFree =
+            c.before === null || !functionRequiresDevice(c.before.definition.functionKind);
+          if (wasDeviceFree && functionRequiresDevice(after.definition.functionKind)) {
+            if (symbolInstances(c.id).some((inst) => inst.deviceId === null)) {
+              throw new ValidationFailure(
+                'deviceRequired',
+                'projectSymbol.definition.functionKind',
+              );
+            }
+          }
         }
         break;
       }
@@ -354,6 +541,14 @@ function checkReferences(
   });
 
   mark(-1, '');
+  for (const deviceId of mainCandidates) {
+    let mains = 0;
+    for (const inst of deviceInstances(deviceId)) if (inst.role === 'main') mains++;
+    if (mains > 1) throw new ValidationFailure('duplicateMain', 'pageObject.role');
+  }
+  if (state.devices.size + deviceDelta > DeviceLimits.maxDevices) {
+    throw new ValidationFailure('tooMany', 'devices');
+  }
   if (state.layers.size + layerDelta > LayerLimits.maxLayers)
     throw new ValidationFailure('tooMany', 'layers');
   if (state.properties.size + propertyDelta > PropertyLimits.maxProperties) {
