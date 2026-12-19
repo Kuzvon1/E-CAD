@@ -1,0 +1,90 @@
+{
+  "libraryId": "ecad.iec60617",
+  "version": "1.0.0",
+  "name": {
+    "de": "ECAD Studio Standardbibliothek (IEC 60617)",
+    "en": "ECAD Studio standard library (IEC 60617)"
+  },
+  "license": "CC0-1.0",
+  "connectionGrid": 400,
+  "categories": [
+    {
+      "id": "general",
+      "parentId": null,
+      "name": { "de": "Allgemein", "en": "General" },
+      "sortOrder": 10
+    },
+    {
+      "id": "contacts",
+      "parentId": null,
+      "name": { "de": "Kontakte", "en": "Contacts" },
+      "sortOrder": 20
+    },
+    {
+      "id": "switches",
+      "parentId": null,
+      "name": { "de": "Schalter", "en": "Switches" },
+      "sortOrder": 30
+    },
+    {
+      "id": "pushbuttons",
+      "parentId": null,
+      "name": { "de": "Taster", "en": "Pushbuttons" },
+      "sortOrder": 40
+    },
+    {
+      "id": "coils",
+      "parentId": null,
+      "name": { "de": "Spulen und Antriebe", "en": "Coils and actuators" },
+      "sortOrder": 50
+    },
+    {
+      "id": "protection",
+      "parentId": null,
+      "name": { "de": "Schutzgeräte", "en": "Protective devices" },
+      "sortOrder": 60
+    },
+    {
+      "id": "motors",
+      "parentId": null,
+      "name": { "de": "Motoren und Maschinen", "en": "Motors and machines" },
+      "sortOrder": 70
+    },
+    {
+      "id": "transformers",
+      "parentId": null,
+      "name": { "de": "Transformatoren und Umformer", "en": "Transformers and converters" },
+      "sortOrder": 80
+    },
+    {
+      "id": "terminals",
+      "parentId": null,
+      "name": { "de": "Klemmen und Steckverbinder", "en": "Terminals and connectors" },
+      "sortOrder": 90
+    },
+    {
+      "id": "signaling",
+      "parentId": null,
+      "name": { "de": "Melden und Messen", "en": "Signaling and measuring" },
+      "sortOrder": 100
+    },
+    {
+      "id": "sensors",
+      "parentId": null,
+      "name": { "de": "Sensorik", "en": "Sensors" },
+      "sortOrder": 110
+    },
+    {
+      "id": "plc",
+      "parentId": null,
+      "name": { "de": "SPS-Kanäle", "en": "PLC channels" },
+      "sortOrder": 120
+    },
+    {
+      "id": "passive",
+      "parentId": null,
+      "name": { "de": "Bauelemente", "en": "Components" },
+      "sortOrder": 130
+    }
+  ]
+}
