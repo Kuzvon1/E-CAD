@@ -7,6 +7,7 @@ import {
   TextVAligns,
 } from '../contracts/document';
 import type { Rng } from './rng';
+import { WiringPageObjectKinds, type WiringPageObject } from '../contracts/wiring';
 
 /** Zeichenbereich für erzeugte Objekte: A3 quer mit Rand (1/100 mm). */
 export const RandomArea = { minX: 4500, maxX: 38_000, minY: 4500, maxY: 26_000 } as const;
@@ -28,10 +29,14 @@ export interface RandomObjectContext {
   readonly z: number;
 }
 
-/** Objektarten ohne Symbolinstanz (Symbolinstanzen erzeugen `generatePerfSymbols` und `generateRandomChangeSet`). */
-export type GraphicObjectKind = Exclude<PageObjectKind, 'symbol'>;
+/**
+ * Objektarten ohne Verweise (Symbolinstanzen und Leitungsobjekte erzeugen `generatePerfSymbols`,
+ * `generatePerfWires` und `generateRandomChangeSet`).
+ */
+export type GraphicObjectKind = Exclude<PageObjectKind, 'symbol' | WiringPageObject['kind']>;
 export const GraphicObjectKinds: readonly GraphicObjectKind[] = PageObjectKinds.filter(
-  (k): k is GraphicObjectKind => k !== 'symbol',
+  (k): k is GraphicObjectKind =>
+    k !== 'symbol' && !(WiringPageObjectKinds as readonly string[]).includes(k),
 );
 
 /** Erzeugt ein gültiges Zufallsobjekt der gewünschten Art innerhalb von `RandomArea`. */
@@ -133,5 +138,7 @@ export function defaultLayerFor(kind: PageObjectKind): EntityId {
   if (kind === 'text') return BuiltinIds.layers.text;
   if (kind === 'dimension') return BuiltinIds.layers.dimensions;
   if (kind === 'symbol') return BuiltinIds.layers.symbols;
+  if (kind === 'wire' || kind === 'junction') return BuiltinIds.layers.wires;
+  if (kind === 'potentialConnector' || kind === 'continuation') return BuiltinIds.layers.connectors;
   return BuiltinIds.layers.graphics;
 }

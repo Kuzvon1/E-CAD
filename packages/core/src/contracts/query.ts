@@ -2,6 +2,7 @@ import type { ChangeSet } from './changes';
 import type { DocumentState } from './commands';
 import type { EntityId, FontKey, PageObject, TextHAlign, TextVAlign } from './document';
 import type { Box, Coord, Point, Vec2 } from './geometry';
+import { WireModelSnapKinds } from './wireModel';
 
 /**
  * Räumliche Abfragen: Auswahl, Fang, Culling (docs/adr/0011-spatial-index.md).
@@ -70,6 +71,7 @@ export const SnapKinds = [
   'center',
   'quadrant',
   'connection',
+  ...WireModelSnapKinds,
 ] as const;
 export type SnapKind = (typeof SnapKinds)[number];
 

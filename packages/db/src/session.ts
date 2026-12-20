@@ -264,7 +264,7 @@ export class ProjectSessionImpl implements ProjectDocumentSession {
     this.db.exec('BEGIN IMMEDIATE');
     try {
       this.db.exec('PRAGMA defer_foreign_keys = ON');
-      for (const change of cs.changes) this.writer.write(change);
+      this.writer.writeAll(cs.changes);
       this.db
         .prepare('UPDATE project SET modified_at = ? WHERE id = 1')
         .run(this.clock().toISOString());

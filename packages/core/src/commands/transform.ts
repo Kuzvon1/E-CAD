@@ -4,6 +4,7 @@ import type { PageObject, TextHAlign, TextVAlign } from '../contracts/document';
 import type { TransformRequest } from '../contracts/editing';
 import type { Point } from '../contracts/geometry';
 import { Units } from '../contracts/geometry';
+import type { WireDirection, WireEnd, WireObject } from '../contracts/wiring';
 import { ok } from '../result';
 import { ChangeBuilder } from './builder';
 import { failResult, isLayerLocked, roundDeep } from './helpers';
@@ -22,6 +23,24 @@ function mirrorPoint(p: Point, pivot: Point, axis: 'vertical' | 'horizontal'): P
   return axis === 'vertical'
     ? { x: 2 * pivot.x - p.x + 0, y: p.y }
     : { x: p.x, y: 2 * pivot.y - p.y + 0 };
+}
+
+const ROTATE_CW: Readonly<Record<WireDirection, WireDirection>> = {
+  up: 'right',
+  right: 'down',
+  down: 'left',
+  left: 'up',
+};
+
+function mirrorDirection(d: WireDirection, axis: 'vertical' | 'horizontal'): WireDirection {
+  if (axis === 'vertical') return d === 'left' ? 'right' : d === 'right' ? 'left' : d;
+  return d === 'up' ? 'down' : d === 'down' ? 'up' : d;
+}
+
+/** Leitung: Knickpunkte und freie Enden transformieren (verankerte Enden folgen ihrem Ziel). */
+function mapWire(o: WireObject, f: (p: Point) => Point): WireObject {
+  const end = (e: WireEnd): WireEnd => (e.type === 'free' ? { ...e, point: f(e.point) } : e);
+  return { ...o, from: end(o.from), to: end(o.to), vertices: o.vertices.map(f) };
 }
 
 const swapH = (a: TextHAlign): TextHAlign => (a === 'left' ? 'right' : a === 'right' ? 'left' : a);
@@ -68,6 +87,13 @@ function rotateObject90(o: PageObject, pivot: Point): PageObject {
         textPlacements: mapPlacements(o.textPlacements, move),
       };
     }
+    case 'wire':
+      return mapWire(o, p);
+    case 'junction':
+      return { ...o, position: p(o.position) };
+    case 'potentialConnector':
+    case 'continuation':
+      return { ...o, position: p(o.position), direction: ROTATE_CW[o.direction] };
   }
 }
 
@@ -137,6 +163,13 @@ function mirrorObject(o: PageObject, pivot: Point, axis: 'vertical' | 'horizonta
         textPlacements: mapPlacements(o.textPlacements, move),
       };
     }
+    case 'wire':
+      return mapWire(o, p);
+    case 'junction':
+      return { ...o, position: p(o.position) };
+    case 'potentialConnector':
+    case 'continuation':
+      return { ...o, position: p(o.position), direction: mirrorDirection(o.direction, axis) };
   }
 }
 

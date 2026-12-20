@@ -177,7 +177,7 @@ describe('Migration 1 -> aktuell: Datenerhalt', () => {
     expect(second.migration).toMatchObject({ fromVersion: 1 });
     const snap = await snapshotOf(second.session);
     expect(snap.pages).toEqual([]);
-    expect(snap.layers).toHaveLength(7);
+    expect(snap.layers).toHaveLength(10);
     const info = await second.session.getInfo();
     expect(info.ok && info.value.name).toBe('Fixture-Projekt');
     await second.session.close();

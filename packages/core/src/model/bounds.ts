@@ -7,6 +7,8 @@ import { arcBox } from '../geometry/arc';
 import { boxExpand, boxFromPoints, boxUnion } from '../geometry/box';
 import { layoutText } from '../text/layout';
 import { computeDimensionGeometry } from './dimension';
+import type { ConnectorLayout, ConnectorObject, WireLayout, WireObject } from '../contracts/wiring';
+import { junctionBounds } from '../wiring/layout';
 
 export interface BoundsOptions {
   /**
@@ -20,6 +22,18 @@ export interface BoundsOptions {
    */
   readonly resolveSymbolLayout?:
     ((instance: SymbolInstanceObject) => SymbolInstanceLayout | null) | undefined;
+  /**
+   * Liefert die aufgelöste Lage einer Leitung (`layoutWire`, braucht den Zustand für die Endpunkte).
+   * Fehlt sie, zählen Knickpunkte und freie Enden.
+   */
+  readonly resolveWireLayout?: ((wire: WireObject) => WireLayout | null) | undefined;
+  /** Aufgelöste Lage eines Verbinders (`layoutConnector`); fehlt sie, zählt der Anschlusspunkt. */
+  readonly resolveConnectorLayout?:
+    ((connector: ConnectorObject) => ConnectorLayout | null) | undefined;
+}
+
+function pointBox(p: Vec2): Box {
+  return { minX: p.x, minY: p.y, maxX: p.x, maxY: p.y };
 }
 
 function strokeWidth(object: PageObject, stroke: StrokeStyle, options?: BoundsOptions): number {
@@ -105,12 +119,22 @@ export function getObjectBounds(
     case 'symbol': {
       const layout = options?.resolveSymbolLayout?.(object) ?? null;
       if (layout !== null) return layout.bounds;
-      return {
-        minX: object.position.x,
-        minY: object.position.y,
-        maxX: object.position.x,
-        maxY: object.position.y,
-      };
+      return pointBox(object.position);
+    }
+    case 'wire': {
+      const layout = options?.resolveWireLayout?.(object) ?? null;
+      if (layout !== null) return layout.bounds;
+      const pts: Vec2[] = [...object.vertices];
+      if (object.from.type === 'free') pts.push(object.from.point);
+      if (object.to.type === 'free') pts.push(object.to.point);
+      return boxFromPoints(pts) ?? { minX: 0, minY: 0, maxX: 0, maxY: 0 };
+    }
+    case 'junction':
+      return junctionBounds(object);
+    case 'potentialConnector':
+    case 'continuation': {
+      const layout = options?.resolveConnectorLayout?.(object) ?? null;
+      return layout === null ? pointBox(object.position) : layout.bounds;
     }
   }
 }

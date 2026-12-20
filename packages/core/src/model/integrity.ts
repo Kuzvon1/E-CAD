@@ -32,6 +32,10 @@ import {
   invalidChange,
 } from './validate';
 import type { StateParts } from './state';
+import { JunctionLimits, PotentialLimits, WireLimits } from '../contracts/wiring';
+import { checkPotential } from './wiringValidate';
+import { checkWireReferences } from './wiringReferences';
+import { wireTargets } from './wiringIndex';
 
 /** Schlüssel für Seitennummer-Eindeutigkeit je (Funktion, Ort). */
 export function pageNumberKey(page: {
@@ -154,8 +158,24 @@ export function checkSnapshotIntegrity(
       sources.add(k);
     }
 
+    if (parts.potentials.size > PotentialLimits.maxPotentials)
+      throw new ValidationFailure('tooMany', 'potentials');
+    const potentialNames = new Set<string>();
+    for (const p of parts.potentials.values()) {
+      checkPotential(p);
+      if (potentialNames.has(p.name))
+        throw new ValidationFailure('duplicatePotentialName', 'potential.name');
+      potentialNames.add(p.name);
+    }
+
     const mains = new Set<EntityId>();
     const perPage = new Map<EntityId, number>();
+    const wiresPerPage = new Map<EntityId, number>();
+    const junctionWires = new Map<EntityId, number>();
+    const lookup = {
+      object: (oid: EntityId) => parts.pageObjects.get(oid),
+      projectSymbol: (sid: EntityId) => parts.projectSymbols.get(sid),
+    };
     for (const o of parts.pageObjects.values()) {
       checkPageObject(o);
       if (!parts.pages.has(o.pageId))
@@ -184,6 +204,21 @@ export function checkSnapshotIntegrity(
             mains.add(o.deviceId);
           }
         }
+      } else if (o.kind === 'wire') {
+        checkWireReferences(o, lookup);
+        const w = (wiresPerPage.get(o.pageId) ?? 0) + 1;
+        if (w > WireLimits.maxWiresPerPage) throw new ValidationFailure('tooMany', 'pageObject');
+        wiresPerPage.set(o.pageId, w);
+        for (const t of wireTargets(o)) {
+          if (parts.pageObjects.get(t)?.kind !== 'junction') continue;
+          const n = (junctionWires.get(t) ?? 0) + 1;
+          if (n > JunctionLimits.maxWires)
+            throw new ValidationFailure('junctionFull', 'pageObject.junction');
+          junctionWires.set(t, n);
+        }
+      } else if (o.kind === 'potentialConnector') {
+        if (!parts.potentials.has(o.potentialId))
+          throw new ValidationFailure('unknownReference', 'pageObject.potentialId');
       }
     }
     return ok(undefined);

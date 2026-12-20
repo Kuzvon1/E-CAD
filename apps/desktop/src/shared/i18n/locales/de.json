@@ -206,7 +206,11 @@
     "duplicateObjects": "Duplizieren",
     "cutObjects": "Ausschneiden",
     "assignDeviceAndCleanup": "Betriebsmittel zuordnen",
-    "createStructureAndEdit": "Struktur anlegen und Kennzeichen ändern"
+    "createStructureAndEdit": "Struktur anlegen und Kennzeichen ändern",
+    "drawWire": "Leitung zeichnen",
+    "placeJunction": "Knoten setzen",
+    "placePotentialConnector": "Potenzialverbinder setzen",
+    "placeContinuation": "Unterbrechungsstelle setzen"
   },
   "pageKinds": {
     "schematic": "Schaltplan",
@@ -270,7 +274,10 @@
       "frame": "Rahmen",
       "symbols": "Symbole",
       "deviceTexts": "Gerätetexte",
-      "connectionNames": "Anschlussbezeichnungen"
+      "connectionNames": "Anschlussbezeichnungen",
+      "wires": "Leitungen",
+      "wireLabels": "Leitungsbeschriftung",
+      "connectors": "Verbinder"
     }
   },
   "titleBlock": {
@@ -544,7 +551,17 @@
     "zeroSweep": "Der Bogen hat keinen Öffnungswinkel.",
     "builtinDelete": "Mitgelieferte Elemente können nicht gelöscht werden.",
     "builtinModify": "Mitgelieferte Elemente können nicht geändert werden.",
-    "cycle": "Die Änderung würde einen Zyklus in der Struktur erzeugen."
+    "cycle": "Die Änderung würde einen Zyklus in der Struktur erzeugen.",
+    "sameAnchor": "Anfang und Ende der Leitung sind derselbe Punkt.",
+    "duplicatePoint": "Die Leitung enthält zwei aufeinanderfolgende gleiche Punkte.",
+    "numberSourceMismatch": "Leitungsnummer und Nummernquelle passen nicht zusammen.",
+    "invalidName": "Der Name ist ungültig.",
+    "wrongPage": "Der Anker liegt auf einer anderen Seite als die Leitung.",
+    "invalidAnchor": "Der Anker passt nicht zur Art des Zielobjekts.",
+    "degenerateWire": "Die Leitung hat keine Länge.",
+    "junctionFull": "An einem Knoten sind höchstens vier Leitungen erlaubt.",
+    "duplicatePotentialName": "Ein Potenzial mit diesem Namen existiert bereits.",
+    "potentialInUse": "Das Potenzial wird noch von Potenzialverbindern verwendet."
   },
   "functions": {
     "earth": "Erde",
@@ -658,7 +675,11 @@
       "circle": "Kreis",
       "arc": "Bogen",
       "text": "Text",
-      "dimension": "Bemaßung"
+      "dimension": "Bemaßung",
+      "wire": "Leitung",
+      "junction": "Knoten",
+      "potentialConnector": "Potenzialverbinder",
+      "continuation": "Unterbrechungsstelle"
     },
     "group": {
       "general": "Allgemein",

@@ -1,3 +1,4 @@
+import { runTolerantCheck, type ExchangeFileOptions, type TolerantResult } from './loadTolerance';
 import { ContactKinds, FunctionKinds } from '../contracts/device';
 import { LineTypes, TextHAligns, TextVAligns } from '../contracts/document';
 import type { EcadError, EcadResult } from '../contracts/errors';
@@ -225,8 +226,11 @@ function checkList(v: unknown, field: string, max: number): readonly unknown[] {
 }
 
 function checkSymbolCommon(r: Rec, field: string, grid: number): void {
-  // `contactKind` ist optional (rückwärtskompatibel); `undefined` zählt wie "fehlt".
+  // `contactKind`, `bridgedConnections`, `potentialPaths` sind optional (rückwärtskompatibel);
+  // `undefined` zählt wie "fehlt".
   const hasContactKind = r['contactKind'] !== undefined;
+  const hasBridged = r['bridgedConnections'] !== undefined;
+  const hasPaths = r['potentialPaths'] !== undefined;
   checkKeys(
     r,
     [
@@ -242,6 +246,8 @@ function checkSymbolCommon(r: Rec, field: string, grid: number): void {
       'connections',
       'textSlots',
       'keywords',
+      ...(hasBridged ? ['bridgedConnections'] : []),
+      ...(hasPaths ? ['potentialPaths'] : []),
     ],
     field,
   );
@@ -280,6 +286,48 @@ function checkSymbolCommon(r: Rec, field: string, grid: number): void {
 
   checkList(r['keywords'], `${field}.keywords`, SymbolLimits.maxKeywords).forEach((k, i) => {
     str(k, `${field}.keywords[${String(i)}]`, SymbolLimits.keywordMaxLength, 1);
+  });
+
+  if (hasBridged)
+    checkBridgedConnections(r['bridgedConnections'], `${field}.bridgedConnections`, ids);
+  if (hasPaths) checkPotentialPaths(r['potentialPaths'], `${field}.potentialPaths`, ids);
+}
+
+function connectionRef(v: unknown, field: string, ids: ReadonlySet<string>): string {
+  if (typeof v !== 'string') fail('notString', field);
+  if (!ids.has(v)) fail('unknownConnection', field);
+  return v;
+}
+
+/** ADR 0019: Gruppen ≥ 2 bekannter Anschluss-IDs, jede ID höchstens einmal über alle Gruppen. */
+function checkBridgedConnections(v: unknown, field: string, ids: ReadonlySet<string>): void {
+  const seen = new Set<string>();
+  checkList(v, field, SymbolLimits.maxConnections).forEach((g, i) => {
+    const at = `${field}[${String(i)}]`;
+    const group = checkList(g, at, SymbolLimits.maxConnections);
+    if (group.length < 2) fail('tooShort', at);
+    group.forEach((c, j) => {
+      const cid = connectionRef(c, `${at}[${String(j)}]`, ids);
+      if (seen.has(cid)) fail('duplicateKey', `${at}[${String(j)}]`);
+      seen.add(cid);
+    });
+  });
+}
+
+/** ADR 0019: Paare zweier verschiedener, bekannter Anschluss-IDs, kein Paar doppelt. */
+function checkPotentialPaths(v: unknown, field: string, ids: ReadonlySet<string>): void {
+  const seen = new Set<string>();
+  const max = SymbolLimits.maxConnections * SymbolLimits.maxConnections;
+  checkList(v, field, max).forEach((p, i) => {
+    const at = `${field}[${String(i)}]`;
+    const pair = checkList(p, at, 2);
+    if (pair.length !== 2) fail('tooShort', at);
+    const a = connectionRef(pair[0], `${at}[0]`, ids);
+    const b = connectionRef(pair[1], `${at}[1]`, ids);
+    if (a === b) fail('selfReference', at);
+    const key = a < b ? `${a}\u0000${b}` : `${b}\u0000${a}`;
+    if (seen.has(key)) fail('duplicateKey', at);
+    seen.add(key);
   });
 }
 
@@ -424,10 +472,26 @@ function checkLibraryFile(raw: unknown): void {
  * gegen das Raster der Bibliothek. Fehler: `INVALID_SYMBOL_LIBRARY` (`params.reason`, `params.field`).
  * Die Dateigröße prüft der Aufrufer vor dem Lesen (`SymbolLimits.libraryFileMaxBytes`).
  */
-export function validateSymbolLibraryFile(raw: unknown): EcadResult<SymbolLibraryFile> {
+export function validateSymbolLibraryFile(raw: unknown): EcadResult<SymbolLibraryFile>;
+/**
+ * Ladetolerante Variante (ADR 0023): `strip` entfernt unbekannte Felder (auf einer Kopie) und liefert ihre
+ * Pfade in `strippedFields`; `reject` verhält sich wie ohne Optionen (leere Warnliste).
+ */
+export function validateSymbolLibraryFile(
+  raw: unknown,
+  options: ExchangeFileOptions,
+): EcadResult<TolerantResult<SymbolLibraryFile>>;
+export function validateSymbolLibraryFile(
+  raw: unknown,
+  options?: ExchangeFileOptions,
+): EcadResult<SymbolLibraryFile> | EcadResult<TolerantResult<SymbolLibraryFile>> {
   try {
-    checkLibraryFile(raw);
-    return ok(raw as SymbolLibraryFile);
+    if (options === undefined) {
+      checkLibraryFile(raw);
+      return ok(raw as SymbolLibraryFile);
+    }
+    const r = runTolerantCheck(raw, options.unknownFields, checkLibraryFile);
+    return ok({ value: r.value as SymbolLibraryFile, strippedFields: r.strippedFields });
   } catch (e) {
     if (e instanceof ValidationFailure) return err(symbolLibraryError(e));
     throw e;

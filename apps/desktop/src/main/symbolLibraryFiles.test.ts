@@ -48,6 +48,34 @@ describe('symbolLibraryFiles', () => {
     expect(result.ok).toBe(true);
   });
 
+  it('entfernt unbekannte Felder beim Import und protokolliert sie (ADR 0023)', async () => {
+    const warn = vi.fn();
+    const symbol = builtinLibrary.symbols[0];
+    if (symbol === undefined) throw new Error('Bibliothek ohne Symbole');
+    const text = JSON.stringify({
+      ...builtinLibrary,
+      zukunft: 1,
+      symbols: [{ ...symbol, neuesFeld: 'x' }, ...builtinLibrary.symbols.slice(1)],
+    });
+    const files = createSymbolLibraryFiles({
+      dialogs: {
+        pickSymbolLibraryImportPath: () => Promise.resolve('C:/lib.ecadlib.json'),
+        pickSymbolLibraryExportPath: () => Promise.resolve(null),
+      },
+      fs: {
+        fileSize: () => Promise.resolve(10),
+        readText: () => Promise.resolve(text),
+        writeText: () => Promise.resolve(),
+      },
+      logger: { ...silent, warn },
+    });
+    const result = await files.importFile();
+    expect(result.ok && result.value).toEqual(builtinLibrary);
+    expect(warn).toHaveBeenCalledWith('symbol library import: unknown fields ignored', {
+      fields: ['library.zukunft', 'library.symbols[0].neuesFeld'],
+    });
+  });
+
   it('prüft die Größe vor dem Lesen', async () => {
     const { files, read } = setup({ size: SymbolLimits.libraryFileMaxBytes + 1 });
     const result = await files.importFile();

@@ -1,5 +1,5 @@
 import { readFile, stat, writeFile } from 'node:fs/promises';
-import { ecadError, err, ok } from '@ecad/core';
+import { ecadError, err, ok, validateTitleBlockTemplateFile } from '@ecad/core';
 import {
   TitleBlockFormat,
   TitleBlockLimits,
@@ -7,7 +7,6 @@ import {
   type Logger,
   type TitleBlockTemplateFile,
 } from '@ecad/core/contracts';
-import { validateTitleBlockFile } from './ipc/validators';
 
 /** Dateidialoge für Schriftfeld-Vorlagen (Pfade bleiben in Main, ADR 0013). */
 export interface TitleBlockFileDialogs {
@@ -71,12 +70,20 @@ export function createTitleBlockFiles(deps: {
       } catch {
         return invalid('not valid JSON');
       }
-      const checked = validateTitleBlockFile(parsed);
-      if (!checked.ok) return invalid(checked.error.detail ?? 'invalid template');
-      if (checked.value.formatVersion > TitleBlockFormat.version) {
-        return invalid('format version too new');
+      // Ladetoleranz (ADR 0023): unbekannte Felder entfernen und protokollieren (kein Warnfeld im IPC).
+      const checked = validateTitleBlockTemplateFile(parsed, { unknownFields: 'strip' });
+      if (!checked.ok) {
+        if (checked.error.params?.['reason'] === 'unsupportedVersion') {
+          return invalid('format version too new');
+        }
+        return invalid(checked.error.detail ?? 'invalid template');
       }
-      return ok(checked.value);
+      if (checked.value.strippedFields.length > 0) {
+        deps.logger.warn('title block import: unknown fields ignored', {
+          fields: checked.value.strippedFields,
+        });
+      }
+      return ok(checked.value.value);
     },
     async exportFile(file) {
       const path = await deps.dialogs.pickTitleBlockExportPath(toTitleBlockFileName(file.name));

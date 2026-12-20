@@ -38,12 +38,20 @@ const drawLabel: Readonly<Record<PageObjectKind, string>> = {
   text: 'commands.drawText',
   dimension: 'commands.drawDimension',
   symbol: 'commands.placeSymbol',
+  wire: 'commands.drawWire',
+  junction: 'commands.placeJunction',
+  potentialConnector: 'commands.placePotentialConnector',
+  continuation: 'commands.placeContinuation',
 };
 
 function defaultLayer(kind: PageObjectKind): EntityId {
   if (kind === 'text') return BuiltinIds.layers.text;
   if (kind === 'dimension') return BuiltinIds.layers.dimensions;
   if (kind === 'symbol') return BuiltinIds.layers.symbols;
+  if (kind === 'wire' || kind === 'junction') return BuiltinIds.layers.wires;
+  if (kind === 'potentialConnector' || kind === 'continuation') {
+    return BuiltinIds.layers.connectors;
+  }
   return BuiltinIds.layers.graphics;
 }
 
@@ -165,7 +173,18 @@ export function translatePageObject(o: PageObject, dx: number, dy: number): Page
       return { ...o, center: mv(o.center) };
     case 'text':
     case 'symbol':
+    case 'junction':
+    case 'potentialConnector':
+    case 'continuation':
       return { ...o, position: mv(o.position) };
+    case 'wire':
+      // Verankerte Enden folgen ihrem Ziel; Mitführen der Anschlusssegmente regelt T1b (wiringEditing.ts).
+      return {
+        ...o,
+        from: o.from.type === 'free' ? { ...o.from, point: mv(o.from.point) } : o.from,
+        to: o.to.type === 'free' ? { ...o.to, point: mv(o.to.point) } : o.to,
+        vertices: o.vertices.map(mv),
+      };
   }
 }
 

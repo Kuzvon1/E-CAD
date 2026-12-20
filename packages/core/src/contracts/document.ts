@@ -2,6 +2,16 @@ import type { DesignationSettings, SymbolInstanceObject } from './device';
 import { DefaultDesignationSettings } from './device';
 import type { DeviceModelSnapshotExtension } from './deviceModel';
 import { DeviceModelBuiltinLayerIds, DeviceModelBuiltinLayerKeys } from './deviceModel';
+import type { WireModelSnapshotExtension } from './wireModel';
+import { WireModelBuiltinLayerIds, WireModelBuiltinLayerKeys } from './wireModel';
+import type {
+  ContinuationObject,
+  JunctionObject,
+  PotentialConnectorObject,
+  WireObject,
+  WireSettings,
+} from './wiring';
+import { DefaultWireSettings, WiringPageObjectKinds } from './wiring';
 import type { AngleMdeg, Coord, Point } from './geometry';
 import type { TitleBlockTemplate } from './titleBlock';
 
@@ -131,6 +141,7 @@ export const BuiltinLayerKeys = [
   'dimensions',
   'frame',
   ...DeviceModelBuiltinLayerKeys,
+  ...WireModelBuiltinLayerKeys,
 ] as const;
 export type BuiltinLayerKey = (typeof BuiltinLayerKeys)[number];
 
@@ -146,6 +157,7 @@ export const BuiltinIds = {
     dimensions: '00000000-0000-4000-8000-000000000103',
     frame: '00000000-0000-4000-8000-000000000104',
     ...DeviceModelBuiltinLayerIds,
+    ...WireModelBuiltinLayerIds,
   },
   defaultTitleBlockTemplate: '00000000-0000-4000-8000-000000000201',
 } as const satisfies {
@@ -336,7 +348,11 @@ export type PageObject =
   | ArcObject
   | TextObject
   | DimensionObject
-  | SymbolInstanceObject;
+  | SymbolInstanceObject
+  | WireObject
+  | JunctionObject
+  | PotentialConnectorObject
+  | ContinuationObject;
 
 export type PageObjectKind = PageObject['kind'];
 
@@ -349,6 +365,7 @@ export const PageObjectKinds = [
   'text',
   'dimension',
   'symbol',
+  ...WiringPageObjectKinds,
 ] as const satisfies readonly PageObjectKind[];
 
 export const PageObjectLimits = {
@@ -375,6 +392,8 @@ export interface ProjectSettings {
   readonly defaultTextHeight: Coord;
   /** Kennzeichnung (BMK), ab M2 (Migration 3). */
   readonly designation: DesignationSettings;
+  /** Leitungen (Nummerierung, Vorgaben), ab M3 (Migration 4). */
+  readonly wires: WireSettings;
 }
 
 /** ID des Einstellungs-Singletons im ChangeSet. */
@@ -388,6 +407,7 @@ export const DefaultProjectSettings: ProjectSettings = {
   gridSize: 400,
   defaultTextHeight: 350,
   designation: DefaultDesignationSettings,
+  wires: DefaultWireSettings,
 };
 
 /** Rasterweiten, die die UI anbietet (1/100 mm). Andere Werte 10..5000 sind gültig. */
@@ -428,7 +448,7 @@ export interface ProjectProperty {
  * Vollständiger, serialisierbarer Dokumentinhalt einer Sitzung (ohne ProjectInfo aus M0).
  * Arrays sind nach ID sortiert, damit Schnappschüsse deterministisch vergleichbar sind.
  */
-export interface DocumentSnapshot extends DeviceModelSnapshotExtension {
+export interface DocumentSnapshot extends DeviceModelSnapshotExtension, WireModelSnapshotExtension {
   /** Sitzung, aus der der Schnappschuss stammt. */
   readonly sessionId: string;
   /** Revision der Sitzung (zählt angewendete ChangeSets, beginnt bei 0 je Sitzung). */

@@ -64,9 +64,29 @@ export function asRec(v: unknown, field: string): Rec {
   return v;
 }
 
+/**
+ * Ladetoleranz (ADR 0023): Während `withStrippedUnknownFields` läuft, entfernt `checkKeys` unbekannte
+ * Felder aus dem (vom Aufrufer kopierten) Objekt und merkt sich ihre Pfade, statt abzulehnen.
+ */
+let stripSink: string[] | null = null;
+
+export function withStrippedUnknownFields<T>(sink: string[], check: () => T): T {
+  const previous = stripSink;
+  stripSink = sink;
+  try {
+    return check();
+  } finally {
+    stripSink = previous;
+  }
+}
+
 export function checkKeys(rec: Rec, keys: readonly string[], field: string): void {
   for (const k of Object.keys(rec)) {
-    if (!keys.includes(k) && rec[k] !== undefined) fail('unknownField', `${field}.${k}`);
+    if (!keys.includes(k) && rec[k] !== undefined) {
+      if (stripSink === null) fail('unknownField', `${field}.${k}`);
+      stripSink.push(`${field}.${k}`);
+      Reflect.deleteProperty(rec, k);
+    }
   }
   for (const k of keys) {
     if (!(k in rec) || rec[k] === undefined) fail('missingField', `${field}.${k}`);

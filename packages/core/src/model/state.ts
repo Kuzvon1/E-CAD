@@ -16,7 +16,9 @@ import type { ProjectSymbol } from '../contracts/symbol';
 import type { TitleBlockTemplate } from '../contracts/titleBlock';
 import { ecadError, err, ok } from '../result';
 import { getOrderedPages } from '../titleblock/pageOrder';
+import type { PotentialDefinition } from '../contracts/wiring';
 import { checkSnapshotIntegrity } from './integrity';
+import { buildWiringIndex, type WiringIndex } from './wiringIndex';
 
 /** Reihenfolge der Seitenobjekte: Layer.sortOrder, dann z, dann id (Zeichenreihenfolge). */
 export type PageIndex = ReadonlyMap<EntityId, readonly EntityId[]>;
@@ -35,6 +37,7 @@ export interface StateParts {
   readonly pageObjects: ReadonlyMap<EntityId, PageObject>;
   readonly devices: ReadonlyMap<EntityId, Device>;
   readonly projectSymbols: ReadonlyMap<EntityId, ProjectSymbol>;
+  readonly potentials: ReadonlyMap<EntityId, PotentialDefinition>;
 }
 
 /**
@@ -58,6 +61,7 @@ export function symbolSourceKey(libraryId: string, key: string): string {
 const indexByState = new WeakMap<DocumentState, PageIndex>();
 const modelByState = new WeakMap<DocumentState, ModelIndex>();
 const rankByState = new WeakMap<DocumentState, ReadonlyMap<EntityId, number>>();
+const wiringByState = new WeakMap<DocumentState, WiringIndex>();
 
 function pageRanks(state: DocumentState): ReadonlyMap<EntityId, number> {
   let ranks = rankByState.get(state);
@@ -68,9 +72,28 @@ function pageRanks(state: DocumentState): ReadonlyMap<EntityId, number> {
   return ranks;
 }
 
-/** Setzt einen Zustand samt Seiten- und Modellindex zusammen. */
-export function makeState(parts: StateParts, index: PageIndex, model: ModelIndex): DocumentState {
+/** Setzt einen Zustand samt Seiten-, Modell- und Leitungsindex zusammen. */
+export function makeState(
+  parts: StateParts,
+  index: PageIndex,
+  model: ModelIndex,
+  wiring: WiringIndex,
+): DocumentState {
   const sortedDeviceObjects = new Map<EntityId, readonly EntityId[]>();
+  const sortedByPage = new Map<string, readonly EntityId[]>();
+  const byPage = (cacheKey: string, ids: readonly EntityId[] | undefined): readonly EntityId[] => {
+    if (ids === undefined) return EMPTY_IDS;
+    const cached = sortedByPage.get(cacheKey);
+    if (cached !== undefined) return cached;
+    const ranks = pageRanks(state);
+    const rank = (id: EntityId): number => {
+      const pageId = parts.pageObjects.get(id)?.pageId;
+      return (pageId === undefined ? undefined : ranks.get(pageId)) ?? Number.MAX_SAFE_INTEGER;
+    };
+    const sorted = ids.slice().sort((a, b) => rank(a) - rank(b) || cmpString(a, b));
+    sortedByPage.set(cacheKey, sorted);
+    return sorted;
+  };
   const state: DocumentState = {
     ...parts,
     getPageObjectIds(pageId: EntityId): readonly EntityId[] {
@@ -97,9 +120,24 @@ export function makeState(parts: StateParts, index: PageIndex, model: ModelIndex
       const id = model.symbolBySource.get(symbolSourceKey(libraryId, key));
       return id === undefined ? undefined : parts.projectSymbols.get(id);
     },
+    getAttachedWireIds(objectId: EntityId): readonly EntityId[] {
+      return wiring.attached.get(objectId) ?? EMPTY_IDS;
+    },
+    getPotentialConnectorIds(potentialId: EntityId): readonly EntityId[] {
+      return byPage(`p\u0000${potentialId}`, wiring.connectorsByPotential.get(potentialId));
+    },
+    getContinuationIds(name: string): readonly EntityId[] {
+      const key = name.trim();
+      return byPage(`c\u0000${key}`, wiring.continuationsByName.get(key));
+    },
+    findPotentialByName(name: string): PotentialDefinition | undefined {
+      const id = wiring.potentialByName.get(name);
+      return id === undefined ? undefined : parts.potentials.get(id);
+    },
   };
   indexByState.set(state, index);
   modelByState.set(state, model);
+  wiringByState.set(state, wiring);
   return state;
 }
 
@@ -109,6 +147,15 @@ export function getPageIndex(state: DocumentState): PageIndex {
   if (known !== undefined) return known;
   const built = buildPageIndex(state.layers, state.pageObjects);
   indexByState.set(state, built);
+  return built;
+}
+
+/** Leitungsindex eines Zustands; für fremde `DocumentState`-Implementierungen wird er neu aufgebaut. */
+export function getWiringIndex(state: DocumentState): WiringIndex {
+  const known = wiringByState.get(state);
+  if (known !== undefined) return known;
+  const built = buildWiringIndex(state.pageObjects, state.potentials);
+  wiringByState.set(state, built);
   return built;
 }
 
@@ -288,6 +335,7 @@ export function createDocumentState(snapshot: DocumentSnapshot): EcadResult<Docu
     pageObjects: toMap(snapshot.pageObjects, (o) => o.id),
     devices: toMap(snapshot.devices, (d) => d.id),
     projectSymbols: toMap(snapshot.projectSymbols, (s) => s.id),
+    potentials: toMap(snapshot.potentials, (p) => p.id),
   };
   const counts: [number, number][] = [
     [snapshot.properties.length, maps.properties.size],
@@ -298,6 +346,7 @@ export function createDocumentState(snapshot: DocumentSnapshot): EcadResult<Docu
     [snapshot.pageObjects.length, maps.pageObjects.size],
     [snapshot.devices.length, maps.devices.size],
     [snapshot.projectSymbols.length, maps.projectSymbols.size],
+    [snapshot.potentials.length, maps.potentials.size],
   ];
   if (counts.some(([a, b]) => a !== b)) {
     return err(
@@ -316,6 +365,7 @@ export function createDocumentState(snapshot: DocumentSnapshot): EcadResult<Docu
       parts,
       buildPageIndex(maps.layers, maps.pageObjects),
       buildModelIndex(maps.pageObjects, maps.projectSymbols),
+      buildWiringIndex(maps.pageObjects, maps.potentials),
     ),
   );
 }
@@ -342,5 +392,6 @@ export function toDocumentSnapshot(
     pageObjects: sortedBy(state.pageObjects),
     devices: sortedBy(state.devices),
     projectSymbols: sortedBy(state.projectSymbols),
+    potentials: sortedBy(state.potentials),
   };
 }

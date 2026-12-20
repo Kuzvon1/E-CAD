@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   BuiltinIds,
   DefaultDesignationSettings,
+  DefaultWireSettings,
   DefaultProjectSettings,
   canonicalJson,
   createDocumentState,
@@ -21,6 +22,7 @@ import {
 import {
   buildEmptySnapshot,
   buildGoldenDeviceDocument,
+  buildGoldenWiringDocument,
   buildGoldenDocument,
   createRng,
   createSequentialIdGenerator,
@@ -33,6 +35,7 @@ const fixtures = resolve(dirname(fileURLToPath(import.meta.url)), 'fixtures');
 const v1Fixture = join(fixtures, 'schema-v1.ecad');
 const v2Fixture = join(fixtures, 'schema-v2.ecad');
 const v3Fixture = join(fixtures, 'schema-v3.ecad');
+const v4Fixture = join(fixtures, 'schema-v4.ecad');
 
 let root: string;
 beforeEach(async () => {
@@ -85,6 +88,7 @@ function diffChangeSet(base: DocumentSnapshot, target: DocumentSnapshot): Change
     ['pageObject', base.pageObjects, target.pageObjects, (e: { id: string }) => e.id],
     ['device', base.devices, target.devices, (e: { id: string }) => e.id],
     ['projectSymbol', base.projectSymbols, target.projectSymbols, (e: { id: string }) => e.id],
+    ['potential', base.potentials, target.potentials, (e: { id: string }) => e.id],
   ] as const;
   for (const [kind, a, b, key] of pairs) {
     const before = new Map<string, unknown>(
@@ -120,7 +124,7 @@ describe('Migration v1 -> aktuell', () => {
     await copyFile(v1Fixture, path);
     const original = await readFile(path);
     const { session, migration } = await openSession(path);
-    expect(migration).toMatchObject({ fromVersion: 1, toVersion: 3 });
+    expect(migration).toMatchObject({ fromVersion: 1, toVersion: 4 });
     const info = await session.getInfo();
     expect(info.ok && info.value).toMatchObject({
       projectId: '00000000-0000-4000-8000-000000000001',
@@ -134,12 +138,15 @@ describe('Migration v1 -> aktuell', () => {
     expect(snapshot.settings).toEqual(DefaultProjectSettings);
     expect(snapshot.layers.map((l) => l.builtinKey).sort()).toEqual([
       'connectionNames',
+      'connectors',
       'deviceTexts',
       'dimensions',
       'frame',
       'graphics',
       'symbols',
       'text',
+      'wireLabels',
+      'wires',
     ]);
     expect(snapshot.layers.map((l) => l.id).sort()).toEqual(
       Object.values(BuiltinIds.layers).sort(),
@@ -150,7 +157,7 @@ describe('Migration v1 -> aktuell', () => {
     const saved = await session.save();
     expect(saved.ok && saved.value.backupPath).toBe(join(root, 'alt.v1-backup.ecad'));
     expect(await readFile(join(root, 'alt.v1-backup.ecad'))).toEqual(original);
-    expect(inspectDb(path).userVersion).toBe(3);
+    expect(inspectDb(path).userVersion).toBe(4);
     await session.close();
   });
 });
@@ -542,7 +549,7 @@ describe('createFromTemplate', () => {
     const store = createProjectStore(storeOptions(root));
     const ok = await store.createFromTemplate(v1Fixture, { name: 'Aus v1' });
     if (!ok.ok) throw new Error('createFromTemplate');
-    expect(ok.value.getSchemaVersion()).toBe(3);
+    expect(ok.value.getSchemaVersion()).toBe(4);
     await ok.value.close();
     const missing = await store.createFromTemplate(join(root, 'nix.ecad'), { name: 'x' });
     expect(!missing.ok && missing.error.code).toBe('FILE_NOT_FOUND');
@@ -556,21 +563,27 @@ describe('Fixture schema-v2 (eingefroren)', () => {
     const path = join(root, 'v2.ecad');
     await copyFile(v2Fixture, path);
     const { session, migration } = await openSession(path);
-    expect(migration).toMatchObject({ fromVersion: 2, toVersion: 3 });
-    expect(migration).toMatchObject({ applied: [{ version: 3, name: 'devices_and_symbols' }] });
+    expect(migration).toMatchObject({ fromVersion: 2, toVersion: 4 });
+    expect(migration).toMatchObject({
+      applied: [
+        { version: 3, name: 'devices_and_symbols' },
+        { version: 4, name: 'wires_and_potentials' },
+      ],
+    });
     const expected = JSON.parse(
       await readFile(join(fixtures, 'schema-v2.snapshot.json'), 'utf8'),
     ) as DocumentSnapshot;
-    // Objekte kanonisch identisch; Migration 3 ergänzt nur Layer, Kennzeichen-Einstellungen und leere Tabellen.
+    // Objekte kanonisch identisch; Migration 3 und 4 ergänzen nur Layer, Einstellungen und leere Tabellen.
     const actual = await loaded(session);
     const empty = buildEmptySnapshot();
-    expect(actual.layers).toHaveLength(expected.layers.length + 3);
+    expect(actual.layers).toHaveLength(expected.layers.length + 6);
     expect(normalized({ ...actual, layers: [], settings: expected.settings })).toBe(
       normalized({
         ...expected,
         layers: [],
         devices: [],
         projectSymbols: [],
+        potentials: [],
         sessionId: '',
         revision: 0,
       }),
@@ -584,36 +597,61 @@ describe('Fixture schema-v2 (eingefroren)', () => {
     expect(actual.settings).toEqual({
       ...expected.settings,
       designation: DefaultDesignationSettings,
+      wires: DefaultWireSettings,
     });
     expect(inspectDb(v2Fixture).userVersion).toBe(2);
     await session.close();
   });
 
-  it('v2 -> v3: Objekte bleiben kanonisch identisch, Backup beim Speichern', async () => {
+  it('v2 -> v4: Objekte bleiben kanonisch identisch, Backup beim Speichern', async () => {
     const path = join(root, 'v2b.ecad');
     await copyFile(v2Fixture, path);
     const original = await readFile(path);
     const { session, migration } = await openSession(path);
-    expect(migration).toMatchObject({ fromVersion: 2, toVersion: 3 });
+    expect(migration).toMatchObject({ fromVersion: 2, toVersion: 4 });
     const saved = await session.save();
     expect(saved.ok && saved.value.backupPath).toBe(join(root, 'v2b.v2-backup.ecad'));
     expect(await readFile(join(root, 'v2b.v2-backup.ecad'))).toEqual(original);
-    expect(inspectDb(path).userVersion).toBe(3);
+    expect(inspectDb(path).userVersion).toBe(4);
     await session.close();
   });
 
-  it('Fixture schema-v3 (eingefroren): öffnet ohne Migration, Snapshot-JSON stimmt', async () => {
+  it('Fixture schema-v3 (eingefroren) -> v4: Bericht, Objekte kanonisch gleich, 10 Layer, Backup', async () => {
     const path = join(root, 'v3.ecad');
     await copyFile(v3Fixture, path);
+    const original = await readFile(path);
     const { session, migration } = await openSession(path);
-    expect(migration).toBeNull();
+    expect(migration).toMatchObject({
+      fromVersion: 3,
+      toVersion: 4,
+      applied: [{ version: 4, name: 'wires_and_potentials' }],
+    });
     const expected = JSON.parse(
       await readFile(join(fixtures, 'schema-v3.snapshot.json'), 'utf8'),
     ) as DocumentSnapshot;
     expect(expected.devices.length).toBeGreaterThan(0);
     expect(expected.pageObjects.some((o) => o.kind === 'symbol')).toBe(true);
-    expect(normalized(await loaded(session))).toBe(normalized(expected));
+    // Migration 4 ergänzt nur drei Layer, settings.wires und die leere Tabelle potential.
+    const actual = await loaded(session);
+    const empty = buildEmptySnapshot();
+    expect(actual.layers).toHaveLength(10);
+    expect(actual.settings.wires).toEqual(DefaultWireSettings);
+    expect(actual.potentials).toEqual([]);
+    expect(normalized({ ...actual, layers: [], settings: expected.settings })).toBe(
+      normalized({ ...expected, layers: [], potentials: [], sessionId: '', revision: 0 }),
+    );
+    expect(actual.layers.filter((l) => expected.layers.some((e) => e.id === l.id))).toEqual(
+      expected.layers,
+    );
+    expect(actual.layers.filter((l) => !expected.layers.some((e) => e.id === l.id))).toEqual(
+      empty.layers.filter((l) => !expected.layers.some((e) => e.id === l.id)),
+    );
+    expect(actual.settings).toEqual({ ...expected.settings, wires: DefaultWireSettings });
     expect(inspectDb(v3Fixture).userVersion).toBe(3);
+    const saved = await session.save();
+    expect(saved.ok && saved.value.backupPath).toBe(join(root, 'v3.v3-backup.ecad'));
+    expect(await readFile(join(root, 'v3.v3-backup.ecad'))).toEqual(original);
+    expect(inspectDb(path).userVersion).toBe(4);
     await session.close();
   });
 
@@ -784,6 +822,127 @@ describe('Performance (Node, großzügige Grenzen)', () => {
     expect(tApply).toBeLessThan(1000);
     expect(tLoad).toBeLessThan(300);
     expect(tSave).toBeLessThan(1000);
+    await session.close();
+  });
+});
+
+describe('Leitungen und Potenziale (Schema v4)', () => {
+  async function savedGolden(path: string): Promise<DocumentSnapshot> {
+    const session = await newSession();
+    const base = await loaded(session);
+    const golden = buildGoldenWiringDocument();
+    const w = await session.applyChanges({
+      sessionId: session.sessionId,
+      baseRevision: session.getRevision(),
+      changeSet: diffChangeSet(base, golden),
+    });
+    if (!w.ok) throw new Error(JSON.stringify(w.error));
+    const saved = await session.saveAs(path);
+    expect(saved.ok).toBe(true);
+    await session.close();
+    return golden;
+  }
+
+  it('Roundtrip buildGoldenWiringDocument: kanonisch gleich, Anker und Potenzial nur als Spalten', async () => {
+    const path = join(root, 'wires.ecad');
+    const golden = await savedGolden(path);
+    const db = new DatabaseSync(path);
+    const rows = db
+      .prepare(
+        'SELECT kind, data, from_object_id, to_object_id, potential_id FROM page_object ORDER BY id',
+      )
+      .all() as {
+      kind: string;
+      data: string;
+      from_object_id: string | null;
+      to_object_id: string | null;
+      potential_id: string | null;
+    }[];
+    const wires = rows.filter((r) => r.kind === 'wire');
+    expect(wires.length).toBeGreaterThan(10);
+    for (const r of wires) {
+      const data = JSON.parse(r.data) as {
+        from: Record<string, unknown>;
+        to: Record<string, unknown>;
+      };
+      expect('objectId' in data.from || 'objectId' in data.to).toBe(false);
+      expect(r.from_object_id === null).toBe(data.from['type'] === 'free');
+      expect(r.to_object_id === null).toBe(data.to['type'] === 'free');
+    }
+    for (const r of rows.filter((x) => x.kind === 'potentialConnector')) {
+      expect(r.potential_id).not.toBeNull();
+      expect(r.data).not.toContain('potentialId');
+    }
+    expect(
+      rows.filter(
+        (r) =>
+          r.kind !== 'wire' &&
+          r.kind !== 'potentialConnector' &&
+          (r.from_object_id !== null || r.to_object_id !== null || r.potential_id !== null),
+      ),
+    ).toEqual([]);
+    expect(db.prepare('SELECT count(*) AS n FROM potential').get()).toEqual({ n: 3 });
+    db.close();
+    const reopened = await openSession(path);
+    expect(reopened.migration).toBeNull();
+    expect(normalized(await loaded(reopened.session))).toBe(normalized(golden));
+    await reopened.session.close();
+  });
+
+  it('Anker auf fehlendes Objekt: core lehnt ab, Fremdschlüssel greift bei direktem db-Aufruf', async () => {
+    const session = await newSession();
+    const base = await loaded(session);
+    const golden = buildGoldenWiringDocument();
+    const cs = diffChangeSet(base, golden);
+    // Knoten weglassen, an dem Leitungen hängen -> INVALID_DOCUMENT_CHANGE, keine Teiländerung
+    const junction = golden.pageObjects.find((o) => o.kind === 'junction');
+    if (junction === undefined) throw new Error('kein Knoten');
+    const bad = {
+      changes: cs.changes.filter((c) => !(c.kind === 'pageObject' && c.id === junction.id)),
+    };
+    const rev = session.getRevision();
+    const r = await session.applyChanges({
+      sessionId: session.sessionId,
+      baseRevision: rev,
+      changeSet: bad,
+    });
+    expect(!r.ok && r.error.code).toBe('INVALID_DOCUMENT_CHANGE');
+    expect(session.getRevision()).toBe(rev);
+    expect(normalized(await loaded(session))).toBe(normalized(base));
+    await session.close();
+
+    // direkter Zugriff an core vorbei: Fremdschlüssel verhindert das Speichern, Datei bleibt unverändert
+    const path = join(root, 'fk.ecad');
+    await savedGolden(path);
+    const before = await readFile(path);
+    const db = new DatabaseSync(path);
+    db.exec('PRAGMA foreign_keys = ON');
+    db.exec('BEGIN');
+    db.prepare('DELETE FROM page_object WHERE id = ?').run(junction.id);
+    expect(() => {
+      db.exec('COMMIT');
+    }).toThrow(/FOREIGN KEY/);
+    db.exec('ROLLBACK');
+    db.close();
+    expect(await readFile(path)).toEqual(before);
+  });
+
+  it('Fixture schema-v4 (eingefroren): öffnet ohne Migration, Snapshot-JSON stimmt', async () => {
+    const path = join(root, 'v4.ecad');
+    await copyFile(v4Fixture, path);
+    const { session, migration } = await openSession(path);
+    expect(migration).toBeNull();
+    const expected = JSON.parse(
+      await readFile(join(fixtures, 'schema-v4.snapshot.json'), 'utf8'),
+    ) as DocumentSnapshot;
+    expect(expected.potentials.length).toBe(3);
+    for (const kind of ['wire', 'junction', 'potentialConnector', 'continuation'] as const) {
+      expect(expected.pageObjects.some((o) => o.kind === kind)).toBe(true);
+    }
+    expect(normalized(await loaded(session))).toBe(normalized(expected));
+    // Die eingefrorene Fixture entspricht weiterhin dem Golden-Dokument aus core.
+    expect(normalized(expected)).toBe(normalized(buildGoldenWiringDocument()));
+    expect(inspectDb(v4Fixture).userVersion).toBe(4);
     await session.close();
   });
 });
