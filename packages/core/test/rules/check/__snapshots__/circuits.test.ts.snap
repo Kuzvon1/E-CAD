@@ -1,0 +1,10 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`Regelprüfung der Testschaltungen (T4b-2) > Wendeschütz: nur Hinweise net.potentialsMerged (L1/L3 hinter dem Phasentausch) 1`] = `
+[
+  "info net.potentialsMerged {"net":"~-F2:1","potentials":"L1, L3","direct":""}",
+  "info net.potentialsMerged {"net":"~-F2:5","potentials":"L1, L3","direct":""}",
+  "info net.potentialsMerged {"net":"~-F2:2","potentials":"L1, L3","direct":""}",
+  "info net.potentialsMerged {"net":"~-F2:6","potentials":"L1, L3","direct":""}",
+]
+`;

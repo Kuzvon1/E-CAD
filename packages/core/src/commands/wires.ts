@@ -1,3 +1,4 @@
+import type { ChangeSet } from '../contracts/changes';
 import type { Command } from '../contracts/commands';
 import { BuiltinIds } from '../contracts/document';
 import type { EntityId, PageObject } from '../contracts/document';
@@ -12,12 +13,14 @@ import type {
   WireObject,
 } from '../contracts/wiring';
 import { DefaultWireAttributes, JunctionLimits, WireLimits } from '../contracts/wiring';
+import { applyChangeSet } from '../model/changes';
 import { ok } from '../result';
 import { simplifyRoute } from '../routing/simplify';
 import { anchorKindMatches, resolveWireEnd, sameWireEnd } from '../wiring/anchors';
 import { viewWirePoints } from '../wiring/routeRequest';
 import { ChangeBuilder } from './builder';
 import { failResult, isLayerLocked } from './helpers';
+import { applyWireNumbers, planWireNumbers } from './numbering';
 import { WireDraft, finishVertices, reconcileWires } from './wireSupport';
 
 /**
@@ -288,6 +291,31 @@ function drawOne(ctx: DrawContext, input: DrawWireInput): EcadResult<WireObject>
   return ok(wire);
 }
 
+/**
+ * „Nummerieren beim Zeichnen“ (`WireNumberingSettings.numberOnDraw`, ADR 0021): die neuen Leitungen
+ * (einschließlich bei Abzweigen neu entstandener Teile ohne Nummer) werden im selben ChangeSet wie `numberWires({ scope: wires, overwrite: 'none' })` nummeriert – auf dem
+ * Zustand NACH dem Zeichnen, damit eine Leitung, die ein nummeriertes Netz verlängert, dessen Nummer
+ * übernimmt. Leitungen mit vorgegebener (manueller) Nummer bleiben unverändert.
+ */
+function numberOnDraw(b: ChangeBuilder): EcadResult<ChangeSet> {
+  const cs = b.build();
+  // Neue Leitungen inkl. abgeteilter Teile (die tragen ggf. die Nummer der geteilten Leitung).
+  const drawn: EntityId[] = [];
+  for (const c of cs.changes) {
+    if (c.kind === 'pageObject' && c.before === null && c.after?.kind === 'wire') drawn.push(c.id);
+  }
+  const next = applyChangeSet(b.state, cs);
+  if (!next.ok) return next;
+  const plan = planWireNumbers(next.value, {
+    scope: { type: 'wires', wireIds: drawn },
+    overwrite: 'none',
+  });
+  if (!plan.ok) return plan;
+  if (plan.value.size === 0) return ok(cs);
+  applyWireNumbers(b, plan.value);
+  return ok(b.build());
+}
+
 function drawCommand(inputs: readonly DrawWireInput[], labelKey: string): Command {
   return {
     labelKey,
@@ -304,7 +332,8 @@ function drawCommand(inputs: readonly DrawWireInput[], labelKey: string): Comman
         if (!r.ok) return r;
       }
       reconcileWires(ctx.d, { settled: ctx.settled });
-      return ok(b.build());
+      if (!state.settings.wires.numbering.numberOnDraw) return ok(b.build());
+      return numberOnDraw(b);
     },
   };
 }

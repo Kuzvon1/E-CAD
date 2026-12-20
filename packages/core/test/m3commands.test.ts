@@ -479,7 +479,7 @@ describe('Leitungen bearbeiten (Abnahme 1)', () => {
     expectInvalid(editor, updateJunction(sym.id, { style: 'dot' }), 'wrongObjectKind');
   });
 
-  it('Factory-Objekt enthält alle Fabrikfunktionen außer Nummerierung', () => {
+  it('Factory-Objekt enthält alle Fabrikfunktionen des Contracts', () => {
     expect(Object.keys(wiringCommandFactories).sort()).toEqual(
       [
         'createPotential',
@@ -487,9 +487,11 @@ describe('Leitungen bearbeiten (Abnahme 1)', () => {
         'drawWire',
         'drawWires',
         'moveWireSegment',
+        'numberWires',
         'placeContinuation',
         'placePotentialConnector',
         'reconnectWireEnd',
+        'removeWireNumbers',
         'rerouteWires',
         'setWireVertices',
         'updateConnector',
