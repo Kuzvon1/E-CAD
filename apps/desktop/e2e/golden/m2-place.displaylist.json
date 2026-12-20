@@ -1072,6 +1072,58 @@
         "type": "object",
         "objectId": "<id>"
       },
+      "layerId": "00000000-0000-4000-8000-000000000111",
+      "bounds": {
+        "minX": 8591,
+        "minY": 11604,
+        "maxX": 11409,
+        "maxY": 11922
+      },
+      "commands": [
+        {
+          "op": "line",
+          "x1": 8600,
+          "y1": 11613,
+          "x2": 11400,
+          "y2": 11613,
+          "stroke": {
+            "color": "#555555",
+            "width": 18,
+            "lineType": "solid"
+          }
+        },
+        {
+          "op": "line",
+          "x1": 10000,
+          "y1": 11613,
+          "x2": 10000,
+          "y2": 11913,
+          "stroke": {
+            "color": "#555555",
+            "width": 18,
+            "lineType": "solid"
+          }
+        },
+        {
+          "op": "text",
+          "x": 9900,
+          "y": 11863,
+          "text": "13 14 /1.4",
+          "height": 200,
+          "rotation": 0,
+          "hAlign": "right",
+          "vAlign": "baseline",
+          "font": "standard",
+          "color": "#555555",
+          "scaleX": 1
+        }
+      ]
+    },
+    {
+      "source": {
+        "type": "object",
+        "objectId": "<id>"
+      },
       "layerId": "00000000-0000-4000-8000-000000000105",
       "bounds": {
         "minX": 16787,
@@ -1150,6 +1202,34 @@
           "height": 200,
           "rotation": 90000,
           "hAlign": "right",
+          "vAlign": "baseline",
+          "font": "standard",
+          "color": "#555555",
+          "scaleX": 1
+        }
+      ]
+    },
+    {
+      "source": {
+        "type": "object",
+        "objectId": "<id>"
+      },
+      "layerId": "00000000-0000-4000-8000-000000000111",
+      "bounds": {
+        "minX": 17250,
+        "minY": 10200,
+        "maxX": 17500,
+        "maxY": 10680
+      },
+      "commands": [
+        {
+          "op": "text",
+          "x": 17300,
+          "y": 10200,
+          "text": "/1.2",
+          "height": 200,
+          "rotation": 90000,
+          "hAlign": "left",
           "vAlign": "baseline",
           "font": "standard",
           "color": "#555555",

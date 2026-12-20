@@ -48,7 +48,10 @@
       "mirrorVertical": "Senkrecht spiegeln",
       "properties": "Eigenschaften …",
       "renumberDevices": "Neu kennzeichnen",
-      "rerouteWires": "Neu routen"
+      "rerouteWires": "Neu routen",
+      "followCrossReference": "Querverweis folgen",
+      "navigateBack": "Zurück",
+      "navigateForward": "Vor"
     },
     "insert": {
       "label": "Einfügen",
@@ -159,7 +162,8 @@
       "wire": "Fangpunkt: Leitung"
     },
     "openEnds": "Offene Enden: {{count}}",
-    "openEndsHint": "Klicken: offene Leitungsenden im Meldungsfenster anzeigen"
+    "openEndsHint": "Klicken: offene Leitungsenden im Meldungsfenster anzeigen",
+    "crossReferenceHint": "Querverweis {{target}} – Doppelklick springt"
   },
   "errors": {
     "CANCELLED": "Der Vorgang wurde abgebrochen.",
@@ -607,6 +611,31 @@
         "defaultRouting": "Routing neuer Leitungen",
         "numberOnDraw": "Beim Zeichnen nummerieren",
         "showWireNumbers": "Leitungsnummern anzeigen"
+      },
+      "crossReferences": {
+        "title": "Querverweise",
+        "contactMirror": "Darstellung an der Spule",
+        "contactMirrorConnectionNames": "Anschlussbezeichnungen im Kontaktspiegel",
+        "showMainOnSecondary": "Kontakte zeigen den Ort der Spule",
+        "continuations": "Unterbrechungsstellen",
+        "potentialConnectors": "Potenzialverbinder",
+        "maxTargetsPerText": "Höchstzahl Ziele je Text",
+        "maxTargetsInvalid": "Höchstzahl Ziele je Text: ganze Zahl von 1 bis 20.",
+        "option": {
+          "contactMirror": {
+            "table": "Kontaktspiegel",
+            "list": "Liste",
+            "off": "Aus"
+          },
+          "continuations": {
+            "all": "Alle Gegenstellen",
+            "off": "Aus"
+          },
+          "potentialConnectors": {
+            "adjacent": "Vorheriger und nächster",
+            "off": "Aus"
+          }
+        }
       }
     },
     "templates": {
@@ -1324,5 +1353,8 @@
     "preview": "{{count}} Leitungen bekommen eine Nummer: {{numbers}}",
     "previewNone": "Keine Leitung zu nummerieren.",
     "done": "Leitungen nummeriert."
+  },
+  "crossReferences": {
+    "followTarget": "Querverweis folgen: {{target}}"
   }
 }

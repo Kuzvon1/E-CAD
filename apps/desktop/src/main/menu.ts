@@ -233,6 +233,27 @@ export function buildMenuTemplate(input: MenuInput): MenuItemConstructorOptions[
       },
       { type: 'separator' },
       {
+        id: 'edit.followCrossReference',
+        label: t('menu.edit.followCrossReference'),
+        enabled: active && state?.canFollowCrossReference === true,
+        click: command('followCrossReference'),
+      },
+      {
+        id: 'edit.navigateBack',
+        label: t('menu.edit.navigateBack'),
+        accelerator: 'Alt+Left',
+        enabled: active && state?.canNavigateBack === true,
+        click: command('navigateBack'),
+      },
+      {
+        id: 'edit.navigateForward',
+        label: t('menu.edit.navigateForward'),
+        accelerator: 'Alt+Right',
+        enabled: active && state?.canNavigateForward === true,
+        click: command('navigateForward'),
+      },
+      { type: 'separator' },
+      {
         id: 'edit.pageProperties',
         label: t('menu.edit.pageProperties'),
         enabled: active,

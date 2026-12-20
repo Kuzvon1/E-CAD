@@ -35,7 +35,10 @@ import {
 import {
   BuiltinIds,
   type Box,
+  type Camera,
   type Command,
+  type CrossReferenceHitRegion,
+  type CrossReferenceTarget,
   type DeviceAssignment,
   type DocumentState,
   type DrawCommand,
@@ -63,7 +66,12 @@ import {
   type ViewOptions,
 } from '@ecad/core/contracts';
 import type { ClipboardStore } from '../clipboard/ClipboardStore';
-import type { DocumentAdapter } from '../document/DocumentAdapter';
+import type { CrossReferenceFlushEvent, DocumentAdapter } from '../document/DocumentAdapter';
+import {
+  CrossReferenceHitIndex,
+  crossReferenceTargetsOf,
+} from '../navigation/crossReferenceNavigation';
+import { NavigationHistory, type NavigationLocation } from '../navigation/NavigationHistory';
 import { gridPivot, translateCommands, translateVecs, unionBoxes } from './commandGeometry';
 import {
   connectorGhostCommands,
@@ -125,12 +133,16 @@ export const ScaleAt100Percent = 96 / 25.4 / 100;
 
 /** Pixelabstände für Treffer, Fang und Ziehschwelle. */
 const HitTolerancePx = 6;
+/** M4: Trefferradius der Querverweis-Klickbereiche (kleiner: Zeilen des Kontaktspiegels liegen eng). */
+const CrossReferenceTolerancePx = 2;
 const SnapRadiusPx = 10;
 const DragThresholdPx = 3;
 /** Kantenlänge der Griffe an Knickpunkten/Enden einer ausgewählten Leitung. */
 const GripSizePx = 8;
 /** Ohne neue Suche verlängerte Vorschau, solange die letzte Route das Budget überschritt. */
 const SlowRouteRetryMs = 100;
+/** Dauer der Sprungmarkierung nach „Querverweis folgen“ bzw. Zurück/Vor (M4). */
+export const JumpMarkerMs = 1_000;
 
 export interface EditorStatus {
   readonly pageId: EntityId | null;
@@ -163,6 +175,11 @@ export interface EditorStatus {
   readonly openEnds: number;
   /** M3 T9: Schwere der auf dieser Seite markierten Meldung der Regelprüfung bzw. `null`. */
   readonly ruleMarker: 'error' | 'warning' | 'info' | null;
+  /** M4: Zieltext des Querverweises unter dem Mauszeiger (Hinweis „Doppelklick springt“) oder `null`. */
+  readonly crossReferenceHint: string | null;
+  /** M4: Navigationsverlauf Zurück/Vor möglich. */
+  readonly canNavigateBack: boolean;
+  readonly canNavigateForward: boolean;
 }
 
 export interface EditorContext {
@@ -193,6 +210,16 @@ export interface SelectionInfo {
   /** M3: ausgewählte Leitungen bzw. Knoten. */
   readonly wireIds: readonly EntityId[];
   readonly junctionIds: readonly EntityId[];
+  /** M4: Ziele von „Querverweis folgen“ (nur bei genau einem ausgewählten Objekt, sonst leer). */
+  readonly crossReferenceTargets: readonly CrossReferenceTarget[];
+}
+
+/** M4: Optionen für `revealObject`. */
+export interface RevealOptions {
+  /** Aktuellen Ort im Navigationsverlauf merken (Standard `true`). */
+  readonly record?: boolean;
+  /** Zielobjekt kurz markieren (`jumpMarker`, Standard `false`). */
+  readonly marker?: boolean;
 }
 
 export interface EditorCallbacks {
@@ -332,6 +359,13 @@ export class EditorController {
   } | null = null;
   #connector: { placement: ConnectorPlacement; position: Point | null } | null = null;
   #netSeed: NetSeed | null = null;
+  /** M4: Querverweise – Klickbereiche, Hover (nur hier, nicht im React-Zustand), Sprungmarke, Verlauf. */
+  readonly #crossReferenceHits = new CrossReferenceHitIndex();
+  #crossReferenceHover: CrossReferenceHitRegion | null = null;
+  #jumpMarker: { readonly pageId: EntityId; readonly box: Box } | null = null;
+  #jumpTimer: ReturnType<typeof setTimeout> | null = null;
+  readonly #history = new NavigationHistory();
+  #offCrossReferences: Unsubscribe | null = null;
   #netCache: {
     model: unknown;
     seed: NetSeed;
@@ -350,6 +384,9 @@ export class EditorController {
     this.#offAdapter = this.#deps.adapter.subscribe(() => {
       this.#syncModel();
     });
+    this.#offCrossReferences = this.#deps.adapter.onCrossReferencesFlushed((event) => {
+      this.#onCrossReferencesFlushed(event);
+    });
     this.#applyViewOptions();
     this.#syncModel();
   }
@@ -357,8 +394,11 @@ export class EditorController {
   detach(): void {
     this.#offAdapter?.();
     this.#offState?.();
+    this.#offCrossReferences?.();
     this.#offAdapter = null;
     this.#offState = null;
+    this.#offCrossReferences = null;
+    this.#clearJumpMarker();
     this.#endLod();
     this.cancel();
   }
@@ -456,6 +496,7 @@ export class EditorController {
     this.#pageId = pageId;
     this.#setSelected(new Set());
     this.#hover = null;
+    this.#crossReferenceHover = null;
     this.#rebuildDisplay();
     this.zoomToFit();
     this.#pushOverlay();
@@ -564,6 +605,7 @@ export class EditorController {
       symbolCount,
       wireIds,
       junctionIds,
+      crossReferenceTargets: this.crossReferenceTargetsOfSelection(),
     };
   }
 
@@ -676,10 +718,19 @@ export class EditorController {
    * Sprung zu einer Darstellung: Seite wechseln, auswählen, zentrieren (auf `focus`, sonst Objektmitte).
    * Liefert den zentrierten Punkt (`null`, wenn das Objekt nicht existiert).
    */
-  revealObject(pageId: EntityId, objectId: EntityId, focus?: Vec2): Vec2 | null {
+  revealObject(
+    pageId: EntityId,
+    objectId: EntityId,
+    focus?: Vec2,
+    options: RevealOptions = {},
+  ): Vec2 | null {
     const state = this.#state();
     const object = state?.pageObjects.get(objectId);
     if (state === null || object === undefined || !state.pages.has(pageId)) return null;
+    if (options.record !== false) {
+      const here = this.#currentLocation();
+      if (here !== null) this.#history.record(here);
+    }
     this.setPage(pageId);
     this.#setSelected(new Set([objectId]));
     const box = this.#queries()?.getBounds(object);
@@ -694,9 +745,154 @@ export class EditorController {
         scale: Math.max(camera.scale, ScaleAt100Percent * 1.5),
       });
     }
+    if (options.marker === true && box !== undefined) this.#showJumpMarker(pageId, box);
     this.#pushOverlay();
     this.#touchStatus();
     return center;
+  }
+
+  // --- M4: Querverweise und Navigationsverlauf ---------------------------------------------
+
+  /** Springt zum Ziel eines Querverweises (Seite, zentrieren, auswählen, Sprungmarke, Verlauf). */
+  followCrossReference(target: CrossReferenceTarget): boolean {
+    return this.revealObject(target.pageId, target.objectId, undefined, { marker: true }) !== null;
+  }
+
+  /** Ziele von „Querverweis folgen“ für die Auswahl (genau ein Objekt), sonst leer. */
+  crossReferenceTargetsOfSelection(): readonly CrossReferenceTarget[] {
+    if (this.#selected.size !== 1) return [];
+    const model = this.#deps.adapter.crossReferences;
+    const [id] = this.#selected;
+    return model === null || id === undefined ? [] : crossReferenceTargetsOf(model, id);
+  }
+
+  get canNavigateBack(): boolean {
+    return this.#history.canGoBack;
+  }
+
+  get canNavigateForward(): boolean {
+    return this.#history.canGoForward;
+  }
+
+  /** Verlauf zurück (Alt+←). `false`, wenn es nichts gibt. */
+  navigateBack(): boolean {
+    const here = this.#currentLocation();
+    if (here === null) return false;
+    return this.#goTo(this.#history.back(here));
+  }
+
+  /** Verlauf vor (Alt+→). `false`, wenn es nichts gibt. */
+  navigateForward(): boolean {
+    const here = this.#currentLocation();
+    if (here === null) return false;
+    return this.#goTo(this.#history.forward(here));
+  }
+
+  /** Klickbereich des Querverweises unter dem Mauszeiger (Hover) oder `null`; für Tests/Kontextmenü. */
+  get crossReferenceHover(): CrossReferenceHitRegion | null {
+    return this.#crossReferenceHover;
+  }
+
+  #currentLocation(): NavigationLocation | null {
+    if (this.#pageId === null) return null;
+    const [only] = this.#selected.size === 1 ? this.#selected : [];
+    return {
+      pageId: this.#pageId,
+      camera: this.#deps.renderer.getCamera(),
+      objectId: only ?? null,
+    };
+  }
+
+  #goTo(location: NavigationLocation | null): boolean {
+    const state = this.#state();
+    if (location === null || state?.pages.has(location.pageId) !== true) {
+      this.#touchStatus();
+      return false;
+    }
+    this.setPage(location.pageId);
+    const object =
+      location.objectId === null ? undefined : state.pageObjects.get(location.objectId);
+    if (object?.pageId === location.pageId) {
+      this.#setSelected(new Set([object.id]));
+      const box = this.#queries()?.getBounds(object);
+      if (box !== undefined) this.#showJumpMarker(location.pageId, box);
+    }
+    this.#setCamera(location.camera);
+    this.#pushOverlay();
+    this.#touchStatus();
+    return true;
+  }
+
+  #setCamera(camera: Camera): void {
+    this.#fitMode = false;
+    this.#deps.renderer.setCamera(camera);
+  }
+
+  #showJumpMarker(pageId: EntityId, box: Box): void {
+    if (this.#jumpTimer !== null) clearTimeout(this.#jumpTimer);
+    this.#jumpMarker = { pageId, box };
+    this.#jumpTimer = setTimeout(() => {
+      this.#jumpTimer = null;
+      this.#jumpMarker = null;
+      this.#pushOverlay();
+    }, JumpMarkerMs);
+  }
+
+  #clearJumpMarker(): void {
+    if (this.#jumpTimer !== null) clearTimeout(this.#jumpTimer);
+    this.#jumpTimer = null;
+    this.#jumpMarker = null;
+  }
+
+  /** Querverweis-Hover am Seitenpunkt bestimmen (nur Auswahlwerkzeug ohne laufende Aktion). */
+  #updateCrossReferenceHover(page: Vec2 | null): void {
+    const state = this.#state();
+    const model = this.#deps.adapter.crossReferences;
+    const pageId = this.#pageId;
+    this.#crossReferenceHover =
+      page === null || state === null || model === null || pageId === null
+        ? null
+        : this.#crossReferenceHits.regionAt(
+            state,
+            model,
+            pageId,
+            page,
+            this.#toleranceFor(CrossReferenceTolerancePx),
+            approximateTextMetrics,
+          );
+  }
+
+  /** Querverweis-Update nach Abschluss einer Transaktion (z. B. Ziehen beendet): Items nachziehen. */
+  #onCrossReferencesFlushed(event: CrossReferenceFlushEvent): void {
+    const pageId = this.#pageId;
+    if (event.state !== this.#state() || pageId === null) return;
+    this.#crossReferenceHover = null;
+    this.#updateItems(event.state, {
+      crossReferenceObjectIds: event.update.changedObjectIds,
+      crossReferencesAll: event.update.all,
+    });
+    this.#pushOverlay();
+    this.#touchStatus();
+  }
+
+  /** Inkrementelle Aktualisierung der aktuellen Seite inkl. Querverweis-Items (Modell der Engine). */
+  #updateItems(state: DocumentState, change: Parameters<typeof buildAffectedItems>[2]): void {
+    const pageId = this.#pageId;
+    if (pageId === null) return;
+    const context = this.#deps.getContext();
+    const affected = buildAffectedItems(
+      state,
+      {
+        language: context.language,
+        purpose: 'screen',
+        wireColors: this.#wireColors,
+        crossReferences: this.#deps.adapter.crossReferences ?? undefined,
+      },
+      change,
+      { pageId, metrics: approximateTextMetrics, symbolLayout: this.#layoutResolver() },
+    );
+    if (affected.changed.length === 0 && affected.removedObjectIds.length === 0) return;
+    this.#deps.renderer.updateItems(affected.changed, affected.removedObjectIds);
   }
 
   /** Markierung einer Meldung der Regelprüfung setzen oder entfernen (`null`). */
@@ -1021,8 +1217,10 @@ export class EditorController {
     if (this.#interaction.type === 'move') this.#continueMove(snapped.point);
     if (this.#tool === 'select' && this.#interaction.type === 'idle') {
       this.#hover = this.#hitAt(page);
+      this.#updateCrossReferenceHover(page);
     } else if (this.#interaction.type !== 'idle') {
       this.#hover = null;
+      this.#crossReferenceHover = null;
     }
     this.#pushOverlay();
     this.#touchStatus();
@@ -1056,16 +1254,38 @@ export class EditorController {
     this.#touchStatus();
   }
 
-  doubleClick(): void {
+  /**
+   * Doppelklick. Im Auswahlwerkzeug ohne laufende Aktion: Querverweis unter dem Zeiger folgen (M4,
+   * `event` = Bildschirmpunkt; Einfachklick bleibt Auswahl). Liefert `true`, wenn gesprungen wurde.
+   */
+  doubleClick(event?: { x: number; y: number }): boolean {
+    if (
+      event !== undefined &&
+      this.#tool === 'select' &&
+      this.#placement === null &&
+      this.#paste === null &&
+      this.#connector === null &&
+      this.#interaction.type === 'idle' &&
+      !this.#promptOpen
+    ) {
+      this.#updateCrossReferenceHover(this.#deps.renderer.screenToPage(event));
+      const region = this.#crossReferenceHover;
+      if (region !== null) {
+        this.#crossReferenceHover = null;
+        return this.followCrossReference(region.target);
+      }
+      return false;
+    }
     if (this.#tool === 'polyline') this.#finishPolyline();
     if (this.#tool === 'wire' && this.#wire !== null) {
       const input = finishAtLastWaypoint(this.#wire);
-      if (input === null) return;
+      if (input === null) return false;
       const result = this.run(drawWire(input));
       if (result.ok) this.#wire = null;
       this.#pushOverlay();
       this.#touchStatus();
     }
+    return false;
   }
 
   wheel(event: { x: number; y: number; deltaY: number }): void {
@@ -1079,6 +1299,7 @@ export class EditorController {
     this.#cursorPage = null;
     this.#snapMarker = null;
     this.#hover = null;
+    this.#crossReferenceHover = null;
     this.#pushOverlay();
     this.#touchStatus();
   }
@@ -1195,6 +1416,10 @@ export class EditorController {
     this.#connector = null;
     this.#netSeed = null;
     this.#netCache = null;
+    this.#history.clear();
+    this.#crossReferenceHits.clear();
+    this.#crossReferenceHover = null;
+    this.#clearJumpMarker();
     const state = adapter.state;
     const editor = adapter.editor;
     this.#previousState = state;
@@ -1233,10 +1458,17 @@ export class EditorController {
     if (!state.pages.has(pageId)) {
       // Aktuelle Seite wurde gelöscht (auch per Undo einer Neuanlage).
       const next = getOrderedPages(state)[0]?.id ?? null;
+      this.#history.prune(
+        (id) => state.pages.has(id),
+        (id) => state.pageObjects.has(id),
+      );
       this.#pageId = null;
       this.setPage(next);
       return;
     }
+    // Querverweise (M4): das Update zu diesem Zustand hat der Adapter schon berechnet (während einer
+    // Transaktion `null`: Texte folgen beim Abschluss, die Items wandern mit ihren Objekten).
+    const crossReferences = this.#deps.adapter.crossReferenceUpdateFor(state);
     let rebuild = false;
     const objectIds: EntityId[] = [];
     const deviceIds: EntityId[] = [];
@@ -1280,23 +1512,31 @@ export class EditorController {
       for (const id of this.#selected) if (state.pageObjects.has(id)) kept.add(id);
       if (kept.size !== this.#selected.size) this.#setSelected(kept);
       if (this.#hover !== null && !state.pageObjects.has(this.#hover)) this.#hover = null;
+      this.#history.prune(
+        (id) => state.pages.has(id),
+        (id) => state.pageObjects.has(id),
+      );
     }
+    this.#crossReferenceHover = null;
     if (rebuild) {
       this.#rebuildDisplay();
     } else if (
       objectIds.length > 0 ||
       deviceIds.length > 0 ||
       projectSymbolIds.length > 0 ||
-      potentialIds.length > 0
+      potentialIds.length > 0 ||
+      crossReferences?.all === true ||
+      (crossReferences?.changedObjectIds.size ?? 0) > 0
     ) {
-      const context = this.#deps.getContext();
-      const affected = buildAffectedItems(
-        state,
-        { language: context.language, purpose: 'screen', wireColors: this.#wireColors },
-        { objectIds, deviceIds, projectSymbolIds, potentialIds, previous },
-        { pageId, metrics: approximateTextMetrics, symbolLayout: this.#layoutResolver() },
-      );
-      this.#deps.renderer.updateItems(affected.changed, affected.removedObjectIds);
+      this.#updateItems(state, {
+        objectIds,
+        deviceIds,
+        projectSymbolIds,
+        potentialIds,
+        previous,
+        crossReferenceObjectIds: crossReferences?.changedObjectIds,
+        crossReferencesAll: crossReferences?.all === true,
+      });
     }
     this.#pushOverlay();
     this.#touchStatus();
@@ -1328,6 +1568,7 @@ export class EditorController {
       language: context.language,
       purpose: 'screen',
       wireColors: this.#wireColors,
+      crossReferences: this.#deps.adapter.crossReferences ?? undefined,
     });
     renderer.setLayers([...state.layers.values()]);
     renderer.setDisplayList(list);
@@ -1396,6 +1637,8 @@ export class EditorController {
     const openEnds = state === null || pageId === null ? [] : openEndPoints(state, pageId);
     const net = this.#netOverlay();
     const rule = this.#ruleMarker?.pageId === pageId ? this.#ruleMarker : null;
+    const jump = this.#jumpMarker?.pageId === pageId ? this.#jumpMarker : null;
+    const xrefHover = this.#crossReferenceHover;
     this.#deps.renderer.setOverlay({
       selectedIds: this.#selected,
       hoverId: this.#hover,
@@ -1406,6 +1649,8 @@ export class EditorController {
       ...(openEnds.length === 0 ? {} : { openEndMarkers: openEnds }),
       ...(net === null ? {} : { netHighlight: net }),
       ...(rule === null ? {} : { ruleMarker: { point: rule.point, severity: rule.severity } }),
+      ...(xrefHover === null ? {} : { crossReferenceHover: xrefHover.box }),
+      ...(jump === null ? {} : { jumpMarker: jump.box }),
     });
   }
 
@@ -2179,6 +2424,9 @@ export class EditorController {
         this.#ruleMarker !== null && this.#ruleMarker.pageId === this.#pageId
           ? this.#ruleMarker.severity
           : null,
+      crossReferenceHint: this.#crossReferenceHover?.target.text ?? null,
+      canNavigateBack: this.#history.canGoBack,
+      canNavigateForward: this.#history.canGoForward,
     };
   }
 
@@ -2220,7 +2468,10 @@ export class EditorController {
         prev.wireDrawing === next.wireDrawing &&
         prev.snapKind === next.snapKind &&
         prev.openEnds === next.openEnds &&
-        prev.ruleMarker === next.ruleMarker;
+        prev.ruleMarker === next.ruleMarker &&
+        prev.crossReferenceHint === next.crossReferenceHint &&
+        prev.canNavigateBack === next.canNavigateBack &&
+        prev.canNavigateForward === next.canNavigateForward;
       if (same) return;
       this.#status = next;
       for (const listener of [...this.#statusListeners]) listener();

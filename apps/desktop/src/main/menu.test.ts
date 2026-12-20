@@ -265,4 +265,58 @@ describe('buildMenuTemplate', () => {
     const noProject = buildMenuTemplate({ ...base, hasProject: false });
     for (const [id] of ids) expect(find(noProject, id)?.enabled, id).toBe(false);
   });
+
+  it('M4: Querverweis folgen und Verlauf Zurück/Vor folgen dem Editorzustand', () => {
+    const act = actions();
+    const base = {
+      t: (key: string) => key,
+      language: 'de' as const,
+      hasProject: true,
+      actions: act,
+      isDev: false,
+    };
+    const state = {
+      canUndo: false,
+      canRedo: false,
+      undoLabelKey: null,
+      redoLabelKey: null,
+      hasSelection: false,
+      gridVisible: true,
+      snapEnabled: true,
+    };
+    const off = buildMenuTemplate({ ...base, editorState: state });
+    for (const id of ['edit.followCrossReference', 'edit.navigateBack', 'edit.navigateForward']) {
+      expect(find(off, id)?.enabled, id).toBe(false);
+    }
+    const on = buildMenuTemplate({
+      ...base,
+      editorState: {
+        ...state,
+        canFollowCrossReference: true,
+        canNavigateBack: true,
+        canNavigateForward: true,
+      },
+    });
+    expect(find(on, 'edit.navigateBack')).toMatchObject({ accelerator: 'Alt+Left', enabled: true });
+    expect(find(on, 'edit.navigateForward')).toMatchObject({
+      accelerator: 'Alt+Right',
+      enabled: true,
+    });
+    const ids = [
+      ['edit.followCrossReference', 'followCrossReference'],
+      ['edit.navigateBack', 'navigateBack'],
+      ['edit.navigateForward', 'navigateForward'],
+    ] as const;
+    for (const [id, command] of ids) {
+      expect(find(on, id)?.enabled, id).toBe(true);
+      find(on, id)?.click?.();
+      expect(act.editorCommand).toHaveBeenLastCalledWith(command);
+    }
+    const noProject = buildMenuTemplate({
+      ...base,
+      hasProject: false,
+      editorState: { ...state, canNavigateBack: true },
+    });
+    expect(find(noProject, 'edit.navigateBack')?.enabled).toBe(false);
+  });
 });
