@@ -132,7 +132,7 @@ describe('Golden Kabelplan „Förderband“', () => {
   });
 
   it('Kurzaufbau im Typnamen passt zu den Aderzeilen', () => {
-    const byCable = new Map<string, { type: string; cores: string[][] }>();
+    const byCable = new Map<string, { type: string; cores: (readonly string[])[] }>();
     for (const r of cable.rows.filter((x) => x[2] !== '')) {
       const e = byCable.get(r[0] ?? '') ?? { type: r[1] ?? '', cores: [] };
       e.cores.push(r);
