@@ -3,6 +3,7 @@ export * from './designation';
 export * from './deviceDesignation';
 export * from './frameLayout';
 export * from './contactKind';
+export * from './contactPoles';
 export * from './pagePaths';
 export * from './functionDefinitions';
 export * from './connectivityRules';
