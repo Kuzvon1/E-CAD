@@ -22,7 +22,7 @@ import {
   instanceFunction,
   isMainFunction,
 } from './deviceSupport';
-import { failResult, roundDeep } from './helpers';
+import { failResult, isKeptPlacementKey, roundDeep } from './helpers';
 
 function lockedLayer(b: ChangeBuilder, layerId: EntityId): boolean {
   return b.state.layers.get(layerId)?.locked === true;
@@ -300,7 +300,7 @@ export function updateSymbolInstance(objectId: EntityId, patch: SymbolInstancePa
       if (patch.textPlacements !== undefined && def !== undefined) {
         const keys = new Set(def.textSlots.map((s) => s.key));
         for (const k of Object.keys(patch.textPlacements)) {
-          if (!keys.has(k)) return failResult('unknownTextSlot', { id: k });
+          if (!isKeptPlacementKey(keys, k)) return failResult('unknownTextSlot', { id: k });
         }
       }
       if (patch.layerId !== undefined && patch.layerId !== i.layerId) {

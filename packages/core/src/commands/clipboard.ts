@@ -17,7 +17,7 @@ import { layoutSymbolInstance } from '../symbols/layout';
 import { getOrderedPages } from '../titleblock/pageOrder';
 import { ChangeBuilder } from './builder';
 import { autoProductCode, findDesignationConflict } from './deviceSupport';
-import { failResult, roundDeep } from './helpers';
+import { failResult, isKeptPlacementKey, roundDeep } from './helpers';
 import { translatePageObject } from './objects';
 import { WireDraft, reconcileWires } from './wireSupport';
 import type { RouteEndpoint } from '../contracts/routing';
@@ -427,7 +427,7 @@ function planPaste(
           Object.entries(moved.connectionNames).filter(([k]) => connections.has(k)),
         ),
         textPlacements: Object.fromEntries(
-          Object.entries(moved.textPlacements).filter(([k]) => slots.has(k)),
+          Object.entries(moved.textPlacements).filter(([k]) => isKeptPlacementKey(slots, k)),
         ),
       };
     }
