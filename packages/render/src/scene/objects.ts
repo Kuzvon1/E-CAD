@@ -13,7 +13,7 @@ import type {
 import { computeDimensionGeometry, getObjectBounds } from '@ecad/core';
 import { r } from './round';
 import { resolveStroke, resolveTextColor } from './style';
-import { markObjectItem } from './crossReference';
+import { buildCableDefinitionItem } from './cableDefinition';
 import { buildSymbolItem } from './symbol';
 import { textCommands } from './text';
 import { buildConnectorItem, buildJunctionItem, buildWireItem } from './wiring';
@@ -31,7 +31,8 @@ export interface ObjectBuildContext {
    */
   readonly symbolLayout?: SymbolLayoutResolver | undefined;
   /**
-   * M3: Dokumentzustand für Leitungen, Knoten und Verbinder (Anker, Potenziale, Einstellungen). Fehlt er,
+   * M3: Dokumentzustand für Leitungen, Knoten und Verbinder (Anker, Potenziale, Einstellungen), M5 auch für
+   * Kabeldefinitionslinien (Kabel, Typ, Adern). Fehlt er,
    * bleiben diese Objekte ohne Zeichenbefehle (Hüllkörper wie core ohne Auflösung).
    */
   readonly state?: DocumentState | undefined;
@@ -171,7 +172,7 @@ function commandsFor(object: PageObject, ctx: ObjectBuildContext): DrawCommand[]
       // ohne Zustand nicht auflösbar (siehe buildObjectItems)
       return [];
     case 'cableDefinition':
-      // M5: T8 (Kabeldefinitionslinie über core `layoutCableDefinition`, Layer `cables`)
+      // ohne Zustand nicht auflösbar (siehe buildObjectItems, `buildCableDefinitionItem`)
       return [];
   }
 }
@@ -181,11 +182,6 @@ function commandsFor(object: PageObject, ctx: ObjectBuildContext): DrawCommand[]
  * (`getObjectBounds`), damit Culling und Auswahl übereinstimmen.
  */
 export function buildObjectItems(object: PageObject, ctx: ObjectBuildContext): DisplayItem[] {
-  // Objekte, die selbst auf dem Layer `crossReferences` liegen, bleiben Objekt-Items (siehe markObjectItem)
-  return objectItems(object, ctx).map(markObjectItem);
-}
-
-function objectItems(object: PageObject, ctx: ObjectBuildContext): DisplayItem[] {
   if (object.kind === 'symbol') {
     return [buildSymbolItem(object, ctx.symbolLayout?.(object) ?? null, ctx)];
   }
@@ -199,6 +195,8 @@ function objectItems(object: PageObject, ctx: ObjectBuildContext): DisplayItem[]
       case 'potentialConnector':
       case 'continuation':
         return [buildConnectorItem(object, wc)];
+      case 'cableDefinition':
+        return [buildCableDefinitionItem(object, wc)];
       default:
         break;
     }

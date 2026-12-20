@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import type { CrossReferenceModel, DocumentSnapshot, PageDisplayList } from '@ecad/core';
+import type {
+  CrossReferenceModel,
+  DocumentSnapshot,
+  PageDisplayList,
+  ReportGraphic,
+  ReportPageLayout,
+} from '@ecad/core';
 import { approximateTextMetrics, BuiltinIds, computeCrossReferences } from '@ecad/core';
 import {
   buildEmptySnapshot,
@@ -11,10 +17,17 @@ import {
   buildAffectedItems,
   buildObjectItems,
   buildPageDisplayList,
+  buildReportPageDisplayList,
   drawScene,
   isCrossReferenceItem,
 } from '../src/index';
-import { RecordingContext, sceneContext, stateOf, withoutCrossReferences } from './helpers';
+import {
+  RecordingContext,
+  projectInfo,
+  sceneContext,
+  stateOf,
+  withoutCrossReferences,
+} from './helpers';
 
 const pageId = '00000000-0000-4000-8000-0000000000a3';
 
@@ -282,5 +295,55 @@ describe('Benchmark Querverweise (Node, M4 T6-4)', () => {
     const med = median(times);
     report(`[perf] T6 buildAffectedItems 50 Querverweis-Items: Median ${med.toFixed(2)} ms`);
     expect(med).toBeLessThan(5);
+  });
+});
+
+describe('Benchmark Berichtsseite (Node, M5 T8)', () => {
+  it('buildReportPageDisplayList: volle A3-Seite (40 Zeilen × 13 Spalten) < 30 ms (Median)', () => {
+    const state = stateOf(buildEmptySnapshot({ sessionId: 'perf-report' }));
+    const graphics: ReportGraphic[] = [];
+    for (let row = 0; row < 40; row++) {
+      const y = 2000 + row * 500;
+      graphics.push({ kind: 'line', x1: 2000, y1: y, x2: 40_000, y2: y, width: 18 });
+      for (let col = 0; col < 13; col++) {
+        graphics.push({
+          kind: 'text',
+          x: 2100 + col * 2900,
+          y: y + 250,
+          text: `=A1+S1-K${String(row)}:${String(col)}`,
+          height: 250,
+          hAlign: 'left',
+          vAlign: 'middle',
+          rotation: 0,
+          maxWidth: 2700,
+        });
+      }
+    }
+    const page: ReportPageLayout = {
+      reportKind: 'connectionList',
+      index: 1,
+      count: 1,
+      format: 'A3',
+      orientation: 'landscape',
+      templateId: BuiltinIds.defaultTitleBlockTemplate,
+      title: 'Verbindungsliste',
+      designation: 'VBL/1',
+      functionNodeId: null,
+      locationNodeId: null,
+      graphics,
+    };
+    const ctx = { state, projectInfo, language: 'de' as const, translate: (k: string) => k };
+    buildReportPageDisplayList(page, ctx);
+    const times: number[] = [];
+    for (let i = 0; i < 9; i++) {
+      const t0 = performance.now();
+      buildReportPageDisplayList(page, ctx);
+      times.push(performance.now() - t0);
+    }
+    const med = median(times);
+    report(
+      `[perf] T8 buildReportPageDisplayList ${String(graphics.length)} Grundformen: Median ${med.toFixed(2)} ms`,
+    );
+    expect(med).toBeLessThan(30);
   });
 });
