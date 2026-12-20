@@ -6,6 +6,7 @@ import type {
   DrawCommand,
   EntityId,
   Layer,
+  PageObject,
   ResolvedStroke,
   ResolvedSymbolText,
   SymbolDefinition,
@@ -35,7 +36,7 @@ export interface SymbolBuildContext {
   readonly purpose?: 'screen' | 'print' | undefined;
 }
 
-type PlainGraphic = Exclude<SymbolGraphic, { kind: 'text' }>;
+export type PlainGraphic = Exclude<SymbolGraphic, { kind: 'text' }>;
 
 const TextLayerIds = {
   instance: null,
@@ -54,7 +55,7 @@ export function isLayerShown(
   return purpose === 'print' ? l.printable : l.visible;
 }
 
-function symbolStroke(
+export function symbolStroke(
   s: SymbolStroke,
   layer: Layer | undefined,
   colorOverride: Color | null,
@@ -66,7 +67,7 @@ function symbolStroke(
   };
 }
 
-function graphicCommand(g: PlainGraphic, stroke: ResolvedStroke): DrawCommand {
+export function graphicCommand(g: PlainGraphic, stroke: ResolvedStroke): DrawCommand {
   switch (g.kind) {
     case 'line':
       return {
@@ -265,27 +266,63 @@ export function buildSymbolPreview(
 // Inkrementelle Aktualisierung
 // ---------------------------------------------------------------------------
 
-/** Was sich geändert hat: Objekte, Betriebsmittel und/oder Projektsymbole. */
+/** Was sich geändert hat: Objekte, Betriebsmittel, Projektsymbole und/oder Potenzialdefinitionen. */
 export interface SymbolSceneChange {
   readonly objectIds?: readonly EntityId[] | undefined;
   readonly deviceIds?: readonly EntityId[] | undefined;
   readonly projectSymbolIds?: readonly EntityId[] | undefined;
+  /** M3: geänderte Potenzialdefinitionen (Name/Art) → ihre Potenzialverbinder. */
+  readonly potentialIds?: readonly EntityId[] | undefined;
+  /**
+   * M3 (optional): Zustand VOR der Änderung. Damit erkennt die Aktualisierung gelöschte bzw. umgehängte
+   * Leitungen und baut die betroffenen Knoten neu (Punkt hängt von der Leitungszahl ab). Fehlt er, werden
+   * die Knoten-Anker jeder genannten, noch vorhandenen Leitung vorsichtshalber neu aufgebaut.
+   */
+  readonly previous?: DocumentState | undefined;
+}
+
+function junctionAnchors(object: PageObject | undefined): EntityId[] {
+  if (object?.kind !== 'wire') return [];
+  const out: EntityId[] = [];
+  for (const end of [object.from, object.to]) {
+    if (end.type === 'junction') out.push(end.objectId);
+  }
+  return out;
 }
 
 /**
  * Alle von einer Änderung betroffenen Objekt-IDs: genannte Objekte, Darstellungen der genannten
- * Betriebsmittel (`getDeviceObjectIds`) und Instanzen der genannten Projektsymbole (`getSymbolUsage`).
- * Ohne Duplikate, in stabiler Reihenfolge.
+ * Betriebsmittel (`getDeviceObjectIds`), Instanzen der genannten Projektsymbole (`getSymbolUsage`),
+ * Verbinder genannter Potenziale (`getPotentialConnectorIds`); dazu die an genannten Objekten und
+ * Instanzen genannter Projektsymbole hängenden Leitungen (`getAttachedWireIds`) und die Knoten an hinzugefügten,
+ * gelöschten oder umgehängten Leitungen. Ohne Duplikate, in stabiler Reihenfolge.
  */
 export function collectAffectedObjectIds(
   state: DocumentState,
   change: SymbolSceneChange,
 ): EntityId[] {
   const seen = new Set<EntityId>();
-  for (const id of change.objectIds ?? []) seen.add(id);
+  const withAttached = (id: EntityId): void => {
+    seen.add(id);
+    for (const w of state.getAttachedWireIds(id)) seen.add(w);
+  };
+  for (const id of change.objectIds ?? []) {
+    withAttached(id);
+    const now = state.pageObjects.get(id);
+    if (change.previous === undefined) {
+      for (const j of junctionAnchors(now)) seen.add(j);
+      continue;
+    }
+    const before = junctionAnchors(change.previous.pageObjects.get(id));
+    const after = junctionAnchors(now);
+    for (const j of before) if (!after.includes(j)) seen.add(j);
+    for (const j of after) if (!before.includes(j)) seen.add(j);
+  }
   for (const d of change.deviceIds ?? [])
     for (const id of state.getDeviceObjectIds(d)) seen.add(id);
   for (const s of change.projectSymbolIds ?? [])
-    for (const id of state.getSymbolUsage(s)) seen.add(id);
+    for (const id of state.getSymbolUsage(s)) withAttached(id);
+  for (const p of change.potentialIds ?? [])
+    for (const id of state.getPotentialConnectorIds(p)) seen.add(id);
   return [...seen];
 }

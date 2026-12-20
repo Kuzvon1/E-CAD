@@ -1,6 +1,7 @@
 import type {
   Box,
   DisplayItem,
+  DocumentState,
   DrawCommand,
   EntityId,
   Language,
@@ -14,6 +15,7 @@ import { r } from './round';
 import { resolveStroke, resolveTextColor } from './style';
 import { buildSymbolItem } from './symbol';
 import { textCommands } from './text';
+import { buildConnectorItem, buildJunctionItem, buildWireItem } from './wiring';
 
 /** Eingaben zum Aufbau der Items eines Objekts. */
 export interface ObjectBuildContext {
@@ -27,6 +29,13 @@ export interface ObjectBuildContext {
    * ohne Zeichenbefehle.
    */
   readonly symbolLayout?: SymbolLayoutResolver | undefined;
+  /**
+   * M3: Dokumentzustand für Leitungen, Knoten und Verbinder (Anker, Potenziale, Einstellungen). Fehlt er,
+   * bleiben diese Objekte ohne Zeichenbefehle (Hüllkörper wie core ohne Auflösung).
+   */
+  readonly state?: DocumentState | undefined;
+  /** M3: Leitungen in Aderfarbe (`SceneContext.wireColors`). */
+  readonly wireColors?: boolean | undefined;
 }
 
 /** Hüllkörper nach außen auf ganze 1/100 mm gerundet. */
@@ -158,7 +167,7 @@ function commandsFor(object: PageObject, ctx: ObjectBuildContext): DrawCommand[]
     case 'junction':
     case 'potentialConnector':
     case 'continuation':
-      // M3: T7/T8
+      // ohne Zustand nicht auflösbar (siehe buildObjectItems)
       return [];
   }
 }
@@ -170,6 +179,20 @@ function commandsFor(object: PageObject, ctx: ObjectBuildContext): DrawCommand[]
 export function buildObjectItems(object: PageObject, ctx: ObjectBuildContext): DisplayItem[] {
   if (object.kind === 'symbol') {
     return [buildSymbolItem(object, ctx.symbolLayout?.(object) ?? null, ctx)];
+  }
+  if (ctx.state !== undefined) {
+    const wc = { ...ctx, state: ctx.state };
+    switch (object.kind) {
+      case 'wire':
+        return [buildWireItem(object, wc)];
+      case 'junction':
+        return [buildJunctionItem(object, wc)];
+      case 'potentialConnector':
+      case 'continuation':
+        return [buildConnectorItem(object, wc)];
+      default:
+        break;
+    }
   }
   const bounds = integerBox(
     getObjectBounds(object, ctx.metrics, {

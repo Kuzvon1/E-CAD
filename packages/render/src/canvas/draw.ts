@@ -121,9 +121,32 @@ export const OverlayColors = {
   snap: '#d93025',
   preview: '#e37400',
   connection: '#d93025',
+  /** M3: hervorgehobenes Netz. */
+  netHighlight: '#e8710a',
+  /** M3: offene Anschlüsse/Leitungsenden. */
+  openEnd: '#d93025',
+  /** M3: Markierung der Regelprüfung je Schwere. */
+  ruleError: '#d93025',
+  ruleWarning: '#f29900',
+  ruleInfo: '#1a73e8',
 } as const;
 
-/** Zeichnet das Overlay (Auswahl, Hover, Vorschau, Auswahlrahmen, Fangmarke). */
+/** Bildschirmgrößen der M3-Overlay-Marken in CSS-Pixeln. */
+export const OverlayMarkerPx = {
+  /** Halbe Kantenlänge des Kreuzes für offene Enden. */
+  openEnd: 4,
+  /** Radius der Netzpunkte. */
+  netPoint: 3,
+  /** Radius des Rings der Regelmarke. */
+  rule: 12,
+  /** Zusätzliche Strichbreite der Netz-Hervorhebung (Gerätepixel). */
+  netExtraWidth: 2,
+} as const;
+
+/**
+ * Zeichnet das Overlay (Netz-Hervorhebung, Auswahl, Hover, Vorschau, Auswahlrahmen, Anschlussmarken,
+ * offene Enden, Regelmarke, Fangmarke). Nur Bildschirm, nie gedruckt.
+ */
 export function drawOverlay(
   ctx: Context2DLike,
   overlay: OverlayState,
@@ -154,6 +177,22 @@ export function drawOverlay(
     }
     p.flush();
   };
+  const css = 1 / camera.scale;
+  const px = css / viewport.devicePixelRatio;
+  const net = overlay.netHighlight;
+  if (net !== undefined) {
+    paint(net.objectIds, OverlayColors.netHighlight, OverlayMarkerPx.netExtraWidth);
+    if (net.points.length > 0) {
+      const rad = OverlayMarkerPx.netPoint * css;
+      ctx.fillStyle = OverlayColors.netHighlight;
+      ctx.beginPath();
+      for (const m of net.points) {
+        ctx.moveTo(m.x + rad, m.y);
+        ctx.arc(m.x, m.y, rad, 0, Math.PI * 2);
+      }
+      ctx.fill();
+    }
+  }
   if (overlay.hoverId !== null && !overlay.selectedIds.has(overlay.hoverId)) {
     paint([overlay.hoverId], OverlayColors.hover, 1);
   }
@@ -165,8 +204,6 @@ export function drawOverlay(
     p.flush();
   }
 
-  const css = 1 / camera.scale;
-  const px = css / viewport.devicePixelRatio;
   if (overlay.selectionBox) {
     const { box, mode } = overlay.selectionBox;
     const color = mode === 'inside' ? OverlayColors.insideBox : OverlayColors.intersectBox;
@@ -189,6 +226,39 @@ export function drawOverlay(
       ctx.moveTo(m.x + rad, m.y);
       ctx.arc(m.x, m.y, rad, 0, Math.PI * 2);
     }
+    ctx.stroke();
+  }
+  if (overlay.openEndMarkers !== undefined && overlay.openEndMarkers.length > 0) {
+    // Kreuz fester Bildschirmgröße
+    const s = OverlayMarkerPx.openEnd * css;
+    ctx.lineWidth = px * 1.5;
+    ctx.strokeStyle = OverlayColors.openEnd;
+    ctx.setLineDash([]);
+    ctx.beginPath();
+    for (const m of overlay.openEndMarkers) {
+      ctx.moveTo(m.x - s, m.y - s);
+      ctx.lineTo(m.x + s, m.y + s);
+      ctx.moveTo(m.x - s, m.y + s);
+      ctx.lineTo(m.x + s, m.y - s);
+    }
+    ctx.stroke();
+  }
+  if (overlay.ruleMarker !== undefined) {
+    const { point, severity } = overlay.ruleMarker;
+    const rad = OverlayMarkerPx.rule * css;
+    ctx.lineWidth = px * 2;
+    ctx.strokeStyle =
+      severity === 'error'
+        ? OverlayColors.ruleError
+        : severity === 'warning'
+          ? OverlayColors.ruleWarning
+          : OverlayColors.ruleInfo;
+    ctx.setLineDash([]);
+    ctx.beginPath();
+    ctx.moveTo(point.x + rad, point.y);
+    ctx.arc(point.x, point.y, rad, 0, Math.PI * 2);
+    ctx.moveTo(point.x + rad * 0.5, point.y);
+    ctx.arc(point.x, point.y, rad * 0.5, 0, Math.PI * 2);
     ctx.stroke();
   }
   if (overlay.snapMarker) {
