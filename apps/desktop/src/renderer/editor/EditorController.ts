@@ -36,9 +36,11 @@ import {
   BuiltinIds,
   type Box,
   type Camera,
+  type ChangeSet,
   type Command,
   type CrossReferenceHitRegion,
   type CrossReferenceTarget,
+  type CrossReferenceUpdate,
   type DeviceAssignment,
   type DocumentState,
   type DrawCommand,
@@ -862,10 +864,22 @@ export class EditorController {
           );
   }
 
+  /** Klickbereiche der Querverweise inkrementell nachführen (M4 Review S2; angelegt erst beim Hover). */
+  #noteCrossReferenceHits(
+    state: DocumentState,
+    delta: ChangeSet | null,
+    update: CrossReferenceUpdate | null,
+  ): void {
+    const model = this.#deps.adapter.crossReferences;
+    if (model === null) this.#crossReferenceHits.clear();
+    else this.#crossReferenceHits.update(state, model, delta, update);
+  }
+
   /** Querverweis-Update nach Abschluss einer Transaktion (z. B. Ziehen beendet): Items nachziehen. */
   #onCrossReferencesFlushed(event: CrossReferenceFlushEvent): void {
     const pageId = this.#pageId;
     if (event.state !== this.#state() || pageId === null) return;
+    this.#noteCrossReferenceHits(event.state, null, event.update);
     this.#crossReferenceHover = null;
     this.#updateItems(event.state, {
       crossReferenceObjectIds: event.update.changedObjectIds,
@@ -1452,6 +1466,7 @@ export class EditorController {
     this.#previousState = state;
     const pageId = this.#pageId;
     if (origin === 'reset' || pageId === null) {
+      this.#crossReferenceHits.clear();
       this.#rebuildDisplay();
       return;
     }
@@ -1469,6 +1484,7 @@ export class EditorController {
     // Querverweise (M4): das Update zu diesem Zustand hat der Adapter schon berechnet (während einer
     // Transaktion `null`: Texte folgen beim Abschluss, die Items wandern mit ihren Objekten).
     const crossReferences = this.#deps.adapter.crossReferenceUpdateFor(state);
+    this.#noteCrossReferenceHits(state, delta, crossReferences);
     let rebuild = false;
     const objectIds: EntityId[] = [];
     const deviceIds: EntityId[] = [];
