@@ -13,5 +13,8 @@
   },
   "dependencies": {
     "@ecad/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@ecad/io": "workspace:*"
   }
 }

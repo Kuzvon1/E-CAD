@@ -293,6 +293,10 @@ importers:
       '@ecad/core':
         specifier: workspace:*
         version: link:../core
+    devDependencies:
+      '@ecad/io':
+        specifier: workspace:*
+        version: link:../io
 
   packages/symbols:
     dependencies:

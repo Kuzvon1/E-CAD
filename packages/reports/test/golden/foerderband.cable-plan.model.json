@@ -1,0 +1,349 @@
+{
+  "kind": "cablePlan",
+  "cables": [
+    {
+      "cableId": "4a22afca-0000-4000-8000-000000000055",
+      "deviceId": "4a22afca-0000-4000-8000-000000000026",
+      "designation": "=A1+S1-W1",
+      "description": "Motorleitung",
+      "typeName": "Motorleitung 4G1,5",
+      "length": null,
+      "locationA": "+S1",
+      "locationB": "+M1",
+      "rows": [
+        {
+          "position": 1,
+          "coreId": "4a22afca-0000-4000-8000-000000000056",
+          "designation": "1",
+          "color": "BK",
+          "crossSection": 1500,
+          "role": "conductor",
+          "sideA": [
+            {
+              "text": "-X2:1",
+              "cable": "-W1",
+              "core": "1",
+              "connectionNumber": "",
+              "pathReference": "/1.1"
+            }
+          ],
+          "sideB": [
+            {
+              "text": "+M1-M1:U1",
+              "cable": "-W1",
+              "core": "1",
+              "connectionNumber": "",
+              "pathReference": "/1.1"
+            }
+          ],
+          "reserve": false
+        },
+        {
+          "position": 2,
+          "coreId": "4a22afca-0000-4000-8000-000000000057",
+          "designation": "2",
+          "color": "BK",
+          "crossSection": 1500,
+          "role": "conductor",
+          "sideA": [
+            {
+              "text": "-X2:2",
+              "cable": "-W1",
+              "core": "2",
+              "connectionNumber": "",
+              "pathReference": "/1.1"
+            }
+          ],
+          "sideB": [
+            {
+              "text": "+M1-M1:V1",
+              "cable": "-W1",
+              "core": "2",
+              "connectionNumber": "",
+              "pathReference": "/1.1"
+            }
+          ],
+          "reserve": false
+        },
+        {
+          "position": 3,
+          "coreId": "4a22afca-0000-4000-8000-000000000058",
+          "designation": "3",
+          "color": "BK",
+          "crossSection": 1500,
+          "role": "conductor",
+          "sideA": [
+            {
+              "text": "-X2:3",
+              "cable": "-W1",
+              "core": "3",
+              "connectionNumber": "",
+              "pathReference": "/1.1"
+            }
+          ],
+          "sideB": [
+            {
+              "text": "+M1-M1:W1",
+              "cable": "-W1",
+              "core": "3",
+              "connectionNumber": "",
+              "pathReference": "/1.1"
+            }
+          ],
+          "reserve": false
+        },
+        {
+          "position": 4,
+          "coreId": "4a22afca-0000-4000-8000-000000000059",
+          "designation": "GNYE",
+          "color": "GNYE",
+          "crossSection": 1500,
+          "role": "protectiveEarth",
+          "sideA": [
+            {
+              "text": "-X2:PE",
+              "cable": "-W1",
+              "core": "GNYE",
+              "connectionNumber": "",
+              "pathReference": "/1.2"
+            }
+          ],
+          "sideB": [
+            {
+              "text": "+M1-M1:PE",
+              "cable": "-W1",
+              "core": "GNYE",
+              "connectionNumber": "",
+              "pathReference": "/1.1"
+            }
+          ],
+          "reserve": false
+        }
+      ],
+      "warnings": [],
+      "functionNodeId": "4a22afca-0000-4000-8000-000000000001",
+      "locationNodeId": "4a22afca-0000-4000-8000-000000000002"
+    },
+    {
+      "cableId": "4a22afca-0000-4000-8000-00000000005a",
+      "deviceId": "4a22afca-0000-4000-8000-000000000027",
+      "designation": "=A1+S1-W2",
+      "description": "Steuerleitung",
+      "typeName": "Steuerleitung 4x0,75 geschirmt",
+      "length": null,
+      "locationA": "+S1",
+      "locationB": "+B1",
+      "rows": [
+        {
+          "position": 1,
+          "coreId": "4a22afca-0000-4000-8000-00000000005b",
+          "designation": "1",
+          "color": "BK",
+          "crossSection": 750,
+          "role": "conductor",
+          "sideA": [
+            {
+              "text": "-X3:1",
+              "cable": "-W2",
+              "core": "1",
+              "connectionNumber": "",
+              "pathReference": "/2.1"
+            }
+          ],
+          "sideB": [
+            {
+              "text": "+B1-S1:21",
+              "cable": "-W2",
+              "core": "1",
+              "connectionNumber": "",
+              "pathReference": "/2.1"
+            }
+          ],
+          "reserve": false
+        },
+        {
+          "position": 2,
+          "coreId": "4a22afca-0000-4000-8000-00000000005c",
+          "designation": "2",
+          "color": "BK",
+          "crossSection": 750,
+          "role": "conductor",
+          "sideA": [
+            {
+              "text": "-X3:2",
+              "cable": "-W2",
+              "core": "2",
+              "connectionNumber": "",
+              "pathReference": "/2.1"
+            }
+          ],
+          "sideB": [
+            {
+              "text": "+B1-S1:22",
+              "cable": "-W2",
+              "core": "2",
+              "connectionNumber": "",
+              "pathReference": "/2.1"
+            }
+          ],
+          "reserve": false
+        },
+        {
+          "position": 3,
+          "coreId": "4a22afca-0000-4000-8000-00000000005d",
+          "designation": "3",
+          "color": "BK",
+          "crossSection": 750,
+          "role": "conductor",
+          "sideA": [
+            {
+              "text": "-X3:3",
+              "cable": "-W2",
+              "core": "3",
+              "connectionNumber": "",
+              "pathReference": "/2.1"
+            }
+          ],
+          "sideB": [
+            {
+              "text": "+B1-S2:14",
+              "cable": "-W2",
+              "core": "3",
+              "connectionNumber": "",
+              "pathReference": "/2.1"
+            }
+          ],
+          "reserve": false
+        },
+        {
+          "position": 4,
+          "coreId": "4a22afca-0000-4000-8000-00000000005e",
+          "designation": "4",
+          "color": "BK",
+          "crossSection": 750,
+          "role": "conductor",
+          "sideA": [],
+          "sideB": [],
+          "reserve": true
+        },
+        {
+          "position": 5,
+          "coreId": "4a22afca-0000-4000-8000-00000000005f",
+          "designation": "SH",
+          "color": null,
+          "crossSection": null,
+          "role": "shield",
+          "sideA": [],
+          "sideB": [],
+          "reserve": true
+        }
+      ],
+      "warnings": [
+        {
+          "messageKey": "warnings.shieldNotConnected",
+          "params": {
+            "core": "SH"
+          }
+        }
+      ],
+      "functionNodeId": "4a22afca-0000-4000-8000-000000000001",
+      "locationNodeId": "4a22afca-0000-4000-8000-000000000002"
+    },
+    {
+      "cableId": "4a22afca-0000-4000-8000-000000000060",
+      "deviceId": "4a22afca-0000-4000-8000-000000000028",
+      "designation": "=A1+S1-W3",
+      "description": "Sensorleitung",
+      "typeName": "Sensorleitung 3x0,34",
+      "length": null,
+      "locationA": "+S1",
+      "locationB": "+M1",
+      "rows": [
+        {
+          "position": 1,
+          "coreId": "4a22afca-0000-4000-8000-000000000061",
+          "designation": "BN",
+          "color": "BN",
+          "crossSection": 340,
+          "role": "conductor",
+          "sideA": [
+            {
+              "text": "-X3:5",
+              "cable": "-W3",
+              "core": "BN",
+              "connectionNumber": "",
+              "pathReference": "/2.4"
+            }
+          ],
+          "sideB": [
+            {
+              "text": "+M1-X10:1",
+              "cable": "-W3",
+              "core": "BN",
+              "connectionNumber": "",
+              "pathReference": "/2.4"
+            }
+          ],
+          "reserve": false
+        },
+        {
+          "position": 2,
+          "coreId": "4a22afca-0000-4000-8000-000000000062",
+          "designation": "BU",
+          "color": "BU",
+          "crossSection": 340,
+          "role": "conductor",
+          "sideA": [
+            {
+              "text": "-X3:5.2",
+              "cable": "-W3",
+              "core": "BU",
+              "connectionNumber": "",
+              "pathReference": "/2.4"
+            }
+          ],
+          "sideB": [
+            {
+              "text": "+M1-X10:3",
+              "cable": "-W3",
+              "core": "BU",
+              "connectionNumber": "",
+              "pathReference": "/2.4"
+            }
+          ],
+          "reserve": false
+        },
+        {
+          "position": 3,
+          "coreId": "4a22afca-0000-4000-8000-000000000063",
+          "designation": "BK",
+          "color": "BK",
+          "crossSection": 340,
+          "role": "conductor",
+          "sideA": [
+            {
+              "text": "-X3:6",
+              "cable": "-W3",
+              "core": "BK",
+              "connectionNumber": "",
+              "pathReference": "/2.5"
+            }
+          ],
+          "sideB": [
+            {
+              "text": "+M1-X10:4",
+              "cable": "-W3",
+              "core": "BK",
+              "connectionNumber": "",
+              "pathReference": "/2.5"
+            }
+          ],
+          "reserve": false
+        }
+      ],
+      "warnings": [],
+      "functionNodeId": "4a22afca-0000-4000-8000-000000000001",
+      "locationNodeId": "4a22afca-0000-4000-8000-000000000002"
+    }
+  ]
+}

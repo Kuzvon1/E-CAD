@@ -1,0 +1,14 @@
+﻿Kabel;Kabeltyp;Pos.;Ader;Querschnitt;Seite A;Seite B;Leitungsnummer;Bemerkung
+'=A1+S1-W1;Motorleitung 4G1,5;1;1;1,5;'-X2:1;'+M1-M1:U1;;
+'=A1+S1-W1;Motorleitung 4G1,5;2;2;1,5;'-X2:2;'+M1-M1:V1;;
+'=A1+S1-W1;Motorleitung 4G1,5;3;3;1,5;'-X2:3;'+M1-M1:W1;;
+'=A1+S1-W1;Motorleitung 4G1,5;4;GNYE;1,5;'-X2:PE;'+M1-M1:PE;;
+'=A1+S1-W2;Steuerleitung 4x0,75 geschirmt;1;1;0,75;'-X3:1;'+B1-S1:21;;
+'=A1+S1-W2;Steuerleitung 4x0,75 geschirmt;2;2;0,75;'-X3:2;'+B1-S1:22;;
+'=A1+S1-W2;Steuerleitung 4x0,75 geschirmt;3;3;0,75;'-X3:3;'+B1-S2:14;;
+'=A1+S1-W2;Steuerleitung 4x0,75 geschirmt;4;4;0,75;;;;Reserve
+'=A1+S1-W2;Steuerleitung 4x0,75 geschirmt;5;SH;;;;;Schirm (nicht aufgelegt)
+'=A1+S1-W2;Schirm nicht aufgelegt;;;;;;;
+'=A1+S1-W3;Sensorleitung 3x0,34;1;BN;0,34;'-X3:5;'+M1-X10:1;;
+'=A1+S1-W3;Sensorleitung 3x0,34;2;BU;0,34;'-X3:5.2;'+M1-X10:3;;
+'=A1+S1-W3;Sensorleitung 3x0,34;3;BK;0,34;'-X3:6;'+M1-X10:4;;
