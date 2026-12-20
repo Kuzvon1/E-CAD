@@ -44,7 +44,7 @@ import motorStarterDevices from '../../core/test/fixtures/circuits/motor-starter
 import motorStarterSchematic from '../../core/test/fixtures/circuits/motor-starter.schematic.json';
 import { librarySource } from '../../core/test/m2helpers';
 import { randomCommand } from '../../core/test/m3randomCommands';
-import { createProjectStore } from '../src/index';
+import { CURRENT_SCHEMA_VERSION, createProjectStore } from '../src/index';
 import { inspectDb, makeTempDir, removeDir, storeOptions } from './helpers';
 
 /**
@@ -401,7 +401,7 @@ function wireUp(editor: DocumentEditor): void {
   );
 }
 
-describe('Migration v1/v2/v3 → v4 mit Leitungs-Layern (T10)', () => {
+describe('Migration v1/v2/v3 → aktuell mit Leitungs-Layern (T10)', () => {
   for (const version of [1, 2, 3] as const) {
     it(`schema-v${String(version)}: migrieren, verdrahten, speichern, ohne Migration öffnen → verlustfrei samt Netzliste`, async () => {
       const path = join(root, `v${String(version)}.ecad`);
@@ -441,7 +441,7 @@ describe('Migration v1/v2/v3 → v4 mit Leitungs-Layern (T10)', () => {
       );
       expect(await readFile(saved.ok ? (saved.value.backupPath ?? '') : '')).toEqual(original);
       await session.close();
-      expect(inspectDb(path).userVersion).toBe(4);
+      expect(inspectDb(path).userVersion).toBe(CURRENT_SCHEMA_VERSION);
 
       // Anker und Potenzial als Spalten auf den mitgelieferten Layern
       const db = new DatabaseSync(path, { readOnly: true });

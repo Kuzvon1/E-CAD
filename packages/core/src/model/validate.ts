@@ -27,6 +27,7 @@ import {
 } from '../contracts/device';
 import { SymbolLimits, SymbolRotations, SymbolTextSlotKeyPattern } from '../contracts/symbol';
 import { CoordLimits, Units } from '../contracts/geometry';
+import { CrossReferenceLimits, CrossReferencePlacementKeys } from '../contracts/crossReference';
 import {
   TitleBlockFormat,
   TitleBlockLimits,
@@ -65,6 +66,7 @@ import {
   checkWireFields,
   checkWireSettings,
 } from './wiringValidate';
+import { checkCrossReferenceSettings } from './crossReferenceSettings';
 
 export { IdPattern, ValidationFailure, invalidChange, validationResult };
 
@@ -103,6 +105,7 @@ export function checkSettings(value: unknown, field = 'settings'): void {
       'defaultTextHeight',
       'designation',
       'wires',
+      'crossReferences',
     ],
     field,
   );
@@ -119,6 +122,7 @@ export function checkSettings(value: unknown, field = 'settings'): void {
   );
   checkDesignationSettings(r['designation'], `${field}.designation`);
   checkWireSettings(r['wires'], `${field}.wires`);
+  checkCrossReferenceSettings(r['crossReferences'], `${field}.crossReferences`);
 }
 
 /** Kennzeichen-Einstellungen (`ProjectSettings.designation`, ab Migration 3). */
@@ -398,8 +402,10 @@ export function checkPageObject(value: unknown, field = 'pageObject'): void {
       }
       const placements = asRec(r['textPlacements'], `${field}.textPlacements`);
       const placementKeys = Object.keys(placements);
-      if (placementKeys.length > SymbolLimits.maxTextSlots)
-        fail('tooMany', `${field}.textPlacements`);
+      // Platzhalter des Symbols plus die reservierten Querverweis-Schlüssel (ADR 0026/0027)
+      const maxPlacements =
+        SymbolLimits.maxTextSlots + Object.keys(CrossReferencePlacementKeys).length;
+      if (placementKeys.length > maxPlacements) fail('tooMany', `${field}.textPlacements`);
       for (const k of placementKeys) {
         const at = `${field}.textPlacements.${k}`;
         if (!SlotKeyPattern.test(k)) fail('invalidKey', at);
@@ -576,8 +582,22 @@ export function checkTitleBlockDefinition(value: unknown, field = 'definition'):
   lineWidth(frame['lineWidth'], `${field}.frame.lineWidth`);
   if (frame['zones'] !== null) {
     const z = asRec(frame['zones'], `${field}.frame.zones`);
-    checkKeys(z, ['targetSize', 'stripWidth', 'textHeight'], `${field}.frame.zones`);
+    // `columnCount` ist optional (M4, ADR 0025, additiv ohne Migration); `undefined` zählt wie "fehlt".
+    const hasColumnCount = z['columnCount'] !== undefined;
+    checkKeys(
+      z,
+      ['targetSize', 'stripWidth', 'textHeight', ...(hasColumnCount ? ['columnCount'] : [])],
+      `${field}.frame.zones`,
+    );
     int(z['targetSize'], `${field}.frame.zones.targetSize`, 1_000, maxSpan);
+    if (hasColumnCount) {
+      int(
+        z['columnCount'],
+        `${field}.frame.zones.columnCount`,
+        CrossReferenceLimits.columnCountMin,
+        CrossReferenceLimits.columnCountMax,
+      );
+    }
     int(z['stripWidth'], `${field}.frame.zones.stripWidth`, 0, MarginMax);
     int(
       z['textHeight'],

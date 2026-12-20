@@ -3,16 +3,21 @@ import type { EntityId } from '../contracts/document';
 import type { ProjectSymbol, SymbolDefinition } from '../contracts/symbol';
 import { ok } from '../result';
 import { ChangeBuilder } from './builder';
-import { failResult } from './helpers';
+import { failResult, isKeptPlacementKey } from './helpers';
 import { WireDraft, reconcileWires } from './wireSupport';
 
-/** Entfernt Überschreibungen für Anschluss-IDs und Textplatzhalter, die die Definition nicht mehr kennt. */
+/**
+ * Entfernt Überschreibungen für Anschluss-IDs und Textplatzhalter, die die Definition nicht mehr kennt
+ * (reservierte Querverweis-Schlüssel bleiben).
+ */
 function cleanOverrides(b: ChangeBuilder, symbolId: EntityId, def: SymbolDefinition): void {
   const connections = new Set(def.connections.map((c) => c.id));
   const slots = new Set(def.textSlots.map((s) => s.key));
   for (const inst of b.instancesOfSymbol(symbolId)) {
     const names = Object.entries(inst.connectionNames).filter(([k]) => connections.has(k));
-    const placements = Object.entries(inst.textPlacements).filter(([k]) => slots.has(k));
+    const placements = Object.entries(inst.textPlacements).filter(([k]) =>
+      isKeptPlacementKey(slots, k),
+    );
     if (
       names.length !== Object.keys(inst.connectionNames).length ||
       placements.length !== Object.keys(inst.textPlacements).length

@@ -88,7 +88,7 @@ function definitionOf(symbol: ProjectSymbol | SymbolDefinition): SymbolDefinitio
  *   (`kind: 'text'`) stehen in `texts` mit `role: 'static'`, `layer: 'instance'`.
  * - Textplatzhalter (`role: 'slot'`, Layer `deviceTexts`): Wert aus `textValues[slot.key]`; leere Werte und
  *   Slots mit `textPlacements[key].visible = false` fehlen. `textPlacements[key].offset` (Seitenachsen)
- *   wird nach der Transformation addiert.
+ *   wird nach der Transformation addiert. Platzhalter mit Quelle `crossReference` werden nie ausgegeben.
  * - Anschlussbezeichnungen (`role: 'connectionName'`, Layer `connectionNames`): `connectionNames[id]`
  *   der Instanz, sonst `defaultName`; leere fehlen. Automatische Lage siehe `SymbolConnectionPoint`.
  * - `bounds` und `graphicBounds` sind ganzzahlig und nach außen gerundet.
@@ -132,6 +132,9 @@ export function layoutSymbolInstance(
   }
 
   for (const slot of def.textSlots) {
+    // Querverweis-Platzhalter (M4, ADR 0026) legt nur die Lage fest; den Text zeichnet render aus
+    // `layoutCrossReferences` auf dem Layer `crossReferences` (Hüllkörper des Symbols bleiben unverändert).
+    if (slot.source === 'crossReference') continue;
     const placed = instance.textPlacements[slot.key];
     if (placed?.visible === false) continue;
     const content = textValues[slot.key] ?? '';

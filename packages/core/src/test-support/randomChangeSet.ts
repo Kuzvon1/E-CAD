@@ -52,7 +52,11 @@ export function generateRandomChangeSet(
   const usedPages = new Set<string>();
   const pageIds = [...state.pages.keys()].sort();
   const objectIds = [...state.pageObjects.keys()].sort();
-  const layerIds = [...state.layers.keys()].sort();
+  // Layer `crossReferences` (M4) trägt nur abgeleitete Querverweise, keine Objekte; er zählt hier nicht mit,
+  // damit die Zufallsfolgen fester Seeds aus M1–M3 unverändert bleiben (Auswahl und Layergrenze unten).
+  const layerIds = [...state.layers.keys()]
+    .filter((l) => l !== BuiltinIds.layers.crossReferences)
+    .sort();
   const nodeIds = [...state.structureNodes.keys()].sort();
   const pickObject = (): PageObject | undefined => {
     if (objectIds.length === 0) return undefined;
@@ -162,7 +166,7 @@ export function generateRandomChangeSet(
       }
       case 5: {
         // Layer anlegen (begrenzt, damit lange Folgen das Layerlimit nicht erreichen)
-        if (state.layers.size >= 100) break;
+        if (layerIds.length >= 100) break;
         const id = generateId();
         if (!claim('layer', id)) break;
         const after: Layer = {

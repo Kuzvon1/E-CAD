@@ -50,6 +50,10 @@ exports[`Eigenschaftenfenster (Abnahme 7) > Snapshot je neuer Objektart > contin
               "labelKey": "layers.builtin.connectors",
               "value": "00000000-0000-4000-8000-000000000110",
             },
+            {
+              "labelKey": "layers.builtin.crossReferences",
+              "value": "00000000-0000-4000-8000-000000000111",
+            },
           ],
           "readOnly": false,
           "type": "layer",
@@ -179,6 +183,10 @@ exports[`Eigenschaftenfenster (Abnahme 7) > Snapshot je neuer Objektart > juncti
               "labelKey": "layers.builtin.connectors",
               "value": "00000000-0000-4000-8000-000000000110",
             },
+            {
+              "labelKey": "layers.builtin.crossReferences",
+              "value": "00000000-0000-4000-8000-000000000111",
+            },
           ],
           "readOnly": false,
           "type": "layer",
@@ -295,6 +303,10 @@ exports[`Eigenschaftenfenster (Abnahme 7) > Snapshot je neuer Objektart > potent
             {
               "labelKey": "layers.builtin.connectors",
               "value": "00000000-0000-4000-8000-000000000110",
+            },
+            {
+              "labelKey": "layers.builtin.crossReferences",
+              "value": "00000000-0000-4000-8000-000000000111",
             },
           ],
           "readOnly": false,
@@ -437,6 +449,10 @@ exports[`Eigenschaftenfenster (Abnahme 7) > Snapshot je neuer Objektart > wire 1
             {
               "labelKey": "layers.builtin.connectors",
               "value": "00000000-0000-4000-8000-000000000110",
+            },
+            {
+              "labelKey": "layers.builtin.crossReferences",
+              "value": "00000000-0000-4000-8000-000000000111",
             },
           ],
           "readOnly": false,

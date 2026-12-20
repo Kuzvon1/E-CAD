@@ -4,6 +4,12 @@ import type { DeviceModelSnapshotExtension } from './deviceModel';
 import { DeviceModelBuiltinLayerIds, DeviceModelBuiltinLayerKeys } from './deviceModel';
 import type { WireModelSnapshotExtension } from './wireModel';
 import { WireModelBuiltinLayerIds, WireModelBuiltinLayerKeys } from './wireModel';
+import type { CrossReferenceSettings } from './crossReference';
+import { DefaultCrossReferenceSettings } from './crossReference';
+import {
+  CrossReferenceModelBuiltinLayerIds,
+  CrossReferenceModelBuiltinLayerKeys,
+} from './crossReferenceModel';
 import type {
   ContinuationObject,
   JunctionObject,
@@ -142,6 +148,7 @@ export const BuiltinLayerKeys = [
   'frame',
   ...DeviceModelBuiltinLayerKeys,
   ...WireModelBuiltinLayerKeys,
+  ...CrossReferenceModelBuiltinLayerKeys,
 ] as const;
 export type BuiltinLayerKey = (typeof BuiltinLayerKeys)[number];
 
@@ -158,6 +165,7 @@ export const BuiltinIds = {
     frame: '00000000-0000-4000-8000-000000000104',
     ...DeviceModelBuiltinLayerIds,
     ...WireModelBuiltinLayerIds,
+    ...CrossReferenceModelBuiltinLayerIds,
   },
   defaultTitleBlockTemplate: '00000000-0000-4000-8000-000000000201',
 } as const satisfies {
@@ -394,6 +402,8 @@ export interface ProjectSettings {
   readonly designation: DesignationSettings;
   /** Leitungen (Nummerierung, Vorgaben), ab M3 (Migration 4). */
   readonly wires: WireSettings;
+  /** Querverweise (Kontaktspiegel, Unterbrechungsstellen, Potenzialverbinder), ab M4 (Migration 5). */
+  readonly crossReferences: CrossReferenceSettings;
 }
 
 /** ID des Einstellungs-Singletons im ChangeSet. */
@@ -408,6 +418,7 @@ export const DefaultProjectSettings: ProjectSettings = {
   defaultTextHeight: 350,
   designation: DefaultDesignationSettings,
   wires: DefaultWireSettings,
+  crossReferences: DefaultCrossReferenceSettings,
 };
 
 /** Rasterweiten, die die UI anbietet (1/100 mm). Andere Werte 10..5000 sind gültig. */

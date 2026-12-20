@@ -8,7 +8,7 @@ export interface EmptySnapshotOptions {
   readonly settings?: ProjectSettings;
 }
 
-/** Die zehn mitgelieferten Layer in Zeichenreihenfolge (Grafik, Text, Bemaßung, Rahmen, Symbole, Gerätetexte, Anschlussnamen, Leitungen, Leitungsbeschriftung, Verbinder). */
+/** Die elf mitgelieferten Layer in Zeichenreihenfolge (Grafik, Text, Bemaßung, Rahmen, Symbole, Gerätetexte, Anschlussnamen, Leitungen, Leitungsbeschriftung, Verbinder, Querverweise). */
 export function builtinLayers(): Layer[] {
   const base = {
     name: '',
@@ -97,6 +97,14 @@ export function builtinLayers(): Layer[] {
       color: '#000000',
       lineWidth: 25,
       sortOrder: 9,
+    },
+    {
+      ...base,
+      id: BuiltinIds.layers.crossReferences,
+      builtinKey: 'crossReferences',
+      color: '#555555',
+      lineWidth: 18,
+      sortOrder: 10,
     },
   ];
 }

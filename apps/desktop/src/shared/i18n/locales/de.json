@@ -417,7 +417,8 @@
       "connectionNames": "Anschlussbezeichnungen",
       "wires": "Leitungen",
       "wireLabels": "Leitungsbeschriftung",
-      "connectors": "Verbinder"
+      "connectors": "Verbinder",
+      "crossReferences": "Querverweise"
     }
   },
   "titleBlock": {

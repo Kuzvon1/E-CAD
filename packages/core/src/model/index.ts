@@ -12,3 +12,4 @@ export * from './wiringIndex';
 export * from './wiringReferences';
 export * from './wiringValidate';
 export * from './loadTolerance';
+export * from './crossReferenceSettings';

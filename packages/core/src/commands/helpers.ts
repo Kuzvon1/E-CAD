@@ -3,6 +3,7 @@ import type { DocumentState } from '../contracts/commands';
 import type { EntityId, Layer, Page, PageObject, StructureNode } from '../contracts/document';
 import { BuiltinIds } from '../contracts/document';
 import type { EcadError, EcadResult } from '../contracts/errors';
+import { CrossReferencePlacementKeys } from '../contracts/crossReference';
 import { invalidChange } from '../model/validate';
 import { err } from '../result';
 
@@ -19,6 +20,19 @@ export function failResult<T>(
   params?: Readonly<Record<string, string | number | boolean>>,
 ): EcadResult<T> {
   return err(fail(reason, params));
+}
+
+const ReservedPlacementKeys: ReadonlySet<string> = new Set(
+  Object.values(CrossReferencePlacementKeys),
+);
+
+/**
+ * Darf ein `textPlacements`-Schlüssel an einer Instanz bleiben? Ja, wenn das Symbol einen gleichnamigen
+ * Textplatzhalter hat oder der Schlüssel für Querverweise reserviert ist (`CrossReferencePlacementKeys`,
+ * ADR 0026/0027) – reservierte Schlüssel überleben Eigenschaften, Zwischenablage und Projektsymbol-Updates.
+ */
+export function isKeptPlacementKey(slotKeys: ReadonlySet<string>, key: string): boolean {
+  return slotKeys.has(key) || ReservedPlacementKeys.has(key);
 }
 
 /** Rundet jede Zahl in einer (verschachtelten) Struktur auf eine Ganzzahl (ADR 0008: alle Modellzahlen sind ganzzahlig). */

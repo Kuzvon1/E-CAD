@@ -37,9 +37,9 @@ describe('createDocumentState / toDocumentSnapshot', () => {
     }
   });
 
-  it('leerer Schnappschuss: zehn Layer, Standardvorlage, keine Seiten', () => {
+  it('leerer Schnappschuss: elf Layer, Standardvorlage, keine Seiten', () => {
     const s = must(createDocumentState(buildEmptySnapshot()));
-    expect(s.layers.size).toBe(10);
+    expect(s.layers.size).toBe(11);
     expect(s.titleBlockTemplates.has(BuiltinIds.defaultTitleBlockTemplate)).toBe(true);
     expect(s.pages.size).toBe(0);
     expect(s.revision).toBe(0);

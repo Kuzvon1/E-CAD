@@ -290,7 +290,9 @@ export class ProjectSessionImpl implements ProjectDocumentSession {
   /** Liest die Arbeitskopie und validiert sie über core. Verstöße -> FILE_CORRUPT. */
   private readState(): EcadResult<DocumentState> {
     try {
-      const rows = readDocumentRows(this.db);
+      const rows = readDocumentRows(this.db, (warning) => {
+        this.logger.warn('project settings repaired on load', { warning });
+      });
       const state = createDocumentState({
         sessionId: this.sessionId,
         revision: this.revision,
