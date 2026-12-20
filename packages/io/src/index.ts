@@ -1,2 +1,3 @@
-// Paketgerüst (M0). Implementierung folgt durch den zuständigen Fachagent, siehe docs/plans/M0.md.
-export {};
+// Öffentliche API von @ecad/io (M5: CSV- und PDF-Export, ADR 0033).
+export { serializeCsv, guardFormula, quoteCsvField } from './csv';
+export { encodeUtf8 } from './bytes';
