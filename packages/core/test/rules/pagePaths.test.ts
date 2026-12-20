@@ -263,9 +263,13 @@ describe('formatPathReference', () => {
     ['Funktion und Ort anders', 's4', '6', 'p3', '=A2+S2/4.6'],
     ['zurück von =A2 nach =A1', 'p3', '2', 'q1', '=A1/3.2'],
     ['mehrstufige Funktion (repeatPrefix)', 'm9', '1', 'p3', '=A2=M2/9.1'],
-    ['Seite ohne Struktur, Quelle mit Struktur (Teil entfällt)', 'n6', '1', 'p3', '/6.1'],
+    ['Seite ohne Struktur, Quelle mit Struktur (nichts zu nennen)', 'n6', '1', 'p3', '/6.1'],
     ['Quelle ohne Struktur, Ziel mit Struktur', 'p3', '1', 'n6', '=A1+S1/3.1'],
-    ['nur Ort fehlt am Ziel', 'n8', '5', 'p3', '/8.5'],
+    // N6: Ort fehlt am Ziel → vollständige Kennung statt `/8.5` (würde als `=A1+S1/8.5` gelesen).
+    ['N6: nur Ort fehlt am Ziel → vollständig', 'n8', '5', 'p3', '=A1/8.5'],
+    ['N6: Ort fehlt, Funktion weicht ab → vollständig', 'n8', '5', 'q1', '=A1/8.5'],
+    ['N6: Ziel ohne Ort, Quelle ohne Ort → nur Seite', 'n8', '5', 'n8', '/8.5'],
+    ['N6: Quelle ohne Ort, Ziel mit Ort → Ort genannt', 'p3', '2', 'n8', '+S1/3.2'],
     ['zweistelliger Pfad', 'p7', '10', 'p3', '/7.10'],
     ['unbekannte Quellseite → vollständig', 'p5', '3', 'nope', '=A1+S1/5.3'],
   ])('%s', (_label, toPage, label, fromPage, expected) => {

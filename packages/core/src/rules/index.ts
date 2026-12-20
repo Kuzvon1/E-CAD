@@ -10,4 +10,7 @@ export * from './connectivityRules';
 export * from './wireNumber';
 export * from './ruleDefinitions';
 export * from './netlistPage';
+export * from './stripRules';
+export * from './cableRules';
+export * from './terminalCablePresets';
 export * from './check/index';
