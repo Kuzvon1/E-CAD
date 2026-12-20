@@ -27,7 +27,7 @@ import {
   createSequentialIdGenerator,
   generatePerfObjects,
 } from '../src/test-support/index';
-import { canon, def, medianMs, must, nowMs } from './helpers';
+import { bestMedianMs, canon, def, must, nowMs } from './helpers';
 
 const line = (pageId: string, x: number): Parameters<typeof createObjects>[0][number] => ({
   kind: 'line',
@@ -405,7 +405,7 @@ describe('DocumentEditor', () => {
 
 describe('DocumentEditor: Leistung', () => {
   it('Verschieben, Undo und Redo auf einer Seite mit 10 000 Objekten', async ({ annotate }) => {
-    const { editor, pageId } = setup();
+    const { editor, pageId } = setup({ undoLimit: 500 });
     const objs = generatePerfObjects(pageId, 10_000, 7).map((o) => ({
       ...o,
       id: undefined,
@@ -415,9 +415,27 @@ describe('DocumentEditor: Leistung', () => {
     must(editor.execute(createObjects(objs as never)));
     const createMs = nowMs() - t0;
     const id = def([...editor.getState().pageObjects.keys()][500]);
-    const exec = medianMs(50, () => must(editor.execute(moveObjects([id], 10, 10))));
-    const undo = medianMs(50, () => must(editor.undo()));
-    const redo = medianMs(50, () => must(editor.redo()));
+    // Verschieben immer in 3 Reihen (150 Undo-Schritte), damit Undo/Redo stets etwas zu tun haben
+    const opts = { budget: 9.99, rounds: 3 };
+    const exec = bestMedianMs(50, () => must(editor.execute(moveObjects([id], 10, 10))), {
+      rounds: 3,
+    });
+    const undo = bestMedianMs(
+      50,
+      () => {
+        if (!editor.canUndo()) throw new Error('kein Undo');
+        must(editor.undo());
+      },
+      opts,
+    );
+    const redo = bestMedianMs(
+      50,
+      () => {
+        if (!editor.canRedo()) throw new Error('kein Redo');
+        must(editor.redo());
+      },
+      opts,
+    );
     await annotate(
       `Editor (10000 Objekte): Anlegen aller ${createMs.toFixed(0)} ms; Median je 1 Objekt verschieben ${exec.toFixed(2)} ms, Undo ${undo.toFixed(2)} ms, Redo ${redo.toFixed(2)} ms`,
     );

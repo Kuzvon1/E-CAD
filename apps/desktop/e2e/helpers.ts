@@ -253,3 +253,35 @@ export async function dragPage(
   await page.mouse.move(b.x, b.y, { steps: 8 });
   await page.mouse.up();
 }
+
+/**
+ * Zahl der Pixel einer Zeichenfläche (`scene-canvas` oder `overlay-canvas`), deren Farbe je Kanal
+ * höchstens `tolerance` von `rgb` abweicht (deckend). Prüft, was der Anwender tatsächlich sieht.
+ */
+export async function colorPixels(
+  page: Page,
+  canvasTestId: 'scene-canvas' | 'overlay-canvas',
+  rgb: readonly [number, number, number],
+  tolerance = 40,
+): Promise<number> {
+  return page.evaluate(
+    ({ id, color, tol }) => {
+      const canvas = document.querySelector<HTMLCanvasElement>(`[data-testid=${id}]`);
+      const ctx = canvas?.getContext('2d');
+      if (!canvas || !ctx) throw new Error(`keine Zeichenfläche ${id}`);
+      const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+      let n = 0;
+      for (let i = 0; i < data.length; i += 4) {
+        if (
+          (data[i + 3] ?? 0) > 96 &&
+          Math.abs((data[i] ?? 0) - color[0]) <= tol &&
+          Math.abs((data[i + 1] ?? 0) - color[1]) <= tol &&
+          Math.abs((data[i + 2] ?? 0) - color[2]) <= tol
+        )
+          n++;
+      }
+      return n;
+    },
+    { id: canvasTestId, color: rgb, tol: tolerance },
+  );
+}

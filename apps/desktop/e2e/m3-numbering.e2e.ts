@@ -7,6 +7,8 @@ import {
   clickMenu,
   clickPage,
   closeApp,
+  colorPixels,
+  displayListOfFile,
   dragPage,
   launchApp,
   menuItem,
@@ -68,6 +70,19 @@ test('G4: Attribute dreier Leitungen, Aderfarbe, Nummerierung mit Vorlage, Handn
 
     await clickMenu(app, 'view.wireColors');
     await expect.poll(async () => (await menuItem(app, 'view.wireColors'))?.checked).toBe(true);
+    // Aderfarbe sichtbar: BK gleicht der Layerfarbe, daher kurz RD (#d01010) setzen; Rot erscheint nur
+    // mit eingeschalteter Ansicht und verschwindet ohne sie
+    const red = [208, 16, 16] as const;
+    expect(await colorPixels(page, 'scene-canvas', red, 40)).toBe(0);
+    await page.getByTestId('prop-wire.color').selectOption('RD');
+    await expect.poll(() => colorPixels(page, 'scene-canvas', red, 40)).toBeGreaterThan(100);
+    await clickMenu(app, 'view.wireColors');
+    await expect.poll(() => colorPixels(page, 'scene-canvas', red, 40)).toBe(0);
+    await clickMenu(app, 'view.wireColors');
+    await expect.poll(() => colorPixels(page, 'scene-canvas', red, 40)).toBeGreaterThan(100);
+    await page.getByTestId('prop-wire.color').selectOption('BK');
+    await expect(page.getByTestId('prop-wire.color')).toHaveValue('BK');
+    await expect.poll(() => colorPixels(page, 'scene-canvas', red, 40)).toBe(0);
 
     // Vorlage {pageNumber}.{counter}
     await clickMenu(app, 'file.projectProperties');
@@ -123,6 +138,9 @@ test('G4: Attribute dreier Leitungen, Aderfarbe, Nummerierung mit Vorlage, Handn
     expect(numbers).toContain('X99');
     expect(numbers.filter((n) => n.startsWith('1.'))).toHaveLength(2);
     expect(state.settings.wires.numbering.template).toBe('{pageNumber}.{counter}');
+    // Nummern stehen auf dem Plan (Display-Liste der Seite, Layer wireLabels)
+    const list = await displayListOfFile(file);
+    for (const n of numbers) expect(list).toContain(JSON.stringify(n));
   } finally {
     await closeApp(app);
   }

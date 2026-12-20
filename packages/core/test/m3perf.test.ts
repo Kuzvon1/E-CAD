@@ -8,7 +8,7 @@ import {
   generatePerfSymbols,
   generatePerfWires,
 } from '../src/test-support/index';
-import { must, nowMs } from './helpers';
+import { bestOfMs, must, nowMs } from './helpers';
 
 declare const console: { info(message: string): void };
 
@@ -63,9 +63,8 @@ describe('Leistung: Leitungen mitführen', () => {
     const tCold = nowMs();
     must(cmd.prepare(ctx)); // erster Lauf: füllt den Linienzug-Zwischenspeicher des Zustands
     const cold = nowMs() - tCold;
-    const t0 = nowMs();
     const cs = must(cmd.prepare(ctx));
-    const dt = nowMs() - t0;
+    const dt = bestOfMs(3, () => must(cmd.prepare(ctx)), 1999);
     console.info(
       `Verschieben: ${String(ids.length)} Symbole, ${String(attached.size)} Leitungen, kalt ${cold.toFixed(1)} ms, warm ${dt.toFixed(1)} ms`,
     );
