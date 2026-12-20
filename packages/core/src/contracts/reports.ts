@@ -268,6 +268,9 @@ export interface ReportGroup {
   /** Kopfzeile der Gruppe in der Seitenansicht, z. B. `Klemmenleiste =A1+S1-X1 – Einspeisung`. */
   readonly title: string;
   readonly rows: readonly ReportRow[];
+  /** Strukturknoten der Leiste/des Kabels für das Schriftfeld der Berichtsseite (optional, M5 T9b); fehlt = `null`. */
+  readonly functionNodeId?: EntityId | null;
+  readonly locationNodeId?: EntityId | null;
 }
 
 export interface ReportTable {
