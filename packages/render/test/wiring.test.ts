@@ -32,7 +32,13 @@ import {
   drawOverlay,
   wireDisplayColor,
 } from '../src/index';
-import { RecordingContext, nonIntegerNumbers, sceneContext, stateOf } from './helpers';
+import {
+  RecordingContext,
+  nonIntegerNumbers,
+  sceneContext,
+  stateOf,
+  withoutCrossReferences,
+} from './helpers';
 
 const dir = join(dirname(fileURLToPath(import.meta.url)), 'golden');
 const update = process.env['ECAD_UPDATE_GOLDEN'] === '1';
@@ -53,7 +59,8 @@ function must<T>(v: T | undefined | null): T {
   return v;
 }
 
-const golden = buildGoldenWiringDocument();
+// M2/M3-Golden ohne Querverweise (M4: eigene Golden page-xref-*)
+const golden = withoutCrossReferences(buildGoldenWiringDocument());
 const state = stateOf(golden);
 const pageIds = [...golden.pages].sort((a, b) => a.number - b.number).map((p) => p.id);
 const page1 = must(pageIds[0]);
@@ -89,7 +96,10 @@ describe('Leitungen, Knoten, Verbinder in der Display-Liste (T7)', () => {
     pageIds.forEach((id, i) => {
       const list = buildPageDisplayList(id, sceneContext(state));
       expect(nonIntegerNumbers(list)).toEqual([]);
-      const again = buildPageDisplayList(id, sceneContext(stateOf(buildGoldenWiringDocument())));
+      const again = buildPageDisplayList(
+        id,
+        sceneContext(stateOf(withoutCrossReferences(buildGoldenWiringDocument()))),
+      );
       expect(displayListToJson(again)).toBe(displayListToJson(list));
       expectGolden(`page-wiring-${String(i + 1)}.displaylist.json`, displayListToJson(list));
       expectGolden(`page-wiring-${String(i + 1)}.svg`, displayListToSvg(list));

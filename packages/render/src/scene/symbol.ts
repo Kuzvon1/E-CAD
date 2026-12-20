@@ -279,6 +279,13 @@ export interface SymbolSceneChange {
    * die Knoten-Anker jeder genannten, noch vorhandenen Leitung vorsichtshalber neu aufgebaut.
    */
   readonly previous?: DocumentState | undefined;
+  /**
+   * M4 (optional): Objekte mit geänderter Querverweis-Anzeige (`CrossReferenceUpdate.changedObjectIds`);
+   * für sie wird nur das Querverweis-Item neu aufgebaut bzw. entfernt (`buildAffectedItems`).
+   */
+  readonly crossReferenceObjectIds?: Iterable<EntityId> | undefined;
+  /** M4 (optional): `CrossReferenceUpdate.all` → alle Querverweis-Items (der Seite) neu. */
+  readonly crossReferencesAll?: boolean | undefined;
 }
 
 function junctionAnchors(object: PageObject | undefined): EntityId[] {
