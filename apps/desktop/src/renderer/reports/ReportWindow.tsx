@@ -224,7 +224,8 @@ export function ReportWindow({ api, adapter, projectInfo, onError }: ReportWindo
   return (
     <section
       className="report-window"
-      role="dialog"
+      // Bewusst kein role="dialog": nicht modal, Editor-Menübefehle (Strg+Z …) bleiben wirksam.
+      role="region"
       aria-label={t('reports.title')}
       data-testid="report-window"
       onKeyDown={(event) => {
