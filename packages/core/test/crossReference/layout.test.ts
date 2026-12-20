@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import type { DocumentState, SymbolInstanceObject, SymbolRotation } from '../../src/index';
+import type {
+  ContinuationObject,
+  DocumentState,
+  SymbolInstanceObject,
+  SymbolRotation,
+} from '../../src/index';
 import {
   BuiltinIds,
   CrossReferenceLayoutConstants as C,
@@ -159,7 +164,7 @@ describe('Layout Querverweise (T3-4)', () => {
   it('mehrere Ziele untereinander, „…“ bei overflow, Verbinder in Pfeilrichtung neben der Beschriftung', () => {
     const base = golden();
     const conts = [...base.pageObjects.values()].filter(
-      (o) => o.kind === 'continuation' && o.name === 'X2',
+      (o): o is ContinuationObject => o.kind === 'continuation' && o.name === 'X2',
     );
     const p5 = def(conts.find((o) => base.pages.get(o.pageId)?.number === 5));
     const layout = def(layoutCrossReferences(base, computeCrossReferences(base), p5.id, metrics));
