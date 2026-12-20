@@ -68,8 +68,10 @@ export class DocumentAdapter {
    */
   #crossReferences: CrossReferenceEngine | null = null;
   #crossReferencePending: ChangeSet | null = null;
-  #crossReferenceLast: { readonly state: DocumentState; readonly update: CrossReferenceUpdate } | null =
-    null;
+  #crossReferenceLast: {
+    readonly state: DocumentState;
+    readonly update: CrossReferenceUpdate;
+  } | null = null;
   readonly #crossReferenceListeners = new Set<(event: CrossReferenceFlushEvent) => void>();
   #sessionId: string | null = null;
   #revision = 0;
@@ -141,7 +143,7 @@ export class DocumentAdapter {
    */
   crossReferenceUpdateFor(state: DocumentState): CrossReferenceUpdate | null {
     const last = this.#crossReferenceLast;
-    return last !== null && last.state === state ? last.update : null;
+    return last?.state === state ? last.update : null;
   }
 
   /** Meldet Querverweis-Updates, die beim Abschluss einer Transaktion ohne Zustandsänderung anfallen. */

@@ -25,7 +25,9 @@ function golden(layerVisibility: Readonly<Record<string, boolean>> = {}): Docume
 function coilOf(state: DocumentState): PageObject {
   const model = computeCrossReferences(state);
   const coil = [...state.pageObjects.values()].find(
-    (o) => model.getObjectReferences(o.id)?.contactMirror != null,
+    (o) =>
+      model.getObjectReferences(o.id)?.contactMirror !== null &&
+      model.getObjectReferences(o.id) !== null,
   );
   if (coil === undefined) throw new Error('Spule fehlt');
   return coil;

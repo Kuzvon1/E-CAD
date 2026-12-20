@@ -66,7 +66,7 @@ export class CrossReferenceHitIndex {
     metrics: TextMetricsProvider,
   ): readonly CrossReferenceLayout[] {
     const key = this.#key;
-    if (key !== null && key.state === state && key.model === model && key.pageId === pageId) {
+    if (key?.state === state && key.model === model && key.pageId === pageId) {
       return this.#layouts;
     }
     const out: CrossReferenceLayout[] = [];

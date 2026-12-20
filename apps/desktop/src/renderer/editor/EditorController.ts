@@ -133,6 +133,8 @@ export const ScaleAt100Percent = 96 / 25.4 / 100;
 
 /** Pixelabstände für Treffer, Fang und Ziehschwelle. */
 const HitTolerancePx = 6;
+/** M4: Trefferradius der Querverweis-Klickbereiche (kleiner: Zeilen des Kontaktspiegels liegen eng). */
+const CrossReferenceTolerancePx = 2;
 const SnapRadiusPx = 10;
 const DragThresholdPx = 3;
 /** Kantenlänge der Griffe an Knickpunkten/Enden einer ausgewählten Leitung. */
@@ -803,13 +805,14 @@ export class EditorController {
 
   #goTo(location: NavigationLocation | null): boolean {
     const state = this.#state();
-    if (location === null || state === null || !state.pages.has(location.pageId)) {
+    if (location === null || state?.pages.has(location.pageId) !== true) {
       this.#touchStatus();
       return false;
     }
     this.setPage(location.pageId);
-    const object = location.objectId === null ? undefined : state.pageObjects.get(location.objectId);
-    if (object !== undefined && object.pageId === location.pageId) {
+    const object =
+      location.objectId === null ? undefined : state.pageObjects.get(location.objectId);
+    if (object?.pageId === location.pageId) {
       this.#setSelected(new Set([object.id]));
       const box = this.#queries()?.getBounds(object);
       if (box !== undefined) this.#showJumpMarker(location.pageId, box);
@@ -854,7 +857,7 @@ export class EditorController {
             model,
             pageId,
             page,
-            this.#toleranceFor(HitTolerancePx),
+            this.#toleranceFor(CrossReferenceTolerancePx),
             approximateTextMetrics,
           );
   }
@@ -864,34 +867,32 @@ export class EditorController {
     const pageId = this.#pageId;
     if (event.state !== this.#state() || pageId === null) return;
     this.#crossReferenceHover = null;
-    if (event.update.all) {
-      this.#rebuildDisplay();
-    } else {
-      const ids = this.#crossReferenceIdsOnPage(event.state, pageId, event.update.changedObjectIds);
-      if (ids.length > 0) {
-        const context = this.#deps.getContext();
-        const affected = buildAffectedItems(
-          event.state,
-          { language: context.language, purpose: 'screen', wireColors: this.#wireColors },
-          { objectIds: ids, deviceIds: [], projectSymbolIds: [], potentialIds: [] },
-          { pageId, metrics: approximateTextMetrics, symbolLayout: this.#layoutResolver() },
-        );
-        this.#deps.renderer.updateItems(affected.changed, affected.removedObjectIds);
-      }
-    }
+    this.#updateItems(event.state, {
+      crossReferenceObjectIds: event.update.changedObjectIds,
+      crossReferencesAll: event.update.all,
+    });
     this.#pushOverlay();
     this.#touchStatus();
   }
 
-  /** Objekte mit geänderter Querverweisanzeige, die auf der Seite liegen (gelöschte fallen weg). */
-  #crossReferenceIdsOnPage(
-    state: DocumentState,
-    pageId: EntityId,
-    ids: ReadonlySet<EntityId>,
-  ): EntityId[] {
-    const out: EntityId[] = [];
-    for (const id of ids) if (state.pageObjects.get(id)?.pageId === pageId) out.push(id);
-    return out;
+  /** Inkrementelle Aktualisierung der aktuellen Seite inkl. Querverweis-Items (Modell der Engine). */
+  #updateItems(state: DocumentState, change: Parameters<typeof buildAffectedItems>[2]): void {
+    const pageId = this.#pageId;
+    if (pageId === null) return;
+    const context = this.#deps.getContext();
+    const affected = buildAffectedItems(
+      state,
+      {
+        language: context.language,
+        purpose: 'screen',
+        wireColors: this.#wireColors,
+        crossReferences: this.#deps.adapter.crossReferences ?? undefined,
+      },
+      change,
+      { pageId, metrics: approximateTextMetrics, symbolLayout: this.#layoutResolver() },
+    );
+    if (affected.changed.length === 0 && affected.removedObjectIds.length === 0) return;
+    this.#deps.renderer.updateItems(affected.changed, affected.removedObjectIds);
   }
 
   /** Markierung einer Meldung der Regelprüfung setzen oder entfernen (`null`). */
@@ -1465,13 +1466,11 @@ export class EditorController {
       this.setPage(next);
       return;
     }
-    // Querverweise (M4): das Update zu diesem Zustand hat der Adapter schon berechnet.
+    // Querverweise (M4): das Update zu diesem Zustand hat der Adapter schon berechnet (während einer
+    // Transaktion `null`: Texte folgen beim Abschluss, die Items wandern mit ihren Objekten).
     const crossReferences = this.#deps.adapter.crossReferenceUpdateFor(state);
-    let rebuild = crossReferences?.all === true;
-    const objectIds: EntityId[] =
-      crossReferences === null || crossReferences.all
-        ? []
-        : this.#crossReferenceIdsOnPage(state, pageId, crossReferences.changedObjectIds);
+    let rebuild = false;
+    const objectIds: EntityId[] = [];
     const deviceIds: EntityId[] = [];
     const projectSymbolIds: EntityId[] = [];
     const potentialIds: EntityId[] = [];
@@ -1525,16 +1524,19 @@ export class EditorController {
       objectIds.length > 0 ||
       deviceIds.length > 0 ||
       projectSymbolIds.length > 0 ||
-      potentialIds.length > 0
+      potentialIds.length > 0 ||
+      crossReferences?.all === true ||
+      (crossReferences?.changedObjectIds.size ?? 0) > 0
     ) {
-      const context = this.#deps.getContext();
-      const affected = buildAffectedItems(
-        state,
-        { language: context.language, purpose: 'screen', wireColors: this.#wireColors },
-        { objectIds, deviceIds, projectSymbolIds, potentialIds, previous },
-        { pageId, metrics: approximateTextMetrics, symbolLayout: this.#layoutResolver() },
-      );
-      this.#deps.renderer.updateItems(affected.changed, affected.removedObjectIds);
+      this.#updateItems(state, {
+        objectIds,
+        deviceIds,
+        projectSymbolIds,
+        potentialIds,
+        previous,
+        crossReferenceObjectIds: crossReferences?.changedObjectIds,
+        crossReferencesAll: crossReferences?.all === true,
+      });
     }
     this.#pushOverlay();
     this.#touchStatus();
