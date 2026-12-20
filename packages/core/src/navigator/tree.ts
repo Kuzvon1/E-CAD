@@ -1,5 +1,6 @@
 import type { DocumentState } from '../contracts/commands';
 import type { Device } from '../contracts/device';
+import type { PagePathLayout, PathColumn } from '../contracts/crossReference';
 import type { EntityId } from '../contracts/document';
 import type {
   BuildDeviceTree,
@@ -9,9 +10,32 @@ import type {
 } from '../contracts/inspector';
 import { formatDesignation } from '../rules/designation';
 import { naturalCompareDesignation } from '../rules/deviceDesignation';
+import { computePagePaths, getPathAt } from '../rules/pagePaths';
 import { structureChain } from '../titleblock/pageOrder';
 
-/** Darstellungen eines Betriebsmittels in Seitenreihenfolge (Reihenfolge von `getDeviceObjectIds`). */
+/**
+ * Pfadeinteilungen je Seite, zwischengespeichert je Zustand (Seiten und Vorlagen ändern sich selten).
+ */
+const pathCache = new WeakMap<DocumentState, Map<EntityId, PagePathLayout>>();
+
+function pathLayout(state: DocumentState, pageId: EntityId): PagePathLayout {
+  let perState = pathCache.get(state);
+  if (perState === undefined) {
+    perState = new Map();
+    pathCache.set(state, perState);
+  }
+  let layout = perState.get(pageId);
+  if (layout === undefined) {
+    layout = computePagePaths(state, pageId);
+    perState.set(pageId, layout);
+  }
+  return layout;
+}
+
+/**
+ * Darstellungen eines Betriebsmittels in Seitenreihenfolge (Reihenfolge von `getDeviceObjectIds`).
+ * `pageLabel` = Seitenkennung mit Strompfad (`=A1+S1/5.3`, ADR 0025); ohne Pfadeinteilung nur die Seite.
+ */
 export const getDeviceRepresentations: GetDeviceRepresentations = (state, deviceId, options) => {
   const out: DeviceRepresentation[] = [];
   for (const id of state.getDeviceObjectIds(deviceId)) {
@@ -22,7 +46,10 @@ export const getDeviceRepresentations: GetDeviceRepresentations = (state, device
     out.push({
       objectId: o.id,
       pageId: o.pageId,
-      pageLabel: options.formatPageLabel(o.pageId),
+      pageLabel: withPath(
+        options.formatPageLabel(o.pageId),
+        getPathAt(pathLayout(state, o.pageId), o.position.x),
+      ),
       role: o.role,
       functionKind: def.functionKind,
       symbolName: def.name[options.language],
@@ -30,6 +57,9 @@ export const getDeviceRepresentations: GetDeviceRepresentations = (state, device
   }
   return out;
 };
+
+const withPath = (page: string, path: PathColumn | null): string =>
+  path === null ? page : `${page}.${path.label}`;
 
 interface Group {
   id: EntityId | null;

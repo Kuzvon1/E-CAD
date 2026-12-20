@@ -26,8 +26,10 @@ import {
   type JunctionObject,
   type WireDirection,
 } from '../contracts/wiring';
+import { CrossReferencePlacementKeys } from '../contracts/crossReference';
 import {
   ConnectionNamePrefix,
+  CrossReferenceKeys,
   DevicePropertyPrefix,
   TextVisiblePrefix,
   keySpec,
@@ -44,6 +46,20 @@ function invalidEdit(reason: string, key: string): EcadResult<never> {
 
 const num = (v: PropertyValue): number => Math.round(v as number) + 0;
 const str = (v: PropertyValue): string => v as string;
+
+/** Setzt die Sichtbarkeit eines Platzierungsschlüssels; Standard (sichtbar, ohne Offset) entfällt. */
+function withVisibility(
+  current: Readonly<Record<string, { readonly offset: Point; readonly visible: boolean }>>,
+  slot: string,
+  visible: boolean,
+): Record<string, { offset: Point; visible: boolean }> {
+  const placements: Record<string, { offset: Point; visible: boolean }> = Object.fromEntries(
+    Object.entries(current).filter(([k]) => k !== slot),
+  );
+  const offset = current[slot]?.offset ?? { x: 0, y: 0 };
+  if (!(visible && offset.x === 0 && offset.y === 0)) placements[slot] = { offset, visible };
+  return placements;
+}
 
 function objectEdit(
   state: DocumentState,
@@ -182,20 +198,23 @@ function objectEdit(
     if (str(value) !== conn.defaultName) names[id] = str(value);
     return patch({ connectionNames: names });
   }
+  if (key === CrossReferenceKeys.showText || key === CrossReferenceKeys.showMirror) {
+    if (o.kind !== 'symbol') return na();
+    const symbol = b.symbol(o.symbolId);
+    const slotKey =
+      key === CrossReferenceKeys.showMirror
+        ? CrossReferencePlacementKeys.contactMirror
+        : (symbol?.definition.textSlots.find((s) => s.source === 'crossReference')?.key ??
+          CrossReferencePlacementKeys.text);
+    return patch({ textPlacements: withVisibility(o.textPlacements, slotKey, value as boolean) });
+  }
   if (key.startsWith(TextVisiblePrefix)) {
     if (o.kind !== 'symbol') return na();
     const slot = key.slice(TextVisiblePrefix.length);
     if (b.symbol(o.symbolId)?.definition.textSlots.some((s) => s.key === slot) !== true) {
       return failResult('unknownTextSlot', { id: slot });
     }
-    const placements: Record<string, { offset: Point; visible: boolean }> = Object.fromEntries(
-      Object.entries(o.textPlacements).filter(([k]) => k !== slot),
-    );
-    const offset = o.textPlacements[slot]?.offset ?? { x: 0, y: 0 };
-    if (!(value === true && offset.x === 0 && offset.y === 0)) {
-      placements[slot] = { offset, visible: value as boolean };
-    }
-    return patch({ textPlacements: placements });
+    return patch({ textPlacements: withVisibility(o.textPlacements, slot, value as boolean) });
   }
   return na();
 }

@@ -484,10 +484,11 @@ describe('Navigator', () => {
     const q1 = dev('Q1');
     expect(q1.type === 'device' && q1.placed).toBe(false);
     const k1 = dev('K1');
+    // Seite.Pfad (M4, ADR 0025)
     expect(k1.type === 'device' && k1.representations.map((r) => r.pageLabel)).toEqual([
-      '=A1+S1/1',
-      '=A1+S1/2',
-      '=A1+S1/2',
+      '=A1+S1/1.1',
+      '=A1+S1/2.1',
+      '=A1+S1/2.2',
     ]);
     const orderedPages = getOrderedPages(state).map((p) => p.id);
     const reps = getDeviceRepresentations(state, deviceByCode(state, 'K1').id, {

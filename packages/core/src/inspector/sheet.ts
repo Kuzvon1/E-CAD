@@ -3,6 +3,7 @@ import type { Device } from '../contracts/device';
 import { DeviceLimits, KnownDevicePropertyKeys } from '../contracts/device';
 import type { EntityId, PageObject, StructureAspect } from '../contracts/document';
 import {
+  BuiltinIds,
   DimensionOrientations,
   LineTypes,
   PageFormatIds,
@@ -33,8 +34,20 @@ import {
   WireRoutingModes,
   type WireObject,
 } from '../contracts/wiring';
+import { CrossReferencePlacementKeys } from '../contracts/crossReference';
+import {
+  contactMirrorEntryText,
+  crossReferenceTextSlot,
+  OverflowText,
+} from '../crossReference/layout';
+import { computeObjectCrossReferences } from '../crossReference/query';
 import { designationKeyFromNodes } from './labels';
-import { ConnectionNamePrefix, DevicePropertyPrefix, TextVisiblePrefix } from './keys';
+import {
+  ConnectionNamePrefix,
+  CrossReferenceKeys,
+  DevicePropertyPrefix,
+  TextVisiblePrefix,
+} from './keys';
 
 interface Entry {
   readonly group: string;
@@ -76,8 +89,13 @@ function field(
 const enumOptions = (prefix: string, values: readonly string[]): PropertyOption[] =>
   values.map((v) => ({ value: v, labelKey: `inspector.option.${prefix}.${v}` }));
 
-function layerOptions(state: DocumentState): PropertyOption[] {
+/**
+ * Layer-Auswahl. Der mitgelieferte Layer `crossReferences` nimmt nur abgeleitete Querverweise auf und
+ * wird nicht angeboten (außer ein Objekt liegt bereits darauf, z. B. aus einer älteren Datei).
+ */
+function layerOptions(state: DocumentState, currentLayerId: EntityId): PropertyOption[] {
   return [...state.layers.values()]
+    .filter((l) => l.id !== BuiltinIds.layers.crossReferences || l.id === currentLayerId)
     .sort((a, b) => a.sortOrder - b.sortOrder || (a.id < b.id ? -1 : 1))
     .map((l) =>
       l.builtinKey === null
@@ -148,6 +166,8 @@ function symbolFields(state: DocumentState, o: Extract<PageObject, { kind: 'symb
       );
     }
     for (const s of def.textSlots) {
+      // Querverweis-Platzhalter: eigener Schalter in der Gruppe `crossReference`.
+      if (s.source === 'crossReference') continue;
       out.push(
         field(
           'symbol',
@@ -159,7 +179,49 @@ function symbolFields(state: DocumentState, o: Extract<PageObject, { kind: 'symb
       );
     }
   }
+  if (o.deviceId !== null) {
+    out.push(crossReferenceTargetsField(state, o.id));
+    const { key } = crossReferenceTextSlot(state, o);
+    out.push(
+      field(
+        'crossReference',
+        CrossReferenceKeys.showText,
+        'boolean',
+        o.textPlacements[key]?.visible ?? true,
+      ),
+    );
+    if (o.role === 'main') {
+      out.push(
+        field(
+          'crossReference',
+          CrossReferenceKeys.showMirror,
+          'boolean',
+          o.textPlacements[CrossReferencePlacementKeys.contactMirror]?.visible ?? true,
+        ),
+      );
+    }
+  }
   return out;
+}
+
+/**
+ * Nur lesendes Feld „Querverweise“: Kontaktspiegel-Einträge (`13 14 /5.3`, Hauptkontakte zuerst,
+ * Schließer vor Öffner) und Zieltexte, je Zeile einer; „…“ bei weggelassenen Zielen.
+ */
+function crossReferenceTargetsField(state: DocumentState, objectId: EntityId): Entry {
+  const refs = computeObjectCrossReferences(state, objectId);
+  const lines: string[] = [];
+  const m = refs?.contactMirror ?? null;
+  if (m !== null) {
+    for (const list of [m.main.no, m.main.nc, m.auxiliary.no, m.auxiliary.nc]) {
+      for (const e of list) lines.push(contactMirrorEntryText(e));
+    }
+  }
+  for (const t of refs?.targets ?? []) lines.push(t.text);
+  if ((refs?.overflow ?? 0) > 0) lines.push(OverflowText);
+  return field('crossReference', CrossReferenceKeys.targets, 'multilineText', lines.join('\n'), {
+    readOnly: true,
+  });
 }
 
 /** Anzeige eines Querschnitts (1/1000 mm²) in mm², z. B. `1.5 mm²`. */
@@ -213,7 +275,9 @@ function wireFields(o: WireObject): Entry[] {
 
 function objectEntries(state: DocumentState, o: PageObject): Entry[] {
   const out: Entry[] = [
-    field('general', 'object.layerId', 'layer', o.layerId, { options: layerOptions(state) }),
+    field('general', 'object.layerId', 'layer', o.layerId, {
+      options: layerOptions(state, o.layerId),
+    }),
   ];
   switch (o.kind) {
     case 'line':
@@ -338,6 +402,7 @@ function objectEntries(state: DocumentState, o: PageObject): Entry[] {
         field('connector', 'connector.direction', 'enum', o.direction, {
           options: enumOptions('direction', ConnectionDirections),
         }),
+        crossReferenceTargetsField(state, o.id),
       );
       break;
   }
@@ -395,6 +460,7 @@ const GROUP_ORDER = [
   'wire',
   'junction',
   'connector',
+  'crossReference',
   'geometry',
   'text',
   'dimension',

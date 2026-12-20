@@ -877,7 +877,8 @@
       "deviceProperties": "Technische Angaben",
       "wire": "Leitung",
       "junction": "Knoten",
-      "connector": "Verbinder"
+      "connector": "Verbinder",
+      "crossReference": "Querverweise"
     },
     "field": {
       "object": {
@@ -944,6 +945,11 @@
         "role": "Rolle",
         "connectionName": "Anschlussbezeichnung",
         "textVisible": "Text sichtbar"
+      },
+      "crossReference": {
+        "targets": "Querverweise",
+        "showText": "Querverweis anzeigen",
+        "showMirror": "Kontaktspiegel anzeigen"
       },
       "device": {
         "designation": "Kennzeichen",
