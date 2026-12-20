@@ -224,9 +224,15 @@ importers:
       '@ecad/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@ecad/io':
+        specifier: workspace:*
+        version: link:../../packages/io
       '@ecad/render':
         specifier: workspace:*
         version: link:../../packages/render
+      '@ecad/reports':
+        specifier: workspace:*
+        version: link:../../packages/reports
       '@ecad/symbols':
         specifier: workspace:*
         version: link:../../packages/symbols
