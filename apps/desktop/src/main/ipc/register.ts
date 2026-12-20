@@ -4,6 +4,7 @@ import {
   DocumentIpcSendChannels,
   IpcInvokeChannels,
   IpcSendChannels,
+  ReportIpcInvokeChannels,
   SymbolIpcInvokeChannels,
   WiringIpcInvokeChannels,
   type DocumentIpcInvokeChannel,
@@ -21,6 +22,10 @@ import {
   type IpcSendMap,
   type IpcSendValidators,
   type Logger,
+  type ReportIpcInvokeChannel,
+  type ReportIpcRequest,
+  type ReportIpcRequestValidators,
+  type ReportIpcResponse,
   type SymbolIpcInvokeChannel,
   type SymbolIpcRequest,
   type SymbolIpcRequestValidators,
@@ -30,6 +35,13 @@ import {
   type WiringIpcRequestValidators,
   type WiringIpcResponse,
 } from '@ecad/core/contracts';
+import {
+  ReportPreferencesIpcInvokeChannels,
+  type ReportPreferencesIpcInvokeChannel,
+  type ReportPreferencesIpcRequest,
+  type ReportPreferencesIpcRequestValidators,
+  type ReportPreferencesIpcResponse,
+} from '../../shared/reportPreferences';
 
 /** Ein Handler je Invoke-Kanal; der Typ erzwingt Vollständigkeit. */
 export type IpcHandlers = {
@@ -57,6 +69,20 @@ export type WiringIpcHandlers = {
   ) => Promise<WiringIpcResponse<C>>;
 };
 
+/** Handler der Kanalgruppe `report:*` (M5, ADR 0033). */
+export type ReportIpcHandlers = {
+  readonly [C in ReportIpcInvokeChannel]: (
+    request: ReportIpcRequest<C>,
+  ) => Promise<ReportIpcResponse<C>>;
+};
+
+/** Handler der Kanalgruppe `report-preferences:*` (App-Einstellung CSV-Dialekt, M5 T11). */
+export type ReportPreferencesIpcHandlers = {
+  readonly [C in ReportPreferencesIpcInvokeChannel]: (
+    request: ReportPreferencesIpcRequest<C>,
+  ) => Promise<ReportPreferencesIpcResponse<C>>;
+};
+
 export type IpcSendHandlers = {
   readonly [C in IpcSendChannel]: (request: IpcSendMap[C]) => void;
 };
@@ -77,12 +103,16 @@ export interface RegisterIpcOptions<Event> {
   readonly documentHandlers: DocumentIpcHandlers;
   readonly symbolHandlers: SymbolIpcHandlers;
   readonly wiringHandlers: WiringIpcHandlers;
+  readonly reportHandlers: ReportIpcHandlers;
+  readonly reportPreferencesHandlers: ReportPreferencesIpcHandlers;
   readonly sendHandlers: IpcSendHandlers;
   readonly documentSendHandlers: DocumentIpcSendHandlers;
   readonly validators: IpcRequestValidators;
   readonly documentValidators: DocumentIpcRequestValidators;
   readonly symbolValidators: SymbolIpcRequestValidators;
   readonly wiringValidators: WiringIpcRequestValidators;
+  readonly reportValidators: ReportIpcRequestValidators;
+  readonly reportPreferencesValidators: ReportPreferencesIpcRequestValidators;
   readonly sendValidators: IpcSendValidators;
   readonly documentSendValidators: DocumentIpcSendValidators;
   /** Prüft Absender (eigenes Hauptfenster, erwartete Herkunft). */
@@ -157,6 +187,16 @@ export function registerIpc<Event>(options: RegisterIpcOptions<Event>): void {
   }
   for (const channel of Object.values(WiringIpcInvokeChannels)) {
     registerInvoke(channel, options.wiringValidators[channel], options.wiringHandlers[channel]);
+  }
+  for (const channel of Object.values(ReportIpcInvokeChannels)) {
+    registerInvoke(channel, options.reportValidators[channel], options.reportHandlers[channel]);
+  }
+  for (const channel of Object.values(ReportPreferencesIpcInvokeChannels)) {
+    registerInvoke(
+      channel,
+      options.reportPreferencesValidators[channel],
+      options.reportPreferencesHandlers[channel],
+    );
   }
   for (const channel of Object.values(IpcSendChannels)) {
     registerSend(channel, options.sendValidators[channel], options.sendHandlers[channel]);

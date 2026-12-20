@@ -7,13 +7,14 @@ import {
   IpcInvokeChannels,
   IpcSendChannels,
   RendererApiKey,
+  ReportIpcInvokeChannels,
   SymbolIpcInvokeChannels,
   WiringIpcInvokeChannels,
   type AppSettings,
   type DocumentResetEvent,
   type EcadDocumentApi,
   type EcadNetlistApi,
-  type EcadRendererApiM3,
+  type EcadReportApi,
   type EcadSymbolLibraryApi,
   type EditorMenuCommandEvent,
   type FlushRequestedEvent,
@@ -23,6 +24,11 @@ import {
   type ProjectState,
   type Unsubscribe,
 } from '@ecad/core/contracts';
+import {
+  ReportPreferencesIpcInvokeChannels,
+  type EcadDesktopApi,
+  type EcadReportPreferencesApi,
+} from '../shared/reportPreferences';
 
 /** Registriert einen Listener für ein Main→Renderer-Event; das Electron-Event-Objekt wird nicht durchgereicht. */
 // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- T verknüpft nur Listener und Event-Payload
@@ -97,13 +103,25 @@ const netlist: EcadNetlistApi = {
   exportNetlist: (request) => ipcRenderer.invoke(WiringIpcInvokeChannels.netlistExport, request),
 };
 
-const api: EcadRendererApiM3 = Object.freeze({
+const reports: EcadReportApi = {
+  exportPdf: (request) => ipcRenderer.invoke(ReportIpcInvokeChannels.exportPdf, request),
+  exportCsv: (request) => ipcRenderer.invoke(ReportIpcInvokeChannels.exportCsv, request),
+};
+
+const reportPreferences: EcadReportPreferencesApi = {
+  get: () => ipcRenderer.invoke(ReportPreferencesIpcInvokeChannels.get),
+  set: (preferences) => ipcRenderer.invoke(ReportPreferencesIpcInvokeChannels.set, preferences),
+};
+
+const api: EcadDesktopApi = Object.freeze({
   project: Object.freeze(project),
   settings: Object.freeze(settings),
   log: Object.freeze(log),
   document: Object.freeze(documentApi),
   symbolLibrary: Object.freeze(symbolLibrary),
   netlist: Object.freeze(netlist),
+  reports: Object.freeze(reports),
+  reportPreferences: Object.freeze(reportPreferences),
 });
 
 contextBridge.exposeInMainWorld(RendererApiKey, api);

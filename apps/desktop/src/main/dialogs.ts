@@ -3,6 +3,7 @@ import type { EcadError } from '@ecad/core/contracts';
 import type { MainI18n } from './i18n/mainI18n';
 import type { NetlistFileDialogs } from './netlistFiles';
 import type { Dialogs, UnsavedChoice } from './project/ProjectController';
+import type { ReportFileDialogs } from './reports/reportFiles';
 import type { SymbolLibraryFileDialogs } from './symbolLibraryFiles';
 import type { TitleBlockFileDialogs } from './titleBlockFiles';
 
@@ -13,7 +14,11 @@ import type { TitleBlockFileDialogs } from './titleBlockFiles';
 export function createElectronDialogs(
   getWindow: () => BrowserWindow | null,
   i18n: MainI18n,
-): Dialogs & TitleBlockFileDialogs & SymbolLibraryFileDialogs & NetlistFileDialogs {
+): Dialogs &
+  TitleBlockFileDialogs &
+  SymbolLibraryFileDialogs &
+  NetlistFileDialogs &
+  ReportFileDialogs {
   const t = i18n.t;
   const openDialog = async (options: Electron.OpenDialogOptions): Promise<string | null> => {
     const win = getWindow();
@@ -132,6 +137,20 @@ export function createElectronDialogs(
         title: t('dialog.netlistExport.title'),
         defaultPath: suggestedFileName,
         filters: [{ name: t('dialog.filter.netlist'), extensions: ['json'] }],
+      });
+    },
+    pickReportPdfPath(suggestedFileName) {
+      return saveDialog({
+        title: t('reports.dialog.exportPdfTitle'),
+        defaultPath: suggestedFileName,
+        filters: [{ name: t('reports.dialog.filterPdf'), extensions: ['pdf'] }],
+      });
+    },
+    pickReportCsvPath(suggestedFileName) {
+      return saveDialog({
+        title: t('reports.dialog.exportCsvTitle'),
+        defaultPath: suggestedFileName,
+        filters: [{ name: t('reports.dialog.filterCsv'), extensions: ['csv'] }],
       });
     },
     async showError(error: EcadError) {

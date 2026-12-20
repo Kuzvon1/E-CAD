@@ -1517,5 +1517,46 @@
   },
   "crossReferences": {
     "followTarget": "Querverweis folgen: {{target}}"
+  },
+  "reports": {
+    "title": "Berichte",
+    "report": "Bericht",
+    "kinds": {
+      "terminalPlan": "Klemmenplan",
+      "cablePlan": "Kabelplan",
+      "connectionList": "Verbindungsliste"
+    },
+    "filter": "Auswahl",
+    "filterAll": "Alle",
+    "page": "Seite {{index}} von {{count}}",
+    "previousPage": "Vorherige Seite",
+    "nextPage": "Nächste Seite",
+    "zoomToFit": "Ganze Seite",
+    "exportPdf": "PDF exportieren…",
+    "exportCsv": "CSV exportieren…",
+    "exported": "Bericht exportiert: {{name}}",
+    "close": "Schließen",
+    "noProject": "Kein Projekt geöffnet.",
+    "settings": {
+      "title": "Einstellungen",
+      "format": "Seitenformat",
+      "orientation": "Ausrichtung",
+      "portrait": "Hochformat",
+      "landscape": "Querformat",
+      "template": "Rahmenvorlage",
+      "templateDefault": "Standard des Projekts",
+      "csvDialect": "CSV-Dialekt",
+      "excelDe": "Excel deutsch (Semikolon, Dezimalkomma, Formelschutz)",
+      "rfc4180": "Standard (Komma, ohne Schutz)"
+    },
+    "dialog": {
+      "exportPdfTitle": "Bericht als PDF exportieren",
+      "exportCsvTitle": "Bericht als CSV exportieren",
+      "filterPdf": "PDF-Dokument",
+      "filterCsv": "CSV-Datei"
+    },
+    "exportSchematicPdf": "Schaltplan als PDF…",
+    "exportSchematicPdfHint": "Alle Schaltplanseiten des Projekts als PDF exportieren",
+    "schematicTitle": "Schaltplan"
   }
 }

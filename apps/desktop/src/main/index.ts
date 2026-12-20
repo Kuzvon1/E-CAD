@@ -17,9 +17,15 @@ import {
   registerIpc,
   type DocumentIpcHandlers,
   type IpcHandlers,
+  type ReportIpcHandlers,
+  type ReportPreferencesIpcHandlers,
   type SymbolIpcHandlers,
   type WiringIpcHandlers,
 } from './ipc/register';
+import {
+  reportPreferencesRequestValidators,
+  reportRequestValidators,
+} from './ipc/reportValidators';
 import { isTrustedRendererUrl } from './ipc/trust';
 import {
   documentRequestValidators,
@@ -36,6 +42,7 @@ import { applyMenu } from './menu';
 import { createNetlistFiles } from './netlistFiles';
 import { FlushCoordinator } from './project/flushCoordinator';
 import { ProjectController } from './project/ProjectController';
+import { createBundledFontLoader, createReportFiles } from './reports/reportFiles';
 import { formatWindowTitle } from './project/windowTitle';
 import { createSettingsStore } from './settings/settingsStore';
 import { createSymbolLibraryFiles } from './symbolLibraryFiles';
@@ -169,6 +176,12 @@ async function start(): Promise<void> {
 
   const netlistFiles = createNetlistFiles({ dialogs, logger: logger.child('netlist') });
 
+  const reportFiles = createReportFiles({
+    dialogs,
+    loadFont: createBundledFontLoader(import.meta.dirname),
+    logger: logger.child('report'),
+  });
+
   const controller = new ProjectController({
     store,
     dialogs,
@@ -244,12 +257,25 @@ async function start(): Promise<void> {
     'netlist:export': (request) => netlistFiles.exportFile(request),
   };
 
+  const reportHandlers: ReportIpcHandlers = {
+    'report:export-pdf': (request) => reportFiles.exportPdf(request),
+    'report:export-csv': (request) => reportFiles.exportCsv(request),
+  };
+
+  const reportPreferencesHandlers: ReportPreferencesIpcHandlers = {
+    'report-preferences:get': () => Promise.resolve(ok(settings.getReportPreferences())),
+    'report-preferences:set': (request) =>
+      Promise.resolve(ok(settings.setReportPreferences(request))),
+  };
+
   registerIpc({
     ipcMain,
     handlers,
     documentHandlers,
     symbolHandlers,
     wiringHandlers,
+    reportHandlers,
+    reportPreferencesHandlers,
     sendHandlers: { 'log:write': createRendererLogForwarder(logger) },
     documentSendHandlers: {
       'editor:menu-state': (state) => {
@@ -266,6 +292,8 @@ async function start(): Promise<void> {
     documentValidators: documentRequestValidators,
     symbolValidators: symbolRequestValidators,
     wiringValidators: wiringRequestValidators,
+    reportValidators: reportRequestValidators,
+    reportPreferencesValidators: reportPreferencesRequestValidators,
     sendValidators,
     documentSendValidators,
     isTrustedSender: (event) => {

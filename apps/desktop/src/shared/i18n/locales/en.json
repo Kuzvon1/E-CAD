@@ -1517,5 +1517,46 @@
   },
   "crossReferences": {
     "followTarget": "Follow cross-reference: {{target}}"
+  },
+  "reports": {
+    "title": "Reports",
+    "report": "Report",
+    "kinds": {
+      "terminalPlan": "Terminal diagram",
+      "cablePlan": "Cable diagram",
+      "connectionList": "Connection list"
+    },
+    "filter": "Selection",
+    "filterAll": "All",
+    "page": "Page {{index}} of {{count}}",
+    "previousPage": "Previous page",
+    "nextPage": "Next page",
+    "zoomToFit": "Whole page",
+    "exportPdf": "Export PDF…",
+    "exportCsv": "Export CSV…",
+    "exported": "Report exported: {{name}}",
+    "close": "Close",
+    "noProject": "No project open.",
+    "settings": {
+      "title": "Settings",
+      "format": "Page format",
+      "orientation": "Orientation",
+      "portrait": "Portrait",
+      "landscape": "Landscape",
+      "template": "Frame template",
+      "templateDefault": "Project default",
+      "csvDialect": "CSV dialect",
+      "excelDe": "Excel German (semicolon, decimal comma, formula guard)",
+      "rfc4180": "Standard (comma, no guard)"
+    },
+    "dialog": {
+      "exportPdfTitle": "Export report as PDF",
+      "exportCsvTitle": "Export report as CSV",
+      "filterPdf": "PDF document",
+      "filterCsv": "CSV file"
+    },
+    "exportSchematicPdf": "Schematic as PDF…",
+    "exportSchematicPdfHint": "Export all schematic pages of the project as PDF",
+    "schematicTitle": "Schematic"
   }
 }

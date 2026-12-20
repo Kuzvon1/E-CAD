@@ -4,7 +4,7 @@ import { defineConfig } from 'electron-vite';
 import type { Plugin } from 'vite';
 
 /** Workspace-Pakete sind TypeScript-Quelltext und müssen ins Bundle (nicht extern). */
-const workspacePackages = ['@ecad/core', '@ecad/db'];
+const workspacePackages = ['@ecad/core', '@ecad/db', '@ecad/io'];
 
 /**
  * Nur im Dev-Server: lockert die CSP minimal (React-Refresh-Preamble ist ein Inline-Skript,
@@ -50,8 +50,31 @@ function bundleFontLicense(): Plugin {
   };
 }
 
+/**
+ * Legt die gebündelte Schrift neben das Main-Bundle (`out/main/fonts/`): Der PDF-Export lädt sie in Main
+ * selbst, nie vom Renderer (ADR 0033). Gilt für Build und Dev (Main wird auch in Dev gebaut).
+ */
+// Gleicher Pfad in src/main/reports/reportFiles.ts (`ReportFontRelativePath`).
+const MainFontFileName = 'fonts/NotoSans-Regular.ttf';
+function bundleFontForMain(): Plugin {
+  const font = new URL('./src/renderer/assets/fonts/NotoSans-Regular.ttf', import.meta.url);
+  const license = new URL('./src/renderer/assets/fonts/OFL.txt', import.meta.url);
+  return {
+    name: 'ecad-main-font',
+    generateBundle() {
+      this.emitFile({ type: 'asset', fileName: MainFontFileName, source: readFileSync(font) });
+      this.emitFile({
+        type: 'asset',
+        fileName: 'fonts/NotoSans-OFL.txt',
+        source: readFileSync(license),
+      });
+    },
+  };
+}
+
 export default defineConfig({
   main: {
+    plugins: [bundleFontForMain()],
     build: {
       externalizeDeps: { exclude: workspacePackages },
     },
