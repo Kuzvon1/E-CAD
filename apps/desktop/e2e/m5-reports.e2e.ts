@@ -182,18 +182,19 @@ async function sendMenuCommand(app: ElectronApplication, command: string): Promi
 function inspectPdf(bytes: Buffer): { pages: number; hasFont: boolean; texts: string[] } {
   const raw = bytes.toString('latin1');
   const streams: string[] = [];
-  const re = /stream\r?\n/g;
+  const re = /(?<!end)stream\r?\n/g;
   let m: RegExpExecArray | null;
   while ((m = re.exec(raw)) !== null) {
     const start = m.index + m[0].length;
     const end = raw.indexOf('endstream', start);
+    if (end < 0) break;
     const data = bytes.subarray(start, end);
     try {
       streams.push(inflateSync(data).toString('latin1'));
     } catch {
       streams.push(data.toString('latin1'));
     }
-    re.lastIndex = end;
+    re.lastIndex = end + 'endstream'.length;
   }
   const map = new Map<string, string>();
   for (const s of streams) {
@@ -363,6 +364,86 @@ test('M5 G3: Klemmenplan und Kabelplan – Vorschau, Export CSV/PDF, live neu be
 
     await page.getByTestId('report-close').click();
     await expect(page.getByTestId('report-window')).toHaveCount(0);
+  } finally {
+    await closeApp(app);
+  }
+});
+
+test('M5 G3: report:* in der App – Schrift aus den Ressourcen, Dateien über den Dialog, Validierung', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'ecad-m5ipc-'));
+  const { app, page } = await launchApp();
+  try {
+    const pdfPath = join(dir, 'probe.pdf');
+    await stubSavePath(app, pdfPath);
+    const pdfResult = await page.evaluate(() =>
+      window.ecad.reports.exportPdf({
+        pages: [
+          {
+            pageId: 'report:terminalPlan:1',
+            sheetWidth: 42000,
+            sheetHeight: 29700,
+            items: [
+              {
+                source: { type: 'report' },
+                layerId: null,
+                bounds: { minX: 1000, minY: 1000, maxX: 9000, maxY: 2000 },
+                commands: [
+                  {
+                    op: 'text',
+                    x: 1000,
+                    y: 2000,
+                    text: 'Klemmenplan Ü²',
+                    height: 350,
+                    rotation: 0,
+                    hAlign: 'left',
+                    vAlign: 'baseline',
+                    font: 'standard',
+                    color: '#000000',
+                    scaleX: 1,
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+        title: 'Klemmenplan',
+        bookmarks: [{ title: '-X1', pageIndex: 0 }],
+        suggestedName: 'Klemmenplan_Probe',
+      }),
+    );
+    expect(pdfResult).toEqual({ ok: true, value: null });
+    const pdf = inspectPdf(readFileSync(pdfPath));
+    expect(readFileSync(pdfPath).subarray(0, 8).toString('latin1')).toBe('%PDF-1.7');
+    expect(pdf).toMatchObject({ pages: 1, hasFont: true });
+    expect(pdf.texts).toContain('Klemmenplan Ü²');
+
+    const csvPath = join(dir, 'probe.csv');
+    await stubSavePath(app, csvPath);
+    const csvResult = await page.evaluate(() =>
+      window.ecad.reports.exportCsv({
+        table: { header: ['Klemmenleiste', 'Klemme'], rows: [['=A1+S1-X1', '1']] },
+        dialect: 'excelDe',
+        suggestedName: 'Klemmenplan_Probe',
+      }),
+    );
+    expect(csvResult).toEqual({ ok: true, value: null });
+    expect(readFileSync(csvPath).toString('utf8')).toBe(
+      "\uFEFFKlemmenleiste;Klemme\r\n'=A1+S1-X1;1\r\n",
+    );
+
+    const invalid = await page.evaluate(() =>
+      window.ecad.reports.exportCsv({
+        table: { header: ['a'], rows: [['1']] },
+        dialect: 'tsv',
+        suggestedName: 'x',
+      } as unknown as Parameters<typeof window.ecad.reports.exportCsv>[0]),
+    );
+    expect(invalid).toMatchObject({ ok: false, error: { code: 'VALIDATION_FAILED' } });
+
+    expect(await page.evaluate(() => window.ecad.reportPreferences.get())).toEqual({
+      ok: true,
+      value: { csvDialect: 'excelDe' },
+    });
   } finally {
     await closeApp(app);
   }
