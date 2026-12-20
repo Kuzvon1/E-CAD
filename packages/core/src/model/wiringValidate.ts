@@ -49,15 +49,15 @@ export function isValidWireColor(v: unknown): v is string {
   return v.length !== 4 || v.slice(0, 2) !== v.slice(2);
 }
 
-function wireColorOrNull(v: unknown, field: string): void {
+export function wireColorOrNull(v: unknown, field: string): void {
   if (v !== null && !isValidWireColor(v)) fail('invalidColor', field);
 }
 
-function crossSectionOrNull(v: unknown, field: string): void {
+export function crossSectionOrNull(v: unknown, field: string): void {
   if (v !== null) int(v, field, 1, WireLimits.maxCrossSection);
 }
 
-function labelPlacement(v: unknown, field: string): void {
+export function labelPlacement(v: unknown, field: string): void {
   if (v === null) return;
   const r = asRec(v, field);
   checkKeys(r, ['offset', 'visible'], field);

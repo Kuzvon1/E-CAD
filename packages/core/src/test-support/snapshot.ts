@@ -8,7 +8,7 @@ export interface EmptySnapshotOptions {
   readonly settings?: ProjectSettings;
 }
 
-/** Die elf mitgelieferten Layer in Zeichenreihenfolge (Grafik, Text, Bemaßung, Rahmen, Symbole, Gerätetexte, Anschlussnamen, Leitungen, Leitungsbeschriftung, Verbinder, Querverweise). */
+/** Die zwölf mitgelieferten Layer in Zeichenreihenfolge (Grafik, Text, Bemaßung, Rahmen, Symbole, Gerätetexte, Anschlussnamen, Leitungen, Leitungsbeschriftung, Verbinder, Querverweise, Kabel). */
 export function builtinLayers(): Layer[] {
   const base = {
     name: '',
@@ -106,6 +106,14 @@ export function builtinLayers(): Layer[] {
       lineWidth: 18,
       sortOrder: 10,
     },
+    {
+      ...base,
+      id: BuiltinIds.layers.cables,
+      builtinKey: 'cables',
+      color: '#000000',
+      lineWidth: 25,
+      sortOrder: 11,
+    },
   ];
 }
 
@@ -127,5 +135,12 @@ export function buildEmptySnapshot(options: EmptySnapshotOptions = {}): Document
     devices: [],
     projectSymbols: [],
     potentials: [],
+    terminalTypes: [],
+    terminalStrips: [],
+    stripEntries: [],
+    terminalBridges: [],
+    cableTypes: [],
+    cables: [],
+    cableCores: [],
   };
 }

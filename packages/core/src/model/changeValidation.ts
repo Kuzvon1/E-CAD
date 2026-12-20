@@ -17,7 +17,17 @@ import { checkNodeAncestry, pageNumberKey, siblingCodeKey } from './integrity';
 import { symbolSourceKey } from './state';
 import { checkProjectSymbol } from './symbolValidate';
 import { JunctionLimits, PotentialLimits, WireLimits } from '../contracts/wiring';
-import { getWiringIndex } from './state';
+import { getTerminalCableIndex, getWiringIndex } from './state';
+import { checkTerminalCableChanges } from './terminalCableReferences';
+import {
+  checkCable,
+  checkCableCore,
+  checkCableType,
+  checkStripEntry,
+  checkTerminalBridge,
+  checkTerminalStrip,
+  checkTerminalType,
+} from './terminalCableValidate';
 import { checkPotential } from './wiringValidate';
 import { checkWireReferences } from './wiringReferences';
 import { wireTargets } from './wiringIndex';
@@ -66,6 +76,27 @@ function checkEntity(kind: EntityKind, value: unknown, field: string): void {
     case 'potential':
       checkPotential(value, field);
       break;
+    case 'terminalType':
+      checkTerminalType(value, field);
+      break;
+    case 'terminalStrip':
+      checkTerminalStrip(value, field);
+      break;
+    case 'stripEntry':
+      checkStripEntry(value, field);
+      break;
+    case 'terminalBridge':
+      checkTerminalBridge(value, field);
+      break;
+    case 'cableType':
+      checkCableType(value, field);
+      break;
+    case 'cable':
+      checkCable(value, field);
+      break;
+    case 'cableCore':
+      checkCableCore(value, field);
+      break;
   }
 }
 
@@ -99,6 +130,20 @@ export function getEntity(state: DocumentState, kind: EntityKind, id: string): u
       return state.projectSymbols.get(id);
     case 'potential':
       return state.potentials.get(id);
+    case 'terminalType':
+      return state.terminalTypes.get(id);
+    case 'terminalStrip':
+      return state.terminalStrips.get(id);
+    case 'stripEntry':
+      return state.stripEntries.get(id);
+    case 'terminalBridge':
+      return state.terminalBridges.get(id);
+    case 'cableType':
+      return state.cableTypes.get(id);
+    case 'cable':
+      return state.cables.get(id);
+    case 'cableCore':
+      return state.cableCores.get(id);
   }
 }
 
@@ -215,6 +260,13 @@ function checkReferences(
     device: new Map(),
     projectSymbol: new Map(),
     potential: new Map(),
+    terminalType: new Map(),
+    terminalStrip: new Map(),
+    stripEntry: new Map(),
+    terminalBridge: new Map(),
+    cableType: new Map(),
+    cable: new Map(),
+    cableCore: new Map(),
   };
   changes.forEach((c) => byKind[c.kind].set(c.id, c));
 
@@ -355,6 +407,13 @@ function checkReferences(
         ) {
           throw new ValidationFailure('unknownReference', 'settings.defaultTemplateId');
         }
+        if (
+          s !== null &&
+          s.reports.templateId !== null &&
+          finalOf('titleBlockTemplate', s.reports.templateId) === undefined
+        ) {
+          throw new ValidationFailure('unknownReference', 'settings.reports.templateId');
+        }
         break;
       }
       case 'property':
@@ -405,6 +464,9 @@ function checkReferences(
           if (finalPages().some((p) => p.templateId === c.id))
             throw new ValidationFailure('inUse', 'titleBlockTemplate');
           if (finalOf('settings', 'settings')?.defaultTemplateId === c.id) {
+            throw new ValidationFailure('inUse', 'titleBlockTemplate');
+          }
+          if (finalOf('settings', 'settings')?.reports.templateId === c.id) {
             throw new ValidationFailure('inUse', 'titleBlockTemplate');
           }
         }
@@ -619,6 +681,17 @@ function checkReferences(
   });
 
   mark(-1, '');
+  // Klemmen, Stecker, Kabel (M5): Referenzen und Zuordnungs-Invarianten der betroffenen Entitäten
+  const positions = new Map<string, number>();
+  changes.forEach((c, i) => positions.set(`${c.kind}\u0000${c.id}`, i));
+  checkTerminalCableChanges(
+    state,
+    getTerminalCableIndex(state),
+    byKind,
+    finalOf,
+    (kind, id) => positions.get(`${kind}\u0000${id}`) ?? -1,
+    mark,
+  );
   const lookup = {
     object: (oid: EntityId) => finalOf('pageObject', oid),
     projectSymbol: (sid: EntityId) => finalOf('projectSymbol', sid),

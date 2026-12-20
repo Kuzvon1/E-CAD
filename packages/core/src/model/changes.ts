@@ -28,6 +28,8 @@ import {
   type PageIndex,
 } from './state';
 import { updateWiringIndex } from './wiringIndex';
+import { updateTerminalCableIndex } from './terminalCableIndex';
+import { getTerminalCableIndex } from './state';
 
 /** Kehrt ein ChangeSet um: Vorher/Nachher tauschen, Reihenfolge umkehren. */
 export function invertChangeSet(cs: ChangeSet): ChangeSet {
@@ -129,6 +131,18 @@ export function applyChangeSet(state: DocumentState, cs: ChangeSet): EcadResult<
   let projectSymbols: Map<EntityId, ProjectSymbol> | null = null;
   let potentials: Map<EntityId, PotentialDefinition> | null = null;
   let layerOrderChanged = false;
+  /** M5-Entitäten: generisch (gleiche Form Map<ID, Entität>), copy-on-write. */
+  const TerminalCableStateKeys = {
+    terminalType: 'terminalTypes',
+    terminalStrip: 'terminalStrips',
+    stripEntry: 'stripEntries',
+    terminalBridge: 'terminalBridges',
+    cableType: 'cableTypes',
+    cable: 'cables',
+    cableCore: 'cableCores',
+  } as const;
+  type TerminalCableKind = keyof typeof TerminalCableStateKeys;
+  const terminalMaps: Partial<Record<TerminalCableKind, Map<EntityId, unknown>>> = {};
 
   const edit = <K extends EntityKind>(
     current: Mutable<K> | null,
@@ -188,8 +202,22 @@ export function applyChangeSet(state: DocumentState, cs: ChangeSet): EcadResult<
         if (c.after === null) potentials.delete(c.id);
         else potentials.set(c.id, c.after);
         break;
+      default: {
+        const kind: TerminalCableKind = c.kind;
+        const m = (terminalMaps[kind] ??= new Map<EntityId, unknown>(
+          state[TerminalCableStateKeys[kind]],
+        ));
+        if (c.after === null) m.delete(c.id);
+        else m.set(c.id, c.after);
+      }
     }
   }
+  const terminalPart = <K extends TerminalCableKind>(
+    kind: K,
+  ): DocumentState[(typeof TerminalCableStateKeys)[K]] =>
+    (terminalMaps[kind] ?? state[TerminalCableStateKeys[kind]]) as DocumentState[(typeof TerminalCableStateKeys)[K]];
+  const stripEntries = terminalPart('stripEntry');
+  const cableCores = terminalPart('cableCore');
 
   const newLayers = layers ?? state.layers;
   const newObjects = objects ?? state.pageObjects;
@@ -213,10 +241,21 @@ export function applyChangeSet(state: DocumentState, cs: ChangeSet): EcadResult<
         devices: devices ?? state.devices,
         projectSymbols: projectSymbols ?? state.projectSymbols,
         potentials: potentials ?? state.potentials,
+        terminalTypes: terminalPart('terminalType'),
+        terminalStrips: terminalPart('terminalStrip'),
+        stripEntries,
+        terminalBridges: terminalPart('terminalBridge'),
+        cableTypes: terminalPart('cableType'),
+        cables: terminalPart('cable'),
+        cableCores,
       },
       index,
       updateModelIndex(getModelIndex(state), cs.changes),
       updateWiringIndex(getWiringIndex(state), cs.changes),
+      updateTerminalCableIndex(getTerminalCableIndex(state), cs.changes, {
+        stripEntries,
+        cableCores,
+      }),
     ),
   );
 }

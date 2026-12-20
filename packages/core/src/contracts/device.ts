@@ -2,6 +2,7 @@ import type { DesignationStyle, EntityId, PageObjectBase, StructureNode } from '
 import type { EcadResult } from './errors';
 import type { Point } from './geometry';
 import type { SymbolRotation } from './symbol';
+import type { StripAssignments } from './terminals';
 
 /**
  * Betriebsmittel (Device), Funktionsdefinitionen und Betriebsmittelkennzeichnung (BMK) nach dem
@@ -238,6 +239,11 @@ export interface SymbolInstanceObject extends PageObjectBase {
   readonly connectionNames: Readonly<Record<string, string>>;
   /** Abweichende Lage/Sichtbarkeit je Slot-Schlüssel. Fehlender Eintrag = Standardlage, sichtbar. */
   readonly textPlacements: Readonly<Record<string, SymbolTextPlacement>>;
+  /**
+   * Zuordnung der Anschlüsse zu Klemmen/Pins einer Leiste (M5, terminals.ts). Fehlt = keine Zuordnung,
+   * nie ein leeres Objekt.
+   */
+  readonly stripAssignments?: StripAssignments;
 }
 
 // ---------------------------------------------------------------------------

@@ -52,10 +52,11 @@ export function generateRandomChangeSet(
   const usedPages = new Set<string>();
   const pageIds = [...state.pages.keys()].sort();
   const objectIds = [...state.pageObjects.keys()].sort();
-  // Layer `crossReferences` (M4) trägt nur abgeleitete Querverweise, keine Objekte; er zählt hier nicht mit,
-  // damit die Zufallsfolgen fester Seeds aus M1–M3 unverändert bleiben (Auswahl und Layergrenze unten).
+  // Layer `crossReferences` (M4) trägt nur abgeleitete Querverweise, keine Objekte, und Layer `cables` (M5)
+  // nur Kabeldefinitionslinien; beide zählen hier nicht mit, damit die Zufallsfolgen fester Seeds aus
+  // M1–M4 unverändert bleiben (Auswahl und Layergrenze unten).
   const layerIds = [...state.layers.keys()]
-    .filter((l) => l !== BuiltinIds.layers.crossReferences)
+    .filter((l) => l !== BuiltinIds.layers.crossReferences && l !== BuiltinIds.layers.cables)
     .sort();
   const nodeIds = [...state.structureNodes.keys()].sort();
   const pickObject = (): PageObject | undefined => {

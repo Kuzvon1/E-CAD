@@ -9,6 +9,7 @@ import { layoutText } from '../text/layout';
 import { computeDimensionGeometry } from './dimension';
 import type { ConnectorLayout, ConnectorObject, WireLayout, WireObject } from '../contracts/wiring';
 import { junctionBounds } from '../wiring/layout';
+import type { CableDefinitionLayout, CableDefinitionObject } from '../contracts/cables';
 
 export interface BoundsOptions {
   /**
@@ -30,6 +31,9 @@ export interface BoundsOptions {
   /** Aufgelöste Lage eines Verbinders (`layoutConnector`); fehlt sie, zählt der Anschlusspunkt. */
   readonly resolveConnectorLayout?:
     ((connector: ConnectorObject) => ConnectorLayout | null) | undefined;
+  /** Aufgelöste Lage einer Kabeldefinitionslinie (`layoutCableDefinition`); fehlt sie, zählt die Strecke. */
+  readonly resolveCableDefinitionLayout?:
+    ((object: CableDefinitionObject) => CableDefinitionLayout | null) | undefined;
 }
 
 function pointBox(p: Vec2): Box {
@@ -135,6 +139,10 @@ export function getObjectBounds(
     case 'continuation': {
       const layout = options?.resolveConnectorLayout?.(object) ?? null;
       return layout === null ? pointBox(object.position) : layout.bounds;
+    }
+    case 'cableDefinition': {
+      const layout = options?.resolveCableDefinitionLayout?.(object) ?? null;
+      return layout === null ? must(boxFromPoints([object.start, object.end])) : layout.bounds;
     }
   }
 }

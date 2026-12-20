@@ -19,6 +19,17 @@ import type {
 } from './wiring';
 import { DefaultWireSettings, WiringPageObjectKinds } from './wiring';
 import type { AngleMdeg, Coord, Point } from './geometry';
+import type { CableDefinitionObject } from './cables';
+import type { ReportSettings } from './reports';
+import { DefaultReportSettings } from './reports';
+import type { TerminalSettings } from './terminals';
+import { DefaultTerminalSettings } from './terminals';
+import type { TerminalCableSnapshotExtension } from './terminalCableModel';
+import {
+  TerminalCableBuiltinLayerIds,
+  TerminalCableBuiltinLayerKeys,
+  TerminalCablePageObjectKinds,
+} from './terminalCableModel';
 import type { TitleBlockTemplate } from './titleBlock';
 
 /**
@@ -149,6 +160,7 @@ export const BuiltinLayerKeys = [
   ...DeviceModelBuiltinLayerKeys,
   ...WireModelBuiltinLayerKeys,
   ...CrossReferenceModelBuiltinLayerKeys,
+  ...TerminalCableBuiltinLayerKeys,
 ] as const;
 export type BuiltinLayerKey = (typeof BuiltinLayerKeys)[number];
 
@@ -166,6 +178,7 @@ export const BuiltinIds = {
     ...DeviceModelBuiltinLayerIds,
     ...WireModelBuiltinLayerIds,
     ...CrossReferenceModelBuiltinLayerIds,
+    ...TerminalCableBuiltinLayerIds,
   },
   defaultTitleBlockTemplate: '00000000-0000-4000-8000-000000000201',
 } as const satisfies {
@@ -360,7 +373,8 @@ export type PageObject =
   | WireObject
   | JunctionObject
   | PotentialConnectorObject
-  | ContinuationObject;
+  | ContinuationObject
+  | CableDefinitionObject;
 
 export type PageObjectKind = PageObject['kind'];
 
@@ -374,6 +388,7 @@ export const PageObjectKinds = [
   'dimension',
   'symbol',
   ...WiringPageObjectKinds,
+  ...TerminalCablePageObjectKinds,
 ] as const satisfies readonly PageObjectKind[];
 
 export const PageObjectLimits = {
@@ -404,6 +419,10 @@ export interface ProjectSettings {
   readonly wires: WireSettings;
   /** Querverweise (Kontaktspiegel, Unterbrechungsstellen, Potenzialverbinder), ab M4 (Migration 5). */
   readonly crossReferences: CrossReferenceSettings;
+  /** Klemmenleisten (Nummerierung, Beschriftung, Endwinkel), ab M5 (Migration 6). */
+  readonly terminals: TerminalSettings;
+  /** Berichte (Format, Vorlage), ab M5 (Migration 6). */
+  readonly reports: ReportSettings;
 }
 
 /** ID des Einstellungs-Singletons im ChangeSet. */
@@ -419,6 +438,8 @@ export const DefaultProjectSettings: ProjectSettings = {
   designation: DefaultDesignationSettings,
   wires: DefaultWireSettings,
   crossReferences: DefaultCrossReferenceSettings,
+  terminals: DefaultTerminalSettings,
+  reports: DefaultReportSettings,
 };
 
 /** Rasterweiten, die die UI anbietet (1/100 mm). Andere Werte 10..5000 sind gültig. */
@@ -459,7 +480,8 @@ export interface ProjectProperty {
  * Vollständiger, serialisierbarer Dokumentinhalt einer Sitzung (ohne ProjectInfo aus M0).
  * Arrays sind nach ID sortiert, damit Schnappschüsse deterministisch vergleichbar sind.
  */
-export interface DocumentSnapshot extends DeviceModelSnapshotExtension, WireModelSnapshotExtension {
+export interface DocumentSnapshot
+  extends DeviceModelSnapshotExtension, WireModelSnapshotExtension, TerminalCableSnapshotExtension {
   /** Sitzung, aus der der Schnappschuss stammt. */
   readonly sessionId: string;
   /** Revision der Sitzung (zählt angewendete ChangeSets, beginnt bei 0 je Sitzung). */
