@@ -242,6 +242,9 @@ test('G1: Spule Seite 3, Kontakte Seite 5/7 – live aktualisiert, Doppelklick, 
     // Kontakt auf Seite 5 in Pfad 5 verschieben → Seite 3 zeigt /5.5 ohne Neuladen
     await page.mouse.move(5, 5);
     await dragPage(page, [140, 100], [240, 100]);
+    // Verschieben kommt per IPC an: erst speichern, wenn das Projekt als geändert gilt (sonst speichert
+    // „Speichern“ gelegentlich den Stand vor dem Verschieben, M4 T8)
+    await expect(page.getByTestId('status-dirty')).toBeVisible();
     await save(app, page);
     a = await analyze(file);
     await openPage(page, a.pageId(3));

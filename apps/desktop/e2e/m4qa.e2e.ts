@@ -177,6 +177,7 @@ test('T8: Kontakt ausschneiden/einfügen auf andere Seite, Undo, Seite umnummeri
     await page.getByTestId('paste-dialog').getByTestId('dialog-ok').click();
     await expect(page.getByTestId('status-objects')).toHaveText('Objekte: 2');
     await page.keyboard.press('Escape');
+    await expect(page.getByTestId('status-dirty')).toBeVisible();
     await save(app, page);
     a = await analyze(file);
     expect(a.symbols(5)).toHaveLength(0);
@@ -207,6 +208,7 @@ test('T8: Kontakt ausschneiden/einfügen auf andere Seite, Undo, Seite umnummeri
     a = await analyze(file);
     await openPage(page, a.pageId(7));
     await renumberCurrentPage(page, 8);
+    await expect(page.getByTestId('status-dirty')).toBeVisible();
     await save(app, page);
     a = await analyze(file);
     expect(auxTexts(a, coil, 'nc')).toEqual(['/8.1']);
