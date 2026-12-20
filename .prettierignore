@@ -18,3 +18,8 @@ packages/render/test/golden/
 
 # Kanonische Netzlisten (ecad-studio.netlist) werden byte-genau verglichen
 *.netlist.json
+
+# M5: Berichts-/Export-Golden und handgeschriebene Fixtures werden byte-genau verglichen
+packages/reports/test/golden/
+packages/io/test/golden/
+packages/core/test/fixtures/m5/
