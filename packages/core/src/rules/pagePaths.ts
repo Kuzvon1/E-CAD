@@ -89,8 +89,13 @@ export const getPathAt: GetPathAt = (layout, x) => {
 /**
  * Pfadreferenz (`FormatPathReference`), z. B. `/5.3`, `=A2/5.3`, `=A2+S2/5`.
  * - Struktur nach Regel `differing` (ADR 0016): Funktions- bzw. Ortskette nur, wenn sie von der Seite
- *   `fromPageId` abweicht. Hat die Zielseite in einem abweichenden Aspekt keinen Knoten, entfällt der
- *   Teil (wie bei `formatDeviceDesignation`).
+ *   `fromPageId` abweicht.
+ * - Review M4 N6 (ADR 0025, Nachtrag M5): Hat die Zielseite in einem abweichenden Aspekt KEINEN Knoten,
+ *   würde der Teil entfallen und der Leser ergänzte die Struktur der eigenen Seite (falsche Seite). Dann
+ *   wird die vollständige Kennung der Zielseite ausgegeben (alle vorhandenen Aspekte), z. B. von
+ *   `=A1+S1/3` auf Seite 8 mit nur `=A1` → `=A1/8.5` statt `/8.5`. HINWEIS: Hat die Zielseite gar keine
+ *   Struktur, bleibt nur `/<Seite>` (nicht unterscheidbar; die Regelprüfung kann gemischte Strukturen
+ *   später melden).
  * - Unbekannte Seite `fromPageId` → Struktur vollständig.
  * - Unbekannte Zielseite → '' (es gibt nichts zu nennen).
  * - Ohne Pfad (Seite ohne Pfadeinteilung) nur die Seite.
@@ -99,8 +104,15 @@ export const formatPathReference: FormatPathReference = (state, to, fromPageId) 
   const target = state.pages.get(to.pageId);
   if (target === undefined) return '';
   const from = state.pages.get(fromPageId);
-  const showFunction = from?.functionNodeId !== target.functionNodeId;
-  const showLocation = from?.locationNodeId !== target.locationNodeId;
+  let showFunction = from?.functionNodeId !== target.functionNodeId;
+  let showLocation = from?.locationNodeId !== target.locationNodeId;
+  const partMissing =
+    (showFunction && target.functionNodeId === null) ||
+    (showLocation && target.locationNodeId === null);
+  if (partMissing) {
+    showFunction = true;
+    showLocation = true;
+  }
   const fn = showFunction ? structureChainCodes(target.functionNodeId, state.structureNodes) : [];
   const loc = showLocation ? structureChainCodes(target.locationNodeId, state.structureNodes) : [];
   const page = formatPageDesignation(fn, loc, target.number, state.settings.designationStyle);
