@@ -417,7 +417,8 @@
       "connectionNames": "Connection names",
       "wires": "Wires",
       "wireLabels": "Wire labels",
-      "connectors": "Connectors"
+      "connectors": "Connectors",
+      "crossReferences": "Cross-references"
     }
   },
   "titleBlock": {

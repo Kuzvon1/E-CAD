@@ -1,6 +1,7 @@
 import type { DatabaseSync, SQLInputValue, StatementSync } from 'node:sqlite';
 import {
   canonicalJson,
+  normalizeLoadedSettings,
   type DocumentSnapshot,
   type Device,
   type ProjectSymbol,
@@ -79,8 +80,14 @@ function jsonObject(row: Row, column: string): Record<string, unknown> {
 
 // --- Zeile -> Entität -------------------------------------------------------------------------
 
-export function rowToSettings(row: Row): ProjectSettings {
-  return jsonObject(row, 'data') as unknown as ProjectSettings;
+/**
+ * Einstellungen lesen. Die Gruppe `crossReferences` (Migration 5) ist ladetolerant (ADR 0026): fehlende
+ * oder ungültige Felder → Standard; jede Abweichung geht an `onWarning`. Alles andere prüft core streng.
+ */
+export function rowToSettings(row: Row, onWarning?: (warning: string) => void): ProjectSettings {
+  const normalized = normalizeLoadedSettings(jsonObject(row, 'data'));
+  if (onWarning !== undefined) for (const w of normalized.warnings) onWarning(w);
+  return normalized.value;
 }
 
 export function rowToProperty(row: Row): ProjectProperty {
@@ -484,6 +491,7 @@ function upsertSql(spec: TableSpec): string {
 /** Liest alle Dokumentzeilen (sortiert nach ID bzw. Schlüssel). Wirft `CorruptRowError`. */
 export function readDocumentRows(
   db: DatabaseSync,
+  onWarning?: (warning: string) => void,
 ): Omit<DocumentSnapshot, 'sessionId' | 'revision'> {
   const all = (spec: TableSpec): Row[] =>
     db.prepare(`SELECT * FROM ${spec.table} ORDER BY ${spec.orderBy}`).all();
@@ -491,7 +499,7 @@ export function readDocumentRows(
   const settingsRow = settingsRows[0];
   if (settingsRow === undefined) throw new CorruptRowError('project_settings row missing');
   return {
-    settings: rowToSettings(settingsRow),
+    settings: rowToSettings(settingsRow, onWarning),
     properties: all(TABLES.property).map(rowToProperty),
     structureNodes: all(TABLES.structureNode).map(rowToStructureNode),
     layers: all(TABLES.layer).map(rowToLayer),

@@ -1,0 +1,141 @@
+import {
+  ContactMirrorModes,
+  ContinuationReferenceModes,
+  CrossReferenceLimits,
+  DefaultCrossReferenceSettings,
+  PotentialConnectorReferenceModes,
+  type CrossReferenceSettings,
+} from '../contracts/crossReference';
+import type { ProjectSettings } from '../contracts/document';
+import { asRec, bool, checkKeys, int, oneOf } from './primitives';
+
+/**
+ * `ProjectSettings.crossReferences` (ab Migration 5, ADR 0026).
+ *
+ * - Schreiben (ChangeSet, Schnappschuss-Integrität): streng über `checkCrossReferenceSettings`.
+ * - Laden: ladetolerant über `normalizeCrossReferenceSettings` bzw. `normalizeLoadedSettings`. Fehlende
+ *   Felder → Standard, unbekannte Aufzählungswerte und ungültige Werte → Standard, unbekannte Felder werden
+ *   entfernt; jede Abweichung erscheint in `warnings` (der Aufrufer protokolliert sie). Andere
+ *   Einstellungsgruppen bleiben streng (ADR 0010).
+ */
+
+const Keys = [
+  'contactMirror',
+  'contactMirrorConnectionNames',
+  'showMainOnSecondary',
+  'continuations',
+  'potentialConnectors',
+  'maxTargetsPerText',
+] as const satisfies readonly (keyof CrossReferenceSettings)[];
+
+/** Strenge Prüfung (Schreiben). Wirft `ValidationFailure`. */
+export function checkCrossReferenceSettings(value: unknown, field = 'crossReferences'): void {
+  const r = asRec(value, field);
+  checkKeys(r, Keys, field);
+  oneOf(r['contactMirror'], ContactMirrorModes, `${field}.contactMirror`);
+  bool(r['contactMirrorConnectionNames'], `${field}.contactMirrorConnectionNames`);
+  bool(r['showMainOnSecondary'], `${field}.showMainOnSecondary`);
+  oneOf(r['continuations'], ContinuationReferenceModes, `${field}.continuations`);
+  oneOf(r['potentialConnectors'], PotentialConnectorReferenceModes, `${field}.potentialConnectors`);
+  int(
+    r['maxTargetsPerText'],
+    `${field}.maxTargetsPerText`,
+    CrossReferenceLimits.maxTargetsPerTextMin,
+    CrossReferenceLimits.maxTargetsPerTextMax,
+  );
+}
+
+/** Ergebnis einer ladetoleranten Normalisierung. `warnings`: Pfade mit Grund, z. B. `settings.crossReferences.contactMirror: invalid`. */
+export interface NormalizedSettings<T> {
+  readonly value: T;
+  readonly warnings: readonly string[];
+}
+
+function isRecord(v: unknown): v is Readonly<Record<string, unknown>> {
+  return typeof v === 'object' && v !== null && !Array.isArray(v);
+}
+
+function isOneOf<T extends string>(v: unknown, allowed: readonly T[]): v is T {
+  return typeof v === 'string' && (allowed as readonly string[]).includes(v);
+}
+
+/**
+ * Ladetolerante Normalisierung von `crossReferences`. Gibt immer gültige Einstellungen zurück
+ * (neues Objekt, Eingabe bleibt unverändert). Gleiche Eingabe → gleiches Ergebnis.
+ */
+export function normalizeCrossReferenceSettings(
+  value: unknown,
+  field = 'crossReferences',
+): NormalizedSettings<CrossReferenceSettings> {
+  const d = DefaultCrossReferenceSettings;
+  if (!isRecord(value)) {
+    return {
+      value: { ...d },
+      warnings: [`${field}: ${value === undefined ? 'missing' : 'invalid'}`],
+    };
+  }
+  const warnings: string[] = [];
+  for (const k of Object.keys(value).sort()) {
+    if (!(Keys as readonly string[]).includes(k)) warnings.push(`${field}.${k}: unknownField`);
+  }
+  function pick<T>(key: (typeof Keys)[number], valid: (v: unknown) => v is T, fallback: T): T {
+    const v = value as Readonly<Record<string, unknown>>;
+    const raw = v[key];
+    if (raw === undefined) {
+      warnings.push(`${field}.${key}: missing`);
+      return fallback;
+    }
+    if (!valid(raw)) {
+      warnings.push(`${field}.${key}: invalid`);
+      return fallback;
+    }
+    return raw;
+  }
+  const isBool = (v: unknown): v is boolean => typeof v === 'boolean';
+  const isTargets = (v: unknown): v is number =>
+    typeof v === 'number' &&
+    Number.isSafeInteger(v) &&
+    v >= CrossReferenceLimits.maxTargetsPerTextMin &&
+    v <= CrossReferenceLimits.maxTargetsPerTextMax;
+  const result: CrossReferenceSettings = {
+    contactMirror: pick(
+      'contactMirror',
+      (v): v is CrossReferenceSettings['contactMirror'] => isOneOf(v, ContactMirrorModes),
+      d.contactMirror,
+    ),
+    contactMirrorConnectionNames: pick(
+      'contactMirrorConnectionNames',
+      isBool,
+      d.contactMirrorConnectionNames,
+    ),
+    showMainOnSecondary: pick('showMainOnSecondary', isBool, d.showMainOnSecondary),
+    continuations: pick(
+      'continuations',
+      (v): v is CrossReferenceSettings['continuations'] => isOneOf(v, ContinuationReferenceModes),
+      d.continuations,
+    ),
+    potentialConnectors: pick(
+      'potentialConnectors',
+      (v): v is CrossReferenceSettings['potentialConnectors'] =>
+        isOneOf(v, PotentialConnectorReferenceModes),
+      d.potentialConnectors,
+    ),
+    maxTargetsPerText: pick('maxTargetsPerText', isTargets, d.maxTargetsPerText),
+  };
+  return { value: result, warnings };
+}
+
+/**
+ * Ladetolerante Normalisierung der gelesenen Projekteinstellungen: nur die Gruppe `crossReferences`
+ * wird ergänzt bzw. bereinigt, alles andere bleibt unverändert (und wird danach streng geprüft).
+ * Kein Objekt → unverändert zurück (die strenge Prüfung meldet den Fehler).
+ */
+export function normalizeLoadedSettings(raw: unknown): NormalizedSettings<ProjectSettings> {
+  if (!isRecord(raw)) return { value: raw as ProjectSettings, warnings: [] };
+  const n = normalizeCrossReferenceSettings(raw['crossReferences'], 'settings.crossReferences');
+  if (n.warnings.length === 0) return { value: raw as unknown as ProjectSettings, warnings: [] };
+  return {
+    value: { ...(raw as unknown as ProjectSettings), crossReferences: n.value },
+    warnings: n.warnings,
+  };
+}
