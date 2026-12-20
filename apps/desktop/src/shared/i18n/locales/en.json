@@ -335,7 +335,8 @@
     "device": {
       "duplicateProductCode": "Designation -{{code}} occurs {{count}} times: {{devices}}.",
       "missingDesignation": "Device without designation ({{device}}).",
-      "duplicateConnectionName": "Connection {{connection}} occurs {{count}} times on {{device}}."
+      "duplicateConnectionName": "Connection {{connection}} occurs {{count}} times on {{device}}.",
+      "secondaryWithoutMain": "{{device}} has contacts ({{count}} secondary representations) but no main representation – no cross-references."
     },
     "wireNumber": {
       "inconsistent": "Net \"{{net}}\" has different wire numbers: {{numbers}}.",
@@ -369,7 +370,8 @@
       "device": {
         "duplicateProductCode": "Same product code on different devices (duplicate designation).",
         "missingDesignation": "Device with representation but without designation.",
-        "duplicateConnectionName": "Same connection name more than once on a device."
+        "duplicateConnectionName": "Same connection name more than once on a device.",
+        "secondaryWithoutMain": "Device with contacts (secondary representations) but no main representation."
       },
       "wireNumber": {
         "inconsistent": "Wires of one net carry different numbers.",

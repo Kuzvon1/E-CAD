@@ -26,10 +26,17 @@ function mixed() {
   return { state: s.state(), p1, p2, pe, w1, w2, k1 };
 }
 
+/**
+ * Die Kontakte in `mixed()` haben keine Spule (Scenario legt Nebendarstellungen an) und melden daher
+ * `device.secondaryWithoutMain` (eigener Test in deviceSecondaryWithoutMain.test.ts). Für die
+ * Ablauftests ausgeschaltet.
+ */
+const noXref = { 'device.secondaryWithoutMain': false } as const;
+
 describe('runRuleCheck – Ablauf', () => {
   it('eine Prüffunktion je Code, Tabelle vollständig', () => {
     expect(Object.keys(RuleCheckFunctions).sort()).toEqual([...RuleCodes].sort());
-    expect(RuleCodes).toHaveLength(17);
+    expect(RuleCodes).toHaveLength(18);
     for (const code of RuleCodes) expect(RuleDefinitions[code].code).toBe(code);
   });
 
@@ -47,7 +54,7 @@ describe('runRuleCheck – Ablauf', () => {
 
   it('sortiert nach Schwere, Seite, Code; Zähler stimmen; deterministisch', () => {
     const { state, w1, w2, pe } = mixed();
-    const r = check(state);
+    const r = check(state, { enabled: noXref });
     expect(r.messages.map((m) => m.code)).toEqual([
       'wire.openEnd',
       'wire.openEnd',
@@ -57,13 +64,13 @@ describe('runRuleCheck – Ablauf', () => {
     expect(r.messages[1]?.targets[0]).toMatchObject({ objectId: w2.id });
     expect(r.messages[2]?.targets[0]).toEqual({ type: 'potential', potentialId: pe.id });
     expect(r.counts).toEqual({ error: 2, warning: 1, info: 0 });
-    expect(check(state)).toEqual(r);
+    expect(check(state, { enabled: noXref })).toEqual(r);
   });
 
   it('Optionen: Regel abschalten, Schwere ändern', () => {
     const { state } = mixed();
     const r = check(state, {
-      enabled: { 'wire.openEnd': false },
+      enabled: { ...noXref, 'wire.openEnd': false },
       severity: { 'potential.unused': 'info' },
     });
     expect(r.messages.map((m) => `${m.severity} ${m.code}`)).toEqual(['info potential.unused']);
@@ -72,7 +79,7 @@ describe('runRuleCheck – Ablauf', () => {
 
   it('Seitenauswahl: nur Befunde der Seite, projektweite bleiben', () => {
     const { state, p2, w2 } = mixed();
-    const r = check(state, { pageIds: [p2.id] });
+    const r = check(state, { pageIds: [p2.id], enabled: noXref });
     expect(r.messages.map((m) => m.code)).toEqual(['wire.openEnd', 'potential.unused']);
     expect(r.messages[0]?.targets[0]).toMatchObject({ objectId: w2.id });
   });

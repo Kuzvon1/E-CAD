@@ -15,6 +15,7 @@ import type {
  * - `info` für Hinweise ohne Fehlercharakter (schräge Segmente, Anschluss neben Raster,
  *   zusammengeführte Potenziale – z. B. Sternpunkt hinter verriegelten Stern-/Dreieckschützen).
  * `wire.notOrthogonal` und `connection.offGrid` sind standardmäßig aus (Zeichenstil, kein Fehler).
+ * `device.secondaryWithoutMain` (M4) ist `info`: Kontakte ohne Spule zeigen keinen Querverweis.
  *
  * Kategorien: Knoten- und Leitungsnummern-Regeln gehören zur Kategorie `wire`, Unterbrechungsstellen
  * und Potenzialdefinitionen zu `net`.
@@ -44,4 +45,7 @@ export const RuleDefinitions: RuleDefinitionTable = Object.freeze({
   'device.duplicateConnectionName': def('device.duplicateConnectionName', 'device', 'warning'),
   'wireNumber.inconsistent': def('wireNumber.inconsistent', 'wire', 'warning'),
   'wireNumber.duplicate': def('wireNumber.duplicate', 'wire', 'warning'),
+  // M4: Hinweis, kein Fehler – fehlende Hauptdarstellung kann gewollt sein (z. B. Spule noch nicht
+  // gezeichnet oder auf einem anderen Teilprojekt).
+  'device.secondaryWithoutMain': def('device.secondaryWithoutMain', 'device', 'info'),
 });

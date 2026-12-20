@@ -15,6 +15,7 @@ import { checkContinuationUnpaired } from './continuationUnpaired';
 import { checkDeviceDuplicateConnectionName } from './deviceDuplicateConnectionName';
 import { checkDeviceDuplicateProductCode } from './deviceDuplicateProductCode';
 import { checkDeviceMissingDesignation } from './deviceMissingDesignation';
+import { checkDeviceSecondaryWithoutMain } from './deviceSecondaryWithoutMain';
 import { checkJunctionCrossWithoutDot } from './junctionCrossWithoutDot';
 import { checkNetPotentialsMerged } from './netPotentialsMerged';
 import { checkNetShortCircuit } from './netShortCircuit';
@@ -46,6 +47,7 @@ export const RuleCheckFunctions: Readonly<Record<RuleCode, RuleCheckFunction>> =
   'device.duplicateConnectionName': checkDeviceDuplicateConnectionName,
   'wireNumber.inconsistent': checkWireNumberInconsistent,
   'wireNumber.duplicate': checkWireNumberDuplicate,
+  'device.secondaryWithoutMain': checkDeviceSecondaryWithoutMain,
 });
 
 /** i18n-Schlüssel des Meldungstexts (`ruleCheck.` + Code). */
