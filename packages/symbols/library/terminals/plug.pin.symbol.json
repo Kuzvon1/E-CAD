@@ -64,7 +64,7 @@
     "en": "Plug pin"
   },
   "representation": "multiLine",
-  "revision": 1,
+  "revision": 2,
   "textSlots": [
     {
       "hAlign": "right",
@@ -90,6 +90,19 @@
       },
       "rotation": 0,
       "source": "device.description",
+      "vAlign": "middle"
+    },
+    {
+      "hAlign": "left",
+      "height": 250,
+      "keepUpright": true,
+      "key": "entryName",
+      "position": {
+        "x": 350,
+        "y": 350
+      },
+      "rotation": 0,
+      "source": "strip.entryName",
       "vAlign": "middle"
     }
   ]

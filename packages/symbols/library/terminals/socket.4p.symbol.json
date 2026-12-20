@@ -1,0 +1,232 @@
+{
+  "categoryId": "terminals",
+  "connections": [
+    {
+      "defaultName": "1",
+      "direction": "down",
+      "id": "c1",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 1200
+      }
+    },
+    {
+      "defaultName": "2",
+      "direction": "down",
+      "id": "c2",
+      "nameLabel": null,
+      "position": {
+        "x": 800,
+        "y": 1200
+      }
+    },
+    {
+      "defaultName": "3",
+      "direction": "down",
+      "id": "c3",
+      "nameLabel": null,
+      "position": {
+        "x": 1600,
+        "y": 1200
+      }
+    },
+    {
+      "defaultName": "4",
+      "direction": "down",
+      "id": "c4",
+      "nameLabel": null,
+      "position": {
+        "x": 2400,
+        "y": 1200
+      }
+    }
+  ],
+  "description": {
+    "de": "Steckdose, 4-polig, allpolige Darstellung.",
+    "en": "Socket, 4-pole, multi-line representation."
+  },
+  "functionKind": "socketPin",
+  "graphics": [
+    {
+      "center": {
+        "x": 0,
+        "y": 400
+      },
+      "kind": "arc",
+      "radius": 200,
+      "startAngle": 0,
+      "stroke": {
+        "lineType": null,
+        "width": null
+      },
+      "sweepAngle": 180000
+    },
+    {
+      "end": {
+        "x": 0,
+        "y": 1200
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 600
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "center": {
+        "x": 800,
+        "y": 400
+      },
+      "kind": "arc",
+      "radius": 200,
+      "startAngle": 0,
+      "stroke": {
+        "lineType": null,
+        "width": null
+      },
+      "sweepAngle": 180000
+    },
+    {
+      "end": {
+        "x": 800,
+        "y": 1200
+      },
+      "kind": "line",
+      "start": {
+        "x": 800,
+        "y": 600
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "center": {
+        "x": 1600,
+        "y": 400
+      },
+      "kind": "arc",
+      "radius": 200,
+      "startAngle": 0,
+      "stroke": {
+        "lineType": null,
+        "width": null
+      },
+      "sweepAngle": 180000
+    },
+    {
+      "end": {
+        "x": 1600,
+        "y": 1200
+      },
+      "kind": "line",
+      "start": {
+        "x": 1600,
+        "y": 600
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "center": {
+        "x": 2400,
+        "y": 400
+      },
+      "kind": "arc",
+      "radius": 200,
+      "startAngle": 0,
+      "stroke": {
+        "lineType": null,
+        "width": null
+      },
+      "sweepAngle": 180000
+    },
+    {
+      "end": {
+        "x": 2400,
+        "y": 1200
+      },
+      "kind": "line",
+      "start": {
+        "x": 2400,
+        "y": 600
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 2400,
+        "y": 800
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 800
+      },
+      "stroke": {
+        "lineType": "dashed",
+        "width": null
+      }
+    }
+  ],
+  "key": "socket.4p",
+  "keywords": ["Steckverbinder", "Kupplung", "Buchse", "socket", "connector"],
+  "name": {
+    "de": "Steckdose, 4-polig",
+    "en": "Socket, 4-pole"
+  },
+  "representation": "multiLine",
+  "revision": 1,
+  "textSlots": [
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "designation",
+      "position": {
+        "x": -400,
+        "y": 700
+      },
+      "rotation": 0,
+      "source": "device.designation",
+      "vAlign": "middle"
+    },
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "description",
+      "position": {
+        "x": -400,
+        "y": 1100
+      },
+      "rotation": 0,
+      "source": "device.description",
+      "vAlign": "middle"
+    },
+    {
+      "hAlign": "left",
+      "height": 250,
+      "keepUpright": true,
+      "key": "entryName",
+      "position": {
+        "x": 2800,
+        "y": 400
+      },
+      "rotation": 0,
+      "source": "strip.entryName",
+      "vAlign": "middle"
+    }
+  ]
+}
