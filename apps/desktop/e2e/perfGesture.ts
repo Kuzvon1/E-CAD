@@ -7,8 +7,10 @@ import { waitForRender } from './helpers';
  *
  * - Harte Grenze: reine Zeichenzeit je gezeichnetem Frame (`RenderStats.lastFrameMs`, Hook
  *   `__ECAD_RENDER_STATS__`), Median ≤ 33,3 ms und p95 ≤ 50 ms mit Interaktions-LOD.
- * - Bildabstände (requestAnimationFrame) und gleitender Mittelwert: nur Annotation; sie hängen an der
- *   Bildwiederholrate und an Fremdlast.
+ * - Lockerer harter Wächter auf den Bildabstand (requestAnimationFrame): Median ≤ 50 ms (≥ 20 Bilder/s).
+ *   Er hängt an Bildwiederholrate und Fremdlast und ist deshalb weit gefasst; er fängt Rückschritte ab,
+ *   die die Zeichenzeit nicht sieht (z. B. teure Arbeit außerhalb des Zeichnens im Frame). p95, max und
+ *   der gleitende Mittelwert bleiben Annotation.
  * - `lastFrameMs` enthält die Rasterung nicht (Canvas zeichnet verzögert). Ein eigener Lauf erzwingt sie
  *   nach jedem Frame mit `getImageData` und protokolliert Zeichenzeit + Rasterung als Messwert.
  */
@@ -33,6 +35,8 @@ export interface GestureResult {
 }
 
 export const DrawTimeLimits = { medianMs: 33.3, p95Ms: 50 } as const;
+/** Lockerer Wächter auf den Bildabstand (Median), siehe Kopfkommentar. */
+export const FrameIntervalLimits = { medianMs: 50 } as const;
 
 /** Führt die Geste einmal aus; mit `raster` wird nach jedem gezeichneten Frame die Rasterung erzwungen. */
 export function measureGesture(page: Page, raster: boolean): Promise<GestureResult> {
@@ -155,7 +159,9 @@ export function summarize(result: GestureResult, avgFrameMs: number): string {
 }
 
 const withinLimits = (r: GestureResult): boolean =>
-  r.draw.median <= DrawTimeLimits.medianMs && r.draw.p95 <= DrawTimeLimits.p95Ms;
+  r.draw.median <= DrawTimeLimits.medianMs &&
+  r.draw.p95 <= DrawTimeLimits.p95Ms &&
+  r.interval.median <= FrameIntervalLimits.medianMs;
 
 async function prepare(page: Page): Promise<void> {
   await page.getByTestId('zoom-fit').click();
@@ -181,7 +187,8 @@ function report(label: string, text: string): void {
 
 /**
  * Ablauf einer perf-E2E auf der geöffneten Seite:
- * 1. LOD-Lauf, harte Grenze auf die Zeichenzeit (bei Überschreitung bester von zwei Läufen).
+ * 1. LOD-Lauf, harte Grenze auf die Zeichenzeit und lockerer Wächter auf den Bildabstand (bei
+ *    Überschreitung bester von zwei Läufen).
  * 2. optional (`raster`): LOD-Lauf mit erzwungener Rasterung, nur Messwert.
  * 3. volle Darstellung ohne Interaktions-LOD, nur Messwert.
  */
@@ -196,7 +203,9 @@ export async function runPerfScenario(
     report(`${label}-WIEDERHOLUNG`, `erster Lauf über Grenze: ${summarize(run.result, run.avg)}`);
     await prepare(page);
     const retry = await runOnce(page, false);
-    const score = (r: GestureResult): number => r.draw.median * 1000 + r.draw.p95;
+    // Ein Lauf innerhalb aller Grenzen gewinnt, sonst der mit der kleineren Zeichenzeit.
+    const score = (r: GestureResult): number =>
+      (withinLimits(r) ? 0 : 1e9) + r.draw.median * 1000 + r.draw.p95;
     if (score(retry.result) < score(run.result)) run = retry;
   }
   report(label, summarize(run.result, run.avg));
@@ -205,6 +214,7 @@ export async function runPerfScenario(
   expect(run.result.draw.count).toBeGreaterThan(150);
   expect(run.result.draw.median).toBeLessThanOrEqual(DrawTimeLimits.medianMs);
   expect(run.result.draw.p95).toBeLessThanOrEqual(DrawTimeLimits.p95Ms);
+  expect(run.result.interval.median).toBeLessThanOrEqual(FrameIntervalLimits.medianMs);
 
   if (options.raster === true) {
     await prepare(page);
