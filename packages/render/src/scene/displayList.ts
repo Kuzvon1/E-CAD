@@ -91,6 +91,8 @@ export function buildPageDisplayListWith(
     language: context.language,
     purpose: context.purpose,
     symbolLayout: options?.symbolLayout ?? createSymbolLayoutResolver(() => state, metrics),
+    state,
+    wireColors: context.wireColors,
   };
   for (const id of state.getPageObjectIds(pageId)) {
     const object = state.pageObjects.get(id);
@@ -118,12 +120,13 @@ export interface AffectedItems {
 
 /**
  * Inkrementelle Aktualisierung nach Änderungen: baut genau die Items der betroffenen Objekte neu
- * (genannte Objekte, alle Darstellungen genannter Betriebsmittel, alle Instanzen genannter Projektsymbole).
+ * (genannte Objekte, alle Darstellungen genannter Betriebsmittel, alle Instanzen genannter Projektsymbole,
+ * M3: angehängte Leitungen, betroffene Knoten, Verbinder geänderter Potenziale; `collectAffectedObjectIds`).
  * `pageId` beschränkt auf Objekte einer Seite. `state` ist der Zustand NACH der Änderung.
  */
 export function buildAffectedItems(
   state: SceneContext['state'],
-  context: Pick<SceneContext, 'language' | 'purpose'>,
+  context: Pick<SceneContext, 'language' | 'purpose'> & Pick<Partial<SceneContext>, 'wireColors'>,
   change: SymbolSceneChange,
   options?: BuildOptions & { readonly pageId?: EntityId | undefined },
 ): AffectedItems {
@@ -134,6 +137,8 @@ export function buildAffectedItems(
     language: context.language,
     purpose: context.purpose,
     symbolLayout: options?.symbolLayout ?? createSymbolLayoutResolver(() => state, metrics),
+    state,
+    wireColors: context.wireColors,
   };
   const changed: DisplayItem[] = [];
   const removedObjectIds: EntityId[] = [];

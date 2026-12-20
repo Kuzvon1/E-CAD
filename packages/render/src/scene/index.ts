@@ -8,3 +8,4 @@ export * from './symbol';
 export * from './text';
 export { r, r4 } from './round';
 export * from './json';
+export * from './wiring';
