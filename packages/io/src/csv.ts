@@ -100,7 +100,13 @@ export const serializeCsv: SerializeCsv = (
   dialect: CsvDialect,
 ): EcadResult<Uint8Array> => {
   if (!(CsvDialects as readonly string[]).includes(dialect)) {
-    return err(csvError('unknownDialect', { dialect: typeof dialect === 'string' ? dialect : '?' }, 'Unknown CSV dialect'));
+    return err(
+      csvError(
+        'unknownDialect',
+        { dialect: typeof dialect === 'string' ? dialect : '?' },
+        'Unknown CSV dialect',
+      ),
+    );
   }
   const def = CsvDialectDefinitions[dialect];
   const problem = checkCsvTable(table);
