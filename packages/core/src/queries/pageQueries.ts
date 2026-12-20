@@ -12,14 +12,16 @@ import type {
   SpatialIndex,
   TextMetricsProvider,
 } from '../contracts/query';
-import { boxContains } from '../geometry/box';
+import { boxContains, boxFromPoints } from '../geometry/box';
 import { roundCoord } from '../geometry/angle';
 import { getObjectBounds } from '../model/bounds';
 import { createObjectComparator } from '../model/state';
 import { createSpatialIndex } from '../spatial/rtree';
 import { createSymbolLayoutResolver } from '../symbols/resolver';
 import { objectDistance, objectIntersectsBox, type GeometryContext } from './hit';
-import { snapCandidates } from './snap';
+import { snapCandidates, snapOnPolyline } from './snap';
+import { layoutConnector, layoutWire } from '../wiring/layout';
+import type { ConnectorObject, WireObject } from '../contracts/wiring';
 
 interface PageIndex {
   readonly tree: SpatialIndex<EntityId>;
@@ -55,11 +57,21 @@ export function createPageQueries(
 
   const layerWidth = (layerId: EntityId): number => state.layers.get(layerId)?.lineWidth ?? 0;
   const symbolLayout = createSymbolLayoutResolver(() => state, metrics, options.createFormatter);
-  const geomCtx: GeometryContext = { metrics, layerLineWidth: layerWidth, symbolLayout };
+  const wireLayout = (w: WireObject) => layoutWire(state, w, metrics);
+  const connectorLayout = (c: ConnectorObject) => layoutConnector(state, c, metrics);
+  const geomCtx: GeometryContext = {
+    metrics,
+    layerLineWidth: layerWidth,
+    symbolLayout,
+    wireLayout,
+    connectorLayout,
+  };
   const boundsOf = (o: PageObject): Box =>
     getObjectBounds(o, metrics, {
       resolveLineWidth: layerWidth,
       resolveSymbolLayout: symbolLayout,
+      resolveWireLayout: wireLayout,
+      resolveConnectorLayout: connectorLayout,
     });
 
   function pageIndex(pageId: EntityId): PageIndex {
@@ -141,8 +153,14 @@ export function createPageQueries(
         if (o === undefined || !interactive(o)) continue;
         const full = idx.boxes.get(id);
         if (full === undefined) continue;
-        // Symbole: `inside` gilt gegen die Grafik (Texte dürfen aus dem Rahmen ragen).
-        const b = o.kind === 'symbol' ? (symbolLayout(o)?.graphicBounds ?? full) : full;
+        // Symbole: `inside` gilt gegen die Grafik (Texte dürfen aus dem Rahmen ragen), Leitungen gegen
+        // den Linienzug (Beschriftung darf herausragen).
+        const b =
+          o.kind === 'symbol'
+            ? (symbolLayout(o)?.graphicBounds ?? full)
+            : o.kind === 'wire'
+              ? (boxFromPoints(wireLayout(o).points) ?? full)
+              : full;
         if (mode === 'inside' ? boxContains(box, b) : objectIntersectsBox(o, box, geomCtx)) {
           out.push(id);
         }
@@ -162,6 +180,14 @@ export function createPageQueries(
           maxY: point.y + tol,
         };
         let bestConnection: { d: number; id: EntityId; x: number; y: number } | null = null;
+        let bestJunction: { d: number; id: EntityId; x: number; y: number } | null = null;
+        let bestWire: { d: number; id: EntityId; x: number; y: number } | null = null;
+        const better = (
+          cur: { d: number; id: EntityId } | null,
+          d: number,
+          id: EntityId,
+        ): boolean => cur === null || d < cur.d || (d === cur.d && id < cur.id);
+        const wantWire = objectKinds.includes('wire');
         let best: {
           d: number;
           prio: number;
@@ -174,6 +200,12 @@ export function createPageQueries(
           if (options.excludeIds?.has(id) === true) continue;
           const o = state.pageObjects.get(id);
           if (o === undefined || !interactive(o)) continue;
+          if (o.kind === 'wire' && wantWire) {
+            const hit = snapOnPolyline(wireLayout(o).points, point, options.gridSize);
+            if (hit !== null && hit.distance <= tol && better(bestWire, hit.distance, id)) {
+              bestWire = { d: hit.distance, id, x: hit.point.x, y: hit.point.y };
+            }
+          }
           for (const c of snapCandidates(o, o.kind === 'symbol' ? symbolLayout(o) : null)) {
             const prio = objectKinds.indexOf(c.kind);
             if (prio < 0) continue;
@@ -192,6 +224,11 @@ export function createPageQueries(
               }
               continue;
             }
+            if (c.kind === 'junction') {
+              // Knoten und Verbinder-Anschlüsse: Vorrang vor Leitung und M1-Arten
+              if (better(bestJunction, d, id)) bestJunction = { d, id, x, y };
+              continue;
+            }
             if (
               best === null ||
               d < best.d ||
@@ -207,6 +244,16 @@ export function createPageQueries(
             kind: 'connection',
             sourceId: bestConnection.id,
           };
+        }
+        if (bestJunction !== null) {
+          return {
+            point: { x: bestJunction.x, y: bestJunction.y },
+            kind: 'junction',
+            sourceId: bestJunction.id,
+          };
+        }
+        if (bestWire !== null) {
+          return { point: { x: bestWire.x, y: bestWire.y }, kind: 'wire', sourceId: bestWire.id };
         }
         if (best !== null) {
           return { point: { x: best.x, y: best.y }, kind: best.kind, sourceId: best.id };
@@ -295,6 +342,27 @@ export function createPageQueries(
             touched.add(c.after.pageId);
           }
         }
+      }
+      // Abhängige Hüllkörper: Leitungen an geänderten Ankerobjekten, Verbinder geänderter Potenziale
+      const dependents = new Set<EntityId>();
+      for (const c of delta.changes) {
+        if (c.kind === 'pageObject') {
+          if (c.before?.kind === 'wire' || c.after?.kind === 'wire') continue;
+          for (const wid of prev.getAttachedWireIds(c.id)) dependents.add(wid);
+          for (const wid of next.getAttachedWireIds(c.id)) dependents.add(wid);
+        } else if (c.kind === 'potential') {
+          for (const oid of next.getPotentialConnectorIds(c.id)) dependents.add(oid);
+        }
+      }
+      for (const c of delta.changes) if (c.kind === 'pageObject') dependents.delete(c.id);
+      for (const oid of dependents) {
+        const o = next.pageObjects.get(oid);
+        if (o === undefined) continue;
+        const idx = pages.get(o.pageId);
+        if (idx === undefined) continue;
+        const box = boundsOf(o);
+        idx.tree.update(oid, box);
+        idx.boxes.set(oid, box);
       }
       // Absicherung gegen verpasste Ereignisse: Größe muss zum Seitenindex passen
       for (const pageId of touched) {

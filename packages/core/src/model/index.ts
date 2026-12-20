@@ -8,3 +8,6 @@ export * from './functionKinds';
 export * from './state';
 export * from './symbolValidate';
 export * from './validate';
+export * from './wiringIndex';
+export * from './wiringReferences';
+export * from './wiringValidate';

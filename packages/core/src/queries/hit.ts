@@ -15,6 +15,14 @@ import {
 } from '../geometry/distance';
 import { computeDimensionGeometry } from '../model/dimension';
 import { layoutText } from '../text/layout';
+import {
+  JunctionLimits,
+  type ConnectorLayout,
+  type ConnectorObject,
+  type WireLayout,
+  type WireObject,
+} from '../contracts/wiring';
+import { wireLabelTextInput } from '../wiring/layout';
 
 /** Kontext für exakte Geometrieabfragen. */
 export interface GeometryContext {
@@ -24,11 +32,46 @@ export interface GeometryContext {
   /** Aufgelöste Lage von Symbolinstanzen; fehlt sie, zählt der Einfügepunkt (Abstand) bzw. nichts (Rahmen). */
   readonly symbolLayout?:
     ((instance: SymbolInstanceObject) => SymbolInstanceLayout | null) | undefined;
+  /** Aufgelöste Lage von Leitungen (Endpunkte aus den Ankern); fehlt sie, zählen nur die Knickpunkte. */
+  readonly wireLayout?: ((wire: WireObject) => WireLayout | null) | undefined;
+  /** Aufgelöste Lage von Verbindern; fehlt sie, zählt der Anschlusspunkt. */
+  readonly connectorLayout?: ((connector: ConnectorObject) => ConnectorLayout | null) | undefined;
 }
 
 export function strokeWidthOf(o: PageObject, ctx: GeometryContext): number {
-  if (o.kind === 'text' || o.kind === 'symbol') return 0;
-  return o.stroke.width ?? ctx.layerLineWidth(o.layerId);
+  switch (o.kind) {
+    case 'text':
+    case 'symbol':
+    case 'junction':
+    case 'potentialConnector':
+    case 'continuation':
+      return 0;
+    default:
+      return o.stroke.width ?? ctx.layerLineWidth(o.layerId);
+  }
+}
+
+/** Linienzug einer Leitung (mit Endpunkten, wenn die Lage auflösbar ist). */
+function wirePolyline(o: WireObject, ctx: GeometryContext): readonly Vec2[] {
+  const layout = ctx.wireLayout?.(o) ?? null;
+  if (layout !== null) return layout.points;
+  const pts: Vec2[] = [];
+  if (o.from.type === 'free') pts.push(o.from.point);
+  pts.push(...o.vertices);
+  if (o.to.type === 'free') pts.push(o.to.point);
+  return pts;
+}
+
+function wireLabelPolygon(o: WireObject, ctx: GeometryContext): Vec2[] | null {
+  const label = ctx.wireLayout?.(o)?.label ?? null;
+  return label === null ? null : textPolygon(wireLabelTextInput(label), ctx.metrics);
+}
+
+function polylineDistance(p: Vec2, pts: readonly Vec2[]): number {
+  if (pts.length === 0) return Number.POSITIVE_INFINITY;
+  const only = pts[0];
+  if (pts.length === 1 && only !== undefined) return Math.hypot(p.x - only.x, p.y - only.y);
+  return distancePointToPolyline(p, pts, false);
 }
 
 /** Punkt im (beliebigen) Polygon, Strahlverfahren. */
@@ -239,6 +282,14 @@ function resolvedTextInput(
 function symbolDistance(o: SymbolInstanceObject, p: Vec2, ctx: GeometryContext): number {
   const layout = ctx.symbolLayout?.(o) ?? null;
   if (layout === null) return Math.hypot(p.x - o.position.x, p.y - o.position.y);
+  return graphicsDistance(layout, p, ctx);
+}
+
+function graphicsDistance(
+  layout: Pick<SymbolInstanceLayout, 'graphics' | 'texts'>,
+  p: Vec2,
+  ctx: GeometryContext,
+): number {
   let best = Number.POSITIVE_INFINITY;
   for (const g of layout.graphics) {
     if (g.kind === 'text') continue;
@@ -255,6 +306,14 @@ function symbolDistance(o: SymbolInstanceObject, p: Vec2, ctx: GeometryContext):
 function symbolIntersectsBox(o: SymbolInstanceObject, box: Box, ctx: GeometryContext): boolean {
   const layout = ctx.symbolLayout?.(o) ?? null;
   if (layout === null) return boxContainsPoint(box, o.position);
+  return graphicsIntersectBox(layout, box, ctx);
+}
+
+function graphicsIntersectBox(
+  layout: Pick<SymbolInstanceLayout, 'graphics' | 'texts'>,
+  box: Box,
+  ctx: GeometryContext,
+): boolean {
   for (const g of layout.graphics) {
     if (g.kind === 'text') continue;
     const b = boxExpand(box, symbolGraphicHalfWidth(g));
@@ -334,6 +393,25 @@ export function objectDistance(o: PageObject, p: Vec2, ctx: GeometryContext): nu
     }
     case 'symbol':
       return symbolDistance(o, p, ctx);
+    case 'wire': {
+      let best = sub(polylineDistance(p, wirePolyline(o, ctx)));
+      const label = wireLabelPolygon(o, ctx);
+      if (label !== null) {
+        best = Math.min(best, pointInPolygon(p, label) ? 0 : distanceToPolygonBoundary(p, label));
+      }
+      return best;
+    }
+    case 'junction':
+      return Math.max(
+        0,
+        Math.hypot(p.x - o.position.x, p.y - o.position.y) - JunctionLimits.dotRadius,
+      );
+    case 'potentialConnector':
+    case 'continuation': {
+      const layout = ctx.connectorLayout?.(o) ?? null;
+      if (layout === null) return Math.hypot(p.x - o.position.x, p.y - o.position.y);
+      return graphicsDistance(layout, p, ctx);
+    }
   }
 }
 
@@ -364,5 +442,18 @@ export function objectIntersectsBox(o: PageObject, box: Box, ctx: GeometryContex
     }
     case 'symbol':
       return symbolIntersectsBox(o, box, ctx);
+    case 'wire': {
+      if (polylineIntersectsBox(wirePolyline(o, ctx), false, b)) return true;
+      const label = wireLabelPolygon(o, ctx);
+      return label !== null && polygonIntersectsBox(label, box);
+    }
+    case 'junction':
+      return circleIntersectsBox(o.position, JunctionLimits.dotRadius, box, true);
+    case 'potentialConnector':
+    case 'continuation': {
+      const layout = ctx.connectorLayout?.(o) ?? null;
+      if (layout === null) return boxContainsPoint(box, o.position);
+      return graphicsIntersectBox(layout, box, ctx);
+    }
   }
 }

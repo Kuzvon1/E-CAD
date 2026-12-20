@@ -13,6 +13,7 @@ import type {
 import type { EcadResult } from '../contracts/errors';
 import type { ProjectSymbol } from '../contracts/symbol';
 import type { TitleBlockTemplate } from '../contracts/titleBlock';
+import type { PotentialDefinition } from '../contracts/wiring';
 import { ecadError, err, ok } from '../result';
 import { canonicalEquals } from './canonical';
 import { getEntity, validateChangeSet } from './changeValidation';
@@ -21,10 +22,12 @@ import {
   createObjectComparator,
   getModelIndex,
   getPageIndex,
+  getWiringIndex,
   makeState,
   updateModelIndex,
   type PageIndex,
 } from './state';
+import { updateWiringIndex } from './wiringIndex';
 
 /** Kehrt ein ChangeSet um: Vorher/Nachher tauschen, Reihenfolge umkehren. */
 export function invertChangeSet(cs: ChangeSet): ChangeSet {
@@ -83,7 +86,9 @@ type Mutable<K extends EntityKind> = K extends 'property'
               ? Map<EntityId, Device>
               : K extends 'projectSymbol'
                 ? Map<EntityId, ProjectSymbol>
-                : never;
+                : K extends 'potential'
+                  ? Map<EntityId, PotentialDefinition>
+                  : never;
 
 function mismatch(index: number, c: EntityChange): EcadResult<never> {
   return err(
@@ -122,6 +127,7 @@ export function applyChangeSet(state: DocumentState, cs: ChangeSet): EcadResult<
   let objects: Map<EntityId, PageObject> | null = null;
   let devices: Map<EntityId, Device> | null = null;
   let projectSymbols: Map<EntityId, ProjectSymbol> | null = null;
+  let potentials: Map<EntityId, PotentialDefinition> | null = null;
   let layerOrderChanged = false;
 
   const edit = <K extends EntityKind>(
@@ -177,6 +183,11 @@ export function applyChangeSet(state: DocumentState, cs: ChangeSet): EcadResult<
         if (c.after === null) projectSymbols.delete(c.id);
         else projectSymbols.set(c.id, c.after);
         break;
+      case 'potential':
+        potentials = edit<'potential'>(potentials, state.potentials);
+        if (c.after === null) potentials.delete(c.id);
+        else potentials.set(c.id, c.after);
+        break;
     }
   }
 
@@ -201,9 +212,11 @@ export function applyChangeSet(state: DocumentState, cs: ChangeSet): EcadResult<
         pageObjects: newObjects,
         devices: devices ?? state.devices,
         projectSymbols: projectSymbols ?? state.projectSymbols,
+        potentials: potentials ?? state.potentials,
       },
       index,
       updateModelIndex(getModelIndex(state), cs.changes),
+      updateWiringIndex(getWiringIndex(state), cs.changes),
     ),
   );
 }

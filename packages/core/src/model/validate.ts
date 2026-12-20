@@ -52,6 +52,13 @@ import {
   stroke,
   validationResult,
 } from './primitives';
+import {
+  checkContinuationFields,
+  checkJunctionFields,
+  checkPotentialConnectorFields,
+  checkWireFields,
+  checkWireSettings,
+} from './wiringValidate';
 
 export { IdPattern, ValidationFailure, invalidChange, validationResult };
 
@@ -89,6 +96,7 @@ export function checkSettings(value: unknown, field = 'settings'): void {
       'gridSize',
       'defaultTextHeight',
       'designation',
+      'wires',
     ],
     field,
   );
@@ -104,6 +112,7 @@ export function checkSettings(value: unknown, field = 'settings'): void {
     PageObjectLimits.maxTextHeight,
   );
   checkDesignationSettings(r['designation'], `${field}.designation`);
+  checkWireSettings(r['wires'], `${field}.wires`);
 }
 
 /** Kennzeichen-Einstellungen (`ProjectSettings.designation`, ab Migration 3). */
@@ -395,6 +404,22 @@ export function checkPageObject(value: unknown, field = 'pageObject'): void {
       }
       break;
     }
+    case 'wire':
+      base(['from', 'to', 'vertices', 'routing', 'attributes', 'stroke', 'label']);
+      checkWireFields(r, field);
+      break;
+    case 'junction':
+      base(['position', 'style']);
+      checkJunctionFields(r, field);
+      break;
+    case 'potentialConnector':
+      base(['position', 'potentialId', 'direction', 'label']);
+      checkPotentialConnectorFields(r, field);
+      break;
+    case 'continuation':
+      base(['position', 'name', 'direction', 'label']);
+      checkContinuationFields(r, field);
+      break;
     default:
       fail('invalidEnum', `${field}.kind`);
   }

@@ -17,6 +17,18 @@ import {
   testSymbolList,
 } from './testSymbols';
 import type { Rng } from './rng';
+import {
+  JunctionStyles,
+  PotentialTypes,
+  WireColorCodes,
+  WireCrossSectionPresets,
+  WiringPageObjectKinds,
+  type PotentialDefinition,
+  type WireEnd,
+  type WireObject,
+} from '../contracts/wiring';
+import type { Point } from '../contracts/geometry';
+import { ConnectionDirections } from '../contracts/symbol';
 
 /**
  * Erzeugt ein gültiges, zufälliges ChangeSet für `state` (Property-Tests: Inversion, Komposition,
@@ -46,7 +58,38 @@ export function generateRandomChangeSet(
     if (objectIds.length === 0) return undefined;
     return state.pageObjects.get(rng.pick(objectIds));
   };
-  const graphicIds = objectIds.filter((id) => state.pageObjects.get(id)?.kind !== 'symbol');
+  const isWiring = (kind: string | undefined): boolean =>
+    kind !== undefined && (WiringPageObjectKinds as readonly string[]).includes(kind);
+  const graphicIds = objectIds.filter((id) => {
+    const kind = state.pageObjects.get(id)?.kind;
+    return kind !== 'symbol' && !isWiring(kind);
+  });
+  /** Objekte, auf die im Set neue Leitungen verweisen (dürfen nicht gelöscht werden). */
+  const anchoredInCs = new Set<string>();
+  /** Neue Leitungen je Knoten im Set (Belegungsgrenze). */
+  const newWiresAt = new Map<string, number>();
+  /** Potenziale, die im Set von neuen Verbindern benutzt werden. */
+  const usedPotentials = new Set<string>();
+  /** Löscht `o` samt angehängter Leitungen; `false`, wenn das nicht konfliktfrei geht. */
+  const deleteWithWires = (o: PageObject): boolean => {
+    if (anchoredInCs.has(o.id)) return false;
+    const wires = state.getAttachedWireIds(o.id);
+    if (wires.some((w) => touched.has(`pageObject\u0000${w}`))) return false;
+    if (!claim('pageObject', o.id)) return false;
+    for (const w of wires) {
+      const before = state.pageObjects.get(w);
+      if (before !== undefined && claim('pageObject', w)) {
+        changes.push({ kind: 'pageObject', id: w, before, after: null });
+      }
+    }
+    changes.push({ kind: 'pageObject', id: o.id, before: o, after: null });
+    return true;
+  };
+  /** Knickpunkt neben jedem Anker (Anker liegen auf dem 4-mm- bzw. 2-mm-Raster). */
+  const vertexPoint = (): Point => ({
+    x: rng.int(10, 90) * 400 + 100,
+    y: rng.int(10, 60) * 400 + 100,
+  });
   const pickGraphic = (): PageObject | undefined => {
     if (graphicIds.length === 0) return undefined;
     return state.pageObjects.get(rng.pick(graphicIds));
@@ -57,7 +100,7 @@ export function generateRandomChangeSet(
 
   const ops = rng.int(1, 4);
   for (let n = 0; n < ops; n++) {
-    const op = rng.int(0, 16);
+    const op = rng.int(0, 21);
     switch (op) {
       case 0:
       case 1: {
@@ -81,12 +124,13 @@ export function generateRandomChangeSet(
       case 2: {
         // Objekt ändern (gleiche ID, neue Geometrie/Stil, evtl. Layer/z)
         const o = pickGraphic();
-        if (o === undefined || o.kind === 'symbol' || !claim('pageObject', o.id)) break;
+        if (o === undefined || o.kind === 'symbol' || isWiring(o.kind)) break;
+        if (!claim('pageObject', o.id)) break;
         const layerId = rng.bool(0.3) ? rng.pick(layerIds) : o.layerId;
         const after = createRandomObject(
           rng,
           { id: o.id, pageId: o.pageId, layerId, z: rng.bool() ? o.z : rng.int(-5, 500) },
-          o.kind,
+          o.kind as GraphicObjectKind,
         );
         changes.push({ kind: 'pageObject', id: o.id, before: o, after });
         break;
@@ -96,8 +140,8 @@ export function generateRandomChangeSet(
         const count = rng.int(1, 4);
         for (let i = 0; i < count; i++) {
           const o = pickObject();
-          if (o === undefined || !claim('pageObject', o.id)) continue;
-          changes.push({ kind: 'pageObject', id: o.id, before: o, after: null });
+          if (o === undefined || touched.has(`pageObject\u0000${o.id}`)) continue;
+          deleteWithWires(o);
         }
         break;
       }
@@ -230,6 +274,9 @@ export function generateRandomChangeSet(
             [...state.structureNodes.values()].some((c) => c.parentId === nid) ||
             [...state.pages.values()].some(
               (p) => p.functionNodeId === nid || p.locationNodeId === nid,
+            ) ||
+            [...state.devices.values()].some(
+              (d) => d.functionNodeId === nid || d.locationNodeId === nid,
             );
           if (inUse || !claim('structureNode', nid)) break;
           changes.push({ kind: 'structureNode', id: nid, before: node, after: null });
@@ -379,11 +426,20 @@ export function generateRandomChangeSet(
         ) {
           break;
         }
+        if (
+          ids.some(
+            (oid) =>
+              anchoredInCs.has(oid) ||
+              state.getAttachedWireIds(oid).some((w) => touched.has(`pageObject\u0000${w}`)),
+          )
+        ) {
+          break;
+        }
         for (const oid of ids) {
           const o = state.pageObjects.get(oid);
-          if (o !== undefined && claim('pageObject', oid)) {
+          if (o !== undefined) {
             usedPages.add(o.pageId);
-            changes.push({ kind: 'pageObject', id: oid, before: o, after: null });
+            deleteWithWires(o);
           }
         }
         changes.push({ kind: 'device', id: did, before: dev, after: null });
@@ -415,6 +471,243 @@ export function generateRandomChangeSet(
         const before = state.projectSymbols.get(sid);
         if (before === undefined || !claim('projectSymbol', sid)) break;
         changes.push({ kind: 'projectSymbol', id: sid, before, after: null });
+        break;
+      }
+      case 17:
+      case 18: {
+        // Leitung zwischen zwei Ankern derselben Seite (Anschluss, Knoten, Verbinder, frei)
+        if (pageIds.length === 0) break;
+        const pageId = rng.pick(pageIds);
+        if (deletedPages.has(pageId)) break;
+        const anchors: WireEnd[] = [];
+        for (const oid of state.getPageObjectIds(pageId)) {
+          if (touched.has(`pageObject\u0000${oid}`)) continue;
+          const o = state.pageObjects.get(oid);
+          if (o === undefined) continue;
+          if (o.kind === 'symbol') {
+            const sym = state.projectSymbols.get(o.symbolId);
+            for (const c of sym?.definition.connections ?? []) {
+              anchors.push({ type: 'connection', objectId: o.id, connectionId: c.id });
+            }
+          } else if (o.kind === 'junction') {
+            const n = state.getAttachedWireIds(o.id).length + (newWiresAt.get(o.id) ?? 0);
+            if (n < 4) anchors.push({ type: 'junction', objectId: o.id });
+          } else if (o.kind === 'potentialConnector' || o.kind === 'continuation') {
+            anchors.push({ type: 'connector', objectId: o.id });
+          }
+        }
+        const freeEnd = (): WireEnd => ({
+          type: 'free',
+          point: { x: rng.int(10, 90) * 400, y: rng.int(10, 60) * 400 },
+        });
+        const pickEnd = (): WireEnd =>
+          anchors.length > 0 && rng.bool(0.8) ? rng.pick(anchors) : freeEnd();
+        const from = pickEnd();
+        let to = pickEnd();
+        const key = (e: WireEnd): string =>
+          e.type === 'free'
+            ? `f${String(e.point.x)},${String(e.point.y)}`
+            : `${e.objectId}/${e.type === 'connection' ? e.connectionId : ''}`;
+        if (key(from) === key(to)) to = freeEnd();
+        if (key(from) === key(to)) break;
+        // gleicher Knoten an beiden Enden ist ausgeschlossen (verschiedene Schlüssel)
+        if (from.type === 'junction' && to.type === 'junction' && from.objectId === to.objectId) {
+          break;
+        }
+        const id = generateId();
+        if (!claim('pageObject', id)) break;
+        const vertices: Point[] = [];
+        const nv = rng.int(1, 3);
+        for (let i = 0; i < nv; i++) {
+          const v = vertexPoint();
+          const prev = vertices[vertices.length - 1];
+          if (prev?.x !== v.x || prev.y !== v.y) vertices.push(v);
+        }
+        const numbered = rng.bool(0.4);
+        const wire: WireObject = {
+          id,
+          pageId,
+          layerId: BuiltinIds.layers.wires,
+          z: state.getPageObjectIds(pageId).length + n,
+          kind: 'wire',
+          from,
+          to,
+          vertices,
+          routing: rng.pick(['auto', 'manual'] as const),
+          attributes: {
+            number: numbered ? String(rng.int(1, 999)) : '',
+            numberSource: numbered ? rng.pick(['auto', 'manual'] as const) : 'none',
+            crossSection: rng.bool(0.5) ? rng.pick(WireCrossSectionPresets) : null,
+            color: rng.bool(0.5) ? rng.pick(WireColorCodes) : rng.bool(0.2) ? 'GNYE' : null,
+          },
+          stroke: { color: null, width: rng.bool(0.8) ? null : 35, lineType: null },
+          label: rng.bool(0.8)
+            ? null
+            : { offset: { x: rng.int(-300, 300), y: 0 }, visible: rng.bool() },
+        };
+        for (const e of [from, to]) {
+          if (e.type === 'free') continue;
+          anchoredInCs.add(e.objectId);
+          if (e.type === 'junction')
+            newWiresAt.set(e.objectId, (newWiresAt.get(e.objectId) ?? 0) + 1);
+        }
+        usedPages.add(pageId);
+        changes.push({ kind: 'pageObject', id, before: null, after: wire });
+        break;
+      }
+      case 19: {
+        // Knoten, Potenzialverbinder oder Unterbrechungsstelle platzieren
+        if (pageIds.length === 0) break;
+        const pageId = rng.pick(pageIds);
+        if (deletedPages.has(pageId)) break;
+        const id = generateId();
+        if (!claim('pageObject', id)) break;
+        const base = {
+          id,
+          pageId,
+          z: state.getPageObjectIds(pageId).length + 100 + n,
+          position: { x: rng.int(10, 90) * 400, y: rng.int(10, 60) * 400 },
+        };
+        const which = rng.int(0, 2);
+        if (which === 0) {
+          changes.push({
+            kind: 'pageObject',
+            id,
+            before: null,
+            after: {
+              ...base,
+              layerId: BuiltinIds.layers.wires,
+              kind: 'junction',
+              style: rng.pick(JunctionStyles),
+            },
+          });
+        } else if (which === 1) {
+          const existing = [...state.potentials.keys()]
+            .sort()
+            .filter((pid) => !touched.has(`potential\u0000${pid}`));
+          let potentialId: string;
+          if (existing.length > 0 && rng.bool(0.6)) {
+            potentialId = rng.pick(existing);
+          } else {
+            potentialId = generateId();
+            if (!claim('potential', potentialId)) break;
+            const def: PotentialDefinition = {
+              id: potentialId,
+              name: `P${potentialId.slice(-6).toUpperCase()}`,
+              type: rng.pick(PotentialTypes),
+              voltage: rng.bool() ? '230 V AC' : '',
+              description: '',
+              defaultColor: rng.bool() ? rng.pick(WireColorCodes) : null,
+              defaultCrossSection: rng.bool() ? 1500 : null,
+            };
+            changes.push({ kind: 'potential', id: potentialId, before: null, after: def });
+          }
+          usedPotentials.add(potentialId);
+          changes.push({
+            kind: 'pageObject',
+            id,
+            before: null,
+            after: {
+              ...base,
+              layerId: BuiltinIds.layers.connectors,
+              kind: 'potentialConnector',
+              potentialId,
+              direction: rng.pick(ConnectionDirections),
+              label: null,
+            },
+          });
+        } else {
+          changes.push({
+            kind: 'pageObject',
+            id,
+            before: null,
+            after: {
+              ...base,
+              layerId: BuiltinIds.layers.connectors,
+              kind: 'continuation',
+              name: rng.pick(['L1.1', 'X1', '24V', 'A 2']),
+              direction: rng.pick(ConnectionDirections),
+              label: rng.bool(0.8) ? null : { offset: { x: 0, y: -200 }, visible: true },
+            },
+          });
+        }
+        usedPages.add(pageId);
+        break;
+      }
+      case 20: {
+        // Potenzial anlegen, umbenennen oder (wenn unbenutzt) löschen
+        const ids = [...state.potentials.keys()].sort();
+        const pid = ids.length > 0 && rng.bool(0.6) ? rng.pick(ids) : null;
+        const before = pid === null ? undefined : state.potentials.get(pid);
+        if (pid === null || before === undefined) {
+          const id = generateId();
+          if (!claim('potential', id)) break;
+          changes.push({
+            kind: 'potential',
+            id,
+            before: null,
+            after: {
+              id,
+              name: `Q${id.slice(-6).toUpperCase()}`,
+              type: rng.pick(PotentialTypes),
+              voltage: '',
+              description: '',
+              defaultColor: null,
+              defaultCrossSection: null,
+            },
+          });
+          break;
+        }
+        if (usedPotentials.has(pid) || !claim('potential', pid)) break;
+        if (state.getPotentialConnectorIds(pid).length === 0 && rng.bool(0.5)) {
+          changes.push({ kind: 'potential', id: pid, before, after: null });
+        } else {
+          const name = `R${generateId().slice(-6).toUpperCase()}`;
+          changes.push({ kind: 'potential', id: pid, before, after: { ...before, name } });
+        }
+        break;
+      }
+      case 21: {
+        // Leitung, Knoten oder Verbinder ändern (ohne Anker)
+        const wiringIds = objectIds.filter((oid) => isWiring(state.pageObjects.get(oid)?.kind));
+        if (wiringIds.length === 0) break;
+        const o = state.pageObjects.get(rng.pick(wiringIds));
+        if (o === undefined || !claim('pageObject', o.id)) break;
+        usedPages.add(o.pageId);
+        let after: PageObject;
+        switch (o.kind) {
+          case 'wire': {
+            const numbered = rng.bool(0.5);
+            after = {
+              ...o,
+              vertices: rng.bool(0.5) ? [vertexPoint()] : o.vertices,
+              routing: rng.pick(['auto', 'manual'] as const),
+              attributes: {
+                number: numbered ? `W${String(rng.int(1, 99))}` : '',
+                numberSource: numbered ? 'manual' : 'none',
+                crossSection: rng.bool() ? rng.pick(WireCrossSectionPresets) : null,
+                color: rng.bool() ? rng.pick(WireColorCodes) : null,
+              },
+            };
+            break;
+          }
+          case 'junction':
+            after = { ...o, style: rng.pick(JunctionStyles) };
+            break;
+          case 'potentialConnector':
+            after = { ...o, direction: rng.pick(ConnectionDirections) };
+            break;
+          case 'continuation':
+            after = {
+              ...o,
+              name: rng.pick(['L1.1', 'X1', 'X2']),
+              direction: rng.pick(ConnectionDirections),
+            };
+            break;
+          default:
+            after = o;
+        }
+        changes.push({ kind: 'pageObject', id: o.id, before: o, after });
         break;
       }
       default: {

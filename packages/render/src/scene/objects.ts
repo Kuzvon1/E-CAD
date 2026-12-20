@@ -154,6 +154,12 @@ function commandsFor(object: PageObject, ctx: ObjectBuildContext): DrawCommand[]
     case 'symbol':
       // Symbolinstanzen: siehe buildObjectItems (eigenes Item mit Layout-Hüllkörper)
       return [];
+    case 'wire':
+    case 'junction':
+    case 'potentialConnector':
+    case 'continuation':
+      // M3: T7/T8
+      return [];
   }
 }
 

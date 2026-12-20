@@ -15,7 +15,11 @@ import {
   validateTitleBlockTemplate,
   DefaultProjectSettings,
 } from '../src/index';
-import { buildGoldenDeviceDocument, buildGoldenDocument } from '../src/test-support/index';
+import {
+  buildGoldenDeviceDocument,
+  buildGoldenWiringDocument,
+  buildGoldenDocument,
+} from '../src/test-support/index';
 import { def } from './helpers';
 
 type Path = readonly (string | number)[];
@@ -97,7 +101,11 @@ describe('Validatoren: Seitenobjekte', () => {
   });
 
   it('Golden-Dokument deckt alle Objektarten ab', () => {
-    const all = [...golden.pageObjects, ...buildGoldenDeviceDocument().pageObjects];
+    const all = [
+      ...golden.pageObjects,
+      ...buildGoldenDeviceDocument().pageObjects,
+      ...buildGoldenWiringDocument().pageObjects,
+    ];
     for (const k of PageObjectKinds) expect(all.some((o) => o.kind === k)).toBe(true);
   });
 

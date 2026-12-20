@@ -10,4 +10,5 @@ export * from './randomObjects';
 export * from './rng';
 export * from './snapshot';
 export * from './goldenDevices';
+export * from './goldenWiring';
 export * from './testSymbols';

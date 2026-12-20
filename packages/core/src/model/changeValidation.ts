@@ -16,6 +16,11 @@ import { functionRequiresDevice } from './functionKinds';
 import { checkNodeAncestry, pageNumberKey, siblingCodeKey } from './integrity';
 import { symbolSourceKey } from './state';
 import { checkProjectSymbol } from './symbolValidate';
+import { JunctionLimits, PotentialLimits, WireLimits } from '../contracts/wiring';
+import { getWiringIndex } from './state';
+import { checkPotential } from './wiringValidate';
+import { checkWireReferences } from './wiringReferences';
+import { wireTargets } from './wiringIndex';
 import {
   ValidationFailure,
   checkDevice,
@@ -58,6 +63,9 @@ function checkEntity(kind: EntityKind, value: unknown, field: string): void {
     case 'projectSymbol':
       checkProjectSymbol(value, field);
       break;
+    case 'potential':
+      checkPotential(value, field);
+      break;
   }
 }
 
@@ -89,6 +97,8 @@ export function getEntity(state: DocumentState, kind: EntityKind, id: string): u
       return state.devices.get(id);
     case 'projectSymbol':
       return state.projectSymbols.get(id);
+    case 'potential':
+      return state.potentials.get(id);
   }
 }
 
@@ -204,6 +214,7 @@ function checkReferences(
     pageObject: new Map(),
     device: new Map(),
     projectSymbol: new Map(),
+    potential: new Map(),
   };
   changes.forEach((c) => byKind[c.kind].set(c.id, c));
 
@@ -319,6 +330,16 @@ function checkReferences(
   let numberKeys: Map<string, string> | undefined;
 
   const perPageDelta = new Map<EntityId, number>();
+  /** Leitungen, deren Anker gegen den Endzustand geprüft werden müssen. */
+  const wiresToCheck = new Set<EntityId>();
+  /** Knoten, deren Belegung (≤ 4 Leitungen) geprüft werden muss. */
+  const junctionsToCheck = new Set<EntityId>();
+  const wirePageDelta = new Map<EntityId, number>();
+  let potentialDelta = 0;
+  let potentialNames: Map<string, string> | undefined;
+  const addAttached = (objectId: EntityId): void => {
+    for (const wid of state.getAttachedWireIds(objectId)) wiresToCheck.add(wid);
+  };
   let layerDelta = 0;
   let propertyDelta = 0;
 
@@ -432,6 +453,17 @@ function checkReferences(
         const b: PageObject | null = c.before;
         const after = c.after;
         if (b !== null) perPageDelta.set(b.pageId, (perPageDelta.get(b.pageId) ?? 0) - 1);
+        for (const o of [b, after]) {
+          if (o === null) continue;
+          if (o.kind === 'wire') {
+            for (const t of wireTargets(o)) junctionsToCheck.add(t);
+            wirePageDelta.set(o.pageId, (wirePageDelta.get(o.pageId) ?? 0) + (o === b ? -1 : 1));
+          } else {
+            // Anker an diesem Objekt (Lage, Seite, Art, Löschen) gegen den Endzustand prüfen
+            addAttached(c.id);
+          }
+        }
+        if (after?.kind === 'wire') wiresToCheck.add(c.id);
         if (after !== null) {
           perPageDelta.set(after.pageId, (perPageDelta.get(after.pageId) ?? 0) + 1);
           if (finalOf('page', after.pageId) === undefined)
@@ -451,6 +483,50 @@ function checkReferences(
                 throw new ValidationFailure('unknownReference', 'pageObject.deviceId');
               }
               if (after.role === 'main') mainCandidates.add(after.deviceId);
+            }
+          }
+          if (
+            after.kind === 'potentialConnector' &&
+            finalOf('potential', after.potentialId) === undefined
+          ) {
+            throw new ValidationFailure('unknownReference', 'pageObject.potentialId');
+          }
+        }
+        break;
+      }
+      case 'potential': {
+        potentialDelta += (c.after === null ? 0 : 1) - (c.before === null ? 0 : 1);
+        const after = c.after;
+        if (after === null) {
+          const users = new Set<EntityId>(state.getPotentialConnectorIds(c.id));
+          for (const pc of byKind.pageObject.values()) {
+            const a = pc.after as PageObject | null;
+            if (a?.kind === 'potentialConnector' && a.potentialId === c.id) users.add(pc.id);
+          }
+          for (const uid of users) {
+            const u = finalOf('pageObject', uid);
+            if (u?.kind === 'potentialConnector' && u.potentialId === c.id) {
+              throw new ValidationFailure('potentialInUse', 'potential');
+            }
+          }
+        } else if (potentialNames === undefined) {
+          const names = new Map<string, string>();
+          potentialNames = names;
+          const consider = (p: EntityTypeMap['potential']): void => {
+            const prev = names.get(p.name);
+            if (prev !== undefined && (byKind.potential.has(prev) || byKind.potential.has(p.id))) {
+              throw new ValidationFailure('duplicatePotentialName', 'potential.name');
+            }
+            names.set(p.name, p.id);
+          };
+          for (const p of state.potentials.values()) {
+            const ch = byKind.potential.get(p.id);
+            if (ch === undefined) consider(p);
+            else if (ch.after !== null) consider(ch.after as EntityTypeMap['potential']);
+          }
+          for (const ch of byKind.potential.values()) {
+            if (ch.before === null && ch.after !== null) {
+              consider(ch.after as EntityTypeMap['potential']);
             }
           }
         }
@@ -492,6 +568,8 @@ function checkReferences(
       }
       case 'projectSymbol': {
         const after = c.after;
+        // Anschlüsse können sich geändert haben: Leitungen an allen Instanzen prüfen
+        for (const oid of state.getSymbolUsage(c.id)) addAttached(oid);
         if (after === null) {
           if (symbolInstances(c.id).length > 0)
             throw new ValidationFailure('inUse', 'projectSymbol');
@@ -541,6 +619,50 @@ function checkReferences(
   });
 
   mark(-1, '');
+  const lookup = {
+    object: (oid: EntityId) => finalOf('pageObject', oid),
+    projectSymbol: (sid: EntityId) => finalOf('projectSymbol', sid),
+  };
+  for (const wid of wiresToCheck) {
+    const w = finalOf('pageObject', wid);
+    if (w?.kind !== 'wire') continue;
+    checkWireReferences(w, lookup);
+    for (const t of wireTargets(w)) junctionsToCheck.add(t);
+  }
+  if (junctionsToCheck.size > 0) {
+    // Leitungen im ChangeSet je Ziel (Nachher-Zustand)
+    const changedByTarget = new Map<EntityId, EntityId[]>();
+    for (const pc of byKind.pageObject.values()) {
+      const a = pc.after as PageObject | null;
+      if (a?.kind !== 'wire') continue;
+      for (const t of wireTargets(a)) {
+        const list = changedByTarget.get(t);
+        if (list === undefined) changedByTarget.set(t, [pc.id]);
+        else list.push(pc.id);
+      }
+    }
+    for (const jid of junctionsToCheck) {
+      if (finalOf('pageObject', jid)?.kind !== 'junction') continue;
+      const ids = new Set<EntityId>(state.getAttachedWireIds(jid));
+      for (const wid of changedByTarget.get(jid) ?? []) ids.add(wid);
+      let n = 0;
+      for (const wid of ids) {
+        const w = finalOf('pageObject', wid);
+        if (w?.kind === 'wire' && wireTargets(w).includes(jid)) n++;
+      }
+      if (n > JunctionLimits.maxWires)
+        throw new ValidationFailure('junctionFull', 'pageObject.junction');
+    }
+  }
+  if (state.potentials.size + potentialDelta > PotentialLimits.maxPotentials) {
+    throw new ValidationFailure('tooMany', 'potentials');
+  }
+  const wiresPerPage = getWiringIndex(state).wiresPerPage;
+  for (const [pageId, delta] of wirePageDelta) {
+    if (delta > 0 && (wiresPerPage.get(pageId) ?? 0) + delta > WireLimits.maxWiresPerPage) {
+      throw new ValidationFailure('tooMany', 'pageObject');
+    }
+  }
   for (const deviceId of mainCandidates) {
     let mains = 0;
     for (const inst of deviceInstances(deviceId)) if (inst.role === 'main') mains++;

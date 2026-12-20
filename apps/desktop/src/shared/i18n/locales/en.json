@@ -206,7 +206,11 @@
     "duplicateObjects": "Duplicate",
     "cutObjects": "Cut",
     "assignDeviceAndCleanup": "Assign device",
-    "createStructureAndEdit": "Create structure and edit designation"
+    "createStructureAndEdit": "Create structure and edit designation",
+    "drawWire": "Draw wire",
+    "placeJunction": "Place junction",
+    "placePotentialConnector": "Place potential connector",
+    "placeContinuation": "Place continuation"
   },
   "pageKinds": {
     "schematic": "Schematic",
@@ -259,7 +263,10 @@
       "frame": "Frame",
       "symbols": "Symbols",
       "deviceTexts": "Device texts",
-      "connectionNames": "Connection names"
+      "connectionNames": "Connection names",
+      "wires": "Wires",
+      "wireLabels": "Wire labels",
+      "connectors": "Connectors"
     }
   },
   "titleBlock": {
@@ -533,7 +540,17 @@
     "zeroSweep": "The arc has no sweep angle.",
     "builtinDelete": "Built-in elements cannot be deleted.",
     "builtinModify": "Built-in elements cannot be modified.",
-    "cycle": "The change would create a cycle in the structure."
+    "cycle": "The change would create a cycle in the structure.",
+    "sameAnchor": "Start and end of the wire are the same point.",
+    "duplicatePoint": "The wire contains two consecutive identical points.",
+    "numberSourceMismatch": "Wire number and number source do not match.",
+    "invalidName": "The name is invalid.",
+    "wrongPage": "The anchor is on a different page than the wire.",
+    "invalidAnchor": "The anchor does not match the kind of the target object.",
+    "degenerateWire": "The wire has no length.",
+    "junctionFull": "A junction allows at most four wires.",
+    "duplicatePotentialName": "A potential with this name already exists.",
+    "potentialInUse": "The potential is still used by potential connectors."
   },
   "functions": {
     "earth": "Earth",
@@ -647,7 +664,11 @@
       "circle": "Circle",
       "arc": "Arc",
       "text": "Text",
-      "dimension": "Dimension"
+      "dimension": "Dimension",
+      "wire": "Wire",
+      "junction": "Junction",
+      "potentialConnector": "Potential connector",
+      "continuation": "Continuation"
     },
     "group": {
       "general": "General",

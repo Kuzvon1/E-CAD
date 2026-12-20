@@ -8,6 +8,7 @@ import type {
   StructureNode,
 } from './document';
 import type { DeviceModelEntityTypeMap } from './deviceModel';
+import type { WireModelEntityTypeMap } from './wireModel';
 import type { TitleBlockTemplate } from './titleBlock';
 
 /**
@@ -26,7 +27,7 @@ import type { TitleBlockTemplate } from './titleBlock';
  * - Mitgelieferte Layer/Vorlagen dürfen nicht gelöscht werden; Einstellungen nur geändert.
  */
 
-export interface EntityTypeMap extends DeviceModelEntityTypeMap {
+export interface EntityTypeMap extends DeviceModelEntityTypeMap, WireModelEntityTypeMap {
   settings: ProjectSettings;
   property: ProjectProperty;
   structureNode: StructureNode;
@@ -48,6 +49,7 @@ export const EntityKinds = [
   'pageObject',
   'device',
   'projectSymbol',
+  'potential',
 ] as const satisfies readonly EntityKind[];
 
 /** Änderung einer Entität. Für `settings` ist `id` = `ProjectSettingsId`, für `property` der Schlüssel. */

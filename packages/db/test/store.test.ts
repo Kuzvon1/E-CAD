@@ -60,6 +60,7 @@ describe('Abnahme 1-3: neu, speichern, öffnen', () => {
       'layer',
       'page',
       'page_object',
+      'potential',
       'project',
       'project_property',
       'project_settings',

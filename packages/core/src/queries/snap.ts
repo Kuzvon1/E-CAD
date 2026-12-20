@@ -18,6 +18,45 @@ export interface SnapCandidate {
 
 const mid = (a: Vec2, b: Vec2): Vec2 => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
 
+/**
+ * Fangpunkt `wire`: nächster Punkt auf dem Linienzug, entlang waagerechter/senkrechter Segmente auf das
+ * Raster gerundet (innerhalb des Segments), sonst ganzzahlig gerundet. `null` bei leerem Linienzug.
+ */
+export function snapOnPolyline(
+  points: readonly Vec2[],
+  p: Vec2,
+  gridSize: number,
+): { readonly point: Vec2; readonly distance: number } | null {
+  let best: { point: Vec2; distance: number } | null = null;
+  const round = (v: number, lo: number, hi: number): number => {
+    let r = gridSize > 0 ? Math.round(v / gridSize) * gridSize : Math.round(v);
+    if (r < lo || r > hi) r = Math.round(Math.min(hi, Math.max(lo, v)));
+    return r + 0;
+  };
+  for (let i = 0; i + 1 < points.length; i++) {
+    const a = points[i];
+    const b = points[i + 1];
+    if (a === undefined || b === undefined) continue;
+    let q: Vec2;
+    if (a.y === b.y) {
+      q = { x: round(p.x, Math.min(a.x, b.x), Math.max(a.x, b.x)), y: a.y };
+    } else if (a.x === b.x) {
+      q = { x: a.x, y: round(p.y, Math.min(a.y, b.y), Math.max(a.y, b.y)) };
+    } else {
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const t = Math.max(
+        0,
+        Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy)),
+      );
+      q = { x: Math.round(a.x + t * dx) + 0, y: Math.round(a.y + t * dy) + 0 };
+    }
+    const d = Math.hypot(q.x - p.x, q.y - p.y);
+    if (best === null || d < best.distance) best = { point: q, distance: d };
+  }
+  return best;
+}
+
 /** Fangpunkte eines Objekts (Gleitkomma; Rundung beim Ergebnis). */
 export function snapCandidates(
   o: PageObject,
@@ -85,6 +124,18 @@ export function snapCandidates(
       break;
     case 'symbol':
       for (const c of symbolLayout?.connections ?? []) add('connection', c.position);
+      break;
+    case 'wire':
+      // Knickpunkte und freie Enden; der Fang „auf die Leitung“ (`wire`) hängt vom Abfragepunkt ab
+      // und wird in `PageQueries.snap` berechnet.
+      if (o.from.type === 'free') add('endpoint', o.from.point);
+      for (const v of o.vertices) add('endpoint', v);
+      if (o.to.type === 'free') add('endpoint', o.to.point);
+      break;
+    case 'junction':
+    case 'potentialConnector':
+    case 'continuation':
+      add('junction', o.position);
       break;
   }
   return out;

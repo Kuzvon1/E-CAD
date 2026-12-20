@@ -8,10 +8,12 @@ import {
   type Layer,
   type Page,
   type PageObject,
+  type PotentialDefinition,
   type ProjectProperty,
   type ProjectSettings,
   type StructureNode,
   type TitleBlockTemplate,
+  type WireEnd,
 } from '@ecad/core';
 
 /**
@@ -164,15 +166,64 @@ export function rowToProjectSymbol(row: Row): ProjectSymbol {
   };
 }
 
+export function rowToPotential(row: Row): PotentialDefinition {
+  return {
+    ...jsonObject(row, 'data'),
+    id: text(row, 'id'),
+    name: text(row, 'name'),
+    type: text(row, 'type'),
+  } as unknown as PotentialDefinition;
+}
+
+/**
+ * Setzt die Ziel-ID eines Ankers aus der Spalte wieder ein (ADR 0018: in `data` steht sie nicht).
+ * Freie Enden haben NULL, alle anderen eine ID; sonst ist die Zeile beschädigt.
+ */
+function anchorWithTarget(
+  data: Record<string, unknown>,
+  key: 'from' | 'to',
+  target: string | null,
+): unknown {
+  const end = data[key];
+  if (typeof end !== 'object' || end === null || Array.isArray(end)) {
+    throw new CorruptRowError(`wire.${key} is not an object`);
+  }
+  const type = (end as Record<string, unknown>)['type'];
+  if (type === 'free') {
+    if (target !== null) throw new CorruptRowError(`column ${key}_object_id set for free end`);
+    return end;
+  }
+  if (target === null)
+    throw new CorruptRowError(`column ${key}_object_id missing for anchored end`);
+  return { ...end, objectId: target };
+}
+
 export function rowToPageObject(row: Row): PageObject {
   const data = jsonObject(row, 'data');
   const symbolId = textOrNull(row, 'symbol_id');
   const deviceId = textOrNull(row, 'device_id');
+  const fromId = textOrNull(row, 'from_object_id');
+  const toId = textOrNull(row, 'to_object_id');
+  const potentialId = textOrNull(row, 'potential_id');
   const kind = text(row, 'kind');
+  if (kind !== 'wire' && (fromId !== null || toId !== null)) {
+    throw new CorruptRowError('anchor columns set on non-wire object');
+  }
+  if (kind !== 'potentialConnector' && potentialId !== null) {
+    throw new CorruptRowError('column potential_id set on non-connector object');
+  }
+  if (kind === 'potentialConnector' && potentialId === null) {
+    throw new CorruptRowError('column potential_id missing for potential connector');
+  }
   return {
     ...data,
     // symbol_id/device_id stehen nur als Spalten (ADR 0015); nur Symbolinstanzen haben sie im Objekt
     ...(kind === 'symbol' ? { symbolId, deviceId } : {}),
+    // Anker-Ziele und Potenzial stehen nur als Spalten (ADR 0018)
+    ...(kind === 'wire'
+      ? { from: anchorWithTarget(data, 'from', fromId), to: anchorWithTarget(data, 'to', toId) }
+      : {}),
+    ...(kind === 'potentialConnector' ? { potentialId } : {}),
     id: text(row, 'id'),
     pageId: text(row, 'page_id'),
     layerId: text(row, 'layer_id'),
@@ -248,12 +299,39 @@ export function projectSymbolToParams(s: ProjectSymbol): Params {
   ];
 }
 
+export function potentialToParams(p: PotentialDefinition): Params {
+  const { id, name, type, ...rest } = p;
+  return [id, name, type, canonicalJson(rest)];
+}
+
+function endTarget(end: WireEnd): string | null {
+  return end.type === 'free' ? null : end.objectId;
+}
+
+function endWithoutTarget(end: WireEnd): unknown {
+  if (end.type === 'free') return end;
+  const { objectId: _objectId, ...rest } = end;
+  return rest;
+}
+
 /**
  * Art-spezifische Felder eines Objekts (alles außer den Spalten `id`, `page_id`, `layer_id`, `kind`, `z`,
- * bei Symbolinstanzen auch `symbol_id`, `device_id`).
+ * bei Symbolinstanzen auch `symbol_id`, `device_id`, bei Leitungen die Anker-Ziele, bei
+ * Potenzialverbindern `potential_id`).
  */
 export function pageObjectData(o: PageObject): string {
   const { id: _id, pageId: _pageId, layerId: _layerId, kind: _kind, z: _z, ...rest } = o;
+  if (o.kind === 'wire') {
+    return canonicalJson({
+      ...rest,
+      from: endWithoutTarget(o.from),
+      to: endWithoutTarget(o.to),
+    });
+  }
+  if (o.kind === 'potentialConnector') {
+    const { potentialId: _p, ...connectorRest } = rest as typeof rest & { potentialId?: unknown };
+    return canonicalJson(connectorRest);
+  }
   if ('symbolId' in rest) {
     const {
       symbolId: _s,
@@ -278,6 +356,9 @@ export function pageObjectToParams(o: PageObject): Params {
     pageObjectData(o),
     o.kind === 'symbol' ? o.symbolId : null,
     o.kind === 'symbol' ? o.deviceId : null,
+    o.kind === 'wire' ? endTarget(o.from) : null,
+    o.kind === 'wire' ? endTarget(o.to) : null,
+    o.kind === 'potentialConnector' ? o.potentialId : null,
   ];
 }
 
@@ -347,7 +428,19 @@ const TABLES = {
   pageObject: {
     table: 'page_object',
     key: 'id',
-    columns: ['id', 'page_id', 'layer_id', 'kind', 'z', 'data', 'symbol_id', 'device_id'],
+    columns: [
+      'id',
+      'page_id',
+      'layer_id',
+      'kind',
+      'z',
+      'data',
+      'symbol_id',
+      'device_id',
+      'from_object_id',
+      'to_object_id',
+      'potential_id',
+    ],
     orderBy: 'id',
   },
   device: {
@@ -367,6 +460,12 @@ const TABLES = {
     table: 'project_symbol',
     key: 'id',
     columns: ['id', 'library_id', 'symbol_key', 'library_version', 'connection_grid', 'definition'],
+    orderBy: 'id',
+  },
+  potential: {
+    table: 'potential',
+    key: 'id',
+    columns: ['id', 'name', 'type', 'data'],
     orderBy: 'id',
   },
 } as const satisfies Record<string, TableSpec>;
@@ -401,6 +500,7 @@ export function readDocumentRows(
     pageObjects: all(TABLES.pageObject).map(rowToPageObject),
     devices: all(TABLES.device).map(rowToDevice),
     projectSymbols: all(TABLES.projectSymbol).map(rowToProjectSymbol),
+    potentials: all(TABLES.potential).map(rowToPotential),
   };
 }
 
@@ -433,6 +533,22 @@ export class ChangeWriter {
       this.deletes.set(kind, stmt);
     }
     return stmt;
+  }
+
+  /**
+   * Schreibt alle Änderungen eines ChangeSets. Muss in einer Transaktion laufen. Der eindeutige Index
+   * `potential_by_name` ist nicht verzögerbar: Potenziale, die gelöscht oder umbenannt werden, geben
+   * ihren Namen deshalb zuerst frei (Tausch zweier Namen in einem ChangeSet ist gültig).
+   */
+  writeAll(changes: readonly EntityChange[]): void {
+    for (const c of changes) {
+      if (c.kind !== 'potential' || c.before === null) continue;
+      if (c.after === null) this.remove('potential').run(c.id);
+      else if (c.after.name !== c.before.name) {
+        this.db.prepare('UPDATE potential SET name = ? WHERE id = ?').run(`\u0000${c.id}`, c.id);
+      }
+    }
+    for (const c of changes) this.write(c);
   }
 
   /** Schreibt eine Änderung (Nachher-Zustand bzw. Löschen). Muss in einer Transaktion laufen. */
@@ -470,6 +586,9 @@ export class ChangeWriter {
         break;
       case 'projectSymbol':
         this.upsert('projectSymbol').run(...projectSymbolToParams(change.after));
+        break;
+      case 'potential':
+        this.upsert('potential').run(...potentialToParams(change.after));
         break;
     }
   }
