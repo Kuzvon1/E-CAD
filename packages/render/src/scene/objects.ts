@@ -13,7 +13,6 @@ import type {
 import { computeDimensionGeometry, getObjectBounds } from '@ecad/core';
 import { r } from './round';
 import { resolveStroke, resolveTextColor } from './style';
-import { markObjectItem } from './crossReference';
 import { buildSymbolItem } from './symbol';
 import { textCommands } from './text';
 import { buildConnectorItem, buildJunctionItem, buildWireItem } from './wiring';
@@ -181,11 +180,6 @@ function commandsFor(object: PageObject, ctx: ObjectBuildContext): DrawCommand[]
  * (`getObjectBounds`), damit Culling und Auswahl übereinstimmen.
  */
 export function buildObjectItems(object: PageObject, ctx: ObjectBuildContext): DisplayItem[] {
-  // Objekte, die selbst auf dem Layer `crossReferences` liegen, bleiben Objekt-Items (siehe markObjectItem)
-  return objectItems(object, ctx).map(markObjectItem);
-}
-
-function objectItems(object: PageObject, ctx: ObjectBuildContext): DisplayItem[] {
   if (object.kind === 'symbol') {
     return [buildSymbolItem(object, ctx.symbolLayout?.(object) ?? null, ctx)];
   }

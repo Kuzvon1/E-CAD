@@ -115,6 +115,20 @@ describe('Objekt auf dem Layer crossReferences (M4 T8, Befund 3)', () => {
     ).toEqual([`data-object="${coil}" data-layer="crossReferences"`]);
   });
 
+  it('M5 N1: Rolle `crossReference` statt WeakSet – übersteht Kopie und JSON-Roundtrip', () => {
+    const { editor, page3, coil } = setup();
+    const list = buildPageDisplayList(page3, sceneContext(editor.getState()));
+    const copy = JSON.parse(JSON.stringify(list)) as typeof list;
+    const own = copy.items.filter((i) => idOf(i) === coil);
+    expect(own.map((i) => i.role)).toEqual([undefined, 'crossReference']);
+    expect(own.map((i) => displayItemKey(i))).toEqual([coil, crossReferenceItemId(coil)]);
+    expect(own.map((i) => isCrossReferenceItem({ ...i }))).toEqual([false, true]);
+    // nur Querverweis-Items tragen eine Rolle
+    for (const it of list.items) {
+      if (it.role !== undefined) expect(it.layerId).toBe(BuiltinIds.layers.crossReferences);
+    }
+  });
+
   it('buildAffectedItems nach Verschieben: Objekt-Item vor Querverweis-Item, Schlüssel wie Neuaufbau', () => {
     const { editor, page3, coil } = setup();
     const before = editor.getState();

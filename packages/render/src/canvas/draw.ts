@@ -8,7 +8,7 @@ import type {
   PageDisplayList,
   Viewport,
 } from '@ecad/core';
-import { CrossReferenceLayerId } from '../scene/crossReference';
+import { isCrossReferenceItem } from '../scene/crossReference';
 import type { Context2DLike } from './context';
 import { CommandPainter, applyCameraTransform, boxesIntersect } from './painter';
 
@@ -94,7 +94,7 @@ export function drawScene(
       gridDone = true;
     }
     if (item.layerId !== null && params.layers.get(item.layerId)?.visible === false) {
-      if (item.source.type === 'object' && item.layerId !== CrossReferenceLayerId) {
+      if (item.source.type === 'object' && !isCrossReferenceItem(item)) {
         (hiddenObjects ??= new Set()).add(item.source.objectId);
       }
       culled++;
@@ -102,8 +102,8 @@ export function drawScene(
     }
     if (
       hiddenObjects !== null &&
-      item.layerId === CrossReferenceLayerId &&
       item.source.type === 'object' &&
+      isCrossReferenceItem(item) &&
       hiddenObjects.has(item.source.objectId)
     ) {
       culled++;

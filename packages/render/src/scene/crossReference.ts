@@ -33,29 +33,12 @@ export function crossReferenceItemId(objectId: EntityId): string {
 }
 
 /**
- * Objekt-Items von Seitenobjekten, die selbst auf dem Layer `crossReferences` liegen. Der Layer allein
- * unterscheidet nicht sicher: Objekte können über Commands (nicht über die UI) dorthin gelegt werden;
- * ihr Objekt-Item trüge dann denselben Schlüssel wie ihr Querverweis-Item (QA M4 T8). Die Kennung hängt
- * am Item-Objekt, nicht am Format (Display-Liste/JSON unverändert).
- */
-const objectItemsOnCrossReferenceLayer = new WeakSet<DisplayItem>();
-
-/** Markiert ein Objekt-Item (aus `buildObjectItems`), falls es auf dem Layer `crossReferences` liegt. */
-export function markObjectItem(item: DisplayItem): DisplayItem {
-  if (item.layerId === CrossReferenceLayerId) objectItemsOnCrossReferenceLayer.add(item);
-  return item;
-}
-
-/**
- * Ist das Item ein Querverweis-Item (Quelle Objekt, Layer `crossReferences`, nicht als Objekt-Item
- * markiert, siehe `markObjectItem`)?
+ * Ist das Item ein Querverweis-Item? Entscheidet allein das Contract-Feld `DisplayItem.role`
+ * (M5, Review M4 N1): übersteht Kopie, JSON-Roundtrip und Worker. Objekte, die selbst auf dem Layer
+ * `crossReferences` liegen, tragen keine Rolle und bleiben Objekt-Items.
  */
 export function isCrossReferenceItem(item: DisplayItem): boolean {
-  return (
-    item.source.type === 'object' &&
-    item.layerId === CrossReferenceLayerId &&
-    !objectItemsOnCrossReferenceLayer.has(item)
-  );
+  return item.role === 'crossReference' && item.source.type === 'object';
 }
 
 /**
@@ -131,6 +114,7 @@ export function buildCrossReferenceItem(
   return {
     source: { type: 'object', objectId },
     layerId: CrossReferenceLayerId,
+    role: 'crossReference',
     bounds: layout.bounds,
     commands: crossReferenceLayoutCommands(
       layout,
