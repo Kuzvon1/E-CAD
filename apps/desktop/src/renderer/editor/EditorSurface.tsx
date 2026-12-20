@@ -129,8 +129,8 @@ export function EditorSurface(props: EditorSurfaceProps) {
     on('pointerleave', () => {
       controller.pointerLeave();
     });
-    on('dblclick', () => {
-      controller.doubleClick();
+    on('dblclick', (event) => {
+      controller.doubleClick(local(event));
     });
     on(
       'wheel',

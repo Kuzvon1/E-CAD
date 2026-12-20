@@ -48,7 +48,10 @@
       "mirrorVertical": "Mirror vertically",
       "properties": "Properties …",
       "renumberDevices": "Renumber devices",
-      "rerouteWires": "Reroute"
+      "rerouteWires": "Reroute",
+      "followCrossReference": "Follow cross-reference",
+      "navigateBack": "Back",
+      "navigateForward": "Forward"
     },
     "insert": {
       "label": "Insert",
@@ -159,7 +162,8 @@
       "wire": "Snap: wire"
     },
     "openEnds": "Open ends: {{count}}",
-    "openEndsHint": "Click: show open wire ends in the message window"
+    "openEndsHint": "Click: show open wire ends in the message window",
+    "crossReferenceHint": "Cross-reference {{target}} – double-click to jump"
   },
   "errors": {
     "CANCELLED": "The operation was cancelled.",
@@ -607,6 +611,31 @@
         "defaultRouting": "Routing of new wires",
         "numberOnDraw": "Number while drawing",
         "showWireNumbers": "Show wire numbers"
+      },
+      "crossReferences": {
+        "title": "Cross-references",
+        "contactMirror": "Display at the coil",
+        "contactMirrorConnectionNames": "Terminal designations in the contact mirror",
+        "showMainOnSecondary": "Contacts show the location of the coil",
+        "continuations": "Continuation points",
+        "potentialConnectors": "Potential connectors",
+        "maxTargetsPerText": "Maximum targets per text",
+        "maxTargetsInvalid": "Maximum targets per text: whole number from 1 to 20.",
+        "option": {
+          "contactMirror": {
+            "table": "Contact mirror",
+            "list": "List",
+            "off": "Off"
+          },
+          "continuations": {
+            "all": "All counterparts",
+            "off": "Off"
+          },
+          "potentialConnectors": {
+            "adjacent": "Previous and next",
+            "off": "Off"
+          }
+        }
       }
     },
     "templates": {
@@ -1324,5 +1353,8 @@
     "preview": "{{count}} wires get a number: {{numbers}}",
     "previewNone": "No wire to number.",
     "done": "Wires numbered."
+  },
+  "crossReferences": {
+    "followTarget": "Follow cross-reference: {{target}}"
   }
 }

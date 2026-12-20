@@ -22,6 +22,8 @@ import {
   type WireSettings,
 } from '@ecad/core/contracts';
 import { Field, Modal } from '../ui/Modal';
+import { CrossReferenceSettingsFieldset } from './CrossReferenceSettingsFieldset';
+import { draftOf, settingsOfDraft } from './crossReferenceSettingsLogic';
 import { WireSettingsFieldset, wireTemplateError } from './WireSettingsFieldset';
 
 export interface ProjectDialogResult {
@@ -56,6 +58,9 @@ export function ProjectDialog({ state, info, onClose, onSubmit, describe }: Proj
   const [textHeight, setTextHeight] = useState(String(state.settings.defaultTextHeight / 100));
   const [designation, setDesignation] = useState<DesignationSettings>(state.settings.designation);
   const [wires, setWires] = useState<WireSettings>(state.settings.wires);
+  const [crossReferences, setCrossReferences] = useState(() =>
+    draftOf(state.settings.crossReferences),
+  );
   const [customKey, setCustomKey] = useState('');
   const [customValue, setCustomValue] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -91,6 +96,11 @@ export function ProjectDialog({ state, info, onClose, onSubmit, describe }: Proj
       setError(templateError);
       return;
     }
+    const xref = settingsOfDraft(crossReferences);
+    if (xref === null) {
+      setError(t('dialogs.project.crossReferences.maxTargetsInvalid'));
+      return;
+    }
     const failure = await onSubmit({
       name,
       description,
@@ -104,6 +114,7 @@ export function ProjectDialog({ state, info, onClose, onSubmit, describe }: Proj
         defaultTextHeight: Math.round(textMm * 100),
         designation,
         wires,
+        crossReferences: xref,
       },
     });
     if (failure !== null) setError(describe(failure));
@@ -247,6 +258,7 @@ export function ProjectDialog({ state, info, onClose, onSubmit, describe }: Proj
         onChange={setWires}
         describe={describe}
       />
+      <CrossReferenceSettingsFieldset value={crossReferences} onChange={setCrossReferences} />
       <fieldset>
         <legend>{t('dialogs.project.settings')}</legend>
         <div className="grid2">

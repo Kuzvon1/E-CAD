@@ -113,6 +113,11 @@ export function StatusBar({
                       })}
                 </span>
               )}
+              {status.crossReferenceHint === null ? null : (
+                <span data-testid="status-cross-reference">
+                  {t('status.crossReferenceHint', { target: status.crossReferenceHint })}
+                </span>
+              )}
             </>
           )}
         </>

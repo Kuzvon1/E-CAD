@@ -1,7 +1,9 @@
 import {
   approximateTextMetrics,
   bindPageQueries,
+  composeChangeSets,
   createConnectivityEngine,
+  createCrossReferenceEngine,
   createDocumentEditor,
   createDocumentState,
   ecadError,
@@ -13,6 +15,9 @@ import type {
   Command,
   ConnectivityEngine,
   ConnectivityModel,
+  CrossReferenceEngine,
+  CrossReferenceModel,
+  CrossReferenceUpdate,
   DocumentEditor,
   DocumentResetEvent,
   DocumentState,
@@ -34,6 +39,12 @@ export interface DocumentAdapterOptions {
   readonly now?: () => number;
 }
 
+/** Querverweis-Update, das nach Abschluss einer Transaktion (ohne eigene Zustandsänderung) anfällt. */
+export interface CrossReferenceFlushEvent {
+  readonly state: DocumentState;
+  readonly update: CrossReferenceUpdate;
+}
+
 interface QueueItem {
   readonly generation: number;
   readonly changeSet: ChangeSet;
@@ -50,6 +61,16 @@ export class DocumentAdapter {
   #queries: BoundPageQueries | null = null;
   /** Verbindungsmodell (M3), neben den Seitenabfragen gepflegt; Berechnung erst bei Abfrage. */
   #connectivity: ConnectivityEngine | null = null;
+  /**
+   * Querverweise (M4, ADR 0026): inkrementelle Engine neben der ConnectivityEngine. Während einer
+   * Transaktion (Ziehen, Dialog mit mehreren Befehlen) werden die Teiländerungen gesammelt und erst beim
+   * Abschluss (Commit/Rollback) in einem Schritt verarbeitet (docs/plans/M4.md, Risiko „Ruckeln“).
+   */
+  #crossReferences: CrossReferenceEngine | null = null;
+  #crossReferencePending: ChangeSet | null = null;
+  #crossReferenceLast: { readonly state: DocumentState; readonly update: CrossReferenceUpdate } | null =
+    null;
+  readonly #crossReferenceListeners = new Set<(event: CrossReferenceFlushEvent) => void>();
   #sessionId: string | null = null;
   #revision = 0;
   /** Zählt Ersetzungen des Modells; verspätete Antworten/ChangeSets alter Generationen werden verworfen. */
@@ -103,6 +124,32 @@ export class DocumentAdapter {
   /** Netze des aktuellen Zustands (faul berechnet, inkrementell je Seite) oder `null` ohne Projekt. */
   get connectivity(): ConnectivityModel | null {
     return this.#connectivity?.get() ?? null;
+  }
+
+  /**
+   * Querverweismodell des zuletzt verarbeiteten Zustands oder `null` ohne Projekt. Während einer offenen
+   * Transaktion bleibt es auf dem Stand vor der Transaktion (Texte folgen beim Abschluss).
+   */
+  get crossReferences(): CrossReferenceModel | null {
+    return this.#crossReferences?.get() ?? null;
+  }
+
+  /**
+   * Querverweis-Update, das bei der Zustandsänderung zu `state` berechnet wurde. `null`, wenn für diesen
+   * Zustand keins anfiel (z. B. Zwischenschritt einer Transaktion). Der Adapter verarbeitet jede
+   * Zustandsänderung VOR den Abonnenten des Editors, die sich später anmelden (EditorController).
+   */
+  crossReferenceUpdateFor(state: DocumentState): CrossReferenceUpdate | null {
+    const last = this.#crossReferenceLast;
+    return last !== null && last.state === state ? last.update : null;
+  }
+
+  /** Meldet Querverweis-Updates, die beim Abschluss einer Transaktion ohne Zustandsänderung anfallen. */
+  onCrossReferencesFlushed(listener: (event: CrossReferenceFlushEvent) => void): Unsubscribe {
+    this.#crossReferenceListeners.add(listener);
+    return () => {
+      this.#crossReferenceListeners.delete(listener);
+    };
   }
 
   get state(): DocumentState | null {
@@ -211,6 +258,9 @@ export class DocumentAdapter {
     this.#queries?.dispose();
     this.#queries = null;
     this.#connectivity = null;
+    this.#crossReferences = null;
+    this.#crossReferencePending = null;
+    this.#crossReferenceLast = null;
     this.#editor = null;
   }
 
@@ -235,20 +285,54 @@ export class DocumentAdapter {
     this.#queries = bindPageQueries(editor, approximateTextMetrics);
     const connectivity = createConnectivityEngine(state);
     this.#connectivity = connectivity;
+    const crossReferences = createCrossReferenceEngine(state);
+    this.#crossReferences = crossReferences;
+    this.#crossReferenceLast = { state, update: { all: true, changedObjectIds: new Set() } };
     this.#sessionId = sessionId;
     this.#revision = revision;
     this.#generation += 1;
     this.#editorDisposers.push(
       editor.onCommitted((event) => {
+        if (event.origin === 'transaction') this.#flushCrossReferences(editor.getState(), true);
         this.#enqueue(event.changeSet);
       }),
       editor.onStateChanged((event) => {
         connectivity.update(event.state, event.origin === 'reset' ? null : event.delta);
+        this.#updateCrossReferences(event.state, event.delta, event.origin);
         this.#notify();
       }),
     );
     this.#releaseIdle();
     this.#notify();
+  }
+
+  #updateCrossReferences(state: DocumentState, delta: ChangeSet, origin: string): void {
+    if (this.#crossReferences === null) return;
+    if (origin === 'reset') {
+      this.#crossReferencePending = null;
+      this.#crossReferenceLast = { state, update: this.#crossReferences.update(state, null) };
+      return;
+    }
+    const pending = this.#crossReferencePending;
+    this.#crossReferencePending = pending === null ? delta : composeChangeSets(pending, delta);
+    if (origin === 'transaction') {
+      // Zwischenschritt: erst beim Commit (onCommitted) bzw. Rollback verarbeiten.
+      this.#crossReferenceLast = null;
+      return;
+    }
+    this.#flushCrossReferences(state, false);
+  }
+
+  /** Verarbeitet gesammelte Änderungen; `emit` = außerhalb einer Zustandsänderung (Commit). */
+  #flushCrossReferences(state: DocumentState, emit: boolean): void {
+    const engine = this.#crossReferences;
+    const pending = this.#crossReferencePending;
+    if (engine === null || pending === null) return;
+    this.#crossReferencePending = null;
+    const update = engine.update(state, pending);
+    this.#crossReferenceLast = { state, update };
+    if (!emit || (!update.all && update.changedObjectIds.size === 0)) return;
+    for (const listener of [...this.#crossReferenceListeners]) listener({ state, update });
   }
 
   #enqueue(changeSet: ChangeSet): void {

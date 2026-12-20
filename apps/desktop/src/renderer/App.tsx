@@ -42,6 +42,7 @@ import {
   type SymbolSource,
   SymbolLibraryFormat,
   type EditorMenuCommand,
+  type CrossReferenceTarget,
   type EditorMenuState,
   type DocumentState,
   type EntityId,
@@ -167,7 +168,12 @@ export function App({ api }: AppProps) {
   const [leftTab, setLeftTab] = useState<LeftTab>('pages');
   const [libraryFocus, setLibraryFocus] = useState(0);
   const [assignTarget, setAssignTarget] = useState<AssignTarget | null>(null);
-  const [contextMenu, setContextMenu] = useState<{ x: number; y: number } | null>(null);
+  /** Kontextmenü der Zeichenfläche; `targets` = Auswahlliste „Querverweis folgen“ (mehrere Ziele). */
+  const [contextMenu, setContextMenu] = useState<{
+    x: number;
+    y: number;
+    targets?: readonly CrossReferenceTarget[];
+  } | null>(null);
   /** Ergebnis der letzten Regelprüfung (Meldungsfenster sichtbar, solange gesetzt). */
   const [ruleCheck, setRuleCheck] = useState<{
     readonly report: RuleCheckReport;
@@ -471,6 +477,28 @@ export function App({ api }: AppProps) {
   }, [api, adapter, contextRef, tRef, showError]);
 
   // --- Regelprüfung (Meldungsfenster) ----------------------------------------------------
+  /**
+   * Menü „Querverweis folgen“: ein Ziel → Sprung; mehrere → Auswahlliste mit den Zieltexten über der
+   * Zeichenfläche (das Hauptmenü kennt die Ziele nicht).
+   */
+  const followCrossReferenceOfSelection = useCallback((): void => {
+    if (controller === null) return;
+    const targets = controller.crossReferenceTargetsOfSelection();
+    const [first] = targets;
+    if (first === undefined) return;
+    if (targets.length === 1) {
+      controller.followCrossReference(first);
+      return;
+    }
+    const canvas = document.querySelector('[data-testid=overlay-canvas]');
+    const rect = canvas?.getBoundingClientRect();
+    setContextMenu({
+      x: rect === undefined ? 200 : rect.left + rect.width / 2,
+      y: rect === undefined ? 200 : rect.top + rect.height / 3,
+      targets,
+    });
+  }, [controller]);
+
   const runRuleCheck = useCallback(
     (code: RuleCode | null = null): void => {
       const docState = adapter.state;
@@ -654,6 +682,15 @@ export function App({ api }: AppProps) {
           case 'toggleWireColors':
             controller?.toggleWireColors();
             break;
+          case 'followCrossReference':
+            followCrossReferenceOfSelection();
+            break;
+          case 'navigateBack':
+            controller?.navigateBack();
+            break;
+          case 'navigateForward':
+            controller?.navigateForward();
+            break;
           case 'exportNetlist':
             void exportNetlist();
             break;
@@ -676,6 +713,7 @@ export function App({ api }: AppProps) {
       updateSymbolsFromLibrary,
       exportNetlist,
       runRuleCheck,
+      followCrossReferenceOfSelection,
     ],
   );
 
@@ -698,6 +736,9 @@ export function App({ api }: AppProps) {
         hasDeviceSelection: info?.hasDevice ?? false,
         hasWireSelection: (info?.wireIds.length ?? 0) > 0,
         wireColorsVisible: status?.wireColors ?? false,
+        canFollowCrossReference: (info?.crossReferenceTargets.length ?? 0) > 0,
+        canNavigateBack: status?.canNavigateBack ?? false,
+        canNavigateForward: status?.canNavigateForward ?? false,
       };
       // Main verwirft den Menüzustand bei jedem Sitzungswechsel: neuer Editor = neu senden.
       let editorKey = editorKeys.get(editor ?? emptyKey);
@@ -812,6 +853,7 @@ export function App({ api }: AppProps) {
     const info = controller?.selectionInfo();
     const has = (info?.count ?? 0) > 0;
     return [
+      ...crossReferenceContextItems(info?.crossReferenceTargets ?? []),
       { id: 'cut', label: t('menu.edit.cut'), disabled: !has, onSelect: () => controller?.cut() },
       {
         id: 'copy',
@@ -860,6 +902,19 @@ export function App({ api }: AppProps) {
       ...wiringContextItems(),
     ];
   };
+
+  /** „Querverweis folgen“: ein Eintrag je Ziel (Zieltext), mit Trennlinie zum Rest des Menüs. */
+  const crossReferenceContextItems = (
+    targets: readonly CrossReferenceTarget[],
+  ): ContextMenuItem[] =>
+    targets.map((target, index) => ({
+      id: `followCrossReference-${String(index)}`,
+      label:
+        targets.length === 1
+          ? t('menu.edit.followCrossReference')
+          : t('crossReferences.followTarget', { target: target.text }),
+      onSelect: () => controller?.followCrossReference(target),
+    }));
 
   const wiringContextItems = (): ContextMenuItem[] => {
     const info = controller?.selectionInfo();
@@ -1415,7 +1470,11 @@ export function App({ api }: AppProps) {
         <ContextMenu
           x={contextMenu.x}
           y={contextMenu.y}
-          items={contextItems()}
+          items={
+            contextMenu.targets === undefined
+              ? contextItems()
+              : crossReferenceContextItems(contextMenu.targets)
+          }
           onClose={() => {
             setContextMenu(null);
           }}

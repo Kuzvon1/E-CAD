@@ -194,6 +194,14 @@ describe('registerIpc', () => {
     );
     send.get('editor:menu-state')?.({ trusted: true }, { ...state, wireColorsVisible: 1 });
     expect(menuState).toHaveBeenCalledTimes(3);
+    // M4: optionale Felder
+    send.get('editor:menu-state')?.(
+      { trusted: true },
+      { ...state, canFollowCrossReference: true, canNavigateBack: false, canNavigateForward: true },
+    );
+    send.get('editor:menu-state')?.({ trusted: true }, { ...state, canNavigateBack: 'ja' });
+    send.get('editor:menu-state')?.({ trusted: true }, { ...state, canFollowCrossReference: 1 });
+    expect(menuState).toHaveBeenCalledTimes(4);
   });
 
   it('prüft symbol-library:* strikt (Absender, Nutzlast, Bibliotheksinhalt, Größe)', async () => {
