@@ -32,16 +32,36 @@ export function crossReferenceItemId(objectId: EntityId): string {
   return objectId + CrossReferenceItemSuffix;
 }
 
-/** Ist das Item ein Querverweis-Item (Quelle Objekt, Layer `crossReferences`)? */
+/**
+ * Objekt-Items von Seitenobjekten, die selbst auf dem Layer `crossReferences` liegen. Der Layer allein
+ * unterscheidet nicht sicher: Objekte können über Commands (nicht über die UI) dorthin gelegt werden;
+ * ihr Objekt-Item trüge dann denselben Schlüssel wie ihr Querverweis-Item (QA M4 T8). Die Kennung hängt
+ * am Item-Objekt, nicht am Format (Display-Liste/JSON unverändert).
+ */
+const objectItemsOnCrossReferenceLayer = new WeakSet<DisplayItem>();
+
+/** Markiert ein Objekt-Item (aus `buildObjectItems`), falls es auf dem Layer `crossReferences` liegt. */
+export function markObjectItem(item: DisplayItem): DisplayItem {
+  if (item.layerId === CrossReferenceLayerId) objectItemsOnCrossReferenceLayer.add(item);
+  return item;
+}
+
+/**
+ * Ist das Item ein Querverweis-Item (Quelle Objekt, Layer `crossReferences`, nicht als Objekt-Item
+ * markiert, siehe `markObjectItem`)?
+ */
 export function isCrossReferenceItem(item: DisplayItem): boolean {
-  return item.source.type === 'object' && item.layerId === CrossReferenceLayerId;
+  return (
+    item.source.type === 'object' &&
+    item.layerId === CrossReferenceLayerId &&
+    !objectItemsOnCrossReferenceLayer.has(item)
+  );
 }
 
 /**
  * Schlüssel eines Display-Items für inkrementelle Updates: Objekt-ID für das Objekt-Item,
- * `crossReferenceItemId(objectId)` für das Querverweis-Item, `null` für Blatt/Rahmen.
- * Voraussetzung: Seitenobjekte liegen nie selbst auf dem Layer `crossReferences` (im Eigenschaftenfenster
- * nicht wählbar).
+ * `crossReferenceItemId(objectId)` für das Querverweis-Item, `null` für Blatt/Rahmen. Auch Objekte, die
+ * selbst auf dem Layer `crossReferences` liegen, behalten ihre Objekt-ID als Schlüssel.
  */
 export function displayItemKey(item: DisplayItem): string | null {
   if (item.source.type !== 'object') return null;
