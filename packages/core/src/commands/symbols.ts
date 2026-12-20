@@ -5,12 +5,20 @@ import { ok } from '../result';
 import { ChangeBuilder } from './builder';
 import { failResult, isKeptPlacementKey } from './helpers';
 import { WireDraft, reconcileWires } from './wireSupport';
+import { canonicalEquals } from '../model/canonical';
+import { resolveStripSlots } from '../rules/stripRules';
+import { withoutAssignments } from './stripSupport';
 
 /**
  * Entfernt Überschreibungen für Anschluss-IDs und Textplatzhalter, die die Definition nicht mehr kennt
  * (reservierte Querverweis-Schlüssel bleiben).
  */
-function cleanOverrides(b: ChangeBuilder, symbolId: EntityId, def: SymbolDefinition): void {
+function cleanOverrides(
+  b: ChangeBuilder,
+  symbolId: EntityId,
+  def: SymbolDefinition,
+  previous: SymbolDefinition | undefined,
+): void {
   const connections = new Set(def.connections.map((c) => c.id));
   const slots = new Set(def.textSlots.map((s) => s.key));
   for (const inst of b.instancesOfSymbol(symbolId)) {
@@ -29,6 +37,15 @@ function cleanOverrides(b: ChangeBuilder, symbolId: EntityId, def: SymbolDefinit
       });
     }
   }
+  // Leistenzuordnung (M5): bleibt, solange die Slots gleich bleiben; sonst entfällt sie (lose Klemme)
+  if (
+    previous !== undefined &&
+    !canonicalEquals(resolveStripSlots(previous), resolveStripSlots(def))
+  ) {
+    for (const inst of b.instancesOfSymbol(symbolId)) {
+      if (inst.stripAssignments !== undefined) b.putObject(withoutAssignments(inst));
+    }
+  }
 }
 
 /** Symbol-Editor: Projektsymbol anlegen oder vorhandenes (gleiche ID) ersetzen. */
@@ -38,8 +55,9 @@ export function upsertProjectSymbol(symbol: ProjectSymbol): Command {
     prepare({ state }) {
       const b = new ChangeBuilder(state);
       b.putSymbol(symbol);
-      if (state.projectSymbols.has(symbol.id)) {
-        cleanOverrides(b, symbol.id, symbol.definition);
+      const previous = state.projectSymbols.get(symbol.id);
+      if (previous !== undefined) {
+        cleanOverrides(b, symbol.id, symbol.definition, previous.definition);
         // Pflicht 4 (wiringEditing.ts): entfallene Anschlüsse → freie Enden, verschobene ziehen nach
         reconcileWires(new WireDraft(b));
       }
@@ -93,7 +111,7 @@ export function updateProjectSymbolsFromLibrary(
           connectionGrid: u.connectionGrid ?? s.connectionGrid,
           definition: u.definition,
         });
-        cleanOverrides(b, s.id, u.definition);
+        cleanOverrides(b, s.id, u.definition, s.definition);
       }
       // Pflicht 4 (wiringEditing.ts)
       reconcileWires(new WireDraft(b));

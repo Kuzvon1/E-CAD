@@ -465,7 +465,10 @@ describe('Zwischenablage', () => {
       ]);
       must(e.execute(paste));
       expect(e.getState().projectSymbols.size).toBe(payload.projectSymbols.length);
-      expect(e.getState().devices.size).toBe(payload.devices.length * 2);
+      // Review M4 N10 (M5 T5): `keep` ordnet bei gleichem Kennzeichen das vorhandene Betriebsmittel zu
+      expect(e.getState().devices.size).toBe(
+        mode === 'keep' ? payload.devices.length : payload.devices.length * 2,
+      );
     }
   });
 

@@ -10,6 +10,7 @@ import {
 import { DeviceLimits } from '../contracts/device';
 import { ConnectionDirections } from '../contracts/symbol';
 import { JunctionStyles, WireNumberSources, WireRoutingModes } from '../contracts/wiring';
+import { StripKinds } from '../contracts/terminals';
 
 /** Statische Beschreibung eines Feldschlüssels (unabhängig vom Dokumentzustand). */
 export interface KeySpec {
@@ -135,6 +136,33 @@ const fixed: Readonly<Record<string, KeySpec>> = {
   },
   'crossReference.showText': { type: 'boolean', nullable: false, readOnly: false, targets: OBJ },
   'crossReference.showMirror': { type: 'boolean', nullable: false, readOnly: false, targets: OBJ },
+  // M5: Klemme/Pin der ausgewählten Darstellung, Leiste und Kabel des Betriebsmittels, Ader der Leitung
+  'terminal.name': { type: 'text', nullable: false, readOnly: false, targets: OBJ },
+  'terminal.typeId': { type: 'enum', nullable: true, readOnly: false, targets: OBJ },
+  'terminal.levelCount': { type: 'integer', nullable: false, readOnly: false, targets: OBJ },
+  'terminal.description': { type: 'text', nullable: false, readOnly: false, targets: OBJ },
+  'pin.name': { type: 'text', nullable: false, readOnly: false, targets: OBJ },
+  'pin.description': { type: 'text', nullable: false, readOnly: false, targets: OBJ },
+  'strip.entries': { type: 'multilineText', nullable: false, readOnly: true, targets: OBJ },
+  'strip.kind': {
+    type: 'enum',
+    nullable: false,
+    readOnly: true,
+    values: StripKinds,
+    targets: DEV,
+  },
+  'strip.entryCount': { type: 'integer', nullable: false, readOnly: true, targets: DEV },
+  'cable.typeId': { type: 'enum', nullable: false, readOnly: false, targets: DEV },
+  'cable.length': { type: 'integer', nullable: true, readOnly: false, targets: DEV },
+  'cable.summary': { type: 'text', nullable: false, readOnly: true, targets: DEV },
+  'cable.coreCount': { type: 'integer', nullable: false, readOnly: true, targets: DEV },
+  'wire.cableCoreId': { type: 'enum', nullable: true, readOnly: false, targets: OBJ },
+  'cableDefinition.labelVisible': {
+    type: 'boolean',
+    nullable: false,
+    readOnly: false,
+    targets: OBJ,
+  },
   'device.designation': { type: 'designation', nullable: false, readOnly: false, targets: DEV },
   'device.description': { type: 'text', nullable: false, readOnly: false, targets: DEV },
   'device.functionNodeId': { type: 'structureNode', nullable: true, readOnly: false, targets: DEV },

@@ -256,7 +256,40 @@
     "deletePotentials": "Potenziale löschen",
     "numberWires": "Leitungen nummerieren",
     "removeWireNumbers": "Leitungsnummern entfernen",
-    "placeCableDefinition": "Kabeldefinitionslinie zeichnen"
+    "placeCableDefinition": "Kabeldefinitionslinie zeichnen",
+    "createStrip": "Klemmenleiste anlegen",
+    "deleteStrip": "Klemmenleiste löschen",
+    "addStripEntries": "Klemmen einfügen",
+    "updateStripEntry": "Klemme ändern",
+    "moveStripEntries": "Klemmen verschieben",
+    "deleteStripEntries": "Klemmen löschen",
+    "renumberStripEntries": "Klemmen neu nummerieren",
+    "sortStripEntries": "Klemmen sortieren",
+    "createBridge": "Brücke anlegen",
+    "updateBridge": "Brücke ändern",
+    "deleteBridge": "Brücke löschen",
+    "insertMissingAccessories": "Zubehör ergänzen",
+    "placeStripSymbol": "Klemme platzieren",
+    "assignStripSymbol": "Klemme zuordnen",
+    "unassignStripSymbol": "Klemmenzuordnung lösen",
+    "adoptLooseTerminals": "In Klemmenleiste übernehmen",
+    "createTerminalType": "Klemmentyp anlegen",
+    "updateTerminalType": "Klemmentyp ändern",
+    "deleteTerminalType": "Klemmentyp löschen",
+    "createCable": "Kabel anlegen",
+    "deleteCable": "Kabel löschen",
+    "updateCable": "Kabel ändern",
+    "applyCableType": "Kabeltyp übernehmen",
+    "addCableCores": "Adern einfügen",
+    "updateCableCore": "Ader ändern",
+    "moveCableCores": "Adern verschieben",
+    "deleteCableCores": "Adern löschen",
+    "assignCableCores": "Adern zuordnen",
+    "setWireCore": "Ader zuordnen",
+    "clearWireCore": "Aderzuordnung lösen",
+    "createCableType": "Kabeltyp anlegen",
+    "updateCableType": "Kabeltyp ändern",
+    "deleteCableType": "Kabeltyp löschen"
   },
   "pageKinds": {
     "schematic": "Schaltplan",
@@ -803,7 +836,56 @@
     "tooFew": "Zu wenige Einträge.",
     "notSorted": "Die Einträge sind nicht sortiert.",
     "degenerateLine": "Anfangs- und Endpunkt der Linie sind gleich.",
-    "emptyObject": "Ein leeres Objekt ist nicht zulässig."
+    "emptyObject": "Ein leeres Objekt ist nicht zulässig.",
+    "terminals": {
+      "unknownStrip": "Die Klemmenleiste gibt es nicht mehr.",
+      "unknownEntry": "Die Klemme bzw. der Pin gehört nicht (mehr) zu dieser Leiste.",
+      "unknownBridge": "Die Brücke gibt es nicht mehr.",
+      "unknownTerminalType": "Den Klemmentyp gibt es nicht.",
+      "deviceHasOwner": "Das Betriebsmittel ist bereits eine Klemmenleiste oder ein Kabel.",
+      "entryKindMismatch": "Diese Eintragsart passt nicht zur Leiste (Klemmen und Zubehör nur in Klemmenleisten, Pins nur in Steckverbindern).",
+      "stripKindMismatch": "Klemmensymbole gehören in Klemmenleisten, Stift- und Buchsensymbole in Steckverbinder.",
+      "duplicateEntryName": "Die Bezeichnung „{{name}}“ ist in dieser Leiste bereits vergeben.",
+      "duplicateTypeName": "Einen Klemmentyp „{{name}}“ gibt es bereits.",
+      "duplicatePin": "Ein Pin kann je Symbol nur einmal zugeordnet werden.",
+      "levelCountMismatch": "Die Ebenenzahl ist durch den Klemmentyp festgelegt.",
+      "levelInUse": "Die wegfallende Ebene ist dargestellt oder verbrückt.",
+      "tooFewLevels": "Die Klemme hat zu wenige Ebenen (benötigt: {{levels}}).",
+      "notStripSymbol": "Dieses Symbol ist weder Klemme noch Stift oder Buchse.",
+      "targetCountMismatch": "Die Anzahl der Ziele passt nicht zum Symbol.",
+      "alreadyAssigned": "Das Symbol ist bereits einer Leiste zugeordnet.",
+      "alreadyBridged": "Die Klemme ist auf dieser Ebene bereits verbrückt.",
+      "bridgeTooFewEntries": "Eine Brücke verbindet mindestens zwei Klemmen.",
+      "invalidBridge": "Ebene oder Art der Brücke ist ungültig.",
+      "invalidEntry": "Die Angaben des Eintrags sind ungültig (Bezeichnung, Länge oder Ebenen).",
+      "invalidTerminalType": "Die Angaben des Klemmentyps sind ungültig.",
+      "invalidMoveTarget": "Einträge können nicht vor sich selbst verschoben werden.",
+      "invalidStart": "Die Startnummer muss eine ganze Zahl ab 0 sein.",
+      "typeInUse": "Der Klemmentyp wird noch verwendet.",
+      "tooManyEntries": "Die Leiste hat die höchste Anzahl an Einträgen erreicht.",
+      "tooManyStrips": "Das Projekt hat die höchste Anzahl an Leisten erreicht.",
+      "tooManyTerminalTypes": "Das Projekt hat die höchste Anzahl an Klemmentypen erreicht."
+    },
+    "cables": {
+      "unknownCable": "Das Kabel gibt es nicht mehr.",
+      "unknownCore": "Die Ader gibt es nicht (mehr).",
+      "unknownCableType": "Den Kabeltyp gibt es nicht.",
+      "deviceHasOwner": "Das Betriebsmittel ist bereits eine Klemmenleiste oder ein Kabel.",
+      "coresInUse": "Überzählige Adern sind noch Leitungen zugeordnet.",
+      "degenerateLine": "Anfang und Ende der Kabeldefinitionslinie fallen zusammen.",
+      "duplicateCoreDesignation": "Die Aderbezeichnung „{{designation}}“ ist in diesem Kabel bereits vergeben.",
+      "duplicateTypeName": "Einen Kabeltyp „{{name}}“ gibt es bereits.",
+      "invalidCableType": "Die Angaben des Kabeltyps sind ungültig.",
+      "invalidCore": "Die Angaben der Ader sind ungültig.",
+      "invalidLength": "Die Kabellänge ist ungültig.",
+      "invalidMoveTarget": "Adern können nicht vor sich selbst verschoben werden.",
+      "invalidStrategy": "Unbekannte Zuordnungsart.",
+      "notAWire": "Adern können nur Leitungen zugeordnet werden.",
+      "tooManyCables": "Das Projekt hat die höchste Anzahl an Kabeln erreicht.",
+      "tooManyCableTypes": "Das Projekt hat die höchste Anzahl an Kabeltypen erreicht.",
+      "tooManyCores": "Das Kabel hat die höchste Anzahl an Adern erreicht.",
+      "typeInUse": "Der Kabeltyp wird noch von Kabeln verwendet."
+    }
   },
   "functions": {
     "earth": "Erde",
@@ -936,7 +1018,10 @@
       "wire": "Leitung",
       "junction": "Knoten",
       "connector": "Verbinder",
-      "crossReference": "Querverweise"
+      "crossReference": "Querverweise",
+      "strip": "Klemmenleiste",
+      "terminal": "Klemme",
+      "cable": "Kabel"
     },
     "field": {
       "object": {
@@ -1031,7 +1116,8 @@
         "numberSource": "Herkunft der Nummer",
         "crossSection": "Querschnitt",
         "color": "Aderfarbe",
-        "routing": "Führung"
+        "routing": "Führung",
+        "cableCoreId": "Kabelader"
       },
       "junction": {
         "style": "Darstellung"
@@ -1040,6 +1126,30 @@
         "potentialId": "Potenzial",
         "name": "Bezeichnung",
         "direction": "Richtung"
+      },
+      "terminal": {
+        "name": "Klemme",
+        "typeId": "Klemmentyp",
+        "levelCount": "Ebenen",
+        "description": "Bemerkung"
+      },
+      "pin": {
+        "name": "Pin",
+        "description": "Bemerkung"
+      },
+      "strip": {
+        "entries": "Klemme/Pin",
+        "kind": "Art",
+        "entryCount": "Anzahl Klemmen/Pins"
+      },
+      "cable": {
+        "typeId": "Kabeltyp",
+        "length": "Länge (mm)",
+        "summary": "Aufbau",
+        "coreCount": "Anzahl Adern"
+      },
+      "cableDefinition": {
+        "labelVisible": "Beschriftung anzeigen"
       }
     },
     "option": {
@@ -1116,6 +1226,10 @@
         "TQ": "Türkis (TQ)",
         "SR": "Silber (SR)",
         "GNYE": "Grün-Gelb (GNYE)"
+      },
+      "stripKind": {
+        "terminalStrip": "Klemmenleiste",
+        "connector": "Steckverbinder"
       }
     },
     "noStructure": "– keine –",
