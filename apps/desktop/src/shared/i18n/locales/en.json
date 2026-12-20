@@ -256,7 +256,40 @@
     "deletePotentials": "Delete potentials",
     "numberWires": "Number wires",
     "removeWireNumbers": "Remove wire numbers",
-    "placeCableDefinition": "Draw cable definition line"
+    "placeCableDefinition": "Draw cable definition line",
+    "createStrip": "Create terminal strip",
+    "deleteStrip": "Delete terminal strip",
+    "addStripEntries": "Insert terminals",
+    "updateStripEntry": "Edit terminal",
+    "moveStripEntries": "Move terminals",
+    "deleteStripEntries": "Delete terminals",
+    "renumberStripEntries": "Renumber terminals",
+    "sortStripEntries": "Sort terminals",
+    "createBridge": "Create bridge",
+    "updateBridge": "Edit bridge",
+    "deleteBridge": "Delete bridge",
+    "insertMissingAccessories": "Add missing accessories",
+    "placeStripSymbol": "Place terminal",
+    "assignStripSymbol": "Assign terminal",
+    "unassignStripSymbol": "Unassign terminal",
+    "adoptLooseTerminals": "Adopt into terminal strip",
+    "createTerminalType": "Create terminal type",
+    "updateTerminalType": "Edit terminal type",
+    "deleteTerminalType": "Delete terminal type",
+    "createCable": "Create cable",
+    "deleteCable": "Delete cable",
+    "updateCable": "Edit cable",
+    "applyCableType": "Apply cable type",
+    "addCableCores": "Insert cores",
+    "updateCableCore": "Edit core",
+    "moveCableCores": "Move cores",
+    "deleteCableCores": "Delete cores",
+    "assignCableCores": "Assign cores",
+    "setWireCore": "Assign core",
+    "clearWireCore": "Unassign core",
+    "createCableType": "Create cable type",
+    "updateCableType": "Edit cable type",
+    "deleteCableType": "Delete cable type"
   },
   "pageKinds": {
     "schematic": "Schematic",
@@ -803,7 +836,56 @@
     "tooFew": "Too few entries.",
     "notSorted": "The entries are not sorted.",
     "degenerateLine": "Start and end point of the line are equal.",
-    "emptyObject": "An empty object is not allowed."
+    "emptyObject": "An empty object is not allowed.",
+    "terminals": {
+      "unknownStrip": "The terminal strip no longer exists.",
+      "unknownEntry": "The terminal or pin does not (or no longer) belong to this strip.",
+      "unknownBridge": "The bridge no longer exists.",
+      "unknownTerminalType": "The terminal type does not exist.",
+      "deviceHasOwner": "The device already is a terminal strip or a cable.",
+      "entryKindMismatch": "This entry kind does not fit the strip (terminals and accessories only in terminal strips, pins only in connectors).",
+      "stripKindMismatch": "Terminal symbols belong to terminal strips, plug and socket symbols to connectors.",
+      "duplicateEntryName": "The name “{{name}}” is already used in this strip.",
+      "duplicateTypeName": "A terminal type “{{name}}” already exists.",
+      "duplicatePin": "A pin can only be assigned once per symbol.",
+      "levelCountMismatch": "The number of levels is defined by the terminal type.",
+      "levelInUse": "The removed level is represented or bridged.",
+      "tooFewLevels": "The terminal has too few levels (required: {{levels}}).",
+      "notStripSymbol": "This symbol is neither a terminal nor a plug or socket.",
+      "targetCountMismatch": "The number of targets does not match the symbol.",
+      "alreadyAssigned": "The symbol is already assigned to a strip.",
+      "alreadyBridged": "The terminal is already bridged on this level.",
+      "bridgeTooFewEntries": "A bridge connects at least two terminals.",
+      "invalidBridge": "The bridge level or kind is invalid.",
+      "invalidEntry": "The entry data is invalid (name, length or levels).",
+      "invalidTerminalType": "The terminal type data is invalid.",
+      "invalidMoveTarget": "Entries cannot be moved in front of themselves.",
+      "invalidStart": "The start number must be a whole number from 0.",
+      "typeInUse": "The terminal type is still in use.",
+      "tooManyEntries": "The strip has reached the maximum number of entries.",
+      "tooManyStrips": "The project has reached the maximum number of strips.",
+      "tooManyTerminalTypes": "The project has reached the maximum number of terminal types."
+    },
+    "cables": {
+      "unknownCable": "The cable no longer exists.",
+      "unknownCore": "The core does not (or no longer) exist.",
+      "unknownCableType": "The cable type does not exist.",
+      "deviceHasOwner": "The device already is a terminal strip or a cable.",
+      "coresInUse": "Surplus cores are still assigned to wires.",
+      "degenerateLine": "Start and end of the cable definition line coincide.",
+      "duplicateCoreDesignation": "The core designation “{{designation}}” is already used in this cable.",
+      "duplicateTypeName": "A cable type “{{name}}” already exists.",
+      "invalidCableType": "The cable type data is invalid.",
+      "invalidCore": "The core data is invalid.",
+      "invalidLength": "The cable length is invalid.",
+      "invalidMoveTarget": "Cores cannot be moved in front of themselves.",
+      "invalidStrategy": "Unknown assignment strategy.",
+      "notAWire": "Cores can only be assigned to wires.",
+      "tooManyCables": "The project has reached the maximum number of cables.",
+      "tooManyCableTypes": "The project has reached the maximum number of cable types.",
+      "tooManyCores": "The cable has reached the maximum number of cores.",
+      "typeInUse": "The cable type is still used by cables."
+    }
   },
   "functions": {
     "earth": "Earth",
@@ -936,7 +1018,10 @@
       "wire": "Wire",
       "junction": "Junction",
       "connector": "Connector",
-      "crossReference": "Cross-references"
+      "crossReference": "Cross-references",
+      "strip": "Terminal strip",
+      "terminal": "Terminal",
+      "cable": "Cable"
     },
     "field": {
       "object": {
@@ -1031,7 +1116,8 @@
         "numberSource": "Number origin",
         "crossSection": "Cross-section",
         "color": "Wire colour",
-        "routing": "Routing"
+        "routing": "Routing",
+        "cableCoreId": "Cable core"
       },
       "junction": {
         "style": "Display"
@@ -1040,6 +1126,30 @@
         "potentialId": "Potential",
         "name": "Name",
         "direction": "Direction"
+      },
+      "terminal": {
+        "name": "Terminal",
+        "typeId": "Terminal type",
+        "levelCount": "Levels",
+        "description": "Remark"
+      },
+      "pin": {
+        "name": "Pin",
+        "description": "Remark"
+      },
+      "strip": {
+        "entries": "Terminal/pin",
+        "kind": "Kind",
+        "entryCount": "Number of terminals/pins"
+      },
+      "cable": {
+        "typeId": "Cable type",
+        "length": "Length (mm)",
+        "summary": "Construction",
+        "coreCount": "Number of cores"
+      },
+      "cableDefinition": {
+        "labelVisible": "Show label"
       }
     },
     "option": {
@@ -1116,6 +1226,10 @@
         "TQ": "Turquoise (TQ)",
         "SR": "Silver (SR)",
         "GNYE": "Green-yellow (GNYE)"
+      },
+      "stripKind": {
+        "terminalStrip": "Terminal strip",
+        "connector": "Connector"
       }
     },
     "noStructure": "– none –",
