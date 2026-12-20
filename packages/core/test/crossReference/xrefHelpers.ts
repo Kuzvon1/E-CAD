@@ -120,7 +120,9 @@ export function pageByNumber(state: DocumentState, n: number, fn = 'A1'): Entity
 }
 
 /** Spiegel als Textliste je Block/Spalte, z. B. `{ mainNo: ['1 2 /3.1', …] }`. */
-export function mirrorTexts(refs: ObjectCrossReferences | null): Record<string, string[]> | null {
+export function mirrorTexts(
+  refs: ObjectCrossReferences | null,
+): { mainNo: string[]; mainNc: string[]; auxNo: string[]; auxNc: string[] } | null {
   const m = refs?.contactMirror ?? null;
   if (m === null) return null;
   const t = (l: readonly { connectionNames: readonly string[]; target: { text: string } }[]) =>

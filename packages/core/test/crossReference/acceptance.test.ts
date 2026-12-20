@@ -160,7 +160,7 @@ describe('ROADMAP-Abnahme M4: Spule Seite 3, Kontakte Seite 5/7 (T3-1)', () => {
     expect(layout.columns).toHaveLength(10);
     const label = def(h.model().getLocation(ids.no5)?.path).label;
     expect(label).not.toBe('3');
-    expect(mirrorTexts(h.model().getObjectReferences(ids.coil))?.auxNo?.[0]).toBe(
+    expect(mirrorTexts(h.model().getObjectReferences(ids.coil))?.auxNo[0]).toBe(
       `13 14 /5.${label}`,
     );
     expect(expectEngineMatchesFull(h)).toBe(true);
@@ -201,7 +201,7 @@ describe('ROADMAP-Abnahme M4: Spule Seite 3, Kontakte Seite 5/7 (T3-1)', () => {
     expect(aux.some((t) => t.startsWith('13 14 /7.'))).toBe(true);
     expect(expectEngineMatchesFull(h)).toBe(true);
     must(h.editor.undo());
-    expect(mirrorTexts(h.model().getObjectReferences(ids.coil))?.auxNo?.[0]).toBe('13 14 /5.3');
+    expect(mirrorTexts(h.model().getObjectReferences(ids.coil))?.auxNo[0]).toBe('13 14 /5.3');
     expect(expectEngineMatchesFull(h)).toBe(true);
     must(h.editor.redo());
     expect(expectEngineMatchesFull(h)).toBe(true);
