@@ -2297,6 +2297,22 @@ const contactKinds = {
   'switch.rotary': 'NO',
   'switch.selector.2pos': 'CO',
 };
+// Elektrische Bedeutung der Anschlüsse (ADR 0019, M3 T6): nur dort ausdrücklich gesetzt, wo der
+// Standard aus core `rules/connectivityRules.ts` fachlich nicht passt. Alle übrigen Symbole nutzen den
+// Standard (Prüfung je Symbol: test/connectivity.test.ts). Jeder Eintrag erhöht die Revision um 1;
+// die Zeichnung bleibt unverändert.
+const connectivity = {
+  // Stromwandler: Die Primärseite P1–P2 ist der durchgeführte Leiter selbst (galvanisch gleich, ein
+  // Netz). Die Sekundärseite S1/S2 ist ein eigener Stromkreis ohne Verbindung zur Primärseite.
+  'transformer.current': { bridgedConnections: [['c1', 'c2']] },
+  // 2-Leiter-Näherungsschalter liegen wie ein Kontakt in Reihe zur Last (kein eigener Versorgungs-
+  // anschluss): Potenzial geht von oben nach unten weiter. Der Standard für `proximitySensor` gilt
+  // den 3-Leiter-Sensoren (Versorgung L+/M, Schaltausgang) und gibt nichts weiter.
+  'prox.cap.2w.nc': { potentialPaths: [['c1', 'c2']] },
+  'prox.cap.2w.no': { potentialPaths: [['c1', 'c2']] },
+  'prox.ind.2w.nc': { potentialPaths: [['c1', 'c2']] },
+  'prox.ind.2w.no': { potentialPaths: [['c1', 'c2']] },
+};
 // Revision 2 für sichtbar geänderte Symbole (Fachprüfung T4b, Umsetzung T5d).
 const revised = new Set([
   'capacitor.polarized',
@@ -2354,7 +2370,7 @@ function build(spec) {
       ];
   return {
     key: spec.key,
-    revision: revised.has(spec.key) ? 2 : 1,
+    revision: (revised.has(spec.key) ? 2 : 1) + (connectivity[spec.key] !== undefined ? 1 : 0),
     name: { de: spec.de, en: spec.en },
     description: {
       de: `${spec.de}, allpolige Darstellung.`,
@@ -2374,6 +2390,7 @@ function build(spec) {
     })),
     textSlots,
     keywords: spec.kw,
+    ...connectivity[spec.key],
   };
 }
 

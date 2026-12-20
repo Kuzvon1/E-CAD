@@ -301,12 +301,40 @@ export function deleteElements(
   const gs = indexSet(refs, 'graphic');
   const cs = indexSet(refs, 'connection');
   const ts = indexSet(refs, 'textSlot');
+  const removed = new Set(def.connections.filter((_, i) => cs.has(i)).map((c) => c.id));
   return ok({
     ...def,
     graphics: def.graphics.filter((_, i) => !gs.has(i)),
     connections: def.connections.filter((_, i) => !cs.has(i)),
     textSlots: def.textSlots.filter((_, i) => !ts.has(i)),
+    ...dropConnectivityRefs(def, removed),
   });
+}
+
+/**
+ * ADR 0019: Verweise gelöschter Anschlüsse aus `bridgedConnections`/`potentialPaths` entfernen
+ * (Gruppen mit < 2 Anschlüssen und Paare mit gelöschtem Anschluss entfallen). Ein gesetztes Feld
+ * bleibt gesetzt, notfalls als leere Liste (= ausdrücklich keine Brücke/kein Durchgang).
+ */
+function dropConnectivityRefs(
+  def: SymbolDefinition,
+  removed: ReadonlySet<string>,
+): Pick<SymbolDefinition, 'bridgedConnections' | 'potentialPaths'> {
+  if (removed.size === 0) return {};
+  return {
+    ...(def.bridgedConnections !== undefined
+      ? {
+          bridgedConnections: def.bridgedConnections
+            .map((g) => g.filter((id) => !removed.has(id)))
+            .filter((g) => g.length >= 2),
+        }
+      : {}),
+    ...(def.potentialPaths !== undefined
+      ? {
+          potentialPaths: def.potentialPaths.filter(([a, b]) => !removed.has(a) && !removed.has(b)),
+        }
+      : {}),
+  };
 }
 
 /** Drehungen im Uhrzeigersinn (y nach unten) und Spiegelungen an Achsen durch den Drehpunkt. */

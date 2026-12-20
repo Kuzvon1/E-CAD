@@ -142,8 +142,9 @@
     "de": "Näherungsschalter, induktiv, 2-Leiter, Schließer",
     "en": "Proximity switch, inductive, 2-wire, NO"
   },
+  "potentialPaths": [["c1", "c2"]],
   "representation": "multiLine",
-  "revision": 1,
+  "revision": 2,
   "textSlots": [
     {
       "hAlign": "right",
