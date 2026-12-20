@@ -266,6 +266,76 @@
       "resultTooLong": "Die erzeugte Leitungsnummer wäre zu lang (höchstens 32 Zeichen)."
     }
   },
+  "ruleCheck": {
+    "connection": {
+      "open": "Anschluss {{device}}:{{connection}} ist nicht angeschlossen.",
+      "offGrid": "{{device}}: {{count}} Anschlusspunkt(e) liegen nicht auf dem Raster {{grid}} (erster: {{connection}})."
+    },
+    "wire": {
+      "openEnd": "Leitung im Netz „{{net}}“ hat {{ends}} offene(s) Ende(n).",
+      "crossesAnchor": "Leitung im Netz „{{net}}“ läuft über {{anchor}}, ohne dort verbunden zu sein.",
+      "overlap": "Leitungen der Netze „{{net}}“ und „{{otherNet}}“ überdecken sich.",
+      "notOrthogonal": "Leitung im Netz „{{net}}“ hat {{count}} schräge(s) Segment(e)."
+    },
+    "junction": {
+      "crossWithoutDot": "Kreuzungsabzweig im Netz „{{net}}“ ohne Verbindungspunkt."
+    },
+    "net": {
+      "shortCircuit": "Kurzschluss zwischen {{potentials}} (Netz „{{net}}“).",
+      "potentialsMerged": "Netz „{{net}}“ führt mehrere Potenziale: {{potentials}}.",
+      "withoutPins": "Netz „{{net}}“ ({{wires}} Leitung(en)) erreicht keinen Anschluss."
+    },
+    "continuation": {
+      "unpaired": "Unterbrechungsstelle „{{name}}“ hat kein Gegenstück."
+    },
+    "potential": {
+      "unused": "Potenzial „{{name}}“ wird nicht verwendet."
+    },
+    "device": {
+      "duplicateProductCode": "Kennzeichen -{{code}} kommt {{count}}-mal vor: {{devices}}.",
+      "missingDesignation": "Betriebsmittel ohne Kennzeichen ({{device}}).",
+      "duplicateConnectionName": "Anschluss {{connection}} kommt an {{device}} {{count}}-mal vor."
+    },
+    "wireNumber": {
+      "inconsistent": "Netz „{{net}}“ hat verschiedene Leitungsnummern: {{numbers}}.",
+      "duplicate": "Leitungsnummer „{{number}}“ in {{count}} Netzen: {{nets}}."
+    },
+    "description": {
+      "connection": {
+        "open": "Symbolanschluss ohne Leitung oder Brücke.",
+        "offGrid": "Anschlusspunkt einer Symbolinstanz neben dem Seitenraster."
+      },
+      "wire": {
+        "openEnd": "Leitungsende ohne Anker.",
+        "crossesAnchor": "Leitung läuft über einen Anschlusspunkt, Knoten oder Verbinder, ohne verbunden zu sein.",
+        "overlap": "Zwei Leitungen überdecken sich kollinear.",
+        "notOrthogonal": "Leitung mit schrägem Segment."
+      },
+      "junction": {
+        "crossWithoutDot": "Knoten mit vier Leitungen ohne Punkt (verwechselbar mit einer Kreuzung)."
+      },
+      "net": {
+        "shortCircuit": "Netz mit zwei oder mehr direkt festgelegten Potenzialen.",
+        "potentialsMerged": "Netz erreicht über Schaltglieder oder Schutzorgane mehrere Potenziale.",
+        "withoutPins": "Netz aus Leitungen ohne Symbolanschluss."
+      },
+      "continuation": {
+        "unpaired": "Unterbrechungsstelle, deren Bezeichnung nur einmal vorkommt."
+      },
+      "potential": {
+        "unused": "Potenzialdefinition ohne Potenzialverbinder."
+      },
+      "device": {
+        "duplicateProductCode": "Gleicher Produktcode bei verschiedenen Betriebsmitteln (Doppel-BMK).",
+        "missingDesignation": "Betriebsmittel mit Darstellung, aber ohne Kennzeichen.",
+        "duplicateConnectionName": "Gleiche Anschlussbezeichnung mehrfach an einem Betriebsmittel."
+      },
+      "wireNumber": {
+        "inconsistent": "Leitungen eines Netzes tragen verschiedene Nummern.",
+        "duplicate": "Gleiche Leitungsnummer in verschiedenen Netzen."
+      }
+    }
+  },
   "layers": {
     "builtin": {
       "graphics": "Grafik",

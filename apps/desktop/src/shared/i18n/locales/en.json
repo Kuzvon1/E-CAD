@@ -266,6 +266,76 @@
       "resultTooLong": "The resulting wire number would be too long (at most 32 characters)."
     }
   },
+  "ruleCheck": {
+    "connection": {
+      "open": "Connection {{device}}:{{connection}} is not connected.",
+      "offGrid": "{{device}}: {{count}} connection point(s) are off the {{grid}} grid (first: {{connection}})."
+    },
+    "wire": {
+      "openEnd": "Wire in net \"{{net}}\" has {{ends}} open end(s).",
+      "crossesAnchor": "Wire in net \"{{net}}\" runs across {{anchor}} without being connected there.",
+      "overlap": "Wires of nets \"{{net}}\" and \"{{otherNet}}\" overlap.",
+      "notOrthogonal": "Wire in net \"{{net}}\" has {{count}} diagonal segment(s)."
+    },
+    "junction": {
+      "crossWithoutDot": "Cross junction in net \"{{net}}\" without connection dot."
+    },
+    "net": {
+      "shortCircuit": "Short circuit between {{potentials}} (net \"{{net}}\").",
+      "potentialsMerged": "Net \"{{net}}\" carries several potentials: {{potentials}}.",
+      "withoutPins": "Net \"{{net}}\" ({{wires}} wire(s)) reaches no connection."
+    },
+    "continuation": {
+      "unpaired": "Continuation \"{{name}}\" has no counterpart."
+    },
+    "potential": {
+      "unused": "Potential \"{{name}}\" is not used."
+    },
+    "device": {
+      "duplicateProductCode": "Designation -{{code}} occurs {{count}} times: {{devices}}.",
+      "missingDesignation": "Device without designation ({{device}}).",
+      "duplicateConnectionName": "Connection {{connection}} occurs {{count}} times on {{device}}."
+    },
+    "wireNumber": {
+      "inconsistent": "Net \"{{net}}\" has different wire numbers: {{numbers}}.",
+      "duplicate": "Wire number \"{{number}}\" in {{count}} nets: {{nets}}."
+    },
+    "description": {
+      "connection": {
+        "open": "Symbol connection without wire or bridge.",
+        "offGrid": "Connection point of a symbol instance off the page grid."
+      },
+      "wire": {
+        "openEnd": "Wire end without anchor.",
+        "crossesAnchor": "Wire runs across a connection point, junction or connector without being connected.",
+        "overlap": "Two wires overlap collinearly.",
+        "notOrthogonal": "Wire with a diagonal segment."
+      },
+      "junction": {
+        "crossWithoutDot": "Junction with four wires and no dot (can be mistaken for a crossing)."
+      },
+      "net": {
+        "shortCircuit": "Net with two or more directly assigned potentials.",
+        "potentialsMerged": "Net reaches several potentials through switching or protective devices.",
+        "withoutPins": "Net of wires without any symbol connection."
+      },
+      "continuation": {
+        "unpaired": "Continuation whose name occurs only once."
+      },
+      "potential": {
+        "unused": "Potential definition without potential connector."
+      },
+      "device": {
+        "duplicateProductCode": "Same product code on different devices (duplicate designation).",
+        "missingDesignation": "Device with representation but without designation.",
+        "duplicateConnectionName": "Same connection name more than once on a device."
+      },
+      "wireNumber": {
+        "inconsistent": "Wires of one net carry different numbers.",
+        "duplicate": "Same wire number in different nets."
+      }
+    }
+  },
   "layers": {
     "builtin": {
       "graphics": "Graphics",
