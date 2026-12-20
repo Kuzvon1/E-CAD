@@ -744,7 +744,8 @@
     "invalidWireNumberTemplate": "The number template is invalid.",
     "invalidNumberingSettings": "The numbering settings are invalid.",
     "wireNumberTooLong": "The wire number \"{{number}}\" is longer than {{max}} characters. Please shorten the template.",
-    "wireNumberRangeExhausted": "The wire number counter is exhausted (at most 999999)."
+    "wireNumberRangeExhausted": "The wire number counter is exhausted (at most 999999).",
+    "wireNumberCollision": "The wire number \"{{number}}\" is already used by a wire of another net. Please change that number or number with \"replace all\"."
   },
   "functions": {
     "earth": "Earth",

@@ -2312,6 +2312,11 @@ const connectivity = {
   'prox.cap.2w.no': { potentialPaths: [['c1', 'c2']] },
   'prox.ind.2w.nc': { potentialPaths: [['c1', 'c2']] },
   'prox.ind.2w.no': { potentialPaths: [['c1', 'c2']] },
+  // Strommesser liegt in Reihe im Strompfad (niederohmig): Potenzial geht von oben (1) nach unten (2)
+  // weiter, die Netze bleiben getrennt (keine Brücke, der Messpfad ist ein Betriebsmittel). Der Standard
+  // für `meter` gibt nichts weiter, weil Spannungsmesser parallel liegen; Leistungsmesser (meter.w) und
+  // Energiezähler (counter.energy) haben Strom- und Spannungspfad und bleiben ohne Durchgang.
+  'meter.a': { potentialPaths: [['c1', 'c2']] },
 };
 // Revision 2 für sichtbar geänderte Symbole (Fachprüfung T4b, Umsetzung T5d).
 const revised = new Set([

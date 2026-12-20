@@ -151,12 +151,18 @@ const EXPECTED: Readonly<Record<string, Expected>> = {
   // plc
   'plc.relay': { paths: ['c1>c2'] },
   'plc.relay.co': { paths: ['c1>c2', 'c1>c3'] },
+  // signaling: Strommesser in Reihe; Spannungs-/Leistungsmesser und Zähler ohne Durchgang
+  'meter.a': { paths: ['c1>c2'] },
+  'meter.w': NONE,
+  'meter.v': NONE,
+  'counter.energy': NONE,
 };
 
 /**
  * Symbole mit ausdrücklich gesetzten Feldern (Standard passt fachlich nicht), mit Begründung:
  * - `transformer.current`: Primärseite P1–P2 ist der durchgeführte Leiter (Brücke).
  * - `prox.*.2w.*`: 2-Leiter-Näherungsschalter liegen in Reihe zur Last wie ein Kontakt (Durchgang).
+ * - `meter.a`: Strommesser liegt in Reihe im Strompfad (Durchgang oben → unten, keine Brücke).
  */
 const EXPLICIT: Readonly<Record<string, 'bridgedConnections' | 'potentialPaths'>> = {
   'transformer.current': 'bridgedConnections',
@@ -164,6 +170,7 @@ const EXPLICIT: Readonly<Record<string, 'bridgedConnections' | 'potentialPaths'>
   'prox.cap.2w.no': 'potentialPaths',
   'prox.ind.2w.nc': 'potentialPaths',
   'prox.ind.2w.no': 'potentialPaths',
+  'meter.a': 'potentialPaths',
 };
 
 const all: readonly { readonly category: string; readonly def: SymbolDefinition }[] =
@@ -216,10 +223,11 @@ describe('Bibliothek: Brücken und Potenzialdurchgänge (ADR 0019)', () => {
     expect(problems).toEqual([]);
   });
 
-  it('Verbraucher, Umformer, Maschinen und Melder geben kein Potenzial weiter', () => {
+  it('Verbraucher, Umformer, Maschinen und Melder geben kein Potenzial weiter (außer Strommesser)', () => {
     const consumers = ['motors', 'signaling', 'passive', 'general'];
+    const inSeries = new Set(['meter.a']);
     const withPaths = all
-      .filter((s) => consumers.includes(s.category))
+      .filter((s) => consumers.includes(s.category) && !inSeries.has(s.def.key))
       .filter(
         (s) =>
           resolvePotentialPaths(s.def).length > 0 || resolveBridgedConnections(s.def).length > 0,

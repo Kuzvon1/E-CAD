@@ -291,6 +291,41 @@ describe('numberWires – Motorstarter (Abnahme T1c)', () => {
     expect(new Set(all).size).toBe(all.length);
   });
 
+  it('Potenzialname kollidiert mit nicht ersetzter Handnummer eines anderen Netzes: abgelehnt (wireNumberCollision)', () => {
+    // Review M3/M1: Netz L1 trägt das Potenzial L1, ein anderes Netz die Handnummer „L1“.
+    const editor = motorEditor();
+    const id = def(wiresOfNet(editor.getState(), '~-F2:96')[0]).id;
+    must(editor.execute(updateWires([id], { attributes: { number: 'L1' } })));
+    for (const overwrite of ['none', 'auto'] as const) {
+      expectInvalid(
+        editor,
+        numberWires({ scope: { type: 'project' }, overwrite }),
+        'wireNumberCollision',
+      );
+    }
+    const r = editor.execute(numberWires({ scope: { type: 'project' }, overwrite: 'auto' }));
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.error.params?.['number']).toBe('L1');
+    // Nur die Leitungen des L1-Netzes im Bereich: ebenso abgelehnt.
+    const l1Ids = wiresOfNet(editor.getState(), 'L1').map((w) => w.id);
+    expectInvalid(
+      editor,
+      numberWires({ scope: { type: 'wires', wireIds: l1Ids }, overwrite: 'none' }),
+      'wireNumberCollision',
+    );
+    // Mit `all` wird die Handnummer ersetzt; dann keine Kollision.
+    must(editor.execute(numberWires({ scope: { type: 'project' }, overwrite: 'all' })));
+    expect(numbersByNet(editor.getState())).toEqual(MotorStarterCounterGolden);
+  });
+
+  it('Handnummer gleich dem eigenen Potenzialnamen ist keine Kollision', () => {
+    const editor = motorEditor();
+    const [first] = wiresOfNet(editor.getState(), 'L1');
+    must(editor.execute(updateWires([def(first).id], { attributes: { number: 'L1' } })));
+    must(editor.execute(numberWires({ scope: { type: 'project' }, overwrite: 'none' })));
+    expect(numbersByNet(editor.getState())).toEqual(MotorStarterCounterGolden);
+  });
+
   it('zweiter Lauf mit none ändert nichts; auto ist idempotent', () => {
     const editor = motorEditor();
     must(editor.execute(numberWires({ scope: { type: 'project' }, overwrite: 'none' })));
