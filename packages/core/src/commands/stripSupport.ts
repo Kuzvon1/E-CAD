@@ -519,7 +519,10 @@ export function draftView(b: ChangeBuilder): TerminalCableView {
     wiresOfCore: (id) => b.wiresOfCore(id),
     cableDefinitionsOfDevice: (id) => b.cableDefinitionsOfDevice(id),
     entriesOfType: (id) =>
-      b.all('stripEntry', (e) => e.kind === 'terminal' && e.terminalTypeId === id) as TerminalEntry[],
+      b.all(
+        'stripEntry',
+        (e) => e.kind === 'terminal' && e.terminalTypeId === id,
+      ) as TerminalEntry[],
     cablesOfType: (id) => b.all('cable', (c) => c.cableTypeId === id),
   };
 }
