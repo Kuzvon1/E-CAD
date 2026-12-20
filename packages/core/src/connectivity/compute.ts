@@ -16,13 +16,20 @@ import type { NodeDraft } from './nodes';
 import { assignOccurrences, createDraftCompare, DesignationMemo, draftPins } from './nodes';
 import type { LocalComponent, PageGraph } from './pageGraph';
 import { computePageGraph } from './pageGraph';
+import {
+  createFirstRepresentation,
+  createStripJoinKey,
+  stripEntryLabel,
+  stripPinKey,
+} from './strip';
 
 /**
  * Netze und Potenziale (ADR 0019, Contract connectivity.ts).
  *
  * Ablauf: seitenlokale Komponenten (`computePageGraph`, je Seite zwischenspeicherbar) → seitenübergreifende
- * Zusammenführung über gleiche Potenzialdefinition und gleiche Unterbrechungsstellen-Bezeichnung
- * (Union-Find über Komponenten) → Potenzialweitergabe über gerichtete Durchgänge (Arbeitsliste über
+ * Zusammenführung über gleiche Potenzialdefinition, gleiche Unterbrechungsstellen-Bezeichnung und – ab M5
+ * (ADR 0028) – gleiche Leistenzuordnung (Klemme/Pin + Ebene, damit auch Stift↔Buchse) sowie Brücken
+ * (Union-Find über Komponenten; Netze nur aus Leistenanschlüssen ohne Leitung/Verbinder entfallen) → Potenzialweitergabe über gerichtete Durchgänge (Arbeitsliste über
  * Netze) → Netznamen → Sortierung. `computeConnectivity` und die Engine benutzen denselben globalen
  * Schritt; die Engine spart die seitenlokale Arbeit (Graph und Knotenbeschreibung) unveränderter Seiten.
  */
@@ -59,6 +66,7 @@ interface BuildingNet {
   readonly potentialIds: Set<EntityId>;
   readonly continuationNames: Set<string>;
   readonly reached: Set<EntityId>;
+  wired: boolean;
   name: string;
   nameSource: NetNameSource;
   firstNode: NodeDraft | undefined;
@@ -118,6 +126,52 @@ function minWireEnd(
   return best;
 }
 
+/**
+ * Knotenentwurf eines Leistenanschlusses als gemeinsamer Knoten seiner (Eintrag, Ebene): Kennzeichen der
+ * Leiste, `connection` = `5` bzw. `5.2`, Symbol und Seite der ersten Darstellung (ADR 0028). Andere
+ * Anschlüsse bleiben unverändert. Zwischenspeicher je Aufruf.
+ */
+function createStripDrafts(
+  state: DocumentState,
+  memo: DesignationMemo,
+  pageRank: ReadonlyMap<EntityId, number>,
+): (d: NodeDraft) => NodeDraft {
+  const firstRep = createFirstRepresentation(state, pageRank);
+  const cache = new Map<string, NodeDraft | null>();
+  return (d) => {
+    const ref = d.pin.strip;
+    if (ref === null) return d;
+    const key = stripPinKey(ref);
+    let out = cache.get(key);
+    if (out === undefined) {
+      const label = stripEntryLabel(state, ref);
+      const rep = firstRep(ref);
+      const page = rep === undefined ? undefined : state.pages.get(rep.object.pageId);
+      if (label === null || rep === undefined || page === undefined) {
+        out = null;
+      } else {
+        const entry = state.stripEntries.get(ref.entryId);
+        const strip = entry === undefined ? undefined : state.terminalStrips.get(entry.stripId);
+        const device = strip === undefined ? undefined : state.devices.get(strip.deviceId);
+        out = {
+          pin: {
+            ...d.pin,
+            key: `S\n${key}`,
+            pageId: page.id,
+            connection: label,
+            symbol: rep.symbolKey,
+          },
+          device: device === undefined ? d.device : memo.device(device),
+          page: memo.page(state, page),
+          dupKey: null,
+        };
+      }
+      cache.set(key, out);
+    }
+    return out ?? d;
+  };
+}
+
 /** Globaler Schritt über die seitenlokalen Einträge aller Seiten. */
 function assemble(
   state: DocumentState,
@@ -146,9 +200,16 @@ function assemble(
     if (f === undefined) firstByName.set(key, i);
     else uf.union(f, i);
   };
+  const stripJoin = createStripJoinKey(state);
   comps.forEach((c, i) => {
     for (const p of c.potentialIds) join(`P\n${p}`, i);
     for (const n of c.continuationNames) join(`C\n${n}`, i);
+    if (c.hasStrip) {
+      for (const p of c.pins) {
+        const key = p.strip === null ? null : stripJoin(p.strip);
+        if (key !== null) join(key, i);
+      }
+    }
   });
 
   // 2. Netze.
@@ -164,6 +225,7 @@ function assemble(
         potentialIds: new Set(),
         continuationNames: new Set(),
         reached: new Set(),
+        wired: false,
         name: '',
         nameSource: 'derived',
         firstNode: undefined,
@@ -173,9 +235,22 @@ function assemble(
     }
     netOfComp[i] = n;
     n.comps.push(c);
+    if (c.wired) n.wired = true;
     for (const id of c.potentialIds) if (state.potentials.has(id)) n.potentialIds.add(id);
     for (const name of c.continuationNames) n.continuationNames.add(name);
   });
+
+  // Netze nur aus unverdrahteten Leistenanschlüssen entfallen (Anschlüsse bleiben offen); Leistenanschlüsse
+  // ohne eigene Leitung, die über ihre Klemme in einem verdrahteten Netz liegen, gehören dazu.
+  const absorbed = new Set<string>();
+  if (building.some((n) => !n.wired)) {
+    for (let i = building.length - 1; i >= 0; i--) {
+      if (building[i]?.wired === false) building.splice(i, 1);
+    }
+  }
+  for (const n of building) {
+    for (const c of n.comps) if (!c.wired) for (const p of c.pins) absorbed.add(p.key);
+  }
 
   // 3. Potenzialweitergabe (gerichtet, ADR 0019 Nachtrag): Arbeitsliste über Netze.
   const edges = new Map<BuildingNet, Set<BuildingNet>>();
@@ -184,7 +259,7 @@ function assemble(
     for (const [src, dst] of e.graph.edges) {
       const a = netOfComp[offset + src];
       const b = netOfComp[offset + dst];
-      if (a === undefined || b === undefined || a === b) continue;
+      if (a === undefined || b === undefined || a === b || !a.wired || !b.wired) continue;
       let set = edges.get(a);
       if (set === undefined) {
         set = new Set();
@@ -219,8 +294,19 @@ function assemble(
     pageRank,
   );
   const compareDrafts = createDraftCompare(nat, occurrences);
+  const effective = createStripDrafts(state, memo, pageRank);
   const firstOfComponent = (c: LocalComponent): NodeDraft | undefined => {
     const drafts = draftsOfPage.get(c.pageId) ?? [];
+    if (c.hasStrip) {
+      // Leistenknoten hängen von Einträgen und Darstellungen auf anderen Seiten ab: nicht zwischenspeichern.
+      let first: NodeDraft | undefined;
+      for (const p of c.pins) {
+        const raw = drafts[p.index];
+        const d = raw === undefined ? undefined : effective(raw);
+        if (d !== undefined && (first === undefined || compareDrafts(d, first) < 0)) first = d;
+      }
+      return first;
+    }
     const known = firstDraftCache.get(c);
     if (occurrences.size === 0 && known?.drafts === drafts) return known.first;
     let first: NodeDraft | undefined;
@@ -307,7 +393,9 @@ function assemble(
   });
   // Seiten in Seitenbaum-Reihenfolge, je Seite bereits nach (Objekt-ID, Anschluss-ID) sortiert.
   const unconnected: PinRef[] = [];
-  for (const e of entries) for (const p of e.graph.unconnected) unconnected.push(p.ref);
+  for (const e of entries) {
+    for (const p of e.graph.unconnected) if (!absorbed.has(p.key)) unconnected.push(p.ref);
+  }
 
   let pinMap: Map<string, Net> | null = null;
   let objectMap: Map<EntityId, Net> | null = null;

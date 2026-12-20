@@ -2,6 +2,7 @@ import type { DocumentState } from '../contracts/commands';
 import type { PinRef } from '../contracts/connectivity';
 import type { EntityId } from '../contracts/document';
 import type { Point } from '../contracts/geometry';
+import type { StripPinRef } from '../contracts/terminals';
 import type { WireEnd } from '../contracts/wiring';
 import { resolveBridgedConnections, resolvePotentialPaths } from '../rules/connectivityRules';
 import { transformSymbolPoint } from '../symbols/transform';
@@ -29,11 +30,21 @@ export interface LocalPin {
   readonly symbol: string;
   /** Anschlusspunkt in Seitenkoordinaten. */
   readonly position: Point;
+  /** Leistenzuordnung (Klemme/Pin + Ebene) oder `null` (ADR 0028). */
+  readonly strip: StripPinRef | null;
 }
 
-/** Komponente einer Seite mit mindestens einer Leitung oder einem Verbinder. Listen sortiert (Anschlüsse nach Objekt-/Anschluss-ID, IDs nach Codepoint). */
+/**
+ * Komponente einer Seite mit mindestens einer Leitung oder einem Verbinder (`wired`) bzw. – nur für die
+ * seitenübergreifende Zusammenführung über Leistenzuordnungen – mit mindestens einem zugeordneten
+ * Leistenanschluss (`wired = false`). Listen sortiert (Anschlüsse nach Objekt-/Anschluss-ID, IDs nach Codepoint).
+ */
 export interface LocalComponent {
   readonly pageId: EntityId;
+  /** Enthält eine Leitung oder einen Verbinder (sonst nur Leistenanschlüsse ohne Verdrahtung). */
+  readonly wired: boolean;
+  /** Mindestens ein Anschluss hat eine Leistenzuordnung. */
+  readonly hasStrip: boolean;
   readonly pins: readonly LocalPin[];
   /** `pins` als Verweise (gleiche Reihenfolge). */
   readonly pinRefs: readonly PinRef[];
@@ -48,7 +59,10 @@ export interface LocalComponent {
 
 export interface PageGraph {
   readonly pageId: EntityId;
-  /** Nur Komponenten mit Leitung oder Verbinder; alle übrigen Anschlüsse der Seite sind offen. */
+  /**
+   * Komponenten mit Leitung oder Verbinder, dazu Komponenten aus Leistenanschlüssen ohne Verdrahtung
+   * (`wired = false`); alle übrigen Anschlüsse der Seite sind offen.
+   */
   readonly components: readonly LocalComponent[];
   /** Alle Anschlüsse der Seite (Zeichenreihenfolge der Instanzen, dann Definition). */
   readonly pins: readonly LocalPin[];
@@ -57,7 +71,10 @@ export interface PageGraph {
    * verschiedenen Komponenten; Durchgänge zu offenen Anschlüssen entfallen).
    */
   readonly edges: readonly (readonly [number, number])[];
-  /** Offene Anschlüsse der Seite, nach (Objekt-ID, Anschluss-ID). */
+  /**
+   * Anschlüsse der Seite ohne verdrahtete Komponente, nach (Objekt-ID, Anschluss-ID). Leistenanschlüsse
+   * darunter können seitenübergreifend doch in einem Netz liegen (entscheidet der globale Schritt).
+   */
   readonly unconnected: readonly LocalPin[];
 }
 
@@ -131,6 +148,7 @@ export function computePageGraph(state: DocumentState, pageId: EntityId): PageGr
             connection: name === '' ? `#${c.id}` : name,
             symbol: def.key,
             position: transformSymbolPoint(c.position, placement),
+            strip: o.stripAssignments?.[c.id] ?? null,
           };
           pins.push(pin);
           addNode(pin.key, 'pin', pin, null);
@@ -186,6 +204,7 @@ export function computePageGraph(state: DocumentState, pageId: EntityId): PageGr
 
   interface Building {
     pins: LocalPin[];
+    hasStrip: boolean;
     wireIds: EntityId[];
     junctionIds: EntityId[];
     connectorIds: EntityId[];
@@ -199,6 +218,7 @@ export function computePageGraph(state: DocumentState, pageId: EntityId): PageGr
     if (b === undefined) {
       b = {
         pins: [],
+        hasStrip: false,
         wireIds: [],
         junctionIds: [],
         connectorIds: [],
@@ -211,6 +231,7 @@ export function computePageGraph(state: DocumentState, pageId: EntityId): PageGr
     switch (kinds[i]) {
       case 'pin':
         b.pins.push(value as LocalPin);
+        if ((value as LocalPin).strip !== null) b.hasStrip = true;
         break;
       case 'wire':
         b.wireIds.push(value as EntityId);
@@ -232,14 +253,19 @@ export function computePageGraph(state: DocumentState, pageId: EntityId): PageGr
   }
   const components: LocalComponent[] = [];
   const componentOfPin = new Map<string, number>();
+  const wiredPins = new Set<string>();
   for (const b of byRoot.values()) {
-    if (b.wireIds.length === 0 && b.connectorIds.length === 0) continue;
-    for (const p of b.pins) componentOfPin.set(p.key, components.length);
+    const wired = b.wireIds.length > 0 || b.connectorIds.length > 0;
+    if (!wired && !b.hasStrip) continue;
+    for (const p of b.pins) {
+      componentOfPin.set(p.key, components.length);
+      if (wired) wiredPins.add(p.key);
+    }
     b.pins.sort(compareLocalPins);
     b.wireIds.sort(compareIds);
     b.junctionIds.sort(compareIds);
     b.connectorIds.sort(compareIds);
-    components.push({ pageId, ...b, pinRefs: b.pins.map((p) => p.ref) });
+    components.push({ pageId, wired, ...b, pinRefs: b.pins.map((p) => p.ref) });
   }
   const edges: (readonly [number, number])[] = [];
   for (const [src, dst] of paths) {
@@ -247,6 +273,6 @@ export function computePageGraph(state: DocumentState, pageId: EntityId): PageGr
     const b = componentOfPin.get(dst);
     if (a !== undefined && b !== undefined && a !== b) edges.push([a, b]);
   }
-  const unconnected = pins.filter((p) => !componentOfPin.has(p.key)).sort(compareLocalPins);
+  const unconnected = pins.filter((p) => !wiredPins.has(p.key)).sort(compareLocalPins);
   return { pageId, components, pins, edges, unconnected };
 }
