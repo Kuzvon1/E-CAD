@@ -1,3 +1,5 @@
+import type { Cable, CableCore, CableType } from './cables';
+import type { StripEntry, TerminalBridge, TerminalStrip, TerminalType } from './terminals';
 import type { Command } from './commands';
 import type { Device, DeviceRole, SymbolInstanceObject } from './device';
 import type { EntityId, PageObject, TextHAlign, TextVAlign } from './document';
@@ -179,6 +181,21 @@ export interface ClipboardPayload {
    * Potenzialverbinder. Einfügen: gleichnamige im Ziel verwenden, sonst anlegen (wiringEditing.ts, Regel 3).
    */
   readonly potentials?: readonly PotentialDefinition[];
+  /**
+   * M5 (optional, damit M2–M4-Nutzlasten gültig bleiben; docs/plans/M5.md T5): Leisten und Kabel der
+   * kopierten Darstellungen samt benötigter Einträge, Brücken zwischen kopierten Klemmen, Adern und Typen.
+   * Einfügen: Leiste/Kabel des gleichen Kennzeichens im Ziel verwenden (Review M4 N10), sonst anlegen;
+   * Klemmen gleichen Namens im Ziel → bei `keep` dieselbe Klemme (weitere Darstellung), bei `renumber`
+   * neue Klemme mit Vorschlagsnamen; Typen über den Namen abgleichen. Aderzuordnungen von Leitungen bleiben
+   * nur beim Einfügen ins selbe Projekt mit `keep` erhalten, sonst entfallen sie.
+   */
+  readonly terminalStrips?: readonly TerminalStrip[];
+  readonly stripEntries?: readonly StripEntry[];
+  readonly terminalBridges?: readonly TerminalBridge[];
+  readonly terminalTypes?: readonly TerminalType[];
+  readonly cables?: readonly Cable[];
+  readonly cableCores?: readonly CableCore[];
+  readonly cableTypes?: readonly CableType[];
 }
 
 /**

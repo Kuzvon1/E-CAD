@@ -99,7 +99,26 @@ export type DrawOp = DrawCommand['op'];
 export type DisplayItemSource =
   | { readonly type: 'object'; readonly objectId: EntityId }
   | { readonly type: 'frame' }
-  | { readonly type: 'sheet' };
+  | { readonly type: 'sheet' }
+  /** M5 (ADR 0032): Inhalt einer Berichtsseite (Tabelle), `layerId = null`. */
+  | { readonly type: 'report' };
+
+/**
+ * M5 (Review M4 N1): fachliche Rolle eines Items, unabhängig von Objektidentität (übersteht Kopie,
+ * JSON-Roundtrip, Worker). `crossReference`: Querverweis-Item eines Quellobjekts (`source.objectId` =
+ * Quellobjekt, Layer `crossReferences`). Fehlt = normales Item. render setzt das Feld ab M5 (T8) und
+ * entfernt die WeakSet-Markierung.
+ */
+export const DisplayItemRoles = ['crossReference'] as const;
+export type DisplayItemRole = (typeof DisplayItemRoles)[number];
+
+/**
+ * Schriftmaße der logischen Schrift `standard` (Noto Sans), gemeinsam für Canvas, SVG und PDF (io):
+ * Schriftgröße = Versalhöhe / `capHeightRatio`. render/scene/constants.ts verwendet ab M5 diesen Wert (T8).
+ */
+export const StandardFontMetrics = {
+  capHeightRatio: 0.72,
+} as const;
 
 /** Zeichenbefehle eines Objekts. Reihenfolge der Items = Zeichenreihenfolge. */
 export interface DisplayItem {
@@ -108,6 +127,8 @@ export interface DisplayItem {
   /** Hüllkörper in Seitenkoordinaten (für Culling), aus `PageQueries.getBounds`. */
   readonly bounds: Box;
   readonly commands: readonly DrawCommand[];
+  /** M5 (optional): siehe `DisplayItemRoles`. */
+  readonly role?: DisplayItemRole | undefined;
 }
 
 export interface PageDisplayList {

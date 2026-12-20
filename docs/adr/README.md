@@ -32,3 +32,9 @@ Eine überholte Entscheidung wird nicht gelöscht, sondern durch ein neues ADR m
 | [0025](0025-pfadmodell-und-pfadnummern.md) | Pfadmodell und Pfadnummern (Pfad = Spalte der Feldeinteilung, `/5.3`) | angenommen (Grundsatz vom Anwender zu bestätigen) |
 | [0026](0026-querverweise-berechnung-und-darstellung.md) | Querverweise: Berechnung und Darstellung (Migration 5) | angenommen (Format und Migration 5 vom Anwender zu bestätigen) |
 | [0027](0027-kontaktspiegel.md) | Kontaktspiegel | angenommen |
+| [0028](0028-klemmenleisten-und-steckverbinder.md) | Klemmenleisten und Steckverbinder: Leiste = Betriebsmittel, Klemme/Pin = Leisteneintrag, Zuordnung je Anschluss | angenommen (Grundsatz vom Anwender zu bestätigen) |
+| [0029](0029-kabelmodell.md) | Kabelmodell: Kabel = Betriebsmittel, Adern, Kabeltypen, Zuordnung an der Leitung, Kabeldefinitionslinie | angenommen (Grundsatz vom Anwender zu bestätigen) |
+| [0030](0030-verbindungen-ableiten.md) | Punkt-zu-Punkt-Verbindungen ableiten, Seiten intern/extern, Kabelseiten | angenommen |
+| [0031](0031-persistenz-migration-6.md) | Persistenz Klemmen, Stecker, Kabel (Migration 6) | angenommen (Dateiformat vom Anwender zu bestätigen) |
+| [0032](0032-berichtsmodell-und-berichtsseiten.md) | Berichtsmodell (Modell → Tabelle → Seiten → Display-Liste), Berichtsseiten erst in M6 | angenommen (Berichtsseiten vom Anwender zu bestätigen) |
+| [0033](0033-export-pdf-und-csv.md) | Export PDF (eigener Writer, eingebettete Schrift) und CSV (Excel deutsch) | angenommen |
