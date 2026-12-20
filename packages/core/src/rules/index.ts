@@ -4,3 +4,7 @@ export * from './deviceDesignation';
 export * from './frameLayout';
 export * from './contactKind';
 export * from './functionDefinitions';
+export * from './connectivityRules';
+export * from './wireNumber';
+export * from './ruleDefinitions';
+export * from './netlistPage';

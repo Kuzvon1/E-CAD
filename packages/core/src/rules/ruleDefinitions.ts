@@ -1,0 +1,47 @@
+import type {
+  RuleCategory,
+  RuleCode,
+  RuleDefinition,
+  RuleDefinitionTable,
+  RuleSeverity,
+} from '../contracts/ruleCheck';
+
+/**
+ * Definitionen der Basisregeln (ADR 0022). Einstufung durch den standards-expert:
+ * - `error` nur, wo der Befund eindeutig falsch ist (offenes Leitungsende, Kurzschluss zwischen zwei
+ *   direkt festgelegten Potenzialen).
+ * - `warning` für mehrdeutige Darstellung oder wahrscheinliche Versehen (offener Anschluss,
+ *   Überdeckung, Doppel-BMK …).
+ * - `info` für Hinweise ohne Fehlercharakter (schräge Segmente, Anschluss neben Raster,
+ *   zusammengeführte Potenziale – z. B. Sternpunkt hinter verriegelten Stern-/Dreieckschützen).
+ * `wire.notOrthogonal` und `connection.offGrid` sind standardmäßig aus (Zeichenstil, kein Fehler).
+ *
+ * Kategorien: Knoten- und Leitungsnummern-Regeln gehören zur Kategorie `wire`, Unterbrechungsstellen
+ * und Potenzialdefinitionen zu `net`.
+ */
+const def = (
+  code: RuleCode,
+  category: RuleCategory,
+  defaultSeverity: RuleSeverity,
+  enabledByDefault = true,
+): RuleDefinition => Object.freeze({ code, category, defaultSeverity, enabledByDefault });
+
+export const RuleDefinitions: RuleDefinitionTable = Object.freeze({
+  'connection.open': def('connection.open', 'connection', 'warning'),
+  'connection.offGrid': def('connection.offGrid', 'connection', 'info', false),
+  'wire.openEnd': def('wire.openEnd', 'wire', 'error'),
+  'wire.crossesAnchor': def('wire.crossesAnchor', 'wire', 'warning'),
+  'wire.overlap': def('wire.overlap', 'wire', 'warning'),
+  'wire.notOrthogonal': def('wire.notOrthogonal', 'wire', 'info', false),
+  'junction.crossWithoutDot': def('junction.crossWithoutDot', 'wire', 'warning'),
+  'net.shortCircuit': def('net.shortCircuit', 'net', 'error'),
+  'net.potentialsMerged': def('net.potentialsMerged', 'net', 'info'),
+  'net.withoutPins': def('net.withoutPins', 'net', 'warning'),
+  'continuation.unpaired': def('continuation.unpaired', 'net', 'warning'),
+  'potential.unused': def('potential.unused', 'net', 'warning'),
+  'device.duplicateProductCode': def('device.duplicateProductCode', 'device', 'warning'),
+  'device.missingDesignation': def('device.missingDesignation', 'device', 'warning'),
+  'device.duplicateConnectionName': def('device.duplicateConnectionName', 'device', 'warning'),
+  'wireNumber.inconsistent': def('wireNumber.inconsistent', 'wire', 'warning'),
+  'wireNumber.duplicate': def('wireNumber.duplicate', 'wire', 'warning'),
+});

@@ -249,6 +249,17 @@
       "noNumber": "Hinweis: Das Kennzeichen enthält keine laufende Nummer.",
       "unusualPattern": "Hinweis: Üblich ist Buchstabe(n) gefolgt von einer Zahl, z. B. K1.",
       "ambiguousLetter": "Hinweis: Die Buchstaben I und O sind leicht mit 1 und 0 zu verwechseln."
+    },
+    "wireNumber": {
+      "empty": "Die Vorlage darf nicht leer sein.",
+      "tooLong": "Die Vorlage ist zu lang (höchstens 64 Zeichen).",
+      "invalidChar": "Die Vorlage darf keine Zeilenumbrüche oder Tabulatoren enthalten.",
+      "unclosedBrace": "Ein Platzhalter ist nicht mit } geschlossen.",
+      "unmatchedBrace": "Schließende Klammer } ohne öffnende Klammer.",
+      "unknownToken": "Unbekannter Platzhalter {{token}}.",
+      "missingCounter": "Die Vorlage muss den Platzhalter {counter} enthalten.",
+      "duplicateCounter": "Der Platzhalter {counter} darf nur einmal vorkommen.",
+      "resultTooLong": "Die erzeugte Leitungsnummer wäre zu lang (höchstens 32 Zeichen)."
     }
   },
   "layers": {
