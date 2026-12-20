@@ -1,0 +1,1218 @@
+{
+  "format": "ecad-studio.netlist",
+  "formatVersion": 1,
+  "nets": [
+    {
+      "links": [
+        {
+          "name": "L1",
+          "page": "/1",
+          "type": "potentialConnector"
+        }
+      ],
+      "name": "L1",
+      "nameSource": "potential",
+      "nodes": [
+        {
+          "connection": "1",
+          "device": "-Q1",
+          "page": "/1",
+          "symbol": "switch.main.3p"
+        }
+      ],
+      "potentials": [
+        "L1"
+      ],
+      "propagatedPotentials": [],
+      "wires": [
+        {
+          "color": "BK",
+          "crossSection": 2500,
+          "number": "",
+          "page": "/1"
+        }
+      ]
+    },
+    {
+      "links": [
+        {
+          "name": "L1.1",
+          "page": "/1",
+          "type": "continuation"
+        },
+        {
+          "name": "L1.1",
+          "page": "/2",
+          "type": "continuation"
+        }
+      ],
+      "name": "L1.1",
+      "nameSource": "continuation",
+      "nodes": [
+        {
+          "connection": "1",
+          "device": "-F1",
+          "page": "/1",
+          "symbol": "fuse.3p"
+        },
+        {
+          "connection": "2",
+          "device": "-Q1",
+          "page": "/1",
+          "symbol": "switch.main.3p"
+        },
+        {
+          "connection": "1",
+          "device": "-Q2",
+          "page": "/2",
+          "symbol": "breaker.1p"
+        }
+      ],
+      "potentials": [],
+      "propagatedPotentials": [
+        "L1"
+      ],
+      "wires": [
+        {
+          "color": "BK",
+          "crossSection": 2500,
+          "number": "",
+          "page": "/1"
+        },
+        {
+          "color": "BK",
+          "crossSection": 2500,
+          "number": "",
+          "page": "/1"
+        },
+        {
+          "color": null,
+          "crossSection": null,
+          "number": "",
+          "page": "/1"
+        },
+        {
+          "color": "RD",
+          "crossSection": null,
+          "number": "",
+          "page": "/2"
+        }
+      ]
+    },
+    {
+      "links": [
+        {
+          "name": "L2",
+          "page": "/1",
+          "type": "potentialConnector"
+        }
+      ],
+      "name": "L2",
+      "nameSource": "potential",
+      "nodes": [
+        {
+          "connection": "3",
+          "device": "-Q1",
+          "page": "/1",
+          "symbol": "switch.main.3p"
+        }
+      ],
+      "potentials": [
+        "L2"
+      ],
+      "propagatedPotentials": [],
+      "wires": [
+        {
+          "color": "BK",
+          "crossSection": 2500,
+          "number": "",
+          "page": "/1"
+        }
+      ]
+    },
+    {
+      "links": [
+        {
+          "name": "L3",
+          "page": "/1",
+          "type": "potentialConnector"
+        }
+      ],
+      "name": "L3",
+      "nameSource": "potential",
+      "nodes": [
+        {
+          "connection": "5",
+          "device": "-Q1",
+          "page": "/1",
+          "symbol": "switch.main.3p"
+        }
+      ],
+      "potentials": [
+        "L3"
+      ],
+      "propagatedPotentials": [],
+      "wires": [
+        {
+          "color": "BK",
+          "crossSection": 2500,
+          "number": "",
+          "page": "/1"
+        }
+      ]
+    },
+    {
+      "links": [
+        {
+          "name": "N",
+          "page": "/1",
+          "type": "potentialConnector"
+        },
+        {
+          "name": "N",
+          "page": "/2",
+          "type": "potentialConnector"
+        }
+      ],
+      "name": "N",
+      "nameSource": "potential",
+      "nodes": [
+        {
+          "connection": "A2",
+          "device": "-K1",
+          "page": "/2",
+          "symbol": "coil.contactor"
+        },
+        {
+          "connection": "A2",
+          "device": "-K2",
+          "page": "/2",
+          "symbol": "coil.contactor"
+        },
+        {
+          "connection": "A2",
+          "device": "-K3",
+          "page": "/2",
+          "symbol": "coil.contactor"
+        },
+        {
+          "connection": "A2",
+          "device": "-K4",
+          "page": "/2",
+          "symbol": "coil.timer.ondelay"
+        }
+      ],
+      "potentials": [
+        "N"
+      ],
+      "propagatedPotentials": [],
+      "wires": [
+        {
+          "color": "BU",
+          "crossSection": 750,
+          "number": "",
+          "page": "/2"
+        },
+        {
+          "color": "BU",
+          "crossSection": 750,
+          "number": "",
+          "page": "/2"
+        },
+        {
+          "color": "BU",
+          "crossSection": 750,
+          "number": "",
+          "page": "/2"
+        },
+        {
+          "color": "BU",
+          "crossSection": 750,
+          "number": "",
+          "page": "/2"
+        },
+        {
+          "color": "BU",
+          "crossSection": 750,
+          "number": "",
+          "page": "/2"
+        },
+        {
+          "color": "BU",
+          "crossSection": 750,
+          "number": "",
+          "page": "/2"
+        },
+        {
+          "color": "BU",
+          "crossSection": 750,
+          "number": "",
+          "page": "/2"
+        }
+      ]
+    },
+    {
+      "links": [],
+      "name": "~-F1:2",
+      "nameSource": "derived",
+      "nodes": [
+        {
+          "connection": "2",
+          "device": "-F1",
+          "page": "/1",
+          "symbol": "fuse.3p"
+        },
+        {
+          "connection": "1",
+          "device": "-K1",
+          "page": "/1",
+          "symbol": "contactor.main.3p"
+        }
+      ],
+      "potentials": [],
+      "propagatedPotentials": [
+        "L1"
+      ],
+      "wires": [
+        {
+          "color": "BK",
+          "crossSection": 2500,
+          "number": "",
+          "page": "/1"
+        }
+      ]
+    },
+    {
+      "links": [],
+      "name": "~-F1:3",
+      "nameSource": "derived",
+      "nodes": [
+        {
+          "connection": "3",
+          "device": "-F1",
+          "page": "/1",
+          "symbol": "fuse.3p"
+        },
+        {
+          "connection": "4",
+          "device": "-Q1",
+          "page": "/1",
+          "symbol": "switch.main.3p"
+        }
+      ],
+      "potentials": [],
+      "propagatedPotentials": [
+        "L2"
+      ],
+      "wires": [
+        {
+          "color": "BK",
+          "crossSection": 2500,
+          "number": "",
+          "page": "/1"
+        }
+      ]
+    },
+    {
+      "links": [],
+      "name": "~-F1:4",
+      "nameSource": "derived",
+      "nodes": [
+        {
+          "connection": "4",
+          "device": "-F1",
+          "page": "/1",
+          "symbol": "fuse.3p"
+        },
+        {
+          "connection": "3",
+          "device": "-K1",
+          "page": "/1",
+          "symbol": "contactor.main.3p"
+        }
+      ],
+      "potentials": [],
+      "propagatedPotentials": [
+        "L2"
+      ],
+      "wires": [
+        {
+          "color": "BK",
+          "crossSection": 2500,
+          "number": "",
+          "page": "/1"
+        }
+      ]
+    },
+    {
+      "links": [],
+      "name": "~-F1:5",
+      "nameSource": "derived",
+      "nodes": [
+        {
+          "connection": "5",
+          "device": "-F1",
+          "page": "/1",
+          "symbol": "fuse.3p"
+        },
+        {
+          "connection": "6",
+          "device": "-Q1",
+          "page": "/1",
+          "symbol": "switch.main.3p"
+        }
+      ],
+      "potentials": [],
+      "propagatedPotentials": [
+        "L3"
+      ],
+      "wires": [
+        {
+          "color": "BK",
+          "crossSection": 2500,
+          "number": "",
+          "page": "/1"
+        }
+      ]
+    },
+    {
+      "links": [],
+      "name": "~-F1:6",
+      "nameSource": "derived",
+      "nodes": [
+        {
+          "connection": "6",
+          "device": "-F1",
+          "page": "/1",
+          "symbol": "fuse.3p"
+        },
+        {
+          "connection": "5",
+          "device": "-K1",
+          "page": "/1",
+          "symbol": "contactor.main.3p"
+        }
+      ],
+      "potentials": [],
+      "propagatedPotentials": [
+        "L3"
+      ],
+      "wires": [
+        {
+          "color": "BK",
+          "crossSection": 2500,
+          "number": "",
+          "page": "/1"
+        }
+      ]
+    },
+    {
+      "links": [],
+      "name": "~-F2:1",
+      "nameSource": "derived",
+      "nodes": [
+        {
+          "connection": "1",
+          "device": "-F2",
+          "page": "/1",
+          "symbol": "overload.3p"
+        },
+        {
+          "connection": "2",
+          "device": "-K1",
+          "page": "/1",
+          "symbol": "contactor.main.3p"
+        }
+      ],
+      "potentials": [],
+      "propagatedPotentials": [
+        "L1"
+      ],
+      "wires": [
+        {
+          "color": "BK",
+          "crossSection": 2500,
+          "number": "",
+          "page": "/1"
+        }
+      ]
+    },
+    {
+      "links": [],
+      "name": "~-F2:2",
+      "nameSource": "derived",
+      "nodes": [
+        {
+          "connection": "2",
+          "device": "-F2",
+          "page": "/1",
+          "symbol": "overload.3p"
+        },
+        {
+          "connection": "1",
+          "device": "-K2",
+          "page": "/1",
+          "symbol": "contactor.main.3p"
+        },
+        {
+          "connection": "U1",
+          "device": "-M1",
+          "page": "/1",
+          "symbol": "motor.3ph.6"
+        }
+      ],
+      "potentials": [],
+      "propagatedPotentials": [
+        "L1"
+      ],
+      "wires": [
+        {
+          "color": "BK",
+          "crossSection": 2500,
+          "number": "",
+          "page": "/1"
+        },
+        {
+          "color": "BK",
+          "crossSection": 2500,
+          "number": "",
+          "page": "/1"
+        },
+        {
+          "color": "BK",
+          "crossSection": 2500,
+          "number": "",
+          "page": "/1"
+        }
+      ]
+    },
+    {
+      "links": [],
+      "name": "~-F2:3",
+      "nameSource": "derived",
+      "nodes": [
+        {
+          "connection": "3",
+          "device": "-F2",
+          "page": "/1",
+          "symbol": "overload.3p"
+        },
+        {
+          "connection": "4",
+          "device": "-K1",
+          "page": "/1",
+          "symbol": "contactor.main.3p"
+        }
+      ],
+      "potentials": [],
+      "propagatedPotentials": [
+        "L2"
+      ],
+      "wires": [
+        {
+          "color": "BK",
+          "crossSection": 2500,
+          "number": "",
+          "page": "/1"
+        }
+      ]
+    },
+    {
+      "links": [],
+      "name": "~-F2:4",
+      "nameSource": "derived",
+      "nodes": [
+        {
+          "connection": "4",
+          "device": "-F2",
+          "page": "/1",
+          "symbol": "overload.3p"
+        },
+        {
+          "connection": "3",
+          "device": "-K2",
+          "page": "/1",
+          "symbol": "contactor.main.3p"
+        },
+        {
+          "connection": "V1",
+          "device": "-M1",
+          "page": "/1",
+          "symbol": "motor.3ph.6"
+        }
+      ],
+      "potentials": [],
+      "propagatedPotentials": [
+        "L2"
+      ],
+      "wires": [
+        {
+          "color": "BK",
+          "crossSection": 2500,
+          "number": "",
+          "page": "/1"
+        },
+        {
+          "color": "BK",
+          "crossSection": 2500,
+          "number": "",
+          "page": "/1"
+        },
+        {
+          "color": "BK",
+          "crossSection": 2500,
+          "number": "",
+          "page": "/1"
+        }
+      ]
+    },
+    {
+      "links": [],
+      "name": "~-F2:5",
+      "nameSource": "derived",
+      "nodes": [
+        {
+          "connection": "5",
+          "device": "-F2",
+          "page": "/1",
+          "symbol": "overload.3p"
+        },
+        {
+          "connection": "6",
+          "device": "-K1",
+          "page": "/1",
+          "symbol": "contactor.main.3p"
+        }
+      ],
+      "potentials": [],
+      "propagatedPotentials": [
+        "L3"
+      ],
+      "wires": [
+        {
+          "color": "BK",
+          "crossSection": 2500,
+          "number": "",
+          "page": "/1"
+        }
+      ]
+    },
+    {
+      "links": [],
+      "name": "~-F2:6",
+      "nameSource": "derived",
+      "nodes": [
+        {
+          "connection": "6",
+          "device": "-F2",
+          "page": "/1",
+          "symbol": "overload.3p"
+        },
+        {
+          "connection": "5",
+          "device": "-K2",
+          "page": "/1",
+          "symbol": "contactor.main.3p"
+        },
+        {
+          "connection": "W1",
+          "device": "-M1",
+          "page": "/1",
+          "symbol": "motor.3ph.6"
+        }
+      ],
+      "potentials": [],
+      "propagatedPotentials": [
+        "L3"
+      ],
+      "wires": [
+        {
+          "color": "BK",
+          "crossSection": 2500,
+          "number": "",
+          "page": "/1"
+        },
+        {
+          "color": "BK",
+          "crossSection": 2500,
+          "number": "",
+          "page": "/1"
+        },
+        {
+          "color": "BK",
+          "crossSection": 2500,
+          "number": "",
+          "page": "/1"
+        }
+      ]
+    },
+    {
+      "links": [],
+      "name": "~-F2:95",
+      "nameSource": "derived",
+      "nodes": [
+        {
+          "connection": "95",
+          "device": "-F2",
+          "page": "/2",
+          "symbol": "contact.thermal.nc"
+        },
+        {
+          "connection": "2",
+          "device": "-Q2",
+          "page": "/2",
+          "symbol": "breaker.1p"
+        }
+      ],
+      "potentials": [],
+      "propagatedPotentials": [
+        "L1"
+      ],
+      "wires": [
+        {
+          "color": "RD",
+          "crossSection": 750,
+          "number": "",
+          "page": "/2"
+        }
+      ]
+    },
+    {
+      "links": [],
+      "name": "~-F2:96",
+      "nameSource": "derived",
+      "nodes": [
+        {
+          "connection": "96",
+          "device": "-F2",
+          "page": "/2",
+          "symbol": "contact.thermal.nc"
+        },
+        {
+          "connection": "21",
+          "device": "-S1",
+          "page": "/2",
+          "symbol": "push.nc"
+        }
+      ],
+      "potentials": [],
+      "propagatedPotentials": [
+        "L1"
+      ],
+      "wires": [
+        {
+          "color": "RD",
+          "crossSection": 750,
+          "number": "",
+          "page": "/2"
+        }
+      ]
+    },
+    {
+      "links": [],
+      "name": "~-K1:13",
+      "nameSource": "derived",
+      "nodes": [
+        {
+          "connection": "13",
+          "device": "-K1",
+          "page": "/2",
+          "symbol": "contact.no"
+        },
+        {
+          "connection": "22",
+          "device": "-S1",
+          "page": "/2",
+          "symbol": "push.nc"
+        },
+        {
+          "connection": "13",
+          "device": "-S2",
+          "page": "/2",
+          "symbol": "push.no"
+        }
+      ],
+      "potentials": [],
+      "propagatedPotentials": [
+        "L1"
+      ],
+      "wires": [
+        {
+          "color": "RD",
+          "crossSection": 750,
+          "number": "",
+          "page": "/2"
+        },
+        {
+          "color": "RD",
+          "crossSection": 750,
+          "number": "",
+          "page": "/2"
+        },
+        {
+          "color": "RD",
+          "crossSection": 750,
+          "number": "",
+          "page": "/2"
+        }
+      ]
+    },
+    {
+      "links": [],
+      "name": "~-K1:14",
+      "nameSource": "derived",
+      "nodes": [
+        {
+          "connection": "14",
+          "device": "-K1",
+          "page": "/2",
+          "symbol": "contact.no"
+        },
+        {
+          "connection": "21",
+          "device": "-K2",
+          "page": "/2",
+          "symbol": "contact.nc"
+        },
+        {
+          "connection": "13",
+          "device": "-K3",
+          "page": "/2",
+          "symbol": "contact.no"
+        },
+        {
+          "connection": "57",
+          "device": "-K4",
+          "page": "/2",
+          "symbol": "contact.no.ondelay"
+        },
+        {
+          "connection": "A1",
+          "device": "-K4",
+          "page": "/2",
+          "symbol": "coil.timer.ondelay"
+        },
+        {
+          "connection": "14",
+          "device": "-S2",
+          "page": "/2",
+          "symbol": "push.no"
+        }
+      ],
+      "potentials": [],
+      "propagatedPotentials": [
+        "L1"
+      ],
+      "wires": [
+        {
+          "color": "RD",
+          "crossSection": 750,
+          "number": "",
+          "page": "/2"
+        },
+        {
+          "color": "RD",
+          "crossSection": 750,
+          "number": "",
+          "page": "/2"
+        },
+        {
+          "color": "RD",
+          "crossSection": 750,
+          "number": "",
+          "page": "/2"
+        },
+        {
+          "color": "RD",
+          "crossSection": 750,
+          "number": "",
+          "page": "/2"
+        },
+        {
+          "color": "RD",
+          "crossSection": 750,
+          "number": "",
+          "page": "/2"
+        },
+        {
+          "color": "RD",
+          "crossSection": 750,
+          "number": "",
+          "page": "/2"
+        },
+        {
+          "color": "RD",
+          "crossSection": 750,
+          "number": "",
+          "page": "/2"
+        },
+        {
+          "color": "RD",
+          "crossSection": 750,
+          "number": "",
+          "page": "/2"
+        },
+        {
+          "color": "RD",
+          "crossSection": 750,
+          "number": "",
+          "page": "/2"
+        }
+      ]
+    },
+    {
+      "links": [],
+      "name": "~-K1:A1",
+      "nameSource": "derived",
+      "nodes": [
+        {
+          "connection": "A1",
+          "device": "-K1",
+          "page": "/2",
+          "symbol": "coil.contactor"
+        },
+        {
+          "connection": "14",
+          "device": "-K3",
+          "page": "/2",
+          "symbol": "contact.no"
+        }
+      ],
+      "potentials": [],
+      "propagatedPotentials": [
+        "L1"
+      ],
+      "wires": [
+        {
+          "color": "RD",
+          "crossSection": 750,
+          "number": "",
+          "page": "/2"
+        }
+      ]
+    },
+    {
+      "links": [],
+      "name": "~-K2:2",
+      "nameSource": "derived",
+      "nodes": [
+        {
+          "connection": "2",
+          "device": "-K2",
+          "page": "/1",
+          "symbol": "contactor.main.3p"
+        },
+        {
+          "connection": "1",
+          "device": "-K3",
+          "page": "/1",
+          "symbol": "contactor.main.3p"
+        },
+        {
+          "connection": "W2",
+          "device": "-M1",
+          "page": "/1",
+          "symbol": "motor.3ph.6"
+        }
+      ],
+      "potentials": [],
+      "propagatedPotentials": [
+        "L1"
+      ],
+      "wires": [
+        {
+          "color": "BK",
+          "crossSection": 2500,
+          "number": "",
+          "page": "/1"
+        },
+        {
+          "color": "BK",
+          "crossSection": 2500,
+          "number": "",
+          "page": "/1"
+        },
+        {
+          "color": "BK",
+          "crossSection": 2500,
+          "number": "",
+          "page": "/1"
+        }
+      ]
+    },
+    {
+      "links": [],
+      "name": "~-K2:4",
+      "nameSource": "derived",
+      "nodes": [
+        {
+          "connection": "4",
+          "device": "-K2",
+          "page": "/1",
+          "symbol": "contactor.main.3p"
+        },
+        {
+          "connection": "3",
+          "device": "-K3",
+          "page": "/1",
+          "symbol": "contactor.main.3p"
+        },
+        {
+          "connection": "U2",
+          "device": "-M1",
+          "page": "/1",
+          "symbol": "motor.3ph.6"
+        }
+      ],
+      "potentials": [],
+      "propagatedPotentials": [
+        "L2"
+      ],
+      "wires": [
+        {
+          "color": "BK",
+          "crossSection": 2500,
+          "number": "",
+          "page": "/1"
+        },
+        {
+          "color": "BK",
+          "crossSection": 2500,
+          "number": "",
+          "page": "/1"
+        },
+        {
+          "color": "BK",
+          "crossSection": 2500,
+          "number": "",
+          "page": "/1"
+        }
+      ]
+    },
+    {
+      "links": [],
+      "name": "~-K2:6",
+      "nameSource": "derived",
+      "nodes": [
+        {
+          "connection": "6",
+          "device": "-K2",
+          "page": "/1",
+          "symbol": "contactor.main.3p"
+        },
+        {
+          "connection": "5",
+          "device": "-K3",
+          "page": "/1",
+          "symbol": "contactor.main.3p"
+        },
+        {
+          "connection": "V2",
+          "device": "-M1",
+          "page": "/1",
+          "symbol": "motor.3ph.6"
+        }
+      ],
+      "potentials": [],
+      "propagatedPotentials": [
+        "L3"
+      ],
+      "wires": [
+        {
+          "color": "BK",
+          "crossSection": 2500,
+          "number": "",
+          "page": "/1"
+        },
+        {
+          "color": "BK",
+          "crossSection": 2500,
+          "number": "",
+          "page": "/1"
+        },
+        {
+          "color": "BK",
+          "crossSection": 2500,
+          "number": "",
+          "page": "/1"
+        }
+      ]
+    },
+    {
+      "links": [],
+      "name": "~-K2:22",
+      "nameSource": "derived",
+      "nodes": [
+        {
+          "connection": "22",
+          "device": "-K2",
+          "page": "/2",
+          "symbol": "contact.nc"
+        },
+        {
+          "connection": "55",
+          "device": "-K4",
+          "page": "/2",
+          "symbol": "contact.nc.ondelay"
+        }
+      ],
+      "potentials": [],
+      "propagatedPotentials": [
+        "L1"
+      ],
+      "wires": [
+        {
+          "color": "RD",
+          "crossSection": 750,
+          "number": "",
+          "page": "/2"
+        }
+      ]
+    },
+    {
+      "links": [],
+      "name": "~-K2:A1",
+      "nameSource": "derived",
+      "nodes": [
+        {
+          "connection": "A1",
+          "device": "-K2",
+          "page": "/2",
+          "symbol": "coil.contactor"
+        },
+        {
+          "connection": "22",
+          "device": "-K3",
+          "page": "/2",
+          "symbol": "contact.nc"
+        }
+      ],
+      "potentials": [],
+      "propagatedPotentials": [
+        "L1"
+      ],
+      "wires": [
+        {
+          "color": "RD",
+          "crossSection": 750,
+          "number": "",
+          "page": "/2"
+        }
+      ]
+    },
+    {
+      "links": [],
+      "name": "~-K3:2",
+      "nameSource": "derived",
+      "nodes": [
+        {
+          "connection": "2",
+          "device": "-K3",
+          "page": "/1",
+          "symbol": "contactor.main.3p"
+        },
+        {
+          "connection": "4",
+          "device": "-K3",
+          "page": "/1",
+          "symbol": "contactor.main.3p"
+        },
+        {
+          "connection": "6",
+          "device": "-K3",
+          "page": "/1",
+          "symbol": "contactor.main.3p"
+        }
+      ],
+      "potentials": [],
+      "propagatedPotentials": [
+        "L1",
+        "L2",
+        "L3"
+      ],
+      "wires": [
+        {
+          "color": "BK",
+          "crossSection": 2500,
+          "number": "",
+          "page": "/1"
+        },
+        {
+          "color": "BK",
+          "crossSection": 2500,
+          "number": "",
+          "page": "/1"
+        },
+        {
+          "color": "BK",
+          "crossSection": 2500,
+          "number": "",
+          "page": "/1"
+        }
+      ]
+    },
+    {
+      "links": [],
+      "name": "~-K3:21",
+      "nameSource": "derived",
+      "nodes": [
+        {
+          "connection": "21",
+          "device": "-K3",
+          "page": "/2",
+          "symbol": "contact.nc"
+        },
+        {
+          "connection": "58",
+          "device": "-K4",
+          "page": "/2",
+          "symbol": "contact.no.ondelay"
+        }
+      ],
+      "potentials": [],
+      "propagatedPotentials": [
+        "L1"
+      ],
+      "wires": [
+        {
+          "color": "RD",
+          "crossSection": 750,
+          "number": "",
+          "page": "/2"
+        }
+      ]
+    },
+    {
+      "links": [],
+      "name": "~-K3:A1",
+      "nameSource": "derived",
+      "nodes": [
+        {
+          "connection": "A1",
+          "device": "-K3",
+          "page": "/2",
+          "symbol": "coil.contactor"
+        },
+        {
+          "connection": "56",
+          "device": "-K4",
+          "page": "/2",
+          "symbol": "contact.nc.ondelay"
+        }
+      ],
+      "potentials": [],
+      "propagatedPotentials": [
+        "L1"
+      ],
+      "wires": [
+        {
+          "color": "RD",
+          "crossSection": 750,
+          "number": "",
+          "page": "/2"
+        }
+      ]
+    }
+  ],
+  "unconnected": []
+}
