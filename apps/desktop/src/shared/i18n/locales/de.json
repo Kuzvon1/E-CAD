@@ -380,6 +380,16 @@
       "inconsistent": "Netz „{{net}}“ hat verschiedene Leitungsnummern: {{numbers}}.",
       "duplicate": "Leitungsnummer „{{number}}“ in {{count}} Netzen: {{nets}}."
     },
+    "terminal": {
+      "notInStrip": "Klemmen- bzw. Steckersymbol {{device}} ist keiner Klemmenleiste zugeordnet.",
+      "withoutRepresentation": "Klemmenleiste {{device}}: {{count}} verbrückte Klemme(n) ohne Darstellung ({{name}})."
+    },
+    "cable": {
+      "coreUsedTwice": "Ader {{name}} von {{device}} führt {{count}} verschiedene Verbindungen.",
+      "coreConflict": "Verbindung {{connection}} läuft über verschiedene Adern: {{name}}.",
+      "crossSectionMismatch": "Leitung über Ader {{name}} von {{device}}: Querschnitt {{number}} mm², Ader {{numbers}} mm².",
+      "colorMismatch": "Leitung über Ader {{name}} von {{device}}: Farbe {{number}}, Ader {{numbers}}."
+    },
     "description": {
       "connection": {
         "open": "Symbolanschluss ohne Leitung oder Brücke.",
@@ -414,6 +424,16 @@
       "wireNumber": {
         "inconsistent": "Leitungen eines Netzes tragen verschiedene Nummern.",
         "duplicate": "Gleiche Leitungsnummer in verschiedenen Netzen."
+      },
+      "terminal": {
+        "notInStrip": "Klemmen-, Stift- oder Buchsensymbol ohne Zuordnung zu einer Klemmenleiste.",
+        "withoutRepresentation": "Verbrückte Klemme ohne Darstellung im Schaltplan."
+      },
+      "cable": {
+        "coreUsedTwice": "Eine Kabelader ist mehreren Verbindungen zugeordnet.",
+        "coreConflict": "Leitungen einer Verbindung sind verschiedenen Adern zugeordnet.",
+        "crossSectionMismatch": "Querschnitt der Leitung weicht vom Querschnitt der Ader ab.",
+        "colorMismatch": "Farbe der Leitung weicht von der Aderfarbe ab."
       }
     },
     "anchorKind": {

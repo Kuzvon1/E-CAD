@@ -380,6 +380,16 @@
       "inconsistent": "Net \"{{net}}\" has different wire numbers: {{numbers}}.",
       "duplicate": "Wire number \"{{number}}\" in {{count}} nets: {{nets}}."
     },
+    "terminal": {
+      "notInStrip": "Terminal or connector symbol {{device}} is not assigned to a terminal strip.",
+      "withoutRepresentation": "Terminal strip {{device}}: {{count}} bridged terminal(s) without representation ({{name}})."
+    },
+    "cable": {
+      "coreUsedTwice": "Core {{name}} of {{device}} carries {{count}} different connections.",
+      "coreConflict": "Connection {{connection}} runs over different cores: {{name}}.",
+      "crossSectionMismatch": "Wire on core {{name}} of {{device}}: cross-section {{number}} mm², core {{numbers}} mm².",
+      "colorMismatch": "Wire on core {{name}} of {{device}}: colour {{number}}, core {{numbers}}."
+    },
     "description": {
       "connection": {
         "open": "Symbol connection without wire or bridge.",
@@ -414,6 +424,16 @@
       "wireNumber": {
         "inconsistent": "Wires of one net carry different numbers.",
         "duplicate": "Same wire number in different nets."
+      },
+      "terminal": {
+        "notInStrip": "Terminal, pin or socket symbol not assigned to a terminal strip.",
+        "withoutRepresentation": "Bridged terminal without representation in the schematic."
+      },
+      "cable": {
+        "coreUsedTwice": "A cable core is assigned to several connections.",
+        "coreConflict": "Wires of one connection are assigned to different cores.",
+        "crossSectionMismatch": "Cross-section of the wire differs from the core cross-section.",
+        "colorMismatch": "Colour of the wire differs from the core colour."
       }
     },
     "anchorKind": {

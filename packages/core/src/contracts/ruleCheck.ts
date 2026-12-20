@@ -5,6 +5,7 @@ import type { DeviceDesignationFormatter } from './device';
 import type { EntityId } from './document';
 import type { ErrorParams } from './errors';
 import type { Point } from './geometry';
+import { TerminalCableRuleCategories, TerminalCableRuleCodes } from './terminalCableModel';
 
 /**
  * Regelprüfung, Basis (M3). Entscheidung: docs/adr/0022-regelpruefung-basis.md.
@@ -21,7 +22,14 @@ import type { Point } from './geometry';
 export const RuleSeverities = ['error', 'warning', 'info'] as const;
 export type RuleSeverity = (typeof RuleSeverities)[number];
 
-export const RuleCategories = ['connection', 'wire', 'net', 'device'] as const;
+/** M5 (`terminalCableModel.ts`): `terminal`, `cable` am Ende angehängt. */
+export const RuleCategories = [
+  'connection',
+  'wire',
+  'net',
+  'device',
+  ...TerminalCableRuleCategories,
+] as const;
 export type RuleCategory = (typeof RuleCategories)[number];
 
 /**
@@ -76,6 +84,12 @@ export const RuleCodes = [
    * Nebendarstellungen mit Kontaktpolen, aber ohne Hauptdarstellung.
    */
   ...CrossReferenceRuleCodes,
+  /**
+   * M5 (ADR 0028/0029, `terminalCableModel.ts`): `terminal.notInStrip` (info), `terminal.withoutRepresentation`
+   * (info), `cable.coreUsedTwice` (warning), `cable.coreConflict` (warning), `cable.crossSectionMismatch`
+   * (warning), `cable.colorMismatch` (info).
+   */
+  ...TerminalCableRuleCodes,
 ] as const;
 export type RuleCode = (typeof RuleCodes)[number];
 

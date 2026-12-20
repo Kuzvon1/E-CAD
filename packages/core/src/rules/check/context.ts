@@ -1,4 +1,5 @@
 import type { DocumentState } from '../../contracts/commands';
+import type { DerivedConnectionModel } from '../../contracts/connections';
 import type { ConnectivityModel, Net } from '../../contracts/connectivity';
 import type {
   Device,
@@ -10,6 +11,7 @@ import type { ErrorParams } from '../../contracts/errors';
 import type { Point } from '../../contracts/geometry';
 import type { RuleCheckInput, RuleSeverity, RuleTarget } from '../../contracts/ruleCheck';
 import type { WireObject } from '../../contracts/wiring';
+import { computeConnections } from '../../connections/compute';
 import { createNaturalCompare, type NaturalCompare } from '../../connectivity/natural';
 import { getOrderedPages } from '../../titleblock/pageOrder';
 import { resolveInstanceConnection } from '../../wiring/anchors';
@@ -48,6 +50,11 @@ export interface CheckContext {
   potentialNames(ids: readonly EntityId[]): string[];
   /** Kleinster Seitenindex eines Netzes. */
   netPageIndex(net: Net): number;
+  /**
+   * Punkt-zu-Punkt-Verbindungen (M5, ADR 0030), beim ersten Aufruf je Lauf berechnet (nur Kabelregeln
+   * brauchen sie; Projekte ohne Adern zahlen nichts).
+   */
+  connections(): DerivedConnectionModel;
 }
 
 /** Befund einer Regel; der Ablauf (`runRuleCheck`) ergänzt Code, Schwere, Schlüssel und Sortierung. */
@@ -83,6 +90,7 @@ export function createCheckContext(
   const pointsCache = new Map<EntityId, readonly Point[]>();
   const designationCache = new Map<EntityId, string>();
   const naturalCompare = createNaturalCompare();
+  let connections: DerivedConnectionModel | undefined;
 
   const deviceDesignation = (device: Device): string => {
     let s = designationCache.get(device.id);
@@ -145,6 +153,10 @@ export function createCheckContext(
       let best = Infinity;
       for (const p of net.pageIds) best = Math.min(best, index.get(p) ?? Infinity);
       return best;
+    },
+    connections() {
+      connections ??= computeConnections(state, connectivity);
+      return connections;
     },
   };
 }

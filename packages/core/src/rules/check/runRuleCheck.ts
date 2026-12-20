@@ -8,6 +8,10 @@ import type {
 } from '../../contracts/ruleCheck';
 import { RuleCodes, RuleSeverities } from '../../contracts/ruleCheck';
 import { RuleDefinitions } from '../ruleDefinitions';
+import { checkCableColorMismatch } from './cableColorMismatch';
+import { checkCableCoreConflict } from './cableCoreConflict';
+import { checkCableCoreUsedTwice } from './cableCoreUsedTwice';
+import { checkCableCrossSectionMismatch } from './cableCrossSectionMismatch';
 import { checkConnectionOffGrid } from './connectionOffGrid';
 import { checkConnectionOpen } from './connectionOpen';
 import { type CheckContext, createCheckContext, type RuleCheckFunction } from './context';
@@ -21,6 +25,8 @@ import { checkNetPotentialsMerged } from './netPotentialsMerged';
 import { checkNetShortCircuit } from './netShortCircuit';
 import { checkNetWithoutPins } from './netWithoutPins';
 import { checkPotentialUnused } from './potentialUnused';
+import { checkTerminalNotInStrip } from './terminalNotInStrip';
+import { checkTerminalWithoutRepresentation } from './terminalWithoutRepresentation';
 import { checkWireCrossesAnchor } from './wireCrossesAnchor';
 import { checkWireNotOrthogonal } from './wireNotOrthogonal';
 import { checkWireNumberDuplicate } from './wireNumberDuplicate';
@@ -48,6 +54,12 @@ export const RuleCheckFunctions: Readonly<Record<RuleCode, RuleCheckFunction>> =
   'wireNumber.inconsistent': checkWireNumberInconsistent,
   'wireNumber.duplicate': checkWireNumberDuplicate,
   'device.secondaryWithoutMain': checkDeviceSecondaryWithoutMain,
+  'terminal.notInStrip': checkTerminalNotInStrip,
+  'terminal.withoutRepresentation': checkTerminalWithoutRepresentation,
+  'cable.coreUsedTwice': checkCableCoreUsedTwice,
+  'cable.coreConflict': checkCableCoreConflict,
+  'cable.crossSectionMismatch': checkCableCrossSectionMismatch,
+  'cable.colorMismatch': checkCableColorMismatch,
 });
 
 /** i18n-Schlüssel des Meldungstexts (`ruleCheck.` + Code). */

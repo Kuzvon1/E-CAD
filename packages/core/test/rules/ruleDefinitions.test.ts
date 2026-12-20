@@ -4,7 +4,7 @@ import { RuleDefinitions } from '../../src/index';
 
 describe('RuleDefinitions', () => {
   it('ist vollständig über alle RuleCodes', () => {
-    expect(RuleCodes).toHaveLength(18);
+    expect(RuleCodes).toHaveLength(24);
     expect(Object.keys(RuleDefinitions).sort()).toEqual([...RuleCodes].sort());
     for (const code of RuleCodes) {
       const d = RuleDefinitions[code];
@@ -24,6 +24,8 @@ describe('RuleDefinitions', () => {
       continuation: 'net',
       potential: 'net',
       device: 'device',
+      terminal: 'terminal',
+      cable: 'cable',
     };
     for (const code of RuleCodes) {
       expect(RuleDefinitions[code].category, code).toBe(byPrefix[code.split('.')[0] ?? '']);
@@ -35,10 +37,25 @@ describe('RuleDefinitions', () => {
     const infos = RuleCodes.filter((c) => RuleDefinitions[c].defaultSeverity === 'info');
     expect(errors.sort()).toEqual(['net.shortCircuit', 'wire.openEnd']);
     expect(infos.sort()).toEqual([
+      'cable.colorMismatch',
       'connection.offGrid',
       'device.secondaryWithoutMain',
       'net.potentialsMerged',
+      'terminal.notInStrip',
+      'terminal.withoutRepresentation',
       'wire.notOrthogonal',
+    ]);
+  });
+
+  it('M5: Kategorien terminal/cable am Ende von RuleCategories, sechs Codes am Ende von RuleCodes', () => {
+    expect(RuleCategories.slice(-2)).toEqual(['terminal', 'cable']);
+    expect(RuleCodes.slice(-6)).toEqual([
+      'terminal.notInStrip',
+      'terminal.withoutRepresentation',
+      'cable.coreUsedTwice',
+      'cable.coreConflict',
+      'cable.crossSectionMismatch',
+      'cable.colorMismatch',
     ]);
   });
 
