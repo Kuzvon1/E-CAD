@@ -14,6 +14,7 @@ import {
   buildCircuitDocument,
   generatePerfObjects,
   generatePerfSymbols,
+  generatePerfWires,
 } from '@ecad/core/test-support';
 import { createProjectStore } from '@ecad/db';
 
@@ -59,16 +60,21 @@ export default async function globalSetup(): Promise<() => void> {
   await session.close();
   process.env['ECAD_PERF_FILE'] = file;
   process.env['ECAD_PERF_SYMBOLS_FILE'] = await createSymbolPerfFile(root, workDir);
+  process.env['ECAD_PERF_WIRES_FILE'] = await createSymbolPerfFile(root, workDir, 3000);
   process.env['ECAD_MOTOR_STARTER_FILE'] = await createMotorStarterFile(root, workDir);
   return () => {
     rmSync(root, { recursive: true, force: true });
   };
 }
 
-/** Erzeugt `perf-symbols-2k.ecad`: eine Seite mit 2000 Symbolinstanzen (Spulen und Schließer, Seed 7). */
-async function createSymbolPerfFile(root: string, workDir: string): Promise<string> {
+/**
+ * Erzeugt `perf-symbols-2k.ecad`: eine Seite mit 2000 Symbolinstanzen (Spulen und Schließer, Seed 7). Mit
+ * `wires` > 0 zusätzlich so viele kurze orthogonale Leitungen zwischen benachbarten Instanzen (Seed 9,
+ * `perf-wires-2k-3k.ecad`, M3 E2E G7).
+ */
+async function createSymbolPerfFile(root: string, workDir: string, wires = 0): Promise<string> {
   const store = createProjectStore({ workDir, appVersion: '0.0.0', logger: silent });
-  const created = await store.createNew({ name: 'Perf Symbole' });
+  const created = await store.createNew({ name: wires > 0 ? 'Perf Leitungen' : 'Perf Symbole' });
   if (!created.ok) throw new Error(`createNew failed: ${created.error.code}`);
   const session = created.value;
   const snapshot = await session.loadDocument();
@@ -76,6 +82,12 @@ async function createSymbolPerfFile(root: string, workDir: string): Promise<stri
   const page = snapshot.value.pages[0];
   if (page === undefined) throw new Error('new project has no page');
   const perf = generatePerfSymbols(page.id, 2000, 7);
+  const wireObjects =
+    wires > 0
+      ? generatePerfWires(page.id, perf.objects, wires, 9, {
+          orthogonal: { projectSymbols: perf.projectSymbols },
+        })
+      : [];
   const changes: EntityChange[] = [
     ...perf.projectSymbols.map((after): EntityChange => ({
       kind: 'projectSymbol',
@@ -89,7 +101,7 @@ async function createSymbolPerfFile(root: string, workDir: string): Promise<stri
       before: null,
       after,
     })),
-    ...perf.objects.map((after): EntityChange => ({
+    ...[...perf.objects, ...wireObjects].map((after): EntityChange => ({
       kind: 'pageObject',
       id: after.id,
       before: null,
@@ -102,7 +114,7 @@ async function createSymbolPerfFile(root: string, workDir: string): Promise<stri
     changeSet: { changes },
   });
   if (!applied.ok) throw new Error(`applyChanges failed: ${applied.error.code}`);
-  const file = join(root, 'perf-symbols-2k.ecad');
+  const file = join(root, wires > 0 ? 'perf-wires-2k-3k.ecad' : 'perf-symbols-2k.ecad');
   const saved = await session.saveAs(file);
   if (!saved.ok) throw new Error(`saveAs failed: ${saved.error.code}`);
   await session.close();
