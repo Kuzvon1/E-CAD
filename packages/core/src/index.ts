@@ -16,3 +16,4 @@ export * from './inspector/index';
 export * from './navigator/index';
 export * from './routing/index';
 export * from './connectivity/index';
+export * from './crossReference/index';

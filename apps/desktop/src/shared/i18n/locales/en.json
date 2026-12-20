@@ -879,7 +879,8 @@
       "deviceProperties": "Technical data",
       "wire": "Wire",
       "junction": "Junction",
-      "connector": "Connector"
+      "connector": "Connector",
+      "crossReference": "Cross-references"
     },
     "field": {
       "object": {
@@ -946,6 +947,11 @@
         "role": "Role",
         "connectionName": "Connection name",
         "textVisible": "Text visible"
+      },
+      "crossReference": {
+        "targets": "Cross-references",
+        "showText": "Show cross-reference",
+        "showMirror": "Show contact mirror"
       },
       "device": {
         "designation": "Designation",

@@ -1,0 +1,187 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`Layout Querverweise (T3-4) > Kontaktspiegel der Spule in allen 8 Lagen: Mittellinie auf der Achse, mirrorGap unter der Grafik, aufrecht 1`] = `
+[
+  {
+    "bounds": {
+      "maxX": 11369,
+      "maxY": 15922,
+      "minX": 7831,
+      "minY": 14404,
+    },
+    "hits": 7,
+    "mirrored": false,
+    "rotation": 0,
+  },
+  {
+    "bounds": {
+      "maxX": 11369,
+      "maxY": 15922,
+      "minX": 7831,
+      "minY": 14404,
+    },
+    "hits": 7,
+    "mirrored": true,
+    "rotation": 0,
+  },
+  {
+    "bounds": {
+      "maxX": 11369,
+      "maxY": 14722,
+      "minX": 7831,
+      "minY": 13204,
+    },
+    "hits": 7,
+    "mirrored": false,
+    "rotation": 90000,
+  },
+  {
+    "bounds": {
+      "maxX": 11369,
+      "maxY": 14722,
+      "minX": 7831,
+      "minY": 13204,
+    },
+    "hits": 7,
+    "mirrored": true,
+    "rotation": 90000,
+  },
+  {
+    "bounds": {
+      "maxX": 11369,
+      "maxY": 14322,
+      "minX": 7831,
+      "minY": 12804,
+    },
+    "hits": 7,
+    "mirrored": false,
+    "rotation": 180000,
+  },
+  {
+    "bounds": {
+      "maxX": 11369,
+      "maxY": 14322,
+      "minX": 7831,
+      "minY": 12804,
+    },
+    "hits": 7,
+    "mirrored": true,
+    "rotation": 180000,
+  },
+  {
+    "bounds": {
+      "maxX": 11369,
+      "maxY": 14722,
+      "minX": 7831,
+      "minY": 13204,
+    },
+    "hits": 7,
+    "mirrored": false,
+    "rotation": 270000,
+  },
+  {
+    "bounds": {
+      "maxX": 11369,
+      "maxY": 14722,
+      "minX": 7831,
+      "minY": 13204,
+    },
+    "hits": 7,
+    "mirrored": true,
+    "rotation": 270000,
+  },
+]
+`;
+
+exports[`Layout Querverweise (T3-4) > Querverweistext am Kontakt: Platzhalter in allen 8 Lagen, Offset aus textPlacements 1`] = `
+[
+  {
+    "hAlign": "left",
+    "mirrored": false,
+    "position": {
+      "x": 15200,
+      "y": 9000,
+    },
+    "rotation": 0,
+    "rotationText": 0,
+    "vAlign": "middle",
+  },
+  {
+    "hAlign": "right",
+    "mirrored": true,
+    "position": {
+      "x": 14400,
+      "y": 9000,
+    },
+    "rotation": 0,
+    "rotationText": 0,
+    "vAlign": "middle",
+  },
+  {
+    "hAlign": "left",
+    "mirrored": false,
+    "position": {
+      "x": 13800,
+      "y": 8400,
+    },
+    "rotation": 90000,
+    "rotationText": 90000,
+    "vAlign": "middle",
+  },
+  {
+    "hAlign": "right",
+    "mirrored": true,
+    "position": {
+      "x": 13800,
+      "y": 7600,
+    },
+    "rotation": 90000,
+    "rotationText": 90000,
+    "vAlign": "middle",
+  },
+  {
+    "hAlign": "right",
+    "mirrored": false,
+    "position": {
+      "x": 14400,
+      "y": 7000,
+    },
+    "rotation": 180000,
+    "rotationText": 0,
+    "vAlign": "middle",
+  },
+  {
+    "hAlign": "left",
+    "mirrored": true,
+    "position": {
+      "x": 15200,
+      "y": 7000,
+    },
+    "rotation": 180000,
+    "rotationText": 0,
+    "vAlign": "middle",
+  },
+  {
+    "hAlign": "right",
+    "mirrored": false,
+    "position": {
+      "x": 15800,
+      "y": 7600,
+    },
+    "rotation": 270000,
+    "rotationText": 90000,
+    "vAlign": "middle",
+  },
+  {
+    "hAlign": "left",
+    "mirrored": true,
+    "position": {
+      "x": 15800,
+      "y": 8400,
+    },
+    "rotation": 270000,
+    "rotationText": 90000,
+    "vAlign": "middle",
+  },
+]
+`;

@@ -127,6 +127,14 @@ const fixed: Readonly<Record<string, KeySpec>> = {
     values: ConnectionDirections,
     targets: OBJ,
   },
+  'crossReference.targets': {
+    type: 'multilineText',
+    nullable: false,
+    readOnly: true,
+    targets: OBJ,
+  },
+  'crossReference.showText': { type: 'boolean', nullable: false, readOnly: false, targets: OBJ },
+  'crossReference.showMirror': { type: 'boolean', nullable: false, readOnly: false, targets: OBJ },
   'device.designation': { type: 'designation', nullable: false, readOnly: false, targets: DEV },
   'device.description': { type: 'text', nullable: false, readOnly: false, targets: DEV },
   'device.functionNodeId': { type: 'structureNode', nullable: true, readOnly: false, targets: DEV },
@@ -155,6 +163,16 @@ const fixed: Readonly<Record<string, KeySpec>> = {
 };
 
 const propertyKey = new RegExp(DeviceLimits.propertyKeyPattern);
+
+/** Felder der Gruppe „Querverweise“ (M4, ADR 0026/0027). */
+export const CrossReferenceKeys = {
+  /** Nur lesend: Kontaktspiegel-Einträge und Zieltexte, eine Zeile je Eintrag. */
+  targets: 'crossReference.targets',
+  /** Querverweistext anzeigen (`textPlacements.<Platzhalter bzw. crossReference>.visible`). */
+  showText: 'crossReference.showText',
+  /** Kontaktspiegel anzeigen (`textPlacements.contactMirror.visible`), nur Hauptdarstellungen. */
+  showMirror: 'crossReference.showMirror',
+} as const;
 
 export const ConnectionNamePrefix = 'symbol.connectionName.';
 export const TextVisiblePrefix = 'symbol.textVisible.';

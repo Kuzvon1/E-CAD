@@ -1,7 +1,6 @@
 import type { Command, DocumentState } from '../contracts/commands';
 import type { ConnectivityModel, Net } from '../contracts/connectivity';
-import type { EntityId, Page } from '../contracts/document';
-import { PageFormats } from '../contracts/document';
+import type { EntityId } from '../contracts/document';
 import type { EcadResult } from '../contracts/errors';
 import type { Point } from '../contracts/geometry';
 import type { WireNumberTokenValues, WireNumberingSettings, WireObject } from '../contracts/wiring';
@@ -11,7 +10,7 @@ import { WireNumberOverwriteModes } from '../contracts/wiringEditing';
 import { computeConnectivity } from '../connectivity/compute';
 import { ok } from '../result';
 import type { FrameLayout, FrameZone } from '../rules/frameLayout';
-import { computeFrameLayout } from '../rules/frameLayout';
+import { computePageFrameLayout, getPathAt } from '../rules/pagePaths';
 import { formatPageDesignationForNetlist } from '../rules/netlistPage';
 import {
   WireNumberTemplateLimits,
@@ -91,26 +90,6 @@ function zoneLabel(zones: readonly FrameZone[], v: number): string {
   if (v < firstZone.start) return firstZone.label;
   for (const z of zones) if (v < z.end) return z.label;
   return zones[zones.length - 1]?.label ?? '';
-}
-
-/** Rahmenlayout einer Seite (`null` ohne Vorlage oder bei unbrauchbarem Rahmen). */
-function pageFrame(state: DocumentState, page: Page): FrameLayout | null {
-  if (page.templateId === null) return null;
-  const template = state.titleBlockTemplates.get(page.templateId);
-  if (template === undefined) return null;
-  const fmt = PageFormats[page.format];
-  const landscape = page.orientation === 'landscape';
-  const def = template.definition;
-  try {
-    return computeFrameLayout(
-      landscape ? fmt.height : fmt.width,
-      landscape ? fmt.width : fmt.height,
-      def.frame,
-      { width: def.titleBlock.width, height: def.titleBlock.height },
-    );
-  } catch {
-    return null;
-  }
 }
 
 /** Prüft abweichende Nummerierungseinstellungen eines Laufs. */
@@ -344,13 +323,22 @@ export function planWireNumbers(
     }
     let frame = frames.get(ref.pageId);
     if (frame === undefined) {
-      frame = page === undefined ? null : pageFrame(state, page);
+      frame = computePageFrameLayout(state, ref.pageId);
       frames.set(ref.pageId, frame);
     }
     const values: Omit<WireNumberTokenValues, 'counter'> = {
       pageNumber: texts.pageNumber,
       page: texts.page,
-      column: frame?.zones ? zoneLabel(frame.zones.columns, ref.point.x) : '',
+      // Platzhalter {column} = Strompfad (ADR 0025): dieselbe Regel wie die Querverweise.
+      column: frame?.zones
+        ? (getPathAt(
+            {
+              pageId: ref.pageId,
+              columns: frame.zones.columns.map((z, index) => ({ ...z, index })),
+            },
+            ref.point.x,
+          )?.label ?? '')
+        : '',
       row: frame?.zones ? zoneLabel(frame.zones.rows, ref.point.y) : '',
       potential: potentialLabel(u.net),
     };
