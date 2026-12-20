@@ -24,7 +24,8 @@ import { getOrderedPages } from '../titleblock/pageOrder';
  * (`computeCrossReferences`) und die inkrementelle Engine (`createCrossReferenceEngine`).
  *
  * Gruppen:
- * - Betriebsmittel: alle Symbolinstanzen mit `deviceId` (Haupt-/Nebendarstellungen).
+ * - Betriebsmittel: alle Symbolinstanzen mit `deviceId` (Haupt-/Nebendarstellungen); ausgenommen
+ *   Betriebsmittel mit Leiste oder Kabel (M5, ADR 0028).
  * - Unterbrechungsstellen: gleiche Bezeichnung (nach Trimmen).
  * - Potenzialverbinder: gleiche Potenzialdefinition.
  * Die Anzeige eines Objekts hängt nur von seiner Gruppe, den Pfadeinteilungen, der Seitenreihenfolge,
@@ -112,12 +113,26 @@ function resolvePoles(state: DocumentState, o: SymbolInstanceObject): ResolvedCo
   }));
 }
 
-/** Querverweise eines Betriebsmittels aus seinen Darstellungen oder `null` (keine Darstellung). */
+/**
+ * Leisten- und Kabel-Betriebsmittel haben keine Querverweise (ADR 0028): sonst zeigte jede Klemme auf die
+ * erste bzw. alle anderen Klemmen der Leiste.
+ */
+export function isStripOrCableDevice(state: DocumentState, deviceId: EntityId): boolean {
+  return (
+    state.getStripByDevice(deviceId) !== undefined || state.getCableByDevice(deviceId) !== undefined
+  );
+}
+
+/**
+ * Querverweise eines Betriebsmittels aus seinen Darstellungen oder `null` (keine Darstellung bzw. Leiste
+ * oder Kabel – deren Darstellungen erzeugen und erhalten keine Querverweise).
+ */
 export function buildDeviceGroup(
   ctx: PageContext,
   deviceId: EntityId,
   memberIds: Iterable<EntityId>,
 ): { readonly group: DeviceCrossReference; readonly locations: ReferenceLocation[] } | null {
+  if (isStripOrCableDevice(ctx.state, deviceId)) return null;
   const reps: RepresentationReference[] = [];
   for (const id of memberIds) {
     const o = ctx.state.pageObjects.get(id);
