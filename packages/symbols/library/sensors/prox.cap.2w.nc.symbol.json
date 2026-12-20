@@ -158,8 +158,9 @@
     "de": "Näherungsschalter, kapazitiv, 2-Leiter, Öffner",
     "en": "Proximity switch, capacitive, 2-wire, NC"
   },
+  "potentialPaths": [["c1", "c2"]],
   "representation": "multiLine",
-  "revision": 1,
+  "revision": 2,
   "textSlots": [
     {
       "hAlign": "right",

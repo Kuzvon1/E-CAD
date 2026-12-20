@@ -41,3 +41,7 @@ Lizenz: Code Apache-2.0; die Symboldaten unter `library/` stehen unter CC0 1.0 (
   Funktionsart (`mainSwitch`/`loadBreakSwitch`). Ein Lastschaltzeichen fehlt bewusst, bis der Anwender die Form prüft.
 - Kanalnummern der SPS-Blöcke zählen ab 1 (`plc.di.4`: 1…4).
 - Textplatzhalter einzelner Symbole (Wechsler, `photo.rx`) sind nach links verschoben, damit sie Anschlussnummern nicht überdecken.
+- Elektrische Bedeutung der Anschlüsse (ADR 0019, M3 T6): Brücken und Potenzialdurchgänge kommen aus dem Standard in
+  core `rules/connectivityRules.ts`. Ausdrücklich gesetzt (`bridgedConnections`/`potentialPaths`, Tabelle
+  `connectivity` im Generator) nur bei `transformer.current` (Primärleiter = Brücke) und den 2-Leiter-Näherungsschaltern
+  `prox.*.2w.*` (Durchgang wie ein Kontakt). `test/connectivity.test.ts` prüft das Ergebnis für jedes Symbol.

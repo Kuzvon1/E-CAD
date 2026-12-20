@@ -120,6 +120,22 @@ export function checkSymbolDefinition(def: SymbolDefinition, connectionGrid: num
       p.push(`${at} Anschluss ${c.id} nicht auf dem Raster ${connectionGrid}`);
     if (!ConnectionDirections.includes(c.direction)) p.push(`${at} Anschlussrichtung ungültig`);
   }
+  // ADR 0019: Brücken (Gruppen >= 2, jede ID höchstens einmal) und Durchgänge (Paare verschiedener IDs).
+  if (def.bridgedConnections !== undefined) {
+    const used = new Set<string>();
+    for (const g of def.bridgedConnections) {
+      if (g.length < 2) p.push(`${at} Brücke mit weniger als 2 Anschlüssen`);
+      for (const id of g) {
+        if (!ids.has(id)) p.push(`${at} Brücke: unbekannter Anschluss ${id}`);
+        if (used.has(id)) p.push(`${at} Brücke: Anschluss ${id} mehrfach`);
+        used.add(id);
+      }
+    }
+  }
+  for (const [a, b] of def.potentialPaths ?? []) {
+    if (!ids.has(a) || !ids.has(b)) p.push(`${at} Durchgang: unbekannter Anschluss ${a}/${b}`);
+    if (a === b) p.push(`${at} Durchgang: Quelle = Ziel ${a}`);
+  }
   const keys = new Set<string>();
   for (const s of def.textSlots) {
     if (!new RegExp(SymbolTextSlotKeyPattern).test(s.key))
