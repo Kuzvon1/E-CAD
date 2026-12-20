@@ -4,6 +4,7 @@ import {
   RepresentationKinds,
   SymbolLimits,
   SymbolTextSlotKeyPattern,
+  SymbolTextSources,
   type SymbolDefinition,
   type SymbolLibraryFile,
 } from '@ecad/core';
@@ -144,9 +145,8 @@ export function checkSymbolDefinition(def: SymbolDefinition, connectionGrid: num
     keys.add(s.key);
     pt(s.position, `Slot ${s.key}`);
     if (
-      !/^(device\.designation|device\.description|crossReference|device\.property\.[a-zA-Z][a-zA-Z0-9_]*)$/.test(
-        s.source,
-      )
+      !(SymbolTextSources as readonly string[]).includes(s.source) &&
+      !/^device\.property\.[a-zA-Z][a-zA-Z0-9_]*$/.test(s.source)
     )
       p.push(`${at} Slot ${s.key}: Quelle ungültig`);
     if (s.height < SymbolLimits.minTextHeight || s.height > SymbolLimits.maxTextHeight)

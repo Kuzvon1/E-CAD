@@ -114,8 +114,10 @@ const EXPECTED: Readonly<Record<string, Expected>> = {
   'transformer.current': { bridged: ['c1,c2'] },
   // terminals
   'plug.3p': NONE,
+  'plug.4p': NONE,
   'plug.pin': NONE,
   'socket.3p': NONE,
+  'socket.4p': NONE,
   'socket.pin': NONE,
   terminal: { bridged: ['c1,c2'] },
   'terminal.disconnect': { bridged: ['c1,c2'] },
@@ -123,6 +125,7 @@ const EXPECTED: Readonly<Record<string, Expected>> = {
   'terminal.fuse': { paths: ['c1>c2'] },
   'terminal.n': { bridged: ['c1,c2'] },
   'terminal.pe': { bridged: ['c1,c2'] },
+  'terminal.triple': { bridged: ['c1,c2', 'c3,c4', 'c5,c6'] },
   // sensors
   'analog.2w': NONE,
   'analog.3w': NONE,

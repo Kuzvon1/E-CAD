@@ -1,0 +1,268 @@
+{
+  "categoryId": "terminals",
+  "connections": [
+    {
+      "defaultName": "1",
+      "direction": "up",
+      "id": "c1",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "defaultName": "2",
+      "direction": "up",
+      "id": "c2",
+      "nameLabel": null,
+      "position": {
+        "x": 800,
+        "y": 0
+      }
+    },
+    {
+      "defaultName": "3",
+      "direction": "up",
+      "id": "c3",
+      "nameLabel": null,
+      "position": {
+        "x": 1600,
+        "y": 0
+      }
+    },
+    {
+      "defaultName": "4",
+      "direction": "up",
+      "id": "c4",
+      "nameLabel": null,
+      "position": {
+        "x": 2400,
+        "y": 0
+      }
+    }
+  ],
+  "description": {
+    "de": "Stecker, 4-polig, allpolige Darstellung.",
+    "en": "Plug, 4-pole, multi-line representation."
+  },
+  "functionKind": "plugPin",
+  "graphics": [
+    {
+      "end": {
+        "x": 0,
+        "y": 300
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 0
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "closed": true,
+      "filled": true,
+      "kind": "polyline",
+      "points": [
+        {
+          "x": -150,
+          "y": 300
+        },
+        {
+          "x": 150,
+          "y": 300
+        },
+        {
+          "x": 0,
+          "y": 650
+        }
+      ],
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 800,
+        "y": 300
+      },
+      "kind": "line",
+      "start": {
+        "x": 800,
+        "y": 0
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "closed": true,
+      "filled": true,
+      "kind": "polyline",
+      "points": [
+        {
+          "x": 650,
+          "y": 300
+        },
+        {
+          "x": 950,
+          "y": 300
+        },
+        {
+          "x": 800,
+          "y": 650
+        }
+      ],
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 1600,
+        "y": 300
+      },
+      "kind": "line",
+      "start": {
+        "x": 1600,
+        "y": 0
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "closed": true,
+      "filled": true,
+      "kind": "polyline",
+      "points": [
+        {
+          "x": 1450,
+          "y": 300
+        },
+        {
+          "x": 1750,
+          "y": 300
+        },
+        {
+          "x": 1600,
+          "y": 650
+        }
+      ],
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 2400,
+        "y": 300
+      },
+      "kind": "line",
+      "start": {
+        "x": 2400,
+        "y": 0
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "closed": true,
+      "filled": true,
+      "kind": "polyline",
+      "points": [
+        {
+          "x": 2250,
+          "y": 300
+        },
+        {
+          "x": 2550,
+          "y": 300
+        },
+        {
+          "x": 2400,
+          "y": 650
+        }
+      ],
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 2400,
+        "y": 450
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 450
+      },
+      "stroke": {
+        "lineType": "dashed",
+        "width": null
+      }
+    }
+  ],
+  "key": "plug.4p",
+  "keywords": ["Steckverbinder", "Stecker", "plug", "connector"],
+  "name": {
+    "de": "Stecker, 4-polig",
+    "en": "Plug, 4-pole"
+  },
+  "representation": "multiLine",
+  "revision": 1,
+  "textSlots": [
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "designation",
+      "position": {
+        "x": -350,
+        "y": 350
+      },
+      "rotation": 0,
+      "source": "device.designation",
+      "vAlign": "middle"
+    },
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "description",
+      "position": {
+        "x": -350,
+        "y": 750
+      },
+      "rotation": 0,
+      "source": "device.description",
+      "vAlign": "middle"
+    },
+    {
+      "hAlign": "left",
+      "height": 250,
+      "keepUpright": true,
+      "key": "entryName",
+      "position": {
+        "x": 2750,
+        "y": 350
+      },
+      "rotation": 0,
+      "source": "strip.entryName",
+      "vAlign": "middle"
+    }
+  ]
+}

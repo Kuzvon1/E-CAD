@@ -57,3 +57,15 @@ Lizenz: Code Apache-2.0; die Symboldaten unter `library/` stehen unter CC0 1.0 (
   SPS-Relaisausgänge `plc.relay` (Schließer) und `plc.relay.co` (Wechsler).
 - `test/contactPoles.test.ts` prüft die erwarteten Pole (Art, Haupt/Hilfs, Anschlussbezeichnungen) je Symbol gegen
   `resolveContactPoles` aus core.
+
+## Klemmen und Steckverbinder (M5 T7, ADR 0028)
+
+- Platzhalter `entryName` (Quelle `strip.entryName`, 2,5 mm, linksbündig, mittig) rechts neben der Grafik an allen
+  Symbolen mit Klemmen- oder Pinfunktion (core `TerminalFunctionKinds`, `ConnectorPinFunctionKinds`), auf Höhe der
+  Klemmstelle (Kreis, Stift bzw. Buchse). Er zeigt die zugeordnete Klemme bzw. die Pins (core `resolveStripEntryText`)
+  und wird in der SVG-Ausgabe wie die Gerätetexte als Schlüsselname gezeichnet (Golden-Dateien bewusst geändert).
+  Jeder Platzhalter erhöht die Revision um 1.
+- Neu: `terminal.triple` (Dreistockklemme, 3 Ebenen), `plug.4p` und `socket.4p` (Pins 1–4, 8 mm Polabstand).
+- `test/stripSlots.test.ts` prüft die Slots (`resolveStripSlots`) für jedes Symbol der Bibliothek gegen eine Tabelle:
+  Sicherungsklemme (Durchgang, keine Brücke) = eine Ebene, Doppel-/Dreistock = 2/3 Ebenen, Stecker/Buchsen = je Pin
+  ein Slot; alle anderen Symbole haben keine Slots.

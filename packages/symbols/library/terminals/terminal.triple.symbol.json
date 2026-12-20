@@ -1,0 +1,286 @@
+{
+  "categoryId": "terminals",
+  "connections": [
+    {
+      "defaultName": "1",
+      "direction": "up",
+      "id": "c1",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "defaultName": "2",
+      "direction": "down",
+      "id": "c2",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 800
+      }
+    },
+    {
+      "defaultName": "3",
+      "direction": "up",
+      "id": "c3",
+      "nameLabel": null,
+      "position": {
+        "x": 800,
+        "y": 0
+      }
+    },
+    {
+      "defaultName": "4",
+      "direction": "down",
+      "id": "c4",
+      "nameLabel": null,
+      "position": {
+        "x": 800,
+        "y": 800
+      }
+    },
+    {
+      "defaultName": "5",
+      "direction": "up",
+      "id": "c5",
+      "nameLabel": null,
+      "position": {
+        "x": 1600,
+        "y": 0
+      }
+    },
+    {
+      "defaultName": "6",
+      "direction": "down",
+      "id": "c6",
+      "nameLabel": null,
+      "position": {
+        "x": 1600,
+        "y": 800
+      }
+    }
+  ],
+  "description": {
+    "de": "Dreistockklemme, allpolige Darstellung.",
+    "en": "Triple-level terminal, multi-line representation."
+  },
+  "functionKind": "terminal",
+  "graphics": [
+    {
+      "end": {
+        "x": 0,
+        "y": 200
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 0
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "center": {
+        "x": 0,
+        "y": 400
+      },
+      "filled": false,
+      "kind": "circle",
+      "radius": 200,
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 0,
+        "y": 800
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 600
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 800,
+        "y": 200
+      },
+      "kind": "line",
+      "start": {
+        "x": 800,
+        "y": 0
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "center": {
+        "x": 800,
+        "y": 400
+      },
+      "filled": false,
+      "kind": "circle",
+      "radius": 200,
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 800,
+        "y": 800
+      },
+      "kind": "line",
+      "start": {
+        "x": 800,
+        "y": 600
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 1600,
+        "y": 200
+      },
+      "kind": "line",
+      "start": {
+        "x": 1600,
+        "y": 0
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "center": {
+        "x": 1600,
+        "y": 400
+      },
+      "filled": false,
+      "kind": "circle",
+      "radius": 200,
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 1600,
+        "y": 800
+      },
+      "kind": "line",
+      "start": {
+        "x": 1600,
+        "y": 600
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 600,
+        "y": 400
+      },
+      "kind": "line",
+      "start": {
+        "x": 200,
+        "y": 400
+      },
+      "stroke": {
+        "lineType": "dashed",
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 1400,
+        "y": 400
+      },
+      "kind": "line",
+      "start": {
+        "x": 1000,
+        "y": 400
+      },
+      "stroke": {
+        "lineType": "dashed",
+        "width": null
+      }
+    }
+  ],
+  "key": "terminal.triple",
+  "keywords": [
+    "Etagenklemme",
+    "dreistöckig",
+    "Initiatorklemme",
+    "triple level terminal",
+    "sensor terminal"
+  ],
+  "name": {
+    "de": "Dreistockklemme",
+    "en": "Triple-level terminal"
+  },
+  "representation": "multiLine",
+  "revision": 1,
+  "textSlots": [
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "designation",
+      "position": {
+        "x": -400,
+        "y": 400
+      },
+      "rotation": 0,
+      "source": "device.designation",
+      "vAlign": "middle"
+    },
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "description",
+      "position": {
+        "x": -400,
+        "y": 800
+      },
+      "rotation": 0,
+      "source": "device.description",
+      "vAlign": "middle"
+    },
+    {
+      "hAlign": "left",
+      "height": 250,
+      "keepUpright": true,
+      "key": "entryName",
+      "position": {
+        "x": 2000,
+        "y": 400
+      },
+      "rotation": 0,
+      "source": "strip.entryName",
+      "vAlign": "middle"
+    }
+  ]
+}

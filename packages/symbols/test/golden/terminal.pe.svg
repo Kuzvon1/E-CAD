@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2450 -400 3450 1725" width="34.5mm" height="17.25mm">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2450 -400 5000 1725" width="50mm" height="17.25mm">
   <g fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round">
     <line x1="0" y1="0" x2="0" y2="200" stroke-width="25"/>
     <circle cx="0" cy="400" r="200" stroke-width="25"/>
@@ -17,5 +17,6 @@
   <g fill="#888888">
     <text x="-400" y="400" font-size="250" font-family="sans-serif" text-anchor="end" dominant-baseline="central" fill="#888888" stroke="none">designation</text>
     <text x="-400" y="800" font-size="250" font-family="sans-serif" text-anchor="end" dominant-baseline="central" fill="#888888" stroke="none">description</text>
+    <text x="800" y="400" font-size="250" font-family="sans-serif" text-anchor="start" dominant-baseline="central" fill="#888888" stroke="none">entryName</text>
   </g>
 </svg>

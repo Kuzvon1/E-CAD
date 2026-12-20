@@ -1325,6 +1325,33 @@ TE(
     ['4', 800, 800, 'down'],
   ],
 );
+// M5 T7: Dreistockklemme (z. B. Initiatorklemme), drei Ebenen nebeneinander wie die Doppelstockklemme.
+TE(
+  'terminal.triple',
+  'terminal',
+  'Dreistockklemme',
+  'Triple-level terminal',
+  ['Etagenklemme', 'dreistöckig', 'Initiatorklemme', 'triple level terminal', 'sensor terminal'],
+  () => [
+    ...terminalCircle(),
+    line(800, 0, 800, 200),
+    circle(800, 400, 200),
+    line(800, 600, 800, 800),
+    line(1600, 0, 1600, 200),
+    circle(1600, 400, 200),
+    line(1600, 600, 1600, 800),
+    line(200, 400, 600, 400, true),
+    line(1000, 400, 1400, 400, true),
+  ],
+  [
+    ['1', 0, 0, 'up'],
+    ['2', 0, 800, 'down'],
+    ['3', 800, 0, 'up'],
+    ['4', 800, 800, 'down'],
+    ['5', 1600, 0, 'up'],
+    ['6', 1600, 800, 'down'],
+  ],
+);
 const pinGraphic = (ox) => [
   line(ox, 0, ox, 300),
   poly(
@@ -1384,6 +1411,48 @@ TE(
     ['1', 0, 1200, 'down'],
     ['2', 800, 1200, 'down'],
     ['3', 1600, 1200, 'down'],
+  ],
+);
+
+// M5 T7: 4-polige Steckverbinderhälften (Pins 1–4, 8 mm Polabstand), gleiche Gestalt wie 3-polig.
+TE(
+  'plug.4p',
+  'plugPin',
+  'Stecker, 4-polig',
+  'Plug, 4-pole',
+  ['Steckverbinder', 'Stecker', 'plug', 'connector'],
+  () => [
+    ...pinGraphic(0),
+    ...pinGraphic(800),
+    ...pinGraphic(1600),
+    ...pinGraphic(2400),
+    line(0, 450, 2400, 450, true),
+  ],
+  [
+    ['1', 0, 0, 'up'],
+    ['2', 800, 0, 'up'],
+    ['3', 1600, 0, 'up'],
+    ['4', 2400, 0, 'up'],
+  ],
+);
+TE(
+  'socket.4p',
+  'socketPin',
+  'Steckdose, 4-polig',
+  'Socket, 4-pole',
+  ['Steckverbinder', 'Kupplung', 'Buchse', 'socket', 'connector'],
+  () => [
+    ...socketGraphic(0),
+    ...socketGraphic(800),
+    ...socketGraphic(1600),
+    ...socketGraphic(2400),
+    line(0, 800, 2400, 800, true),
+  ],
+  [
+    ['1', 0, 1200, 'down'],
+    ['2', 800, 1200, 'down'],
+    ['3', 1600, 1200, 'down'],
+    ['4', 2400, 1200, 'down'],
   ],
 );
 
@@ -2430,6 +2499,29 @@ const defaultContactKinds = new Set([
   'levelSwitch',
   'flowSwitch',
 ]);
+// M5 T7: Platzhalter `entryName` (Quelle `strip.entryName`, ADR 0028) an allen Klemmen-, Stift- und
+// Buchsensymbolen. Er zeigt die Bezeichnung der zugeordneten Klemme bzw. der Pins (core
+// `resolveStripEntryText`). Lage: rechts neben der Grafik (2 mm Abstand, 0,5-mm-Raster), auf Höhe der
+// Klemmstelle (Kreis bzw. Stift/Buchse), linksbündig, 2,5 mm hoch. Funktionsarten wie core
+// `TerminalFunctionKinds` und `ConnectorPinFunctionKinds` (test/stripSlots.test.ts prüft die Übereinstimmung).
+const stripEntryKinds = new Set([
+  'terminal',
+  'terminalDisconnect',
+  'terminalPE',
+  'terminalN',
+  'terminalFuse',
+  'plugPin',
+  'socketPin',
+]);
+// Höhe (y) des Platzhalters je Symbol, wo die Mitte der Grafik nicht die Klemmstelle ist.
+const entryNameY = {
+  'terminal.fuse': 400,
+  'socket.pin': 400,
+  'socket.3p': 400,
+  'socket.4p': 400,
+};
+// Neu in M5 (Revision 1 trotz Platzhalter).
+const newInM5 = new Set(['plug.4p', 'socket.4p', 'terminal.triple']);
 // Textplatzhalter, die wegen Anschlussnummern links des Symbols nach links verschoben werden (A5).
 const slotShift = new Set(['photo.rx', 'contact.co', 'contact.co.ondelay', 'contact.co.offdelay']);
 
@@ -2462,19 +2554,32 @@ function build(spec) {
     vAlign: 'middle',
     keepUpright: true,
   };
+  const entry = stripEntryKinds.has(spec.fn);
+  const entryNameSlot = {
+    key: 'entryName',
+    source: 'strip.entryName',
+    position: P(Math.ceil((b.maxX + 200) / 50) * 50, entryNameY[spec.key] ?? midY),
+    height: 250,
+    rotation: 0,
+    hAlign: 'left',
+    vAlign: 'middle',
+    keepUpright: true,
+  };
   const textSlots = noDeviceKinds.has(spec.fn)
     ? []
     : [
         slot('designation', 'device.designation', midY),
         slot('description', 'device.description', midY + 400),
         ...(xref ? [crossReferenceSlot] : []),
+        ...(entry ? [entryNameSlot] : []),
       ];
   return {
     key: spec.key,
     revision:
       (revised.has(spec.key) ? 2 : 1) +
       (connectivity[spec.key] !== undefined ? 1 : 0) +
-      (xref ? 1 : 0),
+      (xref ? 1 : 0) +
+      (entry && !newInM5.has(spec.key) ? 1 : 0),
     name: { de: spec.de, en: spec.en },
     description: {
       de: `${spec.de}, allpolige Darstellung.`,
