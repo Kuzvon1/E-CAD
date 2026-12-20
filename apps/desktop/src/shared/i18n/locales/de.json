@@ -744,7 +744,8 @@
     "invalidWireNumberTemplate": "Die Nummernvorlage ist ungültig.",
     "invalidNumberingSettings": "Die Nummerierungseinstellungen sind ungültig.",
     "wireNumberTooLong": "Die Leitungsnummer „{{number}}“ ist länger als {{max}} Zeichen. Bitte die Vorlage kürzen.",
-    "wireNumberRangeExhausted": "Der Zähler der Leitungsnummern ist erschöpft (höchstens 999999)."
+    "wireNumberRangeExhausted": "Der Zähler der Leitungsnummern ist erschöpft (höchstens 999999).",
+    "wireNumberCollision": "Die Leitungsnummer „{{number}}“ ist bereits an einer Leitung eines anderen Netzes vergeben. Bitte diese Nummer ändern oder mit „alle ersetzen“ nummerieren."
   },
   "functions": {
     "earth": "Erde",

@@ -37,6 +37,8 @@ import { failResult, isLayerLocked } from './helpers';
  *    Nummer, übernehmen die ersetzbaren Leitungen diese (erste in Bezugsreihenfolge). Netze mit
  *    Potenzialdefinition bekommen bei `potentialNets: 'potentialName'` den Potenzialnamen (mehrere
  *    direkte Potenziale: Namen wie im Netznamen mit ` | ` verbunden; die Regelprüfung meldet das).
+ *    Trägt eine nicht ersetzte Leitung eines Netzes ohne genau dieses Potenzial bereits den Namen als
+ *    Nummer (z. B. Handnummer „L1“), lehnt der Befehl ab (`wireNumberCollision`, kein Umbenennen).
  * 4. Die übrigen Einheiten werden nach Bezugspunkt sortiert: kleinster Beschriftungs-Ankerpunkt (Mitte
  *    des längsten Segments, wie `layoutWire`) ihrer ersetzbaren Leitungen nach (Seitenbaum, x, y), bei
  *    Gleichstand Leitungs-ID. Der Zähler läuft je Gruppenschlüssel (`wireNumberGroupKey`) ab
@@ -274,6 +276,19 @@ export function planWireNumbers(
     return best?.number;
   };
 
+  /**
+   * Trägt eine nicht ersetzte Leitung die Nummer `potential`, obwohl ihr Netz nicht genau dieses
+   * Potenzial führt? Gleichnamige Potenzialnetze teilen ihren Namen bewusst und kollidieren nicht.
+   */
+  const keptElsewhere = (potential: string): boolean => {
+    if (!used.has(potential)) return false;
+    for (const o of state.pageObjects.values()) {
+      if (o.kind !== 'wire' || eligibleIds.has(o.id) || o.attributes.number !== potential) continue;
+      if (potentialLabel(model.netOfObject(o.id)) !== potential) return true;
+    }
+    return false;
+  };
+
   const result = new Map<EntityId, string>();
   const assign = (u: Unit, number: string): void => {
     for (const w of u.wires) {
@@ -298,6 +313,11 @@ export function planWireNumbers(
           number: potential,
           max: WireLimits.numberMaxLength,
         });
+      }
+      // Nicht ersetzte gleichlautende Nummer in einem Netz ohne dieses Potenzial: ablehnen statt
+      // stillschweigend doppelt vergeben (Contract `WireNumberingRequest`).
+      if (keptElsewhere(potential)) {
+        return failResult('wireNumberCollision', { number: potential });
       }
       assign(u, potential);
       used.add(potential);

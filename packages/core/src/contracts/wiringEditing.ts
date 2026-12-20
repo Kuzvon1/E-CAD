@@ -126,7 +126,10 @@ export type WireNumberingScope =
  * (Seitenbaum-Reihenfolge, x, y) – also spaltenweise wie Strompfade gelesen werden. Im Modus `perNet`
  * bekommt jede Leitung des Netzes im Bereich dieselbe Nummer; hat das Netz bereits eine Nummer, die nicht
  * ersetzt werden darf, übernehmen die übrigen Leitungen diese. Vergebene Nummern kollidieren nie mit
- * vorhandenen, nicht ersetzten Nummern anderer Netze (der Zähler überspringt sie).
+ * vorhandenen, nicht ersetzten Nummern anderer Netze: Der Zähler überspringt sie; ist ein Potenzialname
+ * (`potentialNets: 'potentialName'`) bereits als nicht ersetzte Nummer eines Netzes ohne dieses Potenzial
+ * vergeben, wird der Befehl abgelehnt (`wireNumberCollision`, `params.number`), nie still umbenannt.
+ * Netze mit demselben Potenzial tragen dessen Namen gemeinsam; das ist keine Kollision.
  */
 export interface WireNumberingRequest {
   readonly scope: WireNumberingScope;
