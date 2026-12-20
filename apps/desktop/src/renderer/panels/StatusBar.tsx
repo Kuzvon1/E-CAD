@@ -79,6 +79,26 @@ export function StatusBar({ project, controller, message, onDismissMessage }: St
               <span data-testid="status-objects">
                 {t('status.objects', { count: status.objectCount })}
               </span>
+              {status.snapKind === null ? null : (
+                <span data-testid="status-snap-kind" data-snap-kind={status.snapKind}>
+                  {t(`status.snapKind.${status.snapKind}`)}
+                </span>
+              )}
+              {status.openEnds === 0 ? null : (
+                <span data-testid="status-open-ends" className="warning">
+                  {t('status.openEnds', { count: status.openEnds })}
+                </span>
+              )}
+              {status.netName === null ? null : (
+                <span data-testid="status-net">
+                  {status.netPotentials.length === 0
+                    ? t('status.net', { name: status.netName })
+                    : t('status.netWithPotentials', {
+                        name: status.netName,
+                        potentials: status.netPotentials.join(', '),
+                      })}
+                </span>
+              )}
             </>
           )}
         </>

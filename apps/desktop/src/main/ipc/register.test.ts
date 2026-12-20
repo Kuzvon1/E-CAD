@@ -5,6 +5,8 @@ import {
   IpcInvokeChannels,
   IpcSendChannels,
   SymbolIpcInvokeChannels,
+  WiringIpcInvokeChannels,
+  NetlistFormat,
   type IpcInvokeChannel,
 } from '@ecad/core/contracts';
 import { describe, expect, it, vi } from 'vitest';
@@ -15,6 +17,7 @@ import {
   type IpcHandlers,
   type IpcMainLike,
   type SymbolIpcHandlers,
+  type WiringIpcHandlers,
 } from './register';
 import {
   documentRequestValidators,
@@ -22,6 +25,7 @@ import {
   requestValidators,
   sendValidators,
   symbolRequestValidators,
+  wiringRequestValidators,
 } from './validators';
 
 interface FakeEvent {
@@ -48,6 +52,9 @@ function setup(trusted = true) {
   const symbolHandlers = Object.fromEntries(
     Object.values(SymbolIpcInvokeChannels).map((c) => [c, vi.fn(() => Promise.resolve(ok(null)))]),
   ) as unknown as SymbolIpcHandlers;
+  const wiringHandlers = Object.fromEntries(
+    Object.values(WiringIpcInvokeChannels).map((c) => [c, vi.fn(() => Promise.resolve(ok(null)))]),
+  ) as unknown as WiringIpcHandlers;
   const menuState = vi.fn();
   const logWrite = vi.fn();
   const sink = createMemorySink();
@@ -56,17 +63,29 @@ function setup(trusted = true) {
     handlers,
     documentHandlers,
     symbolHandlers,
+    wiringHandlers,
     sendHandlers: { 'log:write': logWrite },
     documentSendHandlers: { 'editor:menu-state': menuState },
     validators: requestValidators,
     documentValidators: documentRequestValidators,
     symbolValidators: symbolRequestValidators,
+    wiringValidators: wiringRequestValidators,
     sendValidators,
     documentSendValidators,
     isTrustedSender: (e) => e.trusted && trusted,
     logger: createLogger({ sink, minLevel: 'debug', scope: 'ipc' }),
   });
-  return { invoke, send, handlers, documentHandlers, symbolHandlers, menuState, logWrite, sink };
+  return {
+    invoke,
+    send,
+    handlers,
+    documentHandlers,
+    symbolHandlers,
+    wiringHandlers,
+    menuState,
+    logWrite,
+    sink,
+  };
 }
 
 describe('registerIpc', () => {
@@ -77,6 +96,7 @@ describe('registerIpc', () => {
         ...Object.values(IpcInvokeChannels),
         ...Object.values(DocumentIpcInvokeChannels),
         ...Object.values(SymbolIpcInvokeChannels),
+        ...Object.values(WiringIpcInvokeChannels),
       ].sort(),
     );
     expect([...send.keys()].sort()).toEqual(
@@ -167,6 +187,13 @@ describe('registerIpc', () => {
     send.get('editor:menu-state')?.({ trusted: true }, { ...state, canPaste: 'ja' });
     send.get('editor:menu-state')?.({ trusted: true }, { ...state, unknown: true });
     expect(menuState).toHaveBeenCalledTimes(2);
+    // M3: optionale Felder
+    send.get('editor:menu-state')?.(
+      { trusted: true },
+      { ...state, hasWireSelection: true, wireColorsVisible: false },
+    );
+    send.get('editor:menu-state')?.({ trusted: true }, { ...state, wireColorsVisible: 1 });
+    expect(menuState).toHaveBeenCalledTimes(3);
   });
 
   it('prüft symbol-library:* strikt (Absender, Nutzlast, Bibliotheksinhalt, Größe)', async () => {
@@ -191,5 +218,37 @@ describe('registerIpc', () => {
       error: { code: 'VALIDATION_FAILED' },
     });
     expect(symbolHandlers['symbol-library:export']).not.toHaveBeenCalled();
+  });
+
+  it('prüft netlist:export strikt (Absender, Felder, Inhalt, Größe, Dateiname)', async () => {
+    const { invoke, wiringHandlers } = setup();
+    const exp = invoke.get('netlist:export');
+    const file = { format: NetlistFormat.id, formatVersion: 1, nets: [], unconnected: [] };
+    expect(await exp?.({ trusted: true }, { file, suggestedName: 'Anlage 1' })).toMatchObject({
+      ok: true,
+    });
+    expect(wiringHandlers['netlist:export']).toHaveBeenLastCalledWith({
+      file,
+      suggestedName: 'Anlage 1',
+    });
+    // ungültiger Name wird ersetzt, nicht abgelehnt
+    await exp?.({ trusted: true }, { file, suggestedName: '..\\x/y' });
+    expect(wiringHandlers['netlist:export']).toHaveBeenLastCalledWith({
+      file,
+      suggestedName: 'netlist',
+    });
+    expect(await exp?.({ trusted: false }, { file, suggestedName: 'a' })).toMatchObject({
+      ok: false,
+    });
+    expect(
+      await exp?.({ trusted: true }, { file, suggestedName: 'a', path: 'C:/x' }),
+    ).toMatchObject({ ok: false, error: { code: 'VALIDATION_FAILED' } });
+    expect(await exp?.({ trusted: true }, { file })).toMatchObject({ ok: false });
+    expect(
+      await exp?.({ trusted: true }, { file: { ...file, format: 'x' }, suggestedName: 'a' }),
+    ).toMatchObject({ ok: false, error: { code: 'VALIDATION_FAILED' } });
+    const huge = { file: { text: 'x'.repeat(65 * 1024 * 1024) }, suggestedName: 'a' };
+    expect(await exp?.({ trusted: true }, huge)).toMatchObject({ ok: false });
+    expect(wiringHandlers['netlist:export']).toHaveBeenCalledTimes(2);
   });
 });

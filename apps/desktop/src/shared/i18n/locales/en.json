@@ -22,7 +22,9 @@
       "zoomIn": "Zoom In",
       "zoomOut": "Zoom Out",
       "grid": "Grid",
-      "snap": "Snap"
+      "snap": "Snap",
+      "wireColors": "Wires in core colour",
+      "highlightNet": "Highlight net"
     },
     "language": {
       "de": "Deutsch",
@@ -45,18 +47,24 @@
       "mirrorHorizontal": "Mirror horizontally",
       "mirrorVertical": "Mirror vertically",
       "properties": "Properties …",
-      "renumberDevices": "Renumber devices"
+      "renumberDevices": "Renumber devices",
+      "rerouteWires": "Reroute"
     },
     "insert": {
       "label": "Insert",
-      "symbol": "Symbol …"
+      "symbol": "Symbol …",
+      "wire": "Wire",
+      "potentialConnector": "Potential connector …",
+      "continuation": "Continuation …"
     },
     "tools": {
       "label": "Tools",
       "symbolEditor": "Symbol editor …",
       "importSymbolLibrary": "Import symbol library …",
       "exportSymbolLibrary": "Export project symbols …",
-      "updateSymbolsFromLibrary": "Update symbols from library"
+      "updateSymbolsFromLibrary": "Update symbols from library",
+      "managePotentials": "Manage potentials …",
+      "exportNetlist": "Export netlist …"
     }
   },
   "dialog": {
@@ -87,7 +95,8 @@
     "filter": {
       "ecad": "ECAD project",
       "titleBlock": "Title block template",
-      "symbolLibrary": "Symbol library"
+      "symbolLibrary": "Symbol library",
+      "netlist": "Netlist"
     },
     "crash": {
       "title": "Unexpected error",
@@ -108,6 +117,9 @@
     },
     "symbolLibraryExport": {
       "title": "Export symbol library"
+    },
+    "netlistExport": {
+      "title": "Export netlist"
     }
   },
   "project": {
@@ -131,7 +143,20 @@
     "zoom": "Zoom {{percent}} %",
     "objects": "Objects: {{count}}",
     "page": "Page",
-    "selection": "Selection: {{count}}"
+    "selection": "Selection: {{count}}",
+    "net": "Net: {{name}}",
+    "netWithPotentials": "Net: {{name}} ({{potentials}})",
+    "snapKind": {
+      "grid": "Snap: grid",
+      "endpoint": "Snap: endpoint",
+      "midpoint": "Snap: midpoint",
+      "center": "Snap: centre",
+      "quadrant": "Snap: quadrant",
+      "connection": "Snap: connection",
+      "junction": "Snap: junction",
+      "wire": "Snap: wire"
+    },
+    "openEnds": "Open ends: {{count}}"
   },
   "errors": {
     "CANCELLED": "The operation was cancelled.",
@@ -321,10 +346,18 @@
       "circle": "Click center and radius.",
       "arc": "Click center, start and end point.",
       "text": "Click a position, then enter the text.",
-      "dimension": "Click start, end point and position of the dimension line."
+      "dimension": "Click start, end point and position of the dimension line.",
+      "wire": "Click a connection or point, add waypoints, finish on a connection/wire. Double-click or right-click: free end. Shift+drag: multiple wires.",
+      "potentialConnector": "Click to place, Space rotates. Esc ends.",
+      "continuation": "Click to place, Space rotates. Esc ends.",
+      "net": "Click a wire, junction, connector or connection to highlight its net."
     },
     "textPrompt": "Enter text",
-    "textPlaceholder": "Text"
+    "textPlaceholder": "Text",
+    "wire": "Wire",
+    "potentialConnector": "Potential",
+    "continuation": "Continuation",
+    "net": "Net"
   },
   "view": {
     "toggleGrid": "Toggle grid",
@@ -444,6 +477,29 @@
             "productOnly": "Product only"
           }
         }
+      },
+      "wires": {
+        "title": "Wires",
+        "mode": "Numbering",
+        "modeOption": {
+          "perNet": "Per net",
+          "perWire": "Per wire"
+        },
+        "potentialNets": "Nets with potential",
+        "potentialNetsOption": {
+          "potentialName": "Potential name",
+          "template": "By template"
+        },
+        "template": "Number template",
+        "example": "Example",
+        "counterStart": "Counter start",
+        "counterDigits": "Minimum digits",
+        "defaultCrossSection": "Default cross-section",
+        "defaultColor": "Default core colour",
+        "junctionStyle": "Junction style",
+        "defaultRouting": "Routing of new wires",
+        "numberOnDraw": "Number while drawing",
+        "showWireNumbers": "Show wire numbers"
       }
     },
     "templates": {
@@ -480,7 +536,10 @@
     "duplicateCode": "This code already exists on this level.",
     "inUse": "The item is still in use.",
     "builtin": "Built-in items cannot be deleted or changed.",
-    "cycle": "The change would create a cycle in the structure."
+    "cycle": "The change would create a cycle in the structure.",
+    "netlist": "The netlist is invalid.",
+    "netlistWrite": "The netlist could not be written.",
+    "wireCountMismatch": "Number of start and target connections does not match ({{starts}} / {{targets}})."
   },
   "commandErrors": {
     "aspectMismatch": "The structure node belongs to a different aspect.",
@@ -1090,5 +1149,43 @@
       "invalidEnum": "{{what}} has an invalid value.",
       "other": "{{what}} is invalid."
     }
+  },
+  "netlist": {
+    "exported": "Netlist exported."
+  },
+  "potentials": {
+    "chooseTitle": "Place potential connector",
+    "potential": "Potential",
+    "existing": "Existing",
+    "presets": "Presets",
+    "custom": "Custom potential …",
+    "name": "Name",
+    "typeLabel": "Type",
+    "voltage": "Voltage",
+    "defaultColor": "Core colour",
+    "defaultCrossSection": "Cross-section",
+    "usage": "Connectors",
+    "delete": "Delete",
+    "add": "Add",
+    "newName": "New potential (name or preset)",
+    "manageTitle": "Manage potentials",
+    "empty": "No potentials defined yet.",
+    "invalidName": "The name is invalid.",
+    "rotateHint": "While placing, Space rotates the direction.",
+    "type": {
+      "L": "Line conductor (L)",
+      "N": "Neutral (N)",
+      "PE": "Protective earth (PE)",
+      "PEN": "PEN conductor",
+      "DCPlus": "DC +",
+      "DCMinus": "DC −",
+      "signal": "Signal",
+      "other": "Other"
+    }
+  },
+  "continuation": {
+    "title": "Place continuation",
+    "name": "Name",
+    "invalidName": "The name is invalid."
   }
 }

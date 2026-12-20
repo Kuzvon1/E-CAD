@@ -1,6 +1,7 @@
 import {
   approximateTextMetrics,
   bindPageQueries,
+  createConnectivityEngine,
   createDocumentEditor,
   createDocumentState,
   ecadError,
@@ -10,6 +11,8 @@ import {
 import type {
   ChangeSet,
   Command,
+  ConnectivityEngine,
+  ConnectivityModel,
   DocumentEditor,
   DocumentResetEvent,
   DocumentState,
@@ -45,6 +48,8 @@ export class DocumentAdapter {
   readonly #options: DocumentAdapterOptions;
   #editor: DocumentEditor | null = null;
   #queries: BoundPageQueries | null = null;
+  /** Verbindungsmodell (M3), neben den Seitenabfragen gepflegt; Berechnung erst bei Abfrage. */
+  #connectivity: ConnectivityEngine | null = null;
   #sessionId: string | null = null;
   #revision = 0;
   /** Zählt Ersetzungen des Modells; verspätete Antworten/ChangeSets alter Generationen werden verworfen. */
@@ -93,6 +98,11 @@ export class DocumentAdapter {
 
   get queries(): BoundPageQueries | null {
     return this.#queries;
+  }
+
+  /** Netze des aktuellen Zustands (faul berechnet, inkrementell je Seite) oder `null` ohne Projekt. */
+  get connectivity(): ConnectivityModel | null {
+    return this.#connectivity?.get() ?? null;
   }
 
   get state(): DocumentState | null {
@@ -200,6 +210,7 @@ export class DocumentAdapter {
     for (const off of this.#editorDisposers.splice(0)) off();
     this.#queries?.dispose();
     this.#queries = null;
+    this.#connectivity = null;
     this.#editor = null;
   }
 
@@ -222,6 +233,8 @@ export class DocumentAdapter {
     });
     this.#editor = editor;
     this.#queries = bindPageQueries(editor, approximateTextMetrics);
+    const connectivity = createConnectivityEngine(state);
+    this.#connectivity = connectivity;
     this.#sessionId = sessionId;
     this.#revision = revision;
     this.#generation += 1;
@@ -229,7 +242,8 @@ export class DocumentAdapter {
       editor.onCommitted((event) => {
         this.#enqueue(event.changeSet);
       }),
-      editor.onStateChanged(() => {
+      editor.onStateChanged((event) => {
+        connectivity.update(event.state, event.origin === 'reset' ? null : event.delta);
         this.#notify();
       }),
     );

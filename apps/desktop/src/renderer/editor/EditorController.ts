@@ -4,13 +4,22 @@ import {
   createObjects,
   createSymbolLayoutResolver,
   deleteObjects,
+  drawWire,
+  drawWires,
   duplicateObjects,
+  ecadError,
   FunctionDefinitions,
   getOrderedPages,
   moveObjects,
+  moveWireSegment,
   pasteObjects,
   placeSymbol,
+  reconnectWireEnd,
+  rerouteWires,
+  setWireVertices,
   transformObjects,
+  updateJunction,
+  wirePoints,
   type BoundPageQueries,
 } from '@ecad/core';
 import {
@@ -33,8 +42,12 @@ import {
   type EcadResult,
   type EntityChange,
   type EntityId,
+  type JunctionStyle,
   type Language,
   type OverlayState,
+  type PotentialAssignment,
+  type SnapKind,
+  RoutingPerformanceBudget,
   type PageDisplayList,
   type PageRenderer,
   type PasteDesignationMode,
@@ -52,13 +65,59 @@ import type { ClipboardStore } from '../clipboard/ClipboardStore';
 import type { DocumentAdapter } from '../document/DocumentAdapter';
 import { gridPivot, translateCommands, translateVecs, unionBoxes } from './commandGeometry';
 import {
+  connectorGhostCommands,
+  nextDirection,
+  placeConnectorCommand,
+  settlePlacement,
+  type ConnectorPlacement,
+} from './connectorTool';
+import {
   buildObject,
+  isDrawingTool,
   previewCommands,
   requiredPoints,
   type DrawingToolKind,
   type ToolKind,
 } from './tools';
 import type { Point } from './types';
+import {
+  gripCommands,
+  hitGrip,
+  hitSegment,
+  moveVertex,
+  polylineCommand,
+  segmentOffset,
+  shiftSegment,
+  type WireGrip,
+} from './wireEdit';
+import {
+  addSweepHit,
+  addWaypoint,
+  finishAtLastWaypoint,
+  finishInput,
+  isAnchorHit,
+  pairInputs,
+  resolveWireTarget,
+  sameTarget,
+  startWire,
+  stretchPreview,
+  sweepPreviewCommands,
+  updatePreview,
+  wirePreviewCommands,
+  WirePreviewStroke,
+  type WireDrawing,
+  type WireTargetHit,
+} from './wireTool';
+import {
+  connectionPoints,
+  netHighlightOnPage,
+  netOfSeed,
+  netPotentialNames,
+  openEndPoints,
+  seedOfTarget,
+  type NetHighlightOverlay,
+  type NetSeed,
+} from './wiringOverlay';
 
 /** 100 % = 1:1 bei 96 dpi: Bildschirmpixel je 1/100 mm. */
 export const ScaleAt100Percent = 96 / 25.4 / 100;
@@ -67,6 +126,10 @@ export const ScaleAt100Percent = 96 / 25.4 / 100;
 const HitTolerancePx = 6;
 const SnapRadiusPx = 10;
 const DragThresholdPx = 3;
+/** Kantenlänge der Griffe an Knickpunkten/Enden einer ausgewählten Leitung. */
+const GripSizePx = 8;
+/** Ohne neue Suche verlängerte Vorschau, solange die letzte Route das Budget überschritt. */
+const SlowRouteRetryMs = 100;
 
 export interface EditorStatus {
   readonly pageId: EntityId | null;
@@ -85,6 +148,18 @@ export interface EditorStatus {
   readonly pasting: boolean;
   /** M2: zählt jede Änderung der Auswahl (für Eigenschaftenfenster und Menüzustand). */
   readonly selectionRevision: number;
+  /** M3: Ansicht „Leitungen in Aderfarbe“. */
+  readonly wireColors: boolean;
+  /** M3: hervorgehobenes Netz (Name) bzw. `null`. */
+  readonly netName: string | null;
+  /** M3: Potenziale des hervorgehobenen Netzes (direkt und weitergegeben). */
+  readonly netPotentials: readonly string[];
+  /** M3: eine Leitung wird gerade gezogen. */
+  readonly wireDrawing: boolean;
+  /** M3: Art des aktuell gefangenen Punkts (Fangmarke) bzw. `null`. */
+  readonly snapKind: SnapKind | null;
+  /** M3: freie Leitungsenden auf der aktuellen Seite (markiert). */
+  readonly openEnds: number;
 }
 
 export interface EditorContext {
@@ -112,6 +187,9 @@ export interface SelectionInfo {
   readonly hasDevice: boolean;
   readonly transformable: boolean;
   readonly symbolCount: number;
+  /** M3: ausgewählte Leitungen bzw. Knoten. */
+  readonly wireIds: readonly EntityId[];
+  readonly junctionIds: readonly EntityId[];
 }
 
 export interface EditorCallbacks {
@@ -161,7 +239,26 @@ type Interaction =
       readonly ids: readonly EntityId[];
       readonly startPage: Vec2;
       applied: Vec2;
-    };
+    }
+  | {
+      /** M3: Griff einer ausgewählten Leitung ziehen (Vorschau im Overlay, Befehl beim Loslassen). */
+      readonly type: 'grip';
+      readonly wireId: EntityId;
+      readonly grip: WireGrip;
+      readonly points: readonly Point[];
+      preview: readonly Point[];
+      target: WireTargetHit | null;
+    }
+  | {
+      /** M3: Segment einer ausgewählten Leitung senkrecht verschieben. */
+      readonly type: 'segment';
+      readonly wireId: EntityId;
+      readonly index: number;
+      readonly points: readonly Point[];
+      readonly startPage: Vec2;
+      offset: number;
+    }
+  | { readonly type: 'sweep' };
 
 /**
  * Bedienlogik der Zeichenfläche (ohne React): Werkzeuge, Auswahl, Kamera, Fang, Vorschau.
@@ -176,7 +273,7 @@ export class EditorController {
   #hover: EntityId | null = null;
   #cursor: Vec2 | null = null;
   #cursorPage: Vec2 | null = null;
-  #snapMarker: OverlayState['snapMarker'] = null;
+  #snapMarker: { readonly point: Vec2; readonly kind: SnapKind } | null = null;
   #box: OverlayState['selectionBox'] = null;
   #interaction: Interaction = { type: 'idle' };
   #gridVisible = true;
@@ -211,6 +308,27 @@ export class EditorController {
     position: Vec2 | null;
   } | null = null;
   #symbolLayout: ReturnType<typeof createSymbolLayoutResolver> | null = null;
+  // --- M3 ---
+  #wireColors = false;
+  /** Zustand vor der letzten Änderung (inkrementelle Anzeige erkennt gelöschte/umgehängte Leitungen). */
+  #previousState: DocumentState | null = null;
+  #wire: WireDrawing | null = null;
+  #routeSlow = false;
+  #lastRouteAt = 0;
+  /** Mehrfachleitung: überstrichene Start- und Zielanker. */
+  #sweep: {
+    collecting: 'starts' | 'targets';
+    starts: WireTargetHit[];
+    targets: WireTargetHit[];
+  } | null = null;
+  #connector: { placement: ConnectorPlacement; position: Point | null } | null = null;
+  #netSeed: NetSeed | null = null;
+  #netCache: {
+    model: unknown;
+    seed: NetSeed;
+    pageId: EntityId;
+    overlay: NetHighlightOverlay | null;
+  } | null = null;
 
   constructor(deps: EditorControllerDeps) {
     this.#deps = deps;
@@ -317,6 +435,7 @@ export class EditorController {
 
   setTool(tool: ToolKind): void {
     this.cancel();
+    this.#connector = null;
     this.#tool = tool;
     this.#pushOverlay();
     this.#touchStatus();
@@ -342,6 +461,8 @@ export class EditorController {
     this.#box = null;
     this.#placement = null;
     this.#paste = null;
+    this.#wire = null;
+    this.#sweep = null;
     this.#pushOverlay();
     this.#touchStatus();
   }
@@ -412,10 +533,14 @@ export class EditorController {
     let hasDevice = false;
     let symbolCount = 0;
     let transformable = this.#selected.size > 0;
+    const wireIds: EntityId[] = [];
+    const junctionIds: EntityId[] = [];
     if (state !== null) {
       for (const id of this.#selected) {
         const object = state.pageObjects.get(id);
         if (object === undefined) continue;
+        if (object.kind === 'wire') wireIds.push(id);
+        if (object.kind === 'junction') junctionIds.push(id);
         if (object.kind === 'symbol') {
           symbolCount += 1;
           if (object.deviceId !== null) hasDevice = true;
@@ -423,7 +548,14 @@ export class EditorController {
         if (state.layers.get(object.layerId)?.locked === true) transformable = false;
       }
     }
-    return { count: this.#selected.size, hasDevice, transformable, symbolCount };
+    return {
+      count: this.#selected.size,
+      hasDevice,
+      transformable,
+      symbolCount,
+      wireIds,
+      junctionIds,
+    };
   }
 
   /** Drehen (90°) bzw. Spiegeln der Auswahl um die Mitte des Hüllkörpers (auf Raster gerundet). */
@@ -557,16 +689,148 @@ export class EditorController {
       this.cancel();
       return;
     }
+    if (this.#connector !== null) {
+      this.setTool('select');
+      return;
+    }
+    if (this.#wire !== null) {
+      // Rechtsklick beendet die Leitung mit freiem Ende am Cursor.
+      this.#finishWire(this.#wireHit(this.#deps.renderer.screenToPage(local)), true);
+      return;
+    }
+    if (this.#sweep !== null) {
+      this.cancel();
+      return;
+    }
     if (this.#pageId === null) return;
-    const hit = this.#hitAt(this.#deps.renderer.screenToPage(local));
+    // Liegt ein bereits ausgewähltes Objekt unter dem Zeiger (z. B. Knoten auf Leitungen), bleibt die
+    // Auswahl erhalten; sonst wird das oberste getroffene Objekt ausgewählt.
+    const queries = this.#queries();
+    const hits =
+      queries?.hitTest(
+        this.#pageId,
+        this.#deps.renderer.screenToPage(local),
+        this.#toleranceFor(HitTolerancePx),
+      ) ?? [];
+    const hit = hits[0]?.objectId ?? null;
     if (hit === null) {
       this.#setSelected(new Set());
-    } else if (!this.#selected.has(hit)) {
+    } else if (!hits.some((h) => this.#selected.has(h.objectId))) {
       this.#setSelected(new Set([hit]));
     }
     this.#pushOverlay();
     this.#touchStatus();
     this.#deps.callbacks.onContextMenu?.(client);
+  }
+
+  // --- M3: Leitungen, Verbinder, Netze -------------------------------------------------------
+
+  get wireColorsVisible(): boolean {
+    return this.#wireColors;
+  }
+
+  /** Ansicht „Leitungen in Aderfarbe“ (nicht im Dokument). */
+  toggleWireColors(): void {
+    this.#wireColors = !this.#wireColors;
+    this.#rebuildDisplay();
+    this.#touchStatus();
+  }
+
+  /** Werkzeug Potenzialverbinder mit gewähltem bzw. neu anzulegendem Potenzial. */
+  startPotentialConnector(potential: PotentialAssignment): boolean {
+    if (this.#pageId === null) return false;
+    this.setTool('potentialConnector');
+    this.#connector = {
+      placement: { kind: 'potentialConnector', potential, direction: 'down' },
+      position: null,
+    };
+    this.#pushOverlay();
+    return true;
+  }
+
+  /** Werkzeug Unterbrechungsstelle mit Bezeichnung. */
+  startContinuation(name: string): boolean {
+    if (this.#pageId === null) return false;
+    this.setTool('continuation');
+    this.#connector = {
+      placement: { kind: 'continuation', name, direction: 'down' },
+      position: null,
+    };
+    this.#pushOverlay();
+    return true;
+  }
+
+  /** „Neu routen“ für die ausgewählten Leitungen (ein Undo-Schritt). */
+  rerouteSelection(): void {
+    const ids = this.selectionInfo().wireIds;
+    if (ids.length > 0) this.run(rerouteWires(ids));
+  }
+
+  /** Knotendarstellung der ausgewählten Knoten (ein Undo-Schritt). */
+  setJunctionStyle(style: JunctionStyle): void {
+    const ids = this.selectionInfo().junctionIds;
+    if (ids.length === 0) return;
+    if (ids.length === 1 && ids[0] !== undefined) {
+      this.run(updateJunction(ids[0], { style }));
+      return;
+    }
+    const tx = this.#deps.adapter.beginTransaction('commands.updateJunction');
+    if (!tx.ok) {
+      this.#deps.callbacks.onError(tx.error);
+      return;
+    }
+    for (const id of ids) {
+      const step = tx.value.execute(updateJunction(id, { style }));
+      if (!step.ok) {
+        tx.value.rollback();
+        this.#deps.callbacks.onError(step.error);
+        return;
+      }
+    }
+    const done = tx.value.commit();
+    if (!done.ok) this.#deps.callbacks.onError(done.error);
+  }
+
+  /**
+   * Netz des ersten ausgewählten Leitungsobjekts hervorheben (Leitung, Knoten, Verbinder); ohne solche
+   * Auswahl wird das Werkzeug „Netz“ aktiv. `true` = hervorgehoben.
+   */
+  highlightNetOfSelection(): boolean {
+    const state = this.#state();
+    if (state === null) return false;
+    for (const id of this.#selected) {
+      const kind = state.pageObjects.get(id)?.kind;
+      if (
+        kind === 'wire' ||
+        kind === 'junction' ||
+        kind === 'potentialConnector' ||
+        kind === 'continuation'
+      ) {
+        return this.highlightNet({ objectId: id });
+      }
+    }
+    this.setTool('net');
+    return false;
+  }
+
+  /** Hebt das Netz des Ausgangspunkts hervor; ohne Netz wird die Hervorhebung entfernt. */
+  highlightNet(seed: NetSeed | null): boolean {
+    const model = this.#deps.adapter.connectivity;
+    const net = seed === null || model === null ? undefined : netOfSeed(model, seed);
+    this.#netSeed = net === undefined ? null : seed;
+    this.#netCache = null;
+    this.#pushOverlay();
+    this.#touchStatus();
+    return net !== undefined;
+  }
+
+  clearNetHighlight(): void {
+    if (this.#netSeed === null) return;
+    this.highlightNet(null);
+  }
+
+  get netHighlighted(): boolean {
+    return this.#netSeed !== null;
   }
 
   // --- Eingabe -----------------------------------------------------------------------------
@@ -591,7 +855,29 @@ export class EditorController {
       void this.#pasteAtGhost();
       return;
     }
+    if (this.#tool === 'wire') {
+      this.#wirePointerDown(page, event.shift);
+      return;
+    }
+    if (this.#connector !== null) {
+      this.#placeConnector(page);
+      return;
+    }
+    if (this.#tool === 'net') {
+      const hit = this.#wireHit(page);
+      const seed = seedOfTarget(hit.target);
+      this.highlightNet(seed);
+      return;
+    }
     if (this.#tool === 'select') {
+      if (!event.shift) {
+        const edit = this.#wireEditAt(page);
+        if (edit !== null) {
+          this.#interaction = edit;
+          this.#pushOverlay();
+          return;
+        }
+      }
       const hit = this.#hitAt(page);
       if (event.shift) {
         if (hit !== null) {
@@ -617,7 +903,7 @@ export class EditorController {
       }
       return;
     }
-    void this.#toolClick(this.#tool, this.#snap(page).point);
+    if (isDrawingTool(this.#tool)) void this.#toolClick(this.#tool, this.#snap(page).point);
   }
 
   pointerMove(event: { x: number; y: number }): void {
@@ -638,6 +924,28 @@ export class EditorController {
     if (this.#placement !== null || this.#paste !== null) {
       if (this.#placement !== null) this.#updatePlacementGhost(page);
       else this.#updatePasteGhost(page);
+      this.#pushOverlay();
+      this.#touchStatus();
+      return;
+    }
+    if (
+      this.#tool === 'wire' ||
+      this.#tool === 'net' ||
+      interaction.type === 'grip' ||
+      interaction.type === 'segment' ||
+      interaction.type === 'sweep'
+    ) {
+      this.#wirePointerMove(page);
+      this.#pushOverlay();
+      this.#touchStatus();
+      return;
+    }
+    if (this.#connector !== null) {
+      const snapped = this.#snap(page);
+      this.#connector.position = snapped.point;
+      this.#cursorPage = snapped.point;
+      this.#snapMarker =
+        snapped.kind === null ? null : { point: snapped.point, kind: snapped.kind };
       this.#pushOverlay();
       this.#touchStatus();
       return;
@@ -683,7 +991,13 @@ export class EditorController {
       return;
     }
     if (event.button !== 0) return;
-    if (interaction.type === 'move') {
+    if (interaction.type === 'grip' || interaction.type === 'segment') {
+      this.#interaction = { type: 'idle' };
+      this.#finishWireEdit(interaction);
+    } else if (interaction.type === 'sweep') {
+      this.#interaction = { type: 'idle' };
+      this.#finishSweep();
+    } else if (interaction.type === 'move') {
       this.#finishMove();
     } else if (interaction.type === 'press') {
       // Klick ohne Ziehen auf ein Objekt einer Mehrfachauswahl: nur dieses auswählen.
@@ -700,6 +1014,14 @@ export class EditorController {
 
   doubleClick(): void {
     if (this.#tool === 'polyline') this.#finishPolyline();
+    if (this.#tool === 'wire' && this.#wire !== null) {
+      const input = finishAtLastWaypoint(this.#wire);
+      if (input === null) return;
+      const result = this.run(drawWire(input));
+      if (result.ok) this.#wire = null;
+      this.#pushOverlay();
+      this.#touchStatus();
+    }
   }
 
   wheel(event: { x: number; y: number; deltaY: number }): void {
@@ -722,15 +1044,20 @@ export class EditorController {
     if (this.#promptOpen) return false;
     switch (event.key) {
       case 'Escape':
-        if (
+        if (this.#connector !== null && this.#interaction.type === 'idle') {
+          this.setTool('select');
+        } else if (
           this.#interaction.type !== 'idle' ||
           this.#points.length > 0 ||
           this.#placement !== null ||
-          this.#paste !== null
+          this.#paste !== null ||
+          this.#wire !== null ||
+          this.#sweep !== null
         ) {
           this.cancel();
         } else if (this.#selected.size > 0) this.clearSelection();
         else if (this.#tool !== 'select') this.setTool('select');
+        else if (this.#netSeed !== null) this.clearNetHighlight();
         return true;
       case 'Enter':
         if (this.#tool === 'polyline') {
@@ -741,6 +1068,17 @@ export class EditorController {
       case ' ':
         if (this.#placement !== null) {
           if (event.repeat !== true) this.#rotateGhost();
+          return true;
+        }
+        if (this.#connector !== null) {
+          if (event.repeat !== true) {
+            const placement = this.#connector.placement;
+            this.#connector.placement = {
+              ...placement,
+              direction: nextDirection(placement.direction),
+            };
+            this.#pushOverlay();
+          }
           return true;
         }
         if (this.#paste !== null) return true;
@@ -769,6 +1107,11 @@ export class EditorController {
         }
         if (this.#selected.size === 0) return false;
         this.transformSelection(event.shift ? 'mirrorVertical' : 'mirrorHorizontal');
+        return true;
+      case 'l':
+      case 'L':
+        if (event.ctrl || this.#pageId === null) return false;
+        if (event.repeat !== true && this.#tool !== 'wire') this.setTool('wire');
         return true;
       case 'i':
       case 'I':
@@ -805,8 +1148,12 @@ export class EditorController {
     this.#offState?.();
     this.#offState = null;
     this.cancel();
+    this.#connector = null;
+    this.#netSeed = null;
+    this.#netCache = null;
     const state = adapter.state;
     const editor = adapter.editor;
+    this.#previousState = state;
     if (state === null || editor === null) {
       this.#pageId = null;
       this.#setSelected(new Set());
@@ -832,6 +1179,8 @@ export class EditorController {
     delta: { readonly changes: readonly EntityChange[] },
     origin: string,
   ): void {
+    const previous = this.#previousState ?? undefined;
+    this.#previousState = state;
     const pageId = this.#pageId;
     if (origin === 'reset' || pageId === null) {
       this.#rebuildDisplay();
@@ -848,10 +1197,15 @@ export class EditorController {
     const objectIds: EntityId[] = [];
     const deviceIds: EntityId[] = [];
     const projectSymbolIds: EntityId[] = [];
+    const potentialIds: EntityId[] = [];
     let removedAny = false;
     for (const change of delta.changes) {
       if (change.kind === 'device') {
         deviceIds.push(change.id);
+        continue;
+      }
+      if (change.kind === 'potential') {
+        potentialIds.push(change.id);
         continue;
       }
       if (change.kind === 'projectSymbol') {
@@ -885,12 +1239,17 @@ export class EditorController {
     }
     if (rebuild) {
       this.#rebuildDisplay();
-    } else if (objectIds.length > 0 || deviceIds.length > 0 || projectSymbolIds.length > 0) {
+    } else if (
+      objectIds.length > 0 ||
+      deviceIds.length > 0 ||
+      projectSymbolIds.length > 0 ||
+      potentialIds.length > 0
+    ) {
       const context = this.#deps.getContext();
       const affected = buildAffectedItems(
         state,
-        { language: context.language, purpose: 'screen' },
-        { objectIds, deviceIds, projectSymbolIds },
+        { language: context.language, purpose: 'screen', wireColors: this.#wireColors },
+        { objectIds, deviceIds, projectSymbolIds, potentialIds, previous },
         { pageId, metrics: approximateTextMetrics, symbolLayout: this.#layoutResolver() },
       );
       this.#deps.renderer.updateItems(affected.changed, affected.removedObjectIds);
@@ -924,6 +1283,7 @@ export class EditorController {
       translate: context.translate,
       language: context.language,
       purpose: 'screen',
+      wireColors: this.#wireColors,
     });
     renderer.setLayers([...state.layers.values()]);
     renderer.setDisplayList(list);
@@ -958,7 +1318,7 @@ export class EditorController {
     const placement = this.#placement;
     const paste = this.#paste;
     let ghost: readonly DrawCommand[] | null = null;
-    let markers: Vec2[] | undefined;
+    let markers: readonly Vec2[] | undefined;
     if (placement?.position !== undefined && placement.position !== null) {
       ghost = translateCommands(
         placement.preview.commands,
@@ -973,17 +1333,24 @@ export class EditorController {
     } else if (paste?.position !== undefined && paste.position !== null) {
       ghost = translateCommands(paste.ghost, paste.position.x, paste.position.y);
     }
+    const state = this.#state();
+    const pageId = this.#pageId;
     const drawing =
-      this.#tool !== 'select' && this.#cursorPage !== null && this.#points.length > 0
+      isDrawingTool(this.#tool) && this.#cursorPage !== null && this.#points.length > 0
         ? previewCommands(
             this.#tool,
-            this.#pageId ?? '',
+            pageId ?? '',
             this.#points,
             { x: Math.round(this.#cursorPage.x), y: Math.round(this.#cursorPage.y) },
-            { textHeight: this.#state()?.settings.defaultTextHeight ?? 350 },
+            { textHeight: state?.settings.defaultTextHeight ?? 350 },
           )
         : [];
-    const preview = ghost ?? drawing;
+    const preview = ghost ?? [...drawing, ...this.#wirePreview()];
+    if (this.#tool === 'wire' && state !== null && pageId !== null) {
+      markers = connectionPoints(state, pageId);
+    }
+    const openEnds = state === null || pageId === null ? [] : openEndPoints(state, pageId);
+    const net = this.#netOverlay();
     this.#deps.renderer.setOverlay({
       selectedIds: this.#selected,
       hoverId: this.#hover,
@@ -991,7 +1358,68 @@ export class EditorController {
       selectionBox: this.#box,
       snapMarker: this.#snapMarker,
       ...(markers === undefined ? {} : { connectionMarkers: markers }),
+      ...(openEnds.length === 0 ? {} : { openEndMarkers: openEnds }),
+      ...(net === null ? {} : { netHighlight: net }),
     });
+  }
+
+  /** Vorschau der Leitungswerkzeuge: Leitung, Mehrfachleitung, Verbinder, Griffe und Bearbeitung. */
+  #wirePreview(): DrawCommand[] {
+    const state = this.#state();
+    const pageId = this.#pageId;
+    if (state === null || pageId === null) return [];
+    const out: DrawCommand[] = [];
+    if (this.#wire !== null) out.push(...wirePreviewCommands(this.#wire));
+    if (this.#sweep !== null && this.#cursorPage !== null) {
+      out.push(...sweepPreviewCommands(this.#sweep.starts, this.#cursorPage));
+    }
+    const connector = this.#connector;
+    if (connector?.position !== undefined && connector.position !== null) {
+      out.push(
+        ...connectorGhostCommands(
+          state,
+          connector.placement,
+          pageId,
+          connector.position,
+          this.#deps.getContext().language,
+        ),
+      );
+    }
+    const interaction = this.#interaction;
+    if (interaction.type === 'grip') {
+      out.push(...polylineCommand(interaction.preview, WirePreviewStroke));
+    } else if (interaction.type === 'segment') {
+      out.push(
+        ...polylineCommand(
+          shiftSegment(interaction.points, interaction.index, interaction.offset),
+          WirePreviewStroke,
+        ),
+      );
+    } else {
+      const wire = this.#selectedWire();
+      if (wire !== null) {
+        out.push(...gripCommands(wire.points, this.#toleranceFor(GripSizePx)));
+      }
+    }
+    return out;
+  }
+
+  /** Netz-Hervorhebung der aktuellen Seite (zwischengespeichert je Verbindungsmodell und Seite). */
+  #netOverlay(): NetHighlightOverlay | null {
+    const seed = this.#netSeed;
+    const state = this.#state();
+    const pageId = this.#pageId;
+    if (seed === null || state === null || pageId === null) return null;
+    const model = this.#deps.adapter.connectivity;
+    if (model === null) return null;
+    const cache = this.#netCache;
+    if (cache?.model === model && cache.seed === seed && cache.pageId === pageId) {
+      return cache.overlay;
+    }
+    const net = netOfSeed(model, seed);
+    const overlay = net === undefined ? null : netHighlightOnPage(state, net, pageId);
+    this.#netCache = { model, seed, pageId, overlay };
+    return overlay;
   }
 
   // --- intern: Kamera ----------------------------------------------------------------------
@@ -1043,7 +1471,7 @@ export class EditorController {
     return px / this.#deps.renderer.getCamera().scale;
   }
 
-  #snap(page: Vec2): { point: Point; kind: string | null } {
+  #snap(page: Vec2): { point: Point; kind: SnapKind | null } {
     const queries = this.#queries();
     if (queries === null || this.#pageId === null || !this.#snapEnabled) {
       return { point: { x: Math.round(page.x), y: Math.round(page.y) }, kind: null };
@@ -1439,6 +1867,243 @@ export class EditorController {
     this.#touchStatus();
   }
 
+  // --- intern: M3 Leitungswerkzeug, Verbinder, Bearbeiten ---------------------------------
+
+  /** Fang für Leitungsenden (Anschluss > Knoten/Verbinder > Leitung > Raster). */
+  #wireHit(page: Vec2, excludeIds?: ReadonlySet<EntityId>): WireTargetHit {
+    const state = this.#state();
+    const queries = this.#queries();
+    const rounded = { x: Math.round(page.x), y: Math.round(page.y) };
+    if (state === null || queries === null || this.#pageId === null) {
+      return {
+        target: { type: 'free', point: rounded },
+        point: rounded,
+        direction: null,
+        kind: null,
+      };
+    }
+    return resolveWireTarget(state, queries, this.#pageId, page, {
+      tolerance: this.#toleranceFor(SnapRadiusPx),
+      gridSize: this.#gridSize(),
+      snapEnabled: this.#snapEnabled,
+      excludeIds,
+    });
+  }
+
+  #wirePointerDown(page: Vec2, shift: boolean): void {
+    const state = this.#state();
+    const pageId = this.#pageId;
+    if (state === null || pageId === null) return;
+    const hit = this.#wireHit(page);
+    if (this.#wire === null && (shift || this.#sweep !== null)) {
+      // Mehrfachleitung: erst Startanker überstreichen, dann ebenso viele Zielanker.
+      if (this.#sweep === null) {
+        this.#sweep = { collecting: 'starts', starts: addSweepHit([], hit), targets: [] };
+      } else {
+        this.#sweep.collecting = 'targets';
+        this.#sweep.targets = addSweepHit([], hit);
+      }
+      this.#interaction = { type: 'sweep' };
+      this.#pushOverlay();
+      this.#touchStatus();
+      return;
+    }
+    if (this.#wire === null) {
+      this.#wire = updatePreview(state, startWire(pageId, hit), hit);
+    } else if (isAnchorHit(hit)) {
+      this.#finishWire(hit, false);
+    } else {
+      this.#wire = addWaypoint(state, this.#wire, hit.point);
+    }
+    this.#pushOverlay();
+    this.#touchStatus();
+  }
+
+  /** Beendet die laufende Leitung an `hit`; `forceFree` = freies Ende am Cursor (Rechtsklick). */
+  #finishWire(hit: WireTargetHit, forceFree: boolean): void {
+    const state = this.#state();
+    const drawing = this.#wire;
+    if (state === null || drawing === null) return;
+    const to: WireTargetHit = forceFree
+      ? {
+          target: { type: 'free', point: hit.point },
+          point: hit.point,
+          direction: null,
+          kind: null,
+        }
+      : hit;
+    const input = finishInput(state, drawing, to);
+    if (input === null) return;
+    const result = this.run(drawWire(input));
+    if (result.ok) this.#wire = null;
+    this.#pushOverlay();
+    this.#touchStatus();
+  }
+
+  #finishSweep(): void {
+    const sweep = this.#sweep;
+    const pageId = this.#pageId;
+    if (sweep === null || pageId === null) return;
+    if (sweep.collecting === 'starts') {
+      if (sweep.starts.length === 0) this.#sweep = null;
+      this.#pushOverlay();
+      this.#touchStatus();
+      return;
+    }
+    const inputs = pairInputs(pageId, sweep.starts, sweep.targets);
+    this.#sweep = null;
+    if (inputs === null) {
+      this.#deps.callbacks.onError(
+        ecadError('VALIDATION_FAILED', {
+          reason: 'wireCountMismatch',
+          starts: sweep.starts.length,
+          targets: sweep.targets.length,
+        }),
+      );
+    } else {
+      this.run(drawWires(inputs));
+    }
+    this.#pushOverlay();
+    this.#touchStatus();
+  }
+
+  #wirePointerMove(page: Vec2): void {
+    const interaction = this.#interaction;
+    const state = this.#state();
+    if (interaction.type === 'segment') {
+      const step = this.#snapEnabled ? this.#gridSize() : 1;
+      interaction.offset = segmentOffset(
+        interaction.points,
+        interaction.index,
+        interaction.startPage,
+        page,
+        step,
+      );
+      this.#snapMarker = null;
+      return;
+    }
+    if (interaction.type === 'grip') {
+      if (interaction.grip.type === 'vertex') {
+        const point = this.#gridPoint(page);
+        this.#cursorPage = point;
+        interaction.preview = moveVertex(interaction.points, interaction.grip.index, point);
+        this.#snapMarker = null;
+        return;
+      }
+      const hit = this.#wireHit(page, new Set([interaction.wireId]));
+      interaction.target = hit;
+      this.#cursorPage = hit.point;
+      this.#snapMarker = hit.kind === null ? null : { point: hit.point, kind: hit.kind };
+      interaction.preview =
+        interaction.grip.end === 'to'
+          ? [...interaction.points.slice(0, -1), hit.point]
+          : [hit.point, ...interaction.points.slice(1)];
+      return;
+    }
+    const hit = this.#wireHit(page);
+    this.#cursorPage = hit.point;
+    this.#snapMarker = hit.kind === null ? null : { point: hit.point, kind: hit.kind };
+    if (interaction.type === 'sweep' && this.#sweep !== null) {
+      if (this.#sweep.collecting === 'starts') {
+        this.#sweep.starts = addSweepHit(this.#sweep.starts, hit);
+      } else {
+        this.#sweep.targets = addSweepHit(this.#sweep.targets, hit);
+      }
+      return;
+    }
+    const drawing = this.#wire;
+    if (drawing === null || state === null) return;
+    const last = drawing.hover;
+    if (last !== null && sameTarget(last.target, hit.target) && last.point.x === hit.point.x) {
+      if (last.point.y === hit.point.y) return;
+    }
+    // Budget je Mausbewegung (RoutingPerformanceBudget): bei Überschreitung letzte Route behalten.
+    const now = performance.now();
+    if (this.#routeSlow && now - this.#lastRouteAt < SlowRouteRetryMs) {
+      this.#wire = stretchPreview(drawing, hit);
+      return;
+    }
+    this.#wire = updatePreview(state, drawing, hit);
+    const took = performance.now() - now;
+    this.#routeSlow = took > RoutingPerformanceBudget.interactiveMs;
+    this.#lastRouteAt = now;
+  }
+
+  #placeConnector(page: Vec2): void {
+    const connector = this.#connector;
+    const pageId = this.#pageId;
+    if (connector === null || pageId === null) return;
+    const position = this.#snap(page).point;
+    const result = this.run(placeConnectorCommand(connector.placement, pageId, position));
+    if (!result.ok) return;
+    const state = this.#state();
+    if (state !== null) connector.placement = settlePlacement(state, connector.placement);
+    this.#pushOverlay();
+    this.#touchStatus();
+  }
+
+  /** Genau eine ausgewählte Leitung auf der aktuellen Seite (nicht gesperrt) mit ihrem Linienzug. */
+  #selectedWire(): { id: EntityId; points: readonly Point[] } | null {
+    if (this.#selected.size !== 1 || this.#tool !== 'select') return null;
+    const state = this.#state();
+    const [id] = [...this.#selected];
+    if (state === null || id === undefined) return null;
+    const object = state.pageObjects.get(id);
+    if (object?.kind !== 'wire' || object.pageId !== this.#pageId) return null;
+    if (state.layers.get(object.layerId)?.locked === true) return null;
+    return { id, points: wirePoints(state, object) };
+  }
+
+  /** Griff oder Segment der ausgewählten Leitung unter dem Punkt → Bearbeitung beginnen. */
+  #wireEditAt(page: Vec2): Interaction | null {
+    const wire = this.#selectedWire();
+    if (wire === null) return null;
+    const grip = hitGrip(wire.points, page, this.#toleranceFor(GripSizePx));
+    if (grip !== null) {
+      return {
+        type: 'grip',
+        wireId: wire.id,
+        grip,
+        points: wire.points,
+        preview: wire.points,
+        target: null,
+      };
+    }
+    const index = hitSegment(wire.points, page, this.#toleranceFor(HitTolerancePx));
+    if (index === null) return null;
+    return {
+      type: 'segment',
+      wireId: wire.id,
+      index,
+      points: wire.points,
+      startPage: page,
+      offset: 0,
+    };
+  }
+
+  #finishWireEdit(interaction: Extract<Interaction, { type: 'grip' | 'segment' }>): void {
+    if (interaction.type === 'segment') {
+      if (interaction.offset !== 0) {
+        this.run(moveWireSegment(interaction.wireId, interaction.index, interaction.offset));
+      }
+      return;
+    }
+    const grip = interaction.grip;
+    if (grip.type === 'vertex') {
+      const moved = interaction.preview.some((p, i) => {
+        const before = interaction.points[i];
+        return p.x !== before?.x || p.y !== before.y;
+      });
+      if (moved) this.run(setWireVertices(interaction.wireId, interaction.preview.slice(1, -1)));
+      return;
+    }
+    const target = interaction.target;
+    if (target === null) return;
+    const before = interaction.points[grip.end === 'from' ? 0 : interaction.points.length - 1];
+    if (target.point.x === before?.x && target.point.y === before.y && !isAnchorHit(target)) return;
+    this.run(reconnectWireEnd(interaction.wireId, grip.end, target.target));
+  }
+
   // --- intern: Status ----------------------------------------------------------------------
 
   #computeStatus(): EditorStatus {
@@ -1454,11 +2119,26 @@ export class EditorController {
       selectionCount: this.#selected.size,
       gridVisible: this.#gridVisible,
       snapEnabled: this.#snapEnabled,
-      toolPoints: this.#points.length,
+      toolPoints: this.#wire === null ? this.#points.length : this.#wire.path.length,
       placing: this.#placement !== null,
       pasting: this.#paste !== null,
       selectionRevision: this.#selectionRev,
+      wireColors: this.#wireColors,
+      ...this.#netStatus(),
+      wireDrawing: this.#wire !== null,
+      snapKind: this.#snapMarker?.kind ?? null,
+      openEnds:
+        state === null || this.#pageId === null ? 0 : openEndPoints(state, this.#pageId).length,
     };
+  }
+
+  #netStatus(): { netName: string | null; netPotentials: readonly string[] } {
+    const seed = this.#netSeed;
+    const state = this.#state();
+    const model = seed === null ? null : this.#deps.adapter.connectivity;
+    const net = seed === null || model === null ? undefined : netOfSeed(model, seed);
+    if (net === undefined || state === null) return { netName: null, netPotentials: [] };
+    return { netName: net.name, netPotentials: netPotentialNames(state, net) };
   }
 
   /** Status gebündelt je Animationsframe veröffentlichen (Mausbewegung belastet React nicht). */
@@ -1483,7 +2163,13 @@ export class EditorController {
         prev.toolPoints === next.toolPoints &&
         prev.placing === next.placing &&
         prev.pasting === next.pasting &&
-        prev.selectionRevision === next.selectionRevision;
+        prev.selectionRevision === next.selectionRevision &&
+        prev.wireColors === next.wireColors &&
+        prev.netName === next.netName &&
+        prev.netPotentials.join('|') === next.netPotentials.join('|') &&
+        prev.wireDrawing === next.wireDrawing &&
+        prev.snapKind === next.snapKind &&
+        prev.openEnds === next.openEnds;
       if (same) return;
       this.#status = next;
       for (const listener of [...this.#statusListeners]) listener();

@@ -3,7 +3,7 @@ import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { I18nextProvider } from 'react-i18next';
 import { ecadError, err } from '@ecad/core';
-import type { AppSettings, EcadRendererApiM2, ProjectState } from '@ecad/core/contracts';
+import type { AppSettings, EcadRendererApiM3, ProjectState } from '@ecad/core/contracts';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createI18n } from '../shared/i18n';
 import { App } from './App';
@@ -43,7 +43,7 @@ function fakeApi(initial: ProjectState) {
       onMenuCommand: () => () => undefined,
       sendMenuState: () => undefined,
     },
-  } as unknown as EcadRendererApiM2;
+  } as unknown as EcadRendererApiM3;
   return {
     api,
     emitState: (s: ProjectState) => stateListener?.(s),
@@ -76,7 +76,7 @@ afterEach(() => {
   container?.remove();
 });
 
-async function mount(api: EcadRendererApiM2) {
+async function mount(api: EcadRendererApiM3) {
   const host = document.createElement('div');
   container = host;
   document.body.append(host);

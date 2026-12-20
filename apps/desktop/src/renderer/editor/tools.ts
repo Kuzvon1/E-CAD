@@ -1,8 +1,8 @@
 import { angleOfVector, normalizeAngle } from '@ecad/core';
 import type { DrawCommand, NewPageObjectInput, Point, ResolvedStroke, Vec2 } from './types';
 
-export const ToolKinds = [
-  'select',
+/** Zeichenwerkzeuge für Grafikobjekte (M1). */
+export const DrawingToolKinds = [
   'line',
   'polyline',
   'rectangle',
@@ -11,8 +11,18 @@ export const ToolKinds = [
   'text',
   'dimension',
 ] as const;
+export type DrawingToolKind = (typeof DrawingToolKinds)[number];
+
+/** M3: Leitung, Potenzialverbinder, Unterbrechungsstelle, Netz hervorheben. */
+export const WiringToolKinds = ['wire', 'potentialConnector', 'continuation', 'net'] as const;
+export type WiringToolKind = (typeof WiringToolKinds)[number];
+
+export const ToolKinds = ['select', ...DrawingToolKinds, ...WiringToolKinds] as const;
 export type ToolKind = (typeof ToolKinds)[number];
-export type DrawingToolKind = Exclude<ToolKind, 'select'>;
+
+export function isDrawingTool(tool: ToolKind): tool is DrawingToolKind {
+  return (DrawingToolKinds as readonly string[]).includes(tool);
+}
 
 /** Anzahl Klickpunkte, bei denen das Objekt fertig ist; `null` = offen (Polylinie, Enter/Doppelklick). */
 export function requiredPoints(kind: DrawingToolKind): number | null {

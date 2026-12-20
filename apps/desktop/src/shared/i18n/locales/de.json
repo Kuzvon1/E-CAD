@@ -22,7 +22,9 @@
       "zoomIn": "Vergrößern",
       "zoomOut": "Verkleinern",
       "grid": "Raster",
-      "snap": "Fang"
+      "snap": "Fang",
+      "wireColors": "Leitungen in Aderfarbe",
+      "highlightNet": "Netz hervorheben"
     },
     "language": {
       "de": "Deutsch",
@@ -45,18 +47,24 @@
       "mirrorHorizontal": "Waagerecht spiegeln",
       "mirrorVertical": "Senkrecht spiegeln",
       "properties": "Eigenschaften …",
-      "renumberDevices": "Neu kennzeichnen"
+      "renumberDevices": "Neu kennzeichnen",
+      "rerouteWires": "Neu routen"
     },
     "insert": {
       "label": "Einfügen",
-      "symbol": "Symbol …"
+      "symbol": "Symbol …",
+      "wire": "Leitung",
+      "potentialConnector": "Potenzialverbinder …",
+      "continuation": "Unterbrechungsstelle …"
     },
     "tools": {
       "label": "Extras",
       "symbolEditor": "Symbol-Editor …",
       "importSymbolLibrary": "Symbolbibliothek importieren …",
       "exportSymbolLibrary": "Projektsymbole exportieren …",
-      "updateSymbolsFromLibrary": "Symbole aus Bibliothek aktualisieren"
+      "updateSymbolsFromLibrary": "Symbole aus Bibliothek aktualisieren",
+      "managePotentials": "Potenziale verwalten …",
+      "exportNetlist": "Netzliste exportieren …"
     }
   },
   "dialog": {
@@ -87,7 +95,8 @@
     "filter": {
       "ecad": "ECAD-Projekt",
       "titleBlock": "Schriftfeld-Vorlage",
-      "symbolLibrary": "Symbolbibliothek"
+      "symbolLibrary": "Symbolbibliothek",
+      "netlist": "Netzliste"
     },
     "crash": {
       "title": "Unerwarteter Fehler",
@@ -108,6 +117,9 @@
     },
     "symbolLibraryExport": {
       "title": "Symbolbibliothek exportieren"
+    },
+    "netlistExport": {
+      "title": "Netzliste exportieren"
     }
   },
   "project": {
@@ -131,7 +143,20 @@
     "zoom": "Zoom {{percent}} %",
     "objects": "Objekte: {{count}}",
     "page": "Seite",
-    "selection": "Auswahl: {{count}}"
+    "selection": "Auswahl: {{count}}",
+    "net": "Netz: {{name}}",
+    "netWithPotentials": "Netz: {{name}} ({{potentials}})",
+    "snapKind": {
+      "grid": "Fangpunkt: Raster",
+      "endpoint": "Fangpunkt: Endpunkt",
+      "midpoint": "Fangpunkt: Mitte",
+      "center": "Fangpunkt: Mittelpunkt",
+      "quadrant": "Fangpunkt: Quadrant",
+      "connection": "Fangpunkt: Anschluss",
+      "junction": "Fangpunkt: Knoten",
+      "wire": "Fangpunkt: Leitung"
+    },
+    "openEnds": "Offene Enden: {{count}}"
   },
   "errors": {
     "CANCELLED": "Der Vorgang wurde abgebrochen.",
@@ -321,10 +346,18 @@
       "circle": "Mittelpunkt und Radius klicken.",
       "arc": "Mittelpunkt, Startpunkt und Endpunkt klicken.",
       "text": "Position klicken, dann Text eingeben.",
-      "dimension": "Start-, Endpunkt und Lage der Maßlinie klicken."
+      "dimension": "Start-, Endpunkt und Lage der Maßlinie klicken.",
+      "wire": "Anschluss oder Punkt klicken, Zwischenpunkte setzen, auf Anschluss/Leitung beenden. Doppelklick oder Rechtsklick: freies Ende. Umschalt+Ziehen: mehrere Leitungen.",
+      "potentialConnector": "Position klicken, Leertaste dreht. Esc beendet.",
+      "continuation": "Position klicken, Leertaste dreht. Esc beendet.",
+      "net": "Leitung, Knoten, Verbinder oder Anschluss klicken, um das Netz hervorzuheben."
     },
     "textPrompt": "Text eingeben",
-    "textPlaceholder": "Text"
+    "textPlaceholder": "Text",
+    "wire": "Leitung",
+    "potentialConnector": "Potenzial",
+    "continuation": "Unterbrechung",
+    "net": "Netz"
   },
   "view": {
     "toggleGrid": "Raster ein/aus",
@@ -444,6 +477,29 @@
             "productOnly": "Nur Produkt"
           }
         }
+      },
+      "wires": {
+        "title": "Leitungen",
+        "mode": "Nummerierung",
+        "modeOption": {
+          "perNet": "Je Netz",
+          "perWire": "Je Leitung"
+        },
+        "potentialNets": "Netze mit Potenzial",
+        "potentialNetsOption": {
+          "potentialName": "Potenzialname",
+          "template": "Nach Vorlage"
+        },
+        "template": "Nummernvorlage",
+        "example": "Beispiel",
+        "counterStart": "Zähler ab",
+        "counterDigits": "Mindeststellen",
+        "defaultCrossSection": "Standard-Querschnitt",
+        "defaultColor": "Standard-Aderfarbe",
+        "junctionStyle": "Knotendarstellung",
+        "defaultRouting": "Routing neuer Leitungen",
+        "numberOnDraw": "Beim Zeichnen nummerieren",
+        "showWireNumbers": "Leitungsnummern anzeigen"
       }
     },
     "templates": {
@@ -480,7 +536,10 @@
     "duplicateCode": "Dieser Code existiert auf dieser Ebene bereits.",
     "inUse": "Das Element wird noch verwendet.",
     "builtin": "Mitgelieferte Elemente können nicht gelöscht oder geändert werden.",
-    "cycle": "Die Änderung würde einen Zyklus in der Struktur erzeugen."
+    "cycle": "Die Änderung würde einen Zyklus in der Struktur erzeugen.",
+    "netlist": "Die Netzliste ist ungültig.",
+    "netlistWrite": "Die Netzliste konnte nicht geschrieben werden.",
+    "wireCountMismatch": "Anzahl der Start- und Zielanschlüsse stimmt nicht überein ({{starts}} / {{targets}})."
   },
   "commandErrors": {
     "aspectMismatch": "Der Strukturknoten gehört zu einem anderen Aspekt.",
@@ -1090,5 +1149,43 @@
       "invalidEnum": "{{what}} hat einen ungültigen Wert.",
       "other": "{{what}} ist ungültig."
     }
+  },
+  "netlist": {
+    "exported": "Netzliste exportiert."
+  },
+  "potentials": {
+    "chooseTitle": "Potenzialverbinder setzen",
+    "potential": "Potenzial",
+    "existing": "Vorhanden",
+    "presets": "Vorlagen",
+    "custom": "Eigenes Potenzial …",
+    "name": "Name",
+    "typeLabel": "Art",
+    "voltage": "Spannung",
+    "defaultColor": "Aderfarbe",
+    "defaultCrossSection": "Querschnitt",
+    "usage": "Verbinder",
+    "delete": "Löschen",
+    "add": "Hinzufügen",
+    "newName": "Neues Potenzial (Name oder Vorlage)",
+    "manageTitle": "Potenziale verwalten",
+    "empty": "Noch keine Potenziale angelegt.",
+    "invalidName": "Der Name ist ungültig.",
+    "rotateHint": "Beim Setzen dreht die Leertaste die Richtung.",
+    "type": {
+      "L": "Außenleiter (L)",
+      "N": "Neutralleiter (N)",
+      "PE": "Schutzleiter (PE)",
+      "PEN": "PEN-Leiter",
+      "DCPlus": "Gleichspannung +",
+      "DCMinus": "Gleichspannung −",
+      "signal": "Signal",
+      "other": "Sonstiges"
+    }
+  },
+  "continuation": {
+    "title": "Unterbrechungsstelle setzen",
+    "name": "Bezeichnung",
+    "invalidName": "Die Bezeichnung ist ungültig."
   }
 }

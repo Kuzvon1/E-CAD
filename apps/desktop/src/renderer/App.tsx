@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { useTranslation } from 'react-i18next';
 import {
   addTitleBlockTemplate,
+  buildNetlist,
+  createDeviceDesignationFormatter,
   createStateDesignationFormatter,
   copyTitleBlockTemplate,
   createDevice,
@@ -31,7 +33,7 @@ import {
   type Command,
   type DeviceAssignment,
   type EcadError,
-  type EcadRendererApiM2,
+  type EcadRendererApiM3,
   type PasteDesignationMode,
   type PropertyEdit,
   type PropertyTarget,
@@ -50,6 +52,11 @@ import { AskDialog, DesignationDialog, PasteDialog } from './dialogs/DeviceDialo
 import { PageDialog } from './dialogs/PageDialog';
 import { ProjectDialog, type ProjectDialogResult } from './dialogs/ProjectDialog';
 import { ConfirmDialog, TextPrompt } from './dialogs/SmallDialogs';
+import {
+  ContinuationDialog,
+  PotentialChoiceDialog,
+  PotentialManagerDialog,
+} from './dialogs/WiringDialogs';
 import { StructureDialog } from './dialogs/StructureDialog';
 import { SymbolEditorDialog } from './symbolEditor/SymbolEditorDialog';
 import { TemplatesDialog } from './dialogs/TemplatesDialog';
@@ -73,7 +80,7 @@ import { useLatest } from './ui/useLatest';
 import { useProjectState, useSettingsChanged } from './useProjectState';
 
 export interface AppProps {
-  readonly api: EcadRendererApiM2;
+  readonly api: EcadRendererApiM3;
 }
 
 type Dialog =
@@ -87,6 +94,9 @@ type Dialog =
   | { readonly type: 'project' }
   | { readonly type: 'symbolEditor' }
   | { readonly type: 'templates' }
+  | { readonly type: 'potentialChoice' }
+  | { readonly type: 'continuation' }
+  | { readonly type: 'potentials' }
   | { readonly type: 'confirm'; readonly message: string; readonly action: () => void }
   | { readonly type: 'text'; readonly resolve: (text: string | null) => void }
   | {
@@ -149,6 +159,8 @@ export function App({ api }: AppProps) {
   const [libraryFocus, setLibraryFocus] = useState(0);
   const [assignTarget, setAssignTarget] = useState<AssignTarget | null>(null);
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number } | null>(null);
+  /** Letzte Bezeichnung einer Unterbrechungsstelle (Vorschlag beim nächsten Setzen). */
+  const [lastContinuation, setLastContinuation] = useState('');
   const catalogStore = useMemo(() => new CatalogStore(), []);
   const clipboard = useMemo(() => new ClipboardStore(), []);
   const clipboardPayload = useSyncExternalStore(clipboard.subscribe, clipboard.getSnapshot);
@@ -411,6 +423,29 @@ export function App({ api }: AppProps) {
     setDialog(null);
   }, []);
 
+  const exportNetlist = useCallback(async (): Promise<void> => {
+    const docState = adapter.state;
+    const connectivity = adapter.connectivity;
+    if (docState === null || connectivity === null) return;
+    const file = buildNetlist({
+      state: docState,
+      connectivity,
+      formatDevice: createDeviceDesignationFormatter(
+        docState.structureNodes,
+        docState.settings.designationStyle,
+      ),
+    });
+    const result = await api.netlist.exportNetlist({
+      file,
+      suggestedName: contextRef.current.projectInfo?.name ?? '',
+    });
+    if (result.ok) {
+      setMessage({ text: tRef.current('netlist.exported'), kind: 'info' });
+    } else if (result.error.code !== 'CANCELLED') {
+      showError(result.error);
+    }
+  }, [api, adapter, contextRef, tRef, showError]);
+
   useEffect(
     () =>
       api.document.onMenuCommand(({ command }) => {
@@ -516,6 +551,37 @@ export function App({ api }: AppProps) {
           case 'updateSymbolsFromLibrary':
             updateSymbolsFromLibrary();
             break;
+          case 'drawWire':
+            controller?.setTool('wire');
+            break;
+          case 'placePotentialConnector':
+            if (adapter.state !== null && (controller?.pageId ?? null) !== null) {
+              setDialog({ type: 'potentialChoice' });
+            }
+            break;
+          case 'placeContinuation':
+            if (adapter.state !== null && (controller?.pageId ?? null) !== null) {
+              setDialog({ type: 'continuation' });
+            }
+            break;
+          case 'managePotentials':
+            if (adapter.state !== null) setDialog({ type: 'potentials' });
+            break;
+          case 'rerouteWires':
+            controller?.rerouteSelection();
+            break;
+          case 'highlightNet':
+            controller?.highlightNetOfSelection();
+            break;
+          case 'toggleWireColors':
+            controller?.toggleWireColors();
+            break;
+          case 'exportNetlist':
+            void exportNetlist();
+            break;
+          default:
+            // numberWires / checkProject folgen mit T1c bzw. T9.
+            break;
         }
       }),
     [
@@ -527,6 +593,7 @@ export function App({ api }: AppProps) {
       importLibrary,
       exportLibrary,
       updateSymbolsFromLibrary,
+      exportNetlist,
     ],
   );
 
@@ -547,6 +614,8 @@ export function App({ api }: AppProps) {
         canPaste: clipboard.get() !== null,
         canTransform: info?.transformable ?? false,
         hasDeviceSelection: info?.hasDevice ?? false,
+        hasWireSelection: (info?.wireIds.length ?? 0) > 0,
+        wireColorsVisible: status?.wireColors ?? false,
       };
       // Main verwirft den Menüzustand bei jedem Sitzungswechsel: neuer Editor = neu senden.
       let editorKey = editorKeys.get(editor ?? emptyKey);
@@ -706,7 +775,40 @@ export function App({ api }: AppProps) {
         disabled: !has,
         onSelect: () => controller?.deleteSelection(),
       },
+      ...wiringContextItems(),
     ];
+  };
+
+  const wiringContextItems = (): ContextMenuItem[] => {
+    const info = controller?.selectionInfo();
+    const items: ContextMenuItem[] = [];
+    if ((info?.wireIds.length ?? 0) > 0) {
+      items.push({
+        id: 'rerouteWires',
+        label: t('menu.edit.rerouteWires'),
+        separator: true,
+        onSelect: () => controller?.rerouteSelection(),
+      });
+    }
+    if ((info?.count ?? 0) > 0) {
+      items.push({
+        id: 'highlightNet',
+        label: t('menu.view.highlightNet'),
+        separator: items.length === 0,
+        onSelect: () => controller?.highlightNetOfSelection(),
+      });
+    }
+    if ((info?.junctionIds.length ?? 0) > 0) {
+      (['auto', 'dot', 'plain'] as const).forEach((style, index) => {
+        items.push({
+          id: `junctionStyle-${style}`,
+          label: t(`inspector.option.junctionStyle.${style}`),
+          separator: index === 0,
+          onSelect: () => controller?.setJunctionStyle(style),
+        });
+      });
+    }
+    return items;
   };
 
   const structureContext = (selection: NavSelection) => {
@@ -960,6 +1062,41 @@ export function App({ api }: AppProps) {
             language={i18n.language === 'en' ? 'en' : 'de'}
             describe={describe}
             onSave={(symbol) => execute(upsertProjectSymbol(symbol))}
+            onClose={closeDialog}
+          />
+        );
+      case 'potentialChoice':
+        if (state === null) return null;
+        return (
+          <PotentialChoiceDialog
+            state={state}
+            onCancel={closeDialog}
+            onChoose={(assignment) => {
+              setDialog(null);
+              controller?.startPotentialConnector(assignment);
+            }}
+          />
+        );
+      case 'continuation':
+        return (
+          <ContinuationDialog
+            initial={lastContinuation}
+            onCancel={closeDialog}
+            onSubmit={(name) => {
+              setDialog(null);
+              setLastContinuation(name);
+              controller?.startContinuation(name);
+            }}
+          />
+        );
+      case 'potentials':
+        if (state === null) return null;
+        return (
+          <PotentialManagerDialog
+            state={state}
+            language={i18n.language === 'en' ? 'en' : 'de'}
+            execute={execute}
+            describe={describe}
             onClose={closeDialog}
           />
         );

@@ -18,6 +18,7 @@ import {
   type DocumentIpcHandlers,
   type IpcHandlers,
   type SymbolIpcHandlers,
+  type WiringIpcHandlers,
 } from './ipc/register';
 import { isTrustedRendererUrl } from './ipc/trust';
 import {
@@ -26,11 +27,13 @@ import {
   requestValidators,
   sendValidators,
   symbolRequestValidators,
+  wiringRequestValidators,
 } from './ipc/validators';
 import { createConsoleSink, createFileSink } from './logging/fileLogger';
 import { combineSinks, createLogger, resolveLogLevel } from './logging/logger';
 import { createRendererLogForwarder } from './logging/rendererLog';
 import { applyMenu } from './menu';
+import { createNetlistFiles } from './netlistFiles';
 import { FlushCoordinator } from './project/flushCoordinator';
 import { ProjectController } from './project/ProjectController';
 import { formatWindowTitle } from './project/windowTitle';
@@ -164,6 +167,8 @@ async function start(): Promise<void> {
     logger: logger.child('symbol-library'),
   });
 
+  const netlistFiles = createNetlistFiles({ dialogs, logger: logger.child('netlist') });
+
   const controller = new ProjectController({
     store,
     dialogs,
@@ -235,11 +240,16 @@ async function start(): Promise<void> {
     'symbol-library:export': (request) => symbolLibraryFiles.exportFile(request.file),
   };
 
+  const wiringHandlers: WiringIpcHandlers = {
+    'netlist:export': (request) => netlistFiles.exportFile(request),
+  };
+
   registerIpc({
     ipcMain,
     handlers,
     documentHandlers,
     symbolHandlers,
+    wiringHandlers,
     sendHandlers: { 'log:write': createRendererLogForwarder(logger) },
     documentSendHandlers: {
       'editor:menu-state': (state) => {
@@ -255,6 +265,7 @@ async function start(): Promise<void> {
     validators: requestValidators,
     documentValidators: documentRequestValidators,
     symbolValidators: symbolRequestValidators,
+    wiringValidators: wiringRequestValidators,
     sendValidators,
     documentSendValidators,
     isTrustedSender: (event) => {
