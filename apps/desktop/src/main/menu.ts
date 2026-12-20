@@ -323,6 +323,13 @@ export function buildMenuTemplate(input: MenuInput): MenuItemConstructorOptions[
         enabled: active,
         click: command('exportNetlist'),
       },
+      { type: 'separator' },
+      {
+        id: 'tools.checkProject',
+        label: t('menu.tools.checkProject'),
+        enabled: active,
+        click: command('checkProject'),
+      },
     ],
   };
   const viewSubmenu: MenuItemConstructorOptions[] = [

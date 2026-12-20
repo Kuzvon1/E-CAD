@@ -28,6 +28,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ClipboardStore } from '../clipboard/ClipboardStore';
 import { buildNumberingRequest, previewNumbering, scopeOf } from '../dialogs/numberingLogic';
 import { DocumentAdapter } from '../document/DocumentAdapter';
+import { checkProject, resolveJump } from '../ruleCheck/ruleCheckView';
 import {
   EditorController,
   ScaleAt100Percent,
@@ -1286,5 +1287,73 @@ describe('EditorController: Leitungen, Verbinder, Netze (M3)', () => {
     s.controller.select([ids[0] ?? '']);
     s.controller.removeWireNumbersOfSelection();
     expect(wires(s).filter((w) => w.attributes.number === '')).toHaveLength(1);
+  });
+});
+
+describe('EditorController: Meldungsfenster der Regelprüfung (M3 T9)', () => {
+  it('offene Enden: Statuszähler = Ziele von wire.openEnd; Sprung zentriert, markiert, Seitenwechsel blendet aus', async () => {
+    const s = await setup();
+    s.controller.setTool('wire');
+    click(s, 2000, 2000);
+    click(s, 6000, 2000);
+    click(s, 6000, 6000);
+    s.controller.doubleClick();
+    s.controller.setTool('select');
+    s.flushFrames();
+    const state = s.adapter.state;
+    const model = s.adapter.connectivity;
+    if (state === null || model === null) throw new Error('kein Zustand');
+    // Regelprüfung auf dem Verbindungsmodell des Adapters
+    const report = checkProject(state, model);
+    const open = report.messages.filter((m) => m.code === 'wire.openEnd');
+    expect(open).toHaveLength(1);
+    expect(report.counts.error).toBe(1);
+    const message = open[0];
+    if (message === undefined) throw new Error('Meldung fehlt');
+    expect(message.targets).toHaveLength(2);
+    expect(s.controller.getStatus().openEnds).toBe(message.targets.length);
+
+    // zweites Ziel (zweites freies Ende) anspringen
+    const jump = resolveJump(state, message, 1);
+    if (jump?.type !== 'object') throw new Error('Objektziel erwartet');
+    expect(jump.point).toEqual({ x: 6000, y: 6000 });
+    expect(jump.highlightNet).toBe(false);
+    const center = s.controller.revealObject(jump.pageId, jump.objectId, jump.point);
+    expect(center).toEqual({ x: 6000, y: 6000 });
+    expect(s.renderer.camera.center).toEqual({ x: 6000, y: 6000 });
+    expect([...s.controller.selection]).toEqual([jump.objectId]);
+    s.controller.setRuleMarker({
+      pageId: jump.pageId,
+      point: center ?? jump.point ?? { x: 0, y: 0 },
+      severity: message.severity,
+    });
+    expect(s.renderer.overlay?.ruleMarker).toEqual({
+      point: { x: 6000, y: 6000 },
+      severity: 'error',
+    });
+    s.flushFrames();
+    expect(s.controller.getStatus().ruleMarker).toBe('error');
+
+    // andere Seite: Markierung nicht sichtbar; zurück: wieder sichtbar
+    s.adapter.execute(createPage({ title: 'S2' }));
+    const second = [...(s.adapter.state?.pages.keys() ?? [])].find((id) => id !== s.pageId) ?? '';
+    s.controller.setPage(second);
+    expect(s.renderer.overlay?.ruleMarker).toBeUndefined();
+    s.flushFrames();
+    expect(s.controller.getStatus().ruleMarker).toBeNull();
+    s.controller.setPage(s.pageId);
+    expect(s.renderer.overlay?.ruleMarker?.severity).toBe('error');
+    s.controller.setRuleMarker(null);
+    expect(s.renderer.overlay?.ruleMarker).toBeUndefined();
+    expect(s.controller.ruleMarker).toBeNull();
+  });
+
+  it('revealObject ohne Stelle zentriert auf die Objektmitte; unbekanntes Objekt → null', async () => {
+    const s = await setup();
+    drawLine(s, [2000, 2000], [6000, 2000]);
+    const line = [...(s.adapter.state?.pageObjects.values() ?? [])][0];
+    if (line === undefined) throw new Error('keine Linie');
+    expect(s.controller.revealObject(s.pageId, line.id)).toEqual({ x: 4000, y: 2000 });
+    expect(s.controller.revealObject(s.pageId, 'gibt-es-nicht')).toBeNull();
   });
 });

@@ -728,3 +728,178 @@ fieldset {
   background: #d6e6fb;
   border-color: #5b94e0;
 }
+
+/* --- M3 T8 (nachgezogen): Potenzialtabelle, Warnung in der Statusleiste, Fehlerhinweis -- */
+.potential-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 4px 0 8px;
+  font-size: 13px;
+}
+.potential-table th,
+.potential-table td {
+  padding: 3px 6px;
+  border-bottom: 1px solid #e1e6eb;
+  text-align: left;
+  vertical-align: middle;
+}
+.potential-table th {
+  color: #52606d;
+  font-weight: 600;
+  background: #f0f3f6;
+}
+.potential-table input,
+.potential-table select {
+  width: 100%;
+  box-sizing: border-box;
+  min-width: 60px;
+}
+.statusbar .warning {
+  padding: 0 6px;
+  border: 0;
+  border-radius: 3px;
+  background: #fff4e0;
+  color: #9a5b00;
+  font-size: 12px;
+  font-weight: 600;
+}
+.statusbar button.warning:hover:not(:disabled) {
+  background: #ffe8bf;
+}
+.hint.error {
+  color: #b42318;
+  font-weight: 600;
+}
+
+/* --- M3 T9: Meldungsfenster der Regelprüfung ---------------------------------------- */
+.center-column {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.center-column .workspace {
+  min-height: 0;
+}
+.rule-panel {
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 auto;
+  height: 190px;
+  min-height: 0;
+  border-top: 1px solid #b7c0c9;
+  background: #f7f9fb;
+}
+.rule-panel-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border-bottom: 1px solid #d5dbe1;
+}
+.rule-panel-header h2 {
+  margin: 0 8px 0 0;
+  font-size: 13px;
+  text-transform: uppercase;
+  color: #52606d;
+}
+.rule-panel-header input[type='search'] {
+  width: 180px;
+}
+.rule-panel-header .warning {
+  color: #9a5b00;
+  font-size: 12px;
+  font-weight: 600;
+}
+.rule-panel-actions {
+  display: flex;
+  gap: 4px;
+  margin-left: auto;
+}
+.rule-count {
+  font-size: 12px;
+}
+.rule-count[aria-pressed='false'] {
+  opacity: 0.5;
+  text-decoration: line-through;
+}
+.rule-count.error[aria-pressed='true'] {
+  border-color: #d93025;
+  color: #b42318;
+}
+.rule-count.warning[aria-pressed='true'] {
+  border-color: #e0a100;
+  color: #9a5b00;
+}
+.rule-count.info[aria-pressed='true'] {
+  border-color: #5b94e0;
+  color: #1f5fbf;
+}
+.rule-list {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+.rule-group-title {
+  position: sticky;
+  top: 0;
+  padding: 2px 8px;
+  background: #e8ecf0;
+  font-size: 12px;
+  font-weight: 600;
+}
+.rule-group-title.error {
+  color: #b42318;
+}
+.rule-group-title.warning {
+  color: #9a5b00;
+}
+.rule-group-title.info {
+  color: #1f5fbf;
+}
+.rule-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 8px;
+  cursor: default;
+  user-select: none;
+}
+.rule-row:hover {
+  background: #eef2f6;
+}
+.rule-row.selected {
+  background: #d6e6fb;
+}
+.rule-row:focus-visible {
+  outline: 2px solid #2f6fdb;
+  outline-offset: -2px;
+}
+.rule-severity {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+.rule-severity.error {
+  background: #d93025;
+}
+.rule-severity.warning {
+  background: #e0a100;
+}
+.rule-severity.info {
+  background: #5b94e0;
+}
+.rule-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rule-location {
+  flex: none;
+  color: #52606d;
+  font-size: 12px;
+}

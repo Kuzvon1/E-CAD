@@ -8,6 +8,8 @@ export interface StatusBarProps {
   readonly controller: EditorController | null;
   readonly message: { readonly text: string; readonly kind: 'error' | 'info' } | null;
   readonly onDismissMessage: () => void;
+  /** Klick auf „Offene Enden“: Regelprüfung mit Filter `wire.openEnd`. */
+  readonly onOpenEnds?: () => void;
 }
 
 const noopSubscribe = () => () => undefined;
@@ -18,7 +20,13 @@ const formatMm = (value: number, language: string): string => {
 };
 
 /** Statusleiste: Projektstatus (M0) und Zeichenflächen-Anzeigen (Koordinaten, Zoom, Objekte). */
-export function StatusBar({ project, controller, message, onDismissMessage }: StatusBarProps) {
+export function StatusBar({
+  project,
+  controller,
+  message,
+  onDismissMessage,
+  onOpenEnds,
+}: StatusBarProps) {
   const { t, i18n } = useTranslation();
   const status = useSyncExternalStore(
     controller?.subscribeStatus ?? noopSubscribe,
@@ -85,9 +93,15 @@ export function StatusBar({ project, controller, message, onDismissMessage }: St
                 </span>
               )}
               {status.openEnds === 0 ? null : (
-                <span data-testid="status-open-ends" className="warning">
+                <button
+                  type="button"
+                  data-testid="status-open-ends"
+                  className="warning"
+                  title={t('status.openEndsHint')}
+                  onClick={onOpenEnds}
+                >
                   {t('status.openEnds', { count: status.openEnds })}
-                </span>
+                </button>
               )}
               {status.netName === null ? null : (
                 <span data-testid="status-net">

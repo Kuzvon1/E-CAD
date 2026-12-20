@@ -15,10 +15,13 @@ import {
   PageKinds,
   PageObjectKinds,
   PageOrientations,
+  RuleCodes,
+  RuleSeverities,
   TextHAligns,
   TextVAligns,
 } from '@ecad/core/contracts';
 import { describe, expect, it } from 'vitest';
+import { AnchorKinds } from '../../renderer/ruleCheck/ruleCheckView';
 import { createI18n } from './index';
 import de from './locales/de.json';
 import en from './locales/en.json';
@@ -56,6 +59,56 @@ describe('i18n-Ressourcen', () => {
         .reduce<unknown>((node, part) => (node as Record<string, unknown>)[part], tree) as string;
     for (const key of flatten(de)) {
       expect(placeholders(lookup(en, key)), key).toEqual(placeholders(lookup(de, key)));
+    }
+  });
+
+  it('jeder RuleCode hat ruleCheck.<code> und ruleCheck.description.<code> in de und en', () => {
+    const have = new Set(flatten(de));
+    const haveEn = new Set(flatten(en));
+    const required: string[] = [];
+    for (const code of RuleCodes) {
+      required.push(`ruleCheck.${code}`, `ruleCheck.description.${code}`);
+    }
+    for (const severity of RuleSeverities) {
+      required.push(`ruleCheck.panel.count.${severity}`, `ruleCheck.panel.severity.${severity}`);
+    }
+    for (const kind of AnchorKinds) required.push(`ruleCheck.anchorKind.${kind}`);
+    const missing = required.filter((key) => !have.has(key) || !haveEn.has(key));
+    expect(missing).toEqual([]);
+    expect(required.length).toBe(
+      RuleCodes.length * 2 + RuleSeverities.length * 2 + AnchorKinds.length,
+    );
+  });
+
+  it('Meldungstexte der Regelprüfung ersetzen alle Parameter (de und en)', () => {
+    for (const language of ['de', 'en'] as const) {
+      const i18n = createI18n(language);
+      const params = {
+        device: '-K1',
+        connection: '13',
+        count: 2,
+        grid: 250,
+        net: 'L1',
+        otherNet: 'N',
+        ends: 1,
+        anchorKind: i18n.t('ruleCheck.anchorKind.symbol'),
+        anchor: '-K1:13',
+        potentials: 'L1, N',
+        direct: 'L1',
+        wires: 3,
+        name: 'L1.1',
+        code: 'K1',
+        devices: '-K1, =A1-K1',
+        description: 'x',
+        numbers: '1, 2',
+        number: '7',
+        nets: 'L1, N',
+      };
+      for (const code of RuleCodes) {
+        const text = i18n.t(`ruleCheck.${code}`, params);
+        expect(text, `${language} ${code}`).not.toContain('{{');
+        expect(text, `${language} ${code}`).not.toBe(`ruleCheck.${code}`);
+      }
     }
   });
 
