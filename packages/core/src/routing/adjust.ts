@@ -24,9 +24,9 @@ import { simplifyRoute } from './simplify';
  * Knicken passt, entsteht eine U-Form mit drei Knicken. Die übrigen inneren Knickpunkte bleiben
  * unverändert.
  *
- * Contract-Lücke: `AdjustRoute` kennt das Seitenraster nicht. Für Stummel und Ausweich-Abstände wird
- * es aus den Knickpunkten geschätzt (größter gemeinsamer Teiler, abgeglichen mit den üblichen Rastern
- * 4/5/2,5/2/1/10 mm), sonst 4 mm (Standard nach ADR 0008).
+ * Raster: Parameter `grid` (Seitenraster). Fehlt er (oder ist ungültig), wird es für Stummel und
+ * Ausweich-Abstände aus den Knickpunkten geschätzt (größter gemeinsamer Teiler, abgeglichen mit den
+ * üblichen Rastern 4/5/2,5/2/1/10 mm), sonst 4 mm (Standard nach ADR 0008).
  */
 
 const DefaultGrid = 400;
@@ -120,13 +120,16 @@ function connectHead(s: Point, dir: number, v: Point, next: Point, grid: number)
   return best ?? [s, { x: v.x, y: s.y }, v];
 }
 
-export const adjustRoute: AdjustRoute = (points, newStart, newEnd) => {
+export const adjustRoute: AdjustRoute = (points, newStart, newEnd, gridSize) => {
   const s = newStart.point;
   const e = newEnd.point;
   const sDir = endpointDirection(newStart);
   const eDir = endpointDirection(newEnd);
   const inner = points.slice(1, -1);
-  const grid = estimateGrid(inner);
+  const grid =
+    gridSize !== undefined && Number.isSafeInteger(gridSize) && gridSize > 0
+      ? gridSize
+      : estimateGrid(inner);
   if (inner.length === 0) {
     if (samePoint(s, e)) return [s, e];
     return connectDirected(s, sDir, e, eDir, grid);
