@@ -2,6 +2,7 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { _electron as electron, type ElectronApplication, type Page } from '@playwright/test';
+import type { DocumentState } from '@ecad/core/contracts';
 
 export interface Launched {
   readonly app: ElectronApplication;
@@ -214,4 +215,41 @@ export async function placeAt(
     await page.mouse.click(p.x, p.y);
   }
   await page.keyboard.press('Escape');
+}
+
+/** Dokumentzustand einer .ecad-Datei (db + core), für Prüfungen am gespeicherten Modell. */
+export async function stateOfFile(filePath: string): Promise<DocumentState> {
+  const { createProjectStore } = await import('@ecad/db');
+  const { createDocumentState } = await import('@ecad/core');
+  const workDir = mkdtempSync(join(tmpdir(), 'ecad-st-'));
+  const silent = {
+    debug: () => undefined,
+    info: () => undefined,
+    warn: () => undefined,
+    error: () => undefined,
+    child: () => silent,
+  };
+  const store = createProjectStore({ workDir, appVersion: '0.0.0', logger: silent });
+  const opened = await store.open(filePath);
+  if (!opened.ok) throw new Error(`open failed: ${opened.error.code}`);
+  const snapshot = await opened.value.session.loadDocument();
+  await opened.value.session.close();
+  if (!snapshot.ok) throw new Error(`loadDocument failed: ${snapshot.error.code}`);
+  const created = createDocumentState(snapshot.value);
+  if (!created.ok) throw new Error(`state failed: ${created.error.code}`);
+  return created.value;
+}
+
+/** Zieht mit der Maus von a nach b (mm), in Schritten (Ziehschwelle). */
+export async function dragPage(
+  page: Page,
+  from: readonly [number, number],
+  to: readonly [number, number],
+): Promise<void> {
+  const a = await pagePoint(page, from[0], from[1]);
+  const b = await pagePoint(page, to[0], to[1]);
+  await page.mouse.move(a.x, a.y);
+  await page.mouse.down();
+  await page.mouse.move(b.x, b.y, { steps: 8 });
+  await page.mouse.up();
 }

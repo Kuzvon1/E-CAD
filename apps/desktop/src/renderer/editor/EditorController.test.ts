@@ -5,6 +5,8 @@ import {
   deleteObjects,
   ecadError,
   err,
+  getAnchorCandidates,
+  numberWires,
   ok,
   updateLayer,
 } from '@ecad/core';
@@ -24,6 +26,7 @@ import type {
 import { createSymbolCatalog } from '@ecad/symbols';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ClipboardStore } from '../clipboard/ClipboardStore';
+import { buildNumberingRequest, previewNumbering, scopeOf } from '../dialogs/numberingLogic';
 import { DocumentAdapter } from '../document/DocumentAdapter';
 import {
   EditorController,
@@ -976,5 +979,312 @@ describe('EditorController: Symbole (M2)', () => {
     s.controller.revealObject(s.pageId, obj.id);
     expect(s.controller.pageId).toBe(s.pageId);
     expect([...s.controller.selection]).toEqual([obj.id]);
+  });
+});
+
+describe('EditorController: Leitungen, Verbinder, Netze (M3)', () => {
+  const catalog = createSymbolCatalog();
+  const source = (query: string) => {
+    const hit = catalog.search(query, { language: 'de', limit: 1 })[0];
+    if (hit === undefined) throw new Error(`kein Treffer für ${query}`);
+    const def = catalog.getSymbol(hit.libraryId, hit.key);
+    const lib = catalog.libraries().find((l) => l.libraryId === hit.libraryId);
+    if (def === undefined || lib === undefined) throw new Error('Bibliothek fehlt');
+    return {
+      type: 'library' as const,
+      libraryId: hit.libraryId,
+      libraryVersion: lib.version,
+      connectionGrid: lib.connectionGrid,
+      definition: def,
+    };
+  };
+  const place = (s: Setup, x: number, y: number): EntityId => {
+    s.controller.startPlacement({ source: source('Schließer'), device: 'auto' });
+    s.controller.pointerMove(px(x, y));
+    s.controller.pointerDown({ ...px(x, y), button: 0, shift: false });
+    s.controller.cancel();
+    s.controller.setTool('select');
+    const ids = [...(s.adapter.state?.pageObjects.values() ?? [])]
+      .filter((o) => o.kind === 'symbol')
+      .map((o) => o.id);
+    return ids.at(-1) ?? '';
+  };
+  const anchors = (s: Setup, id: EntityId) => {
+    const state = s.adapter.state;
+    if (state === null) throw new Error('kein Zustand');
+    return getAnchorCandidates(state, id);
+  };
+  const wires = (s: Setup) =>
+    [...(s.adapter.state?.pageObjects.values() ?? [])].filter((o) => o.kind === 'wire');
+  const key = (s: Setup, k: string, shift = false) =>
+    s.controller.keyDown({ key: k, shift, ctrl: false });
+
+  /** Zwei Schließer untereinander, Leitung vom unteren Anschluss des oberen zum oberen des unteren. */
+  async function twoContacts() {
+    const s = await setup();
+    const a = place(s, 8000, 8000);
+    const b = place(s, 8000, 16_000);
+    const lowerOfA = anchors(s, a).reduce((m, c) => (c.position.y > m.position.y ? c : m));
+    const upperOfB = anchors(s, b).reduce((m, c) => (c.position.y < m.position.y ? c : m));
+    return { s, a, b, from: lowerOfA, to: upperOfB };
+  }
+
+  it('Taste L wählt das Leitungswerkzeug; Anschlussmarken erscheinen im Overlay', async () => {
+    const { s } = await twoContacts();
+    expect(key(s, 'l')).toBe(true);
+    expect(s.controller.tool).toBe('wire');
+    s.controller.pointerMove(px(1000, 1000));
+    expect(s.renderer.overlay?.connectionMarkers?.length ?? 0).toBeGreaterThanOrEqual(4);
+  });
+
+  it('Klick auf Anschluss, Klick auf Anschluss: eine Leitung (auto), ein Undo-Schritt, Werkzeug bleibt', async () => {
+    const { s, a, b, from, to } = await twoContacts();
+    s.controller.setTool('wire');
+    click(s, from.position.x, from.position.y);
+    s.controller.pointerMove(px(to.position.x, to.position.y));
+    expect(s.renderer.overlay?.preview.length).toBeGreaterThan(0);
+    s.flushFrames();
+    expect(s.controller.getStatus().wireDrawing).toBe(true);
+    click(s, to.position.x, to.position.y);
+    expect(wires(s)).toHaveLength(1);
+    const wire = wires(s)[0];
+    expect(wire).toMatchObject({
+      routing: 'auto',
+      from: { type: 'connection', objectId: a },
+      to: { type: 'connection', objectId: b },
+    });
+    expect(s.controller.tool).toBe('wire');
+    s.flushFrames();
+    expect(s.controller.getStatus().wireDrawing).toBe(false);
+    s.controller.undo();
+    expect(wires(s)).toHaveLength(0);
+  });
+
+  it('Zwischenpunkte machen die Leitung manuell; Doppelklick beendet mit freiem Ende; Esc bricht ab', async () => {
+    const s = await setup();
+    s.controller.setTool('wire');
+    click(s, 2000, 2000);
+    click(s, 6000, 2000);
+    click(s, 6000, 6000);
+    s.controller.doubleClick();
+    expect(wires(s)).toHaveLength(1);
+    expect(wires(s)[0]).toMatchObject({
+      routing: 'manual',
+      from: { type: 'free', point: { x: 2000, y: 2000 } },
+      to: { type: 'free', point: { x: 6000, y: 6000 } },
+    });
+    // offene Enden werden markiert
+    expect(s.renderer.overlay?.openEndMarkers).toEqual(
+      expect.arrayContaining([
+        { x: 2000, y: 2000 },
+        { x: 6000, y: 6000 },
+      ]),
+    );
+    click(s, 10_000, 2000);
+    key(s, 'Escape');
+    s.flushFrames();
+    expect(s.controller.getStatus().wireDrawing).toBe(false);
+    expect(wires(s)).toHaveLength(1);
+  });
+
+  it('Rechtsklick beendet mit freiem Ende am Cursor', async () => {
+    const { s, from } = await twoContacts();
+    s.controller.setTool('wire');
+    click(s, from.position.x, from.position.y);
+    s.controller.contextMenuAt(px(from.position.x + 4000, from.position.y + 2000), {
+      x: 0,
+      y: 0,
+    });
+    expect(wires(s)).toHaveLength(1);
+    expect(wires(s)[0]?.to.type).toBe('free');
+  });
+
+  it('Klick auf eine bestehende Leitung erzeugt einen Abzweig (Knoten)', async () => {
+    const { s, from, to } = await twoContacts();
+    s.controller.setTool('wire');
+    click(s, from.position.x, from.position.y);
+    click(s, to.position.x, to.position.y);
+    const midY = Math.round((from.position.y + to.position.y) / 2 / 400) * 400;
+    click(s, from.position.x + 6000, midY);
+    click(s, from.position.x, midY);
+    const junctions = [...(s.adapter.state?.pageObjects.values() ?? [])].filter(
+      (o) => o.kind === 'junction',
+    );
+    expect(junctions).toHaveLength(1);
+    expect(wires(s).length).toBeGreaterThanOrEqual(3);
+  });
+
+  it('Mehrfachleitung: ungleiche Anzahl meldet wireCountMismatch', async () => {
+    const { s, from, to } = await twoContacts();
+    s.controller.setTool('wire');
+    s.controller.pointerDown({ ...px(from.position.x, from.position.y), button: 0, shift: true });
+    s.controller.pointerUp({ ...px(from.position.x, from.position.y), button: 0 });
+    s.controller.pointerDown({ ...px(1000, 1000), button: 0, shift: true });
+    s.controller.pointerUp({ ...px(1000, 1000), button: 0 });
+    expect(s.errors.at(-1)?.params).toMatchObject({ reason: 'wireCountMismatch' });
+    // gleiche Anzahl: eine Leitung
+    s.controller.pointerDown({ ...px(from.position.x, from.position.y), button: 0, shift: true });
+    s.controller.pointerUp({ ...px(from.position.x, from.position.y), button: 0 });
+    s.controller.pointerDown({ ...px(to.position.x, to.position.y), button: 0, shift: true });
+    s.controller.pointerUp({ ...px(to.position.x, to.position.y), button: 0 });
+    expect(wires(s)).toHaveLength(1);
+  });
+
+  it('Segment einer ausgewählten Leitung ziehen: moveWireSegment, Leitung wird manuell', async () => {
+    const s = await setup();
+    s.controller.setTool('wire');
+    click(s, 2000, 4000);
+    click(s, 10_000, 4000);
+    s.controller.doubleClick();
+    s.controller.setTool('select');
+    const wire = wires(s)[0];
+    if (wire === undefined) throw new Error('Leitung fehlt');
+    s.controller.select([wire.id]);
+    s.controller.pointerDown({ ...px(6000, 4000), button: 0, shift: false });
+    s.controller.pointerMove(px(6000, 4800));
+    expect(s.renderer.overlay?.preview.length).toBeGreaterThan(0);
+    s.controller.pointerUp({ ...px(6000, 4800), button: 0 });
+    const moved = wires(s)[0];
+    expect(moved?.routing).toBe('manual');
+    expect(moved?.vertices.some((v) => v.y === 4800)).toBe(true);
+    s.controller.undo();
+    expect(wires(s)[0]?.vertices).toEqual(wire.vertices);
+  });
+
+  it('Potenzialverbinder: neues Potenzial beim ersten Setzen, danach dasselbe; Leertaste dreht', async () => {
+    const s = await setup();
+    expect(
+      s.controller.startPotentialConnector({
+        type: 'new',
+        definition: {
+          name: 'L1',
+          type: 'L',
+          voltage: '400 V',
+          description: '',
+          defaultColor: null,
+          defaultCrossSection: null,
+        },
+      }),
+    ).toBe(true);
+    s.controller.pointerMove(px(4000, 4000));
+    expect(s.renderer.overlay?.preview.length).toBeGreaterThan(0);
+    key(s, ' ');
+    click(s, 4000, 4000);
+    click(s, 8000, 4000);
+    const connectors = [...(s.adapter.state?.pageObjects.values() ?? [])].filter(
+      (o) => o.kind === 'potentialConnector',
+    );
+    expect(connectors).toHaveLength(2);
+    expect(s.adapter.state?.potentials.size).toBe(1);
+    expect(connectors[0]).toMatchObject({ direction: 'left' });
+    key(s, 'Escape');
+    expect(s.controller.tool).toBe('select');
+  });
+
+  it('Unterbrechungsstelle mit Bezeichnung', async () => {
+    const s = await setup();
+    s.controller.startContinuation('X1');
+    click(s, 4000, 4000);
+    const objects = [...(s.adapter.state?.pageObjects.values() ?? [])];
+    expect(objects.find((o) => o.kind === 'continuation')).toMatchObject({ name: 'X1' });
+  });
+
+  it('Netz hervorheben: Leitung und Symbole im Overlay, Netzname im Status, Esc entfernt', async () => {
+    const { s, a, b, from, to } = await twoContacts();
+    s.controller.setTool('wire');
+    click(s, from.position.x, from.position.y);
+    click(s, to.position.x, to.position.y);
+    s.controller.setTool('net');
+    click(s, from.position.x, from.position.y);
+    const net = s.renderer.overlay?.netHighlight;
+    const wireId = wires(s)[0]?.id ?? '';
+    expect(net?.objectIds.has(wireId)).toBe(true);
+    expect(net?.objectIds.has(a) && net.objectIds.has(b)).toBe(true);
+    expect(net?.points.length).toBe(2);
+    s.flushFrames();
+    expect(s.controller.getStatus().netName).not.toBeNull();
+    s.controller.setTool('select');
+    key(s, 'Escape');
+    expect(s.renderer.overlay?.netHighlight).toBeUndefined();
+    // über die Auswahl
+    s.controller.select([wireId]);
+    expect(s.controller.highlightNetOfSelection()).toBe(true);
+    expect(s.renderer.overlay?.netHighlight?.objectIds.has(wireId)).toBe(true);
+  });
+
+  it('Leitungen in Aderfarbe: Neuaufbau und Status; Neu routen der Auswahl ist ein Undo-Schritt', async () => {
+    const { s, from, to } = await twoContacts();
+    s.controller.setTool('wire');
+    click(s, from.position.x, from.position.y);
+    click(s, to.position.x, to.position.y);
+    const lists = s.renderer.lists.length;
+    s.controller.toggleWireColors();
+    expect(s.renderer.lists.length).toBe(lists + 1);
+    s.flushFrames();
+    expect(s.controller.getStatus().wireColors).toBe(true);
+    s.controller.setTool('select');
+    s.controller.select([wires(s)[0]?.id ?? '']);
+    expect(s.controller.selectionInfo().wireIds).toHaveLength(1);
+    const before = s.adapter.editor?.canUndo();
+    s.controller.rerouteSelection();
+    expect(before).toBe(true);
+    expect(s.errors).toHaveLength(0);
+  });
+
+  it('Nummerierungsdialog-Logik: Bereich, abweichende Vorlage, Vorschau und Ausführung', async () => {
+    const s = await setup();
+    s.controller.setTool('wire');
+    for (const x of [2000, 6000, 10_000]) {
+      click(s, x, 2000);
+      click(s, x, 6000);
+      s.controller.doubleClick();
+    }
+    const state = s.adapter.state;
+    if (state === null) throw new Error('kein Zustand');
+    const ids = wires(s).map((w) => w.id);
+    expect(ids).toHaveLength(3);
+    const context = { pageId: s.pageId, selectedWireIds: [] as string[] };
+    expect(scopeOf('selection', context)).toBeNull();
+    expect(scopeOf('page', context)).toEqual({ type: 'pages', pageIds: [s.pageId] });
+    const base = state.settings.wires.numbering;
+    const same = buildNumberingRequest(
+      base,
+      { scope: 'project', overwrite: 'auto', template: base.template },
+      context,
+    );
+    expect(same).toEqual({ scope: { type: 'project' }, overwrite: 'auto' });
+    const custom = buildNumberingRequest(
+      base,
+      { scope: 'project', overwrite: 'auto', template: 'W{counter}' },
+      context,
+    );
+    if (custom === null) throw new Error('Auftrag erwartet');
+    expect(custom.settings?.template).toBe('W{counter}');
+    expect(previewNumbering(state, custom)).toEqual({
+      ok: true,
+      count: 3,
+      samples: ['W1', 'W2', 'W3'],
+    });
+    const invalid = buildNumberingRequest(
+      base,
+      { scope: 'project', overwrite: 'auto', template: 'W' },
+      context,
+    );
+    if (invalid === null) throw new Error('Auftrag erwartet');
+    const bad = previewNumbering(state, invalid);
+    expect(bad.ok).toBe(false);
+    // Ausführen, danach ist nichts mehr zu tun (leeres ChangeSet)
+    expect(s.controller.run(numberWires(custom)).ok).toBe(true);
+    const after = s.adapter.state;
+    if (after === null) throw new Error('kein Zustand');
+    expect(previewNumbering(after, custom)).toMatchObject({ ok: true, count: 0 });
+    expect(
+      wires(s)
+        .map((w) => w.attributes.number)
+        .sort(),
+    ).toEqual(['W1', 'W2', 'W3']);
+    s.controller.select([ids[0] ?? '']);
+    s.controller.removeWireNumbersOfSelection();
+    expect(wires(s).filter((w) => w.attributes.number === '')).toHaveLength(1);
   });
 });

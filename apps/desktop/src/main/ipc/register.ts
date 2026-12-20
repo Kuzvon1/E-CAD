@@ -5,6 +5,7 @@ import {
   IpcInvokeChannels,
   IpcSendChannels,
   SymbolIpcInvokeChannels,
+  WiringIpcInvokeChannels,
   type DocumentIpcInvokeChannel,
   type DocumentIpcRequest,
   type DocumentIpcResponse,
@@ -24,6 +25,10 @@ import {
   type SymbolIpcRequest,
   type SymbolIpcRequestValidators,
   type SymbolIpcResponse,
+  type WiringIpcInvokeChannel,
+  type WiringIpcRequest,
+  type WiringIpcRequestValidators,
+  type WiringIpcResponse,
 } from '@ecad/core/contracts';
 
 /** Ein Handler je Invoke-Kanal; der Typ erzwingt Vollständigkeit. */
@@ -45,6 +50,13 @@ export type SymbolIpcHandlers = {
   ) => Promise<SymbolIpcResponse<C>>;
 };
 
+/** Handler der Kanalgruppe `netlist:*` (M3). */
+export type WiringIpcHandlers = {
+  readonly [C in WiringIpcInvokeChannel]: (
+    request: WiringIpcRequest<C>,
+  ) => Promise<WiringIpcResponse<C>>;
+};
+
 export type IpcSendHandlers = {
   readonly [C in IpcSendChannel]: (request: IpcSendMap[C]) => void;
 };
@@ -64,11 +76,13 @@ export interface RegisterIpcOptions<Event> {
   readonly handlers: IpcHandlers;
   readonly documentHandlers: DocumentIpcHandlers;
   readonly symbolHandlers: SymbolIpcHandlers;
+  readonly wiringHandlers: WiringIpcHandlers;
   readonly sendHandlers: IpcSendHandlers;
   readonly documentSendHandlers: DocumentIpcSendHandlers;
   readonly validators: IpcRequestValidators;
   readonly documentValidators: DocumentIpcRequestValidators;
   readonly symbolValidators: SymbolIpcRequestValidators;
+  readonly wiringValidators: WiringIpcRequestValidators;
   readonly sendValidators: IpcSendValidators;
   readonly documentSendValidators: DocumentIpcSendValidators;
   /** Prüft Absender (eigenes Hauptfenster, erwartete Herkunft). */
@@ -140,6 +154,9 @@ export function registerIpc<Event>(options: RegisterIpcOptions<Event>): void {
   }
   for (const channel of Object.values(SymbolIpcInvokeChannels)) {
     registerInvoke(channel, options.symbolValidators[channel], options.symbolHandlers[channel]);
+  }
+  for (const channel of Object.values(WiringIpcInvokeChannels)) {
+    registerInvoke(channel, options.wiringValidators[channel], options.wiringHandlers[channel]);
   }
   for (const channel of Object.values(IpcSendChannels)) {
     registerSend(channel, options.sendValidators[channel], options.sendHandlers[channel]);

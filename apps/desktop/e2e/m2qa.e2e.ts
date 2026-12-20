@@ -258,7 +258,7 @@ test('Leuchtdrucktaster: Taster und Leuchtmelder an einem Betriebsmittel, speich
   }
 });
 
-test('Migration v1 -> v3 über die App: Layer, Backup, Bearbeiten, Wiederöffnen ohne Migration', async () => {
+test('Migration v1 -> aktuell über die App: Layer, Backup, Bearbeiten, Wiederöffnen ohne Migration', async () => {
   const fixture = resolve(process.cwd(), '../../packages/db/test/fixtures/schema-v1.ecad');
   const dir = mkdtempSync(join(tmpdir(), 'ecad-v1-'));
   const copy = join(dir, 'schema-v1.ecad');
@@ -279,7 +279,7 @@ test('Migration v1 -> v3 über die App: Layer, Backup, Bearbeiten, Wiederöffnen
     await expect(page.getByTestId('nav-page')).toHaveCount(1);
     await waitForRender(page);
 
-    // Symbol platzieren und speichern: Backup, Schemaversion 3
+    // Symbol platzieren und speichern: Backup, aktuelle Schemaversion (M3: 4)
     await startPlacing(page, 'Schützspule');
     await placeAt(page, [[100, 100]]);
     await clickMenu(app, 'file.save');
@@ -290,7 +290,9 @@ test('Migration v1 -> v3 über die App: Layer, Backup, Bearbeiten, Wiederöffnen
     const db = new DatabaseSync(copy, { readOnly: true });
     const version = db.prepare('PRAGMA user_version').get() as { user_version: number };
     db.close();
-    expect(version.user_version).toBe(3);
+    const { CURRENT_SCHEMA_VERSION } = await import('@ecad/db');
+    expect(CURRENT_SCHEMA_VERSION).toBeGreaterThanOrEqual(4);
+    expect(version.user_version).toBe(CURRENT_SCHEMA_VERSION);
 
     await stubOpenPath(app, copy);
     await clickMenu(app, 'file.open');

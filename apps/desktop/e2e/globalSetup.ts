@@ -1,8 +1,20 @@
-import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import type { EntityChange, Logger } from '@ecad/core/contracts';
-import { generatePerfObjects, generatePerfSymbols } from '@ecad/core/test-support';
+import { join, resolve } from 'node:path';
+import { toDocumentSnapshot } from '@ecad/core';
+import type {
+  ChangeSet,
+  CircuitSchematicFixture,
+  DocumentSnapshot,
+  EntityChange,
+  Logger,
+  SymbolDefinition,
+} from '@ecad/core/contracts';
+import {
+  buildCircuitDocument,
+  generatePerfObjects,
+  generatePerfSymbols,
+} from '@ecad/core/test-support';
 import { createProjectStore } from '@ecad/db';
 
 const silent: Logger = {
@@ -47,6 +59,7 @@ export default async function globalSetup(): Promise<() => void> {
   await session.close();
   process.env['ECAD_PERF_FILE'] = file;
   process.env['ECAD_PERF_SYMBOLS_FILE'] = await createSymbolPerfFile(root, workDir);
+  process.env['ECAD_MOTOR_STARTER_FILE'] = await createMotorStarterFile(root, workDir);
   return () => {
     rmSync(root, { recursive: true, force: true });
   };
@@ -90,6 +103,109 @@ async function createSymbolPerfFile(root: string, workDir: string): Promise<stri
   });
   if (!applied.ok) throw new Error(`applyChanges failed: ${applied.error.code}`);
   const file = join(root, 'perf-symbols-2k.ecad');
+  const saved = await session.saveAs(file);
+  if (!saved.ok) throw new Error(`saveAs failed: ${saved.error.code}`);
+  await session.close();
+  return file;
+}
+
+/** Pfad der Testschaltungen in core (Fixtures, Golden-Netzlisten). */
+export const CircuitFixtureDir = resolve(
+  import.meta.dirname,
+  '../../../packages/core/test/fixtures/circuits',
+);
+
+/**
+ * Neues Projekt → Schaltung: Seiten (samt Objekten) von `base` entfernen, die `target` nicht hat, dann
+ * Seiten, Projektsymbole, Betriebsmittel, Potenziale und Objekte anlegen (wie db netlist-roundtrip).
+ */
+function circuitAdditions(base: DocumentSnapshot, target: DocumentSnapshot): ChangeSet {
+  const changes: EntityChange[] = [];
+  const targetPages = new Set(target.pages.map((p) => p.id));
+  for (const o of base.pageObjects) {
+    if (!targetPages.has(o.pageId)) {
+      changes.push({ kind: 'pageObject', id: o.id, before: o, after: null });
+    }
+  }
+  for (const p of base.pages) {
+    if (!targetPages.has(p.id)) changes.push({ kind: 'page', id: p.id, before: p, after: null });
+  }
+  const add = (
+    kind: 'page' | 'pageObject' | 'device' | 'projectSymbol' | 'potential',
+    before: readonly { readonly id: string }[],
+    after: readonly { readonly id: string }[],
+  ): void => {
+    const known = new Set(before.map((e) => e.id));
+    for (const e of after) {
+      if (!known.has(e.id)) {
+        changes.push({ kind, id: e.id, before: null, after: e } as EntityChange);
+      }
+    }
+  };
+  add('page', base.pages, target.pages);
+  add('projectSymbol', base.projectSymbols, target.projectSymbols);
+  add('device', base.devices, target.devices);
+  add('potential', base.potentials, target.potentials);
+  add('pageObject', base.pageObjects, target.pageObjects);
+  return { changes };
+}
+
+/**
+ * Mitgelieferte Bibliothek direkt aus den JSON-Dateien (der Playwright-Lader kann die JSON-Importe von
+ * `@ecad/symbols` nicht ohne Import-Attribut laden).
+ */
+function readBuiltinLibrary(): {
+  libraryId: string;
+  version: string;
+  connectionGrid: number;
+  symbols: SymbolDefinition[];
+} {
+  const libDir = resolve(import.meta.dirname, '../../../packages/symbols/library');
+  const manifest = JSON.parse(readFileSync(join(libDir, 'manifest.json'), 'utf8')) as {
+    libraryId: string;
+    version: string;
+    connectionGrid: number;
+    categories: { id: string }[];
+  };
+  const symbols: SymbolDefinition[] = [];
+  for (const category of manifest.categories) {
+    const dir = join(libDir, category.id);
+    for (const name of readdirSync(dir)
+      .filter((n) => n.endsWith('.symbol.json'))
+      .sort()) {
+      symbols.push(JSON.parse(readFileSync(join(dir, name), 'utf8')) as SymbolDefinition);
+    }
+  }
+  return { ...manifest, symbols };
+}
+
+/** Erzeugt `motor-starter.ecad` aus der core-Testschaltung (`buildCircuitDocument`) für E2E G5. */
+async function createMotorStarterFile(root: string, workDir: string): Promise<string> {
+  const read = (name: string): unknown =>
+    JSON.parse(readFileSync(join(CircuitFixtureDir, name), 'utf8')) as unknown;
+  const builtinLibrary = readBuiltinLibrary();
+  const built = buildCircuitDocument({
+    devices: read('motor-starter.devices.json'),
+    schematic: read('motor-starter.schematic.json') as CircuitSchematicFixture,
+    symbolByKey: (key) => builtinLibrary.symbols.find((s) => s.key === key),
+    libraryId: builtinLibrary.libraryId,
+    libraryVersion: builtinLibrary.version,
+    connectionGrid: builtinLibrary.connectionGrid,
+  });
+  if (!built.ok) throw new Error(`buildCircuitDocument failed: ${JSON.stringify(built.error)}`);
+  const store = createProjectStore({ workDir, appVersion: '0.0.0', logger: silent });
+  const created = await store.createNew({ name: 'motor-starter' });
+  if (!created.ok) throw new Error(`createNew failed: ${created.error.code}`);
+  const session = created.value;
+  const base = await session.loadDocument();
+  if (!base.ok) throw new Error(`loadDocument failed: ${base.error.code}`);
+  const applied = await session.applyChanges({
+    sessionId: session.sessionId,
+    baseRevision: base.value.revision,
+    changeSet: circuitAdditions(base.value, toDocumentSnapshot(built.value, 'x', 0)),
+  });
+  if (!applied.ok) throw new Error(`applyChanges failed: ${applied.error.code}`);
+  const file = join(root, 'motor-starter.ecad');
   const saved = await session.saveAs(file);
   if (!saved.ok) throw new Error(`saveAs failed: ${saved.error.code}`);
   await session.close();

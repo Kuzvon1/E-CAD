@@ -15,6 +15,8 @@ const ReasonKeys: Readonly<Record<string, string>> = {
   builtinModify: 'errorReasons.builtin',
   builtinKeyChange: 'errorReasons.builtin',
   cycle: 'errorReasons.cycle',
+  netlist: 'errorReasons.netlist',
+  netlistWrite: 'errorReasons.netlistWrite',
 };
 
 /**

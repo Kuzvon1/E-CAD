@@ -9,6 +9,7 @@ import type {
   PropertyTarget,
 } from '@ecad/core/contracts';
 import { isMixed, parseInputText, toDisplayText } from './propertyValues';
+import { crossSectionChoices, formatCrossSection, parseCrossSection } from './wireValues';
 
 export interface PropertyPanelProps {
   readonly state: DocumentState | null;
@@ -29,8 +30,72 @@ interface FieldEditorProps {
   readonly onCommit: (value: PropertyEdit['value']) => void;
 }
 
+/**
+ * Querschnitt (M3): Eingabe in mm² mit Dezimalkomma („1,5“ oder „1,5 mm²“), Vorschläge als Liste.
+ * Modellwert 1/1000 mm² als Text (Feldart `enum` aus core).
+ */
+function CrossSectionEditor({ field, language, onCommit }: FieldEditorProps) {
+  const { t } = useTranslation();
+  const mixed = isMixed(field.value);
+  const raw = mixed ? null : field.value;
+  const current = typeof raw === 'string' && /^\d+$/.test(raw) ? Number(raw) : null;
+  const text = current === null ? '' : formatCrossSection(current, language);
+  const [draft, setDraft] = useState(text);
+  const [lastText, setLastText] = useState(text);
+  if (text !== lastText) {
+    setLastText(text);
+    setDraft(text);
+  }
+  const listId = `cross-sections-${field.key}`;
+  const commit = (): void => {
+    if (draft === text) return;
+    const value = parseCrossSection(draft);
+    if (value === undefined) {
+      setDraft(text);
+      return;
+    }
+    onCommit(value === null ? '' : String(value));
+  };
+  return (
+    <>
+      <input
+        type="text"
+        inputMode="decimal"
+        data-testid={`prop-${field.key}`}
+        list={listId}
+        value={draft}
+        placeholder={mixed ? t('inspector.mixed') : t('inspector.option.notSet')}
+        disabled={field.readOnly}
+        onChange={(event) => {
+          setDraft(event.target.value);
+        }}
+        onBlur={commit}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter') {
+            event.preventDefault();
+            commit();
+          } else if (event.key === 'Escape') {
+            event.stopPropagation();
+            setDraft(text);
+          }
+        }}
+      />
+      <datalist id={listId}>
+        {crossSectionChoices(current).map((v) => (
+          <option key={v} value={formatCrossSection(v, language)} />
+        ))}
+      </datalist>
+    </>
+  );
+}
+
 /** Ein Feld je Feldart. Texte werden bei Enter/Fokusverlust übernommen, Auswahlfelder sofort. */
-function FieldEditor({ field, language, onCommit }: FieldEditorProps) {
+function FieldEditor(props: FieldEditorProps) {
+  if (props.field.key === 'wire.crossSection') return <CrossSectionEditor {...props} />;
+  return <GenericFieldEditor {...props} />;
+}
+
+function GenericFieldEditor({ field, language, onCommit }: FieldEditorProps) {
   const { t } = useTranslation();
   const mixed = isMixed(field.value);
   const current = mixed ? null : field.value;

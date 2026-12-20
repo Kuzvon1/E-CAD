@@ -4,6 +4,7 @@ import {
   ok,
   validateChangeSet,
   validateSymbolLibraryFile,
+  validateNetlistFile,
   validateTitleBlockDefinition,
 } from '@ecad/core';
 import {
@@ -31,6 +32,10 @@ import {
   SymbolLimits,
   type ProjectInfoPatch,
   type RendererLogRequest,
+  NetlistExportLimits,
+  NetlistLimits,
+  type NetlistExportRequest,
+  type WiringIpcRequestValidators,
 } from '@ecad/core/contracts';
 
 function invalid(detail: string): EcadResult<never> {
@@ -232,6 +237,8 @@ function validateMenuState(payload: unknown): EcadResult<EditorMenuState> {
     'canPaste',
     'canTransform',
     'hasDeviceSelection',
+    'hasWireSelection',
+    'wireColorsVisible',
   ];
   const extra = unknownKey(payload, keys);
   if (extra !== null) return invalid(`unknown field ${extra}`);
@@ -244,7 +251,13 @@ function validateMenuState(payload: unknown): EcadResult<EditorMenuState> {
       return invalid(`${key} invalid`);
     }
   }
-  for (const key of ['canPaste', 'canTransform', 'hasDeviceSelection']) {
+  for (const key of [
+    'canPaste',
+    'canTransform',
+    'hasDeviceSelection',
+    'hasWireSelection',
+    'wireColorsVisible',
+  ]) {
     const value = payload[key];
     if (value !== undefined && typeof value !== 'boolean') return invalid(`${key} must be boolean`);
   }
@@ -288,4 +301,37 @@ function validateSymbolLibraryExport(payload: unknown): EcadResult<SymbolLibrary
 export const symbolRequestValidators: SymbolIpcRequestValidators = {
   'symbol-library:import': validateEmpty,
   'symbol-library:export': validateSymbolLibraryExport,
+};
+
+// ---------------------------------------------------------------------------
+// Kanalgruppe netlist:* (M3, ADR 0020)
+// ---------------------------------------------------------------------------
+
+const suggestedNamePattern = new RegExp(NetlistExportLimits.suggestedNamePattern, 'u');
+
+/** Ersatzname, wenn der Vorschlag des Renderers nicht dem Muster entspricht. */
+export const NetlistFallbackName = 'netlist';
+
+function validateNetlistExport(payload: unknown): EcadResult<NetlistExportRequest> {
+  if (!isPlainObject(payload)) return invalid('expected object');
+  const extra = unknownKey(payload, ['file', 'suggestedName']);
+  if (extra !== null) return invalid(`unknown field ${extra}`);
+  const suggested = payload['suggestedName'];
+  if (typeof suggested !== 'string') return invalid('suggestedName must be a string');
+  let size: number;
+  try {
+    size = new TextEncoder().encode(JSON.stringify(payload['file'])).length;
+  } catch {
+    return invalid('file not serializable');
+  }
+  if (size > NetlistLimits.fileMaxBytes) return invalid('file too large');
+  // Inhalt prüft core (Format-ID, Version, Struktur, Limits).
+  const checked = validateNetlistFile(payload['file']);
+  if (!checked.ok) return checked;
+  const name = suggestedNamePattern.test(suggested) ? suggested : NetlistFallbackName;
+  return ok({ file: checked.value, suggestedName: name });
+}
+
+export const wiringRequestValidators: WiringIpcRequestValidators = {
+  'netlist:export': validateNetlistExport,
 };

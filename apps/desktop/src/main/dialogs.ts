@@ -1,6 +1,7 @@
 import { dialog, type BrowserWindow, type MessageBoxOptions } from 'electron';
 import type { EcadError } from '@ecad/core/contracts';
 import type { MainI18n } from './i18n/mainI18n';
+import type { NetlistFileDialogs } from './netlistFiles';
 import type { Dialogs, UnsavedChoice } from './project/ProjectController';
 import type { SymbolLibraryFileDialogs } from './symbolLibraryFiles';
 import type { TitleBlockFileDialogs } from './titleBlockFiles';
@@ -12,7 +13,7 @@ import type { TitleBlockFileDialogs } from './titleBlockFiles';
 export function createElectronDialogs(
   getWindow: () => BrowserWindow | null,
   i18n: MainI18n,
-): Dialogs & TitleBlockFileDialogs & SymbolLibraryFileDialogs {
+): Dialogs & TitleBlockFileDialogs & SymbolLibraryFileDialogs & NetlistFileDialogs {
   const t = i18n.t;
   const openDialog = async (options: Electron.OpenDialogOptions): Promise<string | null> => {
     const win = getWindow();
@@ -124,6 +125,13 @@ export function createElectronDialogs(
         title: t('dialog.symbolLibraryExport.title'),
         defaultPath: suggestedFileName,
         filters: [{ name: t('dialog.filter.symbolLibrary'), extensions: ['json'] }],
+      });
+    },
+    pickNetlistExportPath(suggestedFileName) {
+      return saveDialog({
+        title: t('dialog.netlistExport.title'),
+        defaultPath: suggestedFileName,
+        filters: [{ name: t('dialog.filter.netlist'), extensions: ['json'] }],
       });
     },
     async showError(error: EcadError) {

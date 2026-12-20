@@ -29,6 +29,8 @@ function find(
       enabled?: boolean;
       click?: () => void;
       checked?: boolean;
+      type?: string;
+      registerAccelerator?: boolean;
       submenu?: unknown[];
     }
   | undefined {
@@ -206,5 +208,60 @@ describe('buildMenuTemplate', () => {
     expect(find(noProject, 'insert.symbol')?.enabled).toBe(false);
     expect(find(noProject, 'tools.exportSymbolLibrary')?.enabled).toBe(false);
     expect(find(noProject, 'tools.importSymbolLibrary')?.enabled).toBeUndefined();
+  });
+
+  it('M3: Leitungen, Verbinder, Potenziale, Aderfarbe, Netz und Netzliste', () => {
+    const i18n = createMainI18n('de');
+    const act = actions();
+    const base = {
+      t: i18n.t,
+      language: 'de' as const,
+      hasProject: true,
+      actions: act,
+      isDev: false,
+      platform: 'win32' as const,
+    };
+    const state = {
+      canUndo: false,
+      canRedo: false,
+      undoLabelKey: null,
+      redoLabelKey: null,
+      hasSelection: true,
+      gridVisible: true,
+      snapEnabled: true,
+    };
+    const tpl = buildMenuTemplate({ ...base, editorState: state });
+    // Einzeltaste nur angezeigt, nicht registriert (Eingabefelder bleiben frei)
+    expect(find(tpl, 'insert.wire')).toMatchObject({
+      label: 'Leitung',
+      accelerator: 'L',
+      registerAccelerator: false,
+      enabled: true,
+    });
+    expect(find(tpl, 'edit.rerouteWires')?.enabled).toBe(false);
+    expect(find(tpl, 'view.wireColors')).toMatchObject({ type: 'checkbox', checked: false });
+    const wires = buildMenuTemplate({
+      ...base,
+      editorState: { ...state, hasWireSelection: true, wireColorsVisible: true },
+    });
+    expect(find(wires, 'edit.rerouteWires')?.enabled).toBe(true);
+    expect(find(wires, 'view.wireColors')?.checked).toBe(true);
+    const ids = [
+      ['insert.wire', 'drawWire'],
+      ['insert.potentialConnector', 'placePotentialConnector'],
+      ['insert.continuation', 'placeContinuation'],
+      ['edit.rerouteWires', 'rerouteWires'],
+      ['tools.numberWires', 'numberWires'],
+      ['view.wireColors', 'toggleWireColors'],
+      ['view.highlightNet', 'highlightNet'],
+      ['tools.managePotentials', 'managePotentials'],
+      ['tools.exportNetlist', 'exportNetlist'],
+    ] as const;
+    for (const [id, command] of ids) {
+      find(wires, id)?.click?.();
+      expect(act.editorCommand).toHaveBeenLastCalledWith(command);
+    }
+    const noProject = buildMenuTemplate({ ...base, hasProject: false });
+    for (const [id] of ids) expect(find(noProject, id)?.enabled, id).toBe(false);
   });
 });

@@ -19,8 +19,10 @@ import {
   type PageOrientation,
   type ProjectInfo,
   type ProjectSettings,
+  type WireSettings,
 } from '@ecad/core/contracts';
 import { Field, Modal } from '../ui/Modal';
+import { WireSettingsFieldset, wireTemplateError } from './WireSettingsFieldset';
 
 export interface ProjectDialogResult {
   readonly name: string;
@@ -38,7 +40,7 @@ export interface ProjectDialogProps {
 }
 
 export function ProjectDialog({ state, info, onClose, onSubmit, describe }: ProjectDialogProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [name, setName] = useState(info.name);
   const [description, setDescription] = useState(info.description);
   const [properties, setProperties] = useState<Record<string, string>>(() =>
@@ -53,6 +55,7 @@ export function ProjectDialog({ state, info, onClose, onSubmit, describe }: Proj
   const [grid, setGrid] = useState(String(state.settings.gridSize / 100));
   const [textHeight, setTextHeight] = useState(String(state.settings.defaultTextHeight / 100));
   const [designation, setDesignation] = useState<DesignationSettings>(state.settings.designation);
+  const [wires, setWires] = useState<WireSettings>(state.settings.wires);
   const [customKey, setCustomKey] = useState('');
   const [customValue, setCustomValue] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -83,6 +86,11 @@ export function ProjectDialog({ state, info, onClose, onSubmit, describe }: Proj
       setError(t('errors.VALIDATION_FAILED'));
       return;
     }
+    const templateError = wireTemplateError(wires.numbering.template, describe);
+    if (templateError !== null) {
+      setError(templateError);
+      return;
+    }
     const failure = await onSubmit({
       name,
       description,
@@ -95,6 +103,7 @@ export function ProjectDialog({ state, info, onClose, onSubmit, describe }: Proj
         gridSize: Math.round(gridMm * 100),
         defaultTextHeight: Math.round(textMm * 100),
         designation,
+        wires,
       },
     });
     if (failure !== null) setError(describe(failure));
@@ -232,6 +241,12 @@ export function ProjectDialog({ state, info, onClose, onSubmit, describe }: Proj
           </label>
         ))}
       </fieldset>
+      <WireSettingsFieldset
+        value={wires}
+        language={i18n.language}
+        onChange={setWires}
+        describe={describe}
+      />
       <fieldset>
         <legend>{t('dialogs.project.settings')}</legend>
         <div className="grid2">
