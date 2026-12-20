@@ -286,6 +286,15 @@ export interface SymbolSceneChange {
   readonly crossReferenceObjectIds?: Iterable<EntityId> | undefined;
   /** M4 (optional): `CrossReferenceUpdate.all` → alle Querverweis-Items (der Seite) neu. */
   readonly crossReferencesAll?: boolean | undefined;
+  /**
+   * M5 (optional): geänderte Kabel (Entität `cable`, z. B. Typ übernommen) → ihre Kabeldefinitionslinien.
+   * Geänderte Kabel-Devices (Kennzeichen) wirken schon über `deviceIds`.
+   */
+  readonly cableIds?: readonly EntityId[] | undefined;
+  /** M5 (optional): geänderte Kabeltypen (Name) → Kabeldefinitionslinien der Kabel dieses Typs. */
+  readonly cableTypeIds?: readonly EntityId[] | undefined;
+  /** M5 (optional): geänderte/gelöschte Adern (Kurzaufbau) → Kabeldefinitionslinien ihres Kabels. */
+  readonly cableCoreIds?: readonly EntityId[] | undefined;
 }
 
 function junctionAnchors(object: PageObject | undefined): EntityId[] {
@@ -298,9 +307,45 @@ function junctionAnchors(object: PageObject | undefined): EntityId[] {
 }
 
 /**
+ * Kabeldefinitionslinien, deren Darstellung von genannten Kabeln, Kabeltypen oder Adern abhängt
+ * (Kennzeichen, Typname, Kurzaufbau). Gelöschte Kabel/Adern werden über `previous` aufgelöst.
+ */
+export function cableDefinitionIdsFor(
+  state: DocumentState,
+  change: {
+    readonly cableIds?: readonly EntityId[] | undefined;
+    readonly cableTypeIds?: readonly EntityId[] | undefined;
+    readonly cableCoreIds?: readonly EntityId[] | undefined;
+    readonly previous?: DocumentState | undefined;
+  },
+): EntityId[] {
+  const out: EntityId[] = [];
+  const prev = change.previous;
+  const deviceIds = new Set<EntityId>();
+  const byCable = (cableId: EntityId): void => {
+    const c = state.cables.get(cableId) ?? prev?.cables.get(cableId);
+    if (c !== undefined) deviceIds.add(c.deviceId);
+  };
+  for (const id of change.cableIds ?? []) byCable(id);
+  for (const id of change.cableCoreIds ?? []) {
+    const core = state.cableCores.get(id) ?? prev?.cableCores.get(id);
+    if (core !== undefined) byCable(core.cableId);
+  }
+  if (change.cableTypeIds !== undefined && change.cableTypeIds.length > 0) {
+    const types = new Set(change.cableTypeIds);
+    for (const c of state.cables.values()) {
+      if (c.cableTypeId !== null && types.has(c.cableTypeId)) deviceIds.add(c.deviceId);
+    }
+  }
+  for (const d of deviceIds) for (const id of state.getCableDefinitionIds(d)) out.push(id);
+  return out;
+}
+
+/**
  * Alle von einer Änderung betroffenen Objekt-IDs: genannte Objekte, Darstellungen der genannten
  * Betriebsmittel (`getDeviceObjectIds`), Instanzen der genannten Projektsymbole (`getSymbolUsage`),
- * Verbinder genannter Potenziale (`getPotentialConnectorIds`); dazu die an genannten Objekten und
+ * Verbinder genannter Potenziale (`getPotentialConnectorIds`), M5: Kabeldefinitionslinien genannter
+ * Kabel-Devices, Kabel, Kabeltypen und Adern (`cableDefinitionIdsFor`); dazu die an genannten Objekten und
  * Instanzen genannter Projektsymbole hängenden Leitungen (`getAttachedWireIds`) und die Knoten an hinzugefügten,
  * gelöschten oder umgehängten Leitungen. Ohne Duplikate, in stabiler Reihenfolge.
  */
@@ -325,11 +370,15 @@ export function collectAffectedObjectIds(
     for (const j of before) if (!after.includes(j)) seen.add(j);
     for (const j of after) if (!before.includes(j)) seen.add(j);
   }
-  for (const d of change.deviceIds ?? [])
+  for (const d of change.deviceIds ?? []) {
     for (const id of state.getDeviceObjectIds(d)) seen.add(id);
+    // M5: Kabeldefinitionslinien zeigen das Kennzeichen des Kabel-Devices
+    for (const id of state.getCableDefinitionIds(d)) seen.add(id);
+  }
   for (const s of change.projectSymbolIds ?? [])
     for (const id of state.getSymbolUsage(s)) withAttached(id);
   for (const p of change.potentialIds ?? [])
     for (const id of state.getPotentialConnectorIds(p)) seen.add(id);
+  for (const id of cableDefinitionIdsFor(state, change)) seen.add(id);
   return [...seen];
 }
