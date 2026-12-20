@@ -151,3 +151,23 @@ export function normalizeLoadedSettings(raw: unknown): NormalizedSettings<Projec
     warnings,
   };
 }
+
+/**
+ * Ladetolerante Vorlagenreferenz der Berichtseinstellungen (ADR 0010 Nachtrag, ADR 0023: Verschärfungen
+ * beim Laden nur ladetolerant): verweist `reports.templateId` auf eine Rahmenvorlage, die es in der Datei
+ * nicht gibt, wird der Verweis mit Warnung auf `null` gesetzt (Standardvorlage). Beim Schreiben bleibt die
+ * Referenz streng geprüft (ChangeSet und Schnappschuss-Integrität). Andere Verweise bleiben unverändert.
+ */
+export function normalizeLoadedTemplateReferences(
+  settings: ProjectSettings,
+  hasTemplate: (id: string) => boolean,
+): NormalizedSettings<ProjectSettings> {
+  const reports = (settings as Partial<ProjectSettings>).reports;
+  if (reports === undefined || !isRecord(reports)) return { value: settings, warnings: [] };
+  const id = reports.templateId;
+  if (typeof id !== 'string' || hasTemplate(id)) return { value: settings, warnings: [] };
+  return {
+    value: { ...settings, reports: { ...reports, templateId: null } },
+    warnings: ['settings.reports.templateId: unknownReference'],
+  };
+}
