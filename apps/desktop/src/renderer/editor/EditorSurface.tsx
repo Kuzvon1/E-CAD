@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useLatest } from '../ui/useLatest';
 import { createPageRenderer } from '@ecad/render';
+import type { RenderStats } from '@ecad/core/contracts';
 import type { ClipboardStore } from '../clipboard/ClipboardStore';
 import type { DocumentAdapter } from '../document/DocumentAdapter';
 import { getDraggedSymbol } from '../symbols/dragState';
@@ -222,9 +223,13 @@ export function EditorSurface(props: EditorSurfaceProps) {
     const statsTimer = window.setInterval(() => {
       scene.dataset['avgFrameMs'] = renderer.getStats().averageFrameMs.toFixed(2);
     }, 1000);
+    // Messhook der perf-E2E: Zeichenzeit je Frame (`RenderStats.lastFrameMs`) ohne DOM-Umweg.
+    const hook = globalThis as { __ECAD_RENDER_STATS__?: () => RenderStats };
+    hook.__ECAD_RENDER_STATS__ = () => renderer.getStats();
     cleanups.push(() => {
       window.clearInterval(statsTimer);
       cancelAnimationFrame(frameHandle);
+      delete hook.__ECAD_RENDER_STATS__;
     });
 
     // --- Flush: offene Werkzeug-Transaktionen verwerfen ---

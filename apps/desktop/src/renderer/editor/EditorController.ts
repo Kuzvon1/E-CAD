@@ -161,6 +161,8 @@ export interface EditorStatus {
   readonly snapKind: SnapKind | null;
   /** M3: freie Leitungsenden auf der aktuellen Seite (markiert). */
   readonly openEnds: number;
+  /** M3 T9: Schwere der auf dieser Seite markierten Meldung der Regelprüfung bzw. `null`. */
+  readonly ruleMarker: 'error' | 'warning' | 'info' | null;
 }
 
 export interface EditorContext {
@@ -276,6 +278,12 @@ export class EditorController {
   #cursorPage: Vec2 | null = null;
   #snapMarker: { readonly point: Vec2; readonly kind: SnapKind } | null = null;
   #box: OverlayState['selectionBox'] = null;
+  /** Markierung der gewählten Meldung der Regelprüfung (nur auf ihrer Seite sichtbar). */
+  #ruleMarker: {
+    readonly pageId: EntityId;
+    readonly point: Vec2;
+    readonly severity: 'error' | 'warning' | 'info';
+  } | null = null;
   #interaction: Interaction = { type: 'idle' };
   #gridVisible = true;
   /** Interaktions-LOD läuft im Renderer (`setInteracting`); hier nur der Rückkehr-Timer. */
@@ -664,24 +672,53 @@ export class EditorController {
     return true;
   }
 
-  /** Sprung zu einer Darstellung: Seite wechseln, auswählen, zentrieren. */
-  revealObject(pageId: EntityId, objectId: EntityId): void {
+  /**
+   * Sprung zu einer Darstellung: Seite wechseln, auswählen, zentrieren (auf `focus`, sonst Objektmitte).
+   * Liefert den zentrierten Punkt (`null`, wenn das Objekt nicht existiert).
+   */
+  revealObject(pageId: EntityId, objectId: EntityId, focus?: Vec2): Vec2 | null {
     const state = this.#state();
     const object = state?.pageObjects.get(objectId);
-    if (state === null || object === undefined || !state.pages.has(pageId)) return;
+    if (state === null || object === undefined || !state.pages.has(pageId)) return null;
     this.setPage(pageId);
     this.#setSelected(new Set([objectId]));
     const box = this.#queries()?.getBounds(object);
-    if (box !== undefined) {
+    const center =
+      focus ??
+      (box === undefined ? null : { x: (box.minX + box.maxX) / 2, y: (box.minY + box.maxY) / 2 });
+    if (center !== null) {
       const camera = this.#deps.renderer.getCamera();
       this.#fitMode = false;
       this.#deps.renderer.setCamera({
-        center: { x: (box.minX + box.maxX) / 2, y: (box.minY + box.maxY) / 2 },
+        center,
         scale: Math.max(camera.scale, ScaleAt100Percent * 1.5),
       });
     }
     this.#pushOverlay();
     this.#touchStatus();
+    return center;
+  }
+
+  /** Markierung einer Meldung der Regelprüfung setzen oder entfernen (`null`). */
+  setRuleMarker(
+    marker: {
+      readonly pageId: EntityId;
+      readonly point: Vec2;
+      readonly severity: 'error' | 'warning' | 'info';
+    } | null,
+  ): void {
+    if (marker === null && this.#ruleMarker === null) return;
+    this.#ruleMarker = marker;
+    this.#pushOverlay();
+    this.#touchStatus();
+  }
+
+  get ruleMarker(): {
+    readonly pageId: EntityId;
+    readonly point: Vec2;
+    readonly severity: 'error' | 'warning' | 'info';
+  } | null {
+    return this.#ruleMarker;
   }
 
   /** Rechtsklick: Objekt unter dem Cursor auswählen, dann Menü anzeigen (oder Platzieren beenden). */
@@ -1358,6 +1395,7 @@ export class EditorController {
     }
     const openEnds = state === null || pageId === null ? [] : openEndPoints(state, pageId);
     const net = this.#netOverlay();
+    const rule = this.#ruleMarker?.pageId === pageId ? this.#ruleMarker : null;
     this.#deps.renderer.setOverlay({
       selectedIds: this.#selected,
       hoverId: this.#hover,
@@ -1367,6 +1405,7 @@ export class EditorController {
       ...(markers === undefined ? {} : { connectionMarkers: markers }),
       ...(openEnds.length === 0 ? {} : { openEndMarkers: openEnds }),
       ...(net === null ? {} : { netHighlight: net }),
+      ...(rule === null ? {} : { ruleMarker: { point: rule.point, severity: rule.severity } }),
     });
   }
 
@@ -2136,6 +2175,10 @@ export class EditorController {
       snapKind: this.#snapMarker?.kind ?? null,
       openEnds:
         state === null || this.#pageId === null ? 0 : openEndPoints(state, this.#pageId).length,
+      ruleMarker:
+        this.#ruleMarker !== null && this.#ruleMarker.pageId === this.#pageId
+          ? this.#ruleMarker.severity
+          : null,
     };
   }
 
@@ -2176,7 +2219,8 @@ export class EditorController {
         prev.netPotentials.join('|') === next.netPotentials.join('|') &&
         prev.wireDrawing === next.wireDrawing &&
         prev.snapKind === next.snapKind &&
-        prev.openEnds === next.openEnds;
+        prev.openEnds === next.openEnds &&
+        prev.ruleMarker === next.ruleMarker;
       if (same) return;
       this.#status = next;
       for (const listener of [...this.#statusListeners]) listener();

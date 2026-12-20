@@ -1,0 +1,192 @@
+import { createDeviceDesignationFormatter, runRuleCheck } from '@ecad/core';
+import {
+  RuleCodes,
+  RuleSeverities,
+  type ConnectivityModel,
+  type DocumentState,
+  type EntityId,
+  type ErrorParams,
+  type RuleCheckReport,
+  type RuleCode,
+  type RuleMessage,
+  type RuleSeverity,
+  type RuleTarget,
+  type Vec2,
+} from '@ecad/core/contracts';
+
+/**
+ * Meldungsfenster der Regelprüfung (M3 T9): reine Hilfsfunktionen ohne React, damit Filter, Texte und
+ * Sprungziele ohne Oberfläche testbar sind.
+ */
+
+/** Regelprüfung des ganzen Projekts auf dem aktuellen Verbindungsmodell (nicht neu berechnen). */
+export function checkProject(
+  state: DocumentState,
+  connectivity: ConnectivityModel,
+): RuleCheckReport {
+  return runRuleCheck({
+    state,
+    connectivity,
+    formatDevice: createDeviceDesignationFormatter(
+      state.structureNodes,
+      state.settings.designationStyle,
+    ),
+  });
+}
+
+export type Translate = (key: string, params?: Record<string, unknown>) => string;
+
+/** Objektarten, die als Anker übersetzt werden (`ruleCheck.anchorKind.<kind>`). */
+export const AnchorKinds = ['symbol', 'junction', 'potentialConnector', 'continuation'] as const;
+
+/** Parameter für die Anzeige: rohe Schlüssel (z. B. `anchorKind`) werden übersetzt. */
+export function displayParams(t: Translate, params: ErrorParams): Record<string, unknown> {
+  const out: Record<string, unknown> = { ...params };
+  const kind = params['anchorKind'];
+  if (typeof kind === 'string') {
+    out['anchorKind'] = (AnchorKinds as readonly string[]).includes(kind)
+      ? t(`ruleCheck.anchorKind.${kind}`)
+      : t(`inspector.title.${kind}`);
+  }
+  return out;
+}
+
+/** Meldungstext über `ruleCheck.<code>` mit Parametern. */
+export function messageText(t: Translate, message: RuleMessage): string {
+  return t(message.messageKey, displayParams(t, message.params));
+}
+
+export interface RuleFilter {
+  /** Angezeigte Schweregrade. */
+  readonly severities: ReadonlySet<RuleSeverity>;
+  /** Nur dieser Code (`null` = alle). */
+  readonly code: RuleCode | null;
+  /** Freitext (Groß-/Kleinschreibung egal) im Meldungstext oder Ort. */
+  readonly text: string;
+}
+
+export const DefaultRuleFilter: RuleFilter = {
+  severities: new Set(RuleSeverities),
+  code: null,
+  text: '',
+};
+
+export interface RuleRow {
+  readonly index: number;
+  readonly message: RuleMessage;
+  readonly text: string;
+  readonly location: string;
+}
+
+export interface RuleGroup {
+  readonly severity: RuleSeverity;
+  readonly rows: readonly RuleRow[];
+}
+
+/** Gefilterte Zeilen, gruppiert nach Schwere (Reihenfolge error, warning, info; leere Gruppen fehlen). */
+export function groupRows(rows: readonly RuleRow[], filter: RuleFilter): RuleGroup[] {
+  const needle = filter.text.trim().toLocaleLowerCase();
+  const visible = rows.filter(
+    (r) =>
+      filter.severities.has(r.message.severity) &&
+      (filter.code === null || r.message.code === filter.code) &&
+      (needle === '' ||
+        r.text.toLocaleLowerCase().includes(needle) ||
+        r.location.toLocaleLowerCase().includes(needle)),
+  );
+  return RuleSeverities.map((severity) => ({
+    severity,
+    rows: visible.filter((r) => r.message.severity === severity),
+  })).filter((g) => g.rows.length > 0);
+}
+
+/** Vorkommende Codes in Reihenfolge `RuleCodes` (Auswahlliste des Filters). */
+export function codesOf(messages: readonly RuleMessage[]): RuleCode[] {
+  const present = new Set(messages.map((m) => m.code));
+  return RuleCodes.filter((c) => present.has(c));
+}
+
+/** Sprungziel einer Meldung, aufgelöst gegen den aktuellen Zustand. */
+export type RuleJump =
+  | {
+      readonly type: 'object';
+      readonly pageId: EntityId;
+      readonly objectId: EntityId;
+      /** Genaue Stelle; sonst Objektmitte. */
+      readonly point?: Vec2 | undefined;
+      /** Netz des Objekts (bzw. Anschlusses) hervorheben. */
+      readonly highlightNet: boolean;
+      readonly connectionId?: string | undefined;
+    }
+  | { readonly type: 'potential'; readonly potentialId: EntityId };
+
+/** Netzbezogene Meldungen: beim Sprung das Netz hervorheben. */
+const NetCodes: ReadonlySet<RuleCode> = new Set<RuleCode>([
+  'net.shortCircuit',
+  'net.potentialsMerged',
+  'net.withoutPins',
+  'wireNumber.inconsistent',
+  'wireNumber.duplicate',
+]);
+
+function objectOf(state: DocumentState, target: RuleTarget): RuleJump | null {
+  switch (target.type) {
+    case 'object': {
+      const o = state.pageObjects.get(target.objectId);
+      if (o === undefined || !state.pages.has(o.pageId)) return null;
+      return {
+        type: 'object',
+        pageId: o.pageId,
+        objectId: o.id,
+        point: target.point,
+        highlightNet: false,
+        connectionId: target.connectionId,
+      };
+    }
+    case 'device': {
+      for (const id of state.getDeviceObjectIds(target.deviceId)) {
+        const o = state.pageObjects.get(id);
+        if (o !== undefined && state.pages.has(o.pageId)) {
+          return { type: 'object', pageId: o.pageId, objectId: o.id, highlightNet: false };
+        }
+      }
+      return null;
+    }
+    case 'potential':
+      return state.potentials.has(target.potentialId)
+        ? { type: 'potential', potentialId: target.potentialId }
+        : null;
+  }
+}
+
+/**
+ * Erstes auflösbares Ziel der Meldung (`targetIndex` wählt ein bestimmtes Ziel). `null`, wenn das Ziel
+ * inzwischen gelöscht wurde.
+ */
+export function resolveJump(
+  state: DocumentState,
+  message: RuleMessage,
+  targetIndex = 0,
+): RuleJump | null {
+  const ordered = [...message.targets.slice(targetIndex), ...message.targets.slice(0, targetIndex)];
+  for (const target of ordered) {
+    const jump = objectOf(state, target);
+    if (jump === null) continue;
+    return jump.type === 'object' && NetCodes.has(message.code)
+      ? { ...jump, highlightNet: true }
+      : jump;
+  }
+  return null;
+}
+
+/** Ort des ersten Ziels für die Liste: Seitenkennung, Betriebsmittel oder Potenzial. */
+export function locationOf(
+  state: DocumentState,
+  message: RuleMessage,
+  pageLabels: ReadonlyMap<EntityId, string>,
+): string {
+  const jump = resolveJump(state, message);
+  if (jump === null) return '';
+  if (jump.type === 'potential') return state.potentials.get(jump.potentialId)?.name ?? '';
+  return pageLabels.get(jump.pageId) ?? '';
+}

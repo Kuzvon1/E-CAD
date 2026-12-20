@@ -256,6 +256,7 @@ describe('buildMenuTemplate', () => {
       ['view.highlightNet', 'highlightNet'],
       ['tools.managePotentials', 'managePotentials'],
       ['tools.exportNetlist', 'exportNetlist'],
+      ['tools.checkProject', 'checkProject'],
     ] as const;
     for (const [id, command] of ids) {
       find(wires, id)?.click?.();

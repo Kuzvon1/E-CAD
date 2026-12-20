@@ -65,7 +65,8 @@
       "updateSymbolsFromLibrary": "Symbole aus Bibliothek aktualisieren",
       "managePotentials": "Potenziale verwalten …",
       "exportNetlist": "Netzliste exportieren …",
-      "numberWires": "Leitungen nummerieren …"
+      "numberWires": "Leitungen nummerieren …",
+      "checkProject": "Projekt prüfen"
     }
   },
   "dialog": {
@@ -157,7 +158,8 @@
       "junction": "Fangpunkt: Knoten",
       "wire": "Fangpunkt: Leitung"
     },
-    "openEnds": "Offene Enden: {{count}}"
+    "openEnds": "Offene Enden: {{count}}",
+    "openEndsHint": "Klicken: offene Leitungsenden im Meldungsfenster anzeigen"
   },
   "errors": {
     "CANCELLED": "Der Vorgang wurde abgebrochen.",
@@ -312,7 +314,7 @@
     },
     "wire": {
       "openEnd": "Leitung im Netz „{{net}}“ hat {{ends}} offene(s) Ende(n).",
-      "crossesAnchor": "Leitung im Netz „{{net}}“ läuft über {{anchor}}, ohne dort verbunden zu sein.",
+      "crossesAnchor": "Leitung im Netz „{{net}}“ läuft über {{anchorKind}} {{anchor}}, ohne dort verbunden zu sein.",
       "overlap": "Leitungen der Netze „{{net}}“ und „{{otherNet}}“ überdecken sich.",
       "notOrthogonal": "Leitung im Netz „{{net}}“ hat {{count}} schräge(s) Segment(e)."
     },
@@ -373,6 +375,35 @@
         "inconsistent": "Leitungen eines Netzes tragen verschiedene Nummern.",
         "duplicate": "Gleiche Leitungsnummer in verschiedenen Netzen."
       }
+    },
+    "anchorKind": {
+      "symbol": "Anschluss",
+      "junction": "Knoten",
+      "potentialConnector": "Potenzialverbinder",
+      "continuation": "Unterbrechungsstelle"
+    },
+    "panel": {
+      "title": "Meldungen",
+      "count": {
+        "error": "Fehler: {{count}}",
+        "warning": "Warnungen: {{count}}",
+        "info": "Hinweise: {{count}}"
+      },
+      "severity": {
+        "error": "Fehler",
+        "warning": "Warnungen",
+        "info": "Hinweise"
+      },
+      "toggleSeverity": "Ein- oder ausblenden",
+      "filterCode": "Regel",
+      "allRules": "Alle Regeln",
+      "filterText": "Meldungen filtern",
+      "stale": "Projekt seit der Prüfung geändert",
+      "recheck": "Erneut prüfen",
+      "close": "Meldungsfenster schließen",
+      "none": "Keine Meldungen. Das Projekt ist ohne Befund.",
+      "filteredNone": "Keine Meldung passt zum Filter.",
+      "targetGone": "Das Ziel der Meldung existiert nicht mehr. Bitte erneut prüfen."
     }
   },
   "layers": {

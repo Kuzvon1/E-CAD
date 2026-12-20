@@ -43,9 +43,13 @@ import {
   SymbolLibraryFormat,
   type EditorMenuCommand,
   type EditorMenuState,
+  type DocumentState,
   type EntityId,
   type Layer,
   type Page,
+  type RuleCheckReport,
+  type RuleCode,
+  type RuleMessage,
   type StructureAspect,
   type StructureNode,
 } from '@ecad/core/contracts';
@@ -72,6 +76,8 @@ import { DeviceNavigator } from './panels/DeviceNavigator';
 import { LayerPanel } from './panels/LayerPanel';
 import { Navigator, type NavSelection } from './panels/Navigator';
 import { PropertyPanel } from './panels/PropertyPanel';
+import { RuleCheckPanel } from './panels/RuleCheckPanel';
+import { checkProject, resolveJump } from './ruleCheck/ruleCheckView';
 import { StatusBar } from './panels/StatusBar';
 import { SymbolLibraryPanel, type AssignTarget } from './panels/SymbolLibraryPanel';
 import { Toolbar } from './panels/Toolbar';
@@ -162,6 +168,21 @@ export function App({ api }: AppProps) {
   const [libraryFocus, setLibraryFocus] = useState(0);
   const [assignTarget, setAssignTarget] = useState<AssignTarget | null>(null);
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number } | null>(null);
+  /** Ergebnis der letzten Regelprüfung (Meldungsfenster sichtbar, solange gesetzt). */
+  const [ruleCheck, setRuleCheck] = useState<{
+    readonly report: RuleCheckReport;
+    /** Geprüfter Zustand (unveränderlich): ein anderer Zustand = Prüfung veraltet. */
+    readonly checked: DocumentState;
+  } | null>(null);
+  const [ruleSelection, setRuleSelection] = useState<{
+    readonly key: string;
+    /** Nächstes Ziel beim wiederholten Sprung (mehrere Ziele werden reihum angesprungen). */
+    readonly nextTarget: number;
+  } | null>(null);
+  const [ruleCodeFilter, setRuleCodeFilter] = useState<{
+    readonly code: RuleCode | null;
+    readonly signal: number;
+  }>({ code: null, signal: 0 });
   /** Letzte Bezeichnung einer Unterbrechungsstelle (Vorschlag beim nächsten Setzen). */
   const [lastContinuation, setLastContinuation] = useState('');
   const catalogStore = useMemo(() => new CatalogStore(), []);
@@ -449,6 +470,60 @@ export function App({ api }: AppProps) {
     }
   }, [api, adapter, contextRef, tRef, showError]);
 
+  // --- Regelprüfung (Meldungsfenster) ----------------------------------------------------
+  const runRuleCheck = useCallback(
+    (code: RuleCode | null = null): void => {
+      const docState = adapter.state;
+      // immer aktuelles Verbindungsmodell des Adapters, nicht neu berechnen
+      const connectivity = adapter.connectivity;
+      if (docState === null || connectivity === null) return;
+      setRuleCheck({ report: checkProject(docState, connectivity), checked: docState });
+      setRuleSelection(null);
+      setRuleCodeFilter((prev) => ({ code, signal: prev.signal + 1 }));
+      controller?.setRuleMarker(null);
+    },
+    [adapter, controller],
+  );
+
+  const closeRuleCheck = useCallback(() => {
+    setRuleCheck(null);
+    setRuleSelection(null);
+    controller?.setRuleMarker(null);
+  }, [controller]);
+
+  const jumpToRuleMessage = useCallback(
+    (message: RuleMessage): void => {
+      const docState = adapter.state;
+      if (docState === null) return;
+      const targetIndex =
+        ruleSelection?.key === message.key
+          ? ruleSelection.nextTarget % Math.max(1, message.targets.length)
+          : 0;
+      setRuleSelection({ key: message.key, nextTarget: targetIndex + 1 });
+      const jump = resolveJump(docState, message, targetIndex);
+      if (jump === null) {
+        setMessage({ text: tRef.current('ruleCheck.panel.targetGone'), kind: 'info' });
+        return;
+      }
+      if (jump.type === 'potential') {
+        controller?.setRuleMarker(null);
+        setDialog({ type: 'potentials' });
+        return;
+      }
+      if (controller === null) return;
+      const center = controller.revealObject(jump.pageId, jump.objectId, jump.point);
+      if (jump.highlightNet) {
+        controller.highlightNet({ objectId: jump.objectId, connectionId: jump.connectionId });
+      } else {
+        controller.clearNetHighlight();
+      }
+      controller.setRuleMarker(
+        center === null ? null : { pageId: jump.pageId, point: center, severity: message.severity },
+      );
+    },
+    [adapter, controller, ruleSelection, tRef],
+  );
+
   useEffect(
     () =>
       api.document.onMenuCommand(({ command }) => {
@@ -585,8 +660,8 @@ export function App({ api }: AppProps) {
           case 'numberWires':
             if (adapter.state !== null) setDialog({ type: 'numbering' });
             break;
-          default:
-            // checkProject folgt mit T9 (Meldungsfenster).
+          case 'checkProject':
+            runRuleCheck();
             break;
         }
       }),
@@ -600,6 +675,7 @@ export function App({ api }: AppProps) {
       exportLibrary,
       updateSymbolsFromLibrary,
       exportNetlist,
+      runRuleCheck,
     ],
   );
 
@@ -1270,19 +1346,42 @@ export function App({ api }: AppProps) {
             }}
           />
         </div>
-        <main className="workspace" data-testid="workspace">
-          <EditorSurface
-            adapter={adapter}
-            getContext={getContext}
-            callbacks={callbacks}
-            clipboard={clipboard}
-            onController={setController}
-            onLog={(text, context) => {
-              api.log.write('warn', text, context);
-            }}
-          />
-          {open ? null : <p className="empty-hint">{t('project.none')}</p>}
-        </main>
+        <div className="center-column">
+          <main
+            className="workspace"
+            data-testid="workspace"
+            data-rule-marker={status?.ruleMarker ?? ''}
+          >
+            <EditorSurface
+              adapter={adapter}
+              getContext={getContext}
+              callbacks={callbacks}
+              clipboard={clipboard}
+              onController={setController}
+              onLog={(text, context) => {
+                api.log.write('warn', text, context);
+              }}
+            />
+            {open ? null : <p className="empty-hint">{t('project.none')}</p>}
+          </main>
+          {ruleCheck === null || state === null ? null : (
+            <RuleCheckPanel
+              state={state}
+              report={ruleCheck.report}
+              stale={state !== ruleCheck.checked}
+              selectedKey={ruleSelection?.key ?? null}
+              codeFilter={ruleCodeFilter}
+              onSelect={(m) => {
+                if (ruleSelection?.key !== m.key) setRuleSelection({ key: m.key, nextTarget: 0 });
+              }}
+              onJump={jumpToRuleMessage}
+              onRecheck={() => {
+                runRuleCheck();
+              }}
+              onClose={closeRuleCheck}
+            />
+          )}
+        </div>
         <div className="right-column">
           <aside className="properties-panel" aria-label={t('inspector.panelTitle')}>
             <header>
@@ -1304,6 +1403,9 @@ export function App({ api }: AppProps) {
         project={project}
         controller={controller}
         message={message}
+        onOpenEnds={() => {
+          runRuleCheck('wire.openEnd');
+        }}
         onDismissMessage={() => {
           setMessage(null);
         }}
