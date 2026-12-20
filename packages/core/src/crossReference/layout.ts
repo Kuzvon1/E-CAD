@@ -164,6 +164,11 @@ export function contactMirrorColumnWidth(
   return Math.max(C.mirrorColumnWidth, Math.ceil(widest + 2 * MirrorTextPadding));
 }
 
+/** Stabile Aufteilung einer Spiegelspalte: Wechslerteile vor den übrigen Kontakten. */
+function changeoversFirst(entries: readonly ContactMirrorEntry[]): ContactMirrorEntry[] {
+  return [...entries.filter((e) => e.changeover), ...entries.filter((e) => !e.changeover)];
+}
+
 /**
  * Kontaktspiegel (ADR 0027): waagerechte Kopflinie über beide Spalten, Mittellinie auf `centerX`,
  * Schließer links (rechtsbündig an der Mittellinie), Öffner rechts (linksbündig), Block Hauptkontakte
@@ -182,7 +187,11 @@ function layoutMirror(
   b.line(centerX - width, top, centerX + width, top);
   blocks.forEach((block, i) => {
     if (i > 0) b.line(centerX - width, y, centerX + width, y);
-    const rows = Math.max(block.no.length, block.nc.length);
+    // Wechsler zuerst: Schließer- und Öffnerteil stehen in derselben Zeile (IEC 61082, M4 Review S1).
+    // Je Spalte gibt es gleich viele Wechslerteile; die übrigen Einträge behalten ihre Reihenfolge.
+    const no = changeoversFirst(block.no);
+    const nc = changeoversFirst(block.nc);
+    const rows = Math.max(no.length, nc.length);
     const row = (entries: readonly ContactMirrorEntry[], x: number, hAlign: TextHAlign): void => {
       entries.forEach((e, r) => {
         b.text(
@@ -199,8 +208,8 @@ function layoutMirror(
         );
       });
     };
-    row(block.no, centerX - MirrorTextPadding, 'right');
-    row(block.nc, centerX + MirrorTextPadding, 'left');
+    row(no, centerX - MirrorTextPadding, 'right');
+    row(nc, centerX + MirrorTextPadding, 'left');
     y += rows * C.lineSpacing;
   });
   b.line(centerX, top, centerX, y);

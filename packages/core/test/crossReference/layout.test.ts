@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type {
+  ContactMirror,
+  ContactMirrorEntry,
   ContinuationObject,
+  CrossReferenceModel,
+  CrossReferenceTarget,
   DocumentState,
   SymbolInstanceObject,
   SymbolRotation,
@@ -82,10 +86,10 @@ describe('Layout Querverweise (T3-4)', () => {
         '1 2 /3.1',
         '3 4 /3.1',
         '5 6 /3.1',
-        '13 14 /5.3',
         '31 34 =A2/1.2',
+        '13 14 /5.3',
       ]);
-      expect(right.map((t) => t.content)).toEqual(['21 22 /7.1', '31 32 =A2/1.2']);
+      expect(right.map((t) => t.content)).toEqual(['31 32 =A2/1.2', '21 22 /7.1']);
       expect(Number.isInteger(layout.bounds.minX) && Number.isInteger(layout.bounds.maxY)).toBe(
         true,
       );
@@ -207,6 +211,99 @@ describe('Layout Querverweise (T3-4)', () => {
       auxiliary: { no: mirror.auxiliary.no.slice(0, 1), nc: [] },
     };
     expect(contactMirrorColumnWidth(short, metrics)).toBe(C.mirrorColumnWidth);
+  });
+});
+
+describe('Kontaktspiegel: Wechsler in einer Zeile (M4 Review S1)', () => {
+  type Kind = 'NO' | 'NC' | 'CO';
+  const target = (i: number): CrossReferenceTarget => ({
+    objectId: `t${String(i)}`,
+    pageId: 'p',
+    text: `/9.${String(i)}`,
+  });
+
+  /** Spiegel eines Hilfsstromblocks aus Polen in Darstellungsreihenfolge (wie `buildMirror`). */
+  function mirrorOf(kinds: readonly Kind[]): ContactMirror {
+    const no: ContactMirrorEntry[] = [];
+    const nc: ContactMirrorEntry[] = [];
+    kinds.forEach((k, i) => {
+      const t = target(i + 1);
+      const n = String(i + 1);
+      const e = (kind: 'NO' | 'NC', changeover: boolean, names: string[]): ContactMirrorEntry => ({
+        kind,
+        circuit: 'auxiliary',
+        changeover,
+        connectionNames: names,
+        target: t,
+      });
+      if (k === 'CO') {
+        no.push(e('NO', true, [`${n}1`, `${n}4`]));
+        nc.push(e('NC', true, [`${n}1`, `${n}2`]));
+      } else if (k === 'NO') no.push(e('NO', false, [`${n}3`, `${n}4`]));
+      else nc.push(e('NC', false, [`${n}1`, `${n}2`]));
+    });
+    return { main: { no: [], nc: [] }, auxiliary: { no, nc } };
+  }
+
+  /** Spiegel der Spule im Golden-Dokument durch `mirror` ersetzt; Zeilen als [links, rechts]. */
+  function rows(mirror: ContactMirror) {
+    const s = golden();
+    const coil = instanceByKey(s, 'test.xref.coil', 3);
+    const real = computeCrossReferences(s);
+    const model: CrossReferenceModel = {
+      pathLayouts: real.pathLayouts,
+      devices: real.devices,
+      continuations: real.continuations,
+      potentialConnectors: real.potentialConnectors,
+      getLocation: (id) => real.getLocation(id),
+      getObjectReferences: (id) =>
+        id === coil.id
+          ? { objectId: id, kind: 'deviceMain', targets: [], overflow: 0, contactMirror: mirror }
+          : real.getObjectReferences(id),
+    };
+    const layout = def(layoutCrossReferences(s, model, coil.id, metrics));
+    const ys = [...new Set(layout.texts.map((t) => t.position.y))].sort((a, b) => a - b);
+    const at = (y: number, hAlign: 'left' | 'right') =>
+      layout.texts.find((t) => t.position.y === y && t.hAlign === hAlign)?.content ?? null;
+    // Hit-Test-Bereiche folgen den Texten (gleiche Reihenfolge und Ziele)
+    expect(layout.hitRegions).toHaveLength(layout.texts.length);
+    for (const [i, t] of layout.texts.entries()) {
+      const r = def(layout.hitRegions[i]);
+      expect(r.box.minY <= t.position.y && t.position.y <= r.box.maxY).toBe(true);
+    }
+    return { layout, model, state: s, rows: ys.map((y) => [at(y, 'right'), at(y, 'left')]) };
+  }
+
+  it('2 NO + 1 CO: Wechslerteile in Zeile 1, Schließer darunter', () => {
+    const { rows: r } = rows(mirrorOf(['NO', 'NO', 'CO']));
+    expect(r).toEqual([
+      ['31 34 /9.3', '31 32 /9.3'],
+      ['13 14 /9.1', null],
+      ['23 24 /9.2', null],
+    ]);
+  });
+
+  it('1 NO + 2 NC + 1 CO: Wechsler zuerst, übrige Schließer/Öffner in alter Reihenfolge', () => {
+    const { rows: r } = rows(mirrorOf(['NC', 'NO', 'CO', 'NC']));
+    expect(r).toEqual([
+      ['31 34 /9.3', '31 32 /9.3'],
+      ['23 24 /9.2', '11 12 /9.1'],
+      [null, '41 42 /9.4'],
+    ]);
+  });
+
+  it('nur Wechsler: jeder Wechsler in einer eigenen Zeile, beide Teile nebeneinander', () => {
+    const { rows: r, layout, model, state } = rows(mirrorOf(['CO', 'CO']));
+    expect(r).toEqual([
+      ['11 14 /9.1', '11 12 /9.1'],
+      ['21 24 /9.2', '21 22 /9.2'],
+    ]);
+    // Hit-Test: Mitte jedes Teils trifft das Ziel seines Wechslers
+    const pageId = def(state.pageObjects.get(layout.objectId)).pageId;
+    for (const reg of layout.hitRegions) {
+      const center = { x: (reg.box.minX + reg.box.maxX) / 2, y: (reg.box.minY + reg.box.maxY) / 2 };
+      expect(hitTestCrossReference(state, model, pageId, center, 0, metrics)).toEqual(reg.target);
+    }
   });
 });
 
