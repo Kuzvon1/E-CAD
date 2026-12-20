@@ -1,13 +1,28 @@
 # Status
 
-Stand: 2026-12-20 – M3 abgeschlossen (Reviewer-Freigabe unter Bedingungen, Bedingungen erfüllt; `pnpm run ci` zweimal hintereinander grün).
+Stand: 2026-12-20 – M4 abgeschlossen (Reviewer-Freigabe unter Bedingungen, Bedingungen S1/S2 erfüllt; `pnpm run ci` grün).
 
 ## Aktueller Meilenstein
-M4 – Querverweise und Pfade (nicht begonnen). Jeder Meilenstein läuft in einer frischen Orchestrator-Sitzung mit eigenem Thread (Anwender, 2026-12-19).
+M5 – Klemmen, Stecker, Kabel (nicht begonnen). Jeder Meilenstein läuft in einer frischen Orchestrator-Sitzung mit eigenem Thread (Anwender, 2026-12-19).
 
 ## Nächster Schritt
-1. Neue Orchestrator-Sitzung liest CLAUDE.md, ROADMAP, FEATURES, ARCHITECTURE, STATUS und die ADRs (neu: 0018–0024).
-2. architect-Agent plant M4 (Strompfade/Pfadraster, Querverweise Spule↔Kontakte, Kontaktspiegel, Navigation). Das Verbindungsmodell aus M3 (`packages/core/src/connectivity`) und `revealObject`/`highlightNet` im EditorController sind die Grundlage. Offene Review-Punkte M6–M10 (unten) bei der Planung berücksichtigen.
+1. Neue Orchestrator-Sitzung liest CLAUDE.md, ROADMAP, FEATURES, ARCHITECTURE, STATUS und die ADRs (neu: 0025–0027).
+2. architect-Agent plant M5 (Klemmenleisten, Steckverbinder, Kabel, Klemmen-/Kabelplan, Verbindungsliste). Grundlage: Verbindungsmodell aus M3, Querverweise aus M4 (`packages/core/src/crossReference`, Kontaktpole in `rules/contactPoles.ts`). Offene Review-Punkte aus M4 (N1, N6, N7, N9, N10, N11) und M3 (M6–M10) bei der Planung berücksichtigen.
+
+## Was M4 liefert
+- `packages/core`:
+  - Strompfade (ADR 0025): Pfad = Spalte der Feldeinteilung des Rahmens, optional feste Spaltenzahl `zones.columnCount` in der Schriftfeldvorlage; `computePagePaths`, `getPathAt`, Pfadreferenz `/5.3` (Struktur nur bei Abweichung, z. B. `=A2/5.3`). Platzhalter `{column}` der Leitungsnummerierung nutzt dieselbe Funktion.
+  - Kontaktpole (ADR 0026): Tabelle Haupt-/Hilfsstrom je Funktionsart, Einstufung über Anschlussbezeichnung, Wechsler `[gemeinsam, Schließer, Öffner]`, `contact.power.nc` als Hauptstrom-Öffner (Fachprüfung A2 gelöst).
+  - Querverweismodell und inkrementelle Engine (ADR 0026): vollständig abgeleitet, nie gespeichert; meldet geänderte Objekte auch auf anderen Seiten; Spule ↔ Kontakte, Haupt- ↔ Nebendarstellung, Unterbrechungsstellen und Potenzialverbinder mit Gegenort; Property-Test (500 Schritte) gegen vollständige Berechnung.
+  - Kontaktspiegel (ADR 0027): Tabelle unter der Spule, Haupt- und Hilfskontakte getrennt, Wechsler zeilengleich, Spaltenbreite aus Textbreite, Modi Tabelle/Liste/Aus.
+  - Eigenschaftenfenster (Gruppe Querverweise), Navigator mit Seite.Pfad, Regel `device.secondaryWithoutMain` (info).
+- `packages/db`: Migration 5 (Layer `crossReferences`, Projekteinstellungen `crossReferences`), v1–v4 öffnen verlustfrei mit Backup, Einstellungen ladetolerant.
+- `packages/symbols`: Platzhalter `crossReference` an 87 Symbolen, `contactKind` für LS-/FI-/Haupt-/Lasttrennschalter, Motorschutzschalter, Überlastrelais, SPS-Relais; Pol-Test über die ganze Bibliothek.
+- `packages/render`: Querverweis-Items auf eigenem Layer (ausblendbar, Symbol-Hüllkörper unverändert), inkrementelle Aktualisierung, Overlay Hover und Sprungmarke, Golden Seiten 3/5/7.
+- `apps/desktop`: Querverweise live, Doppelklick springt zum Ziel (mit Sprungmarke), Verlauf Zurück/Vor (Alt+←/→), „Querverweis folgen“ mit Zielauswahl, Projekteinstellungen „Querverweise“, Hover-Hinweis in der Statusleiste, inkrementeller Klickbereich-Index.
+- Abnahme ROADMAP: Spule auf Seite 3, Kontakte auf Seite 5/7 – Querverweise werden live aktualisiert, belegt in core (Abnahmetest a–g inkl. Verschieben, Löschen, Undo/Redo, Neuzuordnen, Umnummerieren, Ausschneiden/Einfügen), render (Golden, inkrementell) und E2E (G1–G3, m4qa).
+- Tests: 2132 Vitest-Tests (124 Dateien), 57 Playwright-E2E-Tests.
+- Leistung (ohne GPU): Querverweise vollständig 5000 Symbole ≈ 14 ms, inkrementell ≈ 0,6 ms, Zusatz beim Verschieben von 50 Symbolen ≈ 1,4 ms; Perf-Seite mit 2000 Querverweis-Items Zeichenzeit mit LOD ≈ 6 ms; erster Hover nach Commit 0,15 ms.
 
 ## Was M3 liefert
 - `packages/core`:
@@ -85,10 +100,30 @@ M4 – Querverweise und Pfade (nicht begonnen). Jeder Meilenstein läuft in eine
 - Kanonische Netzlisten sind von Prettier ausgenommen (`.prettierignore`), weil sie bytegleich verglichen werden.
 - Zeitmessungen in Unit-Tests werten den besten von mehreren Läufen, Budgets bleiben unverändert (sonst lastabhängig rot).
 
+- M4 (2026-12-20): Strompfad = Spalte der Feldeinteilung, Format `/5.3` mit Struktur nur bei Abweichung, Querverweise nie gespeichert, Kontaktspiegel als Tabelle, Migration 5 additiv (eigener Layer, Einstellungen). Standardvorlage bleibt bei 8 Pfaden auf A3 (Anwender, 2026-12-20).
+- Hauptbahnen von Überlastrelais, LS-, FI- und Hauptschaltern als Hauptstrom-Schließer geführt, damit angebaute Geräte im Kontaktspiegel erscheinen (fachlich offen, Review N7).
+- Wahlschalter mit mehreren Stellungen ohne Pole, weil gemischte Pole je Symbol noch nicht abbildbar sind.
+- Querverweis an waagerechten Unterbrechungsstellen am Seitenrand steht unter der Beschriftung statt außerhalb des Rahmens.
+
 ## Offene Fragen an den Anwender
 - Kennbuchstaben gegen die Norm gegenprüfen (nicht blockierend): Die Zweibuchstaben-Codes der Schutzgeräte wurden vom Reviewer korrigiert (Überspannung FA, Fehlerstrom FB, Überstrom FC); LS-Schalter einbuchstabig Q, zweibuchstabig FC, Motorschutzschalter QA – uneinheitlich, aber vertretbar. Außerdem Zeitmarken und Vor-/Nacheilmarken der Kontakte (Fachprüfung H4–H6) und die Form des Lasttrennschalters (A7).
 
 ## Offene Punkte (nicht blockierend)
+### Aus M4 (Review `docs/reviews/M4-review.md`)
+- N1 (render/Contract): Querverweis-Items per WeakSet markiert; additives Contract-Feld (z. B. `DisplayItem.role`) einführen.
+- N2: Hit-Test-Logik doppelt in Desktop und core; core-Variante mit vorberechneten Layouts anbieten.
+- N5: Mehrere Hauptdarstellungen eines Geräts werden still sortiert; ggf. Regel `device.multipleMain`.
+- N6 (Norm): Pfadreferenz mehrdeutig, wenn der Zielseite der abweichende Strukturknoten fehlt.
+- N7 (Norm): Thermische Strombahnen des Überlastrelais als Schließer im Spiegel – mit standards-expert klären.
+- N9: Offset des Kontaktspiegels dreht beim Drehen der Spule mit, der Spiegel bleibt aufrecht.
+- N10: Projektübergreifendes Einfügen von Spule und Kontakt nacheinander ergibt zwei Betriebsmittel.
+- N11: Randregel für Querverweise nur bei waagerechten Verbindern.
+- N12: Zeichenzeit mit Querverweisen steigt (Perf-Seite ohne LOD 13 → 21 ms); bei der LOD-Bündelung (M7) mitnehmen.
+- Feld „Strompfade“ im Seitendialog (P2) fehlt; `columnCount` nur über Vorlagendatei.
+- Reparierte Querverweis-Einstellungen werden erst beim nächsten Ändern zurückgeschrieben (Warnung bei jedem Öffnen).
+- Wahlschalter mit gemischten Polen (`contactKind` je Potenzialdurchgang) fehlt.
+- Trefferradius für Querverweise 2 px statt 6 px (enge Spiegelzeilen); ggf. abstimmen.
+- Strg+Z bei Fokus in einem Eingabefeld des Eigenschaftenfensters wirkt dort statt im Dokument (vorhandenes Verhalten).
 ### Aus M3 (Review `docs/reviews/M3-review.md`)
 - M6 (desktop): ganzer React-Baum rendert bei jedem Zoom-Frame neu; Zoom/Cursor nur in der Statusleiste abonnieren.
 - M7 (render): LOD-Zeichnung bündeln (≈ 20 000 Canvas-Operationen je Bild) – größter Hebel für > 30 fps.

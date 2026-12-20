@@ -51,9 +51,11 @@ Status: ☐ offen · ◐ in Arbeit · ☑ fertig. Priorität: P0 Kern, P1 wichti
 ## Querverweise und Pfade
 | Feature | Prio | MS | Status |
 |---|---|---|---|
-| Strompfade und Pfadraster | P0 | M4 | ☐ |
-| Automatische Querverweise Spule↔Kontakte | P0 | M4 | ☐ |
-| Kontaktspiegel, Navigation per Klick | P1 | M4 | ☐ |
+| Strompfade und Pfadraster | P0 | M4 | ☑ |
+| Automatische Querverweise Spule↔Kontakte | P0 | M4 | ☑ |
+| Kontaktspiegel, Navigation per Klick | P1 | M4 | ☑ |
+
+Hinweis M4: Feld „Strompfade“ im Seitendialog (P2) fehlt noch; die Spaltenzahl lässt sich bisher nur über die Schriftfeldvorlage (`zones.columnCount`, Import) einstellen.
 
 ## Klemmen, Stecker, Kabel
 | Feature | Prio | MS | Status |

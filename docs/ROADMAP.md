@@ -29,7 +29,7 @@ Jeder Meilenstein hat Abnahmekriterien. Fertig heißt: alle Kriterien erfüllt, 
 - Regelprüfung (Basis): offene Anschlüsse, Kurzschluss zwischen Potenzialen, Doppel-BMK
 - **Abnahme:** Netzliste eines Beispielprojekts (Motorstarter mit Schütz, Überlast, Steuerstromkreis) stimmt gegen erwartetes JSON
 
-## M4 – Querverweise und Pfade
+## M4 – Querverweise und Pfade ✅ (2026-12-20)
 - Strompfade, Pfadraster, Pfadnummern
 - Automatische Querverweise: Spule ↔ Kontakte (Schließer, Öffner, Wechsler), Anzeige am Symbol, Navigation per Klick
 - Mehrteilige Betriebsmittel (Hauptstrom, Steuerstrom), Kontaktspiegel
