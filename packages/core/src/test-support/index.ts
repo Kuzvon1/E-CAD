@@ -13,3 +13,4 @@ export * from './goldenDevices';
 export * from './goldenWiring';
 export * from './testSymbols';
 export * from './circuits';
+export * from './goldenCrossReference';

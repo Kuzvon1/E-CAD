@@ -25,12 +25,21 @@ import {
   buildGoldenDeviceDocument,
   buildGoldenWiringDocument,
   buildGoldenDocument,
+  buildGoldenCrossReferenceDocument,
   createRng,
   createSequentialIdGenerator,
   generateRandomChangeSet,
 } from '@ecad/core/test-support';
 import { createProjectStore } from '../src/index';
-import { inspectDb, listDir, makeTempDir, removeDir, storeOptions } from './helpers';
+import {
+  inspectDb,
+  listDir,
+  makeTempDir,
+  memoryLogger,
+  removeDir,
+  storeOptions,
+  type LogEntry,
+} from './helpers';
 
 const fixtures = resolve(dirname(fileURLToPath(import.meta.url)), 'fixtures');
 const v1Fixture = join(fixtures, 'schema-v1.ecad');
@@ -983,5 +992,161 @@ describe('Leitungen und Potenziale (Schema v4)', () => {
     expect(await readFile(join(root, 'v4.v4-backup.ecad'))).toEqual(original);
     expect(inspectDb(path).userVersion).toBe(5);
     await session.close();
+  });
+});
+
+describe('Querverweise (Schema v5, M4)', () => {
+  const v5Fixture = join(fixtures, 'schema-v5.ecad');
+
+  it('Neu: 11 Layer inkl. crossReferences, settings.crossReferences = Standard', async () => {
+    const session = await newSession();
+    const snapshot = await loaded(session);
+    expect(snapshot.layers).toHaveLength(11);
+    expect(snapshot.layers.find((l) => l.builtinKey === 'crossReferences')).toEqual(
+      buildEmptySnapshot().layers.find((l) => l.builtinKey === 'crossReferences'),
+    );
+    expect(snapshot.settings.crossReferences).toEqual(DefaultCrossReferenceSettings);
+    expect(session.getSchemaVersion()).toBe(5);
+    await session.close();
+  });
+
+  it('Fixture schema-v5 (eingefroren): öffnet ohne Migration, Snapshot-JSON stimmt', async () => {
+    const path = join(root, 'v5.ecad');
+    await copyFile(v5Fixture, path);
+    const { session, migration } = await openSession(path);
+    expect(migration).toBeNull();
+    const expected = JSON.parse(
+      await readFile(join(fixtures, 'schema-v5.snapshot.json'), 'utf8'),
+    ) as DocumentSnapshot;
+    expect(normalized(await loaded(session))).toBe(normalized(expected));
+    // Die eingefrorene Fixture entspricht weiterhin dem Golden-Dokument aus core.
+    expect(normalized(expected)).toBe(normalized(buildGoldenCrossReferenceDocument()));
+    expect(inspectDb(v5Fixture).userVersion).toBe(5);
+    await session.close();
+  });
+
+  it('Roundtrip buildGoldenCrossReferenceDocument: speichern, öffnen, kanonisch gleich', async () => {
+    const session = await newSession();
+    const base = await loaded(session);
+    const golden = buildGoldenCrossReferenceDocument();
+    const w = await session.applyChanges({
+      sessionId: session.sessionId,
+      baseRevision: session.getRevision(),
+      changeSet: diffChangeSet(base, golden),
+    });
+    expect(w.ok).toBe(true);
+    const path = join(root, 'xref.ecad');
+    expect((await session.saveAs(path)).ok).toBe(true);
+    await session.close();
+    const reopened = await openSession(path);
+    expect(reopened.migration).toBeNull();
+    expect(normalized(await loaded(reopened.session))).toBe(normalized(golden));
+    await reopened.session.close();
+  });
+
+  it('Einstellungen ändern (contactMirror list, maxTargetsPerText 20): gespeichert und wieder geladen', async () => {
+    const path = join(root, 'set.ecad');
+    await copyFile(v5Fixture, path);
+    const { session } = await openSession(path);
+    const before = await loaded(session);
+    const after = {
+      ...before.settings,
+      crossReferences: {
+        ...before.settings.crossReferences,
+        contactMirror: 'list' as const,
+        maxTargetsPerText: 20,
+      },
+    };
+    const w = await session.applyChanges({
+      sessionId: session.sessionId,
+      baseRevision: session.getRevision(),
+      changeSet: {
+        changes: [{ kind: 'settings', id: 'settings', before: before.settings, after }],
+      },
+    });
+    expect(w.ok).toBe(true);
+    const bad = await session.applyChanges({
+      sessionId: session.sessionId,
+      baseRevision: session.getRevision(),
+      changeSet: {
+        changes: [
+          {
+            kind: 'settings',
+            id: 'settings',
+            before: after,
+            after: {
+              ...after,
+              crossReferences: { ...after.crossReferences, maxTargetsPerText: 0 },
+            },
+          },
+        ],
+      },
+    });
+    expect(!bad.ok && bad.error.code).toBe('INVALID_DOCUMENT_CHANGE');
+    expect((await session.save()).ok).toBe(true);
+    await session.close();
+    const reopened = await openSession(path);
+    expect((await loaded(reopened.session)).settings).toEqual(after);
+    await reopened.session.close();
+  });
+
+  it('ladetolerant: fehlende Felder/unbekannte Werte in crossReferences → Standard, Datei öffnet, Warnung', async () => {
+    const path = join(root, 'tolerant.ecad');
+    await copyFile(v5Fixture, path);
+    const db = new DatabaseSync(path);
+    db.prepare(
+      `UPDATE project_settings SET data = json_set(json_remove(data, '$.crossReferences.maxTargetsPerText'), '$.crossReferences.contactMirror', 'grid', '$.crossReferences.futureOption', 1, '$.crossReferences.continuations', 'off') WHERE id = 1`,
+    ).run();
+    db.close();
+    const logs: LogEntry[] = [];
+    const r = await createProjectStore(storeOptions(root, { logger: memoryLogger(logs) })).open(
+      path,
+    );
+    if (!r.ok) throw new Error(JSON.stringify(r.error));
+    const snap = await loaded(r.value.session);
+    expect(snap.settings.crossReferences).toEqual({
+      ...DefaultCrossReferenceSettings,
+      continuations: 'off',
+    });
+    const warnings = logs
+      .filter((l) => l.level === 'warn' && l.message === 'project settings repaired on load')
+      .map((l) => l.context?.['warning']);
+    expect(warnings).toEqual([
+      'settings.crossReferences.futureOption: unknownField',
+      'settings.crossReferences.contactMirror: invalid',
+      'settings.crossReferences.maxTargetsPerText: missing',
+    ]);
+    // Andere Projektdaten unverändert
+    expect(normalized({ ...snap, settings: buildGoldenCrossReferenceDocument().settings })).toBe(
+      normalized(buildGoldenCrossReferenceDocument()),
+    );
+    await r.value.session.close();
+  });
+
+  it('ladetolerant: settings ohne Gruppe crossReferences öffnet mit Standard', async () => {
+    const path = join(root, 'nogroup.ecad');
+    await copyFile(v5Fixture, path);
+    const db = new DatabaseSync(path);
+    db.prepare(
+      "UPDATE project_settings SET data = json_remove(data, '$.crossReferences') WHERE id = 1",
+    ).run();
+    db.close();
+    const { session } = await openSession(path);
+    expect((await loaded(session)).settings.crossReferences).toEqual(DefaultCrossReferenceSettings);
+    await session.close();
+  });
+
+  it('andere Einstellungsgruppen bleiben streng: ungültiger Wert → FILE_CORRUPT', async () => {
+    const path = join(root, 'strict.ecad');
+    await copyFile(v5Fixture, path);
+    const db = new DatabaseSync(path);
+    db.prepare(
+      "UPDATE project_settings SET data = json_set(data, '$.wires.junctionStyle', 'grid') WHERE id = 1",
+    ).run();
+    db.close();
+    const r = await createProjectStore(storeOptions(root)).open(path);
+    const err = r.ok ? await r.value.session.loadDocument() : r;
+    expect(!err.ok && err.error.code).toBe('FILE_CORRUPT');
+    if (r.ok) await r.value.session.close();
   });
 });
