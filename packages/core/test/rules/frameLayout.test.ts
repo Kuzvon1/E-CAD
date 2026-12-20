@@ -104,3 +104,57 @@ describe('computeFrameLayout', () => {
     expect(() => computeFrameLayout(1000, 29700, frame, titleBlock)).toThrow(RangeError);
   });
 });
+
+describe('computeFrameLayout – feste Spaltenzahl (zones.columnCount, M4)', () => {
+  const withCount = (columnCount: number): FrameDefinition => ({
+    ...frame,
+    zones: { targetSize: 5000, stripWidth: 500, textHeight: 250, columnCount },
+  });
+  const A3w = PageFormats.A3.height;
+  const A3h = PageFormats.A3.width;
+
+  it('A3 quer mit 10: zehn gleich breite Spalten, Zeilen unverändert', () => {
+    const l = computeFrameLayout(A3w, A3h, withCount(10), titleBlock);
+    const cols = l.zones?.columns ?? [];
+    expect(cols.map((c) => c.label)).toEqual(['1', '2', '3', '4', '5', '6', '7', '8', '9', '10']);
+    // Innenbreite 38 500 → je 3 850 exakt
+    expect(l.inner.width).toBe(38500);
+    expect(cols.map((c) => c.end - c.start)).toEqual(Array<number>(10).fill(3850));
+    expect(cols[0]?.start).toBe(l.inner.x);
+    expect(cols.at(-1)?.end).toBe(l.inner.x + l.inner.width);
+    expect(l.zones?.rows).toEqual(A3l.zones?.rows);
+  });
+
+  const cases: readonly { count: number; widths: readonly number[] }[] = [
+    { count: 1, widths: [38500] },
+    { count: 3, widths: [12833, 12834, 12833] },
+    { count: 7, widths: [5500, 5500, 5500, 5500, 5500, 5500, 5500] },
+    { count: 9, widths: [4278, 4278, 4277, 4278, 4278, 4278, 4277, 4278, 4278] },
+  ];
+  for (const { count, widths } of cases) {
+    it(`A3 quer mit ${count} Spalten (auch ungerade): Rundung exakt, lückenlos`, () => {
+      const cols = computeFrameLayout(A3w, A3h, withCount(count), titleBlock).zones?.columns ?? [];
+      expect(cols.map((c) => c.end - c.start)).toEqual(widths);
+      expect(widths.reduce((a, b) => a + b, 0)).toBe(38500);
+      cols.forEach((c, i) => {
+        if (i > 0) expect(c.start).toBe(cols[i - 1]?.end);
+        expect(c.center).toBe(Math.floor((c.start + c.end) / 2));
+      });
+    });
+  }
+
+  it('ohne Feld: Ergebnis wie M3 (gerade Teilung aus Zielweite)', () => {
+    const l = computeFrameLayout(A3w, A3h, frame, titleBlock);
+    expect(l).toEqual(A3l);
+    expect(l.zones?.columns).toHaveLength(8);
+  });
+
+  it('100 Spalten erlaubt, 0 / 101 / 1,5 / negativ → RangeError', () => {
+    expect(computeFrameLayout(A3w, A3h, withCount(100), titleBlock).zones?.columns).toHaveLength(
+      100,
+    );
+    for (const bad of [0, 101, 1.5, -3, Number.NaN]) {
+      expect(() => computeFrameLayout(A3w, A3h, withCount(bad), titleBlock)).toThrow(RangeError);
+    }
+  });
+});

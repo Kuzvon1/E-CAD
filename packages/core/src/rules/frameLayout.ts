@@ -1,3 +1,4 @@
+import { CrossReferenceLimits } from '../contracts/crossReference';
 import type { Coord, Point, Size } from '../contracts/geometry';
 import type { FrameDefinition } from '../contracts/titleBlock';
 
@@ -12,6 +13,11 @@ import type { FrameDefinition } from '../contracts/titleBlock';
  * - Vereinfachung: Die Norm schreibt feste Teilungen je Blattformat vor; hier gilt stattdessen
  *   die Zielweite aus der Vorlage, Anzahl = Länge / Zielweite, auf eine gerade Zahl gerundet (ISO 5457), mindestens 2, und alle
  *   Felder einer Seite sind (bis auf Rundung auf 1/100 mm) gleich breit.
+ * - M4 (ADR 0025): Die Spalten sind zugleich die Strompfade. Ist in der Vorlage `zones.columnCount`
+ *   gesetzt, gilt genau diese Spaltenzahl (auch ungerade, z. B. 10 Pfade auf A3 quer); die Zeilen
+ *   folgen weiter der Zielweite. Feste Pfadzahlen je Blatt sind in der Schaltplanpraxis üblich
+ *   (Orientierung IEC 61082: Blatt in nummerierte Strompfade geteilt); die gerade Teilung nach
+ *   ISO 5457 tritt dafür zurück.
  */
 
 export interface Rect {
@@ -78,7 +84,8 @@ function requireInt(name: string, value: number, min: number): void {
 /**
  * Berechnet Rahmenlinien, Feldeinteilung und Schriftfeld-Ursprung. Reine Funktion, alle Werte
  * ganzzahlig (1/100 mm). Wirft `RangeError` bei nicht ganzzahligen/negativen Eingaben oder wenn
- * der Rahmen kein positives Innenmaß mehr hat (Eingaben werden vorher von core validiert).
+ * der Rahmen kein positives Innenmaß mehr hat; ebenso bei `zones.columnCount` außerhalb
+ * `CrossReferenceLimits.columnCountMin..columnCountMax` (Eingaben werden vorher von core validiert).
  * Anzahl der Felder bezieht sich auf die Länge der inneren Rahmenlinie; Trennlinien laufen quer
  * durch den Beschriftungsstreifen. Bei sehr kleinen Rahmen bleibt es bei
  * zwei Feldern, die dann schmaler als die Zielweite sind.
@@ -99,6 +106,14 @@ export function computeFrameLayout(
   if (z) {
     requireInt('zones.targetSize', z.targetSize, 1);
     requireInt('zones.stripWidth', z.stripWidth, 0);
+    if (z.columnCount !== undefined) {
+      requireInt('zones.columnCount', z.columnCount, CrossReferenceLimits.columnCountMin);
+      if (z.columnCount > CrossReferenceLimits.columnCountMax) {
+        throw new RangeError(
+          `computeFrameLayout: zones.columnCount muss <= ${CrossReferenceLimits.columnCountMax} sein (war ${z.columnCount})`,
+        );
+      }
+    }
   }
   const outer: Rect = {
     x: m.left,
@@ -127,7 +142,9 @@ export function computeFrameLayout(
     outer,
     inner,
     zones: {
-      columns: split(inner.x, inner.width, count(inner.width), (i) => String(i + 1)),
+      columns: split(inner.x, inner.width, z.columnCount ?? count(inner.width), (i) =>
+        String(i + 1),
+      ),
       rows: split(inner.y, inner.height, count(inner.height), zoneRowLabel),
     },
     titleBlockOrigin,
