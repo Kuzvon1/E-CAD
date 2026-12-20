@@ -234,7 +234,7 @@ async function expectPreview(page: Page, hash: string, count: number): Promise<v
 async function exportFile(
   app: ElectronApplication,
   page: Page,
-  testId: 'report-export-csv' | 'report-export-pdf',
+  testId: 'report-export-csv' | 'report-export-pdf' | 'report-export-schematic-pdf',
   path: string,
 ): Promise<Buffer> {
   await stubSavePath(app, path);
@@ -353,6 +353,13 @@ test('M5 G3: Klemmenplan und Kabelplan – Vorschau, Export CSV/PDF, live neu be
     const std = await exportFile(app, page, 'report-export-csv', join(dir, 'Klemmenplan-std.csv'));
     expect(std[0]).not.toBe(0xef);
     expect(std.toString('utf8').split('\r\n')[0]).toContain('Klemmenleiste,');
+
+    // P2: Schaltplanseiten als PDF über denselben Kanal
+    const schematic = inspectPdf(
+      await exportFile(app, page, 'report-export-schematic-pdf', join(dir, 'Schaltplan.pdf')),
+    );
+    expect(schematic.pages).toBe(2);
+    expect(schematic.texts.some((t) => t.includes('-K1'))).toBe(true);
 
     await page.getByTestId('report-close').click();
     await expect(page.getByTestId('report-window')).toHaveCount(0);

@@ -1554,6 +1554,9 @@
       "exportCsvTitle": "Export report as CSV",
       "filterPdf": "PDF document",
       "filterCsv": "CSV file"
-    }
+    },
+    "exportSchematicPdf": "Schematic as PDF…",
+    "exportSchematicPdfHint": "Export all schematic pages of the project as PDF",
+    "schematicTitle": "Schematic"
   }
 }

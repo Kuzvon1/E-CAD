@@ -26,6 +26,7 @@ import { ReportPreviewCanvas } from './ReportPreviewCanvas';
 import {
   buildCsvExportRequest,
   buildPdfExportRequest,
+  buildSchematicPdfRequest,
   reportFilterOptions,
 } from './reportPipeline';
 import { ReportSession, type ReportDocumentSource } from './ReportSession';
@@ -125,7 +126,7 @@ export function ReportWindow({ api, adapter, projectInfo, onError }: ReportWindo
   }, []);
 
   const exportReport = useCallback(
-    async (format: 'pdf' | 'csv') => {
+    async (format: 'pdf' | 'csv' | 'schematic') => {
       const input = session.input();
       const snap = session.getSnapshot();
       if (input === null || snap.preview === null || !hasReportApi(api)) return;
@@ -133,19 +134,26 @@ export function ReportWindow({ api, adapter, projectInfo, onError }: ReportWindo
       setStatus(null);
       try {
         const result =
-          format === 'pdf'
-            ? await api.reports.exportPdf(buildPdfExportRequest(input, snap.preview))
-            : await api.reports.exportCsv(
-                buildCsvExportRequest(
-                  input,
-                  { kind: snap.kind, deviceIds: snap.deviceIds },
-                  dialectRef.current,
-                ),
-              );
+          format === 'schematic'
+            ? await api.reports.exportPdf(
+                buildSchematicPdfRequest(input, contextRef.current.t('reports.schematicTitle')),
+              )
+            : format === 'pdf'
+              ? await api.reports.exportPdf(buildPdfExportRequest(input, snap.preview))
+              : await api.reports.exportCsv(
+                  buildCsvExportRequest(
+                    input,
+                    { kind: snap.kind, deviceIds: snap.deviceIds },
+                    dialectRef.current,
+                  ),
+                );
         if (result.ok) {
           setStatus(
             contextRef.current.t('reports.exported', {
-              name: contextRef.current.t(`reports.kinds.${snap.kind}`),
+              name:
+                format === 'schematic'
+                  ? contextRef.current.t('reports.schematicTitle')
+                  : contextRef.current.t(`reports.kinds.${snap.kind}`),
             }),
           );
         } else if (result.error.code !== 'CANCELLED') {
@@ -340,6 +348,15 @@ export function ReportWindow({ api, adapter, projectInfo, onError }: ReportWindo
             onClick={() => void exportReport('csv')}
           >
             {t('reports.exportCsv')}
+          </button>
+          <button
+            type="button"
+            data-testid="report-export-schematic-pdf"
+            disabled={busy || preview === null || !canExport}
+            title={t('reports.exportSchematicPdfHint')}
+            onClick={() => void exportReport('schematic')}
+          >
+            {t('reports.exportSchematicPdf')}
           </button>
         </span>
       </div>

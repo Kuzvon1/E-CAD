@@ -2,6 +2,7 @@ import {
   approximateTextMetrics,
   createStateDesignationFormatter,
   CsvDialectDefinitions,
+  getOrderedPages,
   ReportExportLimits,
 } from '@ecad/core';
 import type {
@@ -22,7 +23,8 @@ import type {
   ReportTable,
   TextMetricsProvider,
 } from '@ecad/core/contracts';
-import { buildReportPageDisplayList } from '@ecad/render';
+import { buildPageDisplayList, buildReportPageDisplayList } from '@ecad/render';
+import { pageLabelMap } from '../flows/pageLabels';
 import {
   createReportBuildContext,
   formatReportTable,
@@ -139,9 +141,7 @@ const SuggestedNameRe = new RegExp(ReportExportLimits.suggestedNamePattern);
 /** Dateinamenvorschlag `Klemmenplan_<Projekt>` (ungültige Zeichen → `_`, höchstens 100 Zeichen). */
 export function suggestedReportName(table: ReportTable, projectName: string | null): string {
   const project = (projectName ?? '').trim();
-  const raw = project === '' ? table.title : `${table.title}_${project}`;
-  const name = raw.replace(InvalidNameChars, '_').slice(0, 100).trim();
-  return SuggestedNameRe.test(name) ? name : 'report';
+  return safeFileName(project === '' ? table.title : `${table.title}_${project}`);
 }
 
 /**
@@ -226,4 +226,46 @@ export function reportFilterOptions(state: DocumentState, kind: ReportKind): Rep
   }
   const collator = new Intl.Collator('de', { numeric: true });
   return options.sort((a, b) => collator.compare(a.label, b.label));
+}
+
+function safeFileName(raw: string): string {
+  const name = raw.replace(InvalidNameChars, '_').slice(0, 100).trim();
+  return SuggestedNameRe.test(name) ? name : 'report';
+}
+
+/**
+ * P2: Schaltplanseiten des Projekts als PDF über denselben Kanal (ohne Lesezeichenbaum: ein Lesezeichen je
+ * Seite mit Seitenkennung und Titel). Druckausgabe (`purpose: 'print'`), Seitenreihenfolge wie im
+ * Seitenbaum. `title`: übersetzter Dokumenttitel (z. B. „Schaltplan“).
+ */
+export function buildSchematicPdfRequest(
+  input: ReportInput,
+  title: string,
+): ReportPdfExportRequest {
+  const projectInfo = reportSceneContext(input).projectInfo;
+  const labels = pageLabelMap(input.state);
+  const ordered = getOrderedPages(input.state);
+  const pages = ordered.map((page) =>
+    buildPageDisplayList(page.id, {
+      state: input.state,
+      projectInfo,
+      translate: input.translate,
+      language: input.language,
+      purpose: 'print',
+    }),
+  );
+  const bookmarks = ordered.map((page, pageIndex) => {
+    const label = labels.get(page.id) ?? String(page.number);
+    return { title: `${label} ${page.title}`.trim().slice(0, 500), pageIndex };
+  });
+  const project = input.projectInfo?.name.trim() ?? '';
+  return {
+    pages,
+    title: (project === '' ? title : `${title} – ${project}`).slice(
+      0,
+      ReportExportLimits.titleMaxLength,
+    ),
+    bookmarks,
+    suggestedName: safeFileName(project === '' ? title : `${title}_${project}`),
+  };
 }

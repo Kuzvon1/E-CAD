@@ -13,6 +13,7 @@ import {
   buildCsvExportRequest,
   buildPdfExportRequest,
   buildReportPreview,
+  buildSchematicPdfRequest,
   reportFilterOptions,
   reportSceneContext,
   suggestedReportName,
@@ -160,6 +161,16 @@ describe('reportPipeline', () => {
       'rfc4180',
     );
     expect(std).toMatchObject({ dialect: 'rfc4180', suggestedName: 'Verbindungsliste_Förderband' });
+  });
+
+  it('P2: Schaltplanseiten als PDF – eine Seite und ein Lesezeichen je Schaltplanseite', () => {
+    const request = buildSchematicPdfRequest(input, 'Schaltplan');
+    expect(request.pages).toHaveLength(2);
+    expect(request.bookmarks.map((b) => b.pageIndex)).toEqual([0, 1]);
+    expect(request.bookmarks[0]?.title).toContain('Hauptstrom');
+    expect(request.bookmarks[1]?.title).toContain('Steuerung');
+    expect(request.suggestedName).toBe('Schaltplan_Förderband');
+    expect(validatePdfExportRequest(request).ok).toBe(true);
   });
 
   it('Filter wird an die Modellbildung durchgereicht (nicht bei der Verbindungsliste)', () => {

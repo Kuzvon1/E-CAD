@@ -1554,6 +1554,9 @@
       "exportCsvTitle": "Bericht als CSV exportieren",
       "filterPdf": "PDF-Dokument",
       "filterCsv": "CSV-Datei"
-    }
+    },
+    "exportSchematicPdf": "Schaltplan als PDF…",
+    "exportSchematicPdfHint": "Alle Schaltplanseiten des Projekts als PDF exportieren",
+    "schematicTitle": "Schaltplan"
   }
 }
