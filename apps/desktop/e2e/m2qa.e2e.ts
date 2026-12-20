@@ -1,11 +1,4 @@
-import {
-  copyFileSync,
-  mkdtempSync,
-  readdirSync,
-  readFileSync,
-  writeFileSync,
-  existsSync,
-} from 'node:fs';
+import { copyFileSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -44,19 +37,25 @@ interface LibraryJson extends Record<string, unknown> {
   categories: Record<string, unknown>[];
 }
 
-/** Platziert eine Schützspule und exportiert die Projektsymbole als gültige Bibliotheksdatei (als Vorlage für Mutationen). */
-async function exportBaseLibrary(
-  app: Awaited<ReturnType<typeof launchApp>>['app'],
-  page: Page,
-  dir: string,
-): Promise<LibraryJson> {
-  await startPlacing(page, 'Schützspule');
-  await placeAt(page, [[60, 60]]);
-  const path = join(dir, 'basis.ecadlib.json');
-  await stubSavePath(app, path);
-  await clickMenu(app, 'tools.exportSymbolLibrary');
-  await expect.poll(() => existsSync(path)).toBe(true);
-  return JSON.parse(readFileSync(path, 'utf8')) as LibraryJson;
+/**
+ * Baut aus der mitgelieferten Bibliothek (Manifest + Schützspule) eine gültige Bibliotheksdatei als Vorlage
+ * für Mutationen. Der Export im Programm liefert nur Projektsymbole, daher wird die Datei hier zusammengesetzt.
+ */
+function exportBaseLibrary(dir: string): LibraryJson {
+  const libDir = resolve(process.cwd(), '../../packages/symbols/library');
+  const manifest = JSON.parse(readFileSync(join(libDir, 'manifest.json'), 'utf8')) as object;
+  const symbol = JSON.parse(
+    readFileSync(join(libDir, 'coils', 'coil.contactor.symbol.json'), 'utf8'),
+  ) as Record<string, unknown>;
+  const lib = {
+    format: 'ecad-studio.symbol-library',
+    formatVersion: 1,
+    ...manifest,
+    libraryId: 'user.basis',
+    symbols: [symbol],
+  } as unknown as LibraryJson;
+  writeFileSync(join(dir, 'basis.ecadlib.json'), JSON.stringify(lib));
+  return lib;
 }
 
 /** Wählt das Objekt an Seitenposition (mm) mit dem Auswahlwerkzeug. */
@@ -191,6 +190,8 @@ test('Neu kennzeichnen ordnet die Kennzeichen nach Position (y, dann x)', async 
     await selectAt(page, 100, 100);
     await expect(page.getByTestId('prop-device.designation')).toHaveValue('-K2');
     await clickMenu(app, 'edit.selectAll');
+    // Auswahl ist asynchron: erst neu kennzeichnen, wenn alle drei ausgewählt sind
+    await expect(page.getByTestId('status-selection')).toContainText('3');
     await clickMenu(app, 'edit.renumberDevices');
     await page.keyboard.press('Escape');
     for (const [x, y, label] of [
@@ -218,13 +219,13 @@ test('Leuchtdrucktaster: Taster und Leuchtmelder an einem Betriebsmittel, speich
     await placeAt(page, [[100, 100]]);
     await selectAt(page, 100, 100);
     const designation = page.getByTestId('prop-device.designation');
+    await expect(designation).toHaveValue(/^-S\d+$/);
     const taster = await designation.inputValue();
-    expect(taster).toMatch(/^-S\d+$/);
 
     await startPlacing(page, 'Leuchtmelder');
     await placeAt(page, [[200, 100]]);
     await selectAt(page, 200, 100);
-    expect(await designation.inputValue()).toMatch(/^-H\d+$/);
+    await expect(designation).toHaveValue(/^-H\d+$/);
     await designation.fill(taster);
     await designation.press('Enter');
     await page.getByTestId('assign-dialog').getByTestId('dialog-ok').click();
@@ -308,7 +309,10 @@ test('Import manipulierter und übergroßer Bibliotheksdateien: Meldung, Katalog
   const dir = mkdtempSync(join(tmpdir(), 'ecad-badlib-'));
   const { app, page } = await newProject();
   try {
-    const base = await exportBaseLibrary(app, page, dir);
+    // Ein Objekt im Projekt, um am Ende zu prüfen, dass die App weiterlebt
+    await startPlacing(page, 'Schützspule');
+    await placeAt(page, [[60, 60]]);
+    const base = exportBaseLibrary(dir);
     const clone = (): LibraryJson => JSON.parse(JSON.stringify(base)) as LibraryJson;
     const first = base.symbols[0] as { key: string; connections: { position: { x: number } }[] };
 
@@ -369,7 +373,7 @@ test('Symbole aus Bibliothek aktualisieren: neuere Revision wird ins Projekt üb
   const dir = mkdtempSync(join(tmpdir(), 'ecad-upd-'));
   const { app, page } = await newProject();
   try {
-    const base = await exportBaseLibrary(app, page, dir);
+    const base = exportBaseLibrary(dir);
     const makeLib = (revision: number, suffix: string): LibraryJson => {
       const lib = JSON.parse(JSON.stringify(base)) as LibraryJson;
       lib['libraryId'] = 'qa.update';
@@ -425,6 +429,8 @@ test('Symbole aus Bibliothek aktualisieren: neuere Revision wird ins Projekt üb
 
     // Undo macht die Aktualisierung rückgängig
     await clickMenu(app, 'edit.undo');
+    // Undo ist asynchron: erst der wieder erscheinende Hinweis zeigt, dass der alte Stand zurück ist
+    await expect(page.getByTestId('library-newer')).toHaveCount(1);
     await clickMenu(app, 'file.save');
     await expect(page.getByTestId('status-dirty')).toHaveCount(0);
     expect(readProjectSymbolRevision(file).revision).toBe(1);

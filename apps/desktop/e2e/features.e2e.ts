@@ -1,4 +1,4 @@
-import { mkdtempSync } from 'node:fs';
+import { existsSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test';
@@ -182,6 +182,8 @@ test('Schriftfeldvorlage: Export, Import, Zuweisung an eine Seite', async () => 
     await stubSavePath(app, exportFile);
     await page.getByTestId('template-row').first().click();
     await page.getByTestId('template-export').click();
+    // Der Export schreibt asynchron: erst importieren, wenn die Datei da ist
+    await expect.poll(() => existsSync(exportFile)).toBe(true);
     await stubOpenPath(app, exportFile);
     await page.getByTestId('template-import').click();
     await expect(page.getByTestId('template-row')).toHaveCount(2);
