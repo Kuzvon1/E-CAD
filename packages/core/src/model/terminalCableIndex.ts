@@ -228,7 +228,10 @@ export function updateTerminalCableIndex(
 ): TerminalCableIndex {
   // Je Liste: Schlüssel → (entfernte IDs, hinzugefügte IDs, Neusortierung nötig)
   const touched = new Map<MultiKey, Map<string, { remove: Set<EntityId>; add: Set<EntityId> }>>();
-  const uniqueOps = new Map<UniqueKey, { remove: [string, EntityId][]; add: [string, EntityId][] }>();
+  const uniqueOps = new Map<
+    UniqueKey,
+    { remove: [string, EntityId][]; add: [string, EntityId][] }
+  >();
   const touch = (key: MultiKey, k: string) => {
     let m = touched.get(key);
     if (m === undefined) {

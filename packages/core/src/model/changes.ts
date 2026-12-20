@@ -215,7 +215,8 @@ export function applyChangeSet(state: DocumentState, cs: ChangeSet): EcadResult<
   const terminalPart = <K extends TerminalCableKind>(
     kind: K,
   ): DocumentState[(typeof TerminalCableStateKeys)[K]] =>
-    (terminalMaps[kind] ?? state[TerminalCableStateKeys[kind]]) as DocumentState[(typeof TerminalCableStateKeys)[K]];
+    (terminalMaps[kind] ??
+      state[TerminalCableStateKeys[kind]]) as DocumentState[(typeof TerminalCableStateKeys)[K]];
   const stripEntries = terminalPart('stripEntry');
   const cableCores = terminalPart('cableCore');
 

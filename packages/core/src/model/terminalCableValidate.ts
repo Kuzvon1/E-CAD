@@ -154,11 +154,7 @@ function checkCoreData(r: Rec, field: string): void {
 
 export function checkCableType(value: unknown, field = 'cableType'): void {
   const r = asRec(value, field);
-  checkKeys(
-    r,
-    ['id', 'name', 'description', 'cores', 'outerDiameter', 'voltageRating'],
-    field,
-  );
+  checkKeys(r, ['id', 'name', 'description', 'cores', 'outerDiameter', 'voltageRating'], field);
   id(r['id'], `${field}.id`);
   patternStr(r['name'], `${field}.name`, CableLimits.typeNameMaxLength, CableTypeNamePattern);
   str(r['description'], `${field}.description`, CableLimits.descriptionMaxLength);

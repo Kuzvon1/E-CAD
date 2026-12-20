@@ -142,8 +142,10 @@ export function normalizeLoadedSettings(raw: unknown): NormalizedSettings<Projec
   return {
     value: {
       ...(raw as unknown as ProjectSettings),
-      crossReferences: x.warnings.length === 0 ? (raw['crossReferences'] as CrossReferenceSettings) : x.value,
-      terminals: t.warnings.length === 0 ? (raw['terminals'] as ProjectSettings['terminals']) : t.value,
+      crossReferences:
+        x.warnings.length === 0 ? (raw['crossReferences'] as CrossReferenceSettings) : x.value,
+      terminals:
+        t.warnings.length === 0 ? (raw['terminals'] as ProjectSettings['terminals']) : t.value,
       reports: r.warnings.length === 0 ? (raw['reports'] as ProjectSettings['reports']) : r.value,
     },
     warnings,

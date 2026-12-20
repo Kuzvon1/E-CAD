@@ -27,11 +27,7 @@ import type { EntityChange } from '../contracts/changes';
 import { layoutCableDefinition } from '../terminalCable/cableDefinition';
 
 /** Kabel-Devices, deren Kabeldefinitionslinien von einer Kabel-/Ader-/Kabeltypänderung betroffen sind. */
-function cableDevicesOf(
-  prev: DocumentState,
-  next: DocumentState,
-  c: EntityChange,
-): Set<EntityId> {
+function cableDevicesOf(prev: DocumentState, next: DocumentState, c: EntityChange): Set<EntityId> {
   const out = new Set<EntityId>();
   const cableDevice = (s: DocumentState, cableId: EntityId): void => {
     const cable = s.cables.get(cableId);
@@ -47,7 +43,8 @@ function cableDevicesOf(
       cableDevice(next, v.cableId);
     }
   } else if (c.kind === 'cableType') {
-    for (const cable of next.cables.values()) if (cable.cableTypeId === c.id) out.add(cable.deviceId);
+    for (const cable of next.cables.values())
+      if (cable.cableTypeId === c.id) out.add(cable.deviceId);
   }
   return out;
 }

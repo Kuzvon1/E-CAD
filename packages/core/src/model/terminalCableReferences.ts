@@ -326,8 +326,7 @@ export function createPartsView(
     stripsOfDevice: (id) => stripsByDevice.get(id) ?? [],
     cablesOfDevice: (id) => cablesByDevice.get(id) ?? [],
     entriesOfStrip: (id) => pick(index.entriesByStrip.get(id), (e) => parts.stripEntries.get(e)),
-    bridgesOfStrip: (id) =>
-      pick(index.bridgesByStrip.get(id), (b) => parts.terminalBridges.get(b)),
+    bridgesOfStrip: (id) => pick(index.bridgesByStrip.get(id), (b) => parts.terminalBridges.get(b)),
     instancesOfEntry: (id) => pick(index.instancesByEntry.get(id), instance),
     coresOfCable: (id) => pick(index.coresByCable.get(id), (c) => parts.cableCores.get(c)),
     wiresOfCore: (id) =>
@@ -350,10 +349,7 @@ export function createPartsView(
 }
 
 /** Vollständige Prüfung beim Laden (alle Leisten, Einträge, Brücken, Zuordnungen, Kabel, Adern). */
-export function checkAllTerminalCable(
-  parts: TerminalCableParts,
-  index: TerminalCableIndex,
-): void {
+export function checkAllTerminalCable(parts: TerminalCableParts, index: TerminalCableIndex): void {
   if (parts.terminalTypes.size > TerminalLimits.maxTerminalTypes) {
     fail('tooMany', 'terminalTypes');
   }
@@ -398,7 +394,7 @@ type FinalOf = <K extends EntityKind>(kind: K, id: string) => EntityTypeMap[K] |
 export function checkTerminalCableChanges(
   state: DocumentState,
   index: TerminalCableIndex,
-  byKind: { readonly [K in EntityKind]: ReadonlyMap<string, EntityChange> },
+  byKind: Readonly<Record<EntityKind, ReadonlyMap<string, EntityChange>>>,
   finalOf: FinalOf,
   changeIndex: (kind: EntityKind, id: string) => number,
   mark: (index: number, kind: string) => void,
@@ -579,9 +575,10 @@ export function checkTerminalCableChanges(
     if (c.after !== null) want('stripRefs', c.id, 'terminalStrip', c.id);
     const b = c.before;
     const a = c.after;
-    if (b !== null && (a === null || a.deviceId !== b.deviceId || a.kind !== b.kind)) {
+    if (b !== null && (a?.deviceId !== b.deviceId || a.kind !== b.kind)) {
       // Zuordnungen hängen am Device der Leiste: alle Einträge (vorher und nachher) erneut prüfen
-      for (const eid of state.getStripEntryIds(c.id)) want('entryUsage', eid, 'terminalStrip', c.id);
+      for (const eid of state.getStripEntryIds(c.id))
+        want('entryUsage', eid, 'terminalStrip', c.id);
       for (const e of view.entriesOfStrip(c.id)) want('entryUsage', e.id, 'terminalStrip', c.id);
     }
     if (b !== null) want('deviceOwners', b.deviceId, 'terminalStrip', c.id);
@@ -596,8 +593,7 @@ export function checkTerminalCableChanges(
     if (b !== null) {
       want('stripContents', b.stripId, 'stripEntry', c.id);
       if (
-        a === null ||
-        a.kind !== b.kind ||
+        a?.kind !== b.kind ||
         a.stripId !== b.stripId ||
         (a.kind === 'terminal' && b.kind === 'terminal' && a.levelCount !== b.levelCount)
       ) {
@@ -662,7 +658,8 @@ export function checkTerminalCableChanges(
 
   const count = (kind: EntityKind): number => {
     let d = 0;
-    for (const c of byKind[kind].values()) d += (c.after === null ? 0 : 1) - (c.before === null ? 0 : 1);
+    for (const c of byKind[kind].values())
+      d += (c.after === null ? 0 : 1) - (c.before === null ? 0 : 1);
     return d;
   };
   const limits: [EntityKind, number, number][] = [
@@ -770,6 +767,9 @@ export function checkTerminalCableChanges(
 }
 
 /** Sicht auf einen gültigen Zustand (z. B. für UI-Vorprüfungen, `checkStripAssignments`). */
-export function createStateView(state: DocumentState, index: TerminalCableIndex): TerminalCableView {
+export function createStateView(
+  state: DocumentState,
+  index: TerminalCableIndex,
+): TerminalCableView {
   return createPartsView(state, index);
 }

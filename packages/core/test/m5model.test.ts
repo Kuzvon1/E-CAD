@@ -18,7 +18,6 @@ import type {
   WireObject,
 } from '../src/index';
 import {
-  BuiltinIds,
   CrossReferencePlacementKeys,
   DefaultReportSettings,
   DefaultTerminalSettings,
@@ -40,7 +39,6 @@ import {
   resolveSymbolTextValues,
   createStateDesignationFormatter,
   toDocumentSnapshot,
-  transformObjects,
   transformPageObject,
 } from '../src/index';
 import {
@@ -87,9 +85,9 @@ function applyToSnapshot(snapshot: DocumentSnapshot, changes: readonly EntityCha
   return out as unknown as DocumentSnapshot;
 }
 
-function update<K extends EntityKind>(
+function update(
   state: DocumentState,
-  kind: K,
+  kind: EntityKind,
   id: EntityId,
   patch: (before: never) => unknown,
 ): EntityChange {
@@ -98,8 +96,8 @@ function update<K extends EntityKind>(
   const before = def(map?.get(id)) as never;
   return { kind, id, before, after: patch(before) } as EntityChange;
 }
-const insert = <T extends { readonly id: string }>(kind: EntityKind, after: T): EntityChange =>
-  ({ kind, id: after.id, before: null, after }) as unknown as EntityChange;
+const insert = (kind: EntityKind, after: unknown): EntityChange =>
+  ({ kind, id: (after as { id: string }).id, before: null, after }) as unknown as EntityChange;
 const remove = (state: DocumentState, kind: EntityKind, id: EntityId): EntityChange =>
   update(state, kind, id, () => null);
 
@@ -434,10 +432,8 @@ const invalidCases: InvalidCase[] = [
     reason: 'entryKindMismatch',
     changes: () => {
       const o = instanceOfEntry('X1', '1');
-      const strip = stripOf('X1');
-      // Pin X10:2 einer anderen Leiste; zuerst die Art-Prüfung, deshalb eigener Leistenbezug egal
+      // Klemmensymbol am Steckverbinder -X10 auf Pin 2 (gleiches Device, falsche Eintragsart)
       const entryId = entryOf('X10', '2').id;
-      void strip;
       return [
         update(s, 'pageObject', o.id, () => ({
           ...o,
@@ -1085,8 +1081,6 @@ describe('N9: Kontaktspiegel behält beim Drehen/Spiegeln seinen Versatz', () =>
       y: 400,
     });
     expect(r.textPlacements[CrossReferencePlacementKeys.text]?.offset).toEqual({ x: 0, y: 400 });
-    void transformObjects;
-    void BuiltinIds;
   });
 });
 

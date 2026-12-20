@@ -11,7 +11,6 @@ import type { SymbolGraphic } from '../contracts/symbol';
 import { boxFromPoints, boxUnion } from '../geometry/box';
 import { formatDeviceDesignation } from '../rules/deviceDesignation';
 import { layoutText } from '../text/layout';
-import { approximateTextMetrics } from '../text/metrics';
 import { formatCableCoreSummary } from '../rules/cableRules';
 
 /**
@@ -96,7 +95,7 @@ function outward(b: Box): Box {
 export const layoutCableDefinition: LayoutCableDefinition = (
   state,
   object,
-  metrics = approximateTextMetrics,
+  metrics,
 ): CableDefinitionLayout => {
   const { start, end } = object;
   const dx = end.x - start.x;
