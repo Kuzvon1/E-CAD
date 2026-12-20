@@ -32,6 +32,7 @@
       }
     }
   ],
+  "contactKind": "CO",
   "description": {
     "de": "Relaisausgang, Wechsler, allpolige Darstellung.",
     "en": "Relay output, CO, multi-line representation."
@@ -120,7 +121,7 @@
     "en": "Relay output, CO"
   },
   "representation": "multiLine",
-  "revision": 1,
+  "revision": 2,
   "textSlots": [
     {
       "hAlign": "right",
@@ -146,6 +147,19 @@
       },
       "rotation": 0,
       "source": "device.description",
+      "vAlign": "middle"
+    },
+    {
+      "hAlign": "left",
+      "height": 200,
+      "keepUpright": true,
+      "key": "crossReference",
+      "position": {
+        "x": 1000,
+        "y": 600
+      },
+      "rotation": 0,
+      "source": "crossReference",
       "vAlign": "middle"
     }
   ]

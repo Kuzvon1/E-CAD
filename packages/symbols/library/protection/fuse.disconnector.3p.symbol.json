@@ -62,6 +62,7 @@
       }
     }
   ],
+  "contactKind": "NO",
   "description": {
     "de": "Sicherungstrenner, 3-polig, allpolige Darstellung.",
     "en": "Fuse disconnector, 3-pole, multi-line representation."
@@ -268,7 +269,7 @@
     "en": "Fuse disconnector, 3-pole"
   },
   "representation": "multiLine",
-  "revision": 1,
+  "revision": 2,
   "textSlots": [
     {
       "hAlign": "right",
@@ -294,6 +295,19 @@
       },
       "rotation": 0,
       "source": "device.description",
+      "vAlign": "middle"
+    },
+    {
+      "hAlign": "left",
+      "height": 200,
+      "keepUpright": true,
+      "key": "crossReference",
+      "position": {
+        "x": 2000,
+        "y": 800
+      },
+      "rotation": 0,
+      "source": "crossReference",
       "vAlign": "middle"
     }
   ]

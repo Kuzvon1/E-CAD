@@ -45,3 +45,15 @@ Lizenz: Code Apache-2.0; die Symboldaten unter `library/` stehen unter CC0 1.0 (
   core `rules/connectivityRules.ts`. Ausdrücklich gesetzt (`bridgedConnections`/`potentialPaths`, Tabelle
   `connectivity` im Generator) nur bei `transformer.current` (Primärleiter = Brücke) und den 2-Leiter-Näherungsschaltern
   `prox.*.2w.*` (Durchgang wie ein Kontakt). `test/connectivity.test.ts` prüft das Ergebnis für jedes Symbol.
+
+## Querverweise (M4 T4, ADR 0026/0027)
+
+- Platzhalter `crossReference` (Quelle `crossReference`, 2 mm, linksbündig, mittig) rechts neben der Grafik an allen
+  Symbolen mit Kontaktart, an Spulen, Leuchten (Leuchtdrucktaster) und `switch.selector.3pos`. Er legt nur die Lage
+  des berechneten Querverweises fest; core und `symbolToSvg` zeichnen ihn nicht (Golden-Dateien unverändert). Der
+  Kontaktspiegel unter Spulen braucht keinen Platzhalter (Lage nach ADR 0027, Offset `textPlacements.contactMirror`).
+- `contactKind` neu gesetzt (Tabelle `contactKinds` im Generator): Hauptbahnen von Leitungsschutz-, Fehlerstrom-,
+  Motorschutz-, Haupt-, Lasttrenn- und Sicherungstrennschaltern sowie Überlastrelais als Schließer (Hauptstrom),
+  SPS-Relaisausgänge `plc.relay` (Schließer) und `plc.relay.co` (Wechsler).
+- `test/contactPoles.test.ts` prüft die erwarteten Pole (Art, Haupt/Hilfs, Anschlussbezeichnungen) je Symbol gegen
+  `resolveContactPoles` aus core.

@@ -82,6 +82,7 @@
       }
     }
   ],
+  "contactKind": "NO",
   "description": {
     "de": "Leitungsschutzschalter, 4-polig, allpolige Darstellung.",
     "en": "Miniature circuit breaker, 4-pole, multi-line representation."
@@ -439,7 +440,7 @@
     "en": "Miniature circuit breaker, 4-pole"
   },
   "representation": "multiLine",
-  "revision": 2,
+  "revision": 3,
   "textSlots": [
     {
       "hAlign": "right",
@@ -465,6 +466,19 @@
       },
       "rotation": 0,
       "source": "device.description",
+      "vAlign": "middle"
+    },
+    {
+      "hAlign": "left",
+      "height": 200,
+      "keepUpright": true,
+      "key": "crossReference",
+      "position": {
+        "x": 2600,
+        "y": 600
+      },
+      "rotation": 0,
+      "source": "crossReference",
       "vAlign": "middle"
     }
   ]

@@ -22,6 +22,7 @@
       }
     }
   ],
+  "contactKind": "NO",
   "description": {
     "de": "Hauptschalter, 1-polig, allpolige Darstellung.",
     "en": "Main switch, 1-pole, multi-line representation."
@@ -149,7 +150,7 @@
     "en": "Main switch, 1-pole"
   },
   "representation": "multiLine",
-  "revision": 2,
+  "revision": 3,
   "textSlots": [
     {
       "hAlign": "right",
@@ -175,6 +176,19 @@
       },
       "rotation": 0,
       "source": "device.description",
+      "vAlign": "middle"
+    },
+    {
+      "hAlign": "left",
+      "height": 200,
+      "keepUpright": true,
+      "key": "crossReference",
+      "position": {
+        "x": 200,
+        "y": 600
+      },
+      "rotation": 0,
+      "source": "crossReference",
       "vAlign": "middle"
     }
   ]
