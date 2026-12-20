@@ -74,7 +74,7 @@ describe('ReportSession', () => {
     s.session.open();
     expect(s.builds()).toBe(1);
     expect(s.session.getSnapshot().open).toBe(true);
-    expect(s.session.getSnapshot().preview?.pages).toHaveLength(1);
+    expect(s.session.getSnapshot().preview?.pages).toHaveLength(4);
     expect(s.listeners.size).toBe(1);
     s.session.close();
     expect(s.listeners.size).toBe(0);

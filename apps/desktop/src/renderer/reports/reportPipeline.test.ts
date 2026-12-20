@@ -113,8 +113,29 @@ describe('reportPipeline', () => {
     expect(validatePdfExportRequest(request).ok).toBe(true);
   });
 
-  it('leerer Bericht: eine Seite mit Hinweis, ein Lesezeichen', () => {
+  it('Beispielprojekt Kabelplan: eine Seite je Kabel, Lesezeichen je Kabel, Filter auf ein Kabel', () => {
     const preview = buildReportPreview(input, { kind: 'cablePlan', deviceIds: null });
+    expect(preview.pages).toHaveLength(3);
+    const bookmarks = buildPdfExportRequest(input, preview).bookmarks;
+    expect(bookmarks.map((b) => b.pageIndex)).toEqual([0, 1, 2]);
+    expect(bookmarks[0]?.title).toContain('-W1');
+    const w2 = reportFilterOptions(state, 'cablePlan')[1];
+    if (w2 === undefined) throw new Error('W2 fehlt');
+    const one = buildReportPreview(input, { kind: 'cablePlan', deviceIds: [w2.deviceId] });
+    expect(one.pages).toHaveLength(1);
+    expect(one.layouts[0]?.title).toContain('-W2');
+  });
+
+  it('leerer Bericht: eine Seite mit Hinweis, ein Lesezeichen', () => {
+    const empty: ReportModelBuilders = {
+      ...reportModelBuilders,
+      cablePlan: () => ({ kind: 'cablePlan', cables: [] }),
+    };
+    const preview = buildReportPreview(input, {
+      kind: 'cablePlan',
+      deviceIds: null,
+      builders: empty,
+    });
     expect(preview.pages).toHaveLength(1);
     expect(buildPdfExportRequest(input, preview).bookmarks).toEqual([
       { title: 'Kabelplan', pageIndex: 0 },

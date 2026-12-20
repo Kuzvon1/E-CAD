@@ -1,6 +1,5 @@
 import {
   approximateTextMetrics,
-  computeConnections,
   createStateDesignationFormatter,
   CsvDialectDefinitions,
   ReportExportLimits,
@@ -14,7 +13,6 @@ import type {
   PageDisplayList,
   PdfBookmark,
   ProjectInfo,
-  ReportBuildContext,
   ReportCsvExportRequest,
   ReportKind,
   ReportModel,
@@ -25,7 +23,13 @@ import type {
   TextMetricsProvider,
 } from '@ecad/core/contracts';
 import { buildReportPageDisplayList } from '@ecad/render';
-import { formatReportTable, layoutReportPages, reportTableToCsv, reportText } from '@ecad/reports';
+import {
+  createReportBuildContext,
+  formatReportTable,
+  layoutReportPages,
+  reportTableToCsv,
+  reportText,
+} from '@ecad/reports';
 import { reportModelBuilders, type ReportModelBuilders } from './reportModels';
 
 /**
@@ -57,12 +61,7 @@ export function pageDecimalSeparator(language: Language): ',' | '.' {
 
 export function buildReportModel(input: ReportInput, options: ReportOptions): ReportModel {
   const builders = options.builders ?? reportModelBuilders;
-  const ctx: ReportBuildContext = {
-    state: input.state,
-    connectivity: input.connectivity,
-    connections: computeConnections(input.state, input.connectivity),
-    formatDevice: createStateDesignationFormatter(input.state),
-  };
+  const ctx = createReportBuildContext(input.state, input.connectivity);
   const filter = options.deviceIds === null ? undefined : { deviceIds: options.deviceIds };
   switch (options.kind) {
     case 'terminalPlan':

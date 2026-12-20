@@ -108,7 +108,14 @@ describe('ReportWindow', () => {
     expect(q(m.host, 'report-window')).toBeNull();
     await m.menu('showReports');
     expect(q(m.host, 'report-window')).not.toBeNull();
-    expect(q(m.host, 'report-page-label')?.textContent).toBe('Seite 1 von 1');
+    expect(q(m.host, 'report-page-label')?.textContent).toBe('Seite 1 von 4');
+    expect(q(m.host, 'report-page-title')?.textContent).toContain('-X10');
+    await act(async () => {
+      (q(m.host, 'report-next') as HTMLButtonElement).click();
+      await Promise.resolve();
+    });
+    expect(q(m.host, 'report-page-label')?.textContent).toBe('Seite 2 von 4');
+    expect(q(m.host, 'report-page-title')?.textContent).toContain('-X1');
     expect(q(m.host, 'report-page-title')?.getAttribute('data-display-list-hash')).toMatch(
       /^[0-9a-f]{8}$/,
     );
