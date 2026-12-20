@@ -1,0 +1,17 @@
+[
+  {
+    "reportKind": "terminalPlan",
+    "index": 1,
+    "count": 1,
+    "format": "A3",
+    "orientation": "landscape",
+    "templateId": "00000000-0000-4000-8000-000000000201",
+    "title": "Klemmenplan",
+    "designation": "KLP/1",
+    "functionNodeId": null,
+    "locationNodeId": null,
+    "graphics": [
+      {"kind":"text","x":21750,"y":12050,"text":"Keine Daten für diesen Bericht vorhanden.","height":350,"hAlign":"center","vAlign":"middle","rotation":0,"maxWidth":null}
+    ]
+  }
+]
