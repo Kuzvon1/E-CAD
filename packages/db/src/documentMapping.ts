@@ -237,10 +237,21 @@ export function rowToPageObject(row: Row): PageObject {
   if (kind === 'potentialConnector' && potentialId === null) {
     throw new CorruptRowError('column potential_id missing for potential connector');
   }
+  if (kind !== 'symbol' && symbolId !== null) {
+    throw new CorruptRowError('column symbol_id set on non-symbol object');
+  }
+  if (kind !== 'symbol' && kind !== 'cableDefinition' && deviceId !== null) {
+    throw new CorruptRowError('column device_id set on object without device');
+  }
+  if (kind === 'cableDefinition' && (deviceId === null || 'deviceId' in data)) {
+    throw new CorruptRowError('cable definition device must be stored in column device_id');
+  }
   return {
     ...data,
     // symbol_id/device_id stehen nur als Spalten (ADR 0015); nur Symbolinstanzen haben sie im Objekt
     ...(kind === 'symbol' ? { symbolId, deviceId } : {}),
+    // Kabeldefinitionslinie: Kabel-Device ebenfalls nur als Spalte device_id (ADR 0031)
+    ...(kind === 'cableDefinition' ? { deviceId } : {}),
     // Anker-Ziele und Potenzial stehen nur als Spalten (ADR 0018)
     ...(kind === 'wire'
       ? { from: anchorWithTarget(data, 'from', fromId), to: anchorWithTarget(data, 'to', toId) }
@@ -340,8 +351,8 @@ function endWithoutTarget(end: WireEnd): unknown {
 
 /**
  * Art-spezifische Felder eines Objekts (alles außer den Spalten `id`, `page_id`, `layer_id`, `kind`, `z`,
- * bei Symbolinstanzen auch `symbol_id`, `device_id`, bei Leitungen die Anker-Ziele, bei
- * Potenzialverbindern `potential_id`).
+ * bei Symbolinstanzen auch `symbol_id`, `device_id`, bei Leitungen die Anker-Ziele und `cable_core_id`,
+ * bei Potenzialverbindern `potential_id`, bei Kabeldefinitionslinien `device_id`).
  */
 export function pageObjectData(o: PageObject): string {
   const { id: _id, pageId: _pageId, layerId: _layerId, kind: _kind, z: _z, ...rest } = o;
@@ -356,6 +367,10 @@ export function pageObjectData(o: PageObject): string {
   if (o.kind === 'potentialConnector') {
     const { potentialId: _p, ...connectorRest } = rest as typeof rest & { potentialId?: unknown };
     return canonicalJson(connectorRest);
+  }
+  if (o.kind === 'cableDefinition') {
+    const { deviceId: _d, ...definitionRest } = rest as typeof rest & { deviceId?: unknown };
+    return canonicalJson(definitionRest);
   }
   if ('symbolId' in rest) {
     const {
@@ -380,7 +395,7 @@ export function pageObjectToParams(o: PageObject): Params {
     o.z,
     pageObjectData(o),
     o.kind === 'symbol' ? o.symbolId : null,
-    o.kind === 'symbol' ? o.deviceId : null,
+    o.kind === 'symbol' || o.kind === 'cableDefinition' ? o.deviceId : null,
     o.kind === 'wire' ? endTarget(o.from) : null,
     o.kind === 'wire' ? endTarget(o.to) : null,
     o.kind === 'potentialConnector' ? o.potentialId : null,
@@ -403,7 +418,7 @@ interface ColumnMap {
   readonly onlyForKind?: string;
 }
 
-function rowToEntity<T>(row: Row, columns: readonly ColumnMap[]): T {
+function rowToEntity(row: Row, columns: readonly ColumnMap[]): unknown {
   const data = jsonObject(row, 'data');
   const out: Record<string, unknown> = { ...data };
   const kind = row['kind'];
@@ -418,23 +433,25 @@ function rowToEntity<T>(row: Row, columns: readonly ColumnMap[]): T {
           ? textOrNull(row, c.column)
           : text(row, c.column);
     if (c.onlyForKind !== undefined && kind !== c.onlyForKind) {
-      if (value !== null) throw new CorruptRowError(`column ${c.column} set for kind ${String(kind)}`);
+      if (value !== null)
+        throw new CorruptRowError(`column ${c.column} set for kind ${String(kind)}`);
       continue;
     }
     out[c.field] = value;
   }
-  return out as T;
+  return out;
 }
 
 function entityToParams(entity: object, columns: readonly ColumnMap[]): Params {
-  const rest: Record<string, unknown> = { ...entity };
-  const params: Params = [];
-  for (const c of columns) {
-    const v = rest[c.field];
-    delete rest[c.field];
-    params.push(v === undefined ? null : (v as SQLInputValue));
-  }
-  params.push(canonicalJson(rest));
+  const values = entity as Record<string, unknown>;
+  const params: Params = columns.map((c) => {
+    const v = values[c.field];
+    return v === undefined ? null : (v as SQLInputValue);
+  });
+  const fields = new Set<string>(columns.map((c) => c.field));
+  params.push(
+    canonicalJson(Object.fromEntries(Object.entries(values).filter(([k]) => !fields.has(k)))),
+  );
   return params;
 }
 
@@ -484,15 +501,18 @@ const TERMINAL_COLUMNS = {
 type TerminalCableKind = keyof typeof TERMINAL_COLUMNS;
 
 export const rowToTerminalType = (row: Row): TerminalType =>
-  rowToEntity(row, TERMINAL_COLUMNS.terminalType);
+  rowToEntity(row, TERMINAL_COLUMNS.terminalType) as never;
 export const rowToTerminalStrip = (row: Row): TerminalStrip =>
-  rowToEntity(row, TERMINAL_COLUMNS.terminalStrip);
-export const rowToStripEntry = (row: Row): StripEntry => rowToEntity(row, TERMINAL_COLUMNS.stripEntry);
+  rowToEntity(row, TERMINAL_COLUMNS.terminalStrip) as never;
+export const rowToStripEntry = (row: Row): StripEntry =>
+  rowToEntity(row, TERMINAL_COLUMNS.stripEntry) as never;
 export const rowToTerminalBridge = (row: Row): TerminalBridge =>
-  rowToEntity(row, TERMINAL_COLUMNS.terminalBridge);
-export const rowToCableType = (row: Row): CableType => rowToEntity(row, TERMINAL_COLUMNS.cableType);
-export const rowToCable = (row: Row): Cable => rowToEntity(row, TERMINAL_COLUMNS.cable);
-export const rowToCableCore = (row: Row): CableCore => rowToEntity(row, TERMINAL_COLUMNS.cableCore);
+  rowToEntity(row, TERMINAL_COLUMNS.terminalBridge) as never;
+export const rowToCableType = (row: Row): CableType =>
+  rowToEntity(row, TERMINAL_COLUMNS.cableType) as never;
+export const rowToCable = (row: Row): Cable => rowToEntity(row, TERMINAL_COLUMNS.cable) as never;
+export const rowToCableCore = (row: Row): CableCore =>
+  rowToEntity(row, TERMINAL_COLUMNS.cableCore) as never;
 
 export function terminalCableToParams(kind: TerminalCableKind, entity: object): Params {
   return entityToParams(entity, TERMINAL_COLUMNS[kind]);
@@ -717,8 +737,7 @@ export class ChangeWriter {
   writeAll(changes: readonly EntityChange[]): void {
     for (const c of changes) {
       const unique = UNIQUE_COLUMNS[c.kind as keyof typeof UNIQUE_COLUMNS] as
-        | { readonly column: string; readonly field: string }
-        | undefined;
+        { readonly column: string; readonly field: string } | undefined;
       if (unique === undefined || c.before === null) continue;
       const kind = c.kind as keyof typeof UNIQUE_COLUMNS;
       if (c.after === null) this.remove(kind).run(c.id);

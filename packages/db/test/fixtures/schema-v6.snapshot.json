@@ -1,0 +1,6199 @@
+{
+  "cableCores": [
+    {
+      "cableId": "4a22afca-0000-4000-8000-000000000055",
+      "color": "BK",
+      "crossSection": 1500,
+      "designation": "1",
+      "id": "4a22afca-0000-4000-8000-000000000056",
+      "role": "conductor",
+      "sortIndex": 10
+    },
+    {
+      "cableId": "4a22afca-0000-4000-8000-000000000055",
+      "color": "BK",
+      "crossSection": 1500,
+      "designation": "2",
+      "id": "4a22afca-0000-4000-8000-000000000057",
+      "role": "conductor",
+      "sortIndex": 20
+    },
+    {
+      "cableId": "4a22afca-0000-4000-8000-000000000055",
+      "color": "BK",
+      "crossSection": 1500,
+      "designation": "3",
+      "id": "4a22afca-0000-4000-8000-000000000058",
+      "role": "conductor",
+      "sortIndex": 30
+    },
+    {
+      "cableId": "4a22afca-0000-4000-8000-000000000055",
+      "color": "GNYE",
+      "crossSection": 1500,
+      "designation": "GNYE",
+      "id": "4a22afca-0000-4000-8000-000000000059",
+      "role": "protectiveEarth",
+      "sortIndex": 40
+    },
+    {
+      "cableId": "4a22afca-0000-4000-8000-00000000005a",
+      "color": "BK",
+      "crossSection": 750,
+      "designation": "1",
+      "id": "4a22afca-0000-4000-8000-00000000005b",
+      "role": "conductor",
+      "sortIndex": 10
+    },
+    {
+      "cableId": "4a22afca-0000-4000-8000-00000000005a",
+      "color": "BK",
+      "crossSection": 750,
+      "designation": "2",
+      "id": "4a22afca-0000-4000-8000-00000000005c",
+      "role": "conductor",
+      "sortIndex": 20
+    },
+    {
+      "cableId": "4a22afca-0000-4000-8000-00000000005a",
+      "color": "BK",
+      "crossSection": 750,
+      "designation": "3",
+      "id": "4a22afca-0000-4000-8000-00000000005d",
+      "role": "conductor",
+      "sortIndex": 30
+    },
+    {
+      "cableId": "4a22afca-0000-4000-8000-00000000005a",
+      "color": "BK",
+      "crossSection": 750,
+      "designation": "4",
+      "id": "4a22afca-0000-4000-8000-00000000005e",
+      "role": "conductor",
+      "sortIndex": 40
+    },
+    {
+      "cableId": "4a22afca-0000-4000-8000-00000000005a",
+      "color": null,
+      "crossSection": null,
+      "designation": "SH",
+      "id": "4a22afca-0000-4000-8000-00000000005f",
+      "role": "shield",
+      "sortIndex": 50
+    },
+    {
+      "cableId": "4a22afca-0000-4000-8000-000000000060",
+      "color": "BN",
+      "crossSection": 340,
+      "designation": "BN",
+      "id": "4a22afca-0000-4000-8000-000000000061",
+      "role": "conductor",
+      "sortIndex": 10
+    },
+    {
+      "cableId": "4a22afca-0000-4000-8000-000000000060",
+      "color": "BU",
+      "crossSection": 340,
+      "designation": "BU",
+      "id": "4a22afca-0000-4000-8000-000000000062",
+      "role": "conductor",
+      "sortIndex": 20
+    },
+    {
+      "cableId": "4a22afca-0000-4000-8000-000000000060",
+      "color": "BK",
+      "crossSection": 340,
+      "designation": "BK",
+      "id": "4a22afca-0000-4000-8000-000000000063",
+      "role": "conductor",
+      "sortIndex": 30
+    }
+  ],
+  "cableTypes": [
+    {
+      "cores": [
+        {
+          "color": "BK",
+          "crossSection": 1500,
+          "designation": "1",
+          "role": "conductor"
+        },
+        {
+          "color": "BK",
+          "crossSection": 1500,
+          "designation": "2",
+          "role": "conductor"
+        },
+        {
+          "color": "BK",
+          "crossSection": 1500,
+          "designation": "3",
+          "role": "conductor"
+        },
+        {
+          "color": "GNYE",
+          "crossSection": 1500,
+          "designation": "GNYE",
+          "role": "protectiveEarth"
+        }
+      ],
+      "description": "",
+      "id": "4a22afca-0000-4000-8000-000000000052",
+      "name": "Motorleitung 4G1,5",
+      "outerDiameter": null,
+      "voltageRating": ""
+    },
+    {
+      "cores": [
+        {
+          "color": "BK",
+          "crossSection": 750,
+          "designation": "1",
+          "role": "conductor"
+        },
+        {
+          "color": "BK",
+          "crossSection": 750,
+          "designation": "2",
+          "role": "conductor"
+        },
+        {
+          "color": "BK",
+          "crossSection": 750,
+          "designation": "3",
+          "role": "conductor"
+        },
+        {
+          "color": "BK",
+          "crossSection": 750,
+          "designation": "4",
+          "role": "conductor"
+        },
+        {
+          "color": null,
+          "crossSection": null,
+          "designation": "SH",
+          "role": "shield"
+        }
+      ],
+      "description": "",
+      "id": "4a22afca-0000-4000-8000-000000000053",
+      "name": "Steuerleitung 4x0,75 geschirmt",
+      "outerDiameter": null,
+      "voltageRating": ""
+    },
+    {
+      "cores": [
+        {
+          "color": "BN",
+          "crossSection": 340,
+          "designation": "BN",
+          "role": "conductor"
+        },
+        {
+          "color": "BU",
+          "crossSection": 340,
+          "designation": "BU",
+          "role": "conductor"
+        },
+        {
+          "color": "BK",
+          "crossSection": 340,
+          "designation": "BK",
+          "role": "conductor"
+        }
+      ],
+      "description": "",
+      "id": "4a22afca-0000-4000-8000-000000000054",
+      "name": "Sensorleitung 3x0,34",
+      "outerDiameter": null,
+      "voltageRating": ""
+    }
+  ],
+  "cables": [
+    {
+      "cableTypeId": "4a22afca-0000-4000-8000-000000000052",
+      "deviceId": "4a22afca-0000-4000-8000-000000000026",
+      "id": "4a22afca-0000-4000-8000-000000000055",
+      "length": null
+    },
+    {
+      "cableTypeId": "4a22afca-0000-4000-8000-000000000053",
+      "deviceId": "4a22afca-0000-4000-8000-000000000027",
+      "id": "4a22afca-0000-4000-8000-00000000005a",
+      "length": null
+    },
+    {
+      "cableTypeId": "4a22afca-0000-4000-8000-000000000054",
+      "deviceId": "4a22afca-0000-4000-8000-000000000028",
+      "id": "4a22afca-0000-4000-8000-000000000060",
+      "length": null
+    }
+  ],
+  "devices": [
+    {
+      "description": "Hauptschalter",
+      "functionNodeId": "4a22afca-0000-4000-8000-000000000001",
+      "id": "4a22afca-0000-4000-8000-000000000019",
+      "locationNodeId": "4a22afca-0000-4000-8000-000000000002",
+      "productCode": "Q1",
+      "properties": {}
+    },
+    {
+      "description": "Leitungsschutz",
+      "functionNodeId": "4a22afca-0000-4000-8000-000000000001",
+      "id": "4a22afca-0000-4000-8000-00000000001a",
+      "locationNodeId": "4a22afca-0000-4000-8000-000000000002",
+      "productCode": "F1",
+      "properties": {}
+    },
+    {
+      "description": "Motorschütz",
+      "functionNodeId": "4a22afca-0000-4000-8000-000000000001",
+      "id": "4a22afca-0000-4000-8000-00000000001b",
+      "locationNodeId": "4a22afca-0000-4000-8000-000000000002",
+      "productCode": "K1",
+      "properties": {}
+    },
+    {
+      "description": "Überlastrelais",
+      "functionNodeId": "4a22afca-0000-4000-8000-000000000001",
+      "id": "4a22afca-0000-4000-8000-00000000001c",
+      "locationNodeId": "4a22afca-0000-4000-8000-000000000002",
+      "productCode": "F2",
+      "properties": {}
+    },
+    {
+      "description": "Teil erkannt",
+      "functionNodeId": "4a22afca-0000-4000-8000-000000000001",
+      "id": "4a22afca-0000-4000-8000-00000000001d",
+      "locationNodeId": "4a22afca-0000-4000-8000-000000000002",
+      "productCode": "P1",
+      "properties": {}
+    },
+    {
+      "description": "Motor",
+      "functionNodeId": "4a22afca-0000-4000-8000-000000000001",
+      "id": "4a22afca-0000-4000-8000-00000000001e",
+      "locationNodeId": "4a22afca-0000-4000-8000-000000000003",
+      "productCode": "M1",
+      "properties": {}
+    },
+    {
+      "description": "Näherungsschalter",
+      "functionNodeId": "4a22afca-0000-4000-8000-000000000001",
+      "id": "4a22afca-0000-4000-8000-00000000001f",
+      "locationNodeId": "4a22afca-0000-4000-8000-000000000003",
+      "productCode": "B1",
+      "properties": {}
+    },
+    {
+      "description": "Taster Aus",
+      "functionNodeId": "4a22afca-0000-4000-8000-000000000001",
+      "id": "4a22afca-0000-4000-8000-000000000020",
+      "locationNodeId": "4a22afca-0000-4000-8000-000000000004",
+      "productCode": "S1",
+      "properties": {}
+    },
+    {
+      "description": "Taster Ein",
+      "functionNodeId": "4a22afca-0000-4000-8000-000000000001",
+      "id": "4a22afca-0000-4000-8000-000000000021",
+      "locationNodeId": "4a22afca-0000-4000-8000-000000000004",
+      "productCode": "S2",
+      "properties": {}
+    },
+    {
+      "description": "Einspeisung",
+      "functionNodeId": "4a22afca-0000-4000-8000-000000000001",
+      "id": "4a22afca-0000-4000-8000-000000000022",
+      "locationNodeId": "4a22afca-0000-4000-8000-000000000002",
+      "productCode": "X1",
+      "properties": {}
+    },
+    {
+      "description": "Motor",
+      "functionNodeId": "4a22afca-0000-4000-8000-000000000001",
+      "id": "4a22afca-0000-4000-8000-000000000023",
+      "locationNodeId": "4a22afca-0000-4000-8000-000000000002",
+      "productCode": "X2",
+      "properties": {}
+    },
+    {
+      "description": "Steuerung 24 V",
+      "functionNodeId": "4a22afca-0000-4000-8000-000000000001",
+      "id": "4a22afca-0000-4000-8000-000000000024",
+      "locationNodeId": "4a22afca-0000-4000-8000-000000000002",
+      "productCode": "X3",
+      "properties": {}
+    },
+    {
+      "description": "Sensor -B1",
+      "functionNodeId": "4a22afca-0000-4000-8000-000000000001",
+      "id": "4a22afca-0000-4000-8000-000000000025",
+      "locationNodeId": "4a22afca-0000-4000-8000-000000000003",
+      "productCode": "X10",
+      "properties": {}
+    },
+    {
+      "description": "Motorleitung",
+      "functionNodeId": "4a22afca-0000-4000-8000-000000000001",
+      "id": "4a22afca-0000-4000-8000-000000000026",
+      "locationNodeId": "4a22afca-0000-4000-8000-000000000002",
+      "productCode": "W1",
+      "properties": {}
+    },
+    {
+      "description": "Steuerleitung",
+      "functionNodeId": "4a22afca-0000-4000-8000-000000000001",
+      "id": "4a22afca-0000-4000-8000-000000000027",
+      "locationNodeId": "4a22afca-0000-4000-8000-000000000002",
+      "productCode": "W2",
+      "properties": {}
+    },
+    {
+      "description": "Sensorleitung",
+      "functionNodeId": "4a22afca-0000-4000-8000-000000000001",
+      "id": "4a22afca-0000-4000-8000-000000000028",
+      "locationNodeId": "4a22afca-0000-4000-8000-000000000002",
+      "productCode": "W3",
+      "properties": {}
+    }
+  ],
+  "layers": [
+    {
+      "builtinKey": "graphics",
+      "color": "#000000",
+      "id": "00000000-0000-4000-8000-000000000101",
+      "lineType": "solid",
+      "lineWidth": 25,
+      "locked": false,
+      "name": "",
+      "printable": true,
+      "sortOrder": 0,
+      "visible": true
+    },
+    {
+      "builtinKey": "text",
+      "color": "#000000",
+      "id": "00000000-0000-4000-8000-000000000102",
+      "lineType": "solid",
+      "lineWidth": 25,
+      "locked": false,
+      "name": "",
+      "printable": true,
+      "sortOrder": 1,
+      "visible": true
+    },
+    {
+      "builtinKey": "dimensions",
+      "color": "#1f4e79",
+      "id": "00000000-0000-4000-8000-000000000103",
+      "lineType": "solid",
+      "lineWidth": 18,
+      "locked": false,
+      "name": "",
+      "printable": true,
+      "sortOrder": 2,
+      "visible": true
+    },
+    {
+      "builtinKey": "frame",
+      "color": "#000000",
+      "id": "00000000-0000-4000-8000-000000000104",
+      "lineType": "solid",
+      "lineWidth": 50,
+      "locked": false,
+      "name": "",
+      "printable": true,
+      "sortOrder": 3,
+      "visible": true
+    },
+    {
+      "builtinKey": "symbols",
+      "color": "#000000",
+      "id": "00000000-0000-4000-8000-000000000105",
+      "lineType": "solid",
+      "lineWidth": 25,
+      "locked": false,
+      "name": "",
+      "printable": true,
+      "sortOrder": 4,
+      "visible": true
+    },
+    {
+      "builtinKey": "deviceTexts",
+      "color": "#000000",
+      "id": "00000000-0000-4000-8000-000000000106",
+      "lineType": "solid",
+      "lineWidth": 25,
+      "locked": false,
+      "name": "",
+      "printable": true,
+      "sortOrder": 5,
+      "visible": true
+    },
+    {
+      "builtinKey": "connectionNames",
+      "color": "#555555",
+      "id": "00000000-0000-4000-8000-000000000107",
+      "lineType": "solid",
+      "lineWidth": 25,
+      "locked": false,
+      "name": "",
+      "printable": true,
+      "sortOrder": 6,
+      "visible": true
+    },
+    {
+      "builtinKey": "wires",
+      "color": "#000000",
+      "id": "00000000-0000-4000-8000-000000000108",
+      "lineType": "solid",
+      "lineWidth": 25,
+      "locked": false,
+      "name": "",
+      "printable": true,
+      "sortOrder": 7,
+      "visible": true
+    },
+    {
+      "builtinKey": "wireLabels",
+      "color": "#000000",
+      "id": "00000000-0000-4000-8000-000000000109",
+      "lineType": "solid",
+      "lineWidth": 25,
+      "locked": false,
+      "name": "",
+      "printable": true,
+      "sortOrder": 8,
+      "visible": true
+    },
+    {
+      "builtinKey": "connectors",
+      "color": "#000000",
+      "id": "00000000-0000-4000-8000-000000000110",
+      "lineType": "solid",
+      "lineWidth": 25,
+      "locked": false,
+      "name": "",
+      "printable": true,
+      "sortOrder": 9,
+      "visible": true
+    },
+    {
+      "builtinKey": "crossReferences",
+      "color": "#555555",
+      "id": "00000000-0000-4000-8000-000000000111",
+      "lineType": "solid",
+      "lineWidth": 18,
+      "locked": false,
+      "name": "",
+      "printable": true,
+      "sortOrder": 10,
+      "visible": true
+    },
+    {
+      "builtinKey": "cables",
+      "color": "#000000",
+      "id": "00000000-0000-4000-8000-000000000112",
+      "lineType": "solid",
+      "lineWidth": 25,
+      "locked": false,
+      "name": "",
+      "printable": true,
+      "sortOrder": 11,
+      "visible": true
+    }
+  ],
+  "pageObjects": [
+    {
+      "direction": "down",
+      "id": "4a22afca-0000-4000-8000-00000000006b",
+      "kind": "potentialConnector",
+      "label": null,
+      "layerId": "00000000-0000-4000-8000-000000000110",
+      "pageId": "4a22afca-0000-4000-8000-000000000005",
+      "position": {
+        "x": 3200,
+        "y": 2000
+      },
+      "potentialId": "4a22afca-0000-4000-8000-000000000064",
+      "z": 0
+    },
+    {
+      "direction": "down",
+      "id": "4a22afca-0000-4000-8000-00000000006c",
+      "kind": "potentialConnector",
+      "label": null,
+      "layerId": "00000000-0000-4000-8000-000000000110",
+      "pageId": "4a22afca-0000-4000-8000-000000000005",
+      "position": {
+        "x": 4000,
+        "y": 2000
+      },
+      "potentialId": "4a22afca-0000-4000-8000-000000000065",
+      "z": 1
+    },
+    {
+      "direction": "down",
+      "id": "4a22afca-0000-4000-8000-00000000006d",
+      "kind": "potentialConnector",
+      "label": null,
+      "layerId": "00000000-0000-4000-8000-000000000110",
+      "pageId": "4a22afca-0000-4000-8000-000000000005",
+      "position": {
+        "x": 4800,
+        "y": 2000
+      },
+      "potentialId": "4a22afca-0000-4000-8000-000000000066",
+      "z": 2
+    },
+    {
+      "direction": "down",
+      "id": "4a22afca-0000-4000-8000-00000000006e",
+      "kind": "potentialConnector",
+      "label": null,
+      "layerId": "00000000-0000-4000-8000-000000000110",
+      "pageId": "4a22afca-0000-4000-8000-000000000005",
+      "position": {
+        "x": 9200,
+        "y": 2000
+      },
+      "potentialId": "4a22afca-0000-4000-8000-000000000067",
+      "z": 3
+    },
+    {
+      "direction": "down",
+      "id": "4a22afca-0000-4000-8000-00000000006f",
+      "kind": "potentialConnector",
+      "label": null,
+      "layerId": "00000000-0000-4000-8000-000000000110",
+      "pageId": "4a22afca-0000-4000-8000-000000000005",
+      "position": {
+        "x": 10000,
+        "y": 2000
+      },
+      "potentialId": "4a22afca-0000-4000-8000-000000000068",
+      "z": 4
+    },
+    {
+      "connectionNames": {},
+      "deviceId": "4a22afca-0000-4000-8000-000000000022",
+      "id": "4a22afca-0000-4000-8000-000000000070",
+      "kind": "symbol",
+      "layerId": "00000000-0000-4000-8000-000000000105",
+      "mirrored": false,
+      "pageId": "4a22afca-0000-4000-8000-000000000005",
+      "position": {
+        "x": 3200,
+        "y": 2800
+      },
+      "role": "secondary",
+      "rotation": 0,
+      "stripAssignments": {
+        "c1": {
+          "entryId": "4a22afca-0000-4000-8000-000000000031",
+          "level": 1
+        },
+        "c2": {
+          "entryId": "4a22afca-0000-4000-8000-000000000031",
+          "level": 1
+        }
+      },
+      "symbolId": "4a22afca-0000-4000-8000-000000000013",
+      "textPlacements": {},
+      "z": 5
+    },
+    {
+      "connectionNames": {},
+      "deviceId": "4a22afca-0000-4000-8000-000000000022",
+      "id": "4a22afca-0000-4000-8000-000000000071",
+      "kind": "symbol",
+      "layerId": "00000000-0000-4000-8000-000000000105",
+      "mirrored": false,
+      "pageId": "4a22afca-0000-4000-8000-000000000005",
+      "position": {
+        "x": 4000,
+        "y": 2800
+      },
+      "role": "secondary",
+      "rotation": 0,
+      "stripAssignments": {
+        "c1": {
+          "entryId": "4a22afca-0000-4000-8000-000000000032",
+          "level": 1
+        },
+        "c2": {
+          "entryId": "4a22afca-0000-4000-8000-000000000032",
+          "level": 1
+        }
+      },
+      "symbolId": "4a22afca-0000-4000-8000-000000000013",
+      "textPlacements": {},
+      "z": 6
+    },
+    {
+      "connectionNames": {},
+      "deviceId": "4a22afca-0000-4000-8000-000000000022",
+      "id": "4a22afca-0000-4000-8000-000000000072",
+      "kind": "symbol",
+      "layerId": "00000000-0000-4000-8000-000000000105",
+      "mirrored": false,
+      "pageId": "4a22afca-0000-4000-8000-000000000005",
+      "position": {
+        "x": 4800,
+        "y": 2800
+      },
+      "role": "secondary",
+      "rotation": 0,
+      "stripAssignments": {
+        "c1": {
+          "entryId": "4a22afca-0000-4000-8000-000000000033",
+          "level": 1
+        },
+        "c2": {
+          "entryId": "4a22afca-0000-4000-8000-000000000033",
+          "level": 1
+        }
+      },
+      "symbolId": "4a22afca-0000-4000-8000-000000000013",
+      "textPlacements": {},
+      "z": 7
+    },
+    {
+      "connectionNames": {},
+      "deviceId": "4a22afca-0000-4000-8000-000000000022",
+      "id": "4a22afca-0000-4000-8000-000000000073",
+      "kind": "symbol",
+      "layerId": "00000000-0000-4000-8000-000000000105",
+      "mirrored": false,
+      "pageId": "4a22afca-0000-4000-8000-000000000005",
+      "position": {
+        "x": 9200,
+        "y": 2800
+      },
+      "role": "secondary",
+      "rotation": 0,
+      "stripAssignments": {
+        "c1": {
+          "entryId": "4a22afca-0000-4000-8000-000000000034",
+          "level": 1
+        },
+        "c2": {
+          "entryId": "4a22afca-0000-4000-8000-000000000034",
+          "level": 1
+        }
+      },
+      "symbolId": "4a22afca-0000-4000-8000-000000000014",
+      "textPlacements": {},
+      "z": 8
+    },
+    {
+      "connectionNames": {},
+      "deviceId": "4a22afca-0000-4000-8000-000000000022",
+      "id": "4a22afca-0000-4000-8000-000000000074",
+      "kind": "symbol",
+      "layerId": "00000000-0000-4000-8000-000000000105",
+      "mirrored": false,
+      "pageId": "4a22afca-0000-4000-8000-000000000005",
+      "position": {
+        "x": 10000,
+        "y": 2800
+      },
+      "role": "secondary",
+      "rotation": 0,
+      "stripAssignments": {
+        "c1": {
+          "entryId": "4a22afca-0000-4000-8000-000000000035",
+          "level": 1
+        },
+        "c2": {
+          "entryId": "4a22afca-0000-4000-8000-000000000035",
+          "level": 1
+        }
+      },
+      "symbolId": "4a22afca-0000-4000-8000-000000000015",
+      "textPlacements": {},
+      "z": 9
+    },
+    {
+      "connectionNames": {},
+      "deviceId": "4a22afca-0000-4000-8000-000000000019",
+      "id": "4a22afca-0000-4000-8000-000000000075",
+      "kind": "symbol",
+      "layerId": "00000000-0000-4000-8000-000000000105",
+      "mirrored": false,
+      "pageId": "4a22afca-0000-4000-8000-000000000005",
+      "position": {
+        "x": 3200,
+        "y": 4800
+      },
+      "role": "main",
+      "rotation": 0,
+      "symbolId": "4a22afca-0000-4000-8000-000000000007",
+      "textPlacements": {},
+      "z": 10
+    },
+    {
+      "connectionNames": {},
+      "deviceId": "4a22afca-0000-4000-8000-00000000001a",
+      "id": "4a22afca-0000-4000-8000-000000000076",
+      "kind": "symbol",
+      "layerId": "00000000-0000-4000-8000-000000000105",
+      "mirrored": false,
+      "pageId": "4a22afca-0000-4000-8000-000000000005",
+      "position": {
+        "x": 3200,
+        "y": 7200
+      },
+      "role": "main",
+      "rotation": 0,
+      "symbolId": "4a22afca-0000-4000-8000-000000000008",
+      "textPlacements": {},
+      "z": 11
+    },
+    {
+      "connectionNames": {},
+      "deviceId": "4a22afca-0000-4000-8000-00000000001b",
+      "id": "4a22afca-0000-4000-8000-000000000077",
+      "kind": "symbol",
+      "layerId": "00000000-0000-4000-8000-000000000105",
+      "mirrored": false,
+      "pageId": "4a22afca-0000-4000-8000-000000000005",
+      "position": {
+        "x": 3200,
+        "y": 9600
+      },
+      "role": "secondary",
+      "rotation": 0,
+      "symbolId": "4a22afca-0000-4000-8000-000000000009",
+      "textPlacements": {},
+      "z": 12
+    },
+    {
+      "connectionNames": {},
+      "deviceId": "4a22afca-0000-4000-8000-00000000001c",
+      "id": "4a22afca-0000-4000-8000-000000000078",
+      "kind": "symbol",
+      "layerId": "00000000-0000-4000-8000-000000000105",
+      "mirrored": false,
+      "pageId": "4a22afca-0000-4000-8000-000000000005",
+      "position": {
+        "x": 3200,
+        "y": 12000
+      },
+      "role": "main",
+      "rotation": 0,
+      "symbolId": "4a22afca-0000-4000-8000-00000000000a",
+      "textPlacements": {},
+      "z": 13
+    },
+    {
+      "connectionNames": {},
+      "deviceId": "4a22afca-0000-4000-8000-000000000023",
+      "id": "4a22afca-0000-4000-8000-000000000079",
+      "kind": "symbol",
+      "layerId": "00000000-0000-4000-8000-000000000105",
+      "mirrored": false,
+      "pageId": "4a22afca-0000-4000-8000-000000000005",
+      "position": {
+        "x": 3200,
+        "y": 14400
+      },
+      "role": "secondary",
+      "rotation": 0,
+      "stripAssignments": {
+        "c1": {
+          "entryId": "4a22afca-0000-4000-8000-00000000003a",
+          "level": 1
+        },
+        "c2": {
+          "entryId": "4a22afca-0000-4000-8000-00000000003a",
+          "level": 1
+        }
+      },
+      "symbolId": "4a22afca-0000-4000-8000-000000000013",
+      "textPlacements": {},
+      "z": 14
+    },
+    {
+      "connectionNames": {},
+      "deviceId": "4a22afca-0000-4000-8000-000000000023",
+      "id": "4a22afca-0000-4000-8000-00000000007a",
+      "kind": "symbol",
+      "layerId": "00000000-0000-4000-8000-000000000105",
+      "mirrored": false,
+      "pageId": "4a22afca-0000-4000-8000-000000000005",
+      "position": {
+        "x": 4000,
+        "y": 14400
+      },
+      "role": "secondary",
+      "rotation": 0,
+      "stripAssignments": {
+        "c1": {
+          "entryId": "4a22afca-0000-4000-8000-00000000003b",
+          "level": 1
+        },
+        "c2": {
+          "entryId": "4a22afca-0000-4000-8000-00000000003b",
+          "level": 1
+        }
+      },
+      "symbolId": "4a22afca-0000-4000-8000-000000000013",
+      "textPlacements": {},
+      "z": 15
+    },
+    {
+      "connectionNames": {},
+      "deviceId": "4a22afca-0000-4000-8000-000000000023",
+      "id": "4a22afca-0000-4000-8000-00000000007b",
+      "kind": "symbol",
+      "layerId": "00000000-0000-4000-8000-000000000105",
+      "mirrored": false,
+      "pageId": "4a22afca-0000-4000-8000-000000000005",
+      "position": {
+        "x": 4800,
+        "y": 14400
+      },
+      "role": "secondary",
+      "rotation": 0,
+      "stripAssignments": {
+        "c1": {
+          "entryId": "4a22afca-0000-4000-8000-00000000003c",
+          "level": 1
+        },
+        "c2": {
+          "entryId": "4a22afca-0000-4000-8000-00000000003c",
+          "level": 1
+        }
+      },
+      "symbolId": "4a22afca-0000-4000-8000-000000000013",
+      "textPlacements": {},
+      "z": 16
+    },
+    {
+      "connectionNames": {},
+      "deviceId": "4a22afca-0000-4000-8000-000000000023",
+      "id": "4a22afca-0000-4000-8000-00000000007c",
+      "kind": "symbol",
+      "layerId": "00000000-0000-4000-8000-000000000105",
+      "mirrored": false,
+      "pageId": "4a22afca-0000-4000-8000-000000000005",
+      "position": {
+        "x": 10000,
+        "y": 14400
+      },
+      "role": "secondary",
+      "rotation": 0,
+      "stripAssignments": {
+        "c1": {
+          "entryId": "4a22afca-0000-4000-8000-00000000003e",
+          "level": 1
+        },
+        "c2": {
+          "entryId": "4a22afca-0000-4000-8000-00000000003e",
+          "level": 1
+        }
+      },
+      "symbolId": "4a22afca-0000-4000-8000-000000000015",
+      "textPlacements": {},
+      "z": 17
+    },
+    {
+      "connectionNames": {},
+      "deviceId": "4a22afca-0000-4000-8000-00000000001e",
+      "id": "4a22afca-0000-4000-8000-00000000007d",
+      "kind": "symbol",
+      "layerId": "00000000-0000-4000-8000-000000000105",
+      "mirrored": false,
+      "pageId": "4a22afca-0000-4000-8000-000000000005",
+      "position": {
+        "x": 3200,
+        "y": 18400
+      },
+      "role": "main",
+      "rotation": 0,
+      "symbolId": "4a22afca-0000-4000-8000-00000000000f",
+      "textPlacements": {},
+      "z": 18
+    },
+    {
+      "attributes": {
+        "color": "BK",
+        "crossSection": 2500,
+        "number": "",
+        "numberSource": "none"
+      },
+      "from": {
+        "objectId": "4a22afca-0000-4000-8000-00000000006b",
+        "type": "connector"
+      },
+      "id": "4a22afca-0000-4000-8000-00000000007e",
+      "kind": "wire",
+      "label": null,
+      "layerId": "00000000-0000-4000-8000-000000000108",
+      "pageId": "4a22afca-0000-4000-8000-000000000005",
+      "routing": "manual",
+      "stroke": {
+        "color": null,
+        "lineType": null,
+        "width": null
+      },
+      "to": {
+        "connectionId": "c1",
+        "objectId": "4a22afca-0000-4000-8000-000000000070",
+        "type": "connection"
+      },
+      "vertices": [],
+      "z": 19
+    },
+    {
+      "attributes": {
+        "color": "BK",
+        "crossSection": 2500,
+        "number": "",
+        "numberSource": "none"
+      },
+      "from": {
+        "objectId": "4a22afca-0000-4000-8000-00000000006c",
+        "type": "connector"
+      },
+      "id": "4a22afca-0000-4000-8000-00000000007f",
+      "kind": "wire",
+      "label": null,
+      "layerId": "00000000-0000-4000-8000-000000000108",
+      "pageId": "4a22afca-0000-4000-8000-000000000005",
+      "routing": "manual",
+      "stroke": {
+        "color": null,
+        "lineType": null,
+        "width": null
+      },
+      "to": {
+        "connectionId": "c1",
+        "objectId": "4a22afca-0000-4000-8000-000000000071",
+        "type": "connection"
+      },
+      "vertices": [],
+      "z": 20
+    },
+    {
+      "attributes": {
+        "color": "BK",
+        "crossSection": 2500,
+        "number": "",
+        "numberSource": "none"
+      },
+      "from": {
+        "objectId": "4a22afca-0000-4000-8000-00000000006d",
+        "type": "connector"
+      },
+      "id": "4a22afca-0000-4000-8000-000000000080",
+      "kind": "wire",
+      "label": null,
+      "layerId": "00000000-0000-4000-8000-000000000108",
+      "pageId": "4a22afca-0000-4000-8000-000000000005",
+      "routing": "manual",
+      "stroke": {
+        "color": null,
+        "lineType": null,
+        "width": null
+      },
+      "to": {
+        "connectionId": "c1",
+        "objectId": "4a22afca-0000-4000-8000-000000000072",
+        "type": "connection"
+      },
+      "vertices": [],
+      "z": 21
+    },
+    {
+      "attributes": {
+        "color": "BK",
+        "crossSection": 2500,
+        "number": "",
+        "numberSource": "none"
+      },
+      "from": {
+        "objectId": "4a22afca-0000-4000-8000-00000000006e",
+        "type": "connector"
+      },
+      "id": "4a22afca-0000-4000-8000-000000000081",
+      "kind": "wire",
+      "label": null,
+      "layerId": "00000000-0000-4000-8000-000000000108",
+      "pageId": "4a22afca-0000-4000-8000-000000000005",
+      "routing": "manual",
+      "stroke": {
+        "color": null,
+        "lineType": null,
+        "width": null
+      },
+      "to": {
+        "connectionId": "c1",
+        "objectId": "4a22afca-0000-4000-8000-000000000073",
+        "type": "connection"
+      },
+      "vertices": [],
+      "z": 22
+    },
+    {
+      "attributes": {
+        "color": "GNYE",
+        "crossSection": 2500,
+        "number": "",
+        "numberSource": "none"
+      },
+      "from": {
+        "objectId": "4a22afca-0000-4000-8000-00000000006f",
+        "type": "connector"
+      },
+      "id": "4a22afca-0000-4000-8000-000000000082",
+      "kind": "wire",
+      "label": null,
+      "layerId": "00000000-0000-4000-8000-000000000108",
+      "pageId": "4a22afca-0000-4000-8000-000000000005",
+      "routing": "manual",
+      "stroke": {
+        "color": null,
+        "lineType": null,
+        "width": null
+      },
+      "to": {
+        "connectionId": "c1",
+        "objectId": "4a22afca-0000-4000-8000-000000000074",
+        "type": "connection"
+      },
+      "vertices": [],
+      "z": 23
+    },
+    {
+      "attributes": {
+        "color": "BK",
+        "crossSection": 2500,
+        "number": "",
+        "numberSource": "none"
+      },
+      "from": {
+        "connectionId": "c2",
+        "objectId": "4a22afca-0000-4000-8000-000000000070",
+        "type": "connection"
+      },
+      "id": "4a22afca-0000-4000-8000-000000000083",
+      "kind": "wire",
+      "label": null,
+      "layerId": "00000000-0000-4000-8000-000000000108",
+      "pageId": "4a22afca-0000-4000-8000-000000000005",
+      "routing": "manual",
+      "stroke": {
+        "color": null,
+        "lineType": null,
+        "width": null
+      },
+      "to": {
+        "connectionId": "c1",
+        "objectId": "4a22afca-0000-4000-8000-000000000075",
+        "type": "connection"
+      },
+      "vertices": [],
+      "z": 24
+    },
+    {
+      "attributes": {
+        "color": "BK",
+        "crossSection": 2500,
+        "number": "",
+        "numberSource": "none"
+      },
+      "from": {
+        "connectionId": "c2",
+        "objectId": "4a22afca-0000-4000-8000-000000000071",
+        "type": "connection"
+      },
+      "id": "4a22afca-0000-4000-8000-000000000084",
+      "kind": "wire",
+      "label": null,
+      "layerId": "00000000-0000-4000-8000-000000000108",
+      "pageId": "4a22afca-0000-4000-8000-000000000005",
+      "routing": "manual",
+      "stroke": {
+        "color": null,
+        "lineType": null,
+        "width": null
+      },
+      "to": {
+        "connectionId": "c3",
+        "objectId": "4a22afca-0000-4000-8000-000000000075",
+        "type": "connection"
+      },
+      "vertices": [],
+      "z": 25
+    },
+    {
+      "attributes": {
+        "color": "BK",
+        "crossSection": 2500,
+        "number": "",
+        "numberSource": "none"
+      },
+      "from": {
+        "connectionId": "c2",
+        "objectId": "4a22afca-0000-4000-8000-000000000072",
+        "type": "connection"
+      },
+      "id": "4a22afca-0000-4000-8000-000000000085",
+      "kind": "wire",
+      "label": null,
+      "layerId": "00000000-0000-4000-8000-000000000108",
+      "pageId": "4a22afca-0000-4000-8000-000000000005",
+      "routing": "manual",
+      "stroke": {
+        "color": null,
+        "lineType": null,
+        "width": null
+      },
+      "to": {
+        "connectionId": "c5",
+        "objectId": "4a22afca-0000-4000-8000-000000000075",
+        "type": "connection"
+      },
+      "vertices": [],
+      "z": 26
+    },
+    {
+      "attributes": {
+        "color": "BK",
+        "crossSection": 2500,
+        "number": "",
+        "numberSource": "none"
+      },
+      "from": {
+        "connectionId": "c2",
+        "objectId": "4a22afca-0000-4000-8000-000000000075",
+        "type": "connection"
+      },
+      "id": "4a22afca-0000-4000-8000-000000000086",
+      "kind": "wire",
+      "label": null,
+      "layerId": "00000000-0000-4000-8000-000000000108",
+      "pageId": "4a22afca-0000-4000-8000-000000000005",
+      "routing": "manual",
+      "stroke": {
+        "color": null,
+        "lineType": null,
+        "width": null
+      },
+      "to": {
+        "connectionId": "c1",
+        "objectId": "4a22afca-0000-4000-8000-000000000076",
+        "type": "connection"
+      },
+      "vertices": [],
+      "z": 27
+    },
+    {
+      "attributes": {
+        "color": "BK",
+        "crossSection": 2500,
+        "number": "",
+        "numberSource": "none"
+      },
+      "from": {
+        "connectionId": "c4",
+        "objectId": "4a22afca-0000-4000-8000-000000000075",
+        "type": "connection"
+      },
+      "id": "4a22afca-0000-4000-8000-000000000087",
+      "kind": "wire",
+      "label": null,
+      "layerId": "00000000-0000-4000-8000-000000000108",
+      "pageId": "4a22afca-0000-4000-8000-000000000005",
+      "routing": "manual",
+      "stroke": {
+        "color": null,
+        "lineType": null,
+        "width": null
+      },
+      "to": {
+        "connectionId": "c3",
+        "objectId": "4a22afca-0000-4000-8000-000000000076",
+        "type": "connection"
+      },
+      "vertices": [],
+      "z": 28
+    },
+    {
+      "attributes": {
+        "color": "BK",
+        "crossSection": 2500,
+        "number": "",
+        "numberSource": "none"
+      },
+      "from": {
+        "connectionId": "c6",
+        "objectId": "4a22afca-0000-4000-8000-000000000075",
+        "type": "connection"
+      },
+      "id": "4a22afca-0000-4000-8000-000000000088",
+      "kind": "wire",
+      "label": null,
+      "layerId": "00000000-0000-4000-8000-000000000108",
+      "pageId": "4a22afca-0000-4000-8000-000000000005",
+      "routing": "manual",
+      "stroke": {
+        "color": null,
+        "lineType": null,
+        "width": null
+      },
+      "to": {
+        "connectionId": "c5",
+        "objectId": "4a22afca-0000-4000-8000-000000000076",
+        "type": "connection"
+      },
+      "vertices": [],
+      "z": 29
+    },
+    {
+      "attributes": {
+        "color": "BK",
+        "crossSection": 2500,
+        "number": "",
+        "numberSource": "none"
+      },
+      "from": {
+        "connectionId": "c2",
+        "objectId": "4a22afca-0000-4000-8000-000000000076",
+        "type": "connection"
+      },
+      "id": "4a22afca-0000-4000-8000-000000000089",
+      "kind": "wire",
+      "label": null,
+      "layerId": "00000000-0000-4000-8000-000000000108",
+      "pageId": "4a22afca-0000-4000-8000-000000000005",
+      "routing": "manual",
+      "stroke": {
+        "color": null,
+        "lineType": null,
+        "width": null
+      },
+      "to": {
+        "connectionId": "c1",
+        "objectId": "4a22afca-0000-4000-8000-000000000077",
+        "type": "connection"
+      },
+      "vertices": [],
+      "z": 30
+    },
+    {
+      "attributes": {
+        "color": "BK",
+        "crossSection": 2500,
+        "number": "",
+        "numberSource": "none"
+      },
+      "from": {
+        "connectionId": "c4",
+        "objectId": "4a22afca-0000-4000-8000-000000000076",
+        "type": "connection"
+      },
+      "id": "4a22afca-0000-4000-8000-00000000008a",
+      "kind": "wire",
+      "label": null,
+      "layerId": "00000000-0000-4000-8000-000000000108",
+      "pageId": "4a22afca-0000-4000-8000-000000000005",
+      "routing": "manual",
+      "stroke": {
+        "color": null,
+        "lineType": null,
+        "width": null
+      },
+      "to": {
+        "connectionId": "c3",
+        "objectId": "4a22afca-0000-4000-8000-000000000077",
+        "type": "connection"
+      },
+      "vertices": [],
+      "z": 31
+    },
+    {
+      "attributes": {
+        "color": "BK",
+        "crossSection": 2500,
+        "number": "",
+        "numberSource": "none"
+      },
+      "from": {
+        "connectionId": "c6",
+        "objectId": "4a22afca-0000-4000-8000-000000000076",
+        "type": "connection"
+      },
+      "id": "4a22afca-0000-4000-8000-00000000008b",
+      "kind": "wire",
+      "label": null,
+      "layerId": "00000000-0000-4000-8000-000000000108",
+      "pageId": "4a22afca-0000-4000-8000-000000000005",
+      "routing": "manual",
+      "stroke": {
+        "color": null,
+        "lineType": null,
+        "width": null
+      },
+      "to": {
+        "connectionId": "c5",
+        "objectId": "4a22afca-0000-4000-8000-000000000077",
+        "type": "connection"
+      },
+      "vertices": [],
+      "z": 32
+    },
+    {
+      "attributes": {
+        "color": "BK",
+        "crossSection": 2500,
+        "number": "",
+        "numberSource": "none"
+      },
+      "from": {
+        "connectionId": "c2",
+        "objectId": "4a22afca-0000-4000-8000-000000000077",
+        "type": "connection"
+      },
+      "id": "4a22afca-0000-4000-8000-00000000008c",
+      "kind": "wire",
+      "label": null,
+      "layerId": "00000000-0000-4000-8000-000000000108",
+      "pageId": "4a22afca-0000-4000-8000-000000000005",
+      "routing": "manual",
+      "stroke": {
+        "color": null,
+        "lineType": null,
+        "width": null
+      },
+      "to": {
+        "connectionId": "c1",
+        "objectId": "4a22afca-0000-4000-8000-000000000078",
+        "type": "connection"
+      },
+      "vertices": [],
+      "z": 33
+    },
+    {
+      "attributes": {
+        "color": "BK",
+        "crossSection": 2500,
+        "number": "",
+        "numberSource": "none"
+      },
+      "from": {
+        "connectionId": "c4",
+        "objectId": "4a22afca-0000-4000-8000-000000000077",
+        "type": "connection"
+      },
+      "id": "4a22afca-0000-4000-8000-00000000008d",
+      "kind": "wire",
+      "label": null,
+      "layerId": "00000000-0000-4000-8000-000000000108",
+      "pageId": "4a22afca-0000-4000-8000-000000000005",
+      "routing": "manual",
+      "stroke": {
+        "color": null,
+        "lineType": null,
+        "width": null
+      },
+      "to": {
+        "connectionId": "c3",
+        "objectId": "4a22afca-0000-4000-8000-000000000078",
+        "type": "connection"
+      },
+      "vertices": [],
+      "z": 34
+    },
+    {
+      "attributes": {
+        "color": "BK",
+        "crossSection": 2500,
+        "number": "",
+        "numberSource": "none"
+      },
+      "from": {
+        "connectionId": "c6",
+        "objectId": "4a22afca-0000-4000-8000-000000000077",
+        "type": "connection"
+      },
+      "id": "4a22afca-0000-4000-8000-00000000008e",
+      "kind": "wire",
+      "label": null,
+      "layerId": "00000000-0000-4000-8000-000000000108",
+      "pageId": "4a22afca-0000-4000-8000-000000000005",
+      "routing": "manual",
+      "stroke": {
+        "color": null,
+        "lineType": null,
+        "width": null
+      },
+      "to": {
+        "connectionId": "c5",
+        "objectId": "4a22afca-0000-4000-8000-000000000078",
+        "type": "connection"
+      },
+      "vertices": [],
+      "z": 35
+    },
+    {
+      "attributes": {
+        "color": "BK",
+        "crossSection": 2500,
+        "number": "",
+        "numberSource": "none"
+      },
+      "from": {
+        "connectionId": "c2",
+        "objectId": "4a22afca-0000-4000-8000-000000000078",
+        "type": "connection"
+      },
+      "id": "4a22afca-0000-4000-8000-00000000008f",
+      "kind": "wire",
+      "label": null,
+      "layerId": "00000000-0000-4000-8000-000000000108",
+      "pageId": "4a22afca-0000-4000-8000-000000000005",
+      "routing": "manual",
+      "stroke": {
+        "color": null,
+        "lineType": null,
+        "width": null
+      },
+      "to": {
+        "connectionId": "c1",
+        "objectId": "4a22afca-0000-4000-8000-000000000079",
+        "type": "connection"
+      },
+      "vertices": [],
+      "z": 36
+    },
+    {
+      "attributes": {
+        "color": "BK",
+        "crossSection": 2500,
+        "number": "",
+        "numberSource": "none"
+      },
+      "from": {
+        "connectionId": "c4",
+        "objectId": "4a22afca-0000-4000-8000-000000000078",
+        "type": "connection"
+      },
+      "id": "4a22afca-0000-4000-8000-000000000090",
+      "kind": "wire",
+      "label": null,
+      "layerId": "00000000-0000-4000-8000-000000000108",
+      "pageId": "4a22afca-0000-4000-8000-000000000005",
+      "routing": "manual",
+      "stroke": {
+        "color": null,
+        "lineType": null,
+        "width": null
+      },
+      "to": {
+        "connectionId": "c1",
+        "objectId": "4a22afca-0000-4000-8000-00000000007a",
+        "type": "connection"
+      },
+      "vertices": [],
+      "z": 37
+    },
+    {
+      "attributes": {
+        "color": "BK",
+        "crossSection": 2500,
+        "number": "",
+        "numberSource": "none"
+      },
+      "from": {
+        "connectionId": "c6",
+        "objectId": "4a22afca-0000-4000-8000-000000000078",
+        "type": "connection"
+      },
+      "id": "4a22afca-0000-4000-8000-000000000091",
+      "kind": "wire",
+      "label": null,
+      "layerId": "00000000-0000-4000-8000-000000000108",
+      "pageId": "4a22afca-0000-4000-8000-000000000005",
+      "routing": "manual",
+      "stroke": {
+        "color": null,
+        "lineType": null,
+        "width": null
+      },
+      "to": {
+        "connectionId": "c1",
+        "objectId": "4a22afca-0000-4000-8000-00000000007b",
+        "type": "connection"
+      },
+      "vertices": [],
+      "z": 38
+    },
+    {
+      "attributes": {
+        "color": "GNYE",
+        "crossSection": 2500,
+        "number": "",
+        "numberSource": "none"
+      },
+      "from": {
+        "connectionId": "c2",
+        "objectId": "4a22afca-0000-4000-8000-000000000074",
+        "type": "connection"
+      },
+      "id": "4a22afca-0000-4000-8000-000000000092",
+      "kind": "wire",
+      "label": null,
+      "layerId": "00000000-0000-4000-8000-000000000108",
+      "pageId": "4a22afca-0000-4000-8000-000000000005",
+      "routing": "manual",
+      "stroke": {
+        "color": null,
+        "lineType": null,
+        "width": null
+      },
+      "to": {
+        "connectionId": "c1",
+        "objectId": "4a22afca-0000-4000-8000-00000000007c",
+        "type": "connection"
+      },
+      "vertices": [],
+      "z": 39
+    },
+    {
+      "attributes": {
+        "color": null,
+        "crossSection": null,
+        "number": "",
+        "numberSource": "none"
+      },
+      "cableCoreId": "4a22afca-0000-4000-8000-000000000056",
+      "from": {
+        "connectionId": "c2",
+        "objectId": "4a22afca-0000-4000-8000-000000000079",
+        "type": "connection"
+      },
+      "id": "4a22afca-0000-4000-8000-000000000093",
+      "kind": "wire",
+      "label": null,
+      "layerId": "00000000-0000-4000-8000-000000000108",
+      "pageId": "4a22afca-0000-4000-8000-000000000005",
+      "routing": "manual",
+      "stroke": {
+        "color": null,
+        "lineType": null,
+        "width": null
+      },
+      "to": {
+        "connectionId": "c1",
+        "objectId": "4a22afca-0000-4000-8000-00000000007d",
+        "type": "connection"
+      },
+      "vertices": [],
+      "z": 40
+    },
+    {
+      "attributes": {
+        "color": null,
+        "crossSection": null,
+        "number": "",
+        "numberSource": "none"
+      },
+      "cableCoreId": "4a22afca-0000-4000-8000-000000000057",
+      "from": {
+        "connectionId": "c2",
+        "objectId": "4a22afca-0000-4000-8000-00000000007a",
+        "type": "connection"
+      },
+      "id": "4a22afca-0000-4000-8000-000000000094",
+      "kind": "wire",
+      "label": null,
+      "layerId": "00000000-0000-4000-8000-000000000108",
+      "pageId": "4a22afca-0000-4000-8000-000000000005",
+      "routing": "manual",
+      "stroke": {
+        "color": null,
+        "lineType": null,
+        "width": null
+      },
+      "to": {
+        "connectionId": "c2",
+        "objectId": "4a22afca-0000-4000-8000-00000000007d",
+        "type": "connection"
+      },
+      "vertices": [],
+      "z": 41
+    },
+    {
+      "attributes": {
+        "color": null,
+        "crossSection": null,
+        "number": "",
+        "numberSource": "none"
+      },
+      "cableCoreId": "4a22afca-0000-4000-8000-000000000058",
+      "from": {
+        "connectionId": "c2",
+        "objectId": "4a22afca-0000-4000-8000-00000000007b",
+        "type": "connection"
+      },
+      "id": "4a22afca-0000-4000-8000-000000000095",
+      "kind": "wire",
+      "label": null,
+      "layerId": "00000000-0000-4000-8000-000000000108",
+      "pageId": "4a22afca-0000-4000-8000-000000000005",
+      "routing": "manual",
+      "stroke": {
+        "color": null,
+        "lineType": null,
+        "width": null
+      },
+      "to": {
+        "connectionId": "c3",
+        "objectId": "4a22afca-0000-4000-8000-00000000007d",
+        "type": "connection"
+      },
+      "vertices": [],
+      "z": 42
+    },
+    {
+      "attributes": {
+        "color": null,
+        "crossSection": null,
+        "number": "",
+        "numberSource": "none"
+      },
+      "cableCoreId": "4a22afca-0000-4000-8000-000000000059",
+      "from": {
+        "connectionId": "c2",
+        "objectId": "4a22afca-0000-4000-8000-00000000007c",
+        "type": "connection"
+      },
+      "id": "4a22afca-0000-4000-8000-000000000096",
+      "kind": "wire",
+      "label": null,
+      "layerId": "00000000-0000-4000-8000-000000000108",
+      "pageId": "4a22afca-0000-4000-8000-000000000005",
+      "routing": "manual",
+      "stroke": {
+        "color": null,
+        "lineType": null,
+        "width": null
+      },
+      "to": {
+        "connectionId": "c4",
+        "objectId": "4a22afca-0000-4000-8000-00000000007d",
+        "type": "connection"
+      },
+      "vertices": [],
+      "z": 43
+    },
+    {
+      "deviceId": "4a22afca-0000-4000-8000-000000000026",
+      "end": {
+        "x": 9600,
+        "y": 16800
+      },
+      "id": "4a22afca-0000-4000-8000-000000000097",
+      "kind": "cableDefinition",
+      "label": null,
+      "layerId": "00000000-0000-4000-8000-000000000112",
+      "pageId": "4a22afca-0000-4000-8000-000000000005",
+      "start": {
+        "x": 2400,
+        "y": 16800
+      },
+      "z": 44
+    },
+    {
+      "direction": "down",
+      "id": "4a22afca-0000-4000-8000-000000000098",
+      "kind": "potentialConnector",
+      "label": null,
+      "layerId": "00000000-0000-4000-8000-000000000110",
+      "pageId": "4a22afca-0000-4000-8000-000000000006",
+      "position": {
+        "x": 2800,
+        "y": 2000
+      },
+      "potentialId": "4a22afca-0000-4000-8000-000000000069",
+      "z": 45
+    },
+    {
+      "connectionNames": {},
+      "deviceId": "4a22afca-0000-4000-8000-000000000024",
+      "id": "4a22afca-0000-4000-8000-000000000099",
+      "kind": "symbol",
+      "layerId": "00000000-0000-4000-8000-000000000105",
+      "mirrored": false,
+      "pageId": "4a22afca-0000-4000-8000-000000000006",
+      "position": {
+        "x": 2800,
+        "y": 2800
+      },
+      "role": "secondary",
+      "rotation": 0,
+      "stripAssignments": {
+        "c1": {
+          "entryId": "4a22afca-0000-4000-8000-000000000043",
+          "level": 1
+        },
+        "c2": {
+          "entryId": "4a22afca-0000-4000-8000-000000000043",
+          "level": 1
+        }
+      },
+      "symbolId": "4a22afca-0000-4000-8000-000000000013",
+      "textPlacements": {},
+      "z": 46
+    },
+    {
+      "connectionNames": {},
+      "deviceId": "4a22afca-0000-4000-8000-000000000024",
+      "id": "4a22afca-0000-4000-8000-00000000009a",
+      "kind": "symbol",
+      "layerId": "00000000-0000-4000-8000-000000000105",
+      "mirrored": false,
+      "pageId": "4a22afca-0000-4000-8000-000000000006",
+      "position": {
+        "x": 3600,
+        "y": 2800
+      },
+      "role": "secondary",
+      "rotation": 0,
+      "stripAssignments": {
+        "c1": {
+          "entryId": "4a22afca-0000-4000-8000-000000000044",
+          "level": 1
+        },
+        "c2": {
+          "entryId": "4a22afca-0000-4000-8000-000000000044",
+          "level": 1
+        }
+      },
+      "symbolId": "4a22afca-0000-4000-8000-000000000013",
+      "textPlacements": {},
+      "z": 47
+    },
+    {
+      "connectionNames": {},
+      "deviceId": "4a22afca-0000-4000-8000-000000000024",
+      "id": "4a22afca-0000-4000-8000-00000000009b",
+      "kind": "symbol",
+      "layerId": "00000000-0000-4000-8000-000000000105",
+      "mirrored": false,
+      "pageId": "4a22afca-0000-4000-8000-000000000006",
+      "position": {
+        "x": 4400,
+        "y": 2800
+      },
+      "role": "secondary",
+      "rotation": 0,
+      "stripAssignments": {
+        "c1": {
+          "entryId": "4a22afca-0000-4000-8000-000000000045",
+          "level": 1
+        },
+        "c2": {
+          "entryId": "4a22afca-0000-4000-8000-000000000045",
+          "level": 1
+        }
+      },
+      "symbolId": "4a22afca-0000-4000-8000-000000000013",
+      "textPlacements": {},
+      "z": 48
+    },
+    {
+      "connectionNames": {},
+      "deviceId": "4a22afca-0000-4000-8000-000000000020",
+      "id": "4a22afca-0000-4000-8000-00000000009c",
+      "kind": "symbol",
+      "layerId": "00000000-0000-4000-8000-000000000105",
+      "mirrored": false,
+      "pageId": "4a22afca-0000-4000-8000-000000000006",
+      "position": {
+        "x": 2800,
+        "y": 6000
+      },
+      "role": "main",
+      "rotation": 0,
+      "symbolId": "4a22afca-0000-4000-8000-000000000011",
+      "textPlacements": {},
+      "z": 49
+    },
+    {
+      "connectionNames": {},
+      "deviceId": "4a22afca-0000-4000-8000-000000000021",
+      "id": "4a22afca-0000-4000-8000-00000000009d",
+      "kind": "symbol",
+      "layerId": "00000000-0000-4000-8000-000000000105",
+      "mirrored": false,
+      "pageId": "4a22afca-0000-4000-8000-000000000006",
+      "position": {
+        "x": 2800,
+        "y": 8800
+      },
+      "role": "main",
+      "rotation": 0,
+      "symbolId": "4a22afca-0000-4000-8000-000000000012",
+      "textPlacements": {},
+      "z": 50
+    },
+    {
+      "connectionNames": {},
+      "deviceId": "4a22afca-0000-4000-8000-00000000001c",
+      "id": "4a22afca-0000-4000-8000-00000000009e",
+      "kind": "symbol",
+      "layerId": "00000000-0000-4000-8000-000000000105",
+      "mirrored": false,
+      "pageId": "4a22afca-0000-4000-8000-000000000006",
+      "position": {
+        "x": 5600,
+        "y": 13600
+      },
+      "role": "secondary",
+      "rotation": 0,
+      "symbolId": "4a22afca-0000-4000-8000-00000000000d",
+      "textPlacements": {},
+      "z": 51
+    },
+    {
+      "connectionNames": {},
+      "deviceId": "4a22afca-0000-4000-8000-00000000001b",
+      "id": "4a22afca-0000-4000-8000-00000000009f",
+      "kind": "symbol",
+      "layerId": "00000000-0000-4000-8000-000000000105",
+      "mirrored": false,
+      "pageId": "4a22afca-0000-4000-8000-000000000006",
+      "position": {
+        "x": 5600,
+        "y": 16800
+      },
+      "role": "main",
+      "rotation": 0,
+      "symbolId": "4a22afca-0000-4000-8000-00000000000b",
+      "textPlacements": {},
+      "z": 52
+    },
+    {
+      "direction": "up",
+      "id": "4a22afca-0000-4000-8000-0000000000a0",
+      "kind": "potentialConnector",
+      "label": null,
+      "layerId": "00000000-0000-4000-8000-000000000110",
+      "pageId": "4a22afca-0000-4000-8000-000000000006",
+      "position": {
+        "x": 5600,
+        "y": 20000
+      },
+      "potentialId": "4a22afca-0000-4000-8000-00000000006a",
+      "z": 53
+    },
+    {
+      "connectionNames": {},
+      "deviceId": "4a22afca-0000-4000-8000-00000000001b",
+      "id": "4a22afca-0000-4000-8000-0000000000a1",
+      "kind": "symbol",
+      "layerId": "00000000-0000-4000-8000-000000000105",
+      "mirrored": false,
+      "pageId": "4a22afca-0000-4000-8000-000000000006",
+      "position": {
+        "x": 9600,
+        "y": 8000
+      },
+      "role": "secondary",
+      "rotation": 0,
+      "symbolId": "4a22afca-0000-4000-8000-00000000000c",
+      "textPlacements": {},
+      "z": 54
+    },
+    {
+      "connectionNames": {},
+      "deviceId": "4a22afca-0000-4000-8000-000000000024",
+      "id": "4a22afca-0000-4000-8000-0000000000a2",
+      "kind": "symbol",
+      "layerId": "00000000-0000-4000-8000-000000000105",
+      "mirrored": false,
+      "pageId": "4a22afca-0000-4000-8000-000000000006",
+      "position": {
+        "x": 18800,
+        "y": 4800
+      },
+      "role": "secondary",
+      "rotation": 0,
+      "stripAssignments": {
+        "c1": {
+          "entryId": "4a22afca-0000-4000-8000-000000000048",
+          "level": 1
+        },
+        "c2": {
+          "entryId": "4a22afca-0000-4000-8000-000000000048",
+          "level": 1
+        },
+        "c3": {
+          "entryId": "4a22afca-0000-4000-8000-000000000048",
+          "level": 2
+        },
+        "c4": {
+          "entryId": "4a22afca-0000-4000-8000-000000000048",
+          "level": 2
+        }
+      },
+      "symbolId": "4a22afca-0000-4000-8000-000000000016",
+      "textPlacements": {},
+      "z": 55
+    },
+    {
+      "direction": "down",
+      "id": "4a22afca-0000-4000-8000-0000000000a3",
+      "kind": "potentialConnector",
+      "label": null,
+      "layerId": "00000000-0000-4000-8000-000000000110",
+      "pageId": "4a22afca-0000-4000-8000-000000000006",
+      "position": {
+        "x": 19600,
+        "y": 3200
+      },
+      "potentialId": "4a22afca-0000-4000-8000-00000000006a",
+      "z": 56
+    },
+    {
+      "connectionNames": {},
+      "deviceId": "4a22afca-0000-4000-8000-000000000024",
+      "id": "4a22afca-0000-4000-8000-0000000000a4",
+      "kind": "symbol",
+      "layerId": "00000000-0000-4000-8000-000000000105",
+      "mirrored": false,
+      "pageId": "4a22afca-0000-4000-8000-000000000006",
+      "position": {
+        "x": 24000,
+        "y": 4800
+      },
+      "role": "secondary",
+      "rotation": 0,
+      "stripAssignments": {
+        "c1": {
+          "entryId": "4a22afca-0000-4000-8000-000000000049",
+          "level": 1
+        },
+        "c2": {
+          "entryId": "4a22afca-0000-4000-8000-000000000049",
+          "level": 1
+        }
+      },
+      "symbolId": "4a22afca-0000-4000-8000-000000000013",
+      "textPlacements": {},
+      "z": 57
+    },
+    {
+      "connectionNames": {},
+      "deviceId": "4a22afca-0000-4000-8000-000000000025",
+      "id": "4a22afca-0000-4000-8000-0000000000a5",
+      "kind": "symbol",
+      "layerId": "00000000-0000-4000-8000-000000000105",
+      "mirrored": false,
+      "pageId": "4a22afca-0000-4000-8000-000000000006",
+      "position": {
+        "x": 18800,
+        "y": 6800
+      },
+      "role": "secondary",
+      "rotation": 0,
+      "stripAssignments": {
+        "c1": {
+          "entryId": "4a22afca-0000-4000-8000-00000000004d",
+          "level": 1
+        }
+      },
+      "symbolId": "4a22afca-0000-4000-8000-000000000017",
+      "textPlacements": {},
+      "z": 58
+    },
+    {
+      "connectionNames": {},
+      "deviceId": "4a22afca-0000-4000-8000-000000000025",
+      "id": "4a22afca-0000-4000-8000-0000000000a6",
+      "kind": "symbol",
+      "layerId": "00000000-0000-4000-8000-000000000105",
+      "mirrored": false,
+      "pageId": "4a22afca-0000-4000-8000-000000000006",
+      "position": {
+        "x": 19600,
+        "y": 6800
+      },
+      "role": "secondary",
+      "rotation": 0,
+      "stripAssignments": {
+        "c1": {
+          "entryId": "4a22afca-0000-4000-8000-00000000004f",
+          "level": 1
+        }
+      },
+      "symbolId": "4a22afca-0000-4000-8000-000000000017",
+      "textPlacements": {},
+      "z": 59
+    },
+    {
+      "connectionNames": {},
+      "deviceId": "4a22afca-0000-4000-8000-000000000025",
+      "id": "4a22afca-0000-4000-8000-0000000000a7",
+      "kind": "symbol",
+      "layerId": "00000000-0000-4000-8000-000000000105",
+      "mirrored": false,
+      "pageId": "4a22afca-0000-4000-8000-000000000006",
+      "position": {
+        "x": 24000,
+        "y": 6800
+      },
+      "role": "secondary",
+      "rotation": 0,
+      "stripAssignments": {
+        "c1": {
+          "entryId": "4a22afca-0000-4000-8000-000000000050",
+          "level": 1
+        }
+      },
+      "symbolId": "4a22afca-0000-4000-8000-000000000017",
+      "textPlacements": {},
+      "z": 60
+    },
+    {
+      "connectionNames": {},
+      "deviceId": "4a22afca-0000-4000-8000-000000000025",
+      "id": "4a22afca-0000-4000-8000-0000000000a8",
+      "kind": "symbol",
+      "layerId": "00000000-0000-4000-8000-000000000105",
+      "mirrored": false,
+      "pageId": "4a22afca-0000-4000-8000-000000000006",
+      "position": {
+        "x": 18800,
+        "y": 8800
+      },
+      "role": "secondary",
+      "rotation": 0,
+      "stripAssignments": {
+        "c1": {
+          "entryId": "4a22afca-0000-4000-8000-00000000004d",
+          "level": 1
+        }
+      },
+      "symbolId": "4a22afca-0000-4000-8000-000000000018",
+      "textPlacements": {},
+      "z": 61
+    },
+    {
+      "connectionNames": {},
+      "deviceId": "4a22afca-0000-4000-8000-000000000025",
+      "id": "4a22afca-0000-4000-8000-0000000000a9",
+      "kind": "symbol",
+      "layerId": "00000000-0000-4000-8000-000000000105",
+      "mirrored": false,
+      "pageId": "4a22afca-0000-4000-8000-000000000006",
+      "position": {
+        "x": 19600,
+        "y": 8800
+      },
+      "role": "secondary",
+      "rotation": 0,
+      "stripAssignments": {
+        "c1": {
+          "entryId": "4a22afca-0000-4000-8000-00000000004f",
+          "level": 1
+        }
+      },
+      "symbolId": "4a22afca-0000-4000-8000-000000000018",
+      "textPlacements": {},
+      "z": 62
+    },
+    {
+      "connectionNames": {},
+      "deviceId": "4a22afca-0000-4000-8000-000000000025",
+      "id": "4a22afca-0000-4000-8000-0000000000aa",
+      "kind": "symbol",
+      "layerId": "00000000-0000-4000-8000-000000000105",
+      "mirrored": false,
+      "pageId": "4a22afca-0000-4000-8000-000000000006",
+      "position": {
+        "x": 24000,
+        "y": 8800
+      },
+      "role": "secondary",
+      "rotation": 0,
+      "stripAssignments": {
+        "c1": {
+          "entryId": "4a22afca-0000-4000-8000-000000000050",
+          "level": 1
+        }
+      },
+      "symbolId": "4a22afca-0000-4000-8000-000000000018",
+      "textPlacements": {},
+      "z": 63
+    },
+    {
+      "connectionNames": {},
+      "deviceId": "4a22afca-0000-4000-8000-00000000001f",
+      "id": "4a22afca-0000-4000-8000-0000000000ab",
+      "kind": "symbol",
+      "layerId": "00000000-0000-4000-8000-000000000105",
+      "mirrored": false,
+      "pageId": "4a22afca-0000-4000-8000-000000000006",
+      "position": {
+        "x": 18800,
+        "y": 11200
+      },
+      "role": "main",
+      "rotation": 0,
+      "symbolId": "4a22afca-0000-4000-8000-000000000010",
+      "textPlacements": {},
+      "z": 64
+    },
+    {
+      "connectionNames": {},
+      "deviceId": "4a22afca-0000-4000-8000-00000000001d",
+      "id": "4a22afca-0000-4000-8000-0000000000ac",
+      "kind": "symbol",
+      "layerId": "00000000-0000-4000-8000-000000000105",
+      "mirrored": false,
+      "pageId": "4a22afca-0000-4000-8000-000000000006",
+      "position": {
+        "x": 25600,
+        "y": 10400
+      },
+      "role": "main",
+      "rotation": 0,
+      "symbolId": "4a22afca-0000-4000-8000-00000000000e",
+      "textPlacements": {},
+      "z": 65
+    },
+    {
+      "direction": "up",
+      "id": "4a22afca-0000-4000-8000-0000000000ad",
+      "kind": "potentialConnector",
+      "label": null,
+      "layerId": "00000000-0000-4000-8000-000000000110",
+      "pageId": "4a22afca-0000-4000-8000-000000000006",
+      "position": {
+        "x": 25600,
+        "y": 13600
+      },
+      "potentialId": "4a22afca-0000-4000-8000-00000000006a",
+      "z": 66
+    },
+    {
+      "attributes": {
+        "color": "BU",
+        "crossSection": 750,
+        "number": "",
+        "numberSource": "none"
+      },
+      "from": {
+        "objectId": "4a22afca-0000-4000-8000-000000000098",
+        "type": "connector"
+      },
+      "id": "4a22afca-0000-4000-8000-0000000000ae",
+      "kind": "wire",
+      "label": null,
+      "layerId": "00000000-0000-4000-8000-000000000108",
+      "pageId": "4a22afca-0000-4000-8000-000000000006",
+      "routing": "manual",
+      "stroke": {
+        "color": null,
+        "lineType": null,
+        "width": null
+      },
+      "to": {
+        "connectionId": "c1",
+        "objectId": "4a22afca-0000-4000-8000-000000000099",
+        "type": "connection"
+      },
+      "vertices": [],
+      "z": 67
+    },
+    {
+      "attributes": {
+        "color": null,
+        "crossSection": null,
+        "number": "",
+        "numberSource": "none"
+      },
+      "cableCoreId": "4a22afca-0000-4000-8000-00000000005b",
+      "from": {
+        "connectionId": "c2",
+        "objectId": "4a22afca-0000-4000-8000-000000000099",
+        "type": "connection"
+      },
+      "id": "4a22afca-0000-4000-8000-0000000000af",
+      "kind": "wire",
+      "label": null,
+      "layerId": "00000000-0000-4000-8000-000000000108",
+      "pageId": "4a22afca-0000-4000-8000-000000000006",
+      "routing": "manual",
+      "stroke": {
+        "color": null,
+        "lineType": null,
+        "width": null
+      },
+      "to": {
+        "connectionId": "c1",
+        "objectId": "4a22afca-0000-4000-8000-00000000009c",
+        "type": "connection"
+      },
+      "vertices": [],
+      "z": 68
+    },
+    {
+      "attributes": {
+        "color": null,
+        "crossSection": null,
+        "number": "",
+        "numberSource": "none"
+      },
+      "from": {
+        "connectionId": "c2",
+        "objectId": "4a22afca-0000-4000-8000-00000000009c",
+        "type": "connection"
+      },
+      "id": "4a22afca-0000-4000-8000-0000000000b0",
+      "kind": "wire",
+      "label": null,
+      "layerId": "00000000-0000-4000-8000-000000000108",
+      "pageId": "4a22afca-0000-4000-8000-000000000006",
+      "routing": "manual",
+      "stroke": {
+        "color": null,
+        "lineType": null,
+        "width": null
+      },
+      "to": {
+        "connectionId": "c1",
+        "objectId": "4a22afca-0000-4000-8000-00000000009d",
+        "type": "connection"
+      },
+      "vertices": [],
+      "z": 69
+    },
+    {
+      "attributes": {
+        "color": null,
+        "crossSection": null,
+        "number": "",
+        "numberSource": "none"
+      },
+      "cableCoreId": "4a22afca-0000-4000-8000-00000000005c",
+      "from": {
+        "connectionId": "c2",
+        "objectId": "4a22afca-0000-4000-8000-00000000009c",
+        "type": "connection"
+      },
+      "id": "4a22afca-0000-4000-8000-0000000000b1",
+      "kind": "wire",
+      "label": null,
+      "layerId": "00000000-0000-4000-8000-000000000108",
+      "pageId": "4a22afca-0000-4000-8000-000000000006",
+      "routing": "manual",
+      "stroke": {
+        "color": null,
+        "lineType": null,
+        "width": null
+      },
+      "to": {
+        "connectionId": "c2",
+        "objectId": "4a22afca-0000-4000-8000-00000000009a",
+        "type": "connection"
+      },
+      "vertices": [],
+      "z": 70
+    },
+    {
+      "attributes": {
+        "color": null,
+        "crossSection": null,
+        "number": "",
+        "numberSource": "none"
+      },
+      "cableCoreId": "4a22afca-0000-4000-8000-00000000005d",
+      "from": {
+        "connectionId": "c2",
+        "objectId": "4a22afca-0000-4000-8000-00000000009d",
+        "type": "connection"
+      },
+      "id": "4a22afca-0000-4000-8000-0000000000b2",
+      "kind": "wire",
+      "label": null,
+      "layerId": "00000000-0000-4000-8000-000000000108",
+      "pageId": "4a22afca-0000-4000-8000-000000000006",
+      "routing": "manual",
+      "stroke": {
+        "color": null,
+        "lineType": null,
+        "width": null
+      },
+      "to": {
+        "connectionId": "c2",
+        "objectId": "4a22afca-0000-4000-8000-00000000009b",
+        "type": "connection"
+      },
+      "vertices": [],
+      "z": 71
+    },
+    {
+      "attributes": {
+        "color": "BU",
+        "crossSection": 750,
+        "number": "",
+        "numberSource": "none"
+      },
+      "from": {
+        "connectionId": "c1",
+        "objectId": "4a22afca-0000-4000-8000-00000000009a",
+        "type": "connection"
+      },
+      "id": "4a22afca-0000-4000-8000-0000000000b3",
+      "kind": "wire",
+      "label": null,
+      "layerId": "00000000-0000-4000-8000-000000000108",
+      "pageId": "4a22afca-0000-4000-8000-000000000006",
+      "routing": "manual",
+      "stroke": {
+        "color": null,
+        "lineType": null,
+        "width": null
+      },
+      "to": {
+        "connectionId": "c1",
+        "objectId": "4a22afca-0000-4000-8000-0000000000a1",
+        "type": "connection"
+      },
+      "vertices": [],
+      "z": 72
+    },
+    {
+      "attributes": {
+        "color": "BU",
+        "crossSection": 750,
+        "number": "",
+        "numberSource": "none"
+      },
+      "from": {
+        "connectionId": "c1",
+        "objectId": "4a22afca-0000-4000-8000-00000000009b",
+        "type": "connection"
+      },
+      "id": "4a22afca-0000-4000-8000-0000000000b4",
+      "kind": "wire",
+      "label": null,
+      "layerId": "00000000-0000-4000-8000-000000000108",
+      "pageId": "4a22afca-0000-4000-8000-000000000006",
+      "routing": "manual",
+      "stroke": {
+        "color": null,
+        "lineType": null,
+        "width": null
+      },
+      "to": {
+        "connectionId": "c2",
+        "objectId": "4a22afca-0000-4000-8000-0000000000a1",
+        "type": "connection"
+      },
+      "vertices": [],
+      "z": 73
+    },
+    {
+      "attributes": {
+        "color": "BU",
+        "crossSection": 750,
+        "number": "",
+        "numberSource": "none"
+      },
+      "from": {
+        "connectionId": "c1",
+        "objectId": "4a22afca-0000-4000-8000-00000000009b",
+        "type": "connection"
+      },
+      "id": "4a22afca-0000-4000-8000-0000000000b5",
+      "kind": "wire",
+      "label": null,
+      "layerId": "00000000-0000-4000-8000-000000000108",
+      "pageId": "4a22afca-0000-4000-8000-000000000006",
+      "routing": "manual",
+      "stroke": {
+        "color": null,
+        "lineType": null,
+        "width": null
+      },
+      "to": {
+        "connectionId": "c1",
+        "objectId": "4a22afca-0000-4000-8000-00000000009e",
+        "type": "connection"
+      },
+      "vertices": [],
+      "z": 74
+    },
+    {
+      "attributes": {
+        "color": "BU",
+        "crossSection": 750,
+        "number": "",
+        "numberSource": "none"
+      },
+      "from": {
+        "connectionId": "c2",
+        "objectId": "4a22afca-0000-4000-8000-00000000009e",
+        "type": "connection"
+      },
+      "id": "4a22afca-0000-4000-8000-0000000000b6",
+      "kind": "wire",
+      "label": null,
+      "layerId": "00000000-0000-4000-8000-000000000108",
+      "pageId": "4a22afca-0000-4000-8000-000000000006",
+      "routing": "manual",
+      "stroke": {
+        "color": null,
+        "lineType": null,
+        "width": null
+      },
+      "to": {
+        "connectionId": "c1",
+        "objectId": "4a22afca-0000-4000-8000-00000000009f",
+        "type": "connection"
+      },
+      "vertices": [],
+      "z": 75
+    },
+    {
+      "attributes": {
+        "color": "BU",
+        "crossSection": 750,
+        "number": "",
+        "numberSource": "none"
+      },
+      "from": {
+        "connectionId": "c2",
+        "objectId": "4a22afca-0000-4000-8000-00000000009f",
+        "type": "connection"
+      },
+      "id": "4a22afca-0000-4000-8000-0000000000b7",
+      "kind": "wire",
+      "label": null,
+      "layerId": "00000000-0000-4000-8000-000000000108",
+      "pageId": "4a22afca-0000-4000-8000-000000000006",
+      "routing": "manual",
+      "stroke": {
+        "color": null,
+        "lineType": null,
+        "width": null
+      },
+      "to": {
+        "objectId": "4a22afca-0000-4000-8000-0000000000a0",
+        "type": "connector"
+      },
+      "vertices": [],
+      "z": 76
+    },
+    {
+      "attributes": {
+        "color": "BU",
+        "crossSection": 750,
+        "number": "",
+        "numberSource": "none"
+      },
+      "from": {
+        "objectId": "4a22afca-0000-4000-8000-0000000000a3",
+        "type": "connector"
+      },
+      "id": "4a22afca-0000-4000-8000-0000000000b8",
+      "kind": "wire",
+      "label": null,
+      "layerId": "00000000-0000-4000-8000-000000000108",
+      "pageId": "4a22afca-0000-4000-8000-000000000006",
+      "routing": "manual",
+      "stroke": {
+        "color": null,
+        "lineType": null,
+        "width": null
+      },
+      "to": {
+        "connectionId": "c3",
+        "objectId": "4a22afca-0000-4000-8000-0000000000a2",
+        "type": "connection"
+      },
+      "vertices": [],
+      "z": 77
+    },
+    {
+      "attributes": {
+        "color": null,
+        "crossSection": null,
+        "number": "",
+        "numberSource": "none"
+      },
+      "cableCoreId": "4a22afca-0000-4000-8000-000000000061",
+      "from": {
+        "connectionId": "c2",
+        "objectId": "4a22afca-0000-4000-8000-0000000000a2",
+        "type": "connection"
+      },
+      "id": "4a22afca-0000-4000-8000-0000000000b9",
+      "kind": "wire",
+      "label": null,
+      "layerId": "00000000-0000-4000-8000-000000000108",
+      "pageId": "4a22afca-0000-4000-8000-000000000006",
+      "routing": "manual",
+      "stroke": {
+        "color": null,
+        "lineType": null,
+        "width": null
+      },
+      "to": {
+        "connectionId": "c1",
+        "objectId": "4a22afca-0000-4000-8000-0000000000a5",
+        "type": "connection"
+      },
+      "vertices": [],
+      "z": 78
+    },
+    {
+      "attributes": {
+        "color": null,
+        "crossSection": null,
+        "number": "",
+        "numberSource": "none"
+      },
+      "cableCoreId": "4a22afca-0000-4000-8000-000000000062",
+      "from": {
+        "connectionId": "c4",
+        "objectId": "4a22afca-0000-4000-8000-0000000000a2",
+        "type": "connection"
+      },
+      "id": "4a22afca-0000-4000-8000-0000000000ba",
+      "kind": "wire",
+      "label": null,
+      "layerId": "00000000-0000-4000-8000-000000000108",
+      "pageId": "4a22afca-0000-4000-8000-000000000006",
+      "routing": "manual",
+      "stroke": {
+        "color": null,
+        "lineType": null,
+        "width": null
+      },
+      "to": {
+        "connectionId": "c1",
+        "objectId": "4a22afca-0000-4000-8000-0000000000a6",
+        "type": "connection"
+      },
+      "vertices": [],
+      "z": 79
+    },
+    {
+      "attributes": {
+        "color": null,
+        "crossSection": null,
+        "number": "",
+        "numberSource": "none"
+      },
+      "cableCoreId": "4a22afca-0000-4000-8000-000000000063",
+      "from": {
+        "connectionId": "c1",
+        "objectId": "4a22afca-0000-4000-8000-0000000000a7",
+        "type": "connection"
+      },
+      "id": "4a22afca-0000-4000-8000-0000000000bb",
+      "kind": "wire",
+      "label": null,
+      "layerId": "00000000-0000-4000-8000-000000000108",
+      "pageId": "4a22afca-0000-4000-8000-000000000006",
+      "routing": "manual",
+      "stroke": {
+        "color": null,
+        "lineType": null,
+        "width": null
+      },
+      "to": {
+        "connectionId": "c2",
+        "objectId": "4a22afca-0000-4000-8000-0000000000a4",
+        "type": "connection"
+      },
+      "vertices": [],
+      "z": 80
+    },
+    {
+      "attributes": {
+        "color": "BU",
+        "crossSection": 750,
+        "number": "",
+        "numberSource": "none"
+      },
+      "from": {
+        "connectionId": "c1",
+        "objectId": "4a22afca-0000-4000-8000-0000000000a4",
+        "type": "connection"
+      },
+      "id": "4a22afca-0000-4000-8000-0000000000bc",
+      "kind": "wire",
+      "label": null,
+      "layerId": "00000000-0000-4000-8000-000000000108",
+      "pageId": "4a22afca-0000-4000-8000-000000000006",
+      "routing": "manual",
+      "stroke": {
+        "color": null,
+        "lineType": null,
+        "width": null
+      },
+      "to": {
+        "connectionId": "c1",
+        "objectId": "4a22afca-0000-4000-8000-0000000000ac",
+        "type": "connection"
+      },
+      "vertices": [],
+      "z": 81
+    },
+    {
+      "attributes": {
+        "color": "BU",
+        "crossSection": 750,
+        "number": "",
+        "numberSource": "none"
+      },
+      "from": {
+        "connectionId": "c2",
+        "objectId": "4a22afca-0000-4000-8000-0000000000ac",
+        "type": "connection"
+      },
+      "id": "4a22afca-0000-4000-8000-0000000000bd",
+      "kind": "wire",
+      "label": null,
+      "layerId": "00000000-0000-4000-8000-000000000108",
+      "pageId": "4a22afca-0000-4000-8000-000000000006",
+      "routing": "manual",
+      "stroke": {
+        "color": null,
+        "lineType": null,
+        "width": null
+      },
+      "to": {
+        "objectId": "4a22afca-0000-4000-8000-0000000000ad",
+        "type": "connector"
+      },
+      "vertices": [],
+      "z": 82
+    },
+    {
+      "attributes": {
+        "color": null,
+        "crossSection": null,
+        "number": "",
+        "numberSource": "none"
+      },
+      "from": {
+        "connectionId": "c1",
+        "objectId": "4a22afca-0000-4000-8000-0000000000a8",
+        "type": "connection"
+      },
+      "id": "4a22afca-0000-4000-8000-0000000000be",
+      "kind": "wire",
+      "label": null,
+      "layerId": "00000000-0000-4000-8000-000000000108",
+      "pageId": "4a22afca-0000-4000-8000-000000000006",
+      "routing": "manual",
+      "stroke": {
+        "color": null,
+        "lineType": null,
+        "width": null
+      },
+      "to": {
+        "connectionId": "c1",
+        "objectId": "4a22afca-0000-4000-8000-0000000000ab",
+        "type": "connection"
+      },
+      "vertices": [],
+      "z": 83
+    },
+    {
+      "attributes": {
+        "color": null,
+        "crossSection": null,
+        "number": "",
+        "numberSource": "none"
+      },
+      "from": {
+        "connectionId": "c1",
+        "objectId": "4a22afca-0000-4000-8000-0000000000a9",
+        "type": "connection"
+      },
+      "id": "4a22afca-0000-4000-8000-0000000000bf",
+      "kind": "wire",
+      "label": null,
+      "layerId": "00000000-0000-4000-8000-000000000108",
+      "pageId": "4a22afca-0000-4000-8000-000000000006",
+      "routing": "manual",
+      "stroke": {
+        "color": null,
+        "lineType": null,
+        "width": null
+      },
+      "to": {
+        "connectionId": "c3",
+        "objectId": "4a22afca-0000-4000-8000-0000000000ab",
+        "type": "connection"
+      },
+      "vertices": [],
+      "z": 84
+    },
+    {
+      "attributes": {
+        "color": null,
+        "crossSection": null,
+        "number": "",
+        "numberSource": "none"
+      },
+      "from": {
+        "connectionId": "c1",
+        "objectId": "4a22afca-0000-4000-8000-0000000000aa",
+        "type": "connection"
+      },
+      "id": "4a22afca-0000-4000-8000-0000000000c0",
+      "kind": "wire",
+      "label": null,
+      "layerId": "00000000-0000-4000-8000-000000000108",
+      "pageId": "4a22afca-0000-4000-8000-000000000006",
+      "routing": "manual",
+      "stroke": {
+        "color": null,
+        "lineType": null,
+        "width": null
+      },
+      "to": {
+        "connectionId": "c2",
+        "objectId": "4a22afca-0000-4000-8000-0000000000ab",
+        "type": "connection"
+      },
+      "vertices": [],
+      "z": 85
+    },
+    {
+      "deviceId": "4a22afca-0000-4000-8000-000000000027",
+      "end": {
+        "x": 5200,
+        "y": 4400
+      },
+      "id": "4a22afca-0000-4000-8000-0000000000c1",
+      "kind": "cableDefinition",
+      "label": null,
+      "layerId": "00000000-0000-4000-8000-000000000112",
+      "pageId": "4a22afca-0000-4000-8000-000000000006",
+      "start": {
+        "x": 2400,
+        "y": 4400
+      },
+      "z": 86
+    },
+    {
+      "deviceId": "4a22afca-0000-4000-8000-000000000028",
+      "end": {
+        "x": 24400,
+        "y": 6400
+      },
+      "id": "4a22afca-0000-4000-8000-0000000000c2",
+      "kind": "cableDefinition",
+      "label": null,
+      "layerId": "00000000-0000-4000-8000-000000000112",
+      "pageId": "4a22afca-0000-4000-8000-000000000006",
+      "start": {
+        "x": 18400,
+        "y": 6400
+      },
+      "z": 87
+    }
+  ],
+  "pages": [
+    {
+      "fieldValues": {},
+      "format": "A3",
+      "functionNodeId": "4a22afca-0000-4000-8000-000000000001",
+      "gridSize": null,
+      "id": "4a22afca-0000-4000-8000-000000000005",
+      "kind": "schematic",
+      "locationNodeId": "4a22afca-0000-4000-8000-000000000002",
+      "number": 1,
+      "orientation": "landscape",
+      "templateId": "00000000-0000-4000-8000-000000000201",
+      "title": "Hauptstrom"
+    },
+    {
+      "fieldValues": {},
+      "format": "A3",
+      "functionNodeId": "4a22afca-0000-4000-8000-000000000001",
+      "gridSize": null,
+      "id": "4a22afca-0000-4000-8000-000000000006",
+      "kind": "schematic",
+      "locationNodeId": "4a22afca-0000-4000-8000-000000000002",
+      "number": 2,
+      "orientation": "landscape",
+      "templateId": "00000000-0000-4000-8000-000000000201",
+      "title": "Steuerung"
+    }
+  ],
+  "potentials": [
+    {
+      "defaultColor": null,
+      "defaultCrossSection": null,
+      "description": "",
+      "id": "4a22afca-0000-4000-8000-000000000064",
+      "name": "L1",
+      "type": "L",
+      "voltage": "400 V AC"
+    },
+    {
+      "defaultColor": null,
+      "defaultCrossSection": null,
+      "description": "",
+      "id": "4a22afca-0000-4000-8000-000000000065",
+      "name": "L2",
+      "type": "L",
+      "voltage": "400 V AC"
+    },
+    {
+      "defaultColor": null,
+      "defaultCrossSection": null,
+      "description": "",
+      "id": "4a22afca-0000-4000-8000-000000000066",
+      "name": "L3",
+      "type": "L",
+      "voltage": "400 V AC"
+    },
+    {
+      "defaultColor": null,
+      "defaultCrossSection": null,
+      "description": "",
+      "id": "4a22afca-0000-4000-8000-000000000067",
+      "name": "N",
+      "type": "N",
+      "voltage": "230 V AC"
+    },
+    {
+      "defaultColor": null,
+      "defaultCrossSection": null,
+      "description": "",
+      "id": "4a22afca-0000-4000-8000-000000000068",
+      "name": "PE",
+      "type": "PE",
+      "voltage": ""
+    },
+    {
+      "defaultColor": null,
+      "defaultCrossSection": null,
+      "description": "",
+      "id": "4a22afca-0000-4000-8000-000000000069",
+      "name": "24V",
+      "type": "DCPlus",
+      "voltage": "24 V DC"
+    },
+    {
+      "defaultColor": null,
+      "defaultCrossSection": null,
+      "description": "",
+      "id": "4a22afca-0000-4000-8000-00000000006a",
+      "name": "0V",
+      "type": "DCMinus",
+      "voltage": "0 V"
+    }
+  ],
+  "projectSymbols": [
+    {
+      "connectionGrid": 400,
+      "definition": {
+        "categoryId": "test",
+        "connections": [
+          {
+            "defaultName": "1",
+            "direction": "up",
+            "id": "c1",
+            "nameLabel": null,
+            "position": {
+              "x": 0,
+              "y": 0
+            }
+          },
+          {
+            "defaultName": "2",
+            "direction": "down",
+            "id": "c2",
+            "nameLabel": null,
+            "position": {
+              "x": 0,
+              "y": 1200
+            }
+          },
+          {
+            "defaultName": "3",
+            "direction": "up",
+            "id": "c3",
+            "nameLabel": null,
+            "position": {
+              "x": 800,
+              "y": 0
+            }
+          },
+          {
+            "defaultName": "4",
+            "direction": "down",
+            "id": "c4",
+            "nameLabel": null,
+            "position": {
+              "x": 800,
+              "y": 1200
+            }
+          },
+          {
+            "defaultName": "5",
+            "direction": "up",
+            "id": "c5",
+            "nameLabel": null,
+            "position": {
+              "x": 1600,
+              "y": 0
+            }
+          },
+          {
+            "defaultName": "6",
+            "direction": "down",
+            "id": "c6",
+            "nameLabel": null,
+            "position": {
+              "x": 1600,
+              "y": 1200
+            }
+          }
+        ],
+        "description": {
+          "de": "",
+          "en": ""
+        },
+        "functionKind": "mainSwitch",
+        "graphics": [
+          {
+            "end": {
+              "x": 0,
+              "y": 400
+            },
+            "kind": "line",
+            "start": {
+              "x": 0,
+              "y": 0
+            },
+            "stroke": {
+              "lineType": null,
+              "width": null
+            }
+          },
+          {
+            "end": {
+              "x": 0,
+              "y": 1200
+            },
+            "kind": "line",
+            "start": {
+              "x": 0,
+              "y": 800
+            },
+            "stroke": {
+              "lineType": null,
+              "width": null
+            }
+          },
+          {
+            "end": {
+              "x": 800,
+              "y": 400
+            },
+            "kind": "line",
+            "start": {
+              "x": 800,
+              "y": 0
+            },
+            "stroke": {
+              "lineType": null,
+              "width": null
+            }
+          },
+          {
+            "end": {
+              "x": 800,
+              "y": 1200
+            },
+            "kind": "line",
+            "start": {
+              "x": 800,
+              "y": 800
+            },
+            "stroke": {
+              "lineType": null,
+              "width": null
+            }
+          },
+          {
+            "end": {
+              "x": 1600,
+              "y": 400
+            },
+            "kind": "line",
+            "start": {
+              "x": 1600,
+              "y": 0
+            },
+            "stroke": {
+              "lineType": null,
+              "width": null
+            }
+          },
+          {
+            "end": {
+              "x": 1600,
+              "y": 1200
+            },
+            "kind": "line",
+            "start": {
+              "x": 1600,
+              "y": 800
+            },
+            "stroke": {
+              "lineType": null,
+              "width": null
+            }
+          },
+          {
+            "filled": false,
+            "height": 400,
+            "kind": "rectangle",
+            "origin": {
+              "x": -200,
+              "y": 400
+            },
+            "stroke": {
+              "lineType": null,
+              "width": null
+            },
+            "width": 2000
+          }
+        ],
+        "key": "switch.main.3p",
+        "keywords": [],
+        "name": {
+          "de": "Testhauptschalter",
+          "en": "Testhauptschalter"
+        },
+        "representation": "multiLine",
+        "revision": 1,
+        "textSlots": [
+          {
+            "hAlign": "right",
+            "height": 250,
+            "keepUpright": true,
+            "key": "designation",
+            "position": {
+              "x": -600,
+              "y": 400
+            },
+            "rotation": 0,
+            "source": "device.designation",
+            "vAlign": "middle"
+          }
+        ]
+      },
+      "id": "4a22afca-0000-4000-8000-000000000007",
+      "libraryId": "ecad.test",
+      "libraryVersion": "1.0.0"
+    },
+    {
+      "connectionGrid": 400,
+      "definition": {
+        "categoryId": "test",
+        "connections": [
+          {
+            "defaultName": "1",
+            "direction": "up",
+            "id": "c1",
+            "nameLabel": null,
+            "position": {
+              "x": 0,
+              "y": 0
+            }
+          },
+          {
+            "defaultName": "2",
+            "direction": "down",
+            "id": "c2",
+            "nameLabel": null,
+            "position": {
+              "x": 0,
+              "y": 1200
+            }
+          },
+          {
+            "defaultName": "3",
+            "direction": "up",
+            "id": "c3",
+            "nameLabel": null,
+            "position": {
+              "x": 800,
+              "y": 0
+            }
+          },
+          {
+            "defaultName": "4",
+            "direction": "down",
+            "id": "c4",
+            "nameLabel": null,
+            "position": {
+              "x": 800,
+              "y": 1200
+            }
+          },
+          {
+            "defaultName": "5",
+            "direction": "up",
+            "id": "c5",
+            "nameLabel": null,
+            "position": {
+              "x": 1600,
+              "y": 0
+            }
+          },
+          {
+            "defaultName": "6",
+            "direction": "down",
+            "id": "c6",
+            "nameLabel": null,
+            "position": {
+              "x": 1600,
+              "y": 1200
+            }
+          }
+        ],
+        "description": {
+          "de": "",
+          "en": ""
+        },
+        "functionKind": "fuse",
+        "graphics": [
+          {
+            "end": {
+              "x": 0,
+              "y": 400
+            },
+            "kind": "line",
+            "start": {
+              "x": 0,
+              "y": 0
+            },
+            "stroke": {
+              "lineType": null,
+              "width": null
+            }
+          },
+          {
+            "end": {
+              "x": 0,
+              "y": 1200
+            },
+            "kind": "line",
+            "start": {
+              "x": 0,
+              "y": 800
+            },
+            "stroke": {
+              "lineType": null,
+              "width": null
+            }
+          },
+          {
+            "end": {
+              "x": 800,
+              "y": 400
+            },
+            "kind": "line",
+            "start": {
+              "x": 800,
+              "y": 0
+            },
+            "stroke": {
+              "lineType": null,
+              "width": null
+            }
+          },
+          {
+            "end": {
+              "x": 800,
+              "y": 1200
+            },
+            "kind": "line",
+            "start": {
+              "x": 800,
+              "y": 800
+            },
+            "stroke": {
+              "lineType": null,
+              "width": null
+            }
+          },
+          {
+            "end": {
+              "x": 1600,
+              "y": 400
+            },
+            "kind": "line",
+            "start": {
+              "x": 1600,
+              "y": 0
+            },
+            "stroke": {
+              "lineType": null,
+              "width": null
+            }
+          },
+          {
+            "end": {
+              "x": 1600,
+              "y": 1200
+            },
+            "kind": "line",
+            "start": {
+              "x": 1600,
+              "y": 800
+            },
+            "stroke": {
+              "lineType": null,
+              "width": null
+            }
+          },
+          {
+            "filled": false,
+            "height": 400,
+            "kind": "rectangle",
+            "origin": {
+              "x": -200,
+              "y": 400
+            },
+            "stroke": {
+              "lineType": null,
+              "width": null
+            },
+            "width": 2000
+          }
+        ],
+        "key": "fuse.3p",
+        "keywords": [],
+        "name": {
+          "de": "Testleitungsschutz",
+          "en": "Testleitungsschutz"
+        },
+        "representation": "multiLine",
+        "revision": 1,
+        "textSlots": [
+          {
+            "hAlign": "right",
+            "height": 250,
+            "keepUpright": true,
+            "key": "designation",
+            "position": {
+              "x": -600,
+              "y": 400
+            },
+            "rotation": 0,
+            "source": "device.designation",
+            "vAlign": "middle"
+          }
+        ]
+      },
+      "id": "4a22afca-0000-4000-8000-000000000008",
+      "libraryId": "ecad.test",
+      "libraryVersion": "1.0.0"
+    },
+    {
+      "connectionGrid": 400,
+      "definition": {
+        "categoryId": "test",
+        "connections": [
+          {
+            "defaultName": "1",
+            "direction": "up",
+            "id": "c1",
+            "nameLabel": null,
+            "position": {
+              "x": 0,
+              "y": 0
+            }
+          },
+          {
+            "defaultName": "2",
+            "direction": "down",
+            "id": "c2",
+            "nameLabel": null,
+            "position": {
+              "x": 0,
+              "y": 1200
+            }
+          },
+          {
+            "defaultName": "3",
+            "direction": "up",
+            "id": "c3",
+            "nameLabel": null,
+            "position": {
+              "x": 800,
+              "y": 0
+            }
+          },
+          {
+            "defaultName": "4",
+            "direction": "down",
+            "id": "c4",
+            "nameLabel": null,
+            "position": {
+              "x": 800,
+              "y": 1200
+            }
+          },
+          {
+            "defaultName": "5",
+            "direction": "up",
+            "id": "c5",
+            "nameLabel": null,
+            "position": {
+              "x": 1600,
+              "y": 0
+            }
+          },
+          {
+            "defaultName": "6",
+            "direction": "down",
+            "id": "c6",
+            "nameLabel": null,
+            "position": {
+              "x": 1600,
+              "y": 1200
+            }
+          }
+        ],
+        "description": {
+          "de": "",
+          "en": ""
+        },
+        "functionKind": "powerContactNO",
+        "graphics": [
+          {
+            "end": {
+              "x": 0,
+              "y": 400
+            },
+            "kind": "line",
+            "start": {
+              "x": 0,
+              "y": 0
+            },
+            "stroke": {
+              "lineType": null,
+              "width": null
+            }
+          },
+          {
+            "end": {
+              "x": 0,
+              "y": 1200
+            },
+            "kind": "line",
+            "start": {
+              "x": 0,
+              "y": 800
+            },
+            "stroke": {
+              "lineType": null,
+              "width": null
+            }
+          },
+          {
+            "end": {
+              "x": 800,
+              "y": 400
+            },
+            "kind": "line",
+            "start": {
+              "x": 800,
+              "y": 0
+            },
+            "stroke": {
+              "lineType": null,
+              "width": null
+            }
+          },
+          {
+            "end": {
+              "x": 800,
+              "y": 1200
+            },
+            "kind": "line",
+            "start": {
+              "x": 800,
+              "y": 800
+            },
+            "stroke": {
+              "lineType": null,
+              "width": null
+            }
+          },
+          {
+            "end": {
+              "x": 1600,
+              "y": 400
+            },
+            "kind": "line",
+            "start": {
+              "x": 1600,
+              "y": 0
+            },
+            "stroke": {
+              "lineType": null,
+              "width": null
+            }
+          },
+          {
+            "end": {
+              "x": 1600,
+              "y": 1200
+            },
+            "kind": "line",
+            "start": {
+              "x": 1600,
+              "y": 800
+            },
+            "stroke": {
+              "lineType": null,
+              "width": null
+            }
+          },
+          {
+            "filled": false,
+            "height": 400,
+            "kind": "rectangle",
+            "origin": {
+              "x": -200,
+              "y": 400
+            },
+            "stroke": {
+              "lineType": null,
+              "width": null
+            },
+            "width": 2000
+          }
+        ],
+        "key": "contactor.main.3p",
+        "keywords": [],
+        "name": {
+          "de": "Testhauptkontakte",
+          "en": "Testhauptkontakte"
+        },
+        "representation": "multiLine",
+        "revision": 1,
+        "textSlots": [
+          {
+            "hAlign": "right",
+            "height": 250,
+            "keepUpright": true,
+            "key": "designation",
+            "position": {
+              "x": -600,
+              "y": 400
+            },
+            "rotation": 0,
+            "source": "device.designation",
+            "vAlign": "middle"
+          }
+        ]
+      },
+      "id": "4a22afca-0000-4000-8000-000000000009",
+      "libraryId": "ecad.test",
+      "libraryVersion": "1.0.0"
+    },
+    {
+      "connectionGrid": 400,
+      "definition": {
+        "categoryId": "test",
+        "connections": [
+          {
+            "defaultName": "1",
+            "direction": "up",
+            "id": "c1",
+            "nameLabel": null,
+            "position": {
+              "x": 0,
+              "y": 0
+            }
+          },
+          {
+            "defaultName": "2",
+            "direction": "down",
+            "id": "c2",
+            "nameLabel": null,
+            "position": {
+              "x": 0,
+              "y": 1200
+            }
+          },
+          {
+            "defaultName": "3",
+            "direction": "up",
+            "id": "c3",
+            "nameLabel": null,
+            "position": {
+              "x": 800,
+              "y": 0
+            }
+          },
+          {
+            "defaultName": "4",
+            "direction": "down",
+            "id": "c4",
+            "nameLabel": null,
+            "position": {
+              "x": 800,
+              "y": 1200
+            }
+          },
+          {
+            "defaultName": "5",
+            "direction": "up",
+            "id": "c5",
+            "nameLabel": null,
+            "position": {
+              "x": 1600,
+              "y": 0
+            }
+          },
+          {
+            "defaultName": "6",
+            "direction": "down",
+            "id": "c6",
+            "nameLabel": null,
+            "position": {
+              "x": 1600,
+              "y": 1200
+            }
+          }
+        ],
+        "description": {
+          "de": "",
+          "en": ""
+        },
+        "functionKind": "overloadRelay",
+        "graphics": [
+          {
+            "end": {
+              "x": 0,
+              "y": 400
+            },
+            "kind": "line",
+            "start": {
+              "x": 0,
+              "y": 0
+            },
+            "stroke": {
+              "lineType": null,
+              "width": null
+            }
+          },
+          {
+            "end": {
+              "x": 0,
+              "y": 1200
+            },
+            "kind": "line",
+            "start": {
+              "x": 0,
+              "y": 800
+            },
+            "stroke": {
+              "lineType": null,
+              "width": null
+            }
+          },
+          {
+            "end": {
+              "x": 800,
+              "y": 400
+            },
+            "kind": "line",
+            "start": {
+              "x": 800,
+              "y": 0
+            },
+            "stroke": {
+              "lineType": null,
+              "width": null
+            }
+          },
+          {
+            "end": {
+              "x": 800,
+              "y": 1200
+            },
+            "kind": "line",
+            "start": {
+              "x": 800,
+              "y": 800
+            },
+            "stroke": {
+              "lineType": null,
+              "width": null
+            }
+          },
+          {
+            "end": {
+              "x": 1600,
+              "y": 400
+            },
+            "kind": "line",
+            "start": {
+              "x": 1600,
+              "y": 0
+            },
+            "stroke": {
+              "lineType": null,
+              "width": null
+            }
+          },
+          {
+            "end": {
+              "x": 1600,
+              "y": 1200
+            },
+            "kind": "line",
+            "start": {
+              "x": 1600,
+              "y": 800
+            },
+            "stroke": {
+              "lineType": null,
+              "width": null
+            }
+          },
+          {
+            "filled": false,
+            "height": 400,
+            "kind": "rectangle",
+            "origin": {
+              "x": -200,
+              "y": 400
+            },
+            "stroke": {
+              "lineType": null,
+              "width": null
+            },
+            "width": 2000
+          }
+        ],
+        "key": "overload.3p",
+        "keywords": [],
+        "name": {
+          "de": "Testüberlastrelais",
+          "en": "Testüberlastrelais"
+        },
+        "representation": "multiLine",
+        "revision": 1,
+        "textSlots": [
+          {
+            "hAlign": "right",
+            "height": 250,
+            "keepUpright": true,
+            "key": "designation",
+            "position": {
+              "x": -600,
+              "y": 400
+            },
+            "rotation": 0,
+            "source": "device.designation",
+            "vAlign": "middle"
+          }
+        ]
+      },
+      "id": "4a22afca-0000-4000-8000-00000000000a",
+      "libraryId": "ecad.test",
+      "libraryVersion": "1.0.0"
+    },
+    {
+      "connectionGrid": 400,
+      "definition": {
+        "categoryId": "test",
+        "connections": [
+          {
+            "defaultName": "A1",
+            "direction": "up",
+            "id": "c1",
+            "nameLabel": null,
+            "position": {
+              "x": 0,
+              "y": 0
+            }
+          },
+          {
+            "defaultName": "A2",
+            "direction": "down",
+            "id": "c2",
+            "nameLabel": null,
+            "position": {
+              "x": 0,
+              "y": 1200
+            }
+          }
+        ],
+        "description": {
+          "de": "",
+          "en": ""
+        },
+        "functionKind": "contactorCoil",
+        "graphics": [
+          {
+            "end": {
+              "x": 0,
+              "y": 400
+            },
+            "kind": "line",
+            "start": {
+              "x": 0,
+              "y": 0
+            },
+            "stroke": {
+              "lineType": null,
+              "width": null
+            }
+          },
+          {
+            "filled": false,
+            "height": 400,
+            "kind": "rectangle",
+            "origin": {
+              "x": -200,
+              "y": 400
+            },
+            "stroke": {
+              "lineType": null,
+              "width": null
+            },
+            "width": 400
+          },
+          {
+            "end": {
+              "x": 0,
+              "y": 1200
+            },
+            "kind": "line",
+            "start": {
+              "x": 0,
+              "y": 800
+            },
+            "stroke": {
+              "lineType": null,
+              "width": null
+            }
+          }
+        ],
+        "key": "coil.contactor",
+        "keywords": [],
+        "name": {
+          "de": "Testschützspule",
+          "en": "Testschützspule"
+        },
+        "representation": "multiLine",
+        "revision": 1,
+        "textSlots": [
+          {
+            "hAlign": "right",
+            "height": 250,
+            "keepUpright": true,
+            "key": "designation",
+            "position": {
+              "x": -600,
+              "y": 400
+            },
+            "rotation": 0,
+            "source": "device.designation",
+            "vAlign": "middle"
+          }
+        ]
+      },
+      "id": "4a22afca-0000-4000-8000-00000000000b",
+      "libraryId": "ecad.test",
+      "libraryVersion": "1.0.0"
+    },
+    {
+      "connectionGrid": 400,
+      "definition": {
+        "categoryId": "test",
+        "connections": [
+          {
+            "defaultName": "13",
+            "direction": "up",
+            "id": "c1",
+            "nameLabel": null,
+            "position": {
+              "x": 0,
+              "y": 0
+            }
+          },
+          {
+            "defaultName": "14",
+            "direction": "down",
+            "id": "c2",
+            "nameLabel": null,
+            "position": {
+              "x": 0,
+              "y": 1200
+            }
+          }
+        ],
+        "description": {
+          "de": "",
+          "en": ""
+        },
+        "functionKind": "contactNO",
+        "graphics": [
+          {
+            "end": {
+              "x": 0,
+              "y": 400
+            },
+            "kind": "line",
+            "start": {
+              "x": 0,
+              "y": 0
+            },
+            "stroke": {
+              "lineType": null,
+              "width": null
+            }
+          },
+          {
+            "filled": false,
+            "height": 400,
+            "kind": "rectangle",
+            "origin": {
+              "x": -200,
+              "y": 400
+            },
+            "stroke": {
+              "lineType": null,
+              "width": null
+            },
+            "width": 400
+          },
+          {
+            "end": {
+              "x": 0,
+              "y": 1200
+            },
+            "kind": "line",
+            "start": {
+              "x": 0,
+              "y": 800
+            },
+            "stroke": {
+              "lineType": null,
+              "width": null
+            }
+          }
+        ],
+        "key": "contact.no",
+        "keywords": [],
+        "name": {
+          "de": "Testschließer",
+          "en": "Testschließer"
+        },
+        "representation": "multiLine",
+        "revision": 1,
+        "textSlots": [
+          {
+            "hAlign": "right",
+            "height": 250,
+            "keepUpright": true,
+            "key": "designation",
+            "position": {
+              "x": -600,
+              "y": 400
+            },
+            "rotation": 0,
+            "source": "device.designation",
+            "vAlign": "middle"
+          }
+        ]
+      },
+      "id": "4a22afca-0000-4000-8000-00000000000c",
+      "libraryId": "ecad.test",
+      "libraryVersion": "1.0.0"
+    },
+    {
+      "connectionGrid": 400,
+      "definition": {
+        "categoryId": "test",
+        "connections": [
+          {
+            "defaultName": "95",
+            "direction": "up",
+            "id": "c1",
+            "nameLabel": null,
+            "position": {
+              "x": 0,
+              "y": 0
+            }
+          },
+          {
+            "defaultName": "96",
+            "direction": "down",
+            "id": "c2",
+            "nameLabel": null,
+            "position": {
+              "x": 0,
+              "y": 1200
+            }
+          }
+        ],
+        "description": {
+          "de": "",
+          "en": ""
+        },
+        "functionKind": "thermalContactNC",
+        "graphics": [
+          {
+            "end": {
+              "x": 0,
+              "y": 400
+            },
+            "kind": "line",
+            "start": {
+              "x": 0,
+              "y": 0
+            },
+            "stroke": {
+              "lineType": null,
+              "width": null
+            }
+          },
+          {
+            "filled": false,
+            "height": 400,
+            "kind": "rectangle",
+            "origin": {
+              "x": -200,
+              "y": 400
+            },
+            "stroke": {
+              "lineType": null,
+              "width": null
+            },
+            "width": 400
+          },
+          {
+            "end": {
+              "x": 0,
+              "y": 1200
+            },
+            "kind": "line",
+            "start": {
+              "x": 0,
+              "y": 800
+            },
+            "stroke": {
+              "lineType": null,
+              "width": null
+            }
+          }
+        ],
+        "key": "contact.thermal.nc",
+        "keywords": [],
+        "name": {
+          "de": "Testöffner thermisch",
+          "en": "Testöffner thermisch"
+        },
+        "representation": "multiLine",
+        "revision": 1,
+        "textSlots": [
+          {
+            "hAlign": "right",
+            "height": 250,
+            "keepUpright": true,
+            "key": "designation",
+            "position": {
+              "x": -600,
+              "y": 400
+            },
+            "rotation": 0,
+            "source": "device.designation",
+            "vAlign": "middle"
+          }
+        ]
+      },
+      "id": "4a22afca-0000-4000-8000-00000000000d",
+      "libraryId": "ecad.test",
+      "libraryVersion": "1.0.0"
+    },
+    {
+      "connectionGrid": 400,
+      "definition": {
+        "categoryId": "test",
+        "connections": [
+          {
+            "defaultName": "X1",
+            "direction": "up",
+            "id": "c1",
+            "nameLabel": null,
+            "position": {
+              "x": 0,
+              "y": 0
+            }
+          },
+          {
+            "defaultName": "X2",
+            "direction": "down",
+            "id": "c2",
+            "nameLabel": null,
+            "position": {
+              "x": 0,
+              "y": 1600
+            }
+          }
+        ],
+        "description": {
+          "de": "",
+          "en": ""
+        },
+        "functionKind": "lamp",
+        "graphics": [
+          {
+            "end": {
+              "x": 0,
+              "y": 400
+            },
+            "kind": "line",
+            "start": {
+              "x": 0,
+              "y": 0
+            },
+            "stroke": {
+              "lineType": null,
+              "width": null
+            }
+          },
+          {
+            "center": {
+              "x": 0,
+              "y": 800
+            },
+            "filled": false,
+            "kind": "circle",
+            "radius": 400,
+            "stroke": {
+              "lineType": null,
+              "width": null
+            }
+          },
+          {
+            "end": {
+              "x": 0,
+              "y": 1600
+            },
+            "kind": "line",
+            "start": {
+              "x": 0,
+              "y": 1200
+            },
+            "stroke": {
+              "lineType": null,
+              "width": null
+            }
+          }
+        ],
+        "key": "lamp",
+        "keywords": [],
+        "name": {
+          "de": "Testleuchte",
+          "en": "Testleuchte"
+        },
+        "representation": "multiLine",
+        "revision": 1,
+        "textSlots": [
+          {
+            "hAlign": "right",
+            "height": 250,
+            "keepUpright": true,
+            "key": "designation",
+            "position": {
+              "x": -600,
+              "y": 400
+            },
+            "rotation": 0,
+            "source": "device.designation",
+            "vAlign": "middle"
+          }
+        ]
+      },
+      "id": "4a22afca-0000-4000-8000-00000000000e",
+      "libraryId": "ecad.test",
+      "libraryVersion": "1.0.0"
+    },
+    {
+      "connectionGrid": 400,
+      "definition": {
+        "categoryId": "test",
+        "connections": [
+          {
+            "defaultName": "U1",
+            "direction": "up",
+            "id": "c1",
+            "nameLabel": null,
+            "position": {
+              "x": 0,
+              "y": 0
+            }
+          },
+          {
+            "defaultName": "V1",
+            "direction": "up",
+            "id": "c2",
+            "nameLabel": null,
+            "position": {
+              "x": 800,
+              "y": 0
+            }
+          },
+          {
+            "defaultName": "W1",
+            "direction": "up",
+            "id": "c3",
+            "nameLabel": null,
+            "position": {
+              "x": 1600,
+              "y": 0
+            }
+          },
+          {
+            "defaultName": "PE",
+            "direction": "down",
+            "id": "c4",
+            "nameLabel": null,
+            "position": {
+              "x": 800,
+              "y": 2400
+            }
+          }
+        ],
+        "description": {
+          "de": "",
+          "en": ""
+        },
+        "functionKind": "motor",
+        "graphics": [
+          {
+            "end": {
+              "x": 0,
+              "y": 800
+            },
+            "kind": "line",
+            "start": {
+              "x": 0,
+              "y": 0
+            },
+            "stroke": {
+              "lineType": null,
+              "width": null
+            }
+          },
+          {
+            "end": {
+              "x": 800,
+              "y": 400
+            },
+            "kind": "line",
+            "start": {
+              "x": 800,
+              "y": 0
+            },
+            "stroke": {
+              "lineType": null,
+              "width": null
+            }
+          },
+          {
+            "end": {
+              "x": 1600,
+              "y": 800
+            },
+            "kind": "line",
+            "start": {
+              "x": 1600,
+              "y": 0
+            },
+            "stroke": {
+              "lineType": null,
+              "width": null
+            }
+          },
+          {
+            "center": {
+              "x": 800,
+              "y": 1200
+            },
+            "filled": false,
+            "kind": "circle",
+            "radius": 800,
+            "stroke": {
+              "lineType": null,
+              "width": null
+            }
+          },
+          {
+            "end": {
+              "x": 800,
+              "y": 2400
+            },
+            "kind": "line",
+            "start": {
+              "x": 800,
+              "y": 2000
+            },
+            "stroke": {
+              "lineType": null,
+              "width": null
+            }
+          }
+        ],
+        "key": "motor.3ph.pe",
+        "keywords": [],
+        "name": {
+          "de": "Testmotor",
+          "en": "Testmotor"
+        },
+        "representation": "multiLine",
+        "revision": 1,
+        "textSlots": [
+          {
+            "hAlign": "right",
+            "height": 250,
+            "keepUpright": true,
+            "key": "designation",
+            "position": {
+              "x": -600,
+              "y": 400
+            },
+            "rotation": 0,
+            "source": "device.designation",
+            "vAlign": "middle"
+          }
+        ]
+      },
+      "id": "4a22afca-0000-4000-8000-00000000000f",
+      "libraryId": "ecad.test",
+      "libraryVersion": "1.0.0"
+    },
+    {
+      "connectionGrid": 400,
+      "definition": {
+        "categoryId": "test",
+        "connections": [
+          {
+            "defaultName": "1",
+            "direction": "up",
+            "id": "c1",
+            "nameLabel": null,
+            "position": {
+              "x": 0,
+              "y": 0
+            }
+          },
+          {
+            "defaultName": "4",
+            "direction": "down",
+            "id": "c2",
+            "nameLabel": null,
+            "position": {
+              "x": 0,
+              "y": 1200
+            }
+          },
+          {
+            "defaultName": "3",
+            "direction": "down",
+            "id": "c3",
+            "nameLabel": null,
+            "position": {
+              "x": -1200,
+              "y": 1200
+            }
+          }
+        ],
+        "description": {
+          "de": "",
+          "en": ""
+        },
+        "functionKind": "proximitySensor",
+        "graphics": [
+          {
+            "end": {
+              "x": 0,
+              "y": 400
+            },
+            "kind": "line",
+            "start": {
+              "x": 0,
+              "y": 0
+            },
+            "stroke": {
+              "lineType": null,
+              "width": null
+            }
+          },
+          {
+            "filled": false,
+            "height": 400,
+            "kind": "rectangle",
+            "origin": {
+              "x": -400,
+              "y": 400
+            },
+            "stroke": {
+              "lineType": null,
+              "width": null
+            },
+            "width": 800
+          },
+          {
+            "end": {
+              "x": 0,
+              "y": 1200
+            },
+            "kind": "line",
+            "start": {
+              "x": 0,
+              "y": 800
+            },
+            "stroke": {
+              "lineType": null,
+              "width": null
+            }
+          },
+          {
+            "end": {
+              "x": -400,
+              "y": 800
+            },
+            "kind": "line",
+            "start": {
+              "x": -1200,
+              "y": 1200
+            },
+            "stroke": {
+              "lineType": null,
+              "width": null
+            }
+          }
+        ],
+        "key": "prox.ind.3w.no",
+        "keywords": [],
+        "name": {
+          "de": "Testnäherungsschalter",
+          "en": "Testnäherungsschalter"
+        },
+        "representation": "multiLine",
+        "revision": 1,
+        "textSlots": [
+          {
+            "hAlign": "right",
+            "height": 250,
+            "keepUpright": true,
+            "key": "designation",
+            "position": {
+              "x": -600,
+              "y": 400
+            },
+            "rotation": 0,
+            "source": "device.designation",
+            "vAlign": "middle"
+          }
+        ]
+      },
+      "id": "4a22afca-0000-4000-8000-000000000010",
+      "libraryId": "ecad.test",
+      "libraryVersion": "1.0.0"
+    },
+    {
+      "connectionGrid": 400,
+      "definition": {
+        "categoryId": "test",
+        "connections": [
+          {
+            "defaultName": "21",
+            "direction": "up",
+            "id": "c1",
+            "nameLabel": null,
+            "position": {
+              "x": 0,
+              "y": 0
+            }
+          },
+          {
+            "defaultName": "22",
+            "direction": "down",
+            "id": "c2",
+            "nameLabel": null,
+            "position": {
+              "x": 0,
+              "y": 1200
+            }
+          }
+        ],
+        "description": {
+          "de": "",
+          "en": ""
+        },
+        "functionKind": "pushbuttonNC",
+        "graphics": [
+          {
+            "end": {
+              "x": 0,
+              "y": 400
+            },
+            "kind": "line",
+            "start": {
+              "x": 0,
+              "y": 0
+            },
+            "stroke": {
+              "lineType": null,
+              "width": null
+            }
+          },
+          {
+            "filled": false,
+            "height": 400,
+            "kind": "rectangle",
+            "origin": {
+              "x": -200,
+              "y": 400
+            },
+            "stroke": {
+              "lineType": null,
+              "width": null
+            },
+            "width": 400
+          },
+          {
+            "end": {
+              "x": 0,
+              "y": 1200
+            },
+            "kind": "line",
+            "start": {
+              "x": 0,
+              "y": 800
+            },
+            "stroke": {
+              "lineType": null,
+              "width": null
+            }
+          }
+        ],
+        "key": "push.nc",
+        "keywords": [],
+        "name": {
+          "de": "Testtaster Öffner",
+          "en": "Testtaster Öffner"
+        },
+        "representation": "multiLine",
+        "revision": 1,
+        "textSlots": [
+          {
+            "hAlign": "right",
+            "height": 250,
+            "keepUpright": true,
+            "key": "designation",
+            "position": {
+              "x": -600,
+              "y": 400
+            },
+            "rotation": 0,
+            "source": "device.designation",
+            "vAlign": "middle"
+          }
+        ]
+      },
+      "id": "4a22afca-0000-4000-8000-000000000011",
+      "libraryId": "ecad.test",
+      "libraryVersion": "1.0.0"
+    },
+    {
+      "connectionGrid": 400,
+      "definition": {
+        "categoryId": "test",
+        "connections": [
+          {
+            "defaultName": "13",
+            "direction": "up",
+            "id": "c1",
+            "nameLabel": null,
+            "position": {
+              "x": 0,
+              "y": 0
+            }
+          },
+          {
+            "defaultName": "14",
+            "direction": "down",
+            "id": "c2",
+            "nameLabel": null,
+            "position": {
+              "x": 0,
+              "y": 1200
+            }
+          }
+        ],
+        "description": {
+          "de": "",
+          "en": ""
+        },
+        "functionKind": "pushbuttonNO",
+        "graphics": [
+          {
+            "end": {
+              "x": 0,
+              "y": 400
+            },
+            "kind": "line",
+            "start": {
+              "x": 0,
+              "y": 0
+            },
+            "stroke": {
+              "lineType": null,
+              "width": null
+            }
+          },
+          {
+            "filled": false,
+            "height": 400,
+            "kind": "rectangle",
+            "origin": {
+              "x": -200,
+              "y": 400
+            },
+            "stroke": {
+              "lineType": null,
+              "width": null
+            },
+            "width": 400
+          },
+          {
+            "end": {
+              "x": 0,
+              "y": 1200
+            },
+            "kind": "line",
+            "start": {
+              "x": 0,
+              "y": 800
+            },
+            "stroke": {
+              "lineType": null,
+              "width": null
+            }
+          }
+        ],
+        "key": "push.no",
+        "keywords": [],
+        "name": {
+          "de": "Testtaster Schließer",
+          "en": "Testtaster Schließer"
+        },
+        "representation": "multiLine",
+        "revision": 1,
+        "textSlots": [
+          {
+            "hAlign": "right",
+            "height": 250,
+            "keepUpright": true,
+            "key": "designation",
+            "position": {
+              "x": -600,
+              "y": 400
+            },
+            "rotation": 0,
+            "source": "device.designation",
+            "vAlign": "middle"
+          }
+        ]
+      },
+      "id": "4a22afca-0000-4000-8000-000000000012",
+      "libraryId": "ecad.test",
+      "libraryVersion": "1.0.0"
+    },
+    {
+      "connectionGrid": 400,
+      "definition": {
+        "categoryId": "test",
+        "connections": [
+          {
+            "defaultName": "1",
+            "direction": "up",
+            "id": "c1",
+            "nameLabel": null,
+            "position": {
+              "x": 0,
+              "y": 0
+            }
+          },
+          {
+            "defaultName": "2",
+            "direction": "down",
+            "id": "c2",
+            "nameLabel": null,
+            "position": {
+              "x": 0,
+              "y": 800
+            }
+          }
+        ],
+        "description": {
+          "de": "",
+          "en": ""
+        },
+        "functionKind": "terminal",
+        "graphics": [
+          {
+            "end": {
+              "x": 0,
+              "y": 200
+            },
+            "kind": "line",
+            "start": {
+              "x": 0,
+              "y": 0
+            },
+            "stroke": {
+              "lineType": null,
+              "width": null
+            }
+          },
+          {
+            "center": {
+              "x": 0,
+              "y": 400
+            },
+            "filled": false,
+            "kind": "circle",
+            "radius": 200,
+            "stroke": {
+              "lineType": null,
+              "width": null
+            }
+          },
+          {
+            "end": {
+              "x": 0,
+              "y": 800
+            },
+            "kind": "line",
+            "start": {
+              "x": 0,
+              "y": 600
+            },
+            "stroke": {
+              "lineType": null,
+              "width": null
+            }
+          }
+        ],
+        "key": "terminal",
+        "keywords": [],
+        "name": {
+          "de": "Testklemme",
+          "en": "Testklemme"
+        },
+        "representation": "multiLine",
+        "revision": 1,
+        "textSlots": [
+          {
+            "hAlign": "right",
+            "height": 250,
+            "keepUpright": true,
+            "key": "designation",
+            "position": {
+              "x": -600,
+              "y": 400
+            },
+            "rotation": 0,
+            "source": "device.designation",
+            "vAlign": "middle"
+          },
+          {
+            "hAlign": "left",
+            "height": 250,
+            "keepUpright": true,
+            "key": "entryName",
+            "position": {
+              "x": 300,
+              "y": 400
+            },
+            "rotation": 0,
+            "source": "strip.entryName",
+            "vAlign": "middle"
+          }
+        ]
+      },
+      "id": "4a22afca-0000-4000-8000-000000000013",
+      "libraryId": "ecad.test",
+      "libraryVersion": "1.0.0"
+    },
+    {
+      "connectionGrid": 400,
+      "definition": {
+        "categoryId": "test",
+        "connections": [
+          {
+            "defaultName": "1",
+            "direction": "up",
+            "id": "c1",
+            "nameLabel": null,
+            "position": {
+              "x": 0,
+              "y": 0
+            }
+          },
+          {
+            "defaultName": "2",
+            "direction": "down",
+            "id": "c2",
+            "nameLabel": null,
+            "position": {
+              "x": 0,
+              "y": 800
+            }
+          }
+        ],
+        "description": {
+          "de": "",
+          "en": ""
+        },
+        "functionKind": "terminalN",
+        "graphics": [
+          {
+            "end": {
+              "x": 0,
+              "y": 200
+            },
+            "kind": "line",
+            "start": {
+              "x": 0,
+              "y": 0
+            },
+            "stroke": {
+              "lineType": null,
+              "width": null
+            }
+          },
+          {
+            "center": {
+              "x": 0,
+              "y": 400
+            },
+            "filled": false,
+            "kind": "circle",
+            "radius": 200,
+            "stroke": {
+              "lineType": null,
+              "width": null
+            }
+          },
+          {
+            "end": {
+              "x": 0,
+              "y": 800
+            },
+            "kind": "line",
+            "start": {
+              "x": 0,
+              "y": 600
+            },
+            "stroke": {
+              "lineType": null,
+              "width": null
+            }
+          },
+          {
+            "end": {
+              "x": 100,
+              "y": 400
+            },
+            "kind": "line",
+            "start": {
+              "x": -100,
+              "y": 400
+            },
+            "stroke": {
+              "lineType": null,
+              "width": null
+            }
+          }
+        ],
+        "key": "terminal.n",
+        "keywords": [],
+        "name": {
+          "de": "Testklemme N",
+          "en": "Testklemme N"
+        },
+        "representation": "multiLine",
+        "revision": 1,
+        "textSlots": [
+          {
+            "hAlign": "right",
+            "height": 250,
+            "keepUpright": true,
+            "key": "designation",
+            "position": {
+              "x": -600,
+              "y": 400
+            },
+            "rotation": 0,
+            "source": "device.designation",
+            "vAlign": "middle"
+          },
+          {
+            "hAlign": "left",
+            "height": 250,
+            "keepUpright": true,
+            "key": "entryName",
+            "position": {
+              "x": 300,
+              "y": 400
+            },
+            "rotation": 0,
+            "source": "strip.entryName",
+            "vAlign": "middle"
+          }
+        ]
+      },
+      "id": "4a22afca-0000-4000-8000-000000000014",
+      "libraryId": "ecad.test",
+      "libraryVersion": "1.0.0"
+    },
+    {
+      "connectionGrid": 400,
+      "definition": {
+        "categoryId": "test",
+        "connections": [
+          {
+            "defaultName": "1",
+            "direction": "up",
+            "id": "c1",
+            "nameLabel": null,
+            "position": {
+              "x": 0,
+              "y": 0
+            }
+          },
+          {
+            "defaultName": "2",
+            "direction": "down",
+            "id": "c2",
+            "nameLabel": null,
+            "position": {
+              "x": 0,
+              "y": 800
+            }
+          }
+        ],
+        "description": {
+          "de": "",
+          "en": ""
+        },
+        "functionKind": "terminalPE",
+        "graphics": [
+          {
+            "end": {
+              "x": 0,
+              "y": 200
+            },
+            "kind": "line",
+            "start": {
+              "x": 0,
+              "y": 0
+            },
+            "stroke": {
+              "lineType": null,
+              "width": null
+            }
+          },
+          {
+            "center": {
+              "x": 0,
+              "y": 400
+            },
+            "filled": false,
+            "kind": "circle",
+            "radius": 200,
+            "stroke": {
+              "lineType": null,
+              "width": null
+            }
+          },
+          {
+            "end": {
+              "x": 0,
+              "y": 800
+            },
+            "kind": "line",
+            "start": {
+              "x": 0,
+              "y": 600
+            },
+            "stroke": {
+              "lineType": null,
+              "width": null
+            }
+          },
+          {
+            "end": {
+              "x": 200,
+              "y": 400
+            },
+            "kind": "line",
+            "start": {
+              "x": -200,
+              "y": 400
+            },
+            "stroke": {
+              "lineType": null,
+              "width": null
+            }
+          }
+        ],
+        "key": "terminal.pe",
+        "keywords": [],
+        "name": {
+          "de": "Testklemme PE",
+          "en": "Testklemme PE"
+        },
+        "representation": "multiLine",
+        "revision": 1,
+        "textSlots": [
+          {
+            "hAlign": "right",
+            "height": 250,
+            "keepUpright": true,
+            "key": "designation",
+            "position": {
+              "x": -600,
+              "y": 400
+            },
+            "rotation": 0,
+            "source": "device.designation",
+            "vAlign": "middle"
+          },
+          {
+            "hAlign": "left",
+            "height": 250,
+            "keepUpright": true,
+            "key": "entryName",
+            "position": {
+              "x": 300,
+              "y": 400
+            },
+            "rotation": 0,
+            "source": "strip.entryName",
+            "vAlign": "middle"
+          }
+        ]
+      },
+      "id": "4a22afca-0000-4000-8000-000000000015",
+      "libraryId": "ecad.test",
+      "libraryVersion": "1.0.0"
+    },
+    {
+      "connectionGrid": 400,
+      "definition": {
+        "categoryId": "test",
+        "connections": [
+          {
+            "defaultName": "1",
+            "direction": "up",
+            "id": "c1",
+            "nameLabel": null,
+            "position": {
+              "x": 0,
+              "y": 0
+            }
+          },
+          {
+            "defaultName": "2",
+            "direction": "down",
+            "id": "c2",
+            "nameLabel": null,
+            "position": {
+              "x": 0,
+              "y": 800
+            }
+          },
+          {
+            "defaultName": "3",
+            "direction": "up",
+            "id": "c3",
+            "nameLabel": null,
+            "position": {
+              "x": 800,
+              "y": 0
+            }
+          },
+          {
+            "defaultName": "4",
+            "direction": "down",
+            "id": "c4",
+            "nameLabel": null,
+            "position": {
+              "x": 800,
+              "y": 800
+            }
+          }
+        ],
+        "description": {
+          "de": "",
+          "en": ""
+        },
+        "functionKind": "terminal",
+        "graphics": [
+          {
+            "end": {
+              "x": 0,
+              "y": 200
+            },
+            "kind": "line",
+            "start": {
+              "x": 0,
+              "y": 0
+            },
+            "stroke": {
+              "lineType": null,
+              "width": null
+            }
+          },
+          {
+            "center": {
+              "x": 0,
+              "y": 400
+            },
+            "filled": false,
+            "kind": "circle",
+            "radius": 200,
+            "stroke": {
+              "lineType": null,
+              "width": null
+            }
+          },
+          {
+            "end": {
+              "x": 0,
+              "y": 800
+            },
+            "kind": "line",
+            "start": {
+              "x": 0,
+              "y": 600
+            },
+            "stroke": {
+              "lineType": null,
+              "width": null
+            }
+          },
+          {
+            "end": {
+              "x": 800,
+              "y": 200
+            },
+            "kind": "line",
+            "start": {
+              "x": 800,
+              "y": 0
+            },
+            "stroke": {
+              "lineType": null,
+              "width": null
+            }
+          },
+          {
+            "center": {
+              "x": 800,
+              "y": 400
+            },
+            "filled": false,
+            "kind": "circle",
+            "radius": 200,
+            "stroke": {
+              "lineType": null,
+              "width": null
+            }
+          },
+          {
+            "end": {
+              "x": 800,
+              "y": 800
+            },
+            "kind": "line",
+            "start": {
+              "x": 800,
+              "y": 600
+            },
+            "stroke": {
+              "lineType": null,
+              "width": null
+            }
+          }
+        ],
+        "key": "terminal.double",
+        "keywords": [],
+        "name": {
+          "de": "Testdoppelstockklemme",
+          "en": "Testdoppelstockklemme"
+        },
+        "representation": "multiLine",
+        "revision": 1,
+        "textSlots": [
+          {
+            "hAlign": "right",
+            "height": 250,
+            "keepUpright": true,
+            "key": "designation",
+            "position": {
+              "x": -600,
+              "y": 400
+            },
+            "rotation": 0,
+            "source": "device.designation",
+            "vAlign": "middle"
+          },
+          {
+            "hAlign": "left",
+            "height": 250,
+            "keepUpright": true,
+            "key": "entryName",
+            "position": {
+              "x": 1100,
+              "y": 400
+            },
+            "rotation": 0,
+            "source": "strip.entryName",
+            "vAlign": "middle"
+          }
+        ]
+      },
+      "id": "4a22afca-0000-4000-8000-000000000016",
+      "libraryId": "ecad.test",
+      "libraryVersion": "1.0.0"
+    },
+    {
+      "connectionGrid": 400,
+      "definition": {
+        "categoryId": "test",
+        "connections": [
+          {
+            "defaultName": "1",
+            "direction": "down",
+            "id": "c1",
+            "nameLabel": null,
+            "position": {
+              "x": 0,
+              "y": 1200
+            }
+          }
+        ],
+        "description": {
+          "de": "",
+          "en": ""
+        },
+        "functionKind": "socketPin",
+        "graphics": [
+          {
+            "end": {
+              "x": 200,
+              "y": 0
+            },
+            "kind": "line",
+            "start": {
+              "x": -200,
+              "y": 0
+            },
+            "stroke": {
+              "lineType": null,
+              "width": null
+            }
+          },
+          {
+            "end": {
+              "x": 0,
+              "y": 1200
+            },
+            "kind": "line",
+            "start": {
+              "x": 0,
+              "y": 0
+            },
+            "stroke": {
+              "lineType": null,
+              "width": null
+            }
+          }
+        ],
+        "key": "socket.pin",
+        "keywords": [],
+        "name": {
+          "de": "Testbuchse",
+          "en": "Testbuchse"
+        },
+        "representation": "multiLine",
+        "revision": 1,
+        "textSlots": [
+          {
+            "hAlign": "right",
+            "height": 250,
+            "keepUpright": true,
+            "key": "designation",
+            "position": {
+              "x": -600,
+              "y": 400
+            },
+            "rotation": 0,
+            "source": "device.designation",
+            "vAlign": "middle"
+          },
+          {
+            "hAlign": "left",
+            "height": 250,
+            "keepUpright": true,
+            "key": "entryName",
+            "position": {
+              "x": 300,
+              "y": 400
+            },
+            "rotation": 0,
+            "source": "strip.entryName",
+            "vAlign": "middle"
+          }
+        ]
+      },
+      "id": "4a22afca-0000-4000-8000-000000000017",
+      "libraryId": "ecad.test",
+      "libraryVersion": "1.0.0"
+    },
+    {
+      "connectionGrid": 400,
+      "definition": {
+        "categoryId": "test",
+        "connections": [
+          {
+            "defaultName": "1",
+            "direction": "up",
+            "id": "c1",
+            "nameLabel": null,
+            "position": {
+              "x": 0,
+              "y": 0
+            }
+          }
+        ],
+        "description": {
+          "de": "",
+          "en": ""
+        },
+        "functionKind": "plugPin",
+        "graphics": [
+          {
+            "end": {
+              "x": 0,
+              "y": 1200
+            },
+            "kind": "line",
+            "start": {
+              "x": 0,
+              "y": 0
+            },
+            "stroke": {
+              "lineType": null,
+              "width": null
+            }
+          },
+          {
+            "end": {
+              "x": 200,
+              "y": 1200
+            },
+            "kind": "line",
+            "start": {
+              "x": -200,
+              "y": 1200
+            },
+            "stroke": {
+              "lineType": null,
+              "width": null
+            }
+          }
+        ],
+        "key": "plug.pin",
+        "keywords": [],
+        "name": {
+          "de": "Teststift",
+          "en": "Teststift"
+        },
+        "representation": "multiLine",
+        "revision": 1,
+        "textSlots": [
+          {
+            "hAlign": "right",
+            "height": 250,
+            "keepUpright": true,
+            "key": "designation",
+            "position": {
+              "x": -600,
+              "y": 400
+            },
+            "rotation": 0,
+            "source": "device.designation",
+            "vAlign": "middle"
+          },
+          {
+            "hAlign": "left",
+            "height": 250,
+            "keepUpright": true,
+            "key": "entryName",
+            "position": {
+              "x": 300,
+              "y": 800
+            },
+            "rotation": 0,
+            "source": "strip.entryName",
+            "vAlign": "middle"
+          }
+        ]
+      },
+      "id": "4a22afca-0000-4000-8000-000000000018",
+      "libraryId": "ecad.test",
+      "libraryVersion": "1.0.0"
+    }
+  ],
+  "properties": [],
+  "settings": {
+    "crossReferences": {
+      "contactMirror": "table",
+      "contactMirrorConnectionNames": true,
+      "continuations": "all",
+      "maxTargetsPerText": 4,
+      "potentialConnectors": "adjacent",
+      "showMainOnSecondary": true
+    },
+    "defaultPageFormat": "A3",
+    "defaultPageOrientation": "landscape",
+    "defaultTemplateId": "00000000-0000-4000-8000-000000000201",
+    "defaultTextHeight": 350,
+    "designation": {
+      "autoAssignOnPlace": true,
+      "displayMode": "differing",
+      "letterCodeScheme": "singleLetter",
+      "numbering": "fillGaps",
+      "numberingScope": "structure",
+      "renumberOnPaste": true
+    },
+    "designationStyle": "repeatPrefix",
+    "gridSize": 400,
+    "reports": {
+      "orientation": "landscape",
+      "pageFormat": "A3",
+      "templateId": null
+    },
+    "terminals": {
+      "entryNumbering": "fillGaps",
+      "insertEndBrackets": true,
+      "labelMode": "name"
+    },
+    "wires": {
+      "defaultColor": null,
+      "defaultCrossSection": null,
+      "defaultRouting": "auto",
+      "junctionStyle": "auto",
+      "numbering": {
+        "counterDigits": 0,
+        "counterStart": 1,
+        "mode": "perNet",
+        "numberOnDraw": false,
+        "potentialNets": "potentialName",
+        "template": "{counter}"
+      },
+      "showWireNumbers": true
+    }
+  },
+  "stripEntries": [
+    {
+      "accessory": "endBracket",
+      "id": "4a22afca-0000-4000-8000-000000000030",
+      "kind": "accessory",
+      "label": "",
+      "sortIndex": 10,
+      "stripId": "4a22afca-0000-4000-8000-00000000002f"
+    },
+    {
+      "description": "",
+      "id": "4a22afca-0000-4000-8000-000000000031",
+      "kind": "terminal",
+      "levelCount": 1,
+      "name": "1",
+      "sortIndex": 20,
+      "stripId": "4a22afca-0000-4000-8000-00000000002f",
+      "terminalTypeId": "4a22afca-0000-4000-8000-000000000029"
+    },
+    {
+      "description": "",
+      "id": "4a22afca-0000-4000-8000-000000000032",
+      "kind": "terminal",
+      "levelCount": 1,
+      "name": "2",
+      "sortIndex": 30,
+      "stripId": "4a22afca-0000-4000-8000-00000000002f",
+      "terminalTypeId": "4a22afca-0000-4000-8000-000000000029"
+    },
+    {
+      "description": "",
+      "id": "4a22afca-0000-4000-8000-000000000033",
+      "kind": "terminal",
+      "levelCount": 1,
+      "name": "3",
+      "sortIndex": 40,
+      "stripId": "4a22afca-0000-4000-8000-00000000002f",
+      "terminalTypeId": "4a22afca-0000-4000-8000-000000000029"
+    },
+    {
+      "description": "",
+      "id": "4a22afca-0000-4000-8000-000000000034",
+      "kind": "terminal",
+      "levelCount": 1,
+      "name": "N",
+      "sortIndex": 50,
+      "stripId": "4a22afca-0000-4000-8000-00000000002f",
+      "terminalTypeId": "4a22afca-0000-4000-8000-00000000002a"
+    },
+    {
+      "description": "",
+      "id": "4a22afca-0000-4000-8000-000000000035",
+      "kind": "terminal",
+      "levelCount": 1,
+      "name": "PE",
+      "sortIndex": 60,
+      "stripId": "4a22afca-0000-4000-8000-00000000002f",
+      "terminalTypeId": "4a22afca-0000-4000-8000-00000000002b"
+    },
+    {
+      "accessory": "endPlate",
+      "id": "4a22afca-0000-4000-8000-000000000036",
+      "kind": "accessory",
+      "label": "",
+      "sortIndex": 70,
+      "stripId": "4a22afca-0000-4000-8000-00000000002f"
+    },
+    {
+      "accessory": "endBracket",
+      "id": "4a22afca-0000-4000-8000-000000000037",
+      "kind": "accessory",
+      "label": "",
+      "sortIndex": 80,
+      "stripId": "4a22afca-0000-4000-8000-00000000002f"
+    },
+    {
+      "accessory": "endBracket",
+      "id": "4a22afca-0000-4000-8000-000000000039",
+      "kind": "accessory",
+      "label": "",
+      "sortIndex": 10,
+      "stripId": "4a22afca-0000-4000-8000-000000000038"
+    },
+    {
+      "description": "",
+      "id": "4a22afca-0000-4000-8000-00000000003a",
+      "kind": "terminal",
+      "levelCount": 1,
+      "name": "1",
+      "sortIndex": 20,
+      "stripId": "4a22afca-0000-4000-8000-000000000038",
+      "terminalTypeId": "4a22afca-0000-4000-8000-00000000002c"
+    },
+    {
+      "description": "",
+      "id": "4a22afca-0000-4000-8000-00000000003b",
+      "kind": "terminal",
+      "levelCount": 1,
+      "name": "2",
+      "sortIndex": 30,
+      "stripId": "4a22afca-0000-4000-8000-000000000038",
+      "terminalTypeId": "4a22afca-0000-4000-8000-00000000002c"
+    },
+    {
+      "description": "",
+      "id": "4a22afca-0000-4000-8000-00000000003c",
+      "kind": "terminal",
+      "levelCount": 1,
+      "name": "3",
+      "sortIndex": 40,
+      "stripId": "4a22afca-0000-4000-8000-000000000038",
+      "terminalTypeId": "4a22afca-0000-4000-8000-00000000002c"
+    },
+    {
+      "description": "",
+      "id": "4a22afca-0000-4000-8000-00000000003d",
+      "kind": "terminal",
+      "levelCount": 1,
+      "name": "4",
+      "sortIndex": 50,
+      "stripId": "4a22afca-0000-4000-8000-000000000038",
+      "terminalTypeId": "4a22afca-0000-4000-8000-00000000002c"
+    },
+    {
+      "description": "",
+      "id": "4a22afca-0000-4000-8000-00000000003e",
+      "kind": "terminal",
+      "levelCount": 1,
+      "name": "PE",
+      "sortIndex": 60,
+      "stripId": "4a22afca-0000-4000-8000-000000000038",
+      "terminalTypeId": "4a22afca-0000-4000-8000-00000000002d"
+    },
+    {
+      "accessory": "endPlate",
+      "id": "4a22afca-0000-4000-8000-00000000003f",
+      "kind": "accessory",
+      "label": "",
+      "sortIndex": 70,
+      "stripId": "4a22afca-0000-4000-8000-000000000038"
+    },
+    {
+      "accessory": "endBracket",
+      "id": "4a22afca-0000-4000-8000-000000000040",
+      "kind": "accessory",
+      "label": "",
+      "sortIndex": 80,
+      "stripId": "4a22afca-0000-4000-8000-000000000038"
+    },
+    {
+      "accessory": "endBracket",
+      "id": "4a22afca-0000-4000-8000-000000000042",
+      "kind": "accessory",
+      "label": "",
+      "sortIndex": 10,
+      "stripId": "4a22afca-0000-4000-8000-000000000041"
+    },
+    {
+      "description": "",
+      "id": "4a22afca-0000-4000-8000-000000000043",
+      "kind": "terminal",
+      "levelCount": 1,
+      "name": "1",
+      "sortIndex": 20,
+      "stripId": "4a22afca-0000-4000-8000-000000000041",
+      "terminalTypeId": "4a22afca-0000-4000-8000-00000000002c"
+    },
+    {
+      "description": "",
+      "id": "4a22afca-0000-4000-8000-000000000044",
+      "kind": "terminal",
+      "levelCount": 1,
+      "name": "2",
+      "sortIndex": 30,
+      "stripId": "4a22afca-0000-4000-8000-000000000041",
+      "terminalTypeId": "4a22afca-0000-4000-8000-00000000002c"
+    },
+    {
+      "description": "",
+      "id": "4a22afca-0000-4000-8000-000000000045",
+      "kind": "terminal",
+      "levelCount": 1,
+      "name": "3",
+      "sortIndex": 40,
+      "stripId": "4a22afca-0000-4000-8000-000000000041",
+      "terminalTypeId": "4a22afca-0000-4000-8000-00000000002c"
+    },
+    {
+      "description": "",
+      "id": "4a22afca-0000-4000-8000-000000000046",
+      "kind": "terminal",
+      "levelCount": 1,
+      "name": "4",
+      "sortIndex": 50,
+      "stripId": "4a22afca-0000-4000-8000-000000000041",
+      "terminalTypeId": "4a22afca-0000-4000-8000-00000000002c"
+    },
+    {
+      "accessory": "partitionPlate",
+      "id": "4a22afca-0000-4000-8000-000000000047",
+      "kind": "accessory",
+      "label": "",
+      "sortIndex": 60,
+      "stripId": "4a22afca-0000-4000-8000-000000000041"
+    },
+    {
+      "description": "",
+      "id": "4a22afca-0000-4000-8000-000000000048",
+      "kind": "terminal",
+      "levelCount": 2,
+      "name": "5",
+      "sortIndex": 70,
+      "stripId": "4a22afca-0000-4000-8000-000000000041",
+      "terminalTypeId": "4a22afca-0000-4000-8000-00000000002e"
+    },
+    {
+      "description": "",
+      "id": "4a22afca-0000-4000-8000-000000000049",
+      "kind": "terminal",
+      "levelCount": 1,
+      "name": "6",
+      "sortIndex": 80,
+      "stripId": "4a22afca-0000-4000-8000-000000000041",
+      "terminalTypeId": "4a22afca-0000-4000-8000-00000000002c"
+    },
+    {
+      "accessory": "endPlate",
+      "id": "4a22afca-0000-4000-8000-00000000004a",
+      "kind": "accessory",
+      "label": "",
+      "sortIndex": 90,
+      "stripId": "4a22afca-0000-4000-8000-000000000041"
+    },
+    {
+      "accessory": "endBracket",
+      "id": "4a22afca-0000-4000-8000-00000000004b",
+      "kind": "accessory",
+      "label": "",
+      "sortIndex": 100,
+      "stripId": "4a22afca-0000-4000-8000-000000000041"
+    },
+    {
+      "description": "",
+      "id": "4a22afca-0000-4000-8000-00000000004d",
+      "kind": "pin",
+      "name": "1",
+      "sortIndex": 10,
+      "stripId": "4a22afca-0000-4000-8000-00000000004c"
+    },
+    {
+      "description": "",
+      "id": "4a22afca-0000-4000-8000-00000000004e",
+      "kind": "pin",
+      "name": "2",
+      "sortIndex": 20,
+      "stripId": "4a22afca-0000-4000-8000-00000000004c"
+    },
+    {
+      "description": "",
+      "id": "4a22afca-0000-4000-8000-00000000004f",
+      "kind": "pin",
+      "name": "3",
+      "sortIndex": 30,
+      "stripId": "4a22afca-0000-4000-8000-00000000004c"
+    },
+    {
+      "description": "",
+      "id": "4a22afca-0000-4000-8000-000000000050",
+      "kind": "pin",
+      "name": "4",
+      "sortIndex": 40,
+      "stripId": "4a22afca-0000-4000-8000-00000000004c"
+    }
+  ],
+  "structureNodes": [
+    {
+      "aspect": "function",
+      "code": "A1",
+      "description": "Förderband",
+      "id": "4a22afca-0000-4000-8000-000000000001",
+      "parentId": null,
+      "sortOrder": 10
+    },
+    {
+      "aspect": "location",
+      "code": "S1",
+      "description": "Schaltschrank",
+      "id": "4a22afca-0000-4000-8000-000000000002",
+      "parentId": null,
+      "sortOrder": 10
+    },
+    {
+      "aspect": "location",
+      "code": "M1",
+      "description": "Antrieb",
+      "id": "4a22afca-0000-4000-8000-000000000003",
+      "parentId": null,
+      "sortOrder": 20
+    },
+    {
+      "aspect": "location",
+      "code": "B1",
+      "description": "Bedienstelle",
+      "id": "4a22afca-0000-4000-8000-000000000004",
+      "parentId": null,
+      "sortOrder": 30
+    }
+  ],
+  "terminalBridges": [
+    {
+      "entryIds": ["4a22afca-0000-4000-8000-000000000043", "4a22afca-0000-4000-8000-000000000048"],
+      "id": "4a22afca-0000-4000-8000-000000000051",
+      "kind": "plugIn",
+      "level": 1,
+      "stripId": "4a22afca-0000-4000-8000-000000000041"
+    }
+  ],
+  "terminalStrips": [
+    {
+      "deviceId": "4a22afca-0000-4000-8000-000000000022",
+      "id": "4a22afca-0000-4000-8000-00000000002f",
+      "kind": "terminalStrip"
+    },
+    {
+      "deviceId": "4a22afca-0000-4000-8000-000000000023",
+      "id": "4a22afca-0000-4000-8000-000000000038",
+      "kind": "terminalStrip"
+    },
+    {
+      "deviceId": "4a22afca-0000-4000-8000-000000000024",
+      "id": "4a22afca-0000-4000-8000-000000000041",
+      "kind": "terminalStrip"
+    },
+    {
+      "deviceId": "4a22afca-0000-4000-8000-000000000025",
+      "id": "4a22afca-0000-4000-8000-00000000004c",
+      "kind": "connector"
+    }
+  ],
+  "terminalTypes": [
+    {
+      "color": "GY",
+      "description": "",
+      "functionKind": "terminal",
+      "id": "4a22afca-0000-4000-8000-000000000029",
+      "levelCount": 1,
+      "name": "Durchgangsklemme 4 mm²",
+      "ratedCrossSection": 4000,
+      "requiresEndPlate": true,
+      "width": null
+    },
+    {
+      "color": "BU",
+      "description": "",
+      "functionKind": "terminalN",
+      "id": "4a22afca-0000-4000-8000-00000000002a",
+      "levelCount": 1,
+      "name": "N-Trennklemme 4 mm²",
+      "ratedCrossSection": 4000,
+      "requiresEndPlate": true,
+      "width": null
+    },
+    {
+      "color": "GNYE",
+      "description": "",
+      "functionKind": "terminalPE",
+      "id": "4a22afca-0000-4000-8000-00000000002b",
+      "levelCount": 1,
+      "name": "Schutzleiterklemme 4 mm²",
+      "ratedCrossSection": 4000,
+      "requiresEndPlate": false,
+      "width": null
+    },
+    {
+      "color": "GY",
+      "description": "",
+      "functionKind": "terminal",
+      "id": "4a22afca-0000-4000-8000-00000000002c",
+      "levelCount": 1,
+      "name": "Durchgangsklemme 2,5 mm²",
+      "ratedCrossSection": 2500,
+      "requiresEndPlate": true,
+      "width": null
+    },
+    {
+      "color": "GNYE",
+      "description": "",
+      "functionKind": "terminalPE",
+      "id": "4a22afca-0000-4000-8000-00000000002d",
+      "levelCount": 1,
+      "name": "Schutzleiterklemme 2,5 mm²",
+      "ratedCrossSection": 2500,
+      "requiresEndPlate": false,
+      "width": null
+    },
+    {
+      "color": "GY",
+      "description": "",
+      "functionKind": "terminal",
+      "id": "4a22afca-0000-4000-8000-00000000002e",
+      "levelCount": 2,
+      "name": "Doppelstockklemme 2,5 mm²",
+      "ratedCrossSection": 2500,
+      "requiresEndPlate": true,
+      "width": null
+    }
+  ],
+  "titleBlockTemplates": [
+    {
+      "builtinKey": "default",
+      "definition": {
+        "format": "ecad-studio.title-block",
+        "formatVersion": 1,
+        "frame": {
+          "lineWidth": 70,
+          "margins": {
+            "bottom": 500,
+            "left": 2000,
+            "right": 500,
+            "top": 500
+          },
+          "zones": {
+            "stripWidth": 500,
+            "targetSize": 5000,
+            "textHeight": 250
+          }
+        },
+        "titleBlock": {
+          "fields": [
+            {
+              "font": "standard",
+              "hAlign": "left",
+              "height": 350,
+              "key": "customer",
+              "maxWidth": 8700,
+              "position": {
+                "x": 150,
+                "y": 1250
+              },
+              "source": "project.property.customer",
+              "vAlign": "baseline"
+            },
+            {
+              "font": "standard",
+              "hAlign": "left",
+              "height": 350,
+              "key": "title",
+              "maxWidth": 8700,
+              "position": {
+                "x": 9150,
+                "y": 1250
+              },
+              "source": "page.title",
+              "vAlign": "baseline"
+            },
+            {
+              "font": "standard",
+              "hAlign": "left",
+              "height": 350,
+              "key": "project",
+              "maxWidth": 8700,
+              "position": {
+                "x": 150,
+                "y": 2650
+              },
+              "source": "project.name",
+              "vAlign": "baseline"
+            },
+            {
+              "font": "standard",
+              "hAlign": "left",
+              "height": 350,
+              "key": "designation",
+              "maxWidth": 8700,
+              "position": {
+                "x": 9150,
+                "y": 2650
+              },
+              "source": "page.designation",
+              "vAlign": "baseline"
+            },
+            {
+              "font": "standard",
+              "hAlign": "left",
+              "height": 350,
+              "key": "projectNumber",
+              "maxWidth": 8700,
+              "position": {
+                "x": 150,
+                "y": 4050
+              },
+              "source": "project.property.projectNumber",
+              "vAlign": "baseline"
+            },
+            {
+              "font": "standard",
+              "hAlign": "left",
+              "height": 350,
+              "key": "drawnBy",
+              "maxWidth": 8700,
+              "position": {
+                "x": 9150,
+                "y": 4050
+              },
+              "source": "page.field.drawnBy",
+              "vAlign": "baseline"
+            },
+            {
+              "font": "standard",
+              "hAlign": "left",
+              "height": 350,
+              "key": "company",
+              "maxWidth": 8700,
+              "position": {
+                "x": 150,
+                "y": 5450
+              },
+              "source": "project.property.company",
+              "vAlign": "baseline"
+            },
+            {
+              "font": "standard",
+              "hAlign": "left",
+              "height": 350,
+              "key": "date",
+              "maxWidth": 8700,
+              "position": {
+                "x": 9150,
+                "y": 5450
+              },
+              "source": "page.field.date",
+              "vAlign": "baseline"
+            },
+            {
+              "font": "standard",
+              "hAlign": "right",
+              "height": 350,
+              "key": "sheetIndex",
+              "maxWidth": 800,
+              "position": {
+                "x": 16300,
+                "y": 5450
+              },
+              "source": "page.index",
+              "vAlign": "baseline"
+            },
+            {
+              "font": "standard",
+              "hAlign": "right",
+              "height": 350,
+              "key": "sheetCount",
+              "maxWidth": 800,
+              "position": {
+                "x": 17850,
+                "y": 5450
+              },
+              "source": "page.count",
+              "vAlign": "baseline"
+            }
+          ],
+          "graphics": [
+            {
+              "fill": null,
+              "height": 5600,
+              "kind": "rectangle",
+              "lineWidth": 50,
+              "origin": {
+                "x": 0,
+                "y": 0
+              },
+              "width": 18000
+            },
+            {
+              "end": {
+                "x": 18000,
+                "y": 1400
+              },
+              "kind": "line",
+              "lineType": "solid",
+              "start": {
+                "x": 0,
+                "y": 1400
+              },
+              "width": 25
+            },
+            {
+              "end": {
+                "x": 18000,
+                "y": 2800
+              },
+              "kind": "line",
+              "lineType": "solid",
+              "start": {
+                "x": 0,
+                "y": 2800
+              },
+              "width": 25
+            },
+            {
+              "end": {
+                "x": 18000,
+                "y": 4200
+              },
+              "kind": "line",
+              "lineType": "solid",
+              "start": {
+                "x": 0,
+                "y": 4200
+              },
+              "width": 25
+            },
+            {
+              "end": {
+                "x": 9000,
+                "y": 5600
+              },
+              "kind": "line",
+              "lineType": "solid",
+              "start": {
+                "x": 9000,
+                "y": 0
+              },
+              "width": 25
+            },
+            {
+              "content": "Kunde",
+              "font": "standard",
+              "hAlign": "left",
+              "height": 180,
+              "kind": "text",
+              "labelKey": "titleBlock.labels.customer",
+              "position": {
+                "x": 150,
+                "y": 120
+              },
+              "rotation": 0,
+              "vAlign": "top"
+            },
+            {
+              "content": "Seitenbeschreibung",
+              "font": "standard",
+              "hAlign": "left",
+              "height": 180,
+              "kind": "text",
+              "labelKey": "titleBlock.labels.title",
+              "position": {
+                "x": 9150,
+                "y": 120
+              },
+              "rotation": 0,
+              "vAlign": "top"
+            },
+            {
+              "content": "Projekt",
+              "font": "standard",
+              "hAlign": "left",
+              "height": 180,
+              "kind": "text",
+              "labelKey": "titleBlock.labels.project",
+              "position": {
+                "x": 150,
+                "y": 1520
+              },
+              "rotation": 0,
+              "vAlign": "top"
+            },
+            {
+              "content": "Kennzeichnung",
+              "font": "standard",
+              "hAlign": "left",
+              "height": 180,
+              "kind": "text",
+              "labelKey": "titleBlock.labels.designation",
+              "position": {
+                "x": 9150,
+                "y": 1520
+              },
+              "rotation": 0,
+              "vAlign": "top"
+            },
+            {
+              "content": "Projektnummer",
+              "font": "standard",
+              "hAlign": "left",
+              "height": 180,
+              "kind": "text",
+              "labelKey": "titleBlock.labels.projectNumber",
+              "position": {
+                "x": 150,
+                "y": 2920
+              },
+              "rotation": 0,
+              "vAlign": "top"
+            },
+            {
+              "content": "Bearbeiter",
+              "font": "standard",
+              "hAlign": "left",
+              "height": 180,
+              "kind": "text",
+              "labelKey": "titleBlock.labels.drawnBy",
+              "position": {
+                "x": 9150,
+                "y": 2920
+              },
+              "rotation": 0,
+              "vAlign": "top"
+            },
+            {
+              "content": "Firma",
+              "font": "standard",
+              "hAlign": "left",
+              "height": 180,
+              "kind": "text",
+              "labelKey": "titleBlock.labels.company",
+              "position": {
+                "x": 150,
+                "y": 4320
+              },
+              "rotation": 0,
+              "vAlign": "top"
+            },
+            {
+              "content": "Datum",
+              "font": "standard",
+              "hAlign": "left",
+              "height": 180,
+              "kind": "text",
+              "labelKey": "titleBlock.labels.date",
+              "position": {
+                "x": 9150,
+                "y": 4320
+              },
+              "rotation": 0,
+              "vAlign": "top"
+            },
+            {
+              "content": "/",
+              "font": "standard",
+              "hAlign": "center",
+              "height": 350,
+              "kind": "text",
+              "labelKey": null,
+              "position": {
+                "x": 17000,
+                "y": 5450
+              },
+              "rotation": 0,
+              "vAlign": "baseline"
+            }
+          ],
+          "height": 5600,
+          "width": 18000
+        }
+      },
+      "id": "00000000-0000-4000-8000-000000000201",
+      "name": "Standard"
+    }
+  ]
+}

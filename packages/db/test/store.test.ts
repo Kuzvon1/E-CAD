@@ -55,6 +55,9 @@ describe('Abnahme 1-3: neu, speichern, öffnen', () => {
     expect(info.journalMode).toBe('delete');
     expect(info.integrity).toBe('ok');
     expect(info.tables).toEqual([
+      'cable',
+      'cable_core',
+      'cable_type',
       'device',
       'file_meta',
       'layer',
@@ -66,7 +69,11 @@ describe('Abnahme 1-3: neu, speichern, öffnen', () => {
       'project_settings',
       'project_symbol',
       'schema_migrations',
+      'strip_entry',
       'structure_node',
+      'terminal_bridge',
+      'terminal_strip',
+      'terminal_type',
       'title_block_template',
     ]);
     await s.close();
