@@ -163,15 +163,15 @@ describe('resolvePotentialPaths (Standard)', () => {
     ]);
   });
 
-  it('Wechsler mit Wurzel unten', () => {
+  it('Wechsler mit Wurzel unten: Paare gerichtet [oben, unten]', () => {
     const d = sym('pushbuttonCO', [
       ['a', 'up', -400, 0],
       ['b', 'up', 400, 0],
       ['r', 'down', 0, 1200],
     ]);
     expect(resolvePotentialPaths(d)).toEqual([
-      ['r', 'a'],
-      ['r', 'b'],
+      ['a', 'r'],
+      ['b', 'r'],
     ]);
   });
 

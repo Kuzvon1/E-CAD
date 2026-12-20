@@ -475,6 +475,8 @@ export const DefaultWireSettings: WireSettings = {
  *   Gruppen mit ≥ 2 IDs.
  * - `potentialPaths`: Paare von Anschluss-IDs, über die ein POTENZIAL weitergegeben wird, die Netze
  *   aber getrennt bleiben (Schaltglieder, Sicherungen, Überlastauslöser), z. B. `[['c1','c2']]`.
+ *   Jedes Paar ist GERICHTET: `[Quelle, Ziel]`; ein Potenzial geht nur von Quelle nach Ziel
+ *   (Standard: oben `up` → unten `down`, ADR 0019 Nachtrag M3).
  * Fehlen die Felder, leitet rules/ Standardwerte aus der Funktion ab (`ResolveBridgedConnections`,
  * `ResolvePotentialPaths`). Auswertungen nutzen NUR diese beiden Funktionen, nie die Felder direkt.
  */

@@ -31,3 +31,12 @@ Fragen:
 - Neue Symbolfelder erfordern die ladetolerante Regel für Bibliotheksdateien (ADR 0023), sonst lehnen ältere Programmstände neue Bibliotheken ab.
 - M4 (Querverweise) und M5 (Verbindungsliste, Klemmenplan) nutzen dasselbe Verbindungsmodell; M5 ergänzt Kabeladern und Verbindungsreihenfolge an Knoten.
 - Potenzialweitergabe über Klemmen ist durch `bridgedConnections` bereits abgedeckt (gleiches Netz).
+
+
+## Nachtrag M3 (Orchestrator, 2026-12-20): Richtung der Potenzialweitergabe
+Potenzialdurchgänge sind gerichtet. Ein Paar `[Quelle, Ziel]` gibt ein Potenzial nur von der Quelle
+zum Ziel weiter; die Standardwerte aus `resolvePotentialPaths` liefern immer `[oben (up), unten (down)]`,
+auch bei Wechslern mit der Wurzel unten. Begründung: Bei ungerichteter Weitergabe trügen beim Wendeschütz
+die Einspeisenetze selbst Mischpotenziale (L1+L3); gerichtet entspricht dem Stromlaufplan (Energiefluss
+von oben nach unten) und meldet `net.potentialsMerged` nur dort, wo Außenleiter tatsächlich zusammenlaufen
+(Sternpunkt, Phasentausch hinter Wendeschützen).

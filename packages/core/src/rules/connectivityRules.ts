@@ -302,7 +302,9 @@ export const resolveBridgedConnections: ResolveBridgedConnections = (def) => {
  *   - Gleich viele oben wie unten: Paare auf gleicher x-Position (Paar = [oben, unten]).
  *   - Ungleich viele (Wechsler, Umschalter, Wahlschalter mit mehreren Stellungen): die Seite mit
  *     weniger Anschlüssen ist die Wurzel; jeder Anschluss der anderen Seite bildet mit der
- *     nächstgelegenen Wurzel ein Paar [Wurzel, Ausgang].
+ *     nächstgelegenen Wurzel ein Paar.
+ *   Paare sind immer [Quelle, Ziel] = [oben (`up`), unten (`down`)]; die Weitergabe ist gerichtet
+ *   (ADR 0019, Nachtrag M3).
  *   Anschlüsse mit Richtung `left`/`right` bleiben ohne Durchgang.
  * - Sortiert nach Lage des ersten, dann des zweiten Anschlusses (unabhängig von der Reihenfolge der
  *   Anschlüsse in der Definition).
@@ -321,7 +323,9 @@ export const resolvePotentialPaths: ResolvePotentialPaths = (def) => {
           ? verticalPairs(top, bottom)
           : top.length < bottom.length
             ? changeoverPairs(top, bottom)
-            : changeoverPairs(bottom, top);
+            : changeoverPairs(bottom, top).map(
+                ([root, out]): [SymbolConnectionPoint, SymbolConnectionPoint] => [out, root],
+              );
       result = pairs.length === 0 ? EMPTY : sortPairs(pairs);
     }
   }

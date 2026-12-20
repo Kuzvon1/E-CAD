@@ -15,3 +15,6 @@ test-results
 
 # Golden-Dateien werden byte-genau verglichen
 packages/render/test/golden/
+
+# Kanonische Netzlisten (ecad-studio.netlist) werden byte-genau verglichen
+*.netlist.json
