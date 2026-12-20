@@ -6,6 +6,12 @@ import { type CheckContext, type Finding, devicePageIds, objectTarget } from './
  * mehrfach vor (über alle Darstellungen, z. B. zwei Hilfskontakte `13/14`). IEC 81346/61666:
  * Anschlussbezeichnungen sind je Betriebsmittel eindeutig. Leere Bezeichnungen zählen nicht.
  * Eine Meldung je (Betriebsmittel, Bezeichnung), Ziele: alle Vorkommen.
+ *
+ * M5 (ADR 0028): Anschlüsse mit Leistenzuordnung (`stripAssignments`) zählen nicht. Bei einer Leiste
+ * bezeichnet die Klemme bzw. der Pin den Anschlusspunkt (`-X1:1`), nicht die Symbolbezeichnung; alle
+ * Klemmensymbole einer Leiste tragen dieselben Symbolbezeichnungen (`1`/`2`), mehrere Darstellungen
+ * derselben Klemme und Stift/Buchse desselben Pins sind gewollt. Eindeutige Klemmennamen je Leiste
+ * erzwingt das Modell.
  */
 export function checkDeviceDuplicateConnectionName(ctx: CheckContext): Finding[] {
   const out: Finding[] = [];
@@ -18,6 +24,7 @@ export function checkDeviceDuplicateConnectionName(ctx: CheckContext): Finding[]
       if (o?.kind !== 'symbol') continue;
       const def = ctx.state.projectSymbols.get(o.symbolId)?.definition;
       for (const c of def?.connections ?? []) {
+        if (o.stripAssignments?.[c.id] !== undefined) continue;
         const name = o.connectionNames[c.id] ?? c.defaultName;
         if (name === '') continue;
         const point = ctx.pinPosition(o, c.id);
