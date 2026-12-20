@@ -69,7 +69,7 @@ export function placeStripRepresentation(
     src.type === 'project'
       ? src.projectSymbolId
       : (state.findProjectSymbol(src.libraryId, src.definition.key)?.id ?? null);
-  let objectId: EntityId | null = null;
+  let objectId = null as EntityId | null;
   const done = runSteps(adapter, 'commands.placeStripSymbol', (execute) => {
     if (projectSymbolId === null && src.type === 'library') {
       const id = crypto.randomUUID();

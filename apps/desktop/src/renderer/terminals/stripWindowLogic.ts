@@ -173,8 +173,7 @@ export function bridgesOfSelection(
   selected: readonly EntityId[],
 ): EntityId[] {
   return state.getStripBridgeIds(stripId).filter((bid) => {
-    const b = state.terminalBridges.get(bid);
-    return b !== undefined && b.entryIds.some((id) => selected.includes(id));
+    return state.terminalBridges.get(bid)?.entryIds.some((id) => selected.includes(id)) === true;
   });
 }
 

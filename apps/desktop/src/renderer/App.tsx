@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { useTranslation } from 'react-i18next';
 import {
   addTitleBlockTemplate,
+  assignCores,
+  assignedWireIds,
   buildNetlist,
   createDeviceDesignationFormatter,
   createStateDesignationFormatter,
@@ -31,7 +33,10 @@ import {
 import {
   TitleBlockFormat,
   type AppSettings,
+  type ChangeSet,
   type Command,
+  type EcadResult,
+  type NewOwnerDeviceInput,
   type DeviceAssignment,
   type EcadError,
   type EcadRendererApiM3,
@@ -87,6 +92,17 @@ import { ContextMenu, type ContextMenuItem } from './ui/ContextMenu';
 import { PanelTabs } from './ui/PanelTabs';
 import { useLatest } from './ui/useLatest';
 import { useProjectState, useSettingsChanged } from './useProjectState';
+import { ReportWindow } from './reports/ReportWindow';
+import { CableWindow } from './terminals/CableWindow';
+import { TerminalCableNavigator } from './terminals/TerminalCableNavigator';
+import { TerminalStripWindow } from './terminals/TerminalStripWindow';
+import {
+  AdoptTerminalsDialog,
+  AssignCoresDialog,
+  CableDefinitionDialog,
+  PlaceTerminalDialog,
+} from './terminals/ToolDialogs';
+import { CableTypesDialog, TerminalTypesDialog } from './terminals/TypeDialogs';
 
 export interface AppProps {
   readonly api: EcadRendererApiM3;
@@ -107,6 +123,15 @@ type Dialog =
   | { readonly type: 'continuation' }
   | { readonly type: 'potentials' }
   | { readonly type: 'numbering' }
+  // M5 T10: Klemmen und Kabel
+  | { readonly type: 'strips'; readonly stripId: EntityId | null }
+  | { readonly type: 'terminalTypes' }
+  | { readonly type: 'cables'; readonly cableId: EntityId | null }
+  | { readonly type: 'cableTypes' }
+  | { readonly type: 'placeTerminal' }
+  | { readonly type: 'cableDefinition' }
+  | { readonly type: 'assignCores'; readonly wireIds: readonly EntityId[] }
+  | { readonly type: 'adoptTerminals'; readonly objectIds: readonly EntityId[] }
   | { readonly type: 'confirm'; readonly message: string; readonly action: () => void }
   | { readonly type: 'text'; readonly resolve: (text: string | null) => void }
   | {
@@ -128,8 +153,9 @@ type Dialog =
       readonly resolve: (mode: PasteDesignationMode | null) => void;
     };
 
-type LeftTab = 'pages' | 'devices' | 'library';
+type LeftTab = 'pages' | 'devices' | 'library' | 'terminals';
 
+const noopSubscribe = () => () => undefined;
 const editorKeys = new WeakMap<object, number>();
 const emptyKey = {};
 let editorKeyCounter = 0;
@@ -344,8 +370,17 @@ export function App({ api }: AppProps) {
         setContextMenu(position);
       },
       onShowLibrary: showLibrary,
+      onCableDefinitionPlaced: (event) => {
+        setMessage({
+          text: tRef.current('cables.assignedFeedback', {
+            assigned: event.assigned,
+            crossed: event.crossed,
+          }),
+          kind: 'info',
+        });
+      },
     }),
-    [showError, applyEdit, showLibrary],
+    [showError, applyEdit, showLibrary, tRef],
   );
 
   const startPlacement = useCallback(
@@ -700,6 +735,39 @@ export function App({ api }: AppProps) {
           case 'checkProject':
             runRuleCheck();
             break;
+          // M5 T10: Klemmen und Kabel
+          case 'manageTerminalStrips':
+            if (adapter.state !== null) setDialog({ type: 'strips', stripId: null });
+            break;
+          case 'manageTerminalTypes':
+            if (adapter.state !== null) setDialog({ type: 'terminalTypes' });
+            break;
+          case 'manageCables':
+            if (adapter.state !== null) setDialog({ type: 'cables', cableId: null });
+            break;
+          case 'manageCableTypes':
+            if (adapter.state !== null) setDialog({ type: 'cableTypes' });
+            break;
+          case 'placeTerminal':
+            if (adapter.state !== null && (controller?.pageId ?? null) !== null) {
+              setDialog({ type: 'placeTerminal' });
+            }
+            break;
+          case 'placeCableDefinition':
+            if (adapter.state !== null && (controller?.pageId ?? null) !== null) {
+              setDialog({ type: 'cableDefinition' });
+            }
+            break;
+          case 'assignCableCores': {
+            const wireIds = controller?.selectionInfo().wireIds ?? [];
+            if (wireIds.length > 0) setDialog({ type: 'assignCores', wireIds });
+            break;
+          }
+          // M5 T11: das Berichtsfenster abonniert diese Befehle selbst (ReportWindow).
+          case 'showReports':
+          case 'exportReportPdf':
+          case 'exportReportCsv':
+            break;
         }
       }),
     [
@@ -777,13 +845,78 @@ export function App({ api }: AppProps) {
     },
     [execute, showError],
   );
-
-  const status = useSyncExternalStore(
-    controller?.subscribeStatus ?? (() => () => undefined),
-    controller?.getStatus ?? (() => null),
+  const executeResult = useCallback(
+    (command: Command): EcadResult<ChangeSet> => adapter.execute(command),
+    [adapter],
   );
-  const currentPageId = status?.pageId ?? null;
-  const selectionRevision = status?.selectionRevision ?? 0;
+  /**
+   * Mehrere Schritte als EIN Undo-Schritt; jeder Schritt sieht das ChangeSet des vorigen (für neue IDs).
+   * Fehler → Rücknahme aller Schritte.
+   */
+  const runSteps = useCallback(
+    (
+      labelKey: string,
+      steps: readonly ((previous: ChangeSet | null) => Command)[],
+    ): EcadError | null => {
+      const tx = adapter.beginTransaction(labelKey);
+      if (!tx.ok) return tx.error;
+      let previous: ChangeSet | null = null;
+      for (const step of steps) {
+        const result = tx.value.execute(step(previous));
+        if (!result.ok) {
+          tx.value.rollback();
+          return result.error;
+        }
+        previous = result.value;
+      }
+      const committed = tx.value.commit();
+      return committed.ok ? null : committed.error;
+    },
+    [adapter],
+  );
+  const executeAll = useCallback(
+    (labelKey: string, commands: readonly Command[]): EcadError | null =>
+      runSteps(
+        labelKey,
+        commands.map((command) => () => command),
+      ),
+    [runSteps],
+  );
+
+  // Review M3 M6: nur die hier benötigten Felder abonnieren (Zeiger/Zoom nur in der Statusleiste).
+  const subscribeStatus = controller?.subscribeStatus ?? noopSubscribe;
+  const tool = useSyncExternalStore(
+    subscribeStatus,
+    () => controller?.getStatus().tool ?? 'select',
+  );
+  const gridVisible = useSyncExternalStore(
+    subscribeStatus,
+    () => controller?.getStatus().gridVisible ?? true,
+  );
+  const snapEnabled = useSyncExternalStore(
+    subscribeStatus,
+    () => controller?.getStatus().snapEnabled ?? true,
+  );
+  const ruleMarker = useSyncExternalStore(
+    subscribeStatus,
+    () => controller?.getStatus().ruleMarker ?? null,
+  );
+  const currentPageId = useSyncExternalStore(
+    subscribeStatus,
+    () => controller?.getStatus().pageId ?? null,
+  );
+  const selectionRevision = useSyncExternalStore(
+    subscribeStatus,
+    () => controller?.getStatus().selectionRevision ?? 0,
+  );
+  /** Struktur neuer Leisten/Kabel = Struktur der aktuellen Seite. */
+  const newDevice = useMemo<NewOwnerDeviceInput>(() => {
+    const page = currentPageId === null ? undefined : state?.pages.get(currentPageId);
+    return {
+      functionNodeId: page?.functionNodeId ?? null,
+      locationNodeId: page?.locationNodeId ?? null,
+    };
+  }, [state, currentPageId]);
   const propertyTarget = useMemo<PropertyTarget | null>(() => {
     const ids = controller?.getSelectionIds() ?? [];
     if (ids.length > 0) return { type: 'objects', ids };
@@ -949,6 +1082,27 @@ export function App({ api }: AppProps) {
         onSelect: () => controller?.removeWireNumbersOfSelection(),
       });
     }
+    if ((info?.wireIds.length ?? 0) > 0) {
+      const wireIds = info?.wireIds ?? [];
+      items.push({
+        id: 'assignCableCores',
+        label: t('menu.edit.assignCableCores'),
+        onSelect: () => {
+          setDialog({ type: 'assignCores', wireIds });
+        },
+      });
+    }
+    if ((info?.looseTerminalIds.length ?? 0) > 0) {
+      const objectIds = info?.looseTerminalIds ?? [];
+      items.push({
+        id: 'adoptLooseTerminals',
+        label: t('commands.adoptLooseTerminals'),
+        separator: true,
+        onSelect: () => {
+          setDialog({ type: 'adoptTerminals', objectIds });
+        },
+      });
+    }
     if ((info?.junctionIds.length ?? 0) > 0) {
       (['auto', 'dot', 'plain'] as const).forEach((style, index) => {
         items.push({
@@ -1080,6 +1234,12 @@ export function App({ api }: AppProps) {
   };
 
   // --- Dialoge ----------------------------------------------------------------------------
+  const language = i18n.language === 'en' ? ('en' as const) : ('de' as const);
+  /** Sprung zur Darstellung aus einem Fenster: Fenster schließen, Seite wechseln, auswählen. */
+  const reveal = (pageId: EntityId, objectId: EntityId): void => {
+    setDialog(null);
+    controller?.revealObject(pageId, objectId);
+  };
   const renderDialog = () => {
     if (dialog === null) return null;
     switch (dialog.type) {
@@ -1278,6 +1438,123 @@ export function App({ api }: AppProps) {
             onClose={closeDialog}
           />
         );
+      case 'strips':
+        if (state === null) return null;
+        return (
+          <TerminalStripWindow
+            state={state}
+            execute={execute}
+            executeAll={executeAll}
+            describe={describe}
+            newDevice={newDevice}
+            initialStripId={dialog.stripId}
+            onReveal={reveal}
+            onClose={closeDialog}
+          />
+        );
+      case 'terminalTypes':
+        if (state === null) return null;
+        return (
+          <TerminalTypesDialog
+            state={state}
+            language={language}
+            execute={execute}
+            describe={describe}
+            onClose={closeDialog}
+          />
+        );
+      case 'cableTypes':
+        if (state === null) return null;
+        return (
+          <CableTypesDialog
+            state={state}
+            language={language}
+            execute={execute}
+            describe={describe}
+            onClose={closeDialog}
+          />
+        );
+      case 'cables':
+        if (state === null) return null;
+        return (
+          <CableWindow
+            state={state}
+            language={language}
+            executeResult={executeResult}
+            describe={describe}
+            newDevice={newDevice}
+            initialCableId={dialog.cableId}
+            onReveal={reveal}
+            onClose={closeDialog}
+          />
+        );
+      case 'placeTerminal':
+        if (state === null) return null;
+        return (
+          <PlaceTerminalDialog
+            state={state}
+            catalog={catalogStore.catalog}
+            language={language}
+            newDevice={newDevice}
+            onSubmit={(request) => {
+              setDialog(null);
+              if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+              controller?.startPlacement(request);
+            }}
+            onClose={closeDialog}
+          />
+        );
+      case 'cableDefinition':
+        if (state === null) return null;
+        return (
+          <CableDefinitionDialog
+            state={state}
+            newDevice={newDevice}
+            executeResult={executeResult}
+            describe={describe}
+            onSubmit={(request) => {
+              setDialog(null);
+              controller?.startCableDefinition(request);
+            }}
+            onClose={closeDialog}
+          />
+        );
+      case 'assignCores':
+        if (state === null) return null;
+        return (
+          <AssignCoresDialog
+            state={state}
+            wireIds={dialog.wireIds}
+            executeAll={executeAll}
+            describe={describe}
+            onAssign={(cableId, strategy) => {
+              const result = adapter.execute(assignCores(dialog.wireIds, cableId, strategy));
+              if (!result.ok) return result.error;
+              setDialog(null);
+              setMessage({
+                text: t('assignCores.result', {
+                  assigned: assignedWireIds(result.value).length,
+                  total: dialog.wireIds.length,
+                }),
+                kind: 'info',
+              });
+              return null;
+            }}
+            onClose={closeDialog}
+          />
+        );
+      case 'adoptTerminals':
+        if (state === null) return null;
+        return (
+          <AdoptTerminalsDialog
+            state={state}
+            objectIds={dialog.objectIds}
+            newDevice={newDevice}
+            runSteps={runSteps}
+            describe={describe}
+            onClose={closeDialog}
+          />
+        );
       case 'templates':
         if (state === null) return null;
         return (
@@ -1318,9 +1595,9 @@ export function App({ api }: AppProps) {
   return (
     <div className="app">
       <Toolbar
-        tool={status?.tool ?? 'select'}
-        gridVisible={status?.gridVisible ?? true}
-        snapEnabled={status?.snapEnabled ?? true}
+        tool={tool}
+        gridVisible={gridVisible}
+        snapEnabled={snapEnabled}
         enabled={enabled}
         projectName={projectName}
         onTool={(tool) => controller?.setTool(tool)}
@@ -1344,6 +1621,7 @@ export function App({ api }: AppProps) {
               { id: 'pages', label: t('leftTabs.pages') },
               { id: 'devices', label: t('leftTabs.devices') },
               { id: 'library', label: t('leftTabs.library') },
+              { id: 'terminals', label: t('leftTabs.terminals') },
             ]}
             panes={{
               pages: (
@@ -1377,6 +1655,19 @@ export function App({ api }: AppProps) {
                   onPlaceRepresentation={onPlaceRepresentation}
                 />
               ),
+              terminals: (
+                <TerminalCableNavigator
+                  state={state}
+                  language={i18n.language === 'en' ? 'en' : 'de'}
+                  onReveal={(pageId, objectId) => controller?.revealObject(pageId, objectId)}
+                  onOpenStrip={(stripId) => {
+                    setDialog({ type: 'strips', stripId });
+                  }}
+                  onOpenCable={(cableId) => {
+                    setDialog({ type: 'cables', cableId });
+                  }}
+                />
+              ),
               library: (
                 <SymbolLibraryPanel
                   store={catalogStore}
@@ -1402,11 +1693,7 @@ export function App({ api }: AppProps) {
           />
         </div>
         <div className="center-column">
-          <main
-            className="workspace"
-            data-testid="workspace"
-            data-rule-marker={status?.ruleMarker ?? ''}
-          >
+          <main className="workspace" data-testid="workspace" data-rule-marker={ruleMarker ?? ''}>
             <EditorSurface
               adapter={adapter}
               getContext={getContext}
@@ -1466,6 +1753,8 @@ export function App({ api }: AppProps) {
         }}
       />
       {renderDialog()}
+      {/* M5 T11: Berichtsfenster (abonniert showReports/exportReportPdf/exportReportCsv selbst) */}
+      <ReportWindow api={api} adapter={adapter} projectInfo={projectInfo} onError={showError} />
       {contextMenu === null ? null : (
         <ContextMenu
           x={contextMenu.x}

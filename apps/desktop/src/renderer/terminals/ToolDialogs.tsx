@@ -186,7 +186,9 @@ export function PlaceTerminalDialog(props: PlaceTerminalDialogProps) {
           }}
         >
           <option value="">
-            {symbol?.kind === 'connector' ? t('placeTerminal.newConnector') : t('placeTerminal.newStrip')}
+            {symbol?.kind === 'connector'
+              ? t('placeTerminal.newConnector')
+              : t('placeTerminal.newStrip')}
           </option>
           {strips.map((s) => (
             <option key={s.id} value={s.id}>

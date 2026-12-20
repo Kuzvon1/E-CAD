@@ -151,15 +151,14 @@ describe('Fensterlogik am Beispielprojekt', () => {
     const { state, strips } = golden();
     const stripId = strips['X3'] ?? '';
     const byName = (name: string): EntityId =>
+      state.getStripEntryIds(stripId).find((id) => {
+        const e = state.stripEntries.get(id);
+        return e !== undefined && e.kind !== 'accessory' && e.name === name;
+      }) ?? '';
+    const accessory =
       state
         .getStripEntryIds(stripId)
-        .find((id) => {
-          const e = state.stripEntries.get(id);
-          return e !== undefined && e.kind !== 'accessory' && e.name === name;
-        }) ?? '';
-    const accessory =
-      state.getStripEntryIds(stripId).find((id) => state.stripEntries.get(id)?.kind === 'accessory') ??
-      '';
+        .find((id) => state.stripEntries.get(id)?.kind === 'accessory') ?? '';
     expect(bridgeCandidate(state, stripId, [byName('2'), byName('3'), accessory], 1)).toEqual({
       ok: true,
       entryIds: [byName('2'), byName('3')],

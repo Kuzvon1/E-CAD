@@ -96,7 +96,13 @@ export function CableWindow(props: CableWindowProps) {
   };
 
   return (
-    <Modal title={t('cables.title')} testId="cable-window" onClose={props.onClose} error={error} wide>
+    <Modal
+      title={t('cables.title')}
+      testId="cable-window"
+      onClose={props.onClose}
+      error={error}
+      wide
+    >
       <div className="split-window">
         <div className="split-list">
           <ul>
@@ -150,7 +156,10 @@ export function CableWindow(props: CableWindowProps) {
             data-testid="cable-delete"
             disabled={current === undefined}
             onClick={() => {
-              if (current !== undefined && run(deleteCable(current.cableId, { keepDevice: false })).ok) {
+              if (
+                current !== undefined &&
+                run(deleteCable(current.cableId, { keepDevice: false })).ok
+              ) {
                 setCableId(null);
               }
             }}

@@ -1,4 +1,9 @@
-import { CableTypePresets, createCableType, createdEntityIds, naturalCompareDesignation } from '@ecad/core';
+import {
+  CableTypePresets,
+  createCableType,
+  createdEntityIds,
+  naturalCompareDesignation,
+} from '@ecad/core';
 import type {
   CableCore,
   CableTypeCore,

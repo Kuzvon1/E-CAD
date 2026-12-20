@@ -218,9 +218,7 @@ export function TerminalStripWindow(props: TerminalStripWindowProps) {
             <>
               <p data-testid="strip-heading">
                 <strong>{current.label}</strong> {current.description}{' '}
-                <span className="hint">
-                  {t('strips.nextName', { name: nextName })}
-                </span>
+                <span className="hint">{t('strips.nextName', { name: nextName })}</span>
               </p>
               <table className="strip-table" data-testid="strip-entries">
                 <thead>

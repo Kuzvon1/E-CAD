@@ -10,7 +10,11 @@ import {
   updateEntry,
   CableTypePresets,
 } from '@ecad/core';
-import { buildEmptySnapshot, buildGoldenTerminalCable, createSequentialIdGenerator } from '@ecad/core/test-support';
+import {
+  buildEmptySnapshot,
+  buildGoldenTerminalCable,
+  createSequentialIdGenerator,
+} from '@ecad/core/test-support';
 import type {
   Camera,
   DisplayItem,
@@ -247,9 +251,7 @@ describe('EditorController M5: inkrementelle Aktualisierung bei Kabeln und Klemm
     const usage = st.getStripEntryUsage(entryId).map((u) => u.objectId);
     expect(usage.length).toBeGreaterThan(0);
     const lists = s.renderer.lists.length;
-    expect(s.adapter.execute(updateEntry(entryId, { kind: 'terminal', name: '11' })).ok).toBe(
-      true,
-    );
+    expect(s.adapter.execute(updateEntry(entryId, { kind: 'terminal', name: '11' })).ok).toBe(true);
     expect(s.renderer.lists.length).toBe(lists);
     const updated = lastUpdated(s);
     for (const id of usage) {
@@ -302,9 +304,9 @@ describe('EditorController M5: Werkzeug Kabeldefinitionslinie', () => {
     move(s, 11_200, 10_000);
     s.flushFrames();
     expect(s.controller.getStatus().cableLine).toEqual({ crossed: 3, assignable: 3 });
-    const texts = (s.renderer.overlay?.preview ?? [])
-      .filter((c) => c.op === 'text')
-      .map((c) => (c.op === 'text' ? c.text : ''));
+    const texts = (s.renderer.overlay?.preview ?? []).flatMap((c) =>
+      c.op === 'text' ? [c.text] : [],
+    );
     expect(texts).toEqual(['BN', 'BU', 'GNYE']);
     click(s, 11_200, 10_000);
     expect(s.errors).toEqual([]);
@@ -312,9 +314,11 @@ describe('EditorController M5: Werkzeug Kabeldefinitionslinie', () => {
     expect(s.placedLines[0]).toMatchObject({ crossed: 3, assigned: 3 });
     expect(s.controller.tool).toBe('select');
     const st = state(s);
-    const cores = [...st.pageObjects.values()]
-      .filter((o) => o.kind === 'wire')
-      .map((w) => (w.kind === 'wire' && w.cableCoreId !== undefined ? st.cableCores.get(w.cableCoreId)?.designation : null));
+    const cores = [...st.pageObjects.values()].flatMap((w) =>
+      w.kind === 'wire' && w.cableCoreId !== undefined
+        ? [st.cableCores.get(w.cableCoreId)?.designation]
+        : [],
+    );
     expect(cores.sort()).toEqual(['BN', 'BU', 'GNYE']);
     expect(definitionIds(s)).toHaveLength(1);
     // Ein Undo-Schritt nimmt Linie, Kabel und Zuordnung zurück
@@ -391,9 +395,7 @@ describe('EditorController M5: Klemme mit Leistenwahl platzieren, lose Klemmen',
     s.controller.cancel();
     s.controller.undo();
     expect(state(s).terminalStrips.size).toBe(1);
-    expect(
-      [...state(s).pageObjects.values()].filter((o) => o.kind === 'symbol'),
-    ).toHaveLength(1);
+    expect([...state(s).pageObjects.values()].filter((o) => o.kind === 'symbol')).toHaveLength(1);
   });
 
   it('lose Klemme (ohne Leistenzuordnung) erscheint in selectionInfo().looseTerminalIds', async () => {

@@ -19,7 +19,10 @@ const formatMm = (value: number, language: string): string => {
   return language === 'de' ? mm.replace('.', ',') : mm;
 };
 
-/** Statusleiste: Projektstatus (M0) und Zeichenflächen-Anzeigen (Koordinaten, Zoom, Objekte). */
+/**
+ * Statusleiste: Projektstatus (M0) und Zeichenflächen-Anzeigen (Koordinaten, Zoom, Objekte). Einziger
+ * Abonnent des vollständigen Editorstatus (Zeiger/Zoom ändern sich bei jeder Mausbewegung, Review M3 M6).
+ */
 export function StatusBar({
   project,
   controller,
@@ -111,6 +114,14 @@ export function StatusBar({
                         name: status.netName,
                         potentials: status.netPotentials.join(', '),
                       })}
+                </span>
+              )}
+              {status.cableLine === null ? null : (
+                <span data-testid="status-cable-line">
+                  {t('status.cableLine', {
+                    crossed: status.cableLine.crossed,
+                    assignable: status.cableLine.assignable,
+                  })}
                 </span>
               )}
               {status.crossReferenceHint === null ? null : (

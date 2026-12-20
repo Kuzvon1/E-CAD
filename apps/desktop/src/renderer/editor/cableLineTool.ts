@@ -1,8 +1,4 @@
-import {
-  assignedWireIds,
-  findWiresCrossingSegment,
-  placeCableDefinition,
-} from '@ecad/core';
+import { assignedWireIds, findWiresCrossingSegment, placeCableDefinition } from '@ecad/core';
 import type {
   CableCommandFactories,
   CoreAssignmentStrategy,
@@ -73,7 +69,10 @@ export function cableLinePreview(
         if (c.kind !== 'pageObject' || !ids.has(c.id) || c.after?.kind !== 'wire') continue;
         const coreId = c.after.cableCoreId;
         if (coreId === undefined) continue;
-        assigned.set(c.id, newCores.get(coreId) ?? state.cableCores.get(coreId)?.designation ?? '?');
+        assigned.set(
+          c.id,
+          newCores.get(coreId) ?? state.cableCores.get(coreId)?.designation ?? '?',
+        );
       }
     }
   }
