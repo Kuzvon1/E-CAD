@@ -164,6 +164,8 @@ interface PlannedPage {
   readonly title: string;
   /** Gruppenkopf über der Tabelle (Klemmen-/Kabelplan) oder `null`. */
   readonly heading: string | null;
+  readonly functionNodeId: EntityId | null;
+  readonly locationNodeId: EntityId | null;
   readonly lines: PlannedLine[];
 }
 
@@ -188,8 +190,18 @@ function planPages(table: ReportTable, area: ReportContentArea): PlannedPage[] {
   // Schreibmarke der aktuellen Seite (Objekt, damit die Hilfsfunktionen sie fortschreiben).
   const cursor = { y: 0, hasRow: false };
 
-  const open = (title: string, heading: string | null): PlannedPage => {
-    const p: PlannedPage = { title, heading, lines: [{ type: 'header' }] };
+  const open = (
+    title: string,
+    heading: string | null,
+    structure: ReportGroup | null = null,
+  ): PlannedPage => {
+    const p: PlannedPage = {
+      title,
+      heading,
+      functionNodeId: structure?.functionNodeId ?? null,
+      locationNodeId: structure?.locationNodeId ?? null,
+      lines: [{ type: 'header' }],
+    };
     pages.push(p);
     cursor.y = area.y + (heading === null ? 0 : L.groupTitleHeight) + L.headerRowHeight;
     cursor.hasRow = false;
@@ -212,11 +224,11 @@ function planPages(table: ReportTable, area: ReportContentArea): PlannedPage[] {
     if (perGroup || running === null) {
       const pageTitle = group.key === '' ? table.title : `${table.title} ${group.key}`;
       const heading = group.title === '' ? null : group.title;
-      let current = open(pageTitle, heading);
+      let current = open(pageTitle, heading, group);
       for (const row of group.rows) {
         const line: PlannedLine = { type: 'row', row };
         if (!place(current, line)) {
-          current = open(pageTitle, heading === null ? null : continued(heading));
+          current = open(pageTitle, heading === null ? null : continued(heading), group);
           place(current, line);
         }
       }
@@ -476,11 +488,25 @@ export const layoutReportPages: LayoutReportPages = (
   };
 
   const rowCount = table.groups.reduce((n, grp: ReportGroup) => n + grp.rows.length, 0);
-  const contents: { readonly title: string; readonly graphics: readonly ReportGraphic[] }[] =
+  const contents: {
+    readonly title: string;
+    readonly functionNodeId: EntityId | null;
+    readonly locationNodeId: EntityId | null;
+    readonly graphics: readonly ReportGraphic[];
+  }[] =
     rowCount === 0
-      ? [{ title: table.title, graphics: emptyPageGraphics(table, geometry) }]
+      ? [
+          {
+            title: table.title,
+            functionNodeId: null,
+            locationNodeId: null,
+            graphics: emptyPageGraphics(table, geometry),
+          },
+        ]
       : planPages(table, area).map((p) => ({
           title: p.title,
+          functionNodeId: p.functionNodeId,
+          locationNodeId: p.locationNodeId,
           graphics: drawPage(p, table, geometry),
         }));
 
@@ -495,8 +521,8 @@ export const layoutReportPages: LayoutReportPages = (
     templateId: template.id,
     title: c.title,
     designation: `${abbreviation}/${i + 1}`,
-    functionNodeId: null,
-    locationNodeId: null,
+    functionNodeId: c.functionNodeId,
+    locationNodeId: c.locationNodeId,
     graphics: c.graphics,
   }));
 };

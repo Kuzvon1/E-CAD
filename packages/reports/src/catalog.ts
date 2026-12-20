@@ -92,6 +92,8 @@ export const reportTextCatalog: ReportTextCatalog = {
     'warnings.duplicateDesignation': 'Kennzeichen {designation} mehrfach vergeben',
     'warnings.missingType': 'Klemme {terminal} ohne Klemmentyp',
     'warnings.openEnd': 'Verbindung {connection} mit offenem Ende',
+    'warnings.meshWire': 'Leitung auf Seite {page} schließt einen Kreis (nicht in der Liste)',
+    'warnings.danglingWire': 'Leitung auf Seite {page} ohne Ziel (Stichleitung)',
     'warnings.unknown': 'Unbekannte Warnung {key}',
 
     'page.empty': 'Keine Daten für diesen Bericht vorhanden.',
@@ -174,6 +176,8 @@ export const reportTextCatalog: ReportTextCatalog = {
     'warnings.duplicateDesignation': 'Designation {designation} used more than once',
     'warnings.missingType': 'Terminal {terminal} without terminal type',
     'warnings.openEnd': 'Connection {connection} with open end',
+    'warnings.meshWire': 'Wire on page {page} closes a loop (not listed)',
+    'warnings.danglingWire': 'Wire on page {page} without target (stub)',
     'warnings.unknown': 'Unknown warning {key}',
 
     'page.empty': 'No data available for this report.',

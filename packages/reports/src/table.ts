@@ -28,6 +28,7 @@ import {
   targetNumbers,
   targetTexts,
 } from './format';
+import { groupStructureOf } from './structure';
 
 /**
  * Spaltenvorgaben je Bericht: Ausrichtung und Breite (1/100 mm). Die Breiten ohne Gruppenspalte ergeben
@@ -179,6 +180,7 @@ function terminalGroup(strip: TerminalPlanStrip, language: Language): ReportGrou
   return {
     key: strip.designation,
     title,
+    ...groupStructureOf(strip),
     rows: [
       ...strip.rows.map((r) => terminalRow(strip, r, language)),
       ...strip.warnings.map((w) => warningRow('terminalPlan', strip.designation, w, language)),
@@ -250,6 +252,7 @@ function formatCablePlan(model: CablePlanModel, options: ReportFormatOptions): R
   return model.cables.map((c): ReportGroup => ({
     key: c.designation,
     title: cableTitle(c, options),
+    ...groupStructureOf(c),
     rows: [
       ...c.rows.map((r) => cableRow(c, r, options)),
       ...c.warnings.map((w) => warningRow('cablePlan', c.designation, w, options.language)),

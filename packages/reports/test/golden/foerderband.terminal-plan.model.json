@@ -1,0 +1,762 @@
+{
+  "kind": "terminalPlan",
+  "strips": [
+    {
+      "stripId": "4a22afca-0000-4000-8000-00000000004c",
+      "deviceId": "4a22afca-0000-4000-8000-000000000025",
+      "kind": "connector",
+      "designation": "=A1+M1-X10",
+      "description": "Sensor -B1",
+      "rows": [
+        {
+          "position": 1,
+          "entryId": "4a22afca-0000-4000-8000-00000000004d",
+          "kind": "pin",
+          "name": "1",
+          "level": 1,
+          "typeName": "",
+          "accessory": null,
+          "label": "",
+          "external": [
+            {
+              "text": "+S1-X3:5",
+              "cable": "+S1-W3",
+              "core": "BN",
+              "connectionNumber": "",
+              "pathReference": "+S1/2.4"
+            }
+          ],
+          "internal": [
+            {
+              "text": "-B1:1",
+              "cable": null,
+              "core": null,
+              "connectionNumber": "",
+              "pathReference": "+S1/2.4"
+            }
+          ],
+          "bridge": null,
+          "pathReference": "+S1/2.4"
+        },
+        {
+          "position": 2,
+          "entryId": "4a22afca-0000-4000-8000-00000000004e",
+          "kind": "pin",
+          "name": "2",
+          "level": 1,
+          "typeName": "",
+          "accessory": null,
+          "label": "",
+          "external": [],
+          "internal": [],
+          "bridge": null,
+          "pathReference": ""
+        },
+        {
+          "position": 3,
+          "entryId": "4a22afca-0000-4000-8000-00000000004f",
+          "kind": "pin",
+          "name": "3",
+          "level": 1,
+          "typeName": "",
+          "accessory": null,
+          "label": "",
+          "external": [
+            {
+              "text": "+S1-X3:5.2",
+              "cable": "+S1-W3",
+              "core": "BU",
+              "connectionNumber": "",
+              "pathReference": "+S1/2.4"
+            }
+          ],
+          "internal": [
+            {
+              "text": "-B1:3",
+              "cable": null,
+              "core": null,
+              "connectionNumber": "",
+              "pathReference": "+S1/2.4"
+            }
+          ],
+          "bridge": null,
+          "pathReference": "+S1/2.4"
+        },
+        {
+          "position": 4,
+          "entryId": "4a22afca-0000-4000-8000-000000000050",
+          "kind": "pin",
+          "name": "4",
+          "level": 1,
+          "typeName": "",
+          "accessory": null,
+          "label": "",
+          "external": [
+            {
+              "text": "+S1-X3:6",
+              "cable": "+S1-W3",
+              "core": "BK",
+              "connectionNumber": "",
+              "pathReference": "+S1/2.5"
+            }
+          ],
+          "internal": [
+            {
+              "text": "-B1:4",
+              "cable": null,
+              "core": null,
+              "connectionNumber": "",
+              "pathReference": "+S1/2.4"
+            }
+          ],
+          "bridge": null,
+          "pathReference": "+S1/2.5"
+        }
+      ],
+      "warnings": [],
+      "functionNodeId": "4a22afca-0000-4000-8000-000000000001",
+      "locationNodeId": "4a22afca-0000-4000-8000-000000000003"
+    },
+    {
+      "stripId": "4a22afca-0000-4000-8000-00000000002f",
+      "deviceId": "4a22afca-0000-4000-8000-000000000022",
+      "kind": "terminalStrip",
+      "designation": "=A1+S1-X1",
+      "description": "Einspeisung",
+      "rows": [
+        {
+          "position": 1,
+          "entryId": "4a22afca-0000-4000-8000-000000000030",
+          "kind": "accessory",
+          "name": "",
+          "level": null,
+          "typeName": "",
+          "accessory": "endBracket",
+          "label": "",
+          "external": [],
+          "internal": [],
+          "bridge": null,
+          "pathReference": ""
+        },
+        {
+          "position": 2,
+          "entryId": "4a22afca-0000-4000-8000-000000000031",
+          "kind": "terminal",
+          "name": "1",
+          "level": 1,
+          "typeName": "Durchgangsklemme 4 mm²",
+          "accessory": null,
+          "label": "",
+          "external": [],
+          "internal": [
+            {
+              "text": "-Q1:1",
+              "cable": null,
+              "core": null,
+              "connectionNumber": "",
+              "pathReference": "/1.1"
+            },
+            {
+              "text": "L1",
+              "cable": null,
+              "core": null,
+              "connectionNumber": "",
+              "pathReference": "/1.1"
+            }
+          ],
+          "bridge": null,
+          "pathReference": "/1.1"
+        },
+        {
+          "position": 3,
+          "entryId": "4a22afca-0000-4000-8000-000000000032",
+          "kind": "terminal",
+          "name": "2",
+          "level": 1,
+          "typeName": "Durchgangsklemme 4 mm²",
+          "accessory": null,
+          "label": "",
+          "external": [],
+          "internal": [
+            {
+              "text": "-Q1:3",
+              "cable": null,
+              "core": null,
+              "connectionNumber": "",
+              "pathReference": "/1.1"
+            },
+            {
+              "text": "L2",
+              "cable": null,
+              "core": null,
+              "connectionNumber": "",
+              "pathReference": "/1.1"
+            }
+          ],
+          "bridge": null,
+          "pathReference": "/1.1"
+        },
+        {
+          "position": 4,
+          "entryId": "4a22afca-0000-4000-8000-000000000033",
+          "kind": "terminal",
+          "name": "3",
+          "level": 1,
+          "typeName": "Durchgangsklemme 4 mm²",
+          "accessory": null,
+          "label": "",
+          "external": [],
+          "internal": [
+            {
+              "text": "-Q1:5",
+              "cable": null,
+              "core": null,
+              "connectionNumber": "",
+              "pathReference": "/1.1"
+            },
+            {
+              "text": "L3",
+              "cable": null,
+              "core": null,
+              "connectionNumber": "",
+              "pathReference": "/1.1"
+            }
+          ],
+          "bridge": null,
+          "pathReference": "/1.1"
+        },
+        {
+          "position": 5,
+          "entryId": "4a22afca-0000-4000-8000-000000000034",
+          "kind": "terminal",
+          "name": "N",
+          "level": 1,
+          "typeName": "N-Trennklemme 4 mm²",
+          "accessory": null,
+          "label": "",
+          "external": [],
+          "internal": [
+            {
+              "text": "N",
+              "cable": null,
+              "core": null,
+              "connectionNumber": "",
+              "pathReference": "/1.2"
+            }
+          ],
+          "bridge": null,
+          "pathReference": "/1.2"
+        },
+        {
+          "position": 6,
+          "entryId": "4a22afca-0000-4000-8000-000000000035",
+          "kind": "terminal",
+          "name": "PE",
+          "level": 1,
+          "typeName": "Schutzleiterklemme 4 mm²",
+          "accessory": null,
+          "label": "",
+          "external": [],
+          "internal": [
+            {
+              "text": "-X2:PE",
+              "cable": null,
+              "core": null,
+              "connectionNumber": "",
+              "pathReference": "/1.2"
+            },
+            {
+              "text": "PE",
+              "cable": null,
+              "core": null,
+              "connectionNumber": "",
+              "pathReference": "/1.2"
+            }
+          ],
+          "bridge": null,
+          "pathReference": "/1.2"
+        },
+        {
+          "position": 7,
+          "entryId": "4a22afca-0000-4000-8000-000000000036",
+          "kind": "accessory",
+          "name": "",
+          "level": null,
+          "typeName": "",
+          "accessory": "endPlate",
+          "label": "",
+          "external": [],
+          "internal": [],
+          "bridge": null,
+          "pathReference": ""
+        },
+        {
+          "position": 8,
+          "entryId": "4a22afca-0000-4000-8000-000000000037",
+          "kind": "accessory",
+          "name": "",
+          "level": null,
+          "typeName": "",
+          "accessory": "endBracket",
+          "label": "",
+          "external": [],
+          "internal": [],
+          "bridge": null,
+          "pathReference": ""
+        }
+      ],
+      "warnings": [],
+      "functionNodeId": "4a22afca-0000-4000-8000-000000000001",
+      "locationNodeId": "4a22afca-0000-4000-8000-000000000002"
+    },
+    {
+      "stripId": "4a22afca-0000-4000-8000-000000000038",
+      "deviceId": "4a22afca-0000-4000-8000-000000000023",
+      "kind": "terminalStrip",
+      "designation": "=A1+S1-X2",
+      "description": "Motor",
+      "rows": [
+        {
+          "position": 1,
+          "entryId": "4a22afca-0000-4000-8000-000000000039",
+          "kind": "accessory",
+          "name": "",
+          "level": null,
+          "typeName": "",
+          "accessory": "endBracket",
+          "label": "",
+          "external": [],
+          "internal": [],
+          "bridge": null,
+          "pathReference": ""
+        },
+        {
+          "position": 2,
+          "entryId": "4a22afca-0000-4000-8000-00000000003a",
+          "kind": "terminal",
+          "name": "1",
+          "level": 1,
+          "typeName": "Durchgangsklemme 2,5 mm²",
+          "accessory": null,
+          "label": "",
+          "external": [
+            {
+              "text": "+M1-M1:U1",
+              "cable": "-W1",
+              "core": "1",
+              "connectionNumber": "",
+              "pathReference": "/1.1"
+            }
+          ],
+          "internal": [
+            {
+              "text": "-F2:2",
+              "cable": null,
+              "core": null,
+              "connectionNumber": "",
+              "pathReference": "/1.1"
+            }
+          ],
+          "bridge": null,
+          "pathReference": "/1.1"
+        },
+        {
+          "position": 3,
+          "entryId": "4a22afca-0000-4000-8000-00000000003b",
+          "kind": "terminal",
+          "name": "2",
+          "level": 1,
+          "typeName": "Durchgangsklemme 2,5 mm²",
+          "accessory": null,
+          "label": "",
+          "external": [
+            {
+              "text": "+M1-M1:V1",
+              "cable": "-W1",
+              "core": "2",
+              "connectionNumber": "",
+              "pathReference": "/1.1"
+            }
+          ],
+          "internal": [
+            {
+              "text": "-F2:4",
+              "cable": null,
+              "core": null,
+              "connectionNumber": "",
+              "pathReference": "/1.1"
+            }
+          ],
+          "bridge": null,
+          "pathReference": "/1.1"
+        },
+        {
+          "position": 4,
+          "entryId": "4a22afca-0000-4000-8000-00000000003c",
+          "kind": "terminal",
+          "name": "3",
+          "level": 1,
+          "typeName": "Durchgangsklemme 2,5 mm²",
+          "accessory": null,
+          "label": "",
+          "external": [
+            {
+              "text": "+M1-M1:W1",
+              "cable": "-W1",
+              "core": "3",
+              "connectionNumber": "",
+              "pathReference": "/1.1"
+            }
+          ],
+          "internal": [
+            {
+              "text": "-F2:6",
+              "cable": null,
+              "core": null,
+              "connectionNumber": "",
+              "pathReference": "/1.1"
+            }
+          ],
+          "bridge": null,
+          "pathReference": "/1.1"
+        },
+        {
+          "position": 5,
+          "entryId": "4a22afca-0000-4000-8000-00000000003d",
+          "kind": "terminal",
+          "name": "4",
+          "level": 1,
+          "typeName": "Durchgangsklemme 2,5 mm²",
+          "accessory": null,
+          "label": "",
+          "external": [],
+          "internal": [],
+          "bridge": null,
+          "pathReference": ""
+        },
+        {
+          "position": 6,
+          "entryId": "4a22afca-0000-4000-8000-00000000003e",
+          "kind": "terminal",
+          "name": "PE",
+          "level": 1,
+          "typeName": "Schutzleiterklemme 2,5 mm²",
+          "accessory": null,
+          "label": "",
+          "external": [
+            {
+              "text": "+M1-M1:PE",
+              "cable": "-W1",
+              "core": "GNYE",
+              "connectionNumber": "",
+              "pathReference": "/1.1"
+            }
+          ],
+          "internal": [
+            {
+              "text": "-X1:PE",
+              "cable": null,
+              "core": null,
+              "connectionNumber": "",
+              "pathReference": "/1.2"
+            }
+          ],
+          "bridge": null,
+          "pathReference": "/1.2"
+        },
+        {
+          "position": 7,
+          "entryId": "4a22afca-0000-4000-8000-00000000003f",
+          "kind": "accessory",
+          "name": "",
+          "level": null,
+          "typeName": "",
+          "accessory": "endPlate",
+          "label": "",
+          "external": [],
+          "internal": [],
+          "bridge": null,
+          "pathReference": ""
+        },
+        {
+          "position": 8,
+          "entryId": "4a22afca-0000-4000-8000-000000000040",
+          "kind": "accessory",
+          "name": "",
+          "level": null,
+          "typeName": "",
+          "accessory": "endBracket",
+          "label": "",
+          "external": [],
+          "internal": [],
+          "bridge": null,
+          "pathReference": ""
+        }
+      ],
+      "warnings": [],
+      "functionNodeId": "4a22afca-0000-4000-8000-000000000001",
+      "locationNodeId": "4a22afca-0000-4000-8000-000000000002"
+    },
+    {
+      "stripId": "4a22afca-0000-4000-8000-000000000041",
+      "deviceId": "4a22afca-0000-4000-8000-000000000024",
+      "kind": "terminalStrip",
+      "designation": "=A1+S1-X3",
+      "description": "Steuerung 24 V",
+      "rows": [
+        {
+          "position": 1,
+          "entryId": "4a22afca-0000-4000-8000-000000000042",
+          "kind": "accessory",
+          "name": "",
+          "level": null,
+          "typeName": "",
+          "accessory": "endBracket",
+          "label": "",
+          "external": [],
+          "internal": [],
+          "bridge": null,
+          "pathReference": ""
+        },
+        {
+          "position": 2,
+          "entryId": "4a22afca-0000-4000-8000-000000000043",
+          "kind": "terminal",
+          "name": "1",
+          "level": 1,
+          "typeName": "Durchgangsklemme 2,5 mm²",
+          "accessory": null,
+          "label": "",
+          "external": [
+            {
+              "text": "+B1-S1:21",
+              "cable": "-W2",
+              "core": "1",
+              "connectionNumber": "",
+              "pathReference": "/2.1"
+            }
+          ],
+          "internal": [
+            {
+              "text": "24V",
+              "cable": null,
+              "core": null,
+              "connectionNumber": "",
+              "pathReference": "/2.1"
+            }
+          ],
+          "bridge": "B1",
+          "pathReference": "/2.1"
+        },
+        {
+          "position": 3,
+          "entryId": "4a22afca-0000-4000-8000-000000000044",
+          "kind": "terminal",
+          "name": "2",
+          "level": 1,
+          "typeName": "Durchgangsklemme 2,5 mm²",
+          "accessory": null,
+          "label": "",
+          "external": [
+            {
+              "text": "+B1-S1:22",
+              "cable": "-W2",
+              "core": "2",
+              "connectionNumber": "",
+              "pathReference": "/2.1"
+            }
+          ],
+          "internal": [
+            {
+              "text": "-K1:13",
+              "cable": null,
+              "core": null,
+              "connectionNumber": "",
+              "pathReference": "/2.2"
+            }
+          ],
+          "bridge": null,
+          "pathReference": "/2.1"
+        },
+        {
+          "position": 4,
+          "entryId": "4a22afca-0000-4000-8000-000000000045",
+          "kind": "terminal",
+          "name": "3",
+          "level": 1,
+          "typeName": "Durchgangsklemme 2,5 mm²",
+          "accessory": null,
+          "label": "",
+          "external": [
+            {
+              "text": "+B1-S2:14",
+              "cable": "-W2",
+              "core": "3",
+              "connectionNumber": "",
+              "pathReference": "/2.1"
+            }
+          ],
+          "internal": [
+            {
+              "text": "-F2:95",
+              "cable": null,
+              "core": null,
+              "connectionNumber": "",
+              "pathReference": "/2.1"
+            },
+            {
+              "text": "-K1:14",
+              "cable": null,
+              "core": null,
+              "connectionNumber": "",
+              "pathReference": "/2.2"
+            }
+          ],
+          "bridge": null,
+          "pathReference": "/2.1"
+        },
+        {
+          "position": 5,
+          "entryId": "4a22afca-0000-4000-8000-000000000046",
+          "kind": "terminal",
+          "name": "4",
+          "level": 1,
+          "typeName": "Durchgangsklemme 2,5 mm²",
+          "accessory": null,
+          "label": "",
+          "external": [],
+          "internal": [],
+          "bridge": null,
+          "pathReference": ""
+        },
+        {
+          "position": 6,
+          "entryId": "4a22afca-0000-4000-8000-000000000047",
+          "kind": "accessory",
+          "name": "",
+          "level": null,
+          "typeName": "",
+          "accessory": "partitionPlate",
+          "label": "",
+          "external": [],
+          "internal": [],
+          "bridge": null,
+          "pathReference": ""
+        },
+        {
+          "position": 7,
+          "entryId": "4a22afca-0000-4000-8000-000000000048",
+          "kind": "terminal",
+          "name": "5",
+          "level": 1,
+          "typeName": "Doppelstockklemme 2,5 mm²",
+          "accessory": null,
+          "label": "",
+          "external": [
+            {
+              "text": "+M1-X10:1",
+              "cable": "-W3",
+              "core": "BN",
+              "connectionNumber": "",
+              "pathReference": "/2.4"
+            }
+          ],
+          "internal": [],
+          "bridge": "B1",
+          "pathReference": "/2.4"
+        },
+        {
+          "position": 7,
+          "entryId": "4a22afca-0000-4000-8000-000000000048",
+          "kind": "terminal",
+          "name": "5",
+          "level": 2,
+          "typeName": "Doppelstockklemme 2,5 mm²",
+          "accessory": null,
+          "label": "",
+          "external": [
+            {
+              "text": "+M1-X10:3",
+              "cable": "-W3",
+              "core": "BU",
+              "connectionNumber": "",
+              "pathReference": "/2.4"
+            }
+          ],
+          "internal": [
+            {
+              "text": "0V",
+              "cable": null,
+              "core": null,
+              "connectionNumber": "",
+              "pathReference": "/2.4"
+            }
+          ],
+          "bridge": null,
+          "pathReference": "/2.4"
+        },
+        {
+          "position": 8,
+          "entryId": "4a22afca-0000-4000-8000-000000000049",
+          "kind": "terminal",
+          "name": "6",
+          "level": 1,
+          "typeName": "Durchgangsklemme 2,5 mm²",
+          "accessory": null,
+          "label": "",
+          "external": [
+            {
+              "text": "+M1-X10:4",
+              "cable": "-W3",
+              "core": "BK",
+              "connectionNumber": "",
+              "pathReference": "/2.5"
+            }
+          ],
+          "internal": [
+            {
+              "text": "-P1:X1",
+              "cable": null,
+              "core": null,
+              "connectionNumber": "",
+              "pathReference": "/2.5"
+            }
+          ],
+          "bridge": null,
+          "pathReference": "/2.5"
+        },
+        {
+          "position": 9,
+          "entryId": "4a22afca-0000-4000-8000-00000000004a",
+          "kind": "accessory",
+          "name": "",
+          "level": null,
+          "typeName": "",
+          "accessory": "endPlate",
+          "label": "",
+          "external": [],
+          "internal": [],
+          "bridge": null,
+          "pathReference": ""
+        },
+        {
+          "position": 10,
+          "entryId": "4a22afca-0000-4000-8000-00000000004b",
+          "kind": "accessory",
+          "name": "",
+          "level": null,
+          "typeName": "",
+          "accessory": "endBracket",
+          "label": "",
+          "external": [],
+          "internal": [],
+          "bridge": null,
+          "pathReference": ""
+        }
+      ],
+      "warnings": [],
+      "functionNodeId": "4a22afca-0000-4000-8000-000000000001",
+      "locationNodeId": "4a22afca-0000-4000-8000-000000000002"
+    }
+  ]
+}
