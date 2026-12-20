@@ -74,7 +74,7 @@ export interface DerivedConnection {
   readonly crossSection: CrossSection | null;
   /** Kabelader, über die die Verbindung läuft, oder `null`. */
   readonly cableCoreId: EntityId | null;
-  /** Index des Netzes in `ConnectivityModel.nets`. */
+  /** Index des Netzes in `ConnectivityModel.nets`; `-1` = kein Netz (Brücke, deren beide Klemmen keine Darstellung haben). */
   readonly netIndex: number;
   /** Seiten der Pfadleitungen in Seitenbaum-Reihenfolge (bei `bridge`: Seiten der Klemmendarstellungen). */
   readonly pageIds: readonly EntityId[];
