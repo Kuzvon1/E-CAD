@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { approximateTextMetrics, BuiltinIds } from '@ecad/core';
+import type { CrossReferenceModel, DocumentSnapshot, PageDisplayList } from '@ecad/core';
+import { approximateTextMetrics, BuiltinIds, computeCrossReferences } from '@ecad/core';
 import {
   buildEmptySnapshot,
   generatePerfObjects,
@@ -11,8 +12,9 @@ import {
   buildObjectItems,
   buildPageDisplayList,
   drawScene,
+  isCrossReferenceItem,
 } from '../src/index';
-import { RecordingContext, sceneContext, stateOf } from './helpers';
+import { RecordingContext, sceneContext, stateOf, withoutCrossReferences } from './helpers';
 
 const pageId = '00000000-0000-4000-8000-0000000000a3';
 
@@ -96,6 +98,10 @@ describe('Benchmark (Node)', () => {
 
 /** Perf-Seite M3: 2000 Symbolinstanzen (Seed 7 wie perf-E2E) + 3000 Leitungen. */
 function wiringPerfState() {
+  return stateOf(wiringPerfSnapshot());
+}
+
+function wiringPerfSnapshot(): DocumentSnapshot {
   const empty = buildEmptySnapshot({ sessionId: 'perf-wiring' });
   const page = {
     id: pageId,
@@ -112,17 +118,18 @@ function wiringPerfState() {
   };
   const sym = generatePerfSymbols(pageId, 2000, 7);
   const wires = generatePerfWires(pageId, sym.objects, 3000, 7);
-  return stateOf({
+  return {
     ...empty,
     pages: [page],
     projectSymbols: sym.projectSymbols,
     devices: sym.devices,
     pageObjects: [...sym.objects, ...wires],
-  });
+  };
 }
 
 describe('Benchmark Leitungen (Node, T7-4)', () => {
-  const state = wiringPerfState();
+  // M3-Vergleichswerte ohne Querverweise (M4 misst separat, siehe unten)
+  const state = stateOf(withoutCrossReferences(wiringPerfSnapshot()));
   const ctx = sceneContext(state);
 
   it('Display-Liste 2000 Symbole + 3000 Leitungen < 400 ms (Median)', () => {
@@ -186,5 +193,89 @@ describe('Benchmark Leitungen (Node, T7-4)', () => {
       );
       expect(res.drawnItems).toBeGreaterThan(5000);
     }
+  });
+});
+
+/** M4 T6: dieselbe Perf-Seite mit Querverweisen (1000 Spulen mit Kontaktspiegel + 1000 Kontakte). */
+describe('Benchmark Querverweise (Node, M4 T6-4)', () => {
+  const state = wiringPerfState();
+  const noXref = stateOf(withoutCrossReferences(wiringPerfSnapshot()));
+  const params = {
+    camera: { center: { x: 21_000, y: 14_850 }, scale: 0.035 },
+    viewport: { width: 1600, height: 1000, devicePixelRatio: 1 },
+    visible: { minX: 0, minY: 0, maxX: 42_000, maxY: 29_700 },
+    grid: null,
+  };
+  const buildMedian = (s: typeof state, model?: CrossReferenceModel) => {
+    const ctx = { ...sceneContext(s), crossReferences: model };
+    buildPageDisplayList(pageId, ctx);
+    const times: number[] = [];
+    let list = buildPageDisplayList(pageId, ctx);
+    for (let i = 0; i < 5; i++) {
+      const t0 = performance.now();
+      list = buildPageDisplayList(pageId, ctx);
+      times.push(performance.now() - t0);
+    }
+    return { list, med: median(times) };
+  };
+  const drawMedian = (list: PageDisplayList, s: typeof state, lod: boolean) => {
+    const p = {
+      ...params,
+      layers: s.layers,
+      lod: lod ? { textBars: true, solidLines: true } : undefined,
+    };
+    drawScene(new RecordingContext(), list, p);
+    const times: number[] = [];
+    for (let i = 0; i < 7; i++) {
+      const rc = new RecordingContext();
+      const t0 = performance.now();
+      drawScene(rc, list, p);
+      times.push(performance.now() - t0);
+    }
+    return median(times);
+  };
+
+  it('Display-Liste mit Querverweisen < 450 ms, Zeichnen mit Interaktions-LOD ≤ 25 ms (Median)', () => {
+    const without = buildMedian(noXref);
+    const own = buildMedian(state);
+    const model = computeCrossReferences(state);
+    const given = buildMedian(state, model);
+    const xrefs = own.list.items.filter(isCrossReferenceItem).length;
+    expect(xrefs).toBeGreaterThanOrEqual(400);
+    report(
+      `[perf] T6 Display-Liste ohne Querverweise ${without.med.toFixed(1)} ms (${String(without.list.items.length)} Items), mit (Eigenberechnung) ${own.med.toFixed(1)} ms, mit Engine-Modell ${given.med.toFixed(1)} ms (${String(own.list.items.length)} Items, ${String(xrefs)} Querverweis-Items)`,
+    );
+    expect(own.med).toBeLessThan(450);
+    const results: string[] = [];
+    let lodWith = 0;
+    for (const lod of [false, true]) {
+      const a = drawMedian(without.list, noXref, lod);
+      const b = drawMedian(own.list, state, lod);
+      if (lod) lodWith = b;
+      results.push(`${lod ? 'LOD' : 'voll'} ohne ${a.toFixed(1)} ms / mit ${b.toFixed(1)} ms`);
+    }
+    report(`[perf] T6 drawScene (Fake-Kontext): ${results.join(', ')}`);
+    expect(lodWith).toBeLessThanOrEqual(25);
+  });
+
+  it('inkrementell: Querverweis-Items von 50 Objekten < 5 ms (Median)', () => {
+    const model = computeCrossReferences(state);
+    const ids = [...state.pageObjects.values()].filter((o) => o.kind === 'symbol').map((o) => o.id);
+    const times: number[] = [];
+    for (let i = 0; i + 50 <= Math.min(ids.length, 1000); i += 50) {
+      const batch = ids.slice(i, i + 50);
+      const t0 = performance.now();
+      const res = buildAffectedItems(
+        state,
+        { language: 'de', purpose: 'screen', crossReferences: model },
+        { crossReferenceObjectIds: batch },
+        { pageId },
+      );
+      times.push(performance.now() - t0);
+      expect(res.changed.length).toBe(50);
+    }
+    const med = median(times);
+    report(`[perf] T6 buildAffectedItems 50 Querverweis-Items: Median ${med.toFixed(2)} ms`);
+    expect(med).toBeLessThan(5);
   });
 });
