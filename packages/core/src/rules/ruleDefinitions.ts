@@ -17,6 +17,12 @@ import type {
  * `wire.notOrthogonal` und `connection.offGrid` sind standardmäßig aus (Zeichenstil, kein Fehler).
  * `device.secondaryWithoutMain` (M4) ist `info`: Kontakte ohne Spule zeigen keinen Querverweis.
  *
+ * M5 (ADR 0028/0029): Klemmenregeln (Kategorie `terminal`) sind Hinweise – lose oder nicht gezeichnete
+ * Klemmen sind elektrisch richtig, nur die Leistendokumentation ist lückenhaft. Bei Kabeln sind
+ * Doppelbelegung, Aderwechsel innerhalb einer Verbindung und abweichender Querschnitt Warnungen
+ * (wahrscheinliches Versehen, welcher Wert stimmt, entscheidet der Anwender); abweichende Farbe ist ein
+ * Hinweis. Kein `error`: nichts davon ist ohne Kenntnis der Anlage eindeutig falsch.
+ *
  * Kategorien: Knoten- und Leitungsnummern-Regeln gehören zur Kategorie `wire`, Unterbrechungsstellen
  * und Potenzialdefinitionen zu `net`.
  */
@@ -48,4 +54,10 @@ export const RuleDefinitions: RuleDefinitionTable = Object.freeze({
   // M4: Hinweis, kein Fehler – fehlende Hauptdarstellung kann gewollt sein (z. B. Spule noch nicht
   // gezeichnet oder auf einem anderen Teilprojekt).
   'device.secondaryWithoutMain': def('device.secondaryWithoutMain', 'device', 'info'),
+  'terminal.notInStrip': def('terminal.notInStrip', 'terminal', 'info'),
+  'terminal.withoutRepresentation': def('terminal.withoutRepresentation', 'terminal', 'info'),
+  'cable.coreUsedTwice': def('cable.coreUsedTwice', 'cable', 'warning'),
+  'cable.coreConflict': def('cable.coreConflict', 'cable', 'warning'),
+  'cable.crossSectionMismatch': def('cable.crossSectionMismatch', 'cable', 'warning'),
+  'cable.colorMismatch': def('cable.colorMismatch', 'cable', 'info'),
 });
