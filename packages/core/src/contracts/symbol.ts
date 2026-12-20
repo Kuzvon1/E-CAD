@@ -204,7 +204,9 @@ export interface SymbolConnectionPoint {
  * - `device.designation`: Betriebsmittelkennzeichen nach Anzeigeregel (`DesignationSettings.displayMode`)
  * - `device.description`: Funktionstext des Betriebsmittels
  * - `device.property.<key>`: Eigenschaft des Betriebsmittels (z. B. `technicalData`)
- * - `crossReference`: Querverweis (M4); in M2 immer leer
+ * - `crossReference`: Querverweis (M4, ADR 0026): `resolveSymbolTextValues` liefert weiterhin '' und die
+ *   Symbolgrafik zeichnet den Platzhalter nicht; er legt nur Lage/Höhe/Ausrichtung des Querverweistexts fest,
+ *   den core `layoutCrossReferences` berechnet und render auf dem Layer `crossReferences` zeichnet.
  * Instanz ohne Betriebsmittel → alle `device.*` leer. Unbekannte Quelle → leer (Datei bleibt ladbar).
  */
 export const SymbolTextSources = [

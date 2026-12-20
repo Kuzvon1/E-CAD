@@ -115,6 +115,12 @@ export interface FrameDefinition {
     /** Breite des Beschriftungsstreifens zwischen äußerer und innerer Rahmenlinie. */
     readonly stripWidth: Coord;
     readonly textHeight: Coord;
+    /**
+     * M4 (optional, ADR 0025): feste Anzahl Spalten (= Strompfade) statt Berechnung aus `targetSize`,
+     * `CrossReferenceLimits.columnCountMin..columnCountMax`, auch ungerade. Fehlt = bisherige Regel.
+     * Additiv ohne Migration (Vorlagen liegen als JSON im Projekt; `formatVersion` bleibt 1).
+     */
+    readonly columnCount?: number;
   } | null;
 }
 

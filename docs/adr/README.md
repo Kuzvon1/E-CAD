@@ -29,3 +29,6 @@ Eine überholte Entscheidung wird nicht gelöscht, sondern durch ein neues ADR m
 | [0022](0022-regelpruefung-basis.md) | Regelprüfung (Basis): Meldungsformat und Ablauf | angenommen |
 | [0023](0023-ladetoleranz-unbekannte-felder.md) | Ladetoleranz für unbekannte Felder in Austauschdateien | angenommen |
 | [0024](0024-auto-routing-und-leitungsbearbeitung.md) | Auto-Routing und Leitungsbearbeitung | angenommen |
+| [0025](0025-pfadmodell-und-pfadnummern.md) | Pfadmodell und Pfadnummern (Pfad = Spalte der Feldeinteilung, `/5.3`) | angenommen (Grundsatz vom Anwender zu bestätigen) |
+| [0026](0026-querverweise-berechnung-und-darstellung.md) | Querverweise: Berechnung und Darstellung (Migration 5) | angenommen (Format und Migration 5 vom Anwender zu bestätigen) |
+| [0027](0027-kontaktspiegel.md) | Kontaktspiegel | angenommen |

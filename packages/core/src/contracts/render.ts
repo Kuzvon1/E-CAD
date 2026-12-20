@@ -1,3 +1,4 @@
+import type { CrossReferenceModel } from './crossReference';
 import type { DocumentState } from './commands';
 import type { Color, EntityId, FontKey, Layer, LineType, TextHAlign, TextVAlign } from './document';
 import type { Box, Vec2 } from './geometry';
@@ -132,6 +133,12 @@ export interface SceneContext {
    * Standard `false`. Ansichtszustand, nicht im Dokument; Druck/Export nutzt den Wert des Aufrufers.
    */
   readonly wireColors?: boolean | undefined;
+  /**
+   * M4 (optional, ADR 0026): Querverweismodell (z. B. aus der `CrossReferenceEngine` im DocumentAdapter).
+   * Fehlt es, berechnet render es selbst mit core `computeCrossReferences(state)` (gleiches Ergebnis,
+   * Golden-Tests ohne Engine). Gezeichnet wird auf dem mitgelieferten Layer `crossReferences`.
+   */
+  readonly crossReferences?: CrossReferenceModel | undefined;
 }
 
 /** Rein, DOM-frei (packages/render). Gleiche Eingabe → bytegleiches JSON. */
@@ -208,6 +215,13 @@ export interface OverlayState {
   /** M3 (optional): Markierung der aktuell gewählten Meldung der Regelprüfung. */
   readonly ruleMarker?:
     { readonly point: Vec2; readonly severity: 'error' | 'warning' | 'info' } | undefined;
+  /**
+   * M4 (optional): Klickbereich eines Querverweisziels unter dem Mauszeiger hervorheben (Hinweis
+   * „Doppelklick springt“), nur Bildschirm.
+   */
+  readonly crossReferenceHover?: Box | undefined;
+  /** M4 (optional): Zielobjekt nach einem Sprung kurz markieren (Hüllkörper), nur Bildschirm. */
+  readonly jumpMarker?: Box | undefined;
 }
 
 /**

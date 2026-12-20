@@ -91,6 +91,10 @@ export const EditorMenuCommands = [
   'checkProject',
   'exportNetlist',
   'toggleWireColors',
+  // M4 (docs/plans/M4.md, T6)
+  'followCrossReference',
+  'navigateBack',
+  'navigateForward',
 ] as const;
 export type EditorMenuCommand = (typeof EditorMenuCommands)[number];
 
@@ -117,6 +121,11 @@ export interface EditorMenuState {
   readonly hasWireSelection?: boolean | undefined;
   /** M3: Ansicht „Leitungen in Aderfarbe“ aktiv (Häkchen im Menü). */
   readonly wireColorsVisible?: boolean | undefined;
+  /** M4: Auswahl ist genau ein Objekt mit Querverweiszielen („Querverweis folgen“). */
+  readonly canFollowCrossReference?: boolean | undefined;
+  /** M4: Navigationsverlauf (Sprünge über Querverweise, Navigator, Meldungen) zurück/vor möglich. */
+  readonly canNavigateBack?: boolean | undefined;
+  readonly canNavigateForward?: boolean | undefined;
 }
 
 export type DocumentIpcInvokeChannel =

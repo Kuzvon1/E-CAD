@@ -33,3 +33,5 @@ export * from './routing';
 export * from './wiringEditing';
 export * from './wiringIpc';
 export * from './circuitFixture';
+export * from './crossReference';
+export * from './crossReferenceModel';

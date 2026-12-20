@@ -1,6 +1,6 @@
 # Architektur
 
-Stand: M3-Planung (Leitungen und Potenziale), fortgeschrieben vom architect-Agent am 2026-12-20. Pläne: `docs/plans/M1.md`, `docs/plans/M2.md`, `docs/plans/M3.md`. Entscheidungen im Detail: `docs/adr/`.
+Stand: M4-Planung (Querverweise und Pfade), fortgeschrieben vom architect-Agent am 2026-12-20. Pläne: `docs/plans/M1.md` … `docs/plans/M4.md`. Entscheidungen im Detail: `docs/adr/`.
 
 ## Schichten
 ```
@@ -25,10 +25,11 @@ Regel: Abhängigkeiten zeigen nur nach unten/zum Kern. `core` kennt weder UI noc
 - Stand M3 (Contracts `wiring.ts`, `wireModel.ts`, `connectivity.ts`, ADR 0018–0021): Seitenobjekte `wire` (zwei Anker `WireEnd` an Symbolanschluss/Knoten/Verbinder/frei, innere Knickpunkte, Routing-Modus, Attribute Nummer/Querschnitt/Farbe), `junction` (Knoten, Darstellung auto/Punkt/ohne), `potentialConnector` (verweist auf `PotentialDefinition`), `continuation` (Unterbrechungsstelle mit Bezeichnung); Entität `potential` (Name eindeutig, Art L/N/PE/…). Endpunkte der Leitungen werden aus den Ankern berechnet, nie gespeichert. `Net` (galvanisch) und Potenzial (inkl. Weitergabe über Schaltglieder) sind abgeleitet. Mitgelieferte Layer ab M3: zusätzlich `wires`, `wireLabels`, `connectors`. `ProjectSettings.wires` (Nummerierung, Vorgaben).
 - `Terminal`/`Connector`/`Cable`/`Core` (Adern) folgen in M5 (Adern hängen an Leitungen)
 - `Article` (Artikelstamm), `Plc`/`Module`/`Channel`
-- `CrossReference` ist abgeleitet (nicht gespeichert), wird bei Änderungen inkrementell neu berechnet
+- Stand M4 (Contracts `crossReference.ts`, `crossReferenceModel.ts`, ADR 0025–0027): Strompfad = Spalte der Feldeinteilung der Rahmenvorlage (optional `zones.columnCount`), Pfadnummer `Seite.Pfad`, Referenz `/5.3` bzw. `=A2/5.3`. `CrossReferenceModel` (abgeleitet, nie gespeichert, inkrementell über `CrossReferenceEngine`): Haupt- ↔ Nebendarstellungen eines Betriebsmittels mit Kontaktpolen (NO/NC/CO, Haupt-/Hilfsstrom), Kontaktspiegel unter dem Hauptsymbol, Unterbrechungsstellen gleicher Bezeichnung, benachbarte Potenzialverbinder. Gespeichert werden nur `ProjectSettings.crossReferences` und der Layer `crossReferences` (Migration 5).
 - Alle Änderungen laufen über `Command`s, die Vorher/Nachher-`ChangeSet`s erzeugen; Undo = Inverse, Persistenz = dieselben ChangeSets (ADR 0009)
 
 ## Persistenz
+- Schema v5 (Migration 5, ADR 0026): Layer `crossReferences`, `ProjectSettings.crossReferences`. Querverweise selbst werden nicht gespeichert.
 - Schema v4 (Migration 4, ADR 0018): Tabelle `potential`, Spalten `from_object_id`/`to_object_id`/`potential_id` (Fremdschlüssel) an `page_object`, drei Layer, `ProjectSettings.wires`.
 - Schema v3 (Migration 3, ADR 0015): `project_symbol`, `device`, Spalten `symbol_id`/`device_id` an `page_object`, neue Layer, `ProjectSettings.designation`.
 - `.ecad` = SQLite-Datei (`node:sqlite`, ADR 0002), Tabellen pro Entität, `PRAGMA application_id = 0x45434144`, Schemaversion in `PRAGMA user_version`, Protokoll in `schema_migrations`, Migrationen als TS-Module (ADR 0006)
@@ -55,6 +56,13 @@ Regel: Abhängigkeiten zeigen nur nach unten/zum Kern. `core` kennt weder UI noc
 - Netze: `computeConnectivity` (Union-Find, Referenz) und `ConnectivityEngine` (Seiten-Cache, inkrementell), im Renderer neben PageQueries gepflegt. Netzliste `ecad-studio.netlist` v1 kanonisch serialisiert (ohne IDs/Zeitstempel/Koordinaten), Golden-Dateien von Hand (standards-expert).
 - Regelprüfung Basis in `packages/core/src/rules/check` (`runRuleCheck`, 17 Codes, i18n `ruleCheck.<code>`), auf Befehl, nicht gespeichert.
 - Austauschdateien werden beim Import ladetolerant geprüft (unbekannte Felder entfernen mit Warnung, ADR 0023).
+
+## Querverweise und Pfade (ab M4, ADR 0025–0027)
+- Pfade: rules/ `computePagePaths`/`getPathAt` aus `computeFrameLayout` (gleiche Funktion für den Platzhalter `{column}` der Leitungsnummer). Pfadreferenz: rules/ `formatPathReference` (Struktur nach Regel `differing`).
+- Pole: rules/ `resolveContactPoles` (aus Kontaktart und Potenzialdurchgängen).
+- Modell und Engine: `packages/core/src/crossReference` (`computeCrossReferences`, `createCrossReferenceEngine`, `layoutCrossReferences`, `hitTestCrossReference`). Die Engine liefert je Commit die Objekte, deren Anzeige sich geändert hat – auch auf anderen Seiten.
+- Darstellung: render zeichnet `CrossReferenceLayout` als eigenes Item je Quellobjekt auf dem Layer `crossReferences`; der Hüllkörper des Symbols in PageQueries bleibt unabhängig von anderen Seiten. Lage aus dem Symbolplatzhalter `crossReference` oder Standardlage; je Instanz verschiebbar über reservierte `textPlacements`-Schlüssel.
+- Navigation: Doppelklick auf einen Querverweis bzw. „Querverweis folgen“ → `revealObject`; Verlauf Zurück/Vor im EditorController.
 
 ## Berechnungen
 - Netzliste, Querverweise, Regelprüfung: reine Funktionen auf einem Modellschnappschuss, in Worker ausführbar (Worker erst bei Bedarf, M12)
@@ -105,8 +113,12 @@ Interne Pakete werden als TypeScript-Quelltext konsumiert (`exports` → `src/in
 | `routing.ts` (M3) | `RouteRequest`/`RouteResult`, `RouteOrthogonal`, `AdjustRoute`, `SimplifyRoute`, `BuildRouteRequest`, Defaults/Budget |
 | `wiringEditing.ts` (M3) | `WiringCommandFactories`, Eingaben/Patches, Nummerierungsanfrage, Pflichten der M1/M2-Befehle (`WireConsistencyAffectedCommands`) |
 | `wiringIpc.ts` (M3) | Kanalgruppe `netlist:export`, `WiringIpcRequestValidators`, `EcadRendererApiM3` |
+| `crossReference.ts` (M4) | Pfadmodell (`PathColumn`, `PagePathLayout`, `ComputePagePaths`, `GetPathAt`, `FormatPathReference`), Kontaktpole (`ContactPole`, `ResolveContactPoles`), `CrossReferenceModel`/`CrossReferenceEngine`/`CrossReferenceUpdate`, Kontaktspiegel, `LayoutCrossReferences`, `HitTestCrossReference`, `CrossReferenceSettings`, reservierte `textPlacements`-Schlüssel, Budget |
+| `crossReferenceModel.ts` (M4) | Layer `crossReferences` (feste ID), Regelcode `device.secondaryWithoutMain`, freigegebene Integrationsliste (T1: Layer + `ProjectSettings.crossReferences`; T5: `RuleCodes`) |
 | `circuitFixture.ts` (M3) | Format der Testschaltungen (`*.schematic.json`), `BuildCircuitDocument` (nur Tests/E2E) |
 | `documentIpc.ts` (M1) | Kanalgruppe `document:*`, `project:new-from-template`, `title-block:import/export`, Events `document:reset`/`document:flush-requested`/`editor:menu-command`, Send `editor:menu-state`, `DocumentIpcRequestValidators`/`DocumentIpcSendValidators`, `EcadRendererApi` |
+
+M4-Erweiterungen (optional, rückwärtskompatibel): `titleBlock.ts` (`zones.columnCount?`), `render.ts` (`SceneContext.crossReferences?`, `OverlayState.crossReferenceHover?`/`jumpMarker?`), `documentIpc.ts` (Menübefehle `followCrossReference`, `navigateBack`, `navigateForward`; `EditorMenuState.canFollowCrossReference?`/`canNavigateBack?`/`canNavigateForward?`), `symbol.ts` (Kommentar zur Quelle `crossReference`).
 
 Contracts ändert nur der architect (oder in Absprache mit ihm); jede Änderung wird hier nachgetragen.
 
@@ -167,8 +179,17 @@ Renderer: Leitungswerkzeug ─Fang (PageQueries) ─► buildRouteRequest + rout
           Netzliste exportieren ─netlist:export─► Main: validateNetlistFile, serializeNetlist, Speichern-Dialog
 ```
 
+## Datenfluss Querverweise (ab M4)
+```
+Renderer: DocumentEditor ─onStateChanged(delta)─► CrossReferenceEngine.update ─► { all | changedObjectIds }
+          EditorController ─► render buildAffectedItems (Querverweis-Items der geänderten Objekte, SceneContext.crossReferences)
+          Doppelklick ─hitTestCrossReference─► revealObject (Seite, Zentrieren, Auswahl, jumpMarker) + Verlauf
+          kein IPC: nichts davon wird gespeichert
+```
+
 ## Offene Entscheidungen (ADR nötig)
-- Verbindungsreihenfolge an Knoten für Verdrahtung (M5), Querverweis-Anzeige an Unterbrechungsstellen (M4)
+- Verbindungsreihenfolge an Knoten für Verdrahtung (M5); Querverweis-Anzeige an Unterbrechungsstellen: entschieden in ADR 0026
+- Pfadeinteilung je Seite unabhängig vom Rahmen (ADR 0025, nur bei Bedarf); Kontaktbelegung frei/belegt mit Artikeldaten (M6)
 - Netzberechnung im Worker (wenn Messung in M12 es verlangt)
 - Renderer: entschieden in ADR 0007 (Canvas 2D + Display-Liste)
 - Exakte Textmetrik der gebündelten Schrift in core (statt Näherung) – bei Bedarf M9
