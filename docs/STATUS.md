@@ -3,11 +3,17 @@
 Stand: 2026-12-20 – M4 abgeschlossen (Reviewer-Freigabe unter Bedingungen, Bedingungen S1/S2 erfüllt; `pnpm run ci` grün).
 
 ## Aktueller Meilenstein
-M5 – Klemmen, Stecker, Kabel (nicht begonnen). Jeder Meilenstein läuft in einer frischen Orchestrator-Sitzung mit eigenem Thread (Anwender, 2026-12-19).
+M5 – Klemmen, Stecker, Kabel (in Arbeit, pausiert am 2026-12-21). Jeder Meilenstein läuft in einer frischen Orchestrator-Sitzung mit eigenem Thread (Anwender, 2026-12-19).
+
+## Zwischenstand M5 (Pause)
+- Plan `docs/plans/M5.md`, ADRs 0028–0033. Formatentscheidungen vom Anwender bestätigt (2026-12-20, „passt“): Klemmenleiste = Betriebsmittel mit Einträgen (Stecker analog), Kabel = Betriebsmittel mit Adern (Ader an der Leitung), lose Klemmen alter Projekte nur auf Befehl, Berichte als Fenster mit PDF/CSV, Berichtsseiten in M6.
+- Auf main gemergt: T1 Modell/Migration 6, T2 Regeln + handgeschriebene Golden-Tabellen, T3 CSV/PDF-Writer, T4 Netze/Verbindungen, T5 Befehle, T6 Regelprüfung, T7 Symbole, T8 render, T9 Berichte (Klemmen-/Kabelplan stimmen exakt mit den Golden-Tabellen), T11 Berichtsfenster/Export. 2750 Vitest-Tests grün (vor T11-Merge gemessen).
+- T10 (Bearbeitungsoberfläche) liegt committet auf Branch `worktree-agent-a009170c5b906ef41` (Worktree `.claude/worktrees/agent-a009170c5b906ef41`), noch NICHT gemergt. Offen dort: E2E `m5-reports` mit eingehängtem Fenster + Live-Schritt Umbenennen, E2E G1 `m5-terminals` und G2 `m5-cables`, Golden `m4-xref.displaylist.json` neu (nur Zeile `role`), dann `pnpm run ci`.
+- Danach: Merge T10, T12 qa-tester, T13 reviewer, T14 Doku (FEATURES, STATUS, ARCHITECTURE-Nachträge, ADR-Nachträge Netzliste ein Knoten je Klemme/Pin).
 
 ## Nächster Schritt
-1. Neue Orchestrator-Sitzung liest CLAUDE.md, ROADMAP, FEATURES, ARCHITECTURE, STATUS und die ADRs (neu: 0025–0027).
-2. architect-Agent plant M5 (Klemmenleisten, Steckverbinder, Kabel, Klemmen-/Kabelplan, Verbindungsliste). Grundlage: Verbindungsmodell aus M3, Querverweise aus M4 (`packages/core/src/crossReference`, Kontaktpole in `rules/contactPoles.ts`). Offene Review-Punkte aus M4 (N1, N6, N7, N9, N10, N11) und M3 (M6–M10) bei der Planung berücksichtigen.
+1. T10 fortsetzen (siehe oben), mergen, `pnpm run ci` auf main.
+2. qa-tester, reviewer, Abschluss.
 
 ## Was M4 liefert
 - `packages/core`:
