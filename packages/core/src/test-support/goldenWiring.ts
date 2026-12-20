@@ -15,6 +15,7 @@ import type {
   WireLabelPlacement,
   WireObject,
 } from '../contracts/wiring';
+import { resolveInstanceConnection } from '../wiring/anchors';
 import { createSequentialIdGenerator } from './ids';
 import { createRng } from './rng';
 import { buildEmptySnapshot } from './snapshot';
@@ -285,17 +286,36 @@ export function buildGoldenWiringDocument(): DocumentSnapshot {
   };
 }
 
+/** Optionen für `generatePerfWires`. */
+export interface PerfWireOptions {
+  /**
+   * Realistischere Leitungen: kurze, orthogonale Verbindungen (ein L-Knick) zwischen einem zufälligen
+   * Anschluss und einem Anschluss einer der nächstgelegenen Instanzen. Braucht die Projektsymbole der
+   * Instanzen (z. B. `PerfSymbols.projectSymbols`), um die Anschlusslagen aufzulösen.
+   */
+  readonly orthogonal?: {
+    readonly projectSymbols: readonly ProjectSymbol[];
+    /** Auswahl des Ziels unter den `neighbours` nächsten Instanzen (Standard 6). */
+    readonly neighbours?: number;
+  };
+}
+
 /**
  * Deterministische Lastdaten für Leitungen: `wires` Leitungen auf `pageId` zwischen zufälligen Anschlüssen
  * der Instanzen `symbols` (jede Leitung mit einem Knickpunkt neben dem Raster, damit nie zwei Punkte
- * zusammenfallen). Gleiche Argumente liefern identische Ergebnisse.
+ * zusammenfallen). Gleiche Argumente liefern identische Ergebnisse. Mit `options.orthogonal` entstehen
+ * stattdessen kurze orthogonale Leitungen zwischen benachbarten Instanzen (Standard unverändert).
  */
 export function generatePerfWires(
   pageId: string,
   symbols: readonly SymbolInstanceObject[],
   wires: number,
   seed: number,
+  options: PerfWireOptions = {},
 ): WireObject[] {
+  if (options.orthogonal !== undefined) {
+    return generateOrthogonalPerfWires(pageId, symbols, wires, seed, options.orthogonal);
+  }
   const rng = createRng(seed);
   const gen = createSequentialIdGenerator(`perf-wires-${String(seed)}`);
   const out: WireObject[] = [];
@@ -329,6 +349,84 @@ export function generatePerfWires(
       to,
       vertices: [{ x: rng.int(10, 90) * 400 + 100, y: rng.int(10, 60) * 400 + 100 }],
       routing: 'auto',
+      attributes:
+        i % 3 === 0
+          ? { number: String(i + 1), numberSource: 'auto', crossSection: 1500, color: 'BK' }
+          : NO_ATTRIBUTES,
+      stroke: { color: null, width: null, lineType: null },
+      label: null,
+    });
+  }
+  return out;
+}
+
+function generateOrthogonalPerfWires(
+  pageId: string,
+  symbols: readonly SymbolInstanceObject[],
+  wires: number,
+  seed: number,
+  options: NonNullable<PerfWireOptions['orthogonal']>,
+): WireObject[] {
+  const rng = createRng(seed);
+  const gen = createSequentialIdGenerator(`perf-owires-${String(seed)}`);
+  const symbolsById = new Map(options.projectSymbols.map((p) => [p.id, p]));
+  const candidates = symbols.filter((s) => s.pageId === pageId);
+  const k = Math.max(1, options.neighbours ?? 6);
+  // Nächste Nachbarn je Instanz (einmalig, deterministisch: Abstand, dann Index).
+  const neighbours = candidates.map((a, ia) =>
+    candidates
+      .map((b, ib) => ({
+        ib,
+        d: Math.abs(a.position.x - b.position.x) + Math.abs(a.position.y - b.position.y),
+      }))
+      .filter((x) => x.ib !== ia)
+      .sort((x, y) => x.d - y.d || x.ib - y.ib)
+      .slice(0, k)
+      .map((x) => x.ib),
+  );
+  const positionOf = (inst: SymbolInstanceObject, connectionId: string): Point | undefined =>
+    resolveInstanceConnection(inst, symbolsById.get(inst.symbolId), connectionId)?.position;
+  const out: WireObject[] = [];
+  for (let i = 0; i < wires; i++) {
+    let from: WireEnd;
+    let to: WireEnd;
+    let start: Point;
+    let end: Point;
+    const ia = candidates.length > 1 ? rng.int(0, candidates.length - 1) : -1;
+    const a = candidates[ia];
+    const nb = neighbours[ia] ?? [];
+    const b = nb.length > 0 ? candidates[rng.pick(nb)] : undefined;
+    const ca = rng.bool() ? 'c1' : 'c2';
+    const cb = rng.bool() ? 'c1' : 'c2';
+    const pa = a === undefined ? undefined : positionOf(a, ca);
+    const pb = b === undefined ? undefined : positionOf(b, cb);
+    if (a === undefined || b === undefined || pa === undefined || pb === undefined) {
+      start = { x: rng.int(10, 90) * 400, y: rng.int(10, 60) * 400 };
+      end = { x: start.x + 800, y: start.y + 800 };
+      from = { type: 'free', point: start };
+      to = { type: 'free', point: end };
+    } else {
+      from = { type: 'connection', objectId: a.id, connectionId: ca };
+      start = pa;
+      if (pa.x === pb.x && pa.y === pb.y) {
+        end = { x: pa.x + 400, y: pa.y + 400 };
+        to = { type: 'free', point: end };
+      } else {
+        to = { type: 'connection', objectId: b.id, connectionId: cb };
+        end = pb;
+      }
+    }
+    const vertices = start.x !== end.x && start.y !== end.y ? [{ x: end.x, y: start.y }] : [];
+    out.push({
+      id: gen(),
+      pageId,
+      layerId: BuiltinIds.layers.wires,
+      z: 1_000_000 + i,
+      kind: 'wire',
+      from,
+      to,
+      vertices,
+      routing: 'manual',
       attributes:
         i % 3 === 0
           ? { number: String(i + 1), numberSource: 'auto', crossSection: 1500, color: 'BK' }
