@@ -26,10 +26,22 @@ import type {
   ProjectSymbol,
   SymbolInstanceObject,
 } from '../../../src/index';
-import { BuiltinIds, createDocumentState, validateChangeSet } from '../../../src/index';
+import {
+  BuiltinIds,
+  buildNetlist,
+  computeConnectivity,
+  createDeviceDesignationFormatter,
+  createDocumentState,
+  serializeNetlist,
+  validateChangeSet,
+} from '../../../src/index';
 import { naturalCompareDesignation } from '../../../src/rules/deviceDesignation';
 import { FunctionDefinitions } from '../../../src/rules/functionDefinitions';
-import { buildEmptySnapshot, createSequentialIdGenerator } from '../../../src/test-support/index';
+import {
+  buildCircuitDocument,
+  buildEmptySnapshot,
+  createSequentialIdGenerator,
+} from '../../../src/test-support/index';
 import { must } from '../../helpers';
 import motorStarter from './motor-starter.devices.json';
 import reversingStarter from './reversing-starter.devices.json';
@@ -691,5 +703,26 @@ describe.each(SCHEMATICS)('Erwartete Netzliste %s (von Hand, M3)', (_name, sc) =
     expect(total).toBe(sc.schematic.wires.length);
   });
 
-  it.todo('Golden (T3): buildCircuitDocument → buildNetlist → serializeNetlist bytegleich');
+  it('Golden (T3): buildCircuitDocument → buildNetlist → serializeNetlist bytegleich', () => {
+    const built = buildCircuitDocument({
+      devices: sc.devices,
+      schematic: sc.schematic,
+      symbolByKey: (key) => builtinLibrary.symbols.find((x) => x.key === key),
+      libraryId: builtinLibrary.libraryId,
+      libraryVersion: builtinLibrary.version,
+      connectionGrid: builtinLibrary.connectionGrid,
+    });
+    expect(built.ok ? undefined : built.error).toBeUndefined();
+    if (!built.ok) return;
+    const state = built.value;
+    const file = buildNetlist({
+      state,
+      connectivity: computeConnectivity(state),
+      formatDevice: createDeviceDesignationFormatter(
+        state.structureNodes,
+        state.settings.designationStyle,
+      ),
+    });
+    expect(serializeNetlist(file)).toBe(sc.netlistText);
+  });
 });
