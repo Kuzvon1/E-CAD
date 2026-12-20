@@ -18,7 +18,13 @@ import {
   displayListToSvg,
   drawOverlay,
 } from '../src/index';
-import { RecordingContext, nonIntegerNumbers, sceneContext, stateOf } from './helpers';
+import {
+  RecordingContext,
+  nonIntegerNumbers,
+  sceneContext,
+  stateOf,
+  withoutCrossReferences,
+} from './helpers';
 
 const dir = join(dirname(fileURLToPath(import.meta.url)), 'golden');
 const update = process.env['ECAD_UPDATE_GOLDEN'] === '1';
@@ -34,7 +40,8 @@ function expectGolden(name: string, actual: string): void {
   expect(actual).toBe(readFileSync(file, 'utf8'));
 }
 
-const golden = buildGoldenDeviceDocument();
+// M2/M3-Golden ohne Querverweise (M4: eigene Golden page-xref-*)
+const golden = withoutCrossReferences(buildGoldenDeviceDocument());
 const state = stateOf(golden);
 function must<T>(v: T | undefined): T {
   if (v === undefined) throw new Error('missing');

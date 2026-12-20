@@ -18,6 +18,7 @@ import {
   visibleBox as cameraVisibleBox,
   zoomToFit as fitCamera,
 } from '../camera/camera';
+import { displayItemKey, isCrossReferenceItem } from '../scene/crossReference';
 import type { CanvasLike, Context2DLike } from './context';
 import { drawOverlay, drawScene } from './draw';
 
@@ -81,9 +82,13 @@ export function createPageRenderer(
 
   let list: PageDisplayList | null = null;
   let items: DisplayItem[] = [];
+  /** Objekt-Item je Objekt (ohne Querverweis-Items; Auswahl/Hover im Overlay). */
   const byObject = new Map<EntityId, DisplayItem>();
-  /** Position jedes Objekt-Items in `items` (nur bei Strukturänderung neu aufgebaut). */
-  const indexOf = new Map<EntityId, number>();
+  /**
+   * Position jedes Items in `items` je Schlüssel (`displayItemKey`: Objekt-ID bzw.
+   * `crossReferenceItemId`), nur bei Strukturänderung neu aufgebaut.
+   */
+  const indexOf = new Map<string, number>();
   let interacting = false;
   let lodActive = false;
   let lodTextBars: boolean | undefined;
@@ -104,9 +109,10 @@ export function createPageRenderer(
     byObject.clear();
     indexOf.clear();
     items.forEach((it, i) => {
-      if (it.source.type !== 'object') return;
-      byObject.set(it.source.objectId, it);
-      indexOf.set(it.source.objectId, i);
+      const key = displayItemKey(it);
+      if (key === null || it.source.type !== 'object') return;
+      if (!isCrossReferenceItem(it)) byObject.set(it.source.objectId, it);
+      indexOf.set(key, i);
     });
   };
   const hasManyTexts = (): boolean => {
@@ -206,24 +212,45 @@ export function createPageRenderer(
       markScene();
     },
     updateItems(changed, removedObjectIds): void {
-      let structural = false;
+      // Schlüssel: Objekt-ID entfernt alle Items des Objekts, `crossReferenceItemId` nur das Querverweis-Item.
       if (removedObjectIds.length > 0) {
-        const gone = new Set(removedObjectIds);
+        const gone = new Set<string>(removedObjectIds);
         const before = items.length;
-        items = items.filter((it) => it.source.type !== 'object' || !gone.has(it.source.objectId));
-        if (items.length !== before) structural = true;
+        items = items.filter((it) => {
+          if (it.source.type !== 'object') return true;
+          if (gone.has(it.source.objectId)) return false;
+          const key = displayItemKey(it);
+          return key === null || !gone.has(key);
+        });
+        if (items.length !== before) reindex();
       }
-      if (structural) reindex();
+      /** Neue Querverweis-Items, die hinter ihr Objekt-Item gehören (einmal einsortiert). */
+      const inserts = new Map<EntityId, DisplayItem>();
       for (const it of changed) {
-        if (it.source.type !== 'object') continue;
+        const key = displayItemKey(it);
+        if (key === null || it.source.type !== 'object') continue;
         const id = it.source.objectId;
-        const idx = indexOf.get(id);
+        const idx = indexOf.get(key);
         if (idx !== undefined) items[idx] = it;
-        else {
+        else if (isCrossReferenceItem(it) && indexOf.has(id)) {
+          // neues Querverweis-Item direkt hinter das Objekt-Item (Zeichenreihenfolge wie Neuaufbau)
+          inserts.set(id, it);
+        } else {
           items.push(it);
-          indexOf.set(id, items.length - 1);
+          indexOf.set(key, items.length - 1);
         }
-        byObject.set(id, it);
+        if (!isCrossReferenceItem(it)) byObject.set(id, it);
+      }
+      if (inserts.size > 0) {
+        const next: DisplayItem[] = [];
+        for (const it of items) {
+          next.push(it);
+          if (it.source.type !== 'object' || isCrossReferenceItem(it)) continue;
+          const x = inserts.get(it.source.objectId);
+          if (x !== undefined) next.push(x);
+        }
+        items = next;
+        reindex();
       }
       lodTextBars = undefined;
       syncLod();

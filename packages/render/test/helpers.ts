@@ -6,7 +6,7 @@ import type {
   ProjectInfo,
   SceneContext,
 } from '@ecad/core';
-import { createDocumentState } from '@ecad/core';
+import { BuiltinIds, createDocumentState } from '@ecad/core';
 import type { Context2DLike } from '../src/canvas/context';
 
 export const projectInfo: ProjectInfo = {
@@ -22,6 +22,19 @@ export function stateOf(snapshot: DocumentSnapshot): DocumentState {
   const res = createDocumentState(snapshot);
   if (!res.ok) throw new Error(`Zustand ungültig: ${JSON.stringify(res.error)}`);
   return res.value;
+}
+
+/**
+ * Layer `crossReferences` aus (sichtbar und druckbar): M1–M3-Golden bleiben bytegleich, die
+ * Querverweise (M4) prüfen eigene Golden-Dateien.
+ */
+export function withoutCrossReferences(snapshot: DocumentSnapshot): DocumentSnapshot {
+  return {
+    ...snapshot,
+    layers: snapshot.layers.map((l) =>
+      l.id === BuiltinIds.layers.crossReferences ? { ...l, visible: false, printable: false } : l,
+    ),
+  };
 }
 
 export function sceneContext(
