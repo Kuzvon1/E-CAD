@@ -24,3 +24,6 @@ Option 1.
 - Ein Symbol, das von Hand zwischen zwei Pfade gesetzt wird, gehört eindeutig zu einem (Grenze rechts); der Einfügepunkt ist sichtbar (Fang), das bleibt nachvollziehbar.
 - Kennzeichnende BMK nach Seite/Pfad (`-K305`, ADR 0016 Ausblick) wird möglich, ist aber nicht Teil von M4.
 - Wer eine Pfadeinteilung unabhängig vom Rahmen braucht (Option 2), bekommt sie später additiv (Feld an `Page` hat Vorrang vor der Vorlage, Migration); die Schnittstelle `ComputePagePaths` bleibt gleich.
+
+## Nachtrag M5 (Review M4 N6)
+Weicht die Zielseite in einem Aspekt (=, +) von der Seite des Texts ab und hat in diesem Aspekt keinen Strukturknoten, wird die vollständige Kennung der Zielseite ausgegeben (alle vorhandenen Aspekte). Beispiel: Von `=A1+S1/3` auf Seite 8, die nur `=A1` hat, entsteht `=A1/8.5` statt `/8.5`. Bisher fiel der fehlende Teil weg und der Leser ergänzte unbewusst den Ort der eigenen Seite. Hat die Zielseite gar keine Struktur, bleibt `/8.5` stehen (nicht unterscheidbar, in Kauf genommen; eine Regel „gemischte Struktur“ kann das später melden). Die Anzeigeregel für Kennzeichen (ADR 0016) bleibt unverändert.

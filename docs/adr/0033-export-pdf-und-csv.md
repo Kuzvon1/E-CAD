@@ -13,7 +13,7 @@ Geprüfte Alternativen für PDF:
 
 ## Entscheidung
 **PDF: eigener Writer in packages/io** (`WritePdf`, `exportFormats.ts`):
-- PDF 1.7, Seitengröße aus der Display-Liste (1/100 mm → pt × 72/2540), y-Achse gespiegelt, Linien/Polylinien/Rechtecke/Kreise/Bögen als Pfade (Bögen und Kreise als kubische Bézier-Segmente ≤ 90°), Strichmuster aus `LineType`, runde Linienenden wie Canvas.
+- PDF 1.7, Seitengröße aus der Display-Liste (1/100 mm → pt × 72/2540), y-Achse gespiegelt, Linien/Polylinien/Rechtecke/Kreise/Bögen als Pfade (Bögen und Kreise als kubische Bézier-Segmente ≤ 90°), Strichmuster aus `LineType`, Linienenden wie Canvas (stumpfe Enden, runde Ecken: `0 J 1 j`, siehe Nachtrag).
 - Text: TrueType als `CIDFontType2`, `Identity-H`, Breiten (`/W`) und `ToUnicode` aus den Tabellen `cmap`/`hmtx`; Schriftgröße = Versalhöhe / `StandardFontMetrics.capHeightRatio` (gleicher Wert wie Canvas/SVG, jetzt im Contract); Ausrichtung links/Mitte/rechts über die echten Glyphbreiten; `scaleX` über horizontale Skalierung; Drehung über die Textmatrix. Text bleibt kopier- und durchsuchbar.
 - Teilmenge: Glyphen, die nicht benutzt werden (inkl. Komponenten zusammengesetzter Glyphen), werden in `glyf` geleert, `loca` neu geschrieben; Glyph-IDs bleiben (CIDToGIDMap Identity). Einfach, deterministisch, spart den Großteil der Bytes. Teilmengen-Kennung (6 Großbuchstaben) aus einem Hash der Glyphenmenge. Die OFL erlaubt Einbettung und Teilmengen.
 - Determinismus: feste Objektreihenfolge, keine `/ID`, kein Datum außer `metadata.creationDate`, Zahlen mit fester Nachkommastellenzahl. Kompression wird injiziert (`DeflateFunction`, Main: `zlib.deflateSync` fester Stufe); Golden-Tests vergleichen die unkomprimierte Ausgabe bytegleich und prüfen die komprimierte über Entpacken auf gleiche Ströme (zlib-Versionen können verschiedene Bytes liefern).
@@ -32,3 +32,10 @@ Geprüfte Alternativen für PDF:
 - Rund 1500–2500 Zeilen eigener Code in io (TrueType-Leser, Teilmenge, PDF-Objekte, CSV) mit Tabellen- und Golden-Tests; gute Grundlage für M9 (Schaltplanseiten, Lesezeichen, Bild-Export).
 - Fehlende Glyphen (Zeichen außerhalb der Schrift) erscheinen als `.notdef`, kein Abbruch; ein Test stellt sicher, dass die in Berichten üblichen Zeichen (Umlaute, ß, `²`, `±`, `Ω`, `°`) in der Schrift vorhanden sind.
 - XLSX-Export (ohne Formelproblem) bleibt M9.
+
+## Nachtrag M5 (Umsetzung T3)
+- Linienenden: Der Canvas-Painter nutzt `lineCap = 'butt'`; der PDF-Writer folgt ihm (stumpfe Enden, runde Ecken `0 J 1 j`), damit Bildschirm und PDF gleich aussehen.
+- Teilmenge: Neben dem Leeren ungenutzter Glyphen wird `numGlyphs` auf die höchste benutzte Glyph-ID + 1 gekürzt; Glyph-IDs bleiben erhalten, die eingebettete Schrift wird deutlich kleiner.
+- Kein Shaping (Kerning, GSUB-Ligaturen); Breiten nur aus `hmtx`.
+- Linienbreite 0 wird ohne Strichmuster ausgegeben (Muster aus Nullen ist in PDF ungültig); offene Polylinien werden nur bei `closed` gefüllt (wie SVG-Backend).
+- Main übergibt `deflate` als `(d) => new Uint8Array(zlib.deflateSync(d, { level: 6 }))`; Golden-Dateien bleiben unkomprimiert.
