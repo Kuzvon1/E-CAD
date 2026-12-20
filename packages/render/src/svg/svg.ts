@@ -1,6 +1,7 @@
 import type { DrawBackend, DrawCommand, PageDisplayList, ResolvedStroke } from '@ecad/core';
 import { LineTypePatterns } from '@ecad/core';
 import { CapHeightRatio, StandardFontFamily } from '../scene/constants';
+import { isCrossReferenceItem } from '../scene/crossReference';
 
 /** Zahl ohne Gleitkommarauschen: Ganzzahlen unverändert, sonst höchstens 3 Nachkommastellen. */
 function n(value: number): string {
@@ -121,7 +122,9 @@ export function displayListToSvg(list: PageDisplayList): string {
   for (const item of list.items) {
     const attrs: Record<string, string> =
       item.source.type === 'object'
-        ? { 'data-object': item.source.objectId }
+        ? isCrossReferenceItem(item)
+          ? { 'data-object': item.source.objectId, 'data-layer': 'crossReferences' }
+          : { 'data-object': item.source.objectId }
         : { 'data-source': item.source.type };
     b.beginGroup(attrs);
     for (const c of item.commands) b.draw(c);

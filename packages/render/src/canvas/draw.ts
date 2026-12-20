@@ -8,6 +8,7 @@ import type {
   PageDisplayList,
   Viewport,
 } from '@ecad/core';
+import { CrossReferenceLayerId } from '../scene/crossReference';
 import type { Context2DLike } from './context';
 import { CommandPainter, applyCameraTransform, boxesIntersect } from './painter';
 
@@ -84,17 +85,31 @@ export function drawScene(
   let culled = 0;
   let gridDone = false;
   const sheet = { width: list.sheetWidth, height: list.sheetHeight };
+  /** Objekte, deren Layer ausgeblendet ist: ihr Querverweis-Item (direkt dahinter) entfällt mit. */
+  let hiddenObjects: Set<EntityId> | null = null;
   for (const item of list.items) {
     if (item.source.type !== 'sheet' && !gridDone) {
       painter.flush();
       drawGrid(ctx, params, sheet);
       gridDone = true;
     }
-    if (!boxesIntersect(item.bounds, params.visible)) {
+    if (item.layerId !== null && params.layers.get(item.layerId)?.visible === false) {
+      if (item.source.type === 'object' && item.layerId !== CrossReferenceLayerId) {
+        (hiddenObjects ??= new Set()).add(item.source.objectId);
+      }
       culled++;
       continue;
     }
-    if (item.layerId !== null && params.layers.get(item.layerId)?.visible === false) {
+    if (
+      hiddenObjects !== null &&
+      item.layerId === CrossReferenceLayerId &&
+      item.source.type === 'object' &&
+      hiddenObjects.has(item.source.objectId)
+    ) {
+      culled++;
+      continue;
+    }
+    if (!boxesIntersect(item.bounds, params.visible)) {
       culled++;
       continue;
     }
@@ -129,6 +144,10 @@ export const OverlayColors = {
   ruleError: '#d93025',
   ruleWarning: '#f29900',
   ruleInfo: '#1a73e8',
+  /** M4: Klickbereich eines Querverweisziels unter dem Mauszeiger. */
+  crossReferenceHover: '#1a73e8',
+  /** M4: Sprungziel nach „Querverweis folgen“. */
+  jumpMarker: '#e8710a',
 } as const;
 
 /** Bildschirmgrößen der M3-Overlay-Marken in CSS-Pixeln. */
@@ -141,6 +160,10 @@ export const OverlayMarkerPx = {
   rule: 12,
   /** Zusätzliche Strichbreite der Netz-Hervorhebung (Gerätepixel). */
   netExtraWidth: 2,
+  /** M4: Abstand des Hover-Rahmens um den Klickbereich eines Querverweises. */
+  crossReferenceHoverPad: 2,
+  /** M4: Abstand des Sprungmarkers um den Hüllkörper des Ziels. */
+  jumpMarkerPad: 6,
 } as const;
 
 /**
@@ -259,6 +282,33 @@ export function drawOverlay(
     ctx.arc(point.x, point.y, rad, 0, Math.PI * 2);
     ctx.moveTo(point.x + rad * 0.5, point.y);
     ctx.arc(point.x, point.y, rad * 0.5, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  if (overlay.crossReferenceHover !== undefined) {
+    // Rahmen (1 px) plus Unterstreichung (2 px) des Klickbereichs: „Doppelklick springt“
+    const b = overlay.crossReferenceHover;
+    const pad = OverlayMarkerPx.crossReferenceHoverPad * css;
+    ctx.strokeStyle = OverlayColors.crossReferenceHover;
+    ctx.setLineDash([]);
+    ctx.lineWidth = px;
+    ctx.beginPath();
+    ctx.rect(b.minX - pad, b.minY - pad, b.maxX - b.minX + 2 * pad, b.maxY - b.minY + 2 * pad);
+    ctx.stroke();
+    ctx.lineWidth = px * 2;
+    ctx.beginPath();
+    ctx.moveTo(b.minX - pad, b.maxY + pad);
+    ctx.lineTo(b.maxX + pad, b.maxY + pad);
+    ctx.stroke();
+  }
+  if (overlay.jumpMarker !== undefined) {
+    // kräftiger Rahmen um das Sprungziel (Aufrufer entfernt ihn nach ≈ 1 s)
+    const b = overlay.jumpMarker;
+    const pad = OverlayMarkerPx.jumpMarkerPad * css;
+    ctx.strokeStyle = OverlayColors.jumpMarker;
+    ctx.lineWidth = px * 3;
+    ctx.setLineDash([]);
+    ctx.beginPath();
+    ctx.rect(b.minX - pad, b.minY - pad, b.maxX - b.minX + 2 * pad, b.maxY - b.minY + 2 * pad);
     ctx.stroke();
   }
   if (overlay.snapMarker) {

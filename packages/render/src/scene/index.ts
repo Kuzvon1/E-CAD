@@ -1,4 +1,5 @@
 export * from './constants';
+export * from './crossReference';
 export * from './displayList';
 export * from './fields';
 export * from './frame';
