@@ -4,6 +4,7 @@ import type { PageObject, TextHAlign, TextVAlign } from '../contracts/document';
 import type { TransformRequest } from '../contracts/editing';
 import type { Point } from '../contracts/geometry';
 import { Units } from '../contracts/geometry';
+import { CrossReferencePlacementKeys } from '../contracts/crossReference';
 import type { WireDirection, WireEnd, WireObject } from '../contracts/wiring';
 import { ok } from '../result';
 import { ChangeBuilder } from './builder';
@@ -95,15 +96,25 @@ function rotateObject90(o: PageObject, pivot: Point): PageObject {
     case 'potentialConnector':
     case 'continuation':
       return { ...o, position: p(o.position), direction: ROTATE_CW[o.direction] };
+    case 'cableDefinition':
+      return { ...o, start: p(o.start), end: p(o.end) };
   }
 }
 
+/**
+ * Textlagen mitdrehen/-spiegeln. Ausnahme (M4 Review N9, Entscheidung architect): der Versatz des
+ * Kontaktspiegels (`contactMirror`) bleibt unverändert, weil der Spiegel immer aufrecht unter der
+ * Spule steht (Seitenachsen); der Querverweistext (`crossReference`) dreht wie die Platzhalter mit.
+ */
 function mapPlacements(
   placements: Readonly<Record<string, { readonly offset: Point; readonly visible: boolean }>>,
   f: (v: Point) => Point,
 ): Record<string, { offset: Point; visible: boolean }> {
   const out: Record<string, { offset: Point; visible: boolean }> = {};
-  for (const [k, v] of Object.entries(placements)) out[k] = { ...v, offset: f(v.offset) };
+  for (const [k, v] of Object.entries(placements)) {
+    out[k] =
+      k === CrossReferencePlacementKeys.contactMirror ? { ...v } : { ...v, offset: f(v.offset) };
+  }
   return out;
 }
 
@@ -171,6 +182,8 @@ function mirrorObject(o: PageObject, pivot: Point, axis: 'vertical' | 'horizonta
     case 'potentialConnector':
     case 'continuation':
       return { ...o, position: p(o.position), direction: mirrorDirection(o.direction, axis) };
+    case 'cableDefinition':
+      return { ...o, start: p(o.start), end: p(o.end) };
   }
 }
 

@@ -15,6 +15,13 @@ import {
   type StructureNode,
   type TitleBlockTemplate,
   type WireEnd,
+  type TerminalType,
+  type TerminalStrip,
+  type StripEntry,
+  type TerminalBridge,
+  type CableType,
+  type Cable,
+  type CableCore,
 } from '@ecad/core';
 
 /**
@@ -212,7 +219,15 @@ export function rowToPageObject(row: Row): PageObject {
   const fromId = textOrNull(row, 'from_object_id');
   const toId = textOrNull(row, 'to_object_id');
   const potentialId = textOrNull(row, 'potential_id');
+  // Spalte erst ab Schema 6 (Migration 6); ältere Zeilen kommen nur über die Migration hierher
+  const cableCoreId = row['cable_core_id'] === undefined ? null : textOrNull(row, 'cable_core_id');
   const kind = text(row, 'kind');
+  if (kind !== 'wire' && cableCoreId !== null) {
+    throw new CorruptRowError('column cable_core_id set on non-wire object');
+  }
+  if (cableCoreId !== null && 'cableCoreId' in data) {
+    throw new CorruptRowError('cableCoreId stored in data');
+  }
   if (kind !== 'wire' && (fromId !== null || toId !== null)) {
     throw new CorruptRowError('anchor columns set on non-wire object');
   }
@@ -222,15 +237,28 @@ export function rowToPageObject(row: Row): PageObject {
   if (kind === 'potentialConnector' && potentialId === null) {
     throw new CorruptRowError('column potential_id missing for potential connector');
   }
+  if (kind !== 'symbol' && symbolId !== null) {
+    throw new CorruptRowError('column symbol_id set on non-symbol object');
+  }
+  if (kind !== 'symbol' && kind !== 'cableDefinition' && deviceId !== null) {
+    throw new CorruptRowError('column device_id set on object without device');
+  }
+  if (kind === 'cableDefinition' && (deviceId === null || 'deviceId' in data)) {
+    throw new CorruptRowError('cable definition device must be stored in column device_id');
+  }
   return {
     ...data,
     // symbol_id/device_id stehen nur als Spalten (ADR 0015); nur Symbolinstanzen haben sie im Objekt
     ...(kind === 'symbol' ? { symbolId, deviceId } : {}),
+    // Kabeldefinitionslinie: Kabel-Device ebenfalls nur als Spalte device_id (ADR 0031)
+    ...(kind === 'cableDefinition' ? { deviceId } : {}),
     // Anker-Ziele und Potenzial stehen nur als Spalten (ADR 0018)
     ...(kind === 'wire'
       ? { from: anchorWithTarget(data, 'from', fromId), to: anchorWithTarget(data, 'to', toId) }
       : {}),
     ...(kind === 'potentialConnector' ? { potentialId } : {}),
+    // Aderzuordnung steht nur als Spalte (ADR 0031); fehlt sie, entfällt das optionale Feld
+    ...(cableCoreId !== null ? { cableCoreId } : {}),
     id: text(row, 'id'),
     pageId: text(row, 'page_id'),
     layerId: text(row, 'layer_id'),
@@ -323,14 +351,15 @@ function endWithoutTarget(end: WireEnd): unknown {
 
 /**
  * Art-spezifische Felder eines Objekts (alles außer den Spalten `id`, `page_id`, `layer_id`, `kind`, `z`,
- * bei Symbolinstanzen auch `symbol_id`, `device_id`, bei Leitungen die Anker-Ziele, bei
- * Potenzialverbindern `potential_id`).
+ * bei Symbolinstanzen auch `symbol_id`, `device_id`, bei Leitungen die Anker-Ziele und `cable_core_id`,
+ * bei Potenzialverbindern `potential_id`, bei Kabeldefinitionslinien `device_id`).
  */
 export function pageObjectData(o: PageObject): string {
   const { id: _id, pageId: _pageId, layerId: _layerId, kind: _kind, z: _z, ...rest } = o;
   if (o.kind === 'wire') {
+    const { cableCoreId: _c, ...wireRest } = rest as typeof rest & { cableCoreId?: unknown };
     return canonicalJson({
-      ...rest,
+      ...wireRest,
       from: endWithoutTarget(o.from),
       to: endWithoutTarget(o.to),
     });
@@ -338,6 +367,10 @@ export function pageObjectData(o: PageObject): string {
   if (o.kind === 'potentialConnector') {
     const { potentialId: _p, ...connectorRest } = rest as typeof rest & { potentialId?: unknown };
     return canonicalJson(connectorRest);
+  }
+  if (o.kind === 'cableDefinition') {
+    const { deviceId: _d, ...definitionRest } = rest as typeof rest & { deviceId?: unknown };
+    return canonicalJson(definitionRest);
   }
   if ('symbolId' in rest) {
     const {
@@ -362,11 +395,136 @@ export function pageObjectToParams(o: PageObject): Params {
     o.z,
     pageObjectData(o),
     o.kind === 'symbol' ? o.symbolId : null,
-    o.kind === 'symbol' ? o.deviceId : null,
+    o.kind === 'symbol' || o.kind === 'cableDefinition' ? o.deviceId : null,
     o.kind === 'wire' ? endTarget(o.from) : null,
     o.kind === 'wire' ? endTarget(o.to) : null,
     o.kind === 'potentialConnector' ? o.potentialId : null,
+    o.kind === 'wire' ? (o.cableCoreId ?? null) : null,
   ];
+}
+
+// --- Klemmen und Kabel (ADR 0031) -------------------------------------------------------------
+
+/**
+ * Spalten einer Klemmen-/Kabeltabelle: Spaltenname → Feld der Entität (Text bzw. Ganzzahl). Alle
+ * übrigen Felder stehen in `data`. `nullable` Spalten dürfen NULL sein; `onlyFor` setzt das Feld
+ * beim Lesen nur für Einträge dieser Art (sonst muss die Spalte NULL sein).
+ */
+interface ColumnMap {
+  readonly column: string;
+  readonly field: string;
+  readonly type: 'text' | 'int';
+  readonly nullable?: boolean;
+  readonly onlyForKind?: string;
+}
+
+function rowToEntity(row: Row, columns: readonly ColumnMap[]): unknown {
+  const data = jsonObject(row, 'data');
+  const out: Record<string, unknown> = { ...data };
+  const kind = row['kind'];
+  for (const c of columns) {
+    if (c.field in data) throw new CorruptRowError(`${c.field} stored in data`);
+    const value =
+      c.type === 'int'
+        ? c.nullable === true
+          ? intOrNull(row, c.column)
+          : int(row, c.column)
+        : c.nullable === true
+          ? textOrNull(row, c.column)
+          : text(row, c.column);
+    if (c.onlyForKind !== undefined && kind !== c.onlyForKind) {
+      if (value !== null)
+        throw new CorruptRowError(`column ${c.column} set for kind ${String(kind)}`);
+      continue;
+    }
+    out[c.field] = value;
+  }
+  return out;
+}
+
+function entityToParams(entity: object, columns: readonly ColumnMap[]): Params {
+  const values = entity as Record<string, unknown>;
+  const params: Params = columns.map((c) => {
+    const v = values[c.field];
+    return v === undefined ? null : (v as SQLInputValue);
+  });
+  const fields = new Set<string>(columns.map((c) => c.field));
+  params.push(
+    canonicalJson(Object.fromEntries(Object.entries(values).filter(([k]) => !fields.has(k)))),
+  );
+  return params;
+}
+
+const TERMINAL_COLUMNS = {
+  terminalType: [
+    { column: 'id', field: 'id', type: 'text' },
+    { column: 'name', field: 'name', type: 'text' },
+  ],
+  terminalStrip: [
+    { column: 'id', field: 'id', type: 'text' },
+    { column: 'device_id', field: 'deviceId', type: 'text' },
+    { column: 'kind', field: 'kind', type: 'text' },
+  ],
+  stripEntry: [
+    { column: 'id', field: 'id', type: 'text' },
+    { column: 'strip_id', field: 'stripId', type: 'text' },
+    { column: 'sort_index', field: 'sortIndex', type: 'int' },
+    { column: 'kind', field: 'kind', type: 'text' },
+    {
+      column: 'terminal_type_id',
+      field: 'terminalTypeId',
+      type: 'text',
+      nullable: true,
+      onlyForKind: 'terminal',
+    },
+  ],
+  terminalBridge: [
+    { column: 'id', field: 'id', type: 'text' },
+    { column: 'strip_id', field: 'stripId', type: 'text' },
+  ],
+  cableType: [
+    { column: 'id', field: 'id', type: 'text' },
+    { column: 'name', field: 'name', type: 'text' },
+  ],
+  cable: [
+    { column: 'id', field: 'id', type: 'text' },
+    { column: 'device_id', field: 'deviceId', type: 'text' },
+    { column: 'cable_type_id', field: 'cableTypeId', type: 'text', nullable: true },
+  ],
+  cableCore: [
+    { column: 'id', field: 'id', type: 'text' },
+    { column: 'cable_id', field: 'cableId', type: 'text' },
+    { column: 'sort_index', field: 'sortIndex', type: 'int' },
+  ],
+} as const satisfies Record<string, readonly ColumnMap[]>;
+
+type TerminalCableKind = keyof typeof TERMINAL_COLUMNS;
+
+export const rowToTerminalType = (row: Row): TerminalType =>
+  rowToEntity(row, TERMINAL_COLUMNS.terminalType) as never;
+export const rowToTerminalStrip = (row: Row): TerminalStrip =>
+  rowToEntity(row, TERMINAL_COLUMNS.terminalStrip) as never;
+export const rowToStripEntry = (row: Row): StripEntry =>
+  rowToEntity(row, TERMINAL_COLUMNS.stripEntry) as never;
+export const rowToTerminalBridge = (row: Row): TerminalBridge =>
+  rowToEntity(row, TERMINAL_COLUMNS.terminalBridge) as never;
+export const rowToCableType = (row: Row): CableType =>
+  rowToEntity(row, TERMINAL_COLUMNS.cableType) as never;
+export const rowToCable = (row: Row): Cable => rowToEntity(row, TERMINAL_COLUMNS.cable) as never;
+export const rowToCableCore = (row: Row): CableCore =>
+  rowToEntity(row, TERMINAL_COLUMNS.cableCore) as never;
+
+export function terminalCableToParams(kind: TerminalCableKind, entity: object): Params {
+  return entityToParams(entity, TERMINAL_COLUMNS[kind]);
+}
+
+function terminalSpec(table: string, kind: TerminalCableKind): TableSpec {
+  return {
+    table,
+    key: 'id',
+    columns: [...TERMINAL_COLUMNS[kind].map((c) => c.column), 'data'],
+    orderBy: 'id',
+  };
 }
 
 // --- Tabellen ---------------------------------------------------------------------------------
@@ -447,6 +605,7 @@ const TABLES = {
       'from_object_id',
       'to_object_id',
       'potential_id',
+      'cable_core_id',
     ],
     orderBy: 'id',
   },
@@ -475,6 +634,13 @@ const TABLES = {
     columns: ['id', 'name', 'type', 'data'],
     orderBy: 'id',
   },
+  terminalType: terminalSpec('terminal_type', 'terminalType'),
+  terminalStrip: terminalSpec('terminal_strip', 'terminalStrip'),
+  stripEntry: terminalSpec('strip_entry', 'stripEntry'),
+  terminalBridge: terminalSpec('terminal_bridge', 'terminalBridge'),
+  cableType: terminalSpec('cable_type', 'cableType'),
+  cable: terminalSpec('cable', 'cable'),
+  cableCore: terminalSpec('cable_core', 'cableCore'),
 } as const satisfies Record<string, TableSpec>;
 
 function upsertSql(spec: TableSpec): string {
@@ -509,10 +675,30 @@ export function readDocumentRows(
     devices: all(TABLES.device).map(rowToDevice),
     projectSymbols: all(TABLES.projectSymbol).map(rowToProjectSymbol),
     potentials: all(TABLES.potential).map(rowToPotential),
+    terminalTypes: all(TABLES.terminalType).map(rowToTerminalType),
+    terminalStrips: all(TABLES.terminalStrip).map(rowToTerminalStrip),
+    stripEntries: all(TABLES.stripEntry).map(rowToStripEntry),
+    terminalBridges: all(TABLES.terminalBridge).map(rowToTerminalBridge),
+    cableTypes: all(TABLES.cableType).map(rowToCableType),
+    cables: all(TABLES.cable).map(rowToCable),
+    cableCores: all(TABLES.cableCore).map(rowToCableCore),
   };
 }
 
 // --- Schreiben --------------------------------------------------------------------------------
+
+/**
+ * Nicht verzögerbare eindeutige Indizes (Potenzialname; ab Schema 6 Klemmentyp-/Kabeltypname und das
+ * Device je Leiste bzw. Kabel). Werte, die gelöscht oder geändert werden, geben ihren Wert vor dem
+ * Schreiben frei, damit ein Tausch innerhalb eines ChangeSets gültig bleibt.
+ */
+const UNIQUE_COLUMNS = {
+  potential: { column: 'name', field: 'name' },
+  terminalType: { column: 'name', field: 'name' },
+  cableType: { column: 'name', field: 'name' },
+  terminalStrip: { column: 'device_id', field: 'deviceId' },
+  cable: { column: 'device_id', field: 'deviceId' },
+} as const;
 
 /** Vorbereitete Statements zum Schreiben von Änderungen (pro Sitzung einmal). */
 export class ChangeWriter {
@@ -544,16 +730,25 @@ export class ChangeWriter {
   }
 
   /**
-   * Schreibt alle Änderungen eines ChangeSets. Muss in einer Transaktion laufen. Der eindeutige Index
-   * `potential_by_name` ist nicht verzögerbar: Potenziale, die gelöscht oder umbenannt werden, geben
-   * ihren Namen deshalb zuerst frei (Tausch zweier Namen in einem ChangeSet ist gültig).
+   * Schreibt alle Änderungen eines ChangeSets. Muss in einer Transaktion laufen. Eindeutige Indizes
+   * (`UNIQUE_COLUMNS`) sind nicht verzögerbar: betroffene Zeilen geben ihren Wert deshalb zuerst frei
+   * (Tausch zweier Namen in einem ChangeSet ist gültig).
    */
   writeAll(changes: readonly EntityChange[]): void {
     for (const c of changes) {
-      if (c.kind !== 'potential' || c.before === null) continue;
-      if (c.after === null) this.remove('potential').run(c.id);
-      else if (c.after.name !== c.before.name) {
-        this.db.prepare('UPDATE potential SET name = ? WHERE id = ?').run(`\u0000${c.id}`, c.id);
+      const unique = UNIQUE_COLUMNS[c.kind as keyof typeof UNIQUE_COLUMNS] as
+        { readonly column: string; readonly field: string } | undefined;
+      if (unique === undefined || c.before === null) continue;
+      const kind = c.kind as keyof typeof UNIQUE_COLUMNS;
+      if (c.after === null) this.remove(kind).run(c.id);
+      else {
+        const before = (c.before as unknown as Record<string, unknown>)[unique.field];
+        const after = (c.after as unknown as Record<string, unknown>)[unique.field];
+        if (before !== after) {
+          this.db
+            .prepare(`UPDATE ${TABLES[kind].table} SET ${unique.column} = ? WHERE id = ?`)
+            .run(`\u0000${c.id}`, c.id);
+        }
       }
     }
     for (const c of changes) this.write(c);
@@ -597,6 +792,9 @@ export class ChangeWriter {
         break;
       case 'potential':
         this.upsert('potential').run(...potentialToParams(change.after));
+        break;
+      default:
+        this.upsert(change.kind).run(...terminalCableToParams(change.kind, change.after));
         break;
     }
   }

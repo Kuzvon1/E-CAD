@@ -486,6 +486,13 @@ function snapshotParts(state: DocumentState): Omit<DocumentSnapshot, 'sessionId'
     devices: [...state.devices.values()],
     projectSymbols: [...state.projectSymbols.values()],
     potentials: [...state.potentials.values()],
+    terminalTypes: [...state.terminalTypes.values()],
+    terminalStrips: [...state.terminalStrips.values()],
+    stripEntries: [...state.stripEntries.values()],
+    terminalBridges: [...state.terminalBridges.values()],
+    cableTypes: [...state.cableTypes.values()],
+    cables: [...state.cables.values()],
+    cableCores: [...state.cableCores.values()],
   };
 }
 

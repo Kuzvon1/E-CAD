@@ -283,7 +283,10 @@ export const DefaultTerminalSettings: TerminalSettings = {
  * - Klemmenfunktionen: je galvanischer Gruppe (`ResolveBridgedConnections`) ein Slot, Ebene = Position der
  *   Gruppe (1-basiert, Gruppen sortiert nach kleinster x-Position der Anschlüsse in der Definition, dann ID).
  *   Durchgangsklemme: 1 Slot (Ebene 1) mit beiden Anschlüssen; Doppelstockklemme: 2 Slots.
- *   Anschlüsse ohne Gruppe bilden je einen eigenen Slot (z. B. Klemme mit nur einem Anschluss).
+ *   Anschlüsse ohne Gruppe: liegen in einer Spalte (gleiche x-Position) ein oberer (`up`) und ein unterer
+ *   (`down`) Anschluss, bilden sie zusammen EINEN Slot (eine Klemmstelle, z. B. Sicherungsklemme ohne
+ *   Brücke, Ergänzung M5 T2); alle übrigen Anschlüsse ohne Gruppe bilden je einen eigenen Slot (z. B. Klemme
+ *   mit nur einem Anschluss).
  * - `plugPin`/`socketPin`: jeder Anschluss ein Slot (Ebene 1), Reihenfolge nach x, dann y, dann ID.
  *   Stecker 3-polig: 3 Slots → 3 verschiedene Pins.
  * - Andere Funktionen: keine Slots (Symbol kann keiner Leiste zugeordnet werden).

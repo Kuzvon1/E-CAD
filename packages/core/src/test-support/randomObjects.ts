@@ -33,10 +33,15 @@ export interface RandomObjectContext {
  * Objektarten ohne Verweise (Symbolinstanzen und Leitungsobjekte erzeugen `generatePerfSymbols`,
  * `generatePerfWires` und `generateRandomChangeSet`).
  */
-export type GraphicObjectKind = Exclude<PageObjectKind, 'symbol' | WiringPageObject['kind']>;
+export type GraphicObjectKind = Exclude<
+  PageObjectKind,
+  'symbol' | WiringPageObject['kind'] | 'cableDefinition'
+>;
 export const GraphicObjectKinds: readonly GraphicObjectKind[] = PageObjectKinds.filter(
   (k): k is GraphicObjectKind =>
-    k !== 'symbol' && !(WiringPageObjectKinds as readonly string[]).includes(k),
+    k !== 'symbol' &&
+    k !== 'cableDefinition' &&
+    !(WiringPageObjectKinds as readonly string[]).includes(k),
 );
 
 /** Erzeugt ein gültiges Zufallsobjekt der gewünschten Art innerhalb von `RandomArea`. */

@@ -22,6 +22,32 @@ import { objectDistance, objectIntersectsBox, type GeometryContext } from './hit
 import { snapCandidates, snapOnPolyline } from './snap';
 import { layoutConnector, layoutWire } from '../wiring/layout';
 import type { ConnectorObject, WireObject } from '../contracts/wiring';
+import type { CableDefinitionObject } from '../contracts/cables';
+import type { EntityChange } from '../contracts/changes';
+import { layoutCableDefinition } from '../terminalCable/cableDefinition';
+
+/** Kabel-Devices, deren Kabeldefinitionslinien von einer Kabel-/Ader-/Kabeltypänderung betroffen sind. */
+function cableDevicesOf(prev: DocumentState, next: DocumentState, c: EntityChange): Set<EntityId> {
+  const out = new Set<EntityId>();
+  const cableDevice = (s: DocumentState, cableId: EntityId): void => {
+    const cable = s.cables.get(cableId);
+    if (cable !== undefined) out.add(cable.deviceId);
+  };
+  if (c.kind === 'cable') {
+    if (c.before !== null) out.add(c.before.deviceId);
+    if (c.after !== null) out.add(c.after.deviceId);
+  } else if (c.kind === 'cableCore') {
+    for (const v of [c.before, c.after]) {
+      if (v === null) continue;
+      cableDevice(prev, v.cableId);
+      cableDevice(next, v.cableId);
+    }
+  } else if (c.kind === 'cableType') {
+    for (const cable of next.cables.values())
+      if (cable.cableTypeId === c.id) out.add(cable.deviceId);
+  }
+  return out;
+}
 
 interface PageIndex {
   readonly tree: SpatialIndex<EntityId>;
@@ -59,12 +85,15 @@ export function createPageQueries(
   const symbolLayout = createSymbolLayoutResolver(() => state, metrics, options.createFormatter);
   const wireLayout = (w: WireObject) => layoutWire(state, w, metrics);
   const connectorLayout = (c: ConnectorObject) => layoutConnector(state, c, metrics);
+  const cableDefinitionLayout = (o: CableDefinitionObject) =>
+    layoutCableDefinition(state, o, metrics);
   const geomCtx: GeometryContext = {
     metrics,
     layerLineWidth: layerWidth,
     symbolLayout,
     wireLayout,
     connectorLayout,
+    cableDefinitionLayout,
   };
   const boundsOf = (o: PageObject): Box =>
     getObjectBounds(o, metrics, {
@@ -72,6 +101,7 @@ export function createPageQueries(
       resolveSymbolLayout: symbolLayout,
       resolveWireLayout: wireLayout,
       resolveConnectorLayout: connectorLayout,
+      resolveCableDefinitionLayout: cableDefinitionLayout,
     });
 
   function pageIndex(pageId: EntityId): PageIndex {
@@ -301,6 +331,10 @@ export function createPageQueries(
           return;
         }
         if (c.kind === 'device') {
+          for (const oid of next.getCableDefinitionIds(c.id)) {
+            const pid = next.pageObjects.get(oid)?.pageId;
+            if (pid !== undefined) pages.delete(pid);
+          }
           for (const oid of new Set([
             ...prev.getDeviceObjectIds(c.id),
             ...next.getDeviceObjectIds(c.id),
@@ -352,6 +386,11 @@ export function createPageQueries(
           for (const wid of next.getAttachedWireIds(c.id)) dependents.add(wid);
         } else if (c.kind === 'potential') {
           for (const oid of next.getPotentialConnectorIds(c.id)) dependents.add(oid);
+        } else if (c.kind === 'cable' || c.kind === 'cableCore' || c.kind === 'cableType') {
+          // Beschriftung der Kabeldefinitionslinien (Typ, Kurzaufbau) hängt am Kabel
+          for (const deviceId of cableDevicesOf(prev, next, c)) {
+            for (const oid of next.getCableDefinitionIds(deviceId)) dependents.add(oid);
+          }
         }
       }
       for (const c of delta.changes) if (c.kind === 'pageObject') dependents.delete(c.id);

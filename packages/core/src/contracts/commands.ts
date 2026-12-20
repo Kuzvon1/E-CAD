@@ -12,6 +12,7 @@ import type {
 import type { EcadResult } from './errors';
 import type { DeviceModelStateExtension } from './deviceModel';
 import type { WireModelStateExtension } from './wireModel';
+import type { TerminalCableStateExtension } from './terminalCableModel';
 import type { Unsubscribe } from './ipc';
 import type { TitleBlockTemplate } from './titleBlock';
 
@@ -27,7 +28,8 @@ import type { TitleBlockTemplate } from './titleBlock';
  */
 
 /** Unveränderlicher Dokumentzustand im Speicher (Implementierung in core, z. B. Maps mit Strukturteilung). */
-export interface DocumentState extends DeviceModelStateExtension, WireModelStateExtension {
+export interface DocumentState
+  extends DeviceModelStateExtension, WireModelStateExtension, TerminalCableStateExtension {
   /** Lokale Revision: steigt mit jeder angewendeten Änderung (auch Transaktionsschritten). */
   readonly revision: number;
   readonly settings: ProjectSettings;

@@ -19,6 +19,15 @@ import { getOrderedPages } from '../titleblock/pageOrder';
 import type { PotentialDefinition } from '../contracts/wiring';
 import { checkSnapshotIntegrity } from './integrity';
 import { buildWiringIndex, type WiringIndex } from './wiringIndex';
+import type { Cable, CableCore, CableType } from '../contracts/cables';
+import type {
+  StripEntry,
+  StripEntryUsage,
+  TerminalBridge,
+  TerminalStrip,
+  TerminalType,
+} from '../contracts/terminals';
+import { buildTerminalCableIndex, type TerminalCableIndex } from './terminalCableIndex';
 
 /** Reihenfolge der Seitenobjekte: Layer.sortOrder, dann z, dann id (Zeichenreihenfolge). */
 export type PageIndex = ReadonlyMap<EntityId, readonly EntityId[]>;
@@ -38,6 +47,13 @@ export interface StateParts {
   readonly devices: ReadonlyMap<EntityId, Device>;
   readonly projectSymbols: ReadonlyMap<EntityId, ProjectSymbol>;
   readonly potentials: ReadonlyMap<EntityId, PotentialDefinition>;
+  readonly terminalTypes: ReadonlyMap<EntityId, TerminalType>;
+  readonly terminalStrips: ReadonlyMap<EntityId, TerminalStrip>;
+  readonly stripEntries: ReadonlyMap<EntityId, StripEntry>;
+  readonly terminalBridges: ReadonlyMap<EntityId, TerminalBridge>;
+  readonly cableTypes: ReadonlyMap<EntityId, CableType>;
+  readonly cables: ReadonlyMap<EntityId, Cable>;
+  readonly cableCores: ReadonlyMap<EntityId, CableCore>;
 }
 
 /**
@@ -62,6 +78,7 @@ const indexByState = new WeakMap<DocumentState, PageIndex>();
 const modelByState = new WeakMap<DocumentState, ModelIndex>();
 const rankByState = new WeakMap<DocumentState, ReadonlyMap<EntityId, number>>();
 const wiringByState = new WeakMap<DocumentState, WiringIndex>();
+const terminalByState = new WeakMap<DocumentState, TerminalCableIndex>();
 
 function pageRanks(state: DocumentState): ReadonlyMap<EntityId, number> {
   let ranks = rankByState.get(state);
@@ -78,9 +95,11 @@ export function makeState(
   index: PageIndex,
   model: ModelIndex,
   wiring: WiringIndex,
+  terminal: TerminalCableIndex,
 ): DocumentState {
   const sortedDeviceObjects = new Map<EntityId, readonly EntityId[]>();
   const sortedByPage = new Map<string, readonly EntityId[]>();
+  const usageCache = new Map<EntityId, readonly StripEntryUsage[]>();
   const byPage = (cacheKey: string, ids: readonly EntityId[] | undefined): readonly EntityId[] => {
     if (ids === undefined) return EMPTY_IDS;
     const cached = sortedByPage.get(cacheKey);
@@ -134,10 +153,58 @@ export function makeState(
       const id = wiring.potentialByName.get(name);
       return id === undefined ? undefined : parts.potentials.get(id);
     },
+    getStripByDevice(deviceId: EntityId): TerminalStrip | undefined {
+      const id = terminal.stripByDevice.get(deviceId);
+      return id === undefined ? undefined : parts.terminalStrips.get(id);
+    },
+    getStripEntryIds(stripId: EntityId): readonly EntityId[] {
+      return terminal.entriesByStrip.get(stripId) ?? EMPTY_IDS;
+    },
+    getStripBridgeIds(stripId: EntityId): readonly EntityId[] {
+      return terminal.bridgesByStrip.get(stripId) ?? EMPTY_IDS;
+    },
+    getStripEntryUsage(entryId: EntityId): readonly StripEntryUsage[] {
+      const cached = usageCache.get(entryId);
+      if (cached !== undefined) return cached;
+      const out: StripEntryUsage[] = [];
+      for (const objectId of byPage(`u\u0000${entryId}`, terminal.instancesByEntry.get(entryId))) {
+        const o = parts.pageObjects.get(objectId);
+        if (o?.kind !== 'symbol' || o.stripAssignments === undefined) continue;
+        const conns = Object.keys(o.stripAssignments).sort(cmpString);
+        for (const connectionId of conns) {
+          const ref = o.stripAssignments[connectionId];
+          if (ref?.entryId === entryId) out.push({ objectId, connectionId, level: ref.level });
+        }
+      }
+      usageCache.set(entryId, out);
+      return out;
+    },
+    getCableByDevice(deviceId: EntityId): Cable | undefined {
+      const id = terminal.cableByDevice.get(deviceId);
+      return id === undefined ? undefined : parts.cables.get(id);
+    },
+    getCableCoreIds(cableId: EntityId): readonly EntityId[] {
+      return terminal.coresByCable.get(cableId) ?? EMPTY_IDS;
+    },
+    getCoreWireIds(coreId: EntityId): readonly EntityId[] {
+      return terminal.wiresByCore.get(coreId) ?? EMPTY_IDS;
+    },
+    getCableDefinitionIds(deviceId: EntityId): readonly EntityId[] {
+      return byPage(`d\u0000${deviceId}`, terminal.cableDefinitionsByDevice.get(deviceId));
+    },
+    findTerminalTypeByName(name: string): TerminalType | undefined {
+      const id = terminal.terminalTypeByName.get(name);
+      return id === undefined ? undefined : parts.terminalTypes.get(id);
+    },
+    findCableTypeByName(name: string): CableType | undefined {
+      const id = terminal.cableTypeByName.get(name);
+      return id === undefined ? undefined : parts.cableTypes.get(id);
+    },
   };
   indexByState.set(state, index);
   modelByState.set(state, model);
   wiringByState.set(state, wiring);
+  terminalByState.set(state, terminal);
   return state;
 }
 
@@ -156,6 +223,15 @@ export function getWiringIndex(state: DocumentState): WiringIndex {
   if (known !== undefined) return known;
   const built = buildWiringIndex(state.pageObjects, state.potentials);
   wiringByState.set(state, built);
+  return built;
+}
+
+/** Klemmen-/Kabelindex eines Zustands; für fremde `DocumentState`-Implementierungen neu aufgebaut. */
+export function getTerminalCableIndex(state: DocumentState): TerminalCableIndex {
+  const known = terminalByState.get(state);
+  if (known !== undefined) return known;
+  const built = buildTerminalCableIndex(state);
+  terminalByState.set(state, built);
   return built;
 }
 
@@ -336,6 +412,13 @@ export function createDocumentState(snapshot: DocumentSnapshot): EcadResult<Docu
     devices: toMap(snapshot.devices, (d) => d.id),
     projectSymbols: toMap(snapshot.projectSymbols, (s) => s.id),
     potentials: toMap(snapshot.potentials, (p) => p.id),
+    terminalTypes: toMap(snapshot.terminalTypes, (t) => t.id),
+    terminalStrips: toMap(snapshot.terminalStrips, (t) => t.id),
+    stripEntries: toMap(snapshot.stripEntries, (e) => e.id),
+    terminalBridges: toMap(snapshot.terminalBridges, (b) => b.id),
+    cableTypes: toMap(snapshot.cableTypes, (t) => t.id),
+    cables: toMap(snapshot.cables, (c) => c.id),
+    cableCores: toMap(snapshot.cableCores, (c) => c.id),
   };
   const counts: [number, number][] = [
     [snapshot.properties.length, maps.properties.size],
@@ -347,6 +430,13 @@ export function createDocumentState(snapshot: DocumentSnapshot): EcadResult<Docu
     [snapshot.devices.length, maps.devices.size],
     [snapshot.projectSymbols.length, maps.projectSymbols.size],
     [snapshot.potentials.length, maps.potentials.size],
+    [snapshot.terminalTypes.length, maps.terminalTypes.size],
+    [snapshot.terminalStrips.length, maps.terminalStrips.size],
+    [snapshot.stripEntries.length, maps.stripEntries.size],
+    [snapshot.terminalBridges.length, maps.terminalBridges.size],
+    [snapshot.cableTypes.length, maps.cableTypes.size],
+    [snapshot.cables.length, maps.cables.size],
+    [snapshot.cableCores.length, maps.cableCores.size],
   ];
   if (counts.some(([a, b]) => a !== b)) {
     return err(
@@ -358,7 +448,8 @@ export function createDocumentState(snapshot: DocumentSnapshot): EcadResult<Docu
     );
   }
   const parts: StateParts = { revision: 0, settings: snapshot.settings, ...maps };
-  const checked = checkSnapshotIntegrity(parts, snapshot);
+  const terminalIndex = buildTerminalCableIndex(maps);
+  const checked = checkSnapshotIntegrity(parts, snapshot, terminalIndex);
   if (!checked.ok) return checked;
   return ok(
     makeState(
@@ -366,6 +457,7 @@ export function createDocumentState(snapshot: DocumentSnapshot): EcadResult<Docu
       buildPageIndex(maps.layers, maps.pageObjects),
       buildModelIndex(maps.pageObjects, maps.projectSymbols),
       buildWiringIndex(maps.pageObjects, maps.potentials),
+      terminalIndex,
     ),
   );
 }
@@ -393,5 +485,12 @@ export function toDocumentSnapshot(
     devices: sortedBy(state.devices),
     projectSymbols: sortedBy(state.projectSymbols),
     potentials: sortedBy(state.potentials),
+    terminalTypes: sortedBy(state.terminalTypes),
+    terminalStrips: sortedBy(state.terminalStrips),
+    stripEntries: sortedBy(state.stripEntries),
+    terminalBridges: sortedBy(state.terminalBridges),
+    cableTypes: sortedBy(state.cableTypes),
+    cables: sortedBy(state.cables),
+    cableCores: sortedBy(state.cableCores),
   };
 }

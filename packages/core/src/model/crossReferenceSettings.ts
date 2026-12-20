@@ -8,6 +8,7 @@ import {
 } from '../contracts/crossReference';
 import type { ProjectSettings } from '../contracts/document';
 import { asRec, bool, checkKeys, int, oneOf } from './primitives';
+import { normalizeReportSettings, normalizeTerminalSettings } from './terminalCableValidate';
 
 /**
  * `ProjectSettings.crossReferences` (ab Migration 5, ADR 0026).
@@ -126,16 +127,27 @@ export function normalizeCrossReferenceSettings(
 }
 
 /**
- * Ladetolerante Normalisierung der gelesenen Projekteinstellungen: nur die Gruppe `crossReferences`
- * wird ergänzt bzw. bereinigt, alles andere bleibt unverändert (und wird danach streng geprüft).
- * Kein Objekt → unverändert zurück (die strenge Prüfung meldet den Fehler).
+ * Ladetolerante Normalisierung der gelesenen Projekteinstellungen: die Gruppen `crossReferences` (M4),
+ * `terminals` und `reports` (M5, ADR 0031) werden ergänzt bzw. bereinigt, alles andere bleibt
+ * unverändert (und wird danach streng geprüft). Kein Objekt → unverändert zurück (die strenge Prüfung
+ * meldet den Fehler).
  */
 export function normalizeLoadedSettings(raw: unknown): NormalizedSettings<ProjectSettings> {
   if (!isRecord(raw)) return { value: raw as ProjectSettings, warnings: [] };
-  const n = normalizeCrossReferenceSettings(raw['crossReferences'], 'settings.crossReferences');
-  if (n.warnings.length === 0) return { value: raw as unknown as ProjectSettings, warnings: [] };
+  const x = normalizeCrossReferenceSettings(raw['crossReferences'], 'settings.crossReferences');
+  const t = normalizeTerminalSettings(raw['terminals'], 'settings.terminals');
+  const r = normalizeReportSettings(raw['reports'], 'settings.reports');
+  const warnings = [...x.warnings, ...t.warnings, ...r.warnings];
+  if (warnings.length === 0) return { value: raw as unknown as ProjectSettings, warnings: [] };
   return {
-    value: { ...(raw as unknown as ProjectSettings), crossReferences: n.value },
-    warnings: n.warnings,
+    value: {
+      ...(raw as unknown as ProjectSettings),
+      crossReferences:
+        x.warnings.length === 0 ? (raw['crossReferences'] as CrossReferenceSettings) : x.value,
+      terminals:
+        t.warnings.length === 0 ? (raw['terminals'] as ProjectSettings['terminals']) : t.value,
+      reports: r.warnings.length === 0 ? (raw['reports'] as ProjectSettings['reports']) : r.value,
+    },
+    warnings,
   };
 }

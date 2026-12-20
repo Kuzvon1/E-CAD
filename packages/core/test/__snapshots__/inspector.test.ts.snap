@@ -51,6 +51,10 @@ exports[`Eigenschaftenfenster: Sheets je Zielart > Snapshots je Objektart, Betri
                 "labelKey": "layers.builtin.connectors",
                 "value": "00000000-0000-4000-8000-000000000110",
               },
+              {
+                "labelKey": "layers.builtin.cables",
+                "value": "00000000-0000-4000-8000-000000000112",
+              },
             ],
             "readOnly": false,
             "type": "layer",
@@ -214,6 +218,10 @@ exports[`Eigenschaftenfenster: Sheets je Zielart > Snapshots je Objektart, Betri
               {
                 "labelKey": "layers.builtin.connectors",
                 "value": "00000000-0000-4000-8000-000000000110",
+              },
+              {
+                "labelKey": "layers.builtin.cables",
+                "value": "00000000-0000-4000-8000-000000000112",
               },
             ],
             "readOnly": false,
@@ -455,6 +463,10 @@ exports[`Eigenschaftenfenster: Sheets je Zielart > Snapshots je Objektart, Betri
                 "labelKey": "layers.builtin.connectors",
                 "value": "00000000-0000-4000-8000-000000000110",
               },
+              {
+                "labelKey": "layers.builtin.cables",
+                "value": "00000000-0000-4000-8000-000000000112",
+              },
             ],
             "readOnly": false,
             "type": "layer",
@@ -665,6 +677,10 @@ exports[`Eigenschaftenfenster: Sheets je Zielart > Snapshots je Objektart, Betri
               {
                 "labelKey": "layers.builtin.connectors",
                 "value": "00000000-0000-4000-8000-000000000110",
+              },
+              {
+                "labelKey": "layers.builtin.cables",
+                "value": "00000000-0000-4000-8000-000000000112",
               },
             ],
             "readOnly": false,
@@ -970,6 +986,10 @@ exports[`Eigenschaftenfenster: Sheets je Zielart > Snapshots je Objektart, Betri
                 "labelKey": "layers.builtin.connectors",
                 "value": "00000000-0000-4000-8000-000000000110",
               },
+              {
+                "labelKey": "layers.builtin.cables",
+                "value": "00000000-0000-4000-8000-000000000112",
+              },
             ],
             "readOnly": false,
             "type": "layer",
@@ -1107,6 +1127,10 @@ exports[`Eigenschaftenfenster: Sheets je Zielart > Snapshots je Objektart, Betri
               {
                 "labelKey": "layers.builtin.connectors",
                 "value": "00000000-0000-4000-8000-000000000110",
+              },
+              {
+                "labelKey": "layers.builtin.cables",
+                "value": "00000000-0000-4000-8000-000000000112",
               },
             ],
             "readOnly": false,
@@ -1268,6 +1292,10 @@ exports[`Eigenschaftenfenster: Sheets je Zielart > Snapshots je Objektart, Betri
               {
                 "labelKey": "layers.builtin.connectors",
                 "value": "00000000-0000-4000-8000-000000000110",
+              },
+              {
+                "labelKey": "layers.builtin.cables",
+                "value": "00000000-0000-4000-8000-000000000112",
               },
             ],
             "readOnly": false,
@@ -1549,6 +1577,10 @@ exports[`Eigenschaftenfenster: Sheets je Zielart > Snapshots je Objektart, Betri
               {
                 "labelKey": "layers.builtin.connectors",
                 "value": "00000000-0000-4000-8000-000000000110",
+              },
+              {
+                "labelKey": "layers.builtin.cables",
+                "value": "00000000-0000-4000-8000-000000000112",
               },
             ],
             "readOnly": false,

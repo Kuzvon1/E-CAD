@@ -67,6 +67,12 @@ import {
   checkWireSettings,
 } from './wiringValidate';
 import { checkCrossReferenceSettings } from './crossReferenceSettings';
+import {
+  checkCableDefinitionFields,
+  checkReportSettings,
+  checkStripAssignmentsShape,
+  checkTerminalSettings,
+} from './terminalCableValidate';
 
 export { IdPattern, ValidationFailure, invalidChange, validationResult };
 
@@ -106,6 +112,8 @@ export function checkSettings(value: unknown, field = 'settings'): void {
       'designation',
       'wires',
       'crossReferences',
+      'terminals',
+      'reports',
     ],
     field,
   );
@@ -123,6 +131,8 @@ export function checkSettings(value: unknown, field = 'settings'): void {
   checkDesignationSettings(r['designation'], `${field}.designation`);
   checkWireSettings(r['wires'], `${field}.wires`);
   checkCrossReferenceSettings(r['crossReferences'], `${field}.crossReferences`);
+  checkTerminalSettings(r['terminals'], `${field}.terminals`);
+  checkReportSettings(r['reports'], `${field}.reports`);
 }
 
 /** Kennzeichen-Einstellungen (`ProjectSettings.designation`, ab Migration 3). */
@@ -385,7 +395,12 @@ export function checkPageObject(value: unknown, field = 'pageObject'): void {
         'mirrored',
         'connectionNames',
         'textPlacements',
+        // M5: optional, fehlt = keine Leistenzuordnung (`undefined` zählt wie „fehlt“)
+        ...(r['stripAssignments'] === undefined ? [] : ['stripAssignments']),
       ]);
+      if (r['stripAssignments'] !== undefined) {
+        checkStripAssignmentsShape(r['stripAssignments'], `${field}.stripAssignments`);
+      }
       id(r['symbolId'], `${field}.symbolId`);
       idOrNull(r['deviceId'], `${field}.deviceId`);
       oneOf(r['role'], DeviceRoles, `${field}.role`);
@@ -417,8 +432,19 @@ export function checkPageObject(value: unknown, field = 'pageObject'): void {
       break;
     }
     case 'wire':
-      base(['from', 'to', 'vertices', 'routing', 'attributes', 'stroke', 'label']);
+      base([
+        'from',
+        'to',
+        'vertices',
+        'routing',
+        'attributes',
+        'stroke',
+        'label',
+        // M5: optional, fehlt = keine Kabelader
+        ...(r['cableCoreId'] === undefined ? [] : ['cableCoreId']),
+      ]);
       checkWireFields(r, field);
+      if (r['cableCoreId'] !== undefined) id(r['cableCoreId'], `${field}.cableCoreId`);
       break;
     case 'junction':
       base(['position', 'style']);
@@ -431,6 +457,10 @@ export function checkPageObject(value: unknown, field = 'pageObject'): void {
     case 'continuation':
       base(['position', 'name', 'direction', 'label']);
       checkContinuationFields(r, field);
+      break;
+    case 'cableDefinition':
+      base(['deviceId', 'start', 'end', 'label']);
+      checkCableDefinitionFields(r, field);
       break;
     default:
       fail('invalidEnum', `${field}.kind`);

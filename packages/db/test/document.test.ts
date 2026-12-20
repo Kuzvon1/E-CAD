@@ -9,6 +9,8 @@ import {
   DefaultWireSettings,
   DefaultCrossReferenceSettings,
   DefaultProjectSettings,
+  DefaultReportSettings,
+  DefaultTerminalSettings,
   canonicalJson,
   createDocumentState,
   applyChangeSet,
@@ -55,9 +57,25 @@ afterEach(async () => {
   await removeDir(root);
 });
 
-/** Schnappschuss ohne sitzungsabhängige Felder, kanonisch serialisiert. */
+/** Tabellen ab Schema 6 (Migration 6 legt sie leer an; ältere Snapshot-JSON-Dateien kennen sie nicht). */
+const TerminalCableArrays = [
+  'terminalTypes',
+  'terminalStrips',
+  'stripEntries',
+  'terminalBridges',
+  'cableTypes',
+  'cables',
+  'cableCores',
+] as const;
+
+/**
+ * Schnappschuss ohne sitzungsabhängige Felder, kanonisch serialisiert. Fehlende Klemmen-/Kabeltabellen
+ * (eingefrorene Snapshot-JSON bis v5) zählen als leer.
+ */
 function normalized(snapshot: DocumentSnapshot): string {
-  return canonicalJson({ ...snapshot, sessionId: '', revision: 0 });
+  const filled: Record<string, unknown> = { ...snapshot, sessionId: '', revision: 0 };
+  for (const k of TerminalCableArrays) filled[k] ??= [];
+  return canonicalJson(filled);
 }
 
 async function loaded(session: ProjectDocumentSession): Promise<DocumentSnapshot> {
@@ -99,6 +117,13 @@ function diffChangeSet(base: DocumentSnapshot, target: DocumentSnapshot): Change
     ['device', base.devices, target.devices, (e: { id: string }) => e.id],
     ['projectSymbol', base.projectSymbols, target.projectSymbols, (e: { id: string }) => e.id],
     ['potential', base.potentials, target.potentials, (e: { id: string }) => e.id],
+    ['terminalType', base.terminalTypes, target.terminalTypes, (e: { id: string }) => e.id],
+    ['terminalStrip', base.terminalStrips, target.terminalStrips, (e: { id: string }) => e.id],
+    ['stripEntry', base.stripEntries, target.stripEntries, (e: { id: string }) => e.id],
+    ['terminalBridge', base.terminalBridges, target.terminalBridges, (e: { id: string }) => e.id],
+    ['cableType', base.cableTypes, target.cableTypes, (e: { id: string }) => e.id],
+    ['cable', base.cables, target.cables, (e: { id: string }) => e.id],
+    ['cableCore', base.cableCores, target.cableCores, (e: { id: string }) => e.id],
   ] as const;
   for (const [kind, a, b, key] of pairs) {
     const before = new Map<string, unknown>(
@@ -134,7 +159,7 @@ describe('Migration v1 -> aktuell', () => {
     await copyFile(v1Fixture, path);
     const original = await readFile(path);
     const { session, migration } = await openSession(path);
-    expect(migration).toMatchObject({ fromVersion: 1, toVersion: 5 });
+    expect(migration).toMatchObject({ fromVersion: 1, toVersion: 6 });
     const info = await session.getInfo();
     expect(info.ok && info.value).toMatchObject({
       projectId: '00000000-0000-4000-8000-000000000001',
@@ -147,6 +172,7 @@ describe('Migration v1 -> aktuell', () => {
     expect(snapshot.pageObjects).toEqual([]);
     expect(snapshot.settings).toEqual(DefaultProjectSettings);
     expect(snapshot.layers.map((l) => l.builtinKey).sort()).toEqual([
+      'cables',
       'connectionNames',
       'connectors',
       'crossReferences',
@@ -168,7 +194,7 @@ describe('Migration v1 -> aktuell', () => {
     const saved = await session.save();
     expect(saved.ok && saved.value.backupPath).toBe(join(root, 'alt.v1-backup.ecad'));
     expect(await readFile(join(root, 'alt.v1-backup.ecad'))).toEqual(original);
-    expect(inspectDb(path).userVersion).toBe(5);
+    expect(inspectDb(path).userVersion).toBe(6);
     await session.close();
   });
 });
@@ -560,7 +586,7 @@ describe('createFromTemplate', () => {
     const store = createProjectStore(storeOptions(root));
     const ok = await store.createFromTemplate(v1Fixture, { name: 'Aus v1' });
     if (!ok.ok) throw new Error('createFromTemplate');
-    expect(ok.value.getSchemaVersion()).toBe(5);
+    expect(ok.value.getSchemaVersion()).toBe(6);
     await ok.value.close();
     const missing = await store.createFromTemplate(join(root, 'nix.ecad'), { name: 'x' });
     expect(!missing.ok && missing.error.code).toBe('FILE_NOT_FOUND');
@@ -574,12 +600,13 @@ describe('Fixture schema-v2 (eingefroren)', () => {
     const path = join(root, 'v2.ecad');
     await copyFile(v2Fixture, path);
     const { session, migration } = await openSession(path);
-    expect(migration).toMatchObject({ fromVersion: 2, toVersion: 5 });
+    expect(migration).toMatchObject({ fromVersion: 2, toVersion: 6 });
     expect(migration).toMatchObject({
       applied: [
         { version: 3, name: 'devices_and_symbols' },
         { version: 4, name: 'wires_and_potentials' },
         { version: 5, name: 'cross_references' },
+        { version: 6, name: 'terminals_and_cables' },
       ],
     });
     const expected = JSON.parse(
@@ -588,7 +615,7 @@ describe('Fixture schema-v2 (eingefroren)', () => {
     // Objekte kanonisch identisch; Migration 3–5 ergänzen nur Layer, Einstellungen und leere Tabellen.
     const actual = await loaded(session);
     const empty = buildEmptySnapshot();
-    expect(actual.layers).toHaveLength(expected.layers.length + 7);
+    expect(actual.layers).toHaveLength(expected.layers.length + 8);
     expect(normalized({ ...actual, layers: [], settings: expected.settings })).toBe(
       normalized({
         ...expected,
@@ -611,35 +638,38 @@ describe('Fixture schema-v2 (eingefroren)', () => {
       designation: DefaultDesignationSettings,
       wires: DefaultWireSettings,
       crossReferences: DefaultCrossReferenceSettings,
+      terminals: DefaultTerminalSettings,
+      reports: DefaultReportSettings,
     });
     expect(inspectDb(v2Fixture).userVersion).toBe(2);
     await session.close();
   });
 
-  it('v2 -> v5: Objekte bleiben kanonisch identisch, Backup beim Speichern', async () => {
+  it('v2 -> v6: Objekte bleiben kanonisch identisch, Backup beim Speichern', async () => {
     const path = join(root, 'v2b.ecad');
     await copyFile(v2Fixture, path);
     const original = await readFile(path);
     const { session, migration } = await openSession(path);
-    expect(migration).toMatchObject({ fromVersion: 2, toVersion: 5 });
+    expect(migration).toMatchObject({ fromVersion: 2, toVersion: 6 });
     const saved = await session.save();
     expect(saved.ok && saved.value.backupPath).toBe(join(root, 'v2b.v2-backup.ecad'));
     expect(await readFile(join(root, 'v2b.v2-backup.ecad'))).toEqual(original);
-    expect(inspectDb(path).userVersion).toBe(5);
+    expect(inspectDb(path).userVersion).toBe(6);
     await session.close();
   });
 
-  it('Fixture schema-v3 (eingefroren) -> v5: Bericht, Objekte kanonisch gleich, 11 Layer, Backup', async () => {
+  it('Fixture schema-v3 (eingefroren) -> v6: Bericht, Objekte kanonisch gleich, 12 Layer, Backup', async () => {
     const path = join(root, 'v3.ecad');
     await copyFile(v3Fixture, path);
     const original = await readFile(path);
     const { session, migration } = await openSession(path);
     expect(migration).toMatchObject({
       fromVersion: 3,
-      toVersion: 5,
+      toVersion: 6,
       applied: [
         { version: 4, name: 'wires_and_potentials' },
         { version: 5, name: 'cross_references' },
+        { version: 6, name: 'terminals_and_cables' },
       ],
     });
     const expected = JSON.parse(
@@ -650,7 +680,7 @@ describe('Fixture schema-v2 (eingefroren)', () => {
     // Migration 4 und 5 ergänzen nur vier Layer, settings.wires/crossReferences und die leere Tabelle potential.
     const actual = await loaded(session);
     const empty = buildEmptySnapshot();
-    expect(actual.layers).toHaveLength(11);
+    expect(actual.layers).toHaveLength(12);
     expect(actual.settings.wires).toEqual(DefaultWireSettings);
     expect(actual.potentials).toEqual([]);
     expect(normalized({ ...actual, layers: [], settings: expected.settings })).toBe(
@@ -666,12 +696,14 @@ describe('Fixture schema-v2 (eingefroren)', () => {
       ...expected.settings,
       wires: DefaultWireSettings,
       crossReferences: DefaultCrossReferenceSettings,
+      terminals: DefaultTerminalSettings,
+      reports: DefaultReportSettings,
     });
     expect(inspectDb(v3Fixture).userVersion).toBe(3);
     const saved = await session.save();
     expect(saved.ok && saved.value.backupPath).toBe(join(root, 'v3.v3-backup.ecad'));
     expect(await readFile(join(root, 'v3.v3-backup.ecad'))).toEqual(original);
-    expect(inspectDb(path).userVersion).toBe(5);
+    expect(inspectDb(path).userVersion).toBe(6);
     await session.close();
   });
 
@@ -947,15 +979,18 @@ describe('Leitungen und Potenziale (Schema v4)', () => {
     expect(await readFile(path)).toEqual(before);
   });
 
-  it('Fixture schema-v4 (eingefroren) -> v5: Bericht, Objekte kanonisch gleich, 11 Layer, Backup', async () => {
+  it('Fixture schema-v4 (eingefroren) -> v6: Bericht, Objekte kanonisch gleich, 12 Layer, Backup', async () => {
     const path = join(root, 'v4.ecad');
     await copyFile(v4Fixture, path);
     const original = await readFile(path);
     const { session, migration } = await openSession(path);
     expect(migration).toMatchObject({
       fromVersion: 4,
-      toVersion: 5,
-      applied: [{ version: 5, name: 'cross_references' }],
+      toVersion: 6,
+      applied: [
+        { version: 5, name: 'cross_references' },
+        { version: 6, name: 'terminals_and_cables' },
+      ],
     });
     const expected = JSON.parse(
       await readFile(join(fixtures, 'schema-v4.snapshot.json'), 'utf8'),
@@ -964,13 +999,15 @@ describe('Leitungen und Potenziale (Schema v4)', () => {
     for (const kind of ['wire', 'junction', 'potentialConnector', 'continuation'] as const) {
       expect(expected.pageObjects.some((o) => o.kind === kind)).toBe(true);
     }
-    // Migration 5 ergänzt nur den Layer crossReferences und settings.crossReferences.
+    // Migration 5 und 6 ergänzen nur die Layer crossReferences/cables, Einstellungen und leere Tabellen.
     const actual = await loaded(session);
     const empty = buildEmptySnapshot();
-    expect(actual.layers).toHaveLength(11);
+    expect(actual.layers).toHaveLength(12);
     expect(actual.settings).toEqual({
       ...expected.settings,
       crossReferences: DefaultCrossReferenceSettings,
+      terminals: DefaultTerminalSettings,
+      reports: DefaultReportSettings,
     });
     expect(normalized({ ...actual, layers: [], settings: expected.settings })).toBe(
       normalized({ ...expected, layers: [] }),
@@ -979,7 +1016,7 @@ describe('Leitungen und Potenziale (Schema v4)', () => {
       expected.layers,
     );
     expect(actual.layers.filter((l) => !expected.layers.some((e) => e.id === l.id))).toEqual(
-      empty.layers.filter((l) => l.builtinKey === 'crossReferences'),
+      empty.layers.filter((l) => l.builtinKey === 'crossReferences' || l.builtinKey === 'cables'),
     );
     // Die eingefrorene Fixture entspricht weiterhin dem Golden-Dokument aus core.
     expect(normalized({ ...actual, settings: expected.settings })).toBe(
@@ -990,7 +1027,7 @@ describe('Leitungen und Potenziale (Schema v4)', () => {
     const saved = await session.save();
     expect(saved.ok && saved.value.backupPath).toBe(join(root, 'v4.v4-backup.ecad'));
     expect(await readFile(join(root, 'v4.v4-backup.ecad'))).toEqual(original);
-    expect(inspectDb(path).userVersion).toBe(5);
+    expect(inspectDb(path).userVersion).toBe(6);
     await session.close();
   });
 });
@@ -998,30 +1035,60 @@ describe('Leitungen und Potenziale (Schema v4)', () => {
 describe('Querverweise (Schema v5, M4)', () => {
   const v5Fixture = join(fixtures, 'schema-v5.ecad');
 
-  it('Neu: 11 Layer inkl. crossReferences, settings.crossReferences = Standard', async () => {
+  it('Neu: Layer crossReferences, settings.crossReferences = Standard', async () => {
     const session = await newSession();
     const snapshot = await loaded(session);
-    expect(snapshot.layers).toHaveLength(11);
+    expect(snapshot.layers).toHaveLength(12);
     expect(snapshot.layers.find((l) => l.builtinKey === 'crossReferences')).toEqual(
       buildEmptySnapshot().layers.find((l) => l.builtinKey === 'crossReferences'),
     );
     expect(snapshot.settings.crossReferences).toEqual(DefaultCrossReferenceSettings);
-    expect(session.getSchemaVersion()).toBe(5);
+    expect(session.getSchemaVersion()).toBe(6);
     await session.close();
   });
 
-  it('Fixture schema-v5 (eingefroren): öffnet ohne Migration, Snapshot-JSON stimmt', async () => {
+  it('Fixture schema-v5 (eingefroren) -> v6: Objekte kanonisch gleich, Einstellungen Standard, Backup', async () => {
     const path = join(root, 'v5.ecad');
     await copyFile(v5Fixture, path);
+    const original = await readFile(path);
     const { session, migration } = await openSession(path);
-    expect(migration).toBeNull();
+    expect(migration).toMatchObject({
+      fromVersion: 5,
+      toVersion: 6,
+      applied: [{ version: 6, name: 'terminals_and_cables' }],
+    });
     const expected = JSON.parse(
       await readFile(join(fixtures, 'schema-v5.snapshot.json'), 'utf8'),
     ) as DocumentSnapshot;
-    expect(normalized(await loaded(session))).toBe(normalized(expected));
-    // Die eingefrorene Fixture entspricht weiterhin dem Golden-Dokument aus core.
-    expect(normalized(expected)).toBe(normalized(buildGoldenCrossReferenceDocument()));
+    const actual = await loaded(session);
+    expect(actual.layers).toHaveLength(12);
+    expect(actual.settings).toEqual({
+      ...expected.settings,
+      terminals: DefaultTerminalSettings,
+      reports: DefaultReportSettings,
+    });
+    expect(normalized({ ...actual, settings: expected.settings })).toBe(
+      normalized({
+        ...expected,
+        layers: [
+          ...expected.layers,
+          ...buildEmptySnapshot().layers.filter((l) => l.builtinKey === 'cables'),
+        ].sort((a, b) => (a.id < b.id ? -1 : 1)),
+      }),
+    );
+    // Die eingefrorene Fixture entspricht weiterhin dem Golden-Dokument aus core (bis auf v6-Ergänzungen).
+    expect(normalized({ ...actual, settings: expected.settings, layers: [] })).toBe(
+      normalized({
+        ...buildGoldenCrossReferenceDocument(),
+        settings: expected.settings,
+        layers: [],
+      }),
+    );
     expect(inspectDb(v5Fixture).userVersion).toBe(5);
+    const saved = await session.save();
+    expect(saved.ok && saved.value.backupPath).toBe(join(root, 'v5.v5-backup.ecad'));
+    expect(await readFile(join(root, 'v5.v5-backup.ecad'))).toEqual(original);
+    expect(inspectDb(path).userVersion).toBe(6);
     await session.close();
   });
 

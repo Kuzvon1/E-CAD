@@ -138,6 +138,13 @@ describe('Property-Tests (fester Seed, 1 000 ChangeSets)', () => {
             devices: [...state.devices.values()],
             projectSymbols: [...state.projectSymbols.values()],
             potentials: [...state.potentials.values()],
+            terminalTypes: [],
+            terminalStrips: [],
+            stripEntries: [],
+            terminalBridges: [],
+            cableTypes: [],
+            cables: [],
+            cableCores: [],
           }),
         );
         for (const pageId of state.pages.keys()) {

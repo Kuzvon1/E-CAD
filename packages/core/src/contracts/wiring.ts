@@ -189,6 +189,8 @@ export interface WireObject extends PageObjectBase {
   readonly stroke: StrokeStyle;
   /** `null` = Standardlage, sichtbar (wenn Nummer nicht leer). */
   readonly label: WireLabelPlacement | null;
+  /** Kabelader, über die die Leitung geführt wird (M5, cables.ts). Fehlt = keine Ader. */
+  readonly cableCoreId?: EntityId;
 }
 
 /**

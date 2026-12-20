@@ -13,3 +13,6 @@ export * from './wiringReferences';
 export * from './wiringValidate';
 export * from './loadTolerance';
 export * from './crossReferenceSettings';
+export * from './terminalCableIndex';
+export * from './terminalCableReferences';
+export * from './terminalCableValidate';

@@ -36,6 +36,17 @@ import { JunctionLimits, PotentialLimits, WireLimits } from '../contracts/wiring
 import { checkPotential } from './wiringValidate';
 import { checkWireReferences } from './wiringReferences';
 import { wireTargets } from './wiringIndex';
+import type { TerminalCableIndex } from './terminalCableIndex';
+import { checkAllTerminalCable } from './terminalCableReferences';
+import {
+  checkCable,
+  checkCableCore,
+  checkCableType,
+  checkStripEntry,
+  checkTerminalBridge,
+  checkTerminalStrip,
+  checkTerminalType,
+} from './terminalCableValidate';
 
 /** Schlüssel für Seitennummer-Eindeutigkeit je (Funktion, Ort). */
 export function pageNumberKey(page: {
@@ -76,6 +87,7 @@ export function checkNodeAncestry(
 export function checkSnapshotIntegrity(
   parts: StateParts,
   snapshot: DocumentSnapshot,
+  terminalIndex: TerminalCableIndex,
 ): EcadResult<void> {
   try {
     checkSettings(parts.settings);
@@ -84,6 +96,12 @@ export function checkSnapshotIntegrity(
       !parts.titleBlockTemplates.has(parts.settings.defaultTemplateId)
     ) {
       throw new ValidationFailure('unknownReference', 'settings.defaultTemplateId');
+    }
+    if (
+      parts.settings.reports.templateId !== null &&
+      !parts.titleBlockTemplates.has(parts.settings.reports.templateId)
+    ) {
+      throw new ValidationFailure('unknownReference', 'settings.reports.templateId');
     }
     if (snapshot.properties.length > PropertyLimits.maxProperties)
       throw new ValidationFailure('tooMany', 'properties');
@@ -221,6 +239,15 @@ export function checkSnapshotIntegrity(
           throw new ValidationFailure('unknownReference', 'pageObject.potentialId');
       }
     }
+    // Klemmen, Stecker, Kabel (M5): Entitäten, dann Referenzen und Zuordnungen
+    for (const t of parts.terminalTypes.values()) checkTerminalType(t);
+    for (const s of parts.terminalStrips.values()) checkTerminalStrip(s);
+    for (const e of parts.stripEntries.values()) checkStripEntry(e);
+    for (const b of parts.terminalBridges.values()) checkTerminalBridge(b);
+    for (const t of parts.cableTypes.values()) checkCableType(t);
+    for (const c of parts.cables.values()) checkCable(c);
+    for (const c of parts.cableCores.values()) checkCableCore(c);
+    checkAllTerminalCable(parts, terminalIndex);
     return ok(undefined);
   } catch (e) {
     if (e instanceof ValidationFailure) return err(invalidChange(e.reason, e.field));

@@ -4,6 +4,7 @@ import type { EcadResult } from './errors';
 import type { AngleMdeg, Coord, Point } from './geometry';
 import type { Unsubscribe } from './ipc';
 import type { SymbolConnectivityFields } from './wiring';
+import { TerminalCableSymbolTextSources } from './terminalCableModel';
 
 /**
  * Symbolformat M2 (docs/adr/0014-symbolformat-und-speicherung.md).
@@ -213,6 +214,7 @@ export const SymbolTextSources = [
   'device.designation',
   'device.description',
   'crossReference',
+  ...TerminalCableSymbolTextSources,
 ] as const;
 export type SymbolFixedTextSource = (typeof SymbolTextSources)[number];
 export type SymbolTextSource = SymbolFixedTextSource | `device.property.${string}`;

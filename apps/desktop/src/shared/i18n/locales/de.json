@@ -255,7 +255,8 @@
     "updatePotential": "Potenzial ändern",
     "deletePotentials": "Potenziale löschen",
     "numberWires": "Leitungen nummerieren",
-    "removeWireNumbers": "Leitungsnummern entfernen"
+    "removeWireNumbers": "Leitungsnummern entfernen",
+    "placeCableDefinition": "Kabeldefinitionslinie zeichnen"
   },
   "pageKinds": {
     "schematic": "Schaltplan",
@@ -424,7 +425,8 @@
       "wires": "Leitungen",
       "wireLabels": "Leitungsbeschriftung",
       "connectors": "Verbinder",
-      "crossReferences": "Querverweise"
+      "crossReferences": "Querverweise",
+      "cables": "Kabel"
     }
   },
   "titleBlock": {
@@ -777,7 +779,31 @@
     "invalidNumberingSettings": "Die Nummerierungseinstellungen sind ungültig.",
     "wireNumberTooLong": "Die Leitungsnummer „{{number}}“ ist länger als {{max}} Zeichen. Bitte die Vorlage kürzen.",
     "wireNumberRangeExhausted": "Der Zähler der Leitungsnummern ist erschöpft (höchstens 999999).",
-    "wireNumberCollision": "Die Leitungsnummer „{{number}}“ ist bereits an einer Leitung eines anderen Netzes vergeben. Bitte diese Nummer ändern oder mit „alle ersetzen“ nummerieren."
+    "wireNumberCollision": "Die Leitungsnummer „{{number}}“ ist bereits an einer Leitung eines anderen Netzes vergeben. Bitte diese Nummer ändern oder mit „alle ersetzen“ nummerieren.",
+    "duplicateStrip": "Das Betriebsmittel hat bereits eine Klemmenleiste bzw. einen Steckverbinder.",
+    "deviceIsCable": "Das Betriebsmittel ist bereits ein Kabel.",
+    "inUse": "Das Element wird noch verwendet.",
+    "entryKindMismatch": "Die Eintragsart passt nicht zur Leistenart.",
+    "duplicateEntryName": "Der Name ist in dieser Leiste bereits vergeben.",
+    "bridgeOverlap": "Die Brücke überschneidet sich mit einer anderen Brücke derselben Ebene.",
+    "bridgeEntryMismatch": "Eine Brücke darf nur Klemmen derselben Leiste verbinden.",
+    "levelOutOfRange": "Die Ebene liegt außerhalb der Ebenen der Klemme.",
+    "levelCountMismatch": "Die Ebenenzahl passt nicht zum Klemmentyp.",
+    "notStripSymbol": "Dieses Symbol kann keiner Klemme bzw. keinem Pin zugeordnet werden.",
+    "incompleteAssignment": "Die Zuordnung ist unvollständig.",
+    "slotMismatch": "Die Anschlüsse einer Klemmenebene müssen demselben Eintrag zugeordnet sein.",
+    "levelMismatch": "Die Ebene der Zuordnung passt nicht zum Symbol.",
+    "duplicatePin": "Der Eintrag ist bereits durch eine andere Darstellung belegt.",
+    "stripDeviceMismatch": "Symbol und Leiste gehören zu verschiedenen Betriebsmitteln.",
+    "duplicateCable": "Das Betriebsmittel hat bereits ein Kabel.",
+    "deviceIsStrip": "Das Betriebsmittel ist bereits eine Klemmenleiste bzw. ein Steckverbinder.",
+    "duplicateCoreDesignation": "Die Aderbezeichnung ist in diesem Kabel bereits vergeben.",
+    "cableRequired": "Das Betriebsmittel ist kein Kabel.",
+    "duplicateName": "Der Name ist bereits vergeben.",
+    "tooFew": "Zu wenige Einträge.",
+    "notSorted": "Die Einträge sind nicht sortiert.",
+    "degenerateLine": "Anfangs- und Endpunkt der Linie sind gleich.",
+    "emptyObject": "Ein leeres Objekt ist nicht zulässig."
   },
   "functions": {
     "earth": "Erde",
@@ -895,7 +921,8 @@
       "wire": "Leitung",
       "junction": "Knoten",
       "potentialConnector": "Potenzialverbinder",
-      "continuation": "Unterbrechungsstelle"
+      "continuation": "Unterbrechungsstelle",
+      "cableDefinition": "Kabeldefinitionslinie"
     },
     "group": {
       "general": "Allgemein",
