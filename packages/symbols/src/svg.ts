@@ -25,6 +25,14 @@ const INK = '#000000';
 const CONNECTION_COLOR = '#cc0000';
 const SLOT_COLOR = '#888888';
 
+/**
+ * Gezeichnete Textplatzhalter. Der Querverweis-Platzhalter (Quelle `crossReference`, M4/ADR 0026) legt nur
+ * die Lage des berechneten Querverweises fest; wie in core `layoutSymbolInstance` wird er nicht gezeichnet
+ * und zählt nicht zum Hüllkörper (Golden-Dateien bleiben unverändert).
+ */
+const drawnTextSlots = (def: SymbolDefinition): SymbolDefinition['textSlots'] =>
+  def.textSlots.filter((s) => s.source !== 'crossReference');
+
 function num(n: number): string {
   const r = Math.round(n * 100) / 100;
   return String(Object.is(r, -0) ? 0 : r);
@@ -129,7 +137,7 @@ export function symbolBounds(def: SymbolDefinition, includeTextSlots = false): S
     }
   }
   for (const c of def.connections) add(c.position.x, c.position.y);
-  if (includeTextSlots) for (const s of def.textSlots) addBox(textBox(s, s.key));
+  if (includeTextSlots) for (const s of drawnTextSlots(def)) addBox(textBox(s, s.key));
   if (!Number.isFinite(minX)) return { minX: 0, minY: 0, maxX: 0, maxY: 0 };
   return { minX, minY, maxX, maxY };
 }
@@ -205,7 +213,7 @@ export function symbolSvgElements(def: SymbolDefinition, options: SymbolSvgOptio
   }
   if (options.showTextSlots ?? true) {
     out.push(`<g fill="${SLOT_COLOR}">`);
-    for (const s of def.textSlots) out.push('  ' + textElement(s, s.key, SLOT_COLOR));
+    for (const s of drawnTextSlots(def)) out.push('  ' + textElement(s, s.key, SLOT_COLOR));
     out.push('</g>');
   }
   return out;

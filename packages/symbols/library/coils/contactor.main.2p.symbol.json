@@ -189,7 +189,7 @@
     "en": "Contactor main contacts, 2-pole"
   },
   "representation": "multiLine",
-  "revision": 1,
+  "revision": 2,
   "textSlots": [
     {
       "hAlign": "right",
@@ -215,6 +215,19 @@
       },
       "rotation": 0,
       "source": "device.description",
+      "vAlign": "middle"
+    },
+    {
+      "hAlign": "left",
+      "height": 200,
+      "keepUpright": true,
+      "key": "crossReference",
+      "position": {
+        "x": 1150,
+        "y": 600
+      },
+      "rotation": 0,
+      "source": "crossReference",
       "vAlign": "middle"
     }
   ]

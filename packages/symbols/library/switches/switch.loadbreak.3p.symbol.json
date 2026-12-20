@@ -62,6 +62,7 @@
       }
     }
   ],
+  "contactKind": "NO",
   "description": {
     "de": "Lasttrennschalter, 3-polig, allpolige Darstellung.",
     "en": "Load break switch, 3-pole, multi-line representation."
@@ -324,7 +325,7 @@
     "en": "Load break switch, 3-pole"
   },
   "representation": "multiLine",
-  "revision": 2,
+  "revision": 3,
   "textSlots": [
     {
       "hAlign": "right",
@@ -350,6 +351,19 @@
       },
       "rotation": 0,
       "source": "device.description",
+      "vAlign": "middle"
+    },
+    {
+      "hAlign": "left",
+      "height": 200,
+      "keepUpright": true,
+      "key": "crossReference",
+      "position": {
+        "x": 1800,
+        "y": 600
+      },
+      "rotation": 0,
+      "source": "crossReference",
       "vAlign": "middle"
     }
   ]

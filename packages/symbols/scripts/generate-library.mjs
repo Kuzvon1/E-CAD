@@ -2296,6 +2296,34 @@ const contactKinds = {
   'switch.key': 'NO',
   'switch.rotary': 'NO',
   'switch.selector.2pos': 'CO',
+  // M4 T4 (Querverweise, ADR 0026): Kontaktart für Schaltgeräte, deren Funktionsart keine Kontaktart
+  // hat, damit sie als Nebendarstellung Kontaktpole bekommen (`resolveContactPoles`). Die Stromkreis-
+  // Einstufung (Haupt/Hilfs) kommt aus der Tabelle `ContactCircuitRules` in core.
+  // Hauptbahnen von Leistungs-/Motorschutz-/Fehlerstromschaltern, Haupt- und Lasttrennschaltern und
+  // Sicherungstrennschaltern schließen im eingeschalteten Zustand: Schließer.
+  'breaker.1p': 'NO',
+  'breaker.2p': 'NO',
+  'breaker.3p': 'NO',
+  'breaker.4p': 'NO',
+  'rcd.2p': 'NO',
+  'rcd.4p': 'NO',
+  'rcbo.2p': 'NO',
+  'rcbo.4p': 'NO',
+  'motor.protector.3p': 'NO',
+  'fuse.disconnector.1p': 'NO',
+  'fuse.disconnector.3p': 'NO',
+  'switch.main.1p': 'NO',
+  'switch.main.3p': 'NO',
+  'switch.loadbreak.3p': 'NO',
+  // Überlastrelais: Die Hauptbahnen (Heizer/Bimetall) sind stets geschlossene Strombahnen ohne
+  // Schaltstellung. Sie werden wie bei Motorschutzschaltern als Hauptstrompole in der Schließer-Spalte
+  // geführt (ADR 0026: "Hauptbahnen von Motorschutzschalter/Überlastrelais"), damit das Überlastrelais
+  // als Nebendarstellung (z. B. am Schütz angebaut) im Kontaktspiegel erscheint. Der Hilfskontakt
+  // 95/96 ist das eigene Symbol `contact.thermal.nc`.
+  'overload.3p': 'NO',
+  // SPS-Relaisausgang: potenzialfreier Kontakt der Baugruppe (Schließer 1/2 bzw. Wechsler 1/2/4).
+  'plc.relay': 'NO',
+  'plc.relay.co': 'CO',
 };
 // Elektrische Bedeutung der Anschlüsse (ADR 0019, M3 T6): nur dort ausdrücklich gesetzt, wo der
 // Standard aus core `rules/connectivityRules.ts` fachlich nicht passt. Alle übrigen Symbole nutzen den
@@ -2348,6 +2376,60 @@ const revised = new Set([
   'generator.3ph',
   'transformer.control',
 ]);
+// M4 T4: Querverweis-Platzhalter (Schlüssel/Quelle `crossReference`, ADR 0026) an Symbolen mit
+// Kontaktart, an Spulen und an Symbolen, die typischerweise Haupt- oder Nebendarstellungen eines
+// mehrteiligen Betriebsmittels sind (Leuchte des Leuchtdrucktasters). Funktionsarten mit Kontaktart aus
+// der Funktionstabelle stehen hier ausdrücklich; `test/contactPoles.test.ts` prüft, dass jedes Symbol
+// mit Kontaktart den Platzhalter hat. Jeder Platzhalter erhöht die Revision um 1 (die Zeichnung bleibt
+// gleich: core und die SVG-Ausgabe zeichnen den Platzhalter nicht).
+const crossReferenceKinds = new Set([
+  // Spulen und Antriebe (Hauptdarstellung, Kontaktspiegel darunter)
+  'coil',
+  'contactorCoil',
+  'relayCoil',
+  'timeRelayOnDelayCoil',
+  'timeRelayOffDelayCoil',
+  'latchingRelayCoil',
+  'thermalTrip',
+  'solenoidValveCoil',
+  // Leuchte als zweite Darstellung eines Leuchtdrucktasters
+  'lamp',
+]);
+// Einzelne Symbole ohne Kontaktart, die trotzdem Schalter sind (Wahlschalter 0-1-2: Pole offen, siehe
+// test/contactPoles.test.ts).
+const crossReferenceKeys = new Set(['switch.selector.3pos']);
+const hasCrossReferenceSlot = (spec) =>
+  crossReferenceKinds.has(spec.fn) ||
+  crossReferenceKeys.has(spec.key) ||
+  contactKinds[spec.key] !== undefined ||
+  defaultContactKinds.has(spec.fn);
+// Funktionsarten mit Kontaktart in der Funktionstabelle (core `rules/functionDefinitions.ts`).
+const defaultContactKinds = new Set([
+  'contactNO',
+  'contactNC',
+  'contactNOEarly',
+  'contactNCLate',
+  'contactCO',
+  'contactNOOnDelay',
+  'contactNCOnDelay',
+  'contactNOOffDelay',
+  'contactNCOffDelay',
+  'powerContactNO',
+  'thermalContactNC',
+  'pushbuttonNO',
+  'pushbuttonNC',
+  'pushbuttonCO',
+  'emergencyStop',
+  'footSwitch',
+  'positionSwitchNO',
+  'positionSwitchNC',
+  'proximitySensor',
+  'photoelectricSensor',
+  'pressureSwitch',
+  'temperatureSwitch',
+  'levelSwitch',
+  'flowSwitch',
+]);
 // Textplatzhalter, die wegen Anschlussnummern links des Symbols nach links verschoben werden (A5).
 const slotShift = new Set(['photo.rx', 'contact.co', 'contact.co.ondelay', 'contact.co.offdelay']);
 
@@ -2367,15 +2449,32 @@ function build(spec) {
     vAlign: 'middle',
     keepUpright: true,
   });
+  // Querverweis rechts neben der Grafik (2 mm Abstand, 0,5-mm-Raster), mittig zur Symbolhöhe,
+  // linksbündig; mehrere Ziele stehen untereinander (core `layoutCrossReferences`).
+  const xref = hasCrossReferenceSlot(spec);
+  const crossReferenceSlot = {
+    key: 'crossReference',
+    source: 'crossReference',
+    position: P(Math.ceil((b.maxX + 200) / 50) * 50, midY),
+    height: 200,
+    rotation: 0,
+    hAlign: 'left',
+    vAlign: 'middle',
+    keepUpright: true,
+  };
   const textSlots = noDeviceKinds.has(spec.fn)
     ? []
     : [
         slot('designation', 'device.designation', midY),
         slot('description', 'device.description', midY + 400),
+        ...(xref ? [crossReferenceSlot] : []),
       ];
   return {
     key: spec.key,
-    revision: (revised.has(spec.key) ? 2 : 1) + (connectivity[spec.key] !== undefined ? 1 : 0),
+    revision:
+      (revised.has(spec.key) ? 2 : 1) +
+      (connectivity[spec.key] !== undefined ? 1 : 0) +
+      (xref ? 1 : 0),
     name: { de: spec.de, en: spec.en },
     description: {
       de: `${spec.de}, allpolige Darstellung.`,
