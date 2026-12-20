@@ -42,11 +42,11 @@ Status: ☐ offen · ◐ in Arbeit · ☑ fertig. Priorität: P0 Kern, P1 wichti
 ## Leitungen und Potenziale
 | Feature | Prio | MS | Status |
 |---|---|---|---|
-| Leitungen ziehen, Knoten, Abzweige, Auto-Routing | P0 | M3 | ☐ |
-| Potenzialverfolgung, Netzliste | P0 | M3 | ☐ |
-| Sprungmarken und Potenzialverbinder | P0 | M3 | ☐ |
-| Leitungsnummerierung, Querschnitt, Farbe | P0 | M3 | ☐ |
-| Regelprüfung Basis | P1 | M3 | ☐ |
+| Leitungen ziehen, Knoten, Abzweige, Auto-Routing | P0 | M3 | ☑ |
+| Potenzialverfolgung, Netzliste | P0 | M3 | ☑ |
+| Sprungmarken und Potenzialverbinder | P0 | M3 | ☑ |
+| Leitungsnummerierung, Querschnitt, Farbe | P0 | M3 | ☑ |
+| Regelprüfung Basis | P1 | M3 | ☑ |
 
 ## Querverweise und Pfade
 | Feature | Prio | MS | Status |

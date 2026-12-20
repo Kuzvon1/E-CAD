@@ -55,3 +55,8 @@ DocumentState ──buildPageDisplayList (rein, DOM-frei)──► PageDisplayLi
 - Strichlinien werden durchgezogen gezeichnet.
 - Ab 200 Textbefehlen (`LodMinTextCommands`) werden alle Texte als Balken gezeichnet (unabhängig von der Schwelle 3 px).
 - Der `EditorController` meldet bei Zoom/Pan `setInteracting(true)` und 150 ms nach der letzten Eingabe `setInteracting(false)`; dann folgt das volle Bild. Inkrementelle Änderungen (`updateItems`) wirken sofort auch auf das vereinfachte Bild.
+
+## Nachtrag M3 (2026-12-20): Abnahmegröße Zeichenzeit statt Bildabstand
+Die harte Perf-Grenze der E2E liegt seit M3 auf der reinen Zeichenzeit je Frame (`lastFrameMs`, Messhook `__ECAD_RENDER_STATS__`): Median ≤ 33,3 ms, p95 ≤ 50 ms mit Interaktions-LOD, bei Überschreitung der bessere von zwei Läufen. Der Bildabstand ist zusätzlich mit einem lockeren Wächter (Median ≤ 50 ms) abgesichert, damit Rückschritte auffallen. Begründung: Bildabstände ohne GPU hängen stark von Fremdlast und 144-Hz-Stufen ab; die Zeichenzeit misst, was der Renderer beeinflusst. Ein eigener Lauf misst zusätzlich die Zeit inklusive erzwungener Rasterung (`getImageData`).
+Stand M3 (ohne GPU, 2000 Symbole + 3000 orthogonale Leitungen): Zeichenzeit Median ≈ 9–11 ms, inkl. Rasterung ≈ 20 ms, Bildabstand Median ≈ 35–42 ms (≈ 24–29 fps). Das Ziel „> 30 fps“ aus der ROADMAP ist auf dieser Seite damit **vorläufig nicht erreicht** und als Abnahme für M3 bewusst akzeptiert (Review M3, M5). Nötige Schritte, spätestens vor M12: LOD-Zeichnung bündeln (Review M7), Status-Abos aus der App-Wurzel lösen (M6), Bitmap-Cache bei Pan/Zoom.
+

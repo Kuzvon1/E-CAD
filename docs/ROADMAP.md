@@ -22,7 +22,7 @@ Jeder Meilenstein hat Abnahmekriterien. Fertig heißt: alle Kriterien erfüllt, 
 - Betriebsmittel-Modell: Device mit BMK (IEC 81346), mehrere Symbole pro Device, Zuordnung Hauptsymbol/Kontakte
 - **Abnahme:** Symbol platzieren, drehen, BMK vergeben, Eigenschaften-Dialog; Symbolbibliothek lädt validiert (Schema-Test)
 
-## M3 – Leitungen und Potenziale
+## M3 – Leitungen und Potenziale ✅ (2026-12-20)
 - Leitungsziehen mit Auto-Routing, Knoten, Abzweige, Anschlusspunktfang
 - Potenzialverfolgung über Seiten (Sprungmarken, Potenzialverbinder), Netzliste
 - Leitungsattribute: Querschnitt, Farbe, Leitungsnummer, automatische Nummerierung

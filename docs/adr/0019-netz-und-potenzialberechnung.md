@@ -40,3 +40,7 @@ auch bei Wechslern mit der Wurzel unten. Begründung: Bei ungerichteter Weiterga
 die Einspeisenetze selbst Mischpotenziale (L1+L3); gerichtet entspricht dem Stromlaufplan (Energiefluss
 von oben nach unten) und meldet `net.potentialsMerged` nur dort, wo Außenleiter tatsächlich zusammenlaufen
 (Sternpunkt, Phasentausch hinter Wendeschützen).
+
+## Nachtrag M3 (Orchestrator, 2026-12-20): Klemmen je Spalte, Strommesser
+Abweichend von „Klemmenfunktionen → alle Anschlüsse eine Gruppe“ bildet eine Klemme mit mindestens zwei Spalten aus Ober- und Unterseite (Doppelstockklemme) je Spalte eine eigene Gruppe; sonst würde eine Brücke über beide Ebenen falsche Kurzschlüsse melden. `meter.a` (Strommesser in Reihe) gibt das Potenzial ausdrücklich weiter (`potentialPaths`), ohne Brücke. Netze mit direktem N/PE/PEN/0 V und weitergegebenem L/DC+ werden als Warnung `net.potentialsMerged` gemeldet (Kurzschluss bei geschlossenem Schaltglied).
+

@@ -1,13 +1,30 @@
 # Status
 
-Stand: 2026-12-20 – M2 abgeschlossen (Reviewer-Freigabe nach Runde 2, `pnpm run ci` grün).
+Stand: 2026-12-20 – M3 abgeschlossen (Reviewer-Freigabe unter Bedingungen, Bedingungen erfüllt; `pnpm run ci` zweimal hintereinander grün).
 
 ## Aktueller Meilenstein
-M3 – Leitungen und Potenziale (nicht begonnen). Ab M3 läuft jeder Meilenstein in einer frischen Orchestrator-Sitzung mit eigenem Thread (Anwender, 2026-12-19).
+M4 – Querverweise und Pfade (nicht begonnen). Jeder Meilenstein läuft in einer frischen Orchestrator-Sitzung mit eigenem Thread (Anwender, 2026-12-19).
 
 ## Nächster Schritt
-1. Neue Orchestrator-Sitzung liest CLAUDE.md, ROADMAP, FEATURES, ARCHITECTURE, STATUS und die ADRs.
-2. architect-Agent plant M3 (Leitungen ziehen, Knoten/Abzweige, Auto-Routing, Potenzialverfolgung/Netzliste, Sprungmarken/Potenzialverbinder, Leitungsnummerierung/Querschnitt/Farbe, Regelprüfung Basis) und legt die Contracts an. Die Testschaltungen unter `packages/core/test/fixtures/circuits` (Direktstart, Wendeschütz, Stern-Dreieck, mit erwarteten Netzen) sind als Abnahmedaten für die Potenzialverfolgung gedacht.
+1. Neue Orchestrator-Sitzung liest CLAUDE.md, ROADMAP, FEATURES, ARCHITECTURE, STATUS und die ADRs (neu: 0018–0024).
+2. architect-Agent plant M4 (Strompfade/Pfadraster, Querverweise Spule↔Kontakte, Kontaktspiegel, Navigation). Das Verbindungsmodell aus M3 (`packages/core/src/connectivity`) und `revealObject`/`highlightNet` im EditorController sind die Grundlage. Offene Review-Punkte M6–M10 (unten) bei der Planung berücksichtigen.
+
+## Was M3 liefert
+- `packages/core`:
+  - Leitungsmodell (ADR 0018): Leitung als Seitenobjekt mit festen Ankern an Anschlüssen, Knoten, Potenzialverbindern und Unterbrechungsstellen; Knoten mit Punkt ab drei Leitungen; Potenziale als Projektdaten; Leitungsattribute Querschnitt (1/1000 mm²), Farbe (IEC 60757), Nummer.
+  - Orthogonales Auto-Routing (A*, Kreuzungsstrafe, Ausweichform L/Z/U, Gummiband), p95 ≈ 2–4 ms auf A3 mit 300 Symbolen.
+  - Leitungs-Commands (Zeichnen, Abzweig, Mehrfachleitungen, Segment/Knickpunkte/Enden verschieben, Neu routen) und Mitführen der Leitungen in allen M1/M2-Befehlen (Verschieben, Drehen/Spiegeln, Löschen, Zwischenablage, Seite duplizieren, Projektsymbole).
+  - Verbindungsmodell (ADR 0019): Netze galvanisch, Potenzialweitergabe gerichtet über Schaltglieder [oben → unten], inkrementelle Berechnung = vollständige (Property-Test); Netzliste `ecad-studio.netlist` v1, kanonisch und ID-frei (ADR 0020).
+  - Leitungsnummerierung (ADR 0021): Vorlage mit Platzhaltern, je Netz oder je Leitung, Potenzialnetze tragen den Potenzialnamen, Handnummern bleiben, Kollisionen werden abgelehnt; optional beim Zeichnen.
+  - Regelprüfung Basis (ADR 0022): 17 Regeln, u. a. offene Anschlüsse/Enden, Kurzschluss zwischen Potenzialen (PE/PEN/0 V-Fälle als Warnung), Mischpotenziale, Doppel-BMK, unpaarige Unterbrechungsstellen, Leitung über fremdem Anschluss.
+  - Ladetoleranz für unbekannte Felder in Austauschdateien (ADR 0023).
+- `packages/db`: Migration 4 (Tabelle `potential`, Anker-/Potenzialspalten mit Fremdschlüsseln, drei neue Layer), v1–v3 öffnen verlustfrei mit Backup.
+- `packages/symbols`: Brücken und Potenzialdurchgänge je Symbol geprüft (175 Tabellenfälle), ausdrücklich gesetzt bei Stromwandler, 2-Leiter-Näherungsschaltern und Strommesser.
+- `packages/render`: Leitungen, Knoten, Verbinder, Leitungsnummern, Ansicht in Aderfarbe, Netz-Hervorhebung, Markierungen offener Enden und Regelbefunde, inkrementelle Aktualisierung.
+- `apps/desktop`: Leitungswerkzeug (L) mit Fang und Routing-Vorschau, Mehrfachleitungen, Griffe zum Bearbeiten, Potenzialverbinder und Unterbrechungsstellen, Potenziale verwalten, Netz hervorheben (seitenübergreifend), Eigenschaften für Leitungen (Querschnitt „1,5 mm²“, Farbe), Projekteinstellungen „Leitungen“, Nummerierungsdialog mit Vorschau, Netzliste exportieren (`*.ecadnet.json`), Meldungsfenster „Projekt prüfen“ mit Sprung zum Befund.
+- Abnahme ROADMAP: Netzlisten von Motorstarter (Schütz, Überlast, Steuerstromkreis über zwei Seiten mit Unterbrechungsstelle und Potenzialverbindern), Wendeschütz und Stern-Dreieck stimmen **bytegleich** gegen von Hand erstellte JSON-Dateien (`packages/core/test/fixtures/circuits/*.netlist.json`), in core, nach Speichern/Laden und beim Export aus der App (E2E G5).
+- Tests: 1700 Vitest-Tests (102 Dateien), 53 Playwright-E2E-Tests (G1–G7).
+- Leistung (ohne GPU): 2000 Symbole + 3000 Leitungen mit LOD Zeichenzeit Median 9,4 ms, inkl. Rasterung 19,8 ms, Bildabstand Median 34,7 ms (≈ 29 fps); Netzberechnung 100 Seiten vollständig ≈ 35 ms, inkrementell ≈ 4 ms; Regelprüfung ≈ 100 ms.
 
 ## Was M2 liefert
 - `packages/symbols`: eigene Symbolbibliothek `ecad.iec60617` mit 175 Symbolen in 13 Kategorien (eigene Zeichnungen nach IEC-60617-Gestalt, Anschlussraster 4 mm, Daten CC0 1.0), Katalog mit Suche de/en, SVG-Ausgabe, Strukturprüfung, Golden-SVG je Symbol; Symbol-Editor-Kern (Entwurf, Undo, Hit-Test, Fang, Export `*.ecadlib.json`). Fachprüfung in `docs/reviews/M2-symbol-fachpruefung.md`.
@@ -59,19 +76,42 @@ M3 – Leitungen und Potenziale (nicht begonnen). Ab M3 läuft jeder Meilenstein
 - perf-E2E werten bei Überschreitung den besseren von zwei Läufen, weil die Bildabstände in 144-Hz-Stufen springen und Fremdlast sonst falsche Fehlschläge erzeugt.
 - Kennzeichen müssen mit einem Buchstaben beginnen (bewusste Verschärfung gegenüber IEC 81346); Rahmenzonen werden aus der Zielfeldbreite berechnet (gerade Anzahl) statt exakt nach ISO 5457 Tabelle.
 
+- M3-Formatentscheidungen (vom Anwender bestätigt, 2026-12-20): Leitung als Objekt mit festen Ankern; Attribute an der Leitung, Nummer je Netz; Potenziale als Projektdaten, gleichnamige Verbinder projektweit verbunden; Unterbrechungsstellen projektweit über gleiche Bezeichnung; Querschnitt in 1/1000 mm², Farbe als IEC-60757-Kürzel (ADR 0018–0021).
+- Potenzialweitergabe gerichtet [oben → unten], weil sonst Einspeisenetze beim Wendeschütz Mischpotenziale trügen (ADR 0019, Nachtrag).
+- Doppelstockklemmen brücken je Spalte, damit eine Brücke über beide Ebenen keine falschen Kurzschlüsse erzeugt (ADR 0019, Nachtrag).
+- Perf-Abnahme auf Zeichenzeit statt Bildabstand, Bildabstand mit Wächter ≤ 50 ms; „> 30 fps“ auf der Leitungsseite ohne GPU vorläufig nicht garantiert (ADR 0007, Nachtrag M3).
+- Schwere-Override einer Regel wirkt nur, wenn er vom Standard abweicht, damit fachliche Herabstufungen (PE/0 V) erhalten bleiben (ADR 0022, Nachtrag).
+- Nummerierung lehnt Kollisionen von Potenzialnamen mit Handnummern ab, statt still umzubenennen.
+- Kanonische Netzlisten sind von Prettier ausgenommen (`.prettierignore`), weil sie bytegleich verglichen werden.
+- Zeitmessungen in Unit-Tests werten den besten von mehreren Läufen, Budgets bleiben unverändert (sonst lastabhängig rot).
+
 ## Offene Fragen an den Anwender
 - Kennbuchstaben gegen die Norm gegenprüfen (nicht blockierend): Die Zweibuchstaben-Codes der Schutzgeräte wurden vom Reviewer korrigiert (Überspannung FA, Fehlerstrom FB, Überstrom FC); LS-Schalter einbuchstabig Q, zweibuchstabig FC, Motorschutzschalter QA – uneinheitlich, aber vertretbar. Außerdem Zeitmarken und Vor-/Nacheilmarken der Kontakte (Fachprüfung H4–H6) und die Form des Lasttrennschalters (A7).
 
 ## Offene Punkte (nicht blockierend)
+### Aus M3 (Review `docs/reviews/M3-review.md`)
+- M6 (desktop): ganzer React-Baum rendert bei jedem Zoom-Frame neu; Zoom/Cursor nur in der Statusleiste abonnieren.
+- M7 (render): LOD-Zeichnung bündeln (≈ 20 000 Canvas-Operationen je Bild) – größter Hebel für > 30 fps.
+- M8 (desktop/core): Segment-Verschiebe-Vorschau dupliziert core-Geometrie und weicht beim Endsegment ab; Hilfsfunktion aus core nutzen.
+- M9 (core/desktop): Leitungssegmente je Zustand/Seite cachen; Mitführen beim Verschieben von 50 Symbolen ≈ 0,5–0,7 s; Benchmark für `buildRouteRequest`.
+- M10 (Contract/desktop): Warnungen der Ladetoleranz (ADR 0023) im Import-Ergebnis an die Oberfläche geben.
+- Normfragen: geerdete Seite eines Steuertransformators mit Potenzialtyp N, FE mit PE, `DCMinus` pauschal 0 V; `autotransformer` und `meter.w`/`counter.energy` ohne Durchgang.
+- Bedienung: Strg+Z beim Zeichnen bricht ab und macht zusätzlich den letzten Befehl rückgängig; Rücktaste zum letzten Zwischenpunkt fehlt; Tastenkürzel für „Projekt prüfen“ fehlt.
+- Einstellungen der Regelprüfung (Aktivieren, Schwere) noch ohne UI (M10).
+- Nummerieren beim Zeichnen rechnet die Netzliste des ganzen Projekts neu (Standard aus).
+- Contract: `OverlayState.snapMarker.kind` ist `string`; `WireNumberTemplateLimits` nicht in contracts.
+- Doppelte Hilfslogik in core (`wirePoints`/`viewWirePoints`, Mitte des längsten Segments, Anschlussname `'' → '#id'`).
+- E2E-Bildabstand-Wächter (50 ms) reißt, wenn parallel andere Last läuft; E2E allein laufen lassen.
+- `foo.json` wird beim Netzlisten-Export ohne Endung `.ecadnet.json` gespeichert.
 ### Aus M2
 - perf: harte Grenze besser auf die reine Zeichenzeit legen statt auf Bildabstände; der Abstand zur 33,3-ms-Grenze bei 2000 Symbolen ist nur eine 144-Hz-Stufe. Für M3 (Leitungen) beobachten.
 - Fachprüfung zurückgestellt: A2 (`contact.power.nc` braucht eigene FunctionKind), A7 (Lastschaltzeichen), A8 (Gegenstücke voreilend/nacheilend), übrige Hinweise H.
 - Symbol-Editor: keine Griffe zum Ändern von Größe/Radius; Linienbreite/-art und Texthöhe vorhandener Elemente nicht einstellbar; nur der erste Validierungsfehler ist sichtbar.
 - Importierte Bibliotheken leben nur in der Sitzung (nicht persistiert).
 - `symbol.name` im Eigenschaftenfenster immer deutsch (`language` im PropertySheetContext fehlt).
-- Neue optionale Felder in Symboldefinitionen werden von älteren Programmständen als `unknownField` abgelehnt; künftig ladetolerante Regel für unbekannte Felder vorsehen (ADR 0010).
+- ✓ Ladetolerante Regel für unbekannte Felder: mit M3 erledigt (ADR 0023).
 - Import: Größe per `stat` vor `readFile` (theoretisches Zeitfenster).
-- Contract-Ergänzung `connectionGrid` in `editing.ts` kam als Review-Fix (M4), nicht vom architect – bei M3-Planung berücksichtigen.
+- ✓ `connectionGrid`: in der M3-Planung bestätigt (Routing, Regel `connection.offGrid`).
 - Leeres Kennzeichen zeigt im Eigenschaftenfenster `-?`.
 - Komponenten-Tests (jsdom) für die Panels fehlen; abgedeckt über E2E.
 ### Aus M1
@@ -105,3 +145,4 @@ M3 – Leitungen und Potenziale (nicht begonnen). Ab M3 läuft jeder Meilenstein
 
 ## Bekannte Mängel
 - Volle Darstellung großer Seiten (10 000 Objekte) ohne GPU nur ≈ 13 fps; während Zoom/Pan greift das Interaktions-LOD.
+- Seite mit 2000 Symbolen + 3000 Leitungen ohne GPU bei ≈ 24–29 fps (Bildabstand), Zeichenzeit aber ≈ 10 ms; Verbesserung über Review M6/M7 und Bitmap-Cache (ADR 0007, Nachtrag M3).
