@@ -7,8 +7,10 @@ import {
   SymbolIpcInvokeChannels,
   WiringIpcInvokeChannels,
   NetlistFormat,
+  ReportIpcInvokeChannels,
   type IpcInvokeChannel,
 } from '@ecad/core/contracts';
+import { ReportPreferencesIpcInvokeChannels } from '../../shared/reportPreferences';
 import { describe, expect, it, vi } from 'vitest';
 import { createLogger, createMemorySink } from '../logging/logger';
 import {
@@ -16,6 +18,8 @@ import {
   type DocumentIpcHandlers,
   type IpcHandlers,
   type IpcMainLike,
+  type ReportIpcHandlers,
+  type ReportPreferencesIpcHandlers,
   type SymbolIpcHandlers,
   type WiringIpcHandlers,
 } from './register';
@@ -27,6 +31,7 @@ import {
   symbolRequestValidators,
   wiringRequestValidators,
 } from './validators';
+import { reportPreferencesRequestValidators, reportRequestValidators } from './reportValidators';
 
 interface FakeEvent {
   trusted: boolean;
@@ -55,6 +60,15 @@ function setup(trusted = true) {
   const wiringHandlers = Object.fromEntries(
     Object.values(WiringIpcInvokeChannels).map((c) => [c, vi.fn(() => Promise.resolve(ok(null)))]),
   ) as unknown as WiringIpcHandlers;
+  const reportHandlers = Object.fromEntries(
+    Object.values(ReportIpcInvokeChannels).map((c) => [c, vi.fn(() => Promise.resolve(ok(null)))]),
+  ) as unknown as ReportIpcHandlers;
+  const reportPreferencesHandlers = Object.fromEntries(
+    Object.values(ReportPreferencesIpcInvokeChannels).map((c) => [
+      c,
+      vi.fn(() => Promise.resolve(ok({ csvDialect: 'excelDe' }))),
+    ]),
+  ) as unknown as ReportPreferencesIpcHandlers;
   const menuState = vi.fn();
   const logWrite = vi.fn();
   const sink = createMemorySink();
@@ -64,12 +78,16 @@ function setup(trusted = true) {
     documentHandlers,
     symbolHandlers,
     wiringHandlers,
+    reportHandlers,
+    reportPreferencesHandlers,
     sendHandlers: { 'log:write': logWrite },
     documentSendHandlers: { 'editor:menu-state': menuState },
     validators: requestValidators,
     documentValidators: documentRequestValidators,
     symbolValidators: symbolRequestValidators,
     wiringValidators: wiringRequestValidators,
+    reportValidators: reportRequestValidators,
+    reportPreferencesValidators: reportPreferencesRequestValidators,
     sendValidators,
     documentSendValidators,
     isTrustedSender: (e) => e.trusted && trusted,
@@ -82,6 +100,8 @@ function setup(trusted = true) {
     documentHandlers,
     symbolHandlers,
     wiringHandlers,
+    reportHandlers,
+    reportPreferencesHandlers,
     menuState,
     logWrite,
     sink,
@@ -97,11 +117,33 @@ describe('registerIpc', () => {
         ...Object.values(DocumentIpcInvokeChannels),
         ...Object.values(SymbolIpcInvokeChannels),
         ...Object.values(WiringIpcInvokeChannels),
+        ...Object.values(ReportIpcInvokeChannels),
+        ...Object.values(ReportPreferencesIpcInvokeChannels),
       ].sort(),
     );
     expect([...send.keys()].sort()).toEqual(
       [...Object.values(IpcSendChannels), ...Object.values(DocumentIpcSendChannels)].sort(),
     );
+  });
+
+  it('report:* und report-preferences:* laufen über Absenderprüfung und Validator', async () => {
+    const { invoke, reportHandlers, reportPreferencesHandlers } = setup();
+    const csv = { table: { header: ['a'], rows: [['1']] }, dialect: 'excelDe', suggestedName: 'x' };
+    expect(await invoke.get('report:export-csv')?.({ trusted: false }, csv)).toMatchObject({
+      ok: false,
+    });
+    expect(
+      await invoke.get('report:export-csv')?.({ trusted: true }, { ...csv, dialect: 'x' }),
+    ).toMatchObject({ ok: false, error: { code: 'VALIDATION_FAILED' } });
+    expect(reportHandlers['report:export-csv']).not.toHaveBeenCalled();
+    expect(await invoke.get('report:export-csv')?.({ trusted: true }, csv)).toMatchObject({
+      ok: true,
+    });
+    expect(reportHandlers['report:export-csv']).toHaveBeenCalledWith(csv);
+    expect(
+      await invoke.get('report-preferences:set')?.({ trusted: true }, { csvDialect: 'nope' }),
+    ).toMatchObject({ ok: false });
+    expect(reportPreferencesHandlers['report-preferences:set']).not.toHaveBeenCalled();
   });
 
   it('validiert vor dem Aufruf des Handlers', async () => {

@@ -1,0 +1,465 @@
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { useTranslation } from 'react-i18next';
+import { updateSettings } from '@ecad/core';
+import {
+  CsvDialects,
+  PageFormatIds,
+  PageOrientations,
+  ReportKinds,
+  type ChangeSet,
+  type Command,
+  type CsvDialect,
+  type EcadError,
+  type EcadRendererApiM3,
+  type EcadResult,
+  type EntityId,
+  type Layer,
+  type ProjectInfo,
+  type ReportKind,
+  type ReportSettings,
+} from '@ecad/core/contracts';
+import { displayListToJson } from '@ecad/render';
+import type { EcadDesktopApi } from '../../shared/reportPreferences';
+import { DefaultCsvDialect } from '../../shared/reportPreferences';
+import { useLatest } from '../ui/useLatest';
+import { ReportPreviewCanvas } from './ReportPreviewCanvas';
+import {
+  buildCsvExportRequest,
+  buildPdfExportRequest,
+  buildSchematicPdfRequest,
+  reportFilterOptions,
+} from './reportPipeline';
+import { ReportSession, type ReportDocumentSource } from './ReportSession';
+import './reports.css';
+
+/** Menübefehle des Berichtsfensters (`TerminalCableMenuCommands`, Integration T10). */
+export const ReportMenuCommands = ['showReports', 'exportReportPdf', 'exportReportCsv'] as const;
+export type ReportMenuCommand = (typeof ReportMenuCommands)[number];
+
+export function isReportMenuCommand(command: string): command is ReportMenuCommand {
+  return ReportMenuCommands.some((c) => c === command);
+}
+
+export interface ReportWindowProps {
+  /**
+   * `window.ecad`. Typ der App bis zur Umstellung auf `EcadDesktopApi` noch `EcadRendererApiM3`; fehlen
+   * `reports`/`reportPreferences` (Tests mit Attrappen), bleibt der Export gesperrt.
+   */
+  readonly api: EcadRendererApiM3 | EcadDesktopApi;
+  readonly adapter: ReportDocumentSource & {
+    execute(command: Command): EcadResult<ChangeSet>;
+  };
+  readonly projectInfo: ProjectInfo | null;
+  readonly onError: (error: EcadError) => void;
+}
+
+export function hasReportApi(api: EcadRendererApiM3 | EcadDesktopApi): api is EcadDesktopApi {
+  return 'reports' in api && 'reportPreferences' in api;
+}
+
+/** FNV-1a (32 Bit) als Prüfsumme der Display-Liste für E2E (`data-display-list-hash`). */
+export function hashText(text: string): string {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return (h >>> 0).toString(16).padStart(8, '0');
+}
+
+/**
+ * Berichtsfenster (M5 T11): Bericht wählen, Vorschau blättern, live neu berechnen, PDF/CSV exportieren,
+ * Berichtseinstellungen des Projekts und CSV-Dialekt der App. Nicht modal, damit Leisten-/Kabelfenster
+ * daneben bedienbar bleiben. Öffnet sich über die Menübefehle `showReports`/`exportReport*`.
+ */
+export function ReportWindow({ api, adapter, projectInfo, onError }: ReportWindowProps) {
+  const { t, i18n } = useTranslation();
+  const language = i18n.language === 'en' ? ('en' as const) : ('de' as const);
+  const contextRef = useLatest({ projectInfo, language, t });
+  const onErrorRef = useLatest(onError);
+
+  const session = useMemo(
+    () =>
+      // eslint-disable-next-line react-hooks/refs -- die Rückrufe laufen erst nach dem Rendern
+      new ReportSession({
+        source: adapter,
+        getContext: () => ({
+          projectInfo: contextRef.current.projectInfo,
+          language: contextRef.current.language,
+          translate: (key) => contextRef.current.t(key),
+        }),
+        onError: (cause) => {
+          api.log.write('error', 'report computation failed', { cause: String(cause) });
+        },
+      }),
+    [adapter, api, contextRef],
+  );
+  useEffect(
+    () => () => {
+      session.dispose();
+    },
+    [session],
+  );
+  const snapshot = useSyncExternalStore(session.subscribe, session.getSnapshot);
+  const { open, preview, kind, deviceIds } = snapshot;
+
+  const [pageIndex, setPageIndex] = useState(0);
+  const [fitSignal, setFitSignal] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [status, setStatus] = useState<string | null>(null);
+  const [dialect, setDialect] = useState<CsvDialect>(DefaultCsvDialect);
+  const dialectRef = useLatest(dialect);
+
+  // Sprache oder Projektname geändert → Seiten (Schriftfeld, Texte) neu berechnen.
+  useEffect(() => {
+    session.recompute();
+  }, [session, language, projectInfo?.name, projectInfo?.description]);
+
+  const pageCount = preview?.pages.length ?? 0;
+  const current = Math.min(pageIndex, Math.max(0, pageCount - 1));
+  const page = preview?.pages[current] ?? null;
+  const layout = preview?.layouts[current] ?? null;
+
+  const goTo = useCallback((index: number) => {
+    setPageIndex(index);
+    setFitSignal((n) => n + 1);
+  }, []);
+
+  const exportReport = useCallback(
+    async (format: 'pdf' | 'csv' | 'schematic') => {
+      const input = session.input();
+      const snap = session.getSnapshot();
+      if (input === null || snap.preview === null || !hasReportApi(api)) return;
+      setBusy(true);
+      setStatus(null);
+      try {
+        const result =
+          format === 'schematic'
+            ? await api.reports.exportPdf(
+                buildSchematicPdfRequest(input, contextRef.current.t('reports.schematicTitle')),
+              )
+            : format === 'pdf'
+              ? await api.reports.exportPdf(buildPdfExportRequest(input, snap.preview))
+              : await api.reports.exportCsv(
+                  buildCsvExportRequest(
+                    input,
+                    { kind: snap.kind, deviceIds: snap.deviceIds },
+                    dialectRef.current,
+                  ),
+                );
+        if (result.ok) {
+          setStatus(
+            contextRef.current.t('reports.exported', {
+              name:
+                format === 'schematic'
+                  ? contextRef.current.t('reports.schematicTitle')
+                  : contextRef.current.t(`reports.kinds.${snap.kind}`),
+            }),
+          );
+        } else if (result.error.code !== 'CANCELLED') {
+          onErrorRef.current(result.error);
+        }
+      } finally {
+        setBusy(false);
+      }
+    },
+    [api, session, contextRef, onErrorRef, dialectRef],
+  );
+
+  const show = useCallback(() => {
+    if (!session.getSnapshot().open) {
+      setPageIndex(0);
+      setFitSignal((n) => n + 1);
+      if (hasReportApi(api)) {
+        void api.reportPreferences.get().then((r) => {
+          if (r.ok) setDialect(r.value.csvDialect);
+        });
+      }
+    }
+    session.open();
+  }, [api, session]);
+
+  // Menübefehle (Integration T10: `TerminalCableMenuCommands`).
+  useEffect(
+    () =>
+      api.document.onMenuCommand(({ command }) => {
+        const name: string = command;
+        if (!isReportMenuCommand(name)) return;
+        show();
+        if (name === 'exportReportPdf') void exportReport('pdf');
+        if (name === 'exportReportCsv') void exportReport('csv');
+      }),
+    [api, show, exportReport],
+  );
+
+  const close = useCallback(() => {
+    session.close();
+    setStatus(null);
+  }, [session]);
+
+  const state = snapshot.state;
+  const layers = useMemo<readonly Layer[]>(
+    () => (state === null ? [] : [...state.layers.values()]),
+    [state?.layers], // eslint-disable-line react-hooks/exhaustive-deps
+  );
+  const filterOptions = useMemo(
+    () => (state === null ? [] : reportFilterOptions(state, kind)),
+    // Leisten/Kabel/Kennzeichen ändern sich selten; neu bei jedem neuen Zustand ist billig genug.
+    [state, kind],
+  );
+  const hash = useMemo(() => (page === null ? '' : hashText(displayListToJson(page))), [page]);
+
+  if (!open) return null;
+
+  const canExport = hasReportApi(api);
+
+  const reportSettings: ReportSettings | null = state?.settings.reports ?? null;
+  const changeSettings = (patch: Partial<ReportSettings>): void => {
+    if (reportSettings === null) return;
+    const result = adapter.execute(updateSettings({ reports: { ...reportSettings, ...patch } }));
+    if (!result.ok) onError(result.error);
+  };
+  const changeDialect = (next: CsvDialect): void => {
+    setDialect(next);
+    if (!hasReportApi(api)) return;
+    void api.reportPreferences.set({ csvDialect: next }).then((r) => {
+      if (!r.ok) onError(r.error);
+    });
+  };
+  const templates = state === null ? [] : [...state.titleBlockTemplates.values()];
+  const selectedDevice = deviceIds?.[0] ?? '';
+
+  return (
+    <section
+      className="report-window"
+      // Bewusst kein role="dialog": nicht modal, Editor-Menübefehle (Strg+Z …) bleiben wirksam.
+      role="region"
+      aria-label={t('reports.title')}
+      data-testid="report-window"
+      onKeyDown={(event) => {
+        if (event.key === 'Escape') {
+          event.stopPropagation();
+          close();
+        } else if (event.key === 'PageDown' && current < pageCount - 1) {
+          goTo(current + 1);
+        } else if (event.key === 'PageUp' && current > 0) {
+          goTo(current - 1);
+        }
+      }}
+    >
+      <header className="report-window-header">
+        <h2>{t('reports.title')}</h2>
+        <button type="button" data-testid="report-close" onClick={close}>
+          {t('reports.close')}
+        </button>
+      </header>
+      <div className="report-window-toolbar">
+        <label>
+          {t('reports.report')}
+          <select
+            data-testid="report-kind"
+            value={kind}
+            onChange={(event) => {
+              setPageIndex(0);
+              setFitSignal((n) => n + 1);
+              session.setKind(event.target.value as ReportKind);
+            }}
+          >
+            {ReportKinds.map((k) => (
+              <option key={k} value={k}>
+                {t(`reports.kinds.${k}`)}
+              </option>
+            ))}
+          </select>
+        </label>
+        {kind === 'connectionList' ? null : (
+          <label>
+            {t('reports.filter')}
+            <select
+              data-testid="report-filter"
+              value={selectedDevice}
+              onChange={(event) => {
+                setPageIndex(0);
+                setFitSignal((n) => n + 1);
+                const id: EntityId = event.target.value;
+                session.setDeviceIds(id === '' ? null : [id]);
+              }}
+            >
+              <option value="">{t('reports.filterAll')}</option>
+              {filterOptions.map((o) => (
+                <option key={o.deviceId} value={o.deviceId}>
+                  {o.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        <span className="report-window-paging">
+          <button
+            type="button"
+            data-testid="report-prev"
+            aria-label={t('reports.previousPage')}
+            title={t('reports.previousPage')}
+            disabled={current <= 0}
+            onClick={() => {
+              goTo(current - 1);
+            }}
+          >
+            ◀
+          </button>
+          <span data-testid="report-page-label">
+            {t('reports.page', { index: pageCount === 0 ? 0 : current + 1, count: pageCount })}
+          </span>
+          <button
+            type="button"
+            data-testid="report-next"
+            aria-label={t('reports.nextPage')}
+            title={t('reports.nextPage')}
+            disabled={current >= pageCount - 1}
+            onClick={() => {
+              goTo(current + 1);
+            }}
+          >
+            ▶
+          </button>
+          <button
+            type="button"
+            data-testid="report-fit"
+            onClick={() => {
+              setFitSignal((n) => n + 1);
+            }}
+          >
+            {t('reports.zoomToFit')}
+          </button>
+        </span>
+        <span className="report-window-export">
+          <button
+            type="button"
+            data-testid="report-export-pdf"
+            disabled={busy || preview === null || !canExport}
+            onClick={() => void exportReport('pdf')}
+          >
+            {t('reports.exportPdf')}
+          </button>
+          <button
+            type="button"
+            data-testid="report-export-csv"
+            disabled={busy || preview === null || !canExport}
+            onClick={() => void exportReport('csv')}
+          >
+            {t('reports.exportCsv')}
+          </button>
+          <button
+            type="button"
+            data-testid="report-export-schematic-pdf"
+            disabled={busy || preview === null || !canExport}
+            title={t('reports.exportSchematicPdfHint')}
+            onClick={() => void exportReport('schematic')}
+          >
+            {t('reports.exportSchematicPdf')}
+          </button>
+        </span>
+      </div>
+      <div
+        className="report-window-page-title"
+        data-testid="report-page-title"
+        data-page-index={current}
+        data-page-count={pageCount}
+        data-display-list-hash={hash}
+      >
+        {preview === null ? t('reports.noProject') : (layout?.title ?? '')}
+      </div>
+      <ReportPreviewCanvas
+        page={page}
+        layers={layers}
+        fitSignal={fitSignal}
+        onLog={(message, context) => {
+          api.log.write('warn', message, context);
+        }}
+      />
+      <details className="report-window-settings" data-testid="report-settings">
+        <summary>{t('reports.settings.title')}</summary>
+        <div className="report-window-settings-body">
+          <label>
+            {t('reports.settings.format')}
+            <select
+              data-testid="report-settings-format"
+              value={reportSettings?.pageFormat ?? 'A3'}
+              disabled={reportSettings === null}
+              onChange={(event) => {
+                const pageFormat = PageFormatIds.find((f) => f === event.target.value);
+                if (pageFormat !== undefined) changeSettings({ pageFormat });
+              }}
+            >
+              {PageFormatIds.map((f) => (
+                <option key={f} value={f}>
+                  {f}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            {t('reports.settings.orientation')}
+            <select
+              data-testid="report-settings-orientation"
+              value={reportSettings?.orientation ?? 'landscape'}
+              disabled={reportSettings === null}
+              onChange={(event) => {
+                const orientation = PageOrientations.find((o) => o === event.target.value);
+                if (orientation !== undefined) changeSettings({ orientation });
+              }}
+            >
+              {PageOrientations.map((o) => (
+                <option key={o} value={o}>
+                  {t(`reports.settings.${o}`)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            {t('reports.settings.template')}
+            <select
+              data-testid="report-settings-template"
+              value={reportSettings?.templateId ?? ''}
+              disabled={reportSettings === null}
+              onChange={(event) => {
+                changeSettings({
+                  templateId: event.target.value === '' ? null : event.target.value,
+                });
+              }}
+            >
+              <option value="">{t('reports.settings.templateDefault')}</option>
+              {templates.map((tpl) => (
+                <option key={tpl.id} value={tpl.id}>
+                  {tpl.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            {t('reports.settings.csvDialect')}
+            <select
+              data-testid="report-settings-csv-dialect"
+              value={dialect}
+              onChange={(event) => {
+                const next = CsvDialects.find((d) => d === event.target.value);
+                if (next !== undefined) changeDialect(next);
+              }}
+            >
+              {CsvDialects.map((d) => (
+                <option key={d} value={d}>
+                  {t(`reports.settings.${d}`)}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+      </details>
+      {status === null ? null : (
+        <p className="report-window-status" role="status" data-testid="report-status">
+          {status}
+        </p>
+      )}
+    </section>
+  );
+}
