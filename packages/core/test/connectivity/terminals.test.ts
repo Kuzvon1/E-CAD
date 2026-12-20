@@ -6,14 +6,20 @@ import type {
   StripEntry,
   SymbolInstanceObject,
 } from '../../src/index';
+import type { DocumentSnapshot } from '../../src/index';
 import {
   applyChangeSet,
+  computeConnections,
   computeConnectivity,
+  connectionEndpointKey,
   createConnectivityEngine,
   createDocumentState,
   serializeNetlist,
 } from '../../src/index';
-import { buildGoldenTerminalCable } from '../../src/test-support/index';
+import {
+  buildGoldenTerminalCable,
+  createSequentialIdGenerator,
+} from '../../src/test-support/index';
 import foerderbandNetlistText from './foerderband.netlist.json?raw';
 import { netlistOf } from './circuitHelpers';
 import { def } from '../helpers';
@@ -172,5 +178,44 @@ describe('Netze mit Klemmen, Stift/Buchse und Brücken (T4-1)', () => {
     expect(file.unconnected.map((x) => `${x.device ?? ''}:${x.connection}`)).toEqual([
       '=A1+S1-X1:N',
     ]);
+  });
+
+  it('Netzliste und Verbindungen unabhängig von IDs (alle IDs neu, umgekehrte Reihenfolge)', () => {
+    const snap = golden.snapshot;
+    const head = golden.ids.pages[0].slice(0, 8);
+    const text = JSON.stringify(snap);
+    const old = [...new Set(text.match(/[0-9a-f]{8}-0000-4000-8000-[0-9a-f]{12}/g) ?? [])].filter(
+      (id) => id.startsWith(head),
+    );
+    const gen = createSequentialIdGenerator('renewed-terminals');
+    const fresh = old.map(() => gen()).reverse();
+    const map = new Map(old.map((id, i) => [id, fresh[i] ?? id]));
+    const renewed = JSON.parse(
+      text.replace(/[0-9a-f]{8}-0000-4000-8000-[0-9a-f]{12}/g, (id) => map.get(id) ?? id),
+    ) as Record<string, unknown>;
+    for (const [k, v] of Object.entries(renewed)) {
+      if (Array.isArray(v) && v.every((x) => typeof (x as { id?: unknown }).id === 'string')) {
+        renewed[k] = [...(v as { id: string }[])].sort((a, b) =>
+          a.id < b.id ? -1 : a.id > b.id ? 1 : 0,
+        );
+      }
+    }
+    const next = renewed as unknown as DocumentSnapshot;
+    const rs = createDocumentState({
+      ...next,
+      terminalBridges: next.terminalBridges.map((b) => ({
+        ...b,
+        entryIds: [...b.entryIds].sort(),
+      })),
+    });
+    if (!rs.ok) throw new Error(JSON.stringify(rs.error));
+    const other = rs.value;
+    expect(serializeNetlist(netlistOf(other))).toBe(foerderbandNetlistText);
+    const rows = (st: DocumentState): string[] =>
+      computeConnections(st, computeConnectivity(st)).connections.map(
+        (c) =>
+          `${c.kind} ${connectionEndpointKey(st, c.from)} ${connectionEndpointKey(st, c.to)} ${String(c.crossSection)}`,
+      );
+    expect(rows(other)).toEqual(rows(base));
   });
 });
