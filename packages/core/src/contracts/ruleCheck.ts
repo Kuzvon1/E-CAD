@@ -44,7 +44,11 @@ export const RuleCodes = [
   'junction.crossWithoutDot',
   /** (error) Netz mit zwei oder mehr verschiedenen direkten Potenzialdefinitionen (Kurzschluss). */
   'net.shortCircuit',
-  /** (info) Netz erreicht über Potenzialdurchgänge mehrere Potenziale (z. B. Stern-/Dreieckschütz). */
+  /**
+   * (info) Netz erreicht über Potenzialdurchgänge mehrere Potenziale (z. B. Stern-/Dreieckschütz).
+   * Je Befund `warning`, wenn ein direktes 0-V-Potenzial (N/PE/PEN/DC−) auf ein weitergegebenes L/DC+
+   * trifft oder umgekehrt (Kurzschluss beim Schalten).
+   */
   'net.potentialsMerged',
   /** (warning) Netz ohne einen einzigen Symbolanschluss (nur Leitungen/Knoten/Verbinder). */
   'net.withoutPins',

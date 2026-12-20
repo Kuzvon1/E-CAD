@@ -307,6 +307,10 @@ describe('net.shortCircuit (synthetisch)', () => {
     expect(
       messagesOf(shorted(['L1', 'L'], ['PEN', 'PEN']).state, 'net.shortCircuit')[0]?.severity,
     ).toBe('error');
+    // L1 direkt am Schutzleiter ist ein Kurzschluss, keine Schutzleiterverbindung (Review N2).
+    expect(
+      messagesOf(shorted(['L1', 'L'], ['PE', 'PE']).state, 'net.shortCircuit')[0]?.severity,
+    ).toBe('error');
     // ausdrückliche Schwere hat Vorrang
     expect(
       messagesOf(shorted(['0V', 'DCMinus'], ['PE', 'PE']).state, 'net.shortCircuit', {
@@ -354,6 +358,40 @@ describe('net.potentialsMerged (synthetisch)', () => {
     expect(ms[0]?.severity).toBe('info');
     expect(ms[0]?.params).toMatchObject({ potentials: 'L1, L2', direct: '' });
     expect(messagesOf(build(false), 'net.potentialsMerged')).toEqual([]);
+  });
+
+  type T = 'L' | 'N' | 'PE' | 'PEN' | 'DCPlus' | 'DCMinus';
+  /** `src` läuft über einen Schließer in ein Netz, das direkt `direct` trägt. */
+  function switched(src: [string, T], direct: [string, T]) {
+    const s = new Scenario(`switched-${src[0]}-${direct[0]}`);
+    const p = s.page(1);
+    const k = s.symbol(p, testSymbols.contactNO, s.device('K1'), 4000, 4000);
+    s.wire(p, at(s.connector(p, s.potential(src[0], src[1]), 4000, 2000)), pin(k, 'c1'));
+    s.wire(p, pin(k, 'c2'), at(s.connector(p, s.potential(direct[0], direct[1]), 4000, 8000)));
+    return s.state();
+  }
+  const severityOf = (src: [string, T], direct: [string, T]) => {
+    const ms = messagesOf(switched(src, direct), 'net.potentialsMerged');
+    expect(ms).toHaveLength(1);
+    return ms[0]?.severity;
+  };
+
+  it('Kurzschluss über Schaltglied (direkt 0 V, weitergegeben L/DC+ oder umgekehrt) ist Warnung', () => {
+    expect(severityOf(['L1', 'L'], ['N', 'N'])).toBe('warning');
+    expect(severityOf(['L1', 'L'], ['PE', 'PE'])).toBe('warning');
+    expect(severityOf(['L1', 'L'], ['PEN', 'PEN'])).toBe('warning');
+    expect(severityOf(['24V', 'DCPlus'], ['0V', 'DCMinus'])).toBe('warning');
+    expect(severityOf(['N', 'N'], ['L1', 'L'])).toBe('warning');
+    expect(severityOf(['0V', 'DCMinus'], ['24V', 'DCPlus'])).toBe('warning');
+    const ms = messagesOf(switched(['L1', 'L'], ['N', 'N']), 'net.potentialsMerged');
+    expect(ms[0]?.params).toMatchObject({ potentials: 'L1, N', direct: 'N' });
+  });
+
+  it('L1 → L1.1 hinter dem Hauptschalter und Außenleiter untereinander bleiben Hinweis', () => {
+    expect(severityOf(['L1', 'L'], ['L1.1', 'L'])).toBe('info');
+    expect(severityOf(['L3', 'L'], ['L1', 'L'])).toBe('info');
+    expect(severityOf(['N', 'N'], ['PE', 'PE'])).toBe('info');
+    expect(severityOf(['24V', 'DCPlus'], ['L1', 'L'])).toBe('info');
   });
 });
 
