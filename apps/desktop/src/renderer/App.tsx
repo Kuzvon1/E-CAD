@@ -18,6 +18,7 @@ import {
   duplicatePage,
   removeProjectProperty,
   renameTitleBlockTemplate,
+  numberWires,
   renumberDevices,
   setProjectProperty,
   updateLayer,
@@ -49,6 +50,7 @@ import {
   type StructureNode,
 } from '@ecad/core/contracts';
 import { AskDialog, DesignationDialog, PasteDialog } from './dialogs/DeviceDialogs';
+import { NumberingDialog } from './dialogs/NumberingDialog';
 import { PageDialog } from './dialogs/PageDialog';
 import { ProjectDialog, type ProjectDialogResult } from './dialogs/ProjectDialog';
 import { ConfirmDialog, TextPrompt } from './dialogs/SmallDialogs';
@@ -97,6 +99,7 @@ type Dialog =
   | { readonly type: 'potentialChoice' }
   | { readonly type: 'continuation' }
   | { readonly type: 'potentials' }
+  | { readonly type: 'numbering' }
   | { readonly type: 'confirm'; readonly message: string; readonly action: () => void }
   | { readonly type: 'text'; readonly resolve: (text: string | null) => void }
   | {
@@ -579,8 +582,11 @@ export function App({ api }: AppProps) {
           case 'exportNetlist':
             void exportNetlist();
             break;
+          case 'numberWires':
+            if (adapter.state !== null) setDialog({ type: 'numbering' });
+            break;
           default:
-            // numberWires / checkProject folgen mit T1c bzw. T9.
+            // checkProject folgt mit T9 (Meldungsfenster).
             break;
         }
       }),
@@ -796,6 +802,20 @@ export function App({ api }: AppProps) {
         label: t('menu.view.highlightNet'),
         separator: items.length === 0,
         onSelect: () => controller?.highlightNetOfSelection(),
+      });
+    }
+    if ((info?.wireIds.length ?? 0) > 0) {
+      items.push({
+        id: 'numberWires',
+        label: t('menu.tools.numberWires'),
+        onSelect: () => {
+          setDialog({ type: 'numbering' });
+        },
+      });
+      items.push({
+        id: 'removeWireNumbers',
+        label: t('commands.removeWireNumbers'),
+        onSelect: () => controller?.removeWireNumbersOfSelection(),
       });
     }
     if ((info?.junctionIds.length ?? 0) > 0) {
@@ -1086,6 +1106,33 @@ export function App({ api }: AppProps) {
               setDialog(null);
               setLastContinuation(name);
               controller?.startContinuation(name);
+            }}
+          />
+        );
+      case 'numbering':
+        if (state === null) return null;
+        return (
+          <NumberingDialog
+            state={state}
+            connectivity={adapter.connectivity}
+            context={{
+              pageId: controller?.pageId ?? null,
+              selectedWireIds: controller?.selectionInfo().wireIds ?? [],
+            }}
+            describe={describe}
+            onCancel={closeDialog}
+            onSubmit={(request) => {
+              const result = adapter.execute(numberWires(request));
+              if (!result.ok) return result.error;
+              setDialog(null);
+              setMessage({
+                text:
+                  result.value.changes.length === 0
+                    ? t('numbering.previewNone')
+                    : t('numbering.done'),
+                kind: 'info',
+              });
+              return null;
             }}
           />
         );

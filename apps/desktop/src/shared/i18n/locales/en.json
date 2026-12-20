@@ -64,7 +64,8 @@
       "exportSymbolLibrary": "Export project symbols …",
       "updateSymbolsFromLibrary": "Update symbols from library",
       "managePotentials": "Manage potentials …",
-      "exportNetlist": "Export netlist …"
+      "exportNetlist": "Export netlist …",
+      "numberWires": "Number wires …"
     }
   },
   "dialog": {
@@ -1263,5 +1264,24 @@
     "title": "Place continuation",
     "name": "Name",
     "invalidName": "The name is invalid."
+  },
+  "numbering": {
+    "title": "Number wires",
+    "run": "Number",
+    "scope": "Scope",
+    "scopeOption": {
+      "project": "Whole project",
+      "page": "Current page",
+      "selection": "Selected wires"
+    },
+    "overwrite": "Existing numbers",
+    "overwriteOption": {
+      "none": "Keep (only wires without a number)",
+      "auto": "Replace automatic numbers",
+      "all": "Replace all (including manual)"
+    },
+    "preview": "{{count}} wires get a number: {{numbers}}",
+    "previewNone": "No wire to number.",
+    "done": "Wires numbered."
   }
 }

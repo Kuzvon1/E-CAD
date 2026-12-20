@@ -64,7 +64,8 @@
       "exportSymbolLibrary": "Projektsymbole exportieren …",
       "updateSymbolsFromLibrary": "Symbole aus Bibliothek aktualisieren",
       "managePotentials": "Potenziale verwalten …",
-      "exportNetlist": "Netzliste exportieren …"
+      "exportNetlist": "Netzliste exportieren …",
+      "numberWires": "Leitungen nummerieren …"
     }
   },
   "dialog": {
@@ -1263,5 +1264,24 @@
     "title": "Unterbrechungsstelle setzen",
     "name": "Bezeichnung",
     "invalidName": "Die Bezeichnung ist ungültig."
+  },
+  "numbering": {
+    "title": "Leitungen nummerieren",
+    "run": "Nummerieren",
+    "scope": "Bereich",
+    "scopeOption": {
+      "project": "Ganzes Projekt",
+      "page": "Aktuelle Seite",
+      "selection": "Ausgewählte Leitungen"
+    },
+    "overwrite": "Vorhandene Nummern",
+    "overwriteOption": {
+      "none": "Nicht ersetzen (nur Leitungen ohne Nummer)",
+      "auto": "Automatische ersetzen",
+      "all": "Alle ersetzen (auch von Hand vergebene)"
+    },
+    "preview": "{{count}} Leitungen bekommen eine Nummer: {{numbers}}",
+    "previewNone": "Keine Leitung zu nummerieren.",
+    "done": "Leitungen nummeriert."
   }
 }

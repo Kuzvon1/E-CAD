@@ -251,6 +251,7 @@ describe('buildMenuTemplate', () => {
       ['insert.potentialConnector', 'placePotentialConnector'],
       ['insert.continuation', 'placeContinuation'],
       ['edit.rerouteWires', 'rerouteWires'],
+      ['tools.numberWires', 'numberWires'],
       ['view.wireColors', 'toggleWireColors'],
       ['view.highlightNet', 'highlightNet'],
       ['tools.managePotentials', 'managePotentials'],

@@ -312,6 +312,12 @@ export function buildMenuTemplate(input: MenuInput): MenuItemConstructorOptions[
         click: command('managePotentials'),
       },
       {
+        id: 'tools.numberWires',
+        label: t('menu.tools.numberWires'),
+        enabled: active,
+        click: command('numberWires'),
+      },
+      {
         id: 'tools.exportNetlist',
         label: t('menu.tools.exportNetlist'),
         enabled: active,

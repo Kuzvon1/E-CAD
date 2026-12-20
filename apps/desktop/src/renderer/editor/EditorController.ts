@@ -15,6 +15,7 @@ import {
   pasteObjects,
   placeSymbol,
   reconnectWireEnd,
+  removeWireNumbers,
   rerouteWires,
   setWireVertices,
   transformObjects,
@@ -764,6 +765,12 @@ export class EditorController {
   rerouteSelection(): void {
     const ids = this.selectionInfo().wireIds;
     if (ids.length > 0) this.run(rerouteWires(ids));
+  }
+
+  /** Leitungsnummern der ausgewählten Leitungen entfernen (ein Undo-Schritt). */
+  removeWireNumbersOfSelection(): void {
+    const ids = this.selectionInfo().wireIds;
+    if (ids.length > 0) this.run(removeWireNumbers(ids));
   }
 
   /** Knotendarstellung der ausgewählten Knoten (ein Undo-Schritt). */

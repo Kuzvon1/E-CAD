@@ -6,6 +6,7 @@ import {
   ecadError,
   err,
   getAnchorCandidates,
+  numberWires,
   ok,
   updateLayer,
 } from '@ecad/core';
@@ -25,6 +26,7 @@ import type {
 import { createSymbolCatalog } from '@ecad/symbols';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ClipboardStore } from '../clipboard/ClipboardStore';
+import { buildNumberingRequest, previewNumbering, scopeOf } from '../dialogs/numberingLogic';
 import { DocumentAdapter } from '../document/DocumentAdapter';
 import {
   EditorController,
@@ -1227,5 +1229,62 @@ describe('EditorController: Leitungen, Verbinder, Netze (M3)', () => {
     s.controller.rerouteSelection();
     expect(before).toBe(true);
     expect(s.errors).toHaveLength(0);
+  });
+
+  it('Nummerierungsdialog-Logik: Bereich, abweichende Vorlage, Vorschau und Ausführung', async () => {
+    const s = await setup();
+    s.controller.setTool('wire');
+    for (const x of [2000, 6000, 10_000]) {
+      click(s, x, 2000);
+      click(s, x, 6000);
+      s.controller.doubleClick();
+    }
+    const state = s.adapter.state;
+    if (state === null) throw new Error('kein Zustand');
+    const ids = wires(s).map((w) => w.id);
+    expect(ids).toHaveLength(3);
+    const context = { pageId: s.pageId, selectedWireIds: [] as string[] };
+    expect(scopeOf('selection', context)).toBeNull();
+    expect(scopeOf('page', context)).toEqual({ type: 'pages', pageIds: [s.pageId] });
+    const base = state.settings.wires.numbering;
+    const same = buildNumberingRequest(
+      base,
+      { scope: 'project', overwrite: 'auto', template: base.template },
+      context,
+    );
+    expect(same).toEqual({ scope: { type: 'project' }, overwrite: 'auto' });
+    const custom = buildNumberingRequest(
+      base,
+      { scope: 'project', overwrite: 'auto', template: 'W{counter}' },
+      context,
+    );
+    if (custom === null) throw new Error('Auftrag erwartet');
+    expect(custom.settings?.template).toBe('W{counter}');
+    expect(previewNumbering(state, custom)).toEqual({
+      ok: true,
+      count: 3,
+      samples: ['W1', 'W2', 'W3'],
+    });
+    const invalid = buildNumberingRequest(
+      base,
+      { scope: 'project', overwrite: 'auto', template: 'W' },
+      context,
+    );
+    if (invalid === null) throw new Error('Auftrag erwartet');
+    const bad = previewNumbering(state, invalid);
+    expect(bad.ok).toBe(false);
+    // Ausführen, danach ist nichts mehr zu tun (leeres ChangeSet)
+    expect(s.controller.run(numberWires(custom)).ok).toBe(true);
+    const after = s.adapter.state;
+    if (after === null) throw new Error('kein Zustand');
+    expect(previewNumbering(after, custom)).toMatchObject({ ok: true, count: 0 });
+    expect(
+      wires(s)
+        .map((w) => w.attributes.number)
+        .sort(),
+    ).toEqual(['W1', 'W2', 'W3']);
+    s.controller.select([ids[0] ?? '']);
+    s.controller.removeWireNumbersOfSelection();
+    expect(wires(s).filter((w) => w.attributes.number === '')).toHaveLength(1);
   });
 });
