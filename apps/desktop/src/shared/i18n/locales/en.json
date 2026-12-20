@@ -221,7 +221,9 @@
     "updateConnector": "Change connector",
     "createPotential": "Create potential",
     "updatePotential": "Change potential",
-    "deletePotentials": "Delete potentials"
+    "deletePotentials": "Delete potentials",
+    "numberWires": "Number wires",
+    "removeWireNumbers": "Remove wire numbers"
   },
   "pageKinds": {
     "schematic": "Schematic",
@@ -647,7 +649,11 @@
     "invalidSegment": "The segment cannot be moved (unknown or diagonal).",
     "tooManyVertices": "The wire has too many bends.",
     "unknownPotential": "The potential is unknown.",
-    "invalidCrossSection": "The cross-section is invalid."
+    "invalidCrossSection": "The cross-section is invalid.",
+    "invalidWireNumberTemplate": "The number template is invalid.",
+    "invalidNumberingSettings": "The numbering settings are invalid.",
+    "wireNumberTooLong": "The wire number \"{{number}}\" is longer than {{max}} characters. Please shorten the template.",
+    "wireNumberRangeExhausted": "The wire number counter is exhausted (at most 999999)."
   },
   "functions": {
     "earth": "Earth",

@@ -221,7 +221,9 @@
     "updateConnector": "Verbinder ändern",
     "createPotential": "Potenzial anlegen",
     "updatePotential": "Potenzial ändern",
-    "deletePotentials": "Potenziale löschen"
+    "deletePotentials": "Potenziale löschen",
+    "numberWires": "Leitungen nummerieren",
+    "removeWireNumbers": "Leitungsnummern entfernen"
   },
   "pageKinds": {
     "schematic": "Schaltplan",
@@ -647,7 +649,11 @@
     "invalidSegment": "Das Segment kann nicht verschoben werden (unbekannt oder schräg).",
     "tooManyVertices": "Die Leitung hat zu viele Knickpunkte.",
     "unknownPotential": "Das Potenzial ist unbekannt.",
-    "invalidCrossSection": "Der Querschnitt ist ungültig."
+    "invalidCrossSection": "Der Querschnitt ist ungültig.",
+    "invalidWireNumberTemplate": "Die Nummernvorlage ist ungültig.",
+    "invalidNumberingSettings": "Die Nummerierungseinstellungen sind ungültig.",
+    "wireNumberTooLong": "Die Leitungsnummer „{{number}}“ ist länger als {{max}} Zeichen. Bitte die Vorlage kürzen.",
+    "wireNumberRangeExhausted": "Der Zähler der Leitungsnummern ist erschöpft (höchstens 999999)."
   },
   "functions": {
     "earth": "Erde",

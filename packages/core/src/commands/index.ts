@@ -11,6 +11,7 @@ export * from './clipboard';
 export * from './wires';
 export * from './connectors';
 export * from './potentials';
+export * from './numbering';
 export { finishVertices, reconcileWires, WireDraft } from './wireSupport';
 export type { ReconcileOptions, WholeTransform } from './wireSupport';
 export { translatePageObject } from './objects';
