@@ -13,3 +13,4 @@ export * from './titleblock/index';
 export * from './symbols/index';
 export * from './inspector/index';
 export * from './navigator/index';
+export * from './routing/index';
