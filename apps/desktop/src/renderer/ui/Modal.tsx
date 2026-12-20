@@ -6,7 +6,7 @@ export interface ModalProps {
   readonly testId: string;
   readonly onClose: () => void;
   /** Wird bei Enter/OK aufgerufen; ohne Angabe gibt es nur „Schließen“. */
-  readonly onSubmit?: () => void;
+  readonly onSubmit?: (() => void) | undefined;
   readonly submitLabel?: string;
   readonly error?: string | null;
   readonly children: ReactNode;

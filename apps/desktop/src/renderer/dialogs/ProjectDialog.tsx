@@ -19,10 +19,12 @@ import {
   type PageOrientation,
   type ProjectInfo,
   type ProjectSettings,
+  type TerminalSettings,
   type WireSettings,
 } from '@ecad/core/contracts';
 import { Field, Modal } from '../ui/Modal';
 import { CrossReferenceSettingsFieldset } from './CrossReferenceSettingsFieldset';
+import { TerminalSettingsFieldset } from './TerminalSettingsFieldset';
 import { draftOf, settingsOfDraft } from './crossReferenceSettingsLogic';
 import { WireSettingsFieldset, wireTemplateError } from './WireSettingsFieldset';
 
@@ -58,6 +60,7 @@ export function ProjectDialog({ state, info, onClose, onSubmit, describe }: Proj
   const [textHeight, setTextHeight] = useState(String(state.settings.defaultTextHeight / 100));
   const [designation, setDesignation] = useState<DesignationSettings>(state.settings.designation);
   const [wires, setWires] = useState<WireSettings>(state.settings.wires);
+  const [terminals, setTerminals] = useState<TerminalSettings>(state.settings.terminals);
   const [crossReferences, setCrossReferences] = useState(() =>
     draftOf(state.settings.crossReferences),
   );
@@ -115,6 +118,7 @@ export function ProjectDialog({ state, info, onClose, onSubmit, describe }: Proj
         designation,
         wires,
         crossReferences: xref,
+        terminals,
       },
     });
     if (failure !== null) setError(describe(failure));
@@ -259,6 +263,7 @@ export function ProjectDialog({ state, info, onClose, onSubmit, describe }: Proj
         describe={describe}
       />
       <CrossReferenceSettingsFieldset value={crossReferences} onChange={setCrossReferences} />
+      <TerminalSettingsFieldset value={terminals} onChange={setTerminals} />
       <fieldset>
         <legend>{t('dialogs.project.settings')}</legend>
         <div className="grid2">
