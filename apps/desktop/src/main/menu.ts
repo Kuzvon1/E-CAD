@@ -231,6 +231,12 @@ export function buildMenuTemplate(input: MenuInput): MenuItemConstructorOptions[
         enabled: active && state?.hasWireSelection === true,
         click: command('rerouteWires'),
       },
+      {
+        id: 'edit.assignCableCores',
+        label: t('menu.edit.assignCableCores'),
+        enabled: active && state?.hasWireSelection === true,
+        click: command('assignCableCores'),
+      },
       { type: 'separator' },
       {
         id: 'edit.followCrossReference',
@@ -294,6 +300,19 @@ export function buildMenuTemplate(input: MenuInput): MenuItemConstructorOptions[
         enabled: active,
         click: command('placeContinuation'),
       },
+      { type: 'separator' },
+      {
+        id: 'insert.terminal',
+        label: t('menu.insert.terminal'),
+        enabled: active,
+        click: command('placeTerminal'),
+      },
+      {
+        id: 'insert.cableDefinition',
+        label: t('menu.insert.cableDefinition'),
+        enabled: active,
+        click: command('placeCableDefinition'),
+      },
     ],
   };
   const tools: MenuItemConstructorOptions = {
@@ -346,10 +365,61 @@ export function buildMenuTemplate(input: MenuInput): MenuItemConstructorOptions[
       },
       { type: 'separator' },
       {
+        id: 'tools.manageTerminalStrips',
+        label: t('menu.tools.manageTerminalStrips'),
+        enabled: active,
+        click: command('manageTerminalStrips'),
+      },
+      {
+        id: 'tools.manageTerminalTypes',
+        label: t('menu.tools.manageTerminalTypes'),
+        enabled: active,
+        click: command('manageTerminalTypes'),
+      },
+      {
+        id: 'tools.manageCables',
+        label: t('menu.tools.manageCables'),
+        enabled: active,
+        click: command('manageCables'),
+      },
+      {
+        id: 'tools.manageCableTypes',
+        label: t('menu.tools.manageCableTypes'),
+        enabled: active,
+        click: command('manageCableTypes'),
+      },
+      { type: 'separator' },
+      {
         id: 'tools.checkProject',
         label: t('menu.tools.checkProject'),
         enabled: active,
         click: command('checkProject'),
+      },
+    ],
+  };
+  // M5: Berichte (Fenster und Export liefert T11; das Menü gehört zur Bearbeitungsoberfläche, T10)
+  const reports: MenuItemConstructorOptions = {
+    id: 'reports',
+    label: t('menu.reports.label'),
+    submenu: [
+      {
+        id: 'reports.show',
+        label: t('menu.reports.show'),
+        enabled: active,
+        click: command('showReports'),
+      },
+      { type: 'separator' },
+      {
+        id: 'reports.exportPdf',
+        label: t('menu.reports.exportPdf'),
+        enabled: active,
+        click: command('exportReportPdf'),
+      },
+      {
+        id: 'reports.exportCsv',
+        label: t('menu.reports.exportCsv'),
+        enabled: active,
+        click: command('exportReportCsv'),
       },
     ],
   };
@@ -423,6 +493,7 @@ export function buildMenuTemplate(input: MenuInput): MenuItemConstructorOptions[
     edit,
     insert,
     tools,
+    reports,
     { id: 'view', label: t('menu.view.label'), submenu: viewSubmenu },
   ];
 }

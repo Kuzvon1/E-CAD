@@ -3,6 +3,7 @@ import type { DocumentSnapshot } from './document';
 import type { EcadResult } from './errors';
 import type { EcadApi, EmptyPayload, NewProjectRequest, ProjectState, Unsubscribe } from './ipc';
 import type { TitleBlockTemplateFile } from './titleBlock';
+import { TerminalCableMenuCommands } from './terminalCableModel';
 
 /**
  * IPC-Erweiterung M1: Dokumentmodell (docs/adr/0013-datenfluss-dokument-main-renderer.md).
@@ -95,6 +96,8 @@ export const EditorMenuCommands = [
   'followCrossReference',
   'navigateBack',
   'navigateForward',
+  // M5 (docs/plans/M5.md, T10; Integration nach terminalCableModel.ts)
+  ...TerminalCableMenuCommands,
 ] as const;
 export type EditorMenuCommand = (typeof EditorMenuCommands)[number];
 
