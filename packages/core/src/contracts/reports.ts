@@ -323,7 +323,7 @@ export type ReportGraphic =
       readonly height: number;
       readonly hAlign: TextHAlign;
       readonly vAlign: TextVAlign;
-      /** 0 oder 90 000 (senkrecht, von unten nach oben lesbar). */
+      /** 0 oder 90 000 = senkrecht, von unten nach oben lesbar. Achtung: Das ist NICHT die Seitenkonvention (positiv = im Uhrzeigersinn); render zeichnet 90 000 als 270° (`ReportVerticalTextRotation`), Hüllkörper daher mit 270 000 messen. */
       readonly rotation: 0 | 90_000;
       /** Höchstbreite: render staucht per `scaleX` (wie Schriftfeld `maxWidth`), `null` = frei. */
       readonly maxWidth: number | null;
