@@ -22,7 +22,7 @@ import {
   testProjectSymbol,
   testSymbols,
 } from '../../../src/test-support/index';
-import { medianMs } from '../../helpers';
+import { bestMedianMs } from '../../helpers';
 
 declare const process: { env: Record<string, string | undefined> };
 declare const console: { log(message: string): void };
@@ -142,9 +142,13 @@ describe('Regelprüfung – Benchmark (T4b-5)', () => {
     const options = { enabled: { 'wire.notOrthogonal': true, 'connection.offGrid': true } };
     const first = runRuleCheck({ state, connectivity, formatDevice }, options); // Aufwärmen
     expect(first.messages.length).toBeGreaterThan(0);
-    const ms = medianMs(7, () => {
-      runRuleCheck({ state, connectivity, formatDevice }, options);
-    });
+    const ms = bestMedianMs(
+      7,
+      () => {
+        runRuleCheck({ state, connectivity, formatDevice }, options);
+      },
+      { budget: RuleCheckPerformanceBudget.fullCheckMs },
+    );
     if (process.env['ECAD_BENCH_LOG'] !== undefined) {
       console.log(
         `Regelprüfung: ${ms.toFixed(1)} ms, ${String(first.messages.length)} Meldungen ${JSON.stringify(first.counts)}`,

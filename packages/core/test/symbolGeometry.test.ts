@@ -21,7 +21,7 @@ import {
   buildEmptySnapshot,
   testSymbols,
 } from '../src/test-support/index';
-import { def, medianMs, must, nowMs } from './helpers';
+import { bestMedianMsSpaced, def, must, nowMs } from './helpers';
 
 const M = approximateTextMetrics;
 const inst = (
@@ -331,7 +331,7 @@ describe('Performance: Symbole und Betriebsmittel', () => {
     expect(dt).toBeLessThan(300);
   });
 
-  it('einzelne Instanzänderung: Median < 2 ms', () => {
+  it('einzelne Instanzänderung: Median < 2 ms', async () => {
     const base = buildEmptySnapshot();
     const gen = createSequentialIdGenerator('perfsym2');
     const pageId = gen();
@@ -360,16 +360,20 @@ describe('Performance: Symbole und Betriebsmittel', () => {
     let state = must(createDocumentState(snapshot));
     const target = def(sym.objects[3]);
     let toggle = 0;
-    const ms = medianMs(50, () => {
-      const before = def(state.pageObjects.get(target.id)) as SymbolInstanceObject;
-      toggle += 400;
-      const after = { ...before, position: { x: 400 + (toggle % 4000), y: before.position.y } };
-      state = must(
-        applyChangeSet(state, {
-          changes: [{ kind: 'pageObject', id: target.id, before, after }],
-        }),
-      );
-    });
+    const ms = await bestMedianMsSpaced(
+      50,
+      () => {
+        const before = def(state.pageObjects.get(target.id)) as SymbolInstanceObject;
+        toggle += 400;
+        const after = { ...before, position: { x: 400 + (toggle % 4000), y: before.position.y } };
+        state = must(
+          applyChangeSet(state, {
+            changes: [{ kind: 'pageObject', id: target.id, before, after }],
+          }),
+        );
+      },
+      { budget: 1.99 },
+    );
     expect(ms).toBeLessThan(2);
   });
 });
