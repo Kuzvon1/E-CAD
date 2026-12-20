@@ -1,4 +1,5 @@
 * text=auto eol=lf
 *.ecad binary
-*.png binary*.pdf binary
+*.png binary
+*.pdf binary
 **/golden/**/*.csv -text
