@@ -87,12 +87,14 @@ export type RouteOrthogonal = (request: RouteRequest) => RouteResult;
 /**
  * core `adjustRoute` („Gummiband“ für `routing: 'manual'`): Endpunkte wurden verschoben; Knickpunkte
  * bleiben, die Anschlusssegmente werden durch höchstens zwei zusätzliche Knicke wieder orthogonal.
- * Ergebnis ohne doppelte/kollineare Punkte.
+ * Ergebnis ohne doppelte/kollineare Punkte. `grid` (optional, 1/100 mm) = Raster der Seite für Stummel und
+ * Ausweich-Abstände; fehlt es, wird es aus den Knickpunkten geschätzt.
  */
 export type AdjustRoute = (
   points: readonly Point[],
   newStart: RouteEndpoint,
   newEnd: RouteEndpoint,
+  grid?: Coord,
 ) => readonly Point[];
 
 /** core `simplifyRoute`: entfernt doppelte und kollineare Zwischenpunkte. */

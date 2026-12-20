@@ -4,6 +4,7 @@ import type { ProjectSymbol, SymbolDefinition } from '../contracts/symbol';
 import { ok } from '../result';
 import { ChangeBuilder } from './builder';
 import { failResult } from './helpers';
+import { WireDraft, reconcileWires } from './wireSupport';
 
 /** Entfernt Überschreibungen für Anschluss-IDs und Textplatzhalter, die die Definition nicht mehr kennt. */
 function cleanOverrides(b: ChangeBuilder, symbolId: EntityId, def: SymbolDefinition): void {
@@ -32,7 +33,11 @@ export function upsertProjectSymbol(symbol: ProjectSymbol): Command {
     prepare({ state }) {
       const b = new ChangeBuilder(state);
       b.putSymbol(symbol);
-      if (state.projectSymbols.has(symbol.id)) cleanOverrides(b, symbol.id, symbol.definition);
+      if (state.projectSymbols.has(symbol.id)) {
+        cleanOverrides(b, symbol.id, symbol.definition);
+        // Pflicht 4 (wiringEditing.ts): entfallene Anschlüsse → freie Enden, verschobene ziehen nach
+        reconcileWires(new WireDraft(b));
+      }
       return ok(b.build());
     },
   };
@@ -85,6 +90,8 @@ export function updateProjectSymbolsFromLibrary(
         });
         cleanOverrides(b, s.id, u.definition);
       }
+      // Pflicht 4 (wiringEditing.ts)
+      reconcileWires(new WireDraft(b));
       return ok(b.build());
     },
   };

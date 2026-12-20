@@ -1,0 +1,732 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`Eigenschaftenfenster (Abnahme 7) > Snapshot je neuer Objektart > continuation 1`] = `
+{
+  "count": 1,
+  "groups": [
+    {
+      "fields": [
+        {
+          "key": "object.layerId",
+          "labelKey": "inspector.field.object.layerId",
+          "options": [
+            {
+              "labelKey": "layers.builtin.graphics",
+              "value": "00000000-0000-4000-8000-000000000101",
+            },
+            {
+              "labelKey": "layers.builtin.text",
+              "value": "00000000-0000-4000-8000-000000000102",
+            },
+            {
+              "labelKey": "layers.builtin.dimensions",
+              "value": "00000000-0000-4000-8000-000000000103",
+            },
+            {
+              "labelKey": "layers.builtin.frame",
+              "value": "00000000-0000-4000-8000-000000000104",
+            },
+            {
+              "labelKey": "layers.builtin.symbols",
+              "value": "00000000-0000-4000-8000-000000000105",
+            },
+            {
+              "labelKey": "layers.builtin.deviceTexts",
+              "value": "00000000-0000-4000-8000-000000000106",
+            },
+            {
+              "labelKey": "layers.builtin.connectionNames",
+              "value": "00000000-0000-4000-8000-000000000107",
+            },
+            {
+              "labelKey": "layers.builtin.wires",
+              "value": "00000000-0000-4000-8000-000000000108",
+            },
+            {
+              "labelKey": "layers.builtin.wireLabels",
+              "value": "00000000-0000-4000-8000-000000000109",
+            },
+            {
+              "labelKey": "layers.builtin.connectors",
+              "value": "00000000-0000-4000-8000-000000000110",
+            },
+          ],
+          "readOnly": false,
+          "type": "layer",
+          "value": "00000000-0000-4000-8000-000000000110",
+        },
+      ],
+      "id": "general",
+      "labelKey": "inspector.group.general",
+    },
+    {
+      "fields": [
+        {
+          "key": "connector.name",
+          "labelKey": "inspector.field.connector.name",
+          "maxLength": 32,
+          "readOnly": false,
+          "type": "text",
+          "value": "X1",
+        },
+        {
+          "key": "connector.direction",
+          "labelKey": "inspector.field.connector.direction",
+          "options": [
+            {
+              "labelKey": "inspector.option.direction.up",
+              "value": "up",
+            },
+            {
+              "labelKey": "inspector.option.direction.right",
+              "value": "right",
+            },
+            {
+              "labelKey": "inspector.option.direction.down",
+              "value": "down",
+            },
+            {
+              "labelKey": "inspector.option.direction.left",
+              "value": "left",
+            },
+          ],
+          "readOnly": false,
+          "type": "enum",
+          "value": "right",
+        },
+      ],
+      "id": "connector",
+      "labelKey": "inspector.group.connector",
+    },
+    {
+      "fields": [
+        {
+          "key": "geometry.position.x",
+          "labelKey": "inspector.field.geometry.position.x",
+          "readOnly": false,
+          "type": "length",
+          "value": 2000,
+        },
+        {
+          "key": "geometry.position.y",
+          "labelKey": "inspector.field.geometry.position.y",
+          "readOnly": false,
+          "type": "length",
+          "value": 8000,
+        },
+      ],
+      "id": "geometry",
+      "labelKey": "inspector.group.geometry",
+    },
+  ],
+  "target": {
+    "ids": [
+      "68a65769-0000-4000-8000-000000000016",
+    ],
+    "type": "objects",
+  },
+  "titleKey": "inspector.title.continuation",
+}
+`;
+
+exports[`Eigenschaftenfenster (Abnahme 7) > Snapshot je neuer Objektart > junction 1`] = `
+{
+  "count": 1,
+  "groups": [
+    {
+      "fields": [
+        {
+          "key": "object.layerId",
+          "labelKey": "inspector.field.object.layerId",
+          "options": [
+            {
+              "labelKey": "layers.builtin.graphics",
+              "value": "00000000-0000-4000-8000-000000000101",
+            },
+            {
+              "labelKey": "layers.builtin.text",
+              "value": "00000000-0000-4000-8000-000000000102",
+            },
+            {
+              "labelKey": "layers.builtin.dimensions",
+              "value": "00000000-0000-4000-8000-000000000103",
+            },
+            {
+              "labelKey": "layers.builtin.frame",
+              "value": "00000000-0000-4000-8000-000000000104",
+            },
+            {
+              "labelKey": "layers.builtin.symbols",
+              "value": "00000000-0000-4000-8000-000000000105",
+            },
+            {
+              "labelKey": "layers.builtin.deviceTexts",
+              "value": "00000000-0000-4000-8000-000000000106",
+            },
+            {
+              "labelKey": "layers.builtin.connectionNames",
+              "value": "00000000-0000-4000-8000-000000000107",
+            },
+            {
+              "labelKey": "layers.builtin.wires",
+              "value": "00000000-0000-4000-8000-000000000108",
+            },
+            {
+              "labelKey": "layers.builtin.wireLabels",
+              "value": "00000000-0000-4000-8000-000000000109",
+            },
+            {
+              "labelKey": "layers.builtin.connectors",
+              "value": "00000000-0000-4000-8000-000000000110",
+            },
+          ],
+          "readOnly": false,
+          "type": "layer",
+          "value": "00000000-0000-4000-8000-000000000108",
+        },
+      ],
+      "id": "general",
+      "labelKey": "inspector.group.general",
+    },
+    {
+      "fields": [
+        {
+          "key": "junction.style",
+          "labelKey": "inspector.field.junction.style",
+          "options": [
+            {
+              "labelKey": "inspector.option.junctionStyle.auto",
+              "value": "auto",
+            },
+            {
+              "labelKey": "inspector.option.junctionStyle.dot",
+              "value": "dot",
+            },
+            {
+              "labelKey": "inspector.option.junctionStyle.plain",
+              "value": "plain",
+            },
+          ],
+          "readOnly": false,
+          "type": "enum",
+          "value": "auto",
+        },
+      ],
+      "id": "junction",
+      "labelKey": "inspector.group.junction",
+    },
+    {
+      "fields": [
+        {
+          "key": "geometry.position.x",
+          "labelKey": "inspector.field.geometry.position.x",
+          "readOnly": false,
+          "type": "length",
+          "value": 4000,
+        },
+        {
+          "key": "geometry.position.y",
+          "labelKey": "inspector.field.geometry.position.y",
+          "readOnly": false,
+          "type": "length",
+          "value": 3600,
+        },
+      ],
+      "id": "geometry",
+      "labelKey": "inspector.group.geometry",
+    },
+  ],
+  "target": {
+    "ids": [
+      "68a65769-0000-4000-8000-000000000012",
+    ],
+    "type": "objects",
+  },
+  "titleKey": "inspector.title.junction",
+}
+`;
+
+exports[`Eigenschaftenfenster (Abnahme 7) > Snapshot je neuer Objektart > potentialConnector 1`] = `
+{
+  "count": 1,
+  "groups": [
+    {
+      "fields": [
+        {
+          "key": "object.layerId",
+          "labelKey": "inspector.field.object.layerId",
+          "options": [
+            {
+              "labelKey": "layers.builtin.graphics",
+              "value": "00000000-0000-4000-8000-000000000101",
+            },
+            {
+              "labelKey": "layers.builtin.text",
+              "value": "00000000-0000-4000-8000-000000000102",
+            },
+            {
+              "labelKey": "layers.builtin.dimensions",
+              "value": "00000000-0000-4000-8000-000000000103",
+            },
+            {
+              "labelKey": "layers.builtin.frame",
+              "value": "00000000-0000-4000-8000-000000000104",
+            },
+            {
+              "labelKey": "layers.builtin.symbols",
+              "value": "00000000-0000-4000-8000-000000000105",
+            },
+            {
+              "labelKey": "layers.builtin.deviceTexts",
+              "value": "00000000-0000-4000-8000-000000000106",
+            },
+            {
+              "labelKey": "layers.builtin.connectionNames",
+              "value": "00000000-0000-4000-8000-000000000107",
+            },
+            {
+              "labelKey": "layers.builtin.wires",
+              "value": "00000000-0000-4000-8000-000000000108",
+            },
+            {
+              "labelKey": "layers.builtin.wireLabels",
+              "value": "00000000-0000-4000-8000-000000000109",
+            },
+            {
+              "labelKey": "layers.builtin.connectors",
+              "value": "00000000-0000-4000-8000-000000000110",
+            },
+          ],
+          "readOnly": false,
+          "type": "layer",
+          "value": "00000000-0000-4000-8000-000000000110",
+        },
+      ],
+      "id": "general",
+      "labelKey": "inspector.group.general",
+    },
+    {
+      "fields": [
+        {
+          "key": "connector.potentialId",
+          "labelKey": "inspector.field.connector.potentialId",
+          "options": [
+            {
+              "label": "L1",
+              "value": "68a65769-0000-4000-8000-000000000009",
+            },
+            {
+              "label": "N",
+              "value": "68a65769-0000-4000-8000-00000000000a",
+            },
+            {
+              "label": "PE",
+              "value": "68a65769-0000-4000-8000-00000000000b",
+            },
+          ],
+          "readOnly": false,
+          "type": "enum",
+          "value": "68a65769-0000-4000-8000-000000000009",
+        },
+        {
+          "key": "connector.direction",
+          "labelKey": "inspector.field.connector.direction",
+          "options": [
+            {
+              "labelKey": "inspector.option.direction.up",
+              "value": "up",
+            },
+            {
+              "labelKey": "inspector.option.direction.right",
+              "value": "right",
+            },
+            {
+              "labelKey": "inspector.option.direction.down",
+              "value": "down",
+            },
+            {
+              "labelKey": "inspector.option.direction.left",
+              "value": "left",
+            },
+          ],
+          "readOnly": false,
+          "type": "enum",
+          "value": "down",
+        },
+      ],
+      "id": "connector",
+      "labelKey": "inspector.group.connector",
+    },
+    {
+      "fields": [
+        {
+          "key": "geometry.position.x",
+          "labelKey": "inspector.field.geometry.position.x",
+          "readOnly": false,
+          "type": "length",
+          "value": 4000,
+        },
+        {
+          "key": "geometry.position.y",
+          "labelKey": "inspector.field.geometry.position.y",
+          "readOnly": false,
+          "type": "length",
+          "value": 2000,
+        },
+      ],
+      "id": "geometry",
+      "labelKey": "inspector.group.geometry",
+    },
+  ],
+  "target": {
+    "ids": [
+      "68a65769-0000-4000-8000-00000000000c",
+    ],
+    "type": "objects",
+  },
+  "titleKey": "inspector.title.potentialConnector",
+}
+`;
+
+exports[`Eigenschaftenfenster (Abnahme 7) > Snapshot je neuer Objektart > wire 1`] = `
+{
+  "count": 1,
+  "groups": [
+    {
+      "fields": [
+        {
+          "key": "object.layerId",
+          "labelKey": "inspector.field.object.layerId",
+          "options": [
+            {
+              "labelKey": "layers.builtin.graphics",
+              "value": "00000000-0000-4000-8000-000000000101",
+            },
+            {
+              "labelKey": "layers.builtin.text",
+              "value": "00000000-0000-4000-8000-000000000102",
+            },
+            {
+              "labelKey": "layers.builtin.dimensions",
+              "value": "00000000-0000-4000-8000-000000000103",
+            },
+            {
+              "labelKey": "layers.builtin.frame",
+              "value": "00000000-0000-4000-8000-000000000104",
+            },
+            {
+              "labelKey": "layers.builtin.symbols",
+              "value": "00000000-0000-4000-8000-000000000105",
+            },
+            {
+              "labelKey": "layers.builtin.deviceTexts",
+              "value": "00000000-0000-4000-8000-000000000106",
+            },
+            {
+              "labelKey": "layers.builtin.connectionNames",
+              "value": "00000000-0000-4000-8000-000000000107",
+            },
+            {
+              "labelKey": "layers.builtin.wires",
+              "value": "00000000-0000-4000-8000-000000000108",
+            },
+            {
+              "labelKey": "layers.builtin.wireLabels",
+              "value": "00000000-0000-4000-8000-000000000109",
+            },
+            {
+              "labelKey": "layers.builtin.connectors",
+              "value": "00000000-0000-4000-8000-000000000110",
+            },
+          ],
+          "readOnly": false,
+          "type": "layer",
+          "value": "00000000-0000-4000-8000-000000000108",
+        },
+      ],
+      "id": "general",
+      "labelKey": "inspector.group.general",
+    },
+    {
+      "fields": [
+        {
+          "key": "wire.number",
+          "labelKey": "inspector.field.wire.number",
+          "maxLength": 32,
+          "readOnly": false,
+          "type": "text",
+          "value": "L1.1",
+        },
+        {
+          "key": "wire.numberSource",
+          "labelKey": "inspector.field.wire.numberSource",
+          "options": [
+            {
+              "labelKey": "inspector.option.wireNumberSource.none",
+              "value": "none",
+            },
+            {
+              "labelKey": "inspector.option.wireNumberSource.auto",
+              "value": "auto",
+            },
+            {
+              "labelKey": "inspector.option.wireNumberSource.manual",
+              "value": "manual",
+            },
+          ],
+          "readOnly": true,
+          "type": "enum",
+          "value": "manual",
+        },
+        {
+          "key": "wire.crossSection",
+          "labelKey": "inspector.field.wire.crossSection",
+          "options": [
+            {
+              "labelKey": "inspector.option.notSet",
+              "value": "",
+            },
+            {
+              "label": "0.14 mm²",
+              "value": "140",
+            },
+            {
+              "label": "0.25 mm²",
+              "value": "250",
+            },
+            {
+              "label": "0.34 mm²",
+              "value": "340",
+            },
+            {
+              "label": "0.5 mm²",
+              "value": "500",
+            },
+            {
+              "label": "0.75 mm²",
+              "value": "750",
+            },
+            {
+              "label": "1 mm²",
+              "value": "1000",
+            },
+            {
+              "label": "1.5 mm²",
+              "value": "1500",
+            },
+            {
+              "label": "2.5 mm²",
+              "value": "2500",
+            },
+            {
+              "label": "4 mm²",
+              "value": "4000",
+            },
+            {
+              "label": "6 mm²",
+              "value": "6000",
+            },
+            {
+              "label": "10 mm²",
+              "value": "10000",
+            },
+            {
+              "label": "16 mm²",
+              "value": "16000",
+            },
+            {
+              "label": "25 mm²",
+              "value": "25000",
+            },
+            {
+              "label": "35 mm²",
+              "value": "35000",
+            },
+            {
+              "label": "50 mm²",
+              "value": "50000",
+            },
+            {
+              "label": "70 mm²",
+              "value": "70000",
+            },
+            {
+              "label": "95 mm²",
+              "value": "95000",
+            },
+            {
+              "label": "120 mm²",
+              "value": "120000",
+            },
+            {
+              "label": "150 mm²",
+              "value": "150000",
+            },
+            {
+              "label": "185 mm²",
+              "value": "185000",
+            },
+            {
+              "label": "240 mm²",
+              "value": "240000",
+            },
+          ],
+          "readOnly": false,
+          "type": "enum",
+          "value": "1500",
+        },
+        {
+          "key": "wire.color",
+          "labelKey": "inspector.field.wire.color",
+          "options": [
+            {
+              "labelKey": "inspector.option.notSet",
+              "value": "",
+            },
+            {
+              "labelKey": "inspector.option.wireColor.BK",
+              "value": "BK",
+            },
+            {
+              "labelKey": "inspector.option.wireColor.BN",
+              "value": "BN",
+            },
+            {
+              "labelKey": "inspector.option.wireColor.RD",
+              "value": "RD",
+            },
+            {
+              "labelKey": "inspector.option.wireColor.OG",
+              "value": "OG",
+            },
+            {
+              "labelKey": "inspector.option.wireColor.YE",
+              "value": "YE",
+            },
+            {
+              "labelKey": "inspector.option.wireColor.GN",
+              "value": "GN",
+            },
+            {
+              "labelKey": "inspector.option.wireColor.BU",
+              "value": "BU",
+            },
+            {
+              "labelKey": "inspector.option.wireColor.VT",
+              "value": "VT",
+            },
+            {
+              "labelKey": "inspector.option.wireColor.GY",
+              "value": "GY",
+            },
+            {
+              "labelKey": "inspector.option.wireColor.WH",
+              "value": "WH",
+            },
+            {
+              "labelKey": "inspector.option.wireColor.PK",
+              "value": "PK",
+            },
+            {
+              "labelKey": "inspector.option.wireColor.GD",
+              "value": "GD",
+            },
+            {
+              "labelKey": "inspector.option.wireColor.TQ",
+              "value": "TQ",
+            },
+            {
+              "labelKey": "inspector.option.wireColor.SR",
+              "value": "SR",
+            },
+            {
+              "labelKey": "inspector.option.wireColor.GNYE",
+              "value": "GNYE",
+            },
+          ],
+          "readOnly": false,
+          "type": "enum",
+          "value": "GNYE",
+        },
+        {
+          "key": "wire.routing",
+          "labelKey": "inspector.field.wire.routing",
+          "options": [
+            {
+              "labelKey": "inspector.option.wireRouting.auto",
+              "value": "auto",
+            },
+            {
+              "labelKey": "inspector.option.wireRouting.manual",
+              "value": "manual",
+            },
+          ],
+          "readOnly": false,
+          "type": "enum",
+          "value": "manual",
+        },
+      ],
+      "id": "wire",
+      "labelKey": "inspector.group.wire",
+    },
+    {
+      "fields": [
+        {
+          "key": "style.stroke.color",
+          "labelKey": "inspector.field.style.stroke.color",
+          "readOnly": false,
+          "type": "color",
+          "value": null,
+        },
+        {
+          "key": "style.stroke.width",
+          "labelKey": "inspector.field.style.stroke.width",
+          "max": 1000,
+          "min": 1,
+          "readOnly": false,
+          "type": "length",
+          "value": null,
+        },
+        {
+          "key": "style.stroke.lineType",
+          "labelKey": "inspector.field.style.stroke.lineType",
+          "options": [
+            {
+              "labelKey": "inspector.option.lineType.solid",
+              "value": "solid",
+            },
+            {
+              "labelKey": "inspector.option.lineType.dashed",
+              "value": "dashed",
+            },
+            {
+              "labelKey": "inspector.option.lineType.dotted",
+              "value": "dotted",
+            },
+            {
+              "labelKey": "inspector.option.lineType.dashDot",
+              "value": "dashDot",
+            },
+            {
+              "labelKey": "inspector.option.lineType.dashDotDot",
+              "value": "dashDotDot",
+            },
+          ],
+          "readOnly": false,
+          "type": "enum",
+          "value": null,
+        },
+      ],
+      "id": "style",
+      "labelKey": "inspector.group.style",
+    },
+  ],
+  "target": {
+    "ids": [
+      "68a65769-0000-4000-8000-00000000001c",
+    ],
+    "type": "objects",
+  },
+  "titleKey": "inspector.title.wire",
+}
+`;
