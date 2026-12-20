@@ -137,7 +137,8 @@ export const PotentialPathRules: Readonly<Record<FunctionKind, PotentialPathRule
   horn: none,
   buzzer: none,
   // HINWEIS: Strommesser/Zähler in Reihe geben das Potenzial physikalisch weiter; als Messgerät hier
-  // bewusst ohne Durchgang (Bauart unbekannt: Spannungs- oder Strompfad).
+  // bewusst ohne Durchgang (Bauart unbekannt: Spannungs- oder Strompfad). Der Strommesser der
+  // Bibliothek (`meter.a`) setzt `potentialPaths` ausdrücklich.
   meter: noneHint,
   counter: none,
   // Sensorik: elektronische Sensoren erzeugen ein Schaltsignal aus ihrer Versorgung (3-Leiter: L+,
