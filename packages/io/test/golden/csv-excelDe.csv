@@ -1,0 +1,8 @@
+﻿Klemmenleiste;Pos.;Ziel;Querschnitt;Bemerkung
+'-X1;1;'-K1:13;2,5 mm²;Größe ÄÖÜ äöü ß µ Ω
+'-X1;2;'=A1+S1-K1;1,5;"mit ""Zitat""; und Semikolon"
+'-X1;3;'-K1;0,75;" führendes Leerzeichen"
+'-X1;4;'+M1-M1:U1;;"Zeile
+umbruch"
+'-X1;5;'@SUMME;;'	Tab
+'-X1;6;a,b;;
