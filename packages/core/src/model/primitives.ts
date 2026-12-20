@@ -85,7 +85,7 @@ export function checkKeys(rec: Rec, keys: readonly string[], field: string): voi
     if (!keys.includes(k) && rec[k] !== undefined) {
       if (stripSink === null) fail('unknownField', `${field}.${k}`);
       stripSink.push(`${field}.${k}`);
-      delete (rec as Record<string, unknown>)[k];
+      Reflect.deleteProperty(rec, k);
     }
   }
   for (const k of keys) {

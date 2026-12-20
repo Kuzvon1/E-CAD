@@ -129,7 +129,7 @@ for (const p of snap.potentials) {
 const target_ = (end) => (end.type === 'free' ? null : end.objectId);
 const strip = (end) => {
   if (end.type === 'free') return end;
-  const { objectId, ...rest } = end;
+  const { objectId: _objectId, ...rest } = end;
   return rest;
 };
 db.exec('PRAGMA defer_foreign_keys = ON; BEGIN');
