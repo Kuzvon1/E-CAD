@@ -93,7 +93,7 @@ export function validateProductCode(code: string): ProductCodeValidation {
 // ---------------------------------------------------------------------------
 
 /** Codes von der Wurzel bis zum Knoten; unbekannte Knoten brechen die Kette ab (defensiv). */
-function chainCodes(
+export function structureChainCodes(
   id: EntityId | null,
   nodes: ReadonlyMap<EntityId, StructureNode>,
 ): readonly string[] {
@@ -129,11 +129,11 @@ export const formatDeviceDesignation: FormatDeviceDesignation = (device, nodes, 
       showLoc = relative.locationNodeId !== device.locationNodeId;
     }
     if (showFn) {
-      for (const code of chainCodes(device.functionNodeId, nodes))
+      for (const code of structureChainCodes(device.functionNodeId, nodes))
         list.push({ aspect: 'function', code });
     }
     if (showLoc) {
-      for (const code of chainCodes(device.locationNodeId, nodes))
+      for (const code of structureChainCodes(device.locationNodeId, nodes))
         list.push({ aspect: 'location', code });
     }
   }
