@@ -335,7 +335,8 @@
     "device": {
       "duplicateProductCode": "Kennzeichen -{{code}} kommt {{count}}-mal vor: {{devices}}.",
       "missingDesignation": "Betriebsmittel ohne Kennzeichen ({{device}}).",
-      "duplicateConnectionName": "Anschluss {{connection}} kommt an {{device}} {{count}}-mal vor."
+      "duplicateConnectionName": "Anschluss {{connection}} kommt an {{device}} {{count}}-mal vor.",
+      "secondaryWithoutMain": "{{device}} hat Kontakte ({{count}} Nebendarstellungen), aber keine Hauptdarstellung – keine Querverweise."
     },
     "wireNumber": {
       "inconsistent": "Netz „{{net}}“ hat verschiedene Leitungsnummern: {{numbers}}.",
@@ -369,7 +370,8 @@
       "device": {
         "duplicateProductCode": "Gleicher Produktcode bei verschiedenen Betriebsmitteln (Doppel-BMK).",
         "missingDesignation": "Betriebsmittel mit Darstellung, aber ohne Kennzeichen.",
-        "duplicateConnectionName": "Gleiche Anschlussbezeichnung mehrfach an einem Betriebsmittel."
+        "duplicateConnectionName": "Gleiche Anschlussbezeichnung mehrfach an einem Betriebsmittel.",
+        "secondaryWithoutMain": "Betriebsmittel mit Kontakten (Nebendarstellungen), aber ohne Hauptdarstellung."
       },
       "wireNumber": {
         "inconsistent": "Leitungen eines Netzes tragen verschiedene Nummern.",

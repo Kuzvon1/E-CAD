@@ -1,5 +1,6 @@
 import type { DocumentState } from './commands';
 import type { ConnectivityModel } from './connectivity';
+import { CrossReferenceRuleCodes } from './crossReferenceModel';
 import type { DeviceDesignationFormatter } from './device';
 import type { EntityId } from './document';
 import type { ErrorParams } from './errors';
@@ -70,6 +71,11 @@ export const RuleCodes = [
   'wireNumber.inconsistent',
   /** (warning) Gleiche Leitungsnummer in verschiedenen Netzen. */
   'wireNumber.duplicate',
+  /**
+   * M4 (ADR 0026, `crossReferenceModel.ts`): (info) `device.secondaryWithoutMain` – Betriebsmittel mit
+   * Nebendarstellungen mit Kontaktpolen, aber ohne Hauptdarstellung.
+   */
+  ...CrossReferenceRuleCodes,
 ] as const;
 export type RuleCode = (typeof RuleCodes)[number];
 

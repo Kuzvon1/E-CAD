@@ -4,7 +4,7 @@ import { RuleDefinitions } from '../../src/index';
 
 describe('RuleDefinitions', () => {
   it('ist vollständig über alle RuleCodes', () => {
-    expect(RuleCodes).toHaveLength(17);
+    expect(RuleCodes).toHaveLength(18);
     expect(Object.keys(RuleDefinitions).sort()).toEqual([...RuleCodes].sort());
     for (const code of RuleCodes) {
       const d = RuleDefinitions[code];
@@ -36,6 +36,7 @@ describe('RuleDefinitions', () => {
     expect(errors.sort()).toEqual(['net.shortCircuit', 'wire.openEnd']);
     expect(infos.sort()).toEqual([
       'connection.offGrid',
+      'device.secondaryWithoutMain',
       'net.potentialsMerged',
       'wire.notOrthogonal',
     ]);
