@@ -25,19 +25,19 @@ Status: ☐ offen · ◐ in Arbeit · ☑ fertig. Priorität: P0 Kern, P1 wichti
 | Undo/Redo (Command-Pattern) | P0 | M1 | ☑ |
 | Grafikprimitive und Bemaßung | P0 | M1 | ☑ |
 | Layer und Sichtbarkeiten | P1 | M1 | ☑ |
-| Kopieren/Einfügen über Seiten, Spiegeln, Drehen | P0 | M2 | ☐ |
+| Kopieren/Einfügen über Seiten, Spiegeln, Drehen | P0 | M2 | ☑ |
 | Suchen/Ersetzen über das Projekt | P1 | M6 | ☐ |
-| Navigator, Eigenschaftenfenster | P0 | M2 | ☐ |
+| Navigator, Eigenschaftenfenster | P0 | M2 | ☑ |
 
 ## Symbole und Betriebsmittel
 | Feature | Prio | MS | Status |
 |---|---|---|---|
-| Symbolformat mit Anschlusspunkten und Varianten | P0 | M2 | ☐ |
-| Symbolbibliothek IEC 60617 (≥150 Symbole) | P0 | M2 | ☐ |
-| Symbol-Editor | P1 | M2 | ☐ |
-| Betriebsmittelkennzeichnung (IEC 81346) und Auto-BMK | P0 | M2 | ☐ |
-| Mehrere Symbole pro Betriebsmittel | P0 | M2 | ☐ |
-| Betriebsmittel-Eigenschaften, Funktionsdefinitionen | P1 | M2 | ☐ |
+| Symbolformat mit Anschlusspunkten und Varianten | P0 | M2 | ☑ |
+| Symbolbibliothek IEC 60617 (≥150 Symbole) | P0 | M2 | ☑ |
+| Symbol-Editor | P1 | M2 | ☑ |
+| Betriebsmittelkennzeichnung (IEC 81346) und Auto-BMK | P0 | M2 | ☑ |
+| Mehrere Symbole pro Betriebsmittel | P0 | M2 | ☑ |
+| Betriebsmittel-Eigenschaften, Funktionsdefinitionen | P1 | M2 | ☑ |
 
 ## Leitungen und Potenziale
 | Feature | Prio | MS | Status |

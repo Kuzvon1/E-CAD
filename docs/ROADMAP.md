@@ -15,7 +15,7 @@ Jeder Meilenstein hat Abnahmekriterien. Fertig heißt: alle Kriterien erfüllt, 
 - Grafikprimitive: Linie, Polylinie, Rechteck, Kreis, Bogen, Text, Bemaßung
 - **Abnahme:** Seite zeichnen, speichern, neu laden, identisches Bild (Golden-Test); Undo/Redo-Tests; 10 000 Objekte flüssig (>30 fps)
 
-## M2 – Symbole und Betriebsmittel
+## M2 – Symbole und Betriebsmittel ✅ (2026-12-20)
 - Symbolformat (JSON+SVG) mit Anschlusspunkten, Varianten (0/90/180/270, gespiegelt)
 - Symbolbibliothek IEC 60617: Schalter, Taster, Schütz, Relais, Sicherung, LS-Schalter, Motor, Trafo, Klemme, Lampe, Sensorik, SPS-Kanäle (mind. 150 Symbole)
 - Symbol-Editor (eigene Symbole zeichnen, Anschlusspunkte setzen)

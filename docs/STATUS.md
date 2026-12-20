@@ -1,13 +1,22 @@
 # Status
 
-Stand: 2026-12-19 – M1 abgeschlossen (Reviewer-Freigabe nach Runde 2, `pnpm run ci` grün).
+Stand: 2026-12-20 – M2 abgeschlossen (Reviewer-Freigabe nach Runde 2, `pnpm run ci` grün).
 
 ## Aktueller Meilenstein
-M2 – Symbole und Betriebsmittel (Planung und Contracts fertig, `docs/plans/M2.md`; Grundsatzentscheidungen beim Anwender)
+M3 – Leitungen und Potenziale (nicht begonnen). Ab M3 läuft jeder Meilenstein in einer frischen Orchestrator-Sitzung mit eigenem Thread (Anwender, 2026-12-19).
 
 ## Nächster Schritt
-1. Anwender bestätigt die offenen Entscheidungen aus `docs/plans/M2.md` (Symbolformat, Kopie im Projekt, Lizenz der Symbolbibliothek, Anschlussraster, Datenmodell).
-2. Welle 1 parallel starten: T1a (core-engine), T4 (standards-expert), T5a (symbol-librarian).
+1. Neue Orchestrator-Sitzung liest CLAUDE.md, ROADMAP, FEATURES, ARCHITECTURE, STATUS und die ADRs.
+2. architect-Agent plant M3 (Leitungen ziehen, Knoten/Abzweige, Auto-Routing, Potenzialverfolgung/Netzliste, Sprungmarken/Potenzialverbinder, Leitungsnummerierung/Querschnitt/Farbe, Regelprüfung Basis) und legt die Contracts an. Die Testschaltungen unter `packages/core/test/fixtures/circuits` (Direktstart, Wendeschütz, Stern-Dreieck, mit erwarteten Netzen) sind als Abnahmedaten für die Potenzialverfolgung gedacht.
+
+## Was M2 liefert
+- `packages/symbols`: eigene Symbolbibliothek `ecad.iec60617` mit 175 Symbolen in 13 Kategorien (eigene Zeichnungen nach IEC-60617-Gestalt, Anschlussraster 4 mm, Daten CC0 1.0), Katalog mit Suche de/en, SVG-Ausgabe, Strukturprüfung, Golden-SVG je Symbol; Symbol-Editor-Kern (Entwurf, Undo, Hit-Test, Fang, Export `*.ecadlib.json`). Fachprüfung in `docs/reviews/M2-symbol-fachpruefung.md`.
+- `packages/core`: Symbolformat (JSON, optional `contactKind`), Betriebsmittel mit mehreren Darstellungen (Haupt-/Nebensymbol), eindeutige Kennzeichen, Funktionsdefinitionen und Kennbuchstaben, Auto-BMK (Lücken füllen/fortzählen, Zählbereich Struktur/Projekt), Symbol-Layout in 8 Lagen, Commands (Platzieren, Zuordnen, Neu kennzeichnen, Drehen/Spiegeln, Kopieren/Einfügen/Duplizieren seiten- und projektübergreifend, Projektsymbole aktualisieren), Eigenschaftenfenster und Betriebsmittel-Navigator.
+- `packages/db`: Migration 3 (Betriebsmittel, Projektsymbole, neue Layer), v1/v2 öffnen verlustfrei mit Backup.
+- `packages/render`: Symbolinstanzen in Display-Liste, SVG und Canvas, inkrementelle Aktualisierung, Platzier-Vorschau, Anschlussmarken.
+- `apps/desktop`: Symbolbibliothek-Panel (Suche, Kategorien, Vorschau, Drag&Drop), Platzieren mit Drehen/Spiegeln und Fang an Anschlüssen, Auto-BMK und BMK-Dialog, Eigenschaftenfenster, Navigator mit Sprung, Rückfragen beim Zuordnen und Anlegen von Strukturknoten, Zwischenablage, Kontextmenü, Bibliothek importieren/exportieren, Symbol-Editor-Oberfläche.
+- Tests: 1118 Vitest-Tests (72 Dateien), 45 Playwright-E2E-Tests (Gesamtabnahme G1–G6).
+- fps (gemessen ohne GPU): 2000 Symbolinstanzen mit LOD Median 27,7 ms, p95 34,8 ms, volle Darstellung Median 34,7 ms; 10 000 Objekte mit LOD Median 20,9 ms.
 
 ## Was M1 liefert
 - `packages/core`: Geometrie in 1/100 mm (Integer, y nach unten), Dokumentmodell (Projekt, Struktur `=`/`+`, Seiten A4–A0 hoch/quer, Seitentypen, Layer, sieben Objektarten Linie/Polylinie/Rechteck/Kreis/Bogen/Text/Bemaßung), ChangeSets mit Validierung, Undo/Redo (Merge-Fenster 1 s, Limit 500), Commands, R-Baum, Seitenabfragen und Seitenbaum, Kennzeichen nach IEC 81346, Rahmenraster (gerade Feldteilung), Schriftfeldvorlagen mit Platzhalterfeldern.
@@ -42,21 +51,37 @@ M2 – Symbole und Betriebsmittel (Planung und Contracts fertig, `docs/plans/M2.
 - Schrift Noto Sans Regular (unhinted, SIL OFL 1.1), lokal gebündelt; unhinted, weil beim stufenlosen Zoom deutlich schneller (ADR 0007, Nachtrag). Lizenztext liegt im Build unter `licenses/NotoSans-OFL.txt` und in `NOTICE`.
 - Interaktions-LOD im Renderer (ab 2000 Items: Strichlinien durchgezogen, Texte ab 200 Textbefehlen als Balken, halbe Pixeldichte; 150 ms nach der letzten Eingabe volles Bild), weil ohne GPU sonst keine 30 fps erreichbar sind (ADR 0007, Nachtrag). Vom Reviewer als Abnahme akzeptiert.
 - Schriftfeldränder sind so begrenzt, dass auf A4 hoch mindestens 50 mm Innenmaß bleiben; der Renderer zeichnet bei ungültigem Rahmen nur die Blattkante statt abzustürzen.
+- Symbole in eigenem offenen JSON-Format, SVG nur abgeleitet; Symbole werden als Kopie ins Projekt übernommen; mitgelieferte Symboldaten CC0 1.0 (Code Apache-2.0); Betriebsmittel in eigener Tabelle mit eindeutigen Kennzeichen; Anschlussraster 4 mm (alle vom Anwender bestätigt, 2026-12-19; ADR 0014–0016).
+- Standard-Kennbuchstaben einstellig (K, Q, F …); am Symbol werden nur die von der Seite abweichenden Strukturteile gezeigt (ADR 0016).
+- Leuchtdrucktaster = Taster + Leuchte als zwei Symbole eines Betriebsmittels statt eines kombinierten Symbols (Fachprüfung A4).
+- Einfügen zwischen Projekten: eigene Symbole mit gleichem Schlüssel und anderer Zeichnung werden unter einem Suffix-Schlüssel kopiert, nie stillschweigend ersetzt.
+- Export der Projektsymbole nur für eigene Symbole (Lizenzangabe `LicenseRef-User-Defined`), damit fremde Lizenzen nicht falsch angegeben werden.
+- perf-E2E werten bei Überschreitung den besseren von zwei Läufen, weil die Bildabstände in 144-Hz-Stufen springen und Fremdlast sonst falsche Fehlschläge erzeugt.
 - Kennzeichen müssen mit einem Buchstaben beginnen (bewusste Verschärfung gegenüber IEC 81346); Rahmenzonen werden aus der Zielfeldbreite berechnet (gerade Anzahl) statt exakt nach ISO 5457 Tabelle.
 
 ## Offene Fragen an den Anwender
-(keine)
+- Kennbuchstaben gegen die Norm gegenprüfen (nicht blockierend): Die Zweibuchstaben-Codes der Schutzgeräte wurden vom Reviewer korrigiert (Überspannung FA, Fehlerstrom FB, Überstrom FC); LS-Schalter einbuchstabig Q, zweibuchstabig FC, Motorschutzschalter QA – uneinheitlich, aber vertretbar. Außerdem Zeitmarken und Vor-/Nacheilmarken der Kontakte (Fachprüfung H4–H6) und die Form des Lasttrennschalters (A7).
 
 ## Offene Punkte (nicht blockierend)
+### Aus M2
+- perf: harte Grenze besser auf die reine Zeichenzeit legen statt auf Bildabstände; der Abstand zur 33,3-ms-Grenze bei 2000 Symbolen ist nur eine 144-Hz-Stufe. Für M3 (Leitungen) beobachten.
+- Fachprüfung zurückgestellt: A2 (`contact.power.nc` braucht eigene FunctionKind), A7 (Lastschaltzeichen), A8 (Gegenstücke voreilend/nacheilend), übrige Hinweise H.
+- Symbol-Editor: keine Griffe zum Ändern von Größe/Radius; Linienbreite/-art und Texthöhe vorhandener Elemente nicht einstellbar; nur der erste Validierungsfehler ist sichtbar.
+- Importierte Bibliotheken leben nur in der Sitzung (nicht persistiert).
+- `symbol.name` im Eigenschaftenfenster immer deutsch (`language` im PropertySheetContext fehlt).
+- Neue optionale Felder in Symboldefinitionen werden von älteren Programmständen als `unknownField` abgelehnt; künftig ladetolerante Regel für unbekannte Felder vorsehen (ADR 0010).
+- Import: Größe per `stat` vor `readFile` (theoretisches Zeitfenster).
+- Contract-Ergänzung `connectionGrid` in `editing.ts` kam als Review-Fix (M4), nicht vom architect – bei M3-Planung berücksichtigen.
+- Leeres Kennzeichen zeigt im Eigenschaftenfenster `-?`.
+- Komponenten-Tests (jsdom) für die Panels fehlen; abgedeckt über E2E.
 ### Aus M1
 - fps-Messung mit GPU auf Zielhardware (Windows-PC des Anwenders) nachreichen; bisher nur Software-Rasterung gemessen.
 - M2-Review (render): `stroke()`-Bündelung greift bei gemischten Seiten kaum (≈ 8700 Aufrufe bei 10 000 Objekten); Bündeln ohne sichtbare Änderung der Z-Reihenfolge nötig. Würde die volle Darstellung deutlich beschleunigen.
 - core: `applyChangeSet` vergleicht Vorher-Werte vor der Formprüfung; bei direkten db-Aufrufen ohne IPC-Validator gibt ein `null`-Eintrag INTERNAL statt INVALID_DOCUMENT_CHANGE. Über IPC nicht erreichbar.
 - Grundsatz: Verschärfte Validierungen gelten auch beim Laden. Künftig nur mit Migration oder ladetoleranter Prüfung verschärfen (ADR 0010, Nachtrag).
 - Messhook `globalThis.__ECAD_NO_LOD__` im EditorController (nur für die Messung der vollen Darstellung); unbedenklich, optional nur in Dev/E2E-Builds aktivieren.
-- render `fields.ts` nutzt einen eigenen vorläufigen Feldauflöser; auf core `resolveTitleBlockField` umstellen.
 - Text auf Gerätepixelgröße mit quantisierten Schriftgrößen rendern (Rasterkosten beim Zoom).
-- Kontextmenüs fehlen; Leertaste ist Pan (nicht Drehen, Drehen kommt mit M2).
+- Leertaste ist im Auswahlmodus Pan, beim Platzieren Drehen.
 - Strg+Z/Y per echtem Tastendruck ist in E2E nicht prüfbar (CDP löst keine Menü-Accelerators aus); von Hand prüfen.
 - Ortsknoten ohne Seiten erscheinen nicht im Seitenbaum (`PageTreeOptions` erweitern).
 - Rahmen: Zentriermarken nach ISO 5457 fehlen; Seitenkennung ohne Dokumentart nach IEC 61355.
