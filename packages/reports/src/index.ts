@@ -20,4 +20,13 @@ export {
   reportColumns,
   formatReportTable,
 } from './table';
+export {
+  ReportPageConstants,
+  type ReportContentArea,
+  resolveReportTemplate,
+  computeReportContentArea,
+  distributeColumns,
+  fitTextWidth,
+  layoutReportPages,
+} from './layout';
 export { reportTableToCsv } from './csv';
