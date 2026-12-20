@@ -1,0 +1,986 @@
+{
+  "format": "ecad-studio.netlist",
+  "formatVersion": 1,
+  "nets": [
+    {
+      "links": [
+        {
+          "name": "0V",
+          "page": "=A1+S1/2",
+          "type": "potentialConnector"
+        },
+        {
+          "name": "0V",
+          "page": "=A1+S1/2",
+          "type": "potentialConnector"
+        },
+        {
+          "name": "0V",
+          "page": "=A1+S1/2",
+          "type": "potentialConnector"
+        }
+      ],
+      "name": "0V",
+      "nameSource": "potential",
+      "nodes": [
+        {
+          "connection": "3",
+          "device": "=A1+M1-B1",
+          "page": "=A1+S1/2",
+          "symbol": "prox.ind.3w.no"
+        },
+        {
+          "connection": "3",
+          "device": "=A1+M1-X10",
+          "page": "=A1+S1/2",
+          "symbol": "socket.pin"
+        },
+        {
+          "connection": "A2",
+          "device": "=A1+S1-K1",
+          "page": "=A1+S1/2",
+          "symbol": "coil.contactor"
+        },
+        {
+          "connection": "X2",
+          "device": "=A1+S1-P1",
+          "page": "=A1+S1/2",
+          "symbol": "lamp"
+        },
+        {
+          "connection": "5.2",
+          "device": "=A1+S1-X3",
+          "page": "=A1+S1/2",
+          "symbol": "terminal.double"
+        }
+      ],
+      "potentials": [
+        "0V"
+      ],
+      "propagatedPotentials": [],
+      "wires": [
+        {
+          "color": "BU",
+          "crossSection": 750,
+          "number": "",
+          "page": "=A1+S1/2"
+        },
+        {
+          "color": "BU",
+          "crossSection": 750,
+          "number": "",
+          "page": "=A1+S1/2"
+        },
+        {
+          "color": "BU",
+          "crossSection": 750,
+          "number": "",
+          "page": "=A1+S1/2"
+        },
+        {
+          "color": null,
+          "crossSection": null,
+          "number": "",
+          "page": "=A1+S1/2"
+        },
+        {
+          "color": null,
+          "crossSection": null,
+          "number": "",
+          "page": "=A1+S1/2"
+        }
+      ]
+    },
+    {
+      "links": [
+        {
+          "name": "24V",
+          "page": "=A1+S1/2",
+          "type": "potentialConnector"
+        }
+      ],
+      "name": "24V",
+      "nameSource": "potential",
+      "nodes": [
+        {
+          "connection": "21",
+          "device": "=A1+B1-S1",
+          "page": "=A1+S1/2",
+          "symbol": "push.nc"
+        },
+        {
+          "connection": "1",
+          "device": "=A1+M1-B1",
+          "page": "=A1+S1/2",
+          "symbol": "prox.ind.3w.no"
+        },
+        {
+          "connection": "1",
+          "device": "=A1+M1-X10",
+          "page": "=A1+S1/2",
+          "symbol": "socket.pin"
+        },
+        {
+          "connection": "1",
+          "device": "=A1+S1-X3",
+          "page": "=A1+S1/2",
+          "symbol": "terminal"
+        },
+        {
+          "connection": "5",
+          "device": "=A1+S1-X3",
+          "page": "=A1+S1/2",
+          "symbol": "terminal.double"
+        }
+      ],
+      "potentials": [
+        "24V"
+      ],
+      "propagatedPotentials": [],
+      "wires": [
+        {
+          "color": "BU",
+          "crossSection": 750,
+          "number": "",
+          "page": "=A1+S1/2"
+        },
+        {
+          "color": null,
+          "crossSection": null,
+          "number": "",
+          "page": "=A1+S1/2"
+        },
+        {
+          "color": null,
+          "crossSection": null,
+          "number": "",
+          "page": "=A1+S1/2"
+        },
+        {
+          "color": null,
+          "crossSection": null,
+          "number": "",
+          "page": "=A1+S1/2"
+        }
+      ]
+    },
+    {
+      "links": [
+        {
+          "name": "L1",
+          "page": "=A1+S1/1",
+          "type": "potentialConnector"
+        }
+      ],
+      "name": "L1",
+      "nameSource": "potential",
+      "nodes": [
+        {
+          "connection": "1",
+          "device": "=A1+S1-Q1",
+          "page": "=A1+S1/1",
+          "symbol": "switch.main.3p"
+        },
+        {
+          "connection": "1",
+          "device": "=A1+S1-X1",
+          "page": "=A1+S1/1",
+          "symbol": "terminal"
+        }
+      ],
+      "potentials": [
+        "L1"
+      ],
+      "propagatedPotentials": [],
+      "wires": [
+        {
+          "color": "BK",
+          "crossSection": 2500,
+          "number": "",
+          "page": "=A1+S1/1"
+        },
+        {
+          "color": "BK",
+          "crossSection": 2500,
+          "number": "",
+          "page": "=A1+S1/1"
+        }
+      ]
+    },
+    {
+      "links": [
+        {
+          "name": "L2",
+          "page": "=A1+S1/1",
+          "type": "potentialConnector"
+        }
+      ],
+      "name": "L2",
+      "nameSource": "potential",
+      "nodes": [
+        {
+          "connection": "3",
+          "device": "=A1+S1-Q1",
+          "page": "=A1+S1/1",
+          "symbol": "switch.main.3p"
+        },
+        {
+          "connection": "2",
+          "device": "=A1+S1-X1",
+          "page": "=A1+S1/1",
+          "symbol": "terminal"
+        }
+      ],
+      "potentials": [
+        "L2"
+      ],
+      "propagatedPotentials": [],
+      "wires": [
+        {
+          "color": "BK",
+          "crossSection": 2500,
+          "number": "",
+          "page": "=A1+S1/1"
+        },
+        {
+          "color": "BK",
+          "crossSection": 2500,
+          "number": "",
+          "page": "=A1+S1/1"
+        }
+      ]
+    },
+    {
+      "links": [
+        {
+          "name": "L3",
+          "page": "=A1+S1/1",
+          "type": "potentialConnector"
+        }
+      ],
+      "name": "L3",
+      "nameSource": "potential",
+      "nodes": [
+        {
+          "connection": "5",
+          "device": "=A1+S1-Q1",
+          "page": "=A1+S1/1",
+          "symbol": "switch.main.3p"
+        },
+        {
+          "connection": "3",
+          "device": "=A1+S1-X1",
+          "page": "=A1+S1/1",
+          "symbol": "terminal"
+        }
+      ],
+      "potentials": [
+        "L3"
+      ],
+      "propagatedPotentials": [],
+      "wires": [
+        {
+          "color": "BK",
+          "crossSection": 2500,
+          "number": "",
+          "page": "=A1+S1/1"
+        },
+        {
+          "color": "BK",
+          "crossSection": 2500,
+          "number": "",
+          "page": "=A1+S1/1"
+        }
+      ]
+    },
+    {
+      "links": [
+        {
+          "name": "N",
+          "page": "=A1+S1/1",
+          "type": "potentialConnector"
+        }
+      ],
+      "name": "N",
+      "nameSource": "potential",
+      "nodes": [
+        {
+          "connection": "N",
+          "device": "=A1+S1-X1",
+          "page": "=A1+S1/1",
+          "symbol": "terminal.n"
+        }
+      ],
+      "potentials": [
+        "N"
+      ],
+      "propagatedPotentials": [],
+      "wires": [
+        {
+          "color": "BK",
+          "crossSection": 2500,
+          "number": "",
+          "page": "=A1+S1/1"
+        }
+      ]
+    },
+    {
+      "links": [
+        {
+          "name": "PE",
+          "page": "=A1+S1/1",
+          "type": "potentialConnector"
+        }
+      ],
+      "name": "PE",
+      "nameSource": "potential",
+      "nodes": [
+        {
+          "connection": "PE",
+          "device": "=A1+M1-M1",
+          "page": "=A1+S1/1",
+          "symbol": "motor.3ph.pe"
+        },
+        {
+          "connection": "PE",
+          "device": "=A1+S1-X1",
+          "page": "=A1+S1/1",
+          "symbol": "terminal.pe"
+        },
+        {
+          "connection": "PE",
+          "device": "=A1+S1-X2",
+          "page": "=A1+S1/1",
+          "symbol": "terminal.pe"
+        }
+      ],
+      "potentials": [
+        "PE"
+      ],
+      "propagatedPotentials": [],
+      "wires": [
+        {
+          "color": "GNYE",
+          "crossSection": 2500,
+          "number": "",
+          "page": "=A1+S1/1"
+        },
+        {
+          "color": "GNYE",
+          "crossSection": 2500,
+          "number": "",
+          "page": "=A1+S1/1"
+        },
+        {
+          "color": null,
+          "crossSection": null,
+          "number": "",
+          "page": "=A1+S1/1"
+        }
+      ]
+    },
+    {
+      "links": [],
+      "name": "~=A1+B1-S1:22",
+      "nameSource": "derived",
+      "nodes": [
+        {
+          "connection": "22",
+          "device": "=A1+B1-S1",
+          "page": "=A1+S1/2",
+          "symbol": "push.nc"
+        },
+        {
+          "connection": "13",
+          "device": "=A1+B1-S2",
+          "page": "=A1+S1/2",
+          "symbol": "push.no"
+        },
+        {
+          "connection": "13",
+          "device": "=A1+S1-K1",
+          "page": "=A1+S1/2",
+          "symbol": "contact.no"
+        },
+        {
+          "connection": "2",
+          "device": "=A1+S1-X3",
+          "page": "=A1+S1/2",
+          "symbol": "terminal"
+        }
+      ],
+      "potentials": [],
+      "propagatedPotentials": [
+        "24V"
+      ],
+      "wires": [
+        {
+          "color": "BU",
+          "crossSection": 750,
+          "number": "",
+          "page": "=A1+S1/2"
+        },
+        {
+          "color": null,
+          "crossSection": null,
+          "number": "",
+          "page": "=A1+S1/2"
+        },
+        {
+          "color": null,
+          "crossSection": null,
+          "number": "",
+          "page": "=A1+S1/2"
+        }
+      ]
+    },
+    {
+      "links": [],
+      "name": "~=A1+B1-S2:14",
+      "nameSource": "derived",
+      "nodes": [
+        {
+          "connection": "14",
+          "device": "=A1+B1-S2",
+          "page": "=A1+S1/2",
+          "symbol": "push.no"
+        },
+        {
+          "connection": "95",
+          "device": "=A1+S1-F2",
+          "page": "=A1+S1/2",
+          "symbol": "contact.thermal.nc"
+        },
+        {
+          "connection": "14",
+          "device": "=A1+S1-K1",
+          "page": "=A1+S1/2",
+          "symbol": "contact.no"
+        },
+        {
+          "connection": "3",
+          "device": "=A1+S1-X3",
+          "page": "=A1+S1/2",
+          "symbol": "terminal"
+        }
+      ],
+      "potentials": [],
+      "propagatedPotentials": [
+        "24V"
+      ],
+      "wires": [
+        {
+          "color": "BU",
+          "crossSection": 750,
+          "number": "",
+          "page": "=A1+S1/2"
+        },
+        {
+          "color": "BU",
+          "crossSection": 750,
+          "number": "",
+          "page": "=A1+S1/2"
+        },
+        {
+          "color": null,
+          "crossSection": null,
+          "number": "",
+          "page": "=A1+S1/2"
+        }
+      ]
+    },
+    {
+      "links": [],
+      "name": "~=A1+M1-B1:4",
+      "nameSource": "derived",
+      "nodes": [
+        {
+          "connection": "4",
+          "device": "=A1+M1-B1",
+          "page": "=A1+S1/2",
+          "symbol": "prox.ind.3w.no"
+        },
+        {
+          "connection": "4",
+          "device": "=A1+M1-X10",
+          "page": "=A1+S1/2",
+          "symbol": "socket.pin"
+        },
+        {
+          "connection": "X1",
+          "device": "=A1+S1-P1",
+          "page": "=A1+S1/2",
+          "symbol": "lamp"
+        },
+        {
+          "connection": "6",
+          "device": "=A1+S1-X3",
+          "page": "=A1+S1/2",
+          "symbol": "terminal"
+        }
+      ],
+      "potentials": [],
+      "propagatedPotentials": [],
+      "wires": [
+        {
+          "color": "BU",
+          "crossSection": 750,
+          "number": "",
+          "page": "=A1+S1/2"
+        },
+        {
+          "color": null,
+          "crossSection": null,
+          "number": "",
+          "page": "=A1+S1/2"
+        },
+        {
+          "color": null,
+          "crossSection": null,
+          "number": "",
+          "page": "=A1+S1/2"
+        }
+      ]
+    },
+    {
+      "links": [],
+      "name": "~=A1+M1-M1:U1",
+      "nameSource": "derived",
+      "nodes": [
+        {
+          "connection": "U1",
+          "device": "=A1+M1-M1",
+          "page": "=A1+S1/1",
+          "symbol": "motor.3ph.pe"
+        },
+        {
+          "connection": "2",
+          "device": "=A1+S1-F2",
+          "page": "=A1+S1/1",
+          "symbol": "overload.3p"
+        },
+        {
+          "connection": "1",
+          "device": "=A1+S1-X2",
+          "page": "=A1+S1/1",
+          "symbol": "terminal"
+        }
+      ],
+      "potentials": [],
+      "propagatedPotentials": [
+        "L1"
+      ],
+      "wires": [
+        {
+          "color": "BK",
+          "crossSection": 2500,
+          "number": "",
+          "page": "=A1+S1/1"
+        },
+        {
+          "color": null,
+          "crossSection": null,
+          "number": "",
+          "page": "=A1+S1/1"
+        }
+      ]
+    },
+    {
+      "links": [],
+      "name": "~=A1+M1-M1:V1",
+      "nameSource": "derived",
+      "nodes": [
+        {
+          "connection": "V1",
+          "device": "=A1+M1-M1",
+          "page": "=A1+S1/1",
+          "symbol": "motor.3ph.pe"
+        },
+        {
+          "connection": "4",
+          "device": "=A1+S1-F2",
+          "page": "=A1+S1/1",
+          "symbol": "overload.3p"
+        },
+        {
+          "connection": "2",
+          "device": "=A1+S1-X2",
+          "page": "=A1+S1/1",
+          "symbol": "terminal"
+        }
+      ],
+      "potentials": [],
+      "propagatedPotentials": [
+        "L2"
+      ],
+      "wires": [
+        {
+          "color": "BK",
+          "crossSection": 2500,
+          "number": "",
+          "page": "=A1+S1/1"
+        },
+        {
+          "color": null,
+          "crossSection": null,
+          "number": "",
+          "page": "=A1+S1/1"
+        }
+      ]
+    },
+    {
+      "links": [],
+      "name": "~=A1+M1-M1:W1",
+      "nameSource": "derived",
+      "nodes": [
+        {
+          "connection": "W1",
+          "device": "=A1+M1-M1",
+          "page": "=A1+S1/1",
+          "symbol": "motor.3ph.pe"
+        },
+        {
+          "connection": "6",
+          "device": "=A1+S1-F2",
+          "page": "=A1+S1/1",
+          "symbol": "overload.3p"
+        },
+        {
+          "connection": "3",
+          "device": "=A1+S1-X2",
+          "page": "=A1+S1/1",
+          "symbol": "terminal"
+        }
+      ],
+      "potentials": [],
+      "propagatedPotentials": [
+        "L3"
+      ],
+      "wires": [
+        {
+          "color": "BK",
+          "crossSection": 2500,
+          "number": "",
+          "page": "=A1+S1/1"
+        },
+        {
+          "color": null,
+          "crossSection": null,
+          "number": "",
+          "page": "=A1+S1/1"
+        }
+      ]
+    },
+    {
+      "links": [],
+      "name": "~=A1+S1-F1:1",
+      "nameSource": "derived",
+      "nodes": [
+        {
+          "connection": "1",
+          "device": "=A1+S1-F1",
+          "page": "=A1+S1/1",
+          "symbol": "fuse.3p"
+        },
+        {
+          "connection": "2",
+          "device": "=A1+S1-Q1",
+          "page": "=A1+S1/1",
+          "symbol": "switch.main.3p"
+        }
+      ],
+      "potentials": [],
+      "propagatedPotentials": [
+        "L1"
+      ],
+      "wires": [
+        {
+          "color": "BK",
+          "crossSection": 2500,
+          "number": "",
+          "page": "=A1+S1/1"
+        }
+      ]
+    },
+    {
+      "links": [],
+      "name": "~=A1+S1-F1:2",
+      "nameSource": "derived",
+      "nodes": [
+        {
+          "connection": "2",
+          "device": "=A1+S1-F1",
+          "page": "=A1+S1/1",
+          "symbol": "fuse.3p"
+        },
+        {
+          "connection": "1",
+          "device": "=A1+S1-K1",
+          "page": "=A1+S1/1",
+          "symbol": "contactor.main.3p"
+        }
+      ],
+      "potentials": [],
+      "propagatedPotentials": [
+        "L1"
+      ],
+      "wires": [
+        {
+          "color": "BK",
+          "crossSection": 2500,
+          "number": "",
+          "page": "=A1+S1/1"
+        }
+      ]
+    },
+    {
+      "links": [],
+      "name": "~=A1+S1-F1:3",
+      "nameSource": "derived",
+      "nodes": [
+        {
+          "connection": "3",
+          "device": "=A1+S1-F1",
+          "page": "=A1+S1/1",
+          "symbol": "fuse.3p"
+        },
+        {
+          "connection": "4",
+          "device": "=A1+S1-Q1",
+          "page": "=A1+S1/1",
+          "symbol": "switch.main.3p"
+        }
+      ],
+      "potentials": [],
+      "propagatedPotentials": [
+        "L2"
+      ],
+      "wires": [
+        {
+          "color": "BK",
+          "crossSection": 2500,
+          "number": "",
+          "page": "=A1+S1/1"
+        }
+      ]
+    },
+    {
+      "links": [],
+      "name": "~=A1+S1-F1:4",
+      "nameSource": "derived",
+      "nodes": [
+        {
+          "connection": "4",
+          "device": "=A1+S1-F1",
+          "page": "=A1+S1/1",
+          "symbol": "fuse.3p"
+        },
+        {
+          "connection": "3",
+          "device": "=A1+S1-K1",
+          "page": "=A1+S1/1",
+          "symbol": "contactor.main.3p"
+        }
+      ],
+      "potentials": [],
+      "propagatedPotentials": [
+        "L2"
+      ],
+      "wires": [
+        {
+          "color": "BK",
+          "crossSection": 2500,
+          "number": "",
+          "page": "=A1+S1/1"
+        }
+      ]
+    },
+    {
+      "links": [],
+      "name": "~=A1+S1-F1:5",
+      "nameSource": "derived",
+      "nodes": [
+        {
+          "connection": "5",
+          "device": "=A1+S1-F1",
+          "page": "=A1+S1/1",
+          "symbol": "fuse.3p"
+        },
+        {
+          "connection": "6",
+          "device": "=A1+S1-Q1",
+          "page": "=A1+S1/1",
+          "symbol": "switch.main.3p"
+        }
+      ],
+      "potentials": [],
+      "propagatedPotentials": [
+        "L3"
+      ],
+      "wires": [
+        {
+          "color": "BK",
+          "crossSection": 2500,
+          "number": "",
+          "page": "=A1+S1/1"
+        }
+      ]
+    },
+    {
+      "links": [],
+      "name": "~=A1+S1-F1:6",
+      "nameSource": "derived",
+      "nodes": [
+        {
+          "connection": "6",
+          "device": "=A1+S1-F1",
+          "page": "=A1+S1/1",
+          "symbol": "fuse.3p"
+        },
+        {
+          "connection": "5",
+          "device": "=A1+S1-K1",
+          "page": "=A1+S1/1",
+          "symbol": "contactor.main.3p"
+        }
+      ],
+      "potentials": [],
+      "propagatedPotentials": [
+        "L3"
+      ],
+      "wires": [
+        {
+          "color": "BK",
+          "crossSection": 2500,
+          "number": "",
+          "page": "=A1+S1/1"
+        }
+      ]
+    },
+    {
+      "links": [],
+      "name": "~=A1+S1-F2:1",
+      "nameSource": "derived",
+      "nodes": [
+        {
+          "connection": "1",
+          "device": "=A1+S1-F2",
+          "page": "=A1+S1/1",
+          "symbol": "overload.3p"
+        },
+        {
+          "connection": "2",
+          "device": "=A1+S1-K1",
+          "page": "=A1+S1/1",
+          "symbol": "contactor.main.3p"
+        }
+      ],
+      "potentials": [],
+      "propagatedPotentials": [
+        "L1"
+      ],
+      "wires": [
+        {
+          "color": "BK",
+          "crossSection": 2500,
+          "number": "",
+          "page": "=A1+S1/1"
+        }
+      ]
+    },
+    {
+      "links": [],
+      "name": "~=A1+S1-F2:3",
+      "nameSource": "derived",
+      "nodes": [
+        {
+          "connection": "3",
+          "device": "=A1+S1-F2",
+          "page": "=A1+S1/1",
+          "symbol": "overload.3p"
+        },
+        {
+          "connection": "4",
+          "device": "=A1+S1-K1",
+          "page": "=A1+S1/1",
+          "symbol": "contactor.main.3p"
+        }
+      ],
+      "potentials": [],
+      "propagatedPotentials": [
+        "L2"
+      ],
+      "wires": [
+        {
+          "color": "BK",
+          "crossSection": 2500,
+          "number": "",
+          "page": "=A1+S1/1"
+        }
+      ]
+    },
+    {
+      "links": [],
+      "name": "~=A1+S1-F2:5",
+      "nameSource": "derived",
+      "nodes": [
+        {
+          "connection": "5",
+          "device": "=A1+S1-F2",
+          "page": "=A1+S1/1",
+          "symbol": "overload.3p"
+        },
+        {
+          "connection": "6",
+          "device": "=A1+S1-K1",
+          "page": "=A1+S1/1",
+          "symbol": "contactor.main.3p"
+        }
+      ],
+      "potentials": [],
+      "propagatedPotentials": [
+        "L3"
+      ],
+      "wires": [
+        {
+          "color": "BK",
+          "crossSection": 2500,
+          "number": "",
+          "page": "=A1+S1/1"
+        }
+      ]
+    },
+    {
+      "links": [],
+      "name": "~=A1+S1-F2:96",
+      "nameSource": "derived",
+      "nodes": [
+        {
+          "connection": "96",
+          "device": "=A1+S1-F2",
+          "page": "=A1+S1/2",
+          "symbol": "contact.thermal.nc"
+        },
+        {
+          "connection": "A1",
+          "device": "=A1+S1-K1",
+          "page": "=A1+S1/2",
+          "symbol": "coil.contactor"
+        }
+      ],
+      "potentials": [],
+      "propagatedPotentials": [
+        "24V"
+      ],
+      "wires": [
+        {
+          "color": "BU",
+          "crossSection": 750,
+          "number": "",
+          "page": "=A1+S1/2"
+        }
+      ]
+    }
+  ],
+  "unconnected": []
+}

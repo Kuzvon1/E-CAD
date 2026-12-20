@@ -14,7 +14,7 @@ import {
   CrossReferencePlacementKeys,
 } from '../contracts/crossReference';
 import type { SymbolInstanceObject } from '../contracts/device';
-import type { EntityId, TextHAlign, TextVAlign } from '../contracts/document';
+import type { EntityId, Page, TextHAlign, TextVAlign } from '../contracts/document';
 import { BuiltinIds } from '../contracts/document';
 import type { ResolvedSymbolText } from '../contracts/editing';
 import type { Box, Point } from '../contracts/geometry';
@@ -23,6 +23,7 @@ import type { SymbolGraphic, SymbolTextSlot } from '../contracts/symbol';
 import type { ConnectorObject } from '../contracts/wiring';
 import { rotateVector } from '../geometry/angle';
 import { boxContainsPoint, boxExpand, boxUnion } from '../geometry/box';
+import { computePageFrameLayout } from '../rules/pagePaths';
 import { layoutSymbolInstance } from '../symbols/layout';
 import { transformSymbolText } from '../symbols/transform';
 import { layoutText } from '../text/layout';
@@ -282,6 +283,7 @@ function layoutConnectorReferences(
   targets: readonly CrossReferenceTarget[],
   overflow: number,
   columns: readonly PathColumn[],
+  rows: VerticalExtent | null,
   metrics: TextMetricsProvider,
 ): void {
   const lines = targetLines(targets, overflow);
@@ -353,7 +355,67 @@ function layoutConnectorReferences(
       };
     }
   }
+  // Senkrechte Verbinder am oberen/unteren Rand (Review M4 N11): ragte der Querverweis über bzw. unter
+  // der Beschriftung aus dem Zeichenbereich (Zeilen der Feldeinteilung bzw. innerer Rahmen), steht er neben
+  // der Beschriftung, bündig an ihrer äußeren Kante (zum Rand hin) – rechts, sonst links, wenn er rechts aus
+  // dem Zeichenbereich ragte.
+  if ((o.direction === 'down' || o.direction === 'up') && rows !== null) {
+    const height = (lines.length - 1) * C.lineSpacing + C.textHeight;
+    const outside =
+      o.direction === 'down'
+        ? pose.position.y - height < rows.start
+        : pose.position.y + height > rows.end;
+    if (outside) {
+      const width = Math.max(
+        ...lines.map((l) => metrics.measureLine(l.content, C.textHeight, 'standard')),
+      );
+      const right = last === undefined || ref.maxX + C.textGap + width <= last.end;
+      pose = {
+        ...base,
+        position: {
+          x: right ? ref.maxX + C.textGap : ref.minX - C.textGap,
+          y: o.direction === 'down' ? ref.minY : ref.maxY,
+        },
+        hAlign: right ? 'left' : 'right',
+        vAlign: o.direction === 'down' ? 'top' : 'bottom',
+      };
+    }
+  }
   b.block(CrossReferencePlacementKeys.text, lines, pose);
+}
+
+/** Senkrechte Ausdehnung des Zeichenbereichs einer Seite. */
+interface VerticalExtent {
+  readonly start: number;
+  readonly end: number;
+}
+
+const verticalExtents = new WeakMap<
+  Page,
+  {
+    readonly templates: DocumentState['titleBlockTemplates'];
+    readonly extent: VerticalExtent | null;
+  }
+>();
+
+/** Zeichenbereich senkrecht: Zeilen der Feldeinteilung, sonst innerer Rahmen; `null` ohne Rahmen. */
+function verticalExtentOf(state: DocumentState, pageId: EntityId): VerticalExtent | null {
+  const page = state.pages.get(pageId);
+  if (page === undefined) return null;
+  const known = verticalExtents.get(page);
+  if (known?.templates === state.titleBlockTemplates) return known.extent;
+  const frame = computePageFrameLayout(state, pageId);
+  const rows = frame?.zones?.rows;
+  const first = rows?.[0];
+  const last = rows?.[rows.length - 1];
+  const extent: VerticalExtent | null =
+    frame === null
+      ? null
+      : first !== undefined && last !== undefined
+        ? { start: first.start, end: last.end }
+        : { start: frame.inner.y, end: frame.inner.y + frame.inner.height };
+  verticalExtents.set(page, { templates: state.titleBlockTemplates, extent });
+  return extent;
 }
 
 /**
@@ -377,6 +439,7 @@ export const layoutCrossReferences: LayoutCrossReferences = (state, model, objec
       refs.targets,
       refs.overflow,
       model.pathLayouts.get(o.pageId)?.columns ?? [],
+      verticalExtentOf(state, o.pageId),
       metrics,
     );
   }

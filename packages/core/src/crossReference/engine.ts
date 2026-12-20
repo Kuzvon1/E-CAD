@@ -74,6 +74,8 @@ const groupKey = (g: GroupRef): string => `${g.type}\u0000${g.key}`;
 /**
  * Inkrementelle Engine (Contract `CrossReferenceEngineFactory`, ADR 0026).
  *
+ * - Leiste oder Kabel eines Betriebsmittels angelegt/gelöscht → dessen Gruppe wird neu berechnet (Leisten-
+ *   und Kabel-Betriebsmittel haben keine Querverweise).
  * - Hält einen Gruppenindex (Betriebsmittel → Darstellungen, Bezeichnung → Unterbrechungsstellen,
  *   Potenzial → Verbinder) und die Modelldaten; nur Gruppen, deren Mitglieder im ChangeSet vorkommen
  *   (Vorher- UND Nachher-Wert, also auch bei Neuzuordnung, Umbenennung, Seitenwechsel), werden neu
@@ -103,6 +105,15 @@ export function createCrossReferenceEngine(initial: DocumentState): CrossReferen
       const dirty = new Map<string, GroupRef>();
       const touched = new Set<EntityId>();
       for (const c of delta.changes) {
+        if (c.kind === 'terminalStrip' || c.kind === 'cable') {
+          // Leiste/Kabel angelegt oder gelöscht: Querverweise des Betriebsmittels entfallen bzw. kehren zurück.
+          for (const v of [c.before, c.after]) {
+            if (v === null) continue;
+            const g: GroupRef = { type: 'device', key: v.deviceId };
+            dirty.set(groupKey(g), g);
+          }
+          continue;
+        }
         if (c.kind !== 'pageObject') continue;
         const before = c.before === null ? null : groupOf(c.before);
         const after = c.after === null ? null : groupOf(c.after);

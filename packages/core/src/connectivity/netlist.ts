@@ -23,6 +23,7 @@ import { createNaturalCompare } from './natural';
 import { assignOccurrences, createNodeCompare, draftPins, toNetlistNode } from './nodes';
 import type { LocalPin } from './pageGraph';
 import { pinKey } from './pageGraph';
+import { createFirstRepresentation, stripEntryLabel, stripPinKey } from './strip';
 
 /**
  * Netzliste `ecad-studio.netlist` v1 (ADR 0020): Aufbau aus dem Verbindungsmodell, kanonische
@@ -49,6 +50,7 @@ function localPin(state: DocumentState, ref: PinRef): LocalPin | undefined {
       rotation: o.rotation,
       mirrored: o.mirrored,
     }),
+    strip: o.stripAssignments?.[c.id] ?? null,
   };
 }
 
@@ -118,19 +120,60 @@ export const buildNetlist: BuildNetlist = ({ state, connectivity, formatDevice }
   );
   const occurrences = assignOccurrences([draftList], pageRank);
   const drafts = new Map(draftList.map((d) => [d.pin.key, d]));
-  const nodeOf = (ref: PinRef): NetlistNode | undefined => {
+  // Leistenanschlüsse: ein Knoten je (Eintrag, Ebene) mit Name bzw. `Name.Ebene`, Symbol und Seite der
+  // ersten Darstellung (ADR 0028). Schlüssel `S…` zum Zusammenfassen innerhalb eines Netzes.
+  const firstRep = createFirstRepresentation(state, pageRank);
+  const stripNodes = new Map<string, NetlistNode | null>();
+  const stripNodeOf = (d: (typeof draftList)[number]): NetlistNode | null => {
+    const ref = d.pin.strip;
+    if (ref === null) return null;
+    const key = stripPinKey(ref);
+    let node = stripNodes.get(key);
+    if (node === undefined) {
+      const label = stripEntryLabel(state, ref);
+      const first = firstRep(ref);
+      const entry = state.stripEntries.get(ref.entryId);
+      const strip = entry === undefined ? undefined : state.terminalStrips.get(entry.stripId);
+      const device = strip === undefined ? undefined : state.devices.get(strip.deviceId);
+      node =
+        label === null || first === undefined || device === undefined
+          ? null
+          : {
+              device: formatDevice(device, { mode: 'full' }),
+              connection: label,
+              symbol: first.symbolKey,
+              page: pageOf(first.object.pageId),
+            };
+      stripNodes.set(key, node);
+    }
+    return node;
+  };
+  /** Knoten und Schlüssel (zum Zusammenfassen von Leistenanschlüssen). */
+  const nodeOf = (ref: PinRef): { key: string; node: NetlistNode } | undefined => {
     const key = pinKey(ref.objectId, ref.connectionId);
     const d = drafts.get(key);
-    return d === undefined ? undefined : toNetlistNode(d, occurrences.get(key));
+    if (d === undefined) return undefined;
+    const strip = stripNodeOf(d);
+    if (strip !== null && d.pin.strip !== null) {
+      return { key: `S\n${stripPinKey(d.pin.strip)}`, node: strip };
+    }
+    return { key, node: toNetlistNode(d, occurrences.get(key)) };
+  };
+  const collect = (refs: readonly PinRef[]): NetlistNode[] => {
+    const out: NetlistNode[] = [];
+    const seen = new Set<string>();
+    for (const ref of refs) {
+      const n = nodeOf(ref);
+      if (n === undefined || seen.has(n.key)) continue;
+      seen.add(n.key);
+      out.push(n.node);
+    }
+    return out;
   };
   const potentialName = (id: EntityId): string => state.potentials.get(id)?.name ?? '';
 
   const nets: NetlistNet[] = connectivity.nets.map((net) => {
-    const nodes: NetlistNode[] = [];
-    for (const ref of net.pins) {
-      const n = nodeOf(ref);
-      if (n !== undefined) nodes.push(n);
-    }
+    const nodes = collect(net.pins);
     const links: NetlistLink[] = [];
     for (const id of net.connectorIds) {
       const o = state.pageObjects.get(id);
@@ -166,12 +209,7 @@ export const buildNetlist: BuildNetlist = ({ state, connectivity, formatDevice }
     };
   });
   nets.sort(cmp.nets);
-  const unconnected: NetlistNode[] = [];
-  for (const ref of connectivity.unconnectedPins) {
-    const n = nodeOf(ref);
-    if (n !== undefined) unconnected.push(n);
-  }
-  unconnected.sort(cmp.nodes);
+  const unconnected = collect(connectivity.unconnectedPins).sort(cmp.nodes);
   return { format: NetlistFormat.id, formatVersion: NetlistFormat.version, nets, unconnected };
 };
 

@@ -59,7 +59,10 @@ export interface NodeDraft {
   readonly pin: LocalPin;
   readonly device: string | null;
   readonly page: string;
-  /** Schlüssel für die Mehrfach-Prüfung (`device` + Anschluss), `null` ohne Betriebsmittel. */
+  /**
+   * Schlüssel für die Mehrfach-Prüfung (`device` + Anschluss), `null` ohne Betriebsmittel und bei
+   * Leistenanschlüssen (die bilden einen gemeinsamen Knoten je Klemme/Ebene, ADR 0028).
+   */
   readonly dupKey: string | null;
 }
 
@@ -85,7 +88,7 @@ export function draftPins(
       pin,
       device,
       page: lastPage,
-      dupKey: device === null ? null : `${device}\n${pin.connection}`,
+      dupKey: device === null || pin.strip !== null ? null : `${device}\n${pin.connection}`,
     };
   });
   return out;
