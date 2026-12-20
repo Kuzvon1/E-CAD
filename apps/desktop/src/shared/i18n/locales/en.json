@@ -249,6 +249,17 @@
       "noNumber": "Hint: the designation contains no running number.",
       "unusualPattern": "Hint: usual form is letter(s) followed by a number, e.g. K1.",
       "ambiguousLetter": "Hint: the letters I and O are easily confused with 1 and 0."
+    },
+    "wireNumber": {
+      "empty": "The template must not be empty.",
+      "tooLong": "The template is too long (at most 64 characters).",
+      "invalidChar": "The template must not contain line breaks or tabs.",
+      "unclosedBrace": "A placeholder is not closed with }.",
+      "unmatchedBrace": "Closing brace } without an opening brace.",
+      "unknownToken": "Unknown placeholder {{token}}.",
+      "missingCounter": "The template must contain the placeholder {counter}.",
+      "duplicateCounter": "The placeholder {counter} may occur only once.",
+      "resultTooLong": "The resulting wire number would be too long (at most 32 characters)."
     }
   },
   "layers": {
