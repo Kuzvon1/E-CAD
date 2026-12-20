@@ -13,6 +13,7 @@ import { ok } from '../result';
 import { FunctionDefinitions } from '../rules/functionDefinitions';
 import { getOrderedPages } from '../titleblock/pageOrder';
 import { ChangeBuilder } from './builder';
+import { WireDraft, reconcileWires } from './wireSupport';
 import {
   autoProductCode,
   buildNewDevice,
@@ -181,6 +182,8 @@ export function deleteDevices(deviceIds: readonly EntityId[]): Command {
         }
         b.removeDevice(id);
       }
+      // Pflicht 2 (wiringEditing.ts): Leitungsenden an gelöschten Darstellungen werden frei
+      reconcileWires(new WireDraft(b));
       return ok(b.build());
     },
   };

@@ -3,9 +3,10 @@ import type { DocumentState } from '../contracts/commands';
 import type { Device, SymbolInstanceObject } from '../contracts/device';
 import type { EntityId, Page, PageObject } from '../contracts/document';
 import type { ProjectSymbol } from '../contracts/symbol';
+import type { PotentialDefinition, WireObject } from '../contracts/wiring';
 import { canonicalEquals } from '../model/canonical';
 
-type BuilderKind = 'pageObject' | 'device' | 'projectSymbol' | 'page';
+type BuilderKind = 'pageObject' | 'device' | 'projectSymbol' | 'page' | 'potential';
 
 interface Entry {
   readonly kind: BuilderKind;
@@ -21,6 +22,9 @@ interface Entry {
  */
 export class ChangeBuilder {
   private readonly entries = new Map<string, Entry>();
+  private objectSetVersion = 0;
+  private readonly writtenIds = new Set<EntityId>();
+  private readonly writtenSymbolIds = new Set<EntityId>();
 
   constructor(readonly state: DocumentState) {}
 
@@ -34,6 +38,8 @@ export class ChangeBuilder {
         return this.state.projectSymbols.get(id) ?? null;
       case 'page':
         return this.state.pages.get(id) ?? null;
+      case 'potential':
+        return this.state.potentials.get(id) ?? null;
     }
   }
 
@@ -44,6 +50,11 @@ export class ChangeBuilder {
 
   private write(kind: BuilderKind, id: EntityId, value: unknown): void {
     const key = `${kind}|${id}`;
+    if (kind === 'pageObject' && (this.read(kind, id) === null) !== (value === null)) {
+      this.objectSetVersion++;
+    }
+    if (kind === 'pageObject') this.writtenIds.add(id);
+    else if (kind === 'projectSymbol') this.writtenSymbolIds.add(id);
     const e = this.entries.get(key);
     if (e === undefined)
       this.entries.set(key, { kind, id, before: this.base(kind, id), after: value });
@@ -89,6 +100,103 @@ export class ChangeBuilder {
   }
   putPage(p: Page): void {
     this.write('page', p.id, p);
+  }
+
+  potential(id: EntityId): PotentialDefinition | undefined {
+    return (this.read('potential', id) as PotentialDefinition | null) ?? undefined;
+  }
+  putPotential(p: PotentialDefinition): void {
+    this.write('potential', p.id, p);
+  }
+  removePotential(id: EntityId): void {
+    this.write('potential', id, null);
+  }
+
+  /** Potenzial gleichen Namens im Entwurf (Zustand + Änderungen) oder `undefined`. */
+  findPotentialByName(name: string, exceptId?: EntityId): PotentialDefinition | undefined {
+    for (const e of this.entries.values()) {
+      if (e.kind !== 'potential' || e.after === null) continue;
+      const p = e.after as PotentialDefinition;
+      if (p.name === name && p.id !== exceptId) return p;
+    }
+    const found = this.state.findPotentialByName(name);
+    if (found === undefined || found.id === exceptId) return undefined;
+    const cur = this.potential(found.id);
+    return cur?.name === name ? cur : undefined;
+  }
+
+  /** Seitenobjekte, die im Entwurf geschrieben wurden (vorher, nachher; `null` = neu bzw. gelöscht). */
+  *changedObjects(): Generator<{
+    readonly id: EntityId;
+    readonly before: PageObject | null;
+    readonly after: PageObject | null;
+  }> {
+    for (const e of [...this.entries.values()]) {
+      if (e.kind !== 'pageObject') continue;
+      yield {
+        id: e.id,
+        before: e.before as PageObject | null,
+        after: e.after as PageObject | null,
+      };
+    }
+  }
+
+  /** IDs der im Entwurf geschriebenen Projektsymbole. */
+  changedSymbolIds(): EntityId[] {
+    const out: EntityId[] = [];
+    for (const e of this.entries.values()) if (e.kind === 'projectSymbol') out.push(e.id);
+    return out;
+  }
+
+  /** Wurde das Seitenobjekt im Entwurf geschrieben (geändert, angelegt, gelöscht)? */
+  touchedObject(id: EntityId): boolean {
+    return this.writtenIds.has(id);
+  }
+
+  /** Wurde das Projektsymbol im Entwurf geschrieben? */
+  touchedSymbol(id: EntityId): boolean {
+    return this.writtenSymbolIds.has(id);
+  }
+
+  /** Wurden Projektsymbole im Entwurf geschrieben? */
+  get touchedAnySymbol(): boolean {
+    return this.writtenSymbolIds.size > 0;
+  }
+
+  /** Zähler, der steigt, wenn Seitenobjekte angelegt oder gelöscht werden (für Zwischenspeicher). */
+  get objectSetRevision(): number {
+    return this.objectSetVersion;
+  }
+
+  /** Objekt-IDs einer Seite im Entwurf (Zustand + neue; gelöschte fehlen). */
+  pageObjectIds(pageId: EntityId): EntityId[] {
+    const out: EntityId[] = [];
+    for (const id of this.state.getPageObjectIds(pageId)) {
+      if (this.object(id)?.pageId === pageId) out.push(id);
+    }
+    for (const e of this.entries.values()) {
+      if (e.kind !== 'pageObject' || e.before !== null || e.after === null) continue;
+      if ((e.after as PageObject).pageId === pageId) out.push(e.id);
+    }
+    return out;
+  }
+
+  /** Leitungen des Entwurfs, deren `from` oder `to` auf das Objekt zeigt, nach ID sortiert. */
+  attachedWires(objectId: EntityId): WireObject[] {
+    const found = new Map<EntityId, WireObject>();
+    const anchors = (w: WireObject): boolean =>
+      (w.from.type !== 'free' && w.from.objectId === objectId) ||
+      (w.to.type !== 'free' && w.to.objectId === objectId);
+    for (const wid of this.state.getAttachedWireIds(objectId)) {
+      const w = this.object(wid);
+      if (w?.kind === 'wire' && anchors(w)) found.set(wid, w);
+    }
+    for (const e of this.entries.values()) {
+      if (e.kind !== 'pageObject' || e.after === null) continue;
+      const w = e.after as PageObject;
+      if (w.kind === 'wire' && anchors(w)) found.set(w.id, w);
+    }
+    return [...found.values()].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   }
 
   /** Alle Betriebsmittel des Entwurfs (Zustand + Änderungen). */

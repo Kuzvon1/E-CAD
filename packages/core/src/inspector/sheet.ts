@@ -22,7 +22,17 @@ import type {
   PropertyTarget,
   PropertyValue,
 } from '../contracts/inspector';
-import { SymbolRotations } from '../contracts/symbol';
+import { ConnectionDirections, SymbolRotations } from '../contracts/symbol';
+import {
+  ConnectorLimits,
+  JunctionStyles,
+  WireColorCodes,
+  WireCrossSectionPresets,
+  WireLimits,
+  WireNumberSources,
+  WireRoutingModes,
+  type WireObject,
+} from '../contracts/wiring';
 import { designationKeyFromNodes } from './labels';
 import { ConnectionNamePrefix, DevicePropertyPrefix, TextVisiblePrefix } from './keys';
 
@@ -152,6 +162,55 @@ function symbolFields(state: DocumentState, o: Extract<PageObject, { kind: 'symb
   return out;
 }
 
+/** Anzeige eines Querschnitts (1/1000 mm²) in mm², z. B. `1.5 mm²`. */
+export function formatCrossSection(value: number): string {
+  return `${String(value / 1000)} mm²`;
+}
+
+/** Vorgeschlagene Aderfarben: alle Einzelkürzel und Grün-Gelb. */
+export const WireColorOptions: readonly string[] = [...WireColorCodes, 'GNYE'];
+
+const NotSet: PropertyOption = { value: '', labelKey: 'inspector.option.notSet' };
+
+function wireFields(o: WireObject): Entry[] {
+  const cs = o.attributes.crossSection;
+  const presets: number[] = [...WireCrossSectionPresets];
+  if (cs !== null && !presets.includes(cs)) presets.push(cs);
+  presets.sort((a, b) => a - b);
+  const color = o.attributes.color;
+  const colors = [...WireColorOptions];
+  if (color !== null && !colors.includes(color)) colors.push(color);
+  return [
+    field('wire', 'wire.number', 'text', o.attributes.number, {
+      maxLength: WireLimits.numberMaxLength,
+    }),
+    field('wire', 'wire.numberSource', 'enum', o.attributes.numberSource, {
+      readOnly: true,
+      options: enumOptions('wireNumberSource', WireNumberSources),
+    }),
+    field('wire', 'wire.crossSection', 'enum', cs === null ? '' : String(cs), {
+      options: [
+        NotSet,
+        ...presets.map((v) => ({ value: String(v), label: formatCrossSection(v) })),
+      ],
+    }),
+    field('wire', 'wire.color', 'enum', color ?? '', {
+      options: [
+        NotSet,
+        ...colors.map((c) =>
+          WireColorOptions.includes(c)
+            ? { value: c, labelKey: `inspector.option.wireColor.${c}` }
+            : { value: c, label: c },
+        ),
+      ],
+    }),
+    field('wire', 'wire.routing', 'enum', o.routing, {
+      options: enumOptions('wireRouting', WireRoutingModes),
+    }),
+    ...strokeFields(o),
+  ];
+}
+
 function objectEntries(state: DocumentState, o: PageObject): Entry[] {
   const out: Entry[] = [
     field('general', 'object.layerId', 'layer', o.layerId, { options: layerOptions(state) }),
@@ -242,6 +301,45 @@ function objectEntries(state: DocumentState, o: PageObject): Entry[] {
     case 'symbol':
       out.push(...symbolFields(state, o));
       break;
+    case 'wire':
+      out.push(...wireFields(o));
+      break;
+    case 'junction':
+      out.push(
+        field('geometry', 'geometry.position.x', 'length', o.position.x),
+        field('geometry', 'geometry.position.y', 'length', o.position.y),
+        field('junction', 'junction.style', 'enum', o.style, {
+          options: enumOptions('junctionStyle', JunctionStyles),
+        }),
+      );
+      break;
+    case 'potentialConnector':
+    case 'continuation':
+      out.push(
+        field('geometry', 'geometry.position.x', 'length', o.position.x),
+        field('geometry', 'geometry.position.y', 'length', o.position.y),
+      );
+      if (o.kind === 'potentialConnector') {
+        out.push(
+          field('connector', 'connector.potentialId', 'enum', o.potentialId, {
+            options: [...state.potentials.values()]
+              .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : a.id < b.id ? -1 : 1))
+              .map((p) => ({ value: p.id, label: p.name })),
+          }),
+        );
+      } else {
+        out.push(
+          field('connector', 'connector.name', 'text', o.name, {
+            maxLength: ConnectorLimits.nameMaxLength,
+          }),
+        );
+      }
+      out.push(
+        field('connector', 'connector.direction', 'enum', o.direction, {
+          options: enumOptions('direction', ConnectionDirections),
+        }),
+      );
+      break;
   }
   return out;
 }
@@ -294,6 +392,9 @@ const GROUP_ORDER = [
   'general',
   'device',
   'symbol',
+  'wire',
+  'junction',
+  'connector',
   'geometry',
   'text',
   'dimension',

@@ -3,6 +3,8 @@ import type { Command } from '../contracts/commands';
 import type { EntityId, PageObject, PageObjectKind } from '../contracts/document';
 import { BuiltinIds } from '../contracts/document';
 import { err, ok } from '../result';
+import { ChangeBuilder } from './builder';
+import { WireDraft, reconcileWires } from './wireSupport';
 import {
   fail,
   failResult,
@@ -111,7 +113,7 @@ export function updateObjects(
     labelKey: options.labelKey ?? 'commands.updateObjects',
     mergeKey: options.mergeKey,
     prepare({ state }) {
-      const changes: EntityChange[] = [];
+      const b = new ChangeBuilder(state);
       const seen = new Set<EntityId>();
       for (const u of updates) {
         if (seen.has(u.id)) return failResult('duplicateObject', { id: u.id });
@@ -131,9 +133,11 @@ export function updateObjects(
           kind: r.value.kind,
           pageId: r.value.pageId,
         } as PageObject;
-        changes.push(pageObjectChange(r.value, after));
+        b.putObject(after);
       }
-      return ok({ changes });
+      // Pflicht 5 (wiringEditing.ts): angehängte Leitungen wie beim Verschieben nachführen
+      reconcileWires(new WireDraft(b));
+      return ok(b.build());
     },
   };
 }
@@ -143,13 +147,15 @@ export function deleteObjects(ids: readonly EntityId[], options: CommandOptions 
     labelKey: options.labelKey ?? 'commands.deleteObjects',
     mergeKey: options.mergeKey,
     prepare({ state }) {
-      const changes: EntityChange[] = [];
+      const b = new ChangeBuilder(state);
       for (const id of new Set(ids)) {
         const r = lookupObject(state, id);
         if (!r.ok) return r;
-        changes.push(pageObjectChange(r.value, null));
+        b.removeObject(id);
       }
-      return ok({ changes });
+      // Pflicht 2: Leitungsenden an gelöschten Objekten werden frei, verwaiste Knoten entfallen
+      reconcileWires(new WireDraft(b));
+      return ok(b.build());
     },
   };
 }
@@ -178,7 +184,7 @@ export function translatePageObject(o: PageObject, dx: number, dy: number): Page
     case 'continuation':
       return { ...o, position: mv(o.position) };
     case 'wire':
-      // Verankerte Enden folgen ihrem Ziel; Mitführen der Anschlusssegmente regelt T1b (wiringEditing.ts).
+      // Verankerte Enden folgen ihrem Ziel; die Anschlusssegmente führt `reconcileWires` nach.
       return {
         ...o,
         from: o.from.type === 'free' ? { ...o.from, point: mv(o.from.point) } : o.from,
@@ -202,20 +208,26 @@ export function moveObjects(
     mergeKey,
     prepare({ state }) {
       if (!Number.isFinite(rx) || !Number.isFinite(ry)) return err(fail('invalidOffset'));
-      const changes: EntityChange[] = [];
       if (rx === 0 && ry === 0) {
         for (const id of new Set(ids)) {
           const r = lookupObject(state, id);
           if (!r.ok) return r;
         }
-        return ok({ changes });
+        return ok({ changes: [] });
       }
+      const b = new ChangeBuilder(state);
+      const moved = new Set<EntityId>();
       for (const id of new Set(ids)) {
         const r = lookupObject(state, id);
         if (!r.ok) return r;
-        changes.push(pageObjectChange(r.value, translatePageObject(r.value, rx, ry)));
+        b.putObject(translatePageObject(r.value, rx, ry));
+        moved.add(id);
       }
-      return ok({ changes });
+      // Pflicht 1: Leitungen mitführen (ganz verschieben, neu routen oder Gummiband)
+      reconcileWires(new WireDraft(b), {
+        whole: { ids: moved, map: (p) => ({ x: p.x + rx, y: p.y + ry }) },
+      });
+      return ok(b.build());
     },
   };
 }

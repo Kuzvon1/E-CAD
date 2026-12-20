@@ -210,7 +210,18 @@
     "drawWire": "Draw wire",
     "placeJunction": "Place junction",
     "placePotentialConnector": "Place potential connector",
-    "placeContinuation": "Place continuation"
+    "placeContinuation": "Place continuation",
+    "drawWires": "Draw wires",
+    "updateWires": "Change wires",
+    "moveWireSegment": "Move wire segment",
+    "setWireVertices": "Change wire bends",
+    "rerouteWires": "Reroute wires",
+    "reconnectWireEnd": "Reconnect wire end",
+    "updateJunction": "Change junction",
+    "updateConnector": "Change connector",
+    "createPotential": "Create potential",
+    "updatePotential": "Change potential",
+    "deletePotentials": "Delete potentials"
   },
   "pageKinds": {
     "schematic": "Schematic",
@@ -561,7 +572,12 @@
     "degenerateWire": "The wire has no length.",
     "junctionFull": "A junction allows at most four wires.",
     "duplicatePotentialName": "A potential with this name already exists.",
-    "potentialInUse": "The potential is still used by potential connectors."
+    "potentialInUse": "The potential is still used by potential connectors.",
+    "wrongObjectKind": "The command does not apply to this kind of object.",
+    "invalidSegment": "The segment cannot be moved (unknown or diagonal).",
+    "tooManyVertices": "The wire has too many bends.",
+    "unknownPotential": "The potential is unknown.",
+    "invalidCrossSection": "The cross-section is invalid."
   },
   "functions": {
     "earth": "Earth",
@@ -689,7 +705,10 @@
       "text": "Text",
       "dimension": "Dimension",
       "style": "Appearance",
-      "deviceProperties": "Technical data"
+      "deviceProperties": "Technical data",
+      "wire": "Wire",
+      "junction": "Junction",
+      "connector": "Connector"
     },
     "field": {
       "object": {
@@ -773,6 +792,21 @@
         "locationNodeId": "Location (+)",
         "gridSize": "Grid (mm)",
         "templateId": "Title block template"
+      },
+      "wire": {
+        "number": "Wire number",
+        "numberSource": "Number origin",
+        "crossSection": "Cross-section",
+        "color": "Wire colour",
+        "routing": "Routing"
+      },
+      "junction": {
+        "style": "Display"
+      },
+      "connector": {
+        "potentialId": "Potential",
+        "name": "Name",
+        "direction": "Direction"
       }
     },
     "option": {
@@ -811,6 +845,44 @@
       "pageOrientation": {
         "landscape": "Landscape",
         "portrait": "Portrait"
+      },
+      "notSet": "Not set",
+      "wireNumberSource": {
+        "none": "None",
+        "auto": "Automatic",
+        "manual": "Manual"
+      },
+      "wireRouting": {
+        "auto": "Automatic",
+        "manual": "Manual"
+      },
+      "junctionStyle": {
+        "auto": "Automatic",
+        "dot": "With dot",
+        "plain": "Without dot"
+      },
+      "direction": {
+        "up": "Up",
+        "right": "Right",
+        "down": "Down",
+        "left": "Left"
+      },
+      "wireColor": {
+        "BK": "Black (BK)",
+        "BN": "Brown (BN)",
+        "RD": "Red (RD)",
+        "OG": "Orange (OG)",
+        "YE": "Yellow (YE)",
+        "GN": "Green (GN)",
+        "BU": "Blue (BU)",
+        "VT": "Violet (VT)",
+        "GY": "Grey (GY)",
+        "WH": "White (WH)",
+        "PK": "Pink (PK)",
+        "GD": "Gold (GD)",
+        "TQ": "Turquoise (TQ)",
+        "SR": "Silver (SR)",
+        "GNYE": "Green-yellow (GNYE)"
       }
     },
     "noStructure": "– none –",

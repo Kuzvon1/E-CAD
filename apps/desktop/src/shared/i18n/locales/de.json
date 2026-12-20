@@ -210,7 +210,18 @@
     "drawWire": "Leitung zeichnen",
     "placeJunction": "Knoten setzen",
     "placePotentialConnector": "Potenzialverbinder setzen",
-    "placeContinuation": "Unterbrechungsstelle setzen"
+    "placeContinuation": "Unterbrechungsstelle setzen",
+    "drawWires": "Leitungen zeichnen",
+    "updateWires": "Leitungen ändern",
+    "moveWireSegment": "Leitungssegment verschieben",
+    "setWireVertices": "Knickpunkte ändern",
+    "rerouteWires": "Leitungen neu routen",
+    "reconnectWireEnd": "Leitungsende neu verbinden",
+    "updateJunction": "Knoten ändern",
+    "updateConnector": "Verbinder ändern",
+    "createPotential": "Potenzial anlegen",
+    "updatePotential": "Potenzial ändern",
+    "deletePotentials": "Potenziale löschen"
   },
   "pageKinds": {
     "schematic": "Schaltplan",
@@ -561,7 +572,12 @@
     "degenerateWire": "Die Leitung hat keine Länge.",
     "junctionFull": "An einem Knoten sind höchstens vier Leitungen erlaubt.",
     "duplicatePotentialName": "Ein Potenzial mit diesem Namen existiert bereits.",
-    "potentialInUse": "Das Potenzial wird noch von Potenzialverbindern verwendet."
+    "potentialInUse": "Das Potenzial wird noch von Potenzialverbindern verwendet.",
+    "wrongObjectKind": "Der Befehl gilt für diese Objektart nicht.",
+    "invalidSegment": "Das Segment kann nicht verschoben werden (unbekannt oder schräg).",
+    "tooManyVertices": "Die Leitung hat zu viele Knickpunkte.",
+    "unknownPotential": "Das Potenzial ist unbekannt.",
+    "invalidCrossSection": "Der Querschnitt ist ungültig."
   },
   "functions": {
     "earth": "Erde",
@@ -689,7 +705,10 @@
       "text": "Text",
       "dimension": "Bemaßung",
       "style": "Darstellung",
-      "deviceProperties": "Technische Angaben"
+      "deviceProperties": "Technische Angaben",
+      "wire": "Leitung",
+      "junction": "Knoten",
+      "connector": "Verbinder"
     },
     "field": {
       "object": {
@@ -773,6 +792,21 @@
         "locationNodeId": "Ort (+)",
         "gridSize": "Raster (mm)",
         "templateId": "Schriftfeld-Vorlage"
+      },
+      "wire": {
+        "number": "Leitungsnummer",
+        "numberSource": "Herkunft der Nummer",
+        "crossSection": "Querschnitt",
+        "color": "Aderfarbe",
+        "routing": "Führung"
+      },
+      "junction": {
+        "style": "Darstellung"
+      },
+      "connector": {
+        "potentialId": "Potenzial",
+        "name": "Bezeichnung",
+        "direction": "Richtung"
       }
     },
     "option": {
@@ -811,6 +845,44 @@
       "pageOrientation": {
         "landscape": "Querformat",
         "portrait": "Hochformat"
+      },
+      "notSet": "Nicht festgelegt",
+      "wireNumberSource": {
+        "none": "Keine",
+        "auto": "Automatisch",
+        "manual": "Von Hand"
+      },
+      "wireRouting": {
+        "auto": "Automatisch",
+        "manual": "Von Hand"
+      },
+      "junctionStyle": {
+        "auto": "Automatisch",
+        "dot": "Mit Punkt",
+        "plain": "Ohne Punkt"
+      },
+      "direction": {
+        "up": "Oben",
+        "right": "Rechts",
+        "down": "Unten",
+        "left": "Links"
+      },
+      "wireColor": {
+        "BK": "Schwarz (BK)",
+        "BN": "Braun (BN)",
+        "RD": "Rot (RD)",
+        "OG": "Orange (OG)",
+        "YE": "Gelb (YE)",
+        "GN": "Grün (GN)",
+        "BU": "Blau (BU)",
+        "VT": "Violett (VT)",
+        "GY": "Grau (GY)",
+        "WH": "Weiß (WH)",
+        "PK": "Rosa (PK)",
+        "GD": "Gold (GD)",
+        "TQ": "Türkis (TQ)",
+        "SR": "Silber (SR)",
+        "GNYE": "Grün-Gelb (GNYE)"
       }
     },
     "noStructure": "– keine –",

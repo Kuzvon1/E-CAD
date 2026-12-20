@@ -17,6 +17,15 @@ import { failResult, isLayerLocked, roundDeep } from '../commands/helpers';
 import { updatePage } from '../commands/pages';
 import { err, ok } from '../result';
 import { parseDeviceDesignation } from '../rules/deviceDesignation';
+import { rerouteInDraft } from '../commands/wires';
+import { WireDraft, reconcileWires } from '../commands/wireSupport';
+import { isValidWireColor } from '../model/wiringValidate';
+import {
+  ConnectorLimits,
+  WireLimits,
+  type JunctionObject,
+  type WireDirection,
+} from '../contracts/wiring';
 import {
   ConnectionNamePrefix,
   DevicePropertyPrefix,
@@ -91,7 +100,15 @@ function objectEdit(
       return patch({ [key.slice('geometry.'.length)]: num(value) });
     case 'geometry.position.x':
     case 'geometry.position.y':
-      if (o.kind !== 'text' && o.kind !== 'symbol') return na();
+      if (
+        o.kind !== 'text' &&
+        o.kind !== 'symbol' &&
+        o.kind !== 'junction' &&
+        o.kind !== 'potentialConnector' &&
+        o.kind !== 'continuation'
+      ) {
+        return na();
+      }
       return patch({ position: { ...o.position, [key.slice(-1)]: num(value) } });
     case 'geometry.closed':
       if (o.kind !== 'polyline') return na();
@@ -152,6 +169,8 @@ function objectEdit(
       return patch({ role: value });
     }
   }
+  const wiring = wiringEdit(b, o, key, value);
+  if (wiring !== undefined) return wiring;
   if (key.startsWith(ConnectionNamePrefix)) {
     if (o.kind !== 'symbol') return na();
     const id = key.slice(ConnectionNamePrefix.length);
@@ -179,6 +198,74 @@ function objectEdit(
     return patch({ textPlacements: placements });
   }
   return na();
+}
+
+const WireNumberPattern = new RegExp(WireLimits.numberPattern);
+const ConnectorNamePattern = new RegExp(ConnectorLimits.namePattern);
+
+/** Felder der M3-Objektarten; `undefined` = Schlüssel gehört nicht dazu. */
+function wiringEdit(
+  b: ChangeBuilder,
+  o: PageObject,
+  key: string,
+  value: PropertyValue,
+): EcadResult<PageObject> | undefined {
+  const na = (): EcadResult<PageObject> => failResult('notApplicable', { key });
+  switch (key) {
+    case 'wire.number': {
+      if (o.kind !== 'wire') return na();
+      const number = str(value);
+      if (number.length > WireLimits.numberMaxLength) return failResult('tooLong', { key });
+      if (!WireNumberPattern.test(number)) return failResult('invalidText');
+      // Bearbeiten von Hand: Herkunft `manual` (leer = keine Nummer)
+      return ok({
+        ...o,
+        attributes: { ...o.attributes, number, numberSource: number === '' ? 'none' : 'manual' },
+      });
+    }
+    case 'wire.crossSection': {
+      if (o.kind !== 'wire') return na();
+      if (value === null || value === '') {
+        return ok({ ...o, attributes: { ...o.attributes, crossSection: null } });
+      }
+      const text = str(value).trim();
+      const n = /^\d+$/.test(text) ? Number(text) : Number.NaN;
+      if (!Number.isSafeInteger(n) || n < 1 || n > WireLimits.maxCrossSection) {
+        return failResult('invalidCrossSection');
+      }
+      return ok({ ...o, attributes: { ...o.attributes, crossSection: n } });
+    }
+    case 'wire.color': {
+      if (o.kind !== 'wire') return na();
+      const color = value === null || value === '' ? null : str(value).trim().toUpperCase();
+      if (color !== null && !isValidWireColor(color)) return failResult('invalidColor');
+      return ok({ ...o, attributes: { ...o.attributes, color } });
+    }
+    case 'wire.routing':
+      if (o.kind !== 'wire') return na();
+      return ok({ ...o, routing: value === 'auto' ? 'auto' : 'manual' });
+    case 'junction.style':
+      if (o.kind !== 'junction') return na();
+      return ok({ ...o, style: str(value) as JunctionObject['style'] });
+    case 'connector.potentialId': {
+      if (o.kind !== 'potentialConnector') return na();
+      const id = str(value);
+      if (b.potential(id) === undefined) return failResult('unknownPotential', { id });
+      return ok({ ...o, potentialId: id });
+    }
+    case 'connector.name': {
+      if (o.kind !== 'continuation') return na();
+      const name = str(value).trim();
+      if (name.length > ConnectorLimits.nameMaxLength || !ConnectorNamePattern.test(name)) {
+        return failResult('invalidName');
+      }
+      return ok({ ...o, name });
+    }
+    case 'connector.direction':
+      if (o.kind !== 'potentialConnector' && o.kind !== 'continuation') return na();
+      return ok({ ...o, direction: str(value) as WireDirection });
+  }
+  return undefined;
 }
 
 /** Findet den Strukturknoten für eine Codefolge (Wurzel → Blatt); `undefined` = Folge leer. */
@@ -394,6 +481,16 @@ function objectsCommand(
           if (!r.ok) return r;
         }
       }
+      // Leitungen: Wechsel auf `auto` routet neu; geänderte Lage/Richtung führt angehängte Leitungen nach
+      const d = new WireDraft(b);
+      for (const id of [...new Set(target.ids)].sort()) {
+        const before = state.pageObjects.get(id);
+        const after = b.object(id);
+        if (before?.kind === 'wire' && after?.kind === 'wire' && before.routing !== 'auto') {
+          if (after.routing === 'auto') b.putObject(rerouteInDraft(d, after));
+        }
+      }
+      reconcileWires(d);
       return ok(b.build());
     },
   };

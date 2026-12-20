@@ -8,7 +8,9 @@ import type {
   PageObject,
   PageOrientation,
 } from '../contracts/document';
+import type { WireEnd } from '../contracts/wiring';
 import { ok } from '../result';
+import { getWireEndPosition } from '../wiring/anchors';
 import { hasPageNumber, lookupPage, nextPageNumber, pageObjectChange, roundDeep } from './helpers';
 
 export interface NewPageOptions {
@@ -116,10 +118,29 @@ export function duplicatePage(pageId: EntityId): Command {
         number: nextPageNumber(state, src.functionNodeId, src.locationNodeId),
       };
       const changes: EntityChange[] = [{ kind: 'page', id: copy.id, before: null, after: copy }];
-      for (const id of state.getPageObjectIds(pageId)) {
-        const o = state.pageObjects.get(id);
-        if (o === undefined) continue;
-        const clone = { ...o, id: generateId(), pageId: copy.id } as PageObject;
+      const sources = state
+        .getPageObjectIds(pageId)
+        .map((id) => state.pageObjects.get(id))
+        .filter((o): o is PageObject => o !== undefined);
+      const idMap = new Map<EntityId, EntityId>();
+      for (const o of sources) idMap.set(o.id, generateId());
+      // Pflicht 5 (wiringEditing.ts): Anker auf die Kopien umsetzen (alle Anker liegen auf der Seite)
+      const remap = (end: WireEnd): WireEnd => {
+        if (end.type === 'free') return end;
+        const target = idMap.get(end.objectId);
+        return target === undefined
+          ? { type: 'free', point: getWireEndPosition(state, end) ?? { x: 0, y: 0 } }
+          : { ...end, objectId: target };
+      };
+      for (const o of sources) {
+        const base = { ...o, id: idMap.get(o.id) ?? generateId(), pageId: copy.id } as PageObject;
+        // Kopien einer Hauptdarstellung werden weitere Darstellungen (ein Hauptsymbol je Betriebsmittel)
+        const clone: PageObject =
+          base.kind === 'wire'
+            ? { ...base, from: remap(base.from), to: remap(base.to) }
+            : base.kind === 'symbol' && base.role === 'main'
+              ? { ...base, role: 'secondary' }
+              : base;
         changes.push(pageObjectChange(null, clone));
       }
       return ok({ changes });

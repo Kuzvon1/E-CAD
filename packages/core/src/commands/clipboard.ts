@@ -19,6 +19,12 @@ import { ChangeBuilder } from './builder';
 import { autoProductCode, findDesignationConflict } from './deviceSupport';
 import { failResult, roundDeep } from './helpers';
 import { translatePageObject } from './objects';
+import { WireDraft, reconcileWires } from './wireSupport';
+import type { RouteEndpoint } from '../contracts/routing';
+import type { PotentialDefinition, WireEnd } from '../contracts/wiring';
+import { boxFromPoints } from '../geometry/box';
+import { resolveWireEnd, type WiringLookup } from '../wiring/anchors';
+import { connectorGraphicBounds, wirePoints } from '../wiring/layout';
 
 /** Feste Ersatzmetrik: der Anker der Zwischenablage darf nicht von installierten Schriften abhängen. */
 const stubMetrics: TextMetricsProvider = {
@@ -47,9 +53,29 @@ export function copyToClipboard(
 ): ClipboardPayload {
   const key = sortKey(state);
   const objects: PageObject[] = [];
+  const copied = new Set<EntityId>();
   for (const id of new Set(objectIds)) {
     const o = state.pageObjects.get(id);
-    if (o !== undefined) objects.push(o);
+    if (o !== undefined) copied.add(id);
+  }
+  // Pflicht 3 (wiringEditing.ts): Anker auf nicht kopierte Objekte werden frei (Position wie jetzt)
+  const freeIfOutside = (end: WireEnd): WireEnd => {
+    if (end.type === 'free' || copied.has(end.objectId)) return end;
+    const p = resolveWireEnd(
+      {
+        object: (i) => state.pageObjects.get(i),
+        projectSymbol: (i) => state.projectSymbols.get(i),
+      },
+      end,
+    );
+    return p === null ? end : { type: 'free', point: p.position };
+  };
+  for (const id of copied) {
+    const o = state.pageObjects.get(id);
+    if (o === undefined) continue;
+    objects.push(
+      o.kind === 'wire' ? { ...o, from: freeIfOutside(o.from), to: freeIfOutside(o.to) } : o,
+    );
   }
   objects.sort((a, b) => {
     const ka = key(a);
@@ -61,6 +87,8 @@ export function copyToClipboard(
 
   const devices: Device[] = [];
   const symbols: ProjectSymbol[] = [];
+  const potentials: PotentialDefinition[] = [];
+  const seenPotentials = new Set<EntityId>();
   const seenDevices = new Set<EntityId>();
   const seenSymbols = new Set<EntityId>();
   let box: ReturnType<typeof boxUnion> | null = null;
@@ -83,6 +111,20 @@ export function copyToClipboard(
         sym === undefined
           ? { minX: o.position.x, minY: o.position.y, maxX: o.position.x, maxY: o.position.y }
           : layoutSymbolInstance(o, sym, {}, stubMetrics).graphicBounds;
+    } else if (o.kind === 'wire') {
+      b = boxFromPoints(wirePoints(state, o)) ?? getObjectBounds(o, stubMetrics);
+    } else if (o.kind === 'potentialConnector' || o.kind === 'continuation') {
+      if (o.kind === 'potentialConnector' && !seenPotentials.has(o.potentialId)) {
+        const p = state.potentials.get(o.potentialId);
+        if (p !== undefined) {
+          seenPotentials.add(p.id);
+          potentials.push(p);
+        }
+      }
+      b = connectorGraphicBounds(
+        o,
+        o.kind === 'potentialConnector' ? state.potentials.get(o.potentialId)?.type : undefined,
+      );
     } else {
       b = getObjectBounds(o, stubMetrics);
     }
@@ -98,6 +140,7 @@ export function copyToClipboard(
     objects,
     devices,
     projectSymbols: symbols,
+    ...(potentials.length === 0 ? {} : { potentials }),
   };
 }
 
@@ -109,6 +152,12 @@ function defaultLayerFor(o: PageObject): EntityId {
       return BuiltinIds.layers.text;
     case 'dimension':
       return BuiltinIds.layers.dimensions;
+    case 'wire':
+    case 'junction':
+      return BuiltinIds.layers.wires;
+    case 'potentialConnector':
+    case 'continuation':
+      return BuiltinIds.layers.connectors;
     default:
       return BuiltinIds.layers.graphics;
   }
@@ -285,6 +334,46 @@ function planPaste(
     deviceMap.set(id, created.id);
   }
 
+  // Neue IDs vorab (in Zeichenreihenfolge), damit Leitungsanker umgesetzt werden können
+  const idMap = new Map<EntityId, EntityId>();
+  for (const src of payload.objects) idMap.set(src.id, generateId());
+
+  // Potenzialdefinitionen: gleichnamige im Ziel verwenden, sonst anlegen (Pflicht 3)
+  const potentialMap = new Map<EntityId, EntityId>();
+  const payloadPotentials = new Map((payload.potentials ?? []).map((p) => [p.id, p] as const));
+  for (const src of payload.objects) {
+    if (src.kind !== 'potentialConnector' || potentialMap.has(src.potentialId)) continue;
+    const def = payloadPotentials.get(src.potentialId);
+    if (def === undefined) return failResult('invalidClipboard');
+    const existing = b.findPotentialByName(def.name);
+    if (existing !== undefined) {
+      potentialMap.set(def.id, existing.id);
+    } else {
+      const created = { ...def, id: generateId() };
+      b.putPotential(created);
+      potentialMap.set(def.id, created.id);
+    }
+  }
+
+  // Lage der Leitungsenden in der Quelle (für das Nachführen bei abweichenden Projektsymbolen)
+  const payloadObjects = new Map(payload.objects.map((o) => [o.id, o] as const));
+  const source: WiringLookup = {
+    object: (i) => payloadObjects.get(i),
+    projectSymbol: (i) => payloadSymbols.get(i),
+  };
+  const previous = new Map<EntityId, { start: RouteEndpoint; end: RouteEndpoint }>();
+  const shifted = (end: WireEnd): RouteEndpoint | null => {
+    const r = resolveWireEnd(source, end);
+    return r === null
+      ? null
+      : { point: { x: r.position.x + dx, y: r.position.y + dy }, direction: r.direction };
+  };
+  const remap = (end: WireEnd): WireEnd | null => {
+    if (end.type === 'free') return end;
+    const target = idMap.get(end.objectId);
+    return target === undefined ? null : { ...end, objectId: target };
+  };
+
   // Objekte in Zeichenreihenfolge anlegen
   for (const src of payload.objects) {
     const pageId = plan.targetPageOf(src);
@@ -292,8 +381,26 @@ function planPaste(
     const layerId = state.layers.has(src.layerId) ? src.layerId : defaultLayerFor(src);
     if (state.layers.get(layerId)?.locked === true)
       return failResult('layerLocked', { id: layerId });
+    const newId = idMap.get(src.id) ?? generateId();
     let moved = translatePageObject(src, dx, dy);
-    if (moved.kind === 'symbol') {
+    if (moved.kind === 'wire' && src.kind === 'wire') {
+      const from = remap(moved.from);
+      const to = remap(moved.to);
+      const start = shifted(src.from);
+      const end = shifted(src.to);
+      if (from === null || to === null || start === null || end === null) {
+        return failResult('invalidClipboard');
+      }
+      previous.set(newId, { start, end });
+      moved = {
+        ...moved,
+        from,
+        to,
+        attributes: { ...moved.attributes, number: '', numberSource: 'none' },
+      };
+    } else if (moved.kind === 'potentialConnector') {
+      moved = { ...moved, potentialId: potentialMap.get(moved.potentialId) ?? moved.potentialId };
+    } else if (moved.kind === 'symbol') {
       const target = symbolMap.get(moved.symbolId);
       if (target === undefined) return failResult('invalidClipboard');
       let deviceId: EntityId | null = null;
@@ -327,13 +434,14 @@ function planPaste(
     b.putObject(
       roundDeep({
         ...moved,
-        id: generateId(),
+        id: newId,
         pageId,
         layerId,
         z: b.topZ(pageId, layerId) + 1,
       }),
     );
   }
+  reconcileWires(new WireDraft(b), { previous });
   return ok(undefined);
 }
 

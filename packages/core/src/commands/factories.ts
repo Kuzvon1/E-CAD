@@ -1,4 +1,17 @@
 import type { DeviceCommandFactories } from '../contracts/editing';
+import type { WiringCommandFactories } from '../contracts/wiringEditing';
+import { placeContinuation, placePotentialConnector, updateConnector } from './connectors';
+import { createPotential, deletePotentials, updatePotential } from './potentials';
+import {
+  drawWire,
+  drawWires,
+  moveWireSegment,
+  reconnectWireEnd,
+  rerouteWires,
+  setWireVertices,
+  updateJunction,
+  updateWires,
+} from './wires';
 import { duplicateObjects, pasteObjects } from './clipboard';
 import {
   assignDevice,
@@ -33,4 +46,28 @@ export const deviceCommandFactories: DeviceCommandFactories = {
   transformObjects,
   pasteObjects,
   duplicateObjects,
+};
+
+/**
+ * M3-Fabrikfunktionen gemäß Contract `WiringCommandFactories` (wiringEditing.ts), noch ohne
+ * Nummerierung (`numberWires`, `removeWireNumbers` folgen in T1c).
+ */
+export const wiringCommandFactories: Omit<
+  WiringCommandFactories,
+  'numberWires' | 'removeWireNumbers'
+> = {
+  drawWire,
+  drawWires,
+  updateWires,
+  moveWireSegment,
+  setWireVertices,
+  rerouteWires,
+  reconnectWireEnd,
+  updateJunction,
+  placePotentialConnector,
+  placeContinuation,
+  updateConnector,
+  createPotential,
+  updatePotential,
+  deletePotentials,
 };

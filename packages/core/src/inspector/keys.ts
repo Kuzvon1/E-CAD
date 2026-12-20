@@ -8,6 +8,8 @@ import {
   TextVAligns,
 } from '../contracts/document';
 import { DeviceLimits } from '../contracts/device';
+import { ConnectionDirections } from '../contracts/symbol';
+import { JunctionStyles, WireNumberSources, WireRoutingModes } from '../contracts/wiring';
 
 /** Statische Beschreibung eines Feldschlüssels (unabhängig vom Dokumentzustand). */
 export interface KeySpec {
@@ -90,6 +92,39 @@ const fixed: Readonly<Record<string, KeySpec>> = {
     nullable: false,
     readOnly: false,
     values: ['main', 'secondary'],
+    targets: OBJ,
+  },
+  'wire.number': { type: 'text', nullable: false, readOnly: false, targets: OBJ },
+  'wire.numberSource': {
+    type: 'enum',
+    nullable: false,
+    readOnly: true,
+    values: WireNumberSources,
+    targets: OBJ,
+  },
+  'wire.crossSection': { type: 'enum', nullable: true, readOnly: false, targets: OBJ },
+  'wire.color': { type: 'enum', nullable: true, readOnly: false, targets: OBJ },
+  'wire.routing': {
+    type: 'enum',
+    nullable: false,
+    readOnly: false,
+    values: WireRoutingModes,
+    targets: OBJ,
+  },
+  'junction.style': {
+    type: 'enum',
+    nullable: false,
+    readOnly: false,
+    values: JunctionStyles,
+    targets: OBJ,
+  },
+  'connector.potentialId': { type: 'enum', nullable: false, readOnly: false, targets: OBJ },
+  'connector.name': { type: 'text', nullable: false, readOnly: false, targets: OBJ },
+  'connector.direction': {
+    type: 'enum',
+    nullable: false,
+    readOnly: false,
+    values: ConnectionDirections,
     targets: OBJ,
   },
   'device.designation': { type: 'designation', nullable: false, readOnly: false, targets: DEV },

@@ -372,6 +372,26 @@ function graphicBox(g: PlainGraphic): Box {
   return boxExpand(b ?? { minX: 0, minY: 0, maxX: 0, maxY: 0 }, SymbolDefaults.lineWidth / 2);
 }
 
+/**
+ * Hüllkörper nur der Verbinder-Grafik (ohne Text), ohne Zustand: Potenzialverbinder mit `potentialType`
+ * (fehlt er, gilt die größte Grafik), Unterbrechungsstelle als Pfeil. Für Hindernisse beim Routing.
+ */
+export function connectorGraphicBounds(
+  connector: Pick<ConnectorObject, 'kind' | 'position' | 'direction'>,
+  potentialType?: PotentialType,
+): Box {
+  const shape =
+    connector.kind === 'continuation'
+      ? ContinuationGraphic
+      : PotentialGraphics[potentialType ?? 'other'];
+  let bounds: Box | null = null;
+  for (const g of shape.parts) {
+    const b = graphicBox(mapGraphic(g, connector.direction, connector.position));
+    bounds = bounds === null ? b : boxUnion(bounds, b);
+  }
+  return outward(bounds ?? junctionBounds(connector));
+}
+
 /** Text des Verbinders: Potenzialname bzw. Bezeichnung ('' wenn Potenzial fehlt). */
 export function connectorText(state: DocumentState, connector: ConnectorObject): string {
   if (connector.kind === 'continuation') return connector.name;

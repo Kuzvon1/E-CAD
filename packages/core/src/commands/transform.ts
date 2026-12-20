@@ -8,6 +8,7 @@ import type { WireDirection, WireEnd, WireObject } from '../contracts/wiring';
 import { ok } from '../result';
 import { ChangeBuilder } from './builder';
 import { failResult, isLayerLocked, roundDeep } from './helpers';
+import { WireDraft, reconcileWires } from './wireSupport';
 
 type Operation = TransformRequest['operation'];
 
@@ -181,6 +182,14 @@ export function transformPageObject(o: PageObject, pivot: Point, op: Operation):
   return cur;
 }
 
+/** Reine Transformation eines Punkts (wie `transformPageObject`). */
+export function transformPoint(p: Point, pivot: Point, op: Operation): Point {
+  if (op.type === 'mirror') return mirrorPoint(p, pivot, op.axis);
+  let cur = p;
+  for (let i = 0; i < op.quarterTurns; i++) cur = rotatePoint90(cur, pivot);
+  return cur;
+}
+
 /** Drehen/Spiegeln mehrerer Objekte um einen Drehpunkt (ein Undo-Schritt). */
 export function transformObjects(request: TransformRequest): Command {
   return {
@@ -190,12 +199,17 @@ export function transformObjects(request: TransformRequest): Command {
       const b = new ChangeBuilder(state);
       const pivot = roundDeep(request.pivot);
       if (!Number.isFinite(pivot.x) || !Number.isFinite(pivot.y)) return failResult('invalidPivot');
-      for (const id of new Set(request.objectIds)) {
+      const ids = new Set(request.objectIds);
+      for (const id of ids) {
         const o = b.object(id);
         if (o === undefined) return failResult('unknownObject', { id });
         if (isLayerLocked(state, o.layerId)) return failResult('layerLocked', { id });
         b.putObject(transformPageObject(o, pivot, request.operation));
       }
+      // Pflicht 1 (wiringEditing.ts): Leitungen mitführen
+      reconcileWires(new WireDraft(b), {
+        whole: { ids, map: (p) => transformPoint(p, pivot, request.operation) },
+      });
       return ok(b.build());
     },
   };
