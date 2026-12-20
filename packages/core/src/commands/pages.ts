@@ -11,7 +11,9 @@ import type {
 import type { WireEnd } from '../contracts/wiring';
 import { ok } from '../result';
 import { getWireEndPosition } from '../wiring/anchors';
+import { ChangeBuilder } from './builder';
 import { hasPageNumber, lookupPage, nextPageNumber, pageObjectChange, roundDeep } from './helpers';
+import { assignmentsOnNewEntries, withAssignments, withoutCore } from './stripSupport';
 
 export interface NewPageOptions {
   readonly kind?: PageKind;
@@ -104,7 +106,12 @@ export function deletePage(pageId: EntityId): Command {
   };
 }
 
-/** Dupliziert eine Seite mit allen Objekten (neue IDs). Nummer: nächste freie derselben Struktur. */
+/**
+ * Dupliziert eine Seite mit allen Objekten (neue IDs). Nummer: nächste freie derselben Struktur.
+ * M5: Klemmen-/Steckerdarstellungen erhalten NEUE Einträge derselben Leiste mit Vorschlagsnamen (wie
+ * Einfügen `renumber`); Aderzuordnungen der Leitungen entfallen auf der Kopie (eine Ader trägt sonst zwei
+ * Verbindungen); Kabeldefinitionslinien bleiben weitere Darstellungen desselben Kabels.
+ */
 export function duplicatePage(pageId: EntityId): Command {
   return {
     labelKey: 'commands.duplicatePage',
@@ -112,12 +119,13 @@ export function duplicatePage(pageId: EntityId): Command {
       const r = lookupPage(state, pageId);
       if (!r.ok) return r;
       const src = r.value;
+      const b = new ChangeBuilder(state);
       const copy: Page = {
         ...src,
         id: generateId(),
         number: nextPageNumber(state, src.functionNodeId, src.locationNodeId),
       };
-      const changes: EntityChange[] = [{ kind: 'page', id: copy.id, before: null, after: copy }];
+      b.putPage(copy);
       const sources = state
         .getPageObjectIds(pageId)
         .map((id) => state.pageObjects.get(id))
@@ -132,18 +140,26 @@ export function duplicatePage(pageId: EntityId): Command {
           ? { type: 'free', point: getWireEndPosition(state, end) ?? { x: 0, y: 0 } }
           : { ...end, objectId: target };
       };
+      const entryMap = new Map<EntityId, EntityId>();
       for (const o of sources) {
         const base = { ...o, id: idMap.get(o.id) ?? generateId(), pageId: copy.id } as PageObject;
-        // Kopien einer Hauptdarstellung werden weitere Darstellungen (ein Hauptsymbol je Betriebsmittel)
-        const clone: PageObject =
-          base.kind === 'wire'
-            ? { ...base, from: remap(base.from), to: remap(base.to) }
-            : base.kind === 'symbol' && base.role === 'main'
-              ? { ...base, role: 'secondary' }
-              : base;
-        changes.push(pageObjectChange(null, clone));
+        let clone: PageObject = base;
+        if (base.kind === 'wire') {
+          clone = withoutCore({ ...base, from: remap(base.from), to: remap(base.to) });
+        } else if (base.kind === 'symbol') {
+          // Kopien einer Hauptdarstellung werden weitere Darstellungen (ein Hauptsymbol je Betriebsmittel)
+          const inst = base.role === 'main' ? { ...base, role: 'secondary' as const } : base;
+          clone =
+            inst.stripAssignments === undefined
+              ? inst
+              : withAssignments(
+                  inst,
+                  assignmentsOnNewEntries(b, inst.stripAssignments, entryMap, generateId),
+                );
+        }
+        b.putObject(clone);
       }
-      return ok({ changes });
+      return ok(b.build());
     },
   };
 }
