@@ -51,14 +51,17 @@
       "rerouteWires": "Reroute",
       "followCrossReference": "Follow cross-reference",
       "navigateBack": "Back",
-      "navigateForward": "Forward"
+      "navigateForward": "Forward",
+      "assignCableCores": "Assign cable cores …"
     },
     "insert": {
       "label": "Insert",
       "symbol": "Symbol …",
       "wire": "Wire",
       "potentialConnector": "Potential connector …",
-      "continuation": "Continuation …"
+      "continuation": "Continuation …",
+      "terminal": "Terminal/connector …",
+      "cableDefinition": "Cable definition line …"
     },
     "tools": {
       "label": "Tools",
@@ -69,7 +72,17 @@
       "managePotentials": "Manage potentials …",
       "exportNetlist": "Export netlist …",
       "numberWires": "Number wires …",
-      "checkProject": "Check project"
+      "checkProject": "Check project",
+      "manageTerminalStrips": "Terminal strips and connectors …",
+      "manageTerminalTypes": "Terminal types …",
+      "manageCables": "Cables …",
+      "manageCableTypes": "Cable types …"
+    },
+    "reports": {
+      "label": "Reports",
+      "show": "Show reports …",
+      "exportPdf": "Export report as PDF …",
+      "exportCsv": "Export report as CSV …"
     }
   },
   "dialog": {
@@ -163,7 +176,8 @@
     },
     "openEnds": "Open ends: {{count}}",
     "openEndsHint": "Click: show open wire ends in the message window",
-    "crossReferenceHint": "Cross-reference {{target}} – double-click to jump"
+    "crossReferenceHint": "Cross-reference {{target}} – double-click to jump",
+    "cableLine": "Cable line: {{crossed}} wires crossed, {{assignable}} assignable"
   },
   "errors": {
     "CANCELLED": "The operation was cancelled.",
@@ -516,14 +530,16 @@
       "wire": "Click a connection or point, add waypoints, finish on a connection/wire. Double-click or right-click: free end. Shift+drag: multiple wires.",
       "potentialConnector": "Click to place, Space rotates. Esc ends.",
       "continuation": "Click to place, Space rotates. Esc ends.",
-      "net": "Click a wire, junction, connector or connection to highlight its net."
+      "net": "Click a wire, junction, connector or connection to highlight its net.",
+      "cableDefinition": "Click start and end point of the cable definition line across the wires. Esc cancels."
     },
     "textPrompt": "Enter text",
     "textPlaceholder": "Text",
     "wire": "Wire",
     "potentialConnector": "Potential",
     "continuation": "Continuation",
-    "net": "Net"
+    "net": "Net",
+    "cableDefinition": "Cable"
   },
   "view": {
     "toggleGrid": "Toggle grid",
@@ -543,7 +559,14 @@
     "emptyProject": "No project open",
     "page": "Page {{number}}",
     "confirmDeletePage": "Delete page “{{name}}” with all its objects?",
-    "confirmDeleteNode": "Delete structure node “{{name}}”?"
+    "confirmDeleteNode": "Delete structure node “{{name}}”?",
+    "accessory": {
+      "endPlate": "End plate",
+      "partitionPlate": "Partition plate",
+      "endBracket": "End bracket",
+      "spacer": "Spacer",
+      "groupMarker": "Group marker"
+    }
   },
   "layerPanel": {
     "title": "Layers",
@@ -691,6 +714,22 @@
             "off": "Off"
           }
         }
+      },
+      "terminals": {
+        "title": "Terminals",
+        "entryNumbering": "Numbering of new terminals",
+        "labelMode": "Label in schematic",
+        "insertEndBrackets": "Insert end brackets in new strips",
+        "option": {
+          "entryNumbering": {
+            "fillGaps": "Fill gaps",
+            "increment": "Highest + 1"
+          },
+          "labelMode": {
+            "name": "Terminal name only",
+            "full": "Strip and terminal"
+          }
+        }
       }
     },
     "templates": {
@@ -730,7 +769,8 @@
     "cycle": "The change would create a cycle in the structure.",
     "netlist": "The netlist is invalid.",
     "netlistWrite": "The netlist could not be written.",
-    "wireCountMismatch": "Number of start and target connections does not match ({{starts}} / {{targets}})."
+    "wireCountMismatch": "Number of start and target connections does not match ({{starts}} / {{targets}}).",
+    "reportWrite": "The report could not be written."
   },
   "commandErrors": {
     "aspectMismatch": "The structure node belongs to a different aspect.",
@@ -1268,7 +1308,8 @@
   "leftTabs": {
     "pages": "Pages",
     "devices": "Devices",
-    "library": "Symbols"
+    "library": "Symbols",
+    "terminals": "Terminals/cables"
   },
   "symbolLibrary": {
     "search": "Search symbols",
@@ -1558,5 +1599,167 @@
     "exportSchematicPdf": "Schematic as PDF…",
     "exportSchematicPdfHint": "Export all schematic pages of the project as PDF",
     "schematicTitle": "Schematic"
+  },
+  "terminalNavigator": {
+    "filter": "Filter",
+    "strips": "Terminal strips and connectors",
+    "cables": "Cables"
+  },
+  "strips": {
+    "title": "Terminal strips and connectors",
+    "kind": {
+      "terminalStrip": "Terminal strip",
+      "connector": "Connector"
+    },
+    "entryKind": {
+      "terminal": "Terminal",
+      "pin": "Pin"
+    },
+    "empty": "No terminal strips yet.",
+    "newKind": "Kind of new strip",
+    "new": "New strip",
+    "delete": "Delete strip",
+    "choose": "Select a strip on the left.",
+    "nextName": "Next name: {{name}}",
+    "column": {
+      "position": "Pos.",
+      "kind": "Kind",
+      "name": "Name",
+      "label": "Label",
+      "type": "Type",
+      "levels": "Levels",
+      "description": "Remark",
+      "bridges": "Bridge",
+      "representations": "Representation page.path"
+    },
+    "noType": "(no type)",
+    "reserve": "Spare",
+    "reveal": "Go to representation",
+    "up": "Move up",
+    "down": "Move down",
+    "addTerminal": "Insert terminal",
+    "addPin": "Insert pin",
+    "accessoryKind": "Accessory",
+    "addAccessory": "Insert accessory",
+    "completeAccessories": "Complete accessories",
+    "deleteEntries": "Delete",
+    "renumberStart": "Start number",
+    "invalidStart": "Please enter a whole number from 0 as start number.",
+    "renumberAll": "Renumber all",
+    "renumberSelected": "Renumber selection",
+    "sort": "Sort by name",
+    "bridge": {
+      "level": "Level",
+      "levelOption": "Level {{level}}",
+      "kind": "Bridge kind",
+      "kindOption": {
+        "plugIn": "Plug-in bridge",
+        "screw": "Screw bridge",
+        "wire": "Wire bridge"
+      },
+      "create": "Create bridge",
+      "delete": "Remove bridge",
+      "levelMissing": "Not all selected terminals have this level.",
+      "tooFew": "Select at least two terminals for a bridge.",
+      "alreadyBridged": "A selected terminal is already bridged on this level."
+    }
+  },
+  "terminalTypes": {
+    "title": "Terminal types",
+    "name": "Name",
+    "description": "Description",
+    "function": "Function",
+    "functionKind": {
+      "terminal": "Feed-through terminal",
+      "terminalDisconnect": "Disconnect terminal",
+      "terminalPE": "Protective earth terminal",
+      "terminalN": "Neutral disconnect terminal",
+      "terminalFuse": "Fuse terminal"
+    },
+    "levels": "Levels",
+    "crossSection": "Rated cross-section",
+    "color": "Colour",
+    "endPlate": "Requires end plate",
+    "empty": "No terminal types in the project yet.",
+    "preset": "Preset",
+    "addPreset": "Create from preset"
+  },
+  "cableTypes": {
+    "title": "Cable types",
+    "name": "Name",
+    "description": "Description",
+    "voltage": "Rated voltage",
+    "cores": "Construction",
+    "empty": "No cable types in the project yet.",
+    "preset": "Preset",
+    "addPreset": "Create from preset"
+  },
+  "cables": {
+    "title": "Cables",
+    "empty": "No cables yet.",
+    "type": "Cable type",
+    "noType": "(no type)",
+    "chooseType": "Choose cable type …",
+    "presetOption": "{{name}} (preset)",
+    "new": "New cable",
+    "delete": "Delete cable",
+    "choose": "Select a cable on the left.",
+    "applyType": "Apply type",
+    "length": "Length (m)",
+    "invalidLength": "Invalid length.",
+    "invalidColor": "Invalid colour (IEC 60757 code, e.g. BK, BU, GNYE).",
+    "invalidCrossSection": "Invalid cross-section.",
+    "column": {
+      "designation": "Core",
+      "color": "Colour",
+      "crossSection": "Cross-section",
+      "role": "Role",
+      "targets": "Targets"
+    },
+    "role": {
+      "conductor": "Conductor",
+      "protectiveEarth": "Protective earth",
+      "shield": "Shield"
+    },
+    "reserve": "Spare",
+    "addCore": "Insert core",
+    "deleteCores": "Delete cores",
+    "revealDefinition": "Go to cable definition line",
+    "strategy": "Assignment",
+    "strategyOption": {
+      "byOrder": "by order",
+      "byColor": "by colour"
+    },
+    "assignedFeedback": "{{assigned}} of {{crossed}} wires assigned"
+  },
+  "placeTerminal": {
+    "title": "Place terminal/connector",
+    "submit": "Place",
+    "symbol": "Symbol",
+    "strip": "Strip",
+    "newStrip": "New terminal strip",
+    "newConnector": "New connector",
+    "type": "Terminal type",
+    "next": "Next name: {{name}}"
+  },
+  "cableDefinition": {
+    "title": "Cable definition line",
+    "submit": "Draw line",
+    "cable": "Cable",
+    "newCable": "New cable",
+    "hint": "Crossed wires get free cores of the cable."
+  },
+  "assignCores": {
+    "title": "Assign cable cores",
+    "submit": "Assign",
+    "wires": "Selected wires: {{count}}",
+    "noCables": "The project has no cable yet.",
+    "clear": "Clear core assignment ({{count}})",
+    "result": "{{assigned}} of {{total}} wires assigned"
+  },
+  "adoptTerminals": {
+    "title": "Adopt into terminal strip",
+    "submit": "Adopt",
+    "count": "Loose terminals: {{count}}"
   }
 }
