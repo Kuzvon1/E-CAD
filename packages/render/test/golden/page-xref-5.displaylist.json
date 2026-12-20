@@ -1319,20 +1319,20 @@
       },
       "layerId": "00000000-0000-4000-8000-000000000111",
       "bounds": {
-        "minX": 1670,
-        "minY": 3932,
-        "maxX": 2150,
-        "maxY": 4182
+        "minX": 2350,
+        "minY": 4388,
+        "maxX": 2830,
+        "maxY": 4638
       },
       "commands": [
         {
           "op": "text",
-          "x": 2150,
-          "y": 4132,
+          "x": 2350,
+          "y": 4588,
           "text": "/3.7",
           "height": 200,
           "rotation": 0,
-          "hAlign": "right",
+          "hAlign": "left",
           "vAlign": "baseline",
           "font": "standard",
           "color": "#555555",
@@ -1398,20 +1398,20 @@
       },
       "layerId": "00000000-0000-4000-8000-000000000111",
       "bounds": {
-        "minX": 1670,
-        "minY": 5782,
-        "maxX": 2150,
-        "maxY": 6332
+        "minX": 2350,
+        "minY": 6388,
+        "maxX": 2830,
+        "maxY": 6938
       },
       "commands": [
         {
           "op": "text",
-          "x": 2150,
-          "y": 5982,
+          "x": 2350,
+          "y": 6588,
           "text": "/3.7",
           "height": 200,
           "rotation": 0,
-          "hAlign": "right",
+          "hAlign": "left",
           "vAlign": "baseline",
           "font": "standard",
           "color": "#555555",
@@ -1419,12 +1419,12 @@
         },
         {
           "op": "text",
-          "x": 2150,
-          "y": 6282,
+          "x": 2350,
+          "y": 6888,
           "text": "/7.1",
           "height": 200,
           "rotation": 0,
-          "hAlign": "right",
+          "hAlign": "left",
           "vAlign": "baseline",
           "font": "standard",
           "color": "#555555",

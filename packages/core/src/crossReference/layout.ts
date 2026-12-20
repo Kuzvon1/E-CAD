@@ -1,6 +1,7 @@
 import type { DocumentState } from '../contracts/commands';
 import type {
   ContactMirror,
+  PathColumn,
   ContactMirrorEntry,
   CrossReferenceHitRegion,
   CrossReferenceLayout,
@@ -271,6 +272,7 @@ function layoutConnectorReferences(
   o: ConnectorObject,
   targets: readonly CrossReferenceTarget[],
   overflow: number,
+  columns: readonly PathColumn[],
   metrics: TextMetricsProvider,
 ): void {
   const lines = targetLines(targets, overflow);
@@ -320,6 +322,28 @@ function layoutConnectorReferences(
       };
       break;
   }
+  // Waagerechte Verbinder am Seitenrand: ragte der Querverweis hinter der Beschriftung aus dem
+  // Zeichenbereich (Pfadeinteilung der Seite), steht er unter der Beschriftung, bündig an ihrer äußeren
+  // Kante (zum Rand hin) – nie weiter außen als die Beschriftung selbst (QA M4 T8).
+  const first = columns[0];
+  const last = columns[columns.length - 1];
+  if ((o.direction === 'right' || o.direction === 'left') && first && last) {
+    const width = Math.max(
+      ...lines.map((l) => metrics.measureLine(l.content, C.textHeight, 'standard')),
+    );
+    const outside =
+      o.direction === 'right'
+        ? pose.position.x - width < first.start
+        : pose.position.x + width > last.end;
+    if (outside) {
+      pose = {
+        ...base,
+        position: { x: o.direction === 'right' ? ref.minX : ref.maxX, y: ref.maxY + C.textGap },
+        hAlign: o.direction === 'right' ? 'left' : 'right',
+        vAlign: 'top',
+      };
+    }
+  }
   b.block(CrossReferencePlacementKeys.text, lines, pose);
 }
 
@@ -337,7 +361,15 @@ export const layoutCrossReferences: LayoutCrossReferences = (state, model, objec
   if (o.kind === 'symbol') {
     layoutSymbol(state, b, o, refs.targets, refs.overflow, refs.contactMirror, metrics);
   } else if (o.kind === 'continuation' || o.kind === 'potentialConnector') {
-    layoutConnectorReferences(state, b, o, refs.targets, refs.overflow, metrics);
+    layoutConnectorReferences(
+      state,
+      b,
+      o,
+      refs.targets,
+      refs.overflow,
+      model.pathLayouts.get(o.pageId)?.columns ?? [],
+      metrics,
+    );
   }
   return b.build(objectId);
 };

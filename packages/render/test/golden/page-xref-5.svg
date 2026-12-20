@@ -112,7 +112,7 @@
     <text transform="translate(2650 4125)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="347.222" text-anchor="end" fill="#000000">X1</text>
   </g>
   <g data-object="0c3fd09e-0000-4000-8000-00000000001d" data-layer="crossReferences">
-    <text transform="translate(2150 4132)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="277.778" text-anchor="end" fill="#555555">/3.7</text>
+    <text transform="translate(2350 4588)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="277.778" text-anchor="start" fill="#555555">/3.7</text>
   </g>
   <g data-object="0c3fd09e-0000-4000-8000-00000000001f">
     <line x1="3200" y1="6000" x2="3000" y2="6000" stroke="#000000" stroke-width="25"/>
@@ -120,8 +120,8 @@
     <text transform="translate(2650 6125)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="347.222" text-anchor="end" fill="#000000">X2</text>
   </g>
   <g data-object="0c3fd09e-0000-4000-8000-00000000001f" data-layer="crossReferences">
-    <text transform="translate(2150 5982)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="277.778" text-anchor="end" fill="#555555">/3.7</text>
-    <text transform="translate(2150 6282)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="277.778" text-anchor="end" fill="#555555">/7.1</text>
+    <text transform="translate(2350 6588)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="277.778" text-anchor="start" fill="#555555">/3.7</text>
+    <text transform="translate(2350 6888)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="277.778" text-anchor="start" fill="#555555">/7.1</text>
   </g>
   <g data-object="0c3fd09e-0000-4000-8000-000000000022">
     <line x1="24000" y1="2400" x2="24000" y2="2100" stroke="#000000" stroke-width="25"/>

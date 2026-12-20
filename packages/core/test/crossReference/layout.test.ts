@@ -171,10 +171,14 @@ describe('Layout Querverweise (T3-4)', () => {
     expect(layout.texts.map((t) => t.content)).toEqual(['/3.7', '/7.1']);
     const [a, b] = layout.texts;
     expect(def(b).position.y - def(a).position.y).toBe(C.lineSpacing);
-    // Richtung right: Pfeil zeigt nach links, Text links davon rechtsbündig
-    expect(layout.texts.every((t) => t.hAlign === 'right' && t.position.x < p5.position.x)).toBe(
+    // Richtung right: Pfeil zeigt nach links, Beschriftung links davon. Hinter der Beschriftung ragte der
+    // Text links aus dem Zeichenbereich (Verbinder bei x = 32 mm) → unter der Beschriftung, linksbündig
+    // an ihrer äußeren Kante (M4 T8, Befund 2; Fall Seitenmitte in m4qa.test.ts)
+    expect(layout.texts.every((t) => t.hAlign === 'left' && t.position.x < p5.position.x)).toBe(
       true,
     );
+    expect(def(a).vAlign).toBe('top');
+    expect(def(a).position.y).toBeGreaterThan(p5.position.y);
 
     const snap = toDocumentSnapshot(base, 'x', 0);
     const limited = must(
