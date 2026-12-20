@@ -3,6 +3,7 @@ import type { EntityId, LineType, TextHAlign, TextVAlign } from './document';
 import type { EcadResult } from './errors';
 import type { AngleMdeg, Coord, Point } from './geometry';
 import type { Unsubscribe } from './ipc';
+import type { SymbolConnectivityFields } from './wiring';
 
 /**
  * Symbolformat M2 (docs/adr/0014-symbolformat-und-speicherung.md).
@@ -239,7 +240,10 @@ export const SymbolTextSlotKeyPattern = '^[a-z][a-zA-Z0-9]{0,31}$';
  * Raster (Raster wird vom Aufrufer übergeben), eindeutige Anschluss-IDs und Slot-Schlüssel,
  * `functionKind` bekannt, mindestens eine Grafik.
  */
-export interface SymbolDefinition {
+export interface SymbolDefinition extends SymbolConnectivityFields {
+  // M3 (ADR 0019): optionale Felder `bridgedConnections`/`potentialPaths` aus `SymbolConnectivityFields`
+  // (wiring.ts). Additiv, `formatVersion` bleibt 1; Auswertung nur über rules/ (`resolveBridgedConnections`,
+  // `resolvePotentialPaths`). Ladetolerante Behandlung unbekannter Felder: ADR 0023.
   readonly key: string;
   /** Revision ≥ 1; steigt bei jeder sichtbaren Änderung. Nur informativ (Update-Hinweis). */
   readonly revision: number;

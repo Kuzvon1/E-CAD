@@ -22,3 +22,10 @@ Eine überholte Entscheidung wird nicht gelöscht, sondern durch ein neues ADR m
 | [0015](0015-betriebsmittel-und-darstellungen.md) | Betriebsmittel, Darstellungen und Persistenz (Migration 3) | angenommen (Grundsatz vom Anwender zu bestätigen) |
 | [0016](0016-bmk-und-auto-bmk.md) | Betriebsmittelkennzeichnung (IEC 81346) und Auto-BMK | angenommen |
 | [0017](0017-bearbeitung-zwischenablage-symbol-editor.md) | Bearbeitung: Drehen/Spiegeln, Zwischenablage, Eigenschaftenfenster, Symbol-Editor | angenommen |
+| [0018](0018-leitungsmodell.md) | Leitungsmodell: Leitung als Seitenobjekt mit Ankern, Knoten, Verbinder, Potenzialdefinitionen (Migration 4) | angenommen (Dateiformat vom Anwender zu bestätigen) |
+| [0019](0019-netz-und-potenzialberechnung.md) | Netz- und Potenzialberechnung | angenommen |
+| [0020](0020-netzliste-format-und-golden-tests.md) | Netzliste: Format und Golden-Tests | angenommen |
+| [0021](0021-leitungsattribute-und-nummerierung.md) | Leitungsattribute und Leitungsnummerierung | angenommen (Speicherform vom Anwender zu bestätigen) |
+| [0022](0022-regelpruefung-basis.md) | Regelprüfung (Basis): Meldungsformat und Ablauf | angenommen |
+| [0023](0023-ladetoleranz-unbekannte-felder.md) | Ladetoleranz für unbekannte Felder in Austauschdateien | angenommen |
+| [0024](0024-auto-routing-und-leitungsbearbeitung.md) | Auto-Routing und Leitungsbearbeitung | angenommen |

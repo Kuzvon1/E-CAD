@@ -127,6 +127,11 @@ export interface SceneContext {
   readonly language: Language;
   /** Layer-Sichtbarkeit ignorieren und nur `printable` beachten (Export) oder `visible` (Bildschirm). */
   readonly purpose: 'screen' | 'print';
+  /**
+   * M3 (optional): Leitungen in Aderfarbe (`WireColorDisplayValues`) statt Layerfarbe zeichnen.
+   * Standard `false`. Ansichtszustand, nicht im Dokument; Druck/Export nutzt den Wert des Aufrufers.
+   */
+  readonly wireColors?: boolean | undefined;
 }
 
 /** Rein, DOM-frei (packages/render). Gleiche Eingabe → bytegleiches JSON. */
@@ -192,6 +197,17 @@ export interface OverlayState {
    * Nur Bildschirm, nie gedruckt.
    */
   readonly connectionMarkers?: readonly Vec2[] | undefined;
+  /**
+   * M3 (optional): hervorgehobenes Netz (Leitungen, Knoten, Verbinder, Symbole mit Anschluss im Netz) und
+   * die Anschlusspunkte des Netzes. Wird über der Szene in Hervorhebungsfarbe nachgezeichnet.
+   */
+  readonly netHighlight?:
+    { readonly objectIds: ReadonlySet<EntityId>; readonly points: readonly Vec2[] } | undefined;
+  /** M3 (optional): offene Anschlüsse/Leitungsenden markieren (z. B. kleines Kreuz), nur Bildschirm. */
+  readonly openEndMarkers?: readonly Vec2[] | undefined;
+  /** M3 (optional): Markierung der aktuell gewählten Meldung der Regelprüfung. */
+  readonly ruleMarker?:
+    { readonly point: Vec2; readonly severity: 'error' | 'warning' | 'info' } | undefined;
 }
 
 /**

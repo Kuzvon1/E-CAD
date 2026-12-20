@@ -80,6 +80,17 @@ export const EditorMenuCommands = [
   'importSymbolLibrary',
   'exportSymbolLibrary',
   'updateSymbolsFromLibrary',
+  // M3 (docs/plans/M3.md, T8/T9)
+  'drawWire',
+  'placePotentialConnector',
+  'placeContinuation',
+  'managePotentials',
+  'numberWires',
+  'rerouteWires',
+  'highlightNet',
+  'checkProject',
+  'exportNetlist',
+  'toggleWireColors',
 ] as const;
 export type EditorMenuCommand = (typeof EditorMenuCommands)[number];
 
@@ -102,6 +113,10 @@ export interface EditorMenuState {
   readonly canTransform?: boolean | undefined;
   /** M2: Auswahl enthält Symbolinstanzen mit Betriebsmittel (für „Neu kennzeichnen“). */
   readonly hasDeviceSelection?: boolean | undefined;
+  /** M3: Auswahl enthält Leitungen (Nummerieren, Neu routen, Attribute). */
+  readonly hasWireSelection?: boolean | undefined;
+  /** M3: Ansicht „Leitungen in Aderfarbe“ aktiv (Häkchen im Menü). */
+  readonly wireColorsVisible?: boolean | undefined;
 }
 
 export type DocumentIpcInvokeChannel =

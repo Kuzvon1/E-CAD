@@ -9,6 +9,7 @@ import type {
   SymbolGraphic,
   SymbolPlacement,
 } from './symbol';
+import type { PotentialDefinition } from './wiring';
 
 /**
  * Bearbeitungsoperationen M2: Symbol platzieren, Betriebsmittel, Drehen/Spiegeln, Zwischenablage
@@ -173,6 +174,11 @@ export interface ClipboardPayload {
   readonly objects: readonly PageObject[];
   readonly devices: readonly Device[];
   readonly projectSymbols: readonly ProjectSymbol[];
+  /**
+   * M3 (optional, damit M2-Nutzlasten gültig bleiben): Potenzialdefinitionen der kopierten
+   * Potenzialverbinder. Einfügen: gleichnamige im Ziel verwenden, sonst anlegen (wiringEditing.ts, Regel 3).
+   */
+  readonly potentials?: readonly PotentialDefinition[];
 }
 
 /**

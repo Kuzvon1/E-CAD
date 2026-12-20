@@ -1,6 +1,6 @@
 # Architektur
 
-Stand: M2-Planung (Symbole und Betriebsmittel), fortgeschrieben vom architect-Agent am 2026-12-19. Pläne: `docs/plans/M1.md`, `docs/plans/M2.md`. Entscheidungen im Detail: `docs/adr/`.
+Stand: M3-Planung (Leitungen und Potenziale), fortgeschrieben vom architect-Agent am 2026-12-20. Pläne: `docs/plans/M1.md`, `docs/plans/M2.md`, `docs/plans/M3.md`. Entscheidungen im Detail: `docs/adr/`.
 
 ## Schichten
 ```
@@ -22,12 +22,14 @@ Regel: Abhängigkeiten zeigen nur nach unten/zum Kern. `core` kennt weder UI noc
 - Koordinaten ganzzahlig in 1/100 mm, y nach unten, Winkel in 1/1000 Grad (ADR 0008).
 - Stand M2 (Contracts `symbol.ts`, `device.ts`, `deviceModel.ts`, ADR 0014–0016): `ProjectSymbol` (Kopie einer Symboldefinition im Projekt, eindeutig je Bibliothek+Schlüssel), `Device` (Funktion =, Ort +, Produktcode `K1`, Funktionstext, Eigenschaften; Kennzeichen eindeutig) 1:n `SymbolInstanceObject` (Seitenobjekt `symbol`: Lage mit 90°-Drehung/Spiegeln, Rolle `main`/`secondary`, Anschlussnamen, Textlagen). Funktionsdefinitionen (`FunctionKinds`, Daten in `rules/`) bestimmen Kennbuchstaben, Hauptfunktion und Kontaktart. Mitgelieferte Layer ab M2: zusätzlich `symbols`, `deviceTexts`, `connectionNames`.
 - Artikelreferenz am Device folgt in M6 (additiv).
-- `Terminal`/`Connector`/`Cable`/`Core` (Adern), `Net` (Potenzial, aus Leitungen + Verbindern berechnet)
+- Stand M3 (Contracts `wiring.ts`, `wireModel.ts`, `connectivity.ts`, ADR 0018–0021): Seitenobjekte `wire` (zwei Anker `WireEnd` an Symbolanschluss/Knoten/Verbinder/frei, innere Knickpunkte, Routing-Modus, Attribute Nummer/Querschnitt/Farbe), `junction` (Knoten, Darstellung auto/Punkt/ohne), `potentialConnector` (verweist auf `PotentialDefinition`), `continuation` (Unterbrechungsstelle mit Bezeichnung); Entität `potential` (Name eindeutig, Art L/N/PE/…). Endpunkte der Leitungen werden aus den Ankern berechnet, nie gespeichert. `Net` (galvanisch) und Potenzial (inkl. Weitergabe über Schaltglieder) sind abgeleitet. Mitgelieferte Layer ab M3: zusätzlich `wires`, `wireLabels`, `connectors`. `ProjectSettings.wires` (Nummerierung, Vorgaben).
+- `Terminal`/`Connector`/`Cable`/`Core` (Adern) folgen in M5 (Adern hängen an Leitungen)
 - `Article` (Artikelstamm), `Plc`/`Module`/`Channel`
 - `CrossReference` ist abgeleitet (nicht gespeichert), wird bei Änderungen inkrementell neu berechnet
 - Alle Änderungen laufen über `Command`s, die Vorher/Nachher-`ChangeSet`s erzeugen; Undo = Inverse, Persistenz = dieselben ChangeSets (ADR 0009)
 
 ## Persistenz
+- Schema v4 (Migration 4, ADR 0018): Tabelle `potential`, Spalten `from_object_id`/`to_object_id`/`potential_id` (Fremdschlüssel) an `page_object`, drei Layer, `ProjectSettings.wires`.
 - Schema v3 (Migration 3, ADR 0015): `project_symbol`, `device`, Spalten `symbol_id`/`device_id` an `page_object`, neue Layer, `ProjectSettings.designation`.
 - `.ecad` = SQLite-Datei (`node:sqlite`, ADR 0002), Tabellen pro Entität, `PRAGMA application_id = 0x45434144`, Schemaversion in `PRAGMA user_version`, Protokoll in `schema_migrations`, Migrationen als TS-Module (ADR 0006)
 - App arbeitet auf einer Arbeitskopie, Speichern schreibt atomar zurück (Temp im Zielordner + Rename), Backup vor dem ersten Überschreiben einer migrierten Datei (ADR 0003)
@@ -45,11 +47,20 @@ Regel: Abhängigkeiten zeigen nur nach unten/zum Kern. `core` kennt weder UI noc
 - Beim Platzieren wird die Definition ins Projekt kopiert; `layoutSymbolInstance` (core) ist die eine Stelle für Hüllkörper, Hit-Test, Fang und Zeichnen.
 - Eigenschaftenfenster und Betriebsmittel-Navigator sind abgeleitete Abfragen in core (`inspector.ts`), die UI zeigt sie generisch.
 
-## Berechnungen
-- Netzliste, Querverweise, Regelprüfung: reine Funktionen auf einem Modellschnappschuss, in Worker ausführbar
-- Inkrementell: Änderungsmenge → betroffene Netze/Querverweise neu berechnen
+## Leitungen und Netze (ab M3, ADR 0018–0024)
+- Leitung = Seitenobjekt mit ausdrücklichen Ankern; verbunden ist nur, was verankert ist (Kreuzung ≠ Verbindung). Abzweig = Knoten (Befehl teilt die Leitung). Seitenübergreifend nur über Namen: gleiche Unterbrechungsstellen-Bezeichnung, gleiche Potenzialdefinition.
+- Routing: eigene A*-Suche auf dem Seitenraster in `packages/core/src/routing` (rein, ohne Dokumentmodell); `buildRouteRequest` sammelt Hindernisse über PageQueries. `auto`-Leitungen werden beim Verschieben neu geroutet, `manual` per Gummiband nachgeführt.
+- Bestehende Befehle (Verschieben, Transformieren, Löschen, Zwischenablage, Projektsymbole aktualisieren) führen Leitungen mit (`WireConsistencyAffectedCommands`).
+- Elektrische Bedeutung der Anschlüsse: optionale Symbolfelder `bridgedConnections` (gleiches Netz, z. B. Klemme) und `potentialPaths` (Potenzialdurchgang, z. B. Kontakt), Standard aus rules/ (`resolveBridgedConnections`, `resolvePotentialPaths`).
+- Netze: `computeConnectivity` (Union-Find, Referenz) und `ConnectivityEngine` (Seiten-Cache, inkrementell), im Renderer neben PageQueries gepflegt. Netzliste `ecad-studio.netlist` v1 kanonisch serialisiert (ohne IDs/Zeitstempel/Koordinaten), Golden-Dateien von Hand (standards-expert).
+- Regelprüfung Basis in `packages/core/src/rules/check` (`runRuleCheck`, 17 Codes, i18n `ruleCheck.<code>`), auf Befehl, nicht gespeichert.
+- Austauschdateien werden beim Import ladetolerant geprüft (unbekannte Felder entfernen mit Warnung, ADR 0023).
 
-## Pakete und Grenzen (Stand M2)
+## Berechnungen
+- Netzliste, Querverweise, Regelprüfung: reine Funktionen auf einem Modellschnappschuss, in Worker ausführbar (Worker erst bei Bedarf, M12)
+- Inkrementell: Änderungsmenge → betroffene Seiten/Netze/Querverweise neu berechnen (Netze: Seiten-Cache + billige seitenübergreifende Zusammenführung, ADR 0019)
+
+## Pakete und Grenzen (Stand M3, unverändert gegenüber M2)
 | Paket | Name | Darf importieren | Darf NICHT | Inhalt M0 |
 |---|---|---|---|---|
 | `packages/core` | `@ecad/core` | nichts (nur eigene Dateien) | Node-APIs, Dateisystem, DB, Electron, React, andere `@ecad/*` | `src/contracts/` (Typen + Konstanten); Domänenlogik ab M1 |
@@ -84,9 +95,17 @@ Interne Pakete werden als TypeScript-Quelltext konsumiert (`exports` → `src/in
 | `symbol.ts` (M2) | Symbolformat (`SymbolDefinition`, Grafik, Anschlüsse, Textplatzhalter, Darstellungsarten), Bibliotheksdatei `ecad-studio.symbol-library` v1, `ProjectSymbol`, `SymbolPlacement` (Transformationsregel), `SymbolCatalog`, `SymbolDraftEditor` |
 | `device.ts` (M2) | `FunctionKinds`/`FunctionDefinition`, `Device`, `SymbolInstanceObject`, `DesignationSettings`, Signaturen Auto-BMK/Formatieren/Parsen |
 | `deviceModel.ts` (M2) | Erweiterungen für `PageObject`/`EntityTypeMap`/`DocumentState`/`DocumentSnapshot`/`ProjectSettings`/Layer/Fang samt freigegebener Integrationsliste (T1a) |
-| `editing.ts` (M2) | `DeviceCommandFactories` (Platzieren, Devices, Transformieren, Einfügen …), `TransformRequest`, `ClipboardPayload`, `SymbolInstanceLayout` |
+| `editing.ts` (M2) | `DeviceCommandFactories` (Platzieren, Devices, Transformieren, Einfügen …), `TransformRequest`, `ClipboardPayload` (M3: optional `potentials`), `SymbolInstanceLayout`; `updateProjectSymbolsFromLibrary` übernimmt optional `connectionGrid` (Review-Fix aus M2, vom architect in der M3-Planung bestätigt) |
 | `inspector.ts` (M2) | `PropertySheet`/`PropertyField`/`PropertyEdit`, `BuildPropertySheet`, `CreatePropertyEditCommand`, `DeviceTreeNode`, `BuildDeviceTree` |
 | `symbolIpc.ts` (M2) | Kanalgruppe `symbol-library:import/export`, `SymbolIpcRequestValidators`, `EcadRendererApiM2` |
+| `wiring.ts` (M3) | `WireObject`/`WireEnd`, `JunctionObject`, `PotentialConnectorObject`, `ContinuationObject`, `PotentialDefinition`, Attribute (Farbkürzel, Querschnitt), `WireSettings`/Nummerierung, `SymbolConnectivityFields`, Layouts, rules-Signaturen (Durchgänge, Nummernvorlage) |
+| `wireModel.ts` (M3) | Erweiterungen für `PageObject`/`EntityTypeMap`/`DocumentState`/`DocumentSnapshot`/`ProjectSettings`/Layer/Fang samt freigegebener Integrationsliste (T1a) |
+| `connectivity.ts` (M3) | `Net`, `ConnectivityModel`, `ConnectivityEngine`, Netzlistenformat `NetlistFile` (kanonisch), Build/Serialize/Validate |
+| `ruleCheck.ts` (M3) | `RuleCodes` (17), Schweregrade, `RuleMessage`/`RuleTarget`, `RunRuleCheck`, Budget |
+| `routing.ts` (M3) | `RouteRequest`/`RouteResult`, `RouteOrthogonal`, `AdjustRoute`, `SimplifyRoute`, `BuildRouteRequest`, Defaults/Budget |
+| `wiringEditing.ts` (M3) | `WiringCommandFactories`, Eingaben/Patches, Nummerierungsanfrage, Pflichten der M1/M2-Befehle (`WireConsistencyAffectedCommands`) |
+| `wiringIpc.ts` (M3) | Kanalgruppe `netlist:export`, `WiringIpcRequestValidators`, `EcadRendererApiM3` |
+| `circuitFixture.ts` (M3) | Format der Testschaltungen (`*.schematic.json`), `BuildCircuitDocument` (nur Tests/E2E) |
 | `documentIpc.ts` (M1) | Kanalgruppe `document:*`, `project:new-from-template`, `title-block:import/export`, Events `document:reset`/`document:flush-requested`/`editor:menu-command`, Send `editor:menu-state`, `DocumentIpcRequestValidators`/`DocumentIpcSendValidators`, `EcadRendererApi` |
 
 Contracts ändert nur der architect (oder in Absprache mit ihm); jede Änderung wird hier nachgetragen.
@@ -140,7 +159,17 @@ Renderer: @ecad/symbols Katalog ─SymbolDefinition─► Command placeSymbol (c
 Main: symbol-library:import/export (Dialog, Größenprüfung, core validateSymbolLibraryFile) ◄─► Renderer-Katalog (nur Sitzung)
 ```
 
+## Datenfluss Leitungen und Netze (ab M3)
+```
+Renderer: Leitungswerkzeug ─Fang (PageQueries) ─► buildRouteRequest + routeOrthogonal (Vorschau im Overlay)
+          Klick ─Command drawWire─► DocumentEditor ─onStateChanged─► PageQueries + PageRenderer + ConnectivityEngine
+          Netz hervorheben / Regelprüfung / Netzliste: aus ConnectivityEngine.get() (rein, im Renderer)
+          Netzliste exportieren ─netlist:export─► Main: validateNetlistFile, serializeNetlist, Speichern-Dialog
+```
+
 ## Offene Entscheidungen (ADR nötig)
+- Verbindungsreihenfolge an Knoten für Verdrahtung (M5), Querverweis-Anzeige an Unterbrechungsstellen (M4)
+- Netzberechnung im Worker (wenn Messung in M12 es verlangt)
 - Renderer: entschieden in ADR 0007 (Canvas 2D + Display-Liste)
 - Exakte Textmetrik der gebündelten Schrift in core (statt Näherung) – bei Bedarf M9
 - Dauerhafter Benutzer-Symbolbibliotheksordner, System-Zwischenablage (M9)
