@@ -15,7 +15,7 @@ import type {
 } from '../contracts/terminals';
 import { TerminalLimits } from '../contracts/terminals';
 import type { WireObject } from '../contracts/wiring';
-import { resolveStripSlots } from '../terminalCable/rulesBridge';
+import { resolveStripSlots } from '../rules/stripRules';
 import { ValidationFailure } from './primitives';
 import { assignedEntryIds, type TerminalCableIndex } from './terminalCableIndex';
 
@@ -172,7 +172,8 @@ export function checkInstanceAssignments(
     if (ref === undefined) fail('incompleteAssignment', field);
     for (const cid of slot.connectionIds) {
       const r = assignments[cid];
-      if (r?.entryId !== ref.entryId || r.level !== ref.level) {
+      if (r === undefined) fail('incompleteAssignment', `${field}.${cid}`);
+      if (r.entryId !== ref.entryId || r.level !== ref.level) {
         fail('slotMismatch', `${field}.${cid}`);
       }
     }

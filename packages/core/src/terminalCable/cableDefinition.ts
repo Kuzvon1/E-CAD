@@ -12,7 +12,7 @@ import { boxFromPoints, boxUnion } from '../geometry/box';
 import { formatDeviceDesignation } from '../rules/deviceDesignation';
 import { layoutText } from '../text/layout';
 import { approximateTextMetrics } from '../text/metrics';
-import { formatCableCoreSummary } from './rulesBridge';
+import { formatCableCoreSummary } from '../rules/cableRules';
 
 /**
  * Darstellung der Kabeldefinitionslinie (ADR 0029): gerade Linie von `start` nach `end`, an beiden Enden

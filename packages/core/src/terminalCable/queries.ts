@@ -14,7 +14,7 @@ import { getTerminalCableIndex } from '../model/state';
 import { createStateView, checkInstanceAssignments } from '../model/terminalCableReferences';
 import { checkStripAssignmentsShape } from '../model/terminalCableValidate';
 import { formatDeviceDesignation, naturalCompareDesignation } from '../rules/deviceDesignation';
-import { resolveStripSlots } from './rulesBridge';
+import { resolveStripSlots } from '../rules/stripRules';
 
 /** Name eines Eintrags mit Ebene (`5` bzw. `5.2` bei Ebene > 1); unbekannt bzw. Zubehör → ''. */
 function entryLabel(state: DocumentState, ref: StripPinRef): string {

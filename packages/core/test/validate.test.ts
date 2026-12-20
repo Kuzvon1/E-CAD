@@ -18,6 +18,7 @@ import {
 import {
   buildGoldenDeviceDocument,
   buildGoldenWiringDocument,
+  buildGoldenTerminalCableDocument,
   buildGoldenDocument,
 } from '../src/test-support/index';
 import { def } from './helpers';
@@ -105,6 +106,7 @@ describe('Validatoren: Seitenobjekte', () => {
       ...golden.pageObjects,
       ...buildGoldenDeviceDocument().pageObjects,
       ...buildGoldenWiringDocument().pageObjects,
+      ...buildGoldenTerminalCableDocument().pageObjects,
     ];
     for (const k of PageObjectKinds) expect(all.some((o) => o.kind === k)).toBe(true);
   });
