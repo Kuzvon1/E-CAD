@@ -27,8 +27,14 @@ import {
 } from '../contracts/device';
 import { SymbolLimits, SymbolRotations, SymbolTextSlotKeyPattern } from '../contracts/symbol';
 import { CoordLimits, Units } from '../contracts/geometry';
-import { TitleBlockFormat, TitleBlockLimits } from '../contracts/titleBlock';
+import {
+  TitleBlockFormat,
+  TitleBlockLimits,
+  type TitleBlockTemplateFile,
+} from '../contracts/titleBlock';
+import { runTolerantCheck, type ExchangeFileOptions, type TolerantResult } from './loadTolerance';
 import type { EcadResult } from '../contracts/errors';
+import { ecadError, err, ok } from '../result';
 import {
   IdPattern,
   ValidationFailure,
@@ -612,6 +618,42 @@ export function validateTitleBlockDefinition(value: unknown): EcadResult<void> {
   return validationResult(() => {
     checkTitleBlockDefinition(value);
   });
+}
+
+function checkTitleBlockFile(value: unknown): void {
+  const r = asRec(value, 'file');
+  checkKeys(r, ['format', 'formatVersion', 'name', 'definition'], 'file');
+  if (r['format'] !== TitleBlockFormat.id) fail('invalidFormat', 'file.format');
+  const fv = int(r['formatVersion'], 'file.formatVersion', 1, 1_000_000);
+  if (fv > TitleBlockFormat.version) fail('unsupportedVersion', 'file.formatVersion');
+  str(r['name'], 'file.name', TitleBlockLimits.nameMaxLength, 1);
+  checkTitleBlockDefinition(r['definition'], 'file.definition');
+}
+
+/**
+ * Prüft rohes JSON als Schriftfeld-Austauschdatei `*.ecadframe.json` (Format, Version, Name,
+ * Definition) mit Ladetoleranz nach ADR 0023 (`strip` beim Import, sonst `reject`). Fehler:
+ * `INVALID_TEMPLATE_FILE` (`params.reason`, `params.field`).
+ */
+export function validateTitleBlockTemplateFile(
+  raw: unknown,
+  options: ExchangeFileOptions = { unknownFields: 'reject' },
+): EcadResult<TolerantResult<TitleBlockTemplateFile>> {
+  try {
+    const r = runTolerantCheck(raw, options.unknownFields, checkTitleBlockFile);
+    return ok({ value: r.value as TitleBlockTemplateFile, strippedFields: r.strippedFields });
+  } catch (e) {
+    if (e instanceof ValidationFailure) {
+      return err(
+        ecadError(
+          'INVALID_TEMPLATE_FILE',
+          { reason: e.reason, field: e.field },
+          `invalid template file: ${e.reason} (${e.field})`,
+        ),
+      );
+    }
+    throw e;
+  }
 }
 
 export function validateTitleBlockTemplate(value: unknown): EcadResult<void> {

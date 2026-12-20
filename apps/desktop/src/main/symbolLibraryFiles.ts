@@ -87,7 +87,16 @@ export function createSymbolLibraryFiles(deps: {
       } catch {
         return invalid('notJson');
       }
-      return validateSymbolLibraryFile(parsed);
+      // Ladetoleranz (ADR 0023): unbekannte Felder aus neueren Versionen entfernen und protokollieren.
+      // Der IPC-Contract hat (noch) kein Warnfeld; die Warnliste geht deshalb nur ins Log.
+      const checked = validateSymbolLibraryFile(parsed, { unknownFields: 'strip' });
+      if (!checked.ok) return checked;
+      if (checked.value.strippedFields.length > 0) {
+        deps.logger.warn('symbol library import: unknown fields ignored', {
+          fields: checked.value.strippedFields,
+        });
+      }
+      return ok(checked.value.value);
     },
     async exportFile(file) {
       const checked = validateSymbolLibraryFile(file);

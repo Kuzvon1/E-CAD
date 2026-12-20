@@ -113,7 +113,22 @@ describe('Schriftfeld-Vorlage importieren', () => {
     expect(warn).toHaveBeenCalled();
   });
 
-  it('falsche Kennung, neuere Formatversion, fehlender Name und Zusatzfelder werden abgelehnt', async () => {
+  it('unbekannte Felder werden beim Import entfernt und protokolliert (ADR 0023)', async () => {
+    warn.mockClear();
+    const base = validFile();
+    const text = JSON.stringify({
+      ...base,
+      extra: true,
+      definition: { ...base.definition, zukunft: { a: 1 } },
+    });
+    const r = await setup({ text }).files.importFile();
+    expect(r.ok && r.value).toEqual(base);
+    expect(warn).toHaveBeenCalledWith('title block import: unknown fields ignored', {
+      fields: ['file.extra', 'file.definition.zukunft'],
+    });
+  });
+
+  it('falsche Kennung, neuere Formatversion, fehlender Name und kaputte Definition werden abgelehnt', async () => {
     const base = validFile();
     const cases: Record<string, unknown> = {
       falschesFormat: { ...base, format: 'andere.app' },
@@ -122,7 +137,6 @@ describe('Schriftfeld-Vorlage importieren', () => {
       versionKomma: { ...base, formatVersion: 1.5 },
       ohneName: { ...base, name: '' },
       zuLangerName: { ...base, name: 'x'.repeat(TitleBlockLimits.nameMaxLength + 1) },
-      zusatzfeld: { ...base, extra: true },
       ohneDefinition: { format: base.format, formatVersion: 1, name: 'x' },
       definitionKaputt: { ...base, definition: { ...base.definition, titleBlock: 'x' } },
     };
