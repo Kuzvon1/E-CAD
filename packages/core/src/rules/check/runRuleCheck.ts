@@ -92,8 +92,9 @@ const codeRank = new Map<RuleCode, number>(RuleCodes.map((c, i) => [c, i]));
 
 /**
  * Contract `RunRuleCheck` (ADR 0022): rein und deterministisch. Ablauf je aktivierter Regel:
- * Befunde sammeln, Schwere festlegen (Option `severity` > fachliche Schwere des Befunds >
- * Standard aus `RuleDefinitions`), bei Seitenauswahl nur Befunde mit Bezug zu einer geprüften Seite
+ * Befunde sammeln, Schwere festlegen (Option `severity`, sofern sie vom Standard der Regel
+ * abweicht > fachliche Schwere des Befunds > Standard aus `RuleDefinitions`; eine Option gleich dem
+ * Standard ändert nichts, damit z. B. die PE/0-V-Herabstufung erhalten bleibt, ADR 0022 Nachtrag), bei Seitenauswahl nur Befunde mit Bezug zu einer geprüften Seite
  * (projektweite Befunde ohne Seitenbezug bleiben), dann sortieren nach Schwere, Seite (Seitenbaum),
  * Code (Reihenfolge `RuleCodes`) und Schlüssel.
  */
@@ -104,7 +105,9 @@ export const runRuleCheck: RunRuleCheck = (input, options = {}) => {
   for (const code of RuleCodes) {
     const definition = RuleDefinitions[code];
     if (!(options.enabled?.[code] ?? definition.enabledByDefault)) continue;
-    const forced = options.severity?.[code];
+    const option = options.severity?.[code];
+    // Nur eine vom Standard abweichende Schwere übersteuert die befundspezifische (ADR 0022 Nachtrag).
+    const forced = option === definition.defaultSeverity ? undefined : option;
     for (const f of RuleCheckFunctions[code](ctx)) {
       if (f.targets.length === 0) continue;
       if (filter !== null && f.pageIds !== undefined && !f.pageIds.some((p) => filter.has(p)))

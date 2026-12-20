@@ -125,7 +125,11 @@ export interface RuleCheckOptions {
   readonly pageIds?: readonly EntityId[];
   /** Abweichend aktivierte/deaktivierte Regeln. */
   readonly enabled?: Partial<Readonly<Record<RuleCode, boolean>>>;
-  /** Abweichende Schwere je Regel. */
+  /**
+   * Abweichende Schwere je Regel. Wirkt nur, wenn sie vom Standard der Regel (`RuleDefinitions`)
+   * abweicht; dann gilt sie für alle Befunde der Regel. Gleich dem Standard: befundspezifische Schwere
+   * bleibt (ADR 0022 Nachtrag).
+   */
   readonly severity?: Partial<Readonly<Record<RuleCode, RuleSeverity>>>;
 }
 

@@ -311,12 +311,21 @@ describe('net.shortCircuit (synthetisch)', () => {
     expect(
       messagesOf(shorted(['L1', 'L'], ['PE', 'PE']).state, 'net.shortCircuit')[0]?.severity,
     ).toBe('error');
-    // ausdrückliche Schwere hat Vorrang
+    // Override gleich dem Standard (error) ändert nichts: die Herabstufung bleibt (ADR 0022 Nachtrag).
     expect(
       messagesOf(shorted(['0V', 'DCMinus'], ['PE', 'PE']).state, 'net.shortCircuit', {
         severity: { 'net.shortCircuit': 'error' },
       })[0]?.severity,
-    ).toBe('error');
+    ).toBe('warning');
+    // Vom Standard abweichender Override gilt für alle Befunde der Regel.
+    const info = { severity: { 'net.shortCircuit': 'info' as const } };
+    expect(
+      messagesOf(shorted(['0V', 'DCMinus'], ['PE', 'PE']).state, 'net.shortCircuit', info)[0]
+        ?.severity,
+    ).toBe('info');
+    expect(
+      messagesOf(shorted(['L1', 'L'], ['N', 'N']).state, 'net.shortCircuit', info)[0]?.severity,
+    ).toBe('info');
   });
 
   it('negativ: gleiches Potenzial an zwei Verbindern', () => {
@@ -392,6 +401,15 @@ describe('net.potentialsMerged (synthetisch)', () => {
     expect(severityOf(['L3', 'L'], ['L1', 'L'])).toBe('info');
     expect(severityOf(['N', 'N'], ['PE', 'PE'])).toBe('info');
     expect(severityOf(['24V', 'DCPlus'], ['L1', 'L'])).toBe('info');
+  });
+
+  it('Override gleich dem Standard (info) lässt die Warnung stehen, abweichender gilt für alle', () => {
+    const state = switched(['L1', 'L'], ['N', 'N']);
+    const sev = (s: 'error' | 'warning' | 'info') =>
+      messagesOf(state, 'net.potentialsMerged', { severity: { 'net.potentialsMerged': s } })[0]
+        ?.severity;
+    expect(sev('info')).toBe('warning');
+    expect(sev('error')).toBe('error');
   });
 });
 
