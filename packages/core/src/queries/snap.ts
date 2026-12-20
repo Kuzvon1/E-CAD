@@ -137,6 +137,12 @@ export function snapCandidates(
     case 'continuation':
       add('junction', o.position);
       break;
+    case 'cableDefinition':
+      // Endpunkte und Mitte der Linie (M1-Fangarten)
+      add('endpoint', o.start);
+      add('endpoint', o.end);
+      add('midpoint', { x: (o.start.x + o.end.x) / 2, y: (o.start.y + o.end.y) / 2 });
+      break;
   }
   return out;
 }

@@ -255,7 +255,8 @@
     "updatePotential": "Change potential",
     "deletePotentials": "Delete potentials",
     "numberWires": "Number wires",
-    "removeWireNumbers": "Remove wire numbers"
+    "removeWireNumbers": "Remove wire numbers",
+    "placeCableDefinition": "Draw cable definition line"
   },
   "pageKinds": {
     "schematic": "Schematic",
@@ -424,7 +425,8 @@
       "wires": "Wires",
       "wireLabels": "Wire labels",
       "connectors": "Connectors",
-      "crossReferences": "Cross-references"
+      "crossReferences": "Cross-references",
+      "cables": "Cables"
     }
   },
   "titleBlock": {
@@ -777,7 +779,31 @@
     "invalidNumberingSettings": "The numbering settings are invalid.",
     "wireNumberTooLong": "The wire number \"{{number}}\" is longer than {{max}} characters. Please shorten the template.",
     "wireNumberRangeExhausted": "The wire number counter is exhausted (at most 999999).",
-    "wireNumberCollision": "The wire number \"{{number}}\" is already used by a wire of another net. Please change that number or number with \"replace all\"."
+    "wireNumberCollision": "The wire number \"{{number}}\" is already used by a wire of another net. Please change that number or number with \"replace all\".",
+    "duplicateStrip": "The device already has a terminal strip or connector.",
+    "deviceIsCable": "The device is already a cable.",
+    "inUse": "The item is still in use.",
+    "entryKindMismatch": "The entry kind does not match the strip kind.",
+    "duplicateEntryName": "The name is already used in this strip.",
+    "bridgeOverlap": "The bridge overlaps another bridge on the same level.",
+    "bridgeEntryMismatch": "A bridge may only connect terminals of the same strip.",
+    "levelOutOfRange": "The level is outside the levels of the terminal.",
+    "levelCountMismatch": "The level count does not match the terminal type.",
+    "notStripSymbol": "This symbol cannot be assigned to a terminal or pin.",
+    "incompleteAssignment": "The assignment is incomplete.",
+    "slotMismatch": "The connections of one terminal level must be assigned to the same entry.",
+    "levelMismatch": "The assigned level does not match the symbol.",
+    "duplicatePin": "The entry is already used by another representation.",
+    "stripDeviceMismatch": "Symbol and strip belong to different devices.",
+    "duplicateCable": "The device already has a cable.",
+    "deviceIsStrip": "The device is already a terminal strip or connector.",
+    "duplicateCoreDesignation": "The core designation is already used in this cable.",
+    "cableRequired": "The device is not a cable.",
+    "duplicateName": "The name is already in use.",
+    "tooFew": "Too few entries.",
+    "notSorted": "The entries are not sorted.",
+    "degenerateLine": "Start and end point of the line are equal.",
+    "emptyObject": "An empty object is not allowed."
   },
   "functions": {
     "earth": "Earth",
@@ -895,7 +921,8 @@
       "wire": "Wire",
       "junction": "Junction",
       "potentialConnector": "Potential connector",
-      "continuation": "Continuation"
+      "continuation": "Continuation",
+      "cableDefinition": "Cable definition line"
     },
     "group": {
       "general": "General",

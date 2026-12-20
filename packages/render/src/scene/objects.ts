@@ -170,6 +170,9 @@ function commandsFor(object: PageObject, ctx: ObjectBuildContext): DrawCommand[]
     case 'continuation':
       // ohne Zustand nicht auflösbar (siehe buildObjectItems)
       return [];
+    case 'cableDefinition':
+      // M5: T8 (Kabeldefinitionslinie über core `layoutCableDefinition`, Layer `cables`)
+      return [];
   }
 }
 

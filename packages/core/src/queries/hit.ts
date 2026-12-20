@@ -23,6 +23,7 @@ import {
   type WireObject,
 } from '../contracts/wiring';
 import { wireLabelTextInput } from '../wiring/layout';
+import type { CableDefinitionLayout, CableDefinitionObject } from '../contracts/cables';
 
 /** Kontext für exakte Geometrieabfragen. */
 export interface GeometryContext {
@@ -36,6 +37,9 @@ export interface GeometryContext {
   readonly wireLayout?: ((wire: WireObject) => WireLayout | null) | undefined;
   /** Aufgelöste Lage von Verbindern; fehlt sie, zählt der Anschlusspunkt. */
   readonly connectorLayout?: ((connector: ConnectorObject) => ConnectorLayout | null) | undefined;
+  /** Aufgelöste Lage von Kabeldefinitionslinien; fehlt sie, zählt die Strecke. */
+  readonly cableDefinitionLayout?:
+    ((object: CableDefinitionObject) => CableDefinitionLayout | null) | undefined;
 }
 
 export function strokeWidthOf(o: PageObject, ctx: GeometryContext): number {
@@ -45,6 +49,7 @@ export function strokeWidthOf(o: PageObject, ctx: GeometryContext): number {
     case 'junction':
     case 'potentialConnector':
     case 'continuation':
+    case 'cableDefinition':
       return 0;
     default:
       return o.stroke.width ?? ctx.layerLineWidth(o.layerId);
@@ -412,6 +417,11 @@ export function objectDistance(o: PageObject, p: Vec2, ctx: GeometryContext): nu
       if (layout === null) return Math.hypot(p.x - o.position.x, p.y - o.position.y);
       return graphicsDistance(layout, p, ctx);
     }
+    case 'cableDefinition': {
+      const layout = ctx.cableDefinitionLayout?.(o) ?? null;
+      if (layout === null) return distancePointToSegment(p, o.start, o.end);
+      return graphicsDistance(layout, p, ctx);
+    }
   }
 }
 
@@ -453,6 +463,11 @@ export function objectIntersectsBox(o: PageObject, box: Box, ctx: GeometryContex
     case 'continuation': {
       const layout = ctx.connectorLayout?.(o) ?? null;
       if (layout === null) return boxContainsPoint(box, o.position);
+      return graphicsIntersectBox(layout, box, ctx);
+    }
+    case 'cableDefinition': {
+      const layout = ctx.cableDefinitionLayout?.(o) ?? null;
+      if (layout === null) return segmentIntersectsBox(o.start, o.end, box);
       return graphicsIntersectBox(layout, box, ctx);
     }
   }

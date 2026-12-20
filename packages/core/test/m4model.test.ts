@@ -386,7 +386,7 @@ describe('Reservierte textPlacements-Schlüssel (Abnahme T1-2)', () => {
     );
   });
 
-  it('Verschieben behält den Offset; Drehen und Spiegeln transformieren ihn wie Slots', () => {
+  it('Verschieben, Drehen und Spiegeln behalten den Offset des Kontaktspiegels (N9)', () => {
     const editor = xrefEditor();
     const coil = instanceByKey(editor, 'test.xref.coil');
     expect(coil.textPlacements[mirror]).toEqual({ offset: { x: 0, y: 400 }, visible: true });
@@ -400,8 +400,9 @@ describe('Reservierte textPlacements-Schlüssel (Abnahme T1-2)', () => {
         operation: { type: 'rotate', quarterTurns: 1 },
       }),
     );
+    // M4 Review N9: der Versatz des Kontaktspiegels bleibt beim Drehen/Spiegeln unverändert
     expect(instance(editor, coil.id).textPlacements[mirror]).toEqual({
-      offset: { x: -400, y: 0 },
+      offset: { x: 0, y: 400 },
       visible: true,
     });
     roundtrip(
@@ -412,7 +413,7 @@ describe('Reservierte textPlacements-Schlüssel (Abnahme T1-2)', () => {
         operation: { type: 'mirror', axis: 'vertical' },
       }),
     );
-    expect(instance(editor, coil.id).textPlacements[mirror]?.offset).toEqual({ x: 400, y: 0 });
+    expect(instance(editor, coil.id).textPlacements[mirror]?.offset).toEqual({ x: 0, y: 400 });
   });
 
   it('Kopieren/Einfügen behält reservierte Schlüssel (auch wenn das Zielsymbol abweicht)', () => {

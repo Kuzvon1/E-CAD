@@ -44,6 +44,7 @@ const drawLabel: Readonly<Record<PageObjectKind, string>> = {
   junction: 'commands.placeJunction',
   potentialConnector: 'commands.placePotentialConnector',
   continuation: 'commands.placeContinuation',
+  cableDefinition: 'commands.placeCableDefinition',
 };
 
 function defaultLayer(kind: PageObjectKind): EntityId {
@@ -54,6 +55,7 @@ function defaultLayer(kind: PageObjectKind): EntityId {
   if (kind === 'potentialConnector' || kind === 'continuation') {
     return BuiltinIds.layers.connectors;
   }
+  if (kind === 'cableDefinition') return BuiltinIds.layers.cables;
   return BuiltinIds.layers.graphics;
 }
 
@@ -169,6 +171,7 @@ export function translatePageObject(o: PageObject, dx: number, dy: number): Page
   switch (o.kind) {
     case 'line':
     case 'dimension':
+    case 'cableDefinition':
       return { ...o, start: mv(o.start), end: mv(o.end) };
     case 'polyline':
       return { ...o, points: o.points.map(mv) };
