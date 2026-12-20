@@ -8,6 +8,7 @@ import {
   clickMenu,
   clickPage,
   closeApp,
+  colorPixels,
   displayListOfFile,
   dragPage,
   launchApp,
@@ -32,6 +33,59 @@ const wiresOf = (state: DocumentState): WireObject[] =>
 async function hover(page: Page, x: number, y: number): Promise<void> {
   const p = await pagePoint(page, x, y);
   await page.mouse.move(p.x, p.y);
+}
+
+/**
+ * Zählt Pixel in Vorschaufarbe auf der Overlay-Zeichenfläche: insgesamt, innerhalb eines Rechtecks
+ * (Seiten-mm) und außerhalb eines senkrechten Streifens (Seiten-mm). Prüft, was der Anwender sieht.
+ */
+async function previewPixels(
+  page: Page,
+  inside: { x0: number; y0: number; x1: number; y1: number },
+  corridor: { x0: number; x1: number },
+): Promise<{ total: number; inside: number; outsideCorridor: number }> {
+  const a = await pagePoint(page, inside.x0, inside.y0);
+  const b = await pagePoint(page, inside.x1, inside.y1);
+  const c0 = await pagePoint(page, corridor.x0, 0);
+  const c1 = await pagePoint(page, corridor.x1, 0);
+  return page.evaluate(
+    ({ rect, band }) => {
+      const canvas = document.querySelector<HTMLCanvasElement>('[data-testid=overlay-canvas]');
+      const ctx = canvas?.getContext('2d');
+      if (!canvas || !ctx) throw new Error('kein Overlay');
+      const box = canvas.getBoundingClientRect();
+      const sx = canvas.width / box.width;
+      const sy = canvas.height / box.height;
+      // Vorschaufarbe des Overlays (render OverlayColors.preview = #e37400), Toleranz für Kantenglättung
+      const isPreview = (r: number, g: number, b: number, alpha: number): boolean =>
+        alpha > 96 && Math.abs(r - 227) < 40 && Math.abs(g - 116) < 40 && b < 80;
+      const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+      const rx0 = (rect.x0 - box.x) * sx;
+      const rx1 = (rect.x1 - box.x) * sx;
+      const ry0 = (rect.y0 - box.y) * sy;
+      const ry1 = (rect.y1 - box.y) * sy;
+      const bx0 = (band.x0 - box.x) * sx;
+      const bx1 = (band.x1 - box.x) * sx;
+      let total = 0;
+      let inRect = 0;
+      let outside = 0;
+      for (let y = 0; y < canvas.height; y++) {
+        for (let x = 0; x < canvas.width; x++) {
+          const i = (y * canvas.width + x) * 4;
+          if (!isPreview(data[i] ?? 0, data[i + 1] ?? 0, data[i + 2] ?? 0, data[i + 3] ?? 0))
+            continue;
+          total++;
+          if (x >= rx0 && x <= rx1 && y >= ry0 && y <= ry1) inRect++;
+          if (x < bx0 || x > bx1) outside++;
+        }
+      }
+      return { total, inside: inRect, outsideCorridor: outside };
+    },
+    {
+      rect: { x0: a.x, y0: a.y, x1: b.x, y1: b.y },
+      band: { x0: c0.x, x1: c1.x },
+    },
+  );
 }
 
 async function saveAs(
@@ -62,6 +116,11 @@ test('G1: Leitung mit Auto-Routing und Fang, Symbol verschieben, Undo, Speichern
     await placeAt(page, [[100, 96]]);
     await expect(page.getByTestId('status-objects')).toHaveText('Objekte: 3');
 
+    const spule = { x0: 96.6, y0: 98.6, x1: 103.4, y1: 105.4 };
+    const gerade = { x0: 98, x1: 102 };
+    // ohne Leitungswerkzeug keine Vorschau (Farbprüfung trifft nichts anderes)
+    expect((await previewPixels(page, spule, gerade)).total).toBe(0);
+
     // Werkzeug Leitung (Taste L), Fang auf Anschluss 14 von A
     await hover(page, 150, 200);
     await page.keyboard.press('l');
@@ -77,6 +136,14 @@ test('G1: Leitung mit Auto-Routing und Fang, Symbol verschieben, Undo, Speichern
       'data-snap-kind',
       'connection',
     );
+    // Sichtbare Vorschau umgeht die Spule (Rechteck 96..104 × 98..106 mm) orthogonal: keine
+    // Vorschaupixel im Spulenkörper, aber ein sichtbarer Umweg außerhalb des geraden Wegs bei x = 100 mm.
+    await expect
+      .poll(async () => (await previewPixels(page, spule, gerade)).total)
+      .toBeGreaterThan(100);
+    const shown = await previewPixels(page, spule, gerade);
+    expect(shown.inside).toBe(0);
+    expect(shown.outsideCorridor).toBeGreaterThan(50);
     await clickPage(page, 100.4, 139.6);
     await expect(page.getByTestId('status-objects')).toHaveText('Objekte: 4');
     await page.keyboard.press('Escape');
@@ -222,11 +289,16 @@ test('G2: Abzweige und Knoten, Knotendarstellung, freies Ende nach Löschen, Und
     await clickMenu(app, 'edit.delete');
     await expect(page.getByTestId('status-objects')).toHaveText('Objekte: 8');
     await expect(page.getByTestId('status-open-ends')).toHaveText('Offene Enden: 1');
+    // sichtbar markiert: Kreuz in OverlayColors.openEnd (#d93025) auf dem Overlay
+    const openEnd = [217, 48, 37] as const;
+    await page.mouse.move(5, 5);
+    await expect.poll(() => colorPixels(page, 'overlay-canvas', openEnd, 20)).toBeGreaterThan(10);
 
     // Undo stellt alles her
     await clickMenu(app, 'edit.undo');
     await expect(page.getByTestId('status-objects')).toHaveText('Objekte: 9');
     await expect(page.getByTestId('status-open-ends')).toHaveCount(0);
+    await expect.poll(() => colorPixels(page, 'overlay-canvas', openEnd, 20)).toBe(0);
   } finally {
     await closeApp(app);
   }
@@ -287,15 +359,21 @@ test('G3: Potenziale über Seiten, Netz hervorheben, Potenzial umbenennen', asyn
     await page.getByTestId('tab-pages').click();
     await page.getByTestId('nav-page').first().dblclick();
     await waitForRender(page);
+    // Hervorhebungsfarbe des Overlays (render OverlayColors.netHighlight = #e8710a)
+    const highlight = [232, 113, 10] as const;
+    expect(await colorPixels(page, 'overlay-canvas', highlight, 20)).toBe(0);
     await page.getByTestId('tool-net').click();
     await clickPage(page, 100, 92);
     await expect(page.getByTestId('status-net')).toContainText('L1');
     const netL1 = await page.getByTestId('status-net').textContent();
+    await expect.poll(() => colorPixels(page, 'overlay-canvas', highlight, 20)).toBeGreaterThan(50);
 
     // Seitenwechsel: Hervorhebung bleibt (gleiches Netz über L1); X1-Netz ist ein anderes
     await page.getByTestId('nav-page').nth(1).dblclick();
     await waitForRender(page);
     await expect(page.getByTestId('status-net')).toHaveText(netL1 ?? '');
+    // auf Seite 2 sichtbar hervorgehoben (L1-Verbinder und Leitung zum Schließer)
+    await expect.poll(() => colorPixels(page, 'overlay-canvas', highlight, 20)).toBeGreaterThan(50);
     await clickPage(page, 100, 120);
     await expect(page.getByTestId('status-net')).not.toHaveText(netL1 ?? '');
     // getrenntes Netz der Unterbrechungsstelle (L1 nur über den Schließer weitergegeben)

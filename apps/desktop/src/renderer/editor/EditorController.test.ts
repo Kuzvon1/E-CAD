@@ -1,4 +1,5 @@
 import {
+  approximateTextMetrics,
   BuiltinIds,
   createObjects,
   createPage,
@@ -6,9 +7,11 @@ import {
   ecadError,
   err,
   getAnchorCandidates,
+  layoutSymbolInstance,
   numberWires,
   ok,
   updateLayer,
+  wirePoints,
 } from '@ecad/core';
 import { buildEmptySnapshot, createSequentialIdGenerator } from '@ecad/core/test-support';
 import type {
@@ -1059,6 +1062,52 @@ describe('EditorController: Leitungen, Verbinder, Netze (M3)', () => {
     expect(s.controller.getStatus().wireDrawing).toBe(false);
     s.controller.undo();
     expect(wires(s)).toHaveLength(0);
+  });
+
+  it('Vorschau weicht einem Hindernis orthogonal aus und entspricht der gezeichneten Leitung (G1)', async () => {
+    const { s, from, to } = await twoContacts();
+    // dritter Schließer genau im geraden Weg zwischen A.14 (8000/9200) und B.13 (8000/16 000)
+    const c = place(s, 8000, 12_000);
+    const state = s.adapter.state;
+    if (state === null) throw new Error('kein Zustand');
+    const inst = state.pageObjects.get(c);
+    if (inst?.kind !== 'symbol') throw new Error('Hindernis fehlt');
+    const ps = state.projectSymbols.get(inst.symbolId);
+    if (ps === undefined) throw new Error('Projektsymbol fehlt');
+    const box = layoutSymbolInstance(inst, ps, {}, approximateTextMetrics).graphicBounds;
+    expect(box.minX <= from.position.x && from.position.x <= box.maxX).toBe(true);
+
+    s.controller.setTool('wire');
+    click(s, from.position.x, from.position.y);
+    s.controller.pointerMove(px(to.position.x, to.position.y));
+    const polylines = (s.renderer.overlay?.preview ?? []).filter((c) => c.op === 'polyline');
+    expect(polylines).toHaveLength(1);
+    const flat = polylines[0]?.op === 'polyline' ? polylines[0].points : [];
+    const pts = Array.from({ length: flat.length / 2 }, (_, i) => ({
+      x: flat[2 * i] ?? 0,
+      y: flat[2 * i + 1] ?? 0,
+    }));
+    expect(pts[0]).toEqual(from.position);
+    expect(pts.at(-1)).toEqual(to.position);
+    expect(pts.length).toBeGreaterThanOrEqual(4); // Umweg statt Gerade
+    for (let i = 1; i < pts.length; i++) {
+      const a = pts[i - 1];
+      const b = pts[i];
+      if (a === undefined || b === undefined) continue;
+      expect(a.x === b.x || a.y === b.y).toBe(true);
+      // kein Segment schneidet die Grafik des Hindernisses (Inneres)
+      const crosses =
+        Math.max(a.x, b.x) > box.minX &&
+        Math.min(a.x, b.x) < box.maxX &&
+        Math.max(a.y, b.y) > box.minY &&
+        Math.min(a.y, b.y) < box.maxY;
+      expect(crosses, JSON.stringify({ a, b, box })).toBe(false);
+    }
+
+    click(s, to.position.x, to.position.y);
+    const wire = wires(s)[0];
+    if (wire?.kind !== 'wire' || s.adapter.state === null) throw new Error('Leitung fehlt');
+    expect(wirePoints(s.adapter.state, wire)).toEqual(pts);
   });
 
   it('Zwischenpunkte machen die Leitung manuell; Doppelklick beendet mit freiem Ende; Esc bricht ab', async () => {
