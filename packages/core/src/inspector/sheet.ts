@@ -42,6 +42,14 @@ import {
 } from '../crossReference/layout';
 import { computeObjectCrossReferences } from '../crossReference/query';
 import { designationKeyFromNodes } from './labels';
+import type { CableCore } from '../contracts/cables';
+import { CableLimits } from '../contracts/cables';
+import type { StripEntry } from '../contracts/terminals';
+import { StripKinds, TerminalLimits } from '../contracts/terminals';
+import { formatCableCoreSummary } from '../rules/cableRules';
+import { formatDeviceDesignation, naturalCompareDesignation } from '../rules/deviceDesignation';
+import { resolveStripSlots } from '../rules/stripRules';
+import { formatStripPinReference } from '../terminalCable/queries';
 import {
   ConnectionNamePrefix,
   CrossReferenceKeys,
@@ -273,6 +281,163 @@ function wireFields(o: WireObject): Entry[] {
   ];
 }
 
+/** Einträge, denen die Instanz zugeordnet ist, in Slot-Reihenfolge (ohne Doppelte). */
+function assignedEntries(
+  state: DocumentState,
+  o: Extract<PageObject, { kind: 'symbol' }>,
+): StripEntry[] {
+  const assignments = o.stripAssignments;
+  const def = state.projectSymbols.get(o.symbolId)?.definition;
+  if (assignments === undefined || def === undefined) return [];
+  const out: StripEntry[] = [];
+  for (const slot of resolveStripSlots(def)) {
+    const first = slot.connectionIds[0];
+    const ref = first === undefined ? undefined : assignments[first];
+    const e = ref === undefined ? undefined : state.stripEntries.get(ref.entryId);
+    if (e !== undefined && !out.some((x) => x.id === e.id)) out.push(e);
+  }
+  return out;
+}
+
+/** Felder der zugeordneten Klemme bzw. des Pins (M5): Name, Typ, Ebenen, Bemerkung änderbar. */
+function stripMemberFields(
+  state: DocumentState,
+  o: Extract<PageObject, { kind: 'symbol' }>,
+): Entry[] {
+  const entries = assignedEntries(state, o);
+  if (entries.length === 0) return [];
+  const page = state.pages.get(o.pageId);
+  const refs = entries.map((e) =>
+    formatStripPinReference(
+      state,
+      { entryId: e.id, level: 1 },
+      {
+        mode: state.settings.designation.displayMode,
+        relativeTo: {
+          functionNodeId: page?.functionNodeId ?? null,
+          locationNodeId: page?.locationNodeId ?? null,
+        },
+      },
+    ),
+  );
+  const out: Entry[] = [
+    field('terminal', 'strip.entries', 'multilineText', refs.join('\n'), { readOnly: true }),
+  ];
+  const only = entries.length === 1 ? entries[0] : undefined;
+  if (only?.kind === 'terminal') {
+    const types = [...state.terminalTypes.values()].sort((a, b) =>
+      a.name < b.name ? -1 : a.name > b.name ? 1 : a.id < b.id ? -1 : 1,
+    );
+    out.push(
+      field('terminal', 'terminal.name', 'text', only.name, {
+        maxLength: TerminalLimits.entryNameMaxLength,
+      }),
+      field('terminal', 'terminal.typeId', 'enum', only.terminalTypeId ?? '', {
+        options: [
+          { value: '', labelKey: 'inspector.option.notSet' },
+          ...types.map((t) => ({ value: t.id, label: t.name })),
+        ],
+      }),
+      field('terminal', 'terminal.levelCount', 'integer', only.levelCount, {
+        min: 1,
+        max: TerminalLimits.maxLevels,
+        readOnly: only.terminalTypeId !== null,
+      }),
+      field('terminal', 'terminal.description', 'text', only.description, {
+        maxLength: TerminalLimits.descriptionMaxLength,
+      }),
+    );
+  } else if (only?.kind === 'pin') {
+    out.push(
+      field('terminal', 'pin.name', 'text', only.name, {
+        maxLength: TerminalLimits.entryNameMaxLength,
+      }),
+      field('terminal', 'pin.description', 'text', only.description, {
+        maxLength: TerminalLimits.descriptionMaxLength,
+      }),
+    );
+  }
+  return out;
+}
+
+/** Felder der Leiste bzw. des Kabels eines Betriebsmittels (M5). */
+function ownerFields(state: DocumentState, d: Device): Entry[] {
+  const strip = state.getStripByDevice(d.id);
+  if (strip !== undefined) {
+    const count = state
+      .getStripEntryIds(strip.id)
+      .filter((id) => state.stripEntries.get(id)?.kind !== 'accessory').length;
+    return [
+      field('strip', 'strip.kind', 'enum', strip.kind, {
+        readOnly: true,
+        options: enumOptions('stripKind', StripKinds),
+      }),
+      field('strip', 'strip.entryCount', 'integer', count, { readOnly: true }),
+    ];
+  }
+  const cable = state.getCableByDevice(d.id);
+  if (cable === undefined) return [];
+  const cores: CableCore[] = [];
+  for (const id of state.getCableCoreIds(cable.id)) {
+    const c = state.cableCores.get(id);
+    if (c !== undefined) cores.push(c);
+  }
+  const types = [...state.cableTypes.values()].sort((a, b) =>
+    a.name < b.name ? -1 : a.name > b.name ? 1 : a.id < b.id ? -1 : 1,
+  );
+  return [
+    field('cable', 'cable.typeId', 'enum', cable.cableTypeId ?? '', {
+      options: [
+        ...(cable.cableTypeId === null ? [{ value: '', labelKey: 'inspector.option.notSet' }] : []),
+        ...types.map((t) => ({ value: t.id, label: t.name })),
+      ],
+    }),
+    field('cable', 'cable.length', 'integer', cable.length, {
+      min: 1,
+      max: CableLimits.maxLength,
+    }),
+    field('cable', 'cable.summary', 'text', formatCableCoreSummary(cores, ','), {
+      readOnly: true,
+    }),
+    field('cable', 'cable.coreCount', 'integer', cores.length, { readOnly: true }),
+  ];
+}
+
+/**
+ * Auswahl der Ader einer Leitung (M5): alle Adern aller Kabel, nach Kabelkennzeichen (natürlich), dann
+ * Aderreihenfolge; Beschriftung `-W1: 1 (BK)`.
+ */
+function coreOptions(state: DocumentState): PropertyOption[] {
+  const cables = [...state.cables.values()]
+    .map((c) => {
+      const d = state.devices.get(c.deviceId);
+      const label =
+        d === undefined
+          ? ''
+          : formatDeviceDesignation(d, state.structureNodes, {
+              style: state.settings.designationStyle,
+              mode: 'full',
+            });
+      return { c, label };
+    })
+    .sort(
+      (a, b) =>
+        naturalCompareDesignation(a.label, b.label) ||
+        (a.c.id < b.c.id ? -1 : a.c.id > b.c.id ? 1 : 0),
+    );
+  const out: PropertyOption[] = [{ value: '', labelKey: 'inspector.option.notSet' }];
+  for (const { c, label } of cables) {
+    for (const id of state.getCableCoreIds(c.id)) {
+      const core = state.cableCores.get(id);
+      if (core === undefined) continue;
+      const color =
+        core.color === null || core.color === core.designation ? '' : ` (${core.color})`;
+      out.push({ value: core.id, label: `${label}: ${core.designation}${color}` });
+    }
+  }
+  return out;
+}
+
 function objectEntries(state: DocumentState, o: PageObject): Entry[] {
   const out: Entry[] = [
     field('general', 'object.layerId', 'layer', o.layerId, {
@@ -363,10 +528,27 @@ function objectEntries(state: DocumentState, o: PageObject): Entry[] {
       );
       break;
     case 'symbol':
-      out.push(...symbolFields(state, o));
+      out.push(...symbolFields(state, o), ...stripMemberFields(state, o));
       break;
     case 'wire':
       out.push(...wireFields(o));
+      // Ader nur anbieten, wenn das Projekt Kabel hat (oder die Leitung schon eine Ader trägt)
+      if (state.cables.size > 0 || o.cableCoreId !== undefined) {
+        out.push(
+          field('wire', 'wire.cableCoreId', 'enum', o.cableCoreId ?? '', {
+            options: coreOptions(state),
+          }),
+        );
+      }
+      break;
+    case 'cableDefinition':
+      out.push(
+        field('geometry', 'geometry.start.x', 'length', o.start.x),
+        field('geometry', 'geometry.start.y', 'length', o.start.y),
+        field('geometry', 'geometry.end.x', 'length', o.end.x),
+        field('geometry', 'geometry.end.y', 'length', o.end.y),
+        field('cable', 'cableDefinition.labelVisible', 'boolean', o.label?.visible ?? true),
+      );
       break;
     case 'junction':
       out.push(
@@ -441,6 +623,7 @@ function deviceEntries(
       }),
     );
   }
+  out.push(...ownerFields(state, d));
   const keys = new Set<string>([...KnownDevicePropertyKeys, ...Object.keys(d.properties)]);
   for (const k of [...keys].sort()) {
     out.push(
@@ -456,6 +639,9 @@ function deviceEntries(
 const GROUP_ORDER = [
   'general',
   'device',
+  'strip',
+  'terminal',
+  'cable',
   'symbol',
   'wire',
   'junction',
@@ -498,6 +684,13 @@ function mergeEntries(lists: readonly (readonly Entry[])[]): PropertyGroup[] {
       (GROUP_ORDER.indexOf(a) + 1 || 99) - (GROUP_ORDER.indexOf(b) + 1 || 99) || (a < b ? -1 : 1),
   );
   return ids.map((id) => ({ id, labelKey: `inspector.group.${id}`, fields: groups.get(id) ?? [] }));
+}
+
+/** Betriebsmittel eines Objekts (Symbolinstanz bzw. Kabeldefinitionslinie) oder `null`. */
+export function objectDeviceId(o: PageObject): EntityId | null {
+  if (o.kind === 'symbol') return o.deviceId;
+  if (o.kind === 'cableDefinition') return o.deviceId;
+  return null;
 }
 
 function emptySheet(target: PropertyTarget, titleKey: string): PropertySheet {
@@ -570,12 +763,13 @@ export const buildPropertySheet: BuildPropertySheet = (state, target, context) =
       const kinds = new Set(objects.map((o) => o.kind));
       const only = kinds.size === 1 ? [...kinds][0] : undefined;
       const titleKey = only === undefined ? 'inspector.title.mixed' : `inspector.title.${only}`;
-      const deviceIds = objects.map((o) => (o.kind === 'symbol' ? o.deviceId : null));
+      const deviceIds = objects.map(objectDeviceId);
       const distinct = new Set(deviceIds);
       const lists: Entry[][] = objects.map((o) => {
         const entries = objectEntries(state, o);
-        if (o.kind === 'symbol' && o.deviceId !== null) {
-          const d = state.devices.get(o.deviceId);
+        const deviceId = objectDeviceId(o);
+        if (deviceId !== null) {
+          const d = state.devices.get(deviceId);
           if (d !== undefined)
             entries.push(...deviceEntries(state, d, context, distinct.size === 1));
         }

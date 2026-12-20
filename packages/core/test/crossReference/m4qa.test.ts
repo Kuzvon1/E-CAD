@@ -361,16 +361,15 @@ describe('Ausschneiden/Einfügen projektübergreifend (M4 T8)', () => {
     paste([coil], 10);
     paste([no5], 20);
     expect(expectEngineMatchesFull(dst)).toBe(true);
-    // Projektübergreifend legt jedes Einfügen eigene Betriebsmittel an; das zweite -K1 kollidiert und
-    // bekommt ein neues Kennzeichen. Spule und Kontakt sind danach NICHT verbunden (offener Punkt).
+    // Review M4 N10 (M5 T5): das zweite Einfügen ordnet bei gleichem Kennzeichen (-K1) das vorhandene
+    // Betriebsmittel zu; Spule und Kontakt sind danach EIN Betriebsmittel mit Querverweis.
     const codes = [...dst.state().devices.values()].map((d) => d.productCode).sort();
-    expect(codes).toHaveLength(2);
-    expect(codes).toContain('K1');
+    expect(codes).toEqual(['K1']);
     const contact = def(
       [...dst.state().pageObjects.values()].find(
         (o) => o.kind === 'symbol' && dst.state().pages.get(o.pageId)?.number === 20,
       ),
     );
-    expect(dst.model().getObjectReferences(contact.id)).toBeNull();
+    expect(dst.model().getObjectReferences(contact.id)).not.toBeNull();
   });
 });

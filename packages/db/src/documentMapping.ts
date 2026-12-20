@@ -2,6 +2,7 @@ import type { DatabaseSync, SQLInputValue, StatementSync } from 'node:sqlite';
 import {
   canonicalJson,
   normalizeLoadedSettings,
+  normalizeLoadedTemplateReferences,
   type DocumentSnapshot,
   type Device,
   type ProjectSymbol,
@@ -664,12 +665,19 @@ export function readDocumentRows(
   const settingsRows = db.prepare('SELECT data FROM project_settings WHERE id = 1').all();
   const settingsRow = settingsRows[0];
   if (settingsRow === undefined) throw new CorruptRowError('project_settings row missing');
+  const titleBlockTemplates = all(TABLES.titleBlockTemplate).map(rowToTemplate);
+  // Vorlagenreferenz der Berichte ladetolerant (fehlende Vorlage → Standard, mit Warnung)
+  const templateIds = new Set(titleBlockTemplates.map((t) => t.id));
+  const settings = normalizeLoadedTemplateReferences(rowToSettings(settingsRow, onWarning), (id) =>
+    templateIds.has(id),
+  );
+  if (onWarning !== undefined) for (const w of settings.warnings) onWarning(w);
   return {
-    settings: rowToSettings(settingsRow, onWarning),
+    settings: settings.value,
     properties: all(TABLES.property).map(rowToProperty),
     structureNodes: all(TABLES.structureNode).map(rowToStructureNode),
     layers: all(TABLES.layer).map(rowToLayer),
-    titleBlockTemplates: all(TABLES.titleBlockTemplate).map(rowToTemplate),
+    titleBlockTemplates,
     pages: all(TABLES.page).map(rowToPage),
     pageObjects: all(TABLES.pageObject).map(rowToPageObject),
     devices: all(TABLES.device).map(rowToDevice),

@@ -3,10 +3,24 @@ import type { DocumentState } from '../contracts/commands';
 import type { Device, SymbolInstanceObject } from '../contracts/device';
 import type { EntityId, Page, PageObject } from '../contracts/document';
 import type { ProjectSymbol } from '../contracts/symbol';
+import type { Cable, CableCore, CableDefinitionObject } from '../contracts/cables';
+import type { StripEntry, TerminalBridge, TerminalStrip } from '../contracts/terminals';
 import type { PotentialDefinition, WireObject } from '../contracts/wiring';
+import type { TerminalCableEntityTypeMap } from '../contracts/terminalCableModel';
 import { canonicalEquals } from '../model/canonical';
 
-type BuilderKind = 'pageObject' | 'device' | 'projectSymbol' | 'page' | 'potential';
+/** Klemmen-/Kabelentitäten (M5), die der Entwurf generisch führt. */
+export type TerminalCableKind = keyof TerminalCableEntityTypeMap;
+
+type BuilderKind =
+  'pageObject' | 'device' | 'projectSymbol' | 'page' | 'potential' | TerminalCableKind;
+
+const byId = (a: { readonly id: string }, b: { readonly id: string }): number =>
+  a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+const bySortIndex = (
+  a: { readonly id: string; readonly sortIndex: number },
+  b: { readonly id: string; readonly sortIndex: number },
+): number => a.sortIndex - b.sortIndex || byId(a, b);
 
 interface Entry {
   readonly kind: BuilderKind;
@@ -40,7 +54,189 @@ export class ChangeBuilder {
         return this.state.pages.get(id) ?? null;
       case 'potential':
         return this.state.potentials.get(id) ?? null;
+      case 'terminalType':
+        return this.state.terminalTypes.get(id) ?? null;
+      case 'terminalStrip':
+        return this.state.terminalStrips.get(id) ?? null;
+      case 'stripEntry':
+        return this.state.stripEntries.get(id) ?? null;
+      case 'terminalBridge':
+        return this.state.terminalBridges.get(id) ?? null;
+      case 'cableType':
+        return this.state.cableTypes.get(id) ?? null;
+      case 'cable':
+        return this.state.cables.get(id) ?? null;
+      case 'cableCore':
+        return this.state.cableCores.get(id) ?? null;
     }
+  }
+
+  private baseMap(kind: TerminalCableKind): ReadonlyMap<EntityId, unknown> {
+    switch (kind) {
+      case 'terminalType':
+        return this.state.terminalTypes;
+      case 'terminalStrip':
+        return this.state.terminalStrips;
+      case 'stripEntry':
+        return this.state.stripEntries;
+      case 'terminalBridge':
+        return this.state.terminalBridges;
+      case 'cableType':
+        return this.state.cableTypes;
+      case 'cable':
+        return this.state.cables;
+      case 'cableCore':
+        return this.state.cableCores;
+    }
+  }
+
+  // --- Klemmen-/Kabelentitäten (M5) ------------------------------------------------------------
+
+  /** Aktueller Wert einer Klemmen-/Kabelentität im Entwurf. */
+  get<K extends TerminalCableKind>(
+    kind: K,
+    id: EntityId,
+  ): TerminalCableEntityTypeMap[K] | undefined {
+    return (this.read(kind, id) as TerminalCableEntityTypeMap[K] | null) ?? undefined;
+  }
+  put<K extends TerminalCableKind>(kind: K, value: TerminalCableEntityTypeMap[K]): void {
+    this.write(kind, value.id, value);
+  }
+  remove(kind: TerminalCableKind, id: EntityId): void {
+    this.write(kind, id, null);
+  }
+
+  /**
+   * Alle Entitäten einer Art im Entwurf (Zustand in Map-Reihenfolge, dann neue in Anlagereihenfolge),
+   * optional gefiltert. Für Abfragen über kleine Mengen (Typen, Einträge einer Leiste, Adern).
+   */
+  all<K extends TerminalCableKind>(
+    kind: K,
+    filter?: (value: TerminalCableEntityTypeMap[K]) => boolean,
+  ): TerminalCableEntityTypeMap[K][] {
+    const out: TerminalCableEntityTypeMap[K][] = [];
+    for (const id of this.baseMap(kind).keys()) {
+      const v = this.get(kind, id);
+      if (v !== undefined && (filter === undefined || filter(v))) out.push(v);
+    }
+    for (const e of this.entries.values()) {
+      if (e.kind !== kind || e.before !== null || e.after === null) continue;
+      const v = e.after as TerminalCableEntityTypeMap[K];
+      if (filter === undefined || filter(v)) out.push(v);
+    }
+    return out;
+  }
+
+  /** Entitäten aus einer Index-Liste des Zustands plus im Entwurf geschriebene, die `accept` erfüllen. */
+  private indexed<K extends TerminalCableKind>(
+    kind: K,
+    baseIds: readonly EntityId[],
+    accept: (value: TerminalCableEntityTypeMap[K]) => boolean,
+  ): TerminalCableEntityTypeMap[K][] {
+    const ids = new Set<EntityId>(baseIds);
+    for (const e of this.entries.values()) if (e.kind === kind) ids.add(e.id);
+    const out: TerminalCableEntityTypeMap[K][] = [];
+    for (const id of ids) {
+      const v = this.get(kind, id);
+      if (v !== undefined && accept(v)) out.push(v);
+    }
+    return out;
+  }
+
+  /** Einträge einer Leiste im Entwurf, nach (`sortIndex`, `id`). */
+  entriesOfStrip(stripId: EntityId): StripEntry[] {
+    return this.indexed(
+      'stripEntry',
+      this.state.getStripEntryIds(stripId),
+      (e) => e.stripId === stripId,
+    ).sort(bySortIndex);
+  }
+
+  /** Brücken einer Leiste im Entwurf, nach ID. */
+  bridgesOfStrip(stripId: EntityId): TerminalBridge[] {
+    return this.indexed(
+      'terminalBridge',
+      this.state.getStripBridgeIds(stripId),
+      (x) => x.stripId === stripId,
+    ).sort(byId);
+  }
+
+  /** Adern eines Kabels im Entwurf, nach (`sortIndex`, `id`). */
+  coresOfCable(cableId: EntityId): CableCore[] {
+    return this.indexed(
+      'cableCore',
+      this.state.getCableCoreIds(cableId),
+      (c) => c.cableId === cableId,
+    ).sort(bySortIndex);
+  }
+
+  /** Leiste eines Betriebsmittels im Entwurf. */
+  stripOfDevice(deviceId: EntityId): TerminalStrip | undefined {
+    const base = this.state.getStripByDevice(deviceId);
+    return this.indexed(
+      'terminalStrip',
+      base === undefined ? [] : [base.id],
+      (x) => x.deviceId === deviceId,
+    )[0];
+  }
+
+  /** Kabel eines Betriebsmittels im Entwurf. */
+  cableOfDevice(deviceId: EntityId): Cable | undefined {
+    const base = this.state.getCableByDevice(deviceId);
+    return this.indexed(
+      'cable',
+      base === undefined ? [] : [base.id],
+      (x) => x.deviceId === deviceId,
+    )[0];
+  }
+
+  /** Leitungen des Entwurfs mit dieser Ader, nach ID. */
+  wiresOfCore(coreId: EntityId): WireObject[] {
+    const found = new Map<EntityId, WireObject>();
+    for (const id of this.state.getCoreWireIds(coreId)) {
+      const w = this.object(id);
+      if (w?.kind === 'wire' && w.cableCoreId === coreId) found.set(id, w);
+    }
+    for (const e of this.entries.values()) {
+      if (e.kind !== 'pageObject' || e.after === null) continue;
+      const w = e.after as PageObject;
+      if (w.kind === 'wire' && w.cableCoreId === coreId) found.set(w.id, w);
+    }
+    return [...found.values()].sort(byId);
+  }
+
+  /** Symbolinstanzen des Entwurfs mit mindestens einer Zuordnung auf den Eintrag, nach ID. */
+  instancesOfEntry(entryId: EntityId): SymbolInstanceObject[] {
+    const found = new Map<EntityId, SymbolInstanceObject>();
+    const uses = (o: PageObject | undefined): o is SymbolInstanceObject =>
+      o?.kind === 'symbol' &&
+      o.stripAssignments !== undefined &&
+      Object.values(o.stripAssignments).some((r) => r.entryId === entryId);
+    for (const u of this.state.getStripEntryUsage(entryId)) {
+      const o = this.object(u.objectId);
+      if (uses(o)) found.set(o.id, o);
+    }
+    for (const e of this.entries.values()) {
+      if (e.kind !== 'pageObject' || e.after === null) continue;
+      const o = e.after as PageObject;
+      if (uses(o)) found.set(o.id, o);
+    }
+    return [...found.values()].sort(byId);
+  }
+
+  /** Kabeldefinitionslinien eines Kabel-Devices im Entwurf, nach ID. */
+  cableDefinitionsOfDevice(deviceId: EntityId): CableDefinitionObject[] {
+    const found = new Map<EntityId, CableDefinitionObject>();
+    for (const id of this.state.getCableDefinitionIds(deviceId)) {
+      const o = this.object(id);
+      if (o?.kind === 'cableDefinition' && o.deviceId === deviceId) found.set(id, o);
+    }
+    for (const e of this.entries.values()) {
+      if (e.kind !== 'pageObject' || e.after === null) continue;
+      const o = e.after as PageObject;
+      if (o.kind === 'cableDefinition' && o.deviceId === deviceId) found.set(o.id, o);
+    }
+    return [...found.values()].sort(byId);
   }
 
   private read(kind: BuilderKind, id: EntityId): unknown {

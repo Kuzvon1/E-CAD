@@ -23,6 +23,7 @@ import {
   isMainFunction,
 } from './deviceSupport';
 import { failResult, isKeptPlacementKey, roundDeep } from './helpers';
+import { removeCableContents, removeStripContents, withoutAssignments } from './stripSupport';
 
 function lockedLayer(b: ChangeBuilder, layerId: EntityId): boolean {
   return b.state.layers.get(layerId)?.locked === true;
@@ -176,6 +177,16 @@ export function deleteDevices(deviceIds: readonly EntityId[]): Command {
       const b = new ChangeBuilder(state);
       for (const id of new Set(deviceIds)) {
         if (b.device(id) === undefined) return failResult('unknownDevice', { id });
+        // Kaskade M5: Leiste bzw. Kabel des Betriebsmittels mit allem löschen, Zuordnungen lösen
+        const strip = b.stripOfDevice(id);
+        if (strip !== undefined) removeStripContents(b, strip);
+        const cable = b.cableOfDevice(id);
+        if (cable !== undefined) {
+          for (const o of b.cableDefinitionsOfDevice(id)) {
+            if (lockedLayer(b, o.layerId)) return failResult('layerLocked', { id: o.id });
+          }
+          removeCableContents(b, cable);
+        }
         for (const inst of b.instancesOfDevice(id)) {
           if (lockedLayer(b, inst.layerId)) return failResult('layerLocked', { id: inst.id });
           b.removeObject(inst.id);
@@ -214,7 +225,7 @@ export function assignDevice(
           if (k === null || FunctionDefinitions[k].requiresDevice) {
             return failResult('deviceRequired', { id: i.id });
           }
-          b.putObject({ ...i, deviceId: null, role: 'secondary' });
+          b.putObject(withoutAssignments({ ...i, deviceId: null, role: 'secondary' }));
         }
         return ok(b.build());
       }
@@ -257,7 +268,8 @@ export function assignDevice(
         const wantsMain = i.role === 'main' || isMainFunction(instanceFunction(b, i));
         const role: DeviceRole = wantsMain && !hasMain ? 'main' : 'secondary';
         if (role === 'main') hasMain = true;
-        b.putObject({ ...i, deviceId: targetId, role });
+        // Leistenzuordnung gilt nur für das Betriebsmittel der Leiste (M5)
+        b.putObject(withoutAssignments({ ...i, deviceId: targetId, role }));
       }
       return ok(b.build());
     },

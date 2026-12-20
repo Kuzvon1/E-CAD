@@ -27,6 +27,10 @@ import {
   type WireDirection,
 } from '../contracts/wiring';
 import { CrossReferencePlacementKeys } from '../contracts/crossReference';
+import { applyCableLength, applyCableTypeInDraft } from '../commands/cables';
+import { reject, withoutCore } from '../commands/stripSupport';
+import { applyEntryPatch } from '../commands/terminals';
+import { objectDeviceId } from './sheet';
 import {
   ConnectionNamePrefix,
   CrossReferenceKeys,
@@ -95,7 +99,7 @@ function objectEdit(
     case 'geometry.start.y':
     case 'geometry.end.x':
     case 'geometry.end.y': {
-      if (o.kind !== 'line' && o.kind !== 'dimension') return na();
+      if (o.kind !== 'line' && o.kind !== 'dimension' && o.kind !== 'cableDefinition') return na();
       const [, which, axis] = key.split('.') as [string, 'start' | 'end', 'x' | 'y'];
       return patch({ [which]: { ...o[which], [axis]: num(value) } });
     }
@@ -170,6 +174,14 @@ function objectEdit(
       const r = num(value);
       if (r % 90_000 !== 0 || r < 0 || r > 270_000) return failResult('invalidRotation');
       return patch({ rotation: r });
+    }
+    case 'cableDefinition.labelVisible': {
+      if (o.kind !== 'cableDefinition') return na();
+      const offset = o.label?.offset ?? { x: 0, y: 0 };
+      const visible = value as boolean;
+      return patch({
+        label: visible && offset.x === 0 && offset.y === 0 ? null : { offset, visible },
+      });
     }
     case 'symbol.mirrored':
       if (o.kind !== 'symbol') return na();
@@ -259,6 +271,15 @@ function wiringEdit(
       const color = value === null || value === '' ? null : str(value).trim().toUpperCase();
       if (color !== null && !isValidWireColor(color)) return failResult('invalidColor');
       return ok({ ...o, attributes: { ...o.attributes, color } });
+    }
+    case 'wire.cableCoreId': {
+      if (o.kind !== 'wire') return na();
+      if (value === null || value === '') return ok(withoutCore(o));
+      const id = str(value);
+      if (b.get('cableCore', id) === undefined) {
+        return reject('commandErrors.cables.unknownCore', { id });
+      }
+      return ok({ ...o, cableCoreId: id });
     }
     case 'wire.routing':
       if (o.kind !== 'wire') return na();
@@ -386,7 +407,64 @@ function deviceEdit(
 }
 
 function isDeviceKey(key: string): boolean {
-  return key.startsWith('device.');
+  return key.startsWith('device.') || key.startsWith('cable.');
+}
+
+function isEntryKey(key: string): boolean {
+  return key.startsWith('terminal.') || key.startsWith('pin.');
+}
+
+/** Klemmen-/Pinfeld (M5) auf den Eintrag anwenden. */
+function entryEdit(
+  b: ChangeBuilder,
+  entryId: EntityId,
+  key: string,
+  value: PropertyValue,
+): EcadResult<void> {
+  switch (key) {
+    case 'terminal.name':
+      return applyEntryPatch(b, entryId, { kind: 'terminal', name: str(value).trim() });
+    case 'terminal.description':
+      return applyEntryPatch(b, entryId, { kind: 'terminal', description: str(value) });
+    case 'terminal.levelCount':
+      return applyEntryPatch(b, entryId, { kind: 'terminal', levelCount: num(value) });
+    case 'terminal.typeId':
+      return applyEntryPatch(b, entryId, {
+        kind: 'terminal',
+        terminalTypeId: value === null || value === '' ? null : str(value),
+      });
+    case 'pin.name':
+      return applyEntryPatch(b, entryId, { kind: 'pin', name: str(value).trim() });
+    case 'pin.description':
+      return applyEntryPatch(b, entryId, { kind: 'pin', description: str(value) });
+  }
+  return failResult('notApplicable', { key });
+}
+
+/** Kabelfeld (M5) auf das Kabel des Betriebsmittels anwenden. */
+function cableEdit(
+  b: ChangeBuilder,
+  deviceId: EntityId,
+  key: string,
+  value: PropertyValue,
+  generateId: () => EntityId,
+): EcadResult<void> {
+  const cable = b.cableOfDevice(deviceId);
+  if (cable === undefined) return failResult('notApplicable', { key });
+  switch (key) {
+    case 'cable.length':
+      return applyCableLength(b, cable.id, value === null ? null : num(value));
+    case 'cable.typeId':
+      if (value === null || value === '') return failResult('notApplicable', { key });
+      return applyCableTypeInDraft(b, cable.id, str(value), generateId);
+  }
+  return failResult('notApplicable', { key });
+}
+
+/** Einträge der Leistenzuordnung einer Instanz (ohne Doppelte, nach ID). */
+function entriesOf(o: PageObject): EntityId[] {
+  if (o.kind !== 'symbol' || o.stripAssignments === undefined) return [];
+  return [...new Set(Object.values(o.stripAssignments).map((r) => r.entryId))].sort();
 }
 
 /**
@@ -436,8 +514,14 @@ function applyDeviceEdits(
   b: ChangeBuilder,
   deviceId: EntityId,
   edits: readonly PropertyEdit[],
+  generateId: () => EntityId,
 ): EcadResult<void> {
   for (const e of edits) {
+    if (e.key.startsWith('cable.')) {
+      const r = cableEdit(b, deviceId, e.key, e.value, generateId);
+      if (!r.ok) return r;
+      continue;
+    }
     const d = b.device(deviceId);
     if (d === undefined) return failResult('unknownDevice', { id: deviceId });
     const r = deviceEdit(state, b, d, e.key, e.value);
@@ -450,9 +534,9 @@ function applyDeviceEdits(
 function deviceTargetCommand(deviceId: EntityId, edits: readonly PropertyEdit[]): Command {
   return {
     labelKey: 'commands.editProperties',
-    prepare({ state }) {
+    prepare({ state, generateId }) {
       const b = new ChangeBuilder(state);
-      const r = applyDeviceEdits(state, b, deviceId, edits);
+      const r = applyDeviceEdits(state, b, deviceId, edits, generateId);
       if (!r.ok) return r;
       return ok(b.build());
     },
@@ -463,13 +547,15 @@ function objectsCommand(
   target: Extract<PropertyTarget, { type: 'objects' }>,
   edits: readonly PropertyEdit[],
 ): Command {
-  const objectEdits = edits.filter((e) => !isDeviceKey(e.key));
+  const objectEdits = edits.filter((e) => !isDeviceKey(e.key) && !isEntryKey(e.key));
   const deviceEdits = edits.filter((e) => isDeviceKey(e.key));
+  const entryEdits = edits.filter((e) => isEntryKey(e.key));
   return {
     labelKey: 'commands.editProperties',
-    prepare({ state }) {
+    prepare({ state, generateId }) {
       const b = new ChangeBuilder(state);
       const deviceIds = new Set<EntityId>();
+      const entryIds = new Set<EntityId>();
       for (const id of new Set(target.ids)) {
         let o = b.object(id);
         if (o === undefined) return failResult('unknownObject', { id });
@@ -481,10 +567,24 @@ function objectsCommand(
           b.putObject(o);
         }
         if (deviceEdits.length > 0) {
-          if (o.kind !== 'symbol' || o.deviceId === null) {
+          const deviceId = objectDeviceId(o);
+          if (deviceId === null) {
             return failResult('notApplicable', { key: deviceEdits[0]?.key ?? '' });
           }
-          deviceIds.add(o.deviceId);
+          deviceIds.add(deviceId);
+        }
+        if (entryEdits.length > 0) {
+          const entries = entriesOf(o);
+          if (entries.length !== 1) {
+            return failResult('notApplicable', { key: entryEdits[0]?.key ?? '' });
+          }
+          for (const e of entries) entryIds.add(e);
+        }
+      }
+      for (const entryId of entryIds) {
+        for (const e of entryEdits) {
+          const r = entryEdit(b, entryId, e.key, e.value);
+          if (!r.ok) return r;
         }
       }
       if (deviceEdits.length > 0) {
@@ -496,7 +596,7 @@ function objectsCommand(
         );
         if (structural && deviceIds.size > 1) return failResult('multipleDevices');
         for (const id of deviceIds) {
-          const r = applyDeviceEdits(state, b, id, deviceEdits);
+          const r = applyDeviceEdits(state, b, id, deviceEdits, generateId);
           if (!r.ok) return r;
         }
       }

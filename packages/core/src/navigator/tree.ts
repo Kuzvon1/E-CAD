@@ -18,7 +18,7 @@ import { structureChain } from '../titleblock/pageOrder';
  */
 const pathCache = new WeakMap<DocumentState, Map<EntityId, PagePathLayout>>();
 
-function pathLayout(state: DocumentState, pageId: EntityId): PagePathLayout {
+export function pathLayout(state: DocumentState, pageId: EntityId): PagePathLayout {
   let perState = pathCache.get(state);
   if (perState === undefined) {
     perState = new Map();

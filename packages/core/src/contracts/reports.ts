@@ -97,6 +97,9 @@ export interface TerminalPlanRow {
 export interface TerminalPlanStrip {
   readonly stripId: EntityId;
   readonly deviceId: EntityId;
+  /** Strukturknoten (Funktion/Ort) für das Schriftfeld der Berichtsseite (optional, M5 T9b). */
+  readonly functionNodeId?: EntityId | null;
+  readonly locationNodeId?: EntityId | null;
   readonly kind: StripKind;
   /** Kennzeichen vollständig (`=A1+S1-X1`). */
   readonly designation: string;
@@ -128,6 +131,9 @@ export interface CablePlanRow {
 export interface CablePlanCable {
   readonly cableId: EntityId;
   readonly deviceId: EntityId;
+  /** Strukturknoten (Funktion/Ort) für das Schriftfeld der Berichtsseite (optional, M5 T9b). */
+  readonly functionNodeId?: EntityId | null;
+  readonly locationNodeId?: EntityId | null;
   readonly designation: string;
   readonly description: string;
   readonly typeName: string;

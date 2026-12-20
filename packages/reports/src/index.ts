@@ -1,8 +1,13 @@
 /**
  * @ecad/reports – Berichte (ADR 0032): Berichtsmodell → Tabelle → Seitenmodell; CSV-Tabelle für io.
- * M5 Phase a: Textkatalog, Formatierung, Seitenlayout, CSV-Tabelle. Phase b ergänzt die Modelle
- * (`buildTerminalPlan`, `buildCablePlan`, `buildConnectionList`).
+ * M5: Modelle (`buildTerminalPlan`, `buildCablePlan`, `buildConnectionList`), Textkatalog, Formatierung,
+ * Seitenlayout, CSV-Tabelle.
  */
+export { createReportBuildContext } from './context';
+export { buildTerminalPlan, type TerminalPlanStripWithStructure } from './terminalPlan';
+export { buildCablePlan, cableSides, type CablePlanCableWithStructure } from './cablePlan';
+export { buildConnectionList } from './connectionList';
+export { type ReportGroupStructure, groupStructureOf } from './structure';
 export { reportTextCatalog, reportText, formatReportWarning } from './catalog';
 export {
   formatScaled,
