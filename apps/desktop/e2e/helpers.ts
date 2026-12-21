@@ -20,6 +20,9 @@ export async function launchApp(userDataDir?: string): Promise<Launched> {
   delete env['ELECTRON_RUN_AS_NODE'];
   delete env['ELECTRON_RENDERER_URL'];
   env['ECAD_USER_DATA_DIR'] = dir;
+  // Fenster ohne Fokus auf dem Nebenmonitor, damit der Anwender am selben PC weiterarbeiten kann.
+  // `ECAD_E2E_WINDOW=foreground` schaltet das ab.
+  env['ECAD_E2E_WINDOW'] ??= 'background';
   const app = await electron.launch({ args: [process.cwd()], env });
   const page = await app.firstWindow();
   await page.waitForLoadState('domcontentloaded');

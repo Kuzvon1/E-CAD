@@ -315,6 +315,8 @@ async function start(): Promise<void> {
     target: { devServerUrl, indexHtmlPath },
     title: i18n.t('app.title'),
     logger,
+    // E2E im Hintergrund (Nebenmonitor, ohne Fokus); in der paketierten App wirkungslos.
+    background: !app.isPackaged && process.env['ECAD_E2E_WINDOW'] === 'background',
   });
   win.on('close', (event) => {
     if (allowQuit) return;

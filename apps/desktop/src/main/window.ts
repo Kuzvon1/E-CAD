@@ -1,4 +1,4 @@
-import { BrowserWindow, type Session } from 'electron';
+import { BrowserWindow, screen, type Session } from 'electron';
 import type { Logger } from '@ecad/core/contracts';
 import { isAllowedRequestUrl } from './ipc/trust';
 
@@ -49,10 +49,27 @@ export interface CreateWindowOptions {
   readonly target: RendererTarget;
   readonly title: string;
   readonly logger: Logger;
+  /**
+   * Nur für E2E (nicht paketiert, Umgebungsvariable `ECAD_E2E_WINDOW=background`): Fenster ohne Fokus
+   * zeigen (`showInactive`) und, falls vorhanden, auf einen Nebenmonitor legen, damit Testläufe den
+   * Anwender am selben PC nicht stören.
+   */
+  readonly background?: boolean;
+}
+
+/** Arbeitsbereich eines Nebenmonitors (nicht der Hauptmonitor) oder `null`, wenn es keinen gibt. */
+function secondaryWorkArea(): Electron.Rectangle | null {
+  const primary = screen.getPrimaryDisplay();
+  const other = screen.getAllDisplays().find((d) => d.id !== primary.id);
+  return other === undefined ? null : other.workArea;
 }
 
 export function createMainWindow(options: CreateWindowOptions): BrowserWindow {
+  // Lage nur beim Erzeugen setzen (nicht in `ready-to-show`), damit spätere Größenänderungen der
+  // E2E-Tests (`setContentSize`) nicht überschrieben werden.
+  const area = options.background === true ? secondaryWorkArea() : null;
   const win = new BrowserWindow({
+    ...(area === null ? {} : { x: area.x + 10, y: area.y + 10 }),
     width: 1280,
     height: 800,
     minWidth: 800,
@@ -76,6 +93,10 @@ export function createMainWindow(options: CreateWindowOptions): BrowserWindow {
     event.preventDefault();
   });
   win.once('ready-to-show', () => {
+    if (options.background === true) {
+      win.showInactive();
+      return;
+    }
     win.show();
   });
   const load =

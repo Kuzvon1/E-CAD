@@ -154,6 +154,7 @@ test('Messung: Zeit von Prozessstart bis Fenster sichtbar und Renderer bereit', 
     for (const [k, v] of Object.entries(process.env)) if (v !== undefined) env[k] = v;
     delete env['ELECTRON_RUN_AS_NODE'];
     env['ECAD_USER_DATA_DIR'] = dir;
+    env['ECAD_E2E_WINDOW'] ??= 'background';
     const t0 = Date.now();
     const app = await electron.launch({ args: [process.cwd()], env });
     try {
