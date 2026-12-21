@@ -172,8 +172,11 @@ const click = (el: Element | null) =>
 async function type(el: Element | null, value: string) {
   await act(async () => {
     const input = el as HTMLInputElement;
-    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
-    setter?.call(input, value);
+    const descriptor = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+    (descriptor?.set as ((this: HTMLInputElement, v: string) => void) | undefined)?.call(
+      input,
+      value,
+    );
     input.dispatchEvent(new Event('input', { bubbles: true }));
     await Promise.resolve();
   });
