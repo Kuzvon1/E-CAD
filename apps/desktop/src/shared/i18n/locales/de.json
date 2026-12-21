@@ -422,6 +422,13 @@
       "crossSectionMismatch": "Leitung über Ader {{name}} von {{device}}: Querschnitt {{number}} mm², Ader {{numbers}} mm².",
       "colorMismatch": "Leitung über Ader {{name}} von {{device}}: Farbe {{number}}, Ader {{numbers}}."
     },
+    "article": {
+      "deviceWithoutArticle": "Betriebsmittel {{device}} hat keinen Artikel.",
+      "accessoryMissing": "{{device}}: Zubehör fehlt unter den Projektartikeln ({{count}}): {{name}}.",
+      "cableLengthMissing": "Kabel {{device}} hat keine Länge – die Menge des Artikels nach Kabellänge ist 0.",
+      "endPlateWithoutArticle": "Klemmenleiste {{device}}: {{count}} Endplatte(n) ohne Artikel.",
+      "unusedProjectArticle": "Projektartikel {{name}} wird nirgends verwendet."
+    },
     "description": {
       "connection": {
         "open": "Symbolanschluss ohne Leitung oder Brücke.",
@@ -466,6 +473,13 @@
         "coreConflict": "Leitungen einer Verbindung sind verschiedenen Adern zugeordnet.",
         "crossSectionMismatch": "Querschnitt der Leitung weicht vom Querschnitt der Ader ab.",
         "colorMismatch": "Farbe der Leitung weicht von der Aderfarbe ab."
+      },
+      "article": {
+        "deviceWithoutArticle": "Betriebsmittel ohne wirksamen Artikel (nur bei aktiver Projekteinstellung).",
+        "accessoryMissing": "Zubehör eines verwendeten Artikels fehlt unter den Projektartikeln.",
+        "cableLengthMissing": "Kabel mit Artikel nach Kabellänge, aber ohne Länge.",
+        "endPlateWithoutArticle": "Endplatte ohne eigenen und ohne vom Klemmentyp geerbten Artikel.",
+        "unusedProjectArticle": "Projektartikel ohne Zuordnung."
       }
     },
     "anchorKind": {

@@ -44,7 +44,18 @@ export function stateOf(
   return r.value;
 }
 
+/**
+ * M6: `article.deviceWithoutArticle` meldet bei aktiver Projekteinstellung (Standard: an) jedes Betriebsmittel
+ * ohne Artikel; die Schaltungstests (M3–M5) haben keine Artikel. Für sie ist die Regel hier ausgeschaltet, die
+ * Artikelregeln haben eigene Tests (article.test.ts). Ausdrückliches `enabled` hat Vorrang.
+ */
+const withoutArticleRule = { 'article.deviceWithoutArticle': false } as const;
+
 export function check(state: DocumentState, options?: RuleCheckOptions): RuleCheckReport {
+  const merged: RuleCheckOptions = {
+    ...options,
+    enabled: { ...withoutArticleRule, ...options?.enabled },
+  };
   return runRuleCheck(
     {
       state,
@@ -54,7 +65,7 @@ export function check(state: DocumentState, options?: RuleCheckOptions): RuleChe
         state.settings.designationStyle,
       ),
     },
-    options,
+    merged,
   );
 }
 

@@ -4,7 +4,7 @@ import { RuleDefinitions } from '../../src/index';
 
 describe('RuleDefinitions', () => {
   it('ist vollständig über alle RuleCodes', () => {
-    expect(RuleCodes).toHaveLength(24);
+    expect(RuleCodes).toHaveLength(29);
     expect(Object.keys(RuleDefinitions).sort()).toEqual([...RuleCodes].sort());
     for (const code of RuleCodes) {
       const d = RuleDefinitions[code];
@@ -26,6 +26,7 @@ describe('RuleDefinitions', () => {
       device: 'device',
       terminal: 'terminal',
       cable: 'cable',
+      article: 'article',
     };
     for (const code of RuleCodes) {
       expect(RuleDefinitions[code].category, code).toBe(byPrefix[code.split('.')[0] ?? '']);
@@ -37,6 +38,10 @@ describe('RuleDefinitions', () => {
     const infos = RuleCodes.filter((c) => RuleDefinitions[c].defaultSeverity === 'info');
     expect(errors.sort()).toEqual(['net.shortCircuit', 'wire.openEnd']);
     expect(infos.sort()).toEqual([
+      'article.cableLengthMissing',
+      'article.deviceWithoutArticle',
+      'article.endPlateWithoutArticle',
+      'article.unusedProjectArticle',
       'cable.colorMismatch',
       'connection.offGrid',
       'device.secondaryWithoutMain',
@@ -47,15 +52,22 @@ describe('RuleDefinitions', () => {
     ]);
   });
 
-  it('M5: Kategorien terminal/cable am Ende von RuleCategories, sechs Codes am Ende von RuleCodes', () => {
-    expect(RuleCategories.slice(-2)).toEqual(['terminal', 'cable']);
-    expect(RuleCodes.slice(-6)).toEqual([
+  it('M5/M6: Kategorien terminal/cable/article am Ende von RuleCategories, Codes am Ende von RuleCodes', () => {
+    expect(RuleCategories.slice(-3)).toEqual(['terminal', 'cable', 'article']);
+    expect(RuleCodes.slice(-11, -5)).toEqual([
       'terminal.notInStrip',
       'terminal.withoutRepresentation',
       'cable.coreUsedTwice',
       'cable.coreConflict',
       'cable.crossSectionMismatch',
       'cable.colorMismatch',
+    ]);
+    expect(RuleCodes.slice(-5)).toEqual([
+      'article.deviceWithoutArticle',
+      'article.accessoryMissing',
+      'article.cableLengthMissing',
+      'article.endPlateWithoutArticle',
+      'article.unusedProjectArticle',
     ]);
   });
 
