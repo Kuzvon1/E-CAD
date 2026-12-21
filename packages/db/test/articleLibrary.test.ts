@@ -398,26 +398,67 @@ describe('Suche', () => {
   });
 });
 
-describe('feindlicher Inhalt einer .ecadparts-Datei', () => {
+describe('ungültige Datensätze in einer .ecadparts-Datei (M6 Review W1)', () => {
+  const badKey = { manufacturer: 'Beispielwerk Nord', orderNumber: 'BN-100' };
+  const others = ['BN-1', 'BN-2', 'BN-3'];
+
+  /** Drei gültige Datensätze und BN-100, dessen Daten verfälscht werden. */
+  function corrupted(sql: string, ...params: string[]): ArticleLibrarySession {
+    const path = join(root, 'a.ecadparts');
+    const first = openNew(path);
+    must(first.upsert([art(), ...others.map((orderNumber) => art({ orderNumber }))], 'addNew'));
+    first.close();
+    const db = new DatabaseSync(path);
+    db.prepare(
+      `${sql} WHERE library_id = (SELECT library_id FROM article WHERE order_number = 'BN-100')`,
+    ).run(...params);
+    db.close();
+    return must(store().open(path, { createIfMissing: false }));
+  }
+
+  const setData = (data: string) => corrupted('UPDATE article_data SET data = ?', data);
+
   it.each([
     ['kein JSON', '{'],
     ['null', 'null'],
     ['falsche Form', '{"manufacturer":1}'],
     ['Skript-Link', JSON.stringify(art({ datasheetUrl: 'javascript:alert(1)' }))],
-  ])('article_data %s → FILE_CORRUPT beim Lesen', (_name, data) => {
-    const path = join(root, 'a.ecadparts');
-    const first = openNew(path);
-    must(first.upsert([art()], 'addNew'));
-    first.close();
-    const db = new DatabaseSync(path);
-    db.prepare('UPDATE article_data SET data = ?').run(data);
-    db.close();
-    const session = must(store().open(path, { createIfMissing: false }));
-    const found = session.search(q(''));
-    const byKey = session.getByKeys([{ manufacturer: 'Beispielwerk Nord', orderNumber: 'BN-100' }]);
-    session.close();
-    expect(!found.ok && found.error.code).toBe('FILE_CORRUPT');
-    expect(!byKey.ok && byKey.error.code).toBe('FILE_CORRUPT');
+    ['fremder Schlüssel', JSON.stringify(art({ orderNumber: 'ANDERS' }))],
+  ])('%s: übersprungen und gezählt, gilt als nicht vorhanden', (_name, data) => {
+    const s = setData(data);
+    const found = must(s.search(q('')));
+    expect(found.items.map((i) => i.orderNumber)).toEqual(others);
+    expect(found).toMatchObject({ total: 4, skippedInvalid: 1 });
+    expect(must(s.getByKeys([badKey]))).toEqual([]);
+    s.close();
+  });
+
+  it.each(['addNew', 'addAndUpdate'] as const)('upsert (%s) repariert den Datensatz', (mode) => {
+    const s = setData('{');
+    expect(must(s.upsert([art()], mode))).toEqual({
+      added: 1,
+      updated: 0,
+      unchanged: 0,
+      skipped: 0,
+    });
+    expect(must(s.getByKeys([badKey]))).toHaveLength(1);
+    expect(must(s.search(q('')))).toMatchObject({ total: 4, skippedInvalid: 0 });
+    s.close();
+  });
+
+  it('fehlende Zeile in article_data: übersprungen, per upsert reparierbar', () => {
+    const s = corrupted('DELETE FROM article_data');
+    expect(must(s.search(q('')))).toMatchObject({ total: 4, skippedInvalid: 1 });
+    expect(must(s.upsert([art()], 'addAndUpdate')).added).toBe(1);
+    expect(must(s.getByKeys([badKey]))).toHaveLength(1);
+    s.close();
+  });
+
+  it('deleteByKeys löscht den ungültigen Datensatz', () => {
+    const s = setData('{');
+    expect(must(s.deleteByKeys([badKey]))).toBe(1);
+    expect(must(s.search(q('')))).toMatchObject({ total: 3, skippedInvalid: 0 });
+    s.close();
   });
 });
 

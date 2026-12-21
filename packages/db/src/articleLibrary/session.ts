@@ -63,12 +63,16 @@ function validation(
 interface Row {
   library_id: string;
   modified_at: string;
-  data: string;
+  manufacturer: string;
+  order_number: string;
+  /** `null`, wenn die Zeile in `article_data` fehlt. */
+  data: string | null;
 }
 
 export class ArticleLibrarySessionImpl implements ArticleLibrarySession {
   private db: DatabaseSync | null;
   private readonly cache = new Map<string, StatementSync>();
+  private invalidLogged = false;
 
   constructor(private readonly deps: SessionDeps) {
     this.db = deps.db;
@@ -166,13 +170,11 @@ export class ArticleLibrarySessionImpl implements ArticleLibrarySession {
       // `+sort_key`: kein Indexlauf (zufällige Zugriffe), stattdessen Tabellenscan + Top-N-Sortierung.
       const rows = this.stmt(
         db,
-        `SELECT library_id, modified_at, count(*) OVER () AS total FROM article${clause}
-         ORDER BY +sort_key, library_id LIMIT ? OFFSET ?`,
-      ).all(...bindParams([query.limit, query.offset])) as unknown as {
-        library_id: string;
-        modified_at: string;
+        `SELECT library_id, modified_at, manufacturer, order_number, count(*) OVER () AS total
+         FROM article${clause} ORDER BY +sort_key, library_id LIMIT ? OFFSET ?`,
+      ).all(...bindParams([query.limit, query.offset])) as unknown as (Omit<Row, 'data'> & {
         total: number;
-      }[];
+      })[];
       let total = rows[0]?.total ?? 0;
       if (rows.length === 0 && query.offset > 0) {
         total = Number(
@@ -181,35 +183,44 @@ export class ArticleLibrarySessionImpl implements ArticleLibrarySession {
         );
       }
       const dataStmt = this.stmt(db, 'SELECT data FROM article_data WHERE library_id = ?');
-      return ok({
-        total,
-        items: rows.map((r) => {
-          const d = dataStmt.get(r.library_id) as unknown as { data: string } | undefined;
-          if (d === undefined) throw new SyntaxError('missing article_data');
-          return this.readRecord(r.library_id, r.modified_at, d.data);
-        }),
-      });
+      const items: ArticleLibraryRecord[] = [];
+      for (const r of rows) {
+        const d = dataStmt.get(r.library_id) as unknown as { data: string } | undefined;
+        const record = this.readRecord({ ...r, data: d?.data ?? null });
+        if (record !== null) items.push(record);
+      }
+      return ok({ total, items, skippedInvalid: rows.length - items.length });
     } catch (error) {
-      return err(this.readFailure(error));
+      return err(sqliteFailure(error, this.deps.path, false));
     }
   }
 
-  /** Datei ist fremder Inhalt: jeden Datensatz beim Lesen prüfen (Fehler → `FILE_CORRUPT`). */
-  private readRecord(libraryId: string, modifiedAt: string, json: string): ArticleLibraryRecord {
-    const checked = this.deps.validate(parseArticleJson(json));
-    if (!checked.ok) throw new SyntaxError('invalid article_data');
-    return { ...checked.value, libraryId, modifiedAt };
+  /**
+   * Datei ist fremder Inhalt: jeden Datensatz beim Lesen prüfen. Ein ungültiger Datensatz (auch: Schlüssel in
+   * `data` passt nicht zu den Spalten) liefert `null` und macht den übrigen Stamm nicht unbrauchbar.
+   */
+  private readRecord(row: Row): ArticleLibraryRecord | null {
+    const data = this.parseRecord(row.data);
+    if (data?.manufacturer === row.manufacturer && data.orderNumber === row.order_number) {
+      return { ...data, libraryId: row.library_id, modifiedAt: row.modified_at };
+    }
+    if (!this.invalidLogged) {
+      this.invalidLogged = true;
+      this.deps.logger.warn('article library contains invalid records; they are skipped', {
+        libraryId: row.library_id,
+      });
+    }
+    return null;
   }
 
-  private readFailure(error: unknown): EcadError {
-    if (error instanceof SyntaxError) {
-      return ecadError(
-        'FILE_CORRUPT',
-        { path: this.deps.path },
-        'Stored article data is not valid',
-      );
+  private parseRecord(json: string | null): ArticleData | null {
+    if (json === null) return null;
+    try {
+      const checked = this.deps.validate(parseArticleJson(json));
+      return checked.ok ? checked.value : null;
+    } catch {
+      return null;
     }
-    return sqliteFailure(error, this.deps.path, false);
   }
 
   getByKeys(keys: readonly ArticleKey[]): EcadResult<readonly ArticleLibraryRecord[]> {
@@ -221,7 +232,8 @@ export class ArticleLibrarySessionImpl implements ArticleLibrarySession {
     try {
       const select = this.stmt(
         db,
-        `SELECT a.library_id, a.modified_at, d.data FROM article a JOIN article_data d USING (library_id)
+        `SELECT a.library_id, a.modified_at, a.manufacturer, a.order_number, d.data
+         FROM article a JOIN article_data d USING (library_id)
          WHERE a.manufacturer = ? AND a.order_number = ?`,
       );
       const seen = new Set<string>();
@@ -233,11 +245,12 @@ export class ArticleLibrarySessionImpl implements ArticleLibrarySession {
         if (seen.has(id)) continue;
         seen.add(id);
         const row = select.get(k.manufacturer, k.orderNumber) as unknown as Row | undefined;
-        if (row !== undefined) out.push(this.readRecord(row.library_id, row.modified_at, row.data));
+        const record = row === undefined ? null : this.readRecord(row);
+        if (record !== null) out.push(record);
       }
       return ok(out);
     } catch (error) {
-      return err(this.readFailure(error));
+      return err(sqliteFailure(error, this.deps.path, false));
     }
   }
 
@@ -270,6 +283,7 @@ export class ArticleLibrarySessionImpl implements ArticleLibrarySession {
 
     const modifiedAt = this.deps.now().toISOString();
     let added = 0;
+    let inserted = 0;
     let updated = 0;
     let unchanged = 0;
     try {
@@ -280,7 +294,8 @@ export class ArticleLibrarySessionImpl implements ArticleLibrarySession {
     try {
       const select = this.stmt(
         db,
-        `SELECT a.library_id, d.data FROM article a JOIN article_data d USING (library_id)
+        `SELECT a.library_id, a.modified_at, a.manufacturer, a.order_number, d.data
+         FROM article a LEFT JOIN article_data d USING (library_id)
          WHERE a.manufacturer = ? AND a.order_number = ?`,
       );
       const insert = this.stmt(
@@ -289,7 +304,11 @@ export class ArticleLibrarySessionImpl implements ArticleLibrarySession {
          VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
       );
       const insertData = this.stmt(db, 'INSERT INTO article_data (library_id, data) VALUES (?, ?)');
-      const updateData = this.stmt(db, 'UPDATE article_data SET data = ? WHERE library_id = ?');
+      const updateData = this.stmt(
+        db,
+        `INSERT INTO article_data (library_id, data) VALUES (?, ?)
+         ON CONFLICT (library_id) DO UPDATE SET data = excluded.data`,
+      );
       const update = this.stmt(
         db,
         `UPDATE article SET category = ?, eclass_code = ?, search_text = ?, sort_key = ?, modified_at = ?
@@ -299,9 +318,9 @@ export class ArticleLibrarySessionImpl implements ArticleLibrarySession {
       for (const data of unique.values()) {
         const json = serializeArticle(data);
         const existing = select.get(data.manufacturer, data.orderNumber) as unknown as
-          { library_id: string; data: string } | undefined;
+          Row | undefined;
         if (existing === undefined) {
-          if (count + added + 1 > ArticleLibraryLimits.maxArticles) {
+          if (count + inserted + 1 > ArticleLibraryLimits.maxArticles) {
             throw new LimitExceeded();
           }
           const libraryId = randomUUID();
@@ -316,12 +335,18 @@ export class ArticleLibrarySessionImpl implements ArticleLibrarySession {
             modifiedAt,
           );
           insertData.run(libraryId, json);
+          inserted++;
           added++;
-        } else if (mode === 'addNew') {
-          skipped++;
         } else if (existing.data === json) {
-          unchanged++;
+          if (mode === 'addNew') skipped++;
+          else unchanged++;
         } else {
+          // Ein ungültiger Datensatz gilt als nicht vorhanden und wird auch bei `addNew` überschrieben.
+          const invalid = this.readRecord(existing) === null;
+          if (mode === 'addNew' && !invalid) {
+            skipped++;
+            continue;
+          }
           update.run(
             data.category,
             data.eclassCode,
@@ -330,8 +355,9 @@ export class ArticleLibrarySessionImpl implements ArticleLibrarySession {
             modifiedAt,
             existing.library_id,
           );
-          updateData.run(json, existing.library_id);
-          updated++;
+          updateData.run(existing.library_id, json);
+          if (invalid) added++;
+          else updated++;
         }
       }
       db.exec('COMMIT');

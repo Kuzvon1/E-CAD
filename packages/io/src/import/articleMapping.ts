@@ -139,10 +139,58 @@ function isBlankRow(row: readonly (TabularCell | null)[]): boolean {
   return true;
 }
 
+const SymbolCurrency: Readonly<Record<string, string>> = { '€': 'EUR', $: 'USD' };
+
+/** Währungszeichen/-code am Rand eines Preistexts abtrennen. */
+function splitCurrency(text: string): { number: string; currency: string | null } {
+  const t = text.trim();
+  const lead = /^([€$]|[A-Za-z]{3})\s*(?=[\d.,\s'])/.exec(t);
+  const trail = lead === null ? /(?<=[\d.,])\s*([€$]|[A-Za-z]{3})$/.exec(t) : null;
+  const edge = (lead ?? trail)?.[1];
+  if (edge === undefined) return { number: t, currency: null };
+  return {
+    number: lead !== null ? t.slice(lead[0].length) : t.slice(0, trail?.index),
+    currency: SymbolCurrency[edge] ?? edge.toUpperCase(),
+  };
+}
+
+/** Datenzeilen, die für den Vorschlag des Dezimalzeichens gelesen werden. */
+const DecimalSampleRows = 200;
+
+/**
+ * Eine Textzelle stimmt für ein Dezimalzeichen, wenn sie nur mit diesem eine gültige Zahl ist. Mehrdeutige
+ * (`1.500`) und ganze Zahlen zählen nicht; bei Gleichstand gilt `fallback`.
+ */
+function proposeDecimalSeparator(
+  sheet: TabularSheet,
+  firstRow: number,
+  columns: Readonly<Partial<Record<ArticleImportField, number>>>,
+  fallback: ',' | '.',
+): ',' | '.' {
+  let comma = 0;
+  let point = 0;
+  const end = Math.min(sheet.rows.length, firstRow + DecimalSampleRows);
+  for (const field of ['price', 'width', 'height', 'depth'] as const) {
+    const column = columns[field];
+    if (column === undefined) continue;
+    for (let r = firstRow; r < end; r++) {
+      const cell = (sheet.rows[r] as readonly (TabularCell | null)[])[column];
+      if (cell?.kind !== 'text') continue;
+      const text = field === 'price' ? splitCurrency(cell.value).number : cell.value;
+      const asComma = normalizeDecimalText(text, ',') !== null;
+      const asPoint = normalizeDecimalText(text, '.') !== null;
+      if (asComma && !asPoint) comma++;
+      if (asPoint && !asComma) point++;
+    }
+  }
+  if (comma === point) return fallback;
+  return comma > point ? ',' : '.';
+}
+
 /**
  * Zuordnung aus den Spaltenköpfen vorschlagen. Kopfzeile = erste nichtleere Zeile; keine Kopfzeile
  * (leeres Blatt) → `headerRow` 0. `sheetIndex` bleibt 0 (der Aufrufer kennt das Blatt). Das Dezimalzeichen
- * folgt der Sprache, bei eindeutigen Preiswerten in den Daten dem Inhalt.
+ * folgt der Mehrheit der eindeutigen Preis- und Maßzellen, sonst der Sprache.
  */
 export function proposeArticleImportMapping(
   sheet: TabularSheet,
@@ -168,23 +216,12 @@ export function proposeArticleImportMapping(
       }
     }
   }
-  let decimalSeparator: ',' | '.' = language === 'de' ? ',' : '.';
-  const priceCol = columns.price;
-  if (priceCol !== undefined) {
-    const limit = Math.min(sheet.rows.length, headerIdx + 1 + 50);
-    for (let r = headerIdx + 1; r < limit; r++) {
-      const cell = (sheet.rows[r] as readonly (TabularCell | null)[])[priceCol];
-      if (cell?.kind !== 'text') continue;
-      if (/\d,\d{1,2}(?!\d)\D*$/.test(cell.value) && !/\d\.\d{1,2}(?!\d)\D*$/.test(cell.value)) {
-        decimalSeparator = ',';
-        break;
-      }
-      if (/\d\.\d{1,2}(?!\d)\D*$/.test(cell.value) && !/\d,\d/.test(cell.value)) {
-        decimalSeparator = '.';
-        break;
-      }
-    }
-  }
+  const decimalSeparator = proposeDecimalSeparator(
+    sheet,
+    headerIdx + 1,
+    columns,
+    language === 'de' ? ',' : '.',
+  );
   return {
     sheetIndex: 0,
     headerRow: hasHeader ? headerIdx + 1 : 0,
@@ -373,8 +410,6 @@ function parseUnit(text: string): ArticleUnit | null {
   return null;
 }
 
-const SymbolCurrency: Readonly<Record<string, string>> = { '€': 'EUR', $: 'USD' };
-
 /** Zahl einer Zelle: Zahlzellen mit Punkt, Textzellen nach `decimal`. */
 function numberText(cell: TabularCell, decimal: ',' | '.'): string | null {
   if (cell.kind === 'number') return cell.value.replace(/^\+/, '');
@@ -504,21 +539,9 @@ function buildRecord(
     let currency = mapping.defaults.currency;
     let priceValue = priceCell;
     if (priceCell.kind === 'text') {
-      let t = priceCell.value.trim();
-      let edge: string | null = null;
-      const lead = /^([€$]|[A-Za-z]{3})\s*(?=[\d.,\s'])/.exec(t);
-      if (lead !== null) {
-        edge = lead[1] ?? null;
-        t = t.slice(lead[0].length);
-      } else {
-        const trail = /(?<=[\d.,])\s*([€$]|[A-Za-z]{3})$/.exec(t);
-        if (trail !== null) {
-          edge = trail[1] ?? null;
-          t = t.slice(0, t.length - trail[0].length);
-        }
-      }
-      if (edge !== null) currency = SymbolCurrency[edge] ?? edge.toUpperCase();
-      priceValue = { kind: 'text', value: t };
+      const split = splitCurrency(priceCell.value);
+      currency = split.currency ?? currency;
+      priceValue = { kind: 'text', value: split.number };
     }
     const curText = text('currency');
     if (curText !== '') currency = SymbolCurrency[curText] ?? curText.toUpperCase();
