@@ -22,7 +22,7 @@ import type {
 } from '@ecad/core';
 import { reportText } from './catalog';
 import { ReportGroupColumnKeys } from './capabilities';
-import type { ReportGroup, ReportRow, ReportTable } from '@ecad/core';
+import type { CoverSheetModel, Language, ReportGroup, ReportRow, ReportTable } from '@ecad/core';
 
 /**
  * Ergänzende Maße des Seitenlayouts (eigene Festlegung reports, eingefroren über Golden-Tests).
@@ -183,11 +183,7 @@ function lineHeight(line: PlannedLine): number {
   }
 }
 
-function planPages(
-  table: ReportTable,
-  area: ReportContentArea,
-  perGroup: boolean,
-): PlannedPage[] {
+function planPages(table: ReportTable, area: ReportContentArea, perGroup: boolean): PlannedPage[] {
   const { language } = table;
   const continued = (title: string): string => reportText(language, 'page.continued', { title });
   const pages: PlannedPage[] = [];
@@ -564,3 +560,91 @@ export function layoutTemplateTable(
 
 /** `LayoutReportPages` für die M5-Arten (Standard: Klemmen-/Kabelplan je Gruppe eine Seite). */
 export const layoutReportPages: LayoutReportPages = (table, ctx) => layoutTemplateTable(table, ctx);
+
+/** Maße des Deckblatts (Versalhöhen und Zeilenabstand in 1/100 mm). */
+export const CoverSheetConstants = {
+  titleHeight: 900,
+  normalHeight: 450,
+  titleGap: 1_800,
+  normalGap: 1_100,
+  labelGap: 300,
+} as const;
+
+/**
+ * Deckblatt auf eine Seite setzen (`CoverSheetModel`, keine Tabelle): Felder untereinander ab
+ * `topPermille` der Zeichenbereichshöhe, Felder ohne Beschriftung mittig, mit Beschriftung Beschriftung
+ * rechtsbündig links und Wert linksbündig rechts der Mitte. Ohne Felder erscheint der Hinweistext.
+ * Kennung `<prefix>/1`, Titel `title`.
+ */
+export function layoutCoverSheet(
+  model: CoverSheetModel,
+  ctx: ReportLayoutContext,
+  options: {
+    readonly language: Language;
+    readonly topPermille: number;
+    readonly title: string;
+    readonly designationPrefix: string;
+  },
+): readonly ReportPageLayout[] {
+  const { settings } = ctx;
+  const template = resolveReportTemplate(ctx.state, settings);
+  const area = computeReportContentArea(
+    settings.pageFormat,
+    settings.orientation,
+    template.definition,
+  );
+  const C = CoverSheetConstants;
+  const graphics: ReportGraphic[] = [];
+  const centerX = area.x + Math.floor(area.width / 2);
+  const half = Math.floor(area.width / 2) - L.cellPadding;
+  const permille = Math.min(1000, Math.max(0, Math.trunc(options.topPermille)));
+  let y = area.y + Math.floor(((area.bottom - area.y) * permille) / 1000);
+  const text = (
+    x: number,
+    cy: number,
+    value: string,
+    height: number,
+    hAlign: TextHAlign,
+    available: number,
+  ): ReportGraphic =>
+    textGraphic(x, cy, value, height, hAlign, fitTextWidth(ctx.metrics, value, available, height));
+  if (model.fields.length === 0) {
+    graphics.push(
+      text(
+        centerX,
+        Math.floor((area.y + area.bottom) / 2),
+        reportText(options.language, 'page.empty'),
+        L.groupTitleTextHeight,
+        'center',
+        area.width - 2 * L.cellPadding,
+      ),
+    );
+  }
+  for (const f of model.fields) {
+    const height = f.emphasis === 'title' ? C.titleHeight : C.normalHeight;
+    const step = f.emphasis === 'title' ? C.titleGap : C.normalGap;
+    const cy = y + Math.floor(step / 2);
+    if (f.label === '') {
+      graphics.push(text(centerX, cy, f.value, height, 'center', area.width - 2 * L.cellPadding));
+    } else {
+      graphics.push(text(centerX - C.labelGap, cy, f.label, height, 'right', half - C.labelGap));
+      graphics.push(text(centerX + C.labelGap, cy, f.value, height, 'left', half - C.labelGap));
+    }
+    y += step;
+  }
+  return [
+    {
+      reportKind: 'coverSheet',
+      index: 1,
+      count: 1,
+      format: settings.pageFormat,
+      orientation: settings.orientation,
+      templateId: template.id,
+      title: options.title,
+      designation: `${options.designationPrefix}/1`,
+      functionNodeId: null,
+      locationNodeId: null,
+      graphics,
+    },
+  ];
+}

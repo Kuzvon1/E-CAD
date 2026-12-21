@@ -7,6 +7,10 @@ import type { DocumentSnapshot, EntityId } from '@ecad/core';
 export function replicate(base: DocumentSnapshot, copies: number): DocumentSnapshot {
   const fn = base.structureNodes.find((n) => n.aspect === 'function');
   if (fn === undefined) throw new Error('Funktion fehlt');
+  // Typ-Zuordnungen (Klemmen-/Kabeltyp) sind gemeinsam und bleiben einmal bestehen.
+  const sharedOwner = (k: string): boolean => k === 'terminalType' || k === 'cableType';
+  const baseAssignments = base.articleAssignments;
+  const ownAssignments = baseAssignments.filter((a) => !sharedOwner(a.owner.kind));
   const own = new Set<EntityId>([
     fn.id,
     ...base.pages.map((p) => p.id),
@@ -17,6 +21,7 @@ export function replicate(base: DocumentSnapshot, copies: number): DocumentSnaps
     ...base.terminalBridges.map((b) => b.id),
     ...base.cables.map((c) => c.id),
     ...base.cableCores.map((c) => c.id),
+    ...ownAssignments.map((a) => a.id),
   ]);
   const ownIds = [...own];
   const parts = {
@@ -29,6 +34,7 @@ export function replicate(base: DocumentSnapshot, copies: number): DocumentSnaps
     terminalBridges: base.terminalBridges,
     cables: base.cables,
     cableCores: base.cableCores,
+    articleAssignments: ownAssignments,
   };
   const template = JSON.stringify(parts);
   const out: { [K in keyof typeof parts]: (typeof parts)[K][number][] } = {
@@ -41,6 +47,7 @@ export function replicate(base: DocumentSnapshot, copies: number): DocumentSnaps
     terminalBridges: [],
     cables: [],
     cableCores: [],
+    articleAssignments: [],
   };
   for (let k = 0; k < copies; k++) {
     const map = new Map<string, string>();
@@ -69,6 +76,10 @@ export function replicate(base: DocumentSnapshot, copies: number): DocumentSnaps
     ...base,
     ...out,
     structureNodes: [...base.structureNodes.filter((n) => n.id !== fn.id), ...out.structureNodes],
+    articleAssignments: [
+      ...baseAssignments.filter((a) => sharedOwner(a.owner.kind)),
+      ...out.articleAssignments,
+    ],
     terminalBridges: out.terminalBridges.map((b) => ({ ...b, entryIds: [...b.entryIds].sort() })),
   };
 }

@@ -109,9 +109,9 @@ export const reportTextCatalog: ReportTextCatalog = {
     'groups.length': '{length} m',
     'groups.locations': '{a} – {b}',
     'sums.group': 'Summe',
-    'sums.total': 'Gesamt',
+    'sums.total': 'Summe',
     'sums.groupCurrency': 'Summe {currency}',
-    'sums.totalCurrency': 'Gesamt {currency}',
+    'sums.totalCurrency': 'Summe {currency}',
     'groups.noGroup': 'Ohne Zuordnung',
     'groups.hints': 'Hinweise',
 
@@ -262,9 +262,9 @@ export const reportTextCatalog: ReportTextCatalog = {
     'groups.length': '{length} m',
     'groups.locations': '{a} – {b}',
     'sums.group': 'Sum',
-    'sums.total': 'Total',
+    'sums.total': 'Sum',
     'sums.groupCurrency': 'Sum {currency}',
-    'sums.totalCurrency': 'Total {currency}',
+    'sums.totalCurrency': 'Sum {currency}',
     'groups.noGroup': 'Unassigned',
     'groups.hints': 'Notes',
 

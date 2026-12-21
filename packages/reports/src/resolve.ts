@@ -68,6 +68,14 @@ export interface ReportResolver {
   deviceText(d: Device, rel?: Structure): string;
   /** Ortskennzeichen (`+S1`) eines Ortsknotens, '' für `null`. */
   locationText(nodeId: EntityId | null): string;
+  /** Funktionskennzeichen (`=A1`) eines Funktionsknotens, '' für `null`. */
+  functionText(nodeId: EntityId | null): string;
+  /**
+   * Pfadreferenz der Hauptdarstellung eines Betriebsmittels relativ zu `rel` (`/1.3`), sonst der ersten
+   * Darstellung (Seitenbaum-Reihenfolge, dann Pfad); Leisten: erste Darstellung eines Eintrags; Kabel und
+   * Betriebsmittel ohne Darstellung: ''.
+   */
+  devicePath(device: Device, rel: Structure): string;
   coreOwner(coreId: EntityId | null): CoreOwner | null;
   /** Ziel nach `ReportTarget` für den Endpunkt `target` der Verbindung `c`. */
   target(c: DerivedConnection, target: ConnectionEndpoint, rel: Structure): ReportTarget;
@@ -221,21 +229,45 @@ export function createReportResolver(ctx: ReportBuildContext): ReportResolver {
     return { core, device: cable === undefined ? undefined : state.devices.get(cable.deviceId) };
   };
 
-  const locationTexts = new Map<EntityId, string>();
-  const locationText = (nodeId: EntityId | null): string => {
+  const aspectTexts = new Map<string, string>();
+  const aspectText = (aspect: 'function' | 'location', nodeId: EntityId | null): string => {
     if (nodeId === null) return '';
-    let s = locationTexts.get(nodeId);
+    const key = `${aspect}\u0000${nodeId}`;
+    let s = aspectTexts.get(key);
     if (s === undefined) {
       s = formatDesignation(
-        structureChainCodes(nodeId, state.structureNodes).map((code) => ({
-          aspect: 'location' as const,
-          code,
-        })),
+        structureChainCodes(nodeId, state.structureNodes).map((code) => ({ aspect, code })),
         state.settings.designationStyle,
       );
-      locationTexts.set(nodeId, s);
+      aspectTexts.set(key, s);
     }
     return s;
+  };
+  const locationText = (nodeId: EntityId | null): string => aspectText('location', nodeId);
+  const functionText = (nodeId: EntityId | null): string => aspectText('function', nodeId);
+
+  const deviceLocation = (device: Device): ReferenceLocation | null => {
+    const strip = state.getStripByDevice(device.id);
+    let best: ReferenceLocation | null = null;
+    if (strip !== undefined) {
+      for (const entryId of state.getStripEntryIds(strip.id)) {
+        for (const u of state.getStripEntryUsage(entryId)) {
+          const loc = locationOf(u.objectId);
+          if (loc !== null && (best === null || compareLocations(loc, best) < 0)) best = loc;
+        }
+      }
+      return best;
+    }
+    let main: ReferenceLocation | null = null;
+    for (const id of state.getDeviceObjectIds(device.id)) {
+      const o = state.pageObjects.get(id);
+      if (o?.kind !== 'symbol') continue;
+      const loc = locationOf(id);
+      if (loc === null) continue;
+      if (o.role === 'main' && (main === null || compareLocations(loc, main) < 0)) main = loc;
+      if (best === null || compareLocations(loc, best) < 0) best = loc;
+    }
+    return main ?? best;
   };
 
   return {
@@ -251,6 +283,8 @@ export function createReportResolver(ctx: ReportBuildContext): ReportResolver {
         : '',
     deviceText,
     locationText,
+    functionText,
+    devicePath: (device, rel) => pathText(deviceLocation(device), rel),
     coreOwner,
     target: (c, target, rel): ReportTarget => {
       const owner = coreOwner(c.cableCoreId);
