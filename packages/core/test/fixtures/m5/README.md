@@ -24,7 +24,7 @@ in reports (T9-1): `reportTableToCsv(formatReportTable(build…Plan(Beispielproj
 - **Ebene** bei Klemmen und Pins immer ausgeschrieben (`1`), bei Zubehör leer. **Typ**: Name des
   Klemmentyps; Pins und Zubehör leer.
 - **Ziele**: Anschlussreferenz mit Kennzeichenmodus `differing` relativ zur Struktur (=, +) der Leiste bzw.
-  des Kabels; Klemmen als Klemmenreferenz (`-X3:5`, Ebene > 1 als `-X3:5.2`, ADR 0028/terminals.ts);
+  des Kabels; Klemmen als Klemmenreferenz (Mehrstockklemmen immer mit Ebene, `-X3:5.1`/`-X3:5.2`, einstöckig `-X3:6`; ADR 0028 Nachtrag M6, rules `formatStripEntryLevelName`);
   Potenzialverbinder als Potenzialname. Mehrere Ziele einer Seite natürlich sortiert, mit `, ` getrennt.
   Auch das Kabelkennzeichen in „Kabel extern“ ist `differing` (bei `-X10` in `+M1` also `+S1-W3`).
 - **Seite intern/extern** (ADR 0030, rules `classifyTerminalSide`): über Kabelader → extern; Ziel-Gerät an
@@ -50,7 +50,7 @@ Wn = Leitung Nr. n aus der Tabelle „Leitungen“ im Plan; „oben“ = `c1`, �
 ### `=A1+M1-X10` (Steckverbinder, Ort +M1, „Sensor -B1“)
 | Zeile | Herleitung |
 |---|---|
-| Pos. 1 Pin 1 | Buchse: W37 von -X3:5 Ebene 1 über -W3 BN → extern `+S1-W3`/`BN`/`+S1-X3:5` (Kabelader). Stift: W42 zu -B1:1, -B1 in +M1 = Ort der Leiste → intern `-B1:1`. Darstellung Buchse/Stift 2/4 → `+S1/2.4` (Seiten liegen in +S1). |
+| Pos. 1 Pin 1 | Buchse: W37 von -X3:5 Ebene 1 über -W3 BN → extern `+S1-W3`/`BN`/`+S1-X3:5.1` (Kabelader). Stift: W42 zu -B1:1, -B1 in +M1 = Ort der Leiste → intern `-B1:1`. Darstellung Buchse/Stift 2/4 → `+S1/2.4` (Seiten liegen in +S1). |
 | Pos. 2 Pin 2 | Reserve: keine Darstellung, keine Leitung → alles leer. |
 | Pos. 3 Pin 3 | W38 von -X3:5 Ebene 2 über -W3 BU → extern `+S1-X3:5.2`; W43 → intern `-B1:3`; 2/4. |
 | Pos. 4 Pin 4 | W39 zu -X3:6 über -W3 BK → extern `+S1-X3:6`; W44 → intern `-B1:4`; Darstellungen 2/5. |
@@ -103,7 +103,7 @@ Wn = Leitung Nr. n aus der Tabelle „Leitungen“ im Plan; „oben“ = `c1`, �
 | -W2 4 | keine Leitung → `Reserve`, Seiten leer, Querschnitt 0,75 bleibt. |
 | -W2 SH | Schirm ohne Leitung → Querschnitt leer, Bemerkung `Schirm (nicht aufgelegt)`. |
 | Warnzeile -W2 | `Schirm nicht aufgelegt` (Warnung des Kabels, am Gruppenende). |
-| -W3 BN | W37: -X3:5 Ebene 1 ↔ -X10:1 Buchse → Seite A `-X3:5`, Seite B `+M1-X10:1`. Querschnitt 0,34. |
+| -W3 BN | W37: -X3:5 Ebene 1 ↔ -X10:1 Buchse → Seite A `-X3:5.1`, Seite B `+M1-X10:1`. Querschnitt 0,34. |
 | -W3 BU | W38: -X3:5 Ebene 2 ↔ -X10:3 → `-X3:5.2`. |
 | -W3 BK | W39: -X10:4 ↔ -X3:6 (Zeichenrichtung egal) → Seite A `-X3:6`. |
 
@@ -116,9 +116,15 @@ Wn = Leitung Nr. n aus der Tabelle „Leitungen“ im Plan; „oben“ = `c1`, �
 ## Offene Lesarten (bei Abweichung zuerst hier prüfen)
 1. Sortierung der Leisten nach vollständigem Kennzeichen (`-X10` vorn). Wird nur nach Produktkennzeichen
    sortiert, wandert `-X10` ans Ende.
-2. Klemmenreferenz Ebene 1 ohne Suffix (`-X3:5`), Ebene 2 `-X3:5.2` (Contract `FormatStripPinReference`).
-   Plan T4-3 schreibt informell `-X3:5.1`.
+2. Klemmenreferenz: seit M6 (N3, Anwenderentscheidung 2026-12-21) bei Mehrstockklemmen immer mit Ebene (`-X3:5.1`, `-X3:5.2`), einstöckig ohne Suffix. Bis M5 galt Ebene 1 ohne Suffix (`-X3:5`).
 3. Bemerkung der Reserveklemmen leer (Beschreibung ''), kein berechnetes „Reserve“ im Klemmenplan.
 4. Warnzeile am Ende der Kabelgruppe.
 5. Potenzialverbinder gelten als intern (ADR 0030 Regel 3) – deshalb steht die Einspeisung `L1` bei -X1
    unter „Ziel intern“.
+
+## Nachtrag M6 (N3, Aufgabe T2)
+Anwenderentscheidung 2026-12-21 (ADR 0028 Nachtrag M6): Bei Mehrstockklemmen steht die Ebene immer im
+Klemmenverweis, auch Ebene 1. Geändert wurden genau zwei Zellen, jeweils `5` → `5.1` an der
+Doppelstockklemme -X3:5: Klemmenplan `=A1+M1-X10` Pos. 1 „Ziel extern“ (`+S1-X3:5.1`) und Kabelplan
+-W3 Ader BN „Seite A“ (`-X3:5.1`). Die Spalten „Klemme“ (`5`) und „Ebene“ (`1`) bleiben unverändert, ebenso
+alle einstöckigen Klemmen (`-X3:6`, `-X2:1` …). Die Brücke B1 steht in der Spalte „Brücke“, nicht als Ziel.
