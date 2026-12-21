@@ -42,6 +42,7 @@ import {
   type DeviceAssignment,
   type EcadError,
   type EcadRendererApiM3,
+  type EcadRendererApiM6,
   type EcadReportTemplateApi,
   type ProjectSearchHit,
   type ReportTemplateBody,
@@ -97,6 +98,8 @@ import { ContextMenu, type ContextMenuItem } from './ui/ContextMenu';
 import { PanelTabs } from './ui/PanelTabs';
 import { useLatest } from './ui/useLatest';
 import { useProjectState, useSettingsChanged } from './useProjectState';
+import { ArticleHost } from './articles/ArticleHost';
+import { ownersFromSelection } from './articles/ownersFromSelection';
 import { ReportWindow, hasReportApi } from './reports/ReportWindow';
 import { ReportDefinitionsWindow } from './reports/ReportDefinitionsWindow';
 import { ReportPageViewer } from './reports/ReportPageViewer';
@@ -1964,6 +1967,17 @@ export function App({ api }: AppProps) {
         }}
       />
       {renderDialog()}
+      {/* M6 T10: Artikelfenster (abonnieren die Artikel-Menübefehle selbst) */}
+      {'articles' in api ? (
+        <ArticleHost
+          api={api as EcadRendererApiM6}
+          adapter={adapter}
+          selectedOwners={() =>
+            ownersFromSelection(adapter.state, controller?.getSelectionIds() ?? [])
+          }
+          onError={showError}
+        />
+      ) : null}
       {/* M5 T11: Berichtsfenster (abonniert showReports/exportReportPdf/exportReportCsv selbst) */}
       <ReportWindow
         api={api}

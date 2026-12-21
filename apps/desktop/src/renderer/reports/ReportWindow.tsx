@@ -45,7 +45,7 @@ export function isReportMenuCommand(command: string): command is ReportMenuComma
 export interface ReportWindowProps {
   /**
    * `window.ecad`. Typ der App bis zur Umstellung auf `EcadDesktopApi` noch `EcadRendererApiM3`; fehlen
-   * `reports`/`reportPreferences` (Tests mit Attrappen), bleibt der Export gesperrt.
+   * `reports`/`setCsvDialect` (Tests mit Attrappen), bleibt der Export gesperrt.
    */
   readonly api: EcadRendererApiM3 | EcadDesktopApi;
   readonly adapter: ReportDocumentSource & {
@@ -58,7 +58,7 @@ export interface ReportWindowProps {
 }
 
 export function hasReportApi(api: EcadRendererApiM3 | EcadDesktopApi): api is EcadDesktopApi {
-  return 'reports' in api && 'reportPreferences' in api;
+  return 'reports' in api && 'setCsvDialect' in api;
 }
 
 export { hashText };
@@ -178,7 +178,7 @@ export function ReportWindow({
       setPageIndex(0);
       setFitSignal((n) => n + 1);
       if (hasReportApi(api)) {
-        void api.reportPreferences.get().then((r) => {
+        void api.settings.get().then((r) => {
           if (r.ok) setDialect(r.value.csvDialect);
         });
       }
@@ -229,7 +229,7 @@ export function ReportWindow({
   const changeDialect = (next: CsvDialect): void => {
     setDialect(next);
     if (!hasReportApi(api)) return;
-    void api.reportPreferences.set({ csvDialect: next }).then((r) => {
+    void api.setCsvDialect(next).then((r) => {
       if (!r.ok) onError(r.error);
     });
   };

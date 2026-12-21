@@ -1,5 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron';
 import {
+  ArticleIpcInvokeChannels,
   DocumentIpcEventChannels,
   DocumentIpcInvokeChannels,
   DocumentIpcSendChannels,
@@ -11,6 +12,9 @@ import {
   SymbolIpcInvokeChannels,
   WiringIpcInvokeChannels,
   type AppSettings,
+  type CsvDialect,
+  type EcadArticleApi,
+  type EcadReportTemplateApi,
   type DocumentResetEvent,
   type EcadDocumentApi,
   type EcadNetlistApi,
@@ -24,11 +28,7 @@ import {
   type ProjectState,
   type Unsubscribe,
 } from '@ecad/core/contracts';
-import {
-  ReportPreferencesIpcInvokeChannels,
-  type EcadDesktopApi,
-  type EcadReportPreferencesApi,
-} from '../shared/reportPreferences';
+import type { EcadDesktopApi } from '../shared/reportPreferences';
 
 /** Registriert einen Listener für ein Main→Renderer-Event; das Electron-Event-Objekt wird nicht durchgereicht. */
 // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- T verknüpft nur Listener und Event-Payload
@@ -108,9 +108,25 @@ const reports: EcadReportApi = {
   exportCsv: (request) => ipcRenderer.invoke(ReportIpcInvokeChannels.exportCsv, request),
 };
 
-const reportPreferences: EcadReportPreferencesApi = {
-  get: () => ipcRenderer.invoke(ReportPreferencesIpcInvokeChannels.get),
-  set: (preferences) => ipcRenderer.invoke(ReportPreferencesIpcInvokeChannels.set, preferences),
+const articles: EcadArticleApi = {
+  libraryInfo: () => ipcRenderer.invoke(ArticleIpcInvokeChannels.libraryInfo),
+  search: (query) => ipcRenderer.invoke(ArticleIpcInvokeChannels.search, query),
+  getByKeys: (keys) => ipcRenderer.invoke(ArticleIpcInvokeChannels.getByKeys, { keys }),
+  upsert: (records, mode) => ipcRenderer.invoke(ArticleIpcInvokeChannels.upsert, { records, mode }),
+  deleteByKeys: (keys) => ipcRenderer.invoke(ArticleIpcInvokeChannels.deleteByKeys, { keys }),
+  listFacets: () => ipcRenderer.invoke(ArticleIpcInvokeChannels.listFacets),
+  chooseLibrary: (mode) => ipcRenderer.invoke(ArticleIpcInvokeChannels.chooseLibrary, { mode }),
+  importOpen: () => ipcRenderer.invoke(ArticleIpcInvokeChannels.importOpen),
+  importPreview: (request) => ipcRenderer.invoke(ArticleIpcInvokeChannels.importPreview, request),
+  importApply: (request) => ipcRenderer.invoke(ArticleIpcInvokeChannels.importApply, request),
+  importDiscard: (token) => ipcRenderer.invoke(ArticleIpcInvokeChannels.importDiscard, { token }),
+  openDatasheet: (url) => ipcRenderer.invoke(ArticleIpcInvokeChannels.openDatasheet, { url }),
+};
+
+const reportTemplates: EcadReportTemplateApi = {
+  importFile: () => ipcRenderer.invoke(ArticleIpcInvokeChannels.importReportTemplate),
+  exportFile: (file, suggestedName) =>
+    ipcRenderer.invoke(ArticleIpcInvokeChannels.exportReportTemplate, { file, suggestedName }),
 };
 
 const api: EcadDesktopApi = Object.freeze({
@@ -121,7 +137,10 @@ const api: EcadDesktopApi = Object.freeze({
   symbolLibrary: Object.freeze(symbolLibrary),
   netlist: Object.freeze(netlist),
   reports: Object.freeze(reports),
-  reportPreferences: Object.freeze(reportPreferences),
+  articles: Object.freeze(articles),
+  reportTemplates: Object.freeze(reportTemplates),
+  setCsvDialect: (csvDialect: CsvDialect) =>
+    ipcRenderer.invoke(ArticleIpcInvokeChannels.setCsvDialect, { csvDialect }),
 });
 
 contextBridge.exposeInMainWorld(RendererApiKey, api);

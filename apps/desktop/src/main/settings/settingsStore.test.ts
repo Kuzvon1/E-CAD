@@ -1,6 +1,6 @@
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createLogger, createMemorySink } from '../logging/logger';
 import { createSettingsStore } from './settingsStore';
@@ -16,14 +16,16 @@ afterEach(() => {
   for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
 });
 
+const defaults = { csvDialect: 'excelDe', articleLibraryPath: null } as const;
+
 describe('settingsStore', () => {
   it('Standard ist Deutsch, wenn keine Datei existiert', () => {
-    expect(createSettingsStore(file(), logger()).get()).toEqual({ language: 'de' });
+    expect(createSettingsStore(file(), logger()).get()).toEqual({ language: 'de', ...defaults });
   });
   it('speichert die Sprache und lädt sie in einer neuen Instanz', () => {
     const path = file();
     createSettingsStore(path, logger()).setLanguage('en');
-    expect(createSettingsStore(path, logger()).get()).toEqual({ language: 'en' });
+    expect(createSettingsStore(path, logger()).get()).toEqual({ language: 'en', ...defaults });
     expect(JSON.parse(readFileSync(path, 'utf8'))).toEqual({ language: 'en' });
   });
   it('fällt bei defekten oder ungültigen Dateien auf Deutsch zurück', () => {
@@ -34,26 +36,45 @@ describe('settingsStore', () => {
     writeFileSync(path, '{"language":"fr"}');
     expect(createSettingsStore(path, logger()).get().language).toBe('de');
   });
-  it('CSV-Dialekt: Standard excelDe, gespeichert neben der Sprache, unbekannter Wert → Standard', () => {
+  it('CSV-Dialekt: Standard excelDe, Teil von AppSettings, unbekannter Wert → Standard', () => {
     const path = file();
-    expect(createSettingsStore(path, logger()).getReportPreferences()).toEqual({
-      csvDialect: 'excelDe',
-    });
     const store = createSettingsStore(path, logger());
     store.setLanguage('en');
-    expect(store.setReportPreferences({ csvDialect: 'rfc4180' })).toEqual({
+    expect(store.setCsvDialect('rfc4180')).toEqual({
+      language: 'en',
       csvDialect: 'rfc4180',
+      articleLibraryPath: null,
     });
     const reloaded = createSettingsStore(path, logger());
-    expect(reloaded.get()).toEqual({ language: 'en' });
-    expect(reloaded.getReportPreferences()).toEqual({ csvDialect: 'rfc4180' });
+    expect(reloaded.get().csvDialect).toBe('rfc4180');
     expect(JSON.parse(readFileSync(path, 'utf8'))).toEqual({
       language: 'en',
       csvDialect: 'rfc4180',
     });
     writeFileSync(path, '{"language":"en","csvDialect":"tsv"}');
-    const tolerant = createSettingsStore(path, logger());
-    expect(tolerant.get()).toEqual({ language: 'en' });
-    expect(tolerant.getReportPreferences()).toEqual({ csvDialect: 'excelDe' });
+    expect(createSettingsStore(path, logger()).get()).toEqual({ language: 'en', ...defaults });
+  });
+  it('Einstellungsdatei aus M5 (nur language + csvDialect) bleibt gültig, der Dialekt bleibt', () => {
+    const path = file();
+    createSettingsStore(path, logger()).setLanguage('de');
+    writeFileSync(path, '{"language":"de","csvDialect":"rfc4180"}');
+    expect(createSettingsStore(path, logger()).get()).toEqual({
+      language: 'de',
+      csvDialect: 'rfc4180',
+      articleLibraryPath: null,
+    });
+  });
+  it('Stammpfad: speichern, laden, zurücksetzen; relative oder ungültige Pfade → Standard', () => {
+    const path = file();
+    const abs = resolve(tmpdir(), 'x', 'articles.ecadparts');
+    const store = createSettingsStore(path, logger());
+    expect(store.setArticleLibraryPath(abs).articleLibraryPath).toBe(abs);
+    expect(createSettingsStore(path, logger()).get().articleLibraryPath).toBe(abs);
+    expect(store.setArticleLibraryPath(null).articleLibraryPath).toBeNull();
+    expect(JSON.parse(readFileSync(path, 'utf8'))).toEqual({ language: 'de' });
+    writeFileSync(path, '{"language":"de","articleLibraryPath":"relativ/pfad"}');
+    expect(createSettingsStore(path, logger()).get().articleLibraryPath).toBeNull();
+    writeFileSync(path, '{"language":"de","articleLibraryPath":42}');
+    expect(createSettingsStore(path, logger()).get().articleLibraryPath).toBeNull();
   });
 });

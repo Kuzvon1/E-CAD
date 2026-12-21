@@ -1,5 +1,9 @@
 import { dialog, type BrowserWindow, type MessageBoxOptions } from 'electron';
 import type { EcadError } from '@ecad/core/contracts';
+import type { ArticleImportDialogs } from './articles/articleImport';
+import type { ArticleLibraryDialogs } from './articles/articleLibraryService';
+import type { DatasheetDialogs } from './articles/openDatasheet';
+import type { ReportTemplateFileDialogs } from './articles/reportTemplateFiles';
 import type { MainI18n } from './i18n/mainI18n';
 import type { NetlistFileDialogs } from './netlistFiles';
 import type { Dialogs, UnsavedChoice } from './project/ProjectController';
@@ -18,7 +22,11 @@ export function createElectronDialogs(
   TitleBlockFileDialogs &
   SymbolLibraryFileDialogs &
   NetlistFileDialogs &
-  ReportFileDialogs {
+  ReportFileDialogs &
+  ArticleLibraryDialogs &
+  ArticleImportDialogs &
+  DatasheetDialogs &
+  ReportTemplateFileDialogs {
   const t = i18n.t;
   const openDialog = async (options: Electron.OpenDialogOptions): Promise<string | null> => {
     const win = getWindow();
@@ -152,6 +160,59 @@ export function createElectronDialogs(
         defaultPath: suggestedFileName,
         filters: [{ name: t('reports.dialog.filterCsv'), extensions: ['csv'] }],
       });
+    },
+    pickArticleLibraryOpenPath() {
+      return openDialog({
+        title: t('articles.dialog.libraryOpenTitle'),
+        properties: ['openFile'],
+        filters: [{ name: t('articles.dialog.filterLibrary'), extensions: ['ecadparts'] }],
+      });
+    },
+    pickArticleLibraryCreatePath(suggestedFileName) {
+      return saveDialog({
+        title: t('articles.dialog.libraryCreateTitle'),
+        defaultPath: suggestedFileName,
+        filters: [{ name: t('articles.dialog.filterLibrary'), extensions: ['ecadparts'] }],
+      });
+    },
+    pickArticleImportPath() {
+      return openDialog({
+        title: t('articles.dialog.importTitle'),
+        properties: ['openFile'],
+        filters: [
+          {
+            name: t('articles.dialog.filterTables'),
+            extensions: ['csv', 'txt', 'tsv', 'xlsx', 'xlsm'],
+          },
+        ],
+      });
+    },
+    pickReportTemplateImportPath() {
+      return openDialog({
+        title: t('articles.dialog.templateImportTitle'),
+        properties: ['openFile'],
+        filters: [{ name: t('articles.dialog.filterTemplate'), extensions: ['json'] }],
+      });
+    },
+    pickReportTemplateExportPath(suggestedFileName) {
+      return saveDialog({
+        title: t('articles.dialog.templateExportTitle'),
+        defaultPath: suggestedFileName,
+        filters: [{ name: t('articles.dialog.filterTemplate'), extensions: ['json'] }],
+      });
+    },
+    async confirmOpenDatasheet(host, url) {
+      const { response } = await box({
+        type: 'question',
+        title: t('articles.dialog.datasheetTitle'),
+        message: t('articles.dialog.datasheetMessage', { host }),
+        detail: url,
+        buttons: [t('articles.dialog.datasheetOpen'), t('articles.dialog.datasheetCancel')],
+        defaultId: 1,
+        cancelId: 1,
+        noLink: true,
+      });
+      return response === 0;
     },
     async showError(error: EcadError) {
       await box({
