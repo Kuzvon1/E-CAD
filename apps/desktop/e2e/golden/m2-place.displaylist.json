@@ -1073,6 +1073,7 @@
         "objectId": "<id>"
       },
       "layerId": "00000000-0000-4000-8000-000000000111",
+      "role": "crossReference",
       "bounds": {
         "minX": 8591,
         "minY": 11604,
@@ -1215,6 +1216,7 @@
         "objectId": "<id>"
       },
       "layerId": "00000000-0000-4000-8000-000000000111",
+      "role": "crossReference",
       "bounds": {
         "minX": 17250,
         "minY": 10200,
