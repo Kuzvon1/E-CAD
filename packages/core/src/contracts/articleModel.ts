@@ -24,7 +24,7 @@ import type { ReportDefinition, ReportSection, ReportTemplate } from './reportTe
  *   document.ts  – `ProjectSettings` um `readonly articles: ArticleSettings`, `DefaultProjectSettings` um
  *                  `articles: DefaultArticleSettings`; `DocumentSnapshot` erweitert `ArticleSnapshotExtension`.
  *   In packages/render, packages/reports und apps/desktop nur Platzhalterfälle (`// M6: T<n>`) und
- *   Pflicht-i18n (z. B. `inspector.title`-Gruppen), keine Funktion.
+ *   Pflicht-i18n (z. B. Gruppe inspector.title), keine Funktion.
  *
  * T5 (reports-bom), NACH dem Merge von T1, in einem Schritt mit Katalog/Spalten:
  *   reports.ts   – `ReportKinds` um `...ArticleReportKinds`, `ReportColumnKeys` um die Einträge aus
