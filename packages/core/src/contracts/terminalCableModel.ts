@@ -157,7 +157,11 @@ export const TerminalCableRuleCategories = ['terminal', 'cable'] as const;
  * - `terminal.notInStrip` (info): Klemmen-, Stift- oder Buchsensymbol ohne Leistenzuordnung. Ziel: Instanz.
  * - `terminal.withoutRepresentation` (info): Klemme/Pin ohne Darstellung (Reserve) – nur gemeldet, wenn
  *   sie verbrückt ist (Brücke auf eine nicht gezeichnete Klemme). Ziel: Leiste (Device-Darstellungen).
- * - `cable.coreUsedTwice` (warning): eine Ader trägt zwei oder mehr verschiedene Verbindungen. Ziele: Leitungen.
+ * - `cable.coreUsedTwice` (warning): die Leitungen einer Ader liegen in zwei oder mehr verschiedenen
+ *   Leitungskomponenten (über Knoten und gepaarte Unterbrechungsstellen zusammenhängende Leitungen, ADR 0030
+ *   Schritt 1). Gezählt werden Komponenten, nicht abgeleitete Verbindungen: Eine Komponente mit mehr als zwei
+ *   Endpunkten (T-Abzweig) zerfällt nach der Kettenregel in mehrere Verbindungen und wird nicht gemeldet.
+ *   Ziele: Leitungen.
  * - `cable.coreConflict` (warning): eine Verbindung läuft über Leitungen mit verschiedenen Adern. Ziele: Leitungen.
  * - `cable.crossSectionMismatch` (warning): Querschnitt der Leitung gesetzt und ungleich dem der Ader.
  * - `cable.colorMismatch` (info): Farbe der Leitung gesetzt und ungleich der Aderfarbe.
