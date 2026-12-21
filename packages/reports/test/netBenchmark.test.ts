@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import {
   applyChangeSet,
   computeConnections,
@@ -74,46 +74,62 @@ async function incrementalRenameMs(state: DocumentState, budget: number): Promis
   return ms;
 }
 
+/** Großes Projekt + Messreihen brauchen bei voller Parallelauslastung länger als das Standard-Timeout. */
+const TIMEOUT_MS = 90_000;
+
 describe('Netzberechnung mit vielen Klemmenleisten (T12)', () => {
-  it(`vollständig: ${String(COPIES * 4)} Leisten, ${String(COPIES * 44)} Leitungen im Budget von M3/T4`, async () => {
-    const state: DocumentState = stateOf(replicate(buildGoldenTerminalCableDocument(), COPIES));
-    let wires = 0;
-    for (const o of state.pageObjects.values()) if (o.kind === 'wire') wires++;
-    expect(state.terminalStrips.size).toBe(COPIES * 4);
-    expect(wires).toBe(COPIES * 44);
+  let big: DocumentState;
+  beforeAll(() => {
+    big = stateOf(replicate(buildGoldenTerminalCableDocument(), COPIES));
+  }, TIMEOUT_MS);
 
-    const connectivity = computeConnectivity(state);
-    const connections = computeConnections(state, connectivity);
-    expect(connections.connections).toHaveLength(COPIES * 45);
+  it(
+    `vollständig: ${String(COPIES * 4)} Leisten, ${String(COPIES * 44)} Leitungen im Budget von M3/T4`,
+    async () => {
+      const state = big;
+      let wires = 0;
+      for (const o of state.pageObjects.values()) if (o.kind === 'wire') wires++;
+      expect(state.terminalStrips.size).toBe(COPIES * 4);
+      expect(wires).toBe(COPIES * 44);
 
-    const full = await bestMedianMs(7, 5, ConnectivityPerformanceBudget.fullComputeMs, () => {
-      computeConnectivity(state);
-    });
-    const conn = await bestMedianMs(7, 5, ConnectionPerformanceBudget.fullComputeMs, () => {
-      computeConnections(state, connectivity);
-    });
-    // Nur gemessen: das Inkrementell-Budget gilt für 100 Seiten (M3); hier 456 Seiten, siehe Übergabe T12.
-    const incremental = await incrementalRenameMs(state, Number.POSITIVE_INFINITY);
-    if (process.env['ECAD_BENCH_LOG'] !== undefined) {
-      console.log(
-        `Netze mit ${String(COPIES * 4)} Leisten, ${String(state.pages.size)} Seiten, ${String(wires)} Leitungen: ` +
-          `vollständig ${full.toFixed(1)} ms, Verbindungen ${conn.toFixed(1)} ms, ` +
-          `inkrementell (Klemme umbenannt) ${incremental.toFixed(2)} ms`,
-      );
-    }
-    expect(full).toBeLessThanOrEqual(ConnectivityPerformanceBudget.fullComputeMs);
-    expect(conn).toBeLessThanOrEqual(ConnectionPerformanceBudget.fullComputeMs);
-  });
+      const connectivity = computeConnectivity(state);
+      const connections = computeConnections(state, connectivity);
+      expect(connections.connections).toHaveLength(COPIES * 45);
 
-  it('inkrementell: Klemme umbenennen bei 100 Seiten (wie M3) ≤ incrementalMs', async () => {
-    const state = stateOf(replicate(buildGoldenTerminalCableDocument(), 50));
-    expect(state.pages.size).toBe(100);
-    const ms = await incrementalRenameMs(state, ConnectivityPerformanceBudget.incrementalMs);
-    if (process.env['ECAD_BENCH_LOG'] !== undefined) {
-      console.log(
-        `Netze 200 Leisten, 100 Seiten: inkrementell (Klemme umbenannt) ${ms.toFixed(2)} ms`,
-      );
-    }
-    expect(ms).toBeLessThanOrEqual(ConnectivityPerformanceBudget.incrementalMs);
-  });
+      const full = await bestMedianMs(7, 5, ConnectivityPerformanceBudget.fullComputeMs, () => {
+        computeConnectivity(state);
+      });
+      const conn = await bestMedianMs(7, 5, ConnectionPerformanceBudget.fullComputeMs, () => {
+        computeConnections(state, connectivity);
+      });
+      // Nur gemessen: das Inkrementell-Budget gilt für 100 Seiten (M3); hier 456 Seiten, siehe Übergabe T12.
+      const incremental = await incrementalRenameMs(state, Number.POSITIVE_INFINITY);
+      if (process.env['ECAD_BENCH_LOG'] !== undefined) {
+        console.log(
+          `Netze mit ${String(COPIES * 4)} Leisten, ${String(state.pages.size)} Seiten, ${String(wires)} Leitungen: ` +
+            `vollständig ${full.toFixed(1)} ms, Verbindungen ${conn.toFixed(1)} ms, ` +
+            `inkrementell (Klemme umbenannt) ${incremental.toFixed(2)} ms`,
+        );
+      }
+      expect(full).toBeLessThanOrEqual(ConnectivityPerformanceBudget.fullComputeMs);
+      expect(conn).toBeLessThanOrEqual(ConnectionPerformanceBudget.fullComputeMs);
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'inkrementell: Klemme umbenennen bei 100 Seiten (wie M3) ≤ incrementalMs',
+    async () => {
+      const state = stateOf(replicate(buildGoldenTerminalCableDocument(), 50));
+      expect(state.pages.size).toBe(100);
+      const ms = await incrementalRenameMs(state, ConnectivityPerformanceBudget.incrementalMs);
+      if (process.env['ECAD_BENCH_LOG'] !== undefined) {
+        console.log(
+          `Netze 200 Leisten, 100 Seiten: inkrementell (Klemme umbenannt) ${ms.toFixed(2)} ms`,
+        );
+      }
+      expect(ms).toBeLessThanOrEqual(ConnectivityPerformanceBudget.incrementalMs);
+    },
+    TIMEOUT_MS,
+  );
 });
