@@ -6,6 +6,7 @@ import type { StripPinRef } from '../contracts/terminals';
 import type { WireEnd } from '../contracts/wiring';
 import { resolveBridgedConnections, resolvePotentialPaths } from '../rules/connectivityRules';
 import { transformSymbolPoint } from '../symbols/transform';
+import { stripSideOf } from './strip';
 
 /**
  * Seitenlokaler Teil der Netzberechnung (ADR 0019): Zusammenhangskomponenten einer Seite über
@@ -32,6 +33,8 @@ export interface LocalPin {
   readonly position: Point;
   /** Leistenzuordnung (Klemme/Pin + Ebene) oder `null` (ADR 0028). */
   readonly strip: StripPinRef | null;
+  /** Seite innerhalb der (Eintrag, Ebene), `''` ohne Trennung (siehe `stripSideOf`, M5 Review B1). */
+  readonly stripSide: string;
 }
 
 /**
@@ -149,6 +152,7 @@ export function computePageGraph(state: DocumentState, pageId: EntityId): PageGr
             symbol: def.key,
             position: transformSymbolPoint(c.position, placement),
             strip: o.stripAssignments?.[c.id] ?? null,
+            stripSide: stripSideOf(def, o.stripAssignments, c.id),
           };
           pins.push(pin);
           addNode(pin.key, 'pin', pin, null);

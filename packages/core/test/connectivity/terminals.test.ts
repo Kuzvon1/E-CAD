@@ -3,6 +3,7 @@ import type {
   DocumentState,
   EntityChange,
   Net,
+  ProjectSymbol,
   StripEntry,
   SymbolInstanceObject,
 } from '../../src/index';
@@ -217,5 +218,122 @@ describe('Netze mit Klemmen, Stift/Buchse und Brücken (T4-1)', () => {
           `${c.kind} ${connectionEndpointKey(st, c.from)} ${connectionEndpointKey(st, c.to)} ${String(c.crossSection)}`,
       );
     expect(rows(other)).toEqual(rows(base));
+  });
+
+  it('erste Darstellung ohne Koordinaten: Stiftleiste über die Buchse schieben ändert die Netzliste nicht', () => {
+    const changes: EntityChange[] = [];
+    for (const o of stripInstances(base, 'X10')) {
+      const key = base.projectSymbols.get(o.symbolId)?.definition.key;
+      if (key !== 'plug.pin' && key !== 'socket.pin') continue;
+      // Stifte nach oben über die Buchsen, Buchsen nach unten und seitlich versetzt.
+      const after: SymbolInstanceObject =
+        key === 'plug.pin'
+          ? { ...o, position: { x: o.position.x, y: o.position.y - 6_000 } }
+          : { ...o, position: { x: o.position.x + 400, y: o.position.y + 6_000 } };
+      changes.push({ kind: 'pageObject', id: o.id, before: o, after });
+    }
+    expect(changes).toHaveLength(6);
+    const next = applyChangeSet(base, { changes });
+    if (!next.ok) throw new Error(JSON.stringify(next.error));
+    expect(serializeNetlist(netlistOf(next.value))).toBe(foerderbandNetlistText);
+    // Feste Präferenz über den Symbolschlüssel: gemeinsamer Knoten zeigt `plug.pin`.
+    const x10 = netlistOf(next.value)
+      .nets.flatMap((n) => n.nodes)
+      .filter((x) => x.device === '=A1+M1-X10');
+    expect(x10.map((x) => x.symbol)).toEqual(['plug.pin', 'plug.pin', 'plug.pin']);
+  });
+});
+
+describe('Sicherungsklemme in einer Leiste (M5 Review B1)', () => {
+  const FUSE_SYMBOL = '00000000-0000-4000-8000-0000000b0101';
+  const COPY = '00000000-0000-4000-8000-0000000b0102';
+
+  /** -X1:1 als Sicherungsklemme (Durchgang statt Brücke), dazu eine zweite Darstellung ohne Leitung. */
+  function withFuse(assigned: boolean): { state: DocumentState; rep: SymbolInstanceObject } {
+    const e1 = entry(base, 'X1', '1');
+    const rep = stripInstances(base, 'X1').find(
+      (o) => o.stripAssignments?.['c1']?.entryId === e1.id,
+    );
+    if (rep === undefined) throw new Error('keine Darstellung');
+    const terminal = def(base.projectSymbols.get(rep.symbolId));
+    const fuse: ProjectSymbol = {
+      ...terminal,
+      id: FUSE_SYMBOL,
+      definition: { ...terminal.definition, key: 'terminal.fuse', functionKind: 'terminalFuse' },
+    };
+    // Lose Sicherungsklemme: dasselbe Symbol ohne Leistenzuordnung.
+    const { stripAssignments, ...loose } = rep;
+    const changed: SymbolInstanceObject = assigned
+      ? { ...rep, symbolId: fuse.id, stripAssignments: def(stripAssignments) }
+      : { ...loose, symbolId: fuse.id };
+    const changes: EntityChange[] = [
+      { kind: 'projectSymbol', id: fuse.id, before: null, after: fuse },
+      { kind: 'pageObject', id: rep.id, before: rep, after: changed },
+    ];
+    if (assigned) {
+      const copy: SymbolInstanceObject = {
+        ...changed,
+        id: COPY,
+        pageId: golden.ids.pages[1],
+        position: { x: 30_000, y: 20_000 },
+        z: 50_000,
+      };
+      changes.push({ kind: 'pageObject', id: copy.id, before: null, after: copy });
+    }
+    const next = applyChangeSet(base, { changes });
+    if (!next.ok) throw new Error(JSON.stringify(next.error));
+    return { state: next.value, rep: changed };
+  }
+
+  const names = (state: DocumentState, ids: readonly string[]): string[] =>
+    ids.map((id) => state.potentials.get(id)?.name ?? id);
+
+  it('Ober- und Unterseite getrennte Netze, Potenzial über den Durchgang wie M3', () => {
+    const { state, rep } = withFuse(true);
+    const m = computeConnectivity(state);
+    const top = def(m.netOfPin(rep.id, 'c1'));
+    const bottom = def(m.netOfPin(rep.id, 'c2'));
+    expect(top).not.toBe(bottom);
+    expect(names(state, top.potentialIds)).toEqual(['L1']);
+    expect(names(state, bottom.potentialIds)).toEqual([]);
+    expect(names(state, bottom.propagatedPotentialIds)).toEqual(['L1']);
+    // Zweite Darstellung: Seite für Seite im Netz der ersten, keine offenen Anschlüsse.
+    expect(m.netOfPin(COPY, 'c1')).toBe(top);
+    expect(m.netOfPin(COPY, 'c2')).toBe(bottom);
+    expect(m.unconnectedPins).toEqual([]);
+    // Engine wie vollständige Berechnung.
+    const engine = createConnectivityEngine(state);
+    expect(JSON.stringify(engine.get().nets)).toBe(JSON.stringify(m.nets));
+  });
+
+  it('gleiche Netzaufteilung und Potenziale wie die lose Sicherungsklemme', () => {
+    const shape = (state: DocumentState, rep: SymbolInstanceObject) => {
+      const m = computeConnectivity(state);
+      return ['c1', 'c2'].map((c) => {
+        const n = def(m.netOfPin(rep.id, c));
+        return {
+          pins: n.pins.filter((p) => p.objectId !== COPY),
+          direct: names(state, n.potentialIds),
+          propagated: names(state, n.propagatedPotentialIds),
+        };
+      });
+    };
+    const inStrip = withFuse(true);
+    const loose = withFuse(false);
+    expect(shape(inStrip.state, inStrip.rep)).toEqual(shape(loose.state, loose.rep));
+  });
+
+  it('Netzliste: je Seite ein Knoten -X1:1 in getrenntem Netz', () => {
+    const { state } = withFuse(true);
+    const file = netlistOf(state);
+    const nets = file.nets.filter((n) =>
+      n.nodes.some((x) => x.device === '=A1+S1-X1' && x.connection === '1'),
+    );
+    expect(nets).toHaveLength(2);
+    for (const n of nets) {
+      expect(n.nodes.filter((x) => x.device === '=A1+S1-X1' && x.connection === '1')).toEqual([
+        { device: '=A1+S1-X1', connection: '1', symbol: 'terminal.fuse', page: '=A1+S1/1' },
+      ]);
+    }
   });
 });

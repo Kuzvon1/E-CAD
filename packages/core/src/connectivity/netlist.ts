@@ -23,7 +23,7 @@ import { createNaturalCompare } from './natural';
 import { assignOccurrences, createNodeCompare, draftPins, toNetlistNode } from './nodes';
 import type { LocalPin } from './pageGraph';
 import { pinKey } from './pageGraph';
-import { createFirstRepresentation, stripEntryLabel, stripPinKey } from './strip';
+import { createFirstRepresentation, stripEntryLabel, stripNodeKey, stripSideOf } from './strip';
 
 /**
  * Netzliste `ecad-studio.netlist` v1 (ADR 0020): Aufbau aus dem Verbindungsmodell, kanonische
@@ -51,6 +51,7 @@ function localPin(state: DocumentState, ref: PinRef): LocalPin | undefined {
       mirrored: o.mirrored,
     }),
     strip: o.stripAssignments?.[c.id] ?? null,
+    stripSide: stripSideOf(def, o.stripAssignments, c.id),
   };
 }
 
@@ -120,18 +121,18 @@ export const buildNetlist: BuildNetlist = ({ state, connectivity, formatDevice }
   );
   const occurrences = assignOccurrences([draftList], pageRank);
   const drafts = new Map(draftList.map((d) => [d.pin.key, d]));
-  // Leistenanschlüsse: ein Knoten je (Eintrag, Ebene) mit Name bzw. `Name.Ebene`, Symbol und Seite der
+  // Leistenanschlüsse: ein Knoten je (Eintrag, Ebene, Seite) mit Name bzw. `Name.Ebene`, Symbol und Seite der
   // ersten Darstellung (ADR 0028). Schlüssel `S…` zum Zusammenfassen innerhalb eines Netzes.
   const firstRep = createFirstRepresentation(state, pageRank);
   const stripNodes = new Map<string, NetlistNode | null>();
   const stripNodeOf = (d: (typeof draftList)[number]): NetlistNode | null => {
     const ref = d.pin.strip;
     if (ref === null) return null;
-    const key = stripPinKey(ref);
+    const key = stripNodeKey(ref, d.pin.stripSide);
     let node = stripNodes.get(key);
     if (node === undefined) {
       const label = stripEntryLabel(state, ref);
-      const first = firstRep(ref);
+      const first = firstRep(ref, d.pin.stripSide);
       const entry = state.stripEntries.get(ref.entryId);
       const strip = entry === undefined ? undefined : state.terminalStrips.get(entry.stripId);
       const device = strip === undefined ? undefined : state.devices.get(strip.deviceId);
@@ -155,7 +156,7 @@ export const buildNetlist: BuildNetlist = ({ state, connectivity, formatDevice }
     if (d === undefined) return undefined;
     const strip = stripNodeOf(d);
     if (strip !== null && d.pin.strip !== null) {
-      return { key: `S\n${stripPinKey(d.pin.strip)}`, node: strip };
+      return { key: `S\n${stripNodeKey(d.pin.strip, d.pin.stripSide)}`, node: strip };
     }
     return { key, node: toNetlistNode(d, occurrences.get(key)) };
   };

@@ -20,7 +20,7 @@ import {
   createFirstRepresentation,
   createStripJoinKey,
   stripEntryLabel,
-  stripPinKey,
+  stripNodeKey,
 } from './strip';
 
 /**
@@ -127,7 +127,7 @@ function minWireEnd(
 }
 
 /**
- * Knotenentwurf eines Leistenanschlusses als gemeinsamer Knoten seiner (Eintrag, Ebene): Kennzeichen der
+ * Knotenentwurf eines Leistenanschlusses als gemeinsamer Knoten seiner (Eintrag, Ebene, Seite): Kennzeichen der
  * Leiste, `connection` = `5` bzw. `5.2`, Symbol und Seite der ersten Darstellung (ADR 0028). Andere
  * Anschlüsse bleiben unverändert. Zwischenspeicher je Aufruf.
  */
@@ -141,11 +141,11 @@ function createStripDrafts(
   return (d) => {
     const ref = d.pin.strip;
     if (ref === null) return d;
-    const key = stripPinKey(ref);
+    const key = stripNodeKey(ref, d.pin.stripSide);
     let out = cache.get(key);
     if (out === undefined) {
       const label = stripEntryLabel(state, ref);
-      const rep = firstRep(ref);
+      const rep = firstRep(ref, d.pin.stripSide);
       const page = rep === undefined ? undefined : state.pages.get(rep.object.pageId);
       if (label === null || rep === undefined || page === undefined) {
         out = null;
@@ -206,7 +206,7 @@ function assemble(
     for (const n of c.continuationNames) join(`C\n${n}`, i);
     if (c.hasStrip) {
       for (const p of c.pins) {
-        const key = p.strip === null ? null : stripJoin(p.strip);
+        const key = p.strip === null ? null : stripJoin(p.strip, p.stripSide);
         if (key !== null) join(key, i);
       }
     }
