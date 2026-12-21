@@ -251,6 +251,13 @@ button[aria-pressed='true'].row-button {
 .modal.wide {
   width: 620px;
 }
+/*
+ * Feste Höhe: Die Artikelfelder zur Auswahl erscheinen unter der Tabelle. Ein mitwachsendes, mittig stehendes
+ * Fenster verschöbe beim Ziehen (dragstart wählt die Zeile) die Zielzeile unter dem Zeiger.
+ */
+.modal[data-testid='strip-window'] {
+  height: 92vh;
+}
 .modal h2 {
   margin: 0 0 10px;
   font-size: 16px;
