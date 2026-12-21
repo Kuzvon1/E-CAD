@@ -162,6 +162,9 @@ export const reportTextCatalog: ReportTextCatalog = {
     'warnings.deviceWithoutArticle': 'Betriebsmittel {device} ohne Artikel',
     'warnings.endPlateWithoutType': 'Endplatte in Leiste {strip} ohne Klemmentyp davor',
     'warnings.mixedCurrencies': 'Mehrere Währungen: Summen je Währung',
+    'warnings.lineTotalTooLarge':
+      'Gesamtpreis für {manufacturer} {orderNumber} zu groß: nicht in den Summen enthalten',
+    'warnings.totalTooLarge': 'Summe {currency} zu groß und nicht ausgewiesen',
     'warnings.deviceWithoutDesignation': 'Betriebsmittel ohne Kennzeichen',
 
     'page.empty': 'Keine Daten für diesen Bericht vorhanden.',
@@ -314,6 +317,9 @@ export const reportTextCatalog: ReportTextCatalog = {
     'warnings.deviceWithoutArticle': 'Device {device} without article',
     'warnings.endPlateWithoutType': 'End plate in strip {strip} without preceding terminal type',
     'warnings.mixedCurrencies': 'Several currencies: sums per currency',
+    'warnings.lineTotalTooLarge':
+      'Total price of {manufacturer} {orderNumber} too large: not included in the sums',
+    'warnings.totalTooLarge': 'Sum in {currency} too large and not shown',
     'warnings.deviceWithoutDesignation': 'Device without designation',
 
     'page.empty': 'No data available for this report.',

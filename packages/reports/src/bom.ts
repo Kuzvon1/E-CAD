@@ -57,10 +57,31 @@ interface GroupBuilder {
   readonly lines: Map<EntityId, Accumulator>;
 }
 
-function totalsOf(sums: ReadonlyMap<string, bigint>): BomTotal[] {
-  return [...sums.keys()]
-    .sort(cmp)
-    .map((currency) => ({ currency, amount: Number(sums.get(currency) ?? 0n) }));
+const MaxAmount = BigInt(Number.MAX_SAFE_INTEGER);
+
+/** Summen je Währung; nicht sicher darstellbare Summen entfallen mit Warnzeile statt eines Fehlers. */
+function totalsOf(
+  sums: ReadonlyMap<string, bigint>,
+  onTooLarge: (currency: string) => void,
+): BomTotal[] {
+  return [...sums.keys()].sort(cmp).flatMap((currency) => {
+    const sum = sums.get(currency) ?? 0n;
+    if (sum > MaxAmount || sum < -MaxAmount) {
+      onTooLarge(currency);
+      return [];
+    }
+    return [{ currency, amount: Number(sum) }];
+  });
+}
+
+/** `computeLineTotal`, aber `null` statt `RangeError` oberhalb der sicheren Ganzzahl. */
+function safeLineTotal(quantity: number, unitPrice: number): number | null {
+  try {
+    return computeLineTotal(quantity, unitPrice);
+  } catch (cause) {
+    if (cause instanceof RangeError) return null;
+    throw cause;
+  }
 }
 
 function warningOf(w: ArticleUsageWarning, groupKey: string | null): BomReportWarning {
@@ -149,6 +170,12 @@ export const buildBillOfMaterials: BuildBillOfMaterials = (
   };
 
   const overall = new Map<string, bigint>();
+  const overflow: BomReportWarning[] = [];
+  const tooLarge =
+    (groupKey: string | null) =>
+    (currency: string): void => {
+      overflow.push({ messageKey: 'warnings.totalTooLarge', params: { currency }, groupKey });
+    };
   const groups: BomGroup[] = [...builders.values()]
     .sort((a, b) => (a.key === b.key ? 0 : naturalCompareDesignation(a.key, b.key)))
     .map((builder): BomGroup => {
@@ -174,9 +201,15 @@ export const buildBillOfMaterials: BuildBillOfMaterials = (
       const lines: BomLine[] = entries.map(({ article, acc }, i): BomLine => {
         const quantity = Number(acc.quantity);
         const price = article.price;
-        const totalPrice = price === null ? null : computeLineTotal(quantity, price.amount);
-        if (price === null || totalPrice === null) withoutPrice++;
-        else {
+        const totalPrice = price === null ? null : safeLineTotal(quantity, price.amount);
+        if (price === null) withoutPrice++;
+        else if (totalPrice === null) {
+          overflow.push({
+            messageKey: 'warnings.lineTotalTooLarge',
+            params: { manufacturer: article.manufacturer, orderNumber: article.orderNumber },
+            groupKey: builder.key,
+          });
+        } else {
           sums.set(price.currency, (sums.get(price.currency) ?? 0n) + BigInt(totalPrice));
           overall.set(price.currency, (overall.get(price.currency) ?? 0n) + BigInt(totalPrice));
         }
@@ -210,7 +243,7 @@ export const buildBillOfMaterials: BuildBillOfMaterials = (
         functionNodeId: builder.functionNodeId,
         locationNodeId: builder.locationNodeId,
         lines,
-        totals: totalsOf(sums),
+        totals: totalsOf(sums, tooLarge(builder.key)),
         linesWithoutPrice: withoutPrice,
       };
     });
@@ -233,12 +266,15 @@ export const buildBillOfMaterials: BuildBillOfMaterials = (
     warnings.push({ messageKey: 'warnings.mixedCurrencies', params: {}, groupKey: null });
   }
 
+  const totals = totalsOf(overall, tooLarge(null));
+  warnings.push(...overflow);
+
   return {
     kind: 'billOfMaterials',
     variant: usageModel.variant,
     grouping,
     groups,
-    totals: totalsOf(overall),
+    totals,
     warnings,
   };
 };

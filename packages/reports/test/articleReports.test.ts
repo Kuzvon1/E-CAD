@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DefaultBomOptions } from '@ecad/core';
+import { ArticleLimits, DefaultBomOptions } from '@ecad/core';
 import type { DocumentSnapshot, EntityKind } from '@ecad/core';
 import { buildGoldenArticleDocument } from '@ecad/core/test-support';
 import { serializeCsv } from '@ecad/io';
@@ -90,6 +90,34 @@ describe('Golden je Stufe: Stückliste, Betriebsmittelliste', () => {
     const table = formatReportTable(byLocation, de);
     const warn = table.groups.map((g) => g.rows.filter((r) => r.kind === 'warning').length);
     expect(warn).toEqual([0, 0, 1]);
+  });
+});
+
+describe('Überlauf der Preisrechnung', () => {
+  it('zu großer Gesamtpreis wird zur Warnzeile, die Berichtsseiten bleiben', () => {
+    const base = buildGoldenArticleDocument();
+    // gültige Höchstwerte: Menge × Preis liegt oberhalb der sicheren Ganzzahl
+    const huge = {
+      ...base,
+      articles: base.articles.map((a) =>
+        a.price === null
+          ? a
+          : { ...a, price: { ...a.price, amount: ArticleLimits.maxPriceAmount } },
+      ),
+      articleAssignments: base.articleAssignments.map((a) => ({
+        ...a,
+        quantity: ArticleLimits.maxQuantity,
+      })),
+    };
+    const ctx = articleContext(huge);
+    const model = buildBillOfMaterials(ctx, DefaultBomOptions);
+    const lines = model.groups.flatMap((g) => g.lines);
+    expect(lines.some((l) => l.unitPrice !== null && l.totalPrice === null)).toBe(true);
+    expect(model.warnings.map((w) => w.messageKey)).toContain('warnings.lineTotalTooLarge');
+    const table = formatReportTable(model, { language: 'de', decimalSeparator: ',' });
+    expect(JSON.stringify(table)).toContain('zu groß');
+    const { set } = pageSetOf(withDefinitions(huge));
+    expect(set.pages.get(defId(4))?.length).toBeGreaterThan(0);
   });
 });
 
