@@ -1,0 +1,105 @@
+/* Artikelfenster (M6 T10). Modale Fenster nutzen das gemeinsame .modal aus styles.css. */
+.modal.articles-window {
+  width: min(980px, 96vw);
+}
+.articles-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.articles-toolbar input[type='search'] {
+  flex: 1;
+  min-width: 160px;
+  padding: 3px 6px;
+  border: 1px solid #b7c0c9;
+  border-radius: 3px;
+}
+.articles-table-wrap {
+  max-height: 340px;
+  overflow: auto;
+  border: 1px solid #d5dbe1;
+}
+.articles-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.articles-table th,
+.articles-table td {
+  padding: 3px 6px;
+  text-align: left;
+  border-bottom: 1px solid #e4e7eb;
+  white-space: nowrap;
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.articles-table th {
+  position: sticky;
+  top: 0;
+  background: #f5f7fa;
+}
+.articles-table tr.selected td {
+  background: #dbe8fb;
+}
+.articles-table tbody tr {
+  cursor: pointer;
+}
+.articles-table td.num {
+  text-align: right;
+}
+.articles-status {
+  font-size: 12px;
+  color: #52606d;
+}
+.articles-status.warn {
+  color: #b54708;
+}
+.articles-status.bad {
+  color: #b42318;
+}
+.articles-info {
+  font-size: 12px;
+  color: #52606d;
+  margin: 0;
+}
+.articles-form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 8px;
+}
+.articles-form-grid .span2 {
+  grid-column: span 2;
+}
+.articles-form-grid .span3 {
+  grid-column: span 3;
+}
+.articles-list-edit {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.articles-list-edit .row input {
+  min-width: 80px;
+}
+.articles-mapping {
+  display: grid;
+  grid-template-columns: auto 1fr auto 1fr;
+  gap: 4px 10px;
+  align-items: center;
+  font-size: 12px;
+}
+.articles-error-list {
+  max-height: 120px;
+  overflow: auto;
+  margin: 0;
+  padding-left: 18px;
+  font-size: 12px;
+  color: #b42318;
+}
+.articles-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
