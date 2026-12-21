@@ -298,6 +298,47 @@ describe('terminal.withoutRepresentation', () => {
     const ms = messagesOf(state, CODE);
     expect(ms.map((m) => m.params)).toEqual([{ device: '=A1+S1-X3', name: '4, 6', count: 2 }]);
   });
+
+  it('positiv: Brücke auf Ebene 2 → Klemme mit Ebene im Namen (`4.2`), gezeichnete `5.2` nicht (M5 T12)', () => {
+    // Reserveklemme -X3:4 wird Doppelstockklemme (Typ von -X3:5); neue Brücke Ebene 2 über :4 und :5.
+    const e4 = base.stripEntries.get(entryId(base, 'X3', '4'));
+    const e5 = base.stripEntries.get(entryId(base, 'X3', '5'));
+    if (e4?.kind !== 'terminal' || e5?.kind !== 'terminal') throw new Error('Klemmen fehlen');
+    expect(e5.levelCount).toBe(2);
+    const b = bridge();
+    const level2: TerminalBridge = {
+      id: '7e120000-0000-4000-8000-000000000001',
+      stripId: b.stripId,
+      level: 2,
+      kind: b.kind,
+      entryIds: [e4.id, e5.id].sort(),
+    };
+    const state = apply(base, [
+      {
+        kind: 'stripEntry',
+        id: e4.id,
+        before: e4,
+        after: { ...e4, terminalTypeId: e5.terminalTypeId, levelCount: 2 },
+      },
+      { kind: 'terminalBridge', id: level2.id, before: null, after: level2 },
+    ]);
+    const ms = messagesOf(state, CODE);
+    expect(ms.map((m) => m.params)).toEqual([{ device: '=A1+S1-X3', name: '4.2', count: 1 }]);
+    expect(sixOf(state).map((m) => m.code)).toEqual([CODE]);
+
+    // Zusätzlich -X3:4 in B1 (Ebene 1) → beide Ebenen, Reihenfolge Leiste vor Ebene: `4, 4.2`.
+    const both = apply(state, [
+      {
+        kind: 'terminalBridge',
+        id: b.id,
+        before: b,
+        after: { ...b, entryIds: [...b.entryIds, e4.id].sort() },
+      },
+    ]);
+    expect(messagesOf(both, CODE).map((m) => m.params)).toEqual([
+      { device: '=A1+S1-X3', name: '4, 4.2', count: 2 },
+    ]);
+  });
 });
 
 describe('cable.coreUsedTwice', () => {
