@@ -1,8 +1,13 @@
 import type { SymbolConnectionPoint, SymbolDefinition } from '../contracts/symbol';
-import { ConnectorPinFunctionKinds, TerminalFunctionKinds } from '../contracts/terminals';
+import {
+  ActiveStripLevelSuffixMode,
+  ConnectorPinFunctionKinds,
+  TerminalFunctionKinds,
+} from '../contracts/terminals';
 import type {
   ClassifyTerminalSide,
   DeviceLetterCodes,
+  FormatStripEntryLevelName,
   ProposeStripEntryName,
   ResolveStripAccessories,
   ResolveStripSlots,
@@ -262,3 +267,27 @@ export const CableLetterCodes: DeviceLetterCodes = Object.freeze({
   singleLetter: 'W',
   twoLetter: 'WD',
 });
+
+// ---------------------------------------------------------------------------
+// Schreibweise der Ebene (M6, Review M5 N3; ADR 0028 Nachtrag M6)
+// ---------------------------------------------------------------------------
+
+/**
+ * Bezeichnung einer (Klemme, Ebene) für Netzliste, Verbindungsliste, Klemmen-/Kabelplan und
+ * Klemmenreferenzen. Gültig ist `ActiveStripLevelSuffixMode` (Anwenderentscheidung 2026-12-21):
+ * - `allLevelsWhenMultiLevel`: Klemmen mit mehr als einer Ebene immer mit Suffix (`5.1`, `5.2`),
+ *   einstöckige Klemmen und Pins nie (`5`).
+ * - `fromSecondLevel` (Verhalten bis M5): Suffix erst ab Ebene 2 (`5`, `5.2`).
+ * Eine leere Bezeichnung bleibt leer (kein Suffix an nichts). Ebenen unter 1 gelten als Ebene 1.
+ */
+export const formatStripEntryLevelName: FormatStripEntryLevelName = (
+  entryName,
+  level,
+  levelCount,
+  mode = ActiveStripLevelSuffixMode,
+) => {
+  if (entryName === '') return '';
+  const lvl = Math.max(1, Math.trunc(level));
+  const withSuffix = mode === 'allLevelsWhenMultiLevel' ? levelCount > 1 : lvl > 1;
+  return withSuffix ? `${entryName}.${String(lvl)}` : entryName;
+};

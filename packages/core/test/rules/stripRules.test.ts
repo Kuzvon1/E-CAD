@@ -4,6 +4,7 @@ import {
   StripLetterCodes,
   TerminalTypePresets,
   classifyTerminalSide,
+  formatStripEntryLevelName,
   proposeStripEntryName,
   resolveStripAccessories,
   resolveStripSlots,
@@ -511,5 +512,36 @@ describe('TerminalTypePresets', () => {
       if (p.functionKind === 'terminalPE') expect(p.color).toBe('GNYE');
       if (p.functionKind === 'terminalN') expect(p.color).toBe('BU');
     }
+  });
+});
+
+describe('formatStripEntryLevelName (N3, ADR 0028 Nachtrag M6)', () => {
+  // [Bezeichnung, Ebene, Ebenenzahl, Modus, erwartet]
+  const cases: readonly [
+    string,
+    number,
+    number,
+    'fromSecondLevel' | 'allLevelsWhenMultiLevel' | undefined,
+    string,
+  ][] = [
+    // Standardmodus = allLevelsWhenMultiLevel
+    ['5', 1, 1, undefined, '5'], // einstöckig
+    ['PE', 1, 1, undefined, 'PE'],
+    ['1', 1, 1, 'allLevelsWhenMultiLevel', '1'], // Pin / einstöckige Klemme
+    ['5', 1, 2, undefined, '5.1'], // Doppelstock Ebene 1
+    ['5', 2, 2, undefined, '5.2'], // Doppelstock Ebene 2
+    ['7', 1, 3, undefined, '7.1'], // Dreistock
+    ['7', 2, 3, undefined, '7.2'],
+    ['7', 3, 3, undefined, '7.3'],
+    ['5', 0, 2, undefined, '5.1'], // Ebene < 1 gilt als 1
+    ['', 1, 2, undefined, ''], // leer bleibt leer
+    // Verhalten bis M5
+    ['5', 1, 2, 'fromSecondLevel', '5'],
+    ['5', 2, 2, 'fromSecondLevel', '5.2'],
+    ['7', 3, 3, 'fromSecondLevel', '7.3'],
+    ['5', 1, 1, 'fromSecondLevel', '5'],
+  ];
+  it.each(cases)('%s Ebene %i von %i (%s) -> %s', (name, level, count, mode, expected) => {
+    expect(formatStripEntryLevelName(name, level, count, mode)).toBe(expected);
   });
 });
