@@ -3,6 +3,7 @@ import type { DocumentSnapshot } from './document';
 import type { EcadResult } from './errors';
 import type { EcadApi, EmptyPayload, NewProjectRequest, ProjectState, Unsubscribe } from './ipc';
 import type { TitleBlockTemplateFile } from './titleBlock';
+import { ArticleMenuCommands } from './articleModel';
 import { TerminalCableMenuCommands } from './terminalCableModel';
 
 /**
@@ -98,6 +99,8 @@ export const EditorMenuCommands = [
   'navigateForward',
   // M5 (docs/plans/M5.md, T10; Integration nach terminalCableModel.ts)
   ...TerminalCableMenuCommands,
+  // M6 (docs/plans/M6.md, T11; Integration nach articleModel.ts)
+  ...ArticleMenuCommands,
 ] as const;
 export type EditorMenuCommand = (typeof EditorMenuCommands)[number];
 

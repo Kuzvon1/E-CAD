@@ -24,6 +24,7 @@ import type {
   EcadDocumentApi,
   EcadError,
   EcadResult,
+  StateChangedEvent,
   Transaction,
   Unsubscribe,
 } from '@ecad/core/contracts';
@@ -82,6 +83,7 @@ export class DocumentAdapter {
   #sending = false;
   #idleWaiters: (() => void)[] = [];
   readonly #listeners = new Set<() => void>();
+  readonly #deltaListeners = new Set<(event: StateChangedEvent) => void>();
   readonly #disposers: Unsubscribe[] = [];
   #editorDisposers: Unsubscribe[] = [];
   #beforeFlush: (() => void) | null = null;
@@ -182,6 +184,17 @@ export class DocumentAdapter {
       this.#listeners.delete(listener);
     };
   };
+
+  /**
+   * Meldet jede Zustandsänderung mit Teiländerung und Ursprung (`reset` = alles neu), z. B. für den
+   * Aktualisierungsdienst der Berichtsseiten (nur betroffene Entitätsarten neu rechnen).
+   */
+  onStateDelta(listener: (event: StateChangedEvent) => void): Unsubscribe {
+    this.#deltaListeners.add(listener);
+    return () => {
+      this.#deltaListeners.delete(listener);
+    };
+  }
 
   execute(command: Command): EcadResult<ChangeSet> {
     if (this.#editor === null) return err(ecadError('NO_PROJECT_OPEN'));
@@ -301,6 +314,7 @@ export class DocumentAdapter {
       editor.onStateChanged((event) => {
         connectivity.update(event.state, event.origin === 'reset' ? null : event.delta);
         this.#updateCrossReferences(event.state, event.delta, event.origin);
+        for (const listener of [...this.#deltaListeners]) listener(event);
         this.#notify();
       }),
     );

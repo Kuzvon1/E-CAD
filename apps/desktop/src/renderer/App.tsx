@@ -12,6 +12,8 @@ import {
   createLayer,
   createPage,
   createStructureNode,
+  reportDefinitionCommandFactories,
+  setArticleSettings,
   deleteDevices,
   deleteLayer,
   deletePage,
@@ -40,6 +42,9 @@ import {
   type DeviceAssignment,
   type EcadError,
   type EcadRendererApiM3,
+  type EcadReportTemplateApi,
+  type ProjectSearchHit,
+  type ReportTemplateBody,
   type PasteDesignationMode,
   type PropertyEdit,
   type PropertyTarget,
@@ -92,7 +97,18 @@ import { ContextMenu, type ContextMenuItem } from './ui/ContextMenu';
 import { PanelTabs } from './ui/PanelTabs';
 import { useLatest } from './ui/useLatest';
 import { useProjectState, useSettingsChanged } from './useProjectState';
-import { ReportWindow } from './reports/ReportWindow';
+import { ReportWindow, hasReportApi } from './reports/ReportWindow';
+import { ReportDefinitionsWindow } from './reports/ReportDefinitionsWindow';
+import { ReportPageViewer } from './reports/ReportPageViewer';
+import { ReportTemplateEditor } from './reports/ReportTemplateEditor';
+import { ReportTree, definitionTitle } from './reports/ReportTree';
+import { ReportPageService } from './reports/ReportPageService';
+import {
+  buildReportPagesPdfRequest,
+  buildTemplatePreviewTable,
+  type ReportInput,
+} from './reports/reportPipeline';
+import { SearchPanel } from './search/SearchPanel';
 import { CableWindow } from './terminals/CableWindow';
 import { TerminalCableNavigator } from './terminals/TerminalCableNavigator';
 import { TerminalStripWindow } from './terminals/TerminalStripWindow';
@@ -119,6 +135,9 @@ type Dialog =
   | { readonly type: 'project' }
   | { readonly type: 'symbolEditor' }
   | { readonly type: 'templates' }
+  // M6 T11: Berichte
+  | { readonly type: 'reportDefinitions' }
+  | { readonly type: 'reportTemplates' }
   | { readonly type: 'potentialChoice' }
   | { readonly type: 'continuation' }
   | { readonly type: 'potentials' }
@@ -217,6 +236,13 @@ export function App({ api }: AppProps) {
   }>({ code: null, signal: 0 });
   /** Letzte Bezeichnung einer Unterbrechungsstelle (Vorschlag beim nächsten Setzen). */
   const [lastContinuation, setLastContinuation] = useState('');
+  /** M6: geöffnete Berichtsseite (nur lesen) und Suchen/Ersetzen-Panel. */
+  const [viewer, setViewer] = useState<{
+    readonly definitionId: EntityId;
+    readonly index: number;
+  } | null>(null);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchFocus, setSearchFocus] = useState(0);
   const catalogStore = useMemo(() => new CatalogStore(), []);
   const clipboard = useMemo(() => new ClipboardStore(), []);
   const clipboardPayload = useSyncExternalStore(clipboard.subscribe, clipboard.getSnapshot);
@@ -274,17 +300,48 @@ export function App({ api }: AppProps) {
 
   // --- Kontext für die Szene (Projektname, Sprache, Übersetzer) ---------------------------
   const contextRef = useLatest({ projectInfo, i18n });
+  // M6: Berichtsseiten (Seitensatz) werden entprellt neu berechnet; Blattzählung der Schaltplanseiten.
+  const reportPages = useMemo(
+    () =>
+      // eslint-disable-next-line react-hooks/refs -- die Rückrufe laufen erst nach dem Rendern
+      new ReportPageService({
+        source: adapter,
+        getContext: () => ({
+          projectInfo: contextRef.current.projectInfo,
+          language: contextRef.current.i18n.language === 'en' ? 'en' : 'de',
+        }),
+        onError: (cause) => {
+          api.log.write('error', 'report pages failed', { cause: String(cause) });
+        },
+      }),
+    [adapter, api, contextRef],
+  );
+  useEffect(() => {
+    reportPages.start();
+    return () => {
+      reportPages.dispose();
+    };
+  }, [reportPages]);
+  const pageSnapshot = useSyncExternalStore(reportPages.subscribe, reportPages.getSnapshot);
   const getContext = useCallback(
     () => ({
       projectInfo: contextRef.current.projectInfo,
       translate: (key: string) => contextRef.current.i18n.t(key),
       language: contextRef.current.i18n.language === 'en' ? ('en' as const) : ('de' as const),
+      pageNumbering: (pageId: EntityId) => reportPages.numberingOfPage(pageId),
     }),
-    [contextRef],
+    [contextRef, reportPages],
   );
   useEffect(() => {
     controller?.refresh();
   }, [controller, projectInfo?.name, projectInfo?.description, i18n.language]);
+  useEffect(() => {
+    reportPages.recompute(true);
+  }, [reportPages, projectInfo?.name, projectInfo?.description, i18n.language]);
+  // Blattnummern können sich durch Berichtsseiten ändern: Seite neu zeichnen.
+  useEffect(() => {
+    controller?.refresh();
+  }, [controller, pageSnapshot.revision]);
 
   const showError = useCallback(
     (error: EcadError) => {
@@ -534,6 +591,43 @@ export function App({ api }: AppProps) {
     });
   }, [controller]);
 
+  /** P2: alle Berichtsseiten des Projekts als PDF (Seitensatz, Lesezeichen je Bericht). */
+  const exportReportPagesPdf = useCallback(async (): Promise<void> => {
+    const current = adapter.state;
+    const set = reportPages.getSnapshot().set;
+    if (current === null || set === null || !hasReportApi(api)) {
+      setMessage({ text: tRef.current('reportPages.exportUnavailable'), kind: 'error' });
+      return;
+    }
+    const request = buildReportPagesPdfRequest(
+      {
+        state: current,
+        projectInfo: contextRef.current.projectInfo,
+        language: contextRef.current.i18n.language === 'en' ? 'en' : 'de',
+        translate: (key) => contextRef.current.i18n.t(key),
+      },
+      set,
+      (id) => {
+        const definition = current.reportDefinitions.get(id);
+        return definition === undefined
+          ? id
+          : definitionTitle(definition, (key) => tRef.current(key));
+      },
+      tRef.current('reportPages.pdfTitle'),
+    );
+    if (request === null) {
+      setMessage({ text: tRef.current('reportPages.exportUnavailable'), kind: 'error' });
+      return;
+    }
+    const result = await api.reports.exportPdf(request);
+    if (result.ok) {
+      setMessage({ text: tRef.current('reportPages.exported'), kind: 'info' });
+    } else if (result.error.code !== 'CANCELLED') {
+      showError(result.error);
+    }
+  }, [adapter, api, reportPages, contextRef, tRef, showError]);
+  const exportReportPagesPdfRef = useLatest(exportReportPagesPdf);
+
   const runRuleCheck = useCallback(
     (code: RuleCode | null = null): void => {
       const docState = adapter.state;
@@ -763,6 +857,37 @@ export function App({ api }: AppProps) {
             if (wireIds.length > 0) setDialog({ type: 'assignCores', wireIds });
             break;
           }
+          // M6 T11: Berichte, Suchen/Ersetzen
+          case 'manageReportDefinitions':
+            if (adapter.state !== null) setDialog({ type: 'reportDefinitions' });
+            break;
+          case 'manageReportTemplates':
+            if (adapter.state !== null) setDialog({ type: 'reportTemplates' });
+            break;
+          case 'createDefaultReports':
+            if (adapter.state !== null) {
+              const failure = adapter.execute(
+                reportDefinitionCommandFactories.createDefaultDefinitions(),
+              );
+              if (!failure.ok) showError(failure.error);
+            }
+            break;
+          case 'findReplace':
+            if (adapter.state !== null) {
+              setSearchOpen(true);
+              setSearchFocus((n) => n + 1);
+            }
+            break;
+          case 'exportReportPagesPdf':
+            void exportReportPagesPdfRef.current();
+            break;
+          // M6 T10: Fenster der Artikelverwaltung (renderer/articles) abonnieren diese Befehle selbst.
+          case 'manageArticleLibrary':
+          case 'importArticles':
+          case 'manageProjectArticles':
+          case 'assignArticles':
+          case 'updateArticlesFromLibrary':
+            break;
           // M5 T11: das Berichtsfenster abonniert diese Befehle selbst (ReportWindow).
           case 'showReports':
           case 'exportReportPdf':
@@ -774,6 +899,7 @@ export function App({ api }: AppProps) {
       api,
       adapter,
       controller,
+      exportReportPagesPdfRef,
       showLibrary,
       showError,
       importLibrary,
@@ -1216,6 +1342,12 @@ export function App({ api }: AppProps) {
       ),
     );
     if (Object.keys(changed).length > 0) commands.push(updateSettings(changed));
+    if (
+      result.articles !== undefined &&
+      JSON.stringify(state.settings.articles) !== JSON.stringify(result.articles)
+    ) {
+      commands.push(setArticleSettings(result.articles));
+    }
     if (commands.length > 0) {
       const tx = adapter.beginTransaction('commands.editProjectProperties');
       if (!tx.ok) return tx.error;
@@ -1239,6 +1371,33 @@ export function App({ api }: AppProps) {
   const reveal = (pageId: EntityId, objectId: EntityId): void => {
     setDialog(null);
     controller?.revealObject(pageId, objectId);
+  };
+  const templateFiles =
+    (api as { readonly reportTemplates?: EcadReportTemplateApi }).reportTemplates ?? null;
+  /** Vorschau des Vorlagen-Editors: Tabelle der Art mit der Entwurfsvorlage (ohne Seitenlayout). */
+  const previewTemplateTable = (template: ReportTemplateBody) => {
+    const connectivity = adapter.connectivity;
+    if (state === null || connectivity === null) return null;
+    const input: ReportInput = {
+      state,
+      connectivity,
+      projectInfo,
+      language,
+      translate: (key) => i18n.t(key),
+      pageOrder: reportPages.order ?? undefined,
+    };
+    try {
+      return buildTemplatePreviewTable(input, template);
+    } catch (cause) {
+      api.log.write('warn', 'template preview failed', { cause: String(cause) });
+      return null;
+    }
+  };
+  /** Sprung zu einem Suchtreffer: Seite öffnen und Objekt auswählen. */
+  const jumpToHit = (hit: ProjectSearchHit): void => {
+    if (hit.pageId === null) return;
+    if (hit.objectId !== null) controller?.revealObject(hit.pageId, hit.objectId);
+    else controller?.setPage(hit.pageId);
   };
   const renderDialog = () => {
     if (dialog === null) return null;
@@ -1555,6 +1714,33 @@ export function App({ api }: AppProps) {
             onClose={closeDialog}
           />
         );
+      case 'reportDefinitions':
+        if (state === null) return null;
+        return (
+          <ReportDefinitionsWindow
+            state={state}
+            execute={execute}
+            describe={describe}
+            onOpenTemplates={() => {
+              setDialog({ type: 'reportTemplates' });
+            }}
+            onClose={closeDialog}
+          />
+        );
+      case 'reportTemplates':
+        if (state === null) return null;
+        return (
+          <ReportTemplateEditor
+            state={state}
+            language={language}
+            execute={execute}
+            describe={describe}
+            previewTable={previewTemplateTable}
+            files={templateFiles}
+            onError={showError}
+            onClose={closeDialog}
+          />
+        );
       case 'templates':
         if (state === null) return null;
         return (
@@ -1642,6 +1828,18 @@ export function App({ api }: AppProps) {
                     run(duplicatePage(id));
                   }}
                   onDelete={onDelete}
+                  reports={
+                    <ReportTree
+                      state={state}
+                      set={pageSnapshot.set}
+                      onOpenPage={(definitionId, index) => {
+                        setViewer({ definitionId, index });
+                      }}
+                      onManage={() => {
+                        setDialog({ type: 'reportDefinitions' });
+                      }}
+                    />
+                  }
                 />
               ),
               devices: (
@@ -1706,6 +1904,19 @@ export function App({ api }: AppProps) {
             />
             {open ? null : <p className="empty-hint">{t('project.none')}</p>}
           </main>
+          {!searchOpen || state === null ? null : (
+            <SearchPanel
+              state={state}
+              currentPageId={currentPageId}
+              focusSignal={searchFocus}
+              execute={execute}
+              describe={describe}
+              onJump={jumpToHit}
+              onClose={() => {
+                setSearchOpen(false);
+              }}
+            />
+          )}
           {ruleCheck === null || state === null ? null : (
             <RuleCheckPanel
               state={state}
@@ -1754,7 +1965,34 @@ export function App({ api }: AppProps) {
       />
       {renderDialog()}
       {/* M5 T11: Berichtsfenster (abonniert showReports/exportReportPdf/exportReportCsv selbst) */}
-      <ReportWindow api={api} adapter={adapter} projectInfo={projectInfo} onError={showError} />
+      <ReportWindow
+        api={api}
+        adapter={adapter}
+        projectInfo={projectInfo}
+        getPageOrder={() => reportPages.order}
+        onError={showError}
+      />
+      {viewer === null || state === null ? null : (
+        <ReportPageViewer
+          state={state}
+          projectInfo={projectInfo}
+          language={language}
+          translate={(key) => i18n.t(key)}
+          title={(() => {
+            const definition = state.reportDefinitions.get(viewer.definitionId);
+            return definition === undefined ? '' : definitionTitle(definition, (key) => t(key));
+          })()}
+          definitionId={viewer.definitionId}
+          pages={reportPages.pagesOf(viewer.definitionId)}
+          initialIndex={viewer.index}
+          onLog={(text, context) => {
+            api.log.write('warn', text, context);
+          }}
+          onClose={() => {
+            setViewer(null);
+          }}
+        />
+      )}
       {contextMenu === null ? null : (
         <ContextMenu
           x={contextMenu.x}
