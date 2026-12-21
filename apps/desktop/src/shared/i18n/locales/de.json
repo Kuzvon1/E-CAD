@@ -51,14 +51,17 @@
       "rerouteWires": "Neu routen",
       "followCrossReference": "Querverweis folgen",
       "navigateBack": "Zurück",
-      "navigateForward": "Vor"
+      "navigateForward": "Vor",
+      "assignCableCores": "Adern zuordnen …"
     },
     "insert": {
       "label": "Einfügen",
       "symbol": "Symbol …",
       "wire": "Leitung",
       "potentialConnector": "Potenzialverbinder …",
-      "continuation": "Unterbrechungsstelle …"
+      "continuation": "Unterbrechungsstelle …",
+      "terminal": "Klemme/Stecker …",
+      "cableDefinition": "Kabeldefinitionslinie …"
     },
     "tools": {
       "label": "Extras",
@@ -69,7 +72,17 @@
       "managePotentials": "Potenziale verwalten …",
       "exportNetlist": "Netzliste exportieren …",
       "numberWires": "Leitungen nummerieren …",
-      "checkProject": "Projekt prüfen"
+      "checkProject": "Projekt prüfen",
+      "manageTerminalStrips": "Klemmenleisten und Stecker …",
+      "manageTerminalTypes": "Klemmentypen …",
+      "manageCables": "Kabel …",
+      "manageCableTypes": "Kabeltypen …"
+    },
+    "reports": {
+      "label": "Berichte",
+      "show": "Berichte anzeigen …",
+      "exportPdf": "Bericht als PDF exportieren …",
+      "exportCsv": "Bericht als CSV exportieren …"
     }
   },
   "dialog": {
@@ -163,7 +176,8 @@
     },
     "openEnds": "Offene Enden: {{count}}",
     "openEndsHint": "Klicken: offene Leitungsenden im Meldungsfenster anzeigen",
-    "crossReferenceHint": "Querverweis {{target}} – Doppelklick springt"
+    "crossReferenceHint": "Querverweis {{target}} – Doppelklick springt",
+    "cableLine": "Kabellinie: {{crossed}} Leitungen gekreuzt, {{assignable}} zuordenbar"
   },
   "errors": {
     "CANCELLED": "Der Vorgang wurde abgebrochen.",
@@ -516,14 +530,16 @@
       "wire": "Anschluss oder Punkt klicken, Zwischenpunkte setzen, auf Anschluss/Leitung beenden. Doppelklick oder Rechtsklick: freies Ende. Umschalt+Ziehen: mehrere Leitungen.",
       "potentialConnector": "Position klicken, Leertaste dreht. Esc beendet.",
       "continuation": "Position klicken, Leertaste dreht. Esc beendet.",
-      "net": "Leitung, Knoten, Verbinder oder Anschluss klicken, um das Netz hervorzuheben."
+      "net": "Leitung, Knoten, Verbinder oder Anschluss klicken, um das Netz hervorzuheben.",
+      "cableDefinition": "Start- und Endpunkt der Kabeldefinitionslinie quer über die Leitungen klicken. Esc bricht ab."
     },
     "textPrompt": "Text eingeben",
     "textPlaceholder": "Text",
     "wire": "Leitung",
     "potentialConnector": "Potenzial",
     "continuation": "Unterbrechung",
-    "net": "Netz"
+    "net": "Netz",
+    "cableDefinition": "Kabel"
   },
   "view": {
     "toggleGrid": "Raster ein/aus",
@@ -543,7 +559,14 @@
     "emptyProject": "Kein Projekt geöffnet",
     "page": "Seite {{number}}",
     "confirmDeletePage": "Seite „{{name}}“ mit allen Objekten löschen?",
-    "confirmDeleteNode": "Strukturknoten „{{name}}“ löschen?"
+    "confirmDeleteNode": "Strukturknoten „{{name}}“ löschen?",
+    "accessory": {
+      "endPlate": "Abschlussplatte",
+      "partitionPlate": "Trennplatte",
+      "endBracket": "Endwinkel",
+      "spacer": "Distanzstück",
+      "groupMarker": "Gruppenschild"
+    }
   },
   "layerPanel": {
     "title": "Layer",
@@ -691,6 +714,22 @@
             "off": "Aus"
           }
         }
+      },
+      "terminals": {
+        "title": "Klemmen",
+        "entryNumbering": "Neue Klemmen nummerieren",
+        "labelMode": "Beschriftung im Schaltplan",
+        "insertEndBrackets": "Endwinkel bei neuen Leisten einfügen",
+        "option": {
+          "entryNumbering": {
+            "fillGaps": "Lücken füllen",
+            "increment": "Höchste + 1"
+          },
+          "labelMode": {
+            "name": "Nur Klemmenname",
+            "full": "Leiste und Klemme"
+          }
+        }
       }
     },
     "templates": {
@@ -730,7 +769,8 @@
     "cycle": "Die Änderung würde einen Zyklus in der Struktur erzeugen.",
     "netlist": "Die Netzliste ist ungültig.",
     "netlistWrite": "Die Netzliste konnte nicht geschrieben werden.",
-    "wireCountMismatch": "Anzahl der Start- und Zielanschlüsse stimmt nicht überein ({{starts}} / {{targets}})."
+    "wireCountMismatch": "Anzahl der Start- und Zielanschlüsse stimmt nicht überein ({{starts}} / {{targets}}).",
+    "reportWrite": "Der Bericht konnte nicht geschrieben werden."
   },
   "commandErrors": {
     "aspectMismatch": "Der Strukturknoten gehört zu einem anderen Aspekt.",
@@ -1268,7 +1308,8 @@
   "leftTabs": {
     "pages": "Seiten",
     "devices": "Betriebsmittel",
-    "library": "Symbole"
+    "library": "Symbole",
+    "terminals": "Klemmen/Kabel"
   },
   "symbolLibrary": {
     "search": "Symbole suchen",
@@ -1558,5 +1599,167 @@
     "exportSchematicPdf": "Schaltplan als PDF…",
     "exportSchematicPdfHint": "Alle Schaltplanseiten des Projekts als PDF exportieren",
     "schematicTitle": "Schaltplan"
+  },
+  "terminalNavigator": {
+    "filter": "Filter",
+    "strips": "Klemmenleisten und Stecker",
+    "cables": "Kabel"
+  },
+  "strips": {
+    "title": "Klemmenleisten und Stecker",
+    "kind": {
+      "terminalStrip": "Klemmenleiste",
+      "connector": "Steckverbinder"
+    },
+    "entryKind": {
+      "terminal": "Klemme",
+      "pin": "Pin"
+    },
+    "empty": "Noch keine Klemmenleisten.",
+    "newKind": "Art der neuen Leiste",
+    "new": "Neue Leiste",
+    "delete": "Leiste löschen",
+    "choose": "Leiste links auswählen.",
+    "nextName": "Nächste Bezeichnung: {{name}}",
+    "column": {
+      "position": "Pos.",
+      "kind": "Art",
+      "name": "Name",
+      "label": "Beschriftung",
+      "type": "Typ",
+      "levels": "Ebenen",
+      "description": "Bemerkung",
+      "bridges": "Brücke",
+      "representations": "Darstellung Seite.Pfad"
+    },
+    "noType": "(ohne Typ)",
+    "reserve": "Reserve",
+    "reveal": "Zur Darstellung springen",
+    "up": "Nach oben",
+    "down": "Nach unten",
+    "addTerminal": "Klemme einfügen",
+    "addPin": "Pin einfügen",
+    "accessoryKind": "Zubehör",
+    "addAccessory": "Zubehör einfügen",
+    "completeAccessories": "Zubehör ergänzen",
+    "deleteEntries": "Löschen",
+    "renumberStart": "Startnummer",
+    "invalidStart": "Bitte eine ganze Zahl ab 0 als Startnummer eingeben.",
+    "renumberAll": "Alle umnummerieren",
+    "renumberSelected": "Auswahl umnummerieren",
+    "sort": "Nach Name sortieren",
+    "bridge": {
+      "level": "Ebene",
+      "levelOption": "Ebene {{level}}",
+      "kind": "Brückenart",
+      "kindOption": {
+        "plugIn": "Steckbrücke",
+        "screw": "Schraubbrücke",
+        "wire": "Drahtbrücke"
+      },
+      "create": "Brücke anlegen",
+      "delete": "Brücke entfernen",
+      "levelMissing": "Nicht alle gewählten Klemmen haben diese Ebene.",
+      "tooFew": "Für eine Brücke mindestens zwei Klemmen auswählen.",
+      "alreadyBridged": "Eine gewählte Klemme ist auf dieser Ebene bereits gebrückt."
+    }
+  },
+  "terminalTypes": {
+    "title": "Klemmentypen",
+    "name": "Name",
+    "description": "Beschreibung",
+    "function": "Funktion",
+    "functionKind": {
+      "terminal": "Durchgangsklemme",
+      "terminalDisconnect": "Trennklemme",
+      "terminalPE": "Schutzleiterklemme",
+      "terminalN": "N-Trennklemme",
+      "terminalFuse": "Sicherungsklemme"
+    },
+    "levels": "Ebenen",
+    "crossSection": "Nennquerschnitt",
+    "color": "Farbe",
+    "endPlate": "Abschlussplatte nötig",
+    "empty": "Noch keine Klemmentypen im Projekt.",
+    "preset": "Vorlage",
+    "addPreset": "Aus Vorlage anlegen"
+  },
+  "cableTypes": {
+    "title": "Kabeltypen",
+    "name": "Name",
+    "description": "Beschreibung",
+    "voltage": "Nennspannung",
+    "cores": "Aufbau",
+    "empty": "Noch keine Kabeltypen im Projekt.",
+    "preset": "Vorlage",
+    "addPreset": "Aus Vorlage anlegen"
+  },
+  "cables": {
+    "title": "Kabel",
+    "empty": "Noch keine Kabel.",
+    "type": "Kabeltyp",
+    "noType": "(ohne Typ)",
+    "chooseType": "Kabeltyp wählen …",
+    "presetOption": "{{name}} (Vorlage)",
+    "new": "Neues Kabel",
+    "delete": "Kabel löschen",
+    "choose": "Kabel links auswählen.",
+    "applyType": "Typ übernehmen",
+    "length": "Länge (m)",
+    "invalidLength": "Ungültige Länge.",
+    "invalidColor": "Ungültige Farbe (IEC-60757-Kürzel, z. B. BK, BU, GNYE).",
+    "invalidCrossSection": "Ungültiger Querschnitt.",
+    "column": {
+      "designation": "Ader",
+      "color": "Farbe",
+      "crossSection": "Querschnitt",
+      "role": "Rolle",
+      "targets": "Ziele"
+    },
+    "role": {
+      "conductor": "Leiter",
+      "protectiveEarth": "Schutzleiter",
+      "shield": "Schirm"
+    },
+    "reserve": "Reserve",
+    "addCore": "Ader einfügen",
+    "deleteCores": "Adern löschen",
+    "revealDefinition": "Zur Kabeldefinitionslinie",
+    "strategy": "Zuordnung",
+    "strategyOption": {
+      "byOrder": "nach Reihenfolge",
+      "byColor": "nach Farbe"
+    },
+    "assignedFeedback": "{{assigned}} von {{crossed}} Leitungen zugeordnet"
+  },
+  "placeTerminal": {
+    "title": "Klemme/Stecker platzieren",
+    "submit": "Platzieren",
+    "symbol": "Symbol",
+    "strip": "Leiste",
+    "newStrip": "Neue Klemmenleiste",
+    "newConnector": "Neuer Steckverbinder",
+    "type": "Klemmentyp",
+    "next": "Nächste Bezeichnung: {{name}}"
+  },
+  "cableDefinition": {
+    "title": "Kabeldefinitionslinie",
+    "submit": "Linie zeichnen",
+    "cable": "Kabel",
+    "newCable": "Neues Kabel",
+    "hint": "Gekreuzte Leitungen erhalten freie Adern des Kabels."
+  },
+  "assignCores": {
+    "title": "Adern zuordnen",
+    "submit": "Zuordnen",
+    "wires": "Gewählte Leitungen: {{count}}",
+    "noCables": "Im Projekt gibt es noch kein Kabel.",
+    "clear": "Aderzuordnung lösen ({{count}})",
+    "result": "{{assigned}} von {{total}} Leitungen zugeordnet"
+  },
+  "adoptTerminals": {
+    "title": "In Klemmenleiste übernehmen",
+    "submit": "Übernehmen",
+    "count": "Lose Klemmen: {{count}}"
   }
 }

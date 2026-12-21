@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/unbound-method -- vi.fn()-Mocks */
-import { SupportedLanguages } from '@ecad/core/contracts';
+import { SupportedLanguages, TerminalCableMenuCommands } from '@ecad/core/contracts';
 import { describe, expect, it, vi } from 'vitest';
 import { createMainI18n } from './i18n/mainI18n';
 import { buildMenuTemplate, type MenuActions } from './menu';
@@ -318,5 +318,53 @@ describe('buildMenuTemplate', () => {
       editorState: { ...state, canNavigateBack: true },
     });
     expect(find(noProject, 'edit.navigateBack')?.enabled).toBe(false);
+  });
+
+  it('M5: Klemmen, Kabel und Berichte lösen alle TerminalCableMenuCommands aus', () => {
+    const i18n = createMainI18n('de');
+    const act = actions();
+    const base = {
+      t: i18n.t,
+      language: 'de' as const,
+      hasProject: true,
+      actions: act,
+      isDev: false,
+      platform: 'win32' as const,
+    };
+    const state = {
+      canUndo: false,
+      canRedo: false,
+      undoLabelKey: null,
+      redoLabelKey: null,
+      hasSelection: true,
+      gridVisible: true,
+      snapEnabled: true,
+    };
+    const off = buildMenuTemplate({ ...base, editorState: state });
+    expect(find(off, 'edit.assignCableCores')?.enabled).toBe(false);
+    expect(find(off, 'reports')).toMatchObject({ label: 'Berichte' });
+    expect(find(off, 'tools.manageTerminalStrips')?.label).toBe('Klemmenleisten und Stecker …');
+    const tpl = buildMenuTemplate({ ...base, editorState: { ...state, hasWireSelection: true } });
+    const ids = [
+      ['tools.manageTerminalStrips', 'manageTerminalStrips'],
+      ['tools.manageTerminalTypes', 'manageTerminalTypes'],
+      ['insert.terminal', 'placeTerminal'],
+      ['tools.manageCables', 'manageCables'],
+      ['tools.manageCableTypes', 'manageCableTypes'],
+      ['insert.cableDefinition', 'placeCableDefinition'],
+      ['edit.assignCableCores', 'assignCableCores'],
+      ['reports.show', 'showReports'],
+      ['reports.exportPdf', 'exportReportPdf'],
+      ['reports.exportCsv', 'exportReportCsv'],
+    ] as const;
+    expect(ids.map(([, c]) => c).sort()).toEqual([...TerminalCableMenuCommands].sort());
+    for (const [id, command] of ids) {
+      expect(find(tpl, id)?.enabled, id).toBe(true);
+      expect(find(tpl, id)?.label, id).not.toBe('');
+      find(tpl, id)?.click?.();
+      expect(act.editorCommand).toHaveBeenLastCalledWith(command);
+    }
+    const noProject = buildMenuTemplate({ ...base, hasProject: false });
+    for (const [id] of ids) expect(find(noProject, id)?.enabled, id).toBe(false);
   });
 });

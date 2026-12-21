@@ -1,5 +1,6 @@
 import {
   approximateTextMetrics,
+  assignedWireIds,
   copyToClipboard,
   createObjects,
   createSymbolLayoutResolver,
@@ -13,7 +14,9 @@ import {
   moveObjects,
   moveWireSegment,
   pasteObjects,
+  placeCableDefinition,
   placeSymbol,
+  resolveStripSlots,
   reconnectWireEnd,
   removeWireNumbers,
   rerouteWires,
@@ -68,6 +71,13 @@ import {
   type ViewOptions,
 } from '@ecad/core/contracts';
 import type { ClipboardStore } from '../clipboard/ClipboardStore';
+import {
+  cableLinePreview,
+  cableLinePreviewCommands,
+  type CableLinePreview,
+  type CableLineRequest,
+} from './cableLineTool';
+import { placeStripRepresentation, type StripPlacement } from './stripPlacement';
 import type { CrossReferenceFlushEvent, DocumentAdapter } from '../document/DocumentAdapter';
 import {
   CrossReferenceHitIndex,
@@ -130,6 +140,18 @@ import {
   type NetSeed,
 } from './wiringOverlay';
 
+/** Darstellungen (Objekt-IDs) eines Leisteneintrags vor und nach der Änderung, ohne Duplikate. */
+function entryUsage(
+  state: DocumentState,
+  previous: DocumentState | undefined,
+  entryId: EntityId,
+): Set<EntityId> {
+  const out = new Set<EntityId>();
+  for (const u of state.getStripEntryUsage(entryId)) out.add(u.objectId);
+  for (const u of previous?.getStripEntryUsage(entryId) ?? []) out.add(u.objectId);
+  return out;
+}
+
 /** 100 % = 1:1 bei 96 dpi: Bildschirmpixel je 1/100 mm. */
 export const ScaleAt100Percent = 96 / 25.4 / 100;
 
@@ -182,6 +204,11 @@ export interface EditorStatus {
   /** M4: Navigationsverlauf Zurück/Vor möglich. */
   readonly canNavigateBack: boolean;
   readonly canNavigateForward: boolean;
+  /**
+   * M5: Vorschau der Kabeldefinitionslinie – gekreuzte Leitungen und davon zuordenbare (Aderzuordnung
+   * beim Absetzen) bzw. `null`, solange keine Linie gezogen wird.
+   */
+  readonly cableLine: { readonly crossed: number; readonly assignable: number } | null;
 }
 
 export interface EditorContext {
@@ -201,6 +228,18 @@ export interface SymbolPlacedEvent {
 export interface PlacementRequest {
   readonly source: SymbolSource;
   readonly device: DeviceAssignment | 'auto';
+  /**
+   * M5: Klemmen-/Steckersymbol einer Leiste zuordnen (Befehl `placeStripSymbol`, ein Undo-Schritt je
+   * Klick). Nach dem ersten Absetzen mit neuer Leiste gelten weitere Klicks für diese Leiste.
+   */
+  readonly strip?: StripPlacement | undefined;
+}
+
+/** M5: Ergebnis der Kabeldefinitionslinie (Rückmeldung „x von n Leitungen zugeordnet“). */
+export interface CableDefinitionPlacedEvent {
+  readonly objectId: EntityId | null;
+  readonly crossed: number;
+  readonly assigned: number;
 }
 
 /** Kennzahlen der Auswahl für Menüs (Aktivierung von Drehen, Neu kennzeichnen …). */
@@ -214,6 +253,11 @@ export interface SelectionInfo {
   readonly junctionIds: readonly EntityId[];
   /** M4: Ziele von „Querverweis folgen“ (nur bei genau einem ausgewählten Objekt, sonst leer). */
   readonly crossReferenceTargets: readonly CrossReferenceTarget[];
+  /**
+   * M5: ausgewählte lose Klemmen-/Stift-/Buchsensymbole (Slots vorhanden, keine Leistenzuordnung) für
+   * „In Klemmenleiste übernehmen“.
+   */
+  readonly looseTerminalIds: readonly EntityId[];
 }
 
 /** M4: Optionen für `revealObject`. */
@@ -236,6 +280,8 @@ export interface EditorCallbacks {
   onContextMenu?(position: { readonly x: number; readonly y: number }): void;
   /** Taste „I“ im Canvas: Symbolbibliothek zeigen. */
   onShowLibrary?(): void;
+  /** M5: Kabeldefinitionslinie abgesetzt (Rückmeldung der Aderzuordnung). */
+  onCableDefinitionPlaced?(event: CableDefinitionPlacedEvent): void;
 }
 
 export interface EditorControllerDeps {
@@ -247,6 +293,16 @@ export interface EditorControllerDeps {
   readonly clipboard?: ClipboardStore | undefined;
   /** Abstand der Seitenränder zum Rand des Viewports beim Einpassen ist Sache des Renderers. */
   readonly requestFrame?: (cb: () => void) => number;
+}
+
+/** Laufendes Platzieren (Vorschau am Cursor). */
+interface ActivePlacement {
+  request: PlacementRequest;
+  readonly def: SymbolDefinition;
+  rotation: SymbolRotation;
+  mirrored: boolean;
+  preview: SymbolPreviewList;
+  position: Vec2 | null;
 }
 
 type Interaction =
@@ -332,14 +388,7 @@ export class EditorController {
   #ready = false;
   readonly #readyListeners = new Set<() => void>();
   #selectionRev = 0;
-  #placement: {
-    readonly request: PlacementRequest;
-    readonly def: SymbolDefinition;
-    rotation: SymbolRotation;
-    mirrored: boolean;
-    preview: SymbolPreviewList;
-    position: Vec2 | null;
-  } | null = null;
+  #placement: ActivePlacement | null = null;
   #paste: {
     readonly payload: NonNullable<ReturnType<ClipboardStore['get']>>;
     readonly ghost: readonly DrawCommand[];
@@ -373,6 +422,12 @@ export class EditorController {
     seed: NetSeed;
     pageId: EntityId;
     overlay: NetHighlightOverlay | null;
+  } | null = null;
+  /** M5: Kabeldefinitionslinie (Werkzeug `cableDefinition`): Kabelwahl, Anfangspunkt, Vorschau. */
+  #cableLine: {
+    readonly request: CableLineRequest;
+    start: Point | null;
+    preview: CableLinePreview | null;
   } | null = null;
 
   constructor(deps: EditorControllerDeps) {
@@ -487,6 +542,7 @@ export class EditorController {
   setTool(tool: ToolKind): void {
     this.cancel();
     this.#connector = null;
+    this.#cableLine = null;
     this.#tool = tool;
     this.#pushOverlay();
     this.#touchStatus();
@@ -515,6 +571,10 @@ export class EditorController {
     this.#paste = null;
     this.#wire = null;
     this.#sweep = null;
+    if (this.#cableLine !== null) {
+      this.#cableLine.start = null;
+      this.#cableLine.preview = null;
+    }
     this.#pushOverlay();
     this.#touchStatus();
   }
@@ -587,6 +647,7 @@ export class EditorController {
     let transformable = this.#selected.size > 0;
     const wireIds: EntityId[] = [];
     const junctionIds: EntityId[] = [];
+    const looseTerminalIds: EntityId[] = [];
     if (state !== null) {
       for (const id of this.#selected) {
         const object = state.pageObjects.get(id);
@@ -596,6 +657,10 @@ export class EditorController {
         if (object.kind === 'symbol') {
           symbolCount += 1;
           if (object.deviceId !== null) hasDevice = true;
+          if (object.stripAssignments === undefined) {
+            const def = state.projectSymbols.get(object.symbolId)?.definition;
+            if (def !== undefined && resolveStripSlots(def).length > 0) looseTerminalIds.push(id);
+          }
         }
         if (state.layers.get(object.layerId)?.locked === true) transformable = false;
       }
@@ -608,6 +673,7 @@ export class EditorController {
       wireIds,
       junctionIds,
       crossReferenceTargets: this.crossReferenceTargetsOfSelection(),
+      looseTerminalIds,
     };
   }
 
@@ -937,7 +1003,7 @@ export class EditorController {
       this.cancel();
       return;
     }
-    if (this.#connector !== null) {
+    if (this.#connector !== null || this.#cableLine !== null) {
       this.setTool('select');
       return;
     }
@@ -1006,6 +1072,72 @@ export class EditorController {
     };
     this.#pushOverlay();
     return true;
+  }
+
+  // --- M5: Kabeldefinitionslinie ------------------------------------------------------------
+
+  /**
+   * Werkzeug „Kabeldefinitionslinie“: zwei Klicks (Anfang, Ende) über die Leitungen; die Vorschau zeigt
+   * die gekreuzten Leitungen mit der Ader, die sie beim Absetzen bekämen. Eine Linie je Start.
+   */
+  startCableDefinition(request: CableLineRequest): boolean {
+    if (this.#pageId === null) return false;
+    this.setTool('cableDefinition');
+    this.#cableLine = { request, start: null, preview: null };
+    this.#pushOverlay();
+    this.#touchStatus();
+    return true;
+  }
+
+  #cableLinePointerDown(page: Vec2): void {
+    const line = this.#cableLine;
+    const pageId = this.#pageId;
+    const state = this.#state();
+    if (line === null || pageId === null || state === null) return;
+    const point = this.#snap(page).point;
+    if (line.start === null) {
+      line.start = point;
+      line.preview = null;
+      this.#updateCableLinePreview(point);
+      this.#pushOverlay();
+      this.#touchStatus();
+      return;
+    }
+    if (line.start.x === point.x && line.start.y === point.y) return;
+    const command = placeCableDefinition({
+      pageId,
+      start: line.start,
+      end: point,
+      cable: line.request.cable,
+      assignCrossedWires: true,
+      strategy: line.request.strategy,
+    });
+    const crossed = line.preview?.crossed.length ?? 0;
+    const result = this.#deps.adapter.execute(command);
+    if (!result.ok) {
+      this.#deps.callbacks.onError(result.error);
+      return;
+    }
+    const created = result.value.changes.find(
+      (c) => c.kind === 'pageObject' && c.before === null && c.after?.kind === 'cableDefinition',
+    );
+    this.setTool('select');
+    if (created !== undefined) this.select([created.id]);
+    this.#deps.callbacks.onCableDefinitionPlaced?.({
+      objectId: created?.id ?? null,
+      crossed,
+      assigned: assignedWireIds(result.value).length,
+    });
+  }
+
+  /** Vorschau neu berechnen (Trockenlauf des Befehls, nur wenn sich der Endpunkt geändert hat). */
+  #updateCableLinePreview(end: Point): void {
+    const line = this.#cableLine;
+    const pageId = this.#pageId;
+    const state = this.#state();
+    if (line === null || line.start === null || pageId === null || state === null) return;
+    if (line.preview?.end.x === end.x && line.preview.end.y === end.y) return;
+    line.preview = cableLinePreview(state, pageId, line.start, end, line.request);
   }
 
   /** „Neu routen“ für die ausgewählten Leitungen (ein Undo-Schritt). */
@@ -1123,6 +1255,10 @@ export class EditorController {
       this.highlightNet(seed);
       return;
     }
+    if (this.#tool === 'cableDefinition') {
+      this.#cableLinePointerDown(page);
+      return;
+    }
     if (this.#tool === 'select') {
       if (!event.shift) {
         const edit = this.#wireEditAt(page);
@@ -1190,6 +1326,16 @@ export class EditorController {
       interaction.type === 'sweep'
     ) {
       this.#wirePointerMove(page);
+      this.#pushOverlay();
+      this.#touchStatus();
+      return;
+    }
+    if (this.#tool === 'cableDefinition') {
+      const snapped = this.#snap(page);
+      this.#cursorPage = snapped.point;
+      this.#snapMarker =
+        snapped.kind === null ? null : { point: snapped.point, kind: snapped.kind };
+      this.#updateCableLinePreview(snapped.point);
       this.#pushOverlay();
       this.#touchStatus();
       return;
@@ -1323,7 +1469,10 @@ export class EditorController {
     if (this.#promptOpen) return false;
     switch (event.key) {
       case 'Escape':
-        if (this.#connector !== null && this.#interaction.type === 'idle') {
+        if (this.#cableLine !== null && this.#interaction.type === 'idle') {
+          if (this.#cableLine.start === null) this.setTool('select');
+          else this.cancel();
+        } else if (this.#connector !== null && this.#interaction.type === 'idle') {
           this.setTool('select');
         } else if (
           this.#interaction.type !== 'idle' ||
@@ -1490,10 +1639,41 @@ export class EditorController {
     const deviceIds: EntityId[] = [];
     const projectSymbolIds: EntityId[] = [];
     const potentialIds: EntityId[] = [];
+    // M5: Kabel, Kabeltypen und Adern wirken auf die Beschriftung der Kabeldefinitionslinien (render
+    // `cableDefinitionIdsFor`, gelöschte über `previous`); Klemmen/Pins auf den Text ihrer Darstellungen.
+    const cableIds: EntityId[] = [];
+    const cableTypeIds: EntityId[] = [];
+    const cableCoreIds: EntityId[] = [];
     let removedAny = false;
     for (const change of delta.changes) {
       if (change.kind === 'device') {
         deviceIds.push(change.id);
+        continue;
+      }
+      if (change.kind === 'cable') {
+        cableIds.push(change.id);
+        continue;
+      }
+      if (change.kind === 'cableType') {
+        cableTypeIds.push(change.id);
+        continue;
+      }
+      if (change.kind === 'cableCore') {
+        cableCoreIds.push(change.id);
+        continue;
+      }
+      if (change.kind === 'stripEntry') {
+        for (const usage of entryUsage(state, previous, change.id)) {
+          if (state.pageObjects.get(usage)?.pageId === pageId) objectIds.push(usage);
+        }
+        continue;
+      }
+      if (
+        change.kind === 'terminalStrip' ||
+        change.kind === 'terminalBridge' ||
+        change.kind === 'terminalType'
+      ) {
+        // ohne eigene Darstellung (Kennzeichen über `device`, Klemmentexte über `stripEntry`)
         continue;
       }
       if (change.kind === 'potential') {
@@ -1541,6 +1721,9 @@ export class EditorController {
       deviceIds.length > 0 ||
       projectSymbolIds.length > 0 ||
       potentialIds.length > 0 ||
+      cableIds.length > 0 ||
+      cableTypeIds.length > 0 ||
+      cableCoreIds.length > 0 ||
       crossReferences?.all === true ||
       (crossReferences?.changedObjectIds.size ?? 0) > 0
     ) {
@@ -1549,6 +1732,9 @@ export class EditorController {
         deviceIds,
         projectSymbolIds,
         potentialIds,
+        cableIds,
+        cableTypeIds,
+        cableCoreIds,
         previous,
         crossReferenceObjectIds: crossReferences?.changedObjectIds,
         crossReferencesAll: crossReferences?.all === true,
@@ -1679,6 +1865,10 @@ export class EditorController {
     if (this.#wire !== null) out.push(...wirePreviewCommands(this.#wire));
     if (this.#sweep !== null && this.#cursorPage !== null) {
       out.push(...sweepPreviewCommands(this.#sweep.starts, this.#cursorPage));
+    }
+    const line = this.#cableLine;
+    if (line?.start !== undefined && line.start !== null && line.preview !== null) {
+      out.push(...cableLinePreviewCommands(line.preview, state.settings.defaultTextHeight));
     }
     const connector = this.#connector;
     if (connector?.position !== undefined && connector.position !== null) {
@@ -2084,6 +2274,10 @@ export class EditorController {
     const pageId = this.#pageId;
     if (placement === null || pageId === null || placement.position === null) return;
     const request = placement.request;
+    if (request.strip !== undefined) {
+      this.#placeStripAtGhost(placement, request.strip, pageId, placement.position);
+      return;
+    }
     const device: DeviceAssignment =
       request.device === 'auto'
         ? FunctionDefinitions[placement.def.functionKind].requiresDevice
@@ -2113,6 +2307,38 @@ export class EditorController {
       objectId: created.id,
       deviceId,
       needsDesignation: createdDevice?.productCode === '',
+    });
+  }
+
+  /** M5: Klemmen-/Steckersymbol mit Leistenzuordnung absetzen; neue Leiste → weitere Klicks dorthin. */
+  #placeStripAtGhost(
+    placement: ActivePlacement,
+    strip: StripPlacement,
+    pageId: EntityId,
+    position: Vec2,
+  ): void {
+    const result = placeStripRepresentation(this.#deps.adapter, {
+      pageId,
+      source: placement.request.source,
+      position,
+      rotation: placement.rotation,
+      mirrored: placement.mirrored,
+      strip,
+    });
+    if (!result.ok) {
+      this.#deps.callbacks.onError(result.error);
+      return;
+    }
+    if (strip.target.type === 'new') {
+      placement.request = {
+        ...placement.request,
+        strip: { ...strip, target: { type: 'existing', stripId: result.value.stripId } },
+      };
+    }
+    this.#deps.callbacks.onSymbolPlaced?.({
+      objectId: result.value.objectId,
+      deviceId: result.value.deviceId,
+      needsDesignation: false,
     });
   }
 
@@ -2443,7 +2669,15 @@ export class EditorController {
       crossReferenceHint: this.#crossReferenceHover?.target.text ?? null,
       canNavigateBack: this.#history.canGoBack,
       canNavigateForward: this.#history.canGoForward,
+      cableLine: this.#cableLineStatus(),
     };
+  }
+
+  #cableLineStatus(): EditorStatus['cableLine'] {
+    const preview = this.#cableLine?.preview ?? null;
+    return preview === null
+      ? null
+      : { crossed: preview.crossed.length, assignable: preview.assigned.size };
   }
 
   #netStatus(): { netName: string | null; netPotentials: readonly string[] } {
@@ -2487,7 +2721,9 @@ export class EditorController {
         prev.ruleMarker === next.ruleMarker &&
         prev.crossReferenceHint === next.crossReferenceHint &&
         prev.canNavigateBack === next.canNavigateBack &&
-        prev.canNavigateForward === next.canNavigateForward;
+        prev.canNavigateForward === next.canNavigateForward &&
+        prev.cableLine?.crossed === next.cableLine?.crossed &&
+        prev.cableLine?.assignable === next.cableLine?.assignable;
       if (same) return;
       this.#status = next;
       for (const listener of [...this.#statusListeners]) listener();

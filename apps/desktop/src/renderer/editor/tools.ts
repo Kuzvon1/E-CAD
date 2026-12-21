@@ -17,8 +17,13 @@ export type DrawingToolKind = (typeof DrawingToolKinds)[number];
 export const WiringToolKinds = ['wire', 'potentialConnector', 'continuation', 'net'] as const;
 export type WiringToolKind = (typeof WiringToolKinds)[number];
 
+/** Werkzeuge der Werkzeugleiste. */
 export const ToolKinds = ['select', ...DrawingToolKinds, ...WiringToolKinds] as const;
-export type ToolKind = (typeof ToolKinds)[number];
+/**
+ * Alle Werkzeuge. M5: `cableDefinition` (Kabeldefinitionslinie) braucht vorher eine Kabelwahl und wird
+ * nur über Menü/Dialog gestartet (`EditorController.startCableDefinition`), nicht über die Werkzeugleiste.
+ */
+export type ToolKind = (typeof ToolKinds)[number] | 'cableDefinition';
 
 export function isDrawingTool(tool: ToolKind): tool is DrawingToolKind {
   return (DrawingToolKinds as readonly string[]).includes(tool);

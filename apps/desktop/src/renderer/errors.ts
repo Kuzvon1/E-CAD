@@ -6,6 +6,7 @@ type Exists = (key: string) => boolean;
 /** Für den Anwender verständliche Fassung technischer Gründe (`params.reason`). */
 const ReasonKeys: Readonly<Record<string, string>> = {
   layerLocked: 'errorReasons.layerLocked',
+  reportWrite: 'errorReasons.reportWrite',
   duplicatePageNumber: 'errorReasons.duplicatePageNumber',
   duplicateCode: 'errorReasons.duplicateCode',
   inUse: 'errorReasons.inUse',

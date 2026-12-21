@@ -234,7 +234,8 @@ button[aria-pressed='true'].row-button {
   align-items: center;
   justify-content: center;
   background: rgba(31, 41, 51, 0.35);
-  z-index: 10;
+  /* über dem nicht modalen Berichtsfenster (z-index 50), unter dem Kontextmenü */
+  z-index: 60;
 }
 .modal {
   box-sizing: border-box;

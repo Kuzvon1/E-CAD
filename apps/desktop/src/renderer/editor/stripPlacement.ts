@@ -1,0 +1,117 @@
+import { ecadError, ok, placeStripSymbol, upsertProjectSymbol } from '@ecad/core';
+import type {
+  ChangeSet,
+  Command,
+  EcadResult,
+  EntityId,
+  PlaceStripSymbolInput,
+  StripEntryTarget,
+  SymbolRotation,
+  SymbolSource,
+  Transaction,
+  Vec2,
+} from '@ecad/core/contracts';
+import type { DocumentAdapter } from '../document/DocumentAdapter';
+
+/** Leistenwahl beim Platzieren eines Klemmen-/Steckersymbols (Werkzeug „Klemme/Stecker platzieren“). */
+export interface StripPlacement {
+  readonly target: PlaceStripSymbolInput['strip'];
+  /** Typ neuer Klemmen (`null` = ohne Typ). */
+  readonly terminalTypeId?: EntityId | null | undefined;
+  /** Ziel je Slot; fehlt → je Slot ein neuer Eintrag mit Vorschlagsnamen. */
+  readonly entries?: readonly StripEntryTarget[] | undefined;
+}
+
+export interface StripRepresentationInput {
+  readonly pageId: EntityId;
+  readonly source: SymbolSource;
+  readonly position: Vec2;
+  readonly rotation: SymbolRotation;
+  readonly mirrored: boolean;
+  readonly strip: StripPlacement;
+}
+
+export interface StripRepresentationResult {
+  readonly objectId: EntityId;
+  readonly deviceId: EntityId;
+  readonly stripId: EntityId;
+}
+
+/** Schritte in EINER Transaktion (ein Undo-Schritt); Fehler → alles zurück. */
+export function runSteps(
+  adapter: Pick<DocumentAdapter, 'beginTransaction'>,
+  labelKey: string,
+  steps: (execute: (command: Command) => EcadResult<ChangeSet>) => EcadResult<void>,
+): EcadResult<ChangeSet> {
+  const begun = adapter.beginTransaction(labelKey);
+  if (!begun.ok) return begun;
+  const tx: Transaction = begun.value;
+  const run = steps((command) => tx.execute(command));
+  if (!run.ok) {
+    if (tx.isOpen) tx.rollback();
+    return run;
+  }
+  return tx.commit();
+}
+
+/**
+ * Setzt ein Klemmen-/Steckersymbol mit Leistenzuordnung (`placeStripSymbol`). Ein Bibliothekssymbol, das
+ * noch nicht im Projekt ist, wird in derselben Transaktion übernommen (ein Undo-Schritt).
+ */
+export function placeStripRepresentation(
+  adapter: Pick<DocumentAdapter, 'beginTransaction' | 'state'>,
+  input: StripRepresentationInput,
+): EcadResult<StripRepresentationResult> {
+  const state = adapter.state;
+  if (state === null) return { ok: false, error: ecadError('NO_PROJECT_OPEN') };
+  const src = input.source;
+  let projectSymbolId: EntityId | null =
+    src.type === 'project'
+      ? src.projectSymbolId
+      : (state.findProjectSymbol(src.libraryId, src.definition.key)?.id ?? null);
+  let objectId = null as EntityId | null;
+  const done = runSteps(adapter, 'commands.placeStripSymbol', (execute) => {
+    if (projectSymbolId === null && src.type === 'library') {
+      const id = crypto.randomUUID();
+      const upsert = execute(
+        upsertProjectSymbol({
+          id,
+          libraryId: src.libraryId,
+          libraryVersion: src.libraryVersion,
+          connectionGrid: src.connectionGrid,
+          definition: src.definition,
+        }),
+      );
+      if (!upsert.ok) return upsert;
+      projectSymbolId = id;
+    }
+    if (projectSymbolId === null) return { ok: false, error: ecadError('VALIDATION_FAILED') };
+    const placed = execute(
+      placeStripSymbol({
+        pageId: input.pageId,
+        projectSymbolId,
+        position: input.position,
+        rotation: input.rotation,
+        mirrored: input.mirrored,
+        strip: input.strip.target,
+        entries: input.strip.entries,
+        terminalTypeId: input.strip.terminalTypeId,
+      }),
+    );
+    if (!placed.ok) return placed;
+    objectId =
+      placed.value.changes.find(
+        (c) => c.kind === 'pageObject' && c.before === null && c.after?.kind === 'symbol',
+      )?.id ?? null;
+    return ok(undefined);
+  });
+  if (!done.ok) return done;
+  const after = adapter.state;
+  const object = objectId === null ? undefined : after?.pageObjects.get(objectId);
+  if (after === null || object?.kind !== 'symbol' || object.deviceId === null) {
+    return { ok: false, error: ecadError('INTERNAL') };
+  }
+  const strip = after.getStripByDevice(object.deviceId);
+  if (strip === undefined) return { ok: false, error: ecadError('INTERNAL') };
+  return ok({ objectId: object.id, deviceId: object.deviceId, stripId: strip.id });
+}
