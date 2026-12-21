@@ -250,7 +250,7 @@ async function exportFile(
 }
 
 test('M5 G3: Klemmenplan und Kabelplan – Vorschau, Export CSV/PDF, live neu berechnet', async () => {
-  test.setTimeout(120_000);
+  test.setTimeout(240_000);
   const dir = mkdtempSync(join(tmpdir(), 'ecad-m5g3-'));
   const fixture = await createFoerderbandFile(dir);
   // Erwartete Vorschau (gleiche Pipeline im Testprozess) und Golden-Display-Liste vor dem App-Start
@@ -336,6 +336,32 @@ test('M5 G3: Klemmenplan und Kabelplan – Vorschau, Export CSV/PDF, live neu be
     // --- Live: Projekteinstellung „Berichte“ ändern → Vorschau ohne Neuöffnen neu, Undo zurück --
     await selectKind(page, 'terminalPlan');
     await expectPreview(page, hashText(first), 4);
+
+    // Live (T10): Klemme im Leistenfenster umbenennen → Klemmenplan neu, Undo → wie vorher
+    const x1Hash = hashText(displayListToJson(at(onlyX1.pages, 0)));
+    await page.getByTestId('report-filter').selectOption(x1.deviceId);
+    await expectPreview(page, x1Hash, onlyX1.pages.length);
+    await clickMenu(app, 'tools.manageTerminalStrips');
+    await expect(page.getByTestId('strip-window')).toBeVisible();
+    await page.locator('[data-testid=strip-item][data-label="=A1+S1-X1"]').click();
+    const nameField = page
+      .locator('[data-testid=strip-entry-row][data-kind=terminal]')
+      .first()
+      .getByTestId('entry-name');
+    await nameField.fill('99');
+    await nameField.press('Enter');
+    await expect(page.locator('[data-testid=strip-entry-row][data-name="99"]')).toHaveCount(1);
+    await page.getByTestId('dialog-cancel').click();
+    await expect(page.getByTestId('strip-window')).toHaveCount(0);
+    await expect(page.getByTestId('report-page-title')).not.toHaveAttribute(
+      'data-display-list-hash',
+      x1Hash,
+    );
+    await clickMenu(app, 'edit.undo');
+    await expectPreview(page, x1Hash, onlyX1.pages.length);
+    await page.getByTestId('report-filter').selectOption('');
+    await expectPreview(page, hashText(first), 4);
+
     await page.getByTestId('report-settings').locator('summary').click();
     await page.getByTestId('report-settings-format').selectOption('A4');
     await expect(page.getByTestId('report-page-title')).not.toHaveAttribute(
