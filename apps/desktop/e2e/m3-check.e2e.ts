@@ -173,15 +173,25 @@ test('G7: M2-Projekt (schema-v3) öffnen, Darstellung wie M2, neue Layer, Speich
 test('G7: Leistung 2 000 Symbole + 3 000 orthogonale Leitungen, Zeichenzeit (harte Grenze) und Rasterung (Messung)', async () => {
   const file = process.env['ECAD_PERF_WIRES_FILE'];
   if (file === undefined) throw new Error('ECAD_PERF_WIRES_FILE fehlt (globalSetup)');
+  // Laden (5 000 Objekte) und Szenario (bis zu vier Durchläufe) zusammen liegen nahe an 60 s; das
+  // Zeitlimit des Tests ist kein Messwert (M5 Review N12). Die harte Grenze prüft `runPerfScenario`.
+  test.setTimeout(120_000);
   const { app, page } = await launchApp();
   try {
     await setContentSize(app, 1600, 1000);
     await stubOpenPath(app, file);
+    const loadStart = performance.now();
     await clickMenu(app, 'file.open');
     await expect(page.getByTestId('status-objects')).toHaveText('Objekte: 5000', {
       timeout: 30_000,
     });
     await waitForRender(page);
+    // Ladezeit getrennt ausgeben: eine Verlangsamung beim Öffnen wird sichtbar, ohne die Zeichenzeit
+    // zu verfälschen.
+    const loadText = `Laden bis Objekte: 5000 ${(performance.now() - loadStart).toFixed(0)} ms`;
+    // eslint-disable-next-line no-console -- Messwert im Testprotokoll (wie perfGesture `report`)
+    console.log(`FPS-LEITUNGEN ${loadText}`);
+    test.info().annotations.push({ type: 'fps-leitungen-laden', description: loadText });
     await runPerfScenario(page, 'FPS-LEITUNGEN', { raster: true });
   } finally {
     await closeApp(app);
