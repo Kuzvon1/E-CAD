@@ -1,4 +1,4 @@
-import { useEffect, useId, type ReactNode, type SyntheticEvent } from 'react';
+import { useEffect, useId, useState, type ReactNode, type SyntheticEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 
 export interface ModalProps {
@@ -13,14 +13,24 @@ export interface ModalProps {
   readonly wide?: boolean;
 }
 
+/** Offene Dialoge in Öffnungsreihenfolge: Escape schließt nur den obersten. */
+const stack: symbol[] = [];
+
 /** Einfacher modaler Dialog (Escape schließt, Enter bestätigt). */
 export function Modal(props: ModalProps) {
   const { t } = useTranslation();
   const titleId = useId();
   const { onClose } = props;
+  const [token] = useState(() => Symbol('modal'));
+  useEffect(() => {
+    stack.push(token);
+    return () => {
+      stack.splice(stack.indexOf(token), 1);
+    };
+  }, [token]);
   useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape') {
+      if (event.key === 'Escape' && stack.at(-1) === token) {
         event.stopPropagation();
         onClose();
       }
@@ -29,7 +39,7 @@ export function Modal(props: ModalProps) {
     return () => {
       window.removeEventListener('keydown', onKey, true);
     };
-  }, [onClose]);
+  }, [onClose, token]);
   const submit = (event: SyntheticEvent): void => {
     event.preventDefault();
     props.onSubmit?.();
