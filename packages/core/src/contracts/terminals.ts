@@ -559,3 +559,37 @@ export type CheckStripAssignments = (
   instance: SymbolInstanceObject,
   assignments: StripAssignments,
 ) => EcadResult<void>;
+
+// ---------------------------------------------------------------------------
+// M6: Schreibweise der Ebene (Review M5 N3, Anwenderentscheidung 2026-12-21)
+// ---------------------------------------------------------------------------
+
+/**
+ * Wann die Ebene als Suffix an die Klemmenbezeichnung gehängt wird:
+ * - `fromSecondLevel`: nur ab Ebene 2 (`-X3:5`, `-X3:5.2`) – Verhalten bis M5.
+ * - `allLevelsWhenMultiLevel`: bei Klemmen mit `levelCount > 1` immer, auch Ebene 1 (`-X3:5.1`, `-X3:5.2`);
+ *   einstöckige Klemmen und Pins nie (`-X3:5`).
+ * Nur ergänzen, nie umbenennen.
+ */
+export const StripLevelSuffixModes = ['fromSecondLevel', 'allLevelsWhenMultiLevel'] as const;
+export type StripLevelSuffixMode = (typeof StripLevelSuffixModes)[number];
+
+/**
+ * Gültige Schreibweise (Anwenderentscheidung 2026-12-21, ADR 0028 Nachtrag M6): Mehrstockklemmen immer mit
+ * Ebene, auch Ebene 1. EINE Stelle für Netzliste, Verbindungsliste, Klemmen-/Kabelplan, Beschriftung
+ * (`strip.entryName`) und Klemmenreferenzen. Eine spätere Umstellung = diese Konstante + Golden-Dateien.
+ */
+export const ActiveStripLevelSuffixMode: StripLevelSuffixMode = 'allLevelsWhenMultiLevel';
+
+/**
+ * rules/ `formatStripEntryLevelName` (standards-expert): Bezeichnung einer (Klemme, Ebene) – `5`, `5.1`,
+ * `5.2`. `levelCount` der Klemme (Pins: 1). `mode` fehlt = `ActiveStripLevelSuffixMode`. Alle bisherigen
+ * Stellen mit eigener Ebene-Logik (core `connectivity/strip.ts`, `terminalCable/queries.ts`, reports)
+ * rufen nur noch diese Funktion.
+ */
+export type FormatStripEntryLevelName = (
+  entryName: string,
+  level: number,
+  levelCount: number,
+  mode?: StripLevelSuffixMode,
+) => string;

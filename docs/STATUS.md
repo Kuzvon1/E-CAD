@@ -3,11 +3,11 @@
 Stand: 2026-12-21 – M5 abgeschlossen (Reviewer-Freigabe unter Bedingungen, Bedingungen B1–B4 erfüllt; `pnpm run ci` grün).
 
 ## Aktueller Meilenstein
-M6 – Artikeldatenbank und Stückliste (nicht begonnen). Jeder Meilenstein läuft in einer frischen Orchestrator-Sitzung mit eigenem Thread (Anwender, 2026-12-19).
+M6 – Artikeldatenbank und Stückliste (Planung fertig: `docs/plans/M6.md`, ADR 0034–0038, Contracts; Entscheidungen für den Anwender im Plan). Jeder Meilenstein läuft in einer frischen Orchestrator-Sitzung mit eigenem Thread (Anwender, 2026-12-19).
 
 ## Nächster Schritt
 1. Neue Orchestrator-Sitzung liest CLAUDE.md, ROADMAP, FEATURES, ARCHITECTURE, STATUS und die ADRs (neu: 0028–0033 mit Nachträgen).
-2. architect plant M6. Grundlage: Berichtsmodell/Seitenmodell aus M5 (ADR 0032, Berichtsseiten im Seitenbaum sind für M6 vorgesehen), Zubehör an Klemmentypen (noch ohne Artikeldaten), offene Review-Punkte M5 (unten), vorab Entscheidung N3 (Ebene-1-Suffix `.1`).
+2. Anwender beantwortet die Entscheidungen im Plan M6 (Abschnitt „Entscheidungen für den Anwender“); danach Welle 1 nach `docs/plans/M6.md`.
 
 ## Was M5 liefert
 - `packages/core`:
@@ -124,10 +124,11 @@ M6 – Artikeldatenbank und Stückliste (nicht begonnen). Jeder Meilenstein läu
 - Wahlschalter mit mehreren Stellungen ohne Pole, weil gemischte Pole je Symbol noch nicht abbildbar sind.
 - Querverweis an waagerechten Unterbrechungsstellen am Seitenrand steht unter der Beschriftung statt außerhalb des Rahmens.
 
+- Ebene-Schreibweise bei Mehrstockklemmen: immer mit Suffix, auch Ebene 1 (`-X3:5.1`), einstöckig ohne (Anwender, 2026-12-21; ADR 0028 Nachtrag M6).
 - M5-Formatentscheidungen (vom Anwender bestätigt, 2026-12-20, „passt“): Klemmenleiste = Betriebsmittel mit Einträgen (Stecker analog mit Pins); Kabel = Betriebsmittel mit Adern, Ader an der Leitung, Kabeltypen als Projektvorlagen; lose Klemmen älterer Projekte nur auf Befehl umbauen; Berichte in M5 als Fenster mit PDF/CSV, Berichtsseiten in M6 (ADR 0028–0033).
 - Eigener PDF-Writer statt Bibliothek (deterministisch, offline, keine neuen Abhängigkeiten); CSV standardmäßig für deutsches Excel (Semikolon, Dezimalkomma, BOM, Formelschutz per Hochkomma).
 - Slot-Regel: Ober- und Unterseite einer Spalte ohne galvanische Gruppe = eine Klemmstelle (Sicherungsklemme = 1 Ebene); im Netz bleiben die Seiten aber getrennt.
-- Potenzialverbinder gelten im Klemmenplan als „intern“; Ebene 1 ohne Suffix (`-X3:5`), ab Ebene 2 mit (`-X3:5.2`).
+- Potenzialverbinder gelten im Klemmenplan als „intern“; Ebene 1 ohne Suffix (`-X3:5`), ab Ebene 2 mit (`-X3:5.2`) – ab M6 bei Mehrstockklemmen auch Ebene 1 mit Suffix (siehe oben).
 - Kabeltitel nutzen „–“ statt „→“, weil die gebündelte Schrift keinen Pfeil hat.
 
 ## Offene Fragen an den Anwender
@@ -135,7 +136,7 @@ M6 – Artikeldatenbank und Stückliste (nicht begonnen). Jeder Meilenstein läu
 
 ## Offene Punkte (nicht blockierend)
 ### Aus M5 (Review `docs/reviews/M5-review.md`)
-- N3 (vor M6 entscheiden): Bei Mehrstockklemmen Ebene 1 immer als `.1` ausgeben (`-X3:5.1`), weil `-X3:5` als „ganze Klemme“ lesbar ist; ändert nur Golden-Dateien.
+- N3 entschieden (Anwender, 2026-12-21): Bei Mehrstockklemmen wird Ebene 1 immer mit Suffix geschrieben (`-X3:5.1`, `-X3:5.2`), einstöckige Klemmen ohne (`-X3:5`). Umsetzung als feste Aufgabe in M6 (Plan M6 T2/T7/T5, ADR 0028 Nachtrag M6).
 - W5: Inkrementelle Netzberechnung wächst linear mit der Projektgröße (456 Seiten/912 Leisten ≈ 30 ms je Commit); Zwischenspeicher für Leistenknoten, Budget für große Projekte festlegen.
 - N1: Drehsinn senkrechter Berichtstexte (`rotation 90 000` = unten nach oben, render zeichnet 270°) auf benannte Konstante umstellen; ESLint-Grenze für reports/io ergänzen.
 - N8: PDF-Erzeugung blockiert Main – für M9 (große Projekte) einen Worker einplanen.

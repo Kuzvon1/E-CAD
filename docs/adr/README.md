@@ -38,3 +38,8 @@ Eine überholte Entscheidung wird nicht gelöscht, sondern durch ein neues ADR m
 | [0031](0031-persistenz-migration-6.md) | Persistenz Klemmen, Stecker, Kabel (Migration 6) | angenommen (Dateiformat vom Anwender zu bestätigen) |
 | [0032](0032-berichtsmodell-und-berichtsseiten.md) | Berichtsmodell (Modell → Tabelle → Seiten → Display-Liste), Berichtsseiten erst in M6 | angenommen (Berichtsseiten vom Anwender zu bestätigen) |
 | [0033](0033-export-pdf-und-csv.md) | Export PDF (eigener Writer, eingebettete Schrift) und CSV (Excel deutsch) | angenommen |
+| [0034](0034-artikelstamm-speicherort-und-format.md) | Artikelstamm: globale SQLite-Datei + Kopie der verwendeten Artikel im Projekt, Felder, Geld/Mengen ganzzahlig | angenommen (Speicherort vom Anwender zu bestätigen) |
+| [0035](0035-artikelzuordnung.md) | Artikelzuordnung, Vererbung über Klemmen-/Kabeltyp, Zubehör, Varianten, Summenregeln | angenommen (Vererbung/Varianten vom Anwender zu bestätigen) |
+| [0036](0036-berichtsseiten-und-berichtsvorlagen.md) | Berichtsseiten im Seitenbaum (Definition gespeichert, Seiten berechnet) und Berichtsvorlagen | angenommen (Vorlagenformat vom Anwender zu bestätigen) |
+| [0037](0037-import-csv-und-xlsx.md) | Import CSV/XLSX mit eigenem Leser, Sicherheitsgrenzen | angenommen (keine Fremdabhängigkeit vom Anwender zu bestätigen) |
+| [0038](0038-persistenz-migration-7.md) | Persistenz Artikel/Berichtsdefinitionen (Migration 7) und Schema des Artikelstamms | angenommen (Dateiformat vom Anwender zu bestätigen) |

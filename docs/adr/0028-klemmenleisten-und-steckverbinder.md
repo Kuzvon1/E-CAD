@@ -39,3 +39,6 @@ Innerhalb einer Instanz gilt weiterhin `bridgedConnections` (Doppelstock je Spal
 
 ## Nachtrag M5-Review
 Netz- und Netzlistenregeln für Leistenanschlüsse (gemeinsamer Knoten, Wahl der ersten Darstellung, Sicherungsklemme, Ebene-Schreibweise): siehe ADR 0020, Nachtrag M5-Review (B1/B3).
+
+## Nachtrag M6 – Schreibweise der Ebene (Anwenderentscheidung 2026-12-21, Review M5 N3)
+Bei Klemmen mit mehr als einer Ebene wird die Ebene **immer** angehängt, auch Ebene 1: `-X3:5.1`, `-X3:5.2`. Einstöckige Klemmen und Pins bleiben ohne Suffix (`-X3:5`). Grund: `-X3:5` ist bei Mehrstockklemmen als „ganze Klemme“ lesbar. Umsetzung an EINER Stelle (rules/ `formatStripEntryLevelName`, Konstante `ActiveStripLevelSuffixMode = 'allLevelsWhenMultiLevel'` in `contracts/terminals.ts`) für Netzliste, Verbindungsliste, Klemmen-/Kabelplan, Klemmenreferenzen und Symboltext. Das Netzlistenformat bleibt v1 (nur Werte im Feld `connection` ändern sich, die drei M3-Golden sind ohne Mehrstockklemmen und bleiben bytegleich); Golden-Dateien des Förderbands (M5) werden in M6 bewusst angepasst (Plan M6, T2/T7/T5).

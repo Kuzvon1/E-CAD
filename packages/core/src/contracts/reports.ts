@@ -16,6 +16,7 @@ import type { Coord } from './geometry';
 import type { Language, ProjectInfo } from './project';
 import type { TextMetricsProvider } from './query';
 import type { PageDisplayList } from './render';
+import type { ProjectPageNumbering } from './reportTemplates';
 import type { CrossSection, WireColor } from './wiring';
 
 /**
@@ -266,7 +267,19 @@ export interface ReportRow {
    * Warnzeilen: Text in der ersten Datenspalte nach der Gruppenspalte, übrige Zellen ''.
    */
   readonly cells: readonly string[];
+  /**
+   * M6 (optional, ADR 0036): Rohwerte je Spalte (gleiche Länge wie `cells`) für Sortieren, Filtern und
+   * Summen in `applyReportTemplate`. Fehlt das Feld oder ist ein Wert `null`, gilt der Zelltext.
+   */
+  readonly values?: readonly ReportCellValue[] | undefined;
 }
+
+/**
+ * M6: Rohwert einer Zelle. Zahl: Mengen in 1/1000 (`Quantity`), Querschnitt in 1/1000 mm², Positionen
+ * ganzzahlig; Geld als `{ amount, currency }` (articles.ts `MoneyAmount`, Summen je Währung).
+ */
+export type ReportCellValue =
+  string | number | { readonly amount: number; readonly currency: string } | null;
 
 export interface ReportGroup {
   /** Gruppenschlüssel (Kennzeichen der Leiste/des Kabels); '' bei der Verbindungsliste (eine Gruppe). */
@@ -360,6 +373,16 @@ export interface ReportPageLayout {
   readonly functionNodeId: EntityId | null;
   readonly locationNodeId: EntityId | null;
   readonly graphics: readonly ReportGraphic[];
+  /**
+   * M6 (optional, ADR 0036): Berichtsdefinition, zu der die Seite gehört (Berichtsseite im Seitenbaum);
+   * fehlt im Berichtsfenster ohne Definition. render-`pageId` dann `report:<definitionId>:<index>`.
+   */
+  readonly definitionId?: EntityId | undefined;
+  /**
+   * M6 (optional): Blatt x von y im Projekt (`ProjectPageOrder`). Fehlt es, zeigt das Schriftfeld wie in
+   * M5 `index`/`count` innerhalb des Berichts.
+   */
+  readonly pageNumbering?: ProjectPageNumbering | undefined;
 }
 
 export interface ReportLayoutContext {
@@ -379,6 +402,16 @@ export type LayoutReportPages = (
   table: ReportTable,
   ctx: ReportLayoutContext,
 ) => readonly ReportPageLayout[];
+
+/**
+ * M6 (Review M5 N1): benannte Drehwerte für `ReportGraphic.rotation` – reports verwendet nur diese
+ * Konstanten, render übersetzt `verticalUp` in die Seitenkonvention (270 000, `ReportVerticalTextRotation`).
+ * Der Zahlenwert bleibt 90 000, damit Golden-Dateien unverändert bleiben.
+ */
+export const ReportTextRotations = {
+  horizontal: 0,
+  verticalUp: 90_000,
+} as const satisfies Readonly<Record<string, 0 | 90_000>>;
 
 /** Maße des Seitenlayouts (Feinschliff durch reports-bom, danach über Golden-Tests eingefroren). */
 export const ReportLayoutConstants = {

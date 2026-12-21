@@ -1,3 +1,4 @@
+import type { ProjectPageNumbering } from './reportTemplates';
 import type { CrossReferenceModel } from './crossReference';
 import type { DocumentState } from './commands';
 import type { Color, EntityId, FontKey, Layer, LineType, TextHAlign, TextVAlign } from './document';
@@ -160,6 +161,11 @@ export interface SceneContext {
    * Golden-Tests ohne Engine). Gezeichnet wird auf dem mitgelieferten Layer `crossReferences`.
    */
   readonly crossReferences?: CrossReferenceModel | undefined;
+  /**
+   * M6 (optional, ADR 0036): Blatt x von y im Projekt einschließlich Berichtsseiten (`ProjectPageOrder`)
+   * für `page.index`/`page.count`. Fehlt es, gilt wie bisher die Seitenbaum-Reihenfolge ohne Berichte.
+   */
+  readonly pageNumbering?: ProjectPageNumbering | undefined;
 }
 
 /** Rein, DOM-frei (packages/render). Gleiche Eingabe → bytegleiches JSON. */

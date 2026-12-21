@@ -1,6 +1,6 @@
 # Architektur
 
-Stand: M5 abgeschlossen (Klemmen, Stecker, Kabel, Berichte), 2026-12-21. Pläne: `docs/plans/M1.md` … `docs/plans/M5.md`. Entscheidungen im Detail: `docs/adr/`.
+Stand: M5 abgeschlossen, M6 geplant (Artikel, Stückliste, Berichtsseiten), 2026-12-21. Pläne: `docs/plans/M1.md` … `docs/plans/M6.md`. Entscheidungen im Detail: `docs/adr/`.
 
 ## Schichten
 ```
@@ -21,14 +21,16 @@ Regel: Abhängigkeiten zeigen nur nach unten/zum Kern. `core` kennt weder UI noc
 - Stand M1 (Contracts `document.ts`, `titleBlock.ts`): `StructureNode` (Aspekt `function` = / `location` +, Baum je Aspekt), `Page` (Art schematic/cover/overview, Funktion+Ort, Nummer je =/+-Kombination, Format A4–A0, Ausrichtung, Vorlage, Raster, Schriftfeldwerte), `Layer` (4 mitgelieferte mit festen IDs + eigene), `PageObject` (line, polyline, rectangle, circle, arc, text, dimension), `TitleBlockTemplate` (eigenes JSON-Format), `ProjectSettings`, `ProjectProperty`. Seitenbaum und Kennzeichnung (`=A1+S1/3`) werden abgeleitet.
 - Koordinaten ganzzahlig in 1/100 mm, y nach unten, Winkel in 1/1000 Grad (ADR 0008).
 - Stand M2 (Contracts `symbol.ts`, `device.ts`, `deviceModel.ts`, ADR 0014–0016): `ProjectSymbol` (Kopie einer Symboldefinition im Projekt, eindeutig je Bibliothek+Schlüssel), `Device` (Funktion =, Ort +, Produktcode `K1`, Funktionstext, Eigenschaften; Kennzeichen eindeutig) 1:n `SymbolInstanceObject` (Seitenobjekt `symbol`: Lage mit 90°-Drehung/Spiegeln, Rolle `main`/`secondary`, Anschlussnamen, Textlagen). Funktionsdefinitionen (`FunctionKinds`, Daten in `rules/`) bestimmen Kennbuchstaben, Hauptfunktion und Kontaktart. Mitgelieferte Layer ab M2: zusätzlich `symbols`, `deviceTexts`, `connectionNames`.
-- Artikelreferenz am Device folgt in M6 (additiv).
+- Artikel (ab M6, Contracts `articles.ts`, `articleModel.ts`, ADR 0034/0035): Projektartikel `Article` (Kopie aus dem globalen Stamm, Schlüssel Hersteller + Bestellnummer) und Zuordnungen `ArticleAssignment` an Device, Leisteneintrag, Brücke, Klemmentyp oder Kabeltyp (Menge, Variante). Keine Artikelreferenz am Device selbst.
 - Stand M3 (Contracts `wiring.ts`, `wireModel.ts`, `connectivity.ts`, ADR 0018–0021): Seitenobjekte `wire` (zwei Anker `WireEnd` an Symbolanschluss/Knoten/Verbinder/frei, innere Knickpunkte, Routing-Modus, Attribute Nummer/Querschnitt/Farbe), `junction` (Knoten, Darstellung auto/Punkt/ohne), `potentialConnector` (verweist auf `PotentialDefinition`), `continuation` (Unterbrechungsstelle mit Bezeichnung); Entität `potential` (Name eindeutig, Art L/N/PE/…). Endpunkte der Leitungen werden aus den Ankern berechnet, nie gespeichert. `Net` (galvanisch) und Potenzial (inkl. Weitergabe über Schaltglieder) sind abgeleitet. Mitgelieferte Layer ab M3: zusätzlich `wires`, `wireLabels`, `connectors`. `ProjectSettings.wires` (Nummerierung, Vorgaben).
 - Stand M5 (Contracts `terminals.ts`, `cables.ts`, `connections.ts`, `terminalCableModel.ts`, ADR 0028–0031): Leiste (`TerminalStrip`, Art Klemmenleiste/Steckverbinder) = Zusatzdaten eines `Device` (`-X1`); Einträge `StripEntry` (Klemme mit Typ und Ebenen, Pin, Zubehör) in gespeicherter Reihenfolge; `TerminalType` als Projektdaten; `TerminalBridge` je Ebene (galvanisch). Klemmensymbole sind Darstellungen: `SymbolInstanceObject.stripAssignments` (Anschluss → Klemme/Ebene bzw. Pin, Slots aus rules `resolveStripSlots`). Kabel = Zusatzdaten eines `Device` (`-W1`) mit Adern `CableCore` (Bezeichnung, Farbe IEC 60757, Querschnitt, Rolle Leiter/PE/Schirm), `CableType` als Projektdaten, Zuordnung `WireObject.cableCoreId`, Darstellung `cableDefinition` (Seitenobjekt, Layer `cables`). Punkt-zu-Punkt-Verbindungen (`DerivedConnectionModel`) werden abgeleitet (ADR 0030).
-- `Article` (Artikelstamm), `Plc`/`Module`/`Channel`
+- `Plc`/`Module`/`Channel` (M7)
 - Stand M4 (Contracts `crossReference.ts`, `crossReferenceModel.ts`, ADR 0025–0027): Strompfad = Spalte der Feldeinteilung der Rahmenvorlage (optional `zones.columnCount`), Pfadnummer `Seite.Pfad`, Referenz `/5.3` bzw. `=A2/5.3`. `CrossReferenceModel` (abgeleitet, nie gespeichert, inkrementell über `CrossReferenceEngine`): Haupt- ↔ Nebendarstellungen eines Betriebsmittels mit Kontaktpolen (NO/NC/CO, Haupt-/Hilfsstrom), Kontaktspiegel unter dem Hauptsymbol, Unterbrechungsstellen gleicher Bezeichnung, benachbarte Potenzialverbinder. Gespeichert werden nur `ProjectSettings.crossReferences` und der Layer `crossReferences` (Migration 5).
 - Alle Änderungen laufen über `Command`s, die Vorher/Nachher-`ChangeSet`s erzeugen; Undo = Inverse, Persistenz = dieselben ChangeSets (ADR 0009)
 
 ## Persistenz
+- Schema v7 (Migration 7, ADR 0038, geplant M6): Tabellen `article`, `article_assignment` (je Besitzerart eine Fremdschlüsselspalte, CHECK), `report_template`, `report_definition`; `ProjectSettings.articles`. Berichtsseiten werden nicht gespeichert, nur Definitionen.
+- Artikelstamm (ab M6, ADR 0034/0038): eigene SQLite-Datei `<userData>/articles.ecadparts` (`application_id` „ECAP“, eigene Migrationskette), nur Main, Transaktionen direkt auf der Datei.
 - Schema v6 (Migration 6, ADR 0031): Tabellen `terminal_type`, `terminal_strip`, `strip_entry`, `terminal_bridge`, `cable_type`, `cable`, `cable_core`; Spalte `page_object.cable_core_id`; `stripAssignments` in `page_object.data`; Layer `cables`; `ProjectSettings.terminals`/`.reports`. Berichte werden nicht gespeichert.
 - Schema v5 (Migration 5, ADR 0026): Layer `crossReferences`, `ProjectSettings.crossReferences`. Querverweise selbst werden nicht gespeichert.
 - Schema v4 (Migration 4, ADR 0018): Tabelle `potential`, Spalten `from_object_id`/`to_object_id`/`potential_id` (Fremdschlüssel) an `page_object`, drei Layer, `ProjectSettings.wires`.
@@ -74,11 +76,29 @@ Regel: Abhängigkeiten zeigen nur nach unten/zum Kern. `core` kennt weder UI noc
 - Export: Renderer baut die Seiten, Main schreibt PDF/CSV über IPC `report:*` (streng validiert, Pfad nur aus dem Speichern-Dialog, atomar), Schrift Noto Sans aus den App-Ressourcen; CSV-Dialekt über `report-preferences:*` (ADR 0033 Nachtrag).
 - In M5 sind Berichte eine Ansicht (Berichtsfenster, live berechnet) mit Export; Berichtsseiten im Seitenbaum folgen in M6 auf demselben Seitenmodell (ADR 0032).
 
+## Artikel, Stückliste und Berichtsseiten (ab M6, ADR 0034–0038)
+- Stamm ↔ Projekt: Der Stamm (Main, db `createArticleLibraryStore`) liefert Datensätze über IPC `article-library:*`; Befehle in core kopieren sie als `Article` ins Projekt (`assignArticle`, `upsertProjectArticles`). Abgleich nur ausdrücklich (`diffProjectArticles`).
+- Import: Main liest die Datei (Grenzen), io `parseCsvFile`/`readXlsxFile` (eigener ZIP-/XML-Leser, `inflateRawSync` injiziert, ADR 0037) → `TabularWorkbook` → Assistent im Renderer (nur Vorschauzeilen, Token) → io `mapArticleRows` → db `upsert` in einer Transaktion.
+- Auflösung: core `resolveArticleUsages` (rein): eigene Zuordnungen, Vererbung Klemmentyp → Klemme (Endplatte über `endPlate`), Kabeltyp → Kabel (`perCableLength`), Zubehör eine Ebene, Variantenregel. Geld/Mengen ganzzahlig (1/10 000 bzw. 1/1000), Zeilensumme mit BigInt.
+- Berichte: neue Arten `billOfMaterials`, `deviceList`, `tableOfContents`, `coverSheet` (bom.ts). Neue Stufe `applyReportTemplate` (Filter, Gruppierung, Sortierung, Spalten, Summenzeilen) zwischen Tabelle und Seitenlayout; Standardvorlagen im Code von reports, eigene als Projektdaten und `*.ecadreport.json`.
+- Berichtsseiten: gespeicherte `ReportDefinition` (Abschnitt vorn/hinten), Seiten berechnet (`buildReportPageSet`, Inhaltsverzeichnis mit Fixpunkt), Kennung je Bericht (`STL/1`), Blattzählung über `ProjectPageOrder` (`SceneContext.pageNumbering`). Desktop rechnet nach Commits entprellt nur betroffene Definitionen neu (`ReportKindDependencyMap`).
+- Suchen/Ersetzen: core `searchProject`/`createReplaceCommand` (kein Regex, ersetzt nur freie Texte, ein ChangeSet).
+- Ebene-Schreibweise der Klemmen an einer Stelle (rules `formatStripEntryLevelName`, `ActiveStripLevelSuffixMode`), Mehrstockklemmen immer mit Suffix (Anwender 2026-12-21).
+
+## Datenfluss Artikel und Berichtsseiten (ab M6)
+```
+Renderer: Artikelstamm-Fenster ─article-library:search/get-by-keys─► Main ─► db ArticleLibrarySession (articles.ecadparts)
+          Zuordnen ─Command assignArticle (ArticleData aus dem Stamm)─► DocumentEditor ─ChangeSet (article + articleAssignment)─► wie M1
+          Import ─article-library:import-open─► Main: Dialog, io parse ─Token+Vorschau─► Assistent ─import-preview/apply─► Main: io mapArticleRows, db upsert
+          Commit ─(entprellt, betroffene Definitionen)─► core resolveArticleUsages + reports buildReportPageSet ─► Seitenbaum „Berichte“ + Vorschau (render)
+          Datenblatt ─article:open-datasheet─► Main: Prüfung, Rückfrage, shell.openExternal
+```
+
 ## Berechnungen
 - Netzliste, Querverweise, Regelprüfung: reine Funktionen auf einem Modellschnappschuss, in Worker ausführbar (Worker erst bei Bedarf, M12)
 - Inkrementell: Änderungsmenge → betroffene Seiten/Netze/Querverweise neu berechnen (Netze: Seiten-Cache + billige seitenübergreifende Zusammenführung, ADR 0019)
 
-## Pakete und Grenzen (Stand M5)
+## Pakete und Grenzen (Stand M5; M6 ändert keine Grenzen, io bleibt ohne Node-APIs, db bekommt den Artikelstamm)
 | Paket | Name | Darf importieren | Darf NICHT | Inhalt M0 |
 |---|---|---|---|---|
 | `packages/core` | `@ecad/core` | nichts (nur eigene Dateien) | Node-APIs, Dateisystem, DB, Electron, React, andere `@ecad/*` | `src/contracts/` (Typen + Konstanten); Domänenlogik ab M1 |
@@ -133,12 +153,22 @@ Interne Pakete werden als TypeScript-Quelltext konsumiert (`exports` → `src/in
 | `reports.ts` (M5) | Berichtsmodelle, `ReportColumnKeys`, `ReportTable`, `ReportPageLayout`/`ReportGraphic`, `CsvTable`, `ReportSettings`, Signaturen Build/Format/Layout/`BuildReportPageDisplayList` |
 | `exportFormats.ts` (M5) | CSV-Dialekte, `SerializeCsv`, `PdfDocumentInput`, `WritePdf`, Grenzen |
 | `reportIpc.ts` (M5) | Kanalgruppe `report:export-pdf`/`report:export-csv`, Validatoren, `EcadRendererApiM5` |
+| `articles.ts` (M6) | `ArticleData`/`Article`, Schlüssel, Einheiten, Geld/Mengen ganzzahlig, Maße, ECLASS-Feld, Datenblatt-Regeln, `ArticleAssignment` (Besitzer, Mengenart, Zweck, Variante), `ArticleSettings`, `ResolveArticleUsages`, `ArticleCommandFactories`, Abgleich |
+| `articleLibrary.ts` (M6) | Stammdatei, `ArticleLibraryStore`/`Session` (db), Suche, Upsert, Import-Zuordnung (`ArticleImportMapping`, `MapArticleRows`) |
+| `tabularImport.ts` (M6) | Neutrales Tabellenmodell, `ParseCsvFile`, `ReadXlsxFile`, `InflateRawFunction`, Grenzen gegen feindliche Dateien |
+| `bom.ts` (M6) | Stückliste (Gruppierung, Summen je Währung), Betriebsmittelliste, Inhaltsverzeichnis, Deckblatt, Budgets |
+| `reportTemplates.ts` (M6) | Berichtsvorlage (Spalten, Sortierung, Gruppierung, Filter, Summen, Deckblatt), Datei `ecad-studio.report-template` v1, `ApplyReportTemplate`, `ReportDefinition`, `ProjectPageOrder`/`ProjectPageNumbering`, `BuildReportPageSet`, Abhängigkeiten |
+| `articleModel.ts` (M6) | Integrationsliste (4 Entitäten, State-/Snapshot-Erweiterung, `ProjectSettings.articles`, Berichtsarten/Spalten/Zeilenart `sum`, Regelcodes, Menübefehle) |
+| `articleIpc.ts` (M6) | Kanäle `article-library:*`, `article:open-datasheet`, `report-template:import/export`, `settings:set-csv-dialect`, `AppSettingsExtensionM6`, `EcadRendererApiM6` |
+| `search.ts` (M6) | Suchen/Ersetzen: Bereiche, Treffer, `SearchProject`, `CreateReplaceCommand` |
 | `circuitFixture.ts` (M3) | Format der Testschaltungen (`*.schematic.json`), `BuildCircuitDocument` (nur Tests/E2E) |
 | `documentIpc.ts` (M1) | Kanalgruppe `document:*`, `project:new-from-template`, `title-block:import/export`, Events `document:reset`/`document:flush-requested`/`editor:menu-command`, Send `editor:menu-state`, `DocumentIpcRequestValidators`/`DocumentIpcSendValidators`, `EcadRendererApi` |
 
 M4-Erweiterungen (optional, rückwärtskompatibel): `titleBlock.ts` (`zones.columnCount?`), `render.ts` (`SceneContext.crossReferences?`, `OverlayState.crossReferenceHover?`/`jumpMarker?`), `documentIpc.ts` (Menübefehle `followCrossReference`, `navigateBack`, `navigateForward`; `EditorMenuState.canFollowCrossReference?`/`canNavigateBack?`/`canNavigateForward?`), `symbol.ts` (Kommentar zur Quelle `crossReference`).
 
 M5-Erweiterungen (optional, rückwärtskompatibel): `render.ts` (`DisplayItemSource` `report`, `DisplayItem.role?`, `StandardFontMetrics`), `editing.ts` (`ClipboardPayload` mit Leisten-/Kabelfeldern).
+
+M6-Erweiterungen (optional, rückwärtskompatibel): `reports.ts` (`ReportRow.values?`, `ReportCellValue`, `ReportPageLayout.definitionId?`/`pageNumbering?`, `ReportTextRotations` = Review M5 N1), `render.ts` (`SceneContext.pageNumbering?`), `terminals.ts` (`StripLevelSuffixModes`, `ActiveStripLevelSuffixMode`, `FormatStripEntryLevelName` = Review M5 N3). Die Desktop-Kanalgruppe `report-preferences:*` (M5) entfällt mit `AppSettingsExtensionM6.csvDialect`.
 
 Contracts ändert nur der architect (oder in Absprache mit ihm); jede Änderung wird hier nachgetragen.
 
@@ -217,8 +247,8 @@ Renderer: Berichtsfenster ─(offen, nach Commit entprellt)─► computeConnect
 
 ## Offene Entscheidungen (ADR nötig)
 - Verbindungsreihenfolge an Knoten: Standard in ADR 0030 (Kette in Tiefensuche); einstellbare Montagefolge mit der Verdrahtungsliste (M8). Querverweis-Anzeige an Unterbrechungsstellen: entschieden in ADR 0026
-- Berichtsseiten im Seitenbaum, Berichtsvorlagen (M6, ADR 0032); Seitenüberschreibung intern/extern je Klemme (bei Bedarf)
-- Pfadeinteilung je Seite unabhängig vom Rahmen (ADR 0025, nur bei Bedarf); Kontaktbelegung frei/belegt mit Artikeldaten (M6)
+- Berichtsseiten im Seitenbaum, Berichtsvorlagen: entschieden in ADR 0036; Seitenüberschreibung intern/extern je Klemme (bei Bedarf)
+- Pfadeinteilung je Seite unabhängig vom Rahmen (ADR 0025, nur bei Bedarf); Kontaktbelegung frei/belegt mit Artikeldaten (nach M6, braucht Kontaktbestückung am Artikel)
 - Netzberechnung im Worker (wenn Messung in M12 es verlangt)
 - Renderer: entschieden in ADR 0007 (Canvas 2D + Display-Liste)
 - Exakte Textmetrik der gebündelten Schrift in core (statt Näherung) – bei Bedarf M9
