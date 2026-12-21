@@ -398,6 +398,29 @@ describe('Suche', () => {
   });
 });
 
+describe('feindlicher Inhalt einer .ecadparts-Datei', () => {
+  it.each([
+    ['kein JSON', '{'],
+    ['null', 'null'],
+    ['falsche Form', '{"manufacturer":1}'],
+    ['Skript-Link', JSON.stringify(art({ datasheetUrl: 'javascript:alert(1)' }))],
+  ])('article_data %s → FILE_CORRUPT beim Lesen', (_name, data) => {
+    const path = join(root, 'a.ecadparts');
+    const first = openNew(path);
+    must(first.upsert([art()], 'addNew'));
+    first.close();
+    const db = new DatabaseSync(path);
+    db.prepare('UPDATE article_data SET data = ?').run(data);
+    db.close();
+    const session = must(store().open(path, { createIfMissing: false }));
+    const found = session.search(q(''));
+    const byKey = session.getByKeys([{ manufacturer: 'Beispielwerk Nord', orderNumber: 'BN-100' }]);
+    session.close();
+    expect(!found.ok && found.error.code).toBe('FILE_CORRUPT');
+    expect(!byKey.ok && byKey.error.code).toBe('FILE_CORRUPT');
+  });
+});
+
 describe('getByKeys / deleteByKeys', () => {
   it('normalisiert Schlüssel, überspringt Unbekannte, dedupliziert', () => {
     const s = openNew();

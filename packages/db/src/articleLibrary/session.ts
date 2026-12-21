@@ -21,7 +21,7 @@ import {
 import { pragmaNumber, sqliteErrorCode } from '../sqlite';
 import {
   normalizeKey,
-  recordFromRow,
+  parseArticleJson,
   searchTextFor,
   serializeArticle,
   sortKeyFor,
@@ -186,7 +186,7 @@ export class ArticleLibrarySessionImpl implements ArticleLibrarySession {
         items: rows.map((r) => {
           const d = dataStmt.get(r.library_id) as unknown as { data: string } | undefined;
           if (d === undefined) throw new SyntaxError('missing article_data');
-          return recordFromRow(r.library_id, r.modified_at, d.data);
+          return this.readRecord(r.library_id, r.modified_at, d.data);
         }),
       });
     } catch (error) {
@@ -194,12 +194,19 @@ export class ArticleLibrarySessionImpl implements ArticleLibrarySession {
     }
   }
 
+  /** Datei ist fremder Inhalt: jeden Datensatz beim Lesen prüfen (Fehler → `FILE_CORRUPT`). */
+  private readRecord(libraryId: string, modifiedAt: string, json: string): ArticleLibraryRecord {
+    const checked = this.deps.validate(parseArticleJson(json));
+    if (!checked.ok) throw new SyntaxError('invalid article_data');
+    return { ...checked.value, libraryId, modifiedAt };
+  }
+
   private readFailure(error: unknown): EcadError {
     if (error instanceof SyntaxError) {
       return ecadError(
         'FILE_CORRUPT',
         { path: this.deps.path },
-        'Stored article data is not valid JSON',
+        'Stored article data is not valid',
       );
     }
     return sqliteFailure(error, this.deps.path, false);
@@ -226,7 +233,7 @@ export class ArticleLibrarySessionImpl implements ArticleLibrarySession {
         if (seen.has(id)) continue;
         seen.add(id);
         const row = select.get(k.manufacturer, k.orderNumber) as unknown as Row | undefined;
-        if (row !== undefined) out.push(recordFromRow(row.library_id, row.modified_at, row.data));
+        if (row !== undefined) out.push(this.readRecord(row.library_id, row.modified_at, row.data));
       }
       return ok(out);
     } catch (error) {

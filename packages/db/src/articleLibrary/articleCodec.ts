@@ -1,9 +1,4 @@
-import type {
-  ArticleAccessoryRef,
-  ArticleData,
-  ArticleKey,
-  ArticleLibraryRecord,
-} from '@ecad/core';
+import type { ArticleAccessoryRef, ArticleData, ArticleKey } from '@ecad/core';
 
 /** Normalisiert einen Schlüssel (wie core `normalizeArticleKey`): Ränder weg, innere Leerzeichen zusammen. */
 export function normalizeKeyPart(value: string): string {
@@ -79,11 +74,7 @@ export function serializeArticle(data: ArticleData): string {
   });
 }
 
-export function recordFromRow(
-  libraryId: string,
-  modifiedAt: string,
-  json: string,
-): ArticleLibraryRecord {
-  const data = JSON.parse(json) as ArticleData;
-  return { ...data, libraryId, modifiedAt };
+/** Gespeichertes JSON lesen; die Prüfung der Form übernimmt der Aufrufer (fremde Datei). */
+export function parseArticleJson(json: string): unknown {
+  return JSON.parse(json) as unknown;
 }
