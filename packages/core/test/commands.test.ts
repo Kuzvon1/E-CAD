@@ -418,4 +418,43 @@ describe('Projekt- und Vorlagen-Commands', () => {
     );
     expectInvalid(editor, copyTitleBlockTemplate('x'), 'unknownTemplate');
   });
+
+  it('Vorlage löschen, die als Berichtsvorlage gewählt ist: reports.templateId → null im selben ChangeSet (M5 Review B2)', () => {
+    const { editor } = setup();
+    const copyId = def(
+      must(editor.execute(copyTitleBlockTemplate(BuiltinIds.defaultTitleBlockTemplate, 'Bericht')))
+        .changes[0],
+    ).id;
+    const reports = editor.getState().settings.reports;
+    must(editor.execute(updateSettings({ reports: { ...reports, templateId: copyId } })));
+    const defaultBefore = editor.getState().settings.defaultTemplateId;
+    // roundtrip prüft Undo (Zustand wie vorher) und Redo (Zustand wie nach dem Löschen).
+    const cs = roundtrip(editor, deleteTitleBlockTemplate(copyId));
+    expect(cs.changes.map((c) => c.kind)).toEqual(['settings', 'titleBlockTemplate']);
+    const after = editor.getState();
+    expect(after.titleBlockTemplates.has(copyId)).toBe(false);
+    expect(after.settings.reports).toEqual({ ...reports, templateId: null });
+    expect(after.settings.defaultTemplateId).toBe(defaultBefore);
+    must(editor.undo());
+    expect(editor.getState().settings.reports.templateId).toBe(copyId);
+    expect(editor.getState().titleBlockTemplates.has(copyId)).toBe(true);
+    must(editor.redo());
+    expect(editor.getState().settings.reports.templateId).toBeNull();
+  });
+
+  it('Vorlage zugleich Standard- und Berichtsvorlage: beide Verweise in einer Einstellungsänderung', () => {
+    const { editor } = setup();
+    const def0 = BuiltinIds.defaultTitleBlockTemplate;
+    const copyId = def(must(editor.execute(copyTitleBlockTemplate(def0, 'Beides'))).changes[0]).id;
+    const reports = editor.getState().settings.reports;
+    must(
+      editor.execute(
+        updateSettings({ defaultTemplateId: copyId, reports: { ...reports, templateId: copyId } }),
+      ),
+    );
+    const cs = roundtrip(editor, deleteTitleBlockTemplate(copyId));
+    expect(cs.changes.filter((c) => c.kind === 'settings')).toHaveLength(1);
+    expect(editor.getState().settings.defaultTemplateId).toBe(def0);
+    expect(editor.getState().settings.reports.templateId).toBeNull();
+  });
 });
