@@ -581,3 +581,106 @@ test('M6: Zuordnen aus dem Eigenschaftenfenster und am Klemmentyp ändert die St
     await closeApp(app);
   }
 });
+
+test('M6 T12: Zuordnen aus Leisten- und Kabelfenster; Navigator-Gruppe „Artikel“ springt und ordnet zu', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'ecad-m6gaps-'));
+  const project = await createFoerderbandFile(dir);
+  const { app, page } = await launchApp();
+  try {
+    await setContentSize(app, 1600, 1000);
+    await stubOpenPath(app, project);
+    await clickMenu(app, 'file.open');
+    await expect(page.getByTestId('status-file')).toContainText('foerderband.ecad');
+    await waitForRender(page);
+    await page.evaluate(async () => {
+      const article = (orderNumber: string) => ({
+        manufacturer: 'Müller & Söhne',
+        orderNumber,
+        typeDesignation: '',
+        description: 'Prüfartikel',
+        category: '',
+        unit: 'piece' as const,
+        price: null,
+        dimensions: { width: null, height: null, depth: null },
+        datasheetUrl: '',
+        eclassCode: '',
+        eclassVersion: '',
+        accessories: [],
+        properties: {},
+      });
+      const done = await window.ecad.articles.upsert(
+        [article('KLEMME-Ä1'), article('KABEL-Ö2'), article('NAV-Ü3')],
+        'addAndUpdate',
+      );
+      if (!done.ok) throw new Error('upsert');
+    });
+
+    // --- Klemmenleistenfenster: eine Klemme, dann zwei Klemmen ------------------------------------
+    await clickMenu(app, 'tools.manageTerminalStrips');
+    const strips = page.getByTestId('strip-window');
+    await expect(strips).toBeVisible();
+    await strips.locator('[data-testid=strip-item][data-label$="X2"]').first().click();
+    const terminals = strips.locator('[data-testid=strip-entry-row][data-kind=terminal]');
+    await terminals.nth(0).getByTestId('entry-position').click();
+    const entryGroup = strips.locator('[data-testid=owner-articles][data-owner-kind=stripEntry]');
+    await entryGroup.getByTestId('assign-article-button').click();
+    await assignFromDialog(page, 'KLEMME-Ä1');
+    await expect(entryGroup.getByTestId('owner-article-name')).toContainText('KLEMME-Ä1');
+
+    await terminals.nth(1).getByTestId('entry-position').click();
+    await terminals
+      .nth(2)
+      .getByTestId('entry-position')
+      .click({ modifiers: ['Control'] });
+    await strips.getByTestId('assign-article-entries').click();
+    await assignFromDialog(page, 'KLEMME-Ä1');
+    await strips.getByTestId('dialog-cancel').click();
+    expect(await bomQuantity(app, page, join(dir, 'strip.csv'), 'KLEMME-')).toBe(3);
+
+    // --- Kabelfenster ------------------------------------------------------------------------------
+    await clickMenu(app, 'tools.manageCables');
+    const cables = page.getByTestId('cable-window');
+    await expect(cables).toBeVisible();
+    await cables.getByTestId('cable-item').first().click();
+    const cableGroup = cables.locator('[data-testid=owner-articles][data-owner-kind=device]');
+    await cableGroup.getByTestId('assign-article-button').click();
+    await assignFromDialog(page, 'KABEL-Ö2');
+    await expect(cableGroup.getByTestId('owner-article-name')).toContainText('KABEL-Ö2');
+    await cables.getByTestId('dialog-cancel').click();
+    expect(await bomQuantity(app, page, join(dir, 'cable.csv'), 'KABEL-')).toBe(1);
+
+    // --- Navigator-Gruppe „Artikel“ ----------------------------------------------------------------
+    await selectK1Main(page);
+    await page.getByTestId('property-panel').getByTestId('assign-article-button').click();
+    await assignFromDialog(page, 'NAV-Ü3');
+    await page.getByTestId('left-tabs').getByRole('tab', { name: 'Betriebsmittel' }).click();
+    await page.getByTestId('article-group-toggle').click();
+    const article = page.locator('[data-testid=navigator-article][data-order-number="NAV-Ü3"]');
+    await expect(article).toBeVisible();
+
+    // Doppelklick auf den Artikel: Fenster „Projektartikel“ mit markierter Zeile
+    await article.dblclick();
+    await expect(page.getByTestId('project-articles-window')).toBeVisible();
+    await expect(
+      page.locator('[data-testid=project-article-row][aria-current=true]'),
+    ).toHaveAttribute('data-order-number', 'NAV-Ü3');
+    await page.getByTestId('dialog-cancel').click();
+
+    // Doppelklick auf die Verwendung: Sprung zur Darstellung (Auswahl im Eigenschaftenfenster)
+    await page.keyboard.press('Escape');
+    await clickPage(page, 5, 5);
+    await expect.poll(() => assignmentIds(page)).toHaveLength(0);
+    const usage = article.locator('xpath=..').getByTestId('navigator-article-usage');
+    await expect(usage).toHaveAttribute('data-label', /-K1$/);
+    await usage.dblclick();
+    await expect.poll(() => assignmentIds(page)).toHaveLength(1);
+
+    // Kontextmenü an der Verwendung: „Artikel zuordnen“
+    await usage.click({ button: 'right' });
+    await page.getByTestId('article-context-menu').getByRole('menuitem').click();
+    await assignFromDialog(page, 'KABEL-Ö2');
+    await expect.poll(() => assignmentIds(page)).toHaveLength(2);
+  } finally {
+    await closeApp(app);
+  }
+});
