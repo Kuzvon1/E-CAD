@@ -869,8 +869,7 @@ export class ChangeWriter {
   writeAll(changes: readonly EntityChange[]): void {
     for (const c of changes) {
       const unique = UNIQUE_COLUMNS[c.kind as keyof typeof UNIQUE_COLUMNS] as
-        | readonly { readonly column: string; readonly field: string }[]
-        | undefined;
+        readonly { readonly column: string; readonly field: string }[] | undefined;
       if (unique === undefined || c.before === null) continue;
       const kind = c.kind as keyof typeof UNIQUE_COLUMNS;
       if (c.after === null) this.remove(kind).run(c.id);

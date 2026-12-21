@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import type { ArticleData } from '../src/index';
 import {
   ArticleLimits,
-  QuantityScale,
   articleKeyString,
   computeLineTotal,
   formatMoneyAmount,

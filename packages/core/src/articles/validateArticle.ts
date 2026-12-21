@@ -58,8 +58,10 @@ export function articleKeyString(key: ArticleKey): string {
 // Datenblatt-Link
 // ---------------------------------------------------------------------------
 
+// eslint-disable-next-line no-control-regex
 const ForbiddenUrlChars = /[\s\u0000-\u001f\u007f]/u;
 const SchemeSplit = /^([A-Za-z][A-Za-z0-9+.-]*):\/\/(.*)$/su;
+// eslint-disable-next-line no-control-regex
 const HostPattern = /^(?:\[[0-9A-Fa-f:.]+\]|[^\s\u0000-\u001f\u007f/\\?#@[\]:<>"'`{}|^]+)$/u;
 const PortPattern = /^[0-9]{1,5}$/;
 

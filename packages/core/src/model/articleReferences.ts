@@ -357,8 +357,9 @@ export function checkArticleChanges(
     const k = `${set}\u0000${id}`;
     if (!at.has(k)) at.set(k, [changeIndex(kind, sourceId), kind]);
   };
-  const wantOwner = (set: string, o: ArticleOwnerRef, kind: EntityKind, sourceId: string): void =>
+  const wantOwner = (set: string, o: ArticleOwnerRef, kind: EntityKind, sourceId: string): void => {
     want(set, `${o.kind}\u0000${o.id}`, kind, sourceId);
+  };
 
   for (const c of changed('article')) {
     if (c.after !== null) want('articleKey', c.id, 'article', c.id);
@@ -392,7 +393,7 @@ export function checkArticleChanges(
   // Kabel entfällt/wechselt das Device: Zuordnungen nach Kabellänge an diesem Device neu prüfen
   for (const c of changed('cable')) {
     const b = c.before;
-    if (b !== null && (c.after === null || c.after.deviceId !== b.deviceId)) {
+    if (b !== null && c.after?.deviceId !== b.deviceId) {
       for (const aid of index.assignmentsByOwner.get(
         ownerKey({ kind: 'device', id: b.deviceId }),
       ) ?? []) {

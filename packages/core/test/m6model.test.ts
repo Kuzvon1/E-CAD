@@ -50,7 +50,7 @@ const newId = (): string =>
   `00000000-0000-4000-8000-${(0xa000 + counter++).toString(16).padStart(12, '0')}`;
 
 const article = (id: string, orderNumber: string, over: Partial<Article> = {}): Article => ({
-  ...def(state.articles.get(ids.articles['BWN-HS-325'])),
+  ...def(state.articles.get(hs)),
   id,
   orderNumber,
   ...over,
@@ -159,7 +159,7 @@ describe('ChangeSet: Artikel', () => {
         apply({ changes: [ins('article', dup), ins('article', article(newId(), a.orderNumber))] }),
       ),
     ).toBe('duplicateArticleKey');
-    const b = def(state.articles.get(ids.articles['BWN-LS-3C16']));
+    const b = def(state.articles.get(ids.articles['BWN-LS-3C16'] ?? ''));
     const swapped: EntityChange[] = [
       { kind: 'article', id: a.id, before: a, after: { ...a, orderNumber: b.orderNumber } },
       { kind: 'article', id: b.id, before: b, after: { ...b, orderNumber: a.orderNumber } },
@@ -282,7 +282,7 @@ describe('ChangeSet: Zuordnungen', () => {
   });
 
   it('Besitzer löschen verlangt Kaskade im selben ChangeSet', () => {
-    const f1 = def(state.devices.get(ids.devices['F1']));
+    const f1 = def(state.devices.get(ids.devices['F1'] ?? ''));
     // F1 hat Symbolinstanzen: zuerst ein Device ohne Darstellung anlegen
     const device = { ...f1, id: newId(), productCode: 'F99' };
     const a = assignment({ articleId: hs, owner: { kind: 'device', id: device.id } });
@@ -481,14 +481,18 @@ describe('ChangeSet: Berichtsvorlagen und -definitionen', () => {
 
 describe('Einstellungen articles', () => {
   it('streng beim Schreiben', () => {
-    expect(() => checkSettings(DefaultProjectSettings)).not.toThrow();
+    expect(() => {
+      checkSettings(DefaultProjectSettings);
+    }).not.toThrow();
     for (const bad of [
       { activeVariant: 5, warnDevicesWithoutArticle: true },
       { activeVariant: 'ü', warnDevicesWithoutArticle: true },
       { activeVariant: '', warnDevicesWithoutArticle: 1 },
       { activeVariant: '' },
     ]) {
-      expect(() => checkSettings({ ...DefaultProjectSettings, articles: bad })).toThrow();
+      expect(() => {
+        checkSettings({ ...DefaultProjectSettings, articles: bad });
+      }).toThrow();
     }
     const ok = {
       ...state.settings,

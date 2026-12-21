@@ -81,8 +81,9 @@ export const articlesAndReportPages: Migration = {
       CREATE INDEX report_definition_by_template ON report_definition (template_id) WHERE template_id IS NOT NULL;
     `);
 
-    ctx.run("UPDATE project_settings SET data = json_set(data, '$.articles', json(?)) WHERE id = 1", [
-      JSON.stringify(ARTICLE_SETTINGS_V7),
-    ]);
+    ctx.run(
+      "UPDATE project_settings SET data = json_set(data, '$.articles', json(?)) WHERE id = 1",
+      [JSON.stringify(ARTICLE_SETTINGS_V7)],
+    );
   },
 };
