@@ -22,6 +22,9 @@ import { check } from './helpers';
  * M3-Schaltungen (ohne Artikel).
  */
 
+const never = (): never => {
+  throw new Error('keine Schaltung');
+};
 const golden = buildGoldenArticle();
 const { ids } = golden;
 
@@ -303,7 +306,9 @@ describe('article.unusedProjectArticle', () => {
 
 describe('Schaltungen ohne Artikel (M3)', () => {
   it('article.deviceWithoutArticle meldet jedes Betriebsmittel, nur wenn die Einstellung an ist', () => {
-    const state = circuitState(CIRCUITS[0]!);
+    const state = circuitState(
+      CIRCUITS.find((c) => c.name === 'motor-starter') ?? CIRCUITS[0] ?? never(),
+    );
     expect(state.devices.size).toBeGreaterThan(0);
     const m = check(state, { enabled: { 'article.deviceWithoutArticle': true } }).messages.filter(
       (x) => x.code === 'article.deviceWithoutArticle',
