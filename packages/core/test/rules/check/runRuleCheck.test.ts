@@ -36,7 +36,7 @@ const noXref = { 'device.secondaryWithoutMain': false } as const;
 describe('runRuleCheck – Ablauf', () => {
   it('eine Prüffunktion je Code, Tabelle vollständig', () => {
     expect(Object.keys(RuleCheckFunctions).sort()).toEqual([...RuleCodes].sort());
-    expect(RuleCodes).toHaveLength(24);
+    expect(RuleCodes).toHaveLength(29);
     for (const code of RuleCodes) expect(RuleDefinitions[code].code).toBe(code);
   });
 

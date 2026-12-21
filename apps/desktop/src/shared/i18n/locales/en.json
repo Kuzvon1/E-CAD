@@ -422,6 +422,13 @@
       "crossSectionMismatch": "Wire on core {{name}} of {{device}}: cross-section {{number}} mm², core {{numbers}} mm².",
       "colorMismatch": "Wire on core {{name}} of {{device}}: colour {{number}}, core {{numbers}}."
     },
+    "article": {
+      "deviceWithoutArticle": "Device {{device}} has no article.",
+      "accessoryMissing": "{{device}}: accessories missing from the project articles ({{count}}): {{name}}.",
+      "cableLengthMissing": "Cable {{device}} has no length – the quantity of its length-based article is 0.",
+      "endPlateWithoutArticle": "Terminal strip {{device}}: {{count}} end plate(s) without an article.",
+      "unusedProjectArticle": "Project article {{name}} is not used anywhere."
+    },
     "description": {
       "connection": {
         "open": "Symbol connection without wire or bridge.",
@@ -466,6 +473,13 @@
         "coreConflict": "Wires of one connection are assigned to different cores.",
         "crossSectionMismatch": "Cross-section of the wire differs from the core cross-section.",
         "colorMismatch": "Colour of the wire differs from the core colour."
+      },
+      "article": {
+        "deviceWithoutArticle": "Device without an effective article (only if enabled in the project settings).",
+        "accessoryMissing": "Accessory of a used article is missing from the project articles.",
+        "cableLengthMissing": "Cable with a length-based article but without a length.",
+        "endPlateWithoutArticle": "End plate without its own article and without one inherited from the terminal type.",
+        "unusedProjectArticle": "Project article without any assignment."
       }
     },
     "anchorKind": {
