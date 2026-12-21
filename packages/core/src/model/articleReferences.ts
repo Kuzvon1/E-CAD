@@ -393,8 +393,9 @@ export function checkArticleChanges(
   for (const c of changed('cable')) {
     const b = c.before;
     if (b !== null && (c.after === null || c.after.deviceId !== b.deviceId)) {
-      for (const aid of index.assignmentsByOwner.get(ownerKey({ kind: 'device', id: b.deviceId })) ??
-        []) {
+      for (const aid of index.assignmentsByOwner.get(
+        ownerKey({ kind: 'device', id: b.deviceId }),
+      ) ?? []) {
         want('assignmentRefs', aid, 'cable', c.id);
       }
     }

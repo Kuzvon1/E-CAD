@@ -15,3 +15,4 @@ export * from './testSymbols';
 export * from './circuits';
 export * from './goldenCrossReference';
 export * from './goldenTerminalCable';
+export * from './goldenArticle';

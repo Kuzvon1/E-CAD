@@ -28,12 +28,13 @@ import type {
   TerminalType,
 } from '../contracts/terminals';
 import { buildTerminalCableIndex, type TerminalCableIndex } from './terminalCableIndex';
-import type { Article, ArticleAssignment, ArticleKey, ArticleOwnerRef } from '../contracts/articles';
 import type {
-  ReportDefinition,
-  ReportSection,
-  ReportTemplate,
-} from '../contracts/reportTemplates';
+  Article,
+  ArticleAssignment,
+  ArticleKey,
+  ArticleOwnerRef,
+} from '../contracts/articles';
+import type { ReportDefinition, ReportSection, ReportTemplate } from '../contracts/reportTemplates';
 import { articleKeyString } from '../articles/validateArticle';
 import { buildArticleIndex, ownerKey, type ArticleIndex } from './articleIndex';
 
