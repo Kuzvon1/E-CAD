@@ -23,6 +23,12 @@ import {
   type CableType,
   type Cable,
   type CableCore,
+  type Article,
+  type ArticleAssignment,
+  type ArticleOwnerKind,
+  type ReportTemplate,
+  type ReportDefinition,
+  normalizeLoadedReportTemplate,
 } from '@ecad/core';
 
 /**
@@ -519,6 +525,94 @@ export function terminalCableToParams(kind: TerminalCableKind, entity: object): 
   return entityToParams(entity, TERMINAL_COLUMNS[kind]);
 }
 
+// --- Artikel, Berichtsvorlagen und -definitionen (ADR 0038) ----------------------------------------
+
+const ARTICLE_COLUMNS = {
+  article: [
+    { column: 'id', field: 'id', type: 'text' },
+    { column: 'manufacturer', field: 'manufacturer', type: 'text' },
+    { column: 'order_number', field: 'orderNumber', type: 'text' },
+  ],
+  reportTemplate: [
+    { column: 'id', field: 'id', type: 'text' },
+    { column: 'name', field: 'name', type: 'text' },
+    { column: 'report_kind', field: 'reportKind', type: 'text' },
+  ],
+  reportDefinition: [
+    { column: 'id', field: 'id', type: 'text' },
+    { column: 'report_kind', field: 'reportKind', type: 'text' },
+    { column: 'section', field: 'section', type: 'text' },
+    { column: 'sort_index', field: 'sortIndex', type: 'int' },
+    { column: 'template_id', field: 'templateId', type: 'text', nullable: true },
+    { column: 'frame_template_id', field: 'frameTemplateId', type: 'text', nullable: true },
+  ],
+} as const satisfies Record<string, readonly ColumnMap[]>;
+
+type ArticleKindWithColumns = keyof typeof ARTICLE_COLUMNS;
+
+export const rowToArticle = (row: Row): Article =>
+  rowToEntity(row, ARTICLE_COLUMNS.article) as never;
+export const rowToReportTemplate = (row: Row): ReportTemplate =>
+  rowToEntity(row, ARTICLE_COLUMNS.reportTemplate) as never;
+export const rowToReportDefinition = (row: Row): ReportDefinition =>
+  rowToEntity(row, ARTICLE_COLUMNS.reportDefinition) as never;
+
+/** Besitzerspalte je Besitzerart der Zuordnung (genau eine ist gesetzt, `CHECK` in Migration 7). */
+const OWNER_COLUMNS: Readonly<Record<ArticleOwnerKind, string>> = {
+  device: 'device_id',
+  stripEntry: 'strip_entry_id',
+  terminalBridge: 'terminal_bridge_id',
+  terminalType: 'terminal_type_id',
+  cableType: 'cable_type_id',
+};
+const OWNER_KINDS = Object.keys(OWNER_COLUMNS) as ArticleOwnerKind[];
+
+export function rowToArticleAssignment(row: Row): ArticleAssignment {
+  const data = jsonObject(row, 'data');
+  for (const k of ['id', 'articleId', 'owner', 'sortIndex']) {
+    if (k in data) throw new CorruptRowError(`${k} stored in data`);
+  }
+  const kind = text(row, 'owner_kind');
+  if (!(OWNER_KINDS as string[]).includes(kind)) {
+    throw new CorruptRowError(`unknown owner_kind ${kind}`);
+  }
+  let ownerId: string | null = null;
+  for (const k of OWNER_KINDS) {
+    const value = textOrNull(row, OWNER_COLUMNS[k]);
+    if (k === kind) ownerId = value;
+    else if (value !== null) {
+      throw new CorruptRowError(`column ${OWNER_COLUMNS[k]} set for owner_kind ${kind}`);
+    }
+  }
+  if (ownerId === null) throw new CorruptRowError(`owner column missing for owner_kind ${kind}`);
+  return {
+    ...data,
+    id: text(row, 'id'),
+    articleId: text(row, 'article_id'),
+    owner: { kind: kind as ArticleOwnerKind, id: ownerId },
+    sortIndex: int(row, 'sort_index'),
+  } as unknown as ArticleAssignment;
+}
+
+export function articleAssignmentToParams(a: ArticleAssignment): Params {
+  const { id, articleId, owner, sortIndex, ...rest } = a;
+  const owners = OWNER_KINDS.map((k) => (k === owner.kind ? owner.id : null));
+  return [id, articleId, owner.kind, ...owners, sortIndex, canonicalJson(rest)];
+}
+
+export function articleToParams(kind: ArticleKindWithColumns, entity: object): Params {
+  return entityToParams(entity, ARTICLE_COLUMNS[kind]);
+}
+
+function articleSpec(table: string, kind: ArticleKindWithColumns): TableSpec {
+  return {
+    table,
+    key: 'id',
+    columns: [...ARTICLE_COLUMNS[kind].map((c) => c.column), 'data'],
+    orderBy: 'id',
+  };
+}
+
 function terminalSpec(table: string, kind: TerminalCableKind): TableSpec {
   return {
     table,
@@ -642,6 +736,22 @@ const TABLES = {
   cableType: terminalSpec('cable_type', 'cableType'),
   cable: terminalSpec('cable', 'cable'),
   cableCore: terminalSpec('cable_core', 'cableCore'),
+  article: articleSpec('article', 'article'),
+  articleAssignment: {
+    table: 'article_assignment',
+    key: 'id',
+    columns: [
+      'id',
+      'article_id',
+      'owner_kind',
+      ...OWNER_KINDS.map((k) => OWNER_COLUMNS[k]),
+      'sort_index',
+      'data',
+    ],
+    orderBy: 'id',
+  },
+  reportTemplate: articleSpec('report_template', 'reportTemplate'),
+  reportDefinition: articleSpec('report_definition', 'reportDefinition'),
 } as const satisfies Record<string, TableSpec>;
 
 function upsertSql(spec: TableSpec): string {
@@ -690,6 +800,15 @@ export function readDocumentRows(
     cableTypes: all(TABLES.cableType).map(rowToCableType),
     cables: all(TABLES.cable).map(rowToCable),
     cableCores: all(TABLES.cableCore).map(rowToCableCore),
+    articles: all(TABLES.article).map(rowToArticle),
+    articleAssignments: all(TABLES.articleAssignment).map(rowToArticleAssignment),
+    reportTemplates: all(TABLES.reportTemplate).map((row) => {
+      // Vorlagen dürfen ältere/neuere Spalten nennen: unbekannte Schlüssel entfallen mit Warnung (ADR 0038)
+      const normalized = normalizeLoadedReportTemplate(rowToReportTemplate(row));
+      if (onWarning !== undefined) for (const w of normalized.warnings) onWarning(w);
+      return normalized.value;
+    }),
+    reportDefinitions: all(TABLES.reportDefinition).map(rowToReportDefinition),
   };
 }
 
@@ -701,12 +820,17 @@ export function readDocumentRows(
  * Schreiben frei, damit ein Tausch innerhalb eines ChangeSets gültig bleibt.
  */
 const UNIQUE_COLUMNS = {
-  potential: { column: 'name', field: 'name' },
-  terminalType: { column: 'name', field: 'name' },
-  cableType: { column: 'name', field: 'name' },
-  terminalStrip: { column: 'device_id', field: 'deviceId' },
-  cable: { column: 'device_id', field: 'deviceId' },
-} as const;
+  potential: [{ column: 'name', field: 'name' }],
+  terminalType: [{ column: 'name', field: 'name' }],
+  cableType: [{ column: 'name', field: 'name' }],
+  terminalStrip: [{ column: 'device_id', field: 'deviceId' }],
+  cable: [{ column: 'device_id', field: 'deviceId' }],
+  article: [
+    { column: 'manufacturer', field: 'manufacturer' },
+    { column: 'order_number', field: 'orderNumber' },
+  ],
+  reportTemplate: [{ column: 'name', field: 'name' }],
+} as const satisfies Record<string, readonly { readonly column: string; readonly field: string }[]>;
 
 /** Vorbereitete Statements zum Schreiben von Änderungen (pro Sitzung einmal). */
 export class ChangeWriter {
@@ -745,17 +869,19 @@ export class ChangeWriter {
   writeAll(changes: readonly EntityChange[]): void {
     for (const c of changes) {
       const unique = UNIQUE_COLUMNS[c.kind as keyof typeof UNIQUE_COLUMNS] as
-        { readonly column: string; readonly field: string } | undefined;
+        | readonly { readonly column: string; readonly field: string }[]
+        | undefined;
       if (unique === undefined || c.before === null) continue;
       const kind = c.kind as keyof typeof UNIQUE_COLUMNS;
       if (c.after === null) this.remove(kind).run(c.id);
       else {
-        const before = (c.before as unknown as Record<string, unknown>)[unique.field];
-        const after = (c.after as unknown as Record<string, unknown>)[unique.field];
-        if (before !== after) {
+        const before = c.before as unknown as Record<string, unknown>;
+        const after = c.after as unknown as Record<string, unknown>;
+        if (unique.some((u) => before[u.field] !== after[u.field])) {
+          const sets = unique.map((u) => `${u.column} = ?`).join(', ');
           this.db
-            .prepare(`UPDATE ${TABLES[kind].table} SET ${unique.column} = ? WHERE id = ?`)
-            .run(`\u0000${c.id}`, c.id);
+            .prepare(`UPDATE ${TABLES[kind].table} SET ${sets} WHERE id = ?`)
+            .run(...unique.map(() => `\u0000${c.id}`), c.id);
         }
       }
     }
@@ -800,6 +926,14 @@ export class ChangeWriter {
         break;
       case 'potential':
         this.upsert('potential').run(...potentialToParams(change.after));
+        break;
+      case 'article':
+      case 'reportTemplate':
+      case 'reportDefinition':
+        this.upsert(change.kind).run(...articleToParams(change.kind, change.after));
+        break;
+      case 'articleAssignment':
+        this.upsert('articleAssignment').run(...articleAssignmentToParams(change.after));
         break;
       default:
         this.upsert(change.kind).run(...terminalCableToParams(change.kind, change.after));

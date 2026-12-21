@@ -145,6 +145,10 @@ describe('Property-Tests (fester Seed, 1 000 ChangeSets)', () => {
             cableTypes: [],
             cables: [],
             cableCores: [],
+            articles: [...state.articles.values()],
+            articleAssignments: [...state.articleAssignments.values()],
+            reportTemplates: [...state.reportTemplates.values()],
+            reportDefinitions: [...state.reportDefinitions.values()],
           }),
         );
         for (const pageId of state.pages.keys()) {

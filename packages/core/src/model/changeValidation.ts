@@ -17,7 +17,14 @@ import { checkNodeAncestry, pageNumberKey, siblingCodeKey } from './integrity';
 import { symbolSourceKey } from './state';
 import { checkProjectSymbol } from './symbolValidate';
 import { JunctionLimits, PotentialLimits, WireLimits } from '../contracts/wiring';
-import { getTerminalCableIndex, getWiringIndex } from './state';
+import { getArticleIndex, getTerminalCableIndex, getWiringIndex } from './state';
+import { checkArticleChanges } from './articleReferences';
+import {
+  checkArticle,
+  checkArticleAssignment,
+  checkReportDefinition,
+  checkReportTemplate,
+} from './articleValidate';
 import { checkTerminalCableChanges } from './terminalCableReferences';
 import {
   checkCable,
@@ -97,6 +104,18 @@ function checkEntity(kind: EntityKind, value: unknown, field: string): void {
     case 'cableCore':
       checkCableCore(value, field);
       break;
+    case 'article':
+      checkArticle(value, field);
+      break;
+    case 'articleAssignment':
+      checkArticleAssignment(value, field);
+      break;
+    case 'reportTemplate':
+      checkReportTemplate(value, field);
+      break;
+    case 'reportDefinition':
+      checkReportDefinition(value, field);
+      break;
   }
 }
 
@@ -144,6 +163,14 @@ export function getEntity(state: DocumentState, kind: EntityKind, id: string): u
       return state.cables.get(id);
     case 'cableCore':
       return state.cableCores.get(id);
+    case 'article':
+      return state.articles.get(id);
+    case 'articleAssignment':
+      return state.articleAssignments.get(id);
+    case 'reportTemplate':
+      return state.reportTemplates.get(id);
+    case 'reportDefinition':
+      return state.reportDefinitions.get(id);
   }
 }
 
@@ -267,6 +294,10 @@ function checkReferences(
     cableType: new Map(),
     cable: new Map(),
     cableCore: new Map(),
+    article: new Map(),
+    articleAssignment: new Map(),
+    reportTemplate: new Map(),
+    reportDefinition: new Map(),
   };
   changes.forEach((c) => byKind[c.kind].set(c.id, c));
 
@@ -687,6 +718,15 @@ function checkReferences(
   checkTerminalCableChanges(
     state,
     getTerminalCableIndex(state),
+    byKind,
+    finalOf,
+    (kind, id) => positions.get(`${kind}\u0000${id}`) ?? -1,
+    mark,
+  );
+  // Artikel, Zuordnungen, Berichtsvorlagen und -definitionen (M6)
+  checkArticleChanges(
+    state,
+    getArticleIndex(state),
     byKind,
     finalOf,
     (kind, id) => positions.get(`${kind}\u0000${id}`) ?? -1,

@@ -28,6 +28,14 @@ import type {
   TerminalType,
 } from '../contracts/terminals';
 import { buildTerminalCableIndex, type TerminalCableIndex } from './terminalCableIndex';
+import type { Article, ArticleAssignment, ArticleKey, ArticleOwnerRef } from '../contracts/articles';
+import type {
+  ReportDefinition,
+  ReportSection,
+  ReportTemplate,
+} from '../contracts/reportTemplates';
+import { articleKeyString } from '../articles/validateArticle';
+import { buildArticleIndex, ownerKey, type ArticleIndex } from './articleIndex';
 
 /** Reihenfolge der Seitenobjekte: Layer.sortOrder, dann z, dann id (Zeichenreihenfolge). */
 export type PageIndex = ReadonlyMap<EntityId, readonly EntityId[]>;
@@ -54,6 +62,10 @@ export interface StateParts {
   readonly cableTypes: ReadonlyMap<EntityId, CableType>;
   readonly cables: ReadonlyMap<EntityId, Cable>;
   readonly cableCores: ReadonlyMap<EntityId, CableCore>;
+  readonly articles: ReadonlyMap<EntityId, Article>;
+  readonly articleAssignments: ReadonlyMap<EntityId, ArticleAssignment>;
+  readonly reportTemplates: ReadonlyMap<EntityId, ReportTemplate>;
+  readonly reportDefinitions: ReadonlyMap<EntityId, ReportDefinition>;
 }
 
 /**
@@ -79,6 +91,7 @@ const modelByState = new WeakMap<DocumentState, ModelIndex>();
 const rankByState = new WeakMap<DocumentState, ReadonlyMap<EntityId, number>>();
 const wiringByState = new WeakMap<DocumentState, WiringIndex>();
 const terminalByState = new WeakMap<DocumentState, TerminalCableIndex>();
+const articleByState = new WeakMap<DocumentState, ArticleIndex>();
 
 function pageRanks(state: DocumentState): ReadonlyMap<EntityId, number> {
   let ranks = rankByState.get(state);
@@ -96,6 +109,7 @@ export function makeState(
   model: ModelIndex,
   wiring: WiringIndex,
   terminal: TerminalCableIndex,
+  article: ArticleIndex,
 ): DocumentState {
   const sortedDeviceObjects = new Map<EntityId, readonly EntityId[]>();
   const sortedByPage = new Map<string, readonly EntityId[]>();
@@ -200,11 +214,29 @@ export function makeState(
       const id = terminal.cableTypeByName.get(name);
       return id === undefined ? undefined : parts.cableTypes.get(id);
     },
+    findArticleByKey(key: ArticleKey): Article | undefined {
+      const id = article.articleByKey.get(articleKeyString(key));
+      return id === undefined ? undefined : parts.articles.get(id);
+    },
+    getAssignmentIds(owner: ArticleOwnerRef): readonly EntityId[] {
+      return article.assignmentsByOwner.get(ownerKey(owner)) ?? EMPTY_IDS;
+    },
+    getArticleAssignmentIds(articleId: EntityId): readonly EntityId[] {
+      return article.assignmentsByArticle.get(articleId) ?? EMPTY_IDS;
+    },
+    getReportDefinitionIds(section: ReportSection): readonly EntityId[] {
+      return article.definitionsBySection.get(section) ?? EMPTY_IDS;
+    },
+    findReportTemplateByName(name: string): ReportTemplate | undefined {
+      const id = article.templateByName.get(name);
+      return id === undefined ? undefined : parts.reportTemplates.get(id);
+    },
   };
   indexByState.set(state, index);
   modelByState.set(state, model);
   wiringByState.set(state, wiring);
   terminalByState.set(state, terminal);
+  articleByState.set(state, article);
   return state;
 }
 
@@ -232,6 +264,15 @@ export function getTerminalCableIndex(state: DocumentState): TerminalCableIndex 
   if (known !== undefined) return known;
   const built = buildTerminalCableIndex(state);
   terminalByState.set(state, built);
+  return built;
+}
+
+/** Artikelindex eines Zustands; für fremde `DocumentState`-Implementierungen neu aufgebaut. */
+export function getArticleIndex(state: DocumentState): ArticleIndex {
+  const known = articleByState.get(state);
+  if (known !== undefined) return known;
+  const built = buildArticleIndex(state);
+  articleByState.set(state, built);
   return built;
 }
 
@@ -419,6 +460,10 @@ export function createDocumentState(snapshot: DocumentSnapshot): EcadResult<Docu
     cableTypes: toMap(snapshot.cableTypes, (t) => t.id),
     cables: toMap(snapshot.cables, (c) => c.id),
     cableCores: toMap(snapshot.cableCores, (c) => c.id),
+    articles: toMap(snapshot.articles, (a) => a.id),
+    articleAssignments: toMap(snapshot.articleAssignments, (a) => a.id),
+    reportTemplates: toMap(snapshot.reportTemplates, (t) => t.id),
+    reportDefinitions: toMap(snapshot.reportDefinitions, (d) => d.id),
   };
   const counts: [number, number][] = [
     [snapshot.properties.length, maps.properties.size],
@@ -437,6 +482,10 @@ export function createDocumentState(snapshot: DocumentSnapshot): EcadResult<Docu
     [snapshot.cableTypes.length, maps.cableTypes.size],
     [snapshot.cables.length, maps.cables.size],
     [snapshot.cableCores.length, maps.cableCores.size],
+    [snapshot.articles.length, maps.articles.size],
+    [snapshot.articleAssignments.length, maps.articleAssignments.size],
+    [snapshot.reportTemplates.length, maps.reportTemplates.size],
+    [snapshot.reportDefinitions.length, maps.reportDefinitions.size],
   ];
   if (counts.some(([a, b]) => a !== b)) {
     return err(
@@ -449,7 +498,8 @@ export function createDocumentState(snapshot: DocumentSnapshot): EcadResult<Docu
   }
   const parts: StateParts = { revision: 0, settings: snapshot.settings, ...maps };
   const terminalIndex = buildTerminalCableIndex(maps);
-  const checked = checkSnapshotIntegrity(parts, snapshot, terminalIndex);
+  const articleIndex = buildArticleIndex(maps);
+  const checked = checkSnapshotIntegrity(parts, snapshot, terminalIndex, articleIndex);
   if (!checked.ok) return checked;
   return ok(
     makeState(
@@ -458,6 +508,7 @@ export function createDocumentState(snapshot: DocumentSnapshot): EcadResult<Docu
       buildModelIndex(maps.pageObjects, maps.projectSymbols),
       buildWiringIndex(maps.pageObjects, maps.potentials),
       terminalIndex,
+      articleIndex,
     ),
   );
 }
@@ -492,5 +543,9 @@ export function toDocumentSnapshot(
     cableTypes: sortedBy(state.cableTypes),
     cables: sortedBy(state.cables),
     cableCores: sortedBy(state.cableCores),
+    articles: sortedBy(state.articles),
+    articleAssignments: sortedBy(state.articleAssignments),
+    reportTemplates: sortedBy(state.reportTemplates),
+    reportDefinitions: sortedBy(state.reportDefinitions),
   };
 }

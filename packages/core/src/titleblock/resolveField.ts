@@ -1,6 +1,7 @@
 import type { DocumentState } from '../contracts/commands';
 import type { Page } from '../contracts/document';
 import type { ProjectInfo } from '../contracts/project';
+import type { ProjectPageNumbering } from '../contracts/reportTemplates';
 import type { TitleBlockDefinition } from '../contracts/titleBlock';
 import { formatDesignation, formatPageDesignation } from '../rules/designation';
 import { getPageIndexInfo, structureChain } from './pageOrder';
@@ -18,6 +19,11 @@ export interface TitleBlockFieldContext {
   readonly translate?: ((key: string) => string) | undefined;
   /** Wird für unbekannte Quellen aufgerufen (Ergebnis bleibt leer). */
   readonly onWarning?: ((warning: TitleBlockFieldWarning) => void) | undefined;
+  /**
+   * M6 (ADR 0036): Blatt x von y im Projekt einschließlich Berichtsseiten (`ProjectPageOrder`). Fehlt es,
+   * gilt wie bisher die Seitenbaum-Reihenfolge ohne Berichte.
+   */
+  readonly pageNumbering?: ProjectPageNumbering | undefined;
 }
 
 /**
@@ -25,7 +31,8 @@ export interface TitleBlockFieldContext {
  * - `structure.function` / `structure.location`: Kennzeichenkette MIT Präfix, z. B. `=A1=M2` bzw. `+S1`
  *   (Schreibweise nach `settings.designationStyle`), `…Description`: Beschreibung des untersten Knotens.
  * - `page.designation`: z. B. `=A1+S1/3`; ohne Struktur `/3`.
- * - `page.index`/`page.count`: Blatt x von y in Seitenbaum-Reihenfolge.
+ * - `page.index`/`page.count`: Blatt x von y; mit `ctx.pageNumbering` (M6, inkl. Berichtsseiten) dessen
+ *   Werte, sonst die Seitenbaum-Reihenfolge.
  */
 export function resolveTitleBlockField(source: string, ctx: TitleBlockFieldContext): string {
   const { state, page } = ctx;
@@ -44,9 +51,9 @@ export function resolveTitleBlockField(source: string, ctx: TitleBlockFieldConte
     case 'page.format':
       return page.format;
     case 'page.index':
-      return String(getPageIndexInfo(state, page.id).index);
+      return String(ctx.pageNumbering?.index ?? getPageIndexInfo(state, page.id).index);
     case 'page.count':
-      return String(getPageIndexInfo(state, page.id).count);
+      return String(ctx.pageNumbering?.count ?? getPageIndexInfo(state, page.id).count);
     case 'page.designation':
       return formatPageDesignation(
         structureChain(state, page.functionNodeId).map((n) => n.code),

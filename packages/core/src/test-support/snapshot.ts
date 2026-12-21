@@ -142,5 +142,9 @@ export function buildEmptySnapshot(options: EmptySnapshotOptions = {}): Document
     cableTypes: [],
     cables: [],
     cableCores: [],
+    articles: [],
+    articleAssignments: [],
+    reportTemplates: [],
+    reportDefinitions: [],
   };
 }
