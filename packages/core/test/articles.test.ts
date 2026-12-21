@@ -37,6 +37,15 @@ function fails(data: unknown, field: string, reason?: string): void {
 }
 
 describe('computeLineTotal', () => {
+  it('Grenze: größte sichere Summe exakt, darüber RangeError statt falschem Betrag', () => {
+    const max = Number.MAX_SAFE_INTEGER;
+    expect(computeLineTotal(1_000, max)).toBe(max);
+    expect(computeLineTotal(1_000, -max)).toBe(-max);
+    expect(() => computeLineTotal(1_001, max)).toThrow(RangeError);
+    expect(computeLineTotal(9_007_199, ArticleLimits.maxPriceAmount)).toBe(9_007_199_000_000_000);
+    expect(() => computeLineTotal(9_007_200, ArticleLimits.maxPriceAmount)).toThrow(RangeError);
+  });
+
   it('rechnet Menge × Preis kaufmännisch gerundet (halb auf)', () => {
     expect(computeLineTotal(8_500, 18_500)).toBe(157_250);
     expect(computeLineTotal(2_000, 4_000)).toBe(8_000);
