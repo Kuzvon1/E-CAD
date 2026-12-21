@@ -10,7 +10,7 @@ import { buildGoldenTerminalCable } from './goldenTerminalCable';
  * Nummern und Preise sind frei erfunden, Datenblatt-Links nur unter `https://example.invalid/`.
  *
  * Änderungen gegenüber dem M5-Förderband (wie in `test/fixtures/m6/README.md` gelesen):
- * - Kabellängen `-W1` 12 000 mm, `-W2` 8 500 mm (1/100 mm), `-W3` ohne Länge.
+ * - Kabellängen `-W1` 12 000 mm, `-W2` 8 500 mm, `-W3` ohne Länge.
  * - Funktionstexte: `-P1` „Meldeleuchte „Teil erkannt““, Kabel-Devices ohne Funktionstext.
  * Typbezeichnungen der Artikel sind leer (Plan nennt keine). Deterministisch (IDs `golden-art-…`).
  */
@@ -145,7 +145,7 @@ export function buildGoldenArticle(): {
   // --- Änderungen am M5-Förderband ------------------------------------------------------------
   const deviceByCode = new Map(base.devices.map((d) => [d.productCode, d] as const));
   const dev = (code: string): EntityId => deviceByCode.get(code)?.id ?? '';
-  const lengths: Readonly<Record<string, number | null>> = { W1: 1_200_000, W2: 850_000, W3: null };
+  const lengths: Readonly<Record<string, number | null>> = { W1: 12_000, W2: 8_500, W3: null };
   const lengthByDevice = new Map(Object.entries(lengths).map(([c, l]) => [dev(c), l] as const));
   const cables = base.cables.map((c) => ({ ...c, length: lengthByDevice.get(c.deviceId) ?? null }));
   const devices = base.devices.map((d) => {

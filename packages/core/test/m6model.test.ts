@@ -112,7 +112,7 @@ describe('Beispielprojekt Förderband mit Artikeln', () => {
     const lengths = Object.fromEntries(
       Object.entries(ids.cables).map(([code, id]) => [code, state.cables.get(id)?.length]),
     );
-    expect(lengths).toEqual({ W1: 1_200_000, W2: 850_000, W3: null });
+    expect(lengths).toEqual({ W1: 12_000, W2: 8_500, W3: null });
     const sc = def(
       state.findArticleByKey({ manufacturer: 'Beispielwerk Nord', orderNumber: 'BWN-SC-9-24' }),
     );

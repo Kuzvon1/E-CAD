@@ -3,20 +3,13 @@ import type { DocumentEditor, DocumentSnapshot, DocumentState } from '../src/ind
 import { buildGoldenArticle, createSequentialIdGenerator } from '../src/test-support/index';
 import { must } from './helpers';
 
-/**
- * Beispielprojekt mit Artikeln. HINWEIS: `buildGoldenArticleDocument()` (T1) legt die Kabellängen in
- * 1/100 mm ab (1 200 000), `Cable.length` ist laut Contract aber in mm (12 m = 12 000). Der Test-Helper
- * rechnet daher auf mm um, bis T1 das Fixture korrigiert.
- */
+/** Beispielprojekt mit Artikeln (Kabellängen in mm: -W1 12 000, -W2 8 500, -W3 ohne). */
 export function goldenArticles(): {
   readonly snapshot: DocumentSnapshot;
   readonly ids: ReturnType<typeof buildGoldenArticle>['ids'];
 } {
   const g = buildGoldenArticle();
-  const cables = g.snapshot.cables.map((c) =>
-    c.length === null || c.length < 100_000 ? c : { ...c, length: Math.round(c.length / 100) },
-  );
-  return { snapshot: { ...g.snapshot, cables }, ids: g.ids };
+  return { snapshot: g.snapshot, ids: g.ids };
 }
 
 export function goldenState(): DocumentState {
