@@ -111,7 +111,7 @@ describe('Förderband – Seitenmodell inhaltlich', () => {
     const model = buildConnectionList(ctx);
     expect(model.rows).toHaveLength(45);
     expect(model.warnings).toEqual([]);
-    expect(model.rows.at(-1)).toMatchObject({ kind: 'bridge', from: '-X3:1', to: '-X3:5' });
+    expect(model.rows.at(-1)).toMatchObject({ kind: 'bridge', from: '-X3:1', to: '-X3:5.1' });
     const pages = layoutReportPages(formatReportTable(model, de), layoutContext(undefined, state));
     for (const p of pages) expect([p.functionNodeId, p.locationNodeId]).toEqual([null, null]);
   });

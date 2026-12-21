@@ -338,7 +338,7 @@
       {"kind":"text","x":35750,"y":18050,"text":"/2.5","height":250,"hAlign":"left","vAlign":"middle","rotation":0,"maxWidth":null},
       {"kind":"text","x":3600,"y":18550,"text":"33","height":250,"hAlign":"center","vAlign":"middle","rotation":0,"maxWidth":null},
       {"kind":"text","x":7300,"y":18550,"text":"+M1-X10:1","height":250,"hAlign":"left","vAlign":"middle","rotation":0,"maxWidth":null},
-      {"kind":"text","x":13300,"y":18550,"text":"-X3:5","height":250,"hAlign":"left","vAlign":"middle","rotation":0,"maxWidth":null},
+      {"kind":"text","x":13300,"y":18550,"text":"-X3:5.1","height":250,"hAlign":"left","vAlign":"middle","rotation":0,"maxWidth":null},
       {"kind":"text","x":21900,"y":18550,"text":"0,34","height":250,"hAlign":"right","vAlign":"middle","rotation":0,"maxWidth":null},
       {"kind":"text","x":22900,"y":18550,"text":"BN","height":250,"hAlign":"center","vAlign":"middle","rotation":0,"maxWidth":null},
       {"kind":"text","x":23900,"y":18550,"text":"-W3","height":250,"hAlign":"left","vAlign":"middle","rotation":0,"maxWidth":null},
@@ -482,7 +482,7 @@
       {"kind":"text","x":35750,"y":4050,"text":"/2.4","height":250,"hAlign":"left","vAlign":"middle","rotation":0,"maxWidth":null},
       {"kind":"text","x":3600,"y":4550,"text":"45","height":250,"hAlign":"center","vAlign":"middle","rotation":0,"maxWidth":null},
       {"kind":"text","x":7300,"y":4550,"text":"-X3:1","height":250,"hAlign":"left","vAlign":"middle","rotation":0,"maxWidth":null},
-      {"kind":"text","x":13300,"y":4550,"text":"-X3:5","height":250,"hAlign":"left","vAlign":"middle","rotation":0,"maxWidth":null},
+      {"kind":"text","x":13300,"y":4550,"text":"-X3:5.1","height":250,"hAlign":"left","vAlign":"middle","rotation":0,"maxWidth":null},
       {"kind":"text","x":28700,"y":4550,"text":"Brücke","height":250,"hAlign":"left","vAlign":"middle","rotation":0,"maxWidth":null},
       {"kind":"text","x":30900,"y":4550,"text":"/2.1","height":250,"hAlign":"left","vAlign":"middle","rotation":0,"maxWidth":null},
       {"kind":"text","x":35750,"y":4550,"text":"/2.4","height":250,"hAlign":"left","vAlign":"middle","rotation":0,"maxWidth":null}
