@@ -282,6 +282,7 @@ describe('article.unusedProjectArticle', () => {
       severity: 'info',
       params: { name: 'Beispielwerk Nord BWN-ZZ-1', description: 'Unbenutzt' },
       key: 'article.unusedProjectArticle|4a22afca-0000-4000-8000-0000000fff01',
+      targets: [{ type: 'article', articleId: '4a22afca-0000-4000-8000-0000000fff01' }],
     });
   });
 

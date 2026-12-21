@@ -1,4 +1,4 @@
-import type { ArticleOwnerRef } from '@ecad/core/contracts';
+import type { ArticleOwnerRef, EntityId } from '@ecad/core/contracts';
 
 /**
  * Welches Artikelfenster offen ist. Kleiner externer Speicher (wie `useSyncExternalStore` ihn braucht),
@@ -7,7 +7,7 @@ import type { ArticleOwnerRef } from '@ecad/core/contracts';
  */
 export type ArticleWindowRequest =
   | { readonly kind: 'library'; readonly startImport?: boolean }
-  | { readonly kind: 'projectArticles' }
+  | { readonly kind: 'projectArticles'; readonly highlightId?: EntityId }
   | { readonly kind: 'assign'; readonly owners: readonly ArticleOwnerRef[] };
 
 type Listener = () => void;
@@ -38,9 +38,9 @@ export function openArticleLibrary(options?: { readonly startImport?: boolean })
   set({ kind: 'library', ...(options?.startImport === true ? { startImport: true } : {}) });
 }
 
-/** Fenster „Projektartikel“ (Abgleich mit dem Stamm, unbenutzte entfernen). */
-export function openProjectArticles(): void {
-  set({ kind: 'projectArticles' });
+/** Fenster „Projektartikel“ (Abgleich mit dem Stamm, unbenutzte entfernen), optional mit markiertem Artikel. */
+export function openProjectArticles(highlightId?: EntityId): void {
+  set({ kind: 'projectArticles', ...(highlightId === undefined ? {} : { highlightId }) });
 }
 
 /** Dialog „Artikel zuordnen“ für die gegebenen Besitzer (Betriebsmittel, Leisteneintrag, Typ, Brücke). */

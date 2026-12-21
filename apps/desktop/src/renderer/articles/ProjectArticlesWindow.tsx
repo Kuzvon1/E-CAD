@@ -26,8 +26,16 @@ export interface ProjectArticleSource {
 export interface ProjectArticlesWindowProps {
   readonly api: EcadRendererApiM6;
   readonly source: ProjectArticleSource;
+  /** Artikel, dessen Zeile markiert und sichtbar gemacht wird (Sprung aus „Projekt prüfen“). */
+  readonly highlightId?: EntityId | undefined;
   readonly onClose: () => void;
   readonly onError: (error: EcadError) => void;
+}
+
+/** Stabile Ref-Funktion: läuft nur, wenn die markierte Zeile erscheint. */
+function scrollIntoView(row: HTMLTableRowElement | null): void {
+  // jsdom kennt `scrollIntoView` nicht.
+  if (typeof row?.scrollIntoView === 'function') row.scrollIntoView({ block: 'nearest' });
 }
 
 const SyncDebounceMs = 250;
@@ -41,6 +49,7 @@ const KeyChunk = 2_000;
 export function ProjectArticlesWindow({
   api,
   source,
+  highlightId,
   onClose,
   onError,
 }: ProjectArticlesWindowProps) {
@@ -175,6 +184,9 @@ export function ProjectArticlesWindow({
                   data-testid="project-article-row"
                   data-order-number={r.article.orderNumber}
                   data-status={r.diff?.status ?? ''}
+                  className={r.article.id === highlightId ? 'selected' : undefined}
+                  aria-current={r.article.id === highlightId ? 'true' : undefined}
+                  ref={r.article.id === highlightId ? scrollIntoView : undefined}
                 >
                   <td>
                     <input

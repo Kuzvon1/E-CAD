@@ -99,6 +99,7 @@ import { PanelTabs } from './ui/PanelTabs';
 import { useLatest } from './ui/useLatest';
 import { useProjectState, useSettingsChanged } from './useProjectState';
 import { ArticleHost } from './articles/ArticleHost';
+import { openProjectArticles } from './articles/articlesUi';
 import { ownersFromSelection } from './articles/ownersFromSelection';
 import { ReportWindow, hasReportApi } from './reports/ReportWindow';
 import { ReportDefinitionsWindow } from './reports/ReportDefinitionsWindow';
@@ -663,6 +664,11 @@ export function App({ api }: AppProps) {
       const jump = resolveJump(docState, message, targetIndex);
       if (jump === null) {
         setMessage({ text: tRef.current('ruleCheck.panel.targetGone'), kind: 'info' });
+        return;
+      }
+      if (jump.type === 'article') {
+        controller?.setRuleMarker(null);
+        openProjectArticles(jump.articleId);
         return;
       }
       if (jump.type === 'potential') {

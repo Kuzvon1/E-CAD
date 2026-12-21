@@ -1,5 +1,9 @@
-import { createDevice, createPage, createPotential, ok } from '@ecad/core';
-import { buildEmptySnapshot, createSequentialIdGenerator } from '@ecad/core/test-support';
+import { createDevice, createDocumentState, createPage, createPotential, ok } from '@ecad/core';
+import {
+  buildEmptySnapshot,
+  buildGoldenArticle,
+  createSequentialIdGenerator,
+} from '@ecad/core/test-support';
 import type { EcadDocumentApi, RuleMessage } from '@ecad/core/contracts';
 import { describe, expect, it } from 'vitest';
 import { createI18n } from '../../shared/i18n';
@@ -174,5 +178,21 @@ describe('Meldungsfenster: Texte, Filter, Sprungziele (M3 T9)', () => {
     expect(
       resolveJump(state, message({ targets: [{ type: 'object', pageId: 'x', objectId: 'weg' }] })),
     ).toBeNull();
+  });
+});
+
+describe('Meldungsfenster: Sprungziel Artikel (M6)', () => {
+  it('löst den Artikel auf, ohne Ort; gelöschter Artikel hat kein Ziel', () => {
+    const state = createDocumentState(buildGoldenArticle().snapshot);
+    if (!state.ok) throw new Error('state');
+    const articleId = [...state.value.articles.keys()][0] ?? '';
+    const m = message({
+      code: 'article.unusedProjectArticle',
+      targets: [{ type: 'article', articleId }],
+    });
+    expect(resolveJump(state.value, m)).toEqual({ type: 'article', articleId });
+    expect(locationOf(state.value, m, new Map())).toBe('');
+    const gone = message({ targets: [{ type: 'article', articleId: 'weg' }] });
+    expect(resolveJump(state.value, gone)).toBeNull();
   });
 });

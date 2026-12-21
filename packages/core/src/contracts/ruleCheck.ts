@@ -124,7 +124,9 @@ export type RuleTarget =
       readonly point?: Point;
     }
   | { readonly type: 'device'; readonly deviceId: EntityId }
-  | { readonly type: 'potential'; readonly potentialId: EntityId };
+  | { readonly type: 'potential'; readonly potentialId: EntityId }
+  /** Projektartikel (M6): ohne Seitenbezug; die Oberfläche öffnet „Projektartikel“. */
+  | { readonly type: 'article'; readonly articleId: EntityId };
 
 export interface RuleMessage {
   readonly code: RuleCode;

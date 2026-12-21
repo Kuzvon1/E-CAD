@@ -118,7 +118,8 @@ export type RuleJump =
       readonly highlightNet: boolean;
       readonly connectionId?: string | undefined;
     }
-  | { readonly type: 'potential'; readonly potentialId: EntityId };
+  | { readonly type: 'potential'; readonly potentialId: EntityId }
+  | { readonly type: 'article'; readonly articleId: EntityId };
 
 /** Netzbezogene Meldungen: beim Sprung das Netz hervorheben. */
 const NetCodes: ReadonlySet<RuleCode> = new Set<RuleCode>([
@@ -156,6 +157,10 @@ function objectOf(state: DocumentState, target: RuleTarget): RuleJump | null {
       return state.potentials.has(target.potentialId)
         ? { type: 'potential', potentialId: target.potentialId }
         : null;
+    case 'article':
+      return state.articles.has(target.articleId)
+        ? { type: 'article', articleId: target.articleId }
+        : null;
   }
 }
 
@@ -179,7 +184,7 @@ export function resolveJump(
   return null;
 }
 
-/** Ort des ersten Ziels für die Liste: Seitenkennung, Betriebsmittel oder Potenzial. */
+/** Ort des ersten Ziels für die Liste: Seitenkennung oder Potenzial (Artikel: ohne Ort). */
 export function locationOf(
   state: DocumentState,
   message: RuleMessage,
@@ -188,5 +193,7 @@ export function locationOf(
   const jump = resolveJump(state, message);
   if (jump === null) return '';
   if (jump.type === 'potential') return state.potentials.get(jump.potentialId)?.name ?? '';
+  // Artikel haben keinen Ort; Hersteller und Bestellnummer stehen im Meldungstext.
+  if (jump.type === 'article') return '';
   return pageLabels.get(jump.pageId) ?? '';
 }

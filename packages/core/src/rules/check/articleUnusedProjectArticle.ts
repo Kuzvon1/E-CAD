@@ -6,10 +6,7 @@ import { articleUsages } from './articleCommon';
  * Zubehör eines verwendeten Artikels (gleiche Definition wie `buildArticleTree(...).unused`). Aufräumbar im
  * Fenster „Projektartikel“. Hinweis (`info`); projektweit (ohne Seitenbezug).
  *
- * ZIEL-HINWEIS: `RuleTarget` kennt keine Artikel; das Ziel trägt die Artikel-ID als `deviceId`. Die
- * Navigation findet dazu keine Darstellung und springt nicht (meldet „Ziel existiert nicht“); ein eigener
- * Zieltyp `article` ist Sache des architect. Parameter `name` (`Hersteller Bestellnummer`), `description`
- * (Bezeichnung).
+ * Parameter `name` (`Hersteller Bestellnummer`), `description` (Bezeichnung). Ziel ist der Artikel selbst.
  */
 export function checkArticleUnusedProjectArticle(ctx: CheckContext): Finding[] {
   const { state } = ctx;
@@ -19,7 +16,7 @@ export function checkArticleUnusedProjectArticle(ctx: CheckContext): Finding[] {
     if (used.has(a.id) || state.getArticleAssignmentIds(a.id).length > 0) continue;
     out.push({
       params: { name: `${a.manufacturer} ${a.orderNumber}`, description: a.description },
-      targets: [{ type: 'device', deviceId: a.id }],
+      targets: [{ type: 'article', articleId: a.id }],
     });
   }
   return out;

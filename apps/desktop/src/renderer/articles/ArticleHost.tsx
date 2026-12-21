@@ -93,6 +93,7 @@ export function ArticleHost({ api, adapter, selectedOwners, onError }: ArticleHo
         <ProjectArticlesWindow
           api={api}
           source={adapter}
+          highlightId={request.highlightId}
           onClose={articlesUi.close}
           onError={onError}
         />

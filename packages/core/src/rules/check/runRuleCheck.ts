@@ -86,6 +86,8 @@ const targetId = (t: RuleTarget): string => {
       return t.deviceId;
     case 'potential':
       return t.potentialId;
+    case 'article':
+      return t.articleId;
   }
 };
 
@@ -107,6 +109,7 @@ function sortPage(ctx: CheckContext, target: RuleTarget | undefined): number {
       return o === undefined ? Infinity : ctx.pageIndex(o.pageId);
     }
     case 'potential':
+    case 'article':
       return Infinity;
   }
 }
