@@ -1,0 +1,423 @@
+import { randomUUID } from 'node:crypto';
+import type { DatabaseSync, StatementSync } from 'node:sqlite';
+import {
+  ArticleLibraryLimits,
+  ecadError,
+  err,
+  ok,
+  type ArticleData,
+  type ArticleImportMode,
+  type ArticleKey,
+  type ArticleLibraryInfo,
+  type ArticleLibraryRecord,
+  type ArticleLibrarySession,
+  type ArticleSearchQuery,
+  type ArticleSearchResult,
+  type ArticleUpsertReport,
+  type EcadError,
+  type EcadResult,
+  type Logger,
+} from '@ecad/core';
+import { pragmaNumber, sqliteErrorCode } from '../sqlite';
+import {
+  normalizeKey,
+  recordFromRow,
+  searchTextFor,
+  serializeArticle,
+  sortKeyFor,
+} from './articleCodec';
+import type { ArticleValidator } from './validateLocal';
+
+const MAX_WORDS = 16;
+const MAX_TEXT = 512;
+const eclassPrefixRe = /^\d{2}(?:-\d{2}){0,3}$/;
+
+export interface SessionDeps {
+  readonly db: DatabaseSync;
+  readonly path: string;
+  readonly logger: Logger;
+  readonly now: () => Date;
+  readonly validate: ArticleValidator;
+}
+
+/** Fehler von `node:sqlite` beim Lesen/Schreiben in `EcadError` übersetzen. */
+export function sqliteFailure(error: unknown, path: string, writing: boolean): EcadError {
+  const code = sqliteErrorCode(error);
+  const detail = error instanceof Error ? error.message : String(error);
+  if (code === 3 || code === 5 || code === 6 || code === 8 || code === 14 || code === 23) {
+    return ecadError('FILE_ACCESS_DENIED', { path }, detail);
+  }
+  if (code === 11 || code === 26) return ecadError('FILE_CORRUPT', { path }, detail);
+  if (writing) return ecadError('SAVE_FAILED', { path }, detail);
+  return ecadError('INTERNAL', { path }, detail);
+}
+
+function validation(
+  field: string,
+  reason: string,
+  extra?: Record<string, string | number>,
+): EcadError {
+  return ecadError('VALIDATION_FAILED', { field, reason, ...extra }, `${field}: ${reason}`);
+}
+
+interface Row {
+  library_id: string;
+  modified_at: string;
+  data: string;
+}
+
+export class ArticleLibrarySessionImpl implements ArticleLibrarySession {
+  private db: DatabaseSync | null;
+  private readonly cache = new Map<string, StatementSync>();
+
+  constructor(private readonly deps: SessionDeps) {
+    this.db = deps.db;
+  }
+
+  private open(): DatabaseSync | EcadError {
+    return this.db ?? ecadError('NO_PROJECT_OPEN', { path: this.deps.path }, 'Session is closed');
+  }
+
+  private stmt(db: DatabaseSync, sql: string): StatementSync {
+    let s = this.cache.get(sql);
+    if (s === undefined) {
+      s = db.prepare(sql);
+      this.cache.set(sql, s);
+    }
+    return s;
+  }
+
+  info(): EcadResult<ArticleLibraryInfo> {
+    const db = this.open();
+    if (!('prepare' in db)) return err(db);
+    try {
+      const row = this.stmt(db, 'SELECT count(*) AS n FROM article').get();
+      return ok({
+        path: this.deps.path,
+        schemaVersion: pragmaNumber(db, 'user_version'),
+        articleCount: Number(row?.['n'] ?? 0),
+      });
+    } catch (error) {
+      return err(sqliteFailure(error, this.deps.path, false));
+    }
+  }
+
+  search(query: ArticleSearchQuery): EcadResult<ArticleSearchResult> {
+    const db = this.open();
+    if (!('prepare' in db)) return err(db);
+    if (typeof query.text !== 'string' || query.text.length > MAX_TEXT) {
+      return err(validation('text', 'invalid'));
+    }
+    if (
+      !Number.isSafeInteger(query.limit) ||
+      query.limit < 1 ||
+      query.limit > ArticleLibraryLimits.maxSearchLimit
+    ) {
+      return err(validation('limit', 'outOfRange'));
+    }
+    if (!Number.isSafeInteger(query.offset) || query.offset < 0) {
+      return err(validation('offset', 'outOfRange'));
+    }
+    const words = query.text
+      .toLowerCase()
+      .split(/\s+/)
+      .filter((w) => w !== '');
+    if (words.length > MAX_WORDS) return err(validation('text', 'tooManyWords'));
+    for (const [field, value] of [
+      ['manufacturer', query.manufacturer],
+      ['category', query.category],
+      ['eclassPrefix', query.eclassPrefix],
+    ] as const) {
+      if (value !== undefined && typeof value !== 'string')
+        return err(validation(field, 'invalid'));
+    }
+    if (
+      query.eclassPrefix !== undefined &&
+      query.eclassPrefix !== '' &&
+      !eclassPrefixRe.test(query.eclassPrefix)
+    ) {
+      return err(validation('eclassPrefix', 'invalid'));
+    }
+
+    const where: string[] = [];
+    const params: (string | number)[] = [];
+    for (const w of words) {
+      where.push('instr(search_text, ?) > 0');
+      params.push(w);
+    }
+    if (query.manufacturer !== undefined && query.manufacturer !== '') {
+      where.push('manufacturer = ?');
+      params.push(query.manufacturer);
+    }
+    if (query.category !== undefined && query.category !== '') {
+      where.push('category = ?');
+      params.push(query.category);
+    }
+    if (query.eclassPrefix !== undefined && query.eclassPrefix !== '') {
+      where.push('substr(eclass_code, 1, ?) = ?');
+      params.push(query.eclassPrefix.length, query.eclassPrefix);
+    }
+    const clause = where.length === 0 ? '' : ` WHERE ${where.join(' AND ')}`;
+    const bindParams = (extra: (string | number)[] = []): (string | number)[] => [
+      ...params,
+      ...extra,
+    ];
+    try {
+      // `+sort_key`: kein Indexlauf (zufällige Zugriffe), stattdessen Tabellenscan + Top-N-Sortierung.
+      const rows = this.stmt(
+        db,
+        `SELECT library_id, modified_at, count(*) OVER () AS total FROM article${clause}
+         ORDER BY +sort_key, library_id LIMIT ? OFFSET ?`,
+      ).all(...bindParams([query.limit, query.offset])) as unknown as {
+        library_id: string;
+        modified_at: string;
+        total: number;
+      }[];
+      let total = rows[0]?.total ?? 0;
+      if (rows.length === 0 && query.offset > 0) {
+        total = Number(
+          this.stmt(db, `SELECT count(*) AS n FROM article${clause}`).get(...bindParams())?.['n'] ??
+            0,
+        );
+      }
+      const dataStmt = this.stmt(db, 'SELECT data FROM article_data WHERE library_id = ?');
+      return ok({
+        total,
+        items: rows.map((r) => {
+          const d = dataStmt.get(r.library_id) as unknown as { data: string } | undefined;
+          if (d === undefined) throw new SyntaxError('missing article_data');
+          return recordFromRow(r.library_id, r.modified_at, d.data);
+        }),
+      });
+    } catch (error) {
+      return err(this.readFailure(error));
+    }
+  }
+
+  private readFailure(error: unknown): EcadError {
+    if (error instanceof SyntaxError) {
+      return ecadError(
+        'FILE_CORRUPT',
+        { path: this.deps.path },
+        'Stored article data is not valid JSON',
+      );
+    }
+    return sqliteFailure(error, this.deps.path, false);
+  }
+
+  getByKeys(keys: readonly ArticleKey[]): EcadResult<readonly ArticleLibraryRecord[]> {
+    const db = this.open();
+    if (!('prepare' in db)) return err(db);
+    if (!Array.isArray(keys) || keys.length > ArticleLibraryLimits.maxKeysPerRequest) {
+      return err(validation('keys', 'tooMany'));
+    }
+    try {
+      const select = this.stmt(
+        db,
+        `SELECT a.library_id, a.modified_at, d.data FROM article a JOIN article_data d USING (library_id)
+         WHERE a.manufacturer = ? AND a.order_number = ?`,
+      );
+      const seen = new Set<string>();
+      const out: ArticleLibraryRecord[] = [];
+      for (const raw of keys) {
+        if (!isKey(raw)) return err(validation('keys', 'invalid'));
+        const k = normalizeKey(raw);
+        const id = `${k.manufacturer}\u0000${k.orderNumber}`;
+        if (seen.has(id)) continue;
+        seen.add(id);
+        const row = select.get(k.manufacturer, k.orderNumber) as unknown as Row | undefined;
+        if (row !== undefined) out.push(recordFromRow(row.library_id, row.modified_at, row.data));
+      }
+      return ok(out);
+    } catch (error) {
+      return err(this.readFailure(error));
+    }
+  }
+
+  upsert(
+    records: readonly ArticleData[],
+    mode: ArticleImportMode,
+  ): EcadResult<ArticleUpsertReport> {
+    const db = this.open();
+    if (!('prepare' in db)) return err(db);
+    if ((mode as string) !== 'addNew' && (mode as string) !== 'addAndUpdate')
+      return err(validation('mode', 'invalid'));
+    if (!Array.isArray(records) || records.length > ArticleLibraryLimits.maxRecordsPerUpsert) {
+      return err(validation('records', 'tooMany'));
+    }
+
+    // Erst alles prüfen, dann schreiben: ein ungültiger Datensatz bricht ab, bevor die Datei berührt wird.
+    // Doppelte Schlüssel im Stapel: der letzte gilt.
+    const unique = new Map<string, ArticleData>();
+    let skipped = 0;
+    for (let i = 0; i < records.length; i++) {
+      const checked = this.deps.validate(records[i]);
+      if (!checked.ok) {
+        const params = { ...(checked.error.params ?? {}), index: i };
+        return err({ ...checked.error, params });
+      }
+      const id = `${checked.value.manufacturer}\u0000${checked.value.orderNumber}`;
+      if (unique.has(id)) skipped++;
+      unique.set(id, checked.value);
+    }
+
+    const modifiedAt = this.deps.now().toISOString();
+    let added = 0;
+    let updated = 0;
+    let unchanged = 0;
+    try {
+      db.exec('BEGIN IMMEDIATE');
+    } catch (error) {
+      return err(sqliteFailure(error, this.deps.path, true));
+    }
+    try {
+      const select = this.stmt(
+        db,
+        `SELECT a.library_id, d.data FROM article a JOIN article_data d USING (library_id)
+         WHERE a.manufacturer = ? AND a.order_number = ?`,
+      );
+      const insert = this.stmt(
+        db,
+        `INSERT INTO article (library_id, manufacturer, order_number, category, eclass_code, search_text, sort_key, modified_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      );
+      const insertData = this.stmt(db, 'INSERT INTO article_data (library_id, data) VALUES (?, ?)');
+      const updateData = this.stmt(db, 'UPDATE article_data SET data = ? WHERE library_id = ?');
+      const update = this.stmt(
+        db,
+        `UPDATE article SET category = ?, eclass_code = ?, search_text = ?, sort_key = ?, modified_at = ?
+         WHERE library_id = ?`,
+      );
+      const count = Number(this.stmt(db, 'SELECT count(*) AS n FROM article').get()?.['n'] ?? 0);
+      for (const data of unique.values()) {
+        const json = serializeArticle(data);
+        const existing = select.get(data.manufacturer, data.orderNumber) as unknown as
+          { library_id: string; data: string } | undefined;
+        if (existing === undefined) {
+          if (count + added + 1 > ArticleLibraryLimits.maxArticles) {
+            throw new LimitExceeded();
+          }
+          const libraryId = randomUUID();
+          insert.run(
+            libraryId,
+            data.manufacturer,
+            data.orderNumber,
+            data.category,
+            data.eclassCode,
+            searchTextFor(data),
+            sortKeyFor(data),
+            modifiedAt,
+          );
+          insertData.run(libraryId, json);
+          added++;
+        } else if (mode === 'addNew') {
+          skipped++;
+        } else if (existing.data === json) {
+          unchanged++;
+        } else {
+          update.run(
+            data.category,
+            data.eclassCode,
+            searchTextFor(data),
+            sortKeyFor(data),
+            modifiedAt,
+            existing.library_id,
+          );
+          updateData.run(json, existing.library_id);
+          updated++;
+        }
+      }
+      db.exec('COMMIT');
+    } catch (error) {
+      this.rollback(db);
+      if (error instanceof LimitExceeded) return err(validation('records', 'libraryFull'));
+      this.deps.logger.error('article upsert failed', {
+        error: error instanceof Error ? error.message : String(error),
+      });
+      return err(sqliteFailure(error, this.deps.path, true));
+    }
+    return ok({ added, updated, unchanged, skipped });
+  }
+
+  deleteByKeys(keys: readonly ArticleKey[]): EcadResult<number> {
+    const db = this.open();
+    if (!('prepare' in db)) return err(db);
+    if (!Array.isArray(keys) || keys.length > ArticleLibraryLimits.maxKeysPerRequest) {
+      return err(validation('keys', 'tooMany'));
+    }
+    if (!keys.every(isKey)) return err(validation('keys', 'invalid'));
+    try {
+      db.exec('BEGIN IMMEDIATE');
+    } catch (error) {
+      return err(sqliteFailure(error, this.deps.path, true));
+    }
+    try {
+      const del = this.stmt(db, 'DELETE FROM article WHERE manufacturer = ? AND order_number = ?');
+      let deleted = 0;
+      for (const raw of keys) {
+        const k = normalizeKey(raw);
+        deleted += Number(del.run(k.manufacturer, k.orderNumber).changes);
+      }
+      db.exec('COMMIT');
+      return ok(deleted);
+    } catch (error) {
+      this.rollback(db);
+      return err(sqliteFailure(error, this.deps.path, true));
+    }
+  }
+
+  listManufacturers(): EcadResult<readonly string[]> {
+    return this.distinct('manufacturer');
+  }
+
+  listCategories(): EcadResult<readonly string[]> {
+    return this.distinct('category');
+  }
+
+  private distinct(column: 'manufacturer' | 'category'): EcadResult<readonly string[]> {
+    const db = this.open();
+    if (!('prepare' in db)) return err(db);
+    try {
+      const rows = this.stmt(
+        db,
+        `SELECT DISTINCT ${column} AS v FROM article WHERE ${column} <> '' ORDER BY v`,
+      ).all();
+      return ok(rows.map((r) => String(r['v'])));
+    } catch (error) {
+      return err(sqliteFailure(error, this.deps.path, false));
+    }
+  }
+
+  private rollback(db: DatabaseSync): void {
+    try {
+      db.exec('ROLLBACK');
+    } catch {
+      // Transaktion ist bereits beendet.
+    }
+  }
+
+  close(): void {
+    const db = this.db;
+    if (db === null) return;
+    this.db = null;
+    this.cache.clear();
+    try {
+      db.close();
+    } catch (error) {
+      this.deps.logger.warn('closing article library failed', {
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
+  }
+}
+
+function isKey(k: unknown): k is ArticleKey {
+  return (
+    typeof k === 'object' &&
+    k !== null &&
+    typeof (k as Record<string, unknown>)['manufacturer'] === 'string' &&
+    typeof (k as Record<string, unknown>)['orderNumber'] === 'string'
+  );
+}
+
+class LimitExceeded extends Error {}
