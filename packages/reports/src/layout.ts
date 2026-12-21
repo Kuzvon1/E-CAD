@@ -4,6 +4,7 @@ import {
   defaultTitleBlockTemplate,
   PageFormats,
   ReportLayoutConstants,
+  ReportTextRotations,
 } from '@ecad/core';
 import type {
   DocumentState,
@@ -12,18 +13,17 @@ import type {
   PageFormatId,
   PageOrientation,
   ReportGraphic,
-  ReportGroup,
+  ReportKind,
   ReportLayoutContext,
   ReportPageLayout,
-  ReportRow,
   ReportSettings,
-  ReportTable,
   TextHAlign,
   TextMetricsProvider,
   TitleBlockDefinition,
 } from '@ecad/core';
 import { reportText } from './catalog';
-import { ReportHasGroupColumn } from './table';
+import { ReportGroupColumnKeys } from './capabilities';
+import type { TemplateGroup, TemplateRow, TemplateTable } from './templateTypes';
 
 /**
  * Ergänzende Maße des Seitenlayouts (eigene Festlegung reports, eingefroren über Golden-Tests).
@@ -35,12 +35,14 @@ import { ReportHasGroupColumn } from './table';
  *   Ist ein Text breiter als diese Reserve, bekommt er `maxWidth` = Reservebreite (render staucht per
  *   `scaleX`), sonst `maxWidth = null`. Nie umbrechen, nie abschneiden (ADR 0032).
  * - `headerFill`: Hinterlegung der Kopfzeile (hellgrau, druckt auch auf Schwarzweißdruckern lesbar).
+ * - `sumLineGap`: Abstand der zweiten Linie der Doppellinie oberhalb einer Summenzeile.
  */
 export const ReportPageConstants = {
   contentInset: 500,
   textReserveNumerator: 3,
   textReserveDenominator: 4,
   headerFill: '#e6e6e6',
+  sumLineGap: 60,
 } as const;
 
 /** Zeichenbereich der Tabelle in Seitenkoordinaten (1/100 mm). */
@@ -156,7 +158,7 @@ export function fitTextWidth(
 
 type PlannedLine =
   | { readonly type: 'header' }
-  | { readonly type: 'row'; readonly row: ReportRow }
+  | { readonly type: 'row'; readonly row: TemplateRow }
   /** Über alle Spalten laufende Titelzeile (Gruppe innerhalb der durchlaufenden Verbindungsliste). */
   | { readonly type: 'title'; readonly text: string };
 
@@ -182,9 +184,12 @@ function lineHeight(line: PlannedLine): number {
   }
 }
 
-function planPages(table: ReportTable, area: ReportContentArea): PlannedPage[] {
+function planPages(
+  table: TemplateTable,
+  area: ReportContentArea,
+  perGroup: boolean,
+): PlannedPage[] {
   const { language } = table;
-  const perGroup = ReportHasGroupColumn[table.kind];
   const continued = (title: string): string => reportText(language, 'page.continued', { title });
   const pages: PlannedPage[] = [];
   // Schreibmarke der aktuellen Seite (Objekt, damit die Hilfsfunktionen sie fortschreiben).
@@ -193,7 +198,7 @@ function planPages(table: ReportTable, area: ReportContentArea): PlannedPage[] {
   const open = (
     title: string,
     heading: string | null,
-    structure: ReportGroup | null = null,
+    structure: TemplateGroup | null = null,
   ): PlannedPage => {
     const p: PlannedPage = {
       title,
@@ -270,7 +275,17 @@ function textGraphic(
   hAlign: TextHAlign,
   maxWidth: number | null,
 ): ReportGraphic {
-  return { kind: 'text', x, y, text, height, hAlign, vAlign: 'middle', rotation: 0, maxWidth };
+  return {
+    kind: 'text',
+    x,
+    y,
+    text,
+    height,
+    hAlign,
+    vAlign: 'middle',
+    rotation: ReportTextRotations.horizontal,
+    maxWidth,
+  };
 }
 
 function cellAnchor(align: TextHAlign, left: number, right: number): number {
@@ -291,10 +306,10 @@ interface PageGeometry {
   /** Indizes der in der Seitenansicht sichtbaren Spalten (ohne Gruppenspalte). */
   readonly visible: readonly number[];
   readonly metrics: TextMetricsProvider;
-  readonly language: ReportTable['language'];
+  readonly language: TemplateTable['language'];
 }
 
-function warningText(row: ReportRow, g: PageGeometry): string {
+function warningText(row: TemplateRow, g: PageGeometry): string {
   const text = g.visible
     .map((i) => row.cells[i] ?? '')
     .filter((c) => c !== '')
@@ -302,7 +317,7 @@ function warningText(row: ReportRow, g: PageGeometry): string {
   return reportText(g.language, 'page.warningPrefix', { text });
 }
 
-function drawPage(page: PlannedPage, table: ReportTable, g: PageGeometry): ReportGraphic[] {
+function drawPage(page: PlannedPage, table: TemplateTable, g: PageGeometry): ReportGraphic[] {
   const { area, bounds, visible, metrics } = g;
   const right = area.x + area.width;
   const pad = L.cellPadding;
@@ -347,6 +362,12 @@ function drawPage(page: PlannedPage, table: ReportTable, g: PageGeometry): Repor
   for (let i = 1; i < tops.length; i++) {
     const ty = tops[i] ?? 0;
     graphics.push({ kind: 'line', x1: area.x, y1: ty, x2: right, y2: ty, width: L.lineWidth });
+    const line = page.lines[i];
+    if (line?.type === 'row' && line.row.kind === 'sum') {
+      // Summenzeile: Doppellinie oberhalb
+      const gy = ty + ReportPageConstants.sumLineGap;
+      graphics.push({ kind: 'line', x1: area.x, y1: gy, x2: right, y2: gy, width: L.lineWidth });
+    }
   }
   // Senkrechte Linien je Lauf aufeinanderfolgender Zellenzeilen (Warn- und Titelzeilen sind verbunden)
   const spans = page.lines.map(
@@ -433,7 +454,7 @@ function drawPage(page: PlannedPage, table: ReportTable, g: PageGeometry): Repor
   return [...graphics, ...texts];
 }
 
-function emptyPageGraphics(table: ReportTable, g: PageGeometry): ReportGraphic[] {
+function emptyPageGraphics(table: TemplateTable, g: PageGeometry): ReportGraphic[] {
   const text = reportText(table.language, 'page.empty');
   const pad = L.cellPadding;
   return [
@@ -461,19 +482,34 @@ function emptyPageGraphics(table: ReportTable, g: PageGeometry): ReportGraphic[]
  * - Leerer Bericht (keine Zeile) → eine Seite mit Hinweistext.
  * Seitentitel `Klemmenplan =A1+S1-X1` (Gruppe) bzw. Berichtstitel, Kennung `<Kürzel>/<Index>`.
  */
-export const layoutReportPages: LayoutReportPages = (
-  table: ReportTable,
+export interface LayoutTableOptions {
+  /** Jede Gruppe auf neuer Seite mit Gruppenkopf (Klemmen-/Kabelplan); sonst durchlaufend mit Titelzeilen. */
+  readonly newPagePerGroup: boolean;
+}
+
+/**
+ * Layout einer Tabelle der Vorlagenstufe (`applyReportTemplate`), auch mit Summenzeilen und den Arten
+ * der Phase b. Gleiche Regeln wie `layoutReportPages`; die Gruppenspalte (`ReportGroupColumnKeys`) steht
+ * im Gruppenkopf und wird nicht als Spalte gezeichnet, wo immer sie in der Tabelle steht. Summenzeilen
+ * tragen eine Doppellinie oberhalb. `newPagePerGroup` fehlt: Klemmen-/Kabelplan je Gruppe eine Seite.
+ * Das Ergebnis trägt `reportKind` der Tabelle (nach der Contract-Integration identisch zu `ReportKind`).
+ */
+export function layoutTemplateTable(
+  table: TemplateTable,
   ctx: ReportLayoutContext,
-): readonly ReportPageLayout[] => {
+  options: Partial<LayoutTableOptions> = {},
+): readonly ReportPageLayout[] {
   const { settings } = ctx;
+  const groupKey = ReportGroupColumnKeys[table.kind];
+  const perGroup =
+    options.newPagePerGroup ?? (table.kind === 'terminalPlan' || table.kind === 'cablePlan');
   const template = resolveReportTemplate(ctx.state, settings);
   const area = computeReportContentArea(
     settings.pageFormat,
     settings.orientation,
     template.definition,
   );
-  const firstVisible = ReportHasGroupColumn[table.kind] ? 1 : 0;
-  const visible = table.columns.map((_, i) => i).filter((i) => i >= firstVisible);
+  const visible = table.columns.map((c, i) => (c.key === groupKey ? -1 : i)).filter((i) => i >= 0);
   const bounds = distributeColumns(
     visible.map((i) => table.columns[i]?.width ?? 0),
     area.x,
@@ -487,7 +523,7 @@ export const layoutReportPages: LayoutReportPages = (
     language: table.language,
   };
 
-  const rowCount = table.groups.reduce((n, grp: ReportGroup) => n + grp.rows.length, 0);
+  const rowCount = table.groups.reduce((n, grp: TemplateGroup) => n + grp.rows.length, 0);
   const contents: {
     readonly title: string;
     readonly functionNodeId: EntityId | null;
@@ -503,7 +539,7 @@ export const layoutReportPages: LayoutReportPages = (
             graphics: emptyPageGraphics(table, geometry),
           },
         ]
-      : planPages(table, area).map((p) => ({
+      : planPages(table, area, perGroup).map((p) => ({
           title: p.title,
           functionNodeId: p.functionNodeId,
           locationNodeId: p.locationNodeId,
@@ -513,7 +549,7 @@ export const layoutReportPages: LayoutReportPages = (
   const abbreviation = reportText(table.language, `abbreviations.${table.kind}`);
   const count = contents.length;
   return contents.map((c, i): ReportPageLayout => ({
-    reportKind: table.kind,
+    reportKind: table.kind as ReportKind,
     index: i + 1,
     count,
     format: settings.pageFormat,
@@ -525,4 +561,7 @@ export const layoutReportPages: LayoutReportPages = (
     locationNodeId: c.locationNodeId,
     graphics: c.graphics,
   }));
-};
+}
+
+/** `LayoutReportPages` für die M5-Arten (Standard: Klemmen-/Kabelplan je Gruppe eine Seite). */
+export const layoutReportPages: LayoutReportPages = (table, ctx) => layoutTemplateTable(table, ctx);

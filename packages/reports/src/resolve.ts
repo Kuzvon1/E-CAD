@@ -281,3 +281,12 @@ export function compareByText(
 ): number {
   return naturalCompareDesignation(a.key, b.key) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 }
+
+/**
+ * Verbindung für Warnzeilen immer als `von – nach` (Parameter `connection`), nie über die Position in der
+ * Liste. Ein offenes oder unbenanntes Ende erscheint als `?`. Anschlussreferenzen relativ zu `rel`.
+ */
+export function connectionText(r: ReportResolver, c: DerivedConnection, rel: Structure): string {
+  const end = (text: string): string => (text === '' ? '?' : text);
+  return `${end(r.endpointText(c.from, rel))} – ${end(r.endpointText(c.to, rel))}`;
+}

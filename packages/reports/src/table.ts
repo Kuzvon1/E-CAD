@@ -1,5 +1,6 @@
-import { ReportColumnKeys } from '@ecad/core';
+import { type ArticleReportColumnKeys, ReportColumnKeys } from '@ecad/core';
 import type {
+  AnyReportKind,
   CablePlanCable,
   CablePlanModel,
   CablePlanRow,
@@ -28,7 +29,12 @@ import {
   targetNumbers,
   targetTexts,
 } from './format';
+import { ReportGroupColumnKeys } from './capabilities';
 import { groupStructureOf } from './structure';
+import { reportColumnKeysOf } from './templateTypes';
+
+/** Die drei M5-Berichtsarten (die M6-Arten stehen in `ArticleReportColumnDefaults`). */
+type M5ReportKind = 'terminalPlan' | 'cablePlan' | 'connectionList';
 
 /**
  * Spaltenvorgaben je Bericht: Ausrichtung und Breite (1/100 mm). Die Breiten ohne Gruppenspalte ergeben
@@ -37,7 +43,7 @@ import { groupStructureOf } from './structure';
  * Seitenansicht im Gruppenkopf; ihre Breite gilt nur für Ansichten mit allen Spalten.
  */
 export const ReportColumnDefaults: {
-  readonly [K in ReportKind]: Readonly<
+  readonly [K in M5ReportKind]: Readonly<
     Record<
       (typeof ReportColumnKeys)[K][number],
       { readonly align: TextHAlign; readonly width: number }
@@ -86,21 +92,73 @@ export const ReportColumnDefaults: {
 };
 
 /**
- * Hat der Bericht eine Gruppenspalte (erste Spalte = Leiste bzw. Kabel)? Die Verbindungsliste ist eine
- * einzige Gruppe ohne eigene Spalte.
+ * Spaltenvorgaben der M6-Berichte (Ausrichtung, Breite in 1/100 mm). Die Breiten der standardmäßig
+ * sichtbaren Spalten ohne Gruppenspalte ergeben wie bei M5 zusammen 375 mm.
  */
-export const ReportHasGroupColumn: Readonly<Record<ReportKind, boolean>> = {
-  terminalPlan: true,
-  cablePlan: true,
-  connectionList: false,
+export const ArticleReportColumnDefaults: {
+  readonly [K in keyof typeof ArticleReportColumnKeys]: Readonly<
+    Record<
+      (typeof ArticleReportColumnKeys)[K][number],
+      { readonly align: TextHAlign; readonly width: number }
+    >
+  >;
+} = {
+  billOfMaterials: {
+    group: { align: 'left', width: 4_000 },
+    position: { align: 'center', width: 1_200 },
+    quantity: { align: 'right', width: 2_000 },
+    unit: { align: 'center', width: 1_500 },
+    manufacturer: { align: 'left', width: 3_600 },
+    orderNumber: { align: 'left', width: 4_500 },
+    typeDesignation: { align: 'left', width: 4_800 },
+    description: { align: 'left', width: 7_000 },
+    category: { align: 'left', width: 3_000 },
+    eclass: { align: 'left', width: 3_000 },
+    unitPrice: { align: 'right', width: 2_400 },
+    totalPrice: { align: 'right', width: 2_600 },
+    devices: { align: 'left', width: 7_900 },
+  },
+  deviceList: {
+    location: { align: 'left', width: 4_000 },
+    designation: { align: 'left', width: 4_200 },
+    description: { align: 'left', width: 6_500 },
+    function: { align: 'left', width: 3_000 },
+    articles: { align: 'left', width: 5_500 },
+    manufacturer: { align: 'left', width: 3_600 },
+    path: { align: 'left', width: 2_400 },
+    technicalData: { align: 'left', width: 6_500 },
+    remark: { align: 'left', width: 5_800 },
+  },
+  tableOfContents: {
+    sheet: { align: 'center', width: 1_600 },
+    page: { align: 'left', width: 7_000 },
+    title: { align: 'left', width: 15_000 },
+    kind: { align: 'left', width: 3_500 },
+    function: { align: 'left', width: 5_200 },
+    location: { align: 'left', width: 5_200 },
+  },
+  coverSheet: {
+    label: { align: 'left', width: 10_000 },
+    value: { align: 'left', width: 27_500 },
+  },
 };
 
-/** Spalten eines Berichts in Berichtssprache. */
-export function reportColumns(kind: ReportKind, language: Language): ReportColumn[] {
-  const defaults = ReportColumnDefaults[kind] as Readonly<
-    Record<string, { readonly align: TextHAlign; readonly width: number }>
-  >;
-  return ReportColumnKeys[kind].map((key): ReportColumn => {
+/**
+ * Hat der Bericht eine Gruppenspalte (Spalte `ReportGroupColumnKeys`, steht in der Seitenansicht im
+ * Gruppenkopf)? Verbindungsliste, Inhaltsverzeichnis und Deckblatt haben keine.
+ */
+export const ReportHasGroupColumn: Readonly<Record<AnyReportKind, boolean>> = Object.fromEntries(
+  Object.entries(ReportGroupColumnKeys).map(([kind, key]) => [kind, key !== null]),
+) as Record<AnyReportKind, boolean>;
+
+/** Spalten eines Berichts (M5 und M6) in Berichtssprache, Standardreihenfolge. */
+export function reportColumns(kind: AnyReportKind, language: Language): ReportColumn[] {
+  const defaults = (
+    kind in ReportColumnDefaults
+      ? ReportColumnDefaults[kind as M5ReportKind]
+      : ArticleReportColumnDefaults[kind as keyof typeof ArticleReportColumnDefaults]
+  ) as Readonly<Record<string, { readonly align: TextHAlign; readonly width: number }>>;
+  return reportColumnKeysOf(kind).map((key): ReportColumn => {
     const d = defaults[key];
     if (d === undefined) throw new Error(`reportColumns: keine Vorgabe für ${kind}.${key}`);
     return {
@@ -168,7 +226,17 @@ function terminalRow(
     row.pathReference,
     row.label,
   ];
-  return { kind: row.kind === 'accessory' ? 'accessory' : 'data', cells };
+  return {
+    kind: row.kind === 'accessory' ? 'accessory' : 'data',
+    cells,
+    values: [
+      ...cells.slice(0, 1),
+      row.position,
+      ...cells.slice(2, 4),
+      row.level,
+      ...cells.slice(5),
+    ],
+  };
 }
 
 function terminalGroup(strip: TerminalPlanStrip, language: Language): ReportGroup {
@@ -208,18 +276,27 @@ function cableRow(
   row: CablePlanRow,
   options: ReportFormatOptions,
 ): ReportRow {
+  const cells = [
+    cable.designation,
+    cable.typeName,
+    String(row.position),
+    row.designation,
+    formatCrossSection(row.crossSection, options.decimalSeparator),
+    targetTexts(row.sideA),
+    targetTexts(row.sideB),
+    targetNumbers([...row.sideA, ...row.sideB]),
+    cableRemark(row, options.language),
+  ];
   return {
     kind: 'data',
-    cells: [
-      cable.designation,
-      cable.typeName,
-      String(row.position),
-      row.designation,
-      formatCrossSection(row.crossSection, options.decimalSeparator),
-      targetTexts(row.sideA),
-      targetTexts(row.sideB),
-      targetNumbers([...row.sideA, ...row.sideB]),
-      cableRemark(row, options.language),
+    cells,
+    values: [
+      cells[0] ?? '',
+      cells[1] ?? '',
+      row.position,
+      cells[3] ?? '',
+      row.crossSection,
+      ...cells.slice(5),
     ],
   };
 }
@@ -269,9 +346,8 @@ function formatConnectionList(
   options: ReportFormatOptions,
 ): ReportGroup[] {
   const { language } = options;
-  const rows: ReportRow[] = model.rows.map((r): ReportRow => ({
-    kind: 'data',
-    cells: [
+  const rows: ReportRow[] = model.rows.map((r): ReportRow => {
+    const cells = [
       String(r.position),
       r.number,
       r.from,
@@ -283,8 +359,13 @@ function formatConnectionList(
       reportText(language, `values.connectionKind.${r.kind}`),
       r.fromPath,
       r.toPath,
-    ],
-  }));
+    ];
+    return {
+      kind: 'data',
+      cells,
+      values: [r.position, ...cells.slice(1, 4), r.crossSection, ...cells.slice(5)],
+    };
+  });
   for (const w of model.warnings) rows.push(warningRow('connectionList', '', w, language));
   // Eine Gruppe ohne Titel; ohne Zeilen keine Gruppe (leerer Bericht → Hinweisseite).
   return rows.length === 0 ? [] : [{ key: '', title: '', rows }];

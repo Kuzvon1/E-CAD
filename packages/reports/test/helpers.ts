@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect } from 'vitest';
+import type { TemplateTable } from '../src/index';
 import {
   approximateTextMetrics,
   createDocumentState,
@@ -64,4 +65,40 @@ export function layoutContext(
   state: DocumentState = emptyState(),
 ): ReportLayoutContext {
   return { state, settings, metrics: approximateTextMetrics };
+}
+
+/** Golden-Vergleich einer Textdatei (LF); Aktualisierung mit ECAD_UPDATE_GOLDEN=1. */
+export function expectGoldenText(name: string, text: string): void {
+  const file = join(goldenDir, name);
+  if (update) {
+    mkdirSync(goldenDir, { recursive: true });
+    writeFileSync(file, text, 'utf8');
+    return;
+  }
+  expect(existsSync(file), `Golden-Datei fehlt: ${name} (ECAD_UPDATE_GOLDEN=1)`).toBe(true);
+  expect(text).toBe(readFileSync(file, 'utf8'));
+}
+
+/** Tabelle als JSON mit einer Zeile je Berichtszeile (kompakt, gut vergleichbar im Diff). */
+export function tableToJson(table: TemplateTable): string {
+  const { groups, columns, ...rest } = table;
+  const lines = ['{'];
+  for (const [k, v] of Object.entries(rest))
+    lines.push(`  ${JSON.stringify(k)}: ${JSON.stringify(v)},`);
+  lines.push('  "columns": [');
+  columns.forEach((c, i) =>
+    lines.push(`    ${JSON.stringify(c)}${i < columns.length - 1 ? ',' : ''}`),
+  );
+  lines.push('  ],', '  "groups": [');
+  groups.forEach((g, i) => {
+    lines.push(
+      `    { "key": ${JSON.stringify(g.key)}, "title": ${JSON.stringify(g.title)}, "rows": [`,
+    );
+    g.rows.forEach((r, j) =>
+      lines.push(`      ${JSON.stringify(r)}${j < g.rows.length - 1 ? ',' : ''}`),
+    );
+    lines.push(`    ] }${i < groups.length - 1 ? ',' : ''}`);
+  });
+  lines.push('  ]', '}');
+  return `${lines.join('\n')}\n`;
 }

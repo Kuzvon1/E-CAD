@@ -15,6 +15,7 @@ import type {
 } from '@ecad/core';
 import {
   compareByText,
+  connectionText,
   createReportResolver,
   structureOfDevice,
   type ReportResolver,
@@ -60,10 +61,6 @@ function dominantLocation(r: ReportResolver, ends: readonly ConnectionEndpoint[]
     }
   }
   return best;
-}
-
-function connectionText(r: ReportResolver, c: DerivedConnection, rel: Structure): string {
-  return `${r.endpointText(c.from, rel)} – ${r.endpointText(c.to, rel)}`;
 }
 
 function buildCable(
