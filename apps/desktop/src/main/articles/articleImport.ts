@@ -1,0 +1,250 @@
+import { randomUUID } from 'node:crypto';
+import { readFile, stat } from 'node:fs/promises';
+import { basename, extname } from 'node:path';
+import { inflateRawSync } from 'node:zlib';
+import { ecadError, err, ok } from '@ecad/core';
+import {
+  ArticleImportLimits,
+  ArticleIpcLimits,
+  ArticleLibraryLimits,
+  TabularImportLimits,
+  type ArticleImportOpenResponse,
+  type ArticleImportPreviewResponse,
+  type ArticleImportRequest,
+  type ArticleUpsertReport,
+  type EcadResult,
+  type InflateRawFunction,
+  type Language,
+  type Logger,
+  type TabularWorkbook,
+} from '@ecad/core/contracts';
+import { mapArticleRows, parseCsvFile, proposeArticleImportMapping, readXlsxFile } from '@ecad/io';
+import type { ArticleLibraryService } from './articleLibraryService';
+
+export interface ArticleImportDialogs {
+  pickArticleImportPath(): Promise<string | null>;
+}
+
+export interface ArticleImportFileSystem {
+  fileSize(path: string): Promise<number>;
+  readBytes(path: string): Promise<Uint8Array>;
+}
+
+export const nodeArticleImportFileSystem: ArticleImportFileSystem = {
+  fileSize: async (path) => (await stat(path)).size,
+  readBytes: async (path) => new Uint8Array(await readFile(path)),
+};
+
+/**
+ * Entpacken eines Deflate-Rohstroms mit Obergrenze. `zlib` wirft bei Überschreitung von `maxOutputLength`
+ * (ERR_BUFFER_TOO_LARGE); io fängt das und meldet `VALIDATION_FAILED` (Zip-Bomben, ADR 0037).
+ */
+export const boundedInflateRaw: InflateRawFunction = (data, maxOutputLength) =>
+  new Uint8Array(inflateRawSync(data, { maxOutputLength }));
+
+export interface ArticleImport {
+  /** Dialog → lesen (Größe vor und nach dem Lesen geprüft) → parsen → Token. CANCELLED bei Abbruch. */
+  open(): Promise<EcadResult<ArticleImportOpenResponse>>;
+  preview(request: ArticleImportRequest): Promise<EcadResult<ArticleImportPreviewResponse>>;
+  apply(request: ArticleImportRequest): Promise<EcadResult<ArticleUpsertReport>>;
+  discard(token: string): EcadResult<null>;
+}
+
+export interface ArticleImportDeps {
+  readonly library: Pick<ArticleLibraryService, 'getByKeys' | 'upsert'>;
+  readonly dialogs: ArticleImportDialogs;
+  readonly fs?: ArticleImportFileSystem;
+  readonly inflateRaw?: InflateRawFunction;
+  readonly language: () => Language;
+  readonly logger: Logger;
+  readonly now?: () => number;
+  readonly newToken?: () => string;
+  readonly setTimer?: (callback: () => void, ms: number) => unknown;
+  readonly clearTimer?: (handle: unknown) => void;
+}
+
+interface Pending {
+  readonly token: string;
+  readonly workbook: TabularWorkbook;
+  readonly createdAt: number;
+  readonly timer: unknown;
+}
+
+const invalid = (reason: string, detail: string): EcadResult<never> =>
+  err(ecadError('VALIDATION_FAILED', { reason }, detail));
+
+type SourceFormat = 'csv' | 'xlsx';
+
+function formatOf(path: string): SourceFormat | 'xls' | null {
+  switch (extname(path).toLowerCase()) {
+    case '.csv':
+    case '.txt':
+    case '.tsv':
+      return 'csv';
+    case '.xlsx':
+    case '.xlsm':
+      return 'xlsx';
+    case '.xls':
+      return 'xls';
+    default:
+      return null;
+  }
+}
+
+/**
+ * Import-Ablauf (articleIpc.ts): höchstens ein offener Import, Token 10 min gültig. Die Datei verlässt Main
+ * nie als Ganzes; der Renderer erhält nur Dateiname (ohne Pfad), Blattübersicht mit den ersten Zeilen und
+ * einen Zuordnungsvorschlag. Dateien sind nicht vertrauenswürdig: Größe per `stat` vor dem Lesen und an den
+ * gelesenen Bytes, Grenzen und Entpacken in io.
+ */
+export function createArticleImport(deps: ArticleImportDeps): ArticleImport {
+  const fs = deps.fs ?? nodeArticleImportFileSystem;
+  const inflate = deps.inflateRaw ?? boundedInflateRaw;
+  const now = deps.now ?? Date.now;
+  const newToken = deps.newToken ?? randomUUID;
+  const setTimer =
+    deps.setTimer ??
+    ((callback, ms) => {
+      const handle = setTimeout(callback, ms);
+      handle.unref();
+      return handle;
+    });
+  const clearTimer =
+    deps.clearTimer ??
+    ((handle) => {
+      clearTimeout(handle as NodeJS.Timeout);
+    });
+  let pending: Pending | null = null;
+
+  function drop(): void {
+    if (pending !== null) clearTimer(pending.timer);
+    pending = null;
+  }
+
+  function find(token: string): EcadResult<Pending> {
+    if (pending?.token !== token) {
+      return invalid('importExpired', 'no such import');
+    }
+    if (now() - pending.createdAt > ArticleIpcLimits.importTokenTtlMs) {
+      drop();
+      return invalid('importExpired', 'import token expired');
+    }
+    return ok(pending);
+  }
+
+  function mapped(request: ArticleImportRequest) {
+    const open = find(request.token);
+    if (!open.ok) return open;
+    const sheet = open.value.workbook.sheets[request.mapping.sheetIndex];
+    if (sheet === undefined) return invalid('invalidMapping', 'sheetIndex out of range');
+    return mapArticleRows(sheet, request.mapping);
+  }
+
+  return {
+    async open() {
+      const path = await deps.dialogs.pickArticleImportPath();
+      if (path === null) return err(ecadError('CANCELLED'));
+      const format = formatOf(path);
+      if (format === null) return invalid('importFormat', 'unsupported file type');
+      if (format === 'xls') return invalid('importFormatXls', 'binary xls not supported');
+      let bytes: Uint8Array;
+      try {
+        if ((await fs.fileSize(path)) > TabularImportLimits.maxFileBytes) {
+          return invalid('importTooLarge', 'file too large');
+        }
+        bytes = await fs.readBytes(path);
+      } catch (cause) {
+        deps.logger.warn('article import: read failed', { cause });
+        return err(ecadError('FILE_ACCESS_DENIED', undefined, 'read failed'));
+      }
+      // Die Datei kann zwischen `stat` und Lesen gewachsen sein.
+      if (bytes.length > TabularImportLimits.maxFileBytes) {
+        return invalid('importTooLarge', 'file too large');
+      }
+      const fileName = basename(path);
+      const sheetName = fileName.slice(0, fileName.length - extname(fileName).length);
+      let workbook: EcadResult<TabularWorkbook>;
+      try {
+        workbook =
+          format === 'csv'
+            ? parseCsvFile(bytes, { sheetName, separator: 'auto' })
+            : readXlsxFile(bytes, inflate);
+      } catch (cause) {
+        deps.logger.error('article import: parser threw', { cause });
+        return err(ecadError('INTERNAL', undefined, 'parser failed'));
+      }
+      if (!workbook.ok) {
+        return err(
+          ecadError(workbook.error.code, { reason: 'importUnreadable' }, workbook.error.detail),
+        );
+      }
+      const first = workbook.value.sheets[0];
+      if (first === undefined) return invalid('importEmpty', 'no sheets');
+
+      drop();
+      const token = newToken();
+      pending = {
+        token,
+        workbook: workbook.value,
+        createdAt: now(),
+        timer: setTimer(() => {
+          if (pending?.token === token) pending = null;
+        }, ArticleIpcLimits.importTokenTtlMs),
+      };
+      return ok({
+        token,
+        fileName,
+        format: workbook.value.format,
+        sheets: workbook.value.sheets.map((sheet) => ({
+          name: sheet.name,
+          rowCount: sheet.rows.length,
+          columnCount: sheet.columnCount,
+          rows: sheet.rows.slice(0, ArticleImportLimits.previewRows),
+        })),
+        warnings: workbook.value.warnings,
+        proposedMapping: proposeArticleImportMapping(first, deps.language()),
+      });
+    },
+
+    preview(request) {
+      const result = mapped(request);
+      if (!result.ok) return Promise.resolve(result);
+      const { records, errors, errorCount } = result.value;
+      let existing = 0;
+      for (let i = 0; i < records.length; i += ArticleIpcLimits.maxKeysPerRequest) {
+        const chunk = records.slice(i, i + ArticleIpcLimits.maxKeysPerRequest);
+        const found = deps.library.getByKeys(
+          chunk.map((r) => ({ manufacturer: r.manufacturer, orderNumber: r.orderNumber })),
+        );
+        if (!found.ok) return Promise.resolve(found);
+        existing += found.value.length;
+      }
+      return Promise.resolve(
+        ok({
+          sample: records.slice(0, ArticleImportLimits.previewRows),
+          validCount: records.length,
+          errors,
+          errorCount,
+          existingCount: existing,
+        }),
+      );
+    },
+
+    apply(request) {
+      const result = mapped(request);
+      if (!result.ok) return Promise.resolve(result);
+      const records = result.value.records;
+      if (records.length > ArticleLibraryLimits.maxRecordsPerUpsert) {
+        return Promise.resolve(invalid('importTooLarge', 'too many records'));
+      }
+      const report = deps.library.upsert(records, request.mapping.mode);
+      if (report.ok) drop();
+      return Promise.resolve(report);
+    },
+
+    discard(token) {
+      if (pending?.token === token) drop();
+      return ok(null);
+    },
+  };
+}

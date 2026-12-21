@@ -1,9 +1,11 @@
-import type { Logger, ProjectDocumentStore } from '@ecad/core/contracts';
-import { createProjectStore } from '@ecad/db';
+import type { ArticleLibraryStore, Logger, ProjectDocumentStore } from '@ecad/core/contracts';
+import { createArticleLibraryStore, createProjectStore } from '@ecad/db';
 import { cleanupOrphanedWorkingCopies } from './workingCopies';
 
 export interface Composition {
   readonly store: ProjectDocumentStore;
+  /** Artikelstamm (M6, ADR 0034): öffnet Dateien `*.ecadparts`; nur Main verwendet ihn. */
+  readonly articleStore: ArticleLibraryStore;
 }
 
 export interface CompositionOptions {
@@ -25,5 +27,10 @@ export function createComposition(options: CompositionOptions): Composition {
     appVersion: options.appVersion,
     logger: options.logger.child('db'),
   });
-  return { store };
+  const articleStore = createArticleLibraryStore({
+    logger: options.logger.child('db'),
+    now: () => new Date(),
+    appVersion: options.appVersion,
+  });
+  return { store, articleStore };
 }

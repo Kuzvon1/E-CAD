@@ -115,7 +115,7 @@ describe('App', () => {
     expect(container?.querySelector('[data-testid=status-dirty]')).toBeNull();
 
     await act(() => {
-      emitSettings({ language: 'en' });
+      emitSettings({ language: 'en', csvDialect: 'excelDe', articleLibraryPath: null });
       return Promise.resolve();
     });
     expect(container?.querySelector('[data-testid=status-state]')?.textContent).toBe('Saved');

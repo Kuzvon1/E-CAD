@@ -1,10 +1,6 @@
 import { ReportExportLimits, type PageDisplayList } from '@ecad/core/contracts';
 import { describe, expect, it } from 'vitest';
-import {
-  reportPreferencesRequestValidators,
-  validateReportCsvExport,
-  validateReportPdfExport,
-} from './reportValidators';
+import { validateReportCsvExport, validateReportPdfExport } from './reportValidators';
 
 const page: PageDisplayList = {
   pageId: 'report:cablePlan:1',
@@ -113,19 +109,5 @@ describe('report:export-csv', () => {
   it('lehnt eine Riesennutzlast ab (Zelle zu lang)', () => {
     const table = { header: ['a'], rows: [['x'.repeat(20_000)]] };
     expect(validateReportCsvExport({ ...csv, table })).toMatchObject(failed);
-  });
-});
-
-describe('report-preferences:*', () => {
-  it('get ohne Nutzlast, set nur mit bekanntem Dialekt', () => {
-    const v = reportPreferencesRequestValidators;
-    expect(v['report-preferences:get'](undefined)).toMatchObject({ ok: true });
-    expect(v['report-preferences:get']({ x: 1 })).toMatchObject(failed);
-    expect(v['report-preferences:set']({ csvDialect: 'rfc4180' })).toEqual({
-      ok: true,
-      value: { csvDialect: 'rfc4180' },
-    });
-    expect(v['report-preferences:set']({ csvDialect: 'tsv' })).toMatchObject(failed);
-    expect(v['report-preferences:set']({ csvDialect: 'excelDe', x: 1 })).toMatchObject(failed);
   });
 });

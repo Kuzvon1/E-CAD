@@ -1,5 +1,6 @@
 import { ok } from '@ecad/core';
 import {
+  ArticleIpcInvokeChannels,
   DocumentIpcInvokeChannels,
   DocumentIpcSendChannels,
   IpcInvokeChannels,
@@ -10,7 +11,6 @@ import {
   ReportIpcInvokeChannels,
   type IpcInvokeChannel,
 } from '@ecad/core/contracts';
-import { ReportPreferencesIpcInvokeChannels } from '../../shared/reportPreferences';
 import { describe, expect, it, vi } from 'vitest';
 import { createLogger, createMemorySink } from '../logging/logger';
 import {
@@ -19,7 +19,7 @@ import {
   type IpcHandlers,
   type IpcMainLike,
   type ReportIpcHandlers,
-  type ReportPreferencesIpcHandlers,
+  type ArticleIpcHandlers,
   type SymbolIpcHandlers,
   type WiringIpcHandlers,
 } from './register';
@@ -31,7 +31,8 @@ import {
   symbolRequestValidators,
   wiringRequestValidators,
 } from './validators';
-import { reportPreferencesRequestValidators, reportRequestValidators } from './reportValidators';
+import { articleRequestValidators } from '../articles/articleValidators';
+import { reportRequestValidators } from './reportValidators';
 
 interface FakeEvent {
   trusted: boolean;
@@ -63,12 +64,9 @@ function setup(trusted = true) {
   const reportHandlers = Object.fromEntries(
     Object.values(ReportIpcInvokeChannels).map((c) => [c, vi.fn(() => Promise.resolve(ok(null)))]),
   ) as unknown as ReportIpcHandlers;
-  const reportPreferencesHandlers = Object.fromEntries(
-    Object.values(ReportPreferencesIpcInvokeChannels).map((c) => [
-      c,
-      vi.fn(() => Promise.resolve(ok({ csvDialect: 'excelDe' }))),
-    ]),
-  ) as unknown as ReportPreferencesIpcHandlers;
+  const articleHandlers = Object.fromEntries(
+    Object.values(ArticleIpcInvokeChannels).map((c) => [c, vi.fn(() => Promise.resolve(ok(null)))]),
+  ) as unknown as ArticleIpcHandlers;
   const menuState = vi.fn();
   const logWrite = vi.fn();
   const sink = createMemorySink();
@@ -79,7 +77,7 @@ function setup(trusted = true) {
     symbolHandlers,
     wiringHandlers,
     reportHandlers,
-    reportPreferencesHandlers,
+    articleHandlers,
     sendHandlers: { 'log:write': logWrite },
     documentSendHandlers: { 'editor:menu-state': menuState },
     validators: requestValidators,
@@ -87,7 +85,7 @@ function setup(trusted = true) {
     symbolValidators: symbolRequestValidators,
     wiringValidators: wiringRequestValidators,
     reportValidators: reportRequestValidators,
-    reportPreferencesValidators: reportPreferencesRequestValidators,
+    articleValidators: articleRequestValidators,
     sendValidators,
     documentSendValidators,
     isTrustedSender: (e) => e.trusted && trusted,
@@ -101,7 +99,7 @@ function setup(trusted = true) {
     symbolHandlers,
     wiringHandlers,
     reportHandlers,
-    reportPreferencesHandlers,
+    articleHandlers,
     menuState,
     logWrite,
     sink,
@@ -118,7 +116,7 @@ describe('registerIpc', () => {
         ...Object.values(SymbolIpcInvokeChannels),
         ...Object.values(WiringIpcInvokeChannels),
         ...Object.values(ReportIpcInvokeChannels),
-        ...Object.values(ReportPreferencesIpcInvokeChannels),
+        ...Object.values(ArticleIpcInvokeChannels),
       ].sort(),
     );
     expect([...send.keys()].sort()).toEqual(
@@ -126,8 +124,8 @@ describe('registerIpc', () => {
     );
   });
 
-  it('report:* und report-preferences:* laufen über Absenderprüfung und Validator', async () => {
-    const { invoke, reportHandlers, reportPreferencesHandlers } = setup();
+  it('report:* und M6-Kanäle laufen über Absenderprüfung und Validator', async () => {
+    const { invoke, reportHandlers, articleHandlers } = setup();
     const csv = { table: { header: ['a'], rows: [['1']] }, dialect: 'excelDe', suggestedName: 'x' };
     expect(await invoke.get('report:export-csv')?.({ trusted: false }, csv)).toMatchObject({
       ok: false,
@@ -141,9 +139,16 @@ describe('registerIpc', () => {
     });
     expect(reportHandlers['report:export-csv']).toHaveBeenCalledWith(csv);
     expect(
-      await invoke.get('report-preferences:set')?.({ trusted: true }, { csvDialect: 'nope' }),
+      await invoke.get('settings:set-csv-dialect')?.({ trusted: true }, { csvDialect: 'nope' }),
     ).toMatchObject({ ok: false });
-    expect(reportPreferencesHandlers['report-preferences:set']).not.toHaveBeenCalled();
+    expect(articleHandlers['settings:set-csv-dialect']).not.toHaveBeenCalled();
+    expect(
+      await invoke.get('article:open-datasheet')?.(
+        { trusted: true },
+        { url: 'javascript:alert(1)' },
+      ),
+    ).toMatchObject({ ok: false, error: { code: 'VALIDATION_FAILED' } });
+    expect(articleHandlers['article:open-datasheet']).not.toHaveBeenCalled();
   });
 
   it('validiert vor dem Aufruf des Handlers', async () => {

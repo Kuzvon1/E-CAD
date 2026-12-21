@@ -1,4 +1,4 @@
-import { ecadError, err, ok } from '@ecad/core';
+import { ecadError, err } from '@ecad/core';
 import type {
   EcadResult,
   ReportCsvExportRequest,
@@ -6,14 +6,9 @@ import type {
   ReportPdfExportRequest,
 } from '@ecad/core/contracts';
 import { validateCsvExportRequest, validatePdfExportRequest } from '@ecad/io';
-import {
-  isCsvDialect,
-  type ReportPreferences,
-  type ReportPreferencesIpcRequestValidators,
-} from '../../shared/reportPreferences';
 
 /**
- * Kanalgruppen `report:*` (M5, ADR 0033) und `report-preferences:*` (App-Einstellung CSV-Dialekt).
+ * Kanalgruppe `report:*` (M5, ADR 0033).
  * Strikt wie alle Kanäle: unbekannte Felder auf jeder Objektebene, die der Desktop selbst kennt, werden
  * abgelehnt; Inhalt, Zahlen und Grenzen (Befehle, Seiten, Zeilen, Zellen) prüft io.
  */
@@ -80,23 +75,4 @@ export function validateReportCsvExport(payload: unknown): EcadResult<ReportCsvE
 export const reportRequestValidators: ReportIpcRequestValidators = {
   'report:export-pdf': validateReportPdfExport,
   'report:export-csv': validateReportCsvExport,
-};
-
-function validateEmpty(payload: unknown): EcadResult<undefined> {
-  if (payload === undefined) return ok(undefined);
-  if (isPlainObject(payload) && Object.keys(payload).length === 0) return ok(undefined);
-  return invalid('expected empty payload');
-}
-
-function validateReportPreferences(payload: unknown): EcadResult<ReportPreferences> {
-  const problem = strictObject(payload, 'request', ['csvDialect']);
-  if (problem !== null) return invalid(problem);
-  const dialect = (payload as Record<string, unknown>)['csvDialect'];
-  if (!isCsvDialect(dialect)) return invalid('unsupported csvDialect');
-  return ok({ csvDialect: dialect });
-}
-
-export const reportPreferencesRequestValidators: ReportPreferencesIpcRequestValidators = {
-  'report-preferences:get': validateEmpty,
-  'report-preferences:set': validateReportPreferences,
 };

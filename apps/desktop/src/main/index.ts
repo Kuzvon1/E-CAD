@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { app, type BrowserWindow, dialog, ipcMain, Menu, session } from 'electron';
+import { app, type BrowserWindow, dialog, ipcMain, Menu, session, shell } from 'electron';
 import { ok } from '@ecad/core';
 import {
   DocumentIpcEventChannels,
@@ -9,6 +9,11 @@ import {
   type Language,
   type ProjectState,
 } from '@ecad/core/contracts';
+import { createArticleImport } from './articles/articleImport';
+import { createArticleLibraryService, defaultLibraryPath } from './articles/articleLibraryService';
+import { articleRequestValidators } from './articles/articleValidators';
+import { openDatasheet } from './articles/openDatasheet';
+import { createReportTemplateFiles } from './articles/reportTemplateFiles';
 import { createComposition } from './composition';
 import { createElectronDialogs } from './dialogs';
 import { createFatalErrorHandler } from './fatalError';
@@ -16,16 +21,13 @@ import { createMainI18n, type MainI18n } from './i18n/mainI18n';
 import {
   registerIpc,
   type DocumentIpcHandlers,
+  type ArticleIpcHandlers,
   type IpcHandlers,
   type ReportIpcHandlers,
-  type ReportPreferencesIpcHandlers,
   type SymbolIpcHandlers,
   type WiringIpcHandlers,
 } from './ipc/register';
-import {
-  reportPreferencesRequestValidators,
-  reportRequestValidators,
-} from './ipc/reportValidators';
+import { reportRequestValidators } from './ipc/reportValidators';
 import { isTrustedRendererUrl } from './ipc/trust';
 import {
   documentRequestValidators,
@@ -121,7 +123,7 @@ async function start(): Promise<void> {
   const settings = createSettingsStore(join(userDataDir, 'settings.json'), logger);
   const i18n = createMainI18n(settings.get().language);
   mainI18n = i18n;
-  const { store } = createComposition({
+  const { store, articleStore } = createComposition({
     workDir: join(userDataDir, 'working'),
     appVersion: app.getVersion(),
     logger,
@@ -180,6 +182,28 @@ async function start(): Promise<void> {
     dialogs,
     loadFont: createBundledFontLoader(import.meta.dirname),
     logger: logger.child('report'),
+  });
+
+  const articleLibrary = createArticleLibraryService({
+    store: articleStore,
+    defaultPath: defaultLibraryPath(userDataDir),
+    getConfiguredPath: () => settings.get().articleLibraryPath,
+    setConfiguredPath: (path) => {
+      const updated = settings.setArticleLibraryPath(path);
+      win?.webContents.send(IpcEventChannels.settingsChanged, updated);
+    },
+    dialogs,
+    logger: logger.child('article-library'),
+  });
+  const articleImport = createArticleImport({
+    library: articleLibrary,
+    dialogs,
+    language: () => i18n.language,
+    logger: logger.child('article-import'),
+  });
+  const reportTemplateFiles = createReportTemplateFiles({
+    dialogs,
+    logger: logger.child('report-template'),
   });
 
   const controller = new ProjectController({
@@ -262,10 +286,36 @@ async function start(): Promise<void> {
     'report:export-csv': (request) => reportFiles.exportCsv(request),
   };
 
-  const reportPreferencesHandlers: ReportPreferencesIpcHandlers = {
-    'report-preferences:get': () => Promise.resolve(ok(settings.getReportPreferences())),
-    'report-preferences:set': (request) =>
-      Promise.resolve(ok(settings.setReportPreferences(request))),
+  const articleHandlers: ArticleIpcHandlers = {
+    'article-library:info': () => Promise.resolve(articleLibrary.info()),
+    'article-library:search': (request) => Promise.resolve(articleLibrary.search(request)),
+    'article-library:get-by-keys': (request) =>
+      Promise.resolve(articleLibrary.getByKeys(request.keys)),
+    'article-library:upsert': (request) =>
+      Promise.resolve(articleLibrary.upsert(request.records, request.mode)),
+    'article-library:delete': (request) =>
+      Promise.resolve(articleLibrary.deleteByKeys(request.keys)),
+    'article-library:list-facets': () => Promise.resolve(articleLibrary.listFacets()),
+    'article-library:choose': (request) => articleLibrary.choose(request.mode),
+    'article-library:import-open': () => articleImport.open(),
+    'article-library:import-preview': (request) => articleImport.preview(request),
+    'article-library:import-apply': (request) => articleImport.apply(request),
+    'article-library:import-discard': (request) =>
+      Promise.resolve(articleImport.discard(request.token)),
+    'article:open-datasheet': (request) =>
+      openDatasheet(request.url, {
+        dialogs,
+        opener: { openExternal: (url) => shell.openExternal(url) },
+        logger: logger.child('datasheet'),
+      }),
+    'report-template:import': () => reportTemplateFiles.importFile(),
+    'report-template:export': (request) =>
+      reportTemplateFiles.exportFile(request.file, request.suggestedName),
+    'settings:set-csv-dialect': (request) => {
+      const updated = settings.setCsvDialect(request.csvDialect);
+      win?.webContents.send(IpcEventChannels.settingsChanged, updated);
+      return Promise.resolve(ok(updated));
+    },
   };
 
   registerIpc({
@@ -275,7 +325,7 @@ async function start(): Promise<void> {
     symbolHandlers,
     wiringHandlers,
     reportHandlers,
-    reportPreferencesHandlers,
+    articleHandlers,
     sendHandlers: { 'log:write': createRendererLogForwarder(logger) },
     documentSendHandlers: {
       'editor:menu-state': (state) => {
@@ -293,7 +343,7 @@ async function start(): Promise<void> {
     symbolValidators: symbolRequestValidators,
     wiringValidators: wiringRequestValidators,
     reportValidators: reportRequestValidators,
-    reportPreferencesValidators: reportPreferencesRequestValidators,
+    articleValidators: articleRequestValidators,
     sendValidators,
     documentSendValidators,
     isTrustedSender: (event) => {
@@ -325,6 +375,7 @@ async function start(): Promise<void> {
   });
   win.on('closed', () => {
     win = null;
+    articleLibrary.close();
   });
   refreshMenu();
 

@@ -1,5 +1,5 @@
 import { readFileSync, renameSync, writeFileSync, mkdirSync } from 'node:fs';
-import { dirname } from 'node:path';
+import { dirname, isAbsolute } from 'node:path';
 import {
   DefaultLanguage,
   type AppSettings,
@@ -8,24 +8,22 @@ import {
   type Logger,
 } from '@ecad/core/contracts';
 import { isLanguage } from '../../shared/i18n';
-import {
-  DefaultCsvDialect,
-  isCsvDialect,
-  type ReportPreferences,
-} from '../../shared/reportPreferences';
+import { DefaultCsvDialect, isCsvDialect } from '../../shared/reportPreferences';
 
 export interface SettingsStore {
   get(): AppSettings;
   setLanguage(language: Language): AppSettings;
-  /** App-Einstellungen der Berichte (M5 T11: CSV-Dialekt). */
-  getReportPreferences(): ReportPreferences;
-  setReportPreferences(preferences: ReportPreferences): ReportPreferences;
+  /** App-Einstellung CSV-Dialekt (ab M6 Teil von `AppSettings`, ersetzt `report-preferences:*`). */
+  setCsvDialect(csvDialect: CsvDialect): AppSettings;
+  /** Pfad des Artikelstamms; `null` = Standard. Nur Main setzt ihn (Dialog). */
+  setArticleLibraryPath(path: string | null): AppSettings;
 }
 
 interface StoredSettings {
   readonly language: Language;
   /** Nur gespeichert, wenn der Anwender ihn gewählt hat (ältere Dateien bleiben gültig). */
   readonly csvDialect?: CsvDialect;
+  readonly articleLibraryPath?: string;
 }
 
 /** Liest/schreibt `<userData>/settings.json`. Defekte Dateien fallen auf Standardwerte zurück. */
@@ -38,12 +36,25 @@ export function createSettingsStore(filePath: string, logger: Logger): SettingsS
       if (typeof parsed === 'object' && parsed !== null && 'language' in parsed) {
         const language = parsed.language;
         if (isLanguage(language)) {
-          // Ladetolerant: ein unbekannter Dialekt fällt auf den Standard zurück, die Sprache bleibt.
+          // Ladetolerant (ADR 0023): ungültige Zusatzwerte fallen auf den Standard zurück, die Sprache
+          // und ein vorhandener gültiger Dialekt (aus M5) bleiben.
           const dialect = 'csvDialect' in parsed ? parsed.csvDialect : undefined;
           if (dialect !== undefined && !isCsvDialect(dialect)) {
             logger.warn('settings file has an unknown csvDialect, using default', { filePath });
           }
-          return isCsvDialect(dialect) ? { language, csvDialect: dialect } : { language };
+          const library = 'articleLibraryPath' in parsed ? parsed.articleLibraryPath : undefined;
+          const libraryValid =
+            typeof library === 'string' && library.length <= 4096 && isAbsolute(library);
+          if (library !== undefined && library !== null && !libraryValid) {
+            logger.warn('settings file has an invalid articleLibraryPath, using default', {
+              filePath,
+            });
+          }
+          return {
+            language,
+            ...(isCsvDialect(dialect) ? { csvDialect: dialect } : {}),
+            ...(libraryValid ? { articleLibraryPath: library } : {}),
+          };
         }
       }
       logger.warn('settings file has no valid language, using defaults', { filePath });
@@ -65,18 +76,29 @@ export function createSettingsStore(filePath: string, logger: Logger): SettingsS
     }
   }
 
+  const view = (): AppSettings => ({
+    language: stored.language,
+    csvDialect: stored.csvDialect ?? DefaultCsvDialect,
+    articleLibraryPath: stored.articleLibraryPath ?? null,
+  });
+
   return {
-    get: () => ({ language: stored.language }),
+    get: view,
     setLanguage(language) {
       stored = { ...stored, language };
       persist();
-      return { language: stored.language };
+      return view();
     },
-    getReportPreferences: () => ({ csvDialect: stored.csvDialect ?? DefaultCsvDialect }),
-    setReportPreferences(preferences) {
-      stored = { ...stored, csvDialect: preferences.csvDialect };
+    setCsvDialect(csvDialect) {
+      stored = { ...stored, csvDialect };
       persist();
-      return { csvDialect: preferences.csvDialect };
+      return view();
+    },
+    setArticleLibraryPath(path) {
+      const { articleLibraryPath: _old, ...rest } = stored;
+      stored = path === null ? rest : { ...rest, articleLibraryPath: path };
+      persist();
+      return view();
     },
   };
 }

@@ -1,3 +1,4 @@
+import type { AppSettingsExtensionM6 } from './articleIpc';
 import type { EcadResult } from './errors';
 import type { LogContext, LogLevel } from './logger';
 import type { MigrationReport } from './migration';
@@ -75,7 +76,7 @@ export interface NewProjectRequest {
   readonly name?: string;
 }
 
-export interface AppSettings {
+export interface AppSettings extends AppSettingsExtensionM6 {
   readonly language: Language;
 }
 
