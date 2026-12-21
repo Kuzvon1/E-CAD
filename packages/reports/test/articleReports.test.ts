@@ -271,17 +271,38 @@ describe('Übernahme unveränderter Definitionen', () => {
   const withDefs = withDefinitions(snapshot);
   const changed = (...k: EntityKind[]): ReadonlySet<EntityKind> => new Set(k);
 
-  it('ohne Änderung wird alles außer dem Inhaltsverzeichnis übernommen', () => {
+  it('ohne Änderung wird alles übernommen, auch das Inhaltsverzeichnis', () => {
     const first = pageSetOf(withDefs);
     const second = pageSetOf(withDefs, { set: first.set, changedKinds: changed() });
-    expect([...second.set.reused].sort()).toEqual([1, 3, 4, 5, 6, 7].map(defId).sort());
+    expect([...second.set.reused].sort()).toEqual([1, 2, 3, 4, 5, 6, 7].map(defId).sort());
+    expect(second.set.tocRuns).toBe(0);
     expect(second.set.order).toEqual(first.set.order);
   });
-  it('Seitentitel ändern: nur Inhaltsverzeichnis neu, Seitenzahlen bleiben', () => {
+  it('Projekteigenschaft geändert: Deckblatt neu, Inhaltsverzeichnis bleibt', () => {
     const first = pageSetOf(withDefs);
     const second = pageSetOf(withDefs, { set: first.set, changedKinds: changed('property') });
     expect(second.set.reused.has(defId(1))).toBe(false);
+    expect(second.set.reused.has(defId(2))).toBe(true);
     expect(second.set.reused.has(defId(4))).toBe(true);
+  });
+  it('Seitentitel geändert: Inhaltsverzeichnis neu, Seitenzahlen bleiben', () => {
+    const first = pageSetOf(withDefs);
+    const edited = {
+      ...withDefs,
+      pages: withDefs.pages.map((p, i) => (i === 0 ? { ...p, title: 'Neuer Titel' } : p)),
+    };
+    const second = pageSetOf(edited, { set: first.set, changedKinds: changed('page') });
+    expect(second.set.reused.has(defId(2))).toBe(false);
+    expect(second.set.order.entries).toHaveLength(first.set.order.entries.length);
+  });
+  it('andere Seitenzahl eines Berichts baut das Inhaltsverzeichnis neu', () => {
+    const first = pageSetOf(withDefs);
+    const fewer = withDefinitions(
+      snapshot,
+      withDefs.reportDefinitions.filter((d) => d.id !== defId(7)),
+    );
+    const second = pageSetOf(fewer, { set: first.set, changedKinds: changed() });
+    expect(second.set.reused.has(defId(2))).toBe(false);
   });
   it('Artikelzuordnung geändert: Stückliste und Betriebsmittelliste neu, Klemmenplan übernommen', () => {
     const first = pageSetOf(withDefs);

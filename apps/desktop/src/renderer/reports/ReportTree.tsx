@@ -12,6 +12,9 @@ export interface ReportTreeProps {
   readonly state: DocumentState | null;
   /** Berechneter Seitensatz (`null`: keine Berichte oder nicht verfügbar). */
   readonly set: ReportPageSet | null;
+  /** Bereich aufgeklappt; zugeklappt werden die Seiten nicht laufend nachgerechnet. */
+  readonly expanded: boolean;
+  readonly onToggle: () => void;
   readonly onOpenPage: (definitionId: EntityId, index: number) => void;
   readonly onManage: () => void;
 }
@@ -21,19 +24,36 @@ export function definitionTitle(definition: ReportDefinition, t: (key: string) =
 }
 
 /** Seitenbaum-Bereich „Berichte“: Definitionen (vorn/hinten) mit ihren berechneten Seiten. */
-export function ReportTree({ state, set, onOpenPage, onManage }: ReportTreeProps) {
+export function ReportTree({
+  state,
+  set,
+  expanded,
+  onToggle,
+  onOpenPage,
+  onManage,
+}: ReportTreeProps) {
   const { t } = useTranslation();
   if (state === null) return null;
   const empty = state.reportDefinitions.size === 0;
   return (
     <div className="report-tree" data-testid="report-tree">
       <div className="report-tree-header">
-        <h3>{t('reportPages.treeTitle')}</h3>
+        <h3>
+          <button
+            type="button"
+            className="report-tree-toggle"
+            data-testid="report-tree-toggle"
+            aria-expanded={expanded}
+            onClick={onToggle}
+          >
+            <span aria-hidden="true">{expanded ? '▾' : '▸'}</span> {t('reportPages.treeTitle')}
+          </button>
+        </h3>
         <button type="button" data-testid="report-tree-manage" onClick={onManage}>
           {t('reportPages.manage')}
         </button>
       </div>
-      {empty ? (
+      {!expanded ? null : empty ? (
         <p className="hint">{t('reportPages.treeEmpty')}</p>
       ) : (
         ReportSections.map((section) => {

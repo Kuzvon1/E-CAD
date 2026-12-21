@@ -198,7 +198,8 @@ export function createElectronDialogs(
       return saveDialog({
         title: t('articles.dialog.templateExportTitle'),
         defaultPath: suggestedFileName,
-        filters: [{ name: t('articles.dialog.filterTemplate'), extensions: ['json'] }],
+        // Volle Endung schon im Dialog, damit die Überschreib-Rückfrage die richtige Datei meint.
+        filters: [{ name: t('articles.dialog.filterTemplate'), extensions: ['ecadreport.json'] }],
       });
     },
     async confirmOpenDatasheet(host, url) {

@@ -3,7 +3,7 @@
  * M5: Modelle (`buildTerminalPlan`, `buildCablePlan`, `buildConnectionList`), Textkatalog, Formatierung,
  * Seitenlayout, CSV-Tabelle. M6 T5a: Berichtsvorlagen (`applyReportTemplate`, Standardvorlagen, Dateiprüfung).
  */
-export { createReportBuildContext } from './context';
+export { createReportBuildContext, extendBuildContext, lazyArticleUsages } from './context';
 export { buildTerminalPlan, type TerminalPlanStripWithStructure } from './terminalPlan';
 export { buildCablePlan, cableSides, type CablePlanCableWithStructure } from './cablePlan';
 export { buildConnectionList } from './connectionList';
