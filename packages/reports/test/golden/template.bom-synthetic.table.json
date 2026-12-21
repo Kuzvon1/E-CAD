@@ -1,0 +1,34 @@
+{
+  "kind": "billOfMaterials",
+  "language": "de",
+  "title": "Stückliste",
+  "columns": [
+    {"key":"position","header":"Pos.","align":"center","width":1200},
+    {"key":"quantity","header":"Menge","align":"right","width":2000},
+    {"key":"unit","header":"Einheit","align":"center","width":1500},
+    {"key":"manufacturer","header":"Hersteller","align":"left","width":3600},
+    {"key":"orderNumber","header":"Bestellnummer","align":"left","width":4500},
+    {"key":"typeDesignation","header":"Typ","align":"left","width":4800},
+    {"key":"description","header":"Bezeichnung","align":"left","width":7000},
+    {"key":"unitPrice","header":"Einzelpreis","align":"right","width":2400},
+    {"key":"totalPrice","header":"Gesamtpreis","align":"right","width":2600},
+    {"key":"devices","header":"Betriebsmittel","align":"left","width":7900}
+  ],
+  "groups": [
+    { "key": "+M1", "title": "+M1", "rows": [
+      {"kind":"data","cells":["1","2","Stk","BWS","M-100","MS-1","Motorschutzschalter","12,50","25,00","-Q1, -Q2"],"values":[1,2000,"Stk","BWS","M-100","MS-1","Motorschutzschalter",{"amount":125000,"currency":"EUR"},{"amount":250000,"currency":"EUR"},"-Q1, -Q2"]},
+      {"kind":"data","cells":["2","1","Stk","ABC","A-7","Endschalter","Endschalter Rolle","9,99","9,99","-B1"],"values":[2,1000,"Stk","ABC","A-7","Endschalter","Endschalter Rolle",{"amount":99900,"currency":"EUR"},{"amount":99900,"currency":"EUR"},"-B1"]},
+      {"kind":"sum","cells":["Summe EUR","","","","","","","","34,99",""],"values":["Summe EUR",null,null,null,null,null,null,null,{"amount":349900,"currency":"EUR"},null]}
+    ] },
+    { "key": "+S1", "title": "+S1", "rows": [
+      {"kind":"data","cells":["1","12,5","m","KAB","K-10","Motorleitung 4G1,5","Motorleitung","1,85","23,13","-W1"],"values":[1,12500,"m","KAB","K-10","Motorleitung 4G1,5","Motorleitung",{"amount":18500,"currency":"EUR"},{"amount":231250,"currency":"EUR"},"-W1"]},
+      {"kind":"data","cells":["2","4","Stk","BWS","U-3","Netzteil","Netzteil 24 V","5,00","20,00","-G1"],"values":[2,4000,"Stk","BWS","U-3","Netzteil","Netzteil 24 V",{"amount":50000,"currency":"USD"},{"amount":200000,"currency":"USD"},"-G1"]},
+      {"kind":"data","cells":["3","1","Stk","","X-1","Kleinteil","Kleinteil ohne Preis","","","-X9"],"values":[3,1000,"Stk","","X-1","Kleinteil","Kleinteil ohne Preis",null,null,"-X9"]},
+      {"kind":"sum","cells":["Summe EUR","","","","","","","","23,13",""],"values":["Summe EUR",null,null,null,null,null,null,null,{"amount":231250,"currency":"EUR"},null]},
+      {"kind":"sum","cells":["Summe USD","","","","","","","","20,00",""],"values":["Summe USD",null,null,null,null,null,null,null,{"amount":200000,"currency":"USD"},null]},
+      {"kind":"warning","cells":["Kabellänge fehlt (-W3)","","","","","","","","",""]},
+      {"kind":"sum","cells":["Gesamt EUR","","","","","","","","58,12",""],"values":["Gesamt EUR",null,null,null,null,null,null,null,{"amount":581150,"currency":"EUR"},null]},
+      {"kind":"sum","cells":["Gesamt USD","","","","","","","","20,00",""],"values":["Gesamt USD",null,null,null,null,null,null,null,{"amount":200000,"currency":"USD"},null]}
+    ] }
+  ]
+}

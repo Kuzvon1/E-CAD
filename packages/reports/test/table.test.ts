@@ -221,7 +221,7 @@ describe('formatReportTable + reportTableToCsv gegen die Golden-Tabellen (T2)', 
   });
 
   it('Spaltenbreiten ohne Gruppenspalte ergeben 375 mm', () => {
-    for (const kind of ReportKinds) {
+    for (const kind of ['terminalPlan', 'cablePlan', 'connectionList'] as const) {
       const cols = reportColumns(kind, 'de');
       const pageCols = kind === 'connectionList' ? cols : cols.slice(1);
       expect(

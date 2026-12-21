@@ -44,3 +44,36 @@ export const targetCores = (targets: readonly ReportTarget[]): string =>
   joinList(targets.map((t) => t.core ?? ''));
 export const targetNumbers = (targets: readonly ReportTarget[]): string =>
   joinUnique(targets.map((t) => t.connectionNumber));
+
+/** Wie `formatScaled`, für beliebig große Summen (BigInt). */
+export function formatScaledBig(
+  value: bigint,
+  divisor: number,
+  decimalSeparator: ',' | '.',
+): string {
+  if (!/^10*$/.test(String(divisor)))
+    throw new RangeError(`formatScaledBig: ungültiger Teiler ${divisor}`);
+  const d = BigInt(divisor);
+  const negative = value < 0n;
+  const abs = negative ? -value : value;
+  const digits = String(divisor).length - 1;
+  const whole = abs / d;
+  const fraction = String(abs % d)
+    .padStart(digits, '0')
+    .replace(/0+$/, '');
+  const text = fraction === '' ? String(whole) : `${whole}${decimalSeparator}${fraction}`;
+  return negative ? `-${text}` : text;
+}
+
+/**
+ * Geldbetrag (Einheit 1/10 000) als Zahl mit genau 2 Nachkommastellen, ohne Währungszeichen; auf Cent
+ * kaufmännisch gerundet (halb weg von null). Summen bleiben bis zur Anzeige exakt (ADR 0035).
+ */
+export function formatMoney(amount: bigint | number, decimalSeparator: ',' | '.'): string {
+  const value = typeof amount === 'bigint' ? amount : BigInt(amount);
+  const negative = value < 0n;
+  const abs = negative ? -value : value;
+  const cents = (abs + 50n) / 100n;
+  const text = `${cents / 100n}${decimalSeparator}${String(cents % 100n).padStart(2, '0')}`;
+  return negative && cents !== 0n ? `-${text}` : text;
+}

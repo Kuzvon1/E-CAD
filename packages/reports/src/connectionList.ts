@@ -7,7 +7,7 @@ import type {
   ReportWarning,
 } from '@ecad/core';
 import { coreLabel } from './cablePlan';
-import { createReportResolver, NoStructure, type Structure } from './resolve';
+import { connectionText, createReportResolver, NoStructure, type Structure } from './resolve';
 
 /**
  * Verbindungsliste (`BuildConnectionList`, ADR 0030/0032) in der Reihenfolge von
@@ -49,17 +49,18 @@ export const buildConnectionList: BuildConnectionList = (
     if (c.from.type === 'open' || c.to.type === 'open') {
       warnings.push({
         messageKey: 'warnings.openEnd',
-        params: { connection: String(c.index + 1) },
+        params: { connection: connectionText(r, c, rel) },
       });
     }
   }
   for (const conflict of connections.coreConflicts) {
     const c = connections.connections[conflict.connectionIndex];
-    const rel = structureOfPage(c?.pageIds[0]);
+    if (c === undefined) continue;
+    const rel = structureOfPage(c.pageIds[0]);
     warnings.push({
       messageKey: 'warnings.coreConflict',
       params: {
-        connection: String(conflict.connectionIndex + 1),
+        connection: connectionText(r, c, rel),
         cores: conflict.coreIds.map((id) => coreLabel(r, id, rel)).join(', '),
       },
     });
