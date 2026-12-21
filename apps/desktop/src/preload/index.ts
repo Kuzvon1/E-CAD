@@ -12,8 +12,6 @@ import {
   SymbolIpcInvokeChannels,
   WiringIpcInvokeChannels,
   type AppSettings,
-  type ArticleIpcResponse,
-  type IpcResponse,
   type CsvDialect,
   type EcadArticleApi,
   type EcadReportTemplateApi,
