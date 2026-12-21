@@ -304,7 +304,24 @@
     "clearWireCore": "Aderzuordnung lösen",
     "createCableType": "Kabeltyp anlegen",
     "updateCableType": "Kabeltyp ändern",
-    "deleteCableType": "Kabeltyp löschen"
+    "deleteCableType": "Kabeltyp löschen",
+    "assignArticle": "Artikel zuordnen",
+    "updateAssignment": "Artikelzuordnung ändern",
+    "moveAssignments": "Artikelzuordnungen verschieben",
+    "removeAssignments": "Artikelzuordnungen entfernen",
+    "copyAssignments": "Artikelzuordnungen kopieren",
+    "upsertProjectArticles": "Projektartikel übernehmen",
+    "updateProjectArticle": "Projektartikel ändern",
+    "deleteProjectArticles": "Projektartikel löschen",
+    "setArticleSettings": "Artikeleinstellungen ändern",
+    "createReportDefinition": "Bericht anlegen",
+    "updateReportDefinition": "Bericht ändern",
+    "moveReportDefinitions": "Berichte verschieben",
+    "deleteReportDefinitions": "Berichte löschen",
+    "createDefaultReports": "Standardberichte anlegen",
+    "createReportTemplate": "Berichtsvorlage anlegen",
+    "updateReportTemplate": "Berichtsvorlage ändern",
+    "deleteReportTemplate": "Berichtsvorlage löschen"
   },
   "pageKinds": {
     "schematic": "Schaltplan",
@@ -963,7 +980,26 @@
       "tooManyCableTypes": "Das Projekt hat die höchste Anzahl an Kabeltypen erreicht.",
       "tooManyCores": "Das Kabel hat die höchste Anzahl an Adern erreicht.",
       "typeInUse": "Der Kabeltyp wird noch von Kabeln verwendet."
-    }
+    },
+    "invalidArticle": "Die Artikeldaten sind ungültig.",
+    "ownerNotFound": "Das Ziel der Zuordnung gibt es nicht.",
+    "tooManyAssignments": "Das Ziel hat bereits die höchste Zahl an Artikeln.",
+    "unknownAssignment": "Die Artikelzuordnung ist unbekannt.",
+    "unknownArticle": "Der Projektartikel ist unbekannt.",
+    "differentOwners": "Die Zuordnungen gehören zu verschiedenen Zielen.",
+    "invalidPosition": "Die Zielposition ist ungültig.",
+    "ownerKindMismatch": "Die Ziele sind nicht von gleicher Art.",
+    "keyInUse": "Hersteller und Bestellnummer gibt es im Projekt schon.",
+    "articleInUse": "Der Artikel ist noch zugeordnet.",
+    "invalidQuantity": "Die Menge ist ungültig.",
+    "invalidSection": "Der Berichtsabschnitt ist ungültig.",
+    "titleTooLong": "Der Titel ist zu lang.",
+    "invalidPrefix": "Das Seitenkürzel ist ungültig.",
+    "unknownFrameTemplate": "Die Rahmenvorlage ist unbekannt.",
+    "tooManyDefinitions": "Es sind nicht mehr Berichte möglich.",
+    "unknownDefinition": "Der Bericht ist unbekannt.",
+    "descriptionTooLong": "Die Beschreibung ist zu lang.",
+    "tooManyTemplates": "Es sind nicht mehr Berichtsvorlagen möglich."
   },
   "functions": {
     "earth": "Erde",
@@ -1099,7 +1135,8 @@
       "crossReference": "Querverweise",
       "strip": "Klemmenleiste",
       "terminal": "Klemme",
-      "cable": "Kabel"
+      "cable": "Kabel",
+      "article": "Artikel"
     },
     "field": {
       "object": {
@@ -1228,6 +1265,13 @@
       },
       "cableDefinition": {
         "labelVisible": "Beschriftung anzeigen"
+      },
+      "article": {
+        "name": "Artikel",
+        "origin": "Herkunft",
+        "quantity": "Menge",
+        "resolved": "Ausgerechnete Menge",
+        "variant": "Variante"
       }
     },
     "option": {
@@ -1308,6 +1352,12 @@
       "stripKind": {
         "terminalStrip": "Klemmenleiste",
         "connector": "Steckverbinder"
+      },
+      "articleOrigin": {
+        "own": "eigen",
+        "terminalType": "vom Klemmentyp",
+        "cableType": "vom Kabeltyp",
+        "accessory": "Zubehör"
       }
     },
     "noStructure": "– keine –",

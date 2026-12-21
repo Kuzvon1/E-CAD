@@ -16,6 +16,8 @@ import { ok } from '../result';
 import { layoutSymbolInstance } from '../symbols/layout';
 import { getOrderedPages } from '../titleblock/pageOrder';
 import { ChangeBuilder } from './builder';
+import { nextAssignmentSortIndex, sameArticleData } from './articleSupport';
+import { ArticleLimits } from '../contracts/articles';
 import { autoProductCode, findDesignationConflict } from './deviceSupport';
 import { failResult, isKeptPlacementKey, roundDeep } from './helpers';
 import { translatePageObject } from './objects';
@@ -29,6 +31,7 @@ import type {
   TerminalType,
 } from '../contracts/terminals';
 import { TerminalLimits } from '../contracts/terminals';
+import type { Article, ArticleAssignment, ArticleOwnerRef } from '../contracts/articles';
 import { proposeProductCode } from '../rules/deviceDesignation';
 import { CableLetterCodes, StripLetterCodes, proposeStripEntryName } from '../rules/stripRules';
 import {
@@ -159,6 +162,7 @@ export function copyToClipboard(
       devices.push(d);
     }
   }
+  const tcPayload = terminalCablePayload(state, objects);
   const grid = Math.max(state.settings.gridSize, 1);
   const snap = (v: number): number => Math.round(v / grid) * grid + 0;
   return {
@@ -170,8 +174,70 @@ export function copyToClipboard(
     devices,
     projectSymbols: symbols,
     ...(potentials.length === 0 ? {} : { potentials }),
-    ...terminalCablePayload(state, objects),
+    ...tcPayload,
+    ...articlePayload(state, devices, tcPayload),
   };
+}
+
+/**
+ * M6-Teil der Zwischenablage (editing.ts `ClipboardPayload`): Zuordnungen der kopierten Betriebsmittel,
+ * Einträge, Brücken und Typen samt Projektartikeln und deren Zubehör. Leere Gruppen fehlen. Nach ID sortiert.
+ */
+function articlePayload(
+  state: DocumentState,
+  devices: readonly Device[],
+  tc: Partial<ClipboardPayload>,
+): Partial<ClipboardPayload> {
+  if (state.articleAssignments.size === 0) return {};
+  const owners: ArticleOwnerRef[] = [
+    ...devices.map((d) => ({ kind: 'device' as const, id: d.id })),
+    ...(tc.stripEntries ?? []).map((e) => ({ kind: 'stripEntry' as const, id: e.id })),
+    ...(tc.terminalBridges ?? []).map((x) => ({ kind: 'terminalBridge' as const, id: x.id })),
+    ...(tc.terminalTypes ?? []).map((x) => ({ kind: 'terminalType' as const, id: x.id })),
+    ...(tc.cableTypes ?? []).map((x) => ({ kind: 'cableType' as const, id: x.id })),
+  ];
+  const assignments = new Map<EntityId, ArticleAssignment>();
+  for (const o of owners) {
+    for (const id of state.getAssignmentIds(o)) {
+      const a = state.articleAssignments.get(id);
+      if (a !== undefined) assignments.set(a.id, a);
+    }
+  }
+  if (assignments.size === 0) return {};
+  const articles = new Map<EntityId, Article>();
+  const add = (a: Article | undefined): void => {
+    if (a === undefined || articles.has(a.id)) return;
+    articles.set(a.id, a);
+    for (const acc of a.accessories) {
+      add(
+        state.findArticleByKey({
+          manufacturer: acc.manufacturer === '' ? a.manufacturer : acc.manufacturer,
+          orderNumber: acc.orderNumber,
+        }),
+      );
+    }
+  };
+  for (const a of assignments.values()) add(state.articles.get(a.articleId));
+  return {
+    articles: [...articles.values()].sort(byId),
+    articleAssignments: [...assignments.values()].sort(byId),
+  };
+}
+
+/**
+ * Artikel der Zwischenablage, die im Zielprojekt schon mit ABWEICHENDEN Daten vorhanden sind (die Zielkopie
+ * bleibt beim Einfügen; die Oberfläche kann darauf hinweisen). Rein.
+ */
+export function findClipboardArticleConflicts(
+  state: DocumentState,
+  payload: ClipboardPayload,
+): readonly Article[] {
+  const out: Article[] = [];
+  for (const a of payload.articles ?? []) {
+    const target = state.findArticleByKey(a);
+    if (target !== undefined && !sameArticleData(target, a)) out.push(a);
+  }
+  return out;
 }
 
 const byId = <T extends { readonly id: string }>(a: T, b: T): number =>
@@ -481,7 +547,8 @@ function planPaste(
     deviceMap.set(id, created.id);
   }
 
-  const owners = planOwners(b, plan, deviceMap, generateId);
+  const createdDevices = new Set([...deviceMap.values()].filter((d) => !reused.has(d)));
+  const owners = planOwners(b, plan, deviceMap, createdDevices, generateId);
   if (!owners.ok) return owners;
 
   // Neue IDs vorab (in Zeichenreihenfolge), damit Leitungsanker umgesetzt werden können
@@ -640,6 +707,7 @@ function planOwners(
   b: ChangeBuilder,
   plan: PastePlan,
   deviceMap: ReadonlyMap<EntityId, EntityId>,
+  createdDevices: ReadonlySet<EntityId>,
   generateId: () => EntityId,
 ): EcadResult<OwnerPlan> {
   const { payload } = plan;
@@ -658,6 +726,8 @@ function planOwners(
 
   const terminalTypes = new Map((payload.terminalTypes ?? []).map((t) => [t.id, t] as const));
   const typeMap = new Map<EntityId, TerminalType>();
+  const createdTypes = new Set<EntityId>();
+  const createdCableTypes = new Set<EntityId>();
   const mapType = (id: EntityId): TerminalType | undefined => {
     const known = typeMap.get(id);
     if (known !== undefined) return known;
@@ -667,6 +737,7 @@ function planOwners(
     if (target === undefined) {
       target = { ...src, id: generateId() };
       b.put('terminalType', target);
+      createdTypes.add(target.id);
     }
     typeMap.set(id, target);
     return target;
@@ -687,6 +758,7 @@ function planOwners(
       if (target === undefined) {
         target = { ...srcType, id: generateId() };
         b.put('cableType', target);
+        createdCableTypes.add(target.id);
       }
       typeId = target.id;
     }
@@ -740,6 +812,76 @@ function planOwners(
     return created.id;
   };
 
+  const bridgeMap = new Map<EntityId, EntityId>();
+  /** M6: Zuordnungen und Artikel an neu angelegte Betriebsmittel, Einträge, Brücken und Typen. */
+  const pasteArticles = (): void => {
+    const list = payload.articleAssignments ?? [];
+    if (list.length === 0) return;
+    const payloadArticles = new Map((payload.articles ?? []).map((a) => [a.id, a] as const));
+    const articleMap = new Map<EntityId, EntityId>();
+    const mapArticle = (id: EntityId): EntityId | undefined => {
+      const known = articleMap.get(id);
+      if (known !== undefined) return known;
+      const src = payloadArticles.get(id);
+      if (src === undefined) return undefined;
+      const { id: _id, ...data } = src;
+      const target = b.findArticleByKey(data) ?? { ...src, id: generateId() };
+      if (b.article(target.id) === undefined) b.putArticle(target);
+      articleMap.set(id, target.id);
+      return target.id;
+    };
+    const mapOwner = (o: ArticleOwnerRef): ArticleOwnerRef | undefined => {
+      switch (o.kind) {
+        case 'device': {
+          const id = deviceMap.get(o.id);
+          return id !== undefined && createdDevices.has(id) ? { kind: o.kind, id } : undefined;
+        }
+        case 'stripEntry': {
+          const id = entryMap.get(o.id);
+          return id !== undefined && createdEntries.has(id) ? { kind: o.kind, id } : undefined;
+        }
+        case 'terminalBridge': {
+          const id = bridgeMap.get(o.id);
+          return id === undefined ? undefined : { kind: o.kind, id };
+        }
+        case 'terminalType': {
+          const id = typeMap.get(o.id)?.id;
+          return id !== undefined && createdTypes.has(id) ? { kind: o.kind, id } : undefined;
+        }
+        case 'cableType': {
+          const src = (payload.cableTypes ?? []).find((t) => t.id === o.id);
+          const id =
+            src === undefined ? undefined : b.all('cableType', (t) => t.name === src.name)[0]?.id;
+          return id !== undefined && createdCableTypes.has(id) ? { kind: o.kind, id } : undefined;
+        }
+      }
+    };
+    const sorted = [...list].sort(
+      (x, y) => x.sortIndex - y.sortIndex || (x.id < y.id ? -1 : x.id > y.id ? 1 : 0),
+    );
+    for (const a of sorted) {
+      const owner = mapOwner(a.owner);
+      if (owner === undefined) continue;
+      if (
+        a.quantityMode === 'perCableLength' &&
+        owner.kind === 'device' &&
+        b.cableOfDevice(owner.id) === undefined
+      ) {
+        continue;
+      }
+      if (b.assignmentsOfOwner(owner).length >= ArticleLimits.maxAssignmentsPerOwner) continue;
+      const articleId = mapArticle(a.articleId);
+      if (articleId === undefined) continue;
+      b.putAssignment({
+        ...a,
+        id: generateId(),
+        articleId,
+        owner,
+        sortIndex: nextAssignmentSortIndex(b, owner),
+      });
+    }
+  };
+
   return ok({
     mapAssignments(inst, assignments) {
       const out: Record<string, { entryId: EntityId; level: number }> = {};
@@ -768,14 +910,17 @@ function planOwners(
           }
         }
         if (ids.length < 2) continue;
-        b.put('terminalBridge', {
+        const created = {
           id: generateId(),
           stripId: strip.id,
           level: src.level,
           kind: src.kind,
           entryIds: [...new Set(ids)].sort(),
-        });
+        };
+        b.put('terminalBridge', created);
+        bridgeMap.set(src.id, created.id);
       }
+      pasteArticles();
     },
   });
 }

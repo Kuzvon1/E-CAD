@@ -7,13 +7,41 @@ import type { Cable, CableCore, CableDefinitionObject } from '../contracts/cable
 import type { StripEntry, TerminalBridge, TerminalStrip } from '../contracts/terminals';
 import type { PotentialDefinition, WireObject } from '../contracts/wiring';
 import type { TerminalCableEntityTypeMap } from '../contracts/terminalCableModel';
+import type {
+  Article,
+  ArticleAssignment,
+  ArticleKey,
+  ArticleOwnerRef,
+} from '../contracts/articles';
+import type { ReportDefinition, ReportTemplate } from '../contracts/reportTemplates';
+import type { TitleBlockTemplate } from '../contracts/titleBlock';
+import { articleKeyString } from '../articles/validateArticle';
 import { canonicalEquals } from '../model/canonical';
 
 /** Klemmen-/Kabelentitäten (M5), die der Entwurf generisch führt. */
 export type TerminalCableKind = keyof TerminalCableEntityTypeMap;
 
 type BuilderKind =
-  'pageObject' | 'device' | 'projectSymbol' | 'page' | 'potential' | TerminalCableKind;
+  | 'pageObject'
+  | 'device'
+  | 'projectSymbol'
+  | 'page'
+  | 'potential'
+  | 'article'
+  | 'articleAssignment'
+  | 'reportTemplate'
+  | 'reportDefinition'
+  | 'titleBlockTemplate'
+  | TerminalCableKind;
+
+/** Entitätsarten, die Besitzer von Artikelzuordnungen sein können (`ArticleOwnerRef.kind`). */
+const OwnerKinds: ReadonlySet<string> = new Set([
+  'device',
+  'stripEntry',
+  'terminalBridge',
+  'terminalType',
+  'cableType',
+]);
 
 const byId = (a: { readonly id: string }, b: { readonly id: string }): number =>
   a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
@@ -39,6 +67,8 @@ export class ChangeBuilder {
   private objectSetVersion = 0;
   private readonly writtenIds = new Set<EntityId>();
   private readonly writtenSymbolIds = new Set<EntityId>();
+  /** Im Entwurf geschriebene (angelegte/geänderte) Zuordnungen, für Abfragen nach Besitzer/Artikel. */
+  private readonly draftAssignmentIds = new Set<EntityId>();
 
   constructor(readonly state: DocumentState) {}
 
@@ -54,6 +84,16 @@ export class ChangeBuilder {
         return this.state.pages.get(id) ?? null;
       case 'potential':
         return this.state.potentials.get(id) ?? null;
+      case 'article':
+        return this.state.articles.get(id) ?? null;
+      case 'articleAssignment':
+        return this.state.articleAssignments.get(id) ?? null;
+      case 'reportTemplate':
+        return this.state.reportTemplates.get(id) ?? null;
+      case 'reportDefinition':
+        return this.state.reportDefinitions.get(id) ?? null;
+      case 'titleBlockTemplate':
+        return this.state.titleBlockTemplates.get(id) ?? null;
       case 'terminalType':
         return this.state.terminalTypes.get(id) ?? null;
       case 'terminalStrip':
@@ -68,6 +108,116 @@ export class ChangeBuilder {
         return this.state.cables.get(id) ?? null;
       case 'cableCore':
         return this.state.cableCores.get(id) ?? null;
+    }
+  }
+
+  // --- Artikel, Zuordnungen, Berichtsvorlagen und -definitionen (M6) --------------------------
+
+  article(id: EntityId): Article | undefined {
+    return (this.read('article', id) as Article | null) ?? undefined;
+  }
+  putArticle(a: Article): void {
+    this.write('article', a.id, a);
+  }
+  removeArticle(id: EntityId): void {
+    this.write('article', id, null);
+  }
+  /** Alle Projektartikel des Entwurfs (Zustand, dann neue). */
+  allArticles(): Article[] {
+    return this.draftAll<Article>('article', this.state.articles.keys());
+  }
+  /** Projektartikel mit diesem Schlüssel im Entwurf. */
+  findArticleByKey(key: ArticleKey): Article | undefined {
+    const k = articleKeyString(key);
+    const base = this.state.findArticleByKey(key);
+    if (base !== undefined) {
+      const cur = this.article(base.id);
+      if (cur !== undefined && articleKeyString(cur) === k) return cur;
+    }
+    for (const e of this.entries.values()) {
+      if (e.kind !== 'article' || e.after === null) continue;
+      const a = e.after as Article;
+      if (articleKeyString(a) === k) return a;
+    }
+    return undefined;
+  }
+
+  assignment(id: EntityId): ArticleAssignment | undefined {
+    return (this.read('articleAssignment', id) as ArticleAssignment | null) ?? undefined;
+  }
+  putAssignment(a: ArticleAssignment): void {
+    this.write('articleAssignment', a.id, a);
+  }
+  removeAssignment(id: EntityId): void {
+    this.write('articleAssignment', id, null);
+  }
+  /** Zuordnungen eines Besitzers im Entwurf (alle Varianten), nach (`sortIndex`, `id`). */
+  assignmentsOfOwner(owner: ArticleOwnerRef): ArticleAssignment[] {
+    const ids = new Set<EntityId>(this.state.getAssignmentIds(owner));
+    for (const id of this.draftAssignmentIds) ids.add(id);
+    const out: ArticleAssignment[] = [];
+    for (const id of ids) {
+      const a = this.assignment(id);
+      if (a?.owner.kind === owner.kind && a.owner.id === owner.id) out.push(a);
+    }
+    return out.sort(bySortIndex);
+  }
+  /** Zuordnungen, die den Artikel nutzen, im Entwurf, nach ID. */
+  assignmentsOfArticle(articleId: EntityId): ArticleAssignment[] {
+    const ids = new Set<EntityId>(this.state.getArticleAssignmentIds(articleId));
+    for (const id of this.draftAssignmentIds) ids.add(id);
+    const out: ArticleAssignment[] = [];
+    for (const id of ids) {
+      const a = this.assignment(id);
+      if (a?.articleId === articleId) out.push(a);
+    }
+    return out.sort(byId);
+  }
+
+  template(id: EntityId): ReportTemplate | undefined {
+    return (this.read('reportTemplate', id) as ReportTemplate | null) ?? undefined;
+  }
+  putTemplate(t: ReportTemplate): void {
+    this.write('reportTemplate', t.id, t);
+  }
+  removeTemplate(id: EntityId): void {
+    this.write('reportTemplate', id, null);
+  }
+  allTemplates(): ReportTemplate[] {
+    return this.draftAll<ReportTemplate>('reportTemplate', this.state.reportTemplates.keys());
+  }
+  definition(id: EntityId): ReportDefinition | undefined {
+    return (this.read('reportDefinition', id) as ReportDefinition | null) ?? undefined;
+  }
+  putDefinition(d: ReportDefinition): void {
+    this.write('reportDefinition', d.id, d);
+  }
+  removeDefinition(id: EntityId): void {
+    this.write('reportDefinition', id, null);
+  }
+  allDefinitions(): ReportDefinition[] {
+    return this.draftAll<ReportDefinition>('reportDefinition', this.state.reportDefinitions.keys());
+  }
+  titleBlockTemplate(id: EntityId): TitleBlockTemplate | undefined {
+    return (this.read('titleBlockTemplate', id) as TitleBlockTemplate | null) ?? undefined;
+  }
+
+  private draftAll<T>(kind: BuilderKind, baseIds: Iterable<EntityId>): T[] {
+    const out: T[] = [];
+    for (const id of baseIds) {
+      const v = this.read(kind, id) as T | null;
+      if (v !== null) out.push(v);
+    }
+    for (const e of this.entries.values()) {
+      if (e.kind === kind && e.before === null && e.after !== null) out.push(e.after as T);
+    }
+    return out;
+  }
+
+  /** Besitzer gelöscht: seine Zuordnungen fallen im selben ChangeSet weg (Kaskade, ADR 0035). */
+  private cascadeAssignments(kind: BuilderKind, id: EntityId): void {
+    for (const a of this.assignmentsOfOwner({ kind, id } as ArticleOwnerRef)) {
+      this.write('articleAssignment', a.id, null);
     }
   }
 
@@ -255,6 +405,8 @@ export class ChangeBuilder {
     if (e === undefined)
       this.entries.set(key, { kind, id, before: this.base(kind, id), after: value });
     else e.after = value;
+    if (kind === 'articleAssignment' && value !== null) this.draftAssignmentIds.add(id);
+    if (value === null && OwnerKinds.has(kind)) this.cascadeAssignments(kind, id);
   }
 
   object(id: EntityId): PageObject | undefined {

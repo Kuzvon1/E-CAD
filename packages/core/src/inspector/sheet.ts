@@ -1,3 +1,4 @@
+import type { ArticleOwnerRef } from '../contracts/articles';
 import type { DocumentState } from '../contracts/commands';
 import type { Device } from '../contracts/device';
 import { DeviceLimits, KnownDevicePropertyKeys } from '../contracts/device';
@@ -42,6 +43,7 @@ import {
 } from '../crossReference/layout';
 import { computeObjectCrossReferences } from '../crossReference/query';
 import { designationKeyFromNodes } from './labels';
+import { articleFields } from './articleGroup';
 import type { CableCore } from '../contracts/cables';
 import { CableLimits } from '../contracts/cables';
 import type { StripEntry } from '../contracts/terminals';
@@ -591,6 +593,10 @@ function objectEntries(state: DocumentState, o: PageObject): Entry[] {
   return out;
 }
 
+function articleEntries(state: DocumentState, owner: ArticleOwnerRef): Entry[] {
+  return articleFields(state, owner).map((f) => ({ group: 'article', field: f }));
+}
+
 function deviceEntries(
   state: DocumentState,
   d: Device,
@@ -642,6 +648,7 @@ const GROUP_ORDER = [
   'strip',
   'terminal',
   'cable',
+  'article',
   'symbol',
   'wire',
   'junction',
@@ -750,7 +757,12 @@ export const buildPropertySheet: BuildPropertySheet = (state, target, context) =
         target,
         titleKey: 'inspector.title.device',
         count: 1,
-        groups: mergeEntries([deviceEntries(state, d, context, true)]),
+        groups: mergeEntries([
+          [
+            ...deviceEntries(state, d, context, true),
+            ...articleEntries(state, { kind: 'device', id: d.id }),
+          ],
+        ]),
       };
     }
     case 'objects': {
@@ -772,6 +784,16 @@ export const buildPropertySheet: BuildPropertySheet = (state, target, context) =
           const d = state.devices.get(deviceId);
           if (d !== undefined)
             entries.push(...deviceEntries(state, d, context, distinct.size === 1));
+        }
+        // M6: Artikel der Klemme/des Pins der Darstellung, sonst des Betriebsmittels
+        const entryRefs =
+          o.kind === 'symbol' && o.stripAssignments !== undefined
+            ? [...new Set(Object.values(o.stripAssignments).map((r) => r.entryId))]
+            : [];
+        if (entryRefs.length === 1) {
+          entries.push(...articleEntries(state, { kind: 'stripEntry', id: entryRefs[0] ?? '' }));
+        } else if (deviceId !== null) {
+          entries.push(...articleEntries(state, { kind: 'device', id: deviceId }));
         }
         return entries;
       });

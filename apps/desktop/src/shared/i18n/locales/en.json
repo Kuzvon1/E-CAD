@@ -304,7 +304,24 @@
     "clearWireCore": "Unassign core",
     "createCableType": "Create cable type",
     "updateCableType": "Edit cable type",
-    "deleteCableType": "Delete cable type"
+    "deleteCableType": "Delete cable type",
+    "assignArticle": "Assign article",
+    "updateAssignment": "Change article assignment",
+    "moveAssignments": "Move article assignments",
+    "removeAssignments": "Remove article assignments",
+    "copyAssignments": "Copy article assignments",
+    "upsertProjectArticles": "Apply project articles",
+    "updateProjectArticle": "Change project article",
+    "deleteProjectArticles": "Delete project articles",
+    "setArticleSettings": "Change article settings",
+    "createReportDefinition": "Add report",
+    "updateReportDefinition": "Change report",
+    "moveReportDefinitions": "Move reports",
+    "deleteReportDefinitions": "Delete reports",
+    "createDefaultReports": "Create standard reports",
+    "createReportTemplate": "Create report template",
+    "updateReportTemplate": "Change report template",
+    "deleteReportTemplate": "Delete report template"
   },
   "pageKinds": {
     "schematic": "Schematic",
@@ -963,7 +980,26 @@
       "tooManyCableTypes": "The project has reached the maximum number of cable types.",
       "tooManyCores": "The cable has reached the maximum number of cores.",
       "typeInUse": "The cable type is still used by cables."
-    }
+    },
+    "invalidArticle": "The article data is invalid.",
+    "ownerNotFound": "The assignment target does not exist.",
+    "tooManyAssignments": "The target already has the maximum number of articles.",
+    "unknownAssignment": "The article assignment is unknown.",
+    "unknownArticle": "The project article is unknown.",
+    "differentOwners": "The assignments belong to different targets.",
+    "invalidPosition": "The target position is invalid.",
+    "ownerKindMismatch": "The targets are not of the same kind.",
+    "keyInUse": "The project already has this manufacturer and order number.",
+    "articleInUse": "The article is still assigned.",
+    "invalidQuantity": "The quantity is invalid.",
+    "invalidSection": "The report section is invalid.",
+    "titleTooLong": "The title is too long.",
+    "invalidPrefix": "The page prefix is invalid.",
+    "unknownFrameTemplate": "The frame template is unknown.",
+    "tooManyDefinitions": "No more reports are possible.",
+    "unknownDefinition": "The report is unknown.",
+    "descriptionTooLong": "The description is too long.",
+    "tooManyTemplates": "No more report templates are possible."
   },
   "functions": {
     "earth": "Earth",
@@ -1099,7 +1135,8 @@
       "crossReference": "Cross-references",
       "strip": "Terminal strip",
       "terminal": "Terminal",
-      "cable": "Cable"
+      "cable": "Cable",
+      "article": "Articles"
     },
     "field": {
       "object": {
@@ -1228,6 +1265,13 @@
       },
       "cableDefinition": {
         "labelVisible": "Show label"
+      },
+      "article": {
+        "name": "Article",
+        "origin": "Origin",
+        "quantity": "Quantity",
+        "resolved": "Calculated quantity",
+        "variant": "Variant"
       }
     },
     "option": {
@@ -1308,6 +1352,12 @@
       "stripKind": {
         "terminalStrip": "Terminal strip",
         "connector": "Connector"
+      },
+      "articleOrigin": {
+        "own": "own",
+        "terminalType": "from terminal type",
+        "cableType": "from cable type",
+        "accessory": "accessory"
       }
     },
     "noStructure": "– none –",

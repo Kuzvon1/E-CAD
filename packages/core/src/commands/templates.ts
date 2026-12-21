@@ -75,6 +75,17 @@ export function deleteTitleBlockTemplate(id: EntityId): Command {
           });
         }
       }
+      // M6: Berichtsdefinitionen mit dieser Rahmenvorlage fallen auf die Projektvorgabe zurück
+      for (const d of state.reportDefinitions.values()) {
+        if (d.frameTemplateId === id) {
+          changes.push({
+            kind: 'reportDefinition',
+            id: d.id,
+            before: d,
+            after: { ...d, frameTemplateId: null },
+          });
+        }
+      }
       const usesDefault = state.settings.defaultTemplateId === id;
       const usesReports = state.settings.reports.templateId === id;
       if (usesDefault || usesReports) {
