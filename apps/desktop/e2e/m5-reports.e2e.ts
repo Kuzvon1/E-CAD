@@ -470,7 +470,7 @@ test('M5 G3: report:* in der App – Schrift aus den Ressourcen, Dateien über d
     );
     expect(invalid).toMatchObject({ ok: false, error: { code: 'VALIDATION_FAILED' } });
 
-    expect(await page.evaluate(() => window.ecad.reportPreferences.get())).toEqual({
+    expect(await page.evaluate(() => window.ecad.settings.get())).toMatchObject({
       ok: true,
       value: { csvDialect: 'excelDe' },
     });

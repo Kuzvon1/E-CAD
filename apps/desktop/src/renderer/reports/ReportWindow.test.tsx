@@ -5,6 +5,7 @@ import { I18nextProvider } from 'react-i18next';
 import { computeConnectivity, createDocumentState, ok } from '@ecad/core';
 import type {
   Command,
+  CsvDialect,
   DocumentState,
   EditorMenuCommandEvent,
   ReportCsvExportRequest,
@@ -60,10 +61,8 @@ async function mount() {
         return Promise.resolve(ok(null));
       },
     },
-    reportPreferences: {
-      get: () => Promise.resolve(ok(preferences)),
-      set: setPreferences,
-    },
+    settings: { get: () => Promise.resolve(ok(preferences)) },
+    setCsvDialect: (csvDialect: CsvDialect) => setPreferences({ csvDialect }),
   } as unknown as EcadDesktopApi;
   const executed: Command[] = [];
   const adapter = {

@@ -30,7 +30,7 @@ import {
   type ProjectState,
   type Unsubscribe,
 } from '@ecad/core/contracts';
-import type { EcadDesktopApi, EcadReportPreferencesApi } from '../shared/reportPreferences';
+import type { EcadDesktopApi } from '../shared/reportPreferences';
 
 /** Registriert einen Listener für ein Main→Renderer-Event; das Electron-Event-Objekt wird nicht durchgereicht. */
 // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- T verknüpft nur Listener und Event-Payload
@@ -131,25 +131,6 @@ const reportTemplates: EcadReportTemplateApi = {
     ipcRenderer.invoke(ArticleIpcInvokeChannels.exportReportTemplate, { file, suggestedName }),
 };
 
-/**
- * Übergangsfassung für das Berichtsfenster (M5): bildet die entfernten Kanäle `report-preferences:*` auf
- * `settings:get` und `settings:set-csv-dialect` ab. Es gibt keinen eigenen Kanal mehr.
- */
-const reportPreferences: EcadReportPreferencesApi = {
-  get: async () => {
-    const result = (await ipcRenderer.invoke(
-      IpcInvokeChannels.settingsGet,
-    )) as IpcResponse<'settings:get'>;
-    return result.ok ? { ok: true, value: { csvDialect: result.value.csvDialect } } : result;
-  },
-  set: async (preferences) => {
-    const result = (await ipcRenderer.invoke(ArticleIpcInvokeChannels.setCsvDialect, {
-      csvDialect: preferences.csvDialect,
-    })) as ArticleIpcResponse<'settings:set-csv-dialect'>;
-    return result.ok ? { ok: true, value: { csvDialect: result.value.csvDialect } } : result;
-  },
-};
-
 const api: EcadDesktopApi = Object.freeze({
   project: Object.freeze(project),
   settings: Object.freeze(settings),
@@ -162,7 +143,6 @@ const api: EcadDesktopApi = Object.freeze({
   reportTemplates: Object.freeze(reportTemplates),
   setCsvDialect: (csvDialect: CsvDialect) =>
     ipcRenderer.invoke(ArticleIpcInvokeChannels.setCsvDialect, { csvDialect }),
-  reportPreferences: Object.freeze(reportPreferences),
 });
 
 contextBridge.exposeInMainWorld(RendererApiKey, api);

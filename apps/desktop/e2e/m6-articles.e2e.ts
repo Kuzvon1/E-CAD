@@ -1,4 +1,4 @@
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test';
@@ -16,6 +16,7 @@ import {
   closeApp,
   launchApp,
   setContentSize,
+  stubMessageBox,
   stubOpenPath,
   stubSavePath,
   waitForRender,
@@ -139,6 +140,27 @@ const Rows: (string | number | null)[][] = [
   ['Beispiel AG', null, 'Typ X', 'ohne Bestellnummer', '1,00', null],
 ];
 
+/** Wählt die Hauptkontakte -K1 (Seite 1, Ursprung bei 32/96 mm): Trefferpunkte um den Ursprung probieren. */
+async function selectK1Main(page: Page): Promise<void> {
+  const title = page.getByTestId('property-title');
+  for (const [dx, dy] of [
+    [0, 0],
+    [0, 4],
+    [0, 8],
+    [0, 12],
+    [-4, 8],
+    [4, 8],
+    [0, -4],
+    [6, 6],
+    [-6, 6],
+  ] as const) {
+    await clickPage(page, 32 + dx, 96 + dy);
+    const text = (await title.textContent({ timeout: 1_000 }).catch(() => '')) ?? '';
+    if (/Betriebsmittel|Symbol/.test(text)) return;
+  }
+  throw new Error('-K1 nicht auswählbar');
+}
+
 const assignmentIds = async (page: Page): Promise<string[]> =>
   page.evaluate(() =>
     [...document.querySelectorAll('[data-testid^="prop-article."]')]
@@ -171,15 +193,6 @@ test('M6 G1: Artikelstamm – Import, Zuordnung mit Zubehör, Menge, Undo, Speic
 
     // --- Import XLSX ---------------------------------------------------------------------------
     await sendMenuCommand(app, 'manageArticleLibrary');
-    // Vor dem Einhängen des `ArticleHost` in App.tsx (T10-Übergabe) gibt es das Fenster nicht: überspringen.
-    const mounted = await page
-      .getByTestId('article-library-window')
-      .waitFor({ state: 'visible', timeout: 4_000 })
-      .then(
-        () => true,
-        () => false,
-      );
-    test.skip(!mounted, 'ArticleHost ist noch nicht in App.tsx eingehängt');
     await expect(page.getByTestId('article-library-window')).toBeVisible();
     await expect(page.getByTestId('article-count')).toHaveText('0 von 0 Artikeln');
     await page.getByTestId('article-import').click();
@@ -222,6 +235,7 @@ test('M6 G1: Artikelstamm – Import, Zuordnung mit Zubehör, Menge, Undo, Speic
 
     // --- Bearbeiten: Datenblatt-Link ---------------------------------------------------------------
     await page.getByTestId('article-search').fill('S-100');
+    await expect(page.getByTestId('article-row')).toHaveCount(1);
     await page.getByTestId('article-row').first().click();
     await page.getByTestId('article-edit').click();
     await page.getByTestId('article-field-datasheetUrl').fill('javascript:alert(1)');
@@ -230,6 +244,7 @@ test('M6 G1: Artikelstamm – Import, Zuordnung mit Zubehör, Menge, Undo, Speic
     await page.getByTestId('article-field-datasheetUrl').fill('https://example.invalid/s-100.pdf');
     await page.getByTestId('dialog-ok').click();
     await expect(page.getByTestId('article-message')).toHaveText('Artikel gespeichert.');
+    await expect(page.getByTestId('article-row')).toHaveCount(1);
     // Öffnen nur nach Rückfrage: erst abbrechen, dann bestätigen
     await app.evaluate(({ dialog, shell }) => {
       const g = globalThis as unknown as { __opened: string[]; __ask: number };
@@ -241,7 +256,11 @@ test('M6 G1: Artikelstamm – Import, Zuordnung mit Zubehör, Menge, Undo, Speic
         return Promise.resolve();
       };
     });
-    await page.getByTestId('article-row').first().click();
+    // Liste lädt nach dem Speichern neu: Auswahl wiederholen, bis die aktuelle Zeile (mit Link) gewählt ist
+    await expect(async () => {
+      await page.getByTestId('article-row').first().click();
+      await expect(page.getByTestId('article-datasheet')).toBeEnabled({ timeout: 500 });
+    }).toPass();
     await page.getByTestId('article-datasheet').click();
     await expect
       .poll(() =>
@@ -259,8 +278,7 @@ test('M6 G1: Artikelstamm – Import, Zuordnung mit Zubehör, Menge, Undo, Speic
     await expect(page.getByTestId('article-library-window')).toHaveCount(0);
 
     // --- -K1 zuordnen -----------------------------------------------------------------------------
-    await clickPage(page, 32, 96); // Hauptkontakte -K1 auf Seite 1
-    await expect(page.getByTestId('property-title')).toBeVisible();
+    await selectK1Main(page);
     await sendMenuCommand(app, 'assignArticles');
     await expect(page.getByTestId('assign-article-dialog')).toBeVisible();
     await page.getByTestId('assign-search').fill('Schütz 24');
@@ -309,11 +327,24 @@ test('M6 G1: Artikelstamm – Import, Zuordnung mit Zubehör, Menge, Undo, Speic
     await clickMenu(app, 'file.open');
     await expect(page.getByTestId('status-file')).toContainText('foerderband.ecad');
     await waitForRender(page);
-    await clickPage(page, 32, 96);
+    await selectK1Main(page);
     await expect.poll(() => assignmentIds(page)).toHaveLength(2);
     await expect(page.getByTestId(quantityKey)).toHaveValue('2000');
 
     // --- Projektartikel: Abgleich mit dem Stamm ---------------------------------------------------
+    // Stamm nachträglich ändern (Beschreibung von S-100) → im Projekt „abweichend“
+    await page.evaluate(async () => {
+      const found = await window.ecad.articles.search({ text: 'S-100', offset: 0, limit: 5 });
+      if (!found.ok) throw new Error('search');
+      const rec = found.value.items[0];
+      if (rec === undefined) throw new Error('S-100 fehlt');
+      const { libraryId: _id, modifiedAt: _at, ...data } = rec;
+      const done = await window.ecad.articles.upsert(
+        [{ ...data, description: 'Schütz 24 V DC, neu' }],
+        'addAndUpdate',
+      );
+      if (!done.ok) throw new Error('upsert');
+    });
     await sendMenuCommand(app, 'manageProjectArticles');
     await expect(page.getByTestId('project-articles-window')).toBeVisible();
     await expect(page.getByTestId('project-article-row')).toHaveCount(2);
@@ -366,5 +397,52 @@ test('M6: CSV-Dialekt bleibt über settings:get/-set erhalten, report-preference
     expect(after).toMatchObject({ ok: true, value: { csvDialect: 'rfc4180' } });
   } finally {
     await closeApp(second.app);
+  }
+});
+
+test('M6 G3: Berichtsvorlage exportieren (*.ecadreport.json) und in ein anderes Projekt importieren', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'ecad-m6g3t-'));
+  const a = await createFoerderbandFile(dir);
+  const dirB = mkdtempSync(join(tmpdir(), 'ecad-m6g3t-b-'));
+  const b = await createFoerderbandFile(dirB);
+  const exported = join(dir, 'meine.ecadreport.json');
+  const { app, page } = await launchApp();
+  const openProject = async (file: string): Promise<void> => {
+    await stubOpenPath(app, file);
+    await clickMenu(app, 'file.open');
+    await expect(page.getByTestId('status-file')).toContainText('foerderband.ecad');
+    await waitForRender(page);
+  };
+  const headers = async (): Promise<string[]> =>
+    page.locator('[data-testid=template-preview] th').allTextContents();
+  try {
+    await setContentSize(app, 1600, 1000);
+    await openProject(a);
+    await clickMenu(app, 'reports.manageTemplates');
+    await expect(page.getByTestId('report-template-editor')).toBeVisible();
+    await page.getByTestId('template-column-visible').first().uncheck();
+    await page.getByTestId('template-name').fill('Exportvorlage');
+    await page.getByTestId('template-save').click();
+    await expect(page.getByTestId('template-notice')).toBeVisible();
+    const expected = await headers();
+    await stubSavePath(app, exported);
+    await page.getByTestId('template-export').click();
+    await expect.poll(() => existsSync(exported)).toBe(true);
+    const file = JSON.parse(readFileSync(exported, 'utf8')) as { format: string; name: string };
+    expect(file.name).toBe('Exportvorlage');
+    expect(file.format).toBe('ecad-studio.report-template');
+    await page.getByTestId('dialog-cancel').click();
+
+    await stubMessageBox(app, 1); // Rückfrage „Ungespeicherte Änderungen“: verwerfen
+    await openProject(b);
+    await clickMenu(app, 'reports.manageTemplates');
+    await expect(page.getByTestId('report-template-editor')).toBeVisible();
+    await stubOpenPath(app, exported);
+    await page.getByTestId('template-import').click();
+    await expect(page.getByTestId('template-source')).toContainText('Exportvorlage');
+    expect(await headers()).toEqual(expected);
+    await page.getByTestId('dialog-cancel').click();
+  } finally {
+    await closeApp(app);
   }
 });
