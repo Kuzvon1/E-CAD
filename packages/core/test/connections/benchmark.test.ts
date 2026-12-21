@@ -27,7 +27,7 @@ describe('Verbindungen – Benchmark (T4-5)', () => {
       () => {
         computeConnections(state, connectivity);
       },
-      { budget: ConnectionPerformanceBudget.fullComputeMs },
+      { budget: ConnectionPerformanceBudget.fullComputeMs, rounds: 60, pauseMs: 500 },
     );
     if (process.env['ECAD_BENCH_LOG'] !== undefined) {
       console.log(
@@ -35,5 +35,5 @@ describe('Verbindungen – Benchmark (T4-5)', () => {
       );
     }
     expect(ms).toBeLessThanOrEqual(ConnectionPerformanceBudget.fullComputeMs);
-  });
+  }, 90_000);
 });

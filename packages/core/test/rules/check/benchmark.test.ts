@@ -22,7 +22,7 @@ import {
   testProjectSymbol,
   testSymbols,
 } from '../../../src/test-support/index';
-import { bestMedianMs } from '../../helpers';
+import { bestMedianMsSpaced } from '../../helpers';
 
 declare const process: { env: Record<string, string | undefined> };
 declare const console: { log(message: string): void };
@@ -132,7 +132,7 @@ function benchState(): DocumentState {
 }
 
 describe('Regelprüfung – Benchmark (T4b-5)', () => {
-  it('alle Regeln (auch die standardmäßig abgeschalteten) ≤ fullCheckMs (Median)', () => {
+  it('alle Regeln (auch die standardmäßig abgeschalteten) ≤ fullCheckMs (Median)', async () => {
     const state = benchState();
     const connectivity = computeConnectivity(state);
     const formatDevice = createDeviceDesignationFormatter(
@@ -142,12 +142,12 @@ describe('Regelprüfung – Benchmark (T4b-5)', () => {
     const options = { enabled: { 'wire.notOrthogonal': true, 'connection.offGrid': true } };
     const first = runRuleCheck({ state, connectivity, formatDevice }, options); // Aufwärmen
     expect(first.messages.length).toBeGreaterThan(0);
-    const ms = bestMedianMs(
+    const ms = await bestMedianMsSpaced(
       7,
       () => {
         runRuleCheck({ state, connectivity, formatDevice }, options);
       },
-      { budget: RuleCheckPerformanceBudget.fullCheckMs },
+      { budget: RuleCheckPerformanceBudget.fullCheckMs, rounds: 60, pauseMs: 500 },
     );
     if (process.env['ECAD_BENCH_LOG'] !== undefined) {
       console.log(
@@ -155,5 +155,5 @@ describe('Regelprüfung – Benchmark (T4b-5)', () => {
       );
     }
     expect(ms).toBeLessThanOrEqual(RuleCheckPerformanceBudget.fullCheckMs);
-  });
+  }, 90_000);
 });

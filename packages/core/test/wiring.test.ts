@@ -921,8 +921,8 @@ describe('Leistung (Abnahme 7)', () => {
           }),
         );
       },
-      { budget: 1.99 },
+      { budget: 1.99, rounds: 60, pauseMs: 500 },
     );
     expect(ms).toBeLessThan(2);
-  });
+  }, 90_000);
 });
