@@ -27,3 +27,8 @@ ADR 0034–0036 führen vier Entitäten im Projekt ein, eine Projekteinstellung 
 ## Folgen
 - Ältere Programmstände lehnen v7-Projekte ab (wie bei jeder Migration).
 - Der Stamm wandert unabhängig vom Projektformat; das Projekt hängt nie vom Stamm ab.
+
+## Nachtrag (M6-Umsetzung und Review, 2026-12-21): Schema des Stamms v1
+- `article` trägt nur die Such- und Sortierspalten (`manufacturer`, `order_number`, `category`, `eclass_code`, `sort_key` für natürliche Sortierung, `search_text`, `modified_at`); das JSON liegt getrennt in `article_data` (Fremdschlüssel mit `ON DELETE CASCADE`), weil der Scan über große Zeilen sonst zu langsam war. Kein Index auf `search_text` (LIKE-Suche über die schmale Tabelle, 100 000 Artikel ≈ 35–105 ms).
+- Datei ohne SQLite-Kopf → `NOT_AN_ECAD_FILE` (wie die Projektdatei); die Oberfläche behandelt ihn wie `FILE_CORRUPT`. Journalmodus DELETE (keine Begleitdateien).
+- Gelesene Datensätze werden mit core `validateArticleData` geprüft. Ungültige Datensätze (z. B. nach späterer Verschärfung der Prüfung) werden bei der Suche übersprungen und als `skippedInvalid` gezählt, in `getByKeys` als nicht vorhanden behandelt und lassen sich per Import überschreiben oder löschen; `FILE_CORRUPT` nur bei strukturellen Fehlern (Review M6 W1).

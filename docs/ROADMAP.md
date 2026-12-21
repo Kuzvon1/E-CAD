@@ -41,7 +41,7 @@ Jeder Meilenstein hat Abnahmekriterien. Fertig heißt: alle Kriterien erfüllt, 
 - Berichte: Klemmenplan, Kabelplan, Verbindungsliste
 - **Abnahme:** Klemmenplan und Kabelplan des Beispielprojekts als Golden-Test, Export PDF und CSV
 
-## M6 – Artikeldatenbank und Stückliste
+## M6 – Artikeldatenbank und Stückliste (fachlich fertig, Abschlussprüfung offen)
 - Artikelstamm (Hersteller, Typ, Bestellnummer, Preis, Maße, Datenblatt-Link, ECLASS-ID), Import aus CSV/XLSX
 - Zuordnung Artikel ↔ Device, Zubehör/Mehrfachartikel, Varianten
 - Berichte: Stückliste (gruppiert), Betriebsmittelliste, Inhaltsverzeichnis, Deckblatt

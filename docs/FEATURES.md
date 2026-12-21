@@ -26,7 +26,7 @@ Status: ☐ offen · ◐ in Arbeit · ☑ fertig. Priorität: P0 Kern, P1 wichti
 | Grafikprimitive und Bemaßung | P0 | M1 | ☑ |
 | Layer und Sichtbarkeiten | P1 | M1 | ☑ |
 | Kopieren/Einfügen über Seiten, Spiegeln, Drehen | P0 | M2 | ☑ |
-| Suchen/Ersetzen über das Projekt | P1 | M6 | ☐ |
+| Suchen/Ersetzen über das Projekt | P1 | M6 | ☑ |
 | Navigator, Eigenschaftenfenster | P0 | M2 | ☑ |
 
 ## Symbole und Betriebsmittel
@@ -70,11 +70,13 @@ Hinweis M5: Berichte als Fenster mit Vorschau und Export PDF/CSV (immer aktuell)
 ## Artikel und Berichte
 | Feature | Prio | MS | Status |
 |---|---|---|---|
-| Artikeldatenbank, CSV/XLSX-Import, ECLASS-Feld | P0 | M6 | ☐ |
-| Artikelzuordnung, Zubehör, Varianten | P0 | M6 | ☐ |
-| Stückliste, Betriebsmittelliste | P0 | M6 | ☐ |
-| Inhaltsverzeichnis, Deckblatt automatisch | P0 | M6 | ☐ |
-| Anpassbare Berichtsvorlagen | P1 | M6 | ☐ |
+| Artikeldatenbank, CSV/XLSX-Import, ECLASS-Feld | P0 | M6 | ☑ |
+| Artikelzuordnung, Zubehör, Varianten | P0 | M6 | ☑ |
+| Stückliste, Betriebsmittelliste | P0 | M6 | ☑ |
+| Inhaltsverzeichnis, Deckblatt automatisch | P0 | M6 | ☑ |
+| Anpassbare Berichtsvorlagen | P1 | M6 | ☑ |
+
+Hinweis M6: Artikelstamm als eigene Datei `*.ecadparts`, benutzte Artikel als Kopie im Projekt; Berichtsseiten (Stückliste, Betriebsmittelliste, Inhaltsverzeichnis, Deckblatt, Klemmen-/Kabelplan, Verbindungsliste) als berechnete Seiten im Seitenbaum mit Blattzählung; Vorlagen austauschbar als `*.ecadreport.json`. XLSX-Export und Excel-Roundtrip folgen in M9.
 
 ## SPS und Bus
 | Feature | Prio | MS | Status |

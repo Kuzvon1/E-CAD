@@ -22,3 +22,9 @@ ROADMAP M6: Zuordnung Artikel ↔ Betriebsmittel (mehrere Artikel je Gerät mit 
 - Stückliste, Betriebsmittelliste und Eigenschaftenfenster lesen dieselbe Auflösung; nichts davon wird gespeichert.
 - Ein späteres „Artikel-Makro“ (M11) kann Zuordnungen kopieren (`copyAssignments`).
 - Regelprüfung meldet fehlende Artikel, fehlendes Zubehör, fehlende Kabellängen als Hinweise (nicht als Fehler).
+
+## Nachtrag (M6-Umsetzung, 2026-12-21)
+- Zwischenablage: `ClipboardPayload` trägt additiv `articles?` und `articleAssignments?`. Beim Einfügen bekommen nur neu angelegte Besitzer Zuordnungen; Artikel mit gleichem Schlüssel im Ziel werden wiederverwendet (Zielkopie bleibt), Abweichungen meldet ein Hinweis (`findClipboardArticleConflicts`).
+- Variantenregel gilt je Besitzer und je Zweck (`part`, `endPlate`); Endplatten erben vom Typ der vorangehenden Klemme. Ist die Hauptmenge 0 (Kabel ohne Länge), entstehen keine Zubehörverwendungen.
+- Besitzer ohne eigenes Eigenschaften-Ziel (Brücke, Klemmentyp, Kabeltyp, Zubehörteil) erhalten die Gruppe „Artikel“ über `buildArticlePropertyGroup`.
+- Regelprüfung: `RuleTarget` additiv um `{ type: 'article', articleId }`; Befunde zu Projektartikeln öffnen das Fenster „Projektartikel“.

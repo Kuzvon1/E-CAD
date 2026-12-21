@@ -1,15 +1,29 @@
 # Status
 
-Stand: 2026-12-21 – M6 in Arbeit (Zwischenstand); M5 abgeschlossen (Reviewer-Freigabe unter Bedingungen, Bedingungen B1–B4 erfüllt; `pnpm run ci` grün).
+Stand: 2026-12-21 – M6 fachlich fertig, Abschluss offen: Reviewer-Bedingungen W1–W3 umgesetzt, `typecheck`/`lint`/`format:check`/`test` (3409) grün, E2E 68/70 – zwei Perf-Specs reißen seit W3 den Bildabstand-Wächter (siehe Nächster Schritt) (Reviewer-Freigabe unter Bedingungen, Bedingungen B1–B4 erfüllt; `pnpm run ci` grün).
 
 ## Aktueller Meilenstein
-M6 – Artikeldatenbank und Stückliste, **in Arbeit** (Zwischenstand 2026-12-21, unterbrochen für ein App-Update des Anwenders). Plan `docs/plans/M6.md`, ADR 0034–0038.
-- Anwenderentscheidungen (2026-12-21): alle fünf Grundsatzfragen mit Option a bestätigt („das passt auch so“): eigener Artikelstamm `*.ecadparts` mit Kopie der benutzten Artikel ins Projekt; Artikel an Klemmen/Kabeln über den Typ (Kabel je m), Einzelabweichung möglich; Variante = Projektvariante; Berichtsseiten nur als Definition gespeichert, immer berechnet, je Bericht nummeriert (`STL/1`), Vorlagen `*.ecadreport.json`; eigener XLSX-Leser ohne Fremdbibliothek. Mehrstockklemmen immer mit Ebene, auch Ebene 1 (`-X3:5.1`, Review M5 N3).
-- Gemergt auf main: T1–T11 (Welle 1–3) inkl. Integration, T9 Teil 2 (fachliches Gegenlesen, Gesamtzeile „Gesamt EUR“). Letzter Stand: `pnpm test` 3358 Tests grün (Perf-Unit-Tests in db/io/reports reißen nur unter Parallellast), M6-E2E (m6-articles, m6-reports, m6-search) und betroffene M5-E2E grün.
+M6 – Artikeldatenbank und Stückliste: fachlich fertig, Abschlussprüfung offen (Sitzung am 2026-12-21 spätabends angehalten). Danach M7 – SPS und Buskomponenten. Jeder Meilenstein läuft in einer frischen Orchestrator-Sitzung mit eigenem Thread (Anwender, 2026-12-19).
 
 ## Nächster Schritt
-1. Lücken schließen (ein Agent, war begonnen und wurde ohne Ergebnis verworfen): „Artikel zuordnen“ aus Eigenschaftenfenster, Navigator, Leisten-/Kabel-/Typfenstern (`openAssignArticle` in `renderer/articles/articlesUi.ts`); Hinweis nach dem Einfügen (`articleConflictNotice`); `RuleTarget` um `article` erweitern, `article.unusedProjectArticle` nutzt bisher hilfsweise `{type:'device', deviceId: <articleId>}`.
-2. Danach T12 qa-tester (Gesamtlauf allein, Perf-Budgets: Stamm-Suche „bauteil“ 199/200 ms knapp; io-Test für core-Feldpfade `article.price.amount`), T13 reviewer, T14 Doku (FEATURES, STATUS, ROADMAP, ADR-Nachträge: 0038 Schema `article_data`/`sort_key`, 0035 `ClipboardPayload.articles?`), Commit.
+1. **Perf-E2E nach Review-Nacharbeit W3 klären:** Seit Merge 28b3469 (W3: Berichtsseiten nur bei Bedarf, sonst Neuberechnung nach 2 s Ruhe im Leerlauf, `apps/desktop/src/renderer/reports/ReportPageService.ts`) fallen im E2E-Gesamtlauf zweimal hintereinander `e2e/m3-check.e2e.ts:179` G7 (Bildabstand-Median 55–62 ms > Wächter 50 ms, Zeichenzeit ≈ 15,6 ms in Ordnung) und `e2e/perf.e2e.ts:16` (Timeout 60 s). Auf e29a2a0 (QA) waren alle 70 E2E grün. Verdacht: Leerlauf-Timer/Neuberechnung feuert während Zoom/Pan oder wiederholt sich. Prüfen: Perf-Specs einzeln auf HEAD vs. ff3978a (vor W3) messen (`pnpm e2e -- <datei>` filtert nicht; Aufruf in apps/desktop/package.json prüfen); Regression beheben, Grenzen nicht lockern; m6-reports G2 muss grün bleiben.
+2. Danach `pnpm run ci` vollständig grün, Doku-Änderungen (FEATURES, ROADMAP ✅, STATUS, ADR-Nachträge 0035/0038 – schon geschrieben) committen, Zusammenfassung an den Anwender. M7 nicht selbst beginnen.
+
+## Was M6 liefert
+- `packages/core`:
+  - Artikelmodell (ADR 0034/0035): Projektartikel als Kopie aus dem Stamm (Hersteller, Typ, Bestellnummer, Bezeichnung, Preis in 1/10 000 je Währung, Maße B/H/T, Datenblatt-Link nur http/https, ECLASS-ID und -Version, Warengruppe, Merkmale, Zubehör), Zuordnungen an Betriebsmittel, Klemmen/Pins, Brücken, Zubehör, Klemmentypen (Teil und Endplatte), Kabel und Kabeltypen (je m), Menge in 1/1000, Projektvariante (z. B. „USA“) je Besitzer und Zweck.
+  - `resolveArticleUsages` (Vererbung über Typen, Einzelabweichung, Zubehör, Varianten, Meterware), Befehle für Artikel, Zuordnungen und Berichtsdefinitionen, Lösch-Kaskaden, Zwischenablage mit Artikeln, Eigenschaftenfenster-Gruppe „Artikel“, Navigator-Artikelbaum, Abgleich mit dem Stamm (`diffProjectArticles`).
+  - Ebenen-Schreibweise N3 (Anwender 2026-12-21): Mehrstockklemmen immer mit Ebene (`-X3:5.1`, `-X3:5.2`), einstöckige ohne; eine Funktion `formatStripEntryLevelName` für Netzliste, Referenzen und Berichte.
+  - Suchen/Ersetzen im Projekt (11 Bereiche, Ersetzen nur in freien Texten, mit Undo).
+  - Regelprüfung: 5 Regeln `article.*` (fehlendes Zubehör, Kabellänge fehlt, Endplatte ohne Artikel, Betriebsmittel ohne Artikel, unbenutzter Projektartikel), `RuleTarget` `article`.
+- `packages/db`: Migration 7 (Artikel, Zuordnungen, Berichtsvorlagen, Berichtsdefinitionen; v1–v6 verlustfrei mit Backup), Artikelstamm `*.ecadparts` (eigene SQLite-Datei, Schema v1 mit Migrationskette, Suche nach Wörtern und Facetten, Upsert in einer Transaktion, ungültige Datensätze werden übersprungen statt den Stamm zu sperren).
+- `packages/io`: Import CSV (Trennzeichen und Kodierung automatisch, UTF-8/Windows-1252) und XLSX (eigener Leser: ZIP stored/deflate mit Grenzen gegen Zip-Bomben, XML ohne DTD/Entitäten), Vorschlag der Spaltenzuordnung de/en, Zahlen exakt (Tausendertrenner nur in Dreiergruppen). Keine neuen Abhängigkeiten.
+- `packages/reports`: Stückliste (Gruppierung ohne/Ort/Funktion/Hersteller/Warengruppe, Summen je Gruppe und gesamt exakt, Warnzeilen), Betriebsmittelliste, Inhaltsverzeichnis, Deckblatt; Vorlagen (`applyReportTemplate`: Spalten, Sortierung, Gruppierung, Filter, Summen; Datei `*.ecadreport.json`); Berichtsseiten-Satz mit Blattzählung über das ganze Projekt, Fixpunkt für das Inhaltsverzeichnis, Übernahme unveränderter Berichte.
+- `packages/render`: Blattzählung „Blatt x von y“ inkl. Berichtsseiten, Seiten-IDs `report:<Definition>:<n>`.
+- `apps/desktop`: Fenster Artikelstamm, Import-Assistent, „Artikel zuordnen“ (aus Menü, Eigenschaften, Navigator, Leisten-/Kabel-/Typfenstern), Projektartikel mit Abgleich; Seitenbaum-Bereich „Berichte“ (vorn/hinten, `STL/1` …), Berichte im Projekt, Standardberichte anlegen, Vorlagen-Editor mit Vorschau und Import/Export, Berichtsseiten-Ansicht, automatische Aktualisierung (nur bei Bedarf bzw. im Leerlauf), Suchen/Ersetzen-Panel (Strg+Umschalt+F), Projekteinstellung „Artikel“ (Variante), Datenblatt öffnen mit Rückfrage, CSV-Dialekt in den App-Einstellungen, Berichtsseiten als PDF.
+- Abnahme ROADMAP: (a) Stückliste summiert korrekt – Förderband 835,855 € (Anzeige 835,86 EUR), Variante USA 870,855 €, gegen von Hand erstellte Tabellen (`packages/core/test/fixtures/m6/`) in `reports/test/bom.golden.test.ts` und bytegleich als CSV aus der App (E2E m6-reports G3); (b) Berichte automatisch aktualisiert – E2E m6-reports G2 (Klemme ergänzt → Stückliste und Berichtsseite ohne Neuöffnen, Undo); (c) Berichtsvorlagen anpassbar – E2E G3 (Spalten, Gruppierung, Filter, Speichern), Unit-Tests Sortierung/Summen, Vorlagendatei exportieren/importieren (E2E).
+- Tests: 3409 Vitest-Tests (210 Dateien), 70 Playwright-E2E-Tests (vor den Review-Nacharbeiten vollständig, danach M6-/M5-Berichts-Specs erneut).
+- Leistung (ohne GPU): Stückliste 5040 Betriebsmittel ≈ 21–32 ms, Artikelauflösung ≈ 15–23 ms, Seitensatz 2712 Blätter ≈ 0,6–1,0 s, Suche 500 Seiten/50 000 Objekte ≈ 7,5 ms, Import XLSX 20 000 Zeilen ≈ 0,6 s, CSV ≈ 0,16 s, Stamm-Suche 100 000 Artikel ≈ 35–105 ms; Textänderung in großem Projekt löst keine Berichtsneuberechnung mehr aus (813 → 0,02 ms), Symbol verschieben mit Neuberechnung ≈ 0,4 s (im Leerlauf, wenn Berichte nicht sichtbar).
 
 ## Was M5 liefert
 - `packages/core`:
@@ -133,22 +147,40 @@ M6 – Artikeldatenbank und Stückliste, **in Arbeit** (Zwischenstand 2026-12-21
 - Potenzialverbinder gelten im Klemmenplan als „intern“; Ebene 1 ohne Suffix (`-X3:5`), ab Ebene 2 mit (`-X3:5.2`) – ab M6 bei Mehrstockklemmen auch Ebene 1 mit Suffix (siehe oben).
 - Kabeltitel nutzen „–“ statt „→“, weil die gebündelte Schrift keinen Pfeil hat.
 
+- M6-Grundsatzentscheidungen (vom Anwender bestätigt, 2026-12-21, „das passt auch so“): eigener Artikelstamm `*.ecadparts` mit Kopie der benutzten Artikel ins Projekt; Artikel an Klemmen/Kabeln über den Typ (Kabel je m), Einzelabweichung möglich; Variante = Projektvariante; Berichtsseiten nur als Definition gespeichert, immer berechnet, je Bericht nummeriert (`STL/1`), Vorlagen `*.ecadreport.json`; eigener XLSX-Leser ohne Fremdbibliothek (ADR 0034–0038).
+- Mehrstockklemmen immer mit Ebene, auch Ebene 1 (`-X3:5.1`), einstöckige ohne (Anwender, 2026-12-21, Review M5 N3).
+- Gesamtsummenzeile heißt bei mehreren Gruppen „Gesamt EUR“, Gruppensummen „Summe EUR“; Warnzeilen stehen vor den Summen in der Gruppe ihrer Herkunft.
+- Regel „Betriebsmittel ohne Artikel“ nur als Info und abschaltbar (Projekteinstellung), weil ältere Projekte sonst für jedes Gerät melden; „Endplatte ohne Artikel“ nur an Leisten, die schon Artikel tragen.
+- Ungültige Datensätze im Stamm werden übersprungen und gezählt statt den Stamm zu sperren (Review W1).
+- Berichtsseiten werden nur bei sichtbaren Berichten sofort, sonst im Leerlauf neu berechnet; die Blattzählung kann bis dahin kurz den alten Seitenumfang eines Berichts zeigen (Review W3).
+- Textobjekte auf gesperrten Layern sind bei Suchen/Ersetzen nicht ersetzbar.
+
 ## Offene Fragen an den Anwender
 - Kennbuchstaben gegen die Norm gegenprüfen (nicht blockierend): Die Zweibuchstaben-Codes der Schutzgeräte wurden vom Reviewer korrigiert (Überspannung FA, Fehlerstrom FB, Überstrom FC); LS-Schalter einbuchstabig Q, zweibuchstabig FC, Motorschutzschalter QA – uneinheitlich, aber vertretbar. Außerdem Zeitmarken und Vor-/Nacheilmarken der Kontakte (Fachprüfung H4–H6) und die Form des Lasttrennschalters (A7).
 
 ## Offene Punkte (nicht blockierend)
+### Aus M6 (Review `docs/reviews/M6-review.md`)
+- N5: Import ohne Gesamtgrenze für Zellen, Parsen synchron im Main-Prozess; `maxCells` und Worker/`utilityProcess` einplanen (spätestens M9).
+- N7: `AppSettings.articleLibraryPath` geht an den Renderer; Kommentar „Pfade verlassen Main nicht“ oder Contract angleichen.
+- N8: Endung wird nach dem Speichern-Dialog angehängt (Vorlagen jetzt mit Rückfrage; Stamm-Datei und Schriftfeldvorlagen noch nach altem Muster).
+- N16: Perf-Unit-Tests werten den besten Einzellauf; Contract-Texte sagen „Median“ – angleichen oder `bestMedianMsSpaced` nutzen. Einige ältere Einzelmessungen können unter Last noch reißen.
+- XLSX-Leser: `_rels/.rels` wird nicht ausgewertet (Arbeitsmappe fest `xl/workbook.xml`), ZIP-Namen nur ASCII; Datumszellen bleiben Rohzahlen. Anwender sollte eine eigene Excel-Datei testen.
+- Klemmentyp-/Kabeltypfenster listen Artikel je Typ unterhalb der Tabelle (bei vielen Typen lang).
+- Inhaltsverzeichnis: Fortsetzungsseiten (z. B. VBL/1, VBL/2) tragen denselben Titel; Warnzeile auf der Seite mit Präfix „Warnung:“, in CSV ohne.
+- Berichtsneuberechnung läuft im Hauptthread (≈ 0,4 s bei 500 Seiten nach Symbolverschiebung, nur bei sichtbaren Berichten sofort); Worker spätestens M12.
+- Stamm auf Netzlaufwerk: nur ein Schreiber.
 ### Aus M5 (Review `docs/reviews/M5-review.md`)
-- N3 entschieden (Anwender, 2026-12-21): Bei Mehrstockklemmen wird Ebene 1 immer mit Suffix geschrieben (`-X3:5.1`, `-X3:5.2`), einstöckige Klemmen ohne (`-X3:5`). Umsetzung als feste Aufgabe in M6 (Plan M6 T2/T7/T5, ADR 0028 Nachtrag M6).
+- ✓ (M6) N3 entschieden und umgesetzt (Anwender, 2026-12-21): Bei Mehrstockklemmen wird Ebene 1 immer mit Suffix geschrieben (`-X3:5.1`, `-X3:5.2`), einstöckige Klemmen ohne (`-X3:5`). (ADR 0028 Nachtrag M6).
 - W5: Inkrementelle Netzberechnung wächst linear mit der Projektgröße (456 Seiten/912 Leisten ≈ 30 ms je Commit); Zwischenspeicher für Leistenknoten, Budget für große Projekte festlegen.
-- N1: Drehsinn senkrechter Berichtstexte (`rotation 90 000` = unten nach oben, render zeichnet 270°) auf benannte Konstante umstellen; ESLint-Grenze für reports/io ergänzen.
+- ✓ (M6) N1: Drehsinn senkrechter Berichtstexte (`rotation 90 000` = unten nach oben, render zeichnet 270°) auf benannte Konstante umstellen; ESLint-Grenze für reports/io ergänzen.
 - N8: PDF-Erzeugung blockiert Main – für M9 (große Projekte) einen Worker einplanen.
-- N10: README zur gebündelten Schrift ergänzen (OFL, Teilmengen-Einbettung).
+- ✓ (M6) N10: README zur gebündelten Schrift ergänzen (OFL, Teilmengen-Einbettung).
 - Brücke zwischen Sicherungsklemme und normaler Klemme verbindet im Netz nicht (bewusst, ADR 0020 Nachtrag).
 - Gemischte Etagenklemme (z. B. PE + L) nicht abbildbar, weil ein Klemmentyp nur eine Funktion trägt.
 - Kennbuchstaben X/XD bzw. W/WD gegen IEC 81346-2 (XF/XG, WF/WG für Signal/Daten) prüfen.
-- `AppSettings` um `csvDialect` erweitern, dann entfällt `report-preferences:*`.
+- ✓ (M6) `AppSettings` um `csvDialect` erweitern, dann entfällt `report-preferences:*`.
 - i18n-Parameternamen der Abweichungsregeln (`number`/`numbers`) durch sprechende Namen ersetzen.
-- Warnzeilen benennen Verbindungen teils über die Position („Verbindung 5“), teils „von – nach“; vereinheitlichen.
+- ✓ (M6) Warnzeilen benennen Verbindungen teils über die Position („Verbindung 5“), teils „von – nach“; vereinheitlichen.
 - Perf-E2E G7 braucht ≈ 55 s (Zeitlimit jetzt 120 s, Zeichenzeit-Grenze unverändert).
 ### Aus M4 (Review `docs/reviews/M4-review.md`)
 - ✓ N1 (render/Contract): Querverweis-Items per WeakSet markiert; additives Contract-Feld (z. B. `DisplayItem.role`) einführen.
