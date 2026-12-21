@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DefaultBomOptions } from '@ecad/core';
+import { ArticleLimits, DefaultBomOptions } from '@ecad/core';
 import type { DocumentSnapshot, EntityKind } from '@ecad/core';
 import { buildGoldenArticleDocument } from '@ecad/core/test-support';
 import { serializeCsv } from '@ecad/io';
@@ -90,6 +90,34 @@ describe('Golden je Stufe: Stückliste, Betriebsmittelliste', () => {
     const table = formatReportTable(byLocation, de);
     const warn = table.groups.map((g) => g.rows.filter((r) => r.kind === 'warning').length);
     expect(warn).toEqual([0, 0, 1]);
+  });
+});
+
+describe('Überlauf der Preisrechnung', () => {
+  it('zu großer Gesamtpreis wird zur Warnzeile, die Berichtsseiten bleiben', () => {
+    const base = buildGoldenArticleDocument();
+    // gültige Höchstwerte: Menge × Preis liegt oberhalb der sicheren Ganzzahl
+    const huge = {
+      ...base,
+      articles: base.articles.map((a) =>
+        a.price === null
+          ? a
+          : { ...a, price: { ...a.price, amount: ArticleLimits.maxPriceAmount } },
+      ),
+      articleAssignments: base.articleAssignments.map((a) => ({
+        ...a,
+        quantity: ArticleLimits.maxQuantity,
+      })),
+    };
+    const ctx = articleContext(huge);
+    const model = buildBillOfMaterials(ctx, DefaultBomOptions);
+    const lines = model.groups.flatMap((g) => g.lines);
+    expect(lines.some((l) => l.unitPrice !== null && l.totalPrice === null)).toBe(true);
+    expect(model.warnings.map((w) => w.messageKey)).toContain('warnings.lineTotalTooLarge');
+    const table = formatReportTable(model, { language: 'de', decimalSeparator: ',' });
+    expect(JSON.stringify(table)).toContain('zu groß');
+    const { set } = pageSetOf(withDefinitions(huge));
+    expect(set.pages.get(defId(4))?.length).toBeGreaterThan(0);
   });
 });
 
@@ -271,17 +299,38 @@ describe('Übernahme unveränderter Definitionen', () => {
   const withDefs = withDefinitions(snapshot);
   const changed = (...k: EntityKind[]): ReadonlySet<EntityKind> => new Set(k);
 
-  it('ohne Änderung wird alles außer dem Inhaltsverzeichnis übernommen', () => {
+  it('ohne Änderung wird alles übernommen, auch das Inhaltsverzeichnis', () => {
     const first = pageSetOf(withDefs);
     const second = pageSetOf(withDefs, { set: first.set, changedKinds: changed() });
-    expect([...second.set.reused].sort()).toEqual([1, 3, 4, 5, 6, 7].map(defId).sort());
+    expect([...second.set.reused].sort()).toEqual([1, 2, 3, 4, 5, 6, 7].map(defId).sort());
+    expect(second.set.tocRuns).toBe(0);
     expect(second.set.order).toEqual(first.set.order);
   });
-  it('Seitentitel ändern: nur Inhaltsverzeichnis neu, Seitenzahlen bleiben', () => {
+  it('Projekteigenschaft geändert: Deckblatt neu, Inhaltsverzeichnis bleibt', () => {
     const first = pageSetOf(withDefs);
     const second = pageSetOf(withDefs, { set: first.set, changedKinds: changed('property') });
     expect(second.set.reused.has(defId(1))).toBe(false);
+    expect(second.set.reused.has(defId(2))).toBe(true);
     expect(second.set.reused.has(defId(4))).toBe(true);
+  });
+  it('Seitentitel geändert: Inhaltsverzeichnis neu, Seitenzahlen bleiben', () => {
+    const first = pageSetOf(withDefs);
+    const edited = {
+      ...withDefs,
+      pages: withDefs.pages.map((p, i) => (i === 0 ? { ...p, title: 'Neuer Titel' } : p)),
+    };
+    const second = pageSetOf(edited, { set: first.set, changedKinds: changed('page') });
+    expect(second.set.reused.has(defId(2))).toBe(false);
+    expect(second.set.order.entries).toHaveLength(first.set.order.entries.length);
+  });
+  it('andere Seitenzahl eines Berichts baut das Inhaltsverzeichnis neu', () => {
+    const first = pageSetOf(withDefs);
+    const fewer = withDefinitions(
+      snapshot,
+      withDefs.reportDefinitions.filter((d) => d.id !== defId(7)),
+    );
+    const second = pageSetOf(fewer, { set: first.set, changedKinds: changed() });
+    expect(second.set.reused.has(defId(2))).toBe(false);
   });
   it('Artikelzuordnung geändert: Stückliste und Betriebsmittelliste neu, Klemmenplan übernommen', () => {
     const first = pageSetOf(withDefs);

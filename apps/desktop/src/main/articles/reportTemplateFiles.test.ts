@@ -23,11 +23,13 @@ const file: ReportTemplateFile = {
   template: getBuiltinReportTemplate('terminalPlan', 'de'),
 };
 
-function setup(path: string | null, content?: string) {
+function setup(path: string | null, content?: string, existing: string[] = [], picks?: string[]) {
+  const suggestions: string[] = [];
   const written: { path: string; text: string }[] = [];
   const fs: ReportTemplateFileSystem = {
     fileSize: () => Promise.resolve(Buffer.byteLength(content ?? '')),
     readText: () => Promise.resolve(content ?? ''),
+    exists: (p) => Promise.resolve(existing.includes(p)),
     writeBytes: (p, bytes) => {
       written.push({ path: p, text: Buffer.from(bytes).toString('utf8') });
       return Promise.resolve();
@@ -36,12 +38,15 @@ function setup(path: string | null, content?: string) {
   const files = createReportTemplateFiles({
     dialogs: {
       pickReportTemplateImportPath: () => Promise.resolve(path),
-      pickReportTemplateExportPath: () => Promise.resolve(path),
+      pickReportTemplateExportPath: (suggestion) => {
+        suggestions.push(suggestion);
+        return Promise.resolve(picks === undefined ? path : (picks.shift() ?? null));
+      },
     },
     fs,
     logger,
   });
-  return { files, written };
+  return { files, written, suggestions };
 }
 
 describe('reportTemplateFiles', () => {
@@ -59,6 +64,19 @@ describe('reportTemplateFiles', () => {
     const json = setup('C:/x/liste.json');
     await json.files.exportFile(file, 'a');
     expect(json.written[0]?.path).toBe('C:/x/liste.ecadreport.json');
+  });
+  it('ergänzte Endung trifft vorhandene Datei: Dialog erneut statt stillem Überschreiben', async () => {
+    const full = 'C:/x/liste.ecadreport.json';
+    const ok = setup(null, undefined, [full], ['C:/x/liste.json', full]);
+    expect(await ok.files.exportFile(file, 'a')).toEqual({ ok: true, value: null });
+    expect(ok.suggestions).toEqual(['a.ecadreport.json', full]);
+    expect(ok.written.map((w) => w.path)).toEqual([full]);
+    const cancelled = setup(null, undefined, [full], ['C:/x/liste']);
+    expect(await cancelled.files.exportFile(file, 'a')).toMatchObject({
+      ok: false,
+      error: { code: 'CANCELLED' },
+    });
+    expect(cancelled.written).toEqual([]);
   });
   it('Abbruch und ungültige Dateien', async () => {
     expect(await setup(null).files.importFile()).toMatchObject({

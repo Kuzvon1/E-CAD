@@ -26,6 +26,7 @@ import { buildBillOfMaterials } from './bom';
 import { buildCablePlan } from './cablePlan';
 import { getBuiltinReportTemplate } from './builtinTemplates';
 import { buildConnectionList } from './connectionList';
+import { extendBuildContext } from './context';
 import { buildDeviceList } from './deviceList';
 import { layoutCoverSheet, layoutTemplateTable } from './layout';
 import { buildProjectPageOrder, definitionPrefix, definitionTitle } from './pageOrder';
@@ -76,7 +77,9 @@ export const ReportKindDependencies: ReportKindDependencyMap = {
     'articleAssignment',
   ],
   deviceList: [...structural, 'article', 'articleAssignment'],
-  tableOfContents: '*',
+  // Zeilen aus der Blattreihenfolge (Seitenzahlen anderer Berichte vergleicht `buildReportPageSet`),
+  // Funktion/Ort aus der Struktur, Berichtsart und Titel aus den Definitionen.
+  tableOfContents: ['page', 'structureNode', 'reportDefinition', 'reportTemplate'],
   coverSheet: ['property'],
 };
 
@@ -320,7 +323,7 @@ export function buildReportPageSet(
   const placeholderOrder = buildProjectPageOrder(state, new Map(), language);
   const buildCtx = (order: ArticleReportBuildContext['pageOrder']): ReportPageSetContext => ({
     ...ctx,
-    build: { ...ctx.build, pageOrder: order },
+    build: extendBuildContext(ctx.build, { pageOrder: order }),
   });
 
   const canReuse = (def: ReportDefinition, input: DefinitionInput): boolean => {
@@ -370,11 +373,25 @@ export function buildReportPageSet(
   }
 
   // Fixpunkt: die Seitenzahl des Inhaltsverzeichnisses verschiebt die Blattnummern.
+  // Unverändertes Inhaltsverzeichnis übernehmen, wenn auch die Blattreihenfolge gleich geblieben ist.
+  const candidates = tocDefs.flatMap((def) => {
+    const old = prev?.internal.raw.get(def.id);
+    const input = inputs.get(def.id);
+    if (old === undefined || input === undefined || !canReuse(def, input)) return [];
+    raw.set(def.id, old);
+    return [def.id];
+  });
   let order = withTitles(buildProjectPageOrder(state, counts, language));
+  const reuseToc =
+    candidates.length === tocDefs.length &&
+    prev !== undefined &&
+    JSON.stringify(prev.order.entries) === JSON.stringify(order.entries);
+  if (reuseToc) for (const id of candidates) reused.add(id);
   let tocRuns = 0;
-  while (tocDefs.length > 0 && tocRuns < MaxTocRuns) {
+  let stable = reuseToc;
+  while (!stable && tocDefs.length > 0 && tocRuns < MaxTocRuns) {
     tocRuns++;
-    let stable = true;
+    stable = true;
     for (const def of tocDefs) {
       const pages = buildRawPages(def, buildCtx(order));
       raw.set(def.id, pages);
@@ -383,9 +400,10 @@ export function buildReportPageSet(
         stable = false;
       }
     }
-    if (stable) break;
-    order = withTitles(buildProjectPageOrder(state, counts, language));
+    if (!stable) order = withTitles(buildProjectPageOrder(state, counts, language));
   }
+  // Nach dem letzten Lauf noch nicht stabil (N10): Inhalt mit der endgültigen Reihenfolge bauen.
+  if (!stable) for (const def of tocDefs) raw.set(def.id, buildRawPages(def, buildCtx(order)));
 
   const pages = new Map<EntityId, readonly ReportPageLayout[]>();
   for (const def of definitions) pages.set(def.id, numbered(def, raw.get(def.id) ?? [], order));

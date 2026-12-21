@@ -19,15 +19,22 @@ export interface ReportTemplateFileSystem {
   fileSize(path: string): Promise<number>;
   readText(path: string): Promise<string>;
   writeBytes(path: string, content: Uint8Array): Promise<void>;
+  exists(path: string): Promise<boolean>;
 }
 
 export const nodeReportTemplateFileSystem: ReportTemplateFileSystem = {
   fileSize: async (path) => (await stat(path)).size,
   readText: (path) => readFile(path, 'utf8'),
   writeBytes: writeBytesAtomic,
+  exists: (path) =>
+    stat(path).then(
+      () => true,
+      () => false,
+    ),
 };
 
 export const ReportTemplateFileExtension = '.ecadreport.json';
+const MaxExportDialogs = 3;
 
 export interface ReportTemplateFiles {
   /** Fehler: CANCELLED, FILE_ACCESS_DENIED, INVALID_TEMPLATE_FILE. */
@@ -88,15 +95,19 @@ export function createReportTemplateFiles(deps: {
       return ok({ file: checked.value.file, warnings: checked.value.warnings });
     },
     async exportFile(file, suggestedName) {
-      const path = await deps.dialogs.pickReportTemplateExportPath(
-        toReportTemplateFileName(suggestedName),
-      );
-      if (path === null) return err(ecadError('CANCELLED'));
+      // Muss die Endung nachträglich ergänzt werden und gibt es das Ziel schon, erscheint der Dialog noch
+      // einmal mit dem vollen Namen: Die Überschreib-Rückfrage gilt dann für die richtige Datei.
+      let suggestion = toReportTemplateFileName(suggestedName);
+      let target: string | null = null;
+      for (let attempt = 0; target === null; attempt++) {
+        const path = await deps.dialogs.pickReportTemplateExportPath(suggestion);
+        if (path === null || attempt >= MaxExportDialogs) return err(ecadError('CANCELLED'));
+        const full = withTemplateExtension(path);
+        if (full === path || !(await fs.exists(full))) target = full;
+        else suggestion = full;
+      }
       try {
-        await fs.writeBytes(
-          withTemplateExtension(path),
-          new TextEncoder().encode(`${JSON.stringify(file, null, 2)}\n`),
-        );
+        await fs.writeBytes(target, new TextEncoder().encode(`${JSON.stringify(file, null, 2)}\n`));
       } catch (cause) {
         deps.logger.warn('report template export failed', { cause });
         return err(ecadError('SAVE_FAILED', undefined, 'write failed'));

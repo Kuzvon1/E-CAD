@@ -1932,7 +1932,9 @@
       "chooseOpen": "Open another library …",
       "chooseCreate": "Create new library …",
       "chooseDefault": "Default library",
-      "changed": "Article library changed."
+      "changed": "Article library changed.",
+      "skippedInvalid_one": "1 record in the article library is invalid and hidden; overwrite it by import or delete it",
+      "skippedInvalid": "{{count}} records in the article library are invalid and hidden; overwrite them by import or delete them"
     },
     "edit": {
       "newTitle": "New article",

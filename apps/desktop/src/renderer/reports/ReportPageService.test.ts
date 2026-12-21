@@ -10,7 +10,12 @@ import type {
 import { buildGoldenArticleDocument } from '@ecad/core/test-support';
 import { describe, expect, it } from 'vitest';
 import type { ReportBackend } from './reportBackend';
-import { ReportPageService, type ReportPageSource } from './ReportPageService';
+import {
+  ReportPageService,
+  ReportPagesIdleDelayMs,
+  type ReportPageServiceOptions,
+  type ReportPageSource,
+} from './ReportPageService';
 
 function goldenState(): DocumentState {
   const r = createDocumentState(buildGoldenArticleDocument());
@@ -40,7 +45,10 @@ function withDefinitions(state: DocumentState): DocumentState {
   }) as DocumentState;
 }
 
-function setup(dependencies: ReportKindDependencyMap | null) {
+function setup(
+  dependencies: ReportKindDependencyMap | null,
+  extra: Partial<ReportPageServiceOptions> = {},
+) {
   let state: DocumentState | null = withDefinitions(goldenState());
   const listeners = new Set<() => void>();
   const deltaListeners = new Set<(e: StateChangedEvent) => void>();
@@ -91,13 +99,14 @@ function setup(dependencies: ReportKindDependencyMap | null) {
     buildTableOfContents: null,
     buildCoverSheet: null,
   } as unknown as ReportBackend;
-  const timers: { cb: () => void; cleared: boolean }[] = [];
+  const timers: { cb: () => void; ms: number; cleared: boolean }[] = [];
   const service = new ReportPageService({
     source,
     getContext: () => ({ projectInfo: null, language: 'de' }),
     backend,
-    setTimer: (cb) => {
-      const t = { cb, cleared: false };
+    ...extra,
+    setTimer: (cb, ms) => {
+      const t = { cb, ms, cleared: false };
       timers.push(t);
       return t;
     },
@@ -105,10 +114,11 @@ function setup(dependencies: ReportKindDependencyMap | null) {
       (h as { cleared: boolean }).cleared = true;
     },
   });
-  const change = (kind: string, next: DocumentState | null = state): void => {
-    state = next === null ? null : (Object.create(next) as DocumentState);
+  const change = (kind: string, objectKind?: string): void => {
+    state = state === null ? null : (Object.create(state) as DocumentState);
+    const after = objectKind === undefined ? null : { kind: objectKind };
     const delta = {
-      changes: [{ kind, id: 'x', before: null, after: null }],
+      changes: [{ kind, id: 'x', before: null, after }],
     } as unknown as ChangeSet;
     for (const l of [...deltaListeners])
       l({ state, delta, origin: 'execute' } as unknown as StateChangedEvent);
@@ -117,7 +127,8 @@ function setup(dependencies: ReportKindDependencyMap | null) {
   const runTimers = (): void => {
     for (const t of timers.splice(0)) if (!t.cleared) t.cb();
   };
-  return { service, change, runTimers, calls, bump: () => (generation += 1) };
+  const delays = (): number[] => timers.filter((t) => !t.cleared).map((t) => t.ms);
+  return { service, change, runTimers, delays, calls, bump: () => (generation += 1) };
 }
 
 describe('ReportPageService', () => {
@@ -170,5 +181,54 @@ describe('ReportPageService', () => {
     bump();
     service.recompute();
     expect(calls[1]?.previous).toBe(false);
+  });
+
+  it('reine Zeichenobjekte (Text, Grafik) lösen keine Berechnung aus', () => {
+    const { service, change, runTimers, delays, calls } = setup(null);
+    service.start();
+    change('pageObject', 'text');
+    change('pageObject', 'rectangle');
+    expect(delays()).toEqual([]);
+    expect(service.stale).toBe(false);
+    change('pageObject', 'symbol');
+    runTimers();
+    expect(calls).toHaveLength(2);
+  });
+
+  it('ohne offene Ansicht: nur veraltet, Berechnung erst im Leerlauf', () => {
+    const idle: (() => void)[] = [];
+    const { service, change, runTimers, delays, calls } = setup(null, {
+      requestIdle: (cb) => {
+        idle.push(cb);
+        return () => undefined;
+      },
+    });
+    service.start();
+    change('device');
+    expect(delays()).toEqual([ReportPagesIdleDelayMs]);
+    expect(service.stale).toBe(true);
+    runTimers();
+    expect(calls).toHaveLength(1);
+    idle[0]?.();
+    expect(calls).toHaveLength(2);
+    expect(service.stale).toBe(false);
+  });
+
+  it('Öffnen einer Ansicht und ensureFresh rechnen einen veralteten Stand sofort nach', () => {
+    const { service, change, delays, calls } = setup(null);
+    service.start();
+    change('device');
+    service.setDemand('tree', true);
+    expect(calls).toHaveLength(2);
+    expect(delays()).toEqual([]);
+    change('device');
+    expect(delays()).toEqual([150]);
+    service.ensureFresh();
+    expect(calls).toHaveLength(3);
+    service.ensureFresh();
+    expect(calls).toHaveLength(3);
+    service.setDemand('tree', false);
+    change('device');
+    expect(delays()).toEqual([ReportPagesIdleDelayMs]);
   });
 });

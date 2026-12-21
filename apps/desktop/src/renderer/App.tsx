@@ -328,6 +328,17 @@ export function App({ api }: AppProps) {
     };
   }, [reportPages]);
   const pageSnapshot = useSyncExternalStore(reportPages.subscribe, reportPages.getSnapshot);
+  // W3: Berichtsseiten nur bei offener Ansicht sofort nachrechnen, sonst im Leerlauf.
+  const [reportsExpanded, setReportsExpanded] = useState(true);
+  const reportTreeVisible = reportsExpanded && leftTab === 'pages';
+  const reportViewOpen =
+    viewer !== null || dialog?.type === 'reportTemplates' || dialog?.type === 'reportDefinitions';
+  useEffect(() => {
+    reportPages.setDemand('tree', reportTreeVisible);
+  }, [reportPages, reportTreeVisible]);
+  useEffect(() => {
+    reportPages.setDemand('view', reportViewOpen);
+  }, [reportPages, reportViewOpen]);
   const getContext = useCallback(
     () => ({
       projectInfo: contextRef.current.projectInfo,
@@ -605,7 +616,7 @@ export function App({ api }: AppProps) {
   /** P2: alle Berichtsseiten des Projekts als PDF (Seitensatz, Lesezeichen je Bericht). */
   const exportReportPagesPdf = useCallback(async (): Promise<void> => {
     const current = adapter.state;
-    const set = reportPages.getSnapshot().set;
+    const set = reportPages.ensureFresh().set;
     if (current === null || set === null || !hasReportApi(api)) {
       setMessage({ text: tRef.current('reportPages.exportUnavailable'), kind: 'error' });
       return;
@@ -1848,6 +1859,10 @@ export function App({ api }: AppProps) {
                     <ReportTree
                       state={state}
                       set={pageSnapshot.set}
+                      expanded={reportsExpanded}
+                      onToggle={() => {
+                        setReportsExpanded((value) => !value);
+                      }}
                       onOpenPage={(definitionId, index) => {
                         setViewer({ definitionId, index });
                       }}
@@ -1996,7 +2011,10 @@ export function App({ api }: AppProps) {
         api={api}
         adapter={adapter}
         projectInfo={projectInfo}
-        getPageOrder={() => reportPages.order}
+        getPageOrder={() => {
+          reportPages.ensureFresh();
+          return reportPages.order;
+        }}
         onError={showError}
       />
       {viewer === null || state === null ? null : (

@@ -266,6 +266,12 @@ export function ArticleLibraryWindow({
           </select>
         </div>
 
+        {(result?.skippedInvalid ?? 0) === 0 ? null : (
+          <p className="articles-status bad" role="alert" data-testid="article-skipped-invalid">
+            {t('articles.library.skippedInvalid', { count: result?.skippedInvalid })}
+          </p>
+        )}
+
         <div className="articles-table-wrap">
           <table className="articles-table" data-testid="article-table">
             <thead>

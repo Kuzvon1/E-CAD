@@ -1,7 +1,9 @@
 import { approximateTextMetrics, resolveArticleUsages } from '@ecad/core';
-import { createReportBuildContext } from '@ecad/reports';
+import { createReportBuildContext, extendBuildContext, lazyArticleUsages } from '@ecad/reports';
 import type {
+  ArticleUsageModel,
   ConnectivityModel,
+  EntityChange,
   DocumentState,
   EntityId,
   EntityKind,
@@ -37,7 +39,7 @@ export interface ReportPageSnapshot {
   readonly set: ReportPageSet | null;
   /** Zustand, aus dem `set` berechnet wurde. */
   readonly state: DocumentState | null;
-  /** Hochzähler je Berechnung (für Abhängigkeiten in der Oberfläche). */
+  /** Hochzähler je Berechnung bzw. neuer Blattzählung (für Abhängigkeiten in der Oberfläche). */
   readonly revision: number;
 }
 
@@ -46,12 +48,64 @@ export interface ReportPageServiceOptions {
   readonly getContext: () => ReportPageContext;
   readonly backend?: ReportBackend;
   readonly debounceMs?: number;
+  /** Ruhezeit, nach der im Hintergrund gerechnet wird, solange keine Berichtsansicht offen ist. */
+  readonly idleDelayMs?: number;
+  /** Wartet auf Leerlauf (Standard `requestIdleCallback`); Rückgabe: Abbrechen. */
+  readonly requestIdle?: (callback: () => void) => () => void;
+  readonly now?: () => number;
   readonly setTimer?: (callback: () => void, ms: number) => unknown;
   readonly clearTimer?: (handle: unknown) => void;
   readonly onError?: (cause: unknown) => void;
 }
 
 export const ReportPagesDebounceMs = 150;
+export const ReportPagesIdleDelayMs = 2000;
+/** Dauert eine Berechnung länger, wird auch bei offener Ansicht erst nach `SlowDebounceMs` Ruhe gerechnet. */
+const SlowComputeMs = 100;
+const SlowDebounceMs = 1000;
+const IdleTimeoutMs = 5000;
+
+/** Reine Zeichenobjekte: kein Bericht wertet sie aus. */
+const GraphicObjectKinds: ReadonlySet<string> = new Set([
+  'line',
+  'polyline',
+  'rectangle',
+  'circle',
+  'arc',
+  'text',
+  'dimension',
+]);
+
+/** Entitätsarten, von denen die Artikelauflösung abhängt. */
+const UsageKinds: ReadonlySet<EntityKind> = new Set<EntityKind>([
+  'device',
+  'terminalStrip',
+  'stripEntry',
+  'terminalBridge',
+  'terminalType',
+  'cable',
+  'cableCore',
+  'cableType',
+  'article',
+  'articleAssignment',
+  'settings',
+]);
+
+function isGraphicOnly(change: EntityChange): boolean {
+  if (change.kind !== 'pageObject') return false;
+  return [change.before, change.after].every((o) => o === null || GraphicObjectKinds.has(o.kind));
+}
+
+function defaultRequestIdle(callback: () => void): () => void {
+  if (typeof requestIdleCallback !== 'function') {
+    callback();
+    return () => undefined;
+  }
+  const handle = requestIdleCallback(callback, { timeout: IdleTimeoutMs });
+  return () => {
+    cancelIdleCallback(handle);
+  };
+}
 
 /** Entitätsarten, die jede Berechnung auslösen (Einstellungen, Definitionen, Vorlagen). */
 const AlwaysKinds: readonly EntityKind[] = [
@@ -65,9 +119,13 @@ const AlwaysKinds: readonly EntityKind[] = [
 
 /**
  * Aktualisierungsdienst der Berichtsseiten (ADR 0036): hält den berechneten Seitensatz des Projekts, rechnet
- * nach Dokumentänderungen entprellt neu und nur, wenn eine Definition von den geänderten Entitätsarten
- * abhängt (`ReportKindDependencies`); die eigentliche Übernahme unveränderter Berichte erledigt
- * `buildReportPageSet` über `previous`/`changedKinds`. Framework-frei.
+ * nur neu, wenn eine Definition von den geänderten Entitätsarten abhängt (`ReportKindDependencies`); die
+ * Übernahme unveränderter Berichte erledigt `buildReportPageSet` über `previous`/`changedKinds`.
+ *
+ * Solange eine Berichtsansicht offen ist (`setDemand`), wird entprellt gerechnet; sonst ist der Seitensatz
+ * nur „veraltet“ und wird nach einer Ruhezeit im Leerlauf, beim Öffnen einer Ansicht oder auf Anforderung
+ * (`ensureFresh`, Export) nachgerechnet. Die Blattzählung folgt Seiten- und Strukturänderungen sofort mit
+ * den bisherigen Seitenzahlen der Berichte. Framework-frei.
  */
 export class ReportPageService {
   readonly #options: ReportPageServiceOptions;
@@ -78,6 +136,15 @@ export class ReportPageService {
   #fullRebuild = true;
   #generation = -1;
   #timer: unknown = null;
+  #cancelIdle: (() => void) | null = null;
+  /** Zuletzt gesehener Zustand (auch wenn noch nicht gerechnet). */
+  #seen: DocumentState | null = null;
+  #stale = false;
+  readonly #demand = new Set<string>();
+  #lastDurationMs = 0;
+  #usages: ArticleUsageModel | null = null;
+  #numbering: ProjectPageOrder | null = null;
+  #sheets: ReadonlyMap<EntityId, number> | null = null;
   #disposers: Unsubscribe[] = [];
 
   constructor(options: ReportPageServiceOptions) {
@@ -88,8 +155,14 @@ export class ReportPageService {
   start(): void {
     this.#disposers.push(
       this.#options.source.onStateDelta((event) => {
-        if (event.origin === 'reset') this.#fullRebuild = true;
-        for (const change of event.delta.changes) this.#pending.add(change.kind);
+        if (event.origin === 'reset') {
+          this.#fullRebuild = true;
+          this.#usages = null;
+        }
+        for (const change of event.delta.changes) {
+          if (UsageKinds.has(change.kind)) this.#usages = null;
+          if (!isGraphicOnly(change)) this.#pending.add(change.kind);
+        }
       }),
       this.#options.source.subscribe(() => {
         this.#schedule();
@@ -113,6 +186,27 @@ export class ReportPageService {
 
   readonly getSnapshot = (): ReportPageSnapshot => this.#snapshot;
 
+  /** Der Seitensatz bildet noch nicht alle Änderungen ab. */
+  get stale(): boolean {
+    return this.#stale;
+  }
+
+  /** Eine Berichtsansicht wurde geöffnet oder geschlossen; Öffnen rechnet einen veralteten Stand nach. */
+  setDemand(key: string, active: boolean): void {
+    if (!active) {
+      this.#demand.delete(key);
+      return;
+    }
+    this.#demand.add(key);
+    this.ensureFresh();
+  }
+
+  /** Veralteten Seitensatz jetzt nachrechnen (Export, Berichtsfenster). Nicht während des Renderns. */
+  ensureFresh(): ReportPageSnapshot {
+    if (this.#stale) this.recompute();
+    return this.#snapshot;
+  }
+
   /** Seitenreihenfolge samt Berichtsseiten oder `null` (keine Berichte). */
   get order(): ProjectPageOrder | null {
     return this.#snapshot.set?.order ?? null;
@@ -120,10 +214,11 @@ export class ReportPageService {
 
   /** Blatt x von y einer Schaltplanseite (nach Seitenbaum-Kennung) oder `undefined`. */
   numberingOfPage(pageId: EntityId): ProjectPageNumbering | undefined {
-    const order = this.order;
+    const order = this.#numbering;
     if (order === null) return undefined;
-    const entry = order.entries.find((e) => e.ref.type === 'page' && e.ref.pageId === pageId);
-    return entry === undefined ? undefined : { index: entry.sheet, count: order.entries.length };
+    this.#sheets ??= sheetsOf(order);
+    const sheet = this.#sheets.get(pageId);
+    return sheet === undefined ? undefined : { index: sheet, count: order.entries.length };
   }
 
   pagesOf(definitionId: EntityId): readonly ReportPageLayout[] {
@@ -146,6 +241,10 @@ export class ReportPageService {
     ) {
       this.#pending.clear();
       this.#fullRebuild = true;
+      this.#stale = false;
+      this.#seen = state;
+      this.#usages = null;
+      this.#setNumbering(null);
       this.#generation = source.generation;
       if (this.#snapshot.set !== null || this.#snapshot.state !== state) {
         this.#set({ set: null, state, revision: this.#snapshot.revision + 1 });
@@ -159,22 +258,26 @@ export class ReportPageService {
       this.#snapshot.set === null;
     const changedKinds = new Set(this.#pending);
     this.#pending.clear();
+    this.#stale = false;
+    this.#seen = state;
+    if (this.#generation !== source.generation) this.#usages = null;
     const context = this.#options.getContext();
+    const now = this.#options.now ?? (() => performance.now());
+    const started = now();
     try {
       const reportBuild = createReportBuildContext(state, connectivity);
+      const variant = state.settings.articles.activeVariant;
+      const usages = lazyArticleUsages(state, variant, () => {
+        if (this.#usages?.variant !== variant) {
+          this.#usages = resolveArticleUsages(state, variant === '' ? {} : { variant });
+        }
+        return this.#usages;
+      });
       const projectInfo: ProjectInfo = context.projectInfo ?? emptyProjectInfo;
       const set = build(
         state,
         {
-          build: {
-            ...reportBuild,
-            usages: resolveArticleUsages(state, {
-              ...(state.settings.articles.activeVariant === ''
-                ? {}
-                : { variant: state.settings.articles.activeVariant }),
-            }),
-            projectInfo,
-          },
+          build: extendBuildContext(reportBuild, { usages, projectInfo }),
           layout: { state, settings: state.settings.reports, metrics: approximateTextMetrics },
           language: context.language,
           decimalSeparator: pageDecimalSeparator(context.language),
@@ -183,10 +286,14 @@ export class ReportPageService {
       );
       this.#fullRebuild = false;
       this.#generation = source.generation;
+      this.#lastDurationMs = now() - started;
+      this.#setNumbering(set.order);
       this.#set({ set, state, revision: this.#snapshot.revision + 1 });
     } catch (cause) {
       this.#options.onError?.(cause);
       this.#fullRebuild = true;
+      this.#usages = null;
+      this.#setNumbering(null);
       this.#set({ set: null, state, revision: this.#snapshot.revision + 1 });
     }
   }
@@ -194,8 +301,9 @@ export class ReportPageService {
   /** Hängt eine Definition von den bisher gesammelten Änderungen ab? Ohne Tabelle: ja. */
   #affected(state: DocumentState): boolean {
     const deps = this.#backend.dependencies;
-    if (deps === null || this.#fullRebuild || this.#snapshot.set === null) return true;
+    if (this.#fullRebuild || this.#snapshot.set === null) return true;
     if (this.#pending.size === 0) return false;
+    if (deps === null) return true;
     for (const kind of AlwaysKinds) if (this.#pending.has(kind)) return true;
     for (const definition of state.reportDefinitions.values()) {
       const kinds = deps[definition.reportKind];
@@ -207,29 +315,74 @@ export class ReportPageService {
 
   #schedule(): void {
     const { source } = this.#options;
-    if (source.state === this.#snapshot.state) return;
-    if (source.state === null || source.state.reportDefinitions.size === 0) {
+    const state = source.state;
+    if (state === this.#seen) return;
+    this.#seen = state;
+    if (state === null || state.reportDefinitions.size === 0) {
       // Keine Berichte: nichts zu berechnen, nur Zustand nachführen.
-      this.#cancel();
       this.recompute();
       return;
     }
-    if (!this.#affected(source.state)) {
+    if (!this.#affected(state)) {
       // Nichts Betroffenes: Zustand nachführen, Seitensatz bleibt.
-      this.#cancel();
       this.#pending.clear();
-      this.#snapshot = { ...this.#snapshot, state: source.state };
+      this.#snapshot = { ...this.#snapshot, state };
       return;
     }
+    this.#stale = true;
+    this.#renumber(state);
+    this.#arm();
+  }
+
+  /** Neuberechnung einplanen: bald bei offener Ansicht oder neuem Modell, sonst im Leerlauf. */
+  #arm(): void {
     this.#cancel();
+    const debounce = this.#options.debounceMs ?? ReportPagesDebounceMs;
+    const urgent =
+      this.#fullRebuild ||
+      this.#snapshot.set === null ||
+      this.#generation !== this.#options.source.generation;
+    const visible = this.#demand.size > 0;
+    let delay = this.#options.idleDelayMs ?? ReportPagesIdleDelayMs;
+    if (urgent) delay = debounce;
+    else if (visible) delay = this.#lastDurationMs > SlowComputeMs ? SlowDebounceMs : debounce;
     const set = this.#options.setTimer ?? ((cb: () => void, ms: number) => setTimeout(cb, ms));
     this.#timer = set(() => {
       this.#timer = null;
-      this.recompute();
-    }, this.#options.debounceMs ?? ReportPagesDebounceMs);
+      if (urgent || this.#demand.size > 0) {
+        this.recompute();
+        return;
+      }
+      const requestIdle = this.#options.requestIdle ?? defaultRequestIdle;
+      this.#cancelIdle = requestIdle(() => {
+        this.#cancelIdle = null;
+        this.recompute();
+      });
+    }, delay);
+  }
+
+  /** Blattzählung nach Seiten-/Strukturänderungen sofort, mit den bisherigen Seitenzahlen der Berichte. */
+  #renumber(state: DocumentState): void {
+    const set = this.#snapshot.set;
+    const build = this.#backend.buildProjectPageOrder;
+    if (set === null || build === null) return;
+    if (!this.#pending.has('page') && !this.#pending.has('structureNode')) return;
+    const counts = new Map<EntityId, number>();
+    for (const [id, pages] of set.pages) counts.set(id, pages.length);
+    const order = build(state, counts);
+    if (sameSheets(this.#numbering, order)) return;
+    this.#setNumbering(order);
+    this.#set({ ...this.#snapshot, revision: this.#snapshot.revision + 1 });
+  }
+
+  #setNumbering(order: ProjectPageOrder | null): void {
+    this.#numbering = order;
+    this.#sheets = null;
   }
 
   #cancel(): void {
+    this.#cancelIdle?.();
+    this.#cancelIdle = null;
     if (this.#timer === null) return;
     const clear =
       this.#options.clearTimer ??
@@ -244,6 +397,18 @@ export class ReportPageService {
     this.#snapshot = next;
     for (const listener of [...this.#listeners]) listener();
   }
+}
+
+function sheetsOf(order: ProjectPageOrder): Map<EntityId, number> {
+  const sheets = new Map<EntityId, number>();
+  for (const e of order.entries) if (e.ref.type === 'page') sheets.set(e.ref.pageId, e.sheet);
+  return sheets;
+}
+
+function sameSheets(a: ProjectPageOrder | null, b: ProjectPageOrder): boolean {
+  if (a?.entries.length !== b.entries.length) return false;
+  const old = sheetsOf(a);
+  return b.entries.every((e) => e.ref.type !== 'page' || old.get(e.ref.pageId) === e.sheet);
 }
 
 const emptyProjectInfo: ProjectInfo = {

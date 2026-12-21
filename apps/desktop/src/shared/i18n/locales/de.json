@@ -1932,7 +1932,9 @@
       "chooseOpen": "Anderen Stamm öffnen …",
       "chooseCreate": "Neuen Stamm anlegen …",
       "chooseDefault": "Standardstamm",
-      "changed": "Artikelstamm gewechselt."
+      "changed": "Artikelstamm gewechselt.",
+      "skippedInvalid_one": "1 Datensatz im Artikelstamm ist ungültig und wird ausgeblendet; per Import überschreiben oder löschen",
+      "skippedInvalid": "{{count}} Datensätze im Artikelstamm sind ungültig und werden ausgeblendet; per Import überschreiben oder löschen"
     },
     "edit": {
       "newTitle": "Neuer Artikel",

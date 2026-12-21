@@ -4,7 +4,6 @@ import {
   CsvDialectDefinitions,
   getOrderedPages,
   ReportExportLimits,
-  resolveArticleUsages,
 } from '@ecad/core';
 import type {
   AnyReportKind,
@@ -35,7 +34,9 @@ import { buildPageDisplayList, buildReportPageDisplayList } from '@ecad/render';
 import { pageLabelMap } from '../flows/pageLabels';
 import {
   createReportBuildContext,
+  extendBuildContext,
   formatReportTable,
+  lazyArticleUsages,
   layoutReportPages,
   reportTableToCsv,
   reportText,
@@ -94,12 +95,11 @@ export function buildArticleContext(
   const variant = input.state.settings.articles.activeVariant;
   const pageOrder: ProjectPageOrder = input.pageOrder ??
     backend.buildProjectPageOrder?.(input.state, new Map()) ?? { entries: [] };
-  return {
-    ...base,
-    usages: resolveArticleUsages(input.state, variant === '' ? {} : { variant }),
+  return extendBuildContext(base, {
+    usages: lazyArticleUsages(input.state, variant),
     pageOrder,
     projectInfo: reportSceneContext(input).projectInfo,
-  };
+  });
 }
 
 const PreviewDefinitionId = 'report-window-preview';
