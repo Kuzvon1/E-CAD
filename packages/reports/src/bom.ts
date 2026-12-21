@@ -1,0 +1,246 @@
+import { computeLineTotal, naturalCompareDesignation, resolveArticleUsages } from '@ecad/core';
+import type {
+  Article,
+  ArticleReportBuildContext,
+  ArticleUsage,
+  ArticleUsageWarning,
+  BillOfMaterialsModel,
+  BomGroup,
+  BomLine,
+  BomOptions,
+  BomTotal,
+  BuildBillOfMaterials,
+  Device,
+  EntityId,
+  ReportWarning,
+} from '@ecad/core';
+import { createReportResolver, NoStructure, type Structure } from './resolve';
+
+/**
+ * Stückliste (`BuildBillOfMaterials`, ADR 0035): rein und deterministisch aus `ctx.usages`.
+ * - Eine Zeile je Artikel und Gruppe, Menge = Summe aller Verwendungen der Gruppe (Ganzzahl 1/1000).
+ * - Gesamtpreis je Zeile = `computeLineTotal(Menge, Einzelpreis)`; Summen je Gruppe und gesamt als exakte
+ *   Ganzzahlsummen je Währung (BigInt), Anzeige-Rundung erst im Bericht.
+ * - Sortierung je Gruppe nach Hersteller, Bestellnummer (natürlich, codepunktbasiert); Gruppen nach
+ *   Schlüssel natürlich ('' zuerst).
+ * - Spalte „Betriebsmittel“: Kennzeichen der verwendenden Betriebsmittel; bei `none` und Gruppierung nach
+ *   Hersteller/Warengruppe vollständig, bei `location` relativ zum Ort der Gruppe (`=A1-X2`), bei
+ *   `function` relativ zur Funktion der Gruppe (`+S1-X2`).
+ */
+
+/**
+ * Warnung der Stückliste mit der Gruppe ihrer Herkunft (`groupKey`; `null` = keine Gruppe bestimmbar).
+ * Strukturell ein `ReportWarning`; `formatReportTable` setzt die Warnzeile ans Ende dieser Gruppe.
+ */
+export interface BomReportWarning extends ReportWarning {
+  readonly groupKey: string | null;
+}
+
+/** Gruppenschlüssel einer Warnung des Modells (`null` ohne Angabe). */
+export function warningGroupKey(warning: ReportWarning): string | null {
+  const key = (warning as Partial<BomReportWarning>).groupKey;
+  return typeof key === 'string' ? key : null;
+}
+
+const cmp = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
+
+interface Accumulator {
+  quantity: bigint;
+  accessory: boolean;
+  readonly deviceIds: Set<EntityId>;
+}
+
+interface GroupBuilder {
+  readonly key: string;
+  functionNodeId: EntityId | null;
+  locationNodeId: EntityId | null;
+  readonly lines: Map<EntityId, Accumulator>;
+}
+
+function totalsOf(sums: ReadonlyMap<string, bigint>): BomTotal[] {
+  return [...sums.keys()]
+    .sort(cmp)
+    .map((currency) => ({ currency, amount: Number(sums.get(currency) ?? 0n) }));
+}
+
+function warningOf(w: ArticleUsageWarning, groupKey: string | null): BomReportWarning {
+  return { messageKey: `warnings.${w.code}`, params: w.params, groupKey };
+}
+
+export const buildBillOfMaterials: BuildBillOfMaterials = (
+  ctx: ArticleReportBuildContext,
+  options: BomOptions,
+): BillOfMaterialsModel => {
+  const { state } = ctx;
+  const resolver = createReportResolver(ctx);
+  const usageModel =
+    options.variant === undefined || options.variant === ctx.usages.variant
+      ? ctx.usages
+      : resolveArticleUsages(state, { variant: options.variant });
+  const only = options.filter?.deviceIds === undefined ? null : new Set(options.filter.deviceIds);
+  const grouping = options.grouping;
+
+  const groupOf = (device: Device, article: Article): { key: string; node: Device } => {
+    switch (grouping) {
+      case 'none':
+        return { key: '', node: device };
+      case 'location':
+        return { key: resolver.locationText(device.locationNodeId), node: device };
+      case 'function':
+        return { key: resolver.functionText(device.functionNodeId), node: device };
+      case 'manufacturer':
+        return { key: article.manufacturer, node: device };
+      case 'category':
+        return { key: article.category, node: device };
+    }
+  };
+
+  const builders = new Map<string, GroupBuilder>();
+  const ensure = (key: string, device: Device | undefined): GroupBuilder => {
+    let b = builders.get(key);
+    if (b === undefined) {
+      b = {
+        key,
+        functionNodeId: grouping === 'function' ? (device?.functionNodeId ?? null) : null,
+        locationNodeId: grouping === 'location' ? (device?.locationNodeId ?? null) : null,
+        lines: new Map(),
+      };
+      builders.set(key, b);
+    }
+    return b;
+  };
+  // Auch ohne Verwendungen gibt es bei `none` die eine Gruppe (Warnzeilen brauchen einen Platz).
+  if (grouping === 'none') ensure('', undefined);
+
+  const deviceById = state.devices;
+  const included: ArticleUsage[] = [];
+  for (const u of usageModel.usages) {
+    if (u.origin === 'accessory' && !options.includeAccessories) continue;
+    if (only !== null && !only.has(u.deviceId)) continue;
+    included.push(u);
+  }
+  const groupOfDevice = new Map<EntityId, string>();
+  for (const u of included) {
+    const article = state.articles.get(u.articleId);
+    const device = deviceById.get(u.deviceId);
+    if (article === undefined || device === undefined) continue;
+    const { key } = groupOf(device, article);
+    const builder = ensure(key, device);
+    groupOfDevice.set(device.id, key);
+    let acc = builder.lines.get(u.articleId);
+    if (acc === undefined) {
+      acc = { quantity: 0n, accessory: false, deviceIds: new Set() };
+      builder.lines.set(u.articleId, acc);
+    }
+    acc.quantity += BigInt(u.quantity);
+    acc.accessory ||= u.origin === 'accessory';
+    acc.deviceIds.add(u.deviceId);
+  }
+
+  const designationCache = new Map<string, string>();
+  const designationOf = (device: Device, rel: Structure | null): string => {
+    const cacheKey = `${device.id}\u0000${rel === null ? '' : `${rel.functionNodeId ?? ''}|${rel.locationNodeId ?? ''}`}`;
+    let text = designationCache.get(cacheKey);
+    if (text === undefined) {
+      text = resolver.deviceText(device, rel ?? undefined);
+      designationCache.set(cacheKey, text);
+    }
+    return text;
+  };
+
+  const overall = new Map<string, bigint>();
+  const groups: BomGroup[] = [...builders.values()]
+    .sort((a, b) => (a.key === b.key ? 0 : naturalCompareDesignation(a.key, b.key)))
+    .map((builder): BomGroup => {
+      const rel: Structure | null =
+        grouping === 'location'
+          ? { functionNodeId: null, locationNodeId: builder.locationNodeId }
+          : grouping === 'function'
+            ? { functionNodeId: builder.functionNodeId, locationNodeId: null }
+            : null;
+      const entries = [...builder.lines.entries()]
+        .flatMap(([articleId, acc]) => {
+          const article = state.articles.get(articleId);
+          return article === undefined ? [] : [{ article, acc }];
+        })
+        .sort(
+          (a, b) =>
+            naturalCompareDesignation(a.article.manufacturer, b.article.manufacturer) ||
+            naturalCompareDesignation(a.article.orderNumber, b.article.orderNumber) ||
+            cmp(a.article.id, b.article.id),
+        );
+      const sums = new Map<string, bigint>();
+      let withoutPrice = 0;
+      const lines: BomLine[] = entries.map(({ article, acc }, i): BomLine => {
+        const quantity = Number(acc.quantity);
+        const price = article.price;
+        const totalPrice = price === null ? null : computeLineTotal(quantity, price.amount);
+        if (price === null || totalPrice === null) withoutPrice++;
+        else {
+          sums.set(price.currency, (sums.get(price.currency) ?? 0n) + BigInt(totalPrice));
+          overall.set(price.currency, (overall.get(price.currency) ?? 0n) + BigInt(totalPrice));
+        }
+        const devices = [
+          ...new Set(
+            [...acc.deviceIds].flatMap((id) => {
+              const d = deviceById.get(id);
+              return d === undefined ? [] : [designationOf(d, rel)];
+            }),
+          ),
+        ].sort(naturalCompareDesignation);
+        return {
+          position: i + 1,
+          articleId: article.id,
+          manufacturer: article.manufacturer,
+          orderNumber: article.orderNumber,
+          typeDesignation: article.typeDesignation,
+          description: article.description,
+          category: article.category,
+          eclassCode: article.eclassCode,
+          unit: article.unit,
+          quantity,
+          unitPrice: price,
+          totalPrice,
+          devices,
+          containsAccessory: acc.accessory,
+        };
+      });
+      return {
+        key: builder.key,
+        functionNodeId: builder.functionNodeId,
+        locationNodeId: builder.locationNodeId,
+        lines,
+        totals: totalsOf(sums),
+        linesWithoutPrice: withoutPrice,
+      };
+    });
+
+  const warnings: BomReportWarning[] = [];
+  for (const w of usageModel.warnings) {
+    if (only !== null && w.deviceId !== null && !only.has(w.deviceId)) continue;
+    const device = w.deviceId === null ? undefined : deviceById.get(w.deviceId);
+    let groupKey: string | null = null;
+    if (grouping === 'none') groupKey = '';
+    else if (device !== undefined && (grouping === 'location' || grouping === 'function')) {
+      groupKey =
+        grouping === 'location'
+          ? resolver.locationText(device.locationNodeId)
+          : resolver.functionText(device.functionNodeId);
+    }
+    warnings.push(warningOf(w, groupKey));
+  }
+  if (overall.size > 1) {
+    warnings.push({ messageKey: 'warnings.mixedCurrencies', params: {}, groupKey: null });
+  }
+
+  return {
+    kind: 'billOfMaterials',
+    variant: usageModel.variant,
+    grouping,
+    groups,
+    totals: totalsOf(overall),
+    warnings,
+  };
+};
+
+export { NoStructure };

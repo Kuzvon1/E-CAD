@@ -268,7 +268,7 @@
           "role": "conductor",
           "sideA": [
             {
-              "text": "-X3:5",
+              "text": "-X3:5.1",
               "cable": "-W3",
               "core": "BN",
               "connectionNumber": "",

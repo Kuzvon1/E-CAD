@@ -1,0 +1,40 @@
+{
+  "kind": "deviceList",
+  "language": "de",
+  "title": "Betriebsmittelliste",
+  "columns": [
+    {"key":"location","header":"Ort","align":"left","width":4000},
+    {"key":"designation","header":"Kennzeichen","align":"left","width":4200},
+    {"key":"description","header":"Funktionstext","align":"left","width":6500},
+    {"key":"function","header":"Funktion","align":"left","width":3000},
+    {"key":"articles","header":"Artikel","align":"left","width":5500},
+    {"key":"manufacturer","header":"Hersteller","align":"left","width":3600},
+    {"key":"path","header":"Seite/Pfad","align":"left","width":2400},
+    {"key":"technicalData","header":"Technische Daten","align":"left","width":6500},
+    {"key":"remark","header":"Bemerkung","align":"left","width":5800}
+  ],
+  "groups": [
+    { "key": "+B1", "title": "+B1", "rows": [
+      {"kind":"data","cells":["+B1","=A1+B1-S1","Taster Aus","=A1","BWS-DT-KOPF-RT, BWS-KE-OE, BWS-HALT-3","Beispielwerk Süd","+S1/2.1","",""],"values":["+B1","=A1+B1-S1","Taster Aus","=A1","BWS-DT-KOPF-RT, BWS-KE-OE, BWS-HALT-3","Beispielwerk Süd","+S1/2.1","",""]},
+      {"kind":"data","cells":["+B1","=A1+B1-S2","Taster Ein","=A1","BWS-DT-KOPF-GN, BWS-KE-SL, BWS-HALT-3","Beispielwerk Süd","+S1/2.1","",""],"values":["+B1","=A1+B1-S2","Taster Ein","=A1","BWS-DT-KOPF-GN, BWS-KE-SL, BWS-HALT-3","Beispielwerk Süd","+S1/2.1","",""]}
+    ] },
+    { "key": "+M1", "title": "+M1", "rows": [
+      {"kind":"data","cells":["+M1","=A1+M1-B1","Näherungsschalter","=A1","BWS-NS-M12","Beispielwerk Süd","+S1/2.4","",""],"values":["+M1","=A1+M1-B1","Näherungsschalter","=A1","BWS-NS-M12","Beispielwerk Süd","+S1/2.4","",""]},
+      {"kind":"data","cells":["+M1","=A1+M1-M1","Motor","=A1","BWN-MOT-075","Beispielwerk Nord","+S1/1.1","",""],"values":["+M1","=A1+M1-M1","Motor","=A1","BWN-MOT-075","Beispielwerk Nord","+S1/1.1","",""]},
+      {"kind":"data","cells":["+M1","=A1+M1-X10","Sensor -B1","=A1","BWS-STV-M12-4","Beispielwerk Süd","+S1/2.4","",""],"values":["+M1","=A1+M1-X10","Sensor -B1","=A1","BWS-STV-M12-4","Beispielwerk Süd","+S1/2.4","",""]}
+    ] },
+    { "key": "+S1", "title": "+S1", "rows": [
+      {"kind":"data","cells":["+S1","=A1+S1-F1","Leitungsschutz","=A1","BWN-LS-3C16","Beispielwerk Nord","/1.1","",""],"values":["+S1","=A1+S1-F1","Leitungsschutz","=A1","BWN-LS-3C16","Beispielwerk Nord","/1.1","",""]},
+      {"kind":"data","cells":["+S1","=A1+S1-F2","Überlastrelais","=A1","BWN-OR-6","Beispielwerk Nord","/1.1","",""],"values":["+S1","=A1+S1-F2","Überlastrelais","=A1","BWN-OR-6","Beispielwerk Nord","/1.1","",""]},
+      {"kind":"data","cells":["+S1","=A1+S1-K1","Motorschütz","=A1","BWN-SC-9-24","Beispielwerk Nord","/2.1","",""],"values":["+S1","=A1+S1-K1","Motorschütz","=A1","BWN-SC-9-24","Beispielwerk Nord","/2.1","",""]},
+      {"kind":"data","cells":["+S1","=A1+S1-P1","Meldeleuchte „Teil erkannt“","=A1","BWS-ML-KOPF-GN, BWS-LED-24, BWS-HALT-3","Beispielwerk Süd","/2.5","",""],"values":["+S1","=A1+S1-P1","Meldeleuchte „Teil erkannt“","=A1","BWS-ML-KOPF-GN, BWS-LED-24, BWS-HALT-3","Beispielwerk Süd","/2.5","",""]},
+      {"kind":"data","cells":["+S1","=A1+S1-Q1","Hauptschalter","=A1","BWN-HS-325","Beispielwerk Nord","/1.1","",""],"values":["+S1","=A1+S1-Q1","Hauptschalter","=A1","BWN-HS-325","Beispielwerk Nord","/1.1","",""]},
+      {"kind":"data","cells":["+S1","=A1+S1-W1","","=A1","12 x BWN-KAB-4G1.5","Beispielwerk Nord","","",""],"values":["+S1","=A1+S1-W1","","=A1","12 x BWN-KAB-4G1.5","Beispielwerk Nord","","",""]},
+      {"kind":"data","cells":["+S1","=A1+S1-W2","","=A1","8,5 x BWN-KAB-4X0.75-C","Beispielwerk Nord","","",""],"values":["+S1","=A1+S1-W2","","=A1","8,5 x BWN-KAB-4X0.75-C","Beispielwerk Nord","","",""]},
+      {"kind":"data","cells":["+S1","=A1+S1-W3","","=A1","0 x BWS-KAB-3X0.34","Beispielwerk Süd","","",""],"values":["+S1","=A1+S1-W3","","=A1","0 x BWS-KAB-3X0.34","Beispielwerk Süd","","",""]},
+      {"kind":"data","cells":["+S1","=A1+S1-X1","Einspeisung","=A1","","","/1.1","",""],"values":["+S1","=A1+S1-X1","Einspeisung","=A1","","","/1.1","",""]},
+      {"kind":"data","cells":["+S1","=A1+S1-X2","Motor","=A1","","","/1.1","",""],"values":["+S1","=A1+S1-X2","Motor","=A1","","","/1.1","",""]},
+      {"kind":"data","cells":["+S1","=A1+S1-X3","Steuerung 24 V","=A1","","","/2.1","",""],"values":["+S1","=A1+S1-X3","Steuerung 24 V","=A1","","","/2.1","",""]}
+    ] }
+  ]
+}

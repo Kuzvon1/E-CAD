@@ -60,4 +60,11 @@ export const RuleDefinitions: RuleDefinitionTable = Object.freeze({
   'cable.coreConflict': def('cable.coreConflict', 'cable', 'warning'),
   'cable.crossSectionMismatch': def('cable.crossSectionMismatch', 'cable', 'warning'),
   'cable.colorMismatch': def('cable.colorMismatch', 'cable', 'info'),
+  // M6 (ADR 0035): Artikelregeln betreffen die Stückliste, nicht die Schaltung. Nur Hinweise, außer fehlendem
+  // Zubehör: dort fehlt sicher ein Eintrag, den die Artikeldaten selbst verlangen (Warnung).
+  'article.deviceWithoutArticle': def('article.deviceWithoutArticle', 'article', 'info'),
+  'article.accessoryMissing': def('article.accessoryMissing', 'article', 'warning'),
+  'article.cableLengthMissing': def('article.cableLengthMissing', 'article', 'info'),
+  'article.endPlateWithoutArticle': def('article.endPlateWithoutArticle', 'article', 'info'),
+  'article.unusedProjectArticle': def('article.unusedProjectArticle', 'article', 'info'),
 });

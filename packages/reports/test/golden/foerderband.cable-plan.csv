@@ -9,6 +9,6 @@
 '=A1+S1-W2;Steuerleitung 4x0,75 geschirmt;4;4;0,75;;;;Reserve
 '=A1+S1-W2;Steuerleitung 4x0,75 geschirmt;5;SH;;;;;Schirm (nicht aufgelegt)
 '=A1+S1-W2;Schirm nicht aufgelegt;;;;;;;
-'=A1+S1-W3;Sensorleitung 3x0,34;1;BN;0,34;'-X3:5;'+M1-X10:1;;
+'=A1+S1-W3;Sensorleitung 3x0,34;1;BN;0,34;'-X3:5.1;'+M1-X10:1;;
 '=A1+S1-W3;Sensorleitung 3x0,34;2;BU;0,34;'-X3:5.2;'+M1-X10:3;;
 '=A1+S1-W3;Sensorleitung 3x0,34;3;BK;0,34;'-X3:6;'+M1-X10:4;;

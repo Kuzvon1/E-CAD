@@ -1,0 +1,53 @@
+{
+  "kind": "billOfMaterials",
+  "language": "de",
+  "title": "Stückliste",
+  "columns": [
+    {"key":"position","header":"Pos.","align":"center","width":1200},
+    {"key":"quantity","header":"Menge","align":"right","width":2000},
+    {"key":"unit","header":"Einheit","align":"center","width":1500},
+    {"key":"manufacturer","header":"Hersteller","align":"left","width":3600},
+    {"key":"orderNumber","header":"Bestellnummer","align":"left","width":4500},
+    {"key":"typeDesignation","header":"Typ","align":"left","width":4800},
+    {"key":"description","header":"Bezeichnung","align":"left","width":7000},
+    {"key":"unitPrice","header":"Einzelpreis","align":"right","width":2400},
+    {"key":"totalPrice","header":"Gesamtpreis","align":"right","width":2600},
+    {"key":"devices","header":"Betriebsmittel","align":"left","width":7900}
+  ],
+  "groups": [
+    { "key": "", "title": "", "rows": [
+      {"kind":"data","cells":["1","2","Stk","Beispielwerk Nord","BWN-AP-2.5","","Abschlussplatte 2,5 mm²","0,35","0,70","=A1+S1-X2, =A1+S1-X3"],"values":[1,2000,"Stk","Beispielwerk Nord","BWN-AP-2.5","","Abschlussplatte 2,5 mm²",{"amount":3500,"currency":"EUR"},{"amount":7000,"currency":"EUR"},"=A1+S1-X2, =A1+S1-X3"]},
+      {"kind":"data","cells":["2","1","Stk","Beispielwerk Nord","BWN-AP-4","","Abschlussplatte 4 mm²","0,40","0,40","=A1+S1-X1"],"values":[2,1000,"Stk","Beispielwerk Nord","BWN-AP-4","","Abschlussplatte 4 mm²",{"amount":4000,"currency":"EUR"},{"amount":4000,"currency":"EUR"},"=A1+S1-X1"]},
+      {"kind":"data","cells":["3","9","Stk","Beispielwerk Nord","BWN-DK-2.5","","Durchgangsklemme 2,5 mm²","0,82","7,38","=A1+S1-X2, =A1+S1-X3"],"values":[3,9000,"Stk","Beispielwerk Nord","BWN-DK-2.5","","Durchgangsklemme 2,5 mm²",{"amount":8200,"currency":"EUR"},{"amount":73800,"currency":"EUR"},"=A1+S1-X2, =A1+S1-X3"]},
+      {"kind":"data","cells":["4","3","Stk","Beispielwerk Nord","BWN-DK-4","","Durchgangsklemme 4 mm²","0,95","2,85","=A1+S1-X1"],"values":[4,3000,"Stk","Beispielwerk Nord","BWN-DK-4","","Durchgangsklemme 4 mm²",{"amount":9500,"currency":"EUR"},{"amount":28500,"currency":"EUR"},"=A1+S1-X1"]},
+      {"kind":"data","cells":["5","1","Stk","Beispielwerk Nord","BWN-DS-2.5","","Doppelstockklemme 2,5 mm²","1,95","1,95","=A1+S1-X3"],"values":[5,1000,"Stk","Beispielwerk Nord","BWN-DS-2.5","","Doppelstockklemme 2,5 mm²",{"amount":19500,"currency":"EUR"},{"amount":19500,"currency":"EUR"},"=A1+S1-X3"]},
+      {"kind":"data","cells":["6","6","Stk","Beispielwerk Nord","BWN-EW-35","","Endwinkel für Tragschiene 35 mm","0,60","3,60","=A1+S1-X1, =A1+S1-X2, =A1+S1-X3"],"values":[6,6000,"Stk","Beispielwerk Nord","BWN-EW-35","","Endwinkel für Tragschiene 35 mm",{"amount":6000,"currency":"EUR"},{"amount":36000,"currency":"EUR"},"=A1+S1-X1, =A1+S1-X2, =A1+S1-X3"]},
+      {"kind":"data","cells":["7","1","Stk","Beispielwerk Nord","BWN-HB-11","","Hilfsschalterblock 1S+1Ö","12,40","12,40","=A1+S1-K1"],"values":[7,1000,"Stk","Beispielwerk Nord","BWN-HB-11","","Hilfsschalterblock 1S+1Ö",{"amount":124000,"currency":"EUR"},{"amount":124000,"currency":"EUR"},"=A1+S1-K1"]},
+      {"kind":"data","cells":["8","1","Stk","Beispielwerk Nord","BWN-HS-325","","Hauptschalter 3-polig 25 A","48,90","48,90","=A1+S1-Q1"],"values":[8,1000,"Stk","Beispielwerk Nord","BWN-HS-325","","Hauptschalter 3-polig 25 A",{"amount":489000,"currency":"EUR"},{"amount":489000,"currency":"EUR"},"=A1+S1-Q1"]},
+      {"kind":"data","cells":["9","12","m","Beispielwerk Nord","BWN-KAB-4G1.5","","Motorleitung 4G1,5","2,15","25,80","=A1+S1-W1"],"values":[9,12000,"m","Beispielwerk Nord","BWN-KAB-4G1.5","","Motorleitung 4G1,5",{"amount":21500,"currency":"EUR"},{"amount":258000,"currency":"EUR"},"=A1+S1-W1"]},
+      {"kind":"data","cells":["10","8,5","m","Beispielwerk Nord","BWN-KAB-4X0.75-C","","Steuerleitung 4x0,75 geschirmt","1,85","15,73","=A1+S1-W2"],"values":[10,8500,"m","Beispielwerk Nord","BWN-KAB-4X0.75-C","","Steuerleitung 4x0,75 geschirmt",{"amount":18500,"currency":"EUR"},{"amount":157250,"currency":"EUR"},"=A1+S1-W2"]},
+      {"kind":"data","cells":["11","1","Stk","Beispielwerk Nord","BWN-LS-3C16","","Leitungsschutzschalter 3-polig C16","39,50","39,50","=A1+S1-F1"],"values":[11,1000,"Stk","Beispielwerk Nord","BWN-LS-3C16","","Leitungsschutzschalter 3-polig C16",{"amount":395000,"currency":"EUR"},{"amount":395000,"currency":"EUR"},"=A1+S1-F1"]},
+      {"kind":"data","cells":["12","1","Stk","Beispielwerk Nord","BWN-MOT-075","","Drehstrommotor 0,75 kW","485,00","485,00","=A1+M1-M1"],"values":[12,1000,"Stk","Beispielwerk Nord","BWN-MOT-075","","Drehstrommotor 0,75 kW",{"amount":4850000,"currency":"EUR"},{"amount":4850000,"currency":"EUR"},"=A1+M1-M1"]},
+      {"kind":"data","cells":["13","1","Stk","Beispielwerk Nord","BWN-NT-4","","N-Trennklemme 4 mm²","2,10","2,10","=A1+S1-X1"],"values":[13,1000,"Stk","Beispielwerk Nord","BWN-NT-4","","N-Trennklemme 4 mm²",{"amount":21000,"currency":"EUR"},{"amount":21000,"currency":"EUR"},"=A1+S1-X1"]},
+      {"kind":"data","cells":["14","1","Stk","Beispielwerk Nord","BWN-OR-6","","Überlastrelais 4–6 A","41,30","41,30","=A1+S1-F2"],"values":[14,1000,"Stk","Beispielwerk Nord","BWN-OR-6","","Überlastrelais 4–6 A",{"amount":413000,"currency":"EUR"},{"amount":413000,"currency":"EUR"},"=A1+S1-F2"]},
+      {"kind":"data","cells":["15","1","Stk","Beispielwerk Nord","BWN-PE-2.5","","Schutzleiterklemme 2,5 mm²","2,90","2,90","=A1+S1-X2"],"values":[15,1000,"Stk","Beispielwerk Nord","BWN-PE-2.5","","Schutzleiterklemme 2,5 mm²",{"amount":29000,"currency":"EUR"},{"amount":29000,"currency":"EUR"},"=A1+S1-X2"]},
+      {"kind":"data","cells":["16","1","Stk","Beispielwerk Nord","BWN-PE-4","","Schutzleiterklemme 4 mm²","3,30","3,30","=A1+S1-X1"],"values":[16,1000,"Stk","Beispielwerk Nord","BWN-PE-4","","Schutzleiterklemme 4 mm²",{"amount":33000,"currency":"EUR"},{"amount":33000,"currency":"EUR"},"=A1+S1-X1"]},
+      {"kind":"data","cells":["17","1","Stk","Beispielwerk Nord","BWN-SB-10","","Steckbrücke 10-polig","4,80","4,80","=A1+S1-X3"],"values":[17,1000,"Stk","Beispielwerk Nord","BWN-SB-10","","Steckbrücke 10-polig",{"amount":48000,"currency":"EUR"},{"amount":48000,"currency":"EUR"},"=A1+S1-X3"]},
+      {"kind":"data","cells":["18","1","Stk","Beispielwerk Nord","BWN-SC-9-24","","Schütz 4 kW, Spule 24 V DC","62,00","62,00","=A1+S1-K1"],"values":[18,1000,"Stk","Beispielwerk Nord","BWN-SC-9-24","","Schütz 4 kW, Spule 24 V DC",{"amount":620000,"currency":"EUR"},{"amount":620000,"currency":"EUR"},"=A1+S1-K1"]},
+      {"kind":"data","cells":["19","1","Stk","Beispielwerk Nord","BWN-TP-2.5","","Trennplatte 2,5 mm²","0,45","0,45","=A1+S1-X3"],"values":[19,1000,"Stk","Beispielwerk Nord","BWN-TP-2.5","","Trennplatte 2,5 mm²",{"amount":4500,"currency":"EUR"},{"amount":4500,"currency":"EUR"},"=A1+S1-X3"]},
+      {"kind":"data","cells":["20","1","Stk","Beispielwerk Süd","BWS-BW-M12","","Befestigungswinkel M12","3,20","3,20","=A1+M1-B1"],"values":[20,1000,"Stk","Beispielwerk Süd","BWS-BW-M12","","Befestigungswinkel M12",{"amount":32000,"currency":"EUR"},{"amount":32000,"currency":"EUR"},"=A1+M1-B1"]},
+      {"kind":"data","cells":["21","1","Stk","Beispielwerk Süd","BWS-DT-KOPF-GN","","Drucktasterkopf grün","7,90","7,90","=A1+B1-S2"],"values":[21,1000,"Stk","Beispielwerk Süd","BWS-DT-KOPF-GN","","Drucktasterkopf grün",{"amount":79000,"currency":"EUR"},{"amount":79000,"currency":"EUR"},"=A1+B1-S2"]},
+      {"kind":"data","cells":["22","1","Stk","Beispielwerk Süd","BWS-DT-KOPF-RT","","Drucktasterkopf rot","7,90","7,90","=A1+B1-S1"],"values":[22,1000,"Stk","Beispielwerk Süd","BWS-DT-KOPF-RT","","Drucktasterkopf rot",{"amount":79000,"currency":"EUR"},{"amount":79000,"currency":"EUR"},"=A1+B1-S1"]},
+      {"kind":"data","cells":["23","3","Stk","Beispielwerk Süd","BWS-HALT-3","","Befestigungshalter 3-fach","1,10","3,30","=A1+B1-S1, =A1+B1-S2, =A1+S1-P1"],"values":[23,3000,"Stk","Beispielwerk Süd","BWS-HALT-3","","Befestigungshalter 3-fach",{"amount":11000,"currency":"EUR"},{"amount":33000,"currency":"EUR"},"=A1+B1-S1, =A1+B1-S2, =A1+S1-P1"]},
+      {"kind":"data","cells":["24","0","m","Beispielwerk Süd","BWS-KAB-3X0.34","","Sensorleitung 3x0,34","0,98","0,00","=A1+S1-W3"],"values":[24,0,"m","Beispielwerk Süd","BWS-KAB-3X0.34","","Sensorleitung 3x0,34",{"amount":9800,"currency":"EUR"},{"amount":0,"currency":"EUR"},"=A1+S1-W3"]},
+      {"kind":"data","cells":["25","1","Stk","Beispielwerk Süd","BWS-KE-OE","","Kontaktelement Öffner","3,60","3,60","=A1+B1-S1"],"values":[25,1000,"Stk","Beispielwerk Süd","BWS-KE-OE","","Kontaktelement Öffner",{"amount":36000,"currency":"EUR"},{"amount":36000,"currency":"EUR"},"=A1+B1-S1"]},
+      {"kind":"data","cells":["26","1","Stk","Beispielwerk Süd","BWS-KE-SL","","Kontaktelement Schließer","3,60","3,60","=A1+B1-S2"],"values":[26,1000,"Stk","Beispielwerk Süd","BWS-KE-SL","","Kontaktelement Schließer",{"amount":36000,"currency":"EUR"},{"amount":36000,"currency":"EUR"},"=A1+B1-S2"]},
+      {"kind":"data","cells":["27","1","Stk","Beispielwerk Süd","BWS-LED-24","","LED-Element 24 V","4,20","4,20","=A1+S1-P1"],"values":[27,1000,"Stk","Beispielwerk Süd","BWS-LED-24","","LED-Element 24 V",{"amount":42000,"currency":"EUR"},{"amount":42000,"currency":"EUR"},"=A1+S1-P1"]},
+      {"kind":"data","cells":["28","1","Stk","Beispielwerk Süd","BWS-ML-KOPF-GN","","Leuchtmelderkopf grün","6,80","6,80","=A1+S1-P1"],"values":[28,1000,"Stk","Beispielwerk Süd","BWS-ML-KOPF-GN","","Leuchtmelderkopf grün",{"amount":68000,"currency":"EUR"},{"amount":68000,"currency":"EUR"},"=A1+S1-P1"]},
+      {"kind":"data","cells":["29","1","Stk","Beispielwerk Süd","BWS-NS-M12","","Näherungsschalter induktiv M12 PNP","24,50","24,50","=A1+M1-B1"],"values":[29,1000,"Stk","Beispielwerk Süd","BWS-NS-M12","","Näherungsschalter induktiv M12 PNP",{"amount":245000,"currency":"EUR"},{"amount":245000,"currency":"EUR"},"=A1+M1-B1"]},
+      {"kind":"data","cells":["30","1","Stk","Beispielwerk Süd","BWS-STV-M12-4","","Steckverbinder M12 4-polig","9,80","9,80","=A1+M1-X10"],"values":[30,1000,"Stk","Beispielwerk Süd","BWS-STV-M12-4","","Steckverbinder M12 4-polig",{"amount":98000,"currency":"EUR"},{"amount":98000,"currency":"EUR"},"=A1+M1-X10"]},
+      {"kind":"warning","cells":["Kabellänge fehlt (-W3)","","","","","","","","",""]},
+      {"kind":"sum","cells":["Summe EUR","","","","","","","","835,86",""],"values":["Summe EUR",null,null,null,null,null,null,null,{"amount":8358550,"currency":"EUR"},null]}
+    ] }
+  ]
+}

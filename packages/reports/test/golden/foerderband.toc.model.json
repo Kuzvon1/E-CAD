@@ -1,0 +1,141 @@
+{
+  "kind": "tableOfContents",
+  "rows": [
+    {
+      "sheet": 1,
+      "designation": "DB/1",
+      "title": "Deckblatt",
+      "pageKind": "report",
+      "reportKind": "coverSheet",
+      "functionDesignation": "",
+      "locationDesignation": ""
+    },
+    {
+      "sheet": 2,
+      "designation": "IHV/1",
+      "title": "Inhaltsverzeichnis",
+      "pageKind": "report",
+      "reportKind": "tableOfContents",
+      "functionDesignation": "",
+      "locationDesignation": ""
+    },
+    {
+      "sheet": 3,
+      "designation": "=A1+S1/1",
+      "title": "Hauptstrom",
+      "pageKind": "schematic",
+      "reportKind": null,
+      "functionDesignation": "=A1",
+      "locationDesignation": "+S1"
+    },
+    {
+      "sheet": 4,
+      "designation": "=A1+S1/2",
+      "title": "Steuerung",
+      "pageKind": "schematic",
+      "reportKind": null,
+      "functionDesignation": "=A1",
+      "locationDesignation": "+S1"
+    },
+    {
+      "sheet": 5,
+      "designation": "BML/1",
+      "title": "Betriebsmittelliste",
+      "pageKind": "report",
+      "reportKind": "deviceList",
+      "functionDesignation": "",
+      "locationDesignation": ""
+    },
+    {
+      "sheet": 6,
+      "designation": "STL/1",
+      "title": "Stückliste",
+      "pageKind": "report",
+      "reportKind": "billOfMaterials",
+      "functionDesignation": "",
+      "locationDesignation": ""
+    },
+    {
+      "sheet": 7,
+      "designation": "KLP/1",
+      "title": "Klemmenplan =A1+M1-X10",
+      "pageKind": "report",
+      "reportKind": "terminalPlan",
+      "functionDesignation": "",
+      "locationDesignation": ""
+    },
+    {
+      "sheet": 8,
+      "designation": "KLP/2",
+      "title": "Klemmenplan =A1+S1-X1",
+      "pageKind": "report",
+      "reportKind": "terminalPlan",
+      "functionDesignation": "",
+      "locationDesignation": ""
+    },
+    {
+      "sheet": 9,
+      "designation": "KLP/3",
+      "title": "Klemmenplan =A1+S1-X2",
+      "pageKind": "report",
+      "reportKind": "terminalPlan",
+      "functionDesignation": "",
+      "locationDesignation": ""
+    },
+    {
+      "sheet": 10,
+      "designation": "KLP/4",
+      "title": "Klemmenplan =A1+S1-X3",
+      "pageKind": "report",
+      "reportKind": "terminalPlan",
+      "functionDesignation": "",
+      "locationDesignation": ""
+    },
+    {
+      "sheet": 11,
+      "designation": "KBP/1",
+      "title": "Kabelplan =A1+S1-W1",
+      "pageKind": "report",
+      "reportKind": "cablePlan",
+      "functionDesignation": "",
+      "locationDesignation": ""
+    },
+    {
+      "sheet": 12,
+      "designation": "KBP/2",
+      "title": "Kabelplan =A1+S1-W2",
+      "pageKind": "report",
+      "reportKind": "cablePlan",
+      "functionDesignation": "",
+      "locationDesignation": ""
+    },
+    {
+      "sheet": 13,
+      "designation": "KBP/3",
+      "title": "Kabelplan =A1+S1-W3",
+      "pageKind": "report",
+      "reportKind": "cablePlan",
+      "functionDesignation": "",
+      "locationDesignation": ""
+    },
+    {
+      "sheet": 14,
+      "designation": "VBL/1",
+      "title": "Verbindungsliste",
+      "pageKind": "report",
+      "reportKind": "connectionList",
+      "functionDesignation": "",
+      "locationDesignation": ""
+    },
+    {
+      "sheet": 15,
+      "designation": "VBL/2",
+      "title": "Verbindungsliste",
+      "pageKind": "report",
+      "reportKind": "connectionList",
+      "functionDesignation": "",
+      "locationDesignation": ""
+    }
+  ],
+  "warnings": []
+}

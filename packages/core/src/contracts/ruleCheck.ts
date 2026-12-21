@@ -1,5 +1,6 @@
 import type { DocumentState } from './commands';
 import type { ConnectivityModel } from './connectivity';
+import { ArticleRuleCategories, ArticleRuleCodes } from './articleModel';
 import { CrossReferenceRuleCodes } from './crossReferenceModel';
 import type { DeviceDesignationFormatter } from './device';
 import type { EntityId } from './document';
@@ -22,13 +23,14 @@ import { TerminalCableRuleCategories, TerminalCableRuleCodes } from './terminalC
 export const RuleSeverities = ['error', 'warning', 'info'] as const;
 export type RuleSeverity = (typeof RuleSeverities)[number];
 
-/** M5 (`terminalCableModel.ts`): `terminal`, `cable` am Ende angehängt. */
+/** M5 (`terminalCableModel.ts`): `terminal`, `cable`; M6 (`articleModel.ts`): `article` am Ende angehängt. */
 export const RuleCategories = [
   'connection',
   'wire',
   'net',
   'device',
   ...TerminalCableRuleCategories,
+  ...ArticleRuleCategories,
 ] as const;
 export type RuleCategory = (typeof RuleCategories)[number];
 
@@ -90,6 +92,12 @@ export const RuleCodes = [
    * (warning), `cable.colorMismatch` (info).
    */
   ...TerminalCableRuleCodes,
+  /**
+   * M6 (ADR 0035, `articleModel.ts`): `article.deviceWithoutArticle` (info), `article.accessoryMissing`
+   * (warning), `article.cableLengthMissing` (info), `article.endPlateWithoutArticle` (info),
+   * `article.unusedProjectArticle` (info).
+   */
+  ...ArticleRuleCodes,
 ] as const;
 export type RuleCode = (typeof RuleCodes)[number];
 

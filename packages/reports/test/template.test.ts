@@ -331,17 +331,17 @@ describe('applyReportTemplate: Stückliste, Gruppierung, Summen', () => {
       'Betriebsmittel',
     ]);
     const csv = reportTableToCsv(out).rows;
-    const sums = csv.filter((r) => /^(Summe|Gesamt)/.test(r[0] ?? ''));
+    const sums = csv.filter((r) => (r[0] ?? '').startsWith('Summe'));
     expect(sums.map((r) => [r[0], r[8]])).toEqual([
       ['Summe EUR', '34,99'],
       ['Summe EUR', '23,13'],
       ['Summe USD', '20,00'],
-      ['Gesamt EUR', '58,12'],
-      ['Gesamt USD', '20,00'],
+      ['Summe EUR', '58,12'],
+      ['Summe USD', '20,00'],
     ]);
-    // Reihenfolge: Daten, Summenzeile, Warnzeile; „Gesamt“ am Ende der letzten Gruppe
+    // Reihenfolge (T2-Golden): Daten, Warnzeile, Summenzeilen; Gesamtsumme am Ende der letzten Gruppe
     const g2 = out.groups[1]?.rows.map((r) => r.kind);
-    expect(g2).toEqual(['data', 'data', 'data', 'sum', 'sum', 'warning', 'sum', 'sum']);
+    expect(g2).toEqual(['data', 'data', 'data', 'warning', 'sum', 'sum', 'sum', 'sum']);
     const sumRow = out.groups[0]?.rows.find((r) => r.kind === 'sum');
     expect(sumRow?.values?.[8]).toEqual({ amount: 349_900, currency: 'EUR' });
   });
@@ -422,7 +422,7 @@ describe('applyReportTemplate: Stückliste, Gruppierung, Summen', () => {
     const bws = out.groups[1]?.rows.filter((r) => r.kind === 'sum').map((r) => r.cells[0]);
     expect(bws).toEqual(['Summe EUR', 'Summe USD']);
     // Mehr als eine Gruppe mit Daten: Gesamt am Ende der letzten Gruppe (Hinweise)
-    expect(out.groups.at(-1)?.rows.at(-1)?.cells[0]).toBe('Gesamt USD');
+    expect(out.groups.at(-1)?.rows.at(-1)?.cells[0]).toBe('Summe USD');
   });
 
   it('Ergebnis ist deterministisch und verändert die Eingabe nicht', () => {
@@ -461,8 +461,8 @@ describe('Golden: Stückliste mit Vorlage, CSV und Seitenmodell (T5a)', () => {
       page?.graphics.filter(
         (g): g is Extract<ReportGraphic, { kind: 'text' }> => g.kind === 'text',
       ) ?? [];
-    expect(texts.filter((t) => t.text === 'Summe EUR')).toHaveLength(2);
-    expect(texts.some((t) => t.text === 'Gesamt USD')).toBe(true);
+    expect(texts.filter((t) => t.text === 'Summe EUR')).toHaveLength(3);
+    expect(texts.filter((t) => t.text === 'Summe USD')).toHaveLength(2);
     expect(texts.every((t) => t.rotation === ReportTextRotations.horizontal)).toBe(true);
     // Doppellinie: je Summenzeile zwei waagerechte Linien im Abstand sumLineGap
     const ys = (page?.graphics ?? [])

@@ -8,6 +8,11 @@ import type {
 } from '../../contracts/ruleCheck';
 import { RuleCodes, RuleSeverities } from '../../contracts/ruleCheck';
 import { RuleDefinitions } from '../ruleDefinitions';
+import { checkArticleAccessoryMissing } from './articleAccessoryMissing';
+import { checkArticleCableLengthMissing } from './articleCableLengthMissing';
+import { checkArticleDeviceWithoutArticle } from './articleDeviceWithoutArticle';
+import { checkArticleEndPlateWithoutArticle } from './articleEndPlateWithoutArticle';
+import { checkArticleUnusedProjectArticle } from './articleUnusedProjectArticle';
 import { checkCableColorMismatch } from './cableColorMismatch';
 import { checkCableCoreConflict } from './cableCoreConflict';
 import { checkCableCoreUsedTwice } from './cableCoreUsedTwice';
@@ -60,6 +65,11 @@ export const RuleCheckFunctions: Readonly<Record<RuleCode, RuleCheckFunction>> =
   'cable.coreConflict': checkCableCoreConflict,
   'cable.crossSectionMismatch': checkCableCrossSectionMismatch,
   'cable.colorMismatch': checkCableColorMismatch,
+  'article.deviceWithoutArticle': checkArticleDeviceWithoutArticle,
+  'article.accessoryMissing': checkArticleAccessoryMissing,
+  'article.cableLengthMissing': checkArticleCableLengthMissing,
+  'article.endPlateWithoutArticle': checkArticleEndPlateWithoutArticle,
+  'article.unusedProjectArticle': checkArticleUnusedProjectArticle,
 });
 
 /** i18n-Schlüssel des Meldungstexts (`ruleCheck.` + Code). */
