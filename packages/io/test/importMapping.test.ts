@@ -73,6 +73,37 @@ describe('mapArticleRows: Tabellenfälle', () => {
     expect(records[0]?.price).toEqual({ amount: expected, currency: 'EUR' });
   });
 
+  it.each([
+    ['Dezimalpunkt bei Komma', ',', '39.50'],
+    ['Dezimalkomma bei Punkt', '.', '1,5'],
+    ['Dezimalpunkt bei Komma (eine Stelle)', ',', '12.5'],
+    ['Komma-Dialekt als Punkt-Dialekt', '.', '1.234,56'],
+    ['zu kurze Gruppe', ',', '1 23,4'],
+    ['gemischte Trennzeichen', ',', '1 234.567,8'],
+    ['führende Null vor Gruppe', ',', '0.500'],
+    ['Trennzeichen in den Nachkommastellen', ',', '1,234 5'],
+  ] as const)('Preis: %s → invalidNumber', (_name, dec, text) => {
+    const { records, errors } = map([['ACME', 'A1', text]], { decimalSeparator: dec });
+    expect(records).toEqual([]);
+    expect(errors).toEqual([{ row: 2, field: 'price', reason: 'invalidNumber' }]);
+  });
+
+  it.each([
+    [',', '1.234.567,8', 12345678000],
+    [',', '1.234,56', 12345600],
+    [',', '1\u00a0234,56', 12345600],
+    ['.', "1'234.50", 12345000],
+    [',', '1.500', 15000000],
+  ] as const)('Preis: gültige Gruppierung (%s) %s', (dec, text, expected) => {
+    const { records } = map([['ACME', 'A1', text]], { decimalSeparator: dec });
+    expect(records[0]?.price?.amount).toBe(expected);
+  });
+
+  it('Maße: falsches Dezimalzeichen → invalidNumber statt Faktor 10', () => {
+    const r = map([['A', '1', '', '12.5']], { columns: { ...base.columns, width: 3 } });
+    expect(r.errors).toEqual([{ row: 2, field: 'width', reason: 'invalidNumber' }]);
+  });
+
   it('Preis: Zahlzelle immer mit Punkt (auch bei Dezimalkomma), Währung aus Zeichen/Spalte', () => {
     const r = map(
       [
@@ -357,6 +388,31 @@ describe('proposeArticleImportMapping', () => {
     expect(proposeArticleImportMapping(sheet, 'de').decimalSeparator).toBe(',');
     const e = proposeArticleImportMapping(sheetOf([]), 'de');
     expect(e).toMatchObject({ headerRow: 0, firstDataRow: 1, columns: {} });
+  });
+
+  it('Dezimalzeichen: Mehrheit der Zellen statt der ersten', () => {
+    const rows = [
+      ['Bestellnummer', 'Preis'],
+      ['1', '1,5'],
+      ['2', '39.50'],
+      ['3', '12.95 €'],
+    ];
+    expect(proposeArticleImportMapping(sheetOf(rows), 'de').decimalSeparator).toBe('.');
+  });
+
+  it('Dezimalzeichen: auch Maßspalten; mehrdeutige Werte zählen nicht', () => {
+    const dims = sheetOf([
+      ['Bestellnummer', 'Breite', 'Tiefe'],
+      ['1', '12,5', '6,25'],
+    ]);
+    expect(proposeArticleImportMapping(dims, 'en').decimalSeparator).toBe(',');
+    const ambiguous = sheetOf([
+      ['Bestellnummer', 'Preis'],
+      ['1', '1.500'],
+      ['2', '7'],
+    ]);
+    expect(proposeArticleImportMapping(ambiguous, 'de').decimalSeparator).toBe(',');
+    expect(proposeArticleImportMapping(ambiguous, 'en').decimalSeparator).toBe('.');
   });
 
   it('Vorschlag besteht die strenge Prüfung (mit Hersteller-Vorgabe)', () => {

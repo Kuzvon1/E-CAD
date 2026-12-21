@@ -34,14 +34,24 @@ export function scaleDecimal(s: string, scaleExp: number): number | null {
   return Number.isSafeInteger(value) ? value : null;
 }
 
+/** Ganzzahlteil mit Tausendertrennung: Dreiergruppen mit EINEM Trennzeichen, ohne führende Null. */
+const Grouped = {
+  ',': /^[1-9]\d{0,2}([. '])\d{3}(?:\1\d{3})*(?=$|,)/,
+  '.': /^[1-9]\d{0,2}([, '])\d{3}(?:\1\d{3})*(?=$|\.)/,
+} as const;
+
 /**
- * Zahl aus Text normalisieren: Leer-/Schmalzeichen raus, Tausendertrennzeichen (das jeweils andere
- * Zeichen) raus, Dezimalzeichen → Punkt. `null` bei allem, was keine nichtnegative Dezimalzahl ist.
+ * Zahl aus Text normalisieren: Tausendertrennzeichen (das jeweils andere Zeichen, Leerzeichen, Apostroph) nur
+ * in gültigen Dreiergruppen entfernen, Dezimalzeichen → Punkt. `null` bei allem, was keine nichtnegative
+ * Dezimalzahl ist, auch bei falsch gruppierten Trennzeichen (`39.50` bei Dezimalkomma wird nicht zu 3950).
  */
 export function normalizeDecimalText(raw: string, decimal: ',' | '.'): string | null {
-  let t = raw.replace(/[\s\u00a0\u202f\u2009']/g, '');
-  if (t === '') return null;
-  if (decimal === ',') t = t.replace(/\./g, '').replace(',', '.');
-  else t = t.replace(/,/g, '');
+  let t = raw.trim().replace(/[\u00a0\u202f\u2009]/g, ' ');
+  const grouped = Grouped[decimal].exec(t);
+  if (grouped !== null) t = grouped[0].replace(/\D/g, '') + t.slice(grouped[0].length);
+  if (decimal === ',') {
+    if (t.includes('.')) return null;
+    t = t.replace(',', '.');
+  }
   return /^(?:\d+(?:\.\d*)?|\.\d+)$/.test(t) ? t : null;
 }
