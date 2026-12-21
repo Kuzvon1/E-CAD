@@ -91,7 +91,7 @@ describe('Golden Stückliste „Förderband mit Artikeln“', () => {
     expect([...byGroup.keys()]).toEqual(['+B1', '+M1', '+S1']);
     expect([...byGroup.values()].map(display)).toEqual(['25,20', '522,50', '288,16']);
     expect([...byGroup.values()].reduce((a, b) => a + b, 0)).toBe(8_358_550);
-    expect(location.rows.filter((r) => r[1] === 'Summe EUR').map((r) => r[9])).toEqual([
+    expect(location.rows.filter((r) => r[1] === 'Summe EUR' || r[1] === 'Gesamt EUR').map((r) => r[9])).toEqual([
       '25,20',
       '522,50',
       '288,16',

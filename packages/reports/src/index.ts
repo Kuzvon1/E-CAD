@@ -53,9 +53,25 @@ export {
   type ApplyReportTemplateOptions,
 } from './applyTemplate';
 export { validateReportTemplateFile } from './templateFile';
-export {
-  reportColumnKeysOf,
-} from './templateTypes';
+export { reportColumnKeysOf } from './templateTypes';
 export { layoutTemplateTable, type LayoutTableOptions } from './layout';
 export { formatMoney, formatScaledBig } from './format';
 export { connectionText } from './resolve';
+// M6 T5b: Stückliste, Betriebsmittelliste, Inhaltsverzeichnis, Deckblatt, Berichtsseiten
+export { buildBillOfMaterials, warningGroupKey, type BomReportWarning } from './bom';
+export { buildDeviceList } from './deviceList';
+export { buildTableOfContents, buildCoverSheet } from './tableOfContents';
+export { buildProjectPageOrder, definitionPrefix, definitionTitle } from './pageOrder';
+export {
+  ReportKindDependencies,
+  resolveDefinitionTemplate,
+  bomOptionsOfTemplate,
+  prepareBomTemplate,
+  buildDefinitionTable,
+  buildReportPages,
+  buildReportPageSet,
+  type DefinitionTable,
+  type ReportPageSetResult,
+} from './pageSet';
+export { CoverSheetConstants, layoutCoverSheet } from './layout';
+export { type AnyReportModel } from './table';

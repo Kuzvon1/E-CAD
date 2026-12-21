@@ -35,7 +35,7 @@ Rechnung (Ganzzahlen, 1/10 000 EUR) der Dateien selbst.
   Zellen leer, am Ende der Gruppe ihrer Herkunft (-W3 in +S1), vor den Summenzeilen.
 - **Summenzeile**: `Summe EUR` in der ersten Datenspalte, Wert in `Gesamtpreis`. Bei einer Gruppe (`none`)
   genau eine Summenzeile; bei mehreren Gruppen je Gruppe eine (Gruppenspalte = Schlüssel) und am Ende eine
-  Gesamtsumme (Gruppenspalte leer).
+  Gesamtsumme `Gesamt EUR` (Gruppenspalte leer; Entscheidung des Orchestrators).
 - **Betriebsmittelliste**: Spalten `Ort; Kennzeichen; Funktionstext; Funktion; Artikel; Hersteller;
   Seite/Pfad; Technische Daten; Bemerkung`; `Ort` ist die Gruppenspalte (`+S1`), Zeilen je Ort nach
   vollständigem Kennzeichen natürlich sortiert; `Artikel` = wirksame eigene/geerbte Artikel ohne Zubehör und
@@ -101,8 +101,9 @@ Funktionstexte aus den Tabellen des M5-Plans (Leisten: Funktionstext der Leiste)
    (`functionNodeId = null`), `differing` zeigt deshalb `=A1-X2`, nicht `-X2`. Alternative Lesart: Gruppe
    trägt die gemeinsame Funktion → `-X2`. Contract bom.ts legt es nicht fest.
 4. **Summenzeilen**: nur `Gesamtpreis` summiert (nicht Menge); Gesamtsumme nur bei mehr als einer Gruppe als
-   eigene Zeile (bei `none` Gruppen- = Gesamtsumme, also eine Zeile); Beschriftung der Gesamtsumme gleich
-   `Summe EUR` mit leerer Gruppenspalte.
+   eigene Zeile (bei `none` Gruppen- = Gesamtsumme, also eine Zeile); Beschriftung bei mehreren Gruppen
+   `Gesamt EUR` (en `Total EUR`) mit leerer Gruppenspalte, Gruppensummen `Summe EUR`; bei `none` bleibt die
+   einzige Zeile `Summe EUR`.
 5. **Warnzeilentext** `Kabellänge fehlt (-W3)` mit Produktkennzeichen (wie im Plan), nicht `=A1+S1-W3`.
 6. **Kabelzeilen der Betriebsmittelliste** (`Artikel`): Kabel erben den Artikel des Kabeltyps; `n x` mit
    `n` = ausgerechnete Menge (`12 x …`, `8,5 x …`, `0 x …`). Unsicherste Zellen der Datei. `Seite/Pfad` der

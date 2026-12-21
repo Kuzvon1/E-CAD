@@ -61,6 +61,7 @@ import {
   type PageRenderer,
   type PasteDesignationMode,
   type ProjectInfo,
+  type ProjectPageNumbering,
   type SymbolDefinition,
   type SymbolPreviewList,
   type SymbolRotation,
@@ -215,6 +216,8 @@ export interface EditorContext {
   readonly projectInfo: ProjectInfo | null;
   readonly translate: (key: string) => string;
   readonly language: Language;
+  /** M6: Blatt x von y einer Schaltplanseite im Projekt inkl. Berichtsseiten (Schriftfeld `page.index`/`page.count`). */
+  readonly pageNumbering?: ((pageId: EntityId) => ProjectPageNumbering | undefined) | undefined;
 }
 
 /** Ergebnis eines Platzierens: Instanz und Betriebsmittel (für den BMK-Dialog bei abgeschalteter Auto-BMK). */
@@ -1771,6 +1774,7 @@ export class EditorController {
       purpose: 'screen',
       wireColors: this.#wireColors,
       crossReferences: this.#deps.adapter.crossReferences ?? undefined,
+      pageNumbering: context.pageNumbering?.(this.#pageId),
     });
     renderer.setLayers([...state.layers.values()]);
     renderer.setDisplayList(list);

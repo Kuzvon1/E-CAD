@@ -1,0 +1,672 @@
+{
+  "kind": "billOfMaterials",
+  "variant": "",
+  "grouping": "none",
+  "groups": [
+    {
+      "key": "",
+      "functionNodeId": null,
+      "locationNodeId": null,
+      "lines": [
+        {
+          "position": 1,
+          "articleId": "701e3450-0000-4000-8000-00000000000f",
+          "manufacturer": "Beispielwerk Nord",
+          "orderNumber": "BWN-AP-2.5",
+          "typeDesignation": "",
+          "description": "Abschlussplatte 2,5 mm²",
+          "category": "",
+          "eclassCode": "",
+          "unit": "piece",
+          "quantity": 2000,
+          "unitPrice": {
+            "amount": 3500,
+            "currency": "EUR"
+          },
+          "totalPrice": 7000,
+          "devices": [
+            "=A1+S1-X2",
+            "=A1+S1-X3"
+          ],
+          "containsAccessory": false
+        },
+        {
+          "position": 2,
+          "articleId": "701e3450-0000-4000-8000-00000000000e",
+          "manufacturer": "Beispielwerk Nord",
+          "orderNumber": "BWN-AP-4",
+          "typeDesignation": "",
+          "description": "Abschlussplatte 4 mm²",
+          "category": "",
+          "eclassCode": "",
+          "unit": "piece",
+          "quantity": 1000,
+          "unitPrice": {
+            "amount": 4000,
+            "currency": "EUR"
+          },
+          "totalPrice": 4000,
+          "devices": [
+            "=A1+S1-X1"
+          ],
+          "containsAccessory": false
+        },
+        {
+          "position": 3,
+          "articleId": "701e3450-0000-4000-8000-00000000000b",
+          "manufacturer": "Beispielwerk Nord",
+          "orderNumber": "BWN-DK-2.5",
+          "typeDesignation": "",
+          "description": "Durchgangsklemme 2,5 mm²",
+          "category": "",
+          "eclassCode": "",
+          "unit": "piece",
+          "quantity": 9000,
+          "unitPrice": {
+            "amount": 8200,
+            "currency": "EUR"
+          },
+          "totalPrice": 73800,
+          "devices": [
+            "=A1+S1-X2",
+            "=A1+S1-X3"
+          ],
+          "containsAccessory": false
+        },
+        {
+          "position": 4,
+          "articleId": "701e3450-0000-4000-8000-000000000008",
+          "manufacturer": "Beispielwerk Nord",
+          "orderNumber": "BWN-DK-4",
+          "typeDesignation": "",
+          "description": "Durchgangsklemme 4 mm²",
+          "category": "",
+          "eclassCode": "",
+          "unit": "piece",
+          "quantity": 3000,
+          "unitPrice": {
+            "amount": 9500,
+            "currency": "EUR"
+          },
+          "totalPrice": 28500,
+          "devices": [
+            "=A1+S1-X1"
+          ],
+          "containsAccessory": false
+        },
+        {
+          "position": 5,
+          "articleId": "701e3450-0000-4000-8000-00000000000d",
+          "manufacturer": "Beispielwerk Nord",
+          "orderNumber": "BWN-DS-2.5",
+          "typeDesignation": "",
+          "description": "Doppelstockklemme 2,5 mm²",
+          "category": "",
+          "eclassCode": "",
+          "unit": "piece",
+          "quantity": 1000,
+          "unitPrice": {
+            "amount": 19500,
+            "currency": "EUR"
+          },
+          "totalPrice": 19500,
+          "devices": [
+            "=A1+S1-X3"
+          ],
+          "containsAccessory": false
+        },
+        {
+          "position": 6,
+          "articleId": "701e3450-0000-4000-8000-000000000011",
+          "manufacturer": "Beispielwerk Nord",
+          "orderNumber": "BWN-EW-35",
+          "typeDesignation": "",
+          "description": "Endwinkel für Tragschiene 35 mm",
+          "category": "",
+          "eclassCode": "",
+          "unit": "piece",
+          "quantity": 6000,
+          "unitPrice": {
+            "amount": 6000,
+            "currency": "EUR"
+          },
+          "totalPrice": 36000,
+          "devices": [
+            "=A1+S1-X1",
+            "=A1+S1-X2",
+            "=A1+S1-X3"
+          ],
+          "containsAccessory": false
+        },
+        {
+          "position": 7,
+          "articleId": "701e3450-0000-4000-8000-000000000004",
+          "manufacturer": "Beispielwerk Nord",
+          "orderNumber": "BWN-HB-11",
+          "typeDesignation": "",
+          "description": "Hilfsschalterblock 1S+1Ö",
+          "category": "",
+          "eclassCode": "",
+          "unit": "piece",
+          "quantity": 1000,
+          "unitPrice": {
+            "amount": 124000,
+            "currency": "EUR"
+          },
+          "totalPrice": 124000,
+          "devices": [
+            "=A1+S1-K1"
+          ],
+          "containsAccessory": true
+        },
+        {
+          "position": 8,
+          "articleId": "701e3450-0000-4000-8000-000000000001",
+          "manufacturer": "Beispielwerk Nord",
+          "orderNumber": "BWN-HS-325",
+          "typeDesignation": "",
+          "description": "Hauptschalter 3-polig 25 A",
+          "category": "",
+          "eclassCode": "",
+          "unit": "piece",
+          "quantity": 1000,
+          "unitPrice": {
+            "amount": 489000,
+            "currency": "EUR"
+          },
+          "totalPrice": 489000,
+          "devices": [
+            "=A1+S1-Q1"
+          ],
+          "containsAccessory": false
+        },
+        {
+          "position": 9,
+          "articleId": "701e3450-0000-4000-8000-000000000013",
+          "manufacturer": "Beispielwerk Nord",
+          "orderNumber": "BWN-KAB-4G1.5",
+          "typeDesignation": "",
+          "description": "Motorleitung 4G1,5",
+          "category": "",
+          "eclassCode": "",
+          "unit": "meter",
+          "quantity": 12000,
+          "unitPrice": {
+            "amount": 21500,
+            "currency": "EUR"
+          },
+          "totalPrice": 258000,
+          "devices": [
+            "=A1+S1-W1"
+          ],
+          "containsAccessory": false
+        },
+        {
+          "position": 10,
+          "articleId": "701e3450-0000-4000-8000-000000000014",
+          "manufacturer": "Beispielwerk Nord",
+          "orderNumber": "BWN-KAB-4X0.75-C",
+          "typeDesignation": "",
+          "description": "Steuerleitung 4x0,75 geschirmt",
+          "category": "",
+          "eclassCode": "",
+          "unit": "meter",
+          "quantity": 8500,
+          "unitPrice": {
+            "amount": 18500,
+            "currency": "EUR"
+          },
+          "totalPrice": 157250,
+          "devices": [
+            "=A1+S1-W2"
+          ],
+          "containsAccessory": false
+        },
+        {
+          "position": 11,
+          "articleId": "701e3450-0000-4000-8000-000000000002",
+          "manufacturer": "Beispielwerk Nord",
+          "orderNumber": "BWN-LS-3C16",
+          "typeDesignation": "",
+          "description": "Leitungsschutzschalter 3-polig C16",
+          "category": "",
+          "eclassCode": "",
+          "unit": "piece",
+          "quantity": 1000,
+          "unitPrice": {
+            "amount": 395000,
+            "currency": "EUR"
+          },
+          "totalPrice": 395000,
+          "devices": [
+            "=A1+S1-F1"
+          ],
+          "containsAccessory": false
+        },
+        {
+          "position": 12,
+          "articleId": "701e3450-0000-4000-8000-000000000006",
+          "manufacturer": "Beispielwerk Nord",
+          "orderNumber": "BWN-MOT-075",
+          "typeDesignation": "",
+          "description": "Drehstrommotor 0,75 kW",
+          "category": "",
+          "eclassCode": "",
+          "unit": "piece",
+          "quantity": 1000,
+          "unitPrice": {
+            "amount": 4850000,
+            "currency": "EUR"
+          },
+          "totalPrice": 4850000,
+          "devices": [
+            "=A1+M1-M1"
+          ],
+          "containsAccessory": false
+        },
+        {
+          "position": 13,
+          "articleId": "701e3450-0000-4000-8000-000000000009",
+          "manufacturer": "Beispielwerk Nord",
+          "orderNumber": "BWN-NT-4",
+          "typeDesignation": "",
+          "description": "N-Trennklemme 4 mm²",
+          "category": "",
+          "eclassCode": "",
+          "unit": "piece",
+          "quantity": 1000,
+          "unitPrice": {
+            "amount": 21000,
+            "currency": "EUR"
+          },
+          "totalPrice": 21000,
+          "devices": [
+            "=A1+S1-X1"
+          ],
+          "containsAccessory": false
+        },
+        {
+          "position": 14,
+          "articleId": "701e3450-0000-4000-8000-000000000005",
+          "manufacturer": "Beispielwerk Nord",
+          "orderNumber": "BWN-OR-6",
+          "typeDesignation": "",
+          "description": "Überlastrelais 4–6 A",
+          "category": "",
+          "eclassCode": "",
+          "unit": "piece",
+          "quantity": 1000,
+          "unitPrice": {
+            "amount": 413000,
+            "currency": "EUR"
+          },
+          "totalPrice": 413000,
+          "devices": [
+            "=A1+S1-F2"
+          ],
+          "containsAccessory": false
+        },
+        {
+          "position": 15,
+          "articleId": "701e3450-0000-4000-8000-00000000000c",
+          "manufacturer": "Beispielwerk Nord",
+          "orderNumber": "BWN-PE-2.5",
+          "typeDesignation": "",
+          "description": "Schutzleiterklemme 2,5 mm²",
+          "category": "",
+          "eclassCode": "",
+          "unit": "piece",
+          "quantity": 1000,
+          "unitPrice": {
+            "amount": 29000,
+            "currency": "EUR"
+          },
+          "totalPrice": 29000,
+          "devices": [
+            "=A1+S1-X2"
+          ],
+          "containsAccessory": false
+        },
+        {
+          "position": 16,
+          "articleId": "701e3450-0000-4000-8000-00000000000a",
+          "manufacturer": "Beispielwerk Nord",
+          "orderNumber": "BWN-PE-4",
+          "typeDesignation": "",
+          "description": "Schutzleiterklemme 4 mm²",
+          "category": "",
+          "eclassCode": "",
+          "unit": "piece",
+          "quantity": 1000,
+          "unitPrice": {
+            "amount": 33000,
+            "currency": "EUR"
+          },
+          "totalPrice": 33000,
+          "devices": [
+            "=A1+S1-X1"
+          ],
+          "containsAccessory": false
+        },
+        {
+          "position": 17,
+          "articleId": "701e3450-0000-4000-8000-000000000012",
+          "manufacturer": "Beispielwerk Nord",
+          "orderNumber": "BWN-SB-10",
+          "typeDesignation": "",
+          "description": "Steckbrücke 10-polig",
+          "category": "",
+          "eclassCode": "",
+          "unit": "piece",
+          "quantity": 1000,
+          "unitPrice": {
+            "amount": 48000,
+            "currency": "EUR"
+          },
+          "totalPrice": 48000,
+          "devices": [
+            "=A1+S1-X3"
+          ],
+          "containsAccessory": false
+        },
+        {
+          "position": 18,
+          "articleId": "701e3450-0000-4000-8000-000000000003",
+          "manufacturer": "Beispielwerk Nord",
+          "orderNumber": "BWN-SC-9-24",
+          "typeDesignation": "",
+          "description": "Schütz 4 kW, Spule 24 V DC",
+          "category": "",
+          "eclassCode": "99-01-01-01",
+          "unit": "piece",
+          "quantity": 1000,
+          "unitPrice": {
+            "amount": 620000,
+            "currency": "EUR"
+          },
+          "totalPrice": 620000,
+          "devices": [
+            "=A1+S1-K1"
+          ],
+          "containsAccessory": false
+        },
+        {
+          "position": 19,
+          "articleId": "701e3450-0000-4000-8000-000000000010",
+          "manufacturer": "Beispielwerk Nord",
+          "orderNumber": "BWN-TP-2.5",
+          "typeDesignation": "",
+          "description": "Trennplatte 2,5 mm²",
+          "category": "",
+          "eclassCode": "",
+          "unit": "piece",
+          "quantity": 1000,
+          "unitPrice": {
+            "amount": 4500,
+            "currency": "EUR"
+          },
+          "totalPrice": 4500,
+          "devices": [
+            "=A1+S1-X3"
+          ],
+          "containsAccessory": false
+        },
+        {
+          "position": 20,
+          "articleId": "701e3450-0000-4000-8000-00000000001e",
+          "manufacturer": "Beispielwerk Süd",
+          "orderNumber": "BWS-BW-M12",
+          "typeDesignation": "",
+          "description": "Befestigungswinkel M12",
+          "category": "",
+          "eclassCode": "",
+          "unit": "piece",
+          "quantity": 1000,
+          "unitPrice": {
+            "amount": 32000,
+            "currency": "EUR"
+          },
+          "totalPrice": 32000,
+          "devices": [
+            "=A1+M1-B1"
+          ],
+          "containsAccessory": true
+        },
+        {
+          "position": 21,
+          "articleId": "701e3450-0000-4000-8000-000000000019",
+          "manufacturer": "Beispielwerk Süd",
+          "orderNumber": "BWS-DT-KOPF-GN",
+          "typeDesignation": "",
+          "description": "Drucktasterkopf grün",
+          "category": "",
+          "eclassCode": "",
+          "unit": "piece",
+          "quantity": 1000,
+          "unitPrice": {
+            "amount": 79000,
+            "currency": "EUR"
+          },
+          "totalPrice": 79000,
+          "devices": [
+            "=A1+B1-S2"
+          ],
+          "containsAccessory": false
+        },
+        {
+          "position": 22,
+          "articleId": "701e3450-0000-4000-8000-000000000018",
+          "manufacturer": "Beispielwerk Süd",
+          "orderNumber": "BWS-DT-KOPF-RT",
+          "typeDesignation": "",
+          "description": "Drucktasterkopf rot",
+          "category": "",
+          "eclassCode": "",
+          "unit": "piece",
+          "quantity": 1000,
+          "unitPrice": {
+            "amount": 79000,
+            "currency": "EUR"
+          },
+          "totalPrice": 79000,
+          "devices": [
+            "=A1+B1-S1"
+          ],
+          "containsAccessory": false
+        },
+        {
+          "position": 23,
+          "articleId": "701e3450-0000-4000-8000-00000000001c",
+          "manufacturer": "Beispielwerk Süd",
+          "orderNumber": "BWS-HALT-3",
+          "typeDesignation": "",
+          "description": "Befestigungshalter 3-fach",
+          "category": "",
+          "eclassCode": "",
+          "unit": "piece",
+          "quantity": 3000,
+          "unitPrice": {
+            "amount": 11000,
+            "currency": "EUR"
+          },
+          "totalPrice": 33000,
+          "devices": [
+            "=A1+B1-S1",
+            "=A1+B1-S2",
+            "=A1+S1-P1"
+          ],
+          "containsAccessory": false
+        },
+        {
+          "position": 24,
+          "articleId": "701e3450-0000-4000-8000-000000000015",
+          "manufacturer": "Beispielwerk Süd",
+          "orderNumber": "BWS-KAB-3X0.34",
+          "typeDesignation": "",
+          "description": "Sensorleitung 3x0,34",
+          "category": "",
+          "eclassCode": "",
+          "unit": "meter",
+          "quantity": 0,
+          "unitPrice": {
+            "amount": 9800,
+            "currency": "EUR"
+          },
+          "totalPrice": 0,
+          "devices": [
+            "=A1+S1-W3"
+          ],
+          "containsAccessory": false
+        },
+        {
+          "position": 25,
+          "articleId": "701e3450-0000-4000-8000-00000000001a",
+          "manufacturer": "Beispielwerk Süd",
+          "orderNumber": "BWS-KE-OE",
+          "typeDesignation": "",
+          "description": "Kontaktelement Öffner",
+          "category": "",
+          "eclassCode": "",
+          "unit": "piece",
+          "quantity": 1000,
+          "unitPrice": {
+            "amount": 36000,
+            "currency": "EUR"
+          },
+          "totalPrice": 36000,
+          "devices": [
+            "=A1+B1-S1"
+          ],
+          "containsAccessory": false
+        },
+        {
+          "position": 26,
+          "articleId": "701e3450-0000-4000-8000-00000000001b",
+          "manufacturer": "Beispielwerk Süd",
+          "orderNumber": "BWS-KE-SL",
+          "typeDesignation": "",
+          "description": "Kontaktelement Schließer",
+          "category": "",
+          "eclassCode": "",
+          "unit": "piece",
+          "quantity": 1000,
+          "unitPrice": {
+            "amount": 36000,
+            "currency": "EUR"
+          },
+          "totalPrice": 36000,
+          "devices": [
+            "=A1+B1-S2"
+          ],
+          "containsAccessory": false
+        },
+        {
+          "position": 27,
+          "articleId": "701e3450-0000-4000-8000-000000000017",
+          "manufacturer": "Beispielwerk Süd",
+          "orderNumber": "BWS-LED-24",
+          "typeDesignation": "",
+          "description": "LED-Element 24 V",
+          "category": "",
+          "eclassCode": "",
+          "unit": "piece",
+          "quantity": 1000,
+          "unitPrice": {
+            "amount": 42000,
+            "currency": "EUR"
+          },
+          "totalPrice": 42000,
+          "devices": [
+            "=A1+S1-P1"
+          ],
+          "containsAccessory": false
+        },
+        {
+          "position": 28,
+          "articleId": "701e3450-0000-4000-8000-000000000016",
+          "manufacturer": "Beispielwerk Süd",
+          "orderNumber": "BWS-ML-KOPF-GN",
+          "typeDesignation": "",
+          "description": "Leuchtmelderkopf grün",
+          "category": "",
+          "eclassCode": "",
+          "unit": "piece",
+          "quantity": 1000,
+          "unitPrice": {
+            "amount": 68000,
+            "currency": "EUR"
+          },
+          "totalPrice": 68000,
+          "devices": [
+            "=A1+S1-P1"
+          ],
+          "containsAccessory": false
+        },
+        {
+          "position": 29,
+          "articleId": "701e3450-0000-4000-8000-00000000001d",
+          "manufacturer": "Beispielwerk Süd",
+          "orderNumber": "BWS-NS-M12",
+          "typeDesignation": "",
+          "description": "Näherungsschalter induktiv M12 PNP",
+          "category": "",
+          "eclassCode": "",
+          "unit": "piece",
+          "quantity": 1000,
+          "unitPrice": {
+            "amount": 245000,
+            "currency": "EUR"
+          },
+          "totalPrice": 245000,
+          "devices": [
+            "=A1+M1-B1"
+          ],
+          "containsAccessory": false
+        },
+        {
+          "position": 30,
+          "articleId": "701e3450-0000-4000-8000-00000000001f",
+          "manufacturer": "Beispielwerk Süd",
+          "orderNumber": "BWS-STV-M12-4",
+          "typeDesignation": "",
+          "description": "Steckverbinder M12 4-polig",
+          "category": "",
+          "eclassCode": "",
+          "unit": "piece",
+          "quantity": 1000,
+          "unitPrice": {
+            "amount": 98000,
+            "currency": "EUR"
+          },
+          "totalPrice": 98000,
+          "devices": [
+            "=A1+M1-X10"
+          ],
+          "containsAccessory": false
+        }
+      ],
+      "totals": [
+        {
+          "currency": "EUR",
+          "amount": 8358550
+        }
+      ],
+      "linesWithoutPrice": 0
+    }
+  ],
+  "totals": [
+    {
+      "currency": "EUR",
+      "amount": 8358550
+    }
+  ],
+  "warnings": [
+    {
+      "messageKey": "warnings.cableLengthMissing",
+      "params": {
+        "cable": "-W3"
+      },
+      "groupKey": ""
+    }
+  ]
+}

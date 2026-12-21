@@ -15,6 +15,7 @@ import {
   type EntityId,
   type Layer,
   type ProjectInfo,
+  type ProjectPageOrder,
   type ReportKind,
   type ReportSettings,
 } from '@ecad/core/contracts';
@@ -22,6 +23,7 @@ import { displayListToJson } from '@ecad/render';
 import type { EcadDesktopApi } from '../../shared/reportPreferences';
 import { DefaultCsvDialect } from '../../shared/reportPreferences';
 import { useLatest } from '../ui/useLatest';
+import { hashText } from './hashText';
 import { ReportPreviewCanvas } from './ReportPreviewCanvas';
 import {
   buildCsvExportRequest,
@@ -50,6 +52,8 @@ export interface ReportWindowProps {
     execute(command: Command): EcadResult<ChangeSet>;
   };
   readonly projectInfo: ProjectInfo | null;
+  /** M6: Seitenreihenfolge samt Berichtsseiten aus dem Aktualisierungsdienst. */
+  readonly getPageOrder?: (() => ProjectPageOrder | null) | undefined;
   readonly onError: (error: EcadError) => void;
 }
 
@@ -57,25 +61,23 @@ export function hasReportApi(api: EcadRendererApiM3 | EcadDesktopApi): api is Ec
   return 'reports' in api && 'reportPreferences' in api;
 }
 
-/** FNV-1a (32 Bit) als Prüfsumme der Display-Liste für E2E (`data-display-list-hash`). */
-export function hashText(text: string): string {
-  let h = 0x811c9dc5;
-  for (let i = 0; i < text.length; i++) {
-    h ^= text.charCodeAt(i);
-    h = Math.imul(h, 0x01000193);
-  }
-  return (h >>> 0).toString(16).padStart(8, '0');
-}
+export { hashText };
 
 /**
  * Berichtsfenster (M5 T11): Bericht wählen, Vorschau blättern, live neu berechnen, PDF/CSV exportieren,
  * Berichtseinstellungen des Projekts und CSV-Dialekt der App. Nicht modal, damit Leisten-/Kabelfenster
  * daneben bedienbar bleiben. Öffnet sich über die Menübefehle `showReports`/`exportReport*`.
  */
-export function ReportWindow({ api, adapter, projectInfo, onError }: ReportWindowProps) {
+export function ReportWindow({
+  api,
+  adapter,
+  projectInfo,
+  getPageOrder,
+  onError,
+}: ReportWindowProps) {
   const { t, i18n } = useTranslation();
   const language = i18n.language === 'en' ? ('en' as const) : ('de' as const);
-  const contextRef = useLatest({ projectInfo, language, t });
+  const contextRef = useLatest({ projectInfo, language, t, getPageOrder });
   const onErrorRef = useLatest(onError);
 
   const session = useMemo(
@@ -87,6 +89,7 @@ export function ReportWindow({ api, adapter, projectInfo, onError }: ReportWindo
           projectInfo: contextRef.current.projectInfo,
           language: contextRef.current.language,
           translate: (key) => contextRef.current.t(key),
+          pageOrder: contextRef.current.getPageOrder?.() ?? undefined,
         }),
         onError: (cause) => {
           api.log.write('error', 'report computation failed', { cause: String(cause) });
@@ -277,7 +280,7 @@ export function ReportWindow({ api, adapter, projectInfo, onError }: ReportWindo
             ))}
           </select>
         </label>
-        {kind === 'connectionList' ? null : (
+        {kind !== 'terminalPlan' && kind !== 'cablePlan' ? null : (
           <label>
             {t('reports.filter')}
             <select
@@ -349,7 +352,7 @@ export function ReportWindow({ api, adapter, projectInfo, onError }: ReportWindo
           <button
             type="button"
             data-testid="report-export-csv"
-            disabled={busy || preview === null || !canExport}
+            disabled={busy || preview === null || !canExport || kind === 'coverSheet'}
             onClick={() => void exportReport('csv')}
           >
             {t('reports.exportCsv')}

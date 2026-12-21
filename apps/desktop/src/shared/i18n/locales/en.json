@@ -76,13 +76,23 @@
       "manageTerminalStrips": "Terminal strips and connectors …",
       "manageTerminalTypes": "Terminal types …",
       "manageCables": "Cables …",
-      "manageCableTypes": "Cable types …"
+      "manageCableTypes": "Cable types …",
+      "manageArticleLibrary": "Article library …",
+      "importArticles": "Import articles …",
+      "manageProjectArticles": "Project articles …",
+      "assignArticles": "Assign articles …",
+      "updateArticlesFromLibrary": "Update project articles from library …",
+      "findReplace": "Find and replace …"
     },
     "reports": {
       "label": "Reports",
       "show": "Show reports …",
       "exportPdf": "Export report as PDF …",
-      "exportCsv": "Export report as CSV …"
+      "exportCsv": "Export report as CSV …",
+      "manageDefinitions": "Reports in project …",
+      "manageTemplates": "Report templates …",
+      "createDefaults": "Create standard reports",
+      "exportPagesPdf": "Export report pages as PDF …"
     }
   },
   "dialog": {
@@ -422,6 +432,13 @@
       "crossSectionMismatch": "Wire on core {{name}} of {{device}}: cross-section {{number}} mm², core {{numbers}} mm².",
       "colorMismatch": "Wire on core {{name}} of {{device}}: colour {{number}}, core {{numbers}}."
     },
+    "article": {
+      "deviceWithoutArticle": "Device {{device}} has no article.",
+      "accessoryMissing": "{{device}}: accessories missing from the project articles ({{count}}): {{name}}.",
+      "cableLengthMissing": "Cable {{device}} has no length – the quantity of its length-based article is 0.",
+      "endPlateWithoutArticle": "Terminal strip {{device}}: {{count}} end plate(s) without an article.",
+      "unusedProjectArticle": "Project article {{name}} is not used anywhere."
+    },
     "description": {
       "connection": {
         "open": "Symbol connection without wire or bridge.",
@@ -466,6 +483,13 @@
         "coreConflict": "Wires of one connection are assigned to different cores.",
         "crossSectionMismatch": "Cross-section of the wire differs from the core cross-section.",
         "colorMismatch": "Colour of the wire differs from the core colour."
+      },
+      "article": {
+        "deviceWithoutArticle": "Device without an effective article (only if enabled in the project settings).",
+        "accessoryMissing": "Accessory of a used article is missing from the project articles.",
+        "cableLengthMissing": "Cable with a length-based article but without a length.",
+        "endPlateWithoutArticle": "End plate without its own article and without one inherited from the terminal type.",
+        "unusedProjectArticle": "Project article without any assignment."
       }
     },
     "anchorKind": {
@@ -748,6 +772,11 @@
             "full": "Strip and terminal"
           }
         }
+      },
+      "articles": {
+        "title": "Articles",
+        "variant": "Active variant (empty = base version)",
+        "warnWithout": "Report devices without article"
       }
     },
     "templates": {
@@ -1641,7 +1670,11 @@
     "kinds": {
       "terminalPlan": "Terminal diagram",
       "cablePlan": "Cable diagram",
-      "connectionList": "Connection list"
+      "connectionList": "Connection list",
+      "billOfMaterials": "Bill of materials",
+      "deviceList": "Device list",
+      "tableOfContents": "Table of contents",
+      "coverSheet": "Cover sheet"
     },
     "filter": "Selection",
     "filterAll": "All",
@@ -2035,6 +2068,128 @@
     },
     "clipboard": {
       "conflict": "{{count}} pasted article(s) already exist in the project with different data (first \"{{name}}\"); the project copy was kept."
+    }
+  },
+  "reportDefinitions": {
+    "windowTitle": "Reports in project",
+    "createDefaults": "Create standard reports",
+    "templates": "Templates …",
+    "section": {
+      "front": "Front (before the schematic pages)",
+      "back": "Back (after the schematic pages)"
+    },
+    "empty": "No reports in this section.",
+    "kind": "Type",
+    "title": "Title",
+    "prefix": "Prefix",
+    "template": "Template",
+    "builtinTemplate": "Standard template",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "switchSection": "Move to the other section",
+    "delete": "Delete",
+    "add": "Add report",
+    "addButton": "Add"
+  },
+  "reportTemplates": {
+    "windowTitle": "Report templates",
+    "kind": "Report type",
+    "source": "Template",
+    "builtin": "Standard template (built-in)",
+    "import": "Import from file …",
+    "export": "Export to file …",
+    "columnsTitle": "Columns",
+    "visible": "Show",
+    "column": "Column",
+    "header": "Header text",
+    "width": "Width (mm)",
+    "sortTitle": "Sorting",
+    "asc": "ascending",
+    "desc": "descending",
+    "remove": "Remove",
+    "addSort": "Add sorting …",
+    "groupTitle": "Grouping",
+    "groupDefault": "Grouping of the report",
+    "newPagePerGroup": "New page per group",
+    "includeAccessories": "Count accessories",
+    "filterTitle": "Filters",
+    "addFilter": "Add filter",
+    "sumsTitle": "Totals",
+    "preview": "Preview",
+    "previewUnavailable": "No preview available.",
+    "saveTitle": "Save",
+    "name": "Template name",
+    "description": "Description",
+    "saveAsProject": "Save as project template",
+    "save": "Save template",
+    "saveAsNew": "Save as new template",
+    "delete": "Delete template",
+    "saved": "Template saved.",
+    "exported": "Template exported.",
+    "imported": "Template imported.",
+    "importedWithWarnings": "Template imported ({{count}} notes: unknown entries were removed).",
+    "errors": {
+      "name": "The name is invalid (1 to 64 characters, no leading or trailing spaces).",
+      "noColumns": "At least one column must be shown."
+    },
+    "operators": {
+      "equals": "equals",
+      "notEquals": "does not equal",
+      "contains": "contains",
+      "notContains": "does not contain",
+      "startsWith": "starts with",
+      "isEmpty": "is empty",
+      "isNotEmpty": "is not empty",
+      "greaterThan": "greater than",
+      "lessThan": "less than"
+    },
+    "grouping": {
+      "location": "Location",
+      "function": "Function",
+      "manufacturer": "Manufacturer",
+      "category": "Category"
+    }
+  },
+  "reportPages": {
+    "treeTitle": "Reports",
+    "manage": "Manage …",
+    "treeEmpty": "No reports. Use “Create standard reports” in the Reports menu.",
+    "viewTitle": "Report page",
+    "readOnly": "Calculated page, view only",
+    "noPages": "No pages",
+    "exportUnavailable": "There are no report pages to export.",
+    "pdfTitle": "Reports",
+    "exported": "Report pages exported as PDF."
+  },
+  "search": {
+    "title": "Find and replace",
+    "find": "Find",
+    "run": "Search",
+    "matchCase": "Match case",
+    "wholeWord": "Whole word",
+    "currentPage": "Current page only",
+    "close": "Close",
+    "scopes": "Search areas",
+    "replaceWith": "Replace with",
+    "replaceSelected": "Replace selected",
+    "replaceAll": "Replace all replaceable",
+    "count": "{{count}} hits",
+    "countTruncated": "More than {{count}} hits (display limited)",
+    "replaced": "{{count}} hits replaced.",
+    "select": "Select hit",
+    "invalidQuery": "Enter a search text (at most 200 characters) and at least one area.",
+    "scope": {
+      "deviceDesignation": "Designation",
+      "deviceDescription": "Function text",
+      "deviceProperty": "Property",
+      "pageTitle": "Page title",
+      "pageField": "Title block value",
+      "text": "Text",
+      "wireNumber": "Wire number",
+      "stripEntry": "Terminal/pin",
+      "cableCore": "Core",
+      "article": "Article",
+      "projectProperty": "Project property"
     }
   }
 }

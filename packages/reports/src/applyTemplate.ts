@@ -214,8 +214,8 @@ function mergeSums(into: SumState, from: SumState): void {
  *   ignoriert; bleibt keine übrig, gelten alle Spalten. Der Text einer Warnzeile wandert in die erste
  *   sichtbare Spalte außerhalb der Gruppenspalte (nie stiller Verlust).
  * - Summen (`sums`, nur summierbare und sichtbare Spalten): je Gruppe eine Zeile (`kind 'sum'`, Geld je
- *   Währung eine Zeile) vor den Warnzeilen, bei mehr als einer Gruppe mit Daten zusätzlich „Gesamt“ am
- *   Ende der letzten Gruppe. Das Etikett steht in der ersten sichtbaren Spalte außerhalb der
+ *   Währung eine Zeile) NACH den Warnzeilen (so schreibt es das handgeschriebene T2-Golden), bei mehr als
+ *   einer Gruppe mit Daten zusätzlich die Gesamtsumme am Ende der letzten Gruppe (Gruppenspalte leer). Das Etikett steht in der ersten sichtbaren Spalte außerhalb der
  *   Gruppenspalte, die nicht summiert wird.
  * Mit der Standardvorlage einer M5-Art ist das Ergebnis gleich der Eingabe.
  */
@@ -395,8 +395,8 @@ export function applyReportTemplate(
       ...group,
       rows: [
         ...data.map((r) => project(r, group)),
-        ...sumRows(state, 'group', group),
         ...warnings.map((r) => project(r, group)),
+        ...sumRows(state, 'group', group),
       ],
     };
   });

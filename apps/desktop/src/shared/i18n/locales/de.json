@@ -76,13 +76,23 @@
       "manageTerminalStrips": "Klemmenleisten und Stecker …",
       "manageTerminalTypes": "Klemmentypen …",
       "manageCables": "Kabel …",
-      "manageCableTypes": "Kabeltypen …"
+      "manageCableTypes": "Kabeltypen …",
+      "manageArticleLibrary": "Artikelstamm …",
+      "importArticles": "Artikel importieren …",
+      "manageProjectArticles": "Projektartikel …",
+      "assignArticles": "Artikel zuordnen …",
+      "updateArticlesFromLibrary": "Projektartikel aus Stamm aktualisieren …",
+      "findReplace": "Suchen und Ersetzen …"
     },
     "reports": {
       "label": "Berichte",
       "show": "Berichte anzeigen …",
       "exportPdf": "Bericht als PDF exportieren …",
-      "exportCsv": "Bericht als CSV exportieren …"
+      "exportCsv": "Bericht als CSV exportieren …",
+      "manageDefinitions": "Berichte im Projekt …",
+      "manageTemplates": "Berichtsvorlagen …",
+      "createDefaults": "Standardberichte anlegen",
+      "exportPagesPdf": "Berichtsseiten als PDF exportieren …"
     }
   },
   "dialog": {
@@ -422,6 +432,13 @@
       "crossSectionMismatch": "Leitung über Ader {{name}} von {{device}}: Querschnitt {{number}} mm², Ader {{numbers}} mm².",
       "colorMismatch": "Leitung über Ader {{name}} von {{device}}: Farbe {{number}}, Ader {{numbers}}."
     },
+    "article": {
+      "deviceWithoutArticle": "Betriebsmittel {{device}} hat keinen Artikel.",
+      "accessoryMissing": "{{device}}: Zubehör fehlt unter den Projektartikeln ({{count}}): {{name}}.",
+      "cableLengthMissing": "Kabel {{device}} hat keine Länge – die Menge des Artikels nach Kabellänge ist 0.",
+      "endPlateWithoutArticle": "Klemmenleiste {{device}}: {{count}} Endplatte(n) ohne Artikel.",
+      "unusedProjectArticle": "Projektartikel {{name}} wird nirgends verwendet."
+    },
     "description": {
       "connection": {
         "open": "Symbolanschluss ohne Leitung oder Brücke.",
@@ -466,6 +483,13 @@
         "coreConflict": "Leitungen einer Verbindung sind verschiedenen Adern zugeordnet.",
         "crossSectionMismatch": "Querschnitt der Leitung weicht vom Querschnitt der Ader ab.",
         "colorMismatch": "Farbe der Leitung weicht von der Aderfarbe ab."
+      },
+      "article": {
+        "deviceWithoutArticle": "Betriebsmittel ohne wirksamen Artikel (nur bei aktiver Projekteinstellung).",
+        "accessoryMissing": "Zubehör eines verwendeten Artikels fehlt unter den Projektartikeln.",
+        "cableLengthMissing": "Kabel mit Artikel nach Kabellänge, aber ohne Länge.",
+        "endPlateWithoutArticle": "Endplatte ohne eigenen und ohne vom Klemmentyp geerbten Artikel.",
+        "unusedProjectArticle": "Projektartikel ohne Zuordnung."
       }
     },
     "anchorKind": {
@@ -748,6 +772,11 @@
             "full": "Leiste und Klemme"
           }
         }
+      },
+      "articles": {
+        "title": "Artikel",
+        "variant": "Aktive Variante (leer = Grundausführung)",
+        "warnWithout": "Betriebsmittel ohne Artikel melden"
       }
     },
     "templates": {
@@ -1641,7 +1670,11 @@
     "kinds": {
       "terminalPlan": "Klemmenplan",
       "cablePlan": "Kabelplan",
-      "connectionList": "Verbindungsliste"
+      "connectionList": "Verbindungsliste",
+      "billOfMaterials": "Stückliste",
+      "deviceList": "Betriebsmittelliste",
+      "tableOfContents": "Inhaltsverzeichnis",
+      "coverSheet": "Deckblatt"
     },
     "filter": "Auswahl",
     "filterAll": "Alle",
@@ -2035,6 +2068,128 @@
     },
     "clipboard": {
       "conflict": "{{count}} eingefügte Artikel gibt es im Projekt schon mit anderen Daten (zuerst „{{name}}“); die Projektkopie wurde beibehalten."
+    }
+  },
+  "reportDefinitions": {
+    "windowTitle": "Berichte im Projekt",
+    "createDefaults": "Standardberichte anlegen",
+    "templates": "Vorlagen …",
+    "section": {
+      "front": "Vorn (vor den Schaltplanseiten)",
+      "back": "Hinten (nach den Schaltplanseiten)"
+    },
+    "empty": "Keine Berichte in diesem Abschnitt.",
+    "kind": "Art",
+    "title": "Titel",
+    "prefix": "Kürzel",
+    "template": "Vorlage",
+    "builtinTemplate": "Standardvorlage",
+    "moveUp": "Nach oben",
+    "moveDown": "Nach unten",
+    "switchSection": "In den anderen Abschnitt verschieben",
+    "delete": "Löschen",
+    "add": "Bericht hinzufügen",
+    "addButton": "Hinzufügen"
+  },
+  "reportTemplates": {
+    "windowTitle": "Berichtsvorlagen",
+    "kind": "Berichtsart",
+    "source": "Vorlage",
+    "builtin": "Standardvorlage (mitgeliefert)",
+    "import": "Aus Datei importieren …",
+    "export": "In Datei exportieren …",
+    "columnsTitle": "Spalten",
+    "visible": "Anzeigen",
+    "column": "Spalte",
+    "header": "Kopftext",
+    "width": "Breite (mm)",
+    "sortTitle": "Sortierung",
+    "asc": "aufsteigend",
+    "desc": "absteigend",
+    "remove": "Entfernen",
+    "addSort": "Sortierung hinzufügen …",
+    "groupTitle": "Gruppierung",
+    "groupDefault": "Gruppierung des Berichts",
+    "newPagePerGroup": "Neue Seite je Gruppe",
+    "includeAccessories": "Zubehör mitzählen",
+    "filterTitle": "Filter",
+    "addFilter": "Filter hinzufügen",
+    "sumsTitle": "Summen",
+    "preview": "Vorschau",
+    "previewUnavailable": "Keine Vorschau verfügbar.",
+    "saveTitle": "Speichern",
+    "name": "Name der Vorlage",
+    "description": "Beschreibung",
+    "saveAsProject": "Als Projektvorlage speichern",
+    "save": "Vorlage speichern",
+    "saveAsNew": "Als neue Vorlage speichern",
+    "delete": "Vorlage löschen",
+    "saved": "Vorlage gespeichert.",
+    "exported": "Vorlage exportiert.",
+    "imported": "Vorlage importiert.",
+    "importedWithWarnings": "Vorlage importiert ({{count}} Hinweise: unbekannte Angaben wurden entfernt).",
+    "errors": {
+      "name": "Der Name ist ungültig (1 bis 64 Zeichen, nicht mit Leerzeichen beginnen oder enden).",
+      "noColumns": "Mindestens eine Spalte muss angezeigt werden."
+    },
+    "operators": {
+      "equals": "ist gleich",
+      "notEquals": "ist ungleich",
+      "contains": "enthält",
+      "notContains": "enthält nicht",
+      "startsWith": "beginnt mit",
+      "isEmpty": "ist leer",
+      "isNotEmpty": "ist nicht leer",
+      "greaterThan": "größer als",
+      "lessThan": "kleiner als"
+    },
+    "grouping": {
+      "location": "Ort",
+      "function": "Funktion",
+      "manufacturer": "Hersteller",
+      "category": "Warengruppe"
+    }
+  },
+  "reportPages": {
+    "treeTitle": "Berichte",
+    "manage": "Verwalten …",
+    "treeEmpty": "Keine Berichte. „Standardberichte anlegen“ im Menü Berichte.",
+    "viewTitle": "Berichtsseite",
+    "readOnly": "Berechnete Seite, nur Ansicht",
+    "noPages": "Keine Seiten",
+    "exportUnavailable": "Es gibt keine Berichtsseiten zum Exportieren.",
+    "pdfTitle": "Berichte",
+    "exported": "Berichtsseiten als PDF exportiert."
+  },
+  "search": {
+    "title": "Suchen und Ersetzen",
+    "find": "Suchen nach",
+    "run": "Suchen",
+    "matchCase": "Groß-/Kleinschreibung",
+    "wholeWord": "Ganzes Wort",
+    "currentPage": "Nur aktuelle Seite",
+    "close": "Schließen",
+    "scopes": "Suchbereiche",
+    "replaceWith": "Ersetzen durch",
+    "replaceSelected": "Auswahl ersetzen",
+    "replaceAll": "Alle ersetzbaren ersetzen",
+    "count": "{{count}} Treffer",
+    "countTruncated": "Mehr als {{count}} Treffer (Anzeige begrenzt)",
+    "replaced": "{{count}} Treffer ersetzt.",
+    "select": "Treffer auswählen",
+    "invalidQuery": "Bitte einen Suchtext (höchstens 200 Zeichen) und mindestens einen Bereich angeben.",
+    "scope": {
+      "deviceDesignation": "Kennzeichen",
+      "deviceDescription": "Funktionstext",
+      "deviceProperty": "Eigenschaft",
+      "pageTitle": "Seitentitel",
+      "pageField": "Schriftfeldwert",
+      "text": "Text",
+      "wireNumber": "Leitungsnummer",
+      "stripEntry": "Klemme/Pin",
+      "cableCore": "Ader",
+      "article": "Artikel",
+      "projectProperty": "Projekteigenschaft"
     }
   }
 }

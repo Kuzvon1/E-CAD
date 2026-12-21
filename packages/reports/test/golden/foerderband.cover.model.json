@@ -1,0 +1,15 @@
+{
+  "kind": "coverSheet",
+  "fields": [
+    {
+      "label": "",
+      "value": "Förderband",
+      "emphasis": "title"
+    },
+    {
+      "label": "",
+      "value": "Beispielanlage",
+      "emphasis": "normal"
+    }
+  ]
+}

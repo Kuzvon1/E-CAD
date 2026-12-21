@@ -389,6 +389,46 @@ export function buildMenuTemplate(input: MenuInput): MenuItemConstructorOptions[
         click: command('manageCableTypes'),
       },
       { type: 'separator' },
+      // M6: Artikel (Fenster liefert T10)
+      {
+        id: 'tools.manageArticleLibrary',
+        label: t('menu.tools.manageArticleLibrary'),
+        enabled: active,
+        click: command('manageArticleLibrary'),
+      },
+      {
+        id: 'tools.importArticles',
+        label: t('menu.tools.importArticles'),
+        enabled: active,
+        click: command('importArticles'),
+      },
+      {
+        id: 'tools.manageProjectArticles',
+        label: t('menu.tools.manageProjectArticles'),
+        enabled: active,
+        click: command('manageProjectArticles'),
+      },
+      {
+        id: 'tools.assignArticles',
+        label: t('menu.tools.assignArticles'),
+        enabled: active,
+        click: command('assignArticles'),
+      },
+      {
+        id: 'tools.updateArticlesFromLibrary',
+        label: t('menu.tools.updateArticlesFromLibrary'),
+        enabled: active,
+        click: command('updateArticlesFromLibrary'),
+      },
+      { type: 'separator' },
+      {
+        id: 'tools.findReplace',
+        label: t('menu.tools.findReplace'),
+        accelerator: 'CmdOrCtrl+Shift+F',
+        enabled: active,
+        click: command('findReplace'),
+      },
+      { type: 'separator' },
       {
         id: 'tools.checkProject',
         label: t('menu.tools.checkProject'),
@@ -420,6 +460,31 @@ export function buildMenuTemplate(input: MenuInput): MenuItemConstructorOptions[
         label: t('menu.reports.exportCsv'),
         enabled: active,
         click: command('exportReportCsv'),
+      },
+      { type: 'separator' },
+      {
+        id: 'reports.manageDefinitions',
+        label: t('menu.reports.manageDefinitions'),
+        enabled: active,
+        click: command('manageReportDefinitions'),
+      },
+      {
+        id: 'reports.manageTemplates',
+        label: t('menu.reports.manageTemplates'),
+        enabled: active,
+        click: command('manageReportTemplates'),
+      },
+      {
+        id: 'reports.createDefaults',
+        label: t('menu.reports.createDefaults'),
+        enabled: active,
+        click: command('createDefaultReports'),
+      },
+      {
+        id: 'reports.exportPagesPdf',
+        label: t('menu.reports.exportPagesPdf'),
+        enabled: active,
+        click: command('exportReportPagesPdf'),
       },
     ],
   };

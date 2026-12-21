@@ -4,8 +4,15 @@ import {
   CsvDialectDefinitions,
   getOrderedPages,
   ReportExportLimits,
+  resolveArticleUsages,
 } from '@ecad/core';
 import type {
+  AnyReportKind,
+  ArticleReportBuildContext,
+  ArticleReportKind,
+  ProjectPageOrder,
+  ReportDefinition,
+  ReportTemplateBody,
   ConnectivityModel,
   CsvDialect,
   DocumentState,
@@ -18,6 +25,7 @@ import type {
   ReportKind,
   ReportModel,
   ReportPageLayout,
+  ReportPageSet,
   ReportPdfExportRequest,
   ReportSceneContext,
   ReportTable,
@@ -33,6 +41,12 @@ import {
   reportText,
 } from '@ecad/reports';
 import { reportModelBuilders, type ReportModelBuilders } from './reportModels';
+import {
+  builtinTemplate,
+  buildTemplateTable,
+  reportBackend,
+  type ReportBackend,
+} from './reportBackend';
 
 /**
  * Berichtspipeline im Renderer (ADR 0032/0033): Modell → Tabelle → Seiten → Display-Listen und daraus
@@ -46,6 +60,8 @@ export interface ReportInput {
   readonly language: Language;
   /** Übersetzer der Oberfläche für Vorlagen-Beschriftungen (`TemplateGraphic.labelKey`). */
   readonly translate: (key: string) => string;
+  /** M6 (optional): Seitenreihenfolge des Projekts inkl. Berichtsseiten (Blattnummern, Inhaltsverzeichnis). */
+  readonly pageOrder?: ProjectPageOrder | undefined;
 }
 
 export interface ReportOptions {
@@ -54,6 +70,54 @@ export interface ReportOptions {
   readonly deviceIds: readonly EntityId[] | null;
   readonly builders?: ReportModelBuilders;
   readonly metrics?: TextMetricsProvider;
+  /** M6: Berichtsfunktionen für Artikelberichte (Standard: Anbindung an `@ecad/reports`). */
+  readonly backend?: ReportBackend;
+  /** M6: Vorlage der Art (Standard: mitgelieferte Standardvorlage der Art). */
+  readonly template?: ReportTemplateBody;
+}
+
+export function isArticleKind(kind: ReportKind): kind is ArticleReportKind {
+  return (
+    kind === 'billOfMaterials' ||
+    kind === 'deviceList' ||
+    kind === 'tableOfContents' ||
+    kind === 'coverSheet'
+  );
+}
+
+/** Kontext der Artikelberichte (Verwendungen der aktiven Variante, Seitenreihenfolge, Projektdaten). */
+export function buildArticleContext(
+  input: ReportInput,
+  backend: ReportBackend,
+): ArticleReportBuildContext {
+  const base = createReportBuildContext(input.state, input.connectivity);
+  const variant = input.state.settings.articles.activeVariant;
+  const pageOrder: ProjectPageOrder = input.pageOrder ??
+    backend.buildProjectPageOrder?.(input.state, new Map()) ?? { entries: [] };
+  return {
+    ...base,
+    usages: resolveArticleUsages(input.state, variant === '' ? {} : { variant }),
+    pageOrder,
+    projectInfo: reportSceneContext(input).projectInfo,
+  };
+}
+
+const PreviewDefinitionId = 'report-window-preview';
+
+function previewDefinition(kind: AnyReportKind): ReportDefinition {
+  return {
+    id: PreviewDefinitionId,
+    reportKind: kind,
+    section: 'back',
+    sortIndex: 10,
+    title: '',
+    templateId: null,
+    filter: {},
+    pageFormat: null,
+    orientation: null,
+    frameTemplateId: null,
+    designationPrefix: '',
+  };
 }
 
 /** Dezimaltrennzeichen der Seitenansicht (Vorschau/PDF) nach Berichtssprache. */
@@ -76,8 +140,8 @@ export function buildReportModel(input: ReportInput, options: ReportOptions): Re
     case 'deviceList':
     case 'tableOfContents':
     case 'coverSheet':
-      // M6: T11 (Berichtsfenster für Artikelberichte)
-      throw new Error(`Berichtsart ${options.kind} noch nicht im Berichtsfenster (M6: T11)`);
+      // Artikelberichte laufen über `buildArticleTable` (Vorlage, Backend T5b), nicht über Modelle.
+      throw new Error(`Berichtsart ${options.kind} hat kein M5-Modell`);
   }
 }
 
@@ -85,7 +149,9 @@ export function buildReportModel(input: ReportInput, options: ReportOptions): Re
  * Übersetzer der Berichtsseite: `reportKinds.<kind>` (Schriftfeld `page.kind`) aus dem Berichtskatalog in
  * Berichtssprache, alles andere (Vorlagen-Beschriftungen) über die Oberfläche.
  */
-export function reportSceneContext(input: ReportInput): ReportSceneContext {
+export function reportSceneContext(
+  input: Pick<ReportInput, 'state' | 'projectInfo' | 'language' | 'translate'>,
+): ReportSceneContext {
   const projectInfo: ProjectInfo = input.projectInfo ?? {
     projectId: '',
     name: '',
@@ -125,6 +191,7 @@ function layout(input: ReportInput, table: ReportTable, metrics: TextMetricsProv
 /** Tabelle, Seitenmodell und Display-Listen für Vorschau und PDF. */
 export function buildReportPreview(input: ReportInput, options: ReportOptions): ReportPreview {
   const metrics = options.metrics ?? approximateTextMetrics;
+  if (isArticleKind(options.kind)) return buildArticlePreview(input, options, options.kind);
   const model = buildReportModel(input, options);
   const table = formatReportTable(model, {
     language: input.language,
@@ -134,6 +201,60 @@ export function buildReportPreview(input: ReportInput, options: ReportOptions): 
   const scene = reportSceneContext(input);
   return {
     kind: options.kind,
+    table,
+    layouts,
+    pages: layouts.map((page) => buildReportPageDisplayList(page, scene)),
+  };
+}
+
+function articleTemplate(input: ReportInput, options: ReportOptions): ReportTemplateBody {
+  return options.template ?? builtinTemplate(options.kind, input.language);
+}
+
+/** Tabelle (mit Vorlage) einer Berichtsart über den Seitensatz-Pfad; Deckblatt: `null`. */
+export function buildArticleTable(
+  input: ReportInput,
+  options: ReportOptions,
+  decimalSeparator: ',' | '.',
+): ReportTable | null {
+  const backend = options.backend ?? reportBackend;
+  if (!backend.isAvailable()) return null;
+  return buildTemplateTable(
+    previewDefinition(options.kind),
+    buildArticleContext(input, backend),
+    articleTemplate(input, options),
+    { language: input.language, decimalSeparator },
+  );
+}
+
+function buildArticlePreview(
+  input: ReportInput,
+  options: ReportOptions,
+  kind: ArticleReportKind,
+): ReportPreview {
+  const backend = options.backend ?? reportBackend;
+  const build = backend.buildReportPages;
+  if (!backend.isAvailable() || build === null) {
+    throw new Error(`Berichtsart ${kind} nicht verfügbar (Berichtsfunktionen fehlen)`);
+  }
+  const metrics = options.metrics ?? approximateTextMetrics;
+  const decimalSeparator = pageDecimalSeparator(input.language);
+  const table = buildArticleTable(input, options, decimalSeparator) ?? {
+    kind,
+    language: input.language,
+    title: reportText(input.language, `titles.${kind}`),
+    columns: [],
+    groups: [],
+  };
+  const layouts = build(previewDefinition(kind), {
+    build: buildArticleContext(input, backend),
+    layout: { state: input.state, settings: input.state.settings.reports, metrics },
+    language: input.language,
+    decimalSeparator,
+  });
+  const scene = reportSceneContext(input);
+  return {
+    kind,
     table,
     layouts,
     pages: layouts.map((page) => buildReportPageDisplayList(page, scene)),
@@ -199,11 +320,14 @@ export function buildCsvExportRequest(
   options: ReportOptions,
   dialect: CsvDialect,
 ): ReportCsvExportRequest {
-  const model = buildReportModel(input, options);
-  const table = formatReportTable(model, {
-    language: input.language,
-    decimalSeparator: CsvDialectDefinitions[dialect].decimalSeparator,
-  });
+  const decimalSeparator = CsvDialectDefinitions[dialect].decimalSeparator;
+  const table = isArticleKind(options.kind)
+    ? buildArticleTable(input, options, decimalSeparator)
+    : formatReportTable(buildReportModel(input, options), {
+        language: input.language,
+        decimalSeparator,
+      });
+  if (table === null) throw new Error(`Berichtsart ${options.kind} ohne Tabelle (CSV)`);
   return {
     table: reportTableToCsv(table),
     dialect,
@@ -274,4 +398,60 @@ export function buildSchematicPdfRequest(
     bookmarks,
     suggestedName: safeFileName(project === '' ? title : `${title}_${project}`),
   };
+}
+
+/**
+ * P2: alle Berichtsseiten des Projekts (Seitensatz) als PDF über denselben Kanal. Reihenfolge wie im
+ * Blattverzeichnis (vorn, hinten); je Bericht ein Lesezeichen auf der ersten Seite.
+ */
+export function buildReportPagesPdfRequest(
+  input: Pick<ReportInput, 'state' | 'projectInfo' | 'language' | 'translate'>,
+  set: ReportPageSet,
+  titleOf: (definitionId: EntityId) => string,
+  documentTitle: string,
+): ReportPdfExportRequest | null {
+  const scene = reportSceneContext(input);
+  const pages: PageDisplayList[] = [];
+  const bookmarks: PdfBookmark[] = [];
+  const seen = new Set<EntityId>();
+  for (const entry of set.order.entries) {
+    if (entry.ref.type !== 'report') continue;
+    const layout = set.pages.get(entry.ref.definitionId)?.[entry.ref.index - 1];
+    if (layout === undefined) continue;
+    if (!seen.has(entry.ref.definitionId)) {
+      seen.add(entry.ref.definitionId);
+      bookmarks.push({
+        title: titleOf(entry.ref.definitionId).slice(0, 500),
+        pageIndex: pages.length,
+      });
+    }
+    pages.push(buildReportPageDisplayList(layout, scene));
+  }
+  if (pages.length === 0) return null;
+  const project = input.projectInfo?.name.trim() ?? '';
+  return {
+    pages,
+    title: (project === '' ? documentTitle : `${documentTitle} – ${project}`).slice(
+      0,
+      ReportExportLimits.titleMaxLength,
+    ),
+    bookmarks,
+    suggestedName: safeFileName(project === '' ? documentTitle : `${documentTitle}_${project}`),
+  };
+}
+
+/**
+ * Vorschau des Vorlagen-Editors: Tabelle der Art der Vorlage mit der Entwurfsvorlage. M5-Arten über ihre
+ * Modelle (alle Leisten/Kabel), Artikelarten über die Anbindung an die Berichtsfunktionen.
+ */
+export function buildTemplatePreviewTable(
+  input: ReportInput,
+  template: ReportTemplateBody,
+): ReportTable | null {
+  const kind: ReportKind = template.reportKind;
+  return buildArticleTable(
+    input,
+    { kind, deviceIds: null, template },
+    pageDecimalSeparator(input.language),
+  );
 }

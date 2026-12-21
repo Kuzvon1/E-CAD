@@ -24,9 +24,9 @@
       {"kind":"data","cells":["1","12,5","m","KAB","K-10","Motorleitung 4G1,5","Motorleitung","1,85","23,13","-W1"],"values":[1,12500,"m","KAB","K-10","Motorleitung 4G1,5","Motorleitung",{"amount":18500,"currency":"EUR"},{"amount":231250,"currency":"EUR"},"-W1"]},
       {"kind":"data","cells":["2","4","Stk","BWS","U-3","Netzteil","Netzteil 24 V","5,00","20,00","-G1"],"values":[2,4000,"Stk","BWS","U-3","Netzteil","Netzteil 24 V",{"amount":50000,"currency":"USD"},{"amount":200000,"currency":"USD"},"-G1"]},
       {"kind":"data","cells":["3","1","Stk","","X-1","Kleinteil","Kleinteil ohne Preis","","","-X9"],"values":[3,1000,"Stk","","X-1","Kleinteil","Kleinteil ohne Preis",null,null,"-X9"]},
+      {"kind":"warning","cells":["Kabellänge fehlt (-W3)","","","","","","","","",""]},
       {"kind":"sum","cells":["Summe EUR","","","","","","","","23,13",""],"values":["Summe EUR",null,null,null,null,null,null,null,{"amount":231250,"currency":"EUR"},null]},
       {"kind":"sum","cells":["Summe USD","","","","","","","","20,00",""],"values":["Summe USD",null,null,null,null,null,null,null,{"amount":200000,"currency":"USD"},null]},
-      {"kind":"warning","cells":["Kabellänge fehlt (-W3)","","","","","","","","",""]},
       {"kind":"sum","cells":["Gesamt EUR","","","","","","","","58,12",""],"values":["Gesamt EUR",null,null,null,null,null,null,null,{"amount":581150,"currency":"EUR"},null]},
       {"kind":"sum","cells":["Gesamt USD","","","","","","","","20,00",""],"values":["Gesamt USD",null,null,null,null,null,null,null,{"amount":200000,"currency":"USD"},null]}
     ] }

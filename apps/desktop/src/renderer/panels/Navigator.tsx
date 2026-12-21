@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { buildPageTree, type PageTreeNode } from '@ecad/core';
 import type { DocumentState, EntityId } from '@ecad/core/contracts';
@@ -17,6 +17,8 @@ export interface NavigatorProps {
   readonly onEdit: (selection: NavSelection) => void;
   readonly onDuplicate: (pageId: EntityId) => void;
   readonly onDelete: (selection: NavSelection) => void;
+  /** M6: Bereich „Berichte“ unter dem Seitenbaum. */
+  readonly reports?: ReactNode;
 }
 
 /** Seitenbaum (Navigator): Struktur =/+ und Seiten, abgeleitet aus dem Modell. */
@@ -160,6 +162,7 @@ export function Navigator(props: NavigatorProps) {
           <ul className="root">{tree.roots.map((node) => renderNode(node, 0))}</ul>
         )}
       </div>
+      {props.reports}
     </aside>
   );
 }
