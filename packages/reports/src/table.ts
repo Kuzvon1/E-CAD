@@ -1,6 +1,7 @@
 import { type ArticleReportColumnKeys, ReportColumnKeys } from '@ecad/core';
 import type {
   AnyReportKind,
+  ArticleReportKind,
   CablePlanCable,
   CablePlanModel,
   CablePlanRow,
@@ -34,7 +35,7 @@ import { groupStructureOf } from './structure';
 import { reportColumnKeysOf } from './templateTypes';
 
 /** Die drei M5-Berichtsarten (die M6-Arten stehen in `ArticleReportColumnDefaults`). */
-type M5ReportKind = 'terminalPlan' | 'cablePlan' | 'connectionList';
+type M5ReportKind = Exclude<ReportKind, ArticleReportKind>;
 
 /**
  * Spaltenvorgaben je Bericht: Ausrichtung und Breite (1/100 mm). Die Breiten ohne Gruppenspalte ergeben

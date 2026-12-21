@@ -6,7 +6,6 @@ import {
   DefaultArticleSettings,
   type ArticleSettings,
 } from '../contracts/articles';
-import { ArticleReportColumnKeys } from '../contracts/articleModel';
 import { ArticleReportKinds } from '../contracts/bom';
 import { DeviceLimits } from '../contracts/device';
 import { PageFormatIds, PageOrientations } from '../contracts/document';
@@ -63,11 +62,9 @@ export const KnownReportKinds: readonly string[] = [
   ...new Set<string>([...ReportKinds, ...ArticleReportKinds]),
 ];
 
-/** Spaltenschlüssel je Berichtsart (M5 `ReportColumnKeys` + M6 `ArticleReportColumnKeys`). */
+/** Spaltenschlüssel je Berichtsart (M5 + M6, `ReportColumnKeys`). */
 export function reportColumnKeysOf(kind: string): readonly string[] | undefined {
-  const m5 = (ReportColumnKeys as Readonly<Record<string, readonly string[]>>)[kind];
-  if (m5 !== undefined) return m5;
-  return (ArticleReportColumnKeys as Readonly<Record<string, readonly string[]>>)[kind];
+  return (ReportColumnKeys as Readonly<Record<string, readonly string[]>>)[kind];
 }
 
 // --- Artikel -------------------------------------------------------------------------------------

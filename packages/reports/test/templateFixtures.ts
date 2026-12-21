@@ -1,9 +1,9 @@
 import type { ReportCellValue } from '@ecad/core';
 import { formatMoney, formatScaledBig, reportColumns } from '../src/index';
-import type { TemplateGroup, TemplateRow, TemplateTable } from '../src/index';
+import type { ReportGroup, ReportRow, ReportTable } from '@ecad/core';
 
 /**
- * Synthetische Stückliste als `TemplateTable` (Phase a ohne Modellbildung): Mengen in 1/1000, Preise in
+ * Synthetische Stückliste als `ReportTable` (Phase a ohne Modellbildung): Mengen in 1/1000, Preise in
  * 1/10 000. Zwei Gruppen mit gemischten Währungen, einer Zeile ohne Preis und einer Warnzeile.
  */
 interface BomSpec {
@@ -19,7 +19,7 @@ interface BomSpec {
   readonly devices: string;
 }
 
-function bomRow(position: number, s: BomSpec): TemplateRow {
+function bomRow(position: number, s: BomSpec): ReportRow {
   const sep = ',';
   const money = (v: number | null): string => (v === null ? '' : formatMoney(v, sep));
   const cells = [
@@ -55,8 +55,8 @@ function bomRow(position: number, s: BomSpec): TemplateRow {
   return { kind: 'data', cells, values };
 }
 
-export function syntheticBomTable(): TemplateTable {
-  const groupM1: TemplateGroup = {
+export function syntheticBomTable(): ReportTable {
+  const groupM1: ReportGroup = {
     key: '+M1',
     title: '+M1',
     rows: [
@@ -86,7 +86,7 @@ export function syntheticBomTable(): TemplateTable {
       }),
     ],
   };
-  const groupS1: TemplateGroup = {
+  const groupS1: ReportGroup = {
     key: '+S1',
     title: '+S1',
     rows: [

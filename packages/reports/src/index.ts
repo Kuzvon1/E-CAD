@@ -55,10 +55,6 @@ export {
 export { validateReportTemplateFile } from './templateFile';
 export {
   reportColumnKeysOf,
-  type TemplateGroup,
-  type TemplateRow,
-  type TemplateRowKind,
-  type TemplateTable,
 } from './templateTypes';
 export { layoutTemplateTable, type LayoutTableOptions } from './layout';
 export { formatMoney, formatScaledBig } from './format';

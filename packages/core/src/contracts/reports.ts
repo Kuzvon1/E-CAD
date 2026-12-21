@@ -1,3 +1,5 @@
+import { ArticleReportColumnKeys, ArticleReportRowKinds } from './articleModel';
+import { ArticleReportKinds } from './bom';
 import type { StripAccessoryKind, StripEntryKind, StripKind } from './terminals';
 import type { CableCoreRole } from './cables';
 import type { DocumentState } from './commands';
@@ -38,7 +40,12 @@ import type { CrossSection, WireColor } from './wiring';
  * (`ReportTextCatalog`), damit Golden-Tests ohne die App laufen.
  */
 
-export const ReportKinds = ['terminalPlan', 'cablePlan', 'connectionList'] as const;
+export const ReportKinds = [
+  'terminalPlan',
+  'cablePlan',
+  'connectionList',
+  ...ArticleReportKinds,
+] as const;
 export type ReportKind = (typeof ReportKinds)[number];
 
 /** Warnzeile: Leere/fehlerhafte Daten erscheinen sichtbar im Bericht, nie als stille Lücke. */
@@ -245,6 +252,7 @@ export const ReportColumnKeys = {
     'fromPath',
     'toPath',
   ],
+  ...ArticleReportColumnKeys,
 } as const satisfies Readonly<Record<ReportKind, readonly string[]>>;
 
 export interface ReportColumn {
@@ -256,7 +264,7 @@ export interface ReportColumn {
   readonly width: Coord;
 }
 
-export const ReportRowKinds = ['data', 'accessory', 'warning'] as const;
+export const ReportRowKinds = ['data', 'accessory', 'warning', ...ArticleReportRowKinds] as const;
 export type ReportRowKind = (typeof ReportRowKinds)[number];
 
 export interface ReportRow {
