@@ -9,6 +9,8 @@ import type {
 } from './document';
 import type { DeviceModelEntityTypeMap } from './deviceModel';
 import type { WireModelEntityTypeMap } from './wireModel';
+import type { ArticleEntityTypeMap } from './articleModel';
+import { ArticleEntityKinds } from './articleModel';
 import type { TerminalCableEntityTypeMap } from './terminalCableModel';
 import { TerminalCableEntityKinds } from './terminalCableModel';
 import type { TitleBlockTemplate } from './titleBlock';
@@ -30,7 +32,11 @@ import type { TitleBlockTemplate } from './titleBlock';
  */
 
 export interface EntityTypeMap
-  extends DeviceModelEntityTypeMap, WireModelEntityTypeMap, TerminalCableEntityTypeMap {
+  extends
+    DeviceModelEntityTypeMap,
+    WireModelEntityTypeMap,
+    TerminalCableEntityTypeMap,
+    ArticleEntityTypeMap {
   settings: ProjectSettings;
   property: ProjectProperty;
   structureNode: StructureNode;
@@ -54,6 +60,7 @@ export const EntityKinds = [
   'projectSymbol',
   'potential',
   ...TerminalCableEntityKinds,
+  ...ArticleEntityKinds,
 ] as const satisfies readonly EntityKind[];
 
 /** Änderung einer Entität. Für `settings` ist `id` = `ProjectSettingsId`, für `property` der Schlüssel. */

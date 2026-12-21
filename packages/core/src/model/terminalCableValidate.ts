@@ -281,7 +281,7 @@ function isRecord(v: unknown): v is Readonly<Record<string, unknown>> {
  * Ladetolerante Normalisierung einer Einstellungsgruppe: fehlende/ungültige Felder → Standard,
  * unbekannte Felder entfallen; jede Abweichung als Warnung (`<pfad>: missing|invalid|unknownField`).
  */
-function normalizeGroup<T extends object>(
+export function normalizeGroup<T extends object>(
   value: unknown,
   field: string,
   defaults: T,
@@ -315,7 +315,7 @@ function normalizeGroup<T extends object>(
   return { value: out as T, warnings };
 }
 
-const isOneOf =
+export const isOneOf =
   (allowed: readonly string[]) =>
   (v: unknown): boolean =>
     typeof v === 'string' && allowed.includes(v);

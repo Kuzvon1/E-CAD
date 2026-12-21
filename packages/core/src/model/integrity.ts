@@ -37,6 +37,14 @@ import { checkPotential } from './wiringValidate';
 import { checkWireReferences } from './wiringReferences';
 import { wireTargets } from './wiringIndex';
 import type { TerminalCableIndex } from './terminalCableIndex';
+import type { ArticleIndex } from './articleIndex';
+import { checkAllArticles } from './articleReferences';
+import {
+  checkArticle,
+  checkArticleAssignment,
+  checkReportDefinition,
+  checkReportTemplate,
+} from './articleValidate';
 import { checkAllTerminalCable } from './terminalCableReferences';
 import {
   checkCable,
@@ -88,6 +96,7 @@ export function checkSnapshotIntegrity(
   parts: StateParts,
   snapshot: DocumentSnapshot,
   terminalIndex: TerminalCableIndex,
+  articleIndex: ArticleIndex,
 ): EcadResult<void> {
   try {
     checkSettings(parts.settings);
@@ -248,6 +257,12 @@ export function checkSnapshotIntegrity(
     for (const c of parts.cables.values()) checkCable(c);
     for (const c of parts.cableCores.values()) checkCableCore(c);
     checkAllTerminalCable(parts, terminalIndex);
+    // Artikel, Zuordnungen, Berichtsvorlagen und -definitionen (M6)
+    for (const a of parts.articles.values()) checkArticle(a);
+    for (const a of parts.articleAssignments.values()) checkArticleAssignment(a);
+    for (const t of parts.reportTemplates.values()) checkReportTemplate(t);
+    for (const d of parts.reportDefinitions.values()) checkReportDefinition(d);
+    checkAllArticles(parts, articleIndex);
     return ok(undefined);
   } catch (e) {
     if (e instanceof ValidationFailure) return err(invalidChange(e.reason, e.field));

@@ -8,6 +8,7 @@ import {
 } from '../contracts/crossReference';
 import type { ProjectSettings } from '../contracts/document';
 import { asRec, bool, checkKeys, int, oneOf } from './primitives';
+import { normalizeArticleSettings } from './articleValidate';
 import { normalizeReportSettings, normalizeTerminalSettings } from './terminalCableValidate';
 
 /**
@@ -128,7 +129,7 @@ export function normalizeCrossReferenceSettings(
 
 /**
  * Ladetolerante Normalisierung der gelesenen Projekteinstellungen: die Gruppen `crossReferences` (M4),
- * `terminals` und `reports` (M5, ADR 0031) werden ergänzt bzw. bereinigt, alles andere bleibt
+ * `terminals` und `reports` (M5, ADR 0031) sowie `articles` (M6, ADR 0038) werden ergänzt bzw. bereinigt, alles andere bleibt
  * unverändert (und wird danach streng geprüft). Kein Objekt → unverändert zurück (die strenge Prüfung
  * meldet den Fehler).
  */
@@ -137,7 +138,8 @@ export function normalizeLoadedSettings(raw: unknown): NormalizedSettings<Projec
   const x = normalizeCrossReferenceSettings(raw['crossReferences'], 'settings.crossReferences');
   const t = normalizeTerminalSettings(raw['terminals'], 'settings.terminals');
   const r = normalizeReportSettings(raw['reports'], 'settings.reports');
-  const warnings = [...x.warnings, ...t.warnings, ...r.warnings];
+  const a = normalizeArticleSettings(raw['articles'], 'settings.articles');
+  const warnings = [...x.warnings, ...t.warnings, ...r.warnings, ...a.warnings];
   if (warnings.length === 0) return { value: raw as unknown as ProjectSettings, warnings: [] };
   return {
     value: {
@@ -147,6 +149,8 @@ export function normalizeLoadedSettings(raw: unknown): NormalizedSettings<Projec
       terminals:
         t.warnings.length === 0 ? (raw['terminals'] as ProjectSettings['terminals']) : t.value,
       reports: r.warnings.length === 0 ? (raw['reports'] as ProjectSettings['reports']) : r.value,
+      articles:
+        a.warnings.length === 0 ? (raw['articles'] as ProjectSettings['articles']) : a.value,
     },
     warnings,
   };

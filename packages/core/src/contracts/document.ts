@@ -24,6 +24,9 @@ import type { ReportSettings } from './reports';
 import { DefaultReportSettings } from './reports';
 import type { TerminalSettings } from './terminals';
 import { DefaultTerminalSettings } from './terminals';
+import type { ArticleSettings } from './articles';
+import { DefaultArticleSettings } from './articles';
+import type { ArticleSnapshotExtension } from './articleModel';
 import type { TerminalCableSnapshotExtension } from './terminalCableModel';
 import {
   TerminalCableBuiltinLayerIds,
@@ -423,6 +426,8 @@ export interface ProjectSettings {
   readonly terminals: TerminalSettings;
   /** Berichte (Format, Vorlage), ab M5 (Migration 6). */
   readonly reports: ReportSettings;
+  /** Artikel (aktive Variante, Warnungen), ab M6 (Migration 7). */
+  readonly articles: ArticleSettings;
 }
 
 /** ID des Einstellungs-Singletons im ChangeSet. */
@@ -440,6 +445,7 @@ export const DefaultProjectSettings: ProjectSettings = {
   crossReferences: DefaultCrossReferenceSettings,
   terminals: DefaultTerminalSettings,
   reports: DefaultReportSettings,
+  articles: DefaultArticleSettings,
 };
 
 /** Rasterweiten, die die UI anbietet (1/100 mm). Andere Werte 10..5000 sind gültig. */
@@ -481,7 +487,11 @@ export interface ProjectProperty {
  * Arrays sind nach ID sortiert, damit Schnappschüsse deterministisch vergleichbar sind.
  */
 export interface DocumentSnapshot
-  extends DeviceModelSnapshotExtension, WireModelSnapshotExtension, TerminalCableSnapshotExtension {
+  extends
+    DeviceModelSnapshotExtension,
+    WireModelSnapshotExtension,
+    TerminalCableSnapshotExtension,
+    ArticleSnapshotExtension {
   /** Sitzung, aus der der Schnappschuss stammt. */
   readonly sessionId: string;
   /** Revision der Sitzung (zählt angewendete ChangeSets, beginnt bei 0 je Sitzung). */

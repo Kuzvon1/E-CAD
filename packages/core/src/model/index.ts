@@ -16,3 +16,6 @@ export * from './crossReferenceSettings';
 export * from './terminalCableIndex';
 export * from './terminalCableReferences';
 export * from './terminalCableValidate';
+export * from './articleIndex';
+export * from './articleReferences';
+export * from './articleValidate';

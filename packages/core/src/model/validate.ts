@@ -67,6 +67,7 @@ import {
   checkWireSettings,
 } from './wiringValidate';
 import { checkCrossReferenceSettings } from './crossReferenceSettings';
+import { checkArticleSettings } from './articleValidate';
 import {
   checkCableDefinitionFields,
   checkReportSettings,
@@ -114,6 +115,7 @@ export function checkSettings(value: unknown, field = 'settings'): void {
       'crossReferences',
       'terminals',
       'reports',
+      'articles',
     ],
     field,
   );
@@ -133,6 +135,7 @@ export function checkSettings(value: unknown, field = 'settings'): void {
   checkCrossReferenceSettings(r['crossReferences'], `${field}.crossReferences`);
   checkTerminalSettings(r['terminals'], `${field}.terminals`);
   checkReportSettings(r['reports'], `${field}.reports`);
+  checkArticleSettings(r['articles'], `${field}.articles`);
 }
 
 /** Kennzeichen-Einstellungen (`ProjectSettings.designation`, ab Migration 3). */

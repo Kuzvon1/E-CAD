@@ -493,6 +493,10 @@ function snapshotParts(state: DocumentState): Omit<DocumentSnapshot, 'sessionId'
     cableTypes: [...state.cableTypes.values()],
     cables: [...state.cables.values()],
     cableCores: [...state.cableCores.values()],
+    articles: [...state.articles.values()],
+    articleAssignments: [...state.articleAssignments.values()],
+    reportTemplates: [...state.reportTemplates.values()],
+    reportDefinitions: [...state.reportDefinitions.values()],
   };
 }
 

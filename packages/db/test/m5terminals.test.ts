@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
+  DefaultArticleSettings,
   DefaultReportSettings,
   DefaultTerminalSettings,
   canonicalJson,
@@ -35,6 +36,13 @@ beforeEach(async () => {
 afterEach(async () => {
   await removeDir(root);
 });
+
+const emptyArticleArrays = {
+  articles: [],
+  articleAssignments: [],
+  reportTemplates: [],
+  reportDefinitions: [],
+} as const;
 
 function normalized(snapshot: DocumentSnapshot): string {
   return canonicalJson({ ...snapshot, sessionId: '', revision: 0 });
@@ -110,7 +118,7 @@ describe('Schema v6 (M5, ADR 0031)', () => {
     const r = await createProjectStore(storeOptions(root)).createNew({ name: 'Neu' });
     if (!r.ok) throw new Error('createNew');
     const snap = await loaded(r.value);
-    expect(r.value.getSchemaVersion()).toBe(6);
+    expect(r.value.getSchemaVersion()).toBe(7);
     expect(snap.layers).toHaveLength(12);
     expect(snap.layers.find((l) => l.builtinKey === 'cables')).toMatchObject({
       id: '00000000-0000-4000-8000-000000000112',
@@ -139,12 +147,30 @@ describe('Schema v6 (M5, ADR 0031)', () => {
     await copyFile(v6Fixture, path);
     const original = await readFile(path);
     const { session, migration } = await open(path);
-    expect(migration).toBeNull();
+    // Migration 7 ist additiv: nur leere Artikeltabellen und settings.articles kommen hinzu
+    expect(migration).toMatchObject({ fromVersion: 6, toVersion: 7 });
     const expected = JSON.parse(
       await readFile(join(fixtures, 'schema-v6.snapshot.json'), 'utf8'),
     ) as DocumentSnapshot;
-    expect(normalized(await loaded(session))).toBe(normalized(expected));
-    expect(normalized(expected)).toBe(normalized(buildGoldenTerminalCableDocument()));
+    const actual = await loaded(session);
+    expect(actual.settings.articles).toEqual(DefaultArticleSettings);
+    expect(
+      normalized({
+        ...actual,
+        settings: expected.settings,
+        articles: [],
+        articleAssignments: [],
+        reportTemplates: [],
+        reportDefinitions: [],
+      }),
+    ).toBe(normalized({ ...expected, ...emptyArticleArrays }));
+    expect(
+      normalized({
+        ...expected,
+        ...emptyArticleArrays,
+        settings: { ...expected.settings, articles: DefaultArticleSettings },
+      }),
+    ).toBe(normalized(buildGoldenTerminalCableDocument()));
     expect(inspectDb(v6Fixture).userVersion).toBe(6);
     await session.close();
     expect(await readFile(path)).toEqual(original);
@@ -221,16 +247,16 @@ describe('Schema v6 (M5, ADR 0031)', () => {
     const p5 = join(root, 'v5.ecad');
     await copyFile(v5Fixture, p5);
     const r5 = await open(p5);
-    expect(r5.migration).toMatchObject({ fromVersion: 5, toVersion: 6 });
+    expect(r5.migration).toMatchObject({ fromVersion: 5, toVersion: 7 });
     expect((await loaded(r5.session)).layers).toHaveLength(12);
     await r5.session.close();
     const p1 = join(root, 'v1.ecad');
     await copyFile(v1Fixture, p1);
     const r1 = await open(p1);
-    expect(r1.migration).toMatchObject({ fromVersion: 1, toVersion: 6 });
+    expect(r1.migration).toMatchObject({ fromVersion: 1, toVersion: 7 });
     expect(
       (r1.migration as unknown as { applied: { version: number }[] }).applied.map((m) => m.version),
-    ).toEqual([2, 3, 4, 5, 6]);
+    ).toEqual([2, 3, 4, 5, 6, 7]);
     const s1 = await loaded(r1.session);
     expect(s1.settings.terminals).toEqual(DefaultTerminalSettings);
     await r1.session.close();

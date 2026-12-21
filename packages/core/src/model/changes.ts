@@ -29,7 +29,8 @@ import {
 } from './state';
 import { updateWiringIndex } from './wiringIndex';
 import { updateTerminalCableIndex } from './terminalCableIndex';
-import { getTerminalCableIndex } from './state';
+import { getArticleIndex, getTerminalCableIndex } from './state';
+import { updateArticleIndex } from './articleIndex';
 
 /** Kehrt ein ChangeSet um: Vorher/Nachher tauschen, Reihenfolge umkehren. */
 export function invertChangeSet(cs: ChangeSet): ChangeSet {
@@ -131,7 +132,7 @@ export function applyChangeSet(state: DocumentState, cs: ChangeSet): EcadResult<
   let projectSymbols: Map<EntityId, ProjectSymbol> | null = null;
   let potentials: Map<EntityId, PotentialDefinition> | null = null;
   let layerOrderChanged = false;
-  /** M5-Entitäten: generisch (gleiche Form Map<ID, Entität>), copy-on-write. */
+  /** M5-/M6-Entitäten: generisch (gleiche Form Map<ID, Entität>), copy-on-write. */
   const TerminalCableStateKeys = {
     terminalType: 'terminalTypes',
     terminalStrip: 'terminalStrips',
@@ -140,6 +141,10 @@ export function applyChangeSet(state: DocumentState, cs: ChangeSet): EcadResult<
     cableType: 'cableTypes',
     cable: 'cables',
     cableCore: 'cableCores',
+    article: 'articles',
+    articleAssignment: 'articleAssignments',
+    reportTemplate: 'reportTemplates',
+    reportDefinition: 'reportDefinitions',
   } as const;
   type TerminalCableKind = keyof typeof TerminalCableStateKeys;
   const terminalMaps: Partial<Record<TerminalCableKind, Map<EntityId, unknown>>> = {};
@@ -219,6 +224,8 @@ export function applyChangeSet(state: DocumentState, cs: ChangeSet): EcadResult<
       state[TerminalCableStateKeys[kind]]) as DocumentState[(typeof TerminalCableStateKeys)[K]];
   const stripEntries = terminalPart('stripEntry');
   const cableCores = terminalPart('cableCore');
+  const articleAssignments = terminalPart('articleAssignment');
+  const reportDefinitions = terminalPart('reportDefinition');
 
   const newLayers = layers ?? state.layers;
   const newObjects = objects ?? state.pageObjects;
@@ -249,6 +256,10 @@ export function applyChangeSet(state: DocumentState, cs: ChangeSet): EcadResult<
         cableTypes: terminalPart('cableType'),
         cables: terminalPart('cable'),
         cableCores,
+        articles: terminalPart('article'),
+        articleAssignments,
+        reportTemplates: terminalPart('reportTemplate'),
+        reportDefinitions,
       },
       index,
       updateModelIndex(getModelIndex(state), cs.changes),
@@ -256,6 +267,10 @@ export function applyChangeSet(state: DocumentState, cs: ChangeSet): EcadResult<
       updateTerminalCableIndex(getTerminalCableIndex(state), cs.changes, {
         stripEntries,
         cableCores,
+      }),
+      updateArticleIndex(getArticleIndex(state), cs.changes, {
+        articleAssignments,
+        reportDefinitions,
       }),
     ),
   );
