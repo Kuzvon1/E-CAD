@@ -4,6 +4,7 @@ import type {
   EntityId,
   Language,
   ProjectInfo,
+  ProjectPageOrder,
   ReportKind,
   Unsubscribe,
 } from '@ecad/core/contracts';
@@ -21,6 +22,8 @@ export interface ReportContext {
   readonly projectInfo: ProjectInfo | null;
   readonly language: Language;
   readonly translate: (key: string) => string;
+  /** M6: Seitenreihenfolge samt Berichtsseiten (Blattnummern, Inhaltsverzeichnis). */
+  readonly pageOrder?: ProjectPageOrder | undefined;
 }
 
 export interface ReportSessionSnapshot {

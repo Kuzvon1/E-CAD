@@ -12,6 +12,7 @@ import {
   PageFormatIds,
   PageOrientations,
   PropertyLimits,
+  type ArticleSettings,
   type DesignationStyle,
   type DocumentState,
   type EcadError,
@@ -33,6 +34,8 @@ export interface ProjectDialogResult {
   readonly description: string;
   readonly properties: Readonly<Record<string, string>>;
   readonly settings: Partial<ProjectSettings>;
+  /** M6: Projekteinstellung „Artikel“ (Variante); wird über `setArticleSettings` gesetzt. */
+  readonly articles?: ArticleSettings;
 }
 
 export interface ProjectDialogProps {
@@ -64,12 +67,22 @@ export function ProjectDialog({ state, info, onClose, onSubmit, describe }: Proj
   const [crossReferences, setCrossReferences] = useState(() =>
     draftOf(state.settings.crossReferences),
   );
+  const [articles, setArticles] = useState<ArticleSettings>(state.settings.articles);
   const [customKey, setCustomKey] = useState('');
   const [customValue, setCustomValue] = useState('');
   const [error, setError] = useState<string | null>(null);
 
   const templates = useMemo(
     () => [...state.titleBlockTemplates.values()].sort((a, b) => a.name.localeCompare(b.name)),
+    [state],
+  );
+  const variants = useMemo(
+    () =>
+      [
+        ...new Set(
+          [...state.articleAssignments.values()].map((a) => a.variant).filter((v) => v !== ''),
+        ),
+      ].sort(),
     [state],
   );
   const customKeys = Object.keys(properties).filter(
@@ -120,6 +133,7 @@ export function ProjectDialog({ state, info, onClose, onSubmit, describe }: Proj
         crossReferences: xref,
         terminals,
       },
+      articles,
     });
     if (failure !== null) setError(describe(failure));
   };
@@ -264,6 +278,36 @@ export function ProjectDialog({ state, info, onClose, onSubmit, describe }: Proj
       />
       <CrossReferenceSettingsFieldset value={crossReferences} onChange={setCrossReferences} />
       <TerminalSettingsFieldset value={terminals} onChange={setTerminals} />
+      <fieldset data-testid="project-articles">
+        <legend>{t('dialogs.project.articles.title')}</legend>
+        <Field label={t('dialogs.project.articles.variant')}>
+          <input
+            data-testid="project-article-variant"
+            list="article-variants"
+            value={articles.activeVariant}
+            maxLength={32}
+            onChange={(e) => {
+              setArticles({ ...articles, activeVariant: e.target.value });
+            }}
+          />
+          <datalist id="article-variants">
+            {variants.map((v) => (
+              <option key={v} value={v} />
+            ))}
+          </datalist>
+        </Field>
+        <label className="radio-row">
+          <input
+            type="checkbox"
+            data-testid="project-article-warn"
+            checked={articles.warnDevicesWithoutArticle}
+            onChange={(e) => {
+              setArticles({ ...articles, warnDevicesWithoutArticle: e.target.checked });
+            }}
+          />
+          {t('dialogs.project.articles.warnWithout')}
+        </label>
+      </fieldset>
       <fieldset>
         <legend>{t('dialogs.project.settings')}</legend>
         <div className="grid2">

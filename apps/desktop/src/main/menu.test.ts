@@ -1,5 +1,9 @@
 /* eslint-disable @typescript-eslint/unbound-method -- vi.fn()-Mocks */
-import { SupportedLanguages, TerminalCableMenuCommands } from '@ecad/core/contracts';
+import {
+  ArticleMenuCommands,
+  SupportedLanguages,
+  TerminalCableMenuCommands,
+} from '@ecad/core/contracts';
 import { describe, expect, it, vi } from 'vitest';
 import { createMainI18n } from './i18n/mainI18n';
 import { buildMenuTemplate, type MenuActions } from './menu';
@@ -366,5 +370,46 @@ describe('buildMenuTemplate', () => {
     }
     const noProject = buildMenuTemplate({ ...base, hasProject: false });
     for (const [id] of ids) expect(find(noProject, id)?.enabled, id).toBe(false);
+  });
+
+  it('M6: Artikel-, Berichts- und Suchbefehle sind im Menü und lösen den Editorbefehl aus', () => {
+    const i18n = createMainI18n('de');
+    const act = actions();
+    const tpl = buildMenuTemplate({
+      t: i18n.t,
+      language: 'de',
+      hasProject: true,
+      actions: act,
+      isDev: false,
+      platform: 'win32',
+      editorState: {
+        canUndo: false,
+        canRedo: false,
+        undoLabelKey: null,
+        redoLabelKey: null,
+        hasSelection: false,
+        gridVisible: true,
+        snapEnabled: true,
+      },
+    });
+    const ids = [
+      ['tools.manageArticleLibrary', 'manageArticleLibrary'],
+      ['tools.importArticles', 'importArticles'],
+      ['tools.manageProjectArticles', 'manageProjectArticles'],
+      ['tools.assignArticles', 'assignArticles'],
+      ['tools.updateArticlesFromLibrary', 'updateArticlesFromLibrary'],
+      ['tools.findReplace', 'findReplace'],
+      ['reports.manageDefinitions', 'manageReportDefinitions'],
+      ['reports.manageTemplates', 'manageReportTemplates'],
+      ['reports.createDefaults', 'createDefaultReports'],
+      ['reports.exportPagesPdf', 'exportReportPagesPdf'],
+    ] as const;
+    expect(ids.map(([, c]) => c).sort()).toEqual([...ArticleMenuCommands].sort());
+    for (const [id, command] of ids) {
+      expect(find(tpl, id)?.label, id).not.toBe('');
+      find(tpl, id)?.click?.();
+      expect(act.editorCommand).toHaveBeenLastCalledWith(command);
+    }
+    expect(find(tpl, 'tools.findReplace')?.accelerator).toBe('CmdOrCtrl+Shift+F');
   });
 });

@@ -77,3 +77,98 @@
 .report-window-status {
   margin: 0;
 }
+
+/* M6 T11: Berichte im Seitenbaum, Definitionsfenster, Vorlagen-Editor, Suchen/Ersetzen */
+.report-tree {
+  border-top: 1px solid #d5dbe1;
+  padding: 4px 0;
+}
+.report-tree-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 8px;
+}
+.report-tree-header h3 {
+  margin: 0;
+  font-size: 12px;
+  text-transform: uppercase;
+  color: #52606d;
+}
+.report-tree ul {
+  list-style: none;
+  margin: 0;
+  padding-left: 12px;
+}
+.definitions-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.definitions-table th,
+.definitions-table td {
+  text-align: left;
+  padding: 2px 4px;
+  border-bottom: 1px solid #e3e7eb;
+}
+.template-preview-scroll {
+  max-height: 220px;
+  overflow: auto;
+}
+.search-panel {
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 auto;
+  height: 230px;
+  min-height: 0;
+  border-top: 1px solid #b7c0c9;
+  background: #f7f9fb;
+}
+.search-panel-header,
+.search-panel-replace {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+}
+.search-panel-header h2 {
+  margin: 0 8px 0 0;
+  font-size: 13px;
+  text-transform: uppercase;
+  color: #52606d;
+}
+.search-scopes {
+  padding: 0 8px;
+}
+.search-scopes label {
+  margin-right: 10px;
+}
+.search-hits {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  flex: 1 1 auto;
+}
+.search-hits li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px;
+}
+.search-hits li.active {
+  background: #dbe9f7;
+}
+.search-hit-body {
+  display: flex;
+  gap: 8px;
+  flex: 1;
+  text-align: left;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.search-hit-scope {
+  color: #52606d;
+  min-width: 110px;
+}
