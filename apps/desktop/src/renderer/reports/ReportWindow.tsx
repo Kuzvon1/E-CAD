@@ -107,6 +107,9 @@ export function ReportWindow({ api, adapter, projectInfo, onError }: ReportWindo
   const [fitSignal, setFitSignal] = useState(0);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
+  // Zähler erfolgreicher Exporte: eindeutiges Fertig-Signal für E2E (`data-export-seq` am Fenster), da die
+  // Statuszeile nach einem Export stehen bleibt und gleiche Exporte denselben Text haben.
+  const [exportSeq, setExportSeq] = useState(0);
   const [dialect, setDialect] = useState<CsvDialect>(DefaultCsvDialect);
   const dialectRef = useLatest(dialect);
 
@@ -148,6 +151,7 @@ export function ReportWindow({ api, adapter, projectInfo, onError }: ReportWindo
                   ),
                 );
         if (result.ok) {
+          setExportSeq((n) => n + 1);
           setStatus(
             contextRef.current.t('reports.exported', {
               name:
@@ -236,6 +240,7 @@ export function ReportWindow({ api, adapter, projectInfo, onError }: ReportWindo
       role="region"
       aria-label={t('reports.title')}
       data-testid="report-window"
+      data-export-seq={exportSeq}
       onKeyDown={(event) => {
         if (event.key === 'Escape') {
           event.stopPropagation();
