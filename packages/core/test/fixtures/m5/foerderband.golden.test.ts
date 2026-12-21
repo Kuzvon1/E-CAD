@@ -156,11 +156,18 @@ describe('Golden Kabelplan „Förderband“', () => {
       col(terminal, 'Ader extern'),
       col(terminal, 'Ziel extern'),
     ];
+    // N3 (M6): Mehrstockklemmen (gleiche Leiste + Klemme in mehreren Zeilen) immer mit Ebene, sonst ohne.
+    const rowsPerTerminal = new Map<string, number>();
+    for (const r of terminal.rows) {
+      if (r[4] === '') continue;
+      const id = `${r[0] ?? ''}|${r[3] ?? ''}`;
+      rowsPerTerminal.set(id, (rowsPerTerminal.get(id) ?? 0) + 1);
+    }
     const fromTerminals = new Set(
       terminal.rows
         .filter((r) => r[0]?.startsWith('=A1+S1') === true && r[k] !== '')
         .map((r) => {
-          const ref = `-${(r[0] ?? '').split('-')[1] ?? ''}:${r[3] ?? ''}${r[4] === '1' ? '' : `.${r[4] ?? ''}`}`;
+          const ref = `-${(r[0] ?? '').split('-')[1] ?? ''}:${r[3] ?? ''}${(rowsPerTerminal.get(`${r[0] ?? ''}|${r[3] ?? ''}`) ?? 1) > 1 ? `.${r[4] ?? ''}` : ''}`;
           return `${r[k] ?? ''}|${r[a] ?? ''}|${ref}|${r[z] ?? ''}`;
         }),
     );
