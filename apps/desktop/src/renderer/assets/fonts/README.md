@@ -11,3 +11,5 @@
 Die Schrift wird unverändert verwendet; Umbenennung oder Änderung würde nach der OFL einen anderen Namen erfordern.
 
 Die unhinted-Fassung ist kleiner (431 kB statt 622 kB) und rastert bei beliebigen, stufenlosen Zoomfaktoren auf dem Canvas deutlich schneller als die hinted-Fassung (keine TrueType-Bytecode-Ausführung je Schriftgröße).
+
+Im PDF-Export (`packages/io`, ADR 0033) wird von derselben Datei nur eine Teilmenge der tatsächlich verwendeten Zeichen eingebettet (mit ToUnicode-Tabelle, damit Text kopier- und durchsuchbar bleibt). Die OFL erlaubt die Einbettung in Dokumente; die Teilmenge gilt nicht als geänderte Schrift im Sinne der Lizenz, der Schriftname im PDF trägt das übliche Teilmengen-Präfix.

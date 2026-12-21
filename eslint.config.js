@@ -108,6 +108,25 @@ export default tseslint.config(
       ],
     },
   },
+  // reports und io: reine Funktionen auf dem Modell; nur @ecad/core, kein Node, keine UI (Review M5 N1).
+  // io bekommt Plattformfunktionen (z. B. zlib) injiziert (ADR 0037).
+  {
+    files: ['packages/reports/src/**/*.ts', 'packages/io/src/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: [...nodeBuiltins, ...uiAndRuntime, '@ecad/*', '!@ecad/core', '@ecad/desktop/*'],
+              message:
+                'reports und io importieren nur @ecad/core (kein Node, keine UI, keine anderen Pakete).',
+            },
+          ],
+        },
+      ],
+    },
+  },
   // render: Szenenaufbau und SVG-Backend sind DOM-frei (ADR 0007), damit Golden-Tests in Node laufen
   // und packages/io (PDF, M9) dieselbe Display-Liste nutzen kann.
   {

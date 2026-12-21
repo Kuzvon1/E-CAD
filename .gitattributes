@@ -3,3 +3,5 @@
 *.png binary
 *.pdf binary
 **/golden/**/*.csv -text
+*.ecadparts binary
+*.xlsx binary

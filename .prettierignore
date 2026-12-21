@@ -23,3 +23,6 @@ packages/render/test/golden/
 packages/reports/test/golden/
 packages/io/test/golden/
 packages/core/test/fixtures/m5/
+
+# M6: handgeschriebene Fixtures (Stückliste, Betriebsmittelliste) werden byte-genau verglichen
+packages/core/test/fixtures/m6/
