@@ -87,7 +87,13 @@ export function buildPageDisplayListWith(
       sheetHeight,
       layers: state.layers,
       metrics,
-      fields: createFieldResolver(state, page, context.projectInfo, context.translate),
+      fields: createFieldResolver(
+        state,
+        page,
+        context.projectInfo,
+        context.translate,
+        context.pageNumbering,
+      ),
       translate: context.translate,
     });
     for (const it of frameItems) if (it.layerId === null || shown(it.layerId)) items.push(it);
