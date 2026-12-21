@@ -297,19 +297,19 @@ test('M6 G1: Artikelstamm – Import, Zuordnung mit Zubehör, Menge, Undo, Speic
     await expect(page.getByTestId(accessoryName ?? '')).toHaveValue(/Z-100/);
     const quantityKey = (mainName ?? '').replace(/\.name$/, '.quantity');
     const quantity = page.getByTestId(quantityKey);
-    await expect(quantity).toHaveValue('1000');
+    await expect(quantity).toHaveValue('1');
 
     // Menge ändern → Undo
-    await quantity.fill('3000');
+    await quantity.fill('3');
     await quantity.press('Enter');
-    await expect(quantity).toHaveValue('3000');
+    await expect(quantity).toHaveValue('3');
     await clickMenu(app, 'edit.undo');
-    await expect(quantity).toHaveValue('1000');
+    await expect(quantity).toHaveValue('1');
 
     // Menge erneut ändern, Speichern, App neu öffnen → unverändert
-    await quantity.fill('2000');
+    await quantity.fill('2');
     await quantity.press('Enter');
-    await expect(quantity).toHaveValue('2000');
+    await expect(quantity).toHaveValue('2');
     await stubSavePath(app, project);
     await clickMenu(app, 'file.save');
     await expect(page.getByTestId('status-state')).toHaveText('Gespeichert');
@@ -329,7 +329,7 @@ test('M6 G1: Artikelstamm – Import, Zuordnung mit Zubehör, Menge, Undo, Speic
     await waitForRender(page);
     await selectK1Main(page);
     await expect.poll(() => assignmentIds(page)).toHaveLength(2);
-    await expect(page.getByTestId(quantityKey)).toHaveValue('2000');
+    await expect(page.getByTestId(quantityKey)).toHaveValue('2');
 
     // --- Projektartikel: Abgleich mit dem Stamm ---------------------------------------------------
     // Stamm nachträglich ändern (Beschreibung von S-100) → im Projekt „abweichend“
@@ -442,6 +442,141 @@ test('M6 G3: Berichtsvorlage exportieren (*.ecadreport.json) und in ein anderes 
     await expect(page.getByTestId('template-source')).toContainText('Exportvorlage');
     expect(await headers()).toEqual(expected);
     await page.getByTestId('dialog-cancel').click();
+  } finally {
+    await closeApp(app);
+  }
+});
+
+/** Menge der Stücklistenzeile mit dieser Bestellnummer im Berichtsfenster (CSV-Export, excelDe). */
+async function bomQuantity(
+  app: ElectronApplication,
+  page: Page,
+  path: string,
+  orderNumber: string,
+): Promise<number | null> {
+  await sendMenuCommand(app, 'showReports');
+  const win = page.getByTestId('report-window');
+  await expect(win).toBeVisible();
+  await page.getByTestId('report-kind').selectOption('billOfMaterials');
+  await expect(page.getByTestId('report-page-title')).toHaveAttribute('data-page-count', /[1-9]/);
+  await stubSavePath(app, path);
+  const before = Number(await win.getAttribute('data-export-seq'));
+  await page.getByTestId('report-export-csv').click();
+  await expect(win).toHaveAttribute('data-export-seq', String(before + 1));
+  await page.getByTestId('report-close').click();
+  const line = readFileSync(path)
+    .toString('latin1')
+    .split(/\r?\n/)
+    .find((l) => l.includes(orderNumber));
+  if (line === undefined) return null;
+  const quantity = line
+    .split(';')
+    .map((f) => f.replace(',', '.'))
+    .find((f, i) => i > 0 && /^\d+(\.\d+)?$/.test(f));
+  return Number(quantity);
+}
+
+/** Im offenen Dialog „Artikel zuordnen“ den Artikel des Stamms wählen und bestätigen. */
+async function assignFromDialog(page: Page, orderNumber: string): Promise<void> {
+  const dialog = page.getByTestId('assign-article-dialog');
+  await expect(dialog).toBeVisible();
+  await dialog.getByTestId('assign-search').fill(orderNumber);
+  await expect(dialog.getByTestId('assign-row')).toHaveCount(1);
+  await dialog.getByTestId('assign-row').click();
+  await dialog.getByTestId('dialog-ok').click();
+  await expect(dialog).toHaveCount(0);
+}
+
+test('M6: Zuordnen aus dem Eigenschaftenfenster und am Klemmentyp ändert die Stückliste; Artikel-Befund öffnet Projektartikel', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'ecad-m6assign-'));
+  const project = await createFoerderbandFile(dir);
+  const fixture = await stateOfFile(project);
+  const TypeName = 'Durchgangsklemme 4 mm²';
+  const type = [...fixture.terminalTypes.values()].find((t) => t.name === TypeName);
+  const terminals = [...fixture.stripEntries.values()].filter(
+    (e) => e.kind === 'terminal' && e.terminalTypeId === type?.id,
+  ).length;
+  expect(terminals).toBeGreaterThan(1);
+
+  const { app, page } = await launchApp();
+  try {
+    await setContentSize(app, 1600, 1000);
+    await stubOpenPath(app, project);
+    await clickMenu(app, 'file.open');
+    await expect(page.getByTestId('status-file')).toContainText('foerderband.ecad');
+    await waitForRender(page);
+    await page.evaluate(async () => {
+      const article = (orderNumber: string, description: string) => ({
+        manufacturer: 'Beispiel AG',
+        orderNumber,
+        typeDesignation: '',
+        description,
+        category: '',
+        unit: 'piece' as const,
+        price: null,
+        dimensions: { width: null, height: null, depth: null },
+        datasheetUrl: '',
+        eclassCode: '',
+        eclassVersion: '',
+        accessories: [],
+        properties: {},
+      });
+      const done = await window.ecad.articles.upsert(
+        [article('S-100', 'Schütz'), article('KL-4', 'Klemme 4 mm²')],
+        'addAndUpdate',
+      );
+      if (!done.ok) throw new Error('upsert');
+    });
+
+    // --- Eigenschaftenfenster: -K1 -----------------------------------------------------------------
+    await selectK1Main(page);
+    await page.getByTestId('property-panel').getByTestId('assign-article-button').click();
+    await assignFromDialog(page, 'S-100');
+    await expect.poll(() => assignmentIds(page)).toHaveLength(1);
+    expect(await bomQuantity(app, page, join(dir, 'bom1.csv'), 'S-100')).toBe(1);
+    expect(await bomQuantity(app, page, join(dir, 'bom1b.csv'), 'KL-4')).toBeNull();
+
+    // --- Klemmentyp --------------------------------------------------------------------------------
+    await clickMenu(app, 'tools.manageTerminalTypes');
+    const types = page.getByTestId('terminal-types-dialog');
+    await expect(types).toBeVisible();
+    const group = types.locator('[data-testid=owner-articles]', { hasText: TypeName });
+    await group.getByTestId('assign-article-button').click();
+    // Escape schließt nur den oberen Dialog
+    await expect(page.getByTestId('assign-article-dialog')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('assign-article-dialog')).toHaveCount(0);
+    await expect(types).toBeVisible();
+    await group.getByTestId('assign-article-button').click();
+    await assignFromDialog(page, 'KL-4');
+    await expect(group.getByTestId('owner-article-name')).toContainText('KL-4');
+    await types.getByTestId('dialog-cancel').click();
+    expect(await bomQuantity(app, page, join(dir, 'bom2.csv'), 'KL-4')).toBe(terminals);
+
+    // --- Menge am Typ: je Klemme zwei Stück --------------------------------------------------------
+    await clickMenu(app, 'tools.manageTerminalTypes');
+    const quantity = group.getByTestId('owner-article-quantity');
+    await quantity.fill('2');
+    await quantity.press('Enter');
+    await expect(quantity).toHaveValue('2');
+    await types.getByTestId('dialog-cancel').click();
+    expect(await bomQuantity(app, page, join(dir, 'bom3.csv'), 'KL-4')).toBe(2 * terminals);
+
+    // --- Unbenutzter Projektartikel: Sprung aus „Projekt prüfen“ ------------------------------------
+    await page.getByTestId('left-tabs').getByRole('tab', { name: 'Betriebsmittel' }).click();
+    await page
+      .locator('[data-testid=device-row][data-device-label$="-K1"]')
+      .click({ button: 'right' });
+    await page.getByTestId('context-item-delete').click();
+    await page.getByTestId('dialog-ok').click();
+    await clickMenu(app, 'tools.checkProject');
+    await page
+      .locator('[data-testid=rule-message][data-code="article.unusedProjectArticle"]')
+      .dblclick();
+    await expect(page.getByTestId('project-articles-window')).toBeVisible();
+    await expect(
+      page.locator('[data-testid=project-article-row][aria-current=true]'),
+    ).toHaveAttribute('data-order-number', 'S-100');
   } finally {
     await closeApp(app);
   }

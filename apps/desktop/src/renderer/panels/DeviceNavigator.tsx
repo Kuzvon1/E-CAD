@@ -2,7 +2,9 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { buildDeviceTree, createStateDesignationFormatter } from '@ecad/core';
 import type { DeviceTreeNode, DocumentState, EntityId } from '@ecad/core/contracts';
+import { openAssignArticle } from '../articles/articlesUi';
 import { pageLabelMap } from '../flows/pageLabels';
+import { ArticleGroup } from './ArticleGroup';
 import { ContextMenu, type ContextMenuItem } from '../ui/ContextMenu';
 
 export interface DeviceNavigatorProps {
@@ -153,6 +155,13 @@ export function DeviceNavigator(props: DeviceNavigatorProps) {
         },
       },
       {
+        id: 'assignArticle',
+        label: t('articles.assign.button'),
+        onSelect: () => {
+          openAssignArticle([{ kind: 'device', id: deviceId }]);
+        },
+      },
+      {
         id: 'delete',
         label: t('devices.delete'),
         separator: true,
@@ -210,6 +219,7 @@ export function DeviceNavigator(props: DeviceNavigatorProps) {
         {tree.length === 0 ? <li className="hint">{t('devices.none')}</li> : null}
         {tree.map((node, i) => renderNode(node, 0, String(i)))}
       </ul>
+      {state === null ? null : <ArticleGroup state={state} onReveal={props.onReveal} />}
       {menu === null ? null : (
         <ContextMenu
           x={menu.x}

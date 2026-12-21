@@ -103,3 +103,15 @@
   flex-direction: column;
   gap: 6px;
 }
+.owner-articles {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+}
+.owner-articles input {
+  width: 6em;
+}
+.owner-articles button {
+  align-self: flex-start;
+}

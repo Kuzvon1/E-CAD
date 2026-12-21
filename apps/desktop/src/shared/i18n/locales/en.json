@@ -2042,7 +2042,14 @@
       "updateProject": "Overwrite the project copy with the library data",
       "copyNote": "The article is copied into the project. The library stays unchanged.",
       "alreadyInProject": "The article is already in the project.",
-      "targets": "Assignment to {{count}} targets."
+      "targets": "Assignment to {{count}} targets.",
+      "button": "Assign article …",
+      "ofStrip": "Articles of strip {{name}}",
+      "ofEntry": "Articles of the selected entry",
+      "ofEntries": "Assign article to {{count}} entries …",
+      "ofBridge": "Articles of the bridge",
+      "ofCable": "Articles of cable {{name}}",
+      "ofType": "Articles of type {{name}}"
     },
     "project": {
       "title": "Project articles",
@@ -2068,6 +2075,11 @@
     },
     "clipboard": {
       "conflict": "{{count}} pasted article(s) already exist in the project with different data (first \"{{name}}\"); the project copy was kept."
+    },
+    "navigator": {
+      "title": "Articles",
+      "empty": "No project articles.",
+      "unused": "unused"
     }
   },
   "reportDefinitions": {

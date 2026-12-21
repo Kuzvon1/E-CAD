@@ -2042,7 +2042,14 @@
       "updateProject": "Projektkopie mit den Stammdaten überschreiben",
       "copyNote": "Der Artikel wird als Kopie ins Projekt übernommen. Der Stamm bleibt unverändert.",
       "alreadyInProject": "Der Artikel ist bereits im Projekt.",
-      "targets": "Zuordnung an {{count}} Ziele."
+      "targets": "Zuordnung an {{count}} Ziele.",
+      "button": "Artikel zuordnen …",
+      "ofStrip": "Artikel der Leiste {{name}}",
+      "ofEntry": "Artikel des gewählten Eintrags",
+      "ofEntries": "Artikel für {{count}} Einträge zuordnen …",
+      "ofBridge": "Artikel der Brücke",
+      "ofCable": "Artikel des Kabels {{name}}",
+      "ofType": "Artikel des Typs {{name}}"
     },
     "project": {
       "title": "Projektartikel",
@@ -2068,6 +2075,11 @@
     },
     "clipboard": {
       "conflict": "{{count}} eingefügte Artikel gibt es im Projekt schon mit anderen Daten (zuerst „{{name}}“); die Projektkopie wurde beibehalten."
+    },
+    "navigator": {
+      "title": "Artikel",
+      "empty": "Keine Projektartikel.",
+      "unused": "nicht verwendet"
     }
   },
   "reportDefinitions": {

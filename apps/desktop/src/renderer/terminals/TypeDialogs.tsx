@@ -21,6 +21,7 @@ import {
   type EcadError,
   type TerminalFunctionKind,
 } from '@ecad/core/contracts';
+import { OwnerArticles } from '../articles/OwnerArticles';
 import { Modal } from '../ui/Modal';
 import { formatCrossSection, isWireColor, parseCrossSection } from '../panels/wireValues';
 import { CommitInput } from './CommitInput';
@@ -194,6 +195,16 @@ export function TerminalTypesDialog(props: TypeDialogProps) {
         </tbody>
       </table>
       {types.length === 0 ? <p className="hint">{t('terminalTypes.empty')}</p> : null}
+      {types.map((type) => (
+        <OwnerArticles
+          key={type.id}
+          state={state}
+          owner={{ kind: 'terminalType', id: type.id }}
+          label={t('articles.assign.ofType', { name: type.name })}
+          execute={run}
+          onInvalid={setError}
+        />
+      ))}
       <div className="row wrap">
         <select
           data-testid="terminal-type-preset"
@@ -316,6 +327,16 @@ export function CableTypesDialog(props: TypeDialogProps) {
         </tbody>
       </table>
       {types.length === 0 ? <p className="hint">{t('cableTypes.empty')}</p> : null}
+      {types.map((type) => (
+        <OwnerArticles
+          key={type.id}
+          state={state}
+          owner={{ kind: 'cableType', id: type.id }}
+          label={t('articles.assign.ofType', { name: type.name })}
+          execute={run}
+          onInvalid={setError}
+        />
+      ))}
       <div className="row wrap">
         <select
           data-testid="cable-type-preset"

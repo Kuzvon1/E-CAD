@@ -24,6 +24,7 @@ import {
   type EntityId,
   type NewOwnerDeviceInput,
 } from '@ecad/core/contracts';
+import { OwnerArticles } from '../articles/OwnerArticles';
 import { pageLabelMap } from '../flows/pageLabels';
 import { formatCrossSection, isWireColor, parseCrossSection } from '../panels/wireValues';
 import { Modal } from '../ui/Modal';
@@ -383,6 +384,13 @@ export function CableWindow(props: CableWindowProps) {
                   );
                 })}
               </div>
+              <OwnerArticles
+                state={state}
+                owner={{ kind: 'device', id: cable.deviceId }}
+                label={t('articles.assign.ofCable', { name: current.label })}
+                execute={run}
+                onInvalid={setError}
+              />
             </>
           )}
         </div>

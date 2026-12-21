@@ -31,6 +31,8 @@ import {
   type StripKind,
   type TerminalBridgeKind,
 } from '@ecad/core/contracts';
+import { openAssignArticle } from '../articles/articlesUi';
+import { OwnerArticles } from '../articles/OwnerArticles';
 import { pageLabelMap } from '../flows/pageLabels';
 import { Modal } from '../ui/Modal';
 import { CommitInput } from './CommitInput';
@@ -609,6 +611,45 @@ export function TerminalStripWindow(props: TerminalStripWindowProps) {
                   </button>
                 </div>
               )}
+              <div data-testid="strip-articles">
+                <OwnerArticles
+                  state={state}
+                  owner={{ kind: 'device', id: current.deviceId }}
+                  label={t('articles.assign.ofStrip', { name: current.label })}
+                  execute={run}
+                  onInvalid={setError}
+                />
+                {live.length === 1 && live[0] !== undefined ? (
+                  <OwnerArticles
+                    state={state}
+                    owner={{ kind: 'stripEntry', id: live[0] }}
+                    label={t('articles.assign.ofEntry')}
+                    execute={run}
+                    onInvalid={setError}
+                  />
+                ) : null}
+                {live.length > 1 ? (
+                  <button
+                    type="button"
+                    data-testid="assign-article-entries"
+                    onClick={() => {
+                      openAssignArticle(live.map((id) => ({ kind: 'stripEntry', id })));
+                    }}
+                  >
+                    {t('articles.assign.ofEntries', { count: live.length })}
+                  </button>
+                ) : null}
+                {bridgesOfSelection(state, current.stripId, live).map((id) => (
+                  <OwnerArticles
+                    key={id}
+                    state={state}
+                    owner={{ kind: 'terminalBridge', id }}
+                    label={t('articles.assign.ofBridge')}
+                    execute={run}
+                    onInvalid={setError}
+                  />
+                ))}
+              </div>
             </>
           )}
         </div>

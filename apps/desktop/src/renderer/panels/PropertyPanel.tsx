@@ -8,6 +8,9 @@ import type {
   PropertyOption,
   PropertyTarget,
 } from '@ecad/core/contracts';
+import { openAssignArticle } from '../articles/articlesUi';
+import { formatScaled, parseScaled } from '../articles/articleForm';
+import { ownersFromTarget } from '../articles/ownersFromSelection';
 import { isMixed, parseInputText, toDisplayText } from './propertyValues';
 import { crossSectionChoices, formatCrossSection, parseCrossSection } from './wireValues';
 
@@ -89,9 +92,58 @@ function CrossSectionEditor({ field, language, onCommit }: FieldEditorProps) {
   );
 }
 
+/** Artikelmenge (Modell 1/1000) als Dezimalzahl: „1“, „2,5“. */
+const ArticleQuantityKey = /^article\..+\.(quantity|resolved)$/;
+
+function ArticleQuantityEditor({ field, language, onCommit }: FieldEditorProps) {
+  const { t } = useTranslation();
+  const separator = language === 'en' ? '.' : ',';
+  const mixed = isMixed(field.value);
+  const text = mixed ? '' : formatScaled(Number(field.value), 3, separator);
+  const [draft, setDraft] = useState(text);
+  const [lastText, setLastText] = useState(text);
+  if (text !== lastText) {
+    setLastText(text);
+    setDraft(text);
+  }
+  const commit = (): void => {
+    if (draft === text) return;
+    const value = parseScaled(draft, 3);
+    if (value === null || value <= 0) {
+      setDraft(text);
+      return;
+    }
+    onCommit(value);
+  };
+  return (
+    <input
+      type="text"
+      inputMode="decimal"
+      data-testid={`prop-${field.key}`}
+      value={draft}
+      placeholder={mixed ? t('inspector.mixed') : undefined}
+      disabled={field.readOnly}
+      onChange={(event) => {
+        setDraft(event.target.value);
+      }}
+      onBlur={commit}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter') {
+          event.preventDefault();
+          commit();
+        } else if (event.key === 'Escape') {
+          event.stopPropagation();
+          setDraft(text);
+        }
+      }}
+    />
+  );
+}
+
 /** Ein Feld je Feldart. Texte werden bei Enter/Fokusverlust übernommen, Auswahlfelder sofort. */
 function FieldEditor(props: FieldEditorProps) {
   if (props.field.key === 'wire.crossSection') return <CrossSectionEditor {...props} />;
+  if (ArticleQuantityKey.test(props.field.key)) return <ArticleQuantityEditor {...props} />;
   return <GenericFieldEditor {...props} />;
 }
 
@@ -270,6 +322,21 @@ export function PropertyPanel({ state, target, onEdit }: PropertyPanelProps) {
       formatDesignation: createStateDesignationFormatter(state),
     });
   }, [state, target]);
+  const owners = useMemo(() => ownersFromTarget(state, target), [state, target]);
+  const assignButton =
+    owners.length === 0 ? null : (
+      <button
+        type="button"
+        data-testid="assign-article-button"
+        onClick={() => {
+          openAssignArticle(owners);
+        }}
+      >
+        {t('articles.assign.button')}
+      </button>
+    );
+  // Ohne Artikel hat das Sheet keine Gruppe „Artikel“: dann eine eigene nur mit dem Knopf.
+  const hasArticleGroup = sheet?.groups.some((g) => g.id === 'article') === true;
   return (
     <div className="properties" data-testid="property-panel">
       {sheet === null || sheet.groups.length === 0 ? (
@@ -303,8 +370,15 @@ export function PropertyPanel({ state, target, onEdit }: PropertyPanelProps) {
                   </label>
                 );
               })}
+              {group.id === 'article' ? assignButton : null}
             </fieldset>
           ))}
+          {hasArticleGroup || assignButton === null ? null : (
+            <fieldset data-testid="property-group-article">
+              <legend>{t('inspector.group.article')}</legend>
+              {assignButton}
+            </fieldset>
+          )}
         </>
       )}
     </div>
