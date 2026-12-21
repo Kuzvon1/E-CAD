@@ -32,9 +32,16 @@ export const ReportInkColor = '#000000';
  */
 export const ReportItemChunkSize = 64;
 
-/** `pageId` einer Berichtsseite: `report:<reportKind>:<index>` (Contract). */
-export function reportPageId(page: Pick<ReportPageLayout, 'reportKind' | 'index'>): string {
-  return `report:${page.reportKind}:${String(page.index)}`;
+/**
+ * `pageId` einer Berichtsseite: `report:<reportKind>:<index>` (M5) bzw. mit Definition (M6, ADR 0036)
+ * `report:<definitionId>:<index>`.
+ */
+export function reportPageId(
+  page: Pick<ReportPageLayout, 'reportKind' | 'index'> & {
+    readonly definitionId?: string | undefined;
+  },
+): string {
+  return `report:${page.definitionId ?? page.reportKind}:${String(page.index)}`;
 }
 
 /**
@@ -56,10 +63,12 @@ export function createReportFieldResolver(
         case 'page.designation':
           return page.designation;
         case 'page.number':
-        case 'page.index':
           return String(page.index);
+        // M6: Blatt x von y im Projekt (inkl. Berichtsseiten), sonst Index innerhalb des Berichts (M5)
+        case 'page.index':
+          return String(page.pageNumbering?.index ?? page.index);
         case 'page.count':
-          return String(page.count);
+          return String(page.pageNumbering?.count ?? page.count);
         case 'page.kind': {
           const key = `reportKinds.${page.reportKind}`;
           const t = ctx.translate(key);
