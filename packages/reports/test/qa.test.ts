@@ -1,6 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import type { CsvTable, DocumentSnapshot, ReportModel, StripEntry } from '@ecad/core';
-import { buildEmptySnapshot, buildGoldenTerminalCable } from '@ecad/core/test-support';
+import {
+  cableCommandFactories as C,
+  createDocumentEditor,
+  terminalCommandFactories as T,
+  type Command,
+  type DocumentState,
+} from '@ecad/core';
+import {
+  buildEmptySnapshot,
+  buildGoldenTerminalCable,
+  createSequentialIdGenerator,
+} from '@ecad/core/test-support';
 import { serializeCsv } from '@ecad/io';
 import {
   buildCablePlan,
@@ -205,5 +216,92 @@ describe('sehr lange Leiste (T12)', () => {
     // Seitenbezeichnungen fortlaufend und eindeutig
     const designations = pages.map((p) => p.designation);
     expect(new Set(designations).size).toBe(designations.length);
+  });
+});
+
+describe('Undo/Redo-Kette über Leisten- und Kabelbefehle (T12)', () => {
+  /** Alle drei Berichte als CSV-Text (excelDe). */
+  const reportsOf = (state: DocumentState): string[] => {
+    const ctx = createReportBuildContext(state);
+    return builders.map(([, build]) => new TextDecoder().decode(csvOf(build(ctx)).bytes));
+  };
+
+  it('12 Befehle, alles zurück → Berichte wie vorher, alles wieder vor → Berichte wie nach den Befehlen', () => {
+    const golden = buildGoldenTerminalCable();
+    const editor = createDocumentEditor(stateOf(golden.snapshot), {
+      generateId: createSequentialIdGenerator('t12-undo'),
+      now: () => 0,
+      undoLimit: 100,
+    });
+    const x3 = golden.ids.strips['X3'] ?? '';
+    const w2 = golden.ids.cables['W2'] ?? '';
+    const s0 = editor.getState();
+    const entries = (): readonly string[] => editor.getState().getStripEntryIds(x3);
+    const terminal = (name: string): string => {
+      const id = entries().find((e) => {
+        const x = editor.getState().stripEntries.get(e);
+        return x?.kind === 'terminal' && x.name === name;
+      });
+      if (id === undefined) throw new Error(`-X3:${name}`);
+      return id;
+    };
+    const run = (cmd: () => Command): void => {
+      const r = editor.execute(cmd());
+      if (!r.ok) throw new Error(JSON.stringify(r.error));
+      expect(r.value.changes.length, cmd().labelKey).toBeGreaterThan(0);
+    };
+    const before = reportsOf(s0);
+
+    run(() => T.updateEntry(terminal('4'), { kind: 'terminal', description: 'Reserve Ölpumpe' }));
+    run(() =>
+      T.addEntries(
+        x3,
+        [{ kind: 'terminal', name: '7', terminalTypeId: null, levelCount: 1, description: '' }],
+        null,
+      ),
+    );
+    run(() => T.moveEntries(x3, [terminal('6')], terminal('1')));
+    run(() =>
+      T.createBridge({
+        stripId: x3,
+        level: 1,
+        kind: 'plugIn',
+        entryIds: [terminal('2'), terminal('3')],
+      }),
+    );
+    run(() => T.sortEntriesByName(x3));
+    run(() => T.renumberEntries(x3, { start: 11 }));
+    run(() => T.insertMissingAccessories(x3));
+    const cores = editor.getState().getCableCoreIds(w2);
+    run(() => C.updateCore(cores[0] ?? '', { designation: 'Ä1' }));
+    run(() => C.updateCable(w2, { length: 12_500 }));
+    run(() => C.moveCores(w2, [cores[1] ?? ''], null));
+    run(() => C.deleteCores([cores[2] ?? '']));
+    run(() =>
+      T.deleteEntries([
+        entries().find((e) => editor.getState().stripEntries.get(e)?.kind === 'terminal') ?? '',
+      ]),
+    );
+
+    const sEnd = editor.getState();
+    const after = reportsOf(sEnd);
+    expect(after).not.toEqual(before);
+    expect(after[0]).toContain('Reserve Ölpumpe');
+    expect(after[1]).toContain('Ä1');
+
+    let undos = 0;
+    while (editor.canUndo()) {
+      const r = editor.undo();
+      if (!r.ok) throw new Error(JSON.stringify(r.error));
+      undos++;
+    }
+    expect(undos).toBe(12);
+    expect(reportsOf(editor.getState())).toEqual(before);
+
+    // halbe Kette vor, eine zurück, Rest vor
+    for (let i = 0; i < 6; i++) editor.redo();
+    editor.undo();
+    while (editor.canRedo()) editor.redo();
+    expect(reportsOf(editor.getState())).toEqual(after);
   });
 });
