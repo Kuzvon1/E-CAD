@@ -331,7 +331,9 @@ describe('applyReportTemplate: Stückliste, Gruppierung, Summen', () => {
       'Betriebsmittel',
     ]);
     const csv = reportTableToCsv(out).rows;
-    const sums = csv.filter((r) => (r[0] ?? '').startsWith('Summe') || (r[0] ?? '').startsWith('Gesamt'));
+    const sums = csv.filter(
+      (r) => (r[0] ?? '').startsWith('Summe') || (r[0] ?? '').startsWith('Gesamt'),
+    );
     expect(sums.map((r) => [r[0], r[8]])).toEqual([
       ['Summe EUR', '34,99'],
       ['Summe EUR', '23,13'],

@@ -118,7 +118,13 @@ export default tseslint.config(
         {
           patterns: [
             {
-              group: [...nodeBuiltins, ...uiAndRuntime, '@ecad/*', '!@ecad/core', '@ecad/desktop/*'],
+              group: [
+                ...nodeBuiltins,
+                ...uiAndRuntime,
+                '@ecad/*',
+                '!@ecad/core',
+                '@ecad/desktop/*',
+              ],
               message:
                 'reports und io importieren nur @ecad/core (kein Node, keine UI, keine anderen Pakete).',
             },
