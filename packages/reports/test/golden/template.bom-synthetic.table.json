@@ -27,8 +27,8 @@
       {"kind":"warning","cells":["Kabellänge fehlt (-W3)","","","","","","","","",""]},
       {"kind":"sum","cells":["Summe EUR","","","","","","","","23,13",""],"values":["Summe EUR",null,null,null,null,null,null,null,{"amount":231250,"currency":"EUR"},null]},
       {"kind":"sum","cells":["Summe USD","","","","","","","","20,00",""],"values":["Summe USD",null,null,null,null,null,null,null,{"amount":200000,"currency":"USD"},null]},
-      {"kind":"sum","cells":["Summe EUR","","","","","","","","58,12",""],"values":["Summe EUR",null,null,null,null,null,null,null,{"amount":581150,"currency":"EUR"},null]},
-      {"kind":"sum","cells":["Summe USD","","","","","","","","20,00",""],"values":["Summe USD",null,null,null,null,null,null,null,{"amount":200000,"currency":"USD"},null]}
+      {"kind":"sum","cells":["Gesamt EUR","","","","","","","","58,12",""],"values":["Gesamt EUR",null,null,null,null,null,null,null,{"amount":581150,"currency":"EUR"},null]},
+      {"kind":"sum","cells":["Gesamt USD","","","","","","","","20,00",""],"values":["Gesamt USD",null,null,null,null,null,null,null,{"amount":200000,"currency":"USD"},null]}
     ] }
   ]
 }

@@ -133,9 +133,9 @@
       {"kind":"text","x":32500,"y":7450,"text":"23,13","height":250,"hAlign":"right","vAlign":"middle","rotation":0,"maxWidth":null},
       {"kind":"text","x":3600,"y":7950,"text":"Summe USD","height":250,"hAlign":"center","vAlign":"middle","rotation":0,"maxWidth":750},
       {"kind":"text","x":32500,"y":7950,"text":"20,00","height":250,"hAlign":"right","vAlign":"middle","rotation":0,"maxWidth":null},
-      {"kind":"text","x":3600,"y":8450,"text":"Summe EUR","height":250,"hAlign":"center","vAlign":"middle","rotation":0,"maxWidth":750},
+      {"kind":"text","x":3600,"y":8450,"text":"Gesamt EUR","height":250,"hAlign":"center","vAlign":"middle","rotation":0,"maxWidth":750},
       {"kind":"text","x":32500,"y":8450,"text":"58,12","height":250,"hAlign":"right","vAlign":"middle","rotation":0,"maxWidth":null},
-      {"kind":"text","x":3600,"y":8950,"text":"Summe USD","height":250,"hAlign":"center","vAlign":"middle","rotation":0,"maxWidth":750},
+      {"kind":"text","x":3600,"y":8950,"text":"Gesamt USD","height":250,"hAlign":"center","vAlign":"middle","rotation":0,"maxWidth":750},
       {"kind":"text","x":32500,"y":8950,"text":"20,00","height":250,"hAlign":"right","vAlign":"middle","rotation":0,"maxWidth":null}
     ]
   }
