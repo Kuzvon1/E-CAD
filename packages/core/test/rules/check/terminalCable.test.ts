@@ -326,7 +326,7 @@ describe('terminal.withoutRepresentation', () => {
     expect(ms.map((m) => m.params)).toEqual([{ device: '=A1+S1-X3', name: '4.2', count: 1 }]);
     expect(sixOf(state).map((m) => m.code)).toEqual([CODE]);
 
-    // Zusätzlich -X3:4 in B1 (Ebene 1) → beide Ebenen, Reihenfolge Leiste vor Ebene: `4, 4.2`.
+    // Zusätzlich -X3:4 in B1 (Ebene 1) → beide Ebenen, Reihenfolge Leiste vor Ebene: `4.1, 4.2`.
     const both = apply(state, [
       {
         kind: 'terminalBridge',
@@ -336,7 +336,7 @@ describe('terminal.withoutRepresentation', () => {
       },
     ]);
     expect(messagesOf(both, CODE).map((m) => m.params)).toEqual([
-      { device: '=A1+S1-X3', name: '4, 4.2', count: 2 },
+      { device: '=A1+S1-X3', name: '4.1, 4.2', count: 2 },
     ]);
   });
 });

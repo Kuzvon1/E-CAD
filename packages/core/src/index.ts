@@ -19,5 +19,6 @@ export * from './connectivity/index';
 export * from './connections/index';
 export * from './crossReference/index';
 export * from './terminalCable/index';
+export * from './search/index';
 export * from './articles/money';
 export * from './articles/validateArticle';

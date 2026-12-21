@@ -99,7 +99,7 @@ describe('computeConnections – Beispielprojekt Förderband (T4-3)', () => {
     const used = wires.flatMap((c) => c.wireIds).sort();
     expect(used).toEqual([...golden.ids.wires].sort());
     const b = def(bridges[0]);
-    expect([key(b.from), key(b.to)]).toEqual(['=A1+S1-X3:1', '=A1+S1-X3:5']);
+    expect([key(b.from), key(b.to)]).toEqual(['=A1+S1-X3:1', '=A1+S1-X3:5.1']);
     expect(b.wireIds).toEqual([]);
     expect(b.cableCoreId).toBeNull();
     // Brücke liegt im 24V-Netz.

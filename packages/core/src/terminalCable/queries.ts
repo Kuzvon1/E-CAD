@@ -14,18 +14,31 @@ import { getTerminalCableIndex } from '../model/state';
 import { createStateView, checkInstanceAssignments } from '../model/terminalCableReferences';
 import { checkStripAssignmentsShape } from '../model/terminalCableValidate';
 import { formatDeviceDesignation, naturalCompareDesignation } from '../rules/deviceDesignation';
-import { resolveStripSlots } from '../rules/stripRules';
+import { formatStripEntryLevelName, resolveStripSlots } from '../rules/stripRules';
 
-/** Name eines Eintrags mit Ebene (`5` bzw. `5.2` bei Ebene > 1); unbekannt bzw. Zubehör → ''. */
+/** Name eines Eintrags mit Ebene (nach `formatStripEntryLevelName`); unbekannt bzw. Zubehör → ''. */
 function entryLabel(state: DocumentState, ref: StripPinRef): string {
   const entry = state.stripEntries.get(ref.entryId);
   if (entry === undefined || entry.kind === 'accessory') return '';
-  return ref.level > 1 ? `${entry.name}.${String(ref.level)}` : entry.name;
+  return formatStripEntryLevelName(
+    entry.name,
+    ref.level,
+    entry.kind === 'terminal' ? entry.levelCount : 1,
+  );
 }
 
-/** Contract `FormatStripPinReference`: `-X1:1`, mehrstöckig `-X1:5.2`. Unbekannter Eintrag → ''. */
-export const formatStripPinReference: FormatStripPinReference = (state, ref, options) => {
-  const name = entryLabel(state, ref);
+/** Name der ganzen Klemme bzw. des Pins ohne Ebene (Symboltext `strip.entryName`); sonst '' wie `entryLabel`. */
+function entryPlainName(state: DocumentState, entryId: string): string {
+  const entry = state.stripEntries.get(entryId);
+  return entry === undefined || entry.kind === 'accessory' ? '' : entry.name;
+}
+
+function referenceOf(
+  state: DocumentState,
+  ref: StripPinRef,
+  options: Parameters<FormatStripPinReference>[2],
+  name: string,
+): string {
   if (name === '') return '';
   const entry = state.stripEntries.get(ref.entryId);
   const strip = entry === undefined ? undefined : state.terminalStrips.get(entry.stripId);
@@ -37,7 +50,11 @@ export const formatStripPinReference: FormatStripPinReference = (state, ref, opt
     relativeTo: options.relativeTo,
   });
   return `${designation}:${name}`;
-};
+}
+
+/** Contract `FormatStripPinReference`: `-X1:1`, mehrstöckig `-X1:5.1`/`-X1:5.2`. Unbekannter Eintrag → ''. */
+export const formatStripPinReference: FormatStripPinReference = (state, ref, options) =>
+  referenceOf(state, ref, options, entryLabel(state, ref));
 
 /** Contract `ListStripDevices`: alle Leisten mit Device, natürlich nach vollständigem Kennzeichen sortiert. */
 export const listStripDevices: ListStripDevices = (state) => {
@@ -81,7 +98,7 @@ export const checkStripAssignments: CheckStripAssignments = (
 /**
  * Text des Platzhalters `strip.entryName` (terminalCableModel.ts) nach `TerminalSettings.labelMode`:
  * `name` → `1`; `full` → `-X1:1` (Kennzeichen nach `DesignationSettings.displayMode` relativ zur Seite).
- * Mehrere Pins einer Instanz → durch `, ` getrennt in Slot-Reihenfolge; die Ebene wird nicht angehängt.
+ * Mehrere Pins einer Instanz → durch `, ` getrennt in Slot-Reihenfolge; die Ebene wird nie angehängt (ganze Klemme, N3).
  * Ohne Zuordnung → ''.
  */
 export function resolveStripEntryText(
@@ -103,7 +120,7 @@ export function resolveStripEntryText(
   const parts = entryIds
     .map((entryId) =>
       full
-        ? formatStripPinReference(
+        ? referenceOf(
             state,
             { entryId, level: 1 },
             {
@@ -113,8 +130,9 @@ export function resolveStripEntryText(
                 locationNodeId: page?.locationNodeId ?? null,
               },
             },
+            entryPlainName(state, entryId),
           )
-        : entryLabel(state, { entryId, level: 1 }),
+        : entryPlainName(state, entryId),
     )
     .filter((t) => t !== '');
   return parts.join(', ');
