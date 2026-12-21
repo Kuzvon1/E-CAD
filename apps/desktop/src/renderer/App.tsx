@@ -99,6 +99,7 @@ import { PanelTabs } from './ui/PanelTabs';
 import { useLatest } from './ui/useLatest';
 import { useProjectState, useSettingsChanged } from './useProjectState';
 import { ArticleHost } from './articles/ArticleHost';
+import { articleConflictNotice } from './articles/clipboardNotice';
 import { openProjectArticles } from './articles/articlesUi';
 import { ownersFromSelection } from './articles/ownersFromSelection';
 import { ReportWindow, hasReportApi } from './reports/ReportWindow';
@@ -431,6 +432,12 @@ export function App({ api }: AppProps) {
         setContextMenu(position);
       },
       onShowLibrary: showLibrary,
+      onPasted: (before, payload) => {
+        const text = articleConflictNotice(before, payload, (key, params) =>
+          tRef.current(key, params ?? {}),
+        );
+        if (text !== null) setMessage({ text, kind: 'info' });
+      },
       onCableDefinitionPlaced: (event) => {
         setMessage({
           text: tRef.current('cables.assignedFeedback', {

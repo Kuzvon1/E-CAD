@@ -70,6 +70,7 @@ import {
   type Unsubscribe,
   type Vec2,
   type ViewOptions,
+  type ClipboardPayload,
 } from '@ecad/core/contracts';
 import type { ClipboardStore } from '../clipboard/ClipboardStore';
 import {
@@ -279,6 +280,8 @@ export interface EditorCallbacks {
   /** Dialog „Kennzeichen beibehalten / neu vergeben“; `null` = abgebrochen. */
   choosePasteMode?(defaultMode: PasteDesignationMode): Promise<PasteDesignationMode | null>;
   onSymbolPlaced?(event: SymbolPlacedEvent): void;
+  /** Eingefügt: Zustand VOR dem Einfügen und die Nutzlast (M6: Hinweis bei abweichenden Artikeln). */
+  onPasted?(before: DocumentState, payload: ClipboardPayload): void;
   /** Rechtsklick auf der Zeichenfläche (Bildschirmkoordinaten des Fensters). */
   onContextMenu?(position: { readonly x: number; readonly y: number }): void;
   /** Taste „I“ im Canvas: Symbolbibliothek zeigen. */
@@ -2375,6 +2378,8 @@ export class EditorController {
       }
     }
     if (this.#paste !== paste) return;
+    // Der Zustand kann sich während der Rückfrage geändert haben: unmittelbar vor dem Befehl festhalten.
+    const before = this.#state();
     const result = this.run(
       pasteObjects(paste.payload, {
         targetPageId: pageId,
@@ -2385,6 +2390,7 @@ export class EditorController {
     );
     if (!result.ok) return;
     this.#paste = null;
+    if (before !== null) this.#deps.callbacks.onPasted?.(before, paste.payload);
     this.#selectCreated(result.value);
     this.#pushOverlay();
     this.#touchStatus();

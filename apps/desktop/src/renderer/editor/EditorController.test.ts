@@ -955,6 +955,27 @@ describe('EditorController: Symbole (M2)', () => {
     expect(s.controller.getStatus().pasting).toBe(false);
   });
 
+  it('nach dem Einfügen meldet onPasted den Zustand davor und die Nutzlast', async () => {
+    const clipboard = new ClipboardStore();
+    const onPasted = vi.fn<NonNullable<EditorCallbacks['onPasted']>>();
+    const s = await setup({ clipboard, callbacks: { onPasted } });
+    s.controller.startPlacement({ source: librarySource('Schließer'), device: 'auto' });
+    s.controller.pointerMove(px(8000, 8000));
+    s.controller.pointerDown({ ...px(8000, 8000), button: 0, shift: false });
+    s.controller.cancel();
+    s.controller.selectAll();
+    s.controller.copy();
+    s.controller.startPaste();
+    expect(onPasted).not.toHaveBeenCalled();
+    s.controller.pointerDown({ ...px(16_000, 8000), button: 0, shift: false });
+    await tick();
+    expect(onPasted).toHaveBeenCalledTimes(1);
+    const [before, payload] = onPasted.mock.calls[0] ?? [];
+    expect(payload).toBe(clipboard.get());
+    expect(before?.getPageObjectIds(s.pageId)).toHaveLength(1);
+    expect(s.count()).toBe(2);
+  });
+
   it('Ausschneiden entfernt die Auswahl und füllt die Zwischenablage', async () => {
     const clipboard = new ClipboardStore();
     const s = await setup({ clipboard });
