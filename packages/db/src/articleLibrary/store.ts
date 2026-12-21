@@ -271,7 +271,6 @@ export function createArticleLibraryStoreWith(
           return err(ecadError('FILE_CORRUPT', { path: file }, failure.detail));
         }
         return err(failure);
-        return err(sqliteFailure(error, file, false));
       }
     },
   };

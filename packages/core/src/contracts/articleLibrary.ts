@@ -47,9 +47,12 @@ export interface ArticleSearchQuery {
 }
 
 export interface ArticleSearchResult {
+  /** Zahl der passenden Zeilen im Stamm (inkl. ungültiger), Grundlage für `offset`/`limit`. */
   readonly total: number;
   /** Sortiert nach Hersteller, Bestellnummer (natürlich, codepunktbasiert). */
   readonly items: readonly ArticleLibraryRecord[];
+  /** Ungültige Datensätze dieser Seite, die in `items` fehlen (M6 Review W1). */
+  readonly skippedInvalid?: number | undefined;
 }
 
 export const ArticleImportModes = ['addNew', 'addAndUpdate'] as const;
@@ -73,7 +76,10 @@ export interface ArticleLibraryInfo {
 export interface ArticleLibrarySession {
   info(): EcadResult<ArticleLibraryInfo>;
   search(query: ArticleSearchQuery): EcadResult<ArticleSearchResult>;
-  /** Unbekannte Schlüssel fehlen im Ergebnis. Höchstens `maxKeysPerRequest`. */
+  /**
+   * Unbekannte Schlüssel fehlen im Ergebnis, ebenso ungültige Datensätze (sie gelten als nicht vorhanden und
+   * lassen sich per `upsert` überschreiben oder per `deleteByKeys` löschen). Höchstens `maxKeysPerRequest`.
+   */
   getByKeys(keys: readonly ArticleKey[]): EcadResult<readonly ArticleLibraryRecord[]>;
   /** In EINER Transaktion; jeder Datensatz wird mit core `validateArticleData` geprüft (Fehler → nichts geschrieben). */
   upsert(records: readonly ArticleData[], mode: ArticleImportMode): EcadResult<ArticleUpsertReport>;
