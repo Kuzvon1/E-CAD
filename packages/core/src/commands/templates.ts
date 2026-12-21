@@ -51,7 +51,8 @@ export function renameTitleBlockTemplate(id: EntityId, name: string): Command {
 
 /**
  * Löscht eine eigene Vorlage. Seiten (und die Projekteinstellung), die sie verwenden, wechseln im selben
- * ChangeSet auf die mitgelieferte Standardvorlage.
+ * ChangeSet auf die mitgelieferte Standardvorlage; zeigt die Berichtsvorlage (`settings.reports.templateId`)
+ * auf sie, wird diese `null` (= Standardvorlage, wie beim ladetoleranten Laden; M5 Review B2).
  */
 export function deleteTitleBlockTemplate(id: EntityId): Command {
   return {
@@ -74,12 +75,18 @@ export function deleteTitleBlockTemplate(id: EntityId): Command {
           });
         }
       }
-      if (state.settings.defaultTemplateId === id) {
+      const usesDefault = state.settings.defaultTemplateId === id;
+      const usesReports = state.settings.reports.templateId === id;
+      if (usesDefault || usesReports) {
         changes.push({
           kind: 'settings',
           id: ProjectSettingsId,
           before: state.settings,
-          after: { ...state.settings, defaultTemplateId: fallback },
+          after: {
+            ...state.settings,
+            ...(usesDefault ? { defaultTemplateId: fallback } : {}),
+            ...(usesReports ? { reports: { ...state.settings.reports, templateId: null } } : {}),
+          },
         });
       }
       changes.push({ kind: 'titleBlockTemplate', id, before: t, after: null });

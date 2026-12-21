@@ -33,7 +33,7 @@
           "connection": "3",
           "device": "=A1+M1-X10",
           "page": "=A1+S1/2",
-          "symbol": "socket.pin"
+          "symbol": "plug.pin"
         },
         {
           "connection": "A2",
@@ -118,7 +118,7 @@
           "connection": "1",
           "device": "=A1+M1-X10",
           "page": "=A1+S1/2",
-          "symbol": "socket.pin"
+          "symbol": "plug.pin"
         },
         {
           "connection": "1",
@@ -504,7 +504,7 @@
           "connection": "4",
           "device": "=A1+M1-X10",
           "page": "=A1+S1/2",
-          "symbol": "socket.pin"
+          "symbol": "plug.pin"
         },
         {
           "connection": "X1",
