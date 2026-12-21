@@ -232,25 +232,29 @@ async function expectPreview(page: Page, hash: string, count: number): Promise<v
   await expect(title).toHaveAttribute('data-display-list-hash', hash);
 }
 
+/**
+ * Exportiert über den Knopf und wartet auf das Fertig-Signal genau dieses Exports: `data-export-seq`
+ * am Berichtsfenster zählt erfolgreiche Exporte. Die Statuszeile bleibt nach einem Export stehen, daher
+ * reichen Sichtbarkeit oder Text (gleicher Bericht → gleicher Text) nicht als Signal.
+ */
 async function exportFile(
   app: ElectronApplication,
   page: Page,
   testId: 'report-export-csv' | 'report-export-pdf' | 'report-export-schematic-pdf',
   path: string,
 ): Promise<Buffer> {
+  expect(existsSync(path)).toBe(false);
   await stubSavePath(app, path);
-  await page
-    .getByTestId('report-status')
-    .waitFor({ state: 'detached' })
-    .catch(() => undefined);
+  const win = page.getByTestId('report-window');
+  const before = Number(await win.getAttribute('data-export-seq'));
   await page.getByTestId(testId).click();
+  await expect(win).toHaveAttribute('data-export-seq', String(before + 1));
   await expect(page.getByTestId('report-status')).toBeVisible();
-  await expect.poll(() => existsSync(path)).toBe(true);
+  expect(existsSync(path)).toBe(true);
   return readFileSync(path);
 }
 
 test('M5 G3: Klemmenplan und Kabelplan – Vorschau, Export CSV/PDF, live neu berechnet', async () => {
-  test.setTimeout(240_000);
   const dir = mkdtempSync(join(tmpdir(), 'ecad-m5g3-'));
   const fixture = await createFoerderbandFile(dir);
   // Erwartete Vorschau (gleiche Pipeline im Testprozess) und Golden-Display-Liste vor dem App-Start
