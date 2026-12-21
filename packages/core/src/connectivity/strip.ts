@@ -5,6 +5,7 @@ import type { EntityId } from '../contracts/document';
 import type { SymbolDefinition } from '../contracts/symbol';
 import type { StripPinRef } from '../contracts/terminals';
 import { resolveBridgedConnections } from '../rules/connectivityRules';
+import { formatStripEntryLevelName } from '../rules/stripRules';
 import { compareStrings } from './natural';
 
 /**
@@ -34,11 +35,12 @@ export function stripRefOf(
   return o.stripAssignments?.[connectionId] ?? null;
 }
 
-/** Klemmen-/Pinbezeichnung mit Ebene: `5`, `5.2` (Ebene > 1); unbekannter Eintrag/Zubehör → `null`. */
+/** Klemmen-/Pinbezeichnung mit Ebene nach `formatStripEntryLevelName` (`5`, `5.1`, `5.2`); unbekannter Eintrag/Zubehör → `null`. */
 export function stripEntryLabel(state: DocumentState, ref: StripPinRef): string | null {
   const entry = state.stripEntries.get(ref.entryId);
   if (entry === undefined || entry.kind === 'accessory') return null;
-  return ref.level > 1 ? `${entry.name}.${String(ref.level)}` : entry.name;
+  const levelCount = entry.kind === 'terminal' ? entry.levelCount : 1;
+  return formatStripEntryLevelName(entry.name, ref.level, levelCount);
 }
 
 /** Schlüssel einer (Eintrag, Ebene). */

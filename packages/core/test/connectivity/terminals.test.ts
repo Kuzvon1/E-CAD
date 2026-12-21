@@ -103,7 +103,7 @@ describe('Netze mit Klemmen, Stift/Buchse und Brücken (T4-1)', () => {
     expect(m.unconnectedPins).toEqual([]);
   });
 
-  it('Netzliste: ein Knoten je Klemme/Ebene (`5`, `5.2`), bytegleich zur Golden-Datei', () => {
+  it('Netzliste: ein Knoten je Klemme/Ebene (`5.1`, `5.2`), bytegleich zur Golden-Datei', () => {
     const file = netlistOf(base);
     const nodes = file.nets.flatMap((n) => n.nodes.map((x) => `${x.device ?? ''}:${x.connection}`));
     expect(nodes.filter((x) => x === '=A1+S1-X1:1')).toHaveLength(1);

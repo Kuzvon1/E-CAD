@@ -127,7 +127,7 @@
           "symbol": "terminal"
         },
         {
-          "connection": "5",
+          "connection": "5.1",
           "device": "=A1+S1-X3",
           "page": "=A1+S1/2",
           "symbol": "terminal.double"

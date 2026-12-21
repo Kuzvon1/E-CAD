@@ -866,7 +866,7 @@ describe('Klemmenreferenz, Leistenliste, Zuordnungsprüfung', () => {
     const x5 = entryOf('X3', '5').id;
     expect(
       formatStripPinReference(s, { entryId: x5, level: 1 }, { mode: 'differing', relativeTo }),
-    ).toBe('-X3:5');
+    ).toBe('-X3:5.1');
     expect(
       formatStripPinReference(s, { entryId: x5, level: 2 }, { mode: 'differing', relativeTo }),
     ).toBe('-X3:5.2');
@@ -878,7 +878,7 @@ describe('Klemmenreferenz, Leistenliste, Zuordnungsprüfung', () => {
       ),
     ).toBe('+M1-X10:1');
     expect(formatStripPinReference(s, { entryId: x5, level: 1 }, { mode: 'full' })).toBe(
-      '=A1+S1-X3:5',
+      '=A1+S1-X3:5.1',
     );
     expect(formatStripPinReference(s, { entryId: NEW(99), level: 1 }, { mode: 'full' })).toBe('');
   });
