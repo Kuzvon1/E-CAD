@@ -63,7 +63,9 @@ Hinweis M4: Feld „Strompfade“ im Seitendialog (P2) fehlt noch; die Spaltenza
 | Klemmenleisten, Brücken, Zubehör | P0 | M5 | ☑ |
 | Steckverbinder mit Pins | P1 | M5 | ☑ |
 | Kabelverwaltung (Adern, Schirm) | P1 | M5 | ☑ |
-| Klemmenplan, Kabelplan, Verbindungsliste | P0 | M5 | ☐ |
+| Klemmenplan, Kabelplan, Verbindungsliste | P0 | M5 | ☑ |
+
+Hinweis M5: Berichte als Fenster mit Vorschau und Export PDF/CSV (immer aktuell); Berichtsseiten im Seitenbaum folgen in M6. Zusätzlich: Schaltplanseiten als PDF (ohne Lesezeichenbaum, Vollausbau M9).
 
 ## Artikel und Berichte
 | Feature | Prio | MS | Status |

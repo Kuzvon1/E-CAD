@@ -1,19 +1,31 @@
 # Status
 
-Stand: 2026-12-20 – M4 abgeschlossen (Reviewer-Freigabe unter Bedingungen, Bedingungen S1/S2 erfüllt; `pnpm run ci` grün).
+Stand: 2026-12-21 – M5 abgeschlossen (Reviewer-Freigabe unter Bedingungen, Bedingungen B1–B4 erfüllt; `pnpm run ci` grün).
 
 ## Aktueller Meilenstein
-M5 – Klemmen, Stecker, Kabel (in Arbeit, pausiert am 2026-12-21). Jeder Meilenstein läuft in einer frischen Orchestrator-Sitzung mit eigenem Thread (Anwender, 2026-12-19).
-
-## Zwischenstand M5 (Pause)
-- Plan `docs/plans/M5.md`, ADRs 0028–0033. Formatentscheidungen vom Anwender bestätigt (2026-12-20, „passt“): Klemmenleiste = Betriebsmittel mit Einträgen (Stecker analog), Kabel = Betriebsmittel mit Adern (Ader an der Leitung), lose Klemmen alter Projekte nur auf Befehl, Berichte als Fenster mit PDF/CSV, Berichtsseiten in M6.
-- Auf main gemergt: T1 Modell/Migration 6, T2 Regeln + handgeschriebene Golden-Tabellen, T3 CSV/PDF-Writer, T4 Netze/Verbindungen, T5 Befehle, T6 Regelprüfung, T7 Symbole, T8 render, T9 Berichte (Klemmen-/Kabelplan stimmen exakt mit den Golden-Tabellen), T11 Berichtsfenster/Export. 2750 Vitest-Tests grün (vor T11-Merge gemessen).
-- T10 (Bearbeitungsoberfläche) liegt committet auf Branch `worktree-agent-a009170c5b906ef41` (Worktree `.claude/worktrees/agent-a009170c5b906ef41`), noch NICHT gemergt. Offen dort: E2E `m5-reports` mit eingehängtem Fenster + Live-Schritt Umbenennen, E2E G1 `m5-terminals` und G2 `m5-cables`, Golden `m4-xref.displaylist.json` neu (nur Zeile `role`), dann `pnpm run ci`.
-- Danach: Merge T10, T12 qa-tester, T13 reviewer, T14 Doku (FEATURES, STATUS, ARCHITECTURE-Nachträge, ADR-Nachträge Netzliste ein Knoten je Klemme/Pin).
+M6 – Artikeldatenbank und Stückliste (nicht begonnen). Jeder Meilenstein läuft in einer frischen Orchestrator-Sitzung mit eigenem Thread (Anwender, 2026-12-19).
 
 ## Nächster Schritt
-1. T10 fortsetzen (siehe oben), mergen, `pnpm run ci` auf main.
-2. qa-tester, reviewer, Abschluss.
+1. Neue Orchestrator-Sitzung liest CLAUDE.md, ROADMAP, FEATURES, ARCHITECTURE, STATUS und die ADRs (neu: 0028–0033 mit Nachträgen).
+2. architect plant M6. Grundlage: Berichtsmodell/Seitenmodell aus M5 (ADR 0032, Berichtsseiten im Seitenbaum sind für M6 vorgesehen), Zubehör an Klemmentypen (noch ohne Artikeldaten), offene Review-Punkte M5 (unten), vorab Entscheidung N3 (Ebene-1-Suffix `.1`).
+
+## Was M5 liefert
+- `packages/core`:
+  - Klemmenleisten und Steckverbinder (ADR 0028): Leiste = Betriebsmittel (`-X1`) mit Einträgen (Klemme mit Typ und Ebenen, Pin, Zubehör) in gespeicherter Reihenfolge, Brücken je Ebene, Klemmentypen als Projektdaten (11 Vorlagen), Reserveklemmen ohne Darstellung, Stift und Buchse desselben Pins gelten als gesteckt.
+  - Kabel (ADR 0029): Kabel = Betriebsmittel (`-W1`) mit Adern (Nummer/Farbe IEC 60757, Querschnitt, Schutzleiter, Schirm), Kabeltypen als Projektdaten (26 Vorlagen), Ader an der Leitung gespeichert; Kabeldefinitionslinie ordnet beim Zeichnen gekreuzte Leitungen zu (byOrder/byColor), Kurzaufbau `4G1,5`, `3x2,5+1G1,5`.
+  - Netze mit Klemmen, Ebenen, Brücken und Steckern; Sicherungsklemmen bleiben nach Ober-/Unterseite getrennt; Netzliste lageunabhängig (ADR 0020 Nachtrag). Abgeleitete Punkt-zu-Punkt-Verbindungen `computeConnections` mit intern/extern und Kabelseiten A/B (ADR 0030).
+  - Befehle für Leisten, Einträge, Brücken, Zubehör, Typen, Kabel, Adern, Aderzuordnung, „In Klemmenleiste übernehmen“; Lösch-Kaskaden, Zwischenablage (Review M4 N10 behoben), Eigenschaftenfenster, Navigator.
+  - Regelprüfung: 6 neue Regeln (`terminal.notInStrip`, `terminal.withoutRepresentation`, `cable.coreUsedTwice`, `cable.coreConflict`, `cable.crossSectionMismatch`, `cable.colorMismatch`), Förderband ohne Befund.
+  - Review M4 N6 (Pfadreferenz mit vollständiger Kennung), N9 (Spiegel-Offset in Seitenachsen), N11 (Randregel senkrechte Verbinder) erledigt.
+- `packages/db`: Migration 6 (7 Tabellen, Layer `cables`, Einstellungen „Klemmen“/„Berichte“), v1–v5 öffnen verlustfrei mit Backup.
+- `packages/symbols`: Platzhalter `strip.entryName` an 13 Klemmen-/Steckersymbolen, neu `terminal.triple`, `plug.4p`, `socket.4p` (178 Symbole).
+- `packages/reports` (neu): Klemmenplan, Kabelplan, Verbindungsliste als Modell → Tabelle → Seitenmodell (A3 quer, Umbruch, Fortsetzung, Warnzeilen) und CSV; Textkatalog de/en.
+- `packages/io` (neu): eigener deterministischer Vektor-PDF-Writer (TrueType-Teilmenge Noto Sans, ToUnicode, Lesezeichen), CSV-Serializer (Dialekt `excelDe` mit Semikolon/BOM/Formelschutz und `rfc4180`), Export-Validatoren. Keine neuen Fremdabhängigkeiten.
+- `packages/render`: Kabeldefinitionslinie, Berichtsseiten-Display-Liste, `DisplayItem.role` statt WeakSet (Review M4 N1).
+- `apps/desktop`: Fenster Klemmenleisten/Stecker, Klemmentypen, Kabel, Kabeltypen; Werkzeuge Klemme platzieren und Kabeldefinitionslinie („x von n Leitungen zugeordnet“); Navigator-Tab „Klemmen/Kabel“; Berichtsfenster mit Vorschau, Filter, Blättern, live neu berechnet; Export PDF/CSV über IPC `report:*`; Schaltplanseiten als PDF; Menü „Berichte“; Status nur selektiv abonniert (Review M3 M6).
+- Abnahme ROADMAP: Klemmenplan und Kabelplan des Beispielprojekts „Förderband“ stimmen exakt mit von Hand erstellten Golden-Tabellen (`packages/core/test/fixtures/m5/`), dazu Golden für Seitenmodell, CSV und PDF; Export PDF und CSV in der App per E2E G3 geprüft.
+- Tests: 2868 Vitest-Tests (168 Dateien), 62 Playwright-E2E-Tests (G1–G3 für M5).
+- Leistung (ohne GPU): Klemmenplan 336 Leisten ≈ 26 ms, Verbindungsliste 5040 Verbindungen ≈ 18–30 ms, `computeConnections` ≈ 68 ms bei ≈ 10 000 Verbindungen, Netze inkrementell 100 Seiten ≈ 4 ms (456 Seiten/912 Leisten ≈ 30 ms), 50 PDF-Seiten < 1 s.
 
 ## Was M4 liefert
 - `packages/core`:
@@ -67,6 +79,7 @@ M5 – Klemmen, Stecker, Kabel (in Arbeit, pausiert am 2026-12-21). Jeder Meilen
   - volle Darstellung ohne LOD (nur Messung): Median 76,4 ms (≈ 13 fps), p95 277,8 ms, mittlere Zeichenzeit 15,8 ms.
 
 ## Befehle
+- E2E-Fenster öffnen sich standardmäßig ohne Fokus auf dem Nebenmonitor (`ECAD_E2E_WINDOW=background`, nur unpaketiert); `ECAD_E2E_WINDOW=foreground` für den alten Ablauf (Anwender, 2026-12-21).
 - `pnpm install`, danach einmalig `pnpm --filter @ecad/desktop exec install-electron` (lädt das Electron-Binary, braucht Netz).
 - `pnpm dev`, `pnpm build`, `pnpm test`, `pnpm lint`, `pnpm typecheck`, `pnpm e2e`.
 - Gesamtprüfung: `pnpm run ci` (Alias `pnpm verify`). `pnpm ci` ist in pnpm 12 ein eingebauter Befehl (Clean Install) und führt unser Skript nicht aus.
@@ -111,19 +124,38 @@ M5 – Klemmen, Stecker, Kabel (in Arbeit, pausiert am 2026-12-21). Jeder Meilen
 - Wahlschalter mit mehreren Stellungen ohne Pole, weil gemischte Pole je Symbol noch nicht abbildbar sind.
 - Querverweis an waagerechten Unterbrechungsstellen am Seitenrand steht unter der Beschriftung statt außerhalb des Rahmens.
 
+- M5-Formatentscheidungen (vom Anwender bestätigt, 2026-12-20, „passt“): Klemmenleiste = Betriebsmittel mit Einträgen (Stecker analog mit Pins); Kabel = Betriebsmittel mit Adern, Ader an der Leitung, Kabeltypen als Projektvorlagen; lose Klemmen älterer Projekte nur auf Befehl umbauen; Berichte in M5 als Fenster mit PDF/CSV, Berichtsseiten in M6 (ADR 0028–0033).
+- Eigener PDF-Writer statt Bibliothek (deterministisch, offline, keine neuen Abhängigkeiten); CSV standardmäßig für deutsches Excel (Semikolon, Dezimalkomma, BOM, Formelschutz per Hochkomma).
+- Slot-Regel: Ober- und Unterseite einer Spalte ohne galvanische Gruppe = eine Klemmstelle (Sicherungsklemme = 1 Ebene); im Netz bleiben die Seiten aber getrennt.
+- Potenzialverbinder gelten im Klemmenplan als „intern“; Ebene 1 ohne Suffix (`-X3:5`), ab Ebene 2 mit (`-X3:5.2`).
+- Kabeltitel nutzen „–“ statt „→“, weil die gebündelte Schrift keinen Pfeil hat.
+
 ## Offene Fragen an den Anwender
 - Kennbuchstaben gegen die Norm gegenprüfen (nicht blockierend): Die Zweibuchstaben-Codes der Schutzgeräte wurden vom Reviewer korrigiert (Überspannung FA, Fehlerstrom FB, Überstrom FC); LS-Schalter einbuchstabig Q, zweibuchstabig FC, Motorschutzschalter QA – uneinheitlich, aber vertretbar. Außerdem Zeitmarken und Vor-/Nacheilmarken der Kontakte (Fachprüfung H4–H6) und die Form des Lasttrennschalters (A7).
 
 ## Offene Punkte (nicht blockierend)
+### Aus M5 (Review `docs/reviews/M5-review.md`)
+- N3 (vor M6 entscheiden): Bei Mehrstockklemmen Ebene 1 immer als `.1` ausgeben (`-X3:5.1`), weil `-X3:5` als „ganze Klemme“ lesbar ist; ändert nur Golden-Dateien.
+- W5: Inkrementelle Netzberechnung wächst linear mit der Projektgröße (456 Seiten/912 Leisten ≈ 30 ms je Commit); Zwischenspeicher für Leistenknoten, Budget für große Projekte festlegen.
+- N1: Drehsinn senkrechter Berichtstexte (`rotation 90 000` = unten nach oben, render zeichnet 270°) auf benannte Konstante umstellen; ESLint-Grenze für reports/io ergänzen.
+- N8: PDF-Erzeugung blockiert Main – für M9 (große Projekte) einen Worker einplanen.
+- N10: README zur gebündelten Schrift ergänzen (OFL, Teilmengen-Einbettung).
+- Brücke zwischen Sicherungsklemme und normaler Klemme verbindet im Netz nicht (bewusst, ADR 0020 Nachtrag).
+- Gemischte Etagenklemme (z. B. PE + L) nicht abbildbar, weil ein Klemmentyp nur eine Funktion trägt.
+- Kennbuchstaben X/XD bzw. W/WD gegen IEC 81346-2 (XF/XG, WF/WG für Signal/Daten) prüfen.
+- `AppSettings` um `csvDialect` erweitern, dann entfällt `report-preferences:*`.
+- i18n-Parameternamen der Abweichungsregeln (`number`/`numbers`) durch sprechende Namen ersetzen.
+- Warnzeilen benennen Verbindungen teils über die Position („Verbindung 5“), teils „von – nach“; vereinheitlichen.
+- Perf-E2E G7 braucht ≈ 55 s (Zeitlimit jetzt 120 s, Zeichenzeit-Grenze unverändert).
 ### Aus M4 (Review `docs/reviews/M4-review.md`)
-- N1 (render/Contract): Querverweis-Items per WeakSet markiert; additives Contract-Feld (z. B. `DisplayItem.role`) einführen.
+- ✓ N1 (render/Contract): Querverweis-Items per WeakSet markiert; additives Contract-Feld (z. B. `DisplayItem.role`) einführen.
 - N2: Hit-Test-Logik doppelt in Desktop und core; core-Variante mit vorberechneten Layouts anbieten.
 - N5: Mehrere Hauptdarstellungen eines Geräts werden still sortiert; ggf. Regel `device.multipleMain`.
-- N6 (Norm): Pfadreferenz mehrdeutig, wenn der Zielseite der abweichende Strukturknoten fehlt.
+- ✓ N6 (Norm): Pfadreferenz mehrdeutig, wenn der Zielseite der abweichende Strukturknoten fehlt.
 - N7 (Norm): Thermische Strombahnen des Überlastrelais als Schließer im Spiegel – mit standards-expert klären.
-- N9: Offset des Kontaktspiegels dreht beim Drehen der Spule mit, der Spiegel bleibt aufrecht.
-- N10: Projektübergreifendes Einfügen von Spule und Kontakt nacheinander ergibt zwei Betriebsmittel.
-- N11: Randregel für Querverweise nur bei waagerechten Verbindern.
+- ✓ N9: Offset des Kontaktspiegels dreht beim Drehen der Spule mit, der Spiegel bleibt aufrecht.
+- ✓ N10: Projektübergreifendes Einfügen von Spule und Kontakt nacheinander ergibt zwei Betriebsmittel.
+- ✓ N11: Randregel für Querverweise nur bei waagerechten Verbindern.
 - N12: Zeichenzeit mit Querverweisen steigt (Perf-Seite ohne LOD 13 → 21 ms); bei der LOD-Bündelung (M7) mitnehmen.
 - Feld „Strompfade“ im Seitendialog (P2) fehlt; `columnCount` nur über Vorlagendatei.
 - Reparierte Querverweis-Einstellungen werden erst beim nächsten Ändern zurückgeschrieben (Warnung bei jedem Öffnen).
@@ -131,7 +163,7 @@ M5 – Klemmen, Stecker, Kabel (in Arbeit, pausiert am 2026-12-21). Jeder Meilen
 - Trefferradius für Querverweise 2 px statt 6 px (enge Spiegelzeilen); ggf. abstimmen.
 - Strg+Z bei Fokus in einem Eingabefeld des Eigenschaftenfensters wirkt dort statt im Dokument (vorhandenes Verhalten).
 ### Aus M3 (Review `docs/reviews/M3-review.md`)
-- M6 (desktop): ganzer React-Baum rendert bei jedem Zoom-Frame neu; Zoom/Cursor nur in der Statusleiste abonnieren.
+- ✓ M6 (desktop, mit M5 erledigt): ganzer React-Baum rendert bei jedem Zoom-Frame neu; Zoom/Cursor nur in der Statusleiste abonnieren.
 - M7 (render): LOD-Zeichnung bündeln (≈ 20 000 Canvas-Operationen je Bild) – größter Hebel für > 30 fps.
 - M8 (desktop/core): Segment-Verschiebe-Vorschau dupliziert core-Geometrie und weicht beim Endsegment ab; Hilfsfunktion aus core nutzen.
 - M9 (core/desktop): Leitungssegmente je Zustand/Seite cachen; Mitführen beim Verschieben von 50 Symbolen ≈ 0,5–0,7 s; Benchmark für `buildRouteRequest`.

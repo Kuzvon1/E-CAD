@@ -35,7 +35,7 @@ Jeder Meilenstein hat Abnahmekriterien. Fertig heißt: alle Kriterien erfüllt, 
 - Mehrteilige Betriebsmittel (Hauptstrom, Steuerstrom), Kontaktspiegel
 - **Abnahme:** Spule auf Seite 3, Kontakte auf Seite 5/7: Querverweise werden live aktualisiert, Tests inkl. Löschen/Verschieben
 
-## M5 – Klemmen, Stecker, Kabel
+## M5 – Klemmen, Stecker, Kabel ✅ (2026-12-21)
 - Klemmenleisten (Reihenfolge, Brücken, Typen, Zubehör), Steckverbinder mit Pins
 - Kabelverwaltung (Adern, Farben, Schirm), Kabeldefinition und -zuordnung
 - Berichte: Klemmenplan, Kabelplan, Verbindungsliste
