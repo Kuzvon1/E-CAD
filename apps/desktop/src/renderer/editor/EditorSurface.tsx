@@ -71,6 +71,9 @@ export function EditorSurface(props: EditorSurfaceProps) {
         onShowLibrary: () => {
           propsRef.current.callbacks.onShowLibrary?.();
         },
+        onCableDefinitionPlaced: (event) => {
+          propsRef.current.callbacks.onCableDefinitionPlaced?.(event);
+        },
       },
     });
     const cleanups: (() => void)[] = [];
