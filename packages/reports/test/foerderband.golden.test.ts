@@ -98,12 +98,12 @@ describe('Förderband – Seitenmodell inhaltlich', () => {
     });
   });
 
-  it('Kabelplan: Kopf mit Typ und Orten A → B', () => {
+  it('Kabelplan: Kopf mit Typ und Orten A – B', () => {
     const table = formatReportTable(buildCablePlan(ctx), de);
     expect(table.groups.map((g) => g.title)).toEqual([
-      'Kabel =A1+S1-W1 – Motorleitung (Motorleitung 4G1,5, +S1 → +M1)',
-      'Kabel =A1+S1-W2 – Steuerleitung (Steuerleitung 4x0,75 geschirmt, +S1 → +B1)',
-      'Kabel =A1+S1-W3 – Sensorleitung (Sensorleitung 3x0,34, +S1 → +M1)',
+      'Kabel =A1+S1-W1 – Motorleitung (Motorleitung 4G1,5, +S1 – +M1)',
+      'Kabel =A1+S1-W2 – Steuerleitung (Steuerleitung 4x0,75 geschirmt, +S1 – +B1)',
+      'Kabel =A1+S1-W3 – Sensorleitung (Sensorleitung 3x0,34, +S1 – +M1)',
     ]);
   });
 

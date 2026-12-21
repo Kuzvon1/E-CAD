@@ -65,7 +65,7 @@ export const reportTextCatalog: ReportTextCatalog = {
     'groups.description': '{title} – {description}',
     'groups.details': '{title} ({details})',
     'groups.length': '{length} m',
-    'groups.locations': '{a} → {b}',
+    'groups.locations': '{a} – {b}',
 
     'values.entryKind.terminal': 'Klemme',
     'values.entryKind.pin': 'Pin',
@@ -150,7 +150,7 @@ export const reportTextCatalog: ReportTextCatalog = {
     'groups.description': '{title} – {description}',
     'groups.details': '{title} ({details})',
     'groups.length': '{length} m',
-    'groups.locations': '{a} → {b}',
+    'groups.locations': '{a} – {b}',
 
     'values.entryKind.terminal': 'Terminal',
     'values.entryKind.pin': 'Pin',

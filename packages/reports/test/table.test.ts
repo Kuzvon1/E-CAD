@@ -145,7 +145,7 @@ describe('formatReportTable + reportTableToCsv gegen die Golden-Tabellen (T2)', 
       de,
     );
     expect(table.groups[0]?.title).toBe(
-      'Kabel =A1+S1-W1 – Motor (Motorleitung 4G1,5, 12,5 m, +S1 → +M1)',
+      'Kabel =A1+S1-W1 – Motor (Motorleitung 4G1,5, 12,5 m, +S1 – +M1)',
     );
   });
 

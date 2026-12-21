@@ -195,19 +195,15 @@ describe('Sonderzeichen im PDF (T12)', () => {
     expect(pdf.texts.some((t) => t.includes(potential))).toBe(true);
   });
 
-  it('Kabelplan: nur die Kabeltitel enthalten eine .notdef-Glyphe (Pfeil →, Fehler T12-F1)', async () => {
+  it('Kabelplan: keine .notdef-Glyphe, Orte im Kabeltitel mit Gedankenstrich (Regression T12-F1)', async () => {
     const pdf = await exportPdf(input, 'cablePlan');
-    const bad = pdf.texts.filter((_t, i) => pdf.tjGlyphs[i]?.includes('0000'));
-    expect(bad.map((t) => t.replace(/\uFFFF/g, '→'))).toEqual([
-      'Kabel =A1+S1-W1 – Motorleitung (Motorleitung 4G1,5, +S1 → +M1)',
-      'Kabel =A1+S1-W2 – Steuerleitung (Steuerleitung 4x0,75 geschirmt, +S1 → +B1)',
-      'Kabel =A1+S1-W3 – Sensorleitung (Sensorleitung 3x0,34, +S1 → +M1)',
-    ]);
+    expect(pdf.glyphs).not.toContain('0000');
+    expect(pdf.texts).toContain('Kabel =A1+S1-W1 – Motorleitung (Motorleitung 4G1,5, +S1 – +M1)');
   });
 
-  // Bekannter Fehler T12-F1: Noto Sans Regular (gebündelt) hat kein U+2192 „→“, der Textkatalog
-  // `groups.locations` nutzt es → im PDF erscheint ein leeres Kästchen. Nach Behebung `.fails` entfernen.
-  it.fails('alle Texte des Berichtskatalogs (de, en) haben Glyphen in der Schrift (T12-F1)', () => {
+  // Regression T12-F1: Noto Sans Regular (gebündelt) hat kein U+2192 „→“; der Katalog darf nur
+  // Zeichen verwenden, für die die Schrift eine Glyphe hat.
+  it('alle Texte des Berichtskatalogs (de, en) haben Glyphen in der Schrift (T12-F1)', () => {
     const chars = new Set<string>();
     for (const language of ['de', 'en'] as const) {
       for (const text of Object.values(reportTextCatalog[language])) {
@@ -312,8 +308,7 @@ describe('Projektdateien v1–v6 öffnen, danach Berichte (T12)', () => {
       for (const kind of kinds) {
         const pdf = await exportPdf(input, kind);
         expect(pdf.pages).toBeGreaterThanOrEqual(1);
-        // Kabelplan: Kabeltitel mit „→“ ohne Glyphe (T12-F1, siehe oben)
-        if (kind !== 'cablePlan') expect(pdf.glyphs).not.toContain('0000');
+        expect(pdf.glyphs).not.toContain('0000');
         const csv = await exportCsv(input, kind);
         const lines = csv.split('\r\n').filter((l) => l !== '');
         // ältere Dateien haben keine Leisten/Kabel: Klemmen-/Kabelplan leer (Hinweisseite)
