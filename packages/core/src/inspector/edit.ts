@@ -31,6 +31,9 @@ import { applyCableLength, applyCableTypeInDraft } from '../commands/cables';
 import { reject, withoutCore } from '../commands/stripSupport';
 import { applyEntryPatch } from '../commands/terminals';
 import { objectDeviceId } from './sheet';
+import { parseArticleKey } from './articleGroup';
+import { checkAssignmentFields } from '../commands/articleSupport';
+import type { ArticleOwnerRef } from '../contracts/articles';
 import {
   ConnectionNamePrefix,
   CrossReferenceKeys,
@@ -410,6 +413,61 @@ function isDeviceKey(key: string): boolean {
   return key.startsWith('device.') || key.startsWith('cable.');
 }
 
+function isArticleKey(key: string): boolean {
+  return key.startsWith('article.');
+}
+
+/** Menge einer EIGENEN Zuordnung des Besitzers ändern (geerbte und Zubehörzeilen sind schreibgeschützt). */
+function articleEdit(
+  b: ChangeBuilder,
+  owner: ArticleOwnerRef,
+  key: string,
+  value: PropertyValue,
+): EcadResult<void> {
+  const parsed = parseArticleKey(key);
+  if (parsed?.field !== 'quantity' || parsed.accessoryArticleId !== null) {
+    return failResult('notApplicable', { key });
+  }
+  const a = b.assignment(parsed.assignmentId);
+  if (a?.owner.kind !== owner.kind || a.owner.id !== owner.id) {
+    return failResult('notApplicable', { key });
+  }
+  const next = { ...a, quantity: num(value) };
+  const article = b.article(a.articleId);
+  if (article === undefined) return failResult('notApplicable', { key });
+  const r = checkAssignmentFields(b, next, article.unit);
+  if (!r.ok) return r;
+  b.putAssignment(next);
+  return ok(undefined);
+}
+
+/**
+ * Artikelfelder (Menge) für Besitzer ohne eigenes Eigenschaften-Ziel (Klemmentyp, Kabeltyp, Brücke,
+ * Zubehörteil): ein Command (ein Undo-Schritt). Schlüssel aus `articleFields`.
+ */
+export function createOwnerArticleEditCommand(
+  owner: ArticleOwnerRef,
+  edits: readonly PropertyEdit[],
+): EcadResult<Command> {
+  for (const e of edits) {
+    const spec = keySpec(e.key);
+    if (spec === undefined || !isArticleKey(e.key)) return invalidEdit('unknownField', e.key);
+    if (spec.readOnly) return invalidEdit('readOnly', e.key);
+    if (!valueMatches(spec, e.value)) return invalidEdit('invalidValue', e.key);
+  }
+  return ok({
+    labelKey: 'commands.editProperties',
+    prepare({ state }) {
+      const b = new ChangeBuilder(state);
+      for (const e of edits) {
+        const r = articleEdit(b, owner, e.key, e.value);
+        if (!r.ok) return r;
+      }
+      return ok(b.build());
+    },
+  });
+}
+
 function isEntryKey(key: string): boolean {
   return key.startsWith('terminal.') || key.startsWith('pin.');
 }
@@ -517,6 +575,11 @@ function applyDeviceEdits(
   generateId: () => EntityId,
 ): EcadResult<void> {
   for (const e of edits) {
+    if (isArticleKey(e.key)) {
+      const r = articleEdit(b, { kind: 'device', id: deviceId }, e.key, e.value);
+      if (!r.ok) return r;
+      continue;
+    }
     if (e.key.startsWith('cable.')) {
       const r = cableEdit(b, deviceId, e.key, e.value, generateId);
       if (!r.ok) return r;
@@ -547,7 +610,10 @@ function objectsCommand(
   target: Extract<PropertyTarget, { type: 'objects' }>,
   edits: readonly PropertyEdit[],
 ): Command {
-  const objectEdits = edits.filter((e) => !isDeviceKey(e.key) && !isEntryKey(e.key));
+  const articleEdits = edits.filter((e) => isArticleKey(e.key));
+  const objectEdits = edits.filter(
+    (e) => !isDeviceKey(e.key) && !isEntryKey(e.key) && !isArticleKey(e.key),
+  );
   const deviceEdits = edits.filter((e) => isDeviceKey(e.key));
   const entryEdits = edits.filter((e) => isEntryKey(e.key));
   return {
@@ -556,6 +622,7 @@ function objectsCommand(
       const b = new ChangeBuilder(state);
       const deviceIds = new Set<EntityId>();
       const entryIds = new Set<EntityId>();
+      const articleOwners = new Map<string, ArticleOwnerRef>();
       for (const id of new Set(target.ids)) {
         let o = b.object(id);
         if (o === undefined) return failResult('unknownObject', { id });
@@ -573,12 +640,32 @@ function objectsCommand(
           }
           deviceIds.add(deviceId);
         }
+        if (articleEdits.length > 0) {
+          const entries = entriesOf(o);
+          const deviceId = objectDeviceId(o);
+          const owner: ArticleOwnerRef | undefined =
+            entries.length === 1
+              ? { kind: 'stripEntry', id: entries[0] ?? '' }
+              : deviceId === null
+                ? undefined
+                : { kind: 'device', id: deviceId };
+          if (owner === undefined) {
+            return failResult('notApplicable', { key: articleEdits[0]?.key ?? '' });
+          }
+          articleOwners.set(`${owner.kind}\u0000${owner.id}`, owner);
+        }
         if (entryEdits.length > 0) {
           const entries = entriesOf(o);
           if (entries.length !== 1) {
             return failResult('notApplicable', { key: entryEdits[0]?.key ?? '' });
           }
           for (const e of entries) entryIds.add(e);
+        }
+      }
+      for (const owner of articleOwners.values()) {
+        for (const e of articleEdits) {
+          const r = articleEdit(b, owner, e.key, e.value);
+          if (!r.ok) return r;
         }
       }
       for (const entryId of entryIds) {

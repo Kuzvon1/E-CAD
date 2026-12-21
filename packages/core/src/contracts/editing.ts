@@ -1,3 +1,4 @@
+import type { Article, ArticleAssignment } from './articles';
 import type { Cable, CableCore, CableType } from './cables';
 import type { StripEntry, TerminalBridge, TerminalStrip, TerminalType } from './terminals';
 import type { Command } from './commands';
@@ -196,6 +197,14 @@ export interface ClipboardPayload {
   readonly cables?: readonly Cable[];
   readonly cableCores?: readonly CableCore[];
   readonly cableTypes?: readonly CableType[];
+  /**
+   * M6 (optional; docs/plans/M6.md T6, ADR 0035): Zuordnungen der kopierten Betriebsmittel, Einträge, Brücken
+   * und Typen samt der benötigten Projektartikel (und deren Zubehör). Einfügen: Artikel gleichen
+   * Schlüssels im Ziel verwenden (abweichende Daten: Zielkopie bleibt), sonst anlegen; Zuordnungen nur an
+   * NEU angelegte Betriebsmittel, Einträge, Brücken und Typen.
+   */
+  readonly articles?: readonly Article[];
+  readonly articleAssignments?: readonly ArticleAssignment[];
 }
 
 /**

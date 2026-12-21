@@ -11,6 +11,7 @@ import { DeviceLimits } from '../contracts/device';
 import { ConnectionDirections } from '../contracts/symbol';
 import { JunctionStyles, WireNumberSources, WireRoutingModes } from '../contracts/wiring';
 import { StripKinds } from '../contracts/terminals';
+import { parseArticleKey } from './articleGroup';
 
 /** Statische Beschreibung eines Feldschlüssels (unabhängig vom Dokumentzustand). */
 export interface KeySpec {
@@ -215,6 +216,18 @@ export function keySpec(key: string): KeySpec | undefined {
   }
   if (key.startsWith(TextVisiblePrefix) && key.length > TextVisiblePrefix.length) {
     return { type: 'boolean', nullable: false, readOnly: false, targets: OBJ };
+  }
+  const article = parseArticleKey(key);
+  if (article !== undefined) {
+    return article.field === 'quantity'
+      ? { type: 'integer', nullable: false, readOnly: false, targets: DEV }
+      : {
+          type:
+            article.field === 'origin' ? 'enum' : article.field === 'resolved' ? 'integer' : 'text',
+          nullable: false,
+          readOnly: true,
+          targets: DEV,
+        };
   }
   if (
     key.startsWith(DevicePropertyPrefix) &&

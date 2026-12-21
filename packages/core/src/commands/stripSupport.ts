@@ -22,6 +22,7 @@ import { ok } from '../result';
 import { proposeProductCode } from '../rules/deviceDesignation';
 import { proposeStripEntryName, resolveStripSlots } from '../rules/stripRules';
 import type { ChangeBuilder } from './builder';
+import { copyOwnerAssignments } from './articleSupport';
 import { checkStructureRefs, findDesignationConflict } from './deviceSupport';
 import { failResult } from './helpers';
 
@@ -491,6 +492,13 @@ export function assignmentsOnNewEntries(
       insertEntries(b, src.stripId, appendPosition(order, src.kind), [clone]);
       target = clone.id;
       entryMap.set(ref.entryId, target);
+      // M6: die Kopie trägt die eigenen Zuordnungen der Quelle (Artikel, Menge, Variante)
+      copyOwnerAssignments(
+        b,
+        { kind: 'stripEntry', id: src.id },
+        { kind: 'stripEntry', id: clone.id },
+        generateId,
+      );
     }
     out[cid] = { entryId: target, level: ref.level };
   }
