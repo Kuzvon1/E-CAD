@@ -3,3 +3,14 @@ export { serializeCsv, guardFormula, quoteCsvField } from './csv';
 export { writePdf } from './pdf/writer';
 export { validatePdfExportRequest, validateCsvExportRequest, ExportValueLimits } from './validate';
 export { encodeUtf8 } from './bytes';
+
+// M6 T3: Tabellen-Import (CSV/XLSX) und Artikelzuordnung, ADR 0037.
+export { parseCsvFile } from './import/csvParse';
+export { readXlsxFile } from './import/xlsx';
+export {
+  proposeArticleImportMapping,
+  mapArticleRows,
+  mapArticleRowsWith,
+  validateArticleImportMapping,
+} from './import/articleMapping';
+export type { ArticleDataValidator } from './import/articleMapping';
