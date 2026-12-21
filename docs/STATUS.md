@@ -1,13 +1,15 @@
 # Status
 
-Stand: 2026-12-21 – M5 abgeschlossen (Reviewer-Freigabe unter Bedingungen, Bedingungen B1–B4 erfüllt; `pnpm run ci` grün).
+Stand: 2026-12-21 – M6 in Arbeit (Zwischenstand); M5 abgeschlossen (Reviewer-Freigabe unter Bedingungen, Bedingungen B1–B4 erfüllt; `pnpm run ci` grün).
 
 ## Aktueller Meilenstein
-M6 – Artikeldatenbank und Stückliste (Planung fertig: `docs/plans/M6.md`, ADR 0034–0038, Contracts; Entscheidungen für den Anwender im Plan). Jeder Meilenstein läuft in einer frischen Orchestrator-Sitzung mit eigenem Thread (Anwender, 2026-12-19).
+M6 – Artikeldatenbank und Stückliste, **in Arbeit** (Zwischenstand 2026-12-21, unterbrochen für ein App-Update des Anwenders). Plan `docs/plans/M6.md`, ADR 0034–0038.
+- Anwenderentscheidungen (2026-12-21): alle fünf Grundsatzfragen mit Option a bestätigt („das passt auch so“): eigener Artikelstamm `*.ecadparts` mit Kopie der benutzten Artikel ins Projekt; Artikel an Klemmen/Kabeln über den Typ (Kabel je m), Einzelabweichung möglich; Variante = Projektvariante; Berichtsseiten nur als Definition gespeichert, immer berechnet, je Bericht nummeriert (`STL/1`), Vorlagen `*.ecadreport.json`; eigener XLSX-Leser ohne Fremdbibliothek. Mehrstockklemmen immer mit Ebene, auch Ebene 1 (`-X3:5.1`, Review M5 N3).
+- Gemergt auf main: T1–T11 (Welle 1–3) inkl. Integration, T9 Teil 2 (fachliches Gegenlesen, Gesamtzeile „Gesamt EUR“). Letzter Stand: `pnpm test` 3358 Tests grün (Perf-Unit-Tests in db/io/reports reißen nur unter Parallellast), M6-E2E (m6-articles, m6-reports, m6-search) und betroffene M5-E2E grün.
 
 ## Nächster Schritt
-1. Neue Orchestrator-Sitzung liest CLAUDE.md, ROADMAP, FEATURES, ARCHITECTURE, STATUS und die ADRs (neu: 0028–0033 mit Nachträgen).
-2. Anwender beantwortet die Entscheidungen im Plan M6 (Abschnitt „Entscheidungen für den Anwender“); danach Welle 1 nach `docs/plans/M6.md`.
+1. Lücken schließen (ein Agent, war begonnen und wurde ohne Ergebnis verworfen): „Artikel zuordnen“ aus Eigenschaftenfenster, Navigator, Leisten-/Kabel-/Typfenstern (`openAssignArticle` in `renderer/articles/articlesUi.ts`); Hinweis nach dem Einfügen (`articleConflictNotice`); `RuleTarget` um `article` erweitern, `article.unusedProjectArticle` nutzt bisher hilfsweise `{type:'device', deviceId: <articleId>}`.
+2. Danach T12 qa-tester (Gesamtlauf allein, Perf-Budgets: Stamm-Suche „bauteil“ 199/200 ms knapp; io-Test für core-Feldpfade `article.price.amount`), T13 reviewer, T14 Doku (FEATURES, STATUS, ROADMAP, ADR-Nachträge: 0038 Schema `article_data`/`sort_key`, 0035 `ClipboardPayload.articles?`), Commit.
 
 ## Was M5 liefert
 - `packages/core`:
