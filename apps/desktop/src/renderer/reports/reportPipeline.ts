@@ -36,7 +36,6 @@ import { pageLabelMap } from '../flows/pageLabels';
 import {
   createReportBuildContext,
   formatReportTable,
-  applyReportTemplate,
   layoutReportPages,
   reportTableToCsv,
   reportText,
@@ -212,25 +211,19 @@ function articleTemplate(input: ReportInput, options: ReportOptions): ReportTemp
   return options.template ?? builtinTemplate(options.kind, input.language);
 }
 
-/** Tabelle (mit Vorlage) einer Artikelberichtsart; Deckblatt/ohne Backend: `null`. */
+/** Tabelle (mit Vorlage) einer Berichtsart über den Seitensatz-Pfad; Deckblatt: `null`. */
 export function buildArticleTable(
   input: ReportInput,
   options: ReportOptions,
   decimalSeparator: ',' | '.',
 ): ReportTable | null {
   const backend = options.backend ?? reportBackend;
-  if (!isArticleKind(options.kind) || !backend.isAvailable()) return null;
-  const variant = input.state.settings.articles.activeVariant;
+  if (!backend.isAvailable()) return null;
   return buildTemplateTable(
-    backend,
-    options.kind,
+    previewDefinition(options.kind),
     buildArticleContext(input, backend),
     articleTemplate(input, options),
-    {
-      language: input.language,
-      decimalSeparator,
-      ...(variant === '' ? {} : { variant }),
-    },
+    { language: input.language, decimalSeparator },
   );
 }
 
@@ -456,13 +449,9 @@ export function buildTemplatePreviewTable(
   template: ReportTemplateBody,
 ): ReportTable | null {
   const kind: ReportKind = template.reportKind;
-  const decimalSeparator = pageDecimalSeparator(input.language);
-  if (isArticleKind(kind))
-    return buildArticleTable(input, { kind, deviceIds: null, template }, decimalSeparator);
-  const model = buildReportModel(input, { kind, deviceIds: null });
-  return applyReportTemplate(
-    formatReportTable(model, { language: input.language, decimalSeparator }),
-    template,
-    { decimalSeparator },
+  return buildArticleTable(
+    input,
+    { kind, deviceIds: null, template },
+    pageDecimalSeparator(input.language),
   );
 }

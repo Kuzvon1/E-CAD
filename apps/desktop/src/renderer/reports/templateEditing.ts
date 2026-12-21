@@ -119,11 +119,28 @@ export function removeSortKey(template: ReportTemplateBody, index: number): Repo
   return { ...template, sort: template.sort.filter((_, i) => i !== index) };
 }
 
+/**
+ * Gruppierung wählen. Die Stückliste gruppiert im Modell (`options.grouping`, auch Ort/Funktion); bei den
+ * übrigen Arten gilt `groupBy`.
+ */
 export function setGroupBy(
   template: ReportTemplateBody,
   groupBy: string | null,
 ): ReportTemplateBody {
-  return { ...template, groupBy };
+  if (template.reportKind !== 'billOfMaterials') return { ...template, groupBy };
+  return {
+    ...template,
+    groupBy: null,
+    options: { ...template.options, grouping: groupBy ?? 'none' },
+  };
+}
+
+/** Gewählte Gruppierung (Stückliste: `options.grouping`). */
+export function groupingOf(template: ReportTemplateBody): string | null {
+  if (template.reportKind !== 'billOfMaterials') return template.groupBy;
+  const g = template.options['grouping'];
+  if (typeof g === 'string' && g !== 'none') return g;
+  return template.groupBy;
 }
 
 export function addFilter(template: ReportTemplateBody): ReportTemplateBody {

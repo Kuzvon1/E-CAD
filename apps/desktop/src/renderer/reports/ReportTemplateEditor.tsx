@@ -22,6 +22,7 @@ import { builtinTemplate } from './reportBackend';
 import {
   addFilter,
   addSortKey,
+  groupingOf,
   capabilityOf,
   moveColumn,
   normalizeColumns,
@@ -400,7 +401,7 @@ export function ReportTemplateEditor(props: ReportTemplateEditorProps) {
         <legend>{t('reportTemplates.groupTitle')}</legend>
         <select
           data-testid="template-group"
-          value={draft.groupBy ?? ''}
+          value={groupingOf(draft) ?? ''}
           onChange={(event) => {
             set(setGroupBy(draft, event.target.value === '' ? null : event.target.value));
           }}

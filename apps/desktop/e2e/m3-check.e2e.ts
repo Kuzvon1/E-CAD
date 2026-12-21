@@ -48,6 +48,12 @@ test('G6: Motorstarter prüfen, Kurzschluss L1–N als einziger Fehler, Sprung, 
     await waitForRender(page);
     await expect(page.getByTestId('nav-page').first()).toHaveAttribute('aria-current', 'page');
 
+    // M6: Meldung „Betriebsmittel ohne Artikel“ ist für diese Schaltung ohne Artikel nicht Teil der Prüfung
+    await clickMenu(app, 'file.projectProperties');
+    await page.getByTestId('project-article-warn').uncheck();
+    await page.getByTestId('dialog-ok').click();
+    await expect(page.getByTestId('project-dialog')).toHaveCount(0);
+
     // 1. Ausgangslage: keine Fehler, keine Warnungen (Testschaltung ist sauber, core T4b-2)
     await check(app, page);
     expect(await counts(page)).toEqual({ error: 0, warning: 0, info: 0 });
