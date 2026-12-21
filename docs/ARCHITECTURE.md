@@ -1,6 +1,6 @@
 # Architektur
 
-Stand: M5-Planung (Klemmen, Stecker, Kabel, Berichte), fortgeschrieben vom architect-Agent am 2026-12-20. Pläne: `docs/plans/M1.md` … `docs/plans/M5.md`. Entscheidungen im Detail: `docs/adr/`.
+Stand: M5 abgeschlossen (Klemmen, Stecker, Kabel, Berichte), 2026-12-21. Pläne: `docs/plans/M1.md` … `docs/plans/M5.md`. Entscheidungen im Detail: `docs/adr/`.
 
 ## Schichten
 ```
@@ -67,10 +67,11 @@ Regel: Abhängigkeiten zeigen nur nach unten/zum Kern. `core` kennt weder UI noc
 - Navigation: Doppelklick auf einen Querverweis bzw. „Querverweis folgen“ → `revealObject`; Verlauf Zurück/Vor im EditorController.
 
 ## Klemmen, Stecker, Kabel und Berichte (ab M5, ADR 0028–0033)
-- Netze: Anschlüsse gleicher Klemme/Ebene (über alle Darstellungen), Stift↔Buchse desselben Pins und Brücken werden in der seitenübergreifenden Zusammenführung vereinigt; Netzliste fasst Leistenanschlüsse zu einem Knoten je Klemme/Ebene zusammen.
+- Netze: Anschlüsse gleicher Klemme/Ebene (über alle Darstellungen), Stift↔Buchse desselben Pins und Brücken werden in der seitenübergreifenden Zusammenführung vereinigt; Netzliste fasst Leistenanschlüsse zu einem Knoten je Klemme/Ebene/Seite zusammen (erste Darstellung koordinatenfrei; Anschlüsse ohne galvanische Verbindung im Symbol, z. B. Sicherungsklemme, bleiben nach Ober-/Unterseite getrennt; ADR 0020 Nachtrag M5-Review).
 - Verbindungen: core `computeConnections` (rein, auf Anforderung): Leitungskomponenten über Knoten und Unterbrechungsstellen, Endpunkte Anschluss/Potenzialverbinder/offen, Kette in Tiefensuche bei > 2 Endpunkten, Brücken als Verbindungen, Ader je Verbindung. Seite intern/extern und Kabelseiten aus rules/.
 - Querverweise lassen Leisten- und Kabel-Devices aus.
 - Berichte (`packages/reports`, rein): Modell (`TerminalPlanModel`, `CablePlanModel`, `ConnectionListModel`) → `ReportTable` (formatiert, Texte aus eigenem Katalog de/en) → `ReportPageLayout[]` (Seitenmodell im Zeichenbereich der Rahmenvorlage) → render. CSV: `ReportTable` → `CsvTable` → io `serializeCsv` (Dialekt `excelDe`/`rfc4180`).
+- Export: Renderer baut die Seiten, Main schreibt PDF/CSV über IPC `report:*` (streng validiert, Pfad nur aus dem Speichern-Dialog, atomar), Schrift Noto Sans aus den App-Ressourcen; CSV-Dialekt über `report-preferences:*` (ADR 0033 Nachtrag).
 - In M5 sind Berichte eine Ansicht (Berichtsfenster, live berechnet) mit Export; Berichtsseiten im Seitenbaum folgen in M6 auf demselben Seitenmodell (ADR 0032).
 
 ## Berechnungen

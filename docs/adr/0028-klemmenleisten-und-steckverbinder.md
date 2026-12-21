@@ -36,3 +36,6 @@ Innerhalb einer Instanz gilt weiterhin `bridgedConnections` (Doppelstock je Spal
 - Klemmenplan, Brückenanzeige und Ziele intern/extern sind abgeleitet (ADR 0030, 0032).
 - Ein Klemmentyp mit benutzten Einträgen ändert seine Ebenenzahl nicht (Befehl lehnt ab).
 - Abweichung von anderen E-CAD-Systemen, die jede Klemme als eigenes Betriebsmittel führen: bewusst, wegen der Eindeutigkeit der Kennzeichen und weil Klemmen ohne Darstellung vorkommen.
+
+## Nachtrag M5-Review
+Netz- und Netzlistenregeln für Leistenanschlüsse (gemeinsamer Knoten, Wahl der ersten Darstellung, Sicherungsklemme, Ebene-Schreibweise): siehe ADR 0020, Nachtrag M5-Review (B1/B3).

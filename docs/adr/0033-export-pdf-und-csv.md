@@ -39,3 +39,4 @@ Geprüfte Alternativen für PDF:
 - Kein Shaping (Kerning, GSUB-Ligaturen); Breiten nur aus `hmtx`.
 - Linienbreite 0 wird ohne Strichmuster ausgegeben (Muster aus Nullen ist in PDF ungültig); offene Polylinien werden nur bei `closed` gefüllt (wie SVG-Backend).
 - Main übergibt `deflate` als `(d) => new Uint8Array(zlib.deflateSync(d, { level: 6 }))`; Golden-Dateien bleiben unkomprimiert.
+- CSV-Dialekt als App-Einstellung: `AppSettings` (Contract) kennt nur die Sprache; der Dialekt liegt in einer eigenen, streng validierten Kanalgruppe `report-preferences:get/set` (Typen `apps/desktop/src/shared/reportPreferences.ts`, gespeichert in `settings.json`, unbekannter Wert → `excelDe`). Später in `AppSettings` aufnehmen.
