@@ -23,8 +23,8 @@ import {
   TabularImportLimits as TL,
   err,
   ok,
+  validateArticleData,
 } from '@ecad/core';
-import { validateArticleDataFallback } from './articleDataFallback';
 import { normalizeDecimalText, scaleDecimal } from './decimal';
 import { fail, guarded, toValidationError } from './failure';
 
@@ -626,7 +626,10 @@ export function mapArticleRowsWith(
         const built = buildRecord(row, m);
         const checked = validate(built);
         if (!checked.ok) {
-          const f = checked.error.params?.['field'];
+          // core meldet Pfade wie `article.price.amount` oder `article.accessories[0].quantity`.
+          const f = String(checked.error.params?.['field'] ?? '')
+            .replace(/^article\./, '')
+            .split(/[.[]/)[0];
           const field = (ArticleImportFields as readonly string[]).includes(String(f))
             ? (f as ArticleImportField)
             : null;
@@ -661,6 +664,5 @@ export function mapArticleRows(
   sheet: TabularSheet,
   mapping: ArticleImportMapping,
 ): EcadResult<ArticleImportPreview> {
-  // TODO(M6-T3 nach T1-Merge): validateArticleData aus '@ecad/core' statt der lokalen Fassung übergeben.
-  return mapArticleRowsWith(sheet, mapping, validateArticleDataFallback);
+  return mapArticleRowsWith(sheet, mapping, validateArticleData);
 }

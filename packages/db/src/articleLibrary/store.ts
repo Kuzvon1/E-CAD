@@ -16,6 +16,7 @@ import {
   ecadError,
   err,
   ok,
+  validateArticleData,
   type ArticleLibraryStore,
   type ArticleLibraryStoreOptions,
   type EcadResult,
@@ -30,7 +31,7 @@ import {
 import { pragmaNumber, quickCheckOk, sqliteErrorCode, unexpectedSchemaObjects } from '../sqlite';
 import { articleLibraryMigrations } from './migrations';
 import { ArticleLibrarySessionImpl, sqliteFailure } from './session';
-import { validateArticleDataLocal, type ArticleValidator } from './validateLocal';
+import type { ArticleValidator } from './validateLocal';
 
 const SQLITE_MAGIC = 'SQLite format 3\u0000';
 const BUSY_TIMEOUT_MS = 5_000;
@@ -90,7 +91,7 @@ export function createArticleLibraryStoreWith(
   const list = internals.migrations ?? articleLibraryMigrations;
   validateMigrations(list);
   const current = latestVersion(list);
-  const validate = internals.validate ?? validateArticleDataLocal;
+  const validate = internals.validate ?? validateArticleData;
   const appVersion = options.appVersion ?? 'unknown';
   const logger = options.logger.child('db.articleLibrary');
 

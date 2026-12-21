@@ -3,6 +3,7 @@ import { migrations } from './migrations/index';
 import { createStore, type StoreInternals } from './store';
 
 export { migrations, CURRENT_SCHEMA_VERSION } from './migrations/index';
+export { createArticleLibraryStore } from './articleLibrary/index';
 
 /** Persistenz-Contract (`ProjectStoreFactory`) mit der echten Migrationsliste. */
 export const createProjectStore: ProjectDocumentStoreFactory = (options) =>

@@ -527,7 +527,7 @@ describe('upsert', () => {
       'addAndUpdate',
     );
     expect(!r.ok && r.error.code).toBe('VALIDATION_FAILED');
-    expect(!r.ok && r.error.params).toMatchObject({ index: 2, field: 'eclassCode' });
+    expect(!r.ok && r.error.params).toMatchObject({ index: 2, field: 'article.eclassCode' });
     expect(must(s.info()).articleCount).toBe(1);
     s.close();
   });
@@ -575,7 +575,11 @@ describe('upsert', () => {
       expect(r.ok, field).toBe(false);
       if (!r.ok) {
         expect(r.error.code).toBe('VALIDATION_FAILED');
-        expect(r.error.params?.['field'], field).toBe(field);
+        // core meldet Pfade (`article.<feld>…`); verglichen wird das oberste Feld.
+        const reported = String(r.error.params?.['field'] ?? '')
+          .replace(/^article\./, '')
+          .split(/[.[]/)[0];
+        expect(reported, field).toBe(field);
       }
     }
     expect(must(s.info()).articleCount).toBe(0);
