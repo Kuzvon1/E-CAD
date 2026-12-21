@@ -1,5 +1,5 @@
 import type { CsvTable } from '@ecad/core';
-import type { TemplateTable } from './templateTypes';
+import type { ReportTable } from '@ecad/core';
 
 /**
  * Tabelle → flache CSV-Tabelle (`ReportTableToCsv`): Kopfzeile aus den Spaltenköpfen, danach alle Zeilen
@@ -7,7 +7,7 @@ import type { TemplateTable } from './templateTypes';
  * Summenzeilen (Vorlagenstufe) sind enthalten. Serialisierung (Dialekt, BOM, Formelschutz) macht io `serializeCsv`.
  * Wirft, wenn eine Zeile nicht so lang ist wie der Kopf (Programmierfehler im Formatierer).
  */
-export function reportTableToCsv(table: TemplateTable): CsvTable {
+export function reportTableToCsv(table: ReportTable): CsvTable {
   const header = table.columns.map((c) => c.header);
   const rows: (readonly string[])[] = [];
   for (const group of table.groups) {

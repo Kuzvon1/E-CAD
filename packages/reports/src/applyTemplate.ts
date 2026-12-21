@@ -10,7 +10,7 @@ import { ReportGroupColumnKeys, ReportTemplateCapabilities } from './capabilitie
 import { reportValueKindOf, ReportValueScales, type ReportValueKind } from './capabilities';
 import { reportText } from './catalog';
 import { formatMoney, formatScaledBig } from './format';
-import type { TemplateGroup, TemplateRow, TemplateTable } from './templateTypes';
+import type { ReportGroup, ReportRow, ReportTable } from '@ecad/core';
 
 export interface ApplyReportTemplateOptions {
   /** Dezimaltrennzeichen der Summenzellen; fehlt es, gilt es nach Sprache (de `,`, en `.`). */
@@ -49,7 +49,7 @@ interface Cell {
   readonly value: ReportCellValue | undefined;
 }
 
-function cellOf(row: TemplateRow, index: number): Cell {
+function cellOf(row: ReportRow, index: number): Cell {
   const raw = row.values?.[index];
   return { text: row.cells[index] ?? '', value: raw === null ? undefined : raw };
 }
@@ -123,9 +123,9 @@ function compareSortCells(a: SortCell, b: SortCell): number {
 }
 
 function sortRows(
-  rows: readonly TemplateRow[],
+  rows: readonly ReportRow[],
   keys: readonly { readonly index: number; readonly descending: boolean }[],
-): TemplateRow[] {
+): ReportRow[] {
   if (keys.length === 0) return [...rows];
   const decorated = rows.map((row, order) => ({
     row,
@@ -164,7 +164,7 @@ const newSumState = (): SumState => ({ plain: new Map(), money: new Map(), rows:
 
 function addToSums(
   state: SumState,
-  row: TemplateRow,
+  row: ReportRow,
   summed: readonly { readonly index: number; readonly valueKind: ReportValueKind }[],
 ): void {
   state.rows++;
@@ -220,10 +220,10 @@ function mergeSums(into: SumState, from: SumState): void {
  * Mit der Standardvorlage einer M5-Art ist das Ergebnis gleich der Eingabe.
  */
 export function applyReportTemplate(
-  table: TemplateTable,
+  table: ReportTable,
   template: ReportTemplateBody,
   options: ApplyReportTemplateOptions = {},
-): TemplateTable {
+): ReportTable {
   if (template.reportKind !== table.kind) {
     throw new RangeError(
       `applyReportTemplate: Vorlage für ${template.reportKind} auf Tabelle ${table.kind}`,
@@ -243,7 +243,7 @@ export function applyReportTemplate(
       ? []
       : [{ rule, index: i, valueKind: reportValueKindOf(kind, rule.column) }];
   });
-  const filtered: TemplateGroup[] = table.groups.map((group) => ({
+  const filtered: ReportGroup[] = table.groups.map((group) => ({
     ...group,
     rows: group.rows.filter((row) => {
       if (row.kind === 'warning') return true;
@@ -319,7 +319,7 @@ export function applyReportTemplate(
   const total = newSumState();
   const withData = groups.filter((g) => g.rows.some((r) => r.kind !== 'warning')).length;
 
-  const project = (row: TemplateRow, group: TemplateGroup): TemplateRow => {
+  const project = (row: ReportRow, group: ReportGroup): ReportRow => {
     const cells = selection.map((s) => row.cells[s.index] ?? '');
     const values =
       row.values === undefined ? undefined : selection.map((s) => row.values?.[s.index] ?? null);
@@ -338,12 +338,12 @@ export function applyReportTemplate(
   const sumRows = (
     state: SumState,
     label: 'group' | 'total',
-    group: TemplateGroup | null,
-  ): TemplateRow[] => {
+    group: ReportGroup | null,
+  ): ReportRow[] => {
     if (summed.length === 0 || state.rows === 0) return [];
     const currencies = [...new Set([...state.money.values()].flatMap((m) => [...m.keys()]))].sort();
     const count = Math.max(1, currencies.length);
-    const rows: TemplateRow[] = [];
+    const rows: ReportRow[] = [];
     for (let r = 0; r < count; r++) {
       const currency = currencies[r];
       const cells = selection.map((): string => '');
@@ -385,7 +385,7 @@ export function applyReportTemplate(
     return rows;
   };
 
-  const outGroups: TemplateGroup[] = groups.map((group) => {
+  const outGroups: ReportGroup[] = groups.map((group) => {
     const data = group.rows.filter((r) => r.kind !== 'warning');
     const warnings = group.rows.filter((r) => r.kind === 'warning');
     const state = newSumState();
@@ -408,13 +408,13 @@ export function applyReportTemplate(
 }
 
 function regroup(
-  groups: readonly TemplateGroup[],
+  groups: readonly ReportGroup[],
   columnIndex: number,
-  language: TemplateTable['language'],
-): TemplateGroup[] {
-  const buckets = new Map<string, TemplateRow[]>();
-  const warnings = new Map<string, TemplateRow[]>();
-  const stray: TemplateRow[] = [];
+  language: ReportTable['language'],
+): ReportGroup[] {
+  const buckets = new Map<string, ReportRow[]>();
+  const warnings = new Map<string, ReportRow[]>();
+  const stray: ReportRow[] = [];
   for (const group of groups) {
     for (const row of group.rows) {
       if (row.kind === 'warning') continue;
@@ -439,7 +439,7 @@ function regroup(
   const keys = [...buckets.keys()].sort((a, b) =>
     a === b ? 0 : a === '' ? 1 : b === '' ? -1 : naturalCompareDesignation(a, b),
   );
-  const out: TemplateGroup[] = keys.map((key) => ({
+  const out: ReportGroup[] = keys.map((key) => ({
     key,
     title: key === '' ? reportText(language, 'groups.noGroup') : key,
     rows: [...(buckets.get(key) ?? []), ...(warnings.get(key) ?? [])],

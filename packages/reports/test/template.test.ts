@@ -5,6 +5,7 @@ import {
   type AnyReportKind,
   type ReportTemplateBody,
   type ReportGraphic,
+  type ReportTable,
 } from '@ecad/core';
 import { serializeCsv } from '@ecad/io';
 import {
@@ -25,7 +26,6 @@ import {
   ReportTemplateCapabilities,
   reportTableToCsv,
   reportValueKindOf,
-  type TemplateTable,
 } from '../src/index';
 import { foerderbandContext } from './foerderband';
 import {
@@ -58,7 +58,7 @@ const col = (key: string, visible = true, header = '', width: number | null = nu
   header,
 });
 
-const m5Tables = (): { name: string; table: TemplateTable }[] => {
+const m5Tables = (): { name: string; table: ReportTable }[] => {
   const ctx = foerderbandContext();
   return [
     { name: 'terminalPlan', table: formatReportTable(buildTerminalPlan(ctx), de) },
@@ -167,14 +167,14 @@ describe('applyReportTemplate: Standardvorlage = Eingabe', () => {
   });
 
   it('Vorlage anderer Art wird abgelehnt', () => {
-    const { table } = m5Tables()[0] as { table: TemplateTable };
+    const { table } = m5Tables()[0] as { table: ReportTable };
     expect(() => applyReportTemplate(table, getBuiltinReportTemplate('cablePlan', 'de'))).toThrow(
       /cablePlan/,
     );
   });
 });
 
-const positions = (table: TemplateTable, index = 1): (number | null)[] =>
+const positions = (table: ReportTable, index = 1): (number | null)[] =>
   table.groups.flatMap((g) =>
     g.rows
       .filter((r) => r.kind === 'data')
@@ -193,7 +193,7 @@ describe('applyReportTemplate: Filter, Sortierung, Spalten (M5-Tabellen)', () =>
     );
     expect(positions(out).every((p) => (p ?? 0) > 40)).toBe(true);
     expect(positions(out).length).toBeGreaterThan(0);
-    const warnings = (t: TemplateTable): number =>
+    const warnings = (t: ReportTable): number =>
       t.groups.flatMap((g) => g.rows).filter((r) => r.kind === 'warning').length;
     expect(warnings(out)).toBe(warnings(table));
     expect(out.groups.length).toBeGreaterThan(0);

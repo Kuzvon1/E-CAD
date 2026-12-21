@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect } from 'vitest';
-import type { TemplateTable } from '../src/index';
+import type { ReportTable } from '@ecad/core';
 import {
   approximateTextMetrics,
   createDocumentState,
@@ -80,7 +80,7 @@ export function expectGoldenText(name: string, text: string): void {
 }
 
 /** Tabelle als JSON mit einer Zeile je Berichtszeile (kompakt, gut vergleichbar im Diff). */
-export function tableToJson(table: TemplateTable): string {
+export function tableToJson(table: ReportTable): string {
   const { groups, columns, ...rest } = table;
   const lines = ['{'];
   for (const [k, v] of Object.entries(rest))

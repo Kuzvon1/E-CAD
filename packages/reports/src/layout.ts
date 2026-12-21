@@ -13,7 +13,6 @@ import type {
   PageFormatId,
   PageOrientation,
   ReportGraphic,
-  ReportKind,
   ReportLayoutContext,
   ReportPageLayout,
   ReportSettings,
@@ -23,7 +22,7 @@ import type {
 } from '@ecad/core';
 import { reportText } from './catalog';
 import { ReportGroupColumnKeys } from './capabilities';
-import type { TemplateGroup, TemplateRow, TemplateTable } from './templateTypes';
+import type { ReportGroup, ReportRow, ReportTable } from '@ecad/core';
 
 /**
  * Ergänzende Maße des Seitenlayouts (eigene Festlegung reports, eingefroren über Golden-Tests).
@@ -158,7 +157,7 @@ export function fitTextWidth(
 
 type PlannedLine =
   | { readonly type: 'header' }
-  | { readonly type: 'row'; readonly row: TemplateRow }
+  | { readonly type: 'row'; readonly row: ReportRow }
   /** Über alle Spalten laufende Titelzeile (Gruppe innerhalb der durchlaufenden Verbindungsliste). */
   | { readonly type: 'title'; readonly text: string };
 
@@ -185,7 +184,7 @@ function lineHeight(line: PlannedLine): number {
 }
 
 function planPages(
-  table: TemplateTable,
+  table: ReportTable,
   area: ReportContentArea,
   perGroup: boolean,
 ): PlannedPage[] {
@@ -198,7 +197,7 @@ function planPages(
   const open = (
     title: string,
     heading: string | null,
-    structure: TemplateGroup | null = null,
+    structure: ReportGroup | null = null,
   ): PlannedPage => {
     const p: PlannedPage = {
       title,
@@ -306,10 +305,10 @@ interface PageGeometry {
   /** Indizes der in der Seitenansicht sichtbaren Spalten (ohne Gruppenspalte). */
   readonly visible: readonly number[];
   readonly metrics: TextMetricsProvider;
-  readonly language: TemplateTable['language'];
+  readonly language: ReportTable['language'];
 }
 
-function warningText(row: TemplateRow, g: PageGeometry): string {
+function warningText(row: ReportRow, g: PageGeometry): string {
   const text = g.visible
     .map((i) => row.cells[i] ?? '')
     .filter((c) => c !== '')
@@ -317,7 +316,7 @@ function warningText(row: TemplateRow, g: PageGeometry): string {
   return reportText(g.language, 'page.warningPrefix', { text });
 }
 
-function drawPage(page: PlannedPage, table: TemplateTable, g: PageGeometry): ReportGraphic[] {
+function drawPage(page: PlannedPage, table: ReportTable, g: PageGeometry): ReportGraphic[] {
   const { area, bounds, visible, metrics } = g;
   const right = area.x + area.width;
   const pad = L.cellPadding;
@@ -454,7 +453,7 @@ function drawPage(page: PlannedPage, table: TemplateTable, g: PageGeometry): Rep
   return [...graphics, ...texts];
 }
 
-function emptyPageGraphics(table: TemplateTable, g: PageGeometry): ReportGraphic[] {
+function emptyPageGraphics(table: ReportTable, g: PageGeometry): ReportGraphic[] {
   const text = reportText(table.language, 'page.empty');
   const pad = L.cellPadding;
   return [
@@ -495,7 +494,7 @@ export interface LayoutTableOptions {
  * Das Ergebnis trägt `reportKind` der Tabelle (nach der Contract-Integration identisch zu `ReportKind`).
  */
 export function layoutTemplateTable(
-  table: TemplateTable,
+  table: ReportTable,
   ctx: ReportLayoutContext,
   options: Partial<LayoutTableOptions> = {},
 ): readonly ReportPageLayout[] {
@@ -523,7 +522,7 @@ export function layoutTemplateTable(
     language: table.language,
   };
 
-  const rowCount = table.groups.reduce((n, grp: TemplateGroup) => n + grp.rows.length, 0);
+  const rowCount = table.groups.reduce((n, grp: ReportGroup) => n + grp.rows.length, 0);
   const contents: {
     readonly title: string;
     readonly functionNodeId: EntityId | null;
@@ -549,7 +548,7 @@ export function layoutTemplateTable(
   const abbreviation = reportText(table.language, `abbreviations.${table.kind}`);
   const count = contents.length;
   return contents.map((c, i): ReportPageLayout => ({
-    reportKind: table.kind as ReportKind,
+    reportKind: table.kind,
     index: i + 1,
     count,
     format: settings.pageFormat,

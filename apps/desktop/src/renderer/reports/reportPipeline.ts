@@ -72,6 +72,12 @@ export function buildReportModel(input: ReportInput, options: ReportOptions): Re
       return builders.cablePlan(ctx, filter);
     case 'connectionList':
       return builders.connectionList(ctx);
+    case 'billOfMaterials':
+    case 'deviceList':
+    case 'tableOfContents':
+    case 'coverSheet':
+      // M6: T11 (Berichtsfenster für Artikelberichte)
+      throw new Error(`Berichtsart ${options.kind} noch nicht im Berichtsfenster (M6: T11)`);
   }
 }
 
