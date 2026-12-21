@@ -1,12 +1,19 @@
 import { type ArticleReportColumnKeys, ReportColumnKeys } from '@ecad/core';
+import { naturalCompareDesignation } from '@ecad/core';
 import type {
+  BillOfMaterialsModel,
+  BomLine,
+  CoverSheetModel,
+  DeviceListModel,
+  ReportCellValue,
+  ReportModel,
+  TableOfContentsModel,
   AnyReportKind,
   ArticleReportKind,
   CablePlanCable,
   CablePlanModel,
   CablePlanRow,
   ConnectionListModel,
-  FormatReportTable,
   Language,
   ReportColumn,
   ReportFormatOptions,
@@ -23,7 +30,9 @@ import type {
 import { formatReportWarning, reportText } from './catalog';
 import {
   formatCrossSection,
+  formatMoney,
   formatScaled,
+  formatScaledBig,
   joinList,
   targetCables,
   targetCores,
@@ -32,6 +41,7 @@ import {
 } from './format';
 import { ReportGroupColumnKeys } from './capabilities';
 import { groupStructureOf } from './structure';
+import { warningGroupKey } from './bom';
 import { reportColumnKeysOf } from './templateTypes';
 
 /** Die drei M5-Berichtsarten (die M6-Arten stehen in `ArticleReportColumnDefaults`). */
@@ -175,7 +185,7 @@ export function reportColumns(kind: AnyReportKind, language: Language): ReportCo
  * Warnzeile: Text in der ersten Datenspalte nach der Gruppenspalte, Gruppenspalte mit dem Gruppenschlüssel
  * (CSV wiederholt die Gruppe in jeder Zeile), übrige Zellen ''.
  */
-function warningRow(
+export function warningRow(
   kind: ReportKind,
   groupKey: string,
   warning: ReportWarning,
@@ -372,13 +382,196 @@ function formatConnectionList(
   return rows.length === 0 ? [] : [{ key: '', title: '', rows }];
 }
 
+// ---------------------------------------------------------------------------
+// M6: Stückliste, Betriebsmittelliste, Inhaltsverzeichnis, Deckblatt
+// ---------------------------------------------------------------------------
+
+/** Alle Berichtsmodelle (M5 und M6). */
+export type AnyReportModel =
+  ReportModel | BillOfMaterialsModel | DeviceListModel | TableOfContentsModel | CoverSheetModel;
+
+/** Einzelpreis: mindestens 2, höchstens 4 Nachkommastellen (nichts geht still verloren). */
+function formatUnitPrice(amount: number, separator: ',' | '.'): string {
+  if (amount % 100 === 0) return formatMoney(amount, separator);
+  const whole = Math.floor(amount / 10_000);
+  const frac = String(amount % 10_000)
+    .padStart(4, '0')
+    .replace(/0+$/, '')
+    .padEnd(2, '0');
+  return `${String(whole)}${separator}${frac}`;
+}
+
+function bomRow(line: BomLine, key: string, options: ReportFormatOptions): ReportRow {
+  const { language, decimalSeparator: sep } = options;
+  const unit = reportText(language, `values.unit.${line.unit === 'meter' ? 'meter' : 'piece'}`);
+  const price = line.unitPrice;
+  const total: ReportCellValue =
+    line.totalPrice === null || price === null
+      ? null
+      : { amount: line.totalPrice, currency: price.currency };
+  const cells = [
+    key,
+    String(line.position),
+    formatScaledBig(BigInt(line.quantity), 1000, sep),
+    unit,
+    line.manufacturer,
+    line.orderNumber,
+    line.typeDesignation,
+    line.description,
+    line.category,
+    line.eclassCode,
+    price === null ? '' : formatUnitPrice(price.amount, sep),
+    line.totalPrice === null ? '' : formatMoney(line.totalPrice, sep),
+    joinList(line.devices),
+  ];
+  const values: ReportCellValue[] = [
+    key,
+    line.position,
+    line.quantity,
+    unit,
+    line.manufacturer,
+    line.orderNumber,
+    line.typeDesignation,
+    line.description,
+    line.category,
+    line.eclassCode,
+    price === null ? null : { amount: price.amount, currency: price.currency },
+    total,
+    joinList(line.devices),
+  ];
+  return { kind: 'data', cells, values };
+}
+
+function formatBom(model: BillOfMaterialsModel, options: ReportFormatOptions): ReportGroup[] {
+  const { language } = options;
+  const out: ReportGroup[] = model.groups.map((g) => ({
+    key: g.key,
+    title:
+      model.grouping === 'none'
+        ? ''
+        : g.key === ''
+          ? reportText(language, 'groups.noGroup')
+          : g.key,
+    functionNodeId: g.functionNodeId,
+    locationNodeId: g.locationNodeId,
+    rows: g.lines.map((l) => bomRow(l, g.key, options)),
+  }));
+  const strays: ReportRow[] = [];
+  for (const w of model.warnings) {
+    const key = warningGroupKey(w);
+    const index = key === null ? -1 : model.groups.findIndex((g) => g.key === key);
+    const group = index < 0 ? undefined : out[index];
+    if (group === undefined) {
+      strays.push(warningRow('billOfMaterials', '', w, language));
+    } else {
+      out[index] = {
+        ...group,
+        rows: [...group.rows, warningRow('billOfMaterials', key ?? '', w, language)],
+      };
+    }
+  }
+  if (strays.length > 0) {
+    if (out.length === 1 && model.grouping === 'none') {
+      const only = out[0];
+      if (only !== undefined) out[0] = { ...only, rows: [...only.rows, ...strays] };
+    } else {
+      const title = reportText(language, 'groups.hints');
+      out.push({ key: title, title, rows: strays });
+    }
+  }
+  return out;
+}
+
+function formatDeviceList(model: DeviceListModel, options: ReportFormatOptions): ReportGroup[] {
+  const { language } = options;
+  const buckets = new Map<string, ReportRow[]>();
+  for (const r of model.rows) {
+    const cells = [
+      r.locationDesignation,
+      r.designation,
+      r.description,
+      r.functionDesignation,
+      joinList(r.articles),
+      joinList(r.manufacturers),
+      r.pathReference,
+      r.technicalData,
+      r.remark,
+    ];
+    const list = buckets.get(r.locationDesignation) ?? [];
+    list.push({ kind: 'data', cells, values: cells });
+    buckets.set(r.locationDesignation, list);
+  }
+  const strays: ReportRow[] = [];
+  for (const w of model.warnings) {
+    const key = warningGroupKey(w);
+    const list = key === null ? undefined : buckets.get(key);
+    const row = warningRow('deviceList', key ?? '', w, language);
+    if (list === undefined) strays.push(row);
+    else list.push(row);
+  }
+  const keys = [...buckets.keys()].sort((a, b) =>
+    a === b ? 0 : a === '' ? 1 : b === '' ? -1 : naturalCompareDesignation(a, b),
+  );
+  const out: ReportGroup[] = keys.map((key) => ({
+    key,
+    title: key === '' ? reportText(language, 'groups.noGroup') : key,
+    rows: buckets.get(key) ?? [],
+  }));
+  if (strays.length > 0) {
+    const title = reportText(language, 'groups.hints');
+    out.push({ key: title, title, rows: strays });
+  }
+  return out;
+}
+
+function formatToc(model: TableOfContentsModel, options: ReportFormatOptions): ReportGroup[] {
+  const { language } = options;
+  const rows: ReportRow[] = model.rows.map((r): ReportRow => {
+    const kind = reportText(language, `values.pageKind.${r.pageKind}`);
+    const cells = [
+      String(r.sheet),
+      r.designation,
+      r.title,
+      kind,
+      r.functionDesignation,
+      r.locationDesignation,
+    ];
+    return { kind: 'data', cells, values: [r.sheet, ...cells.slice(1)] };
+  });
+  for (const w of model.warnings) rows.push(warningRow('tableOfContents', '', w, language));
+  return rows.length === 0 ? [] : [{ key: '', title: '', rows }];
+}
+
+function formatCover(model: CoverSheetModel): ReportGroup[] {
+  const rows: ReportRow[] = model.fields.map((f) => {
+    const cells = [f.label, f.value];
+    return { kind: 'data', cells, values: cells };
+  });
+  return rows.length === 0 ? [] : [{ key: '', title: '', rows }];
+}
+
 /**
  * Berichtsmodell → formatierte Tabelle (`FormatReportTable`). Zellen in Spaltenreihenfolge der
  * `ReportColumnKeys`, Warnzeilen am Ende ihrer Gruppe, Zubehör als Zeilenart `accessory`.
  */
-export const formatReportTable: FormatReportTable = (model, options): ReportTable => {
+export const formatReportTable = (
+  model: AnyReportModel,
+  options: ReportFormatOptions,
+): ReportTable => {
   let groups: ReportGroup[];
   switch (model.kind) {
+    case 'billOfMaterials':
+      groups = formatBom(model, options);
+      break;
+    case 'deviceList':
+      groups = formatDeviceList(model, options);
+      break;
+    case 'tableOfContents':
+      groups = formatToc(model, options);
+      break;
+    case 'coverSheet':
+      groups = formatCover(model);
+      break;
     case 'terminalPlan':
       groups = formatTerminalPlan(model, options);
       break;

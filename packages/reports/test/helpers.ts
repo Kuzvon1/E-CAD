@@ -102,3 +102,18 @@ export function tableToJson(table: ReportTable): string {
   lines.push('  ]', '}');
   return `${lines.join('\n')}\n`;
 }
+
+/** Golden-Vergleich einer Binär-/Textdatei (Bytes); Aktualisierung mit ECAD_UPDATE_GOLDEN=1. */
+export function expectGoldenFile(name: string, content: string | Uint8Array): void {
+  const file = join(goldenDir, name);
+  if (update) {
+    mkdirSync(goldenDir, { recursive: true });
+    writeFileSync(file, content);
+    return;
+  }
+  expect(existsSync(file), `Golden-Datei fehlt: ${name} (ECAD_UPDATE_GOLDEN=1)`).toBe(true);
+  const expected = readFileSync(file);
+  const actual = typeof content === 'string' ? Buffer.from(content, 'utf8') : Buffer.from(content);
+  expect(actual.toString('utf8')).toBe(expected.toString('utf8'));
+  expect(actual.equals(expected)).toBe(true);
+}

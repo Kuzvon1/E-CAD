@@ -1,0 +1,33 @@
+﻿Pos.;Menge;Einheit;Hersteller;Bestellnummer;Typ;Bezeichnung;Einzelpreis;Gesamtpreis;Betriebsmittel
+1;2;Stk;Beispielwerk Nord;BWN-AP-2.5;;Abschlussplatte 2,5 mm²;0,35;0,70;'=A1+S1-X2, =A1+S1-X3
+2;1;Stk;Beispielwerk Nord;BWN-AP-4;;Abschlussplatte 4 mm²;0,40;0,40;'=A1+S1-X1
+3;9;Stk;Beispielwerk Nord;BWN-DK-2.5;;Durchgangsklemme 2,5 mm²;0,82;7,38;'=A1+S1-X2, =A1+S1-X3
+4;3;Stk;Beispielwerk Nord;BWN-DK-4;;Durchgangsklemme 4 mm²;0,95;2,85;'=A1+S1-X1
+5;1;Stk;Beispielwerk Nord;BWN-DS-2.5;;Doppelstockklemme 2,5 mm²;1,95;1,95;'=A1+S1-X3
+6;6;Stk;Beispielwerk Nord;BWN-EW-35;;Endwinkel für Tragschiene 35 mm;0,60;3,60;'=A1+S1-X1, =A1+S1-X2, =A1+S1-X3
+7;1;Stk;Beispielwerk Nord;BWN-HB-11;;Hilfsschalterblock 1S+1Ö;12,40;12,40;'=A1+S1-K1
+8;1;Stk;Beispielwerk Nord;BWN-HS-325;;Hauptschalter 3-polig 25 A;48,90;48,90;'=A1+S1-Q1
+9;12;m;Beispielwerk Nord;BWN-KAB-4G1.5;;Motorleitung 4G1,5;2,15;25,80;'=A1+S1-W1
+10;8,5;m;Beispielwerk Nord;BWN-KAB-4X0.75-C;;Steuerleitung 4x0,75 geschirmt;1,85;15,73;'=A1+S1-W2
+11;1;Stk;Beispielwerk Nord;BWN-LS-3C16;;Leitungsschutzschalter 3-polig C16;39,50;39,50;'=A1+S1-F1
+12;1;Stk;Beispielwerk Nord;BWN-MOT-075;;Drehstrommotor 0,75 kW;485,00;485,00;'=A1+M1-M1
+13;1;Stk;Beispielwerk Nord;BWN-NT-4;;N-Trennklemme 4 mm²;2,10;2,10;'=A1+S1-X1
+14;1;Stk;Beispielwerk Nord;BWN-OR-6;;Überlastrelais 4–6 A;41,30;41,30;'=A1+S1-F2
+15;1;Stk;Beispielwerk Nord;BWN-PE-2.5;;Schutzleiterklemme 2,5 mm²;2,90;2,90;'=A1+S1-X2
+16;1;Stk;Beispielwerk Nord;BWN-PE-4;;Schutzleiterklemme 4 mm²;3,30;3,30;'=A1+S1-X1
+17;1;Stk;Beispielwerk Nord;BWN-SB-10;;Steckbrücke 10-polig;4,80;4,80;'=A1+S1-X3
+18;1;Stk;Beispielwerk Nord;BWN-SC-9-24;;Schütz 4 kW, Spule 24 V DC;62,00;62,00;'=A1+S1-K1
+19;1;Stk;Beispielwerk Nord;BWN-TP-2.5;;Trennplatte 2,5 mm²;0,45;0,45;'=A1+S1-X3
+20;1;Stk;Beispielwerk Süd;BWS-BW-M12;;Befestigungswinkel M12;3,20;3,20;'=A1+M1-B1
+21;1;Stk;Beispielwerk Süd;BWS-DT-KOPF-GN;;Drucktasterkopf grün;7,90;7,90;'=A1+B1-S2
+22;1;Stk;Beispielwerk Süd;BWS-DT-KOPF-RT;;Drucktasterkopf rot;7,90;7,90;'=A1+B1-S1
+23;3;Stk;Beispielwerk Süd;BWS-HALT-3;;Befestigungshalter 3-fach;1,10;3,30;'=A1+B1-S1, =A1+B1-S2, =A1+S1-P1
+24;0;m;Beispielwerk Süd;BWS-KAB-3X0.34;;Sensorleitung 3x0,34;0,98;0,00;'=A1+S1-W3
+25;1;Stk;Beispielwerk Süd;BWS-KE-OE;;Kontaktelement Öffner;3,60;3,60;'=A1+B1-S1
+26;1;Stk;Beispielwerk Süd;BWS-KE-SL;;Kontaktelement Schließer;3,60;3,60;'=A1+B1-S2
+27;1;Stk;Beispielwerk Süd;BWS-LED-24;;LED-Element 24 V;4,20;4,20;'=A1+S1-P1
+28;1;Stk;Beispielwerk Süd;BWS-ML-KOPF-GN;;Leuchtmelderkopf grün;6,80;6,80;'=A1+S1-P1
+29;1;Stk;Beispielwerk Süd;BWS-NS-M12;;Näherungsschalter induktiv M12 PNP;24,50;24,50;'=A1+M1-B1
+30;1;Stk;Beispielwerk Süd;BWS-STV-M12-4;;Steckverbinder M12 4-polig;9,80;9,80;'=A1+M1-X10
+Kabellänge fehlt (-W3);;;;;;;;;
+Summe EUR;;;;;;;;835,86;

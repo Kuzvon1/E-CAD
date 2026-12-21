@@ -1,5 +1,5 @@
 ﻿Klemmenleiste;Pos.;Art;Klemme;Ebene;Typ;Kabel extern;Ader extern;Ziel extern;Brücke;Ziel intern;Seite/Pfad;Bemerkung
-'=A1+M1-X10;1;Pin;1;1;;'+S1-W3;BN;'+S1-X3:5;;'-B1:1;'+S1/2.4;
+'=A1+M1-X10;1;Pin;1;1;;'+S1-W3;BN;'+S1-X3:5.1;;'-B1:1;'+S1/2.4;
 '=A1+M1-X10;2;Pin;2;1;;;;;;;;
 '=A1+M1-X10;3;Pin;3;1;;'+S1-W3;BU;'+S1-X3:5.2;;'-B1:3;'+S1/2.4;
 '=A1+M1-X10;4;Pin;4;1;;'+S1-W3;BK;'+S1-X3:6;;'-B1:4;'+S1/2.5;

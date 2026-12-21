@@ -1,5 +1,3 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { CsvDialect, ReportModel } from '@ecad/core';
 import { serializeCsv } from '@ecad/io';
@@ -12,7 +10,7 @@ import {
   reportTableToCsv,
 } from '../src/index';
 import { foerderbandContext } from './foerderband';
-import { expectGoldenPages, goldenDir, layoutContext } from './helpers';
+import { expectGoldenFile, expectGoldenPages, layoutContext } from './helpers';
 
 /**
  * Generierte Golden-Dateien des Beispielprojekts (T9-1/T9-2): Modell-JSON, Seitenmodell-JSON, CSV-Bytes
@@ -20,24 +18,9 @@ import { expectGoldenPages, goldenDir, layoutContext } from './helpers';
  * Aktualisieren mit ECAD_UPDATE_GOLDEN=1 – nur nach Prüfung des Diffs. Die Tabellen von Klemmen- und
  * Kabelplan sind zusätzlich gegen die handgeschriebenen Golden von T2 abgesichert (foerderband.test.ts).
  */
-const update = process.env['ECAD_UPDATE_GOLDEN'] === '1';
 const de = { language: 'de', decimalSeparator: ',' } as const;
 const ctx = foerderbandContext();
 const state = ctx.state;
-
-function expectGoldenFile(name: string, content: string | Uint8Array): void {
-  const file = join(goldenDir, name);
-  if (update) {
-    mkdirSync(goldenDir, { recursive: true });
-    writeFileSync(file, content);
-    return;
-  }
-  expect(existsSync(file), `Golden-Datei fehlt: ${name} (ECAD_UPDATE_GOLDEN=1)`).toBe(true);
-  const expected = readFileSync(file);
-  const actual = typeof content === 'string' ? Buffer.from(content, 'utf8') : Buffer.from(content);
-  expect(actual.toString('utf8')).toBe(expected.toString('utf8'));
-  expect(actual.equals(expected)).toBe(true);
-}
 
 function csvBytes(model: ReportModel, dialect: CsvDialect): Uint8Array {
   const r = serializeCsv(
@@ -111,7 +94,7 @@ describe('Förderband – Seitenmodell inhaltlich', () => {
     const model = buildConnectionList(ctx);
     expect(model.rows).toHaveLength(45);
     expect(model.warnings).toEqual([]);
-    expect(model.rows.at(-1)).toMatchObject({ kind: 'bridge', from: '-X3:1', to: '-X3:5' });
+    expect(model.rows.at(-1)).toMatchObject({ kind: 'bridge', from: '-X3:1', to: '-X3:5.1' });
     const pages = layoutReportPages(formatReportTable(model, de), layoutContext(undefined, state));
     for (const p of pages) expect([p.functionNodeId, p.locationNodeId]).toEqual([null, null]);
   });

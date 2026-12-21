@@ -93,7 +93,7 @@ export function foerderbandTerminalPlan(): TerminalPlanModel {
       strip('=A1+M1-X10', 'connector', 'Sensor -B1', [
         terminal(1, '1', {
           kind: 'pin',
-          external: [target('+S1-X3:5', '+S1-W3', 'BN')],
+          external: [target('+S1-X3:5.1', '+S1-W3', 'BN')],
           internal: [target('-B1:1')],
           pathReference: '+S1/2.4',
         }),
@@ -223,7 +223,7 @@ export function foerderbandCablePlan(): CablePlanModel {
         [{ messageKey: 'warnings.shieldNotConnected', params: {} }],
       ),
       cable('=A1+S1-W3', 'Sensorleitung 3x0,34', [
-        core(1, 'BN', 340, a('-X3:5'), a('+M1-X10:1')),
+        core(1, 'BN', 340, a('-X3:5.1'), a('+M1-X10:1')),
         core(2, 'BU', 340, a('-X3:5.2'), a('+M1-X10:3')),
         core(3, 'BK', 340, a('-X3:6'), a('+M1-X10:4')),
       ]),

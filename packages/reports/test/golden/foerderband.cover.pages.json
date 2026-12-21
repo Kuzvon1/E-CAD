@@ -1,0 +1,20 @@
+[
+  {
+    "reportKind": "coverSheet",
+    "index": 1,
+    "count": 1,
+    "format": "A3",
+    "orientation": "landscape",
+    "templateId": "00000000-0000-4000-8000-000000000201",
+    "title": "Deckblatt",
+    "designation": "DB/1",
+    "functionNodeId": null,
+    "locationNodeId": null,
+    "definitionId": "00000000-0000-4000-8000-000000000001",
+    "pageNumbering": {"index":1,"count":15},
+    "graphics": [
+      {"kind":"text","x":21750,"y":7675,"text":"Förderband","height":900,"hAlign":"center","vAlign":"middle","rotation":0,"maxWidth":null},
+      {"kind":"text","x":21750,"y":9125,"text":"Beispielanlage","height":450,"hAlign":"center","vAlign":"middle","rotation":0,"maxWidth":null}
+    ]
+  }
+]

@@ -47,7 +47,7 @@
       {"kind":"text","x":10900,"y":3250,"text":"1","height":250,"hAlign":"center","vAlign":"middle","rotation":0,"maxWidth":null},
       {"kind":"text","x":16000,"y":3250,"text":"+S1-W3","height":250,"hAlign":"left","vAlign":"middle","rotation":0,"maxWidth":null},
       {"kind":"text","x":20300,"y":3250,"text":"BN","height":250,"hAlign":"center","vAlign":"middle","rotation":0,"maxWidth":null},
-      {"kind":"text","x":21800,"y":3250,"text":"+S1-X3:5","height":250,"hAlign":"left","vAlign":"middle","rotation":0,"maxWidth":null},
+      {"kind":"text","x":21800,"y":3250,"text":"+S1-X3:5.1","height":250,"hAlign":"left","vAlign":"middle","rotation":0,"maxWidth":null},
       {"kind":"text","x":28000,"y":3250,"text":"-B1:1","height":250,"hAlign":"left","vAlign":"middle","rotation":0,"maxWidth":null},
       {"kind":"text","x":33400,"y":3250,"text":"+S1/2.4","height":250,"hAlign":"left","vAlign":"middle","rotation":0,"maxWidth":null},
       {"kind":"text","x":3550,"y":3750,"text":"2","height":250,"hAlign":"center","vAlign":"middle","rotation":0,"maxWidth":null},
