@@ -103,7 +103,7 @@ export interface PlcImportItem {
   readonly entity: 'station' | 'module' | 'channel' | 'network' | 'node';
   /** Lesbarer Bezug, z. B. `=A1+S1-A2:3`. */
   readonly label: string;
-  /** Bei `update`: geänderte Felder mit formatierten Werten. */
+  /** Geänderte Felder mit formatierten Werten; bei `add` nur Hinweise (neu angelegt, doppelte Adresse, geänderter Text). */
   readonly changes: readonly {
     readonly field: string;
     readonly before: string;

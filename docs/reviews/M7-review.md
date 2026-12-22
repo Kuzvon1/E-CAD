@@ -100,3 +100,21 @@ Keine.
 3. W3 beheben (plc-io).
 4. W4 beheben (plc-io).
 5. N5, N7 und N15 mit den Messwerten als bekannte Grenzen in STATUS.md aufnehmen, falls sie nicht in M7 behoben werden (Orchestrator).
+
+## Nachprüfung
+Stand: 2026-12-22, Diff `8be2ab2..dadd3d1`, nur gelesen, Verdachtsfälle mit Wegwerftests geprüft. Auf `dadd3d1` sind `vitest` (241 Dateien, 3863 Tests), `pnpm typecheck` und `pnpm lint` grün; E2E nicht ausgeführt.
+
+**Behoben:** W1 bis W4, N3, N5, N7 bis N9, N15 und N16; N10 steht als Grenze in ADR 0042. N11 ist durch eine in Excel gespeicherte Fixture geschlossen. Die sechs Schaltungen aus W1 liefern das richtige Gerät. Ein Feldgerät wird auch bei Sicherung vor dem Aktor, M-schaltendem Ausgang mit eigener Sicherung, Motorschutzschalter vor dem Relaisausgang und Sicherungsklemme vor oder hinter dem Sensor gefunden. Der CSV-Roundtrip mit 4 000 Zufallsmodellen aus kritischen Zeichen ist in allen Dialekten ohne Abweichung; Werte mit führendem `'` lässt das Modell nicht zu. Der Import von 10 000 Kanälen braucht für Vorschau und Übernahme je höchstens 0,15 s, auch bei lauter gleichen Adressen.
+
+**Neu, vor der Freigabe zu beheben:**
+- **W5 Endlosschleife beim Umbruch des Kanalkommentars** (core, `packages/core/src/symbols/plcTextWrap.ts:88-92`, Breite aus `:121-122`). Passen nur ein bis zwei Zeichen in die Zeile, wird `part` leer, die Schleife kommt nicht voran und der Speicher läuft voll. Seit der Nachbesserung hängt die Breite linksbündiger Texte von ihrer x-Lage ab. Nachgestellt: Projekt mit gültigem Symbol, `plc.comment.1` linksbündig bei x = 14 mm, Kommentar „Folgeband freigeben“. Das Projekt lädt, das Zeichnen des Symbols endet mit „out of memory“. Die mitgelieferten Symbole sind nicht betroffen, wohl aber eigene oder importierte, etwa eine Kopie des Relaissymbols mit nach rechts verschobenem Text. Mit sehr großer Schrift gab es den Fehler schon vorher. Vorschlag: je Durchlauf mindestens ein Zeichen abtrennen, bei leerer Zeile abbrechen und die Breite nach unten begrenzen (ab x = 19 mm ist sie null oder negativ). Die Mindestlänge allein reicht nicht, bei x = 24 mm bleibt die Schleife hängen. Tests: x = 14, 19 und 24 mm sowie größte Schrifthöhe.
+
+**Hinweise (blockieren nicht):**
+- **N19 Geschaltete 24 V bleiben eine Grenze der Suche.** Hinter einem Not-Halt-Schütz tritt der Fehler aus W1 weiter auf: Relaisausgang an -K1, am geschalteten Strang hängt -P1, Ergebnis „-K1, -P1“; mit Verriegelungskontakt nur „-P1“. Abhilfe für den Anwender, geprüft: am geschalteten Strang ein eigenes Potenzial (z. B. `24V_NA`) setzen. In ADR 0041 und STATUS.md nennen.
+- **N20 Trennschalter als Handüberbrückung.** Liegt ein Lasttrennschalter von 24 V direkt auf dem Ausgangsnetz, gilt dieses als Versorgung und die Spule wird nicht mehr gefunden (Info `plc.channelWithoutDevice`). Selten, kein falsches Gerät.
+- **N21 Leerer Funktionstext in der AML-Datei** wird bei vorhandenen Baugruppen weder übernommen noch gemeldet, der Eintrag zählt als unverändert (`import.ts:476`). Bei Stationen wird die Beschreibung dagegen geleert und angezeigt. Vereinheitlichen oder in ADR 0042 nennen.
+- **N22 Warnung `charactersLost`** erscheint auch bei eigenen Exporten im Dialekt `rfc4180` (ohne BOM), wenn ein Text ein echtes „?“ enthält (`csv.ts:283`). Nur ein Hinweis, der Import läuft.
+
+**Ergebnis:** Freigabe, sobald W5 mit Regressionstest behoben ist.
+
+**Nachtrag Orchestrator (2026-12-22):** W5 behoben (`plcTextWrap.ts`: jeder Durchlauf trennt mindestens ein Zeichen ab, Abbruch bei leerer Zeile, Mindestbreite 8 mm), Regressionstest in `packages/core/test/plcSymbolText.test.ts` mit x = 14, 19, 24 mm und 100 mm Schrifthöhe. Damit ist die Bedingung für die Freigabe erfüllt.

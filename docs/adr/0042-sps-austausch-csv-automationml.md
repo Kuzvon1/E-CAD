@@ -78,3 +78,4 @@ Quellen:
 
 ## Folgen
 - Der Rückimport in ECAD Studio ist verlustfrei. Dass ein Engineering-Werkzeug die AML-Datei fachlich versteht, ist in M7 ausdrücklich nicht zugesagt; dafür ist die CSV da.
+- Ein leerer Funktionstext in der Datei überschreibt den vorhandenen Text einer Baugruppe nicht und wird nicht gemeldet; bei Stationen wird die Beschreibung geleert und in der Vorschau gezeigt (Review M7 N21).

@@ -13,6 +13,8 @@ export const PlcSymbolTextWrap = {
   maxWidth: 1_800,
   /** Linksbündige Texte (Relaisausgänge): nicht weiter als 19 mm rechts vom Ursprung (Kanalabstand 24 mm). */
   maxRight: 1_900,
+  /** Mindestbreite linksbündiger Texte, die (in eigenen Symbolen) weit rechts stehen. */
+  minWidth: 800,
   tagNameLines: 2,
   commentLines: 3,
 } as const;
@@ -85,11 +87,13 @@ function wrap(
     }
     if (line !== '') lines.push({ text: line, hyphen: '' });
     line = piece;
-    while (splitWords && !fits(line)) {
+    while (splitWords && line !== '' && !fits(line)) {
       let part = head(line, '-');
       // Keine einzelnen Buchstaben in die nächste Zeile schieben.
       const rest = line.slice(part.length).trim().length;
-      if (rest > 0 && rest < MinSplitRest) part = part.slice(0, rest - MinSplitRest);
+      const moved = MinSplitRest - rest;
+      // Nur, wenn etwas stehen bleibt: Jeder Durchlauf muss mindestens ein Zeichen abtrennen.
+      if (rest > 0 && moved > 0 && part.length > moved) part = part.slice(0, -moved);
       line = line.slice(part.length);
       lines.push({
         text: part,
@@ -119,7 +123,10 @@ const wrapComment = (text: string, height: Coord, maxWidth: number): string =>
 /** Größte Breite eines Platzhalters: linksbündige beginnen rechts vom Anschluss und enden vor dem nächsten. */
 const widthOf = (slot: SymbolTextSlot): number =>
   slot.hAlign === 'left'
-    ? Math.min(PlcSymbolTextWrap.maxWidth, PlcSymbolTextWrap.maxRight - slot.position.x)
+    ? Math.max(
+        PlcSymbolTextWrap.minWidth,
+        Math.min(PlcSymbolTextWrap.maxWidth, PlcSymbolTextWrap.maxRight - slot.position.x),
+      )
     : PlcSymbolTextWrap.maxWidth;
 
 const lineCount = (text: string): number => text.split('\n').length;

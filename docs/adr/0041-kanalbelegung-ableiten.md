@@ -19,3 +19,5 @@ Die Belegungsliste nennt je Kanal den Sensor oder Aktor. Eine zweite, von Hand g
 ## Folgen
 - Nach jeder Änderung stimmt die Belegung ohne weiteres Zutun.
 - Grenzen: Hinter Koppelrelais endet die Suche an der Relaisspule. Ein Gerät ohne eindeutige Funktion (Black Box) wird nicht erkannt; der Kanalkommentar bleibt frei.
+- Geschaltete Versorgung (Review M7 N19): Hinter einem Schütz, z. B. Not-Halt, gilt der Strang nicht als Versorgungsnetz, die Suche kann dort weitere Geräte nennen. Abhilfe: am geschalteten Strang ein eigenes Potenzial setzen (z. B. `24V_NA`).
+- Ein Lasttrennschalter von 24 V direkt auf dem Ausgangsnetz macht dieses zum Versorgungsnetz; das Gerät wird dann nicht gefunden (nur Info, Review M7 N20).

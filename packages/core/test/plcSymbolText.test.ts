@@ -113,6 +113,31 @@ describe('SPS-Symboltexte', () => {
     }
   });
 
+  it('eigene Symbole: weit rechts stehende oder sehr große Texte enden immer (Review M7 W5)', () => {
+    const comment1 = 'Folgeband freigeben';
+    for (const [x, height] of [
+      [1_400, 200],
+      [1_900, 200],
+      [2_400, 200],
+      [0, 10_000],
+      [2_400, 10_000],
+    ] as const) {
+      const custom: SymbolDefinition = {
+        ...symbol(1_500, 1_800),
+        textSlots: symbol(1_500, 1_800).textSlots.map((s) => ({
+          ...s,
+          height,
+          hAlign: 'left',
+          position: { x, y: s.position.y },
+        })),
+      };
+      const t = texts({ tagName1: 'Folgeband_Ein', comment1 }, custom);
+      const content = def(t.get('comment1')?.content);
+      expect(content.length).toBeGreaterThan(0);
+      expect(lines(content).length).toBeLessThanOrEqual(3);
+    }
+  });
+
   it('weitere Zeilen wachsen vom Symbol weg; der Kommentar weicht dem Symbolnamen aus', () => {
     const values = {
       tagName1: 'Teil_erkannt_Foerderband',
