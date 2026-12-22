@@ -30,6 +30,8 @@ export function CommitInput(props: CommitInputProps) {
     <input
       data-testid={props.testId}
       aria-label={props.label}
+      // voller Text beim Überfahren, falls die Spalte ihn abschneidet
+      title={props.value}
       className={props.className}
       value={draft}
       maxLength={props.maxLength}

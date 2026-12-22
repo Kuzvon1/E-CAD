@@ -210,6 +210,8 @@ export function defaultPlaceholderText(def: SymbolDefinition, source: string): s
     return `-${FunctionDefinitions[def.functionKind].letterCodes.singleLetter}?`;
   }
   if (source === 'device.description') return '…';
+  // M7: Kanaltexte bleiben leer, statt Symbole mit mehreren Kanälen mit „?“ zu überschreiben
+  if (source.startsWith('plc.')) return '';
   return '?';
 }
 

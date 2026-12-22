@@ -402,10 +402,12 @@ fieldset {
 }
 .tab-bar {
   display: flex;
+  /* M7: fünf Register passen nicht in eine Zeile; umbrechen statt abschneiden */
+  flex-wrap: wrap;
   border-bottom: 1px solid #d5dbe1;
 }
 .tab-bar .tab {
-  flex: 1;
+  flex: 1 0 auto;
   border: 0;
   border-radius: 0;
   background: transparent;
@@ -999,7 +1001,7 @@ fieldset {
 }
 .plc-fields {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
   gap: 6px 10px;
 }
 .plc-pair {
@@ -1060,6 +1062,13 @@ fieldset {
 .plc-table td.conflict input {
   border-color: #b42318;
   background: #fdecea;
+}
+/* feste, schmale Spalten für Adresse und Nennsignal; der Platz gehört Symbolname und Kommentar */
+.plc-table .short {
+  width: 11%;
+}
+.plc-table th.wide {
+  width: 22%;
 }
 .plc-table .derived {
   display: block;

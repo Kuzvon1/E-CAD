@@ -264,10 +264,10 @@ export function PlcModuleDetail(props: PlcModuleDetailProps) {
                 <th className="narrow">{t('plc.column.channel')}</th>
                 <th className="narrow">{t('plc.column.type')}</th>
                 <th className="narrow">{t('plc.column.terminals')}</th>
-                <th>{t('plc.column.address')}</th>
-                <th>{t('plc.column.tagName')}</th>
-                <th>{t('plc.column.comment')}</th>
-                <th>{t('plc.column.signal')}</th>
+                <th className="short">{t('plc.column.address')}</th>
+                <th className="wide">{t('plc.column.tagName')}</th>
+                <th className="wide">{t('plc.column.comment')}</th>
+                <th className="short">{t('plc.column.signal')}</th>
                 <th>{t('plc.column.device')}</th>
                 <th>{t('plc.column.page')}</th>
                 <th className="narrow" aria-label={t('plc.column.actions')} />
