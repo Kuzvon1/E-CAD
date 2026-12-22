@@ -7,6 +7,7 @@ import {
   IpcEventChannels,
   IpcInvokeChannels,
   IpcSendChannels,
+  PlcIpcInvokeChannels,
   RendererApiKey,
   ReportIpcInvokeChannels,
   SymbolIpcInvokeChannels,
@@ -18,6 +19,8 @@ import {
   type DocumentResetEvent,
   type EcadDocumentApi,
   type EcadNetlistApi,
+  type EcadPlcApi,
+  type EcadRendererApiM7,
   type EcadReportApi,
   type EcadSymbolLibraryApi,
   type EditorMenuCommandEvent,
@@ -28,7 +31,6 @@ import {
   type ProjectState,
   type Unsubscribe,
 } from '@ecad/core/contracts';
-import type { EcadDesktopApi } from '../shared/reportPreferences';
 
 /** Registriert einen Listener für ein Main→Renderer-Event; das Electron-Event-Objekt wird nicht durchgereicht. */
 // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- T verknüpft nur Listener und Event-Payload
@@ -108,6 +110,11 @@ const reports: EcadReportApi = {
   exportCsv: (request) => ipcRenderer.invoke(ReportIpcInvokeChannels.exportCsv, request),
 };
 
+const plc: EcadPlcApi = {
+  exportFile: (request) => ipcRenderer.invoke(PlcIpcInvokeChannels.exportFile, request),
+  importFile: () => ipcRenderer.invoke(PlcIpcInvokeChannels.importFile),
+};
+
 const articles: EcadArticleApi = {
   libraryInfo: () => ipcRenderer.invoke(ArticleIpcInvokeChannels.libraryInfo),
   search: (query) => ipcRenderer.invoke(ArticleIpcInvokeChannels.search, query),
@@ -129,7 +136,7 @@ const reportTemplates: EcadReportTemplateApi = {
     ipcRenderer.invoke(ArticleIpcInvokeChannels.exportReportTemplate, { file, suggestedName }),
 };
 
-const api: EcadDesktopApi = Object.freeze({
+const api: EcadRendererApiM7 = Object.freeze({
   project: Object.freeze(project),
   settings: Object.freeze(settings),
   log: Object.freeze(log),
@@ -139,6 +146,7 @@ const api: EcadDesktopApi = Object.freeze({
   reports: Object.freeze(reports),
   articles: Object.freeze(articles),
   reportTemplates: Object.freeze(reportTemplates),
+  plc: Object.freeze(plc),
   setCsvDialect: (csvDialect: CsvDialect) =>
     ipcRenderer.invoke(ArticleIpcInvokeChannels.setCsvDialect, { csvDialect }),
 });

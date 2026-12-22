@@ -2294,7 +2294,13 @@
       "location": "Ort",
       "function": "Funktion",
       "manufacturer": "Hersteller",
-      "category": "Warengruppe"
+      "category": "Warengruppe",
+      "controller": "Steuerung",
+      "area": "Bereich",
+      "station": "Station",
+      "network": "Netzwerk",
+      "module": "Baugruppe",
+      "signalType": "Signalart"
     }
   },
   "reportPages": {
@@ -2358,6 +2364,130 @@
       "ai4Voltage": "Analogeingabe 4 × 0–10 V",
       "ao2Current": "Analogausgabe 2 × 4–20 mA",
       "ao2Voltage": "Analogausgabe 2 × 0–10 V"
+    },
+    "exchange": {
+      "dialog": {
+        "exportTitle": "SPS-Belegung exportieren",
+        "importTitle": "SPS-Belegung importieren",
+        "filter": {
+          "csv": "CSV-Datei",
+          "aml": "AutomationML-Datei",
+          "all": "SPS-Belegung (CSV, AutomationML)"
+        }
+      }
+    },
+    "export": {
+      "title": "SPS-Belegung exportieren",
+      "format": "Format",
+      "submit": "Exportieren…",
+      "formats": {
+        "aml": {
+          "name": "AutomationML (.aml)",
+          "hint": "Vollständige Belegung mit Stationen und Netzwerken, zum verlustfreien Wiedereinlesen."
+        },
+        "csv": {
+          "name": "CSV-Tabelle (.csv)",
+          "hint": "Eine Zeile je Kanal, zum Bearbeiten in der Tabellenkalkulation. Ohne Beschreibungen und Netzwerke."
+        }
+      },
+      "missingProductCode": "Export nicht möglich: Das Betriebsmittel „{{device}}“ hat kein Produktkennzeichen. Ohne dieses lässt es sich beim Import nicht zuordnen. Bitte vergeben Sie eines (z. B. A1).",
+      "unnamedDevice": "ohne Funktionstext",
+      "missingProductCodeTotal": "Insgesamt betroffene Betriebsmittel: {{count}}."
+    },
+    "import": {
+      "title": "SPS-Belegung importieren",
+      "choose": "Datei wählen…",
+      "noFile": "Keine Datei gewählt (CSV oder AutomationML).",
+      "apply": "Übernehmen",
+      "rejected": "Die Datei wurde nicht eingelesen. Das Projekt bleibt unverändert.",
+      "warnings": "Hinweise zur Datei",
+      "mode": "Art des Imports",
+      "modes": {
+        "updateOnly": "Nur Vorhandenes ändern",
+        "addAndUpdate": "Vorhandenes ändern und Fehlendes anlegen"
+      },
+      "summary": "Neu: {{added}} · Geändert: {{updated}} · Übersprungen: {{skipped}} · Nicht in der Datei: {{missing}} · Unverändert: {{unchanged}}",
+      "nothing": "Es gibt nichts zu übernehmen.",
+      "sections": {
+        "added": "Neu ({{total}})",
+        "updated": "Geändert, alt → neu ({{total}})",
+        "skipped": "Übersprungen ({{total}})",
+        "missing": "Nicht in der Datei ({{total}})"
+      },
+      "missingHint": "Diese Einträge bleiben im Projekt unverändert. Der Import löscht nie etwas.",
+      "entities": {
+        "station": "Station",
+        "module": "Baugruppe",
+        "channel": "Kanal",
+        "network": "Netzwerk",
+        "node": "Teilnehmer"
+      },
+      "fields": {
+        "description": "Beschreibung",
+        "controller": "Steuerung",
+        "signalType": "Signalart",
+        "address": "Adresse",
+        "tagName": "Symbolname",
+        "comment": "Kommentar",
+        "signal": "Nennsignal",
+        "terminals": "Anschlüsse",
+        "station": "Station",
+        "rack": "Rack",
+        "slot": "Steckplatz",
+        "typeLabel": "Typtext",
+        "protocol": "Protokoll",
+        "nodeName": "Stationsname"
+      },
+      "reasons": {
+        "notInProject": "Im Projekt nicht vorhanden (wird nur beim Anlegen übernommen).",
+        "unknownController": "Die angegebene Steuerung gibt es nicht.",
+        "invalidController": "Die Zuordnung zur Steuerung ist nicht zulässig (höchstens eine Stufe).",
+        "channelInUse": "Der Kanal ist im Schaltplan verwendet; Signalart und Anzahl der Anschlüsse lassen sich nicht ändern.",
+        "duplicateTerminal": "Ein Anschluss wäre in der Baugruppe doppelt vergeben.",
+        "notAModule": "Das Kennzeichen gehört zu einem Betriebsmittel, das keine Baugruppe sein kann."
+      },
+      "empty": "(leer)",
+      "more": "… und {{count}} weitere.",
+      "atRow": "Zeile {{row}}",
+      "atElement": "Element {{element}}",
+      "firstRow": "(erste Angabe in Zeile {{row}})",
+      "problems": {
+        "fileTooLarge": "Die Datei ist zu groß.",
+        "unreadable": "Die Datei ist nicht lesbar.",
+        "invalidModel": "Eine Angabe ist unzulässig oder überschreitet eine Grenze: {{field}}.",
+        "invalidValue": "Ungültiger Wert „{{value}}“ bei „{{field}}“.",
+        "duplicateChannel": "Der Kanal ist doppelt vorhanden.",
+        "duplicateTerminal": "Der Anschluss „{{value}}“ ist in der Baugruppe doppelt vergeben.",
+        "contradictoryStation": "Widersprüchliche Angaben zur Station oder Steuerung („{{value}}“).",
+        "contradictoryModule": "Widersprüchliche Angaben zur Baugruppe {{module}}.",
+        "utf16": "UTF-16-Dateien werden nicht unterstützt. Bitte als CSV (UTF-8) speichern.",
+        "binaryContent": "Die Datei ist keine Textdatei.",
+        "unterminatedQuote": "Ein Anführungszeichen wird nicht geschlossen.",
+        "tooManyColumns": "Zu viele Spalten.",
+        "tooManyRows": "Zu viele Zeilen.",
+        "emptyFile": "Die Datei ist leer.",
+        "missingColumn": "Die Spalte „{{column}}“ fehlt.",
+        "duplicateColumn": "Die Spalte „{{column}}“ kommt doppelt vor.",
+        "unknownColumn": "Die Spalte „{{column}}“ ist unbekannt und wird nicht eingelesen.",
+        "decodedAsWindows1252": "Die Datei ist nicht in UTF-8 gespeichert und wurde als Windows-1252 gelesen.",
+        "unknownSignalType": "Unbekannte Signalart „{{value}}“ (erlaubt: DI, DO, AI, AO).",
+        "invalidAddress": "Die Adresse „{{value}}“ ist nicht lesbar.",
+        "addressMismatch": "Die Adresse „{{value}}“ passt nicht zur Signalart.",
+        "invalidDesignation": "„{{value}}“ ist kein gültiges Kennzeichen mit Produktkennzeichen.",
+        "missingValue": "In der Spalte „{{column}}“ fehlt eine Angabe.",
+        "notUtf8": "Die Datei ist nicht in UTF-8 gespeichert.",
+        "xmlSyntax": "Die XML-Struktur ist fehlerhaft oder unvollständig.",
+        "xmlDoctype": "Dateien mit DOCTYPE werden aus Sicherheitsgründen abgelehnt.",
+        "xmlEntity": "Die Datei enthält eine nicht erlaubte XML-Entität.",
+        "xmlEncoding": "Die XML-Zeichenkodierung wird nicht unterstützt.",
+        "xmlTooDeep": "Die XML-Struktur ist zu tief verschachtelt.",
+        "notCaex": "Die Datei ist keine AutomationML-Datei (CAEX 3.0).",
+        "unsupportedVersion": "Die Version „{{version}}“ wird nicht unterstützt.",
+        "foreignLibrary": "Die AutomationML-Datei stammt nicht aus ECAD Studio. Andere Rollenbibliotheken werden noch nicht gelesen.",
+        "missingAttribute": "Das Attribut „{{attribute}}“ fehlt.",
+        "unknownElement": "Unbekanntes Element, wird nicht eingelesen.",
+        "unknownAttribute": "Unbekanntes Attribut „{{attribute}}“, wird nicht eingelesen."
+      }
     }
   }
 }

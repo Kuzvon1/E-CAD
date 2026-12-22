@@ -29,6 +29,7 @@ import {
   buildCsvExportRequest,
   buildPdfExportRequest,
   buildSchematicPdfRequest,
+  hasReportFilter,
   reportFilterOptions,
 } from './reportPipeline';
 import { ReportSession, type ReportDocumentSource } from './ReportSession';
@@ -280,7 +281,7 @@ export function ReportWindow({
             ))}
           </select>
         </label>
-        {kind !== 'terminalPlan' && kind !== 'cablePlan' ? null : (
+        {!hasReportFilter(kind) ? null : (
           <label>
             {t('reports.filter')}
             <select

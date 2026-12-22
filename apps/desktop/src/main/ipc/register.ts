@@ -27,6 +27,11 @@ import {
   type IpcSendMap,
   type IpcSendValidators,
   type Logger,
+  PlcIpcInvokeChannels,
+  type PlcIpcInvokeChannel,
+  type PlcIpcRequest,
+  type PlcIpcRequestValidators,
+  type PlcIpcResponse,
   type ReportIpcInvokeChannel,
   type ReportIpcRequest,
   type ReportIpcRequestValidators,
@@ -84,6 +89,11 @@ export type ArticleIpcHandlers = {
   ) => Promise<ArticleIpcResponse<C>>;
 };
 
+/** Handler der Kanalgruppe `plc:*` (M7, ADR 0042). */
+export type PlcIpcHandlers = {
+  readonly [C in PlcIpcInvokeChannel]: (request: PlcIpcRequest<C>) => Promise<PlcIpcResponse<C>>;
+};
+
 export type IpcSendHandlers = {
   readonly [C in IpcSendChannel]: (request: IpcSendMap[C]) => void;
 };
@@ -106,6 +116,7 @@ export interface RegisterIpcOptions<Event> {
   readonly wiringHandlers: WiringIpcHandlers;
   readonly reportHandlers: ReportIpcHandlers;
   readonly articleHandlers: ArticleIpcHandlers;
+  readonly plcHandlers: PlcIpcHandlers;
   readonly sendHandlers: IpcSendHandlers;
   readonly documentSendHandlers: DocumentIpcSendHandlers;
   readonly validators: IpcRequestValidators;
@@ -114,6 +125,7 @@ export interface RegisterIpcOptions<Event> {
   readonly wiringValidators: WiringIpcRequestValidators;
   readonly reportValidators: ReportIpcRequestValidators;
   readonly articleValidators: ArticleIpcRequestValidators;
+  readonly plcValidators: PlcIpcRequestValidators;
   readonly sendValidators: IpcSendValidators;
   readonly documentSendValidators: DocumentIpcSendValidators;
   /** Prüft Absender (eigenes Hauptfenster, erwartete Herkunft). */
@@ -194,6 +206,9 @@ export function registerIpc<Event>(options: RegisterIpcOptions<Event>): void {
   }
   for (const channel of Object.values(ArticleIpcInvokeChannels)) {
     registerInvoke(channel, options.articleValidators[channel], options.articleHandlers[channel]);
+  }
+  for (const channel of Object.values(PlcIpcInvokeChannels)) {
+    registerInvoke(channel, options.plcValidators[channel], options.plcHandlers[channel]);
   }
   for (const channel of Object.values(IpcSendChannels)) {
     registerSend(channel, options.sendValidators[channel], options.sendHandlers[channel]);

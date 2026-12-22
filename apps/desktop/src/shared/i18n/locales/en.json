@@ -2294,7 +2294,13 @@
       "location": "Location",
       "function": "Function",
       "manufacturer": "Manufacturer",
-      "category": "Category"
+      "category": "Category",
+      "controller": "Controller",
+      "area": "Area",
+      "station": "Station",
+      "network": "Network",
+      "module": "Module",
+      "signalType": "Signal type"
     }
   },
   "reportPages": {
@@ -2358,6 +2364,130 @@
       "ai4Voltage": "Analog input 4 × 0–10 V",
       "ao2Current": "Analog output 2 × 4–20 mA",
       "ao2Voltage": "Analog output 2 × 0–10 V"
+    },
+    "exchange": {
+      "dialog": {
+        "exportTitle": "Export PLC assignment",
+        "importTitle": "Import PLC assignment",
+        "filter": {
+          "csv": "CSV file",
+          "aml": "AutomationML file",
+          "all": "PLC assignment (CSV, AutomationML)"
+        }
+      }
+    },
+    "export": {
+      "title": "Export PLC assignment",
+      "format": "Format",
+      "submit": "Export…",
+      "formats": {
+        "aml": {
+          "name": "AutomationML (.aml)",
+          "hint": "Complete assignment with stations and networks, can be read back without loss."
+        },
+        "csv": {
+          "name": "CSV table (.csv)",
+          "hint": "One row per channel, for editing in a spreadsheet. Without descriptions and networks."
+        }
+      },
+      "missingProductCode": "Export not possible: the device “{{device}}” has no product code. Without it, it cannot be matched on import. Please assign one (e.g. A1).",
+      "unnamedDevice": "without description",
+      "missingProductCodeTotal": "Devices affected in total: {{count}}."
+    },
+    "import": {
+      "title": "Import PLC assignment",
+      "choose": "Choose file…",
+      "noFile": "No file chosen (CSV or AutomationML).",
+      "apply": "Apply",
+      "rejected": "The file was not read. The project stays unchanged.",
+      "warnings": "Notes on the file",
+      "mode": "Import type",
+      "modes": {
+        "updateOnly": "Change existing entries only",
+        "addAndUpdate": "Change existing entries and add missing ones"
+      },
+      "summary": "New: {{added}} · Changed: {{updated}} · Skipped: {{skipped}} · Not in file: {{missing}} · Unchanged: {{unchanged}}",
+      "nothing": "There is nothing to apply.",
+      "sections": {
+        "added": "New ({{total}})",
+        "updated": "Changed, old → new ({{total}})",
+        "skipped": "Skipped ({{total}})",
+        "missing": "Not in file ({{total}})"
+      },
+      "missingHint": "These entries stay unchanged in the project. Importing never deletes anything.",
+      "entities": {
+        "station": "Station",
+        "module": "Module",
+        "channel": "Channel",
+        "network": "Network",
+        "node": "Node"
+      },
+      "fields": {
+        "description": "Description",
+        "controller": "Controller",
+        "signalType": "Signal type",
+        "address": "Address",
+        "tagName": "Tag name",
+        "comment": "Comment",
+        "signal": "Rated signal",
+        "terminals": "Terminals",
+        "station": "Station",
+        "rack": "Rack",
+        "slot": "Slot",
+        "typeLabel": "Type text",
+        "protocol": "Protocol",
+        "nodeName": "Station name"
+      },
+      "reasons": {
+        "notInProject": "Not in the project (only applied when adding is allowed).",
+        "unknownController": "The given controller does not exist.",
+        "invalidController": "This controller assignment is not allowed (one level at most).",
+        "channelInUse": "The channel is used in the schematic; signal type and number of terminals cannot be changed.",
+        "duplicateTerminal": "A terminal would be used twice in the module.",
+        "notAModule": "The designation belongs to a device that cannot be a module."
+      },
+      "empty": "(empty)",
+      "more": "… and {{count}} more.",
+      "atRow": "Row {{row}}",
+      "atElement": "Element {{element}}",
+      "firstRow": "(first given in row {{row}})",
+      "problems": {
+        "fileTooLarge": "The file is too large.",
+        "unreadable": "The file cannot be read.",
+        "invalidModel": "A value is not allowed or exceeds a limit: {{field}}.",
+        "invalidValue": "Invalid value “{{value}}” for “{{field}}”.",
+        "duplicateChannel": "The channel occurs twice.",
+        "duplicateTerminal": "The terminal “{{value}}” is used twice in the module.",
+        "contradictoryStation": "Contradicting station or controller (“{{value}}”).",
+        "contradictoryModule": "Contradicting data for module {{module}}.",
+        "utf16": "UTF-16 files are not supported. Please save as CSV (UTF-8).",
+        "binaryContent": "The file is not a text file.",
+        "unterminatedQuote": "A quotation mark is not closed.",
+        "tooManyColumns": "Too many columns.",
+        "tooManyRows": "Too many rows.",
+        "emptyFile": "The file is empty.",
+        "missingColumn": "The column “{{column}}” is missing.",
+        "duplicateColumn": "The column “{{column}}” occurs twice.",
+        "unknownColumn": "The column “{{column}}” is unknown and is not read.",
+        "decodedAsWindows1252": "The file is not saved as UTF-8 and was read as Windows-1252.",
+        "unknownSignalType": "Unknown signal type “{{value}}” (allowed: DI, DO, AI, AO).",
+        "invalidAddress": "The address “{{value}}” cannot be read.",
+        "addressMismatch": "The address “{{value}}” does not match the signal type.",
+        "invalidDesignation": "“{{value}}” is not a valid designation with a product code.",
+        "missingValue": "A value is missing in column “{{column}}”.",
+        "notUtf8": "The file is not saved as UTF-8.",
+        "xmlSyntax": "The XML structure is faulty or incomplete.",
+        "xmlDoctype": "Files with a DOCTYPE are rejected for security reasons.",
+        "xmlEntity": "The file contains an XML entity that is not allowed.",
+        "xmlEncoding": "The XML encoding is not supported.",
+        "xmlTooDeep": "The XML structure is nested too deeply.",
+        "notCaex": "The file is not an AutomationML file (CAEX 3.0).",
+        "unsupportedVersion": "Version “{{version}}” is not supported.",
+        "foreignLibrary": "The AutomationML file was not written by ECAD Studio. Other role libraries are not read yet.",
+        "missingAttribute": "The attribute “{{attribute}}” is missing.",
+        "unknownElement": "Unknown element, not read.",
+        "unknownAttribute": "Unknown attribute “{{attribute}}”, not read."
+      }
     }
   }
 }

@@ -6,6 +6,7 @@ import type { DatasheetDialogs } from './articles/openDatasheet';
 import type { ReportTemplateFileDialogs } from './articles/reportTemplateFiles';
 import type { MainI18n } from './i18n/mainI18n';
 import type { NetlistFileDialogs } from './netlistFiles';
+import type { PlcFileDialogs } from './plc/plcFiles';
 import type { Dialogs, UnsavedChoice } from './project/ProjectController';
 import type { ReportFileDialogs } from './reports/reportFiles';
 import type { SymbolLibraryFileDialogs } from './symbolLibraryFiles';
@@ -26,7 +27,8 @@ export function createElectronDialogs(
   ArticleLibraryDialogs &
   ArticleImportDialogs &
   DatasheetDialogs &
-  ReportTemplateFileDialogs {
+  ReportTemplateFileDialogs &
+  PlcFileDialogs {
   const t = i18n.t;
   const openDialog = async (options: Electron.OpenDialogOptions): Promise<string | null> => {
     const win = getWindow();
@@ -145,6 +147,20 @@ export function createElectronDialogs(
         title: t('dialog.netlistExport.title'),
         defaultPath: suggestedFileName,
         filters: [{ name: t('dialog.filter.netlist'), extensions: ['json'] }],
+      });
+    },
+    pickPlcExportPath(suggestedFileName, format) {
+      return saveDialog({
+        title: t('plc.exchange.dialog.exportTitle'),
+        defaultPath: suggestedFileName,
+        filters: [{ name: t(`plc.exchange.dialog.filter.${format}`), extensions: [format] }],
+      });
+    },
+    pickPlcImportPath() {
+      return openDialog({
+        title: t('plc.exchange.dialog.importTitle'),
+        properties: ['openFile'],
+        filters: [{ name: t('plc.exchange.dialog.filter.all'), extensions: ['csv', 'aml'] }],
       });
     },
     pickReportPdfPath(suggestedFileName) {
