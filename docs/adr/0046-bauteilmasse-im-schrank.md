@@ -16,3 +16,6 @@ Maße dürfen nicht hartcodiert sein. Oft fehlt aber der Artikel noch, oder der 
 - Ein Artikelwechsel oder eine andere Variante ändert den Aufbau sofort, ohne Nachpflege.
 - Der Hauptartikel muss an erster Stelle stehen. Steht dort ein Zubehörteil, stimmt das Maß nicht; das Eigenschaftenfenster nennt deshalb den maßgebenden Artikel.
 - Seitlich angebaute Hilfsschalter verbreitern das Bauteil nicht. Abhilfe: Mindestabstand oder Maß am Artikel.
+
+## Nachtrag 2026-12-22 (Review M8 W3)
+Fehlt bei einer **Klemme** einer Leiste die Höhe oder Tiefe, gilt die Leiste auf dieser Achse als unvollständig (`sizeMissing` bzw. „Tiefe unbekannt“). Die Höhe ist dann mindestens das Ersatzmaß, die Tiefe der größte bekannte Wert; ragt schon dieser über die Aufbautiefe, wird das gemeldet. Zubehör ohne Höhe oder Tiefe (Endwinkel, Platten) zählt nicht.

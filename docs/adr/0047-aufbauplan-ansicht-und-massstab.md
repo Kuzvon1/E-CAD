@@ -17,3 +17,6 @@ Der Aufbauplan soll denselben Weg zu Bildschirm und PDF nehmen wie Schaltpläne 
 - Der Plan ist nach jeder Änderung aktuell, mehrere Ansichten einer Fläche sind möglich.
 - Handmaße innerhalb einer Ansicht gibt es in M8 nicht. Das Bemaßungswerkzeug legt dort nichts an und zeigt einen Hinweis, damit kein falsches Maß entsteht. Handmaße mit Bezug zur Ansicht sind additiv möglich.
 - Maßhaltig ist der Ausdruck nur ohne Seitenanpassung im Druckdialog; der Plan nennt deshalb immer den Maßstab.
+
+## Nachtrag 2026-12-22 (Review M8 N8)
+`createLayoutPage` bestimmt Maßstab und Lage aus den Hüllkörpern von `layoutCabinetView` (mit allen Maßketten und Überschrift), nicht aus einem festen Rand.
