@@ -7,3 +7,6 @@ export * from './membership';
 export * from './deviceSize';
 export * from './layout';
 export * from './check';
+export * from './viewDimensions';
+export * from './viewLayout';
+export * from './hitTest';

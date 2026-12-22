@@ -1,5 +1,7 @@
 import type { Coord, Box, Vec2 } from '../contracts/geometry';
 import type { SymbolInstanceObject } from '../contracts/device';
+import type { CabinetViewObject } from '../contracts/cabinet';
+import type { CabinetViewLayout } from '../contracts/cabinetLayout';
 import type { EntityId, PageObject, StrokeStyle } from '../contracts/document';
 import type { SymbolInstanceLayout } from '../contracts/editing';
 import type { TextMetricsProvider } from '../contracts/query';
@@ -35,11 +37,11 @@ export interface BoundsOptions {
   readonly resolveCableDefinitionLayout?:
     ((object: CableDefinitionObject) => CableDefinitionLayout | null) | undefined;
   /**
-   * Wirkliche Maße der Montagefläche einer Ansicht (M8). Fehlt sie oder ist die Fläche unbekannt, zählt der
+   * Aufgelöste Ansicht eines Schaltschranks (M8, `layoutCabinetView`, braucht den Zustand). Fehlt sie, zählt der
    * Einfügepunkt.
    */
-  readonly resolveCabinetSurface?:
-    ((surfaceId: EntityId) => { readonly width: Coord; readonly height: Coord } | null) | undefined;
+  readonly resolveCabinetView?:
+    ((object: CabinetViewObject) => CabinetViewLayout | null) | undefined;
 }
 
 function pointBox(p: Vec2): Box {
@@ -67,15 +69,10 @@ export function getObjectBounds(
 ): Box {
   switch (object.kind) {
     case 'cabinetView': {
-      // M8: T7 – ersetzt durch die Hülle aus layoutCabinetView (hier nur das Rechteck der Fläche)
-      const surface = options?.resolveCabinetSurface?.(object.surfaceId) ?? null;
-      if (surface === null) return pointBox(object.position);
-      return {
-        minX: object.position.x,
-        minY: object.position.y,
-        maxX: object.position.x + Math.round(surface.width / object.scale),
-        maxY: object.position.y + Math.round(surface.height / object.scale),
-      };
+      const layout = options?.resolveCabinetView?.(object) ?? null;
+      if (layout === null) return pointBox(object.position);
+      // Der dickste Strich (Umriss der Fläche) ist doppelt so breit wie der Layer.
+      return boxExpand(layout.bounds, options?.resolveLineWidth?.(object.layerId) ?? 0);
     }
     case 'line':
       return boxExpand(
