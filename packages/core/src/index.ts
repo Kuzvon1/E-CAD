@@ -24,3 +24,4 @@ export * from './articles/money';
 export * from './articles/validateArticle';
 export * from './articles/resolve';
 export * from './articles/diff';
+export * from './plc/index';
