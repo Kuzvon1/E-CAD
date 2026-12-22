@@ -42,7 +42,14 @@ Das Dokument nennt **keine** CAEX-Version ausdrücklich. Für 2.15 sprechen: Kap
 - **Start in Byte.** Das Dokument sagt es nicht wörtlich. Es folgt aus `BitOffset`, das als Beginn der Bitadresse innerhalb eines Bytes beschrieben ist (Kap. 3.2.4.5).
 - **Länge:** Für den Kanal ist Bit belegt (Kap. 3.2.4.10). Für den Adressbereich der Baugruppe heißt es nur, sie entspreche meist der Summe der Kanalbreiten und sei herstellerabhängig. Wir schreiben Bit; der Leser verlässt sich nicht darauf.
 - **Mehrere Bereiche:** ein Eintrag je lückenloser Folge gleicher Richtung, in Kanalreihenfolge. Beispiel: acht Eingänge ab `E0.0` → Start 0, Länge 8; zwei Analogeingänge ab Byte 64 → Start 64, Länge 32.
-- **Lesen:** Kanäle werden je Richtung in Dateireihenfolge auf die Bereiche verteilt. Bei nur einem Bereich zählt die Länge nicht. Geht die Rechnung bei mehreren Bereichen nicht auf oder fehlt `Address`, gilt die Adresse am Symbol. Widersprechen sich beide, gilt der Bereich, mit Hinweis.
+- **Lesen:** Eine lesbare Adresse am Symbol gilt. Widerspricht ihr der Bereich (andere Stelle oder außerhalb aller Bereiche mit bekannter Länge), gibt es den Hinweis `addressMismatch`. Die Reihenfolge der Kanäle in der Datei bestimmt nie eine Adresse.
+- **Ohne Symboladresse** wird aus dem Bereich gerechnet: Start + `Number` × Kanalbreite (Review M9 W1). Zur Zählweise sagt das Dokument nur „ab 0“ (Kap. 3.2.4.10, Tab. 20), nicht, ob je Richtung bzw. Art neu oder über die Baugruppe durchlaufend. Die Anmerkung zu Tab. 20 nennt `Number`, `Type` und `IoType` gemeinsam als Identität, was beides zulässt. Deshalb bleibt die Adresse leer beziehungsweise unverändert, mit Hinweis `addressUnreadable`, wenn
+  - eine Richtung digitale und analoge Kanäle oder verschiedene Breiten mischt;
+  - die Baugruppe mehrere Kanalarten hat, keine Nummer in zwei Arten vorkommt und die Nummern der Richtung nicht 0..n-1 sind (etwa Ausgänge 8 bis 15);
+  - die Bereiche mit bekannter Länge zusammen kürzer sind als die Kanäle, oder die errechnete Stelle außerhalb liegt;
+  - es mehrere Bereiche gibt und nicht alle Längen bekannt sind, die Summe nicht genau aufgeht, die Nummern Lücken haben oder ein Bereich einen Kanal zerschneidet.
+  Zählt ein Hersteller die Länge in Byte, bleiben Kanäle ohne Symbol deshalb ohne Adresse.
+- **Eingebaute Unterbaugruppen** zählen oft wieder ab 0. Trifft eine Nummer auf eine vergebene, rücken ihre Kanäle gleicher Art hinter die höchste; die Abstände untereinander bleiben.
 - **`LogicalAddress` ohne Richtung** (Tab. 19): `0.3`, `W64`. Die genaue Schreibweise legt das Dokument nicht fest. Der Leser versteht sie auch mit Richtung (`I0.3`, `E0.3`, `%IW64`), wie es Dateien nach AR APC 1.0 enthalten.
 
 ### Zentralbaugruppe

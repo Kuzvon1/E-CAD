@@ -258,7 +258,7 @@ const builtIn = file(
             'DI onboard',
             's1',
             attr('BuiltIn', 'true'),
-            `<Attribute Name="Address"><Attribute Name="1">${attr('StartAddress', 0)}${attr('Length', 1)}${attr('IoType', 'INPUT')}</Attribute></Attribute>`,
+            `<Attribute Name="Address"><Attribute Name="1">${attr('StartAddress', 0)}${attr('Length', 2)}${attr('IoType', 'INPUT')}</Attribute></Attribute>`,
             channel('DI', 0),
             channel('DI_b', 1),
           ),
@@ -382,7 +382,7 @@ describe('fremde Dateien', () => {
       slot: 1,
       itemType: 'cpu',
       typeIdentifier: null,
-      addresses: [{ ioType: 'input', startAddress: 0, bitOffset: 0, length: 1 }],
+      addresses: [{ ioType: 'input', startAddress: 0, bitOffset: 0, length: 2 }],
     });
     expect(module?.channels.map((c) => [c.name, c.number, c.tag?.name, c.tag?.ioType])).toEqual([
       ['DI', 0, 'Start Taster', null],
@@ -453,6 +453,29 @@ describe('fremde Dateien', () => {
     const state = must(createDocumentState(emptySnapshot));
     const resolved = must(resolvePlcApc(state, model, assignmentsOf(state)));
     expect(resolved.notices.map((n) => n.code)).toContain('channelWidthUnsupported');
+  });
+
+  it('Unterbaugruppen ab 0: fortlaufend nach Nummer, nicht nach Reihenfolge in der Datei', () => {
+    const sub = (name: string, ...numbers: number[]): string =>
+      item(
+        name,
+        name,
+        attr('BuiltIn', 'true'),
+        ...numbers.map((n) => channel(`${name}_${String(n)}`, n)),
+      );
+    const xml = file(project(device('S', item('A', 'a', sub('x', 1, 0), sub('y', 2, 1, 0)))));
+    const { model } = readApc(bytesOf(xml));
+    expect(model.devices[0]?.modules[0]?.channels.map((c) => [c.name, c.number])).toEqual([
+      ['x_1', 1],
+      ['x_0', 0],
+      ['y_2', 4],
+      ['y_1', 3],
+      ['y_0', 2],
+    ]);
+    const twice = file(
+      project(device('S', item('A', 'a', attr('BuiltIn', 'false'), sub('x', 0, 0)))),
+    );
+    expect(problemsOf(twice)).toContain('duplicateChannel');
   });
 
   it('fehlt Nennsignal und Anschlüsse, leert der Import im Projekt nichts', () => {

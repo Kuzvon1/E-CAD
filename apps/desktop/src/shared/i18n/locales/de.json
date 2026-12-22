@@ -2935,8 +2935,8 @@
         "matchedBySlot": "Baugruppen ohne Kennzeichen in der Datei wurden über Station, Rack und Steckplatz zugeordnet.",
         "designationAssigned": "Baugruppen ohne Kennzeichen in der Datei haben ein neues Kennzeichen bekommen.",
         "typeNotImported": "Typkennungen werden nicht übernommen. Ordnen Sie die Artikel im Projekt zu.",
-        "addressMismatch": "Adresse am Symbol und Adressbereich der Baugruppe widersprechen sich. Es gilt der Adressbereich.",
-        "addressUnreadable": "Adressen, die nicht lesbar oder zu groß sind, werden nicht übernommen. Vorhandene Adressen bleiben.",
+        "addressMismatch": "Adresse am Symbol und Adressbereich der Baugruppe widersprechen sich. Es gilt die Adresse am Symbol.",
+        "addressUnreadable": "Adressen, die nicht lesbar, zu groß oder aus dem Adressbereich nicht eindeutig zu bestimmen sind, werden nicht übernommen. Vorhandene Adressen bleiben.",
         "channelWidthUnsupported": "Kanäle mit einer anderen Breite als 1 Bit (digital) oder 16 Bit (analog) werden nicht übernommen.",
         "textAdjusted": "Texte wurden gekürzt oder Leerzeichen im Symbolnamen durch „_“ ersetzt.",
         "positionUnsupported": "Baugruppen ohne gültigen Steckplatz werden nicht übernommen."

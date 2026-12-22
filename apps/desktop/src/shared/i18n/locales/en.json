@@ -2935,8 +2935,8 @@
         "matchedBySlot": "Modules without a designation in the file were matched by station, rack and slot.",
         "designationAssigned": "Modules without a designation in the file were given a new designation.",
         "typeNotImported": "Type identifiers are not imported. Assign the articles in the project.",
-        "addressMismatch": "The symbol address and the module address range contradict each other. The address range applies.",
-        "addressUnreadable": "Addresses that cannot be read or are too large are not imported. Existing addresses are kept.",
+        "addressMismatch": "The symbol address and the module address range contradict each other. The symbol address applies.",
+        "addressUnreadable": "Addresses that cannot be read, are too large or cannot be derived unambiguously from the address range are not imported. Existing addresses are kept.",
         "channelWidthUnsupported": "Channels with a width other than 1 bit (digital) or 16 bits (analog) are not imported.",
         "textAdjusted": "Texts were shortened or spaces in tag names were replaced by “_”.",
         "positionUnsupported": "Modules without a valid slot are not imported."
