@@ -3,7 +3,14 @@
  * M5: Modelle (`buildTerminalPlan`, `buildCablePlan`, `buildConnectionList`), Textkatalog, Formatierung,
  * Seitenlayout, CSV-Tabelle. M6 T5a: Berichtsvorlagen (`applyReportTemplate`, Standardvorlagen, Dateiprüfung).
  */
-export { createReportBuildContext, extendBuildContext, lazyArticleUsages } from './context';
+export {
+  createReportBuildContext,
+  extendBuildContext,
+  lazyArticleUsages,
+  withPlcAssignments,
+} from './context';
+// M7 T6: SPS-Belegungsliste, Adressübersicht, Busteilnehmer
+export { buildPlcAssignmentList, buildPlcAddressOverview, buildBusNodeList } from './plcReports';
 export { buildTerminalPlan, type TerminalPlanStripWithStructure } from './terminalPlan';
 export { buildCablePlan, cableSides, type CablePlanCableWithStructure } from './cablePlan';
 export { buildConnectionList } from './connectionList';
@@ -22,6 +29,7 @@ export {
 export {
   ReportColumnDefaults,
   ArticleReportColumnDefaults,
+  PlcReportColumnDefaults,
   ReportHasGroupColumn,
   reportColumns,
   formatReportTable,

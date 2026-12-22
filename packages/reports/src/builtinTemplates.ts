@@ -19,9 +19,12 @@ const hiddenByDefault: Readonly<Record<AnyReportKind, readonly string[]>> = {
   deviceList: [],
   tableOfContents: [],
   coverSheet: [],
+  plcAssignmentList: [],
+  plcAddressOverview: [],
+  busNodeList: [],
 };
 
-/** Je Seite eine Gruppe: Klemmenplan (Leiste) und Kabelplan (Kabel), ADR 0032. */
+/** Je Seite eine Gruppe: Klemmenplan (Leiste), Kabelplan (Kabel) und SPS-Belegungsliste (Baugruppe). */
 const newPagePerGroup: Readonly<Record<AnyReportKind, boolean>> = {
   terminalPlan: true,
   cablePlan: true,
@@ -30,6 +33,9 @@ const newPagePerGroup: Readonly<Record<AnyReportKind, boolean>> = {
   deviceList: false,
   tableOfContents: false,
   coverSheet: false,
+  plcAssignmentList: true,
+  plcAddressOverview: false,
+  busNodeList: false,
 };
 
 function coverSheetLayout(language: Language): CoverSheetLayout {

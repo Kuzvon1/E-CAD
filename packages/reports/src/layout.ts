@@ -497,7 +497,10 @@ export function layoutTemplateTable(
   const { settings } = ctx;
   const groupKey = ReportGroupColumnKeys[table.kind];
   const perGroup =
-    options.newPagePerGroup ?? (table.kind === 'terminalPlan' || table.kind === 'cablePlan');
+    options.newPagePerGroup ??
+    (table.kind === 'terminalPlan' ||
+      table.kind === 'cablePlan' ||
+      table.kind === 'plcAssignmentList');
   const template = resolveReportTemplate(ctx.state, settings);
   const area = computeReportContentArea(
     settings.pageFormat,

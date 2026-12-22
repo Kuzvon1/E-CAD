@@ -1,8 +1,16 @@
-import { type ArticleReportColumnKeys, ReportColumnKeys } from '@ecad/core';
+import {
+  type ArticleReportColumnKeys,
+  type PlcReportColumnKeys,
+  ReportColumnKeys,
+} from '@ecad/core';
 import { naturalCompareDesignation } from '@ecad/core';
 import type {
   BillOfMaterialsModel,
   BomLine,
+  BusNodeListModel,
+  PlcAddressOverviewModel,
+  PlcAssignmentListModel,
+  PlcReportKind,
   CoverSheetModel,
   DeviceListModel,
   ReportCellValue,
@@ -45,7 +53,7 @@ import { warningGroupKey } from './bom';
 import { reportColumnKeysOf } from './templateTypes';
 
 /** Die drei M5-Berichtsarten (die M6-Arten stehen in `ArticleReportColumnDefaults`). */
-type M5ReportKind = Exclude<ReportKind, ArticleReportKind>;
+type M5ReportKind = Exclude<ReportKind, ArticleReportKind | PlcReportKind>;
 
 /**
  * Spaltenvorgaben je Bericht: Ausrichtung und Breite (1/100 mm). Die Breiten ohne Gruppenspalte ergeben
@@ -154,6 +162,49 @@ export const ArticleReportColumnDefaults: {
   },
 };
 
+/** Spaltenvorgaben der M7-Berichte (wie oben: ohne Gruppenspalte zusammen 375 mm). */
+export const PlcReportColumnDefaults: {
+  readonly [K in PlcReportKind]: Readonly<
+    Record<
+      (typeof PlcReportColumnKeys)[K][number],
+      { readonly align: TextHAlign; readonly width: number }
+    >
+  >;
+} = {
+  plcAssignmentList: {
+    module: { align: 'left', width: 4_000 },
+    channel: { align: 'center', width: 1_600 },
+    address: { align: 'left', width: 2_600 },
+    tagName: { align: 'left', width: 5_500 },
+    signalType: { align: 'center', width: 1_700 },
+    terminals: { align: 'center', width: 2_500 },
+    signal: { align: 'left', width: 2_800 },
+    device: { align: 'left', width: 5_000 },
+    comment: { align: 'left', width: 9_500 },
+    path: { align: 'left', width: 3_300 },
+    remark: { align: 'left', width: 3_000 },
+  },
+  plcAddressOverview: {
+    controller: { align: 'left', width: 5_000 },
+    area: { align: 'left', width: 4_000 },
+    from: { align: 'left', width: 4_000 },
+    to: { align: 'left', width: 4_000 },
+    module: { align: 'left', width: 9_000 },
+    station: { align: 'left', width: 6_900 },
+    channelCount: { align: 'right', width: 3_200 },
+    usedCount: { align: 'right', width: 3_200 },
+    freeCount: { align: 'right', width: 3_200 },
+  },
+  busNodeList: {
+    network: { align: 'left', width: 5_000 },
+    address: { align: 'left', width: 5_000 },
+    nodeName: { align: 'left', width: 7_000 },
+    device: { align: 'left', width: 8_000 },
+    description: { align: 'left', width: 11_500 },
+    station: { align: 'left', width: 6_000 },
+  },
+};
+
 /**
  * Hat der Bericht eine Gruppenspalte (Spalte `ReportGroupColumnKeys`, steht in der Seitenansicht im
  * Gruppenkopf)? Verbindungsliste, Inhaltsverzeichnis und Deckblatt haben keine.
@@ -164,11 +215,11 @@ export const ReportHasGroupColumn: Readonly<Record<AnyReportKind, boolean>> = Ob
 
 /** Spalten eines Berichts (M5 und M6) in Berichtssprache, Standardreihenfolge. */
 export function reportColumns(kind: AnyReportKind, language: Language): ReportColumn[] {
-  const defaults = (
-    kind in ReportColumnDefaults
-      ? ReportColumnDefaults[kind as M5ReportKind]
-      : ArticleReportColumnDefaults[kind as keyof typeof ArticleReportColumnDefaults]
-  ) as Readonly<Record<string, { readonly align: TextHAlign; readonly width: number }>>;
+  const defaults = {
+    ...ReportColumnDefaults,
+    ...ArticleReportColumnDefaults,
+    ...PlcReportColumnDefaults,
+  }[kind] as Readonly<Record<string, { readonly align: TextHAlign; readonly width: number }>>;
   return reportColumnKeysOf(kind).map((key): ReportColumn => {
     const d = defaults[key];
     if (d === undefined) throw new Error(`reportColumns: keine Vorgabe für ${kind}.${key}`);
@@ -386,9 +437,16 @@ function formatConnectionList(
 // M6: Stückliste, Betriebsmittelliste, Inhaltsverzeichnis, Deckblatt
 // ---------------------------------------------------------------------------
 
-/** Alle Berichtsmodelle (M5 und M6). */
+/** Alle Berichtsmodelle (M5, M6 und M7). */
 export type AnyReportModel =
-  ReportModel | BillOfMaterialsModel | DeviceListModel | TableOfContentsModel | CoverSheetModel;
+  | ReportModel
+  | BillOfMaterialsModel
+  | DeviceListModel
+  | TableOfContentsModel
+  | CoverSheetModel
+  | PlcAssignmentListModel
+  | PlcAddressOverviewModel
+  | BusNodeListModel;
 
 /** Einzelpreis: mindestens 2, höchstens 4 Nachkommastellen (nichts geht still verloren). */
 function formatUnitPrice(amount: number, separator: ',' | '.'): string {
@@ -550,6 +608,104 @@ function formatCover(model: CoverSheetModel): ReportGroup[] {
   return rows.length === 0 ? [] : [{ key: '', title: '', rows }];
 }
 
+// ---------------------------------------------------------------------------
+// M7: SPS-Belegungsliste, Adressübersicht, Busteilnehmer
+// ---------------------------------------------------------------------------
+
+function formatPlcAssignmentList(
+  model: PlcAssignmentListModel,
+  options: ReportFormatOptions,
+): ReportGroup[] {
+  const { language } = options;
+  return model.groups.map((g): ReportGroup => {
+    const details = joinList([
+      g.station,
+      reportText(language, 'groups.plcSlot', { rack: g.rack, slot: g.slot }),
+    ]);
+    const title = withDescription(
+      language,
+      reportText(language, 'groups.plcModule', { designation: g.designation }),
+      g.typeLabel,
+    );
+    return {
+      key: g.designation,
+      title: reportText(language, 'groups.details', { title, details }),
+      functionNodeId: g.functionNodeId,
+      locationNodeId: g.locationNodeId,
+      rows: [
+        ...g.rows.map((r): ReportRow => {
+          const cells = [
+            g.designation,
+            r.channel,
+            r.address,
+            r.tagName,
+            reportText(language, `values.plcSignalType.${r.signalType}`),
+            joinList(r.terminals),
+            r.signal,
+            joinList(r.fieldDevices),
+            r.comment,
+            r.pathReference,
+            r.reserve ? reportText(language, 'remarks.reserve') : '',
+          ];
+          return { kind: 'data', cells, values: cells };
+        }),
+        ...g.warnings.map((w) => warningRow('plcAssignmentList', g.designation, w, language)),
+      ],
+    };
+  });
+}
+
+function formatPlcAddressOverview(
+  model: PlcAddressOverviewModel,
+  options: ReportFormatOptions,
+): ReportGroup[] {
+  const { language } = options;
+  return model.controllers.map((c): ReportGroup => ({
+    key: c.name,
+    title: reportText(language, 'groups.plcController', { name: c.name }),
+    rows: [
+      ...c.rows.map((r): ReportRow => {
+        const cells = [
+          c.name,
+          reportText(language, `values.plcArea.${r.area}`),
+          r.from,
+          r.to,
+          r.designation,
+          r.station,
+          String(r.channelCount),
+          String(r.usedCount),
+          String(r.freeCount),
+        ];
+        return {
+          kind: 'data',
+          cells,
+          values: [...cells.slice(0, 6), r.channelCount, r.usedCount, r.freeCount],
+        };
+      }),
+      ...c.warnings.map((w) => warningRow('plcAddressOverview', c.name, w, language)),
+    ],
+  }));
+}
+
+function formatBusNodeList(model: BusNodeListModel, options: ReportFormatOptions): ReportGroup[] {
+  const { language } = options;
+  return model.networks.map((n): ReportGroup => ({
+    key: n.name,
+    title: withDescription(
+      language,
+      reportText(language, 'groups.busNetwork', { name: n.name }),
+      n.protocol,
+    ),
+    rows: [
+      ...n.rows.map((r): ReportRow => {
+        const cells = [n.name, r.address, r.nodeName, r.designation, r.description, r.station];
+        return { kind: 'data', cells, values: cells };
+      }),
+      ...n.warnings.map((w) => warningRow('busNodeList', n.name, w, language)),
+    ],
+  }));
+}
+
 /**
  * Berichtsmodell → formatierte Tabelle (`FormatReportTable`). Zellen in Spaltenreihenfolge der
  * `ReportColumnKeys`, Warnzeilen am Ende ihrer Gruppe, Zubehör als Zeilenart `accessory`.
@@ -580,6 +736,15 @@ export const formatReportTable = (
       break;
     case 'connectionList':
       groups = formatConnectionList(model, options);
+      break;
+    case 'plcAssignmentList':
+      groups = formatPlcAssignmentList(model, options);
+      break;
+    case 'plcAddressOverview':
+      groups = formatPlcAddressOverview(model, options);
+      break;
+    case 'busNodeList':
+      groups = formatBusNodeList(model, options);
       break;
   }
   return {
