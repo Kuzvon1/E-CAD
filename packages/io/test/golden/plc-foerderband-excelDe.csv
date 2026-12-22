@@ -1,0 +1,24 @@
+﻿Station;Steuerung;Rack;Steckplatz;Baugruppe;Kanal;Signalart;Adresse;Symbolname;Kommentar;Nennsignal;Anschlüsse;Betriebsmittel;Seite/Pfad
+SPS1;;0;1;'=A1+S1-A1;;;;;;;;;
+SPS1;;0;2;'=A1+S1-A2;0;DI;E0.0;Teil_erkannt;;24 V DC;1;'+M1-B1;'=A1+S1/3.1
+SPS1;;0;2;'=A1+S1-A2;1;DI;E0.1;Quittieren;;24 V DC;2;;
+SPS1;;0;2;'=A1+S1-A2;2;DI;E0.2;;;24 V DC;3;;
+SPS1;;0;2;'=A1+S1-A2;3;DI;E0.3;;;24 V DC;4;;
+SPS1;;0;2;'=A1+S1-A2;4;DI;E0.4;;;24 V DC;5;;
+SPS1;;0;2;'=A1+S1-A2;5;DI;E0.5;;;24 V DC;6;;
+SPS1;;0;2;'=A1+S1-A2;6;DI;E0.6;;;24 V DC;7;;
+SPS1;;0;2;'=A1+S1-A2;7;DI;E0.7;;;24 V DC;8;;
+SPS1;;0;3;'=A1+S1-A3;0;DO;A0.0;Stoerung;;24 V DC;1;;
+SPS1;;0;3;'=A1+S1-A3;1;DO;A0.1;Folgeband_Ein;Folgeband freigeben;24 V DC;2;;
+SPS1;;0;3;'=A1+S1-A3;2;DO;A0.2;;;24 V DC;3;;
+SPS1;;0;3;'=A1+S1-A3;3;DO;A0.3;;;24 V DC;4;;
+SPS1;;0;3;'=A1+S1-A3;4;DO;A0.4;;;24 V DC;5;;
+SPS1;;0;3;'=A1+S1-A3;5;DO;A0.5;;;24 V DC;6;;
+SPS1;;0;3;'=A1+S1-A3;6;DO;A0.6;;;24 V DC;7;;
+SPS1;;0;3;'=A1+S1-A3;7;DO;A0.7;;;24 V DC;8;;
+SPS1;;0;4;'=A1+S1-A4;0;AI;EW64;Bandlast;;4–20 mA;1+,1-;;
+SPS1;;0;4;'=A1+S1-A4;1;AI;EW66;;;4–20 mA;2+,2-;;
+Feld1;SPS1;0;1;'=A1+M1-A5;0;DI;E2.0;;;24 V DC;1;;
+Feld1;SPS1;0;1;'=A1+M1-A5;1;DI;E2.1;;;24 V DC;2;;
+Feld1;SPS1;0;1;'=A1+M1-A5;2;DI;E2.2;;;24 V DC;3;;
+Feld1;SPS1;0;1;'=A1+M1-A5;3;DI;E2.3;;;24 V DC;4;;

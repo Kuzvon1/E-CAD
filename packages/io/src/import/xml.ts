@@ -11,6 +11,8 @@ import { fail } from './failure';
  */
 
 const MaxAttributes = 64;
+/** Gleichzeitig gültige Namensraumdeklarationen (Präfixsuche ist linear). */
+const MaxBindings = 256;
 
 export interface XmlAttribute {
   readonly local: string;
@@ -252,6 +254,7 @@ export function parseXml(text: string, handler: XmlHandler): void {
         nsCount++;
       }
     }
+    if (bindings.length > MaxBindings) fail('xmlSyntax', 'too many namespace declarations');
     const colon = raw.indexOf(':');
     const prefix = colon < 0 ? '' : raw.slice(0, colon);
     const local = colon < 0 ? raw : raw.slice(colon + 1);
