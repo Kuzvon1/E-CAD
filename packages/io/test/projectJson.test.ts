@@ -1,0 +1,364 @@
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import type { DocumentSnapshot, LineObject, ProjectJsonContent, ProjectJsonFile } from '@ecad/core';
+import {
+  ProjectJsonDataKeys,
+  ProjectJsonLimits,
+  createDocumentState,
+  toDocumentSnapshot,
+} from '@ecad/core';
+import * as support from '@ecad/core/test-support';
+import { encodeUtf8 } from '../src/bytes';
+import { readProjectJson, writeProjectJson } from '../src/projectJson';
+import { formatJson } from '../src/projectJson/format';
+import { goldenDir } from './helpers';
+
+const goldenRoot = join(goldenDir, 'projectJson', 'schaltschrank.ecadjson');
+const update = process.env['ECAD_UPDATE_GOLDEN'] === '1';
+
+/** Wie ein geladenes Projekt: ohne Sitzung, Listen nach ID. */
+function normalize(snapshot: DocumentSnapshot): DocumentSnapshot {
+  const state = createDocumentState(snapshot);
+  if (!state.ok) throw new Error(JSON.stringify(state.error));
+  return toDocumentSnapshot(state.value, '', 0);
+}
+
+const content = (snapshot: DocumentSnapshot): ProjectJsonContent => ({
+  name: 'Schaltschrank S1',
+  description: 'Beispiel\nzweite Zeile',
+  snapshot: normalize(snapshot),
+});
+
+const cabinet = content(support.buildGoldenCabinetDocument());
+
+function must<T>(value: T | undefined): T {
+  if (value === undefined) throw new Error('fixture');
+  return value;
+}
+
+function write(c: ProjectJsonContent): readonly ProjectJsonFile[] {
+  const result = writeProjectJson(c);
+  if (!result.ok) throw new Error(JSON.stringify(result.error));
+  return result.value;
+}
+
+function read(files: readonly ProjectJsonFile[]): ProjectJsonContent {
+  const result = readProjectJson(files);
+  if (!result.ok) throw new Error(JSON.stringify(result.error));
+  return result.value;
+}
+
+const text = (file: ProjectJsonFile): string => new TextDecoder().decode(file.bytes);
+const asMap = (files: readonly ProjectJsonFile[]) => new Map(files.map((f) => [f.path, text(f)]));
+
+/** Alle Arrays umgedreht, alle Schlüssel in umgekehrter Reihenfolge eingefügt. */
+function shuffled(value: unknown, topLevel: boolean): unknown {
+  if (Array.isArray(value)) {
+    const items = value.map((v) => shuffled(v, false));
+    // Nur die Listen des Schnappschusses sind ungeordnet; Listen in Entitäten haben eine Reihenfolge.
+    return topLevel ? items.reverse() : items;
+  }
+  if (typeof value !== 'object' || value === null) return value;
+  return Object.fromEntries(
+    Object.entries(value)
+      .reverse()
+      .map(([k, v]) => [k, shuffled(v, topLevel && Array.isArray(v))]),
+  );
+}
+
+function listFiles(dir: string, prefix = ''): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+    e.isDirectory() ? listFiles(join(dir, e.name), `${prefix}${e.name}/`) : [`${prefix}${e.name}`],
+  );
+}
+
+describe('JSON-Ordner: Golden und Determinismus (Abnahme 3)', () => {
+  it('Beispielschrank entspricht dem Golden-Ordner bytegleich', () => {
+    const files = write(cabinet);
+    if (update) {
+      rmSync(goldenRoot, { recursive: true, force: true });
+      for (const f of files) {
+        const target = join(goldenRoot, f.path);
+        mkdirSync(dirname(target), { recursive: true });
+        writeFileSync(target, f.bytes);
+      }
+      return;
+    }
+    expect(existsSync(goldenRoot), 'ECAD_UPDATE_GOLDEN=1').toBe(true);
+    expect(listFiles(goldenRoot).sort()).toEqual(files.map((f) => f.path).sort());
+    for (const f of files) {
+      expect(text(f), f.path).toBe(readFileSync(join(goldenRoot, f.path), 'utf8'));
+    }
+  });
+
+  it('Aufbau: Dateien nach Pfad, je Entitätsart eine, je Seite eine, Kopf zuerst', () => {
+    const files = write(cabinet);
+    const paths = files.map((f) => f.path);
+    expect(paths).toEqual([...paths].sort());
+    expect(paths.filter((p) => p.startsWith('data/'))).toHaveLength(ProjectJsonDataKeys.length);
+    expect(paths.filter((p) => p.startsWith('pages/'))).toHaveLength(cabinet.snapshot.pages.length);
+    for (const p of paths.filter((x) => x.startsWith('pages/'))) {
+      expect(p).toMatch(/^pages\/([A-Z0-9]+_)*\d{3}_[0-9a-f-]+\.json$/);
+    }
+    const header = text(must(files.find((f) => f.path === 'project.json')));
+    expect(header).toMatch(
+      /^\{\n {2}"format": "ecad-studio.project-json",\n {2}"formatVersion": 1,\n {2}"documentVersion": 9,\n {2}"description"/,
+    );
+    for (const f of files) {
+      const s = text(f);
+      expect(s.endsWith('\n')).toBe(true);
+      expect(s).not.toContain('\r');
+      expect(f.bytes[0]).not.toBe(0xef);
+    }
+  });
+
+  it('gemischte Reihenfolge ergibt dieselben Bytes', () => {
+    const mixed = shuffled(cabinet.snapshot, true) as DocumentSnapshot;
+    expect(mixed.pageObjects[0]).not.toEqual(cabinet.snapshot.pageObjects[0]);
+    expect(write({ ...cabinet, snapshot: mixed })).toEqual(write(cabinet));
+  });
+
+  it('eine verschobene Linie ändert genau eine Datei', () => {
+    const [page] = cabinet.snapshot.pages;
+    const layer = cabinet.snapshot.layers[0];
+    if (page === undefined || layer === undefined) throw new Error('fixture');
+    const line: LineObject = {
+      id: 'ffffffff-0000-4000-8000-000000000001',
+      pageId: page.id,
+      layerId: layer.id,
+      z: 0,
+      kind: 'line',
+      start: { x: 1000, y: 2000 },
+      end: { x: 11000, y: 2000 },
+      stroke: { color: null, width: null, lineType: null },
+    };
+    const withLine = (l: LineObject) =>
+      content({ ...cabinet.snapshot, pageObjects: [...cabinet.snapshot.pageObjects, l] });
+    const before = asMap(write(withLine(line)));
+    const after = asMap(
+      write(withLine({ ...line, start: { x: 1500, y: 2000 }, end: { x: 11500, y: 2000 } })),
+    );
+    expect([...after.keys()]).toEqual([...before.keys()]);
+    const changed = [...after.keys()].filter((k) => before.get(k) !== after.get(k));
+    expect(changed).toHaveLength(1);
+    expect(changed[0]).toContain(page.id.slice(0, 8));
+  });
+
+  it('gleiche ID-Anfänge zweier Seiten ergeben verschiedene Dateien', () => {
+    const [page] = cabinet.snapshot.pages;
+    if (page === undefined) throw new Error('fixture');
+    const twin = { ...page, id: `${page.id.slice(0, 8)}-ffff-4000-8000-000000000000` };
+    const paths = write({
+      ...cabinet,
+      snapshot: { ...cabinet.snapshot, pages: [...cabinet.snapshot.pages, twin] },
+    }).map((f) => f.path);
+    expect(new Set(paths).size).toBe(paths.length);
+    expect(paths.some((p) => p.includes(twin.id))).toBe(true);
+  });
+
+  it('Zeilenregel: flache Werte bis 100 Zeichen in einer Zeile', () => {
+    expect(formatJson({ b: [], a: { y: 2, x: 1 }, c: [1, 'z'] })).toBe(
+      '{\n  "a": { "x": 1, "y": 2 },\n  "b": [],\n  "c": [1, "z"]\n}\n',
+    );
+    // Zwei Zeichen Einzug + `"a": ["` + Text + `"]` = genau 100.
+    const fits = 'x'.repeat(89);
+    expect(formatJson({ a: [fits] })).toBe(`{\n  "a": ["${fits}"]\n}\n`);
+    expect(formatJson({ a: [`${fits}y`] })).toBe(`{\n  "a": [\n    "${fits}y"\n  ]\n}\n`);
+    expect(formatJson({ o: undefined, n: -0 })).toBe('{ "n": 0 }\n');
+  });
+
+  it('Schreiber: Objekt ohne Seite, nicht endliche Zahl und __proto__ sind Fehler', () => {
+    const [object] = cabinet.snapshot.pageObjects;
+    if (object === undefined) throw new Error('fixture');
+    const fails = (snapshot: DocumentSnapshot) => {
+      const r = writeProjectJson({ ...cabinet, snapshot });
+      return r.ok ? 'ok' : r.error.params?.['reason'];
+    };
+    const s = cabinet.snapshot;
+    expect(fails({ ...s, pageObjects: [{ ...object, pageId: 'weg' }] })).toBe('jsonInvalid');
+    expect(fails({ ...s, pageObjects: [{ ...object, z: Number.NaN }] })).toBe('jsonInvalid');
+    const proto = JSON.parse('{"__proto__": "x"}') as Record<string, string>;
+    expect(fails({ ...s, properties: [proto as never] })).toBe('jsonInvalid');
+  });
+});
+
+describe('JSON-Ordner: Roundtrip und Fehler (Abnahme 4)', () => {
+  const builders = Object.entries(support).filter(([name]) =>
+    /^buildGolden\w*Document$/.test(name),
+  );
+
+  it.each([...builders, ['buildEmptySnapshot', () => support.buildEmptySnapshot()] as const])(
+    'Export → Import → Export ist bytegleich: %s',
+    (_name, build) => {
+      const c = content((build as () => DocumentSnapshot)());
+      const files = write(c);
+      const back = read(files);
+      expect(back).toEqual(c);
+      expect(write(back)).toEqual(files);
+    },
+  );
+
+  it('CRLF und BOM (Git unter Windows, Editor) ändern nichts', () => {
+    const files = write(cabinet).map((f) => ({
+      path: f.path,
+      bytes: encodeUtf8(`\uFEFF${text(f).replaceAll('\n', '\r\n')}`),
+    }));
+    expect(read(files)).toEqual(cabinet);
+  });
+
+  const base = write(cabinet);
+  const pagePath = base.find((f) => f.path.startsWith('pages/'))?.path ?? '';
+  /** Inhalt einer Datei ersetzen (`null` = entfernen). */
+  const replace = (path: string, change: (s: string) => string | null): ProjectJsonFile[] =>
+    base.flatMap((f) => {
+      if (f.path !== path) return [f];
+      const next = change(text(f));
+      return next === null ? [] : [{ path, bytes: encodeUtf8(next) }];
+    });
+  const add = (path: string, s = '{}') => [...base, { path, bytes: encodeUtf8(s) }];
+  const json = (path: string, change: (v: Record<string, unknown>) => unknown) =>
+    replace(path, (s) => JSON.stringify(change(JSON.parse(s) as Record<string, unknown>)));
+  interface PageFile {
+    page: Record<string, unknown>;
+    objects: Record<string, unknown>[];
+  }
+  const page = (change: (p: PageFile) => void) =>
+    json(pagePath, (v) => {
+      change(v as unknown as PageFile);
+      return v;
+    });
+
+  it.each<[string, readonly ProjectJsonFile[], string, string?]>([
+    ['leerer Ordner', [], 'jsonNotAProject'],
+    ['ohne project.json', replace('project.json', () => null), 'jsonNotAProject'],
+    ['fremdes Format', json('project.json', (v) => ({ ...v, format: 'x' })), 'jsonNotAProject'],
+    ['neueres Format', json('project.json', (v) => ({ ...v, formatVersion: 2 })), 'jsonTooNew'],
+    ['neueres Modell', json('project.json', (v) => ({ ...v, documentVersion: 10 })), 'jsonTooNew'],
+    ['älteres Modell', json('project.json', (v) => ({ ...v, documentVersion: 8 })), 'jsonTooOld'],
+    [
+      'Datei fehlt',
+      replace('data/devices.json', () => null),
+      'jsonMissingFile',
+      'data/devices.json',
+    ],
+    ['fremde Datei', add('notes.txt'), 'jsonUnknownFile', 'notes.txt'],
+    ['unbekannte Art', add('data/other.json', '[]'), 'jsonUnknownFile'],
+    ['Pfad mit ..', add('pages/../x.json'), 'jsonUnknownFile'],
+    ['Pfad ..', add('../project.json'), 'jsonUnknownFile'],
+    ['absoluter Pfad', add('/pages/x.json'), 'jsonUnknownFile'],
+    ['Laufwerk', add('pages/C:x.json'), 'jsonUnknownFile'],
+    ['Rückwärtsschrägstrich', add('pages\\x.json'), 'jsonUnknownFile'],
+    ['Unterordner', add('pages/a/x.json'), 'jsonUnknownFile'],
+    ['doppelter Pfad', [...base, ...base.slice(0, 1)], 'jsonInvalid'],
+    ['kein JSON', replace('data/devices.json', () => '['), 'jsonInvalid', 'data/devices.json'],
+    ['kein Array', replace('data/devices.json', () => '{}'), 'jsonInvalid'],
+    ['ohne id', replace('data/devices.json', () => '[{}]'), 'jsonInvalid'],
+    ['__proto__', replace(pagePath, (s) => s.replace('{', '{ "__proto__": 1,')), 'jsonInvalid'],
+    [
+      '__proto__ tief',
+      replace('project.json', (s) => s.replace('"settings": {', '$& "__proto__": {},')),
+      'jsonInvalid',
+    ],
+    [
+      '1e999',
+      replace(pagePath, (s) => s.replace('"number": ', '"number": 1e999, "n": ')),
+      'jsonInvalid',
+    ],
+    ['zu tief', replace('data/devices.json', () => '['.repeat(100_000)), 'jsonInvalid'],
+    ['fremder Schlüssel im Kopf', json('project.json', (v) => ({ ...v, extra: 1 })), 'jsonInvalid'],
+    [
+      'doppelte ID',
+      json('data/devices.json', (v) => {
+        const a = v as unknown as unknown[];
+        return [...a, a[0]];
+      }),
+      'jsonInvalid',
+      'data/devices.json',
+    ],
+    [
+      'Objekt auf fremder Seite',
+      page((p) => {
+        must(p.objects[0])['pageId'] = 'x';
+      }),
+      'jsonInvalid',
+      pagePath,
+    ],
+    [
+      'falscher Feldwert',
+      page((p) => {
+        must(p.objects[0])['z'] = 'oben';
+      }),
+      'jsonInvalid',
+    ],
+    [
+      'kaputter Verweis',
+      page((p) => {
+        must(p.objects[0])['layerId'] = 'ffffffff-0000-4000-8000-000000000009';
+      }),
+      'jsonInvalid',
+    ],
+    [
+      'unbekanntes Feld',
+      page((p) => {
+        p.page['neu'] = 1;
+      }),
+      'jsonInvalid',
+    ],
+    ['Entität ist null', replace('data/layers.json', () => '[null]'), 'jsonInvalid'],
+    [
+      'Merge-Marken',
+      replace(pagePath, (s) => `<<<<<<< HEAD\n${s}=======\n${s}>>>>>>> zweig\n`),
+      'jsonMergeConflict',
+      pagePath,
+    ],
+    [
+      'Merge-Marke in project.json',
+      replace('project.json', (s) => `<<<<<<< HEAD\r\n${s}`),
+      'jsonMergeConflict',
+      'project.json',
+    ],
+    [
+      'zu viele Dateien',
+      Array.from({ length: ProjectJsonLimits.maxFiles + 1 }, () => ({
+        path: 'project.json',
+        bytes: new Uint8Array(),
+      })),
+      'jsonTooLarge',
+    ],
+    [
+      'Datei zu groß',
+      [
+        {
+          path: 'project.json',
+          bytes: { length: ProjectJsonLimits.maxFileBytes + 1 } as Uint8Array,
+        },
+      ],
+      'jsonTooLarge',
+    ],
+  ])('%s', (_name, files, reason, file) => {
+    const result = readProjectJson(files);
+    expect(result.ok ? 'ok' : result.error.params?.['reason']).toBe(reason);
+    if (!result.ok) {
+      expect(result.error.code).toBe('VALIDATION_FAILED');
+      if (file !== undefined) expect(result.error.params?.['file']).toBe(file);
+    }
+  });
+
+  it('nie eine Ausnahme bei abgeschnittenen oder verfälschten Dateien', () => {
+    let seed = 7;
+    const next = (n: number) => (seed = (seed * 48271) % 2147483647) % n;
+    const values = ['null', '[]', '{}', '"x"', '-1', 'true', '1e400'];
+    for (let i = 0; i < 300; i++) {
+      const victim = must(base[next(base.length)]);
+      const s = text(victim);
+      const damaged =
+        i % 2 === 0
+          ? s.slice(0, next(s.length))
+          : s.replace(/: (?:\d+|"[^"]*"|null|true|false)/g, (m) =>
+              next(6) === 0 ? `: ${values[next(values.length)] ?? ''}` : m,
+            );
+      expect(() => readProjectJson(replace(victim.path, () => damaged))).not.toThrow();
+    }
+  });
+});

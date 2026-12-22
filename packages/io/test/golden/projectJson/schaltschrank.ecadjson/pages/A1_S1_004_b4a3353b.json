@@ -1,0 +1,39 @@
+{
+  "objects": [
+    {
+      "dimensions": ["overall", "rails", "surfaceItems"],
+      "id": "b4a3353b-0000-4000-8000-00000000004a",
+      "kind": "cabinetView",
+      "layerId": "00000000-0000-4000-8000-000000000113",
+      "pageId": "b4a3353b-0000-4000-8000-000000000049",
+      "position": { "x": 6000, "y": 4500 },
+      "scale": 5,
+      "surfaceId": "b4a3353b-0000-4000-8000-000000000031",
+      "z": 0
+    },
+    {
+      "dimensions": ["overall", "rails", "surfaceItems"],
+      "id": "b4a3353b-0000-4000-8000-00000000004b",
+      "kind": "cabinetView",
+      "layerId": "00000000-0000-4000-8000-000000000113",
+      "pageId": "b4a3353b-0000-4000-8000-000000000049",
+      "position": { "x": 23000, "y": 4500 },
+      "scale": 5,
+      "surfaceId": "b4a3353b-0000-4000-8000-000000000032",
+      "z": 1
+    }
+  ],
+  "page": {
+    "fieldValues": {},
+    "format": "A3",
+    "functionNodeId": "4a22afca-0000-4000-8000-000000000001",
+    "gridSize": null,
+    "id": "b4a3353b-0000-4000-8000-000000000049",
+    "kind": "cabinetLayout",
+    "locationNodeId": "4a22afca-0000-4000-8000-000000000002",
+    "number": 4,
+    "orientation": "landscape",
+    "templateId": "00000000-0000-4000-8000-000000000201",
+    "title": "Schaltschrankaufbau"
+  }
+}
