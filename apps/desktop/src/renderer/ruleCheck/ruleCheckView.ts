@@ -161,6 +161,8 @@ function objectOf(state: DocumentState, target: RuleTarget): RuleJump | null {
       return state.articles.has(target.articleId)
         ? { type: 'article', articleId: target.articleId }
         : null;
+    case 'cabinetPart':
+      return null; // M8: T8
   }
 }
 

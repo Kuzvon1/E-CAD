@@ -28,6 +28,9 @@ import type {
  *
  * Kategorien: Knoten- und Leitungsnummern-Regeln gehören zur Kategorie `wire`, Unterbrechungsstellen
  * und Potenzialdefinitionen zu `net`.
+ *
+ * M8 (ADR 0048): Nur Überdeckung und Überstand über die Fläche sind eindeutig falsch (`error`). Beruht eine
+ * Überdeckung auf einem Ersatzmaß, meldet der Befund selbst nur `warning`.
  */
 const def = (
   code: RuleCode,
@@ -79,4 +82,15 @@ export const RuleDefinitions: RuleDefinitionTable = Object.freeze({
   'plc.symbolNotAssigned': def('plc.symbolNotAssigned', 'plc', 'info'),
   'plc.duplicateSlot': def('plc.duplicateSlot', 'plc', 'warning'),
   'plc.duplicateNodeAddress': def('plc.duplicateNodeAddress', 'plc', 'warning'),
+  'cabinet.overlap': def('cabinet.overlap', 'cabinet', 'error'),
+  'cabinet.outsideSurface': def('cabinet.outsideSurface', 'cabinet', 'error'),
+  'cabinet.beyondRail': def('cabinet.beyondRail', 'cabinet', 'warning'),
+  'cabinet.clearance': def('cabinet.clearance', 'cabinet', 'warning'),
+  'cabinet.depthExceeded': def('cabinet.depthExceeded', 'cabinet', 'warning'),
+  'cabinet.sizeMissing': def('cabinet.sizeMissing', 'cabinet', 'warning'),
+  'cabinet.notPlaced': def('cabinet.notPlaced', 'cabinet', 'info'),
+  'cabinet.locationMismatch': def('cabinet.locationMismatch', 'cabinet', 'warning'),
+  'cabinet.ductOverlap': def('cabinet.ductOverlap', 'cabinet', 'warning'),
+  'cabinet.plcSlotOrder': def('cabinet.plcSlotOrder', 'cabinet', 'info'),
+  'cabinet.ductOverfilled': def('cabinet.ductOverfilled', 'cabinet', 'warning'),
 });
