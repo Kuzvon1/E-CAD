@@ -28,6 +28,7 @@ import {
 import { serializeCsv } from '../csv';
 import { parseCsvFile } from '../import/csvParse';
 import { formatExchangeDesignation, parseExchangeDesignation } from './designation';
+import { protectCell, unprotectCell } from './spreadsheet';
 import { Problems, fileProblem, problemFromError } from './problems';
 import type { PlcImportProblemCode } from './problems';
 
@@ -56,7 +57,7 @@ export const writePlcCsv: WritePlcCsv = (model, options) => {
         module: designation,
       };
       const push = (cells: Partial<Record<PlcCsvColumn, string>>): void => {
-        rows.push(Columns.map((key) => cells[key] ?? ''));
+        rows.push(Columns.map((key) => protectCell(cells[key] ?? '')));
       };
       if (module.channels.length === 0) push(base);
       for (const c of module.channels) {
@@ -71,7 +72,8 @@ export const writePlcCsv: WritePlcCsv = (model, options) => {
           tagName: c.tagName,
           comment: c.comment,
           signal: c.signal,
-          terminals: c.terminals.join(','),
+          // Mit Leerzeichen, sonst liest eine Tabellenkalkulation `9,10` als Zahl.
+          terminals: c.terminals.join(', '),
           fieldDevices: info?.fieldDevices ?? '',
           path: info?.path ?? '',
         });
@@ -110,9 +112,6 @@ function headerSeparator(bytes: Uint8Array): ';' | ',' | '\t' {
 /** `parseCsvFile` liefert nur Textzellen. */
 const textOf = (cell: TabularCell): string => (cell.kind === 'text' ? cell.value : '');
 
-/** Entfernt den Formelschutz des Schreibers; SPS-Texte selbst beginnen nie mit `'`. */
-const unguard = (cell: string): string => (/^'[=+\-@]/.test(cell) ? cell.slice(1) : cell);
-
 const patterns = {
   station: new RegExp(PlcLimits.namePattern),
   controller: new RegExp(PlcLimits.namePattern),
@@ -146,9 +145,12 @@ export const readPlcCsv: ReadPlcCsv = (bytes) => {
   const header = rows[0];
   if (header === undefined || header.length === 0) return fileProblem('emptyFile');
 
+  // Ohne BOM kann die Datei von einer Tabellenkalkulation stammen, die fremde Zeichen als `?` speichert.
+  const hasBom = bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf;
+
   const index = new Map<PlcCsvColumn, number>();
   header.forEach((cell, i) => {
-    const text = unguard(cell === null ? '' : textOf(cell)).trim();
+    const text = unprotectCell(cell === null ? '' : textOf(cell)).trim();
     if (text === '') return;
     const lower = text.toLowerCase();
     const key = Columns.find((k) => {
@@ -176,7 +178,7 @@ export const readPlcCsv: ReadPlcCsv = (bytes) => {
     const get = (key: PlcCsvColumn): string => {
       const i = index.get(key);
       const cell = i === undefined ? null : (cells[i] ?? null);
-      return cell === null ? '' : unguard(textOf(cell));
+      return cell === null ? '' : unprotectCell(textOf(cell));
     };
     const bad = (code: PlcImportProblemCode, key: PlcCsvColumn, value = get(key)): void => {
       problems.error(row, code, {
@@ -278,7 +280,21 @@ export const readPlcCsv: ReadPlcCsv = (bytes) => {
       }
     }
 
+    const lossy = (['station', 'controller', ...channelKeys, 'signal', 'terminals'] as const).find(
+      (key) => !hasBom && get(key).includes('?'),
+    );
+    if (lossy !== undefined) {
+      problems.warn(row, 'charactersLost', {
+        column: PlcCsvColumns[lossy].de,
+        value: get(lossy).slice(0, 80),
+      });
+    }
+
     const terminalText = get('terminals');
+    // So schreibt ECAD Studio nie: vermutlich eine als Dezimalzahl gespeicherte Liste (`9,10` → `9,1`).
+    if (/^\d+,\d+$/.test(terminalText)) {
+      problems.warn(row, 'terminalsReadAsNumber', { value: terminalText });
+    }
     const terminals = terminalText === '' ? [] : terminalText.split(',').map((t) => t.trim());
     if (
       terminals.length > PlcLimits.maxTerminalsPerChannel ||
