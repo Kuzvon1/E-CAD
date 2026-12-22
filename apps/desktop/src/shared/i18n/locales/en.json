@@ -12,7 +12,20 @@
       "close": "Close Project",
       "quit": "Exit",
       "newFromTemplate": "New from Template …",
-      "projectProperties": "Project Properties …"
+      "projectProperties": "Project Properties …",
+      "export": {
+        "label": "Export",
+        "projectPdf": "Project as PDF …",
+        "pages": "Pages as DXF/image …",
+        "labels": "Labels (Excel) …",
+        "json": "JSON folder …"
+      },
+      "import": {
+        "label": "Import",
+        "dxf": "DXF …",
+        "labels": "Labels (Excel) …",
+        "json": "JSON folder …"
+      }
     },
     "view": {
       "label": "View",
@@ -155,6 +168,44 @@
     },
     "netlistExport": {
       "title": "Export netlist"
+    },
+    "exchange": {
+      "exportFile": {
+        "title": "Export file"
+      },
+      "exportFolder": {
+        "title": "Choose a folder for the pages"
+      },
+      "xlsx": {
+        "title": "Save report as Excel file"
+      },
+      "dxfImport": {
+        "title": "Open DXF file"
+      },
+      "labelsExport": {
+        "title": "Export labels"
+      },
+      "labelsImport": {
+        "title": "Import labels"
+      },
+      "jsonExport": {
+        "title": "Choose a folder for the JSON export"
+      },
+      "jsonImport": {
+        "title": "Choose the JSON folder of the project"
+      },
+      "overwrite": {
+        "title": "Overwrite files?",
+        "message": "{{count}} existing file(s) will be overwritten.",
+        "confirm": "Overwrite"
+      },
+      "filters": {
+        "pdf": "PDF document",
+        "dxf": "DXF drawing",
+        "svg": "SVG graphic",
+        "png": "PNG image",
+        "xlsx": "Excel workbook"
+      }
     }
   },
   "project": {
@@ -377,7 +428,9 @@
     "updateCabinetView": "Edit cabinet view",
     "setCabinetSettings": "Change cabinet settings",
     "placeCabinetDevices": "Place in cabinet",
-    "placeCabinetPlcRack": "Place PLC rack on rail"
+    "placeCabinetPlcRack": "Place PLC rack on rail",
+    "importDxf": "Import DXF",
+    "importLabels": "Import labels"
   },
   "pageKinds": {
     "schematic": "Schematic",
@@ -953,7 +1006,57 @@
     "netlist": "The netlist is invalid.",
     "netlistWrite": "The netlist could not be written.",
     "wireCountMismatch": "Number of start and target connections does not match ({{starts}} / {{targets}}).",
-    "reportWrite": "The report could not be written."
+    "reportWrite": "The report could not be written.",
+    "pageMissing": "The page no longer exists.",
+    "layerMissing": "The layer no longer exists.",
+    "tooManyLayers": "Too many layers would be created.",
+    "invalidOptions": "The import settings are invalid.",
+    "nothingToImport": "There is nothing to import.",
+    "dxfBinary": "Binary DXF files are not supported. Please save the drawing as ASCII DXF.",
+    "dxfDwg": "DWG files are not supported. Please save the drawing as DXF.",
+    "dxfUnreadable": "The DXF file is damaged or not a DXF file.",
+    "dxfTooLarge": "The DXF file is too large.",
+    "dxfTooManyEntities": "The DXF file contains too many elements.",
+    "exportBusy": "An export is already running. Please wait until it has finished.",
+    "workerFailed": "Background processing failed (too large or too slow). Please try again.",
+    "noPages": "There are no pages to export.",
+    "tooManyPages": "Too many pages for one export.",
+    "tooLarge": "The output file would be too large.",
+    "fontMissing": "The font for the export is missing. Please reinstall the program.",
+    "fontUnreadable": "The font for the export cannot be read. Please reinstall the program.",
+    "invalidDate": "The date in the file information is invalid.",
+    "writerFinished": "The export has already been finished. Please start it again.",
+    "bookmarksTooDeep": "The bookmarks are nested too deeply.",
+    "invalidScale": "The scale for the DXF output is invalid.",
+    "invalidLayerNames": "The layer names for the DXF output are invalid.",
+    "tooManyCells": "The table has too many cells.",
+    "noSheets": "There is no worksheet to write.",
+    "tooManySheets": "The workbook has too many sheets.",
+    "invalidSheetName": "A sheet name is not valid for Excel.",
+    "duplicateSheetName": "Two worksheets have the same name.",
+    "tooManyColumns": "The table has too many columns.",
+    "tooManyRows": "The table has too many rows.",
+    "invalidColumnWidth": "A column width is invalid.",
+    "cellTooLong": "A text is too long for an Excel cell.",
+    "invalidNumber": "A number in the table is invalid.",
+    "writeFailed": "The Excel file could not be created.",
+    "jsonNotAProject": "The folder is not an ECAD Studio JSON project. It was not changed.",
+    "jsonTooNew": "The JSON folder comes from a newer program version. Please update ECAD Studio.",
+    "jsonTooOld": "The JSON folder comes from an older program version and cannot be read.",
+    "jsonMissingFile": "A file is missing in the JSON folder. {{file}}",
+    "jsonUnknownFile": "There is an unknown file in the JSON folder. {{file}}",
+    "jsonInvalid": "A file in the JSON folder is invalid. {{file}}",
+    "jsonMergeConflict": "A file still contains Git conflict markers (<<<<<<<). Please resolve the conflict first. {{file}}",
+    "jsonTooLarge": "The project is too large for the JSON format.",
+    "fontTooLarge": "The font for the export is too large. Please reinstall the program.",
+    "exportExpired": "The export job has expired. Please start the export again.",
+    "exportType": "The data does not match the export format. Please start the export again.",
+    "exportPageCount": "The page count of the export does not match. Please start the export again.",
+    "exportImage": "An image was rejected. Please choose a lower resolution.",
+    "exportWrite": "The file could not be written.",
+    "exportWriteWithCount": "A file could not be written. Files already written: {{count}}",
+    "labelsTooLarge": "The label list is too large and could not be read back.",
+    "jsonForeignFolder": "The target folder contains other files and is not a JSON project. Nothing was written."
   },
   "commandErrors": {
     "aspectMismatch": "The structure node belongs to a different aspect.",
@@ -2011,7 +2114,8 @@
       "hint": "All pages of kind “Cabinet layout”",
       "noPages": "There is no page of kind “Cabinet layout”.",
       "exported": "Cabinet layout plan saved as PDF."
-    }
+    },
+    "exportXlsx": "Export Excel…"
   },
   "terminalNavigator": {
     "filter": "Filter",
@@ -2930,5 +3034,141 @@
     "fillAtLeast": "at least",
     "fillUnknown": "{{number}} without diameter",
     "fillUnrouted": "Wires without route (device not placed), not included in the fill: {{number}}"
+  },
+  "exchange": {
+    "export": {
+      "title": "Export pages",
+      "submit": "Export …",
+      "selection": "Pages",
+      "selections": {
+        "all": "All sheets ({{total}})",
+        "current": "Current page",
+        "pages": "Selected pages"
+      },
+      "format": "Format",
+      "formats": {
+        "pdf": "PDF (one file)",
+        "dxf": "DXF (CAD drawing, one file per page)",
+        "svg": "SVG (vector image, one file per page)",
+        "png": "PNG (raster image, one file per page)"
+      },
+      "resolution": "Resolution",
+      "dpi": "{{dpi}} dpi",
+      "pngTooLarge": "{{dpi}} dpi is not available: page “{{page}}” would have {{width}} × {{height}} pixels, which is too large.",
+      "surfaces": "Additionally: mounting surface at real size (1:1)",
+      "surfaceFile": "Surface",
+      "count": "Pages to export: {{total}}",
+      "done": "Export finished. Files written: {{total}}",
+      "cancelled": "Export cancelled.",
+      "noPages": "The project has no pages to export.",
+      "reportsFailed": "The report pages could not be calculated. Nothing was exported.",
+      "projectTitle": "Project"
+    },
+    "progress": {
+      "title": "Exporting",
+      "pages": "Page {{done}} of {{total}}",
+      "cancelling": "Cancelling …"
+    },
+    "dxf": {
+      "title": "Import DXF",
+      "apply": "Import",
+      "hint": "Only lines and texts are created, no wires.",
+      "noPage": "Please open a page first.",
+      "choose": "Choose DXF file …",
+      "noFile": "No file chosen",
+      "preview": "Preview of the drawing on the sheet",
+      "unit": "Unit of the drawing",
+      "chooseUnit": "Please choose",
+      "fileUnit": "From the file ({{millimeters}} mm)",
+      "units": {
+        "mm": "Millimetres",
+        "cm": "Centimetres",
+        "m": "Metres",
+        "inch": "Inches",
+        "foot": "Feet"
+      },
+      "unitMissing": "The file does not state a unit. Please choose one.",
+      "scale": "Scale 1 :",
+      "x": "Distance from left (mm)",
+      "y": "Distance from top (mm)",
+      "center": "Center on sheet",
+      "size": "Size on sheet: {{width}} × {{height}} mm",
+      "positionHint": "The position applies to the top left corner of the whole drawing, even if only some layers are selected.",
+      "layers": "Layers of the file",
+      "layer": "{{name}} (elements: {{total}})",
+      "hiddenLayer": "{{name}} (elements: {{total}}, hidden)",
+      "target": "Target in the project",
+      "modes": {
+        "single": "Everything on one layer",
+        "byName": "Keep the layers of the file (create if needed)"
+      },
+      "targetLayer": "Layer",
+      "summary": "New objects: {{total}}",
+      "overflow": "The drawing extends beyond the sheet.",
+      "newLayers": "New layers: {{names}}",
+      "dropped": "Elements too small to keep: {{total}}",
+      "invalidInput": "Please check scale and position (numbers, scale greater than 0).",
+      "problems": {
+        "pageMissing": "The target page no longer exists.",
+        "layerLocked": "The target layer is locked.",
+        "layerMissing": "The target layer no longer exists.",
+        "tooManyObjects": "The drawing has too many objects for one page.",
+        "tooManyLayers": "Too many layers would be created.",
+        "outOfRange": "The drawing is too large with this unit and scale. Please check unit, scale and position.",
+        "invalidOptions": "The settings are invalid.",
+        "nothingToImport": "There is nothing to import. Please select at least one layer with content."
+      },
+      "warnings": {
+        "entitySkipped": "Not imported: {{type}} ({{count}})",
+        "curveApproximated": "Curves approximated by polylines: {{count}}",
+        "invalidGeometry": "Elements with invalid coordinates skipped: {{count}}",
+        "blockSkipped": "Block missing or nested too deeply: {{name}}",
+        "unknownCodePage": "Unknown character set “{{codePage}}”. Please check special characters.",
+        "flattened": "3D elements flattened onto the drawing plane: {{count}}",
+        "paperSpaceSkipped": "Elements in paper space not read: {{count}}"
+      }
+    },
+    "labels": {
+      "title": "Import labels",
+      "apply": "Apply",
+      "fileName": "Labels",
+      "exported": "Labels exported.",
+      "choose": "Choose Excel file …",
+      "noFile": "No file chosen",
+      "rejected": "The file cannot be imported:",
+      "inSheet": "Sheet “{{sheet}}”: {{text}}",
+      "inRow": "Sheet “{{sheet}}”, row {{row}}: {{text}}",
+      "problems": {
+        "fileTooLarge": "The file is too large.",
+        "unreadable": "The file is not a readable Excel workbook.",
+        "noLabelSheet": "No sheet with the label columns found. Please use the exported file.",
+        "missingColumn": "A required column is missing. Hidden columns must not be deleted.",
+        "invalidId": "The ID in this row is invalid.",
+        "duplicateId": "This ID occurs twice."
+      },
+      "summary": "Changed: {{update}}, conflicts: {{conflict}}, no longer present: {{missing}}, invalid: {{invalid}}, unchanged: {{unchanged}}",
+      "nothing": "There is nothing to apply.",
+      "sections": {
+        "update": "Will be changed ({{total}})",
+        "conflict": "Conflicts ({{total}})",
+        "missing": "No longer in the project ({{total}})",
+        "invalid": "Invalid, will not be applied ({{total}})"
+      },
+      "conflictHint": "Project and file were changed differently since the export. Left is the text in the project, right the text of the file. Only ticked entries are overwritten.",
+      "overwriteAll": "Overwrite all conflicts with the file",
+      "kinds": {
+        "device": "Device",
+        "terminal": "Terminal/pin",
+        "groupMarker": "Group marker",
+        "page": "Page",
+        "structure": "Structure"
+      },
+      "empty": "(empty)",
+      "more": "… and {{total}} more"
+    },
+    "json": {
+      "exported": "JSON folder “{{name}}”: {{written}} written, {{unchanged}} unchanged, {{removed}} removed.",
+      "imported": "JSON folder opened as a new, unsaved project."
+    }
   }
 }

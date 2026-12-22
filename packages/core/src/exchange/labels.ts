@@ -358,7 +358,7 @@ export const planLabelImport: PlanLabelImport = (state, entries) => analyse(stat
 
 /** Contract `CreateLabelImportCommand`: ein Undo-Schritt. */
 export const createLabelImportCommand: CreateLabelImportCommand = (entries, options) => ({
-  labelKey: 'commands.editProperties',
+  labelKey: 'commands.importLabels',
   prepare({ state }) {
     const overwrite = new Set(options.overwriteConflictIds);
     const out: EntityChange[] = [];

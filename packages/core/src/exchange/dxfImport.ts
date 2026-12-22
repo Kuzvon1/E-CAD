@@ -447,7 +447,7 @@ export const planDxfImport: PlanDxfImport = (state, drawing, options) => {
 
 /** Contract `CreateDxfImportCommand`: ein Undo-Schritt. Ein Problem der Vorschau lehnt den Befehl ab. */
 export const createDxfImportCommand: CreateDxfImportCommand = (drawing, options) => ({
-  labelKey: 'commands.createObjects',
+  labelKey: 'commands.importDxf',
   prepare({ state, generateId }) {
     const { plan, changes } = analyse(state, drawing, options, generateId);
     return plan.problem === null ? ok({ changes }) : err(fail(plan.problem));

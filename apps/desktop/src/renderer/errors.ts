@@ -4,7 +4,7 @@ type Translate = (key: string, params?: Record<string, string | number | boolean
 type Exists = (key: string) => boolean;
 
 /** Für den Anwender verständliche Fassung technischer Gründe (`params.reason`). */
-const ReasonKeys: Readonly<Record<string, string>> = {
+export const ReasonKeys: Readonly<Record<string, string>> = {
   layerLocked: 'errorReasons.layerLocked',
   reportWrite: 'errorReasons.reportWrite',
   duplicatePageNumber: 'errorReasons.duplicatePageNumber',
@@ -18,7 +18,67 @@ const ReasonKeys: Readonly<Record<string, string>> = {
   cycle: 'errorReasons.cycle',
   netlist: 'errorReasons.netlist',
   netlistWrite: 'errorReasons.netlistWrite',
+  // M9: Import und Export
+  pageMissing: 'errorReasons.pageMissing',
+  layerMissing: 'errorReasons.layerMissing',
+  tooManyLayers: 'errorReasons.tooManyLayers',
+  invalidOptions: 'errorReasons.invalidOptions',
+  nothingToImport: 'errorReasons.nothingToImport',
+  dxfBinary: 'errorReasons.dxfBinary',
+  dxfDwg: 'errorReasons.dxfDwg',
+  dxfUnreadable: 'errorReasons.dxfUnreadable',
+  dxfTooLarge: 'errorReasons.dxfTooLarge',
+  dxfTooManyEntities: 'errorReasons.dxfTooManyEntities',
+  exportBusy: 'errorReasons.exportBusy',
+  exportExpired: 'errorReasons.exportExpired',
+  exportType: 'errorReasons.exportType',
+  exportPageCount: 'errorReasons.exportPageCount',
+  exportImage: 'errorReasons.exportImage',
+  exportWrite: 'errorReasons.exportWrite',
+  labelsTooLarge: 'errorReasons.labelsTooLarge',
+  jsonForeignFolder: 'errorReasons.jsonForeignFolder',
+  workerFailed: 'errorReasons.workerFailed',
+  noPages: 'errorReasons.noPages',
+  tooManyPages: 'errorReasons.tooManyPages',
+  tooLarge: 'errorReasons.tooLarge',
+  fontMissing: 'errorReasons.fontMissing',
+  fontUnreadable: 'errorReasons.fontUnreadable',
+  fontTooLarge: 'errorReasons.fontTooLarge',
+  invalidDate: 'errorReasons.invalidDate',
+  writerFinished: 'errorReasons.writerFinished',
+  bookmarksTooDeep: 'errorReasons.bookmarksTooDeep',
+  invalidScale: 'errorReasons.invalidScale',
+  invalidLayerNames: 'errorReasons.invalidLayerNames',
+  tooManyCells: 'errorReasons.tooManyCells',
+  noSheets: 'errorReasons.noSheets',
+  tooManySheets: 'errorReasons.tooManySheets',
+  invalidSheetName: 'errorReasons.invalidSheetName',
+  duplicateSheetName: 'errorReasons.duplicateSheetName',
+  tooManyColumns: 'errorReasons.tooManyColumns',
+  tooManyRows: 'errorReasons.tooManyRows',
+  invalidColumnWidth: 'errorReasons.invalidColumnWidth',
+  cellTooLong: 'errorReasons.cellTooLong',
+  invalidNumber: 'errorReasons.invalidNumber',
+  writeFailed: 'errorReasons.writeFailed',
+  jsonNotAProject: 'errorReasons.jsonNotAProject',
+  jsonTooNew: 'errorReasons.jsonTooNew',
+  jsonTooOld: 'errorReasons.jsonTooOld',
+  jsonMissingFile: 'errorReasons.jsonMissingFile',
+  jsonUnknownFile: 'errorReasons.jsonUnknownFile',
+  jsonInvalid: 'errorReasons.jsonInvalid',
+  jsonMergeConflict: 'errorReasons.jsonMergeConflict',
+  jsonTooLarge: 'errorReasons.jsonTooLarge',
 };
+
+function textParams(error: EcadError): Record<string, string | number | boolean> {
+  const params: Record<string, string | number | boolean> = {};
+  for (const [name, value] of Object.entries(error.params ?? {})) {
+    if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
+      params[name] = value;
+    }
+  }
+  return params;
+}
 
 /**
  * Meldungstext zu einem Fehler: Regelmeldung (`ruleMessageKey`, z. B. `rules.structure.lowercase`),
@@ -30,17 +90,14 @@ export function describeError(t: Translate, exists: Exists, error: EcadError): s
   const reason = error.params?.['reason'];
   if (typeof reason === 'string') {
     const key = ReasonKeys[reason];
-    if (key !== undefined && exists(key)) return t(key);
-    const commandKey = `commandErrors.${reason}`;
-    if (exists(commandKey)) {
-      const params: Record<string, string | number | boolean> = {};
-      for (const [name, value] of Object.entries(error.params ?? {})) {
-        if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
-          params[name] = value;
-        }
-      }
-      return t(commandKey, params);
+    if (key !== undefined && exists(key)) {
+      // Nennt Main die Zahl der schon geschriebenen Dateien, gehört sie in die Meldung.
+      const counted = `${key}WithCount`;
+      const hasCount = typeof error.params?.['count'] === 'number' && exists(counted);
+      return t(hasCount ? counted : key, textParams(error));
     }
+    const commandKey = `commandErrors.${reason}`;
+    if (exists(commandKey)) return t(commandKey, textParams(error));
   }
   const key = exists(error.messageKey) ? error.messageKey : 'errors.INTERNAL';
   return t(key, error.params === undefined ? undefined : { ...error.params });
