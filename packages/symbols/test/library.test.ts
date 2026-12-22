@@ -255,3 +255,23 @@ describe('Fachprüfung T4b (Umsetzung T5d)', () => {
     expect(names('generator.3ph')).toEqual(['U1', 'V1', 'W1']);
   });
 });
+
+describe('SPS-Relaisausgänge', () => {
+  it.each(['plc.relay', 'plc.relay.co'])(
+    '%s: Anschlussnamen stehen neben der Leitung, außerhalb des Kastens',
+    (key) => {
+      const def = builtinLibrary.symbols.find((s) => s.key === key);
+      const box = def?.graphics.find((g) => g.kind === 'rectangle');
+      expect(box).toBeDefined();
+      if (def === undefined || box?.kind !== 'rectangle') return;
+      for (const c of def.connections) {
+        expect(c.nameLabel, c.id).not.toBeNull();
+        const y = c.position.y + (c.nameLabel?.offset.y ?? 0);
+        // Schrifthöhe 2 mm: der Text endet vor der oberen bzw. beginnt nach der unteren Kastenkante.
+        if (c.direction === 'up') expect(y + 50).toBeLessThan(box.origin.y);
+        else expect(y).toBeGreaterThan(box.origin.y + box.height);
+        expect(c.nameLabel?.offset.x).toBeLessThan(0);
+      }
+    },
+  );
+});

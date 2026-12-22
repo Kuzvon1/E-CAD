@@ -76,3 +76,5 @@ Lizenz: Code Apache-2.0; die Symboldaten unter `library/` stehen unter CC0 1.0 (
   Einkanalsymbole zusätzlich Symbolname (`plc.tagName.1`) und Kommentar (`plc.comment.1`).
 - Lage auf der anschlussfreien Seite (Eingänge unten, Ausgänge oben, Relaisausgänge rechts); bei mehreren Kanälen
   steht die Adresse senkrecht unter bzw. über dem jeweiligen Anschluss. Ohne Zuordnung bleiben die Texte leer.
+- Symbolname und Kommentar werden am Symbol umbrochen und mit „…“ gekürzt (core `symbols/plcTextWrap.ts`); die
+  Anschlussnamen der Relaisausgänge stehen über `nameLabel` neben der Leitung, außerhalb des Kastens.

@@ -528,7 +528,8 @@ describe('Symboltexte, Navigator, Querverweise', () => {
       ),
     );
     const resolve = createSymbolLayoutResolver(() => editor.getState(), {
-      measureLine: (t, h) => t.length * h,
+      // Schmal genug, dass der Symbolname in eine Zeile passt (sonst würde er am Symbol umbrochen).
+      measureLine: (t, h) => t.length * h * 0.5,
       lineSpacing: 1.2,
     });
     const values = (o = instanceOf(editor.getState(), view.id)) => {

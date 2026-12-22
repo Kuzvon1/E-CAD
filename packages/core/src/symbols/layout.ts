@@ -16,6 +16,7 @@ import {
 import { arcBox } from '../geometry/arc';
 import { boxFromPoints, boxUnion } from '../geometry/box';
 import { layoutText } from '../text/layout';
+import { layoutPlcSlotText } from './plcTextWrap';
 import {
   transformSymbolDirection,
   transformSymbolGraphic,
@@ -89,6 +90,7 @@ function definitionOf(symbol: ProjectSymbol | SymbolDefinition): SymbolDefinitio
  * - Textplatzhalter (`role: 'slot'`, Layer `deviceTexts`): Wert aus `textValues[slot.key]`; leere Werte und
  *   Slots mit `textPlacements[key].visible = false` fehlen. `textPlacements[key].offset` (Seitenachsen)
  *   wird nach der Transformation addiert. Platzhalter mit Quelle `crossReference` werden nie ausgegeben.
+ *   Symbolname und Kommentar am SPS-Symbol werden umbrochen und gekürzt (`layoutPlcSlotText`).
  * - Anschlussbezeichnungen (`role: 'connectionName'`, Layer `connectionNames`): `connectionNames[id]`
  *   der Instanz, sonst `defaultName`; leere fehlen. Automatische Lage siehe `SymbolConnectionPoint`.
  * - `bounds` und `graphicBounds` sind ganzzahlig und nach außen gerundet.
@@ -137,9 +139,15 @@ export function layoutSymbolInstance(
     if (slot.source === 'crossReference') continue;
     const placed = instance.textPlacements[slot.key];
     if (placed?.visible === false) continue;
-    const content = textValues[slot.key] ?? '';
-    if (content === '') continue;
-    const pose = transformSymbolText(slot, placement);
+    if ((textValues[slot.key] ?? '') === '') continue;
+    const wrapped = layoutPlcSlotText(slot, def.textSlots, textValues, metrics);
+    const content = wrapped?.content ?? textValues[slot.key] ?? '';
+    const pose = transformSymbolText(
+      wrapped === null
+        ? slot
+        : { ...slot, position: { x: slot.position.x, y: slot.position.y + wrapped.shiftY } },
+      placement,
+    );
     texts.push({
       role: 'slot',
       key: slot.key,
