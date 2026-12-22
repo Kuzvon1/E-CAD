@@ -23,3 +23,12 @@ Grundlage sind die abgeleiteten Verbindungen (ADR 0030). Dort endet eine Verbind
 - **Kabel im Kanal zählen nicht mit**, weil ihre Einführung in den Schrank nicht erfasst ist. Kanäle mit Feldkabeln sind also voller als berechnet; die Oberfläche und der Bericht sagen das. Eine Zuordnung Kabel → Kanal ist additiv möglich (`CableType.outerDiameter` gibt es schon).
 - Feldgeräte ohne gezeichnetes Kabel, die direkt an einem Potenzialverbinder hängen, erscheinen nicht, weil kein Anschluss im Schrank liegt.
 - Eine von Hand festgelegte Verdrahtungsfolge fehlt und wäre additiv.
+
+## Nachtrag 2026-12-22 (M8 T5)
+Lesarten, die bei der Umsetzung festgelegt wurden:
+- Eine verbundene Gruppe wird in der Potenzialkette durch ihren ersten Anschluss **am Potenzialverbinder** vertreten, nicht durch einen nur mitverdrahteten Anschluss.
+- Bilden alle Anschlüsse eines Potenzials im Schrank eine einzige Gruppe, gibt es genau eine Zeile „nach …“.
+- „Gleiche Klemme“ heißt gleicher Eintrag, gleiche Ebene und gleiche Seite. Die beiden Seiten einer Sicherungsklemme bleiben getrennt.
+- Kabeladern sind keine Zeile, zählen aber für die Gruppenbildung.
+- `lengthStatus = notPlaced` gilt bei jeder Zeilenart, sobald ein Ende im Schrank nicht platziert ist.
+- Wegsuche: Sind zwei Wege gleich lang und führen durch dieselbe Folge von Kanälen, gewinnt der, der die Kanäle an den kleineren Positionen wechselt. Vorher entschied hier der Zufall der Suchreihenfolge; Länge und Kanäle sind davon nicht betroffen, die Lage im Kanal (Füllgrad) schon.

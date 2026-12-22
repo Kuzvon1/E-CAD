@@ -339,31 +339,37 @@ describe('potentials', () => {
 });
 
 describe('performance', () => {
-  it(`500 devices, 60 ducts, 5 000 connections within ${String(CabinetPerformanceBudget.wiringMs)} ms`, () => {
-    const base = wiringOf(golden.snapshot);
-    const { state, layout, connections } = base;
-    const plate = golden.ids.surfaces.plate;
-    const pins = connections.connections.flatMap((c) =>
-      c.kind === 'wire' && c.from.type === 'pin' ? [c.from.pin] : [],
-    );
-    const big = bigCase(state, plate, pins[0]?.objectId ?? '');
-    const run = () =>
-      computeCabinetWiring(big.state, big.connections, { ...layout, ...big.layout });
-    const model = run();
-    const wires = wiresOf(model);
-    expect(wires).toHaveLength(5_000);
-    expect(wires.filter((w) => w.ductIds.length > 0).length).toBeGreaterThan(4_500);
-    const ms = bestMedianMs(5, run, { budget: CabinetPerformanceBudget.wiringMs });
-    expect(ms).toBeLessThanOrEqual(CabinetPerformanceBudget.wiringMs);
-  });
+  it.each([
+    ['ends spread over the whole cabinet', 500],
+    ['ends at most 60 devices apart', 60],
+  ])(
+    `500 devices, 60 ducts, 5 000 connections, %s, within ${String(CabinetPerformanceBudget.wiringMs)} ms`,
+    (_, reach) => {
+      const base = wiringOf(golden.snapshot);
+      const { state, layout, connections } = base;
+      const plate = golden.ids.surfaces.plate;
+      const pins = connections.connections.flatMap((c) =>
+        c.kind === 'wire' && c.from.type === 'pin' ? [c.from.pin] : [],
+      );
+      const big = bigCase(state, plate, pins[0]?.objectId ?? '', reach);
+      const run = () =>
+        computeCabinetWiring(big.state, big.connections, { ...layout, ...big.layout });
+      const model = run();
+      const wires = wiresOf(model);
+      expect(wires).toHaveLength(5_000);
+      expect(wires.filter((w) => w.ductIds.length > 0).length).toBeGreaterThan(4_500);
+      const ms = bestMedianMs(5, run, { budget: CabinetPerformanceBudget.wiringMs });
+      expect(ms).toBeLessThanOrEqual(CabinetPerformanceBudget.wiringMs);
+    },
+  );
 });
 
 /**
  * One cabinet with 500 devices (10 rows × 50), 60 ducts (11 horizontal, 49 short vertical ones) and 5 000
- * connections. As in real wiring, the two ends are at most 60 devices apart; with ends spread over the whole
- * cabinet the routing alone takes longer than the budget. The state is the golden one with replaced maps.
+ * connections between random pins, at most `reach` devices apart. The state is the golden one with replaced
+ * maps.
  */
-function bigCase(state: DocumentState, plate: string, symbolId: string) {
+function bigCase(state: DocumentState, plate: string, symbolId: string, reach: number) {
   const symbol = state.pageObjects.get(symbolId);
   if (symbol?.kind !== 'symbol') throw new Error('symbol');
   const pageObjects = new Map(state.pageObjects);
@@ -412,7 +418,8 @@ function bigCase(state: DocumentState, plate: string, symbolId: string) {
   });
   const connections: DerivedConnection[] = Array.from({ length: 5_000 }, (_, index) => {
     const a = random(500);
-    const b = Math.min(499, Math.max(0, a - 60 + random(121)));
+    const b =
+      reach >= 500 ? random(500) : Math.min(499, Math.max(0, a - reach + random(2 * reach + 1)));
     return {
       index,
       kind: 'wire',
