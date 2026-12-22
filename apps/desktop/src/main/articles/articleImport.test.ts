@@ -18,6 +18,7 @@ import {
   type ArticleImportFileSystem,
 } from './articleImport';
 import { createArticleLibraryService } from './articleLibraryService';
+import { createInlineIoClient } from '../../../test/fakes/inlineIoClient';
 
 const logger = () => createLogger({ sink: createMemorySink(), minLevel: 'debug', scope: 't' });
 const dirs: string[] = [];
@@ -51,6 +52,7 @@ function setup(files: Record<string, Uint8Array>, picked: string | null) {
   let n = 0;
   let clock = 0;
   const imp = createArticleImport({
+    io: createInlineIoClient(),
     library,
     dialogs: { pickArticleImportPath: () => Promise.resolve(picked) },
     fs,
@@ -192,6 +194,7 @@ describe('createArticleImport', () => {
     const dir = mkdtempSync(join(tmpdir(), 'ecad-imp-'));
     dirs.push(dir);
     const imp = createArticleImport({
+      io: createInlineIoClient(),
       library: { getByKeys: vi.fn(), upsert: vi.fn() },
       dialogs: { pickArticleImportPath: () => Promise.resolve('/x/g.csv') },
       fs: { fileSize: () => Promise.resolve(10), readBytes: () => Promise.resolve(big) },

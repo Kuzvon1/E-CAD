@@ -38,3 +38,16 @@ ADR 0042 ließ offen: Prüfung gegen das CAEX-Schema und eine Abbildung auf die 
 [4] <https://github.com/AutomationML/automationml-python>
 [5] <https://raw.githubusercontent.com/AutomationML/automationml-python/main/LICENSE>
 [6] <https://raw.githubusercontent.com/AutomationML/automationml-python/main/schemas/caex/CAEX_ClassModel_V.3.0.xsd>
+
+## Nachtrag 2026-12-22: Auskunft des Vereins
+Der Anwender hat beim AutomationML e. V. angerufen und teilt mit: „das geht klar“ (2026-12-22). Damit ist T9 freigegeben. Die Zusage ist mündlich; Wortlaut und Bedingungen (Namensnennung, Weitergabe der Bibliotheksdatei) liegen nicht vor. Bis sie schriftlich vorliegt, kommen weder Dokumente noch Bibliotheksdateien des Vereins ins Repository, nur eigener Code mit Quellenangabe.
+
+## Nachtrag 2026-12-22: schriftliche Bestätigung
+
+Der AutomationML e. V. hat dem Anwender per E-Mail bestätigt (vom Anwender am 2026-12-22 weitergegeben):
+
+- ECAD Studio darf die Bezeichnungen und Strukturen der AR APC, Version 1.4.0 (Rollen-, Schnittstellen- und Systemeinheitsklassen), im Programmcode verwenden, um solche AutomationML-Dateien zu erzeugen und zu lesen, und unter Apache-2.0 veröffentlicht werden.
+- Auflage 1: Verein und Spezifikation (AR APC, Version 1.4.0) in Dokumentation oder Lizenzhinweisen nennen. Umgesetzt in `NOTICE`.
+- Auflage 2: Die originalen Bibliotheksdateien liegen weder dem Quellcode noch dem Programm bei; stattdessen Verweis auf die offizielle Download-Quelle <https://www.automationml.org/download-archive/>.
+
+Das ersetzt den Vorbehalt im vorigen Nachtrag. Auch Tests und Fixtures enthalten keine Kopie der Bibliotheken.

@@ -1,0 +1,73 @@
+import type { IoWorkerRequest } from '@ecad/core/contracts';
+import { describe, expect, it } from 'vitest';
+import { createInlineIoClient } from '../../../test/fakes/inlineIoClient';
+import { createArticleImport } from '../articles/articleImport';
+import { createLogger, createMemorySink } from '../logging/logger';
+import { createReportFiles } from '../reports/reportFiles';
+import { createIoTaskHandler, transferableResult } from './tasks';
+
+const logger = createLogger({ sink: createMemorySink(), minLevel: 'debug', scope: 'io' });
+
+describe('Aufgaben des Workers', () => {
+  it('eine geworfene Ausnahme wird zum Fehlerwert, PDF ohne begin ebenso', () => {
+    const handle = createIoTaskHandler();
+    const broken = { id: 1, task: 'writeSvg', input: { pages: null } };
+    expect(handle(broken as unknown as IoWorkerRequest)).toMatchObject({
+      ok: false,
+      error: { code: 'INTERNAL' },
+    });
+    expect(handle({ id: 2, task: 'pdfAppend', input: { pages: [] } })).toMatchObject({
+      ok: false,
+    });
+  });
+
+  it('überträgt ganze Puffer und kopiert Ausschnitte vorher', () => {
+    const whole = new Uint8Array([1, 2, 3]);
+    const part = new Uint8Array([0, 4, 5, 0]).subarray(1, 3);
+    const { result, transfer } = transferableResult({ ok: true, value: [whole, part] });
+    expect(transfer).toHaveLength(2);
+    expect(transfer[0]).toBe(whole.buffer);
+    expect(transfer.map((b) => b.byteLength)).toEqual([3, 2]);
+    expect(result).toEqual({ ok: true, value: [whole, new Uint8Array([4, 5])] });
+  });
+
+  it('Ausfall des Workers beim Artikelimport ist kein „Datei unlesbar“', async () => {
+    const failure = {
+      ok: false as const,
+      error: {
+        code: 'INTERNAL' as const,
+        messageKey: 'errors.INTERNAL',
+        params: { reason: 'workerFailed' },
+      },
+    };
+    const imports = createArticleImport({
+      io: { ...createInlineIoClient(), run: () => Promise.resolve(failure) },
+      library: { getByKeys: () => failure, upsert: () => failure },
+      dialogs: { pickArticleImportPath: () => Promise.resolve('a.csv') },
+      fs: {
+        fileSize: () => Promise.resolve(3),
+        readBytes: () => Promise.resolve(new Uint8Array([97, 59, 98])),
+      },
+      language: () => 'de',
+      logger,
+    });
+    expect(await imports.open()).toEqual(failure);
+  });
+
+  it('Berichts-PDF während eines laufenden PDF-Exports: exportBusy', async () => {
+    const io = createInlineIoClient();
+    io.pdfSlot.tryAcquire();
+    const reports = createReportFiles({
+      io,
+      dialogs: {
+        pickReportPdfPath: () => Promise.resolve(null),
+        pickReportCsvPath: () => Promise.resolve(null),
+      },
+      loadFont: () => Promise.resolve(new Uint8Array(1)),
+      logger,
+    });
+    expect(
+      await reports.exportPdf({ pages: [], title: 'x', bookmarks: [], suggestedName: 'x' }),
+    ).toMatchObject({ ok: false, error: { params: { reason: 'exportBusy' } } });
+  });
+});

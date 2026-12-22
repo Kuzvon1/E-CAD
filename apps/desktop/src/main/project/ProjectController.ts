@@ -1,5 +1,5 @@
 import { basename } from 'node:path';
-import { ecadError, err, ok } from '@ecad/core';
+import { diffSnapshots, ecadError, err, ok } from '@ecad/core';
 import type {
   ApplyChangesRequest,
   ApplyChangesResult,
@@ -14,6 +14,7 @@ import type {
   ProjectDocumentSession,
   ProjectDocumentStore,
   ProjectInfoPatch,
+  ProjectJsonContent,
   ProjectSession,
   ProjectState,
   SaveOptions,
@@ -110,6 +111,72 @@ export class ProjectController {
       await this.#replaceSession(created.value, null);
       return this.#stateAndNotify();
     });
+  }
+
+  /**
+   * Gespeicherter Inhalt für den JSON-Export (ADR 0054): Flush wie beim Speichern, dann Schnappschuss.
+   * Fehler zeigt der Renderer an.
+   */
+  exportContent(): Promise<EcadResult<ProjectJsonContent>> {
+    return this.#enqueue(async () => {
+      const session = this.#session;
+      if (session === null) return err(ecadError('NO_PROJECT_OPEN'));
+      await this.#flush();
+      const info = await session.getInfo();
+      if (!info.ok) return info;
+      const snapshot = await session.loadDocument();
+      if (!snapshot.ok) return snapshot;
+      const { name, description } = info.value;
+      return ok({ name, description, snapshot: { ...snapshot.value, sessionId: '', revision: 0 } });
+    });
+  }
+
+  /**
+   * JSON-Import: Rückfrage wie bei „Öffnen“, Inhalt über `load`, dann als neues, ungespeichertes Projekt
+   * (`diffSnapshots`, `applyChanges`). Scheitert etwas, bleibt das bisherige Projekt und das neue wird
+   * geschlossen. Fehler zeigt der Renderer an.
+   */
+  importContent(load: () => Promise<EcadResult<ProjectJsonContent>>): Promise<EcadResult<null>> {
+    return this.#enqueue(async () => {
+      const guard = await this.#ensureSaved();
+      if (!guard.ok) return guard;
+      const content = await load();
+      if (!content.ok) return content;
+      const created = await this.#deps.store.createNew({
+        name: content.value.name,
+        description: content.value.description,
+      });
+      if (!created.ok) return created;
+      const session = created.value;
+      let adopted = false;
+      try {
+        const filled = await this.#fill(session, content.value.snapshot);
+        if (!filled.ok) return filled;
+        adopted = true;
+        await this.#replaceSession(session, null);
+        const state = await this.#stateAndNotify();
+        return state.ok ? ok(null) : state;
+      } finally {
+        if (!adopted) await session.close();
+      }
+    });
+  }
+
+  async #fill(
+    session: ProjectDocumentSession,
+    target: DocumentSnapshot,
+  ): Promise<EcadResult<true>> {
+    const empty = await session.loadDocument();
+    if (!empty.ok) return empty;
+    const changeSet = diffSnapshots(empty.value, target);
+    if (!changeSet.ok) return changeSet;
+    if (changeSet.value.changes.length === 0) return ok(true);
+    const applied = await session.applyChanges({
+      sessionId: session.sessionId,
+      baseRevision: session.getRevision(),
+      changeSet: changeSet.value,
+    });
+    return applied.ok ? ok(true) : applied;
   }
 
   /** Schnappschuss der Arbeitskopie für den Renderer (`document:get-snapshot`). */
@@ -209,6 +276,16 @@ export class ProjectController {
 
   /** Serialisiert Aktionen, fängt Ausnahmen und zeigt Fehler genau einmal an. */
   #action<T>(fn: () => Promise<EcadResult<T>>): Promise<EcadResult<T>> {
+    return this.#enqueue(fn, async (error) => {
+      await this.#report(error);
+    });
+  }
+
+  /** Wie `#action`; ohne `report` zeigt der Aufrufer den Fehler selbst an. */
+  #enqueue<T>(
+    fn: () => Promise<EcadResult<T>>,
+    report?: (error: EcadError) => Promise<void>,
+  ): Promise<EcadResult<T>> {
     const run = async (): Promise<EcadResult<T>> => {
       let result: EcadResult<T>;
       try {
@@ -218,7 +295,7 @@ export class ProjectController {
         result = err(ecadError('INTERNAL', undefined, 'unexpected exception'));
       }
       if (!result.ok && result.error.code !== 'CANCELLED') {
-        await this.#report(result.error);
+        await report?.(result.error);
       }
       return result;
     };
