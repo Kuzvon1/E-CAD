@@ -9,6 +9,7 @@ import type {
 import { TabularImportLimits as L } from '@ecad/core';
 import { fail, guarded } from './failure';
 import { decodeUtf8Strict } from './text';
+import { XstringMaxExpansion, decodeXstring } from './xstring';
 import { attrValue, parseXml } from './xml';
 import type { XmlElement } from './xml';
 import { ZipArchive } from './zip';
@@ -30,6 +31,17 @@ const NsPackageRel = 'http://schemas.openxmlformats.org/package/2006/relationshi
 const NsContentTypes = 'http://schemas.openxmlformats.org/package/2006/content-types';
 const WorkbookPart = 'xl/workbook.xml';
 const NumberPattern = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/;
+
+/** Rohtext je Zelle: Platz für `_xHHHH_`-Schreibweisen, gekürzt wird erst nach dem Dekodieren. */
+const MaxRawLength = L.maxCellLength * XstringMaxExpansion;
+
+/** `_xHHHH_` auflösen und auf `maxCellLength` kürzen. */
+function finishText(raw: string, over: boolean): { value: string; truncated: boolean } {
+  const value = decodeXstring(raw);
+  return value.length > L.maxCellLength
+    ? { value: value.slice(0, L.maxCellLength), truncated: true }
+    : { value, truncated: over };
+}
 
 const isMain = (ns: string): boolean => NsMain.includes(ns);
 
@@ -159,17 +171,18 @@ function readSharedStrings(xml: string): SharedStrings {
     end(el) {
       if (!isMain(el.ns)) return;
       if (el.local === 'si') {
-        if (over) truncated.add(values.length);
-        values.push(buf);
+        const done = finishText(buf, over);
+        if (done.truncated) truncated.add(values.length);
+        values.push(done.value);
         inSi = false;
       } else if (el.local === 'rPh') phDepth--;
       else if (el.local === 't') inT = false;
     },
     text(t) {
       if (!inT) return;
-      if (buf.length + t.length > L.maxCellLength) {
+      if (buf.length + t.length > MaxRawLength) {
         over = true;
-        buf += t.slice(0, Math.max(0, L.maxCellLength - buf.length));
+        buf += t.slice(0, Math.max(0, MaxRawLength - buf.length));
       } else buf += t;
     },
   });
@@ -213,7 +226,17 @@ interface ParsedSheet {
   readonly formulaWithoutValue: number;
 }
 
-function readSheet(xml: string, name: string, strings: SharedStrings): ParsedSheet {
+/** Nicht leere Zellen der ganzen Datei (Grenze `maxCells`). */
+interface CellBudget {
+  cells: number;
+}
+
+function readSheet(
+  xml: string,
+  name: string,
+  strings: SharedStrings,
+  budget: CellBudget,
+): ParsedSheet {
   const rows: (TabularCell | null)[][] = [];
   let columnCount = 0;
   let lastRow = 0;
@@ -239,6 +262,9 @@ function readSheet(xml: string, name: string, strings: SharedStrings): ParsedShe
 
   const store = (cell: TabularCell | null): void => {
     if (cell === null || curRow === null) return;
+    if (++budget.cells > L.maxCells) {
+      fail('tooManyCells', 'file exceeds maxCells', { limit: L.maxCells });
+    }
     while (curRow.length < cellCol) curRow.push(null);
     curRow[cellCol] = cell;
     if (cellCol + 1 > columnCount) columnCount = cellCol + 1;
@@ -246,7 +272,7 @@ function readSheet(xml: string, name: string, strings: SharedStrings): ParsedShe
 
   const finishCell = (): void => {
     let cell: TabularCell | null = null;
-    const v = vBuf;
+    const v = vBuf.slice(0, L.maxCellLength);
     switch (cellType) {
       case 's': {
         if (v.trim() === '') break;
@@ -260,14 +286,19 @@ function readSheet(xml: string, name: string, strings: SharedStrings): ParsedShe
         break;
       }
       case 'inlineStr': {
-        if (isOver) truncated++;
-        if (isBuf !== '') cell = { kind: 'text', value: isBuf };
+        const done = finishText(isBuf, isOver);
+        if (done.truncated) truncated++;
+        if (done.value !== '') cell = { kind: 'text', value: done.value };
         break;
       }
       case 'str':
       case 'd': {
-        if (vOver) truncated++;
-        if (v !== '') cell = { kind: 'text', value: v };
+        const done =
+          cellType === 'str'
+            ? finishText(vBuf, vOver)
+            : { value: v, truncated: vBuf.length > L.maxCellLength };
+        if (done.truncated) truncated++;
+        if (done.value !== '') cell = { kind: 'text', value: done.value };
         break;
       }
       case 'b': {
@@ -379,14 +410,14 @@ function readSheet(xml: string, name: string, strings: SharedStrings): ParsedShe
     },
     text(t) {
       if (inV) {
-        if (vBuf.length + t.length > L.maxCellLength) {
+        if (vBuf.length + t.length > MaxRawLength) {
           vOver = true;
-          vBuf += t.slice(0, Math.max(0, L.maxCellLength - vBuf.length));
+          vBuf += t.slice(0, Math.max(0, MaxRawLength - vBuf.length));
         } else vBuf += t;
       } else if (inT) {
-        if (isBuf.length + t.length > L.maxCellLength) {
+        if (isBuf.length + t.length > MaxRawLength) {
           isOver = true;
-          isBuf += t.slice(0, Math.max(0, L.maxCellLength - isBuf.length));
+          isBuf += t.slice(0, Math.max(0, MaxRawLength - isBuf.length));
         } else isBuf += t;
       }
     },
@@ -402,6 +433,18 @@ export function readXlsxFile(
   bytes: Uint8Array,
   inflateRaw: InflateRawFunction,
 ): EcadResult<TabularWorkbook> {
+  return readXlsxSheets(bytes, inflateRaw, false);
+}
+
+/**
+ * Wie `readXlsxFile`; `includeHidden` liest auch ausgeblendete Blätter (Beschriftungsmappe: ein in Excel
+ * ausgeblendetes Blatt darf nicht still fehlen).
+ */
+export function readXlsxSheets(
+  bytes: Uint8Array,
+  inflateRaw: InflateRawFunction,
+  includeHidden: boolean,
+): EcadResult<TabularWorkbook> {
   return guarded(() => {
     const zip = new ZipArchive(bytes, inflateRaw);
     checkContentTypes(zip);
@@ -415,8 +458,9 @@ export function readXlsxFile(
     const sheets: TabularSheet[] = [];
     const usedParts = new Set<string>();
     let skippedLarge: string | null = null;
+    const budget: CellBudget = { cells: 0 };
     for (const ref of sheetRefs) {
-      if (ref.hidden) {
+      if (ref.hidden && !includeHidden) {
         warnings.push({ code: 'sheetSkipped', params: { sheet: ref.name, reason: 'hidden' } });
         continue;
       }
@@ -434,7 +478,7 @@ export function readXlsxFile(
       usedParts.add(part);
       const xml = requireText(zip, part);
       try {
-        const parsed = readSheet(xml, ref.name, strings);
+        const parsed = readSheet(xml, ref.name, strings, budget);
         sheets.push(parsed.sheet);
         if (parsed.truncated > 0) {
           warnings.push({

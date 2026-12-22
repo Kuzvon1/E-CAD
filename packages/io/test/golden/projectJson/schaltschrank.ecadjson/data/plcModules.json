@@ -1,0 +1,42 @@
+[
+  {
+    "deviceId": "c0dd5ffc-0000-4000-8000-000000000002",
+    "id": "c0dd5ffc-0000-4000-8000-00000000000d",
+    "rack": 0,
+    "slot": 1,
+    "stationId": "c0dd5ffc-0000-4000-8000-00000000000b",
+    "typeLabel": "Zentralbaugruppe"
+  },
+  {
+    "deviceId": "c0dd5ffc-0000-4000-8000-000000000003",
+    "id": "c0dd5ffc-0000-4000-8000-00000000000e",
+    "rack": 0,
+    "slot": 2,
+    "stationId": "c0dd5ffc-0000-4000-8000-00000000000b",
+    "typeLabel": "Digitaleingabe 8 × 24 V DC"
+  },
+  {
+    "deviceId": "c0dd5ffc-0000-4000-8000-000000000004",
+    "id": "c0dd5ffc-0000-4000-8000-000000000017",
+    "rack": 0,
+    "slot": 3,
+    "stationId": "c0dd5ffc-0000-4000-8000-00000000000b",
+    "typeLabel": "Digitalausgabe 8 × 24 V DC"
+  },
+  {
+    "deviceId": "c0dd5ffc-0000-4000-8000-000000000005",
+    "id": "c0dd5ffc-0000-4000-8000-000000000020",
+    "rack": 0,
+    "slot": 4,
+    "stationId": "c0dd5ffc-0000-4000-8000-00000000000b",
+    "typeLabel": "Analogeingabe 2 × 4–20 mA"
+  },
+  {
+    "deviceId": "c0dd5ffc-0000-4000-8000-000000000006",
+    "id": "c0dd5ffc-0000-4000-8000-000000000023",
+    "rack": 0,
+    "slot": 1,
+    "stationId": "c0dd5ffc-0000-4000-8000-00000000000c",
+    "typeLabel": "Digitaleingabe 4 × 24 V DC"
+  }
+]
