@@ -2564,7 +2564,10 @@
         "slot": "Slot",
         "typeLabel": "Type text",
         "protocol": "Protocol",
-        "nodeName": "Station name"
+        "nodeName": "Station name",
+        "newDevice": "Creates device",
+        "newStructure": "Creates structure identifiers",
+        "duplicateAddress": "Address used twice"
       },
       "reasons": {
         "notInProject": "Not in the project (only applied when adding is allowed).",
@@ -2572,7 +2575,8 @@
         "invalidController": "This controller assignment is not allowed (one level at most).",
         "channelInUse": "The channel is used in the schematic; signal type and number of terminals cannot be changed.",
         "duplicateTerminal": "A terminal would be used twice in the module.",
-        "notAModule": "The designation belongs to a device that cannot be a module."
+        "notAModule": "The designation belongs to a device that cannot be a module.",
+        "tooManyChannels": "The module would have more than 256 channels."
       },
       "empty": "(empty)",
       "more": "… and {{count}} more.",

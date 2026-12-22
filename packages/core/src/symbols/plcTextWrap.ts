@@ -19,10 +19,12 @@ export const PlcSymbolTextWrap = {
 
 const Ellipsis = '…';
 const MinSplitRest = 3;
+/** Trennstelle zwischen zwei Buchstaben. */
+const InWord = /^\p{L}{2}$/u;
 
 /**
  * Bricht `text` in höchstens `maxLines` Zeilen; was nicht passt, endet auf „…“. `splitWords`: ein zu langes Wort
- * wird auf mehrere Zeilen verteilt (Kommentar), sonst gekürzt (Symbolname; er bricht nur an `_` um).
+ * wird mit Trennstrich auf mehrere Zeilen verteilt (Kommentar), sonst gekürzt (Symbolname; er bricht nur an `_` um).
  */
 function wrap(
   text: string,
@@ -43,37 +45,40 @@ function wrap(
   };
   const shorten = (line: string): string => head(line, Ellipsis).trimEnd() + Ellipsis;
 
-  // Zeilen samt Trennzeichen, damit die letzte Zeile so viel vom Rest zeigt, wie passt.
-  const lines: string[] = [];
+  // Zeilen samt Trennzeichen, damit die letzte Zeile so viel vom Rest zeigt, wie passt. Der Trennstrich eines
+  // geteilten Wortes steht getrennt und geht nicht in diesen Rest ein.
+  const lines: { readonly text: string; readonly hyphen: string }[] = [];
   let line = '';
   for (const piece of text.match(pieces) ?? []) {
     if (fits(line + piece)) {
       line += piece;
       continue;
     }
-    if (line !== '') lines.push(line);
+    if (line !== '') lines.push({ text: line, hyphen: '' });
     line = piece;
     while (splitWords && !fits(line)) {
-      let part = head(line, '');
+      let part = head(line, '-');
       // Keine einzelnen Buchstaben in die nächste Zeile schieben.
       const rest = line.slice(part.length).trim().length;
       if (rest > 0 && rest < MinSplitRest) part = part.slice(0, rest - MinSplitRest);
-      lines.push(part);
       line = line.slice(part.length);
+      lines.push({
+        text: part,
+        hyphen: InWord.test(`${part.slice(-1)}${line.slice(0, 1)}`) ? '-' : '',
+      });
     }
   }
-  if (line !== '') lines.push(line);
+  if (line !== '') lines.push({ text: line, hyphen: '' });
   if (lines.length > maxLines) {
-    lines.push(
-      shorten(
-        lines
-          .splice(maxLines - 1)
-          .join('')
-          .trimEnd(),
-      ),
-    );
+    const tail = lines
+      .splice(maxLines - 1)
+      .map((l) => l.text)
+      .join('');
+    lines.push({ text: shorten(tail.trimEnd()), hyphen: '' });
   }
-  return lines.map((l) => (fits(l) ? l.trimEnd() : shorten(l.trimEnd()))).join('\n');
+  return lines
+    .map((l) => (fits(l.text) ? `${l.text.trimEnd()}${l.hyphen}` : shorten(l.text.trimEnd())))
+    .join('\n');
 }
 
 const wrapTagName = (text: string, height: Coord, metrics: TextMetricsProvider): string =>

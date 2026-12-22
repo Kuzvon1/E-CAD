@@ -11,12 +11,15 @@ import {
   createDocumentEditor,
   createDocumentState,
   createPlcImportCommand,
+  deleteModule,
   planPlcImport,
   plcCsvScope,
   toDocumentSnapshot,
 } from '../../src/index';
 import { buildGoldenPlc, createSequentialIdGenerator } from '../../src/test-support/index';
-import { canon, def, must } from '../helpers';
+import { bestOfMs, canon, def, must } from '../helpers';
+
+declare const console: { log(message: string): void };
 
 const { snapshot, ids } = buildGoldenPlc();
 const golden = must(createDocumentState(snapshot));
@@ -195,4 +198,153 @@ describe('SPS-Import: Roundtrip (ROADMAP)', () => {
     const r = editorOf(golden).execute(createPlcImportCommand(model, 'updateOnly'));
     expect(r.ok).toBe(false);
   });
+});
+
+/** Projekt, in dem die Baugruppe A5 gelöscht, ihr Betriebsmittel aber behalten wurde. */
+function withoutA5(): DocumentState {
+  const editor = editorOf(golden, 'w3');
+  must(editor.execute(deleteModule(ids.modules['A5'] ?? '', { keepDevice: true })));
+  return editor.getState();
+}
+const descriptionOfA5 = (state: DocumentState): string =>
+  def(state.devices.get(def(golden.plcModules.get(ids.modules['A5'] ?? '')).deviceId)).description;
+const itemOf = (model: PlcExchangeModel, state: DocumentState, label: string) =>
+  def(planPlcImport(state, model, 'addAndUpdate').items.find((i) => i.label === label));
+const imported = (state: DocumentState, model: PlcExchangeModel): DocumentState => {
+  const editor = editorOf(state);
+  must(editor.execute(createPlcImportCommand(model, 'addAndUpdate')));
+  return editor.getState();
+};
+
+describe('Funktionstext vorhandener Betriebsmittel (Review M7, W3)', () => {
+  const withText = (description: string): PlcExchangeModel =>
+    changeModule(exported, 'A5', (m) => ({ ...m, description }));
+
+  it('leerer Text aus der Datei ersetzt nichts, weder beim Anlegen noch beim Ändern', () => {
+    const state = withoutA5();
+    expect(itemOf(withText(''), state, '=A1+M1-A5')).toMatchObject({ action: 'add', changes: [] });
+    expect(descriptionOfA5(imported(state, withText('')))).toBe('Eingänge Antrieb');
+    expect(planPlcImport(golden, withText(''), 'addAndUpdate').items).toEqual([]);
+    expect(descriptionOfA5(imported(golden, withText('')))).toBe('Eingänge Antrieb');
+  });
+
+  it('ein geänderter Text steht beim neuen Eintrag in der Vorschau', () => {
+    const state = withoutA5();
+    expect(itemOf(withText('Neu'), state, '=A1+M1-A5').changes).toEqual([
+      { field: 'description', before: 'Eingänge Antrieb', after: 'Neu' },
+    ]);
+    expect(descriptionOfA5(imported(state, withText('Neu')))).toBe('Neu');
+  });
+});
+
+describe('Vorschau nennt Grenzen und Neues (Review M7, N8/N9)', () => {
+  it('mehr als 256 Kanäle je Baugruppe: Konflikt statt Fehler bei der Übernahme', () => {
+    // 8 vorhandene + 250 neue Kanäle; die Datei selbst bleibt mit 256 unter der Grenze, weil 0 und 1 fehlen.
+    const file = changeModule(exported, 'A2', (m) => ({
+      ...m,
+      channels: [
+        ...m.channels.slice(2),
+        ...Array.from({ length: 250 }, (_, i) => ({
+          ...def(m.channels[0]),
+          name: `n${String(i)}`,
+          address: null,
+          tagName: '',
+          terminals: [`x${String(i)}`],
+        })),
+      ],
+    }));
+    const conflicts = planPlcImport(golden, file, 'addAndUpdate').items.filter(
+      (i) => i.reason === 'tooManyChannels',
+    );
+    expect(conflicts.map((i) => i.label)).toEqual(['=A1+S1-A2:n248', '=A1+S1-A2:n249']);
+    const state = imported(golden, file);
+    expect(state.getPlcChannelIds(ids.modules['A2'] ?? '')).toHaveLength(256);
+  });
+
+  it('doppelte Adresse nach dem Import steht am Eintrag', () => {
+    const model = changeChannel(exported, 'A2', '2', { address: { byte: 0, bit: 0 } });
+    expect(itemOf(model, golden, '=A1+S1-A2:2').changes).toEqual([
+      { field: 'address', before: 'E0.2', after: 'E0.0' },
+      { field: 'duplicateAddress', before: '', after: 'E0.0 ↔ =A1+S1-A2:0' },
+    ]);
+  });
+
+  it('neuer Busteilnehmer nennt angelegtes Betriebsmittel und Strukturkennzeichen', () => {
+    const model: PlcExchangeModel = {
+      ...exported,
+      networks: def(exported.networks).map((n) => ({
+        ...n,
+        nodes: [
+          ...n.nodes,
+          {
+            designation: { functionCodes: ['A1'], locationCodes: ['M9'], productCode: 'T7' },
+            address: '9',
+            nodeName: 'neu',
+          },
+        ],
+      })),
+    };
+    expect(itemOf(model, golden, 'Feldbus1 · =A1+M9-T7').changes).toEqual([
+      { field: 'newDevice', before: '', after: '=A1+M9-T7' },
+      { field: 'newStructure', before: '', after: '+M9' },
+    ]);
+  });
+});
+
+describe('Aufwand des Imports (Review M7, N7)', () => {
+  it('10 000 Kanäle: Vorschau und Übernahme je unter 1 s', () => {
+    const channel = def(def(def(exported.stations[0]).modules[1]).channels[0]);
+    const model: PlcExchangeModel = {
+      stations: [
+        {
+          name: 'SPS1',
+          controller: null,
+          modules: Array.from({ length: 625 }, (_, m) => ({
+            designation: {
+              functionCodes: [],
+              locationCodes: [],
+              productCode: `A${String(m + 1)}`,
+            },
+            rack: m >> 8,
+            slot: m % 256,
+            channels: Array.from({ length: 16 }, (_, c) => ({
+              ...channel,
+              name: String(c),
+              address: { byte: m * 2 + (c >> 3), bit: c % 8 },
+              tagName: '',
+              terminals: [String(c + 1)],
+            })),
+          })),
+        },
+      ],
+    };
+    const empty = must(createDocumentState(emptySnapshot));
+    let count = 0;
+    const previewMs = bestOfMs(
+      3,
+      () => {
+        count = planPlcImport(empty, model, 'addAndUpdate').items.length;
+      },
+      1_000,
+    );
+    expect(count).toBe(1 + 625 + 10_000);
+    const applyMs = bestOfMs(
+      3,
+      () => {
+        must(editorOf(empty).execute(createPlcImportCommand(model, 'addAndUpdate')));
+      },
+      1_000,
+    );
+    // Auch gegen ein volles Projekt: nichts zu ändern.
+    const full = imported(empty, model);
+    const againMs = bestOfMs(
+      3,
+      () => {
+        expect(planPlcImport(full, model, 'updateOnly').items).toEqual([]);
+      },
+      1_000,
+    );
+    console.log(`10 000 Kanäle: Vorschau ${String(previewMs)} ms, Übernahme ${String(applyMs)} ms`);
+    for (const ms of [previewMs, applyMs, againMs]) expect(ms).toBeLessThanOrEqual(1_000);
+  }, 60_000);
 });

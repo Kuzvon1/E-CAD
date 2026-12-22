@@ -76,7 +76,7 @@ describe('SPS-Symboltexte', () => {
         comment1: 'Näherungsschalter Teil am Einlauf erkannt, Förderband 1 Abschnitt A',
       }).get('comment1')?.content,
     );
-    expect(long).toEqual(['Näherungsschal', 'ter Teil am', 'Einlauf erkann…']);
+    expect(long).toEqual(['Näherungsschal-', 'ter Teil am', 'Einlauf erkann…']);
     const fits = lines(
       texts({ comment1: 'Freigabe für das folgende Band' }).get('comment1')?.content,
     );

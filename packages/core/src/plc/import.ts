@@ -5,6 +5,7 @@ import type { EntityId, StructureAspect, StructureNode } from '../contracts/docu
 import {
   PlcFunctionSignalTypes,
   PlcLimits,
+  PlcSignalTypeInfo,
   type BusNetwork,
   type BusNode,
   type PlcChannel,
@@ -27,6 +28,7 @@ import { ChangeBuilder } from '../commands/builder';
 import { err, ok } from '../result';
 import { formatDesignation, type DesignationNode } from '../rules/designation';
 import { structureChainCodes } from '../rules/deviceDesignation';
+import { plcAddressBits, plcOverlapPairs } from './addressSpace';
 import { validatePlcExchange } from './exchangeValidate';
 import { formatPlcAddress } from './address';
 
@@ -109,6 +111,8 @@ function analyse(
   generateId: () => EntityId,
 ): Analysis {
   const add = mode === 'addAndUpdate';
+  // Kanäle, Baugruppen und Teilnehmer werden aus den Indizes des Zustands gelesen, nicht aus dem Entwurf: Der
+  // Abgleich fragt nie nach etwas, das er selbst angelegt hat, und bleibt so auch bei 10 000 Kanälen linear.
   const b = new ChangeBuilder(state);
   const structure = createStructure(state, generateId);
   const items: PlcImportItem[] = [];
@@ -170,6 +174,18 @@ function analyse(
     b.putDevice(device);
     devices.set(deviceKey(functionNodeId, locationNodeId, d.productCode), device);
     return device;
+  };
+
+  /** Vermerkt die seit `known` angelegten Strukturknoten (`=A2`, `+M9`). */
+  const noteStructure = (out: Change[], known: number): void => {
+    const codes = structure.changes
+      .slice(known)
+      .flatMap((c) =>
+        c.kind === 'structureNode' && c.after !== null
+          ? [formatDesignation([{ aspect: c.after.aspect, code: c.after.code }], style)]
+          : [],
+      );
+    if (codes.length > 0) out.push({ field: 'newStructure', before: '', after: codes.join(', ') });
   };
 
   // --- Stationen -------------------------------------------------------------------------------
@@ -242,10 +258,16 @@ function analyse(
   for (const s of stationsInFile.filter((x) => x.controller === null)) applyStation(s);
   for (const s of stationsInFile.filter((x) => x.controller !== null)) applyStation(s);
 
+  /** Kanäle mit neuer oder geänderter Adresse → Index ihres Eintrags (für den Vermerk „doppelt“). */
+  const addressed = new Map<EntityId, number>();
+  const moduleLabels = new Map<EntityId, string>();
+
   // --- Baugruppen und Kanäle -------------------------------------------------------------------
   const seenModules = new Set<EntityId>();
   const onlyPlcSymbols = (deviceId: EntityId): boolean =>
-    b.instancesOfDevice(deviceId).every((o) => {
+    state.getDeviceObjectIds(deviceId).every((id) => {
+      const o = state.pageObjects.get(id);
+      if (o?.kind !== 'symbol') return true;
       const kind = b.symbol(o.symbolId)?.definition.functionKind;
       return kind !== undefined && (kind in PlcFunctionSignalTypes || kind === 'plcPowerSupply');
     });
@@ -268,7 +290,10 @@ function analyse(
   });
 
   const applyChannels = (module: PlcModule, moduleLabel: string, m: PlcExchangeModule): void => {
-    const existing = b.channelsOfModule(module.id);
+    moduleLabels.set(module.id, moduleLabel);
+    const existing = state
+      .getPlcChannelIds(module.id)
+      .flatMap((id) => state.plcChannels.get(id) ?? []);
     const byName = new Map(existing.map((c) => [c.name, c]));
     interface Planned {
       readonly before: PlcChannel | undefined;
@@ -305,7 +330,7 @@ function analyse(
       }
       if (
         (before.signalType !== c.signalType || before.terminals.length !== c.terminals.length) &&
-        b.instancesOfChannel(before.id).length > 0
+        state.getPlcChannelUsage(before.id).length > 0
       ) {
         report('conflict', 'channel', channelLabel, changes, 'channelInUse');
         continue;
@@ -341,13 +366,28 @@ function analyse(
       }
     }
 
+    // Vorhandene und neue Kanäle zusammen dürfen die Grenze je Baugruppe nicht überschreiten.
+    let total = existing.length;
+    for (let i = 0; i < planned.length; i++) {
+      const p = planned[i];
+      if (p === undefined || p.before !== undefined) continue;
+      if (total < PlcLimits.maxChannelsPerModule) {
+        total++;
+        continue;
+      }
+      report('conflict', 'channel', `${moduleLabel}:${p.file.name}`, [], 'tooManyChannels');
+      planned.splice(i--, 1);
+    }
+
     let sortIndex = existing.reduce((max, c) => Math.max(max, c.sortIndex), 0);
     for (const p of planned) {
       const channelLabel = `${moduleLabel}:${p.file.name}`;
       if (p.before === undefined) {
         sortIndex += PlcLimits.sortIndexStep;
-        b.put('plcChannel', newChannel(module.id, p.file, sortIndex));
+        const channel = newChannel(module.id, p.file, sortIndex);
+        b.put('plcChannel', channel);
         report('add', 'channel', channelLabel);
+        addressed.set(channel.id, items.length - 1);
         continue;
       }
       settle('channel', channelLabel, p.changes);
@@ -357,9 +397,13 @@ function analyse(
         id: p.before.id,
       };
       b.put('plcChannel', after);
+      if (p.changes.some((c) => c.field === 'address' || c.field === 'signalType')) {
+        addressed.set(after.id, items.length - 1);
+      }
       if (!sameList(p.before.terminals, after.terminals)) {
-        for (const usage of b.instancesOfChannel(after.id)) {
-          const o = b.instance(usage.id) ?? usage;
+        for (const id of new Set(state.getPlcChannelUsage(after.id).map((u) => u.objectId))) {
+          const o = b.instance(id);
+          if (o === undefined) continue;
           const names: Record<string, string> = { ...o.connectionNames };
           for (const [connectionId, ref] of Object.entries(o.channelAssignments ?? {})) {
             const name = after.terminals[ref.terminal];
@@ -380,12 +424,13 @@ function analyse(
       const moduleLabel = label(m.designation);
       const station = s.name === '' ? undefined : stationByName.get(s.name);
       let device = findDevice(m.designation);
-      let module = device === undefined ? undefined : b.moduleOfDevice(device.id);
+      let module: PlcModule | undefined =
+        device === undefined ? undefined : state.getPlcModuleByDevice(device.id);
       if (module === undefined) {
         if (
           device !== undefined &&
-          (b.stripOfDevice(device.id) !== undefined ||
-            b.cableOfDevice(device.id) !== undefined ||
+          (state.getStripByDevice(device.id) !== undefined ||
+            state.getCableByDevice(device.id) !== undefined ||
             !onlyPlcSymbols(device.id))
         ) {
           report('conflict', 'module', moduleLabel, [], 'notAModule');
@@ -395,8 +440,17 @@ function analyse(
           report('skip', 'module', moduleLabel, [], 'notInProject');
           continue;
         }
-        if (device === undefined) device = createDevice(m.designation, m.description ?? '');
-        else if (m.description !== undefined) {
+        const notes: Change[] = [];
+        if (device === undefined) {
+          const known = structure.changes.length;
+          device = createDevice(m.designation, m.description ?? '');
+          noteStructure(notes, known);
+        } else if (
+          // Ein vorhandener Funktionstext wird nie durch „leer“ ersetzt, jede Änderung steht in der Vorschau.
+          m.description !== undefined &&
+          m.description !== '' &&
+          diff(notes, 'description', device.description, m.description)
+        ) {
           b.putDevice({ ...device, description: m.description });
         }
         module = {
@@ -409,7 +463,7 @@ function analyse(
         };
         b.put('plcModule', module);
         seenModules.add(module.id);
-        report('add', 'module', moduleLabel);
+        report('add', 'module', moduleLabel, notes);
         applyChannels(module, moduleLabel, m);
         continue;
       }
@@ -419,6 +473,7 @@ function analyse(
       if (
         device !== undefined &&
         m.description !== undefined &&
+        m.description !== '' &&
         diff(changes, 'description', device.description, m.description)
       ) {
         b.putDevice({ ...device, description: m.description });
@@ -442,7 +497,7 @@ function analyse(
       applyChannels(next, moduleLabel, m);
     }
   }
-  const deviceLabel = (deviceId: EntityId): string => {
+  function deviceLabel(deviceId: EntityId): string {
     const d = state.devices.get(deviceId);
     return d === undefined
       ? ''
@@ -451,7 +506,7 @@ function analyse(
           locationCodes: structureChainCodes(d.locationNodeId, state.structureNodes),
           productCode: d.productCode,
         });
-  };
+  }
   for (const module of state.plcModules.values()) {
     if (!seenModules.has(module.id)) {
       report('missingInFile', 'module', deviceLabel(module.deviceId));
@@ -463,6 +518,55 @@ function analyse(
     if (inFile.has(s.name) || usedAsController.has(s.name)) continue;
     if (model.networks !== undefined || state.getPlcModuleIds(s.id).length > 0) {
       report('missingInFile', 'station', s.name);
+    }
+  }
+
+  /** Nennt an neuen bzw. umadressierten Kanälen, mit welchem Kanal sie sich nach dem Import überschneiden. */
+  function noteDuplicateAddresses(): void {
+    if (addressed.size === 0) return;
+    const channels = b.all('plcChannel');
+    const byId = new Map(channels.map((c) => [c.id, c]));
+    const intervals = channels.flatMap((c, rank) => {
+      const module = b.get('plcModule', c.moduleId);
+      if (c.address === null || module === undefined) return [];
+      const space =
+        module.stationId === null
+          ? module.id
+          : (b.get('plcStation', module.stationId)?.controllerId ?? module.stationId);
+      return [
+        {
+          channelId: c.id,
+          space: `${space}|${PlcSignalTypeInfo[c.signalType].area}`,
+          ...plcAddressBits(c.signalType, c.address),
+          rank,
+        },
+      ];
+    });
+    const channelLabel = (id: EntityId): string => {
+      const c = byId.get(id);
+      const module = c === undefined ? undefined : b.get('plcModule', c.moduleId);
+      if (c === undefined || module === undefined) return '';
+      return `${moduleLabels.get(module.id) ?? deviceLabel(module.deviceId)}:${c.name}`;
+    };
+    const noted = new Set<EntityId>();
+    const note = (id: EntityId, other: EntityId): void => {
+      const index = addressed.get(id);
+      const item = index === undefined ? undefined : items[index];
+      const c = byId.get(id);
+      if (index === undefined || item === undefined || c === undefined || noted.has(id)) return;
+      noted.add(id);
+      const address = formatPlcAddress(c.signalType, c.address, state.settings.plc.addressStyle);
+      items[index] = {
+        ...item,
+        changes: [
+          ...item.changes,
+          { field: 'duplicateAddress', before: '', after: `${address} ↔ ${channelLabel(other)}` },
+        ],
+      };
+    };
+    for (const [a, c] of plcOverlapPairs(intervals)) {
+      note(a.channelId, c.channelId);
+      note(c.channelId, a.channelId);
     }
   }
 
@@ -494,11 +598,14 @@ function analyse(
       }
       b.put('busNetwork', network);
       const nodes = new Map<EntityId, BusNode>(
-        b.nodesOfNetwork(network.id).map((node) => [node.deviceId, node]),
+        state
+          .getBusNodeIds(network.id)
+          .flatMap((id) => state.busNodes.get(id) ?? [])
+          .map((node) => [node.deviceId, node]),
       );
       const seenNodes = new Set<EntityId>();
       for (const entry of n.nodes) {
-        const nodeLabel = `${n.name}:${label(entry.designation)}`;
+        const nodeLabel = `${n.name} · ${label(entry.designation)}`;
         let device = findDevice(entry.designation);
         const node = device === undefined ? undefined : nodes.get(device.id);
         if (node === undefined) {
@@ -506,7 +613,13 @@ function analyse(
             report('skip', 'node', nodeLabel, [], 'notInProject');
             continue;
           }
-          device ??= createDevice(entry.designation, '');
+          const notes: Change[] = [];
+          if (device === undefined) {
+            const known = structure.changes.length;
+            device = createDevice(entry.designation, '');
+            notes.push({ field: 'newDevice', before: '', after: label(entry.designation) });
+            noteStructure(notes, known);
+          }
           const created: BusNode = {
             id: generateId(),
             networkId: network.id,
@@ -516,7 +629,7 @@ function analyse(
           };
           b.put('busNode', created);
           seenNodes.add(created.id);
-          report('add', 'node', nodeLabel);
+          report('add', 'node', nodeLabel, notes);
           continue;
         }
         seenNodes.add(node.id);
@@ -528,7 +641,7 @@ function analyse(
       }
       for (const node of nodes.values()) {
         if (!seenNodes.has(node.id)) {
-          report('missingInFile', 'node', `${n.name}:${deviceLabel(node.deviceId)}`);
+          report('missingInFile', 'node', `${n.name} · ${deviceLabel(node.deviceId)}`);
         }
       }
     }
@@ -538,6 +651,7 @@ function analyse(
     }
   }
 
+  noteDuplicateAddresses();
   return { items, unchangedCount, changes: [...structure.changes, ...b.build().changes] };
 }
 

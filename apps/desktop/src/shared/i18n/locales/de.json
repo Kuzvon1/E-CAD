@@ -2564,7 +2564,10 @@
         "slot": "Steckplatz",
         "typeLabel": "Typtext",
         "protocol": "Protokoll",
-        "nodeName": "Stationsname"
+        "nodeName": "Stationsname",
+        "newDevice": "Legt Betriebsmittel an",
+        "newStructure": "Legt Strukturkennzeichen an",
+        "duplicateAddress": "Adresse doppelt belegt"
       },
       "reasons": {
         "notInProject": "Im Projekt nicht vorhanden (wird nur beim Anlegen übernommen).",
@@ -2572,7 +2575,8 @@
         "invalidController": "Die Zuordnung zur Steuerung ist nicht zulässig (höchstens eine Stufe).",
         "channelInUse": "Der Kanal ist im Schaltplan verwendet; Signalart und Anzahl der Anschlüsse lassen sich nicht ändern.",
         "duplicateTerminal": "Ein Anschluss wäre in der Baugruppe doppelt vergeben.",
-        "notAModule": "Das Kennzeichen gehört zu einem Betriebsmittel, das keine Baugruppe sein kann."
+        "notAModule": "Das Kennzeichen gehört zu einem Betriebsmittel, das keine Baugruppe sein kann.",
+        "tooManyChannels": "Die Baugruppe hätte mehr als 256 Kanäle."
       },
       "empty": "(leer)",
       "more": "… und {{count}} weitere.",

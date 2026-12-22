@@ -19,7 +19,7 @@ import {
 import { createNaturalCompare, type NaturalCompare } from '../connectivity/natural';
 import { resolvePotentialPaths } from '../rules/connectivityRules';
 import { createDeviceDesignationFormatter } from '../rules/deviceDesignation';
-import { plcAddressBits, plcAddressSpace } from './addressSpace';
+import { plcAddressBits, plcAddressSpace, plcOverlapPairs } from './addressSpace';
 import { PlcFieldRoles } from './fieldRoles';
 
 /** Kanalbelegung aus den Netzen (ADR 0041). Rein, nichts davon wird gespeichert. */
@@ -76,46 +76,29 @@ export function orderPlcModules(
   return out;
 }
 
-interface Interval {
-  readonly channelId: EntityId;
-  readonly start: number;
-  readonly end: number;
-  readonly rank: number;
-}
-
-/** Paare von Kanälen desselben Adressraums und Bereichs mit überlappenden Bits, in Berichtsreihenfolge. */
+/** Überlappungen je Adressraum und Bereich (`plcOverlapPairs`: nicht jedes Paar, aber jeder betroffene Kanal). */
 function addressConflicts(
   state: DocumentState,
   channels: readonly { readonly channel: PlcChannel; readonly module: PlcModule }[],
 ): PlcAddressConflict[] {
-  const spaces = new Map<string, { area: PlcAddressArea; items: Interval[] }>();
-  channels.forEach(({ channel, module }, rank) => {
-    if (channel.address === null) return;
+  const areas = new Map<EntityId, PlcAddressArea>();
+  const intervals = channels.flatMap(({ channel, module }, rank) => {
+    if (channel.address === null) return [];
     const { area } = PlcSignalTypeInfo[channel.signalType];
-    const key = `${plcAddressSpace(state, module)}|${area}`;
-    let space = spaces.get(key);
-    if (space === undefined) spaces.set(key, (space = { area, items: [] }));
-    const { start, end } = plcAddressBits(channel.signalType, channel.address);
-    space.items.push({ channelId: channel.id, start, end, rank });
+    areas.set(channel.id, area);
+    return [
+      {
+        channelId: channel.id,
+        space: `${plcAddressSpace(state, module)}|${area}`,
+        ...plcAddressBits(channel.signalType, channel.address),
+        rank,
+      },
+    ];
   });
-  const found: { conflict: PlcAddressConflict; a: number; b: number }[] = [];
-  for (const { area, items } of spaces.values()) {
-    items.sort((a, b) => a.start - b.start || a.rank - b.rank);
-    let active: Interval[] = [];
-    for (const item of items) {
-      active = active.filter((x) => x.end > item.start);
-      for (const other of active) {
-        const [a, b] = other.rank < item.rank ? [other, item] : [item, other];
-        found.push({
-          conflict: { area, channelIds: [a.channelId, b.channelId] },
-          a: a.rank,
-          b: b.rank,
-        });
-      }
-      active.push(item);
-    }
-  }
-  return found.sort((x, y) => x.a - y.a || x.b - y.b).map((f) => f.conflict);
+  return plcOverlapPairs(intervals).map(([a, b]) => ({
+    area: areas.get(a.channelId) ?? 'input',
+    channelIds: [a.channelId, b.channelId],
+  }));
 }
 
 /** Ein Anschluss eines Netzes, an dem ein Feldgerät oder ein Potenzialdurchgang hängt. */
@@ -160,15 +143,54 @@ interface SearchResult {
   readonly mismatchedDevices: PlcFieldDevice[];
 }
 
+/** Schutz- und Trennorgane: Das Netz dahinter ist weiterhin ein Versorgungsstrang (ADR 0041). */
+const SupplyPassKinds: ReadonlySet<FunctionKind> = new Set<FunctionKind>([
+  'fuse',
+  'fuseDisconnector',
+  'circuitBreaker',
+  'residualCurrentDevice',
+  'residualCurrentBreakerOvercurrent',
+  'motorProtectiveSwitch',
+  'mainSwitch',
+  'loadBreakSwitch',
+  'terminalFuse',
+]);
+
+/**
+ * Versorgungsnetze (Netzindizes): Netze mit direktem Potenzial und alle, die nur durch Schutz- und Trennorgane
+ * von ihnen getrennt sind. Sie werden nie durchsucht. Durch Taster und Kontakte reicht die Sperre nicht.
+ */
+function supplyNets(
+  connectivity: ConnectivityModel,
+  pinsOf: (net: Net) => readonly NetPin[],
+): ReadonlySet<number> {
+  const queue = connectivity.nets.filter((n) => n.potentialIds.length > 0);
+  const found = new Set<number>(queue.map((n) => n.index));
+  for (let net = queue.pop(); net !== undefined; net = queue.pop()) {
+    for (const p of pinsOf(net)) {
+      if (!SupplyPassKinds.has(p.functionKind)) continue;
+      for (const next of p.partners) {
+        if (found.has(next.index)) continue;
+        found.add(next.index);
+        queue.push(next);
+      }
+    }
+  }
+  return found;
+}
+
 /** Breitensuche ab den Netzen eines Kanals; die kleinste Entfernung mit passendem Gerät gewinnt. */
 function search(
   signalType: PlcSignalType,
   start: readonly Net[],
   ownObjects: ReadonlySet<EntityId>,
   pinsOf: (net: Net) => readonly NetPin[],
+  supply: ReadonlySet<number>,
 ): SearchResult {
   const visited = new Set<number>(start.map((n) => n.index));
-  let level = start.filter((n) => n.potentialIds.length === 0);
+  let level = start.filter((n) => !supply.has(n.index));
+  /** Ein Gerät ohne eindeutige Funktion erklärt das Signal: dann ist nichts „unpassend“. */
+  let unknownDevice = false;
   const mismatched = new Map<EntityId, PlcFieldDevice>();
   for (let hops = 0; level.length > 0 && hops <= PlcAssignmentLimits.maxHops; hops++) {
     const matching = new Map<EntityId, PlcFieldDevice>();
@@ -179,15 +201,20 @@ function search(
         for (const n of p.partners) {
           if (visited.has(n.index)) continue;
           visited.add(n.index);
-          if (n.potentialIds.length === 0) next.push(n);
+          if (!supply.has(n.index)) next.push(n);
         }
+        if (p.functionKind === 'blackBox') unknownDevice = true;
         const role = PlcFieldRoles[p.functionKind];
         if (role === null || p.deviceId === null) continue;
         const found = { deviceId: p.deviceId, pin: p.pin, functionKind: p.functionKind, hops };
         if (role.includes(signalType)) {
           if (!matching.has(p.deviceId)) matching.set(p.deviceId, found);
-        } else if (!(signalType === 'digitalOutput' && p.partners.length > 0)) {
+        } else if (
           // Ein am Ausgang nur durchlaufenes Schaltglied ist nicht unpassend.
+          !(signalType === 'digitalOutput' && p.partners.length > 0) &&
+          // Ein Eingang liest auch Spulen und Meldegeräte zurück bzw. hat sie parallel.
+          !(signalType === 'digitalInput' && role.includes('digitalOutput'))
+        ) {
           if (!mismatched.has(p.deviceId)) mismatched.set(p.deviceId, found);
         }
       }
@@ -197,7 +224,7 @@ function search(
     }
     level = next;
   }
-  return { fieldDevices: [], mismatchedDevices: [...mismatched.values()] };
+  return { fieldDevices: [], mismatchedDevices: unknownDevice ? [] : [...mismatched.values()] };
 }
 
 export const computePlcAssignments: ComputePlcAssignments = (state, connectivity) => {
@@ -205,6 +232,7 @@ export const computePlcAssignments: ComputePlcAssignments = (state, connectivity
   const designation = createPlcDesignations(state);
   const modules = orderPlcModules(state, nat, designation);
   const pinsOf = createNetPins(state, connectivity);
+  let supplied: ReadonlySet<number> | undefined;
   const byDesignation = (a: PlcFieldDevice, b: PlcFieldDevice): number =>
     nat(designation(a.deviceId), designation(b.deviceId)) || cmpId(a.deviceId, b.deviceId);
   const ordered: { channel: PlcChannel; module: PlcModule }[] = [];
@@ -235,6 +263,7 @@ export const computePlcAssignments: ComputePlcAssignments = (state, connectivity
         channelNets,
         new Set(representations.keys()),
         pinsOf,
+        channelNets.length === 0 ? new Set() : (supplied ??= supplyNets(connectivity, pinsOf)),
       );
       fieldDevices.sort(byDesignation);
       mismatchedDevices.sort(byDesignation);

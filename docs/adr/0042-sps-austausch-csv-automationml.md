@@ -8,6 +8,7 @@ Abnahme M7: Der Export lässt sich wieder importieren. AutomationML (IEC 62714) 
 ## Entscheidung
 - **Neutrales Modell** `PlcExchangeModel` ohne IDs. core baut und prüft es und erzeugt den Importbefehl, io kennt nur Modell ↔ Bytes.
 - **Abgleich über Namen:** Station, vollständiges Kennzeichen der Baugruppe, Kanalname. Zwei Arten: nur aktualisieren oder auch anlegen. Gelöscht wird nie; was in der Datei fehlt, zeigt die Vorschau. Übernahme erst nach Vorschau, ein Undo-Schritt.
+- **Grenze (Review M7, N10):** Die Kanalreihenfolge wird nicht abgeglichen. Vorhandene Kanäle behalten ihre Reihenfolge, neue werden in Dateireihenfolge angehängt; eine abweichende Reihenfolge in der Datei meldet die Vorschau nicht.
 - **Fehlerhafte Dateien** werden ganz abgelehnt, mit Zeilennummern.
 - **CSV:** eine Zeile je Kanal, feste Spalten (`PlcCsvColumns`), Köpfe deutsch oder englisch, beide lesbar. Adresse in Projektschreibweise. Die Spalten Betriebsmittel und Seite/Pfad sind nur Information. Beschreibungen, Typtext, leere Stationen und Netzwerke sind nicht enthalten.
 - **Formelschutz:** Der Schreiber setzt wie bei Berichten `'` vor `=`, `+`, `-`, `@`; der Leser entfernt es. Damit das umkehrbar ist, dürfen SPS-Texte nicht mit `'` beginnen.
