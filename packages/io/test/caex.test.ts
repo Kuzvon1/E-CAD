@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import type { PlcExchangeModel } from '@ecad/core';
-import { writePlcAml } from '../src/index';
+import type { PlcApcModel, PlcExchangeModel } from '@ecad/core';
+import { writePlcAml, writePlcApc } from '../src/index';
 import { checkCaex } from './caexCheck';
 import { foerderband, randomModel, spreadsheetModel } from './plcFixture';
 
@@ -104,6 +104,84 @@ describe('je Regel ein Negativfall', () => {
       '$&Hallo',
       /^textNotAllowed: InstanceHierarchy/,
     ],
+  ])('%s', (_name, search, replacement, expected) => {
+    const bad = good.replace(search, replacement);
+    expect(bad).not.toBe(good);
+    expect(checkCaex(bad).some((e) => expected.test(e))).toBe(true);
+  });
+});
+
+describe('CAEX 2.15 (AR APC, M9 T9a)', () => {
+  const model = JSON.parse(
+    readFileSync(
+      new URL('../../core/test/fixtures/m9/apc/foerderband.plc-apc.expected.json', import.meta.url),
+      'utf-8',
+    ),
+  ) as PlcApcModel;
+  const written = writePlcApc(model, {
+    fileName: 'a.aml',
+    appVersion: '0.9.0',
+    writtenAt: '2026-12-22T12:00:00+01:00',
+  });
+  const good = written.ok ? new TextDecoder().decode(written.value) : '';
+  const ids = [...good.matchAll(/<ExternalInterface Name="[^"]*" ID="([^"]+)"/g)].map(
+    (m) => m[1] ?? '',
+  );
+
+  it('die Ausgabe besteht den Prüfer', () => {
+    expect(good).not.toBe('');
+    expect(checkCaex(good)).toEqual([]);
+  });
+
+  it.each<[string, string | RegExp, string, RegExp]>([
+    ['Schemaversion', 'SchemaVersion="2.15"', 'SchemaVersion="3.0"', /^schemaVersion/],
+    [
+      'Namensraum im Inneren',
+      '<InstanceHierarchy ',
+      '<InstanceHierarchy xmlns="urn:x" ',
+      /^namespace/,
+    ],
+    [
+      'Kopf hinter der Hierarchie',
+      /(\s*<ExternalReference [^>]*\/>)([\s\S]*<\/InstanceHierarchy>)/,
+      '$2$1',
+      /^order: ExternalReference/,
+    ],
+    [
+      'Schnittstelle vor Attribut',
+      '</ExternalInterface>',
+      '</ExternalInterface><Attribute Name="z"/>',
+      /^order: Attribute/,
+    ],
+    ['zwei Rollen', /<RoleRequirements [^>]*\/>/, '$&$&', /^tooMany: RoleRequirements/],
+    ['Kopfangabe fehlt', /<WriterID>[^<]*<\/WriterID>/, '', /^missingChild: WriterID/],
+    [
+      'Schnittstelle ohne ID',
+      / ID="[^"]+" RefBaseClassPath/,
+      ' RefBaseClassPath',
+      /^missingAttribute: ExternalInterface\.ID/,
+    ],
+    ['doppelte ID', ids[1] ?? '', ids[0] ?? '', /^duplicateId/],
+    [
+      'Verweis mit Alias',
+      'RefBaseRoleClassPath="',
+      'RefBaseRoleClassPath="ARAPC@',
+      /^unresolvedClass/,
+    ],
+    [
+      'unbekannte Bibliothek',
+      'RefBaseClassPath="CommunicationInterfaceClassLib/',
+      'RefBaseClassPath="Nix/',
+      /^unresolvedClass/,
+    ],
+    [
+      'Verbindung ins Leere',
+      /RefPartnerSideB="[^"]+"/,
+      'RefPartnerSideB="nix:nix"',
+      /^unresolvedPartner/,
+    ],
+    ['doppelter Schnittstellenname', 'Name="Quittieren"', 'Name="Teil_erkannt"', /^duplicateName/],
+    ['unbekanntes Element', '<InstanceHierarchy ', '<Neu/><InstanceHierarchy ', /^unknownElement/],
   ])('%s', (_name, search, replacement, expected) => {
     const bad = good.replace(search, replacement);
     expect(bad).not.toBe(good);
