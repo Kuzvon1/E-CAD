@@ -86,7 +86,10 @@
       "findReplace": "Find and replace …",
       "managePlc": "PLC and bus …",
       "exportPlc": "Export PLC assignment …",
-      "importPlc": "Import PLC assignment …"
+      "importPlc": "Import PLC assignment …",
+      "manageCabinets": "Cabinet layout …",
+      "createCabinetLayoutPage": "Create cabinet layout page …",
+      "exportCabinetPlanPdf": "Export cabinet layout as PDF …"
     },
     "reports": {
       "label": "Reports",
@@ -878,6 +881,36 @@
           "german": "German: E0.0 / A0.0 / EW64",
           "international": "I0.0 / Q0.0 / IW64",
           "iec": "%IX0.0 / %QX0.0 / %IW64 (IEC 61131-3)"
+        }
+      },
+      "cabinet": {
+        "title": "Cabinet",
+        "assumptions": "The default values are assumptions, not values from standards or manufacturers. Adjust them to your wires and ducts.",
+        "invalid": "Cabinet: a number is invalid or a cross-section is repeated.",
+        "diameters": "Outer diameters of wires",
+        "crossSection": "Cross-section",
+        "diameter": "Outer diameter",
+        "addRow": "Add row",
+        "removeRow": "Remove row",
+        "potential": {
+          "chain": "propose as chain",
+          "asDrawn": "as drawn (“to potential”)"
+        },
+        "label": {
+          "fallbackWidth": "Fallback width (mm)",
+          "fallbackHeight": "Fallback height (mm)",
+          "fallbackTerminalWidth": "Fallback terminal width (mm)",
+          "fallbackAccessoryWidth": "Fallback accessory width (mm)",
+          "clearanceTop": "Clearance top (mm)",
+          "clearanceBottom": "Clearance bottom (mm)",
+          "clearanceLeft": "Clearance left (mm)",
+          "clearanceRight": "Clearance right (mm)",
+          "collisionTolerance": "Contact tolerance (mm)",
+          "ductMaxFillPercent": "Allowed duct fill (%)",
+          "lengthEndAllowance": "Allowance per wire end (mm)",
+          "lengthTransitionAllowance": "Allowance per surface change (mm)",
+          "lengthReservePercent": "Length reserve (%)",
+          "potentialWiring": "Potentials in the wiring list"
         }
       }
     },
@@ -2740,6 +2773,139 @@
       },
       "channelOf": "Channel of",
       "channelsOf": "{{total}} channels of"
+    }
+  },
+  "cabinet": {
+    "decimalSeparator": ".",
+    "defaultName": "Cabinet {{code}}",
+    "empty": "No cabinet yet. “New cabinet” creates cabinet, mounting plate and door.",
+    "noLocation": "(no location)",
+    "invalidNumber": "Please enter a number (millimetres).",
+    "window": {
+      "title": "Cabinet layout",
+      "new": "New cabinet …",
+      "fit": "Fit",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out",
+      "undo": "Undo",
+      "redo": "Redo",
+      "layoutPage": "Create layout page …"
+    },
+    "tool": {
+      "select": "Select",
+      "rail": "Draw rail",
+      "duct": "Draw duct"
+    },
+    "status": {
+      "select": "Drag to move (Alt: no snapping) · arrow keys 1 mm, with Shift 10 mm · Del removes · R rotates · wheel zooms",
+      "rail": "Drag to draw a rail. Esc cancels.",
+      "duct": "Drag to draw a duct. Esc cancels.",
+      "free": "Position without findings"
+    },
+    "group": {
+      "unplaced": "Not placed",
+      "notMounted": "Not in the layout"
+    },
+    "remount": "Include again",
+    "cabinet": "Cabinet",
+    "surface": "Mounting surface",
+    "rail": "Rail",
+    "duct": "Duct",
+    "surfaceKind": {
+      "mountingPlate": "Mounting plate",
+      "door": "Door",
+      "sidePanel": "Side panel"
+    },
+    "addSurface": "Add surface …",
+    "deleteSurface": "Delete surface",
+    "deleteCabinet": "Delete cabinet",
+    "horizontal": "horizontal",
+    "vertical": "vertical",
+    "new": {
+      "rail": "New DIN rail",
+      "duct": "New wiring duct"
+    },
+    "add": {
+      "rail": "Add rail",
+      "duct": "Add duct"
+    },
+    "remove": {
+      "rail": "Remove rail",
+      "duct": "Remove duct",
+      "placement": "Remove from cabinet",
+      "selection": "Remove selection"
+    },
+    "field": {
+      "name": "Name",
+      "location": "Location (+)",
+      "width": "Width (mm)",
+      "height": "Height (mm)",
+      "availableDepth": "Mounting depth (mm)",
+      "outer_width": "Outer width (mm)",
+      "outer_height": "Outer height (mm)",
+      "outer_depth": "Outer depth (mm)",
+      "outerWidth": "Outer width (mm)",
+      "outerHeight": "Outer height (mm)",
+      "outerDepth": "Outer depth (mm)",
+      "x": "X (mm)",
+      "y": "Y (mm)",
+      "length": "Length (mm)",
+      "profileWidth": "Profile (mm)",
+      "faceWidth": "Width (mm)",
+      "depth": "Depth (mm)",
+      "maxFill": "Fill limit (%)",
+      "orientation": "Orientation",
+      "mountOn": "Mounted on",
+      "offset": "Offset from start (mm)",
+      "axisOffset": "Cross offset (mm)",
+      "rotation": "Rotation",
+      "transitionX": "Wire transition X (mm)",
+      "transitionY": "Wire transition Y (mm)"
+    },
+    "onSurface": "Surface (direct)",
+    "offsetHint": "Empty = first free gap on the rail.",
+    "place": "Place",
+    "markNotMounted": "Exclude from layout",
+    "assignArticle": "Assign article …",
+    "openArticle": "Open article",
+    "size": "Size W × H × D: {{width}} × {{height}} × {{depth}} mm",
+    "sizeMissing": "The article lacks a dimension; the fallback size is used.",
+    "clearance": "Clearance (mm)",
+    "clearanceDefault": "Reset to default",
+    "side": {
+      "top": "top",
+      "bottom": "bottom",
+      "left": "left",
+      "right": "right"
+    },
+    "selectedCount": "{{number}} parts selected",
+    "multiHint": "Drag or use the arrow keys to move the selection.",
+    "railUsage": "Used {{used}} mm · free {{free}} mm · largest gap {{gap}} mm",
+    "wires": "Wires",
+    "fill": "Fill / limit",
+    "fillHint": "Estimated from the wiring list, without cables.",
+    "plcRack": "Put PLC rack on a rail",
+    "rackLabel": "{{station}}, rack {{rack}}",
+    "placeRack": "Place rack",
+    "findings": "Findings ({{number}})",
+    "severity": {
+      "error": "Error",
+      "warning": "Warning",
+      "info": "Note"
+    },
+    "newDialog": {
+      "title": "New cabinet",
+      "create": "Create cabinet",
+      "locationHint": "Devices at this location (and below) belong to the cabinet."
+    },
+    "layoutDialog": {
+      "title": "Create layout page",
+      "defaultTitle": "Cabinet layout",
+      "function": "Function (=)",
+      "noFunction": "(none)",
+      "pageTitle": "Page title",
+      "scale": "Scale",
+      "auto": "automatic"
     }
   }
 }

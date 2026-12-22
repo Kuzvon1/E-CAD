@@ -15,6 +15,7 @@ import {
   createStructureNode,
   reportDefinitionCommandFactories,
   setArticleSettings,
+  setCabinetSettings,
   deleteDevices,
   deleteLayer,
   deletePage,
@@ -129,6 +130,8 @@ import { PlcExchangeDialog, type PlcExchangeKind } from './plc/exchange/PlcExcha
 import { PlcNavigator } from './plc/PlcNavigator';
 import { PlcSymbolDialog } from './plc/PlcSymbolDialog';
 import { PlcWindow, type PlcWindowFocus } from './plc/PlcWindow';
+import { CabinetWindow, type CabinetWindowFocus } from './cabinet/CabinetWindow';
+import { LayoutPageDialog } from './cabinet/LayoutPageDialog';
 import { assignableObject, placementQuestion, symbolDefinitionOf } from './plc/plcWindowLogic';
 import { TerminalCableNavigator } from './terminals/TerminalCableNavigator';
 import { TerminalStripWindow } from './terminals/TerminalStripWindow';
@@ -186,6 +189,9 @@ type Dialog =
       readonly yesLabel: string;
       readonly resolve: (yes: boolean) => void;
     }
+  // M8 T8: Schaltschrankaufbau
+  | { readonly type: 'cabinet'; readonly focus?: CabinetWindowFocus | undefined }
+  | { readonly type: 'cabinetPage' }
   // M7 T8: SPS und Bus
   | { readonly type: 'plc'; readonly focus?: PlcWindowFocus | undefined }
   | {
@@ -737,6 +743,11 @@ export function App({ api }: AppProps) {
         openProjectArticles(jump.articleId);
         return;
       }
+      if (jump.type === 'cabinet') {
+        controller?.setRuleMarker(null);
+        setDialog({ type: 'cabinet', focus: { surfaceId: jump.surfaceId, part: jump.part } });
+        return;
+      }
       if (jump.type === 'potential') {
         controller?.setRuleMarker(null);
         setDialog({ type: 'potentials' });
@@ -916,6 +927,16 @@ export function App({ api }: AppProps) {
             break;
           case 'manageCableTypes':
             if (adapter.state !== null) setDialog({ type: 'cableTypes' });
+            break;
+          // M8 T8: Schaltschrankaufbau
+          case 'manageCabinets':
+            if (adapter.state !== null) setDialog({ type: 'cabinet' });
+            break;
+          case 'createCabinetLayoutPage':
+            if (adapter.state !== null) setDialog({ type: 'cabinetPage' });
+            break;
+          // M8: T9 – der PDF-Export des Aufbauplans abonniert diesen Befehl selbst.
+          case 'exportCabinetPlanPdf':
             break;
           // M7 T8: SPS und Bus
           case 'managePlc':
@@ -1458,6 +1479,12 @@ export function App({ api }: AppProps) {
     ) {
       commands.push(setArticleSettings(result.articles));
     }
+    if (
+      result.cabinet !== undefined &&
+      JSON.stringify(state.settings.cabinet) !== JSON.stringify(result.cabinet)
+    ) {
+      commands.push(setCabinetSettings(result.cabinet));
+    }
     if (commands.length > 0) {
       const tx = adapter.beginTransaction('commands.editProjectProperties');
       if (!tx.ok) return tx.error;
@@ -1838,6 +1865,33 @@ export function App({ api }: AppProps) {
             onReveal={reveal}
             onExchange={setPlcExchange}
             onClose={closeDialog}
+          />
+        );
+      case 'cabinet':
+        if (state === null) return null;
+        return (
+          <CabinetWindow
+            state={state}
+            connectivity={adapter.connectivity}
+            api={api}
+            initialFocus={dialog.focus}
+            execute={executeResult}
+            describe={describe}
+            undo={() => controller?.undo()}
+            redo={() => controller?.redo()}
+            onClose={closeDialog}
+          />
+        );
+      case 'cabinetPage':
+        if (state === null) return null;
+        return (
+          <LayoutPageDialog
+            state={state}
+            onClose={closeDialog}
+            onCreate={(command) => {
+              const result = executeResult(command);
+              return result.ok ? null : describe(result.error);
+            }}
           />
         );
       case 'plcPlace': {

@@ -2,6 +2,7 @@ import { createDeviceDesignationFormatter, runRuleCheck } from '@ecad/core';
 import {
   RuleCodes,
   RuleSeverities,
+  type CabinetPartRef,
   type ConnectivityModel,
   type DocumentState,
   type EntityId,
@@ -39,9 +40,25 @@ export type Translate = (key: string, params?: Record<string, unknown>) => strin
 /** Objektarten, die als Anker übersetzt werden (`ruleCheck.anchorKind.<kind>`). */
 export const AnchorKinds = ['symbol', 'junction', 'potentialConnector', 'continuation'] as const;
 
-/** Parameter für die Anzeige: rohe Schlüssel (z. B. `anchorKind`) werden übersetzt. */
-export function displayParams(t: Translate, params: ErrorParams): Record<string, unknown> {
+/**
+ * Parameter für die Anzeige: rohe Schlüssel (z. B. `anchorKind`) werden übersetzt. Zahlen der
+ * Schrankmeldungen (mm, %) kommen aus core mit Dezimalpunkt und erhalten das Zeichen der Sprache.
+ */
+export function displayParams(
+  t: Translate,
+  params: ErrorParams,
+  code?: RuleCode,
+): Record<string, unknown> {
   const out: Record<string, unknown> = { ...params };
+  if (code?.startsWith('cabinet.') === true) {
+    const separator = t('cabinet.decimalSeparator');
+    for (const key of ['number', 'numbers']) {
+      const value = params[key];
+      if (typeof value === 'string') {
+        out[key] = value.replace(/(\d)\.(\d)/g, `$1${separator}$2`);
+      }
+    }
+  }
   const kind = params['anchorKind'];
   if (typeof kind === 'string') {
     out['anchorKind'] = (AnchorKinds as readonly string[]).includes(kind)
@@ -53,7 +70,7 @@ export function displayParams(t: Translate, params: ErrorParams): Record<string,
 
 /** Meldungstext über `ruleCheck.<code>` mit Parametern. */
 export function messageText(t: Translate, message: RuleMessage): string {
-  return t(message.messageKey, displayParams(t, message.params));
+  return t(message.messageKey, displayParams(t, message.params, message.code));
 }
 
 export interface RuleFilter {
@@ -119,7 +136,12 @@ export type RuleJump =
       readonly connectionId?: string | undefined;
     }
   | { readonly type: 'potential'; readonly potentialId: EntityId }
-  | { readonly type: 'article'; readonly articleId: EntityId };
+  | { readonly type: 'article'; readonly articleId: EntityId }
+  | {
+      readonly type: 'cabinet';
+      readonly surfaceId: EntityId;
+      readonly part: CabinetPartRef;
+    };
 
 /** Netzbezogene Meldungen: beim Sprung das Netz hervorheben. */
 const NetCodes: ReadonlySet<RuleCode> = new Set<RuleCode>([
@@ -161,8 +183,17 @@ function objectOf(state: DocumentState, target: RuleTarget): RuleJump | null {
       return state.articles.has(target.articleId)
         ? { type: 'article', articleId: target.articleId }
         : null;
-    case 'cabinetPart':
-      return null; // M8: T8
+    case 'cabinetPart': {
+      const { part, surfaceId } = target;
+      const parts = {
+        rail: state.cabinetRails,
+        duct: state.cabinetDucts,
+        placement: state.cabinetPlacements,
+      };
+      return parts[part.type].has(part.id) && state.cabinetSurfaces.has(surfaceId)
+        ? { type: 'cabinet', surfaceId, part }
+        : null;
+    }
   }
 }
 
@@ -197,5 +228,6 @@ export function locationOf(
   if (jump.type === 'potential') return state.potentials.get(jump.potentialId)?.name ?? '';
   // Artikel haben keinen Ort; Hersteller und Bestellnummer stehen im Meldungstext.
   if (jump.type === 'article') return '';
+  if (jump.type === 'cabinet') return state.cabinetSurfaces.get(jump.surfaceId)?.name ?? '';
   return pageLabels.get(jump.pageId) ?? '';
 }
