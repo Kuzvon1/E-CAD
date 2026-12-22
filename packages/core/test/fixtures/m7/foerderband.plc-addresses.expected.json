@@ -1,0 +1,9 @@
+{
+  "header": ["Steuerung", "Bereich", "Von", "Bis", "Baugruppe", "Station", "Kanäle", "Belegt", "Frei"],
+  "rows": [
+    ["SPS1", "Eingang", "E0.0", "E0.7", "=A1+S1-A2", "SPS1", "8", "2", "6"],
+    ["SPS1", "Eingang", "E2.0", "E2.3", "=A1+M1-A5", "Feld1", "4", "0", "4"],
+    ["SPS1", "Eingang", "EW64", "EW66", "=A1+S1-A4", "SPS1", "2", "1", "1"],
+    ["SPS1", "Ausgang", "A0.0", "A0.7", "=A1+S1-A3", "SPS1", "8", "2", "6"]
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "header": ["Netzwerk", "Adresse", "Stationsname", "Betriebsmittel", "Funktionstext", "Station"],
+  "rows": [
+    ["Feldbus1", "1", "sps1", "=A1+S1-A1", "Zentralbaugruppe", "SPS1"],
+    ["Feldbus1", "2", "feld1", "=A1+M1-A5", "Eingänge Antrieb", "Feld1"]
+  ]
+}
