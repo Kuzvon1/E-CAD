@@ -9,11 +9,13 @@ import {
   drawWires,
   duplicateObjects,
   ecadError,
+  findClipboardDroppedViews,
   FunctionDefinitions,
   getOrderedPages,
   moveObjects,
   moveWireSegment,
   pasteObjects,
+  placeCabinetView,
   placeCableDefinition,
   placeSymbol,
   resolveStripSlots,
@@ -73,6 +75,12 @@ import {
   type ClipboardPayload,
 } from '@ecad/core/contracts';
 import type { ClipboardStore } from '../clipboard/ClipboardStore';
+import {
+  cabinetViewGhost,
+  cabinetViewsOnPage,
+  changesCabinetViews,
+  isInCabinetView,
+} from './cabinetTool';
 import {
   cableLinePreview,
   cableLinePreviewCommands,
@@ -224,6 +232,17 @@ export interface EditorStatus {
    * beim Absetzen) bzw. `null`, solange keine Linie gezogen wird.
    */
   readonly cableLine: { readonly crossed: number; readonly assignable: number } | null;
+  /** M8: eine Schrankansicht wird eingefügt (Vorschau am Cursor). */
+  readonly placingCabinetView: boolean;
+  /** M8: Hinweis der Zeichenfläche (i18n-Schlüssel) bis zum nächsten Klick oder Werkzeugwechsel. */
+  readonly notice: EditorNotice | null;
+}
+
+/** M8: Hinweis der Zeichenfläche, angezeigt von der Statusleiste. */
+export interface EditorNotice {
+  readonly key: 'cabinet.editor.viewsDropped' | 'cabinet.editor.noDimensionInView';
+  /** Anzahl für die Mehrzahlform. */
+  readonly count?: number;
 }
 
 export interface EditorContext {
@@ -282,6 +301,13 @@ export interface SelectionInfo {
   readonly looseTerminalIds: readonly EntityId[];
 }
 
+/** M8: Ziel eines Doppelklicks auf eine Schrankansicht. */
+export interface CabinetViewTarget {
+  readonly cabinetId: EntityId;
+  readonly surfaceId: EntityId;
+  readonly objectId: EntityId;
+}
+
 /** M4: Optionen für `revealObject`. */
 export interface RevealOptions {
   /** Aktuellen Ort im Navigationsverlauf merken (Standard `true`). */
@@ -309,6 +335,8 @@ export interface EditorCallbacks {
   onSymbolDropped?(source: SymbolSource, at: Vec2): boolean;
   /** Taste „I“ im Canvas: Symbolbibliothek zeigen. */
   onShowLibrary?(): void;
+  /** M8: Doppelklick auf eine Schrankansicht öffnet das Fenster „Schaltschrankaufbau“. */
+  onOpenCabinet?(target: CabinetViewTarget): void;
   /** M5: Kabeldefinitionslinie abgesetzt (Rückmeldung der Aderzuordnung). */
   onCableDefinitionPlaced?(event: CableDefinitionPlacedEvent): void;
 }
@@ -438,6 +466,14 @@ export class EditorController {
     targets: WireTargetHit[];
   } | null = null;
   #connector: { placement: ConnectorPlacement; position: Point | null } | null = null;
+  /** M8: laufendes Einfügen einer Schrankansicht. */
+  #cabinetView: {
+    readonly surfaceId: EntityId;
+    readonly scale: number;
+    readonly ghost: readonly DrawCommand[];
+    position: Point | null;
+  } | null = null;
+  #notice: EditorNotice | null = null;
   #netSeed: NetSeed | null = null;
   /** M4: Querverweise – Klickbereiche, Hover (nur hier, nicht im React-Zustand), Sprungmarke, Verlauf. */
   readonly #crossReferenceHits = new CrossReferenceHitIndex();
@@ -598,6 +634,8 @@ export class EditorController {
     this.#box = null;
     this.#placement = null;
     this.#paste = null;
+    this.#cabinetView = null;
+    this.#notice = null;
     this.#wire = null;
     this.#sweep = null;
     if (this.#cableLine !== null) {
@@ -748,12 +786,24 @@ export class EditorController {
     if (payload === null || state === null || this.#pageId === null) return false;
     this.cancel();
     this.#tool = 'select';
+    // M8: Ansichten ohne ihre Fläche (anderes Projekt) fallen weg und werden gemeldet (ADR 0047).
+    const projectId = this.#deps.getContext().projectInfo?.projectId ?? '';
+    const dropped = new Set(findClipboardDroppedViews(state, payload, projectId));
+    if (dropped.size > 0) {
+      this.#notice = { key: 'cabinet.editor.viewsDropped', count: dropped.size };
+      if (dropped.size === payload.objects.length) {
+        this.#pushOverlay();
+        this.#touchStatus();
+        return true;
+      }
+    }
     const ghost: DrawCommand[] = [];
     const metrics = approximateTextMetrics;
     const language = this.#deps.getContext().language;
     for (const object of payload.objects.slice(0, 500)) {
       const dx = -payload.anchor.x;
       const dy = -payload.anchor.y;
+      if (dropped.has(object.id)) continue;
       if (object.kind === 'symbol') {
         const symbol = payload.projectSymbols.find((candidate) => candidate.id === object.symbolId);
         if (symbol === undefined) continue;
@@ -766,7 +816,8 @@ export class EditorController {
           ...translateCommands(preview.commands, object.position.x + dx, object.position.y + dy),
         );
       } else {
-        for (const item of buildObjectItems(object, { layers: state.layers, metrics, language })) {
+        const context = { state, layers: state.layers, metrics, language };
+        for (const item of buildObjectItems(object, context)) {
           ghost.push(...translateCommands(item.commands, dx, dy));
         }
       }
@@ -775,6 +826,53 @@ export class EditorController {
     this.#pushOverlay();
     this.#touchStatus();
     return true;
+  }
+
+  /**
+   * M8: Schrankansicht einfügen – Vorschau am Cursor, ein Klick setzt die linke obere Ecke der Fläche,
+   * Esc bricht ab.
+   */
+  startCabinetView(surfaceId: EntityId, scale: number): boolean {
+    const state = this.#state();
+    if (state === null || this.#pageId === null || !state.cabinetSurfaces.has(surfaceId)) {
+      return false;
+    }
+    this.cancel();
+    this.#connector = null;
+    this.#cableLine = null;
+    this.#tool = 'select';
+    this.#cabinetView = {
+      surfaceId,
+      scale,
+      ghost: cabinetViewGhost(
+        state,
+        this.#pageId,
+        surfaceId,
+        scale,
+        this.#deps.getContext().language,
+      ),
+      position: null,
+    };
+    this.#pushOverlay();
+    this.#touchStatus();
+    return true;
+  }
+
+  #placeCabinetViewAt(page: Vec2): void {
+    const pending = this.#cabinetView;
+    const pageId = this.#pageId;
+    if (pending === null || pageId === null) return;
+    const result = this.run(
+      placeCabinetView({
+        pageId,
+        surfaceId: pending.surfaceId,
+        position: this.#gridPoint(page),
+        scale: pending.scale,
+      }),
+    );
+    if (!result.ok) return;
+    this.#cabinetView = null;
+    this.#selectCreated(result.value);
   }
 
   /** Duplizieren mit Versatz um zwei Rasterschritte; die Kopien sind danach ausgewählt. */
@@ -1036,7 +1134,7 @@ export class EditorController {
 
   /** Rechtsklick: Objekt unter dem Cursor auswählen, dann Menü anzeigen (oder Platzieren beenden). */
   contextMenuAt(local: Vec2, client: Vec2): void {
-    if (this.#placement !== null || this.#paste !== null) {
+    if (this.#placement !== null || this.#paste !== null || this.#cabinetView !== null) {
       this.cancel();
       return;
     }
@@ -1268,6 +1366,14 @@ export class EditorController {
     }
     if (event.button !== 0 || this.#pageId === null) return;
     const page = camera.screenToPage(px);
+    if (this.#notice !== null) {
+      this.#notice = null;
+      this.#touchStatus();
+    }
+    if (this.#cabinetView !== null) {
+      this.#placeCabinetViewAt(page);
+      return;
+    }
     if (this.#placement !== null) {
       this.#updatePlacementGhost(page);
       this.#placeAtGhost();
@@ -1330,7 +1436,10 @@ export class EditorController {
       }
       return;
     }
-    if (isDrawingTool(this.#tool)) void this.#toolClick(this.#tool, this.#snap(page).point);
+    if (!isDrawingTool(this.#tool)) return;
+    const point = this.#snap(page).point;
+    if (this.#tool === 'dimension' && this.#refuseDimension(point)) return;
+    void this.#toolClick(this.#tool, point);
   }
 
   pointerMove(event: { x: number; y: number }): void {
@@ -1348,9 +1457,13 @@ export class EditorController {
     }
     const page = this.#deps.renderer.screenToPage(px);
     this.#cursor = px;
-    if (this.#placement !== null || this.#paste !== null) {
+    if (this.#placement !== null || this.#paste !== null || this.#cabinetView !== null) {
       if (this.#placement !== null) this.#updatePlacementGhost(page);
-      else this.#updatePasteGhost(page);
+      else if (this.#paste !== null) this.#updatePasteGhost(page);
+      else if (this.#cabinetView !== null) {
+        this.#cabinetView.position = this.#gridPoint(page);
+        this.#cursorPage = this.#cabinetView.position;
+      }
       this.#pushOverlay();
       this.#touchStatus();
       return;
@@ -1461,6 +1574,7 @@ export class EditorController {
       this.#tool === 'select' &&
       this.#placement === null &&
       this.#paste === null &&
+      this.#cabinetView === null &&
       this.#connector === null &&
       this.#interaction.type === 'idle' &&
       !this.#promptOpen
@@ -1471,6 +1585,7 @@ export class EditorController {
         this.#crossReferenceHover = null;
         return this.followCrossReference(region.target);
       }
+      this.#openCabinetAt(this.#deps.renderer.screenToPage(event));
       return false;
     }
     if (this.#tool === 'polyline') this.#finishPolyline();
@@ -1516,6 +1631,8 @@ export class EditorController {
           this.#points.length > 0 ||
           this.#placement !== null ||
           this.#paste !== null ||
+          this.#cabinetView !== null ||
+          this.#notice !== null ||
           this.#wire !== null ||
           this.#sweep !== null
         ) {
@@ -1546,7 +1663,7 @@ export class EditorController {
           }
           return true;
         }
-        if (this.#paste !== null) return true;
+        if (this.#paste !== null || this.#cabinetView !== null) return true;
         if (this.#interaction.type === 'move') {
           if (event.repeat !== true) this.#rotateDuringMove();
           return true;
@@ -1754,6 +1871,10 @@ export class EditorController {
         rebuild = true;
       }
     }
+    // M8: Schrankansichten hängen am Modell, nicht an ihrem Seitenobjekt
+    if (!rebuild && changesCabinetViews(delta.changes)) {
+      for (const view of cabinetViewsOnPage(state, pageId)) objectIds.push(view.id);
+    }
     // Auswahl bereinigen
     if (removedAny || rebuild) {
       const kept = new Set<EntityId>();
@@ -1872,6 +1993,9 @@ export class EditorController {
       );
     } else if (paste?.position !== undefined && paste.position !== null) {
       ghost = translateCommands(paste.ghost, paste.position.x, paste.position.y);
+    } else if (this.#cabinetView !== null && this.#cabinetView.position !== null) {
+      const { position } = this.#cabinetView;
+      ghost = translateCommands(this.#cabinetView.ghost, position.x, position.y);
     }
     const state = this.#state();
     const pageId = this.#pageId;
@@ -2032,6 +2156,35 @@ export class EditorController {
       gridSize: this.#gridSize(),
     });
     return { point: result.point, kind: result.kind };
+  }
+
+  /** M8: Doppelklick auf eine Ansicht meldet Schrank und Fläche an die Oberfläche. */
+  #openCabinetAt(page: Vec2): void {
+    const state = this.#state();
+    const hit = this.#hitAt(page);
+    const object = hit === null ? undefined : state?.pageObjects.get(hit);
+    if (object?.kind !== 'cabinetView') return;
+    const surface = state?.cabinetSurfaces.get(object.surfaceId);
+    if (surface === undefined) return;
+    this.#deps.callbacks.onOpenCabinet?.({
+      cabinetId: surface.cabinetId,
+      surfaceId: surface.id,
+      objectId: object.id,
+    });
+  }
+
+  /**
+   * M8 (ADR 0047): In einer Ansicht entsteht kein Handmaß – es zeigte das Blattmaß statt des wirklichen
+   * Maßes. Betrifft die beiden Messpunkte, nicht die Lage der Maßlinie.
+   */
+  #refuseDimension(point: Vec2): boolean {
+    const state = this.#state();
+    if (state === null || this.#pageId === null || this.#points.length >= 2) return false;
+    const { language } = this.#deps.getContext();
+    if (!isInCabinetView(state, this.#pageId, point, language)) return false;
+    this.#notice = { key: 'cabinet.editor.noDimensionInView' };
+    this.#touchStatus();
+    return true;
   }
 
   #hitAt(page: Vec2): EntityId | null {
@@ -2255,13 +2408,24 @@ export class EditorController {
     if (interaction.type !== 'move') return;
     const pivot = this.#selectionPivot();
     if (pivot === null) return;
-    const result = interaction.tx.execute(
-      transformObjects({
-        objectIds: interaction.ids,
-        pivot,
-        operation: { type: 'rotate', quarterTurns: 1 },
-      }),
-    );
+    const rotate = transformObjects({
+      objectIds: interaction.ids,
+      pivot,
+      operation: { type: 'rotate', quarterTurns: 1 },
+    });
+    // M8: Ansichten lassen sich nicht drehen – melden, das Verschieben läuft weiter.
+    const state = this.#state();
+    if (
+      state !== null &&
+      interaction.ids.some((id) => state.pageObjects.get(id)?.kind === 'cabinetView')
+    ) {
+      const refused = rotate.prepare({ state, generateId: () => '' });
+      if (!refused.ok) {
+        this.#deps.callbacks.onError(refused.error);
+        return;
+      }
+    }
+    const result = interaction.tx.execute(rotate);
     if (!result.ok) {
       interaction.tx.rollback();
       this.#interaction = { type: 'idle' };
@@ -2470,7 +2634,11 @@ export class EditorController {
     );
     if (!result.ok) return;
     this.#paste = null;
-    if (before !== null) this.#deps.callbacks.onPasted?.(before, paste.payload);
+    if (before !== null) {
+      const count = findClipboardDroppedViews(before, paste.payload, projectId).length;
+      if (count > 0) this.#notice = { key: 'cabinet.editor.viewsDropped', count };
+      this.#deps.callbacks.onPasted?.(before, paste.payload);
+    }
     this.#selectCreated(result.value);
     this.#pushOverlay();
     this.#touchStatus();
@@ -2760,6 +2928,8 @@ export class EditorController {
       canNavigateBack: this.#history.canGoBack,
       canNavigateForward: this.#history.canGoForward,
       cableLine: this.#cableLineStatus(),
+      placingCabinetView: this.#cabinetView !== null,
+      notice: this.#notice,
     };
   }
 
@@ -2813,7 +2983,10 @@ export class EditorController {
         prev.canNavigateBack === next.canNavigateBack &&
         prev.canNavigateForward === next.canNavigateForward &&
         prev.cableLine?.crossed === next.cableLine?.crossed &&
-        prev.cableLine?.assignable === next.cableLine?.assignable;
+        prev.cableLine?.assignable === next.cableLine?.assignable &&
+        prev.placingCabinetView === next.placingCabinetView &&
+        prev.notice?.key === next.notice?.key &&
+        prev.notice?.count === next.notice?.count;
       if (same) return;
       this.#status = next;
       for (const listener of [...this.#statusListeners]) listener();
