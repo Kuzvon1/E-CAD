@@ -33,6 +33,9 @@ export function Modal(props: ModalProps) {
   useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {
       if (event.key === 'Escape' && stack.at(-1) === token) {
+        // Ein Feld mit angefangener Eingabe setzt sich selbst zurück; erst das nächste Esc schließt.
+        const target = event.target;
+        if (target instanceof Element && target.hasAttribute('data-escape-local')) return;
         event.stopPropagation();
         onClose();
       }

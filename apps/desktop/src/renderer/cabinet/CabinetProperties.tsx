@@ -34,7 +34,7 @@ import {
 import { openAssignArticle, openProjectArticles } from '../articles/articlesUi';
 import { CommitInput } from '../terminals/CommitInput';
 import { Field } from '../ui/Modal';
-import { deviceLabel, formatMm, nextRail, parseMm, partName } from './cabinetLogic';
+import { deviceLabel, ductFill, formatMm, nextRail, parseMm } from './cabinetLogic';
 import { freeLocations } from './NewCabinetDialog';
 
 export interface CabinetPropertiesProps {
@@ -476,13 +476,11 @@ export function CabinetProperties(props: CabinetPropertiesProps) {
 
 /** Füllgrad je Kanal; Kabel zählen nicht mit. */
 function DuctFill(props: CabinetPropertiesProps & { readonly ductIds: readonly EntityId[] }) {
-  const { state, wiring } = props;
+  const { state, wiring, surfaceId } = props;
   const { t, i18n } = useTranslation();
-  if (wiring === null || props.ductIds.length === 0) return null;
-  const fills = new Map(
-    [...wiring.cabinets.values()].flatMap((c) => c.ducts.map((d) => [d.ductId, d] as const)),
-  );
-  const percent = (permille: number): string => formatMm(permille * 10, i18n.language);
+  const cabinetId = state.cabinetSurfaces.get(surfaceId)?.cabinetId;
+  if (wiring === null || cabinetId === undefined || props.ductIds.length === 0) return null;
+  const fill = ductFill(state, wiring, cabinetId, props.ductIds, i18n.language);
   return (
     <div>
       <table className="cabinet-fill" data-testid="cabinet-fill">
@@ -494,20 +492,28 @@ function DuctFill(props: CabinetPropertiesProps & { readonly ductIds: readonly E
           </tr>
         </thead>
         <tbody>
-          {props.ductIds.map((id) => {
-            const fill = fills.get(id);
-            return fill === undefined ? null : (
-              <tr key={id} className={fill.exceeded ? 'exceeded' : undefined}>
-                <td>{partName(state, { type: 'duct', id })}</td>
-                <td>{fill.wireCount}</td>
-                <td>
-                  {percent(fill.fillPermille)} % / {fill.limitPercent} %
-                </td>
-              </tr>
-            );
-          })}
+          {fill.rows.map((row) => (
+            <tr key={row.ductId} className={row.exceeded ? 'exceeded' : undefined}>
+              <td>{row.name}</td>
+              <td>
+                {row.wireCount}
+                {row.unknownDiameterCount === 0 ? null : (
+                  <div>{t('cabinet.fillUnknown', { number: row.unknownDiameterCount })}</div>
+                )}
+              </td>
+              <td>
+                {row.atLeast ? `${t('cabinet.fillAtLeast')} ` : ''}
+                {row.percent} % / {row.limitPercent} %
+              </td>
+            </tr>
+          ))}
         </tbody>
       </table>
+      {fill.unroutedCount === 0 ? null : (
+        <p className="cabinet-warning" data-testid="cabinet-fill-unrouted">
+          {t('cabinet.fillUnrouted', { number: fill.unroutedCount })}
+        </p>
+      )}
       <p className="hint">{t('cabinet.fillHint')}</p>
     </div>
   );
@@ -560,12 +566,19 @@ function UnplacedDevice(
     const id = changes === null ? undefined : createdEntityIds(changes, 'cabinetPlacement')[0];
     if (id !== undefined) props.onSelect([{ type: 'placement', id }]);
   };
-  const input = (label: string, testId: string, value: string, set: (v: string) => void) => (
+  const input = (
+    label: string,
+    testId: string,
+    value: string,
+    initial: string,
+    set: (v: string) => void,
+  ) => (
     <Field label={label}>
       <input
         data-testid={testId}
         inputMode="decimal"
         value={value}
+        data-escape-local={value === initial ? undefined : ''}
         onChange={(e) => {
           set(e.target.value);
         }}
@@ -573,6 +586,8 @@ function UnplacedDevice(
           if (e.key === 'Enter') {
             e.preventDefault();
             place();
+          } else if (e.key === 'Escape') {
+            set(initial);
           }
         }}
       />
@@ -610,13 +625,13 @@ function UnplacedDevice(
       </Field>
       {railId !== '' ? (
         <>
-          {input(t('cabinet.field.offset'), 'cabinet-place-offset', offset, setOffset)}
+          {input(t('cabinet.field.offset'), 'cabinet-place-offset', offset, '', setOffset)}
           <p className="hint">{t('cabinet.offsetHint')}</p>
         </>
       ) : (
         <div className="cabinet-grid2">
-          {input(t('cabinet.field.x'), 'cabinet-place-x', x, setX)}
-          {input(t('cabinet.field.y'), 'cabinet-place-y', y, setY)}
+          {input(t('cabinet.field.x'), 'cabinet-place-x', x, '0', setX)}
+          {input(t('cabinet.field.y'), 'cabinet-place-y', y, '0', setY)}
         </div>
       )}
       <div className="row">
@@ -832,7 +847,9 @@ function NewLinear(props: CabinetPropertiesProps & { readonly kind: 'rail' | 'du
   const mm = (value: number): string => formatMm(value, i18n.language);
   const surface = state.cabinetSurfaces.get(surfaceId);
   const [orientation, setOrientation] = useState<'horizontal' | 'vertical'>('horizontal');
-  const [draft, setDraft] = useState<Partial<Record<'x' | 'y' | 'length' | 'width', string>>>({});
+  const [draft, setDraft] = useState<
+    Partial<Record<'x' | 'y' | 'length' | 'width', string | undefined>>
+  >({});
   if (surface === undefined) return null;
   const suggestion =
     kind === 'rail'
@@ -890,6 +907,7 @@ function NewLinear(props: CabinetPropertiesProps & { readonly kind: 'rail' | 'du
                 data-testid={`cabinet-new-${kind}-${key}`}
                 inputMode="decimal"
                 value={values[key]}
+                data-escape-local={draft[key] === undefined ? undefined : ''}
                 onChange={(e) => {
                   setDraft({ ...draft, [key]: e.target.value });
                 }}
@@ -897,6 +915,8 @@ function NewLinear(props: CabinetPropertiesProps & { readonly kind: 'rail' | 'du
                   if (e.key === 'Enter') {
                     e.preventDefault();
                     add();
+                  } else if (e.key === 'Escape') {
+                    setDraft({ ...draft, [key]: undefined });
                   }
                 }}
               />

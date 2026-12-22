@@ -11,7 +11,15 @@ import type {
   EntityId,
   Point,
 } from '@ecad/core/contracts';
-import { deviceLabel, partKey, partName, partRect, type Preview } from './cabinetLogic';
+import { trackPointer } from '../ui/trackPointer';
+import {
+  deviceLabel,
+  partKey,
+  partName,
+  partRect,
+  worstSeverity,
+  type Preview,
+} from './cabinetLogic';
 
 /** Maßstabsnenner der Zeichnung: Schrift und Strichstärken wie im Aufbauplan 1:5. */
 const SceneScale = 5;
@@ -213,12 +221,8 @@ export const CabinetCanvas = forwardRef<CabinetCanvasHandle, CabinetCanvasProps>
           },
         });
       };
-      const up = (): void => {
-        window.removeEventListener('pointermove', move);
-        window.removeEventListener('pointerup', up);
-      };
-      window.addEventListener('pointermove', move);
-      window.addEventListener('pointerup', up);
+      const end = (): void => undefined;
+      trackPointer({ move, up: end, cancel: end });
     };
 
     const screen = (box: Box): { x: number; y: number; width: number; height: number } => {
@@ -251,11 +255,8 @@ export const CabinetCanvas = forwardRef<CabinetCanvasHandle, CabinetCanvasProps>
             />
           ));
         });
-    const previewClass = props.preview?.issues.some((i) => i.severity === 'error')
-      ? 'error'
-      : props.preview?.issues.some((i) => i.severity === 'warning')
-        ? 'warning'
-        : 'ok';
+    const previewClass =
+      props.preview?.checked === true ? worstSeverity(props.preview.issues) : 'neutral';
 
     return (
       <div

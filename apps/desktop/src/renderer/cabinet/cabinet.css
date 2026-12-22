@@ -133,6 +133,10 @@
   stroke-width: 2;
   stroke-dasharray: 6 3;
 }
+.cabinet-ghost.neutral {
+  fill: rgba(82, 96, 109, 0.12);
+  stroke: #52606d;
+}
 .cabinet-ghost.ok {
   fill: rgba(18, 138, 68, 0.15);
   stroke: #128a44;

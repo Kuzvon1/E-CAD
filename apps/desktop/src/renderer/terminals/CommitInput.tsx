@@ -34,6 +34,7 @@ export function CommitInput(props: CommitInputProps) {
       title={props.value}
       className={props.className}
       value={draft}
+      data-escape-local={draft === props.value ? undefined : ''}
       maxLength={props.maxLength}
       disabled={props.disabled}
       inputMode={props.inputMode}

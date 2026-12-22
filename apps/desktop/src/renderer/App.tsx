@@ -14,24 +14,19 @@ import {
   createPage,
   createStructureNode,
   reportDefinitionCommandFactories,
-  setArticleSettings,
-  setCabinetSettings,
   deleteDevices,
   deleteLayer,
   deletePage,
   deleteStructureNode,
   deleteTitleBlockTemplate,
   duplicatePage,
-  removeProjectProperty,
   renameTitleBlockTemplate,
   numberWires,
   renumberDevices,
-  setProjectProperty,
   updateLayer,
   updateProjectSymbolsFromLibrary,
   upsertProjectSymbol,
   updatePage,
-  updateSettings,
   updateStructureNode,
 } from '@ecad/core';
 import {
@@ -73,6 +68,7 @@ import { AskDialog, DesignationDialog, PasteDialog } from './dialogs/DeviceDialo
 import { NumberingDialog } from './dialogs/NumberingDialog';
 import { PageDialog } from './dialogs/PageDialog';
 import { ProjectDialog, type ProjectDialogResult } from './dialogs/ProjectDialog';
+import { projectCommands } from './dialogs/projectCommands';
 import { ConfirmDialog, TextPrompt } from './dialogs/SmallDialogs';
 import {
   ContinuationDialog,
@@ -1480,33 +1476,7 @@ export function App({ api }: AppProps) {
       });
       if (!updated.ok) return updated.error;
     }
-    const commands: Command[] = [];
-    for (const [key, value] of Object.entries(result.properties)) {
-      if (state.properties.get(key)?.value !== value) commands.push(setProjectProperty(key, value));
-    }
-    for (const key of state.properties.keys()) {
-      if (!(key in result.properties)) commands.push(removeProjectProperty(key));
-    }
-    const changed = Object.fromEntries(
-      Object.entries(result.settings).filter(
-        ([key, value]) =>
-          JSON.stringify(state.settings[key as keyof typeof state.settings]) !==
-          JSON.stringify(value),
-      ),
-    );
-    if (Object.keys(changed).length > 0) commands.push(updateSettings(changed));
-    if (
-      result.articles !== undefined &&
-      JSON.stringify(state.settings.articles) !== JSON.stringify(result.articles)
-    ) {
-      commands.push(setArticleSettings(result.articles));
-    }
-    if (
-      result.cabinet !== undefined &&
-      JSON.stringify(state.settings.cabinet) !== JSON.stringify(result.cabinet)
-    ) {
-      commands.push(setCabinetSettings(result.cabinet));
-    }
+    const commands = projectCommands(state, result);
     if (commands.length > 0) {
       const tx = adapter.beginTransaction('commands.editProjectProperties');
       if (!tx.ok) return tx.error;

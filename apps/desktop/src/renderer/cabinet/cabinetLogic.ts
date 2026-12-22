@@ -5,6 +5,8 @@ import {
   findCabinetOfDevice,
   linearPartAxis,
   linearPartBox,
+  moveParts,
+  placeDevices,
   resolveCabinetDeviceSize,
   rotatedSize,
 } from '@ecad/core';
@@ -19,6 +21,8 @@ import type {
   CabinetRail,
   CabinetSurface,
   CabinetTreeNode,
+  CabinetWiringModel,
+  Command,
   Coord,
   DocumentState,
   EntityId,
@@ -178,60 +182,8 @@ export function dropTarget(
 export interface Preview {
   readonly boxes: readonly Box[];
   readonly issues: readonly CabinetIssue[];
-}
-
-/** Ziel eines um `delta` verschobenen Bauteils; Bauteile auf Schienen gehen nur längs mit. */
-export function shiftedTarget(
-  state: DocumentState,
-  placementId: EntityId,
-  delta: Point,
-): MountTarget | null {
-  const mount = state.cabinetPlacements.get(placementId)?.mount;
-  if (mount?.type === 'surface') {
-    return {
-      type: 'surface',
-      surfaceId: mount.surfaceId,
-      position: { x: mount.position.x + delta.x, y: mount.position.y + delta.y },
-      rotation: mount.rotation,
-    };
-  }
-  if (mount?.type !== 'rail') return null;
-  const rail = state.cabinetRails.get(mount.railId);
-  if (rail === undefined) return null;
-  const along = rail.orientation === 'horizontal' ? delta.x : delta.y;
-  return {
-    type: 'rail',
-    railId: mount.railId,
-    offset: mount.offset + along,
-    axisOffset: mount.axisOffset,
-  };
-}
-
-/**
- * Vorschau für mehrere gleichzeitig verschobene Bauteile. Die Abstände untereinander ändern sich nicht,
- * deshalb zählen nur Befunde gegen unbewegte Teile.
- */
-export function previewShift(
-  state: DocumentState,
-  placementIds: readonly EntityId[],
-  delta: Point,
-): Preview {
-  const moved = new Set(
-    placementIds.flatMap((id) => state.cabinetPlacements.get(id)?.deviceId ?? []),
-  );
-  const boxes: Box[] = [];
-  const issues: CabinetIssue[] = [];
-  for (const id of placementIds) {
-    const deviceId = state.cabinetPlacements.get(id)?.deviceId;
-    const target = shiftedTarget(state, id, delta);
-    if (deviceId === undefined || target === null) continue;
-    const result = checkCabinetPlacement(state, [deviceId], target);
-    boxes.push(...result.items.map((i) => i.box));
-    issues.push(
-      ...result.issues.filter((i) => !i.deviceIds.some((d) => d !== deviceId && moved.has(d))),
-    );
-  }
-  return { boxes, issues };
+  /** `false` = nur die Lage gezeigt, keine Prüfung gerechnet (neutral darstellen). */
+  readonly checked: boolean;
 }
 
 export function previewDrop(
@@ -240,7 +192,116 @@ export function previewDrop(
   target: MountTarget,
 ): Preview {
   const result = checkCabinetPlacement(state, [deviceId], target);
-  return { boxes: result.items.map((i: CabinetItem) => i.box), issues: result.issues };
+  return {
+    boxes: result.items.map((i: CabinetItem) => i.box),
+    issues: result.issues,
+    checked: true,
+  };
+}
+
+/** Vorschau beim Ziehen und der Befehl beim Loslassen (`null` = nichts ändert sich). */
+export interface DragPlan {
+  readonly preview: Preview;
+  readonly command: Command | null;
+}
+
+/**
+ * Ziehen gewählter Teile um `delta`. Ein einzelnes Bauteil darf die Schiene wechseln: Ziel aus
+ * `dropTarget`, Vorschau und Befehl rechnen mit demselben Ziel. Schienen, Kanäle und mehrere Teile werden
+ * gemeinsam verschoben und erst nach dem Loslassen geprüft.
+ */
+export function planPartsDrag(
+  state: DocumentState,
+  layout: CabinetLayoutModel,
+  surfaceId: EntityId,
+  refs: readonly CabinetPartRef[],
+  delta: Point,
+  snap: number,
+): DragPlan | null {
+  const moved = delta.x !== 0 || delta.y !== 0;
+  const only = refs.length === 1 ? refs[0] : undefined;
+  if (only?.type === 'placement') {
+    const placement = state.cabinetPlacements.get(only.id);
+    const box = partRect(state, layout, only);
+    if (placement === undefined || box === null) return null;
+    if (!moved) return { preview: { boxes: [box], issues: [], checked: false }, command: null };
+    const target = dropTarget(
+      state,
+      layout,
+      surfaceId,
+      placement.deviceId,
+      { x: (box.minX + box.maxX) / 2 + delta.x, y: (box.minY + box.maxY) / 2 + delta.y },
+      snap,
+    );
+    return {
+      preview: previewDrop(state, placement.deviceId, target),
+      command: placeDevices([placement.deviceId], target),
+    };
+  }
+
+  const movedRails = new Set(refs.flatMap((r) => (r.type === 'rail' ? [r.id] : [])));
+  const boxes = refs.flatMap((ref): Box[] => {
+    const box = partRect(state, layout, ref);
+    if (box === null) return [];
+    let { x, y } = delta;
+    const mount = ref.type === 'placement' ? state.cabinetPlacements.get(ref.id)?.mount : undefined;
+    // Bauteile gehen auf ihrer Schiene nur längs mit, außer die Schiene selbst wird bewegt.
+    if (mount?.type === 'rail' && !movedRails.has(mount.railId)) {
+      if (state.cabinetRails.get(mount.railId)?.orientation === 'horizontal') y = 0;
+      else x = 0;
+    }
+    return [{ minX: box.minX + x, minY: box.minY + y, maxX: box.maxX + x, maxY: box.maxY + y }];
+  });
+  return {
+    preview: { boxes, issues: [], checked: false },
+    command: moved ? moveParts(refs, delta) : null,
+  };
+}
+
+export interface DuctFillRow {
+  readonly ductId: EntityId;
+  readonly name: string;
+  readonly wireCount: number;
+  /** Füllgrad in Prozent, Text mit Dezimalzeichen der Sprache. */
+  readonly percent: string;
+  /** `true` = es fehlen Leitungen in der Summe, der Wert ist eine Untergrenze. */
+  readonly atLeast: boolean;
+  readonly unknownDiameterCount: number;
+  readonly limitPercent: number;
+  readonly exceeded: boolean;
+}
+
+/**
+ * Füllgrad der Kanäle eines Schranks. `unroutedCount`: Leitungen ohne Weg, weil ein Gerät nicht platziert
+ * ist; sie fehlen in jedem Kanal des Schranks.
+ */
+export function ductFill(
+  state: DocumentState,
+  wiring: CabinetWiringModel,
+  cabinetId: EntityId,
+  ductIds: readonly EntityId[],
+  language: string,
+): { readonly rows: readonly DuctFillRow[]; readonly unroutedCount: number } {
+  const cabinet = wiring.cabinets.get(cabinetId);
+  const unroutedCount = cabinet?.wires.filter((w) => w.lengthStatus === 'notPlaced').length ?? 0;
+  const rows = ductIds.flatMap((id): DuctFillRow[] => {
+    const fill = cabinet?.ducts.find((d) => d.ductId === id);
+    if (fill === undefined) return [];
+    const percent = (fill.fillPermille / 10).toFixed(1);
+    return [
+      {
+        ductId: id,
+        name: state.cabinetDucts.get(id)?.name ?? '',
+        wireCount: fill.wireCount,
+        percent: language.startsWith('de') ? percent.replace('.', ',') : percent,
+        atLeast: fill.unknownDiameterCount > 0 || unroutedCount > 0,
+        unknownDiameterCount: fill.unknownDiameterCount,
+        limitPercent: fill.limitPercent,
+        exceeded: fill.exceeded,
+      },
+    ];
+  });
+  return { rows, unroutedCount };
 }
 
 export function worstSeverity(issues: readonly CabinetIssue[]): 'error' | 'warning' | 'ok' {

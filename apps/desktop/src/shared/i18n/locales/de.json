@@ -2807,7 +2807,8 @@
       "select": "Ziehen verschiebt (Alt: ohne Fang) · Pfeiltasten 1 mm, mit Umschalt 10 mm · Entf entfernt · R dreht · Mausrad zoomt",
       "rail": "Schiene mit gedrückter Maustaste aufziehen. Esc bricht ab.",
       "duct": "Kabelkanal mit gedrückter Maustaste aufziehen. Esc bricht ab.",
-      "free": "Lage ohne Beanstandung"
+      "free": "Lage ohne Beanstandung",
+      "unchecked": "Geprüft wird nach dem Loslassen"
     },
     "group": {
       "unplaced": "Nicht platziert",
@@ -2923,6 +2924,9 @@
       "noDimensionInView": "In einer Schrankansicht gibt es keine Handmaße. Die Maße kommen aus dem Schrankaufbau.",
       "viewsDropped_one": "{{count}} Schrankansicht wurde nicht eingefügt: anderes Projekt oder Montagefläche fehlt.",
       "viewsDropped_other": "{{count}} Schrankansichten wurden nicht eingefügt: anderes Projekt oder Montagefläche fehlt."
-    }
+    },
+    "fillAtLeast": "mindestens",
+    "fillUnknown": "{{number}} ohne Durchmesser",
+    "fillUnrouted": "Leitungen ohne Weg (Gerät nicht platziert), nicht im Füllgrad: {{number}}"
   }
 }
