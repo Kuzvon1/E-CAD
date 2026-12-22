@@ -18,3 +18,4 @@ export * from './goldenTerminalCable';
 export * from './goldenArticle';
 export * from './goldenPlc';
 export * from './goldenCabinet';
+export * from './randomProject';

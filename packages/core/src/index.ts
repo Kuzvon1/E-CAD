@@ -28,3 +28,4 @@ export * from './plc/index';
 export * from './cabinet/index';
 // Contract `CheckCabinetPlacement` (preview). The model check of the same name stays internal to core.
 export { checkCabinetPlacement } from './cabinet/check';
+export * from './exchange/index';
