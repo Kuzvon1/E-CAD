@@ -332,7 +332,26 @@
     "createReportTemplate": "Create report template",
     "updateReportTemplate": "Change report template",
     "deleteReportTemplate": "Delete report template",
-    "importPlc": "Import PLC assignment"
+    "importPlc": "Import PLC assignment",
+    "createPlcStation": "Create PLC station",
+    "updatePlcStation": "Edit PLC station",
+    "deletePlcStation": "Delete PLC station",
+    "createPlcModule": "Create PLC module",
+    "updatePlcModule": "Edit PLC module",
+    "deletePlcModule": "Delete PLC module",
+    "addPlcChannels": "Add PLC channels",
+    "updatePlcChannels": "Edit PLC channels",
+    "deletePlcChannels": "Delete PLC channels",
+    "assignPlcAddresses": "Assign PLC addresses",
+    "placePlcSymbol": "Place PLC symbol",
+    "assignPlcSymbol": "Assign PLC symbol",
+    "unassignPlcSymbol": "Remove PLC assignment",
+    "createBusNetwork": "Create network",
+    "updateBusNetwork": "Edit network",
+    "deleteBusNetwork": "Delete network",
+    "addBusNode": "Add bus node",
+    "updateBusNode": "Edit bus node",
+    "removeBusNode": "Remove bus node"
   },
   "pageKinds": {
     "schematic": "Schematic",
@@ -1081,7 +1100,49 @@
     "duplicate": "This entry occurs twice.",
     "ungroupedNotLast": "The group without a station must be last.",
     "ungroupedStation": "Modules without a station have neither a controller nor a description.",
-    "invalidController": "The controller is invalid: a remote station cannot be a controller."
+    "invalidController": "The controller is invalid: a remote station cannot be a controller.",
+    "plc": {
+      "unknownStation": "The station no longer exists.",
+      "unknownModule": "The module no longer exists.",
+      "unknownChannel": "The channel does not (or no longer) belong to this module.",
+      "unknownNetwork": "The network no longer exists.",
+      "unknownNode": "The bus node no longer exists.",
+      "duplicateName": "The name “{{name}}” is already in use.",
+      "selfController": "A station cannot be its own controller.",
+      "controllerDepth": "Remote stations are limited to one level.",
+      "deviceHasOwner": "The device is already a module, terminal strip or cable.",
+      "duplicateChannelName": "The channel name “{{name}}” is already used in this module.",
+      "duplicateTerminal": "The terminal name “{{name}}” is already used in this module.",
+      "duplicateNode": "The device is already part of this network.",
+      "channelInUse": "Channel “{{name}}” is represented; signal type and number of terminals cannot change.",
+      "addressRange": "The address is outside the address range.",
+      "invalidStation": "The station data is invalid.",
+      "invalidModule": "The module data is invalid.",
+      "invalidChannel": "The channel data is invalid.",
+      "invalidNetwork": "The network data is invalid.",
+      "invalidNode": "The bus node data is invalid.",
+      "tooManyStations": "The project has reached the maximum number of stations.",
+      "tooManyModules": "The project has reached the maximum number of modules.",
+      "tooManyChannels": "The module has reached the maximum number of channels.",
+      "tooManyNetworks": "The project has reached the maximum number of networks.",
+      "tooManyNodes": "The network has reached the maximum number of nodes.",
+      "notAChannelSymbol": "This symbol does not represent a PLC channel.",
+      "namesFromChannel": "Connection names of assigned symbols come from the channel.",
+      "slotCountMismatch": "The number of channels does not match the symbol.",
+      "signalTypeMismatch": "The channel's signal type does not match the symbol.",
+      "terminalCountMismatch": "The number of channel terminals does not match the symbol.",
+      "sameChannelTwice": "A symbol cannot represent the same channel twice.",
+      "notEnoughFreeChannels": "The module does not have enough free channels.",
+      "channelOccupied": "The channel is already represented.",
+      "addressMissing": "The channel has no address yet.",
+      "addressConflict": "The address is used twice.",
+      "address": {
+        "syntax": "The address cannot be read (e.g. I0.0, IW64, %IX0.0).",
+        "bitRange": "The bit must be between 0 and 7.",
+        "byteRange": "The byte address is outside the address range.",
+        "kindMismatch": "The address does not match the channel's signal type."
+      }
+    }
   },
   "functions": {
     "earth": "Earth",
@@ -1218,7 +1279,9 @@
       "strip": "Terminal strip",
       "terminal": "Terminal",
       "cable": "Cable",
-      "article": "Articles"
+      "article": "Articles",
+      "plcModule": "PLC module",
+      "plcChannel": "PLC channel"
     },
     "field": {
       "object": {
@@ -1354,6 +1417,22 @@
         "quantity": "Quantity",
         "resolved": "Calculated quantity",
         "variant": "Variant"
+      },
+      "plcModule": {
+        "station": "Station",
+        "rack": "Rack",
+        "slot": "Slot",
+        "typeLabel": "Type"
+      },
+      "plcChannel": {
+        "list": "Channels",
+        "module": "Module",
+        "name": "Channel",
+        "signalType": "Signal type",
+        "address": "Address",
+        "tagName": "Tag name",
+        "comment": "Comment",
+        "signal": "Rated signal"
       }
     },
     "option": {
@@ -1440,6 +1519,12 @@
         "terminalType": "from terminal type",
         "cableType": "from cable type",
         "accessory": "accessory"
+      },
+      "plcSignalType": {
+        "digitalInput": "Digital input",
+        "digitalOutput": "Digital output",
+        "analogInput": "Analog input",
+        "analogOutput": "Analog output"
       }
     },
     "noStructure": "– none –",

@@ -332,7 +332,26 @@
     "createReportTemplate": "Berichtsvorlage anlegen",
     "updateReportTemplate": "Berichtsvorlage ändern",
     "deleteReportTemplate": "Berichtsvorlage löschen",
-    "importPlc": "SPS-Belegung importieren"
+    "importPlc": "SPS-Belegung importieren",
+    "createPlcStation": "SPS-Station anlegen",
+    "updatePlcStation": "SPS-Station ändern",
+    "deletePlcStation": "SPS-Station löschen",
+    "createPlcModule": "SPS-Baugruppe anlegen",
+    "updatePlcModule": "SPS-Baugruppe ändern",
+    "deletePlcModule": "SPS-Baugruppe löschen",
+    "addPlcChannels": "SPS-Kanäle anlegen",
+    "updatePlcChannels": "SPS-Kanäle ändern",
+    "deletePlcChannels": "SPS-Kanäle löschen",
+    "assignPlcAddresses": "SPS-Adressen vergeben",
+    "placePlcSymbol": "SPS-Symbol platzieren",
+    "assignPlcSymbol": "SPS-Symbol zuordnen",
+    "unassignPlcSymbol": "SPS-Zuordnung lösen",
+    "createBusNetwork": "Netzwerk anlegen",
+    "updateBusNetwork": "Netzwerk ändern",
+    "deleteBusNetwork": "Netzwerk löschen",
+    "addBusNode": "Busteilnehmer hinzufügen",
+    "updateBusNode": "Busteilnehmer ändern",
+    "removeBusNode": "Busteilnehmer entfernen"
   },
   "pageKinds": {
     "schematic": "Schaltplan",
@@ -1081,7 +1100,49 @@
     "duplicate": "Dieser Eintrag kommt doppelt vor.",
     "ungroupedNotLast": "Die Gruppe ohne Station muss zuletzt stehen.",
     "ungroupedStation": "Baugruppen ohne Station haben weder Steuerung noch Beschreibung.",
-    "invalidController": "Die Steuerung ist ungültig: Eine dezentrale Station kann keine Steuerung sein."
+    "invalidController": "Die Steuerung ist ungültig: Eine dezentrale Station kann keine Steuerung sein.",
+    "plc": {
+      "unknownStation": "Die Station gibt es nicht mehr.",
+      "unknownModule": "Die Baugruppe gibt es nicht mehr.",
+      "unknownChannel": "Der Kanal gehört nicht (mehr) zu dieser Baugruppe.",
+      "unknownNetwork": "Das Netzwerk gibt es nicht mehr.",
+      "unknownNode": "Den Busteilnehmer gibt es nicht mehr.",
+      "duplicateName": "Der Name „{{name}}“ ist bereits vergeben.",
+      "selfController": "Eine Station kann nicht ihre eigene Steuerung sein.",
+      "controllerDepth": "Dezentrale Stationen gibt es nur in einer Stufe.",
+      "deviceHasOwner": "Das Betriebsmittel ist bereits Baugruppe, Klemmenleiste oder Kabel.",
+      "duplicateChannelName": "Die Kanalbezeichnung „{{name}}“ ist in dieser Baugruppe bereits vergeben.",
+      "duplicateTerminal": "Die Anschlussbezeichnung „{{name}}“ ist in dieser Baugruppe bereits vergeben.",
+      "duplicateNode": "Das Betriebsmittel nimmt an diesem Netzwerk bereits teil.",
+      "channelInUse": "Der Kanal „{{name}}“ ist dargestellt; Signalart und Anschlusszahl sind nicht änderbar.",
+      "addressRange": "Die Adresse liegt außerhalb des Adressraums.",
+      "invalidStation": "Die Angaben der Station sind ungültig.",
+      "invalidModule": "Die Angaben der Baugruppe sind ungültig.",
+      "invalidChannel": "Die Angaben des Kanals sind ungültig.",
+      "invalidNetwork": "Die Angaben des Netzwerks sind ungültig.",
+      "invalidNode": "Die Angaben des Busteilnehmers sind ungültig.",
+      "tooManyStations": "Das Projekt hat die höchste Anzahl an Stationen erreicht.",
+      "tooManyModules": "Das Projekt hat die höchste Anzahl an Baugruppen erreicht.",
+      "tooManyChannels": "Die Baugruppe hat die höchste Anzahl an Kanälen erreicht.",
+      "tooManyNetworks": "Das Projekt hat die höchste Anzahl an Netzwerken erreicht.",
+      "tooManyNodes": "Das Netzwerk hat die höchste Anzahl an Teilnehmern erreicht.",
+      "notAChannelSymbol": "Dieses Symbol stellt keinen SPS-Kanal dar.",
+      "namesFromChannel": "Die Anschlussnamen zugeordneter Symbole kommen vom Kanal.",
+      "slotCountMismatch": "Die Anzahl der Kanäle passt nicht zum Symbol.",
+      "signalTypeMismatch": "Die Signalart des Kanals passt nicht zum Symbol.",
+      "terminalCountMismatch": "Die Anzahl der Kanalanschlüsse passt nicht zum Symbol.",
+      "sameChannelTwice": "Ein Symbol kann denselben Kanal nicht zweimal darstellen.",
+      "notEnoughFreeChannels": "Die Baugruppe hat nicht genug freie Kanäle.",
+      "channelOccupied": "Der Kanal ist bereits dargestellt.",
+      "addressMissing": "Der Kanal hat noch keine Adresse.",
+      "addressConflict": "Die Adresse ist doppelt vergeben.",
+      "address": {
+        "syntax": "Die Adresse ist nicht lesbar (z. B. E0.0, EW64, %IX0.0).",
+        "bitRange": "Das Bit muss zwischen 0 und 7 liegen.",
+        "byteRange": "Die Byteadresse liegt außerhalb des Adressraums.",
+        "kindMismatch": "Die Adresse passt nicht zur Signalart des Kanals."
+      }
+    }
   },
   "functions": {
     "earth": "Erde",
@@ -1218,7 +1279,9 @@
       "strip": "Klemmenleiste",
       "terminal": "Klemme",
       "cable": "Kabel",
-      "article": "Artikel"
+      "article": "Artikel",
+      "plcModule": "SPS-Baugruppe",
+      "plcChannel": "SPS-Kanal"
     },
     "field": {
       "object": {
@@ -1354,6 +1417,22 @@
         "quantity": "Menge",
         "resolved": "Ausgerechnete Menge",
         "variant": "Variante"
+      },
+      "plcModule": {
+        "station": "Station",
+        "rack": "Rack",
+        "slot": "Steckplatz",
+        "typeLabel": "Bauart"
+      },
+      "plcChannel": {
+        "list": "Kanäle",
+        "module": "Baugruppe",
+        "name": "Kanal",
+        "signalType": "Signalart",
+        "address": "Adresse",
+        "tagName": "Symbolname",
+        "comment": "Kommentar",
+        "signal": "Nennsignal"
       }
     },
     "option": {
@@ -1440,6 +1519,12 @@
         "terminalType": "vom Klemmentyp",
         "cableType": "vom Kabeltyp",
         "accessory": "Zubehör"
+      },
+      "plcSignalType": {
+        "digitalInput": "Digitaleingang",
+        "digitalOutput": "Digitalausgang",
+        "analogInput": "Analogeingang",
+        "analogOutput": "Analogausgang"
       }
     },
     "noStructure": "– keine –",

@@ -11,6 +11,7 @@ import { DeviceLimits } from '../contracts/device';
 import { ConnectionDirections } from '../contracts/symbol';
 import { JunctionStyles, WireNumberSources, WireRoutingModes } from '../contracts/wiring';
 import { StripKinds } from '../contracts/terminals';
+import { PlcSignalTypes } from '../contracts/plc';
 import { parseArticleKey } from './articleGroup';
 
 /** Statische Beschreibung eines Feldschlüssels (unabhängig vom Dokumentzustand). */
@@ -158,6 +159,25 @@ const fixed: Readonly<Record<string, KeySpec>> = {
   'cable.summary': { type: 'text', nullable: false, readOnly: true, targets: DEV },
   'cable.coreCount': { type: 'integer', nullable: false, readOnly: true, targets: DEV },
   'wire.cableCoreId': { type: 'enum', nullable: true, readOnly: false, targets: OBJ },
+  // M7: Kanal des ausgewählten SPS-Symbols, Baugruppe des Betriebsmittels
+  'plcChannel.list': { type: 'multilineText', nullable: false, readOnly: true, targets: OBJ },
+  'plcChannel.module': { type: 'text', nullable: false, readOnly: true, targets: OBJ },
+  'plcChannel.name': { type: 'text', nullable: false, readOnly: true, targets: OBJ },
+  'plcChannel.signalType': {
+    type: 'enum',
+    nullable: false,
+    readOnly: true,
+    values: PlcSignalTypes,
+    targets: OBJ,
+  },
+  'plcChannel.address': { type: 'text', nullable: false, readOnly: false, targets: OBJ },
+  'plcChannel.tagName': { type: 'text', nullable: false, readOnly: false, targets: OBJ },
+  'plcChannel.comment': { type: 'text', nullable: false, readOnly: false, targets: OBJ },
+  'plcChannel.signal': { type: 'text', nullable: false, readOnly: false, targets: OBJ },
+  'plcModule.station': { type: 'enum', nullable: true, readOnly: false, targets: DEV },
+  'plcModule.rack': { type: 'integer', nullable: false, readOnly: false, targets: DEV },
+  'plcModule.slot': { type: 'integer', nullable: false, readOnly: false, targets: DEV },
+  'plcModule.typeLabel': { type: 'text', nullable: false, readOnly: false, targets: DEV },
   'cableDefinition.labelVisible': {
     type: 'boolean',
     nullable: false,

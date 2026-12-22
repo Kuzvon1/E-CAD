@@ -116,6 +116,11 @@ describe('validatePlcExchange', () => {
       'outOfRange',
     ],
     ['Byte', withChannel({ address: { byte: 65_536, bit: 0 } }), 'outOfRange'],
+    [
+      'Analogwort auf dem letzten Byte',
+      withChannel({ signalType: 'analogInput', address: { byte: 65_535, bit: null } }),
+      'outOfRange',
+    ],
     ['Symbolname mit Leerzeichen', withChannel({ tagName: 'a b' }), 'invalidText'],
     ['Kommentar mehrzeilig', withChannel({ comment: 'a\nb' }), 'invalidText'],
     ['Kommentar zu lang', withChannel({ comment: 'x'.repeat(201) }), 'tooLong'],
@@ -145,6 +150,13 @@ describe('validatePlcExchange', () => {
       expect(result.error.code).toBe('VALIDATION_FAILED');
       expect(result.error.params?.['reason']).toBe(reason);
     }
+  });
+
+  it.each([
+    ['digitalInput', { byte: 65_535, bit: 7 }],
+    ['analogInput', { byte: 65_534, bit: null }],
+  ])('nimmt die letzte Adresse an (%s)', (signalType, address) => {
+    expect(validatePlcExchange(withChannel({ signalType, address })).ok).toBe(true);
   });
 });
 

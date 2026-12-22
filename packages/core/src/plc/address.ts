@@ -52,7 +52,8 @@ export const parsePlcAddress: ParsePlcAddress = (text): EcadResult<ParsedPlcAddr
   // Bitadressen brauchen das Bit, Wortadressen haben keines.
   if (word === (bitText !== undefined)) return failure('syntax');
   const byte = Number(byteText);
-  if (byte > PlcLimits.maxByteAddress) return failure('byteRange');
+  // Ein Wort belegt zwei Bytes
+  if (byte > PlcLimits.maxByteAddress - (word ? 1 : 0)) return failure('byteRange');
   const bit = bitText === undefined ? null : Number(bitText);
   if (bit !== null && bit > 7) return failure('bitRange');
   return ok({

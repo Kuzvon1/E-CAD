@@ -31,7 +31,7 @@ import { failResult } from './helpers';
  */
 
 /** Fehlerschlüssel der Leisten-/Kabelbefehle (i18n `commandErrors.terminals.*` bzw. `commandErrors.cables.*`). */
-export type CommandErrorKey = `commandErrors.${'terminals' | 'cables'}.${string}`;
+export type CommandErrorKey = `commandErrors.${'terminals' | 'cables' | 'plc'}.${string}`;
 
 /**
  * Fehler `INVALID_DOCUMENT_CHANGE` mit `params.reason` = Schlüssel ohne `commandErrors.` (z. B.
@@ -235,7 +235,11 @@ export function ownerFreeDevice(
 ): EcadResult<Device> {
   const d = b.device(deviceId);
   if (d === undefined) return failResult('unknownDevice', { id: deviceId });
-  if (b.stripOfDevice(deviceId) !== undefined || b.cableOfDevice(deviceId) !== undefined) {
+  if (
+    b.stripOfDevice(deviceId) !== undefined ||
+    b.cableOfDevice(deviceId) !== undefined ||
+    b.moduleOfDevice(deviceId) !== undefined
+  ) {
     return reject(`commandErrors.${area}.deviceHasOwner`, { id: deviceId });
   }
   return ok(d);
@@ -447,14 +451,15 @@ export function placeCreatedEntries(
 }
 
 /**
- * Löscht ein Betriebsmittel, wenn es keine Darstellung, keine Leiste und kein Kabel mehr hat (nach
- * Umhängen der letzten Darstellung auf eine Leiste).
+ * Löscht ein Betriebsmittel, wenn es keine Darstellung, keine Leiste, kein Kabel, keine SPS-Baugruppe und
+ * keine Busteilnahme mehr hat (nach Umhängen der letzten Darstellung).
  */
 export function dropOrphanDevice(b: ChangeBuilder, deviceId: EntityId | null): void {
   if (deviceId === null || b.device(deviceId) === undefined) return;
   if (b.instancesOfDevice(deviceId).length > 0) return;
   if (b.stripOfDevice(deviceId) !== undefined || b.cableOfDevice(deviceId) !== undefined) return;
   if (b.cableDefinitionsOfDevice(deviceId).length > 0) return;
+  if (b.moduleOfDevice(deviceId) !== undefined || b.nodesOfDevice(deviceId).length > 0) return;
   b.removeDevice(deviceId);
 }
 

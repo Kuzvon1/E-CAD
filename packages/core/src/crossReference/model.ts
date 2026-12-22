@@ -114,12 +114,14 @@ function resolvePoles(state: DocumentState, o: SymbolInstanceObject): ResolvedCo
 }
 
 /**
- * Leisten- und Kabel-Betriebsmittel haben keine Querverweise (ADR 0028): sonst zeigte jede Klemme auf die
- * erste bzw. alle anderen Klemmen der Leiste.
+ * Leisten-, Kabel- und SPS-Baugruppen-Betriebsmittel haben keine Querverweise (ADR 0028, 0039): sonst zeigte
+ * jede Klemme bzw. jeder Kanal auf die erste bzw. alle anderen der Leiste oder Baugruppe.
  */
 export function isStripOrCableDevice(state: DocumentState, deviceId: EntityId): boolean {
   return (
-    state.getStripByDevice(deviceId) !== undefined || state.getCableByDevice(deviceId) !== undefined
+    state.getStripByDevice(deviceId) !== undefined ||
+    state.getCableByDevice(deviceId) !== undefined ||
+    state.getPlcModuleByDevice(deviceId) !== undefined
   );
 }
 

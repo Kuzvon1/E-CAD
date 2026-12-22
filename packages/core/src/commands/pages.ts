@@ -13,6 +13,7 @@ import { ok } from '../result';
 import { getWireEndPosition } from '../wiring/anchors';
 import { ChangeBuilder } from './builder';
 import { hasPageNumber, lookupPage, nextPageNumber, pageObjectChange, roundDeep } from './helpers';
+import { withoutChannels } from './plcSupport';
 import { assignmentsOnNewEntries, withAssignments, withoutCore } from './stripSupport';
 
 export interface NewPageOptions {
@@ -111,6 +112,7 @@ export function deletePage(pageId: EntityId): Command {
  * M5: Klemmen-/Steckerdarstellungen erhalten NEUE Einträge derselben Leiste mit Vorschlagsnamen (wie
  * Einfügen `renumber`); Aderzuordnungen der Leitungen entfallen auf der Kopie (eine Ader trägt sonst zwei
  * Verbindungen); Kabeldefinitionslinien bleiben weitere Darstellungen desselben Kabels.
+ * M7: SPS-Kanalsymbole verlieren auf der Kopie ihre Kanalzuordnung (wie Einfügen `renumber`).
  */
 export function duplicatePage(pageId: EntityId): Command {
   return {
@@ -148,7 +150,10 @@ export function duplicatePage(pageId: EntityId): Command {
           clone = withoutCore({ ...base, from: remap(base.from), to: remap(base.to) });
         } else if (base.kind === 'symbol') {
           // Kopien einer Hauptdarstellung werden weitere Darstellungen (ein Hauptsymbol je Betriebsmittel)
-          const inst = base.role === 'main' ? { ...base, role: 'secondary' as const } : base;
+          // M7: die Kopie belegt keinen Kanal ein zweites Mal und wird ein loses SPS-Symbol
+          const inst = withoutChannels(
+            base.role === 'main' ? { ...base, role: 'secondary' as const } : base,
+          );
           clone =
             inst.stripAssignments === undefined
               ? inst
