@@ -98,6 +98,8 @@ function rotateObject90(o: PageObject, pivot: Point): PageObject {
       return { ...o, position: p(o.position), direction: ROTATE_CW[o.direction] };
     case 'cableDefinition':
       return { ...o, start: p(o.start), end: p(o.end) };
+    case 'cabinetView':
+      return o; // M8: T4 – Drehen lehnt Ansichten ab
   }
 }
 
@@ -184,6 +186,8 @@ function mirrorObject(o: PageObject, pivot: Point, axis: 'vertical' | 'horizonta
       return { ...o, position: p(o.position), direction: mirrorDirection(o.direction, axis) };
     case 'cableDefinition':
       return { ...o, start: p(o.start), end: p(o.end) };
+    case 'cabinetView':
+      return o; // M8: T4 – Spiegeln lehnt Ansichten ab
   }
 }
 

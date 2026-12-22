@@ -174,6 +174,9 @@ function commandsFor(object: PageObject, ctx: ObjectBuildContext): DrawCommand[]
     case 'cableDefinition':
       // ohne Zustand nicht auflösbar (siehe buildObjectItems, `buildCableDefinitionItem`)
       return [];
+    case 'cabinetView':
+      // M8: T7 – Ansicht zeichnen (layoutCabinetView)
+      return [];
   }
 }
 

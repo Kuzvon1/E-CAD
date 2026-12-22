@@ -378,15 +378,21 @@ describe('Projekt aus Schema v7 mit losen SPS-Symbolen', () => {
     db.exec(`
       DROP TABLE bus_node; DROP TABLE bus_network; DROP TABLE plc_channel;
       DROP TABLE plc_module; DROP TABLE plc_station;
+      DROP TABLE cabinet_placement; DROP TABLE cabinet_duct; DROP TABLE cabinet_rail;
+      DROP INDEX page_object_by_cabinet_surface;
+      ALTER TABLE page_object DROP COLUMN cabinet_surface_id;
+      DROP TABLE cabinet_surface; DROP TABLE cabinet;
+      DELETE FROM layer WHERE builtin_key = 'cabinet';
+      UPDATE project_settings SET data = json_remove(data, '$.cabinet') WHERE id = 1;
       UPDATE project_settings SET data = json_remove(data, '$.plc') WHERE id = 1;
-      DELETE FROM schema_migrations WHERE version = 8;
+      DELETE FROM schema_migrations WHERE version >= 8;
       PRAGMA user_version = 7;
     `);
     db.close();
 
     const opened = must(await store().open(path));
     sessions.push(opened.session);
-    expect(opened.migration).toMatchObject({ fromVersion: 7, toVersion: 8 });
+    expect(opened.migration).toMatchObject({ fromVersion: 7, toVersion: 9 });
     const session = opened.session;
     const before = await stateOfSession(session);
     const plcViews = (s: DocumentState): SymbolInstanceObject[] =>

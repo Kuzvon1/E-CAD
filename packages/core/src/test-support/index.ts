@@ -17,3 +17,4 @@ export * from './goldenCrossReference';
 export * from './goldenTerminalCable';
 export * from './goldenArticle';
 export * from './goldenPlc';
+export * from './goldenCabinet';

@@ -37,6 +37,15 @@ import type { PlcSettings } from './plc';
 import { DefaultPlcSettings } from './plc';
 import type { PlcSnapshotExtension } from './plcModel';
 import type { TitleBlockTemplate } from './titleBlock';
+import type { CabinetSettings, CabinetViewObject } from './cabinet';
+import { DefaultCabinetSettings } from './cabinet';
+import type { CabinetSnapshotExtension } from './cabinetModel';
+import {
+  CabinetBuiltinLayerIds,
+  CabinetBuiltinLayerKeys,
+  CabinetPageKinds,
+  CabinetPageObjectKinds,
+} from './cabinetModel';
 
 /**
  * Dokumentmodell M1: Projektstruktur (IEC 81346), Seiten, Layer, Grafikobjekte.
@@ -167,6 +176,7 @@ export const BuiltinLayerKeys = [
   ...WireModelBuiltinLayerKeys,
   ...CrossReferenceModelBuiltinLayerKeys,
   ...TerminalCableBuiltinLayerKeys,
+  ...CabinetBuiltinLayerKeys,
 ] as const;
 export type BuiltinLayerKey = (typeof BuiltinLayerKeys)[number];
 
@@ -185,6 +195,7 @@ export const BuiltinIds = {
     ...WireModelBuiltinLayerIds,
     ...CrossReferenceModelBuiltinLayerIds,
     ...TerminalCableBuiltinLayerIds,
+    ...CabinetBuiltinLayerIds,
   },
   defaultTitleBlockTemplate: '00000000-0000-4000-8000-000000000201',
 } as const satisfies {
@@ -220,7 +231,7 @@ export const LayerLimits = {
 // ---------------------------------------------------------------------------
 
 /** Seitentypen M1. Spätere Meilensteine ergänzen (z. B. 'report', 'cabinetLayout'), nie umbenennen. */
-export const PageKinds = ['schematic', 'cover', 'overview'] as const;
+export const PageKinds = ['schematic', 'cover', 'overview', ...CabinetPageKinds] as const;
 export type PageKind = (typeof PageKinds)[number];
 
 export const PageLimits = {
@@ -380,7 +391,8 @@ export type PageObject =
   | JunctionObject
   | PotentialConnectorObject
   | ContinuationObject
-  | CableDefinitionObject;
+  | CableDefinitionObject
+  | CabinetViewObject;
 
 export type PageObjectKind = PageObject['kind'];
 
@@ -395,6 +407,7 @@ export const PageObjectKinds = [
   'symbol',
   ...WiringPageObjectKinds,
   ...TerminalCablePageObjectKinds,
+  ...CabinetPageObjectKinds,
 ] as const satisfies readonly PageObjectKind[];
 
 export const PageObjectLimits = {
@@ -433,6 +446,8 @@ export interface ProjectSettings {
   readonly articles: ArticleSettings;
   /** SPS (Adressschreibweise), ab M7 (Migration 8). */
   readonly plc: PlcSettings;
+  /** Schaltschrankaufbau (Ersatzmaße, Abstände, Füllgrad, Längen), ab M8 (Migration 9). */
+  readonly cabinet: CabinetSettings;
 }
 
 /** ID des Einstellungs-Singletons im ChangeSet. */
@@ -452,6 +467,7 @@ export const DefaultProjectSettings: ProjectSettings = {
   reports: DefaultReportSettings,
   articles: DefaultArticleSettings,
   plc: DefaultPlcSettings,
+  cabinet: DefaultCabinetSettings,
 };
 
 /** Rasterweiten, die die UI anbietet (1/100 mm). Andere Werte 10..5000 sind gültig. */
@@ -498,7 +514,8 @@ export interface DocumentSnapshot
     WireModelSnapshotExtension,
     TerminalCableSnapshotExtension,
     ArticleSnapshotExtension,
-    PlcSnapshotExtension {
+    PlcSnapshotExtension,
+    CabinetSnapshotExtension {
   /** Sitzung, aus der der Schnappschuss stammt. */
   readonly sessionId: string;
   /** Revision der Sitzung (zählt angewendete ChangeSets, beginnt bei 0 je Sitzung). */

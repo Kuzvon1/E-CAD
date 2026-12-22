@@ -50,6 +50,7 @@ export function strokeWidthOf(o: PageObject, ctx: GeometryContext): number {
     case 'potentialConnector':
     case 'continuation':
     case 'cableDefinition':
+    case 'cabinetView':
       return 0;
     default:
       return o.stroke.width ?? ctx.layerLineWidth(o.layerId);
@@ -422,6 +423,8 @@ export function objectDistance(o: PageObject, p: Vec2, ctx: GeometryContext): nu
       if (layout === null) return distancePointToSegment(p, o.start, o.end);
       return graphicsDistance(layout, p, ctx);
     }
+    case 'cabinetView':
+      return Math.hypot(p.x - o.position.x, p.y - o.position.y); // M8: T7
   }
 }
 
@@ -470,5 +473,7 @@ export function objectIntersectsBox(o: PageObject, box: Box, ctx: GeometryContex
       if (layout === null) return segmentIntersectsBox(o.start, o.end, box);
       return graphicsIntersectBox(layout, box, ctx);
     }
+    case 'cabinetView':
+      return boxContainsPoint(box, o.position); // M8: T7
   }
 }

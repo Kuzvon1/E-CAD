@@ -54,6 +54,10 @@ exports[`Eigenschaftenfenster (Abnahme 7) > Snapshot je neuer Objektart > contin
               "labelKey": "layers.builtin.cables",
               "value": "00000000-0000-4000-8000-000000000112",
             },
+            {
+              "labelKey": "layers.builtin.cabinet",
+              "value": "00000000-0000-4000-8000-000000000113",
+            },
           ],
           "readOnly": false,
           "type": "layer",
@@ -200,6 +204,10 @@ exports[`Eigenschaftenfenster (Abnahme 7) > Snapshot je neuer Objektart > juncti
               "labelKey": "layers.builtin.cables",
               "value": "00000000-0000-4000-8000-000000000112",
             },
+            {
+              "labelKey": "layers.builtin.cabinet",
+              "value": "00000000-0000-4000-8000-000000000113",
+            },
           ],
           "readOnly": false,
           "type": "layer",
@@ -320,6 +328,10 @@ exports[`Eigenschaftenfenster (Abnahme 7) > Snapshot je neuer Objektart > potent
             {
               "labelKey": "layers.builtin.cables",
               "value": "00000000-0000-4000-8000-000000000112",
+            },
+            {
+              "labelKey": "layers.builtin.cabinet",
+              "value": "00000000-0000-4000-8000-000000000113",
             },
           ],
           "readOnly": false,
@@ -479,6 +491,10 @@ exports[`Eigenschaftenfenster (Abnahme 7) > Snapshot je neuer Objektart > wire 1
             {
               "labelKey": "layers.builtin.cables",
               "value": "00000000-0000-4000-8000-000000000112",
+            },
+            {
+              "labelKey": "layers.builtin.cabinet",
+              "value": "00000000-0000-4000-8000-000000000113",
             },
           ],
           "readOnly": false,

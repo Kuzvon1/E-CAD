@@ -11,6 +11,7 @@ import { asRec, bool, checkKeys, int, oneOf } from './primitives';
 import { normalizeArticleSettings } from './articleValidate';
 import { normalizeReportSettings, normalizeTerminalSettings } from './terminalCableValidate';
 import { normalizePlcSettings } from './plcValidate';
+import { normalizeCabinetSettings } from './cabinetValidate';
 
 /**
  * `ProjectSettings.crossReferences` (ab Migration 5, ADR 0026).
@@ -130,7 +131,7 @@ export function normalizeCrossReferenceSettings(
 
 /**
  * Ladetolerante Normalisierung der gelesenen Projekteinstellungen: die Gruppen `crossReferences` (M4),
- * `terminals` und `reports` (M5, ADR 0031), `articles` (M6, ADR 0038) sowie `plc` (M7, ADR 0044) werden ergänzt bzw. bereinigt, alles andere bleibt
+ * `terminals` und `reports` (M5, ADR 0031), `articles` (M6, ADR 0038) `plc` (M7, ADR 0044) sowie `cabinet` (M8, ADR 0050, je Feld) werden ergänzt bzw. bereinigt, alles andere bleibt
  * unverändert (und wird danach streng geprüft). Kein Objekt → unverändert zurück (die strenge Prüfung
  * meldet den Fehler).
  */
@@ -141,7 +142,15 @@ export function normalizeLoadedSettings(raw: unknown): NormalizedSettings<Projec
   const r = normalizeReportSettings(raw['reports'], 'settings.reports');
   const a = normalizeArticleSettings(raw['articles'], 'settings.articles');
   const p = normalizePlcSettings(raw['plc'], 'settings.plc');
-  const warnings = [...x.warnings, ...t.warnings, ...r.warnings, ...a.warnings, ...p.warnings];
+  const c = normalizeCabinetSettings(raw['cabinet'], 'settings.cabinet');
+  const warnings = [
+    ...x.warnings,
+    ...t.warnings,
+    ...r.warnings,
+    ...a.warnings,
+    ...p.warnings,
+    ...c.warnings,
+  ];
   if (warnings.length === 0) return { value: raw as unknown as ProjectSettings, warnings: [] };
   return {
     value: {
@@ -154,6 +163,7 @@ export function normalizeLoadedSettings(raw: unknown): NormalizedSettings<Projec
       articles:
         a.warnings.length === 0 ? (raw['articles'] as ProjectSettings['articles']) : a.value,
       plc: p.warnings.length === 0 ? (raw['plc'] as ProjectSettings['plc']) : p.value,
+      cabinet: c.warnings.length === 0 ? (raw['cabinet'] as ProjectSettings['cabinet']) : c.value,
     },
     warnings,
   };

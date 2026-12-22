@@ -22,3 +22,6 @@ export * from './articleValidate';
 export * from './plcIndex';
 export * from './plcReferences';
 export * from './plcValidate';
+export * from './cabinetIndex';
+export * from './cabinetReferences';
+export * from './cabinetValidate';

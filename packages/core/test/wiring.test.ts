@@ -502,6 +502,11 @@ function snapshotParts(state: DocumentState): Omit<DocumentSnapshot, 'sessionId'
     plcChannels: [...state.plcChannels.values()],
     busNetworks: [...state.busNetworks.values()],
     busNodes: [...state.busNodes.values()],
+    cabinets: [...state.cabinets.values()],
+    cabinetSurfaces: [...state.cabinetSurfaces.values()],
+    cabinetRails: [...state.cabinetRails.values()],
+    cabinetDucts: [...state.cabinetDucts.values()],
+    cabinetPlacements: [...state.cabinetPlacements.values()],
   };
 }
 

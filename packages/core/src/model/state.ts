@@ -40,6 +40,14 @@ import { buildArticleIndex, ownerKey, type ArticleIndex } from './articleIndex';
 import type { BusNetwork, BusNode, PlcChannel, PlcModule, PlcStation } from '../contracts/plc';
 import type { PlcChannelUsage } from '../contracts/plcModel';
 import { buildPlcIndex, stationKey, type PlcIndex } from './plcIndex';
+import type {
+  Cabinet,
+  CabinetDuct,
+  CabinetPlacement,
+  CabinetRail,
+  CabinetSurface,
+} from '../contracts/cabinet';
+import { buildCabinetIndex, locationKey, type CabinetIndex } from './cabinetIndex';
 
 /** Reihenfolge der Seitenobjekte: Layer.sortOrder, dann z, dann id (Zeichenreihenfolge). */
 export type PageIndex = ReadonlyMap<EntityId, readonly EntityId[]>;
@@ -75,6 +83,11 @@ export interface StateParts {
   readonly plcChannels: ReadonlyMap<EntityId, PlcChannel>;
   readonly busNetworks: ReadonlyMap<EntityId, BusNetwork>;
   readonly busNodes: ReadonlyMap<EntityId, BusNode>;
+  readonly cabinets: ReadonlyMap<EntityId, Cabinet>;
+  readonly cabinetSurfaces: ReadonlyMap<EntityId, CabinetSurface>;
+  readonly cabinetRails: ReadonlyMap<EntityId, CabinetRail>;
+  readonly cabinetDucts: ReadonlyMap<EntityId, CabinetDuct>;
+  readonly cabinetPlacements: ReadonlyMap<EntityId, CabinetPlacement>;
 }
 
 /**
@@ -102,6 +115,7 @@ const wiringByState = new WeakMap<DocumentState, WiringIndex>();
 const terminalByState = new WeakMap<DocumentState, TerminalCableIndex>();
 const articleByState = new WeakMap<DocumentState, ArticleIndex>();
 const plcByState = new WeakMap<DocumentState, PlcIndex>();
+const cabinetByState = new WeakMap<DocumentState, CabinetIndex>();
 
 function pageRanks(state: DocumentState): ReadonlyMap<EntityId, number> {
   let ranks = rankByState.get(state);
@@ -121,6 +135,7 @@ export function makeState(
   terminal: TerminalCableIndex,
   article: ArticleIndex,
   plc: PlcIndex,
+  cabinet: CabinetIndex,
 ): DocumentState {
   const sortedDeviceObjects = new Map<EntityId, readonly EntityId[]>();
   const sortedByPage = new Map<string, readonly EntityId[]>();
@@ -284,6 +299,32 @@ export function makeState(
       const id = plc.networkByName.get(name);
       return id === undefined ? undefined : parts.busNetworks.get(id);
     },
+    getCabinetByLocation(locationNodeId: EntityId | null): Cabinet | undefined {
+      const id = cabinet.cabinetByLocation.get(locationKey(locationNodeId));
+      return id === undefined ? undefined : parts.cabinets.get(id);
+    },
+    getCabinetSurfaceIds(cabinetId: EntityId): readonly EntityId[] {
+      return cabinet.surfacesByCabinet.get(cabinetId) ?? EMPTY_IDS;
+    },
+    getCabinetRailIds(surfaceId: EntityId): readonly EntityId[] {
+      return cabinet.railsBySurface.get(surfaceId) ?? EMPTY_IDS;
+    },
+    getCabinetDuctIds(surfaceId: EntityId): readonly EntityId[] {
+      return cabinet.ductsBySurface.get(surfaceId) ?? EMPTY_IDS;
+    },
+    getRailPlacementIds(railId: EntityId): readonly EntityId[] {
+      return cabinet.placementsByRail.get(railId) ?? EMPTY_IDS;
+    },
+    getSurfacePlacementIds(surfaceId: EntityId): readonly EntityId[] {
+      return cabinet.placementsBySurface.get(surfaceId) ?? EMPTY_IDS;
+    },
+    getPlacementByDevice(deviceId: EntityId): CabinetPlacement | undefined {
+      const id = cabinet.placementByDevice.get(deviceId);
+      return id === undefined ? undefined : parts.cabinetPlacements.get(id);
+    },
+    getCabinetViewIds(surfaceId: EntityId): readonly EntityId[] {
+      return byPage(`v\u0000${surfaceId}`, cabinet.viewsBySurface.get(surfaceId));
+    },
   };
   indexByState.set(state, index);
   modelByState.set(state, model);
@@ -291,6 +332,7 @@ export function makeState(
   terminalByState.set(state, terminal);
   articleByState.set(state, article);
   plcByState.set(state, plc);
+  cabinetByState.set(state, cabinet);
   return state;
 }
 
@@ -336,6 +378,15 @@ export function getPlcIndex(state: DocumentState): PlcIndex {
   if (known !== undefined) return known;
   const built = buildPlcIndex(state);
   plcByState.set(state, built);
+  return built;
+}
+
+/** Schrankindex eines Zustands; für fremde `DocumentState`-Implementierungen neu aufgebaut. */
+export function getCabinetIndex(state: DocumentState): CabinetIndex {
+  const known = cabinetByState.get(state);
+  if (known !== undefined) return known;
+  const built = buildCabinetIndex(state);
+  cabinetByState.set(state, built);
   return built;
 }
 
@@ -532,6 +583,11 @@ export function createDocumentState(snapshot: DocumentSnapshot): EcadResult<Docu
     plcChannels: toMap(snapshot.plcChannels, (c) => c.id),
     busNetworks: toMap(snapshot.busNetworks, (n) => n.id),
     busNodes: toMap(snapshot.busNodes, (n) => n.id),
+    cabinets: toMap(snapshot.cabinets, (c) => c.id),
+    cabinetSurfaces: toMap(snapshot.cabinetSurfaces, (s) => s.id),
+    cabinetRails: toMap(snapshot.cabinetRails, (x) => x.id),
+    cabinetDucts: toMap(snapshot.cabinetDucts, (d) => d.id),
+    cabinetPlacements: toMap(snapshot.cabinetPlacements, (p) => p.id),
   };
   const counts: [number, number][] = [
     [snapshot.properties.length, maps.properties.size],
@@ -559,6 +615,11 @@ export function createDocumentState(snapshot: DocumentSnapshot): EcadResult<Docu
     [snapshot.plcChannels.length, maps.plcChannels.size],
     [snapshot.busNetworks.length, maps.busNetworks.size],
     [snapshot.busNodes.length, maps.busNodes.size],
+    [snapshot.cabinets.length, maps.cabinets.size],
+    [snapshot.cabinetSurfaces.length, maps.cabinetSurfaces.size],
+    [snapshot.cabinetRails.length, maps.cabinetRails.size],
+    [snapshot.cabinetDucts.length, maps.cabinetDucts.size],
+    [snapshot.cabinetPlacements.length, maps.cabinetPlacements.size],
   ];
   if (counts.some(([a, b]) => a !== b)) {
     return err(
@@ -573,7 +634,15 @@ export function createDocumentState(snapshot: DocumentSnapshot): EcadResult<Docu
   const terminalIndex = buildTerminalCableIndex(maps);
   const articleIndex = buildArticleIndex(maps);
   const plcIndex = buildPlcIndex(maps);
-  const checked = checkSnapshotIntegrity(parts, snapshot, terminalIndex, articleIndex, plcIndex);
+  const cabinetIndex = buildCabinetIndex(maps);
+  const checked = checkSnapshotIntegrity(
+    parts,
+    snapshot,
+    terminalIndex,
+    articleIndex,
+    plcIndex,
+    cabinetIndex,
+  );
   if (!checked.ok) return checked;
   return ok(
     makeState(
@@ -584,6 +653,7 @@ export function createDocumentState(snapshot: DocumentSnapshot): EcadResult<Docu
       terminalIndex,
       articleIndex,
       plcIndex,
+      cabinetIndex,
     ),
   );
 }
@@ -627,5 +697,10 @@ export function toDocumentSnapshot(
     plcChannels: sortedBy(state.plcChannels),
     busNetworks: sortedBy(state.busNetworks),
     busNodes: sortedBy(state.busNodes),
+    cabinets: sortedBy(state.cabinets),
+    cabinetSurfaces: sortedBy(state.cabinetSurfaces),
+    cabinetRails: sortedBy(state.cabinetRails),
+    cabinetDucts: sortedBy(state.cabinetDucts),
+    cabinetPlacements: sortedBy(state.cabinetPlacements),
   };
 }

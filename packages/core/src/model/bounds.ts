@@ -34,6 +34,12 @@ export interface BoundsOptions {
   /** Aufgelöste Lage einer Kabeldefinitionslinie (`layoutCableDefinition`); fehlt sie, zählt die Strecke. */
   readonly resolveCableDefinitionLayout?:
     ((object: CableDefinitionObject) => CableDefinitionLayout | null) | undefined;
+  /**
+   * Wirkliche Maße der Montagefläche einer Ansicht (M8). Fehlt sie oder ist die Fläche unbekannt, zählt der
+   * Einfügepunkt.
+   */
+  readonly resolveCabinetSurface?:
+    ((surfaceId: EntityId) => { readonly width: Coord; readonly height: Coord } | null) | undefined;
 }
 
 function pointBox(p: Vec2): Box {
@@ -60,6 +66,17 @@ export function getObjectBounds(
   options?: BoundsOptions,
 ): Box {
   switch (object.kind) {
+    case 'cabinetView': {
+      // M8: T7 – ersetzt durch die Hülle aus layoutCabinetView (hier nur das Rechteck der Fläche)
+      const surface = options?.resolveCabinetSurface?.(object.surfaceId) ?? null;
+      if (surface === null) return pointBox(object.position);
+      return {
+        minX: object.position.x,
+        minY: object.position.y,
+        maxX: object.position.x + Math.round(surface.width / object.scale),
+        maxY: object.position.y + Math.round(surface.height / object.scale),
+      };
+    }
     case 'line':
       return boxExpand(
         must(boxFromPoints([object.start, object.end])),

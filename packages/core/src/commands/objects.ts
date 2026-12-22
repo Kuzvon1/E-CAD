@@ -45,6 +45,7 @@ const drawLabel: Readonly<Record<PageObjectKind, string>> = {
   potentialConnector: 'commands.placePotentialConnector',
   continuation: 'commands.placeContinuation',
   cableDefinition: 'commands.placeCableDefinition',
+  cabinetView: 'commands.placeCabinetView',
 };
 
 function defaultLayer(kind: PageObjectKind): EntityId {
@@ -56,6 +57,7 @@ function defaultLayer(kind: PageObjectKind): EntityId {
     return BuiltinIds.layers.connectors;
   }
   if (kind === 'cableDefinition') return BuiltinIds.layers.cables;
+  if (kind === 'cabinetView') return BuiltinIds.layers.cabinet;
   return BuiltinIds.layers.graphics;
 }
 
@@ -185,6 +187,7 @@ export function translatePageObject(o: PageObject, dx: number, dy: number): Page
     case 'junction':
     case 'potentialConnector':
     case 'continuation':
+    case 'cabinetView':
       return { ...o, position: mv(o.position) };
     case 'wire':
       // Verankerte Enden folgen ihrem Ziel; die Anschlusssegmente führt `reconcileWires` nach.
