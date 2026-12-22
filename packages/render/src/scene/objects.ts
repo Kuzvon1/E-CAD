@@ -1,5 +1,6 @@
 import type {
   Box,
+  CabinetViewObject,
   DisplayItem,
   DocumentState,
   DrawCommand,
@@ -10,7 +11,8 @@ import type {
   SymbolLayoutResolver,
   TextMetricsProvider,
 } from '@ecad/core';
-import { computeDimensionGeometry, getObjectBounds } from '@ecad/core';
+import { computeDimensionGeometry, getObjectBounds, layoutCabinetView } from '@ecad/core';
+import { cabinetViewCommands } from '../cabinet/view';
 import { r } from './round';
 import { resolveStroke, resolveTextColor } from './style';
 import { buildCableDefinitionItem } from './cableDefinition';
@@ -175,9 +177,30 @@ function commandsFor(object: PageObject, ctx: ObjectBuildContext): DrawCommand[]
       // ohne Zustand nicht auflösbar (siehe buildObjectItems, `buildCableDefinitionItem`)
       return [];
     case 'cabinetView':
-      // M8: T7 – Ansicht zeichnen (layoutCabinetView)
+      // ohne Zustand nicht auflösbar (siehe buildObjectItems)
       return [];
   }
+}
+
+function buildCabinetViewItem(
+  object: CabinetViewObject,
+  ctx: ObjectBuildContext & { readonly state: DocumentState },
+): DisplayItem {
+  const layout = layoutCabinetView(ctx.state, object, {
+    metrics: ctx.metrics,
+    language: ctx.language,
+  });
+  return {
+    source: { type: 'object', objectId: object.id },
+    layerId: object.layerId,
+    bounds: integerBox(
+      getObjectBounds(object, ctx.metrics, {
+        resolveLineWidth: (layerId) => ctx.layers.get(layerId)?.lineWidth ?? 0,
+        resolveCabinetView: () => layout,
+      }),
+    ),
+    commands: cabinetViewCommands(layout, ctx.layers.get(object.layerId), ctx.metrics),
+  };
 }
 
 /**
@@ -200,6 +223,8 @@ export function buildObjectItems(object: PageObject, ctx: ObjectBuildContext): D
         return [buildConnectorItem(object, wc)];
       case 'cableDefinition':
         return [buildCableDefinitionItem(object, wc)];
+      case 'cabinetView':
+        return [buildCabinetViewItem(object, wc)];
       default:
         break;
     }
