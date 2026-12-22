@@ -8,6 +8,8 @@ import { WireDraft, reconcileWires } from './wireSupport';
 import { canonicalEquals } from '../model/canonical';
 import { resolveStripSlots } from '../rules/stripRules';
 import { withoutAssignments } from './stripSupport';
+import { resolvePlcSlots } from '../plc/slots';
+import { withoutChannels } from './plcSupport';
 
 /**
  * Entfernt Überschreibungen für Anschluss-IDs und Textplatzhalter, die die Definition nicht mehr kennt
@@ -44,6 +46,12 @@ function cleanOverrides(
   ) {
     for (const inst of b.instancesOfSymbol(symbolId)) {
       if (inst.stripAssignments !== undefined) b.putObject(withoutAssignments(inst));
+    }
+  }
+  // Kanalzuordnung (M7): ebenso
+  if (previous !== undefined && !canonicalEquals(resolvePlcSlots(previous), resolvePlcSlots(def))) {
+    for (const inst of b.instancesOfSymbol(symbolId)) {
+      if (inst.channelAssignments !== undefined) b.putObject(withoutChannels(inst));
     }
   }
 }

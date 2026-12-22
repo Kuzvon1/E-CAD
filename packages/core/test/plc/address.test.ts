@@ -7,7 +7,8 @@ const cases: readonly (readonly [PlcSignalType, number, number | null, string, s
     ['digitalInput', 0, 0, 'E0.0', 'I0.0', '%IX0.0'],
     ['digitalOutput', 0, 7, 'A0.7', 'Q0.7', '%QX0.7'],
     ['analogInput', 64, null, 'EW64', 'IW64', '%IW64'],
-    ['analogOutput', 65_535, null, 'AW65535', 'QW65535', '%QW65535'],
+    ['analogOutput', 65_534, null, 'AW65534', 'QW65534', '%QW65534'],
+    ['digitalOutput', 65_535, 7, 'A65535.7', 'Q65535.7', '%QX65535.7'],
   ];
 
 describe('formatPlcAddress / parsePlcAddress', () => {
@@ -41,6 +42,8 @@ describe('formatPlcAddress / parsePlcAddress', () => {
     ['E0.8', 'bitRange'],
     ['%QX1.10', 'bitRange'],
     ['EW70000', 'byteRange'],
+    // ein Wort belegt zwei Bytes
+    ['EW65535', 'byteRange'],
     ['A65536.0', 'byteRange'],
     ['X1', 'syntax'],
     ['', 'syntax'],

@@ -14,6 +14,8 @@ interface Entry {
   readonly page: unknown;
   readonly settings: unknown;
   readonly nodes: unknown;
+  /** Zugeordnete SPS-Kanäle (ihre Texte stehen am Symbol, auch wenn die Instanz gleich bleibt). */
+  readonly channels: readonly unknown[];
   readonly layout: SymbolInstanceLayout;
 }
 
@@ -41,13 +43,17 @@ export function createSymbolLayoutResolver(
     const page = state.pages.get(instance.pageId);
     const settings = state.settings;
     const nodes = state.structureNodes;
+    const channels = Object.values(instance.channelAssignments ?? {}).map((r) =>
+      state.plcChannels.get(r.channelId),
+    );
     const hit = cache.get(instance);
     if (
       hit?.symbol === symbol &&
       hit.device === device &&
       hit.page === page &&
       hit.settings === settings &&
-      hit.nodes === nodes
+      hit.nodes === nodes &&
+      hit.channels.every((c, i) => c === channels[i])
     ) {
       return hit.layout;
     }
@@ -57,7 +63,7 @@ export function createSymbolLayoutResolver(
     }
     const values = resolveSymbolTextValues(state, instance, formatter, page);
     const layout = layoutSymbolInstance(instance, symbol, values, metrics);
-    cache.set(instance, { symbol, device, page, settings, nodes, layout });
+    cache.set(instance, { symbol, device, page, settings, nodes, channels, layout });
     return layout;
   };
 }

@@ -23,6 +23,7 @@ import {
   isMainFunction,
 } from './deviceSupport';
 import { failResult, isKeptPlacementKey, roundDeep } from './helpers';
+import { removeModuleContents, withoutChannels } from './plcSupport';
 import { removeCableContents, removeStripContents, withoutAssignments } from './stripSupport';
 
 function lockedLayer(b: ChangeBuilder, layerId: EntityId): boolean {
@@ -177,7 +178,9 @@ export function deleteDevices(deviceIds: readonly EntityId[]): Command {
       const b = new ChangeBuilder(state);
       for (const id of new Set(deviceIds)) {
         if (b.device(id) === undefined) return failResult('unknownDevice', { id });
-        // Kaskade M5: Leiste bzw. Kabel des Betriebsmittels mit allem löschen, Zuordnungen lösen
+        // Kaskade M5/M7: Leiste, Kabel bzw. SPS-Baugruppe mit allem löschen, Zuordnungen lösen
+        const module = b.moduleOfDevice(id);
+        if (module !== undefined) removeModuleContents(b, module);
         const strip = b.stripOfDevice(id);
         if (strip !== undefined) removeStripContents(b, strip);
         const cable = b.cableOfDevice(id);
@@ -225,7 +228,9 @@ export function assignDevice(
           if (k === null || FunctionDefinitions[k].requiresDevice) {
             return failResult('deviceRequired', { id: i.id });
           }
-          b.putObject(withoutAssignments({ ...i, deviceId: null, role: 'secondary' }));
+          b.putObject(
+            withoutChannels(withoutAssignments({ ...i, deviceId: null, role: 'secondary' })),
+          );
         }
         return ok(b.build());
       }
@@ -268,8 +273,8 @@ export function assignDevice(
         const wantsMain = i.role === 'main' || isMainFunction(instanceFunction(b, i));
         const role: DeviceRole = wantsMain && !hasMain ? 'main' : 'secondary';
         if (role === 'main') hasMain = true;
-        // Leistenzuordnung gilt nur für das Betriebsmittel der Leiste (M5)
-        b.putObject(withoutAssignments({ ...i, deviceId: targetId, role }));
+        // Leisten- und Kanalzuordnung gelten nur für das Betriebsmittel der Leiste bzw. Baugruppe
+        b.putObject(withoutChannels(withoutAssignments({ ...i, deviceId: targetId, role })));
       }
       return ok(b.build());
     },
@@ -286,6 +291,7 @@ export function setMainSymbol(objectId: EntityId): Command {
       if (i === undefined) return failResult('unknownObject', { id: objectId });
       if (i.deviceId === null) return failResult('noDevice', { id: objectId });
       if (lockedLayer(b, i.layerId)) return failResult('layerLocked', { id: objectId });
+      if (i.channelAssignments !== undefined) return failResult('roleNotAllowed', { id: objectId });
       demoteOtherMains(b, i.deviceId, i.id);
       b.putObject({ ...i, role: 'main' });
       return ok(b.build());
@@ -320,7 +326,16 @@ export function updateSymbolInstance(objectId: EntityId, patch: SymbolInstancePa
         if (l === undefined) return failResult('unknownLayer', { id: patch.layerId });
         if (l.locked) return failResult('layerLocked', { id: patch.layerId });
       }
+      const assigned = i.channelAssignments;
+      if (assigned !== undefined && patch.connectionNames !== undefined) {
+        // Anschlussnamen kommen vom Kanal (ADR 0039)
+        const names = patch.connectionNames;
+        if (Object.keys(assigned).some((k) => names[k] !== i.connectionNames[k])) {
+          return failResult('plc.namesFromChannel', { id: objectId });
+        }
+      }
       if (patch.role === 'main') {
+        if (assigned !== undefined) return failResult('roleNotAllowed', { id: objectId });
         if (i.deviceId === null) return failResult('noDevice', { id: objectId });
         demoteOtherMains(b, i.deviceId, i.id);
       }

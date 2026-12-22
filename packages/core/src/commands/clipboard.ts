@@ -21,6 +21,7 @@ import { ArticleLimits } from '../contracts/articles';
 import { autoProductCode, findDesignationConflict } from './deviceSupport';
 import { failResult, isKeptPlacementKey, roundDeep } from './helpers';
 import { translatePageObject } from './objects';
+import { channelAssignmentsValid, withoutChannels } from './plcSupport';
 import { WireDraft, reconcileWires } from './wireSupport';
 import type { Cable, CableCore, CableDefinitionObject, CableType } from '../contracts/cables';
 import type {
@@ -667,6 +668,11 @@ function planPaste(
         inst.stripAssignments === undefined
           ? inst
           : withAssignments(inst, owners.value.mapAssignments(inst, inst.stripAssignments));
+      // M7 (ADR 0039): Kanalzuordnung bleibt nur im selben Projekt mit `keep`, sonst ist das Symbol lose
+      if (moved.channelAssignments !== undefined) {
+        const keep = plan.mode === 'keep' && plan.sameProject && channelAssignmentsValid(b, moved);
+        if (!keep) moved = withoutChannels(moved);
+      }
     }
     b.putObject(
       roundDeep({

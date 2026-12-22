@@ -63,7 +63,9 @@ function checkAddress(v: unknown, signalType: PlcSignalType, field: string): voi
   if (v === null) return;
   const r = asRec(v, field);
   checkKeys(r, ['byte', 'bit'], field);
-  int(r['byte'], `${field}.byte`, 0, PlcLimits.maxByteAddress);
+  // Ein Analogwort belegt zwei Bytes
+  const word = PlcSignalTypeInfo[signalType].bits === 16;
+  int(r['byte'], `${field}.byte`, 0, PlcLimits.maxByteAddress - (word ? 1 : 0));
   if (PlcSignalTypeInfo[signalType].bits === 1) {
     if (r['bit'] === null) fail('bitRequired', `${field}.bit`);
     int(r['bit'], `${field}.bit`, 0, 7);

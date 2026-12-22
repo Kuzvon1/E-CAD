@@ -30,6 +30,9 @@ import { CrossReferencePlacementKeys } from '../contracts/crossReference';
 import { applyCableLength, applyCableTypeInDraft } from '../commands/cables';
 import { reject, withoutCore } from '../commands/stripSupport';
 import { applyEntryPatch } from '../commands/terminals';
+import { applyChannelPatches, applyModulePatch } from '../commands/plc';
+import { parsePlcAddress } from '../plc/address';
+import { PlcSignalTypeInfo, type PlcChannel } from '../contracts/plc';
 import { objectDeviceId } from './sheet';
 import { parseArticleKey } from './articleGroup';
 import { checkAssignmentFields } from '../commands/articleSupport';
@@ -193,6 +196,7 @@ function objectEdit(
       if (o.kind !== 'symbol') return na();
       if (value === 'main') {
         if (o.deviceId === null) return failResult('noDevice', { id: o.id });
+        if (o.channelAssignments !== undefined) return failResult('roleNotAllowed', { id: o.id });
         for (const i of b.instancesOfDevice(o.deviceId)) {
           if (i.id !== o.id && i.role === 'main') b.putObject({ ...i, role: 'secondary' });
         }
@@ -205,6 +209,9 @@ function objectEdit(
   if (key.startsWith(ConnectionNamePrefix)) {
     if (o.kind !== 'symbol') return na();
     const id = key.slice(ConnectionNamePrefix.length);
+    if (o.channelAssignments?.[id] !== undefined) {
+      return failResult('plc.namesFromChannel', { id: o.id });
+    }
     const conn = b.symbol(o.symbolId)?.definition.connections.find((c) => c.id === id);
     if (conn === undefined) return failResult('unknownConnection', { id });
     const names: Record<string, string> = Object.fromEntries(
@@ -410,7 +417,78 @@ function deviceEdit(
 }
 
 function isDeviceKey(key: string): boolean {
-  return key.startsWith('device.') || key.startsWith('cable.');
+  return key.startsWith('device.') || key.startsWith('cable.') || key.startsWith('plcModule.');
+}
+
+function isChannelKey(key: string): boolean {
+  return key.startsWith('plcChannel.');
+}
+
+/** Baugruppenfeld (M7) auf die Baugruppe des Betriebsmittels anwenden. */
+function moduleEdit(
+  b: ChangeBuilder,
+  deviceId: EntityId,
+  key: string,
+  value: PropertyValue,
+): EcadResult<void> {
+  const module = b.moduleOfDevice(deviceId);
+  if (module === undefined) return failResult('notApplicable', { key });
+  switch (key) {
+    case 'plcModule.station':
+      return applyModulePatch(b, module.id, {
+        stationId: value === null || value === '' ? null : str(value),
+      });
+    case 'plcModule.rack':
+      return applyModulePatch(b, module.id, { rack: num(value) });
+    case 'plcModule.slot':
+      return applyModulePatch(b, module.id, { slot: num(value) });
+    case 'plcModule.typeLabel':
+      return applyModulePatch(b, module.id, { typeLabel: str(value).trim() });
+  }
+  return failResult('notApplicable', { key });
+}
+
+/** Kanalfeld (M7) auf den Kanal anwenden; die Adresse versteht alle Schreibweisen ('' = keine). */
+function channelEdit(
+  b: ChangeBuilder,
+  channelId: EntityId,
+  key: string,
+  value: PropertyValue,
+): EcadResult<void> {
+  const channel = b.get('plcChannel', channelId);
+  if (channel === undefined) return failResult('plc.unknownChannel', { id: channelId });
+  const text = str(value).trim();
+  let patch: Partial<PlcChannel>;
+  switch (key) {
+    case 'plcChannel.address': {
+      if (text === '') {
+        patch = { address: null };
+        break;
+      }
+      const parsed = parsePlcAddress(text);
+      if (!parsed.ok) {
+        return failResult(`plc.address.${String(parsed.error.params?.['reason'])}`, { key });
+      }
+      const info = PlcSignalTypeInfo[channel.signalType];
+      if (parsed.value.area !== info.area || parsed.value.bits !== info.bits) {
+        return failResult('plc.address.kindMismatch', { key });
+      }
+      patch = { address: parsed.value.address };
+      break;
+    }
+    case 'plcChannel.tagName':
+      patch = { tagName: text };
+      break;
+    case 'plcChannel.comment':
+      patch = { comment: text };
+      break;
+    case 'plcChannel.signal':
+      patch = { signal: text };
+      break;
+    default:
+      return failResult('notApplicable', { key });
+  }
+  return applyChannelPatches(b, [{ id: channelId, patch }]);
 }
 
 function isArticleKey(key: string): boolean {
@@ -580,6 +658,11 @@ function applyDeviceEdits(
       if (!r.ok) return r;
       continue;
     }
+    if (e.key.startsWith('plcModule.')) {
+      const r = moduleEdit(b, deviceId, e.key, e.value);
+      if (!r.ok) return r;
+      continue;
+    }
     if (e.key.startsWith('cable.')) {
       const r = cableEdit(b, deviceId, e.key, e.value, generateId);
       if (!r.ok) return r;
@@ -612,8 +695,10 @@ function objectsCommand(
 ): Command {
   const articleEdits = edits.filter((e) => isArticleKey(e.key));
   const objectEdits = edits.filter(
-    (e) => !isDeviceKey(e.key) && !isEntryKey(e.key) && !isArticleKey(e.key),
+    (e) =>
+      !isDeviceKey(e.key) && !isEntryKey(e.key) && !isArticleKey(e.key) && !isChannelKey(e.key),
   );
+  const channelEdits = edits.filter((e) => isChannelKey(e.key));
   const deviceEdits = edits.filter((e) => isDeviceKey(e.key));
   const entryEdits = edits.filter((e) => isEntryKey(e.key));
   return {
@@ -622,6 +707,7 @@ function objectsCommand(
       const b = new ChangeBuilder(state);
       const deviceIds = new Set<EntityId>();
       const entryIds = new Set<EntityId>();
+      const channelIds = new Set<EntityId>();
       const articleOwners = new Map<string, ArticleOwnerRef>();
       for (const id of new Set(target.ids)) {
         let o = b.object(id);
@@ -654,6 +740,16 @@ function objectsCommand(
           }
           articleOwners.set(`${owner.kind}\u0000${owner.id}`, owner);
         }
+        if (channelEdits.length > 0) {
+          const channels =
+            o.kind === 'symbol'
+              ? [...new Set(Object.values(o.channelAssignments ?? {}).map((r) => r.channelId))]
+              : [];
+          if (channels.length !== 1) {
+            return failResult('notApplicable', { key: channelEdits[0]?.key ?? '' });
+          }
+          for (const c of channels) channelIds.add(c);
+        }
         if (entryEdits.length > 0) {
           const entries = entriesOf(o);
           if (entries.length !== 1) {
@@ -665,6 +761,12 @@ function objectsCommand(
       for (const owner of articleOwners.values()) {
         for (const e of articleEdits) {
           const r = articleEdit(b, owner, e.key, e.value);
+          if (!r.ok) return r;
+        }
+      }
+      for (const channelId of channelIds) {
+        for (const e of channelEdits) {
+          const r = channelEdit(b, channelId, e.key, e.value);
           if (!r.ok) return r;
         }
       }
