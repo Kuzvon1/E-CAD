@@ -1,0 +1,207 @@
+import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import {
+  PlcImportModes,
+  type Command,
+  type DocumentState,
+  type EcadError,
+  type EcadPlcApi,
+  type PlcImportItem,
+  type PlcImportMode,
+  type PlcImportProblem,
+  type PlcImportResponse,
+} from '@ecad/core/contracts';
+import { Modal } from '../../ui/Modal';
+import type { PlcExchangeBackend } from './plcExchangeBackend';
+import { importSections, problemText, type Translate } from './plcExchangeView';
+import './exchange.css';
+
+export interface PlcImportDialogProps {
+  readonly api: { readonly plc: EcadPlcApi };
+  /** Aktueller Zustand; die Vorschau folgt ihm. */
+  readonly state: DocumentState;
+  readonly execute: (command: Command) => EcadError | null;
+  readonly backend: PlcExchangeBackend;
+  readonly describe: (error: EcadError) => string;
+  readonly onClose: () => void;
+}
+
+/** Mehr Zeilen zeigt eine Liste nicht; die Zahl in der Überschrift bleibt vollständig. */
+export const PlcImportListLimit = 500;
+
+/**
+ * Import der SPS-Belegung: Datei wählen, Vorschau (neu, geändert, übersprungen, nicht in der Datei) oder
+ * Fehlerliste; übernommen wird in einem Undo-Schritt, gelöscht wird nie.
+ */
+export function PlcImportDialog(props: PlcImportDialogProps) {
+  const { t } = useTranslation();
+  const { api, state, backend } = props;
+  const [file, setFile] = useState<PlcImportResponse | null>(null);
+  const [mode, setMode] = useState<PlcImportMode>('updateOnly');
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const translate: Translate = (key, params) => t(key, params ?? {});
+
+  const choose = async (): Promise<void> => {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    const result = await api.plc.importFile();
+    setBusy(false);
+    if (!result.ok) {
+      if (result.error.code !== 'CANCELLED') setError(props.describe(result.error));
+      return;
+    }
+    setFile(result.value);
+    // In ein Projekt ohne Baugruppen lässt sich nur etwas übernehmen, wenn angelegt werden darf.
+    setMode(state.plcModules.size === 0 ? 'addAndUpdate' : 'updateOnly');
+  };
+
+  const outcome = file?.outcome ?? null;
+  const model = outcome?.ok === true ? outcome.value.model : null;
+  const plan = useMemo(
+    () => (model === null ? null : backend.planImport(state, model, mode)),
+    [backend, state, model, mode],
+  );
+  const sections = plan === null ? null : importSections(plan);
+  const applicable = sections !== null && sections.added.length + sections.updated.length > 0;
+
+  const apply = (): void => {
+    if (model === null || !applicable) return;
+    const failure = props.execute(backend.importCommand(model, mode));
+    if (failure === null) props.onClose();
+    else setError(props.describe(failure));
+  };
+
+  const problems = (list: readonly PlcImportProblem[], testId: string) => (
+    <ul className="plc-exchange-list" data-testid={testId}>
+      {list.slice(0, PlcImportListLimit).map((problem, index) => (
+        <li key={index}>{problemText(translate, problem)}</li>
+      ))}
+    </ul>
+  );
+
+  const more = (count: number) =>
+    count <= PlcImportListLimit ? null : (
+      <p className="hint">{t('plc.import.more', { count: count - PlcImportListLimit })}</p>
+    );
+
+  const element = (item: PlcImportItem) => (
+    <>
+      <span className="plc-exchange-entity">{t(`plc.import.entities.${item.entity}`)}</span>{' '}
+      {item.label}
+    </>
+  );
+
+  const changes = (item: PlcImportItem) =>
+    item.changes.map((change) => (
+      <div key={change.field} data-testid="plc-import-change">
+        {t(`plc.import.fields.${change.field}`, change.field)}:{' '}
+        <del>{change.before === '' ? t('plc.import.empty') : change.before}</del> →{' '}
+        <ins>{change.after === '' ? t('plc.import.empty') : change.after}</ins>
+      </div>
+    ));
+
+  const section = (
+    name: 'added' | 'updated' | 'skipped' | 'missing',
+    items: readonly PlcImportItem[],
+  ) =>
+    items.length === 0 ? null : (
+      <section data-testid={`plc-import-${name}`} data-count={items.length}>
+        <h3>{t(`plc.import.sections.${name}`, { total: items.length })}</h3>
+        {name === 'missing' ? <p className="hint">{t('plc.import.missingHint')}</p> : null}
+        <ul className="plc-exchange-list">
+          {items.slice(0, PlcImportListLimit).map((item, index) => (
+            <li key={index} data-testid="plc-import-item">
+              {element(item)}
+              {item.reason === null ? null : (
+                <div className="plc-exchange-reason">
+                  {t(`plc.import.reasons.${item.reason}`, item.reason)}
+                </div>
+              )}
+              {changes(item)}
+            </li>
+          ))}
+        </ul>
+        {more(items.length)}
+      </section>
+    );
+
+  return (
+    <Modal
+      title={t('plc.import.title')}
+      testId="plc-import"
+      onClose={props.onClose}
+      onSubmit={apply}
+      submitLabel={t('plc.import.apply')}
+      error={error}
+      wide
+    >
+      <div className="row">
+        <button
+          type="button"
+          data-testid="plc-import-choose"
+          disabled={busy}
+          onClick={() => void choose()}
+        >
+          {t('plc.import.choose')}
+        </button>
+        <span data-testid="plc-import-file">{file?.fileName ?? t('plc.import.noFile')}</span>
+      </div>
+      {outcome?.ok === false ? (
+        <section data-testid="plc-import-errors">
+          <p role="alert">{t('plc.import.rejected')}</p>
+          {problems(outcome.problems, 'plc-import-problems')}
+          {more(outcome.problems.length)}
+        </section>
+      ) : null}
+      {outcome?.ok === true && outcome.value.warnings.length > 0 ? (
+        <section>
+          <h3>{t('plc.import.warnings')}</h3>
+          {problems(outcome.value.warnings, 'plc-import-warnings')}
+        </section>
+      ) : null}
+      {sections === null || plan === null ? null : (
+        <>
+          <fieldset className="plc-exchange-choice">
+            <legend>{t('plc.import.mode')}</legend>
+            {PlcImportModes.map((value) => (
+              <label key={value}>
+                <input
+                  type="radio"
+                  name="plc-import-mode"
+                  data-testid={`plc-import-mode-${value}`}
+                  checked={mode === value}
+                  onChange={() => {
+                    setMode(value);
+                  }}
+                />
+                <span>{t(`plc.import.modes.${value}`)}</span>
+              </label>
+            ))}
+          </fieldset>
+          <p data-testid="plc-import-summary">
+            {t('plc.import.summary', {
+              added: sections.added.length,
+              updated: sections.updated.length,
+              skipped: sections.skipped.length,
+              missing: sections.missing.length,
+              unchanged: plan.unchangedCount,
+            })}
+          </p>
+          {applicable ? null : (
+            <p className="hint" data-testid="plc-import-nothing">
+              {t('plc.import.nothing')}
+            </p>
+          )}
+          <div className="plc-exchange-preview">
+            {section('added', sections.added)}
+            {section('updated', sections.updated)}
+            {section('skipped', sections.skipped)}
+            {section('missing', sections.missing)}
+          </div>
+        </>
+      )}
+    </Modal>
+  );
+}

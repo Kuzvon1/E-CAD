@@ -1,0 +1,35 @@
+.plc-exchange-choice label {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5em;
+  margin: 0.25em 0;
+}
+
+.plc-exchange-choice .hint {
+  display: block;
+}
+
+.plc-exchange-preview {
+  max-height: 45vh;
+  overflow-y: auto;
+}
+
+.plc-exchange-list {
+  max-height: 45vh;
+  overflow-y: auto;
+  margin: 0.25em 0;
+  padding-left: 1.25em;
+}
+
+.plc-exchange-preview .plc-exchange-list {
+  max-height: none;
+}
+
+.plc-exchange-list li {
+  margin: 0.2em 0;
+}
+
+.plc-exchange-entity,
+.plc-exchange-reason {
+  opacity: 0.75;
+}

@@ -8,7 +8,6 @@ import {
 import type {
   AnyReportKind,
   ArticleReportBuildContext,
-  ArticleReportKind,
   ProjectPageOrder,
   ReportDefinition,
   ReportTemplateBody,
@@ -77,16 +76,14 @@ export interface ReportOptions {
   readonly template?: ReportTemplateBody;
 }
 
-export function isArticleKind(kind: ReportKind): kind is ArticleReportKind {
-  return (
-    kind === 'billOfMaterials' ||
-    kind === 'deviceList' ||
-    kind === 'tableOfContents' ||
-    kind === 'coverSheet'
-  );
+/** Arten mit eigenem M5-Modell; alle übrigen (M6, M7) laufen über `buildDefinitionTable`. */
+type ModelReportKind = 'terminalPlan' | 'cablePlan' | 'connectionList';
+
+export function isDefinitionKind(kind: ReportKind): kind is Exclude<ReportKind, ModelReportKind> {
+  return kind !== 'terminalPlan' && kind !== 'cablePlan' && kind !== 'connectionList';
 }
 
-/** Kontext der Artikelberichte (Verwendungen der aktiven Variante, Seitenreihenfolge, Projektdaten). */
+/** Kontext der Artikel- und SPS-Berichte (Verwendungen der aktiven Variante, Seitenreihenfolge, Projektdaten). */
 export function buildArticleContext(
   input: ReportInput,
   backend: ReportBackend,
@@ -104,7 +101,14 @@ export function buildArticleContext(
 
 const PreviewDefinitionId = 'report-window-preview';
 
-function previewDefinition(kind: AnyReportKind): ReportDefinition {
+/**
+ * Definition der Vorschau. Die Auswahl wirkt hier nur bei der Belegungsliste (Baugruppen); Adressübersicht
+ * und Busteilnehmer kennen keine.
+ */
+function previewDefinition(
+  kind: AnyReportKind,
+  deviceIds: readonly EntityId[] | null = null,
+): ReportDefinition {
   return {
     id: PreviewDefinitionId,
     reportKind: kind,
@@ -112,7 +116,7 @@ function previewDefinition(kind: AnyReportKind): ReportDefinition {
     sortIndex: 10,
     title: '',
     templateId: null,
-    filter: {},
+    filter: kind === 'plcAssignmentList' && deviceIds !== null ? { deviceIds } : {},
     pageFormat: null,
     orientation: null,
     frameTemplateId: null,
@@ -140,13 +144,11 @@ export function buildReportModel(input: ReportInput, options: ReportOptions): Re
     case 'deviceList':
     case 'tableOfContents':
     case 'coverSheet':
-      // Artikelberichte laufen über `buildArticleTable` (Vorlage, Backend T5b), nicht über Modelle.
-      throw new Error(`Berichtsart ${options.kind} hat kein M5-Modell`);
     case 'plcAssignmentList':
     case 'plcAddressOverview':
     case 'busNodeList':
-      // M7: T7
-      throw new Error(`Berichtsart ${options.kind} ist im Berichtsfenster noch nicht angebunden`);
+      // Laufen über `buildDefinitionReportTable` (Vorlage, `buildDefinitionTable`), nicht über Modelle.
+      throw new Error(`Berichtsart ${options.kind} hat kein M5-Modell`);
   }
 }
 
@@ -196,7 +198,7 @@ function layout(input: ReportInput, table: ReportTable, metrics: TextMetricsProv
 /** Tabelle, Seitenmodell und Display-Listen für Vorschau und PDF. */
 export function buildReportPreview(input: ReportInput, options: ReportOptions): ReportPreview {
   const metrics = options.metrics ?? approximateTextMetrics;
-  if (isArticleKind(options.kind)) return buildArticlePreview(input, options, options.kind);
+  if (isDefinitionKind(options.kind)) return buildDefinitionPreview(input, options, options.kind);
   const model = buildReportModel(input, options);
   const table = formatReportTable(model, {
     language: input.language,
@@ -217,7 +219,7 @@ function articleTemplate(input: ReportInput, options: ReportOptions): ReportTemp
 }
 
 /** Tabelle (mit Vorlage) einer Berichtsart über den Seitensatz-Pfad; Deckblatt: `null`. */
-export function buildArticleTable(
+export function buildDefinitionReportTable(
   input: ReportInput,
   options: ReportOptions,
   decimalSeparator: ',' | '.',
@@ -225,17 +227,17 @@ export function buildArticleTable(
   const backend = options.backend ?? reportBackend;
   if (!backend.isAvailable()) return null;
   return buildTemplateTable(
-    previewDefinition(options.kind),
+    previewDefinition(options.kind, options.deviceIds),
     buildArticleContext(input, backend),
     articleTemplate(input, options),
     { language: input.language, decimalSeparator },
   );
 }
 
-function buildArticlePreview(
+function buildDefinitionPreview(
   input: ReportInput,
   options: ReportOptions,
-  kind: ArticleReportKind,
+  kind: Exclude<ReportKind, ModelReportKind>,
 ): ReportPreview {
   const backend = options.backend ?? reportBackend;
   const build = backend.buildReportPages;
@@ -244,14 +246,14 @@ function buildArticlePreview(
   }
   const metrics = options.metrics ?? approximateTextMetrics;
   const decimalSeparator = pageDecimalSeparator(input.language);
-  const table = buildArticleTable(input, options, decimalSeparator) ?? {
+  const table = buildDefinitionReportTable(input, options, decimalSeparator) ?? {
     kind,
     language: input.language,
     title: reportText(input.language, `titles.${kind}`),
     columns: [],
     groups: [],
   };
-  const layouts = build(previewDefinition(kind), {
+  const layouts = build(previewDefinition(kind, options.deviceIds), {
     build: buildArticleContext(input, backend),
     layout: { state: input.state, settings: input.state.settings.reports, metrics },
     language: input.language,
@@ -288,8 +290,13 @@ export function reportBookmarks(
 ): PdfBookmark[] {
   const { table } = preview;
   if (preview.pages.length === 0) return [];
-  if (table.kind === 'connectionList' || table.groups.length <= 1) {
-    const title = table.groups[0]?.title ?? '';
+  // Ohne „neue Seite je Gruppe“ gibt es keine Seitenzahl je Gruppe: ein Lesezeichen für den Bericht.
+  const continuous =
+    table.kind === 'connectionList' ||
+    table.kind === 'plcAddressOverview' ||
+    table.kind === 'busNodeList';
+  if (continuous || table.groups.length <= 1) {
+    const title = continuous ? '' : (table.groups[0]?.title ?? '');
     return [{ title: title === '' ? table.title : title, pageIndex: 0 }];
   }
   const bookmarks: PdfBookmark[] = [];
@@ -326,8 +333,8 @@ export function buildCsvExportRequest(
   dialect: CsvDialect,
 ): ReportCsvExportRequest {
   const decimalSeparator = CsvDialectDefinitions[dialect].decimalSeparator;
-  const table = isArticleKind(options.kind)
-    ? buildArticleTable(input, options, decimalSeparator)
+  const table = isDefinitionKind(options.kind)
+    ? buildDefinitionReportTable(input, options, decimalSeparator)
     : formatReportTable(buildReportModel(input, options), {
         language: input.language,
         decimalSeparator,
@@ -345,14 +352,21 @@ export interface ReportFilterOption {
   readonly label: string;
 }
 
-/** Auswahlliste (Leisten bzw. Kabel) nach Kennzeichen natürlich sortiert; Verbindungsliste: leer. */
+/** Arten mit Auswahlliste im Berichtsfenster. */
+export function hasReportFilter(kind: ReportKind): boolean {
+  return kind === 'terminalPlan' || kind === 'cablePlan' || kind === 'plcAssignmentList';
+}
+
+/** Auswahlliste (Leisten, Kabel bzw. Baugruppen) nach Kennzeichen natürlich sortiert; sonst leer. */
 export function reportFilterOptions(state: DocumentState, kind: ReportKind): ReportFilterOption[] {
-  if (kind === 'connectionList') return [];
+  if (!hasReportFilter(kind)) return [];
   const format = createStateDesignationFormatter(state);
   const deviceIds =
     kind === 'terminalPlan'
       ? [...state.terminalStrips.values()].map((s) => s.deviceId)
-      : [...state.cables.values()].map((c) => c.deviceId);
+      : kind === 'cablePlan'
+        ? [...state.cables.values()].map((c) => c.deviceId)
+        : [...state.plcModules.values()].map((m) => m.deviceId);
   const options: ReportFilterOption[] = [];
   for (const deviceId of deviceIds) {
     const device = state.devices.get(deviceId);
@@ -447,14 +461,14 @@ export function buildReportPagesPdfRequest(
 
 /**
  * Vorschau des Vorlagen-Editors: Tabelle der Art der Vorlage mit der Entwurfsvorlage. M5-Arten über ihre
- * Modelle (alle Leisten/Kabel), Artikelarten über die Anbindung an die Berichtsfunktionen.
+ * Modelle (alle Leisten/Kabel), alle übrigen Arten über die Anbindung an die Berichtsfunktionen.
  */
 export function buildTemplatePreviewTable(
   input: ReportInput,
   template: ReportTemplateBody,
 ): ReportTable | null {
   const kind: ReportKind = template.reportKind;
-  return buildArticleTable(
+  return buildDefinitionReportTable(
     input,
     { kind, deviceIds: null, template },
     pageDecimalSeparator(input.language),
