@@ -55,5 +55,5 @@ CREATE INDEX page_object_by_potential ON page_object(potential_id) WHERE potenti
 - Netzliste und Regelprüfung arbeiten auf Topologie, nicht auf Geometrie; Rundung und Verschieben ändern die Netzliste nicht.
 - Commands, die Objekte verschieben, löschen, kopieren oder Projektsymbole ändern, müssen Leitungen mitführen (Pflichtenliste in `wiringEditing.ts`, ADR 0024). Das ist der größte Aufwand von M3 in core.
 - Eine Leitung, die optisch über einen Anschluss läuft, ist nicht verbunden; die Regelprüfung meldet solche Stellen (`wire.crossesAnchor`).
-- DXF-Import (M9) muss Verbindungen beim Import einmalig geometrisch erkennen und als Anker anlegen.
+- DXF-Import (M9) muss Verbindungen beim Import einmalig geometrisch erkennen und als Anker anlegen. *(Geändert durch ADR 0052: Der DXF-Import liefert nur Grafik.)*
 - M5 kann Kabeladern an Leitungen hängen und Verbindungsrichtungen an Knoten ergänzen (additiv).

@@ -1,15 +1,15 @@
 # Architektur
 
-Stand: M7 abgeschlossen (SPS und Bus), M8 abgeschlossen (Schaltschrankaufbau), 2026-12-22. Pläne: `docs/plans/M1.md` … `docs/plans/M8.md`. Entscheidungen im Detail: `docs/adr/`.
+Stand: M7 abgeschlossen (SPS und Bus), M8 abgeschlossen (Schaltschrankaufbau), M9 geplant (Import/Export), 2026-12-22. Pläne: `docs/plans/M1.md` … `docs/plans/M9.md`. Entscheidungen im Detail: `docs/adr/`.
 
 ## Schichten
 ```
 apps/desktop (Electron main + React renderer)
    │  nutzt
    ▼
-packages/render ◄── packages/io (ab M9 nur DOM-freie Display-Liste)
-   │   packages/reports    │
-   └──────────── packages/core ◄───────────┘
+packages/render   packages/reports   packages/io
+   │                    │                │
+   └──────────► packages/core ◄──────────┘
                         │
                   packages/db (SQLite)       packages/symbols (JSON/SVG) ──► packages/core
 ```
@@ -40,7 +40,7 @@ Regel: Abhängigkeiten zeigen nur nach unten/zum Kern. `core` kennt weder UI noc
 - Schema v3 (Migration 3, ADR 0015): `project_symbol`, `device`, Spalten `symbol_id`/`device_id` an `page_object`, neue Layer, `ProjectSettings.designation`.
 - `.ecad` = SQLite-Datei (`node:sqlite`, ADR 0002), Tabellen pro Entität, `PRAGMA application_id = 0x45434144`, Schemaversion in `PRAGMA user_version`, Protokoll in `schema_migrations`, Migrationen als TS-Module (ADR 0006)
 - App arbeitet auf einer Arbeitskopie, Speichern schreibt atomar zurück (Temp im Zielordner + Rename), Backup vor dem ersten Überschreiben einer migrierten Datei (ADR 0003)
-- Export als deterministische JSON-Ordnerstruktur (eine Datei pro Seite) für Git-Diffs
+- JSON-Ordner `*.ecadjson` für Git (ab M9, ADR 0054): eine Datei je Seite, deterministisch, ohne Zeitstempel; Import als neues Projekt über `diffSnapshots` und `applyChanges`. M9 ändert das Schema nicht.
 
 ## Rendering (ADR 0007)
 - `DocumentState` → `buildPageDisplayList` (render/scene, rein, DOM-frei) → `PageDisplayList` (Zeichenbefehle je Objekt, ganzzahlig gerundet) → Backends: Canvas 2D (Bildschirm), SVG (Golden/Diagnose), PDF (ab M5 io `writePdf`, eigener Writer, ADR 0033).
@@ -100,6 +100,21 @@ Regel: Abhängigkeiten zeigen nur nach unten/zum Kern. `core` kennt weder UI noc
 - Berichte `cabinetWiringList`, `cabinetLabelList`, `cabinetDuctList` auf der Pipeline aus ADR 0032/0036. PDF und CSV über die vorhandenen Kanäle `report:*`.
 - Regeln `cabinet.*` übernehmen die Befunde aus `computeCabinetLayout`; Kollisionen sperren keinen Befehl.
 
+## Import/Export und Austausch (ab M9, geplant, ADR 0051–0056)
+- Projekt-PDF: Seiten in `ProjectPageOrder`, Lesezeichenbaum aus reports `buildProjectBookmarks`, io `createPdfWriter` schreibt seitenweise.
+- DXF: io `writeDxf` aus der Display-Liste (jede Seitenart, Montagefläche 1:1); io `readDxf` → `DxfDrawing` → core `planDxfImport`/`createDxfImportCommand`. Import liefert nur Grafik, nie Leitungen.
+- Bilder: SVG aus render im Worker, PNG vom Canvas-Backend im Renderer.
+- Excel: io `writeXlsx` für Berichte (reports `reportTableToXlsx`) und die Beschriftungsmappe (core `buildLabelExchange`, `planLabelImport`, Schlüssel = ID).
+- Fachlogik ohne Formatwissen in `packages/core/src/exchange`, Bytes nur in io.
+
+```
+Export  Renderer: DocumentState festhalten ─export:begin─► Main: Dialog, Token
+                  je 20 Seiten Display-Listen ─export:append─► Main: prüfen ─► Worker: io/render
+                  Lesezeichen ─export:finish─► Worker: Bytes ─► Main: atomar schreiben
+Import  Main: Dialog, Größe prüfen, lesen ─► Worker: io-Leser ─► Renderer: Vorschau (core plan…) ─Command─► wie M1
+JSON    Main: Flush, loadDocument ─► Worker: writeProjectJson ─► Main: Ordner schreiben (kein Weg über den Renderer)
+```
+
 ## Datenfluss Artikel und Berichtsseiten (ab M6)
 ```
 Renderer: Artikelstamm-Fenster ─article-library:search/get-by-keys─► Main ─► db ArticleLibrarySession (articles.ecadparts)
@@ -113,7 +128,7 @@ Renderer: Artikelstamm-Fenster ─article-library:search/get-by-keys─► Main 
 - Netzliste, Querverweise, Regelprüfung: reine Funktionen auf einem Modellschnappschuss, in Worker ausführbar (Worker erst bei Bedarf, M12)
 - Inkrementell: Änderungsmenge → betroffene Seiten/Netze/Querverweise neu berechnen (Netze: Seiten-Cache + billige seitenübergreifende Zusammenführung, ADR 0019)
 
-## Pakete und Grenzen (Stand M5; M6 bis M8 ändern keine Grenzen, io bleibt ohne Node-APIs)
+## Pakete und Grenzen (Stand M5; M6 bis M9 ändern keine Grenzen, io bleibt ohne Node-APIs)
 | Paket | Name | Darf importieren | Darf NICHT | Inhalt M0 |
 |---|---|---|---|---|
 | `packages/core` | `@ecad/core` | nichts (nur eigene Dateien) | Node-APIs, Dateisystem, DB, Electron, React, andere `@ecad/*` | `src/contracts/` (Typen + Konstanten); Domänenlogik ab M1 |
@@ -185,6 +200,12 @@ Interne Pakete werden als TypeScript-Quelltext konsumiert (`exports` → `src/in
 | `cabinetLayout.ts` (M8) | Abgeleitet: Bauteilmaße, Aufbau und Befunde, Kanalnetz, Verdrahtungsmodell mit Füllgrad, Ansichtslayout, Hit-Test, Budgets |
 | `cabinetReports.ts` (M8) | Modelle Verdrahtungsliste, Beschriftungsliste, Kanalbelegung |
 | `cabinetModel.ts` (M8) | Integrationsliste (5 Entitäten, Seitenobjekt, Seitenart, Layer, State-/Snapshot-Erweiterung, `ProjectSettings.cabinet`, Berichtsspalten, Regelcodes, `CabinetRuleTarget`, Menübefehle) |
+| `projectExport.ts` (M9) | Exportziele und Auftragsgrenzen, `BuildProjectBookmarks`, `PdfWriterSession`/`CreatePdfWriter`, `ValidateDisplayPages` |
+| `dxf.ts` (M9) | `WriteDxf`, `ReadDxf`, `DxfDrawing`, Grenzen und Warnungen, Importplan und -befehl |
+| `labelExchange.ts` (M9) | `WriteXlsx`, `XlsxSheet`, `ReportTableToXlsx`; Beschriftungsmodell, Importplan/-befehl, Mappe lesen/schreiben |
+| `projectJson.ts` (M9) | Ordnerformat `ecad-studio.project-json` v1, `ProjectJsonDataKeys`, Schreiben/Lesen, `DiffSnapshots` |
+| `exchangeIpc.ts` (M9) | Kanäle `export:*`, `report:export-xlsx`, `dxf:import`, `labels:*`, `project-json:*`, `EcadRendererApiM9`, Menübefehle |
+| `ioWorker.ts` (M9) | Aufgaben, Nachrichten und Client des Main-Workers, Grenzen |
 | `circuitFixture.ts` (M3) | Format der Testschaltungen (`*.schematic.json`), `BuildCircuitDocument` (nur Tests/E2E) |
 | `documentIpc.ts` (M1) | Kanalgruppe `document:*`, `project:new-from-template`, `title-block:import/export`, Events `document:reset`/`document:flush-requested`/`editor:menu-command`, Send `editor:menu-state`, `DocumentIpcRequestValidators`/`DocumentIpcSendValidators`, `EcadRendererApi` |
 
@@ -193,6 +214,8 @@ M4-Erweiterungen (optional, rückwärtskompatibel): `titleBlock.ts` (`zones.colu
 M5-Erweiterungen (optional, rückwärtskompatibel): `render.ts` (`DisplayItemSource` `report`, `DisplayItem.role?`, `StandardFontMetrics`), `editing.ts` (`ClipboardPayload` mit Leisten-/Kabelfeldern).
 
 M6-Erweiterungen (optional, rückwärtskompatibel): `reports.ts` (`ReportRow.values?`, `ReportCellValue`, `ReportPageLayout.definitionId?`/`pageNumbering?`, `ReportTextRotations` = Review M5 N1), `render.ts` (`SceneContext.pageNumbering?`), `terminals.ts` (`StripLevelSuffixModes`, `ActiveStripLevelSuffixMode`, `FormatStripEntryLevelName` = Review M5 N3). Die Desktop-Kanalgruppe `report-preferences:*` (M5) entfällt mit `AppSettingsExtensionM6.csvDialect`.
+
+M9-Erweiterungen (optional, rückwärtskompatibel): `exportFormats.ts` (`PdfBookmark.children?`), `tabularImport.ts` (`TabularImportLimits.maxCells`).
 
 Contracts ändert nur der architect (oder in Absprache mit ihm); jede Änderung wird hier nachgetragen.
 
@@ -275,8 +298,8 @@ Renderer: Berichtsfenster ─(offen, nach Commit entprellt)─► computeConnect
 - Pfadeinteilung je Seite unabhängig vom Rahmen (ADR 0025, nur bei Bedarf); Kontaktbelegung frei/belegt mit Artikeldaten (nach M6, braucht Kontaktbestückung am Artikel)
 - Netzberechnung im Worker (wenn Messung in M12 es verlangt)
 - Renderer: entschieden in ADR 0007 (Canvas 2D + Display-Liste)
-- Exakte Textmetrik der gebündelten Schrift in core (statt Näherung) – bei Bedarf M9
-- Dauerhafter Benutzer-Symbolbibliotheksordner, System-Zwischenablage (M9)
+- Exakte Textmetrik der gebündelten Schrift in core (statt Näherung) – bei Bedarf M12; Schriftfeldfelder ab M9 mit Breitentabelle in render
+- Dauerhafter Benutzer-Symbolbibliotheksordner, System-Zwischenablage (M11)
 - Seitenweises Nachladen des Dokuments für sehr große Projekte (M12)
 - Mehrbenutzer: Sperrmodell vs. Merge
 - Plugin-Sandbox

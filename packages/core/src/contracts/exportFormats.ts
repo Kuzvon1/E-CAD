@@ -93,11 +93,13 @@ export interface PdfMetadata {
   readonly creationDate: string | null;
 }
 
-/** Lesezeichen (flach in M5; Baum mit Seitenstruktur folgt in M9). */
+/** Lesezeichen (M5 flach, ab M9 als Baum; Grenzen `PdfBookmarkLimits` in projectExport.ts). */
 export interface PdfBookmark {
   readonly title: string;
   /** 0-basierter Seitenindex in `pages`. */
   readonly pageIndex: number;
+  /** M9 (optional): Untereinträge; zugeklappt ab der zweiten Ebene. Fehlt = ohne. */
+  readonly children?: readonly PdfBookmark[] | undefined;
 }
 
 export interface PdfDocumentInput {

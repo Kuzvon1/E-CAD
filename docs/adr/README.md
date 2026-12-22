@@ -55,3 +55,9 @@ Eine überholte Entscheidung wird nicht gelöscht, sondern durch ein neues ADR m
 | [0048](0048-kollision-und-platzpruefung.md) | Kollisions- und Platzprüfung, Mindestabstände | angenommen |
 | [0049](0049-verdrahtungsliste-laengen-fuellgrad.md) | Verdrahtungsliste, geschätzte Längen, Kanalfüllgrad | angenommen (Potenzialkette vom Anwender zu bestätigen) |
 | [0050](0050-persistenz-migration-9.md) | Persistenz Schaltschrankaufbau (Migration 9) | angenommen (Dateiformat vom Anwender zu bestätigen) |
+| [0051](0051-projektexport-pdf-und-bilder.md) | Projektexport: ein PDF mit Lesezeichenbaum, SVG und PNG, Auftrag in Schritten | angenommen |
+| [0052](0052-dxf-austausch.md) | DXF-Austausch (AutoCAD-2000-Stand, eigener Schreiber und Leser, Import nur als Grafik) | angenommen |
+| [0053](0053-excel-export-und-beschriftungen.md) | XLSX-Schreiber und Beschriftungs-Roundtrip | angenommen |
+| [0054](0054-json-projektformat.md) | Projekt als JSON-Ordner für Git | angenommen (Ordnerform vom Anwender zu bestätigen) |
+| [0055](0055-ein-und-ausgabe-im-worker.md) | Ein- und Ausgabe im Worker | angenommen |
+| [0056](0056-automationml-abgleich.md) | AutomationML: Abgleich mit Schema und Vereinsempfehlung | angenommen (Nutzungsrecht vom Anwender zu klären) |

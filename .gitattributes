@@ -6,3 +6,5 @@
 *.ecadparts binary
 *.xlsx binary
 *.aml text eol=lf
+*.dxf -text
+*.ecadjson/** text eol=lf
