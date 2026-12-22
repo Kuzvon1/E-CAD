@@ -102,6 +102,7 @@ export function createPageQueries(
       resolveWireLayout: wireLayout,
       resolveConnectorLayout: connectorLayout,
       resolveCableDefinitionLayout: cableDefinitionLayout,
+      resolveCabinetSurface: (surfaceId) => state.cabinetSurfaces.get(surfaceId) ?? null,
     });
 
   function pageIndex(pageId: EntityId): PageIndex {

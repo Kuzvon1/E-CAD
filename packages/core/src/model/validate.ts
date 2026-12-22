@@ -69,6 +69,7 @@ import {
 import { checkCrossReferenceSettings } from './crossReferenceSettings';
 import { checkArticleSettings } from './articleValidate';
 import { checkChannelAssignmentsShape, checkPlcSettings } from './plcValidate';
+import { checkCabinetSettings, checkCabinetViewFields } from './cabinetValidate';
 import {
   checkCableDefinitionFields,
   checkReportSettings,
@@ -118,6 +119,7 @@ export function checkSettings(value: unknown, field = 'settings'): void {
       'reports',
       'articles',
       'plc',
+      'cabinet',
     ],
     field,
   );
@@ -139,6 +141,7 @@ export function checkSettings(value: unknown, field = 'settings'): void {
   checkReportSettings(r['reports'], `${field}.reports`);
   checkArticleSettings(r['articles'], `${field}.articles`);
   checkPlcSettings(r['plc'], `${field}.plc`);
+  checkCabinetSettings(r['cabinet'], `${field}.cabinet`);
 }
 
 /** Kennzeichen-Einstellungen (`ProjectSettings.designation`, ab Migration 3). */
@@ -295,6 +298,10 @@ export function checkPageObject(value: unknown, field = 'pageObject'): void {
     int(r['z'], `${field}.z`, Number.MIN_SAFE_INTEGER, Number.MAX_SAFE_INTEGER);
   };
   switch (kind) {
+    case 'cabinetView':
+      base(['surfaceId', 'position', 'scale', 'dimensions']);
+      checkCabinetViewFields(r, field);
+      break;
     case 'line':
       base(['start', 'end', 'stroke']);
       point(r['start'], `${field}.start`);

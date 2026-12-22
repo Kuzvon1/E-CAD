@@ -15,6 +15,8 @@ import type { TerminalCableEntityTypeMap } from './terminalCableModel';
 import { TerminalCableEntityKinds } from './terminalCableModel';
 import type { PlcEntityTypeMap } from './plcModel';
 import { PlcEntityKinds } from './plcModel';
+import type { CabinetEntityTypeMap } from './cabinetModel';
+import { CabinetEntityKinds } from './cabinetModel';
 import type { TitleBlockTemplate } from './titleBlock';
 
 /**
@@ -39,7 +41,8 @@ export interface EntityTypeMap
     WireModelEntityTypeMap,
     TerminalCableEntityTypeMap,
     ArticleEntityTypeMap,
-    PlcEntityTypeMap {
+    PlcEntityTypeMap,
+    CabinetEntityTypeMap {
   settings: ProjectSettings;
   property: ProjectProperty;
   structureNode: StructureNode;
@@ -65,6 +68,7 @@ export const EntityKinds = [
   ...TerminalCableEntityKinds,
   ...ArticleEntityKinds,
   ...PlcEntityKinds,
+  ...CabinetEntityKinds,
 ] as const satisfies readonly EntityKind[];
 
 /** Änderung einer Entität. Für `settings` ist `id` = `ProjectSettingsId`, für `property` der Schlüssel. */

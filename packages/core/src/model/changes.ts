@@ -31,6 +31,8 @@ import { updateWiringIndex } from './wiringIndex';
 import { updateTerminalCableIndex } from './terminalCableIndex';
 import { getArticleIndex, getTerminalCableIndex, getPlcIndex } from './state';
 import { updatePlcIndex } from './plcIndex';
+import { getCabinetIndex } from './state';
+import { updateCabinetIndex } from './cabinetIndex';
 import { updateArticleIndex } from './articleIndex';
 
 /** Kehrt ein ChangeSet um: Vorher/Nachher tauschen, Reihenfolge umkehren. */
@@ -133,7 +135,7 @@ export function applyChangeSet(state: DocumentState, cs: ChangeSet): EcadResult<
   let projectSymbols: Map<EntityId, ProjectSymbol> | null = null;
   let potentials: Map<EntityId, PotentialDefinition> | null = null;
   let layerOrderChanged = false;
-  /** M5-/M6-/M7-Entitäten: generisch (gleiche Form Map<ID, Entität>), copy-on-write. */
+  /** M5- bis M8-Entitäten: generisch (gleiche Form Map<ID, Entität>), copy-on-write. */
   const TerminalCableStateKeys = {
     terminalType: 'terminalTypes',
     terminalStrip: 'terminalStrips',
@@ -151,6 +153,11 @@ export function applyChangeSet(state: DocumentState, cs: ChangeSet): EcadResult<
     plcChannel: 'plcChannels',
     busNetwork: 'busNetworks',
     busNode: 'busNodes',
+    cabinet: 'cabinets',
+    cabinetSurface: 'cabinetSurfaces',
+    cabinetRail: 'cabinetRails',
+    cabinetDuct: 'cabinetDucts',
+    cabinetPlacement: 'cabinetPlacements',
   } as const;
   type TerminalCableKind = keyof typeof TerminalCableStateKeys;
   const terminalMaps: Partial<Record<TerminalCableKind, Map<EntityId, unknown>>> = {};
@@ -234,6 +241,8 @@ export function applyChangeSet(state: DocumentState, cs: ChangeSet): EcadResult<
   const reportDefinitions = terminalPart('reportDefinition');
   const plcModules = terminalPart('plcModule');
   const plcChannels = terminalPart('plcChannel');
+  const cabinetSurfaces = terminalPart('cabinetSurface');
+  const cabinetPlacements = terminalPart('cabinetPlacement');
 
   const newLayers = layers ?? state.layers;
   const newObjects = objects ?? state.pageObjects;
@@ -273,6 +282,11 @@ export function applyChangeSet(state: DocumentState, cs: ChangeSet): EcadResult<
         plcChannels,
         busNetworks: terminalPart('busNetwork'),
         busNodes: terminalPart('busNode'),
+        cabinets: terminalPart('cabinet'),
+        cabinetSurfaces,
+        cabinetRails: terminalPart('cabinetRail'),
+        cabinetDucts: terminalPart('cabinetDuct'),
+        cabinetPlacements,
       },
       index,
       updateModelIndex(getModelIndex(state), cs.changes),
@@ -286,6 +300,10 @@ export function applyChangeSet(state: DocumentState, cs: ChangeSet): EcadResult<
         reportDefinitions,
       }),
       updatePlcIndex(getPlcIndex(state), cs.changes, { plcModules, plcChannels }),
+      updateCabinetIndex(getCabinetIndex(state), cs.changes, {
+        cabinetSurfaces,
+        cabinetPlacements,
+      }),
     ),
   );
 }

@@ -9,6 +9,14 @@ import type { PotentialDefinition, WireObject } from '../contracts/wiring';
 import type { TerminalCableEntityTypeMap } from '../contracts/terminalCableModel';
 import type { PlcEntityTypeMap } from '../contracts/plcModel';
 import type { BusNode, PlcChannel, PlcModule } from '../contracts/plc';
+import type { CabinetEntityTypeMap } from '../contracts/cabinetModel';
+import type {
+  CabinetDuct,
+  CabinetPlacement,
+  CabinetRail,
+  CabinetSurface,
+  CabinetViewObject,
+} from '../contracts/cabinet';
 import type {
   Article,
   ArticleAssignment,
@@ -26,8 +34,11 @@ export type TerminalCableKind = keyof TerminalCableEntityTypeMap;
 /** SPS-/Bus-Entitäten (M7). */
 export type PlcKind = keyof PlcEntityTypeMap;
 
-type GenericEntityTypeMap = TerminalCableEntityTypeMap & PlcEntityTypeMap;
-type GenericKind = TerminalCableKind | PlcKind;
+/** Schaltschrank-Entitäten (M8). */
+export type CabinetKind = keyof CabinetEntityTypeMap;
+
+type GenericEntityTypeMap = TerminalCableEntityTypeMap & PlcEntityTypeMap & CabinetEntityTypeMap;
+type GenericKind = TerminalCableKind | PlcKind | CabinetKind;
 
 type BuilderKind =
   | 'pageObject'
@@ -130,6 +141,16 @@ export class ChangeBuilder {
         return this.state.busNetworks.get(id) ?? null;
       case 'busNode':
         return this.state.busNodes.get(id) ?? null;
+      case 'cabinet':
+        return this.state.cabinets.get(id) ?? null;
+      case 'cabinetSurface':
+        return this.state.cabinetSurfaces.get(id) ?? null;
+      case 'cabinetRail':
+        return this.state.cabinetRails.get(id) ?? null;
+      case 'cabinetDuct':
+        return this.state.cabinetDucts.get(id) ?? null;
+      case 'cabinetPlacement':
+        return this.state.cabinetPlacements.get(id) ?? null;
     }
   }
 
@@ -269,12 +290,22 @@ export class ChangeBuilder {
         return this.state.busNetworks;
       case 'busNode':
         return this.state.busNodes;
+      case 'cabinet':
+        return this.state.cabinets;
+      case 'cabinetSurface':
+        return this.state.cabinetSurfaces;
+      case 'cabinetRail':
+        return this.state.cabinetRails;
+      case 'cabinetDuct':
+        return this.state.cabinetDucts;
+      case 'cabinetPlacement':
+        return this.state.cabinetPlacements;
     }
   }
 
-  // --- Klemmen-/Kabelentitäten (M5), SPS und Bus (M7) ------------------------------------------
+  // --- Klemmen-/Kabelentitäten (M5), SPS und Bus (M7), Schaltschrank (M8) ----------------------
 
-  /** Aktueller Wert einer Klemmen-/Kabel- oder SPS-/Bus-Entität im Entwurf. */
+  /** Aktueller Wert einer Klemmen-/Kabel-, SPS-/Bus- oder Schrank-Entität im Entwurf. */
   get<K extends GenericKind>(kind: K, id: EntityId): GenericEntityTypeMap[K] | undefined {
     return (this.read(kind, id) as GenericEntityTypeMap[K] | null) ?? undefined;
   }
@@ -485,6 +516,76 @@ export class ChangeBuilder {
     return [...found.values()].sort(byId);
   }
 
+  // --- Schaltschrank (M8) ----------------------------------------------------------------------
+
+  /** Flächen eines Schranks im Entwurf, nach (`sortIndex`, `id`). */
+  surfacesOfCabinet(cabinetId: EntityId): CabinetSurface[] {
+    return this.indexed(
+      'cabinetSurface',
+      this.state.getCabinetSurfaceIds(cabinetId),
+      (s) => s.cabinetId === cabinetId,
+    ).sort(bySortIndex);
+  }
+
+  /** Schienen einer Fläche im Entwurf, nach ID. */
+  railsOfSurface(surfaceId: EntityId): CabinetRail[] {
+    return this.indexed(
+      'cabinetRail',
+      this.state.getCabinetRailIds(surfaceId),
+      (r) => r.surfaceId === surfaceId,
+    ).sort(byId);
+  }
+
+  /** Kanäle einer Fläche im Entwurf, nach ID. */
+  ductsOfSurface(surfaceId: EntityId): CabinetDuct[] {
+    return this.indexed(
+      'cabinetDuct',
+      this.state.getCabinetDuctIds(surfaceId),
+      (d) => d.surfaceId === surfaceId,
+    ).sort(byId);
+  }
+
+  /** Platzierungen auf einer Schiene im Entwurf, nach (`offset`, `id`). */
+  placementsOfRail(railId: EntityId): CabinetPlacement[] {
+    const offset = (p: CabinetPlacement): number => (p.mount.type === 'rail' ? p.mount.offset : 0);
+    return this.indexed(
+      'cabinetPlacement',
+      this.state.getRailPlacementIds(railId),
+      (p) => p.mount.type === 'rail' && p.mount.railId === railId,
+    ).sort((a, b) => offset(a) - offset(b) || byId(a, b));
+  }
+
+  /** Direkt auf der Fläche montierte Bauteile im Entwurf, nach ID. */
+  placementsOfSurface(surfaceId: EntityId): CabinetPlacement[] {
+    return this.indexed(
+      'cabinetPlacement',
+      this.state.getSurfacePlacementIds(surfaceId),
+      (p) => p.mount.type === 'surface' && p.mount.surfaceId === surfaceId,
+    ).sort(byId);
+  }
+
+  /** Platzierung eines Betriebsmittels im Entwurf. */
+  placementOfDevice(deviceId: EntityId): CabinetPlacement | undefined {
+    const base = this.state.getPlacementByDevice(deviceId);
+    return this.indexed(
+      'cabinetPlacement',
+      base === undefined ? [] : [base.id],
+      (p) => p.deviceId === deviceId,
+    )[0];
+  }
+
+  /** Ansichten einer Fläche im Entwurf, nach ID. */
+  viewsOfSurface(surfaceId: EntityId): CabinetViewObject[] {
+    const ids = new Set<EntityId>(this.state.getCabinetViewIds(surfaceId));
+    for (const e of this.ofKind('pageObject')) ids.add(e.id);
+    const out: CabinetViewObject[] = [];
+    for (const id of ids) {
+      const o = this.object(id);
+      if (o?.kind === 'cabinetView' && o.surfaceId === surfaceId) out.push(o);
+    }
+    return out.sort(byId);
+  }
+
   /** Einträge einer Art in Schreibreihenfolge. */
   private ofKind(kind: BuilderKind): readonly Entry[] {
     return this.entriesByKind.get(kind) ?? NoEntries;
@@ -515,6 +616,17 @@ export class ChangeBuilder {
     // Busteilnahmen fallen mit ihrem Betriebsmittel weg (Kaskade, ADR 0043)
     if (value === null && kind === 'device') {
       for (const node of this.nodesOfDevice(id)) this.write('busNode', node.id, null);
+    }
+    // Die Platzierung fällt weg, wenn das Device gelöscht oder zum Kabel wird (Kaskade, ADR 0045)
+    const unplaced =
+      value === null && kind === 'device'
+        ? id
+        : value !== null && kind === 'cable'
+          ? (value as Cable).deviceId
+          : null;
+    if (unplaced !== null) {
+      const placement = this.placementOfDevice(unplaced);
+      if (placement !== undefined) this.write('cabinetPlacement', placement.id, null);
     }
   }
 

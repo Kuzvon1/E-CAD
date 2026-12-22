@@ -41,6 +41,15 @@ import type { ArticleIndex } from './articleIndex';
 import { checkAllArticles } from './articleReferences';
 import type { PlcIndex } from './plcIndex';
 import { checkAllPlc } from './plcReferences';
+import type { CabinetIndex } from './cabinetIndex';
+import { checkAllCabinet } from './cabinetReferences';
+import {
+  checkCabinet,
+  checkCabinetDuct,
+  checkCabinetPlacement,
+  checkCabinetRail,
+  checkCabinetSurface,
+} from './cabinetValidate';
 import {
   checkBusNetwork,
   checkBusNode,
@@ -107,6 +116,7 @@ export function checkSnapshotIntegrity(
   terminalIndex: TerminalCableIndex,
   articleIndex: ArticleIndex,
   plcIndex: PlcIndex,
+  cabinetIndex: CabinetIndex,
 ): EcadResult<void> {
   try {
     checkSettings(parts.settings);
@@ -274,6 +284,13 @@ export function checkSnapshotIntegrity(
     for (const n of parts.busNetworks.values()) checkBusNetwork(n);
     for (const n of parts.busNodes.values()) checkBusNode(n);
     checkAllPlc(parts, plcIndex);
+    // Schaltschrankaufbau (M8): Entitäten, dann Referenzen (auch der Ansichten)
+    for (const c of parts.cabinets.values()) checkCabinet(c);
+    for (const s of parts.cabinetSurfaces.values()) checkCabinetSurface(s);
+    for (const x of parts.cabinetRails.values()) checkCabinetRail(x);
+    for (const d of parts.cabinetDucts.values()) checkCabinetDuct(d);
+    for (const p of parts.cabinetPlacements.values()) checkCabinetPlacement(p);
+    checkAllCabinet(parts, cabinetIndex);
     // Artikel, Zuordnungen, Berichtsvorlagen und -definitionen (M6)
     for (const a of parts.articles.values()) checkArticle(a);
     for (const a of parts.articleAssignments.values()) checkArticleAssignment(a);

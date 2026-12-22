@@ -56,7 +56,12 @@ export function generateRandomChangeSet(
   // nur Kabeldefinitionslinien; beide zählen hier nicht mit, damit die Zufallsfolgen fester Seeds aus
   // M1–M4 unverändert bleiben (Auswahl und Layergrenze unten).
   const layerIds = [...state.layers.keys()]
-    .filter((l) => l !== BuiltinIds.layers.crossReferences && l !== BuiltinIds.layers.cables)
+    .filter(
+      (l) =>
+        l !== BuiltinIds.layers.crossReferences &&
+        l !== BuiltinIds.layers.cables &&
+        l !== BuiltinIds.layers.cabinet,
+    )
     .sort();
   const nodeIds = [...state.structureNodes.keys()].sort();
   const pickObject = (): PageObject | undefined => {

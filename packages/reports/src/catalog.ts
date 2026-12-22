@@ -134,6 +134,8 @@ export const reportTextCatalog: ReportTextCatalog = {
     'values.pageKind.schematic': 'Schaltplan',
     'values.pageKind.cover': 'Deckblatt',
     'values.pageKind.overview': 'Übersicht',
+    // M8: T6
+    'values.pageKind.cabinetLayout': 'Schaltschrankaufbau',
     'values.pageKind.report': 'Bericht',
     'values.entryKind.device': 'Betriebsmittel',
     'values.entryKind.terminalStrip': 'Klemmenleiste',
@@ -337,6 +339,8 @@ export const reportTextCatalog: ReportTextCatalog = {
     'values.pageKind.schematic': 'Schematic',
     'values.pageKind.cover': 'Cover',
     'values.pageKind.overview': 'Overview',
+    // M8: T6
+    'values.pageKind.cabinetLayout': 'Cabinet layout',
     'values.pageKind.report': 'Report',
     'values.entryKind.device': 'Device',
     'values.entryKind.terminalStrip': 'Terminal strip',

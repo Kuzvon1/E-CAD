@@ -355,12 +355,14 @@
     "deleteBusNetwork": "Netzwerk löschen",
     "addBusNode": "Busteilnehmer hinzufügen",
     "updateBusNode": "Busteilnehmer ändern",
-    "removeBusNode": "Busteilnehmer entfernen"
+    "removeBusNode": "Busteilnehmer entfernen",
+    "placeCabinetView": "Schrankansicht platzieren"
   },
   "pageKinds": {
     "schematic": "Schaltplan",
     "cover": "Deckblatt",
-    "overview": "Übersicht"
+    "overview": "Übersicht",
+    "cabinetLayout": "Schaltschrankaufbau"
   },
   "page": {
     "kind": {
@@ -581,7 +583,8 @@
       "wireLabels": "Leitungsbeschriftung",
       "connectors": "Verbinder",
       "crossReferences": "Querverweise",
-      "cables": "Kabel"
+      "cables": "Kabel",
+      "cabinet": "Schaltschrank"
     }
   },
   "titleBlock": {
@@ -1155,7 +1158,13 @@
         "byteRange": "Die Byteadresse liegt außerhalb des Adressraums.",
         "kindMismatch": "Die Adresse passt nicht zur Signalart des Kanals."
       }
-    }
+    },
+    "nameInUse": "Dieser Name ist bereits vergeben.",
+    "locationInUse": "Für diesen Ort gibt es bereits einen Schrank.",
+    "alreadyPlaced": "Das Betriebsmittel ist bereits platziert.",
+    "duplicateEntry": "Ein Eintrag kommt doppelt vor.",
+    "invalidOrder": "Die Reihenfolge der Einträge ist ungültig.",
+    "notAscending": "Die Werte müssen aufsteigend und eindeutig sein."
   },
   "functions": {
     "earth": "Erde",
@@ -1274,7 +1283,8 @@
       "junction": "Knoten",
       "potentialConnector": "Potenzialverbinder",
       "continuation": "Unterbrechungsstelle",
-      "cableDefinition": "Kabeldefinitionslinie"
+      "cableDefinition": "Kabeldefinitionslinie",
+      "cabinetView": "Schrankansicht"
     },
     "group": {
       "general": "Allgemein",
@@ -1479,7 +1489,8 @@
       "pageKind": {
         "schematic": "Schaltplan",
         "cover": "Deckblatt",
-        "overview": "Übersicht"
+        "overview": "Übersicht",
+        "cabinetLayout": "Schaltschrankaufbau"
       },
       "pageOrientation": {
         "landscape": "Querformat",

@@ -15,6 +15,11 @@ import {
   type ProjectSettings,
   type BusNetwork,
   type BusNode,
+  type Cabinet,
+  type CabinetDuct,
+  type CabinetPlacement,
+  type CabinetRail,
+  type CabinetSurface,
   type PlcChannel,
   type PlcModule,
   type PlcStation,
@@ -233,7 +238,16 @@ export function rowToPageObject(row: Row): PageObject {
   const potentialId = textOrNull(row, 'potential_id');
   // Spalte erst ab Schema 6 (Migration 6); ältere Zeilen kommen nur über die Migration hierher
   const cableCoreId = row['cable_core_id'] === undefined ? null : textOrNull(row, 'cable_core_id');
+  // Spalte erst ab Schema 9 (Migration 9)
+  const surfaceId =
+    row['cabinet_surface_id'] === undefined ? null : textOrNull(row, 'cabinet_surface_id');
   const kind = text(row, 'kind');
+  if (kind !== 'cabinetView' && surfaceId !== null) {
+    throw new CorruptRowError('column cabinet_surface_id set on non-view object');
+  }
+  if (kind === 'cabinetView' && (surfaceId === null || 'surfaceId' in data)) {
+    throw new CorruptRowError('cabinet view surface must be stored in column cabinet_surface_id');
+  }
   if (kind !== 'wire' && cableCoreId !== null) {
     throw new CorruptRowError('column cable_core_id set on non-wire object');
   }
@@ -271,6 +285,8 @@ export function rowToPageObject(row: Row): PageObject {
     ...(kind === 'potentialConnector' ? { potentialId } : {}),
     // Aderzuordnung steht nur als Spalte (ADR 0031); fehlt sie, entfällt das optionale Feld
     ...(cableCoreId !== null ? { cableCoreId } : {}),
+    // Fläche einer Ansicht steht nur als Spalte (ADR 0050)
+    ...(kind === 'cabinetView' ? { surfaceId } : {}),
     id: text(row, 'id'),
     pageId: text(row, 'page_id'),
     layerId: text(row, 'layer_id'),
@@ -380,6 +396,10 @@ export function pageObjectData(o: PageObject): string {
     const { potentialId: _p, ...connectorRest } = rest as typeof rest & { potentialId?: unknown };
     return canonicalJson(connectorRest);
   }
+  if (o.kind === 'cabinetView') {
+    const { surfaceId: _s, ...viewRest } = rest as typeof rest & { surfaceId?: unknown };
+    return canonicalJson(viewRest);
+  }
   if (o.kind === 'cableDefinition') {
     const { deviceId: _d, ...definitionRest } = rest as typeof rest & { deviceId?: unknown };
     return canonicalJson(definitionRest);
@@ -412,6 +432,7 @@ export function pageObjectToParams(o: PageObject): Params {
     o.kind === 'wire' ? endTarget(o.to) : null,
     o.kind === 'potentialConnector' ? o.potentialId : null,
     o.kind === 'wire' ? (o.cableCoreId ?? null) : null,
+    o.kind === 'cabinetView' ? o.surfaceId : null,
   ];
 }
 
@@ -684,6 +705,105 @@ function plcSpec(table: string, kind: PlcKind): TableSpec {
   };
 }
 
+// --- Schaltschrankaufbau (ADR 0050) ----------------------------------------------------------------
+
+const CABINET_COLUMNS = {
+  cabinet: [
+    { column: 'id', field: 'id', type: 'text' },
+    { column: 'name', field: 'name', type: 'text' },
+    { column: 'location_node_id', field: 'locationNodeId', type: 'text', nullable: true },
+  ],
+  cabinetSurface: [
+    { column: 'id', field: 'id', type: 'text' },
+    { column: 'cabinet_id', field: 'cabinetId', type: 'text' },
+    { column: 'sort_index', field: 'sortIndex', type: 'int' },
+    { column: 'name', field: 'name', type: 'text' },
+  ],
+  cabinetRail: [
+    { column: 'id', field: 'id', type: 'text' },
+    { column: 'surface_id', field: 'surfaceId', type: 'text' },
+    { column: 'name', field: 'name', type: 'text' },
+  ],
+  cabinetDuct: [
+    { column: 'id', field: 'id', type: 'text' },
+    { column: 'surface_id', field: 'surfaceId', type: 'text' },
+    { column: 'name', field: 'name', type: 'text' },
+  ],
+} as const satisfies Record<string, readonly ColumnMap[]>;
+
+type CabinetKindWithColumns = keyof typeof CABINET_COLUMNS;
+
+export const rowToCabinet = (row: Row): Cabinet =>
+  rowToEntity(row, CABINET_COLUMNS.cabinet) as never;
+export const rowToCabinetSurface = (row: Row): CabinetSurface =>
+  rowToEntity(row, CABINET_COLUMNS.cabinetSurface) as never;
+export const rowToCabinetRail = (row: Row): CabinetRail =>
+  rowToEntity(row, CABINET_COLUMNS.cabinetRail) as never;
+export const rowToCabinetDuct = (row: Row): CabinetDuct =>
+  rowToEntity(row, CABINET_COLUMNS.cabinetDuct) as never;
+
+export function cabinetToParams(kind: CabinetKindWithColumns, entity: object): Params {
+  return entityToParams(entity, CABINET_COLUMNS[kind]);
+}
+
+/**
+ * Platzierung: Schiene bzw. Fläche stehen nur als Spalten (beide NULL = `notMounted`), der Rest von `mount`
+ * und die Abstände in `data`.
+ */
+export function rowToCabinetPlacement(row: Row): CabinetPlacement {
+  const data = jsonObject(row, 'data');
+  for (const k of ['id', 'deviceId']) {
+    if (k in data) throw new CorruptRowError(`${k} stored in data`);
+  }
+  const mount = data['mount'];
+  if (typeof mount !== 'object' || mount === null || Array.isArray(mount)) {
+    throw new CorruptRowError('cabinetPlacement.mount is not an object');
+  }
+  if ('railId' in mount || 'surfaceId' in mount) {
+    throw new CorruptRowError('mount target stored in data');
+  }
+  const railId = textOrNull(row, 'rail_id');
+  const surfaceId = textOrNull(row, 'surface_id');
+  const type = (mount as Record<string, unknown>)['type'];
+  if ((type === 'rail') !== (railId !== null) || (type === 'surface') !== (surfaceId !== null)) {
+    throw new CorruptRowError('columns rail_id/surface_id do not match mount type');
+  }
+  return {
+    ...data,
+    id: text(row, 'id'),
+    deviceId: text(row, 'device_id'),
+    mount: {
+      ...mount,
+      ...(railId === null ? {} : { railId }),
+      ...(surfaceId === null ? {} : { surfaceId }),
+    },
+  } as unknown as CabinetPlacement;
+}
+
+export function cabinetPlacementToParams(p: CabinetPlacement): Params {
+  const { id, deviceId, mount, ...rest } = p;
+  const { railId, surfaceId, ...mountRest } = mount as typeof mount & {
+    railId?: string;
+    surfaceId?: string;
+  };
+  return [
+    id,
+    deviceId,
+    railId ?? null,
+    surfaceId ?? null,
+    canonicalJson({ ...rest, mount: mountRest }),
+  ];
+}
+
+function cabinetSpec(table: string, kind: CabinetKindWithColumns): TableSpec {
+  return {
+    table,
+    key: 'id',
+    columns: [...CABINET_COLUMNS[kind].map((c) => c.column), 'data'],
+    orderBy: 'id',
+  };
+}
+
 // --- Tabellen ---------------------------------------------------------------------------------
 
 interface TableSpec {
@@ -763,6 +883,7 @@ const TABLES = {
       'to_object_id',
       'potential_id',
       'cable_core_id',
+      'cabinet_surface_id',
     ],
     orderBy: 'id',
   },
@@ -819,6 +940,16 @@ const TABLES = {
   plcChannel: plcSpec('plc_channel', 'plcChannel'),
   busNetwork: plcSpec('bus_network', 'busNetwork'),
   busNode: plcSpec('bus_node', 'busNode'),
+  cabinet: cabinetSpec('cabinet', 'cabinet'),
+  cabinetSurface: cabinetSpec('cabinet_surface', 'cabinetSurface'),
+  cabinetRail: cabinetSpec('cabinet_rail', 'cabinetRail'),
+  cabinetDuct: cabinetSpec('cabinet_duct', 'cabinetDuct'),
+  cabinetPlacement: {
+    table: 'cabinet_placement',
+    key: 'id',
+    columns: ['id', 'device_id', 'rail_id', 'surface_id', 'data'],
+    orderBy: 'id',
+  },
 } as const satisfies Record<string, TableSpec>;
 
 function upsertSql(spec: TableSpec): string {
@@ -881,6 +1012,11 @@ export function readDocumentRows(
     plcChannels: all(TABLES.plcChannel).map(rowToPlcChannel),
     busNetworks: all(TABLES.busNetwork).map(rowToBusNetwork),
     busNodes: all(TABLES.busNode).map(rowToBusNode),
+    cabinets: all(TABLES.cabinet).map(rowToCabinet),
+    cabinetSurfaces: all(TABLES.cabinetSurface).map(rowToCabinetSurface),
+    cabinetRails: all(TABLES.cabinetRail).map(rowToCabinetRail),
+    cabinetDucts: all(TABLES.cabinetDuct).map(rowToCabinetDuct),
+    cabinetPlacements: all(TABLES.cabinetPlacement).map(rowToCabinetPlacement),
   };
 }
 
@@ -913,6 +1049,24 @@ const UNIQUE_COLUMNS = {
     { column: 'network_id', field: 'networkId' },
     { column: 'device_id', field: 'deviceId' },
   ],
+  // location_node_id steckt im eindeutigen Ausdrucksindex (ADR 0050)
+  cabinet: [
+    { column: 'name', field: 'name' },
+    { column: 'location_node_id', field: 'locationNodeId' },
+  ],
+  cabinetSurface: [
+    { column: 'cabinet_id', field: 'cabinetId' },
+    { column: 'name', field: 'name' },
+  ],
+  cabinetRail: [
+    { column: 'surface_id', field: 'surfaceId' },
+    { column: 'name', field: 'name' },
+  ],
+  cabinetDuct: [
+    { column: 'surface_id', field: 'surfaceId' },
+    { column: 'name', field: 'name' },
+  ],
+  cabinetPlacement: [{ column: 'device_id', field: 'deviceId' }],
 } as const satisfies Record<string, readonly { readonly column: string; readonly field: string }[]>;
 
 /** Vorbereitete Statements zum Schreiben von Änderungen (pro Sitzung einmal). */
@@ -1023,6 +1177,15 @@ export class ChangeWriter {
       case 'busNetwork':
       case 'busNode':
         this.upsert(change.kind).run(...plcToParams(change.kind, change.after));
+        break;
+      case 'cabinet':
+      case 'cabinetSurface':
+      case 'cabinetRail':
+      case 'cabinetDuct':
+        this.upsert(change.kind).run(...cabinetToParams(change.kind, change.after));
+        break;
+      case 'cabinetPlacement':
+        this.upsert('cabinetPlacement').run(...cabinetPlacementToParams(change.after));
         break;
       default:
         this.upsert(change.kind).run(...terminalCableToParams(change.kind, change.after));

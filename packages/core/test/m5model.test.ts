@@ -670,7 +670,7 @@ describe('Beispielprojekt „Förderband“ (Abnahme T1-3)', () => {
     expect(wires.filter((w) => w.cableCoreId !== undefined)).toHaveLength(10);
     expect(snap.pageObjects.filter((o) => o.kind === 'cableDefinition')).toHaveLength(3);
     expect(snap.pageObjects.filter((o) => o.kind === 'junction')).toHaveLength(0);
-    expect(snap.layers).toHaveLength(12);
+    expect(snap.layers).toHaveLength(13);
   });
 
   it('deterministisch und als ein ChangeSet aus einem leeren Projekt anwendbar', () => {

@@ -35,12 +35,13 @@ export interface RandomObjectContext {
  */
 export type GraphicObjectKind = Exclude<
   PageObjectKind,
-  'symbol' | WiringPageObject['kind'] | 'cableDefinition'
+  'symbol' | WiringPageObject['kind'] | 'cableDefinition' | 'cabinetView'
 >;
 export const GraphicObjectKinds: readonly GraphicObjectKind[] = PageObjectKinds.filter(
   (k): k is GraphicObjectKind =>
     k !== 'symbol' &&
     k !== 'cableDefinition' &&
+    k !== 'cabinetView' &&
     !(WiringPageObjectKinds as readonly string[]).includes(k),
 );
 

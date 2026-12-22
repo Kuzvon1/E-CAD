@@ -19,6 +19,15 @@ import { checkProjectSymbol } from './symbolValidate';
 import { JunctionLimits, PotentialLimits, WireLimits } from '../contracts/wiring';
 import { getArticleIndex, getPlcIndex, getTerminalCableIndex, getWiringIndex } from './state';
 import { checkPlcChanges } from './plcReferences';
+import { getCabinetIndex } from './state';
+import { checkCabinetChanges } from './cabinetReferences';
+import {
+  checkCabinet,
+  checkCabinetDuct,
+  checkCabinetPlacement,
+  checkCabinetRail,
+  checkCabinetSurface,
+} from './cabinetValidate';
 import {
   checkBusNetwork,
   checkBusNode,
@@ -139,6 +148,21 @@ function checkEntity(kind: EntityKind, value: unknown, field: string): void {
     case 'busNode':
       checkBusNode(value, field);
       break;
+    case 'cabinet':
+      checkCabinet(value, field);
+      break;
+    case 'cabinetSurface':
+      checkCabinetSurface(value, field);
+      break;
+    case 'cabinetRail':
+      checkCabinetRail(value, field);
+      break;
+    case 'cabinetDuct':
+      checkCabinetDuct(value, field);
+      break;
+    case 'cabinetPlacement':
+      checkCabinetPlacement(value, field);
+      break;
   }
 }
 
@@ -204,6 +228,16 @@ export function getEntity(state: DocumentState, kind: EntityKind, id: string): u
       return state.busNetworks.get(id);
     case 'busNode':
       return state.busNodes.get(id);
+    case 'cabinet':
+      return state.cabinets.get(id);
+    case 'cabinetSurface':
+      return state.cabinetSurfaces.get(id);
+    case 'cabinetRail':
+      return state.cabinetRails.get(id);
+    case 'cabinetDuct':
+      return state.cabinetDucts.get(id);
+    case 'cabinetPlacement':
+      return state.cabinetPlacements.get(id);
   }
 }
 
@@ -336,6 +370,11 @@ function checkReferences(
     plcChannel: new Map(),
     busNetwork: new Map(),
     busNode: new Map(),
+    cabinet: new Map(),
+    cabinetSurface: new Map(),
+    cabinetRail: new Map(),
+    cabinetDuct: new Map(),
+    cabinetPlacement: new Map(),
   };
   changes.forEach((c) => byKind[c.kind].set(c.id, c));
 
@@ -774,6 +813,16 @@ function checkReferences(
   checkPlcChanges(
     state,
     getPlcIndex(state),
+    getTerminalCableIndex(state),
+    byKind,
+    finalOf,
+    (kind, id) => positions.get(`${kind}\u0000${id}`) ?? -1,
+    mark,
+  );
+  // Schaltschrankaufbau (M8): Referenzen, Eindeutigkeiten, Ansichten, Ort und Device
+  checkCabinetChanges(
+    state,
+    getCabinetIndex(state),
     getTerminalCableIndex(state),
     byKind,
     finalOf,

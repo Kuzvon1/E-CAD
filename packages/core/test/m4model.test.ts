@@ -73,9 +73,9 @@ function instance(editor: DocumentEditor, id: EntityId): SymbolInstanceObject {
 }
 
 describe('Contract-Integration (Layer, Einstellungen)', () => {
-  it('mitgelieferte Layer (ab M5 zwölf), Layer crossReferences mit fester ID', () => {
-    expect(BuiltinLayerKeys).toHaveLength(12);
-    expect(BuiltinLayerKeys.at(-2)).toBe('crossReferences');
+  it('mitgelieferte Layer (ab M8 dreizehn), Layer crossReferences mit fester ID', () => {
+    expect(BuiltinLayerKeys).toHaveLength(13);
+    expect(BuiltinLayerKeys.at(-3)).toBe('crossReferences');
     expect(BuiltinIds.layers.crossReferences).toBe('00000000-0000-4000-8000-000000000111');
     const s = must(createDocumentState(buildEmptySnapshot()));
     expect(s.layers.get(BuiltinIds.layers.crossReferences)).toMatchObject({

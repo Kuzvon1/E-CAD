@@ -3,12 +3,14 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import {
+  DefaultCabinetSettings,
   DefaultPlcSettings,
   type DocumentSnapshot,
   type LogContext,
   type Logger,
   type ProjectStoreOptions,
 } from '@ecad/core';
+import { builtinLayers } from '@ecad/core/test-support';
 
 export const fixedNow = new Date('2026-03-04T05:06:07.000Z');
 
@@ -95,7 +97,7 @@ export function inspectDb(path: string): {
  */
 export function snapshotBeforeSchema8(json: string): DocumentSnapshot {
   const old = JSON.parse(json) as DocumentSnapshot;
-  return {
+  return snapshotBeforeSchema9({
     ...old,
     settings: { ...old.settings, plc: DefaultPlcSettings },
     plcStations: [],
@@ -103,5 +105,23 @@ export function snapshotBeforeSchema8(json: string): DocumentSnapshot {
     plcChannels: [],
     busNetworks: [],
     busNodes: [],
+  });
+}
+
+/** Erwarteter Inhalt eines Stands vor Schema 9 nach dem Öffnen: Einstellung `cabinet`, Layer, leere Listen. */
+export function snapshotBeforeSchema9(old: DocumentSnapshot): DocumentSnapshot {
+  const layer = builtinLayers().find((l) => l.builtinKey === 'cabinet');
+  if (layer === undefined) throw new Error('layer cabinet');
+  return {
+    ...old,
+    settings: { ...old.settings, cabinet: DefaultCabinetSettings },
+    layers: [...old.layers.filter((l) => l.id !== layer.id), layer].sort((a, b) =>
+      a.id < b.id ? -1 : 1,
+    ),
+    cabinets: [],
+    cabinetSurfaces: [],
+    cabinetRails: [],
+    cabinetDucts: [],
+    cabinetPlacements: [],
   };
 }

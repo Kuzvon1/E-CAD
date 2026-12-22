@@ -154,6 +154,11 @@ describe('Property-Tests (fester Seed, 1 000 ChangeSets)', () => {
             plcChannels: [...state.plcChannels.values()],
             busNetworks: [...state.busNetworks.values()],
             busNodes: [...state.busNodes.values()],
+            cabinets: [...state.cabinets.values()],
+            cabinetSurfaces: [...state.cabinetSurfaces.values()],
+            cabinetRails: [...state.cabinetRails.values()],
+            cabinetDucts: [...state.cabinetDucts.values()],
+            cabinetPlacements: [...state.cabinetPlacements.values()],
           }),
         );
         for (const pageId of state.pages.keys()) {

@@ -355,12 +355,14 @@
     "deleteBusNetwork": "Delete network",
     "addBusNode": "Add bus node",
     "updateBusNode": "Edit bus node",
-    "removeBusNode": "Remove bus node"
+    "removeBusNode": "Remove bus node",
+    "placeCabinetView": "Place cabinet view"
   },
   "pageKinds": {
     "schematic": "Schematic",
     "cover": "Cover sheet",
-    "overview": "Overview"
+    "overview": "Overview",
+    "cabinetLayout": "Cabinet layout"
   },
   "page": {
     "kind": {
@@ -581,7 +583,8 @@
       "wireLabels": "Wire labels",
       "connectors": "Connectors",
       "crossReferences": "Cross-references",
-      "cables": "Cables"
+      "cables": "Cables",
+      "cabinet": "Cabinet"
     }
   },
   "titleBlock": {
@@ -1155,7 +1158,13 @@
         "byteRange": "The byte address is outside the address range.",
         "kindMismatch": "The address does not match the channel's signal type."
       }
-    }
+    },
+    "nameInUse": "This name is already in use.",
+    "locationInUse": "There is already a cabinet for this location.",
+    "alreadyPlaced": "The device is already placed.",
+    "duplicateEntry": "An entry occurs twice.",
+    "invalidOrder": "The entries are in an invalid order.",
+    "notAscending": "The values must be ascending and unique."
   },
   "functions": {
     "earth": "Earth",
@@ -1274,7 +1283,8 @@
       "junction": "Junction",
       "potentialConnector": "Potential connector",
       "continuation": "Continuation",
-      "cableDefinition": "Cable definition line"
+      "cableDefinition": "Cable definition line",
+      "cabinetView": "Cabinet view"
     },
     "group": {
       "general": "General",
@@ -1479,7 +1489,8 @@
       "pageKind": {
         "schematic": "Schematic",
         "cover": "Cover",
-        "overview": "Overview"
+        "overview": "Overview",
+        "cabinetLayout": "Cabinet layout"
       },
       "pageOrientation": {
         "landscape": "Landscape",
