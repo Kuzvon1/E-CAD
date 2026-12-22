@@ -38,3 +38,6 @@ ADR 0042 ließ offen: Prüfung gegen das CAEX-Schema und eine Abbildung auf die 
 [4] <https://github.com/AutomationML/automationml-python>
 [5] <https://raw.githubusercontent.com/AutomationML/automationml-python/main/LICENSE>
 [6] <https://raw.githubusercontent.com/AutomationML/automationml-python/main/schemas/caex/CAEX_ClassModel_V.3.0.xsd>
+
+## Nachtrag 2026-12-22: Auskunft des Vereins
+Der Anwender hat beim AutomationML e. V. angerufen und teilt mit: „das geht klar“ (2026-12-22). Damit ist T9 freigegeben. Die Zusage ist mündlich; Wortlaut und Bedingungen (Namensnennung, Weitergabe der Bibliotheksdatei) liegen nicht vor. Bis sie schriftlich vorliegt, kommen weder Dokumente noch Bibliotheksdateien des Vereins ins Repository, nur eigener Code mit Quellenangabe.

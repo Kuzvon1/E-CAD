@@ -1,6 +1,6 @@
 # ADR 0054 – Projekt als JSON-Ordner für Git
 
-Status: angenommen (M9-Planung, 2026-12-22; Ordnerform vom Anwender zu bestätigen)
+Status: angenommen (M9-Planung, 2026-12-22; Ordnerform vom Anwender am 2026-12-22 bestätigt)
 
 ## Kontext
 `.ecad` ist eine SQLite-Datei, Git zeigt davon keinen lesbaren Unterschied. ROADMAP verlangt ein git-freundliches, deterministisches JSON-Format. M10 will darauf Zusammenführen und Revisionen aufbauen.
