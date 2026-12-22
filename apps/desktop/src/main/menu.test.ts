@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/unbound-method -- vi.fn()-Mocks */
 import {
   ArticleMenuCommands,
+  ExchangeMenuCommands,
   SupportedLanguages,
   PlcMenuCommands,
   CabinetMenuCommands,
@@ -478,5 +479,58 @@ describe('buildMenuTemplate', () => {
     for (const command of CabinetMenuCommands) {
       expect(find(noProject, `tools.${command}`)?.enabled, command).toBe(false);
     }
+  });
+});
+
+describe('Import und Export (M9)', () => {
+  const build = (hasProject: boolean, language: 'de' | 'en' = 'de') => {
+    const a = actions();
+    const tpl = buildMenuTemplate({
+      t: createMainI18n(language).t,
+      language,
+      hasProject,
+      actions: a,
+      isDev: false,
+      platform: 'win32',
+    });
+    return { a, tpl };
+  };
+
+  it('Untermenüs „Exportieren“ und „Importieren“ lösen die Befehle aus', () => {
+    const { a, tpl } = build(true);
+    expect(find(tpl, 'file.export')).toMatchObject({ label: 'Exportieren' });
+    expect(find(tpl, 'file.import')).toMatchObject({ label: 'Importieren' });
+    const ids = [
+      'file.export.projectPdf',
+      'file.export.pages',
+      'file.export.labels',
+      'file.export.json',
+      'file.import.dxf',
+      'file.import.labels',
+      'file.import.json',
+    ];
+    for (const id of ids) {
+      expect(find(tpl, id)).toMatchObject({ enabled: true });
+      find(tpl, id)?.click?.();
+    }
+    const commands = vi.mocked(a.editorCommand).mock.calls.map(([c]) => c);
+    expect(commands).toEqual([
+      'exportProjectPdf',
+      'exportPages',
+      'exportLabels',
+      'exportProjectJson',
+      'importDxf',
+      'importLabels',
+      'importProjectJson',
+    ]);
+    expect([...commands].sort()).toEqual([...ExchangeMenuCommands].sort());
+  });
+
+  it('ohne Projekt geht nur der JSON-Import', () => {
+    const { tpl } = build(false, 'en');
+    for (const id of ['file.export.projectPdf', 'file.export.json', 'file.import.dxf']) {
+      expect(find(tpl, id)).toMatchObject({ enabled: false });
+    }
+    expect(find(tpl, 'file.import.json')).toMatchObject({ enabled: true });
   });
 });

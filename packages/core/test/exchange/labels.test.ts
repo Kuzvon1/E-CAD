@@ -203,3 +203,11 @@ describe('planLabelImport / createLabelImportCommand', () => {
     expect(normalized(editor.getState())).toBe(before);
   });
 });
+
+describe('Undo-Name', () => {
+  it('der Import hat einen eigenen Namen für „Rückgängig“', () => {
+    expect(createLabelImportCommand([], { overwriteConflictIds: [] }).labelKey).toBe(
+      'commands.importLabels',
+    );
+  });
+});

@@ -514,3 +514,25 @@ describe('validateDxfDrawing', () => {
     });
   });
 });
+
+describe('Undo-Name', () => {
+  it('der Import hat einen eigenen Namen für „Rückgängig“', () => {
+    const drawing = {
+      version: '',
+      millimetersPerUnit: 1,
+      layers: [],
+      entities: [],
+      bounds: null,
+      warnings: [],
+    };
+    const options = {
+      pageId: '',
+      millimetersPerUnit: 1,
+      scaleDenominator: 1,
+      position: { x: 0, y: 0 },
+      layerNames: null,
+      layerMode: { type: 'byName' as const },
+    };
+    expect(createDxfImportCommand(drawing, options).labelKey).toBe('commands.importDxf');
+  });
+});

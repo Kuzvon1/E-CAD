@@ -6,6 +6,7 @@ import type { TitleBlockTemplateFile } from './titleBlock';
 import { ArticleMenuCommands } from './articleModel';
 import { PlcMenuCommands } from './plcModel';
 import { CabinetMenuCommands } from './cabinetModel';
+import { ExchangeMenuCommands } from './exchangeIpc';
 import { TerminalCableMenuCommands } from './terminalCableModel';
 
 /**
@@ -106,6 +107,8 @@ export const EditorMenuCommands = [
   // M7 (docs/plans/M7.md, T8; Integration nach plcModel.ts)
   ...PlcMenuCommands,
   ...CabinetMenuCommands,
+  // M9 (docs/plans/M9.md, T6; Integration nach exchangeIpc.ts)
+  ...ExchangeMenuCommands,
 ] as const;
 export type EditorMenuCommand = (typeof EditorMenuCommands)[number];
 

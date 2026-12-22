@@ -87,6 +87,45 @@ export function buildMenuTemplate(input: MenuInput): MenuItemConstructorOptions[
       },
       { type: 'separator' },
       {
+        id: 'file.export',
+        label: t('menu.file.export.label'),
+        submenu: (
+          [
+            ['projectPdf', 'exportProjectPdf'],
+            ['pages', 'exportPages'],
+            ['labels', 'exportLabels'],
+            ['json', 'exportProjectJson'],
+          ] as const
+        ).map(([name, id]) => ({
+          id: `file.export.${name}`,
+          label: t(`menu.file.export.${name}`),
+          enabled: input.hasProject,
+          click: () => {
+            actions.editorCommand(id);
+          },
+        })),
+      },
+      {
+        id: 'file.import',
+        label: t('menu.file.import.label'),
+        submenu: (
+          [
+            ['dxf', 'importDxf'],
+            ['labels', 'importLabels'],
+            ['json', 'importProjectJson'],
+          ] as const
+        ).map(([name, id]) => ({
+          id: `file.import.${name}`,
+          label: t(`menu.file.import.${name}`),
+          // Der JSON-Import legt ein Projekt an und geht deshalb auch ohne offenes.
+          enabled: id === 'importProjectJson' || input.hasProject,
+          click: () => {
+            actions.editorCommand(id);
+          },
+        })),
+      },
+      { type: 'separator' },
+      {
         id: 'file.projectProperties',
         label: t('menu.file.projectProperties'),
         enabled: input.hasProject,

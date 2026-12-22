@@ -14,6 +14,7 @@ import type {
 import { BuiltinIds, computeFrameLayout, rotateVector } from '@ecad/core';
 import type { FieldResolver } from './fields';
 import { FallbackStroke } from './constants';
+import { fontTextMetrics } from './fontWidths';
 import { r } from './round';
 import { textCommands } from './text';
 
@@ -276,7 +277,8 @@ export function buildFrameItems(ctx: FrameBuildContext): DisplayItem[] {
           maxWidth: f.maxWidth,
         },
         color,
-        ctx.metrics,
+        // Gestaucht wird nach der wirklichen Schriftbreite, sonst ragt ein langer Titel aus dem Feld.
+        f.maxWidth === null ? ctx.metrics : fontTextMetrics,
       ),
     );
   }

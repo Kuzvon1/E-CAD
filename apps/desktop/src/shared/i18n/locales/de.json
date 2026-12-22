@@ -12,7 +12,20 @@
       "close": "Projekt schließen",
       "quit": "Beenden",
       "newFromTemplate": "Neu aus Vorlage …",
-      "projectProperties": "Projekteigenschaften …"
+      "projectProperties": "Projekteigenschaften …",
+      "export": {
+        "label": "Exportieren",
+        "projectPdf": "Projekt als PDF …",
+        "pages": "Seiten als DXF/Bild …",
+        "labels": "Beschriftungen (Excel) …",
+        "json": "JSON-Ordner …"
+      },
+      "import": {
+        "label": "Importieren",
+        "dxf": "DXF …",
+        "labels": "Beschriftungen (Excel) …",
+        "json": "JSON-Ordner …"
+      }
     },
     "view": {
       "label": "Ansicht",
@@ -155,6 +168,44 @@
     },
     "netlistExport": {
       "title": "Netzliste exportieren"
+    },
+    "exchange": {
+      "exportFile": {
+        "title": "Datei exportieren"
+      },
+      "exportFolder": {
+        "title": "Zielordner für die Seiten wählen"
+      },
+      "xlsx": {
+        "title": "Bericht als Excel-Datei speichern"
+      },
+      "dxfImport": {
+        "title": "DXF-Datei öffnen"
+      },
+      "labelsExport": {
+        "title": "Beschriftungen exportieren"
+      },
+      "labelsImport": {
+        "title": "Beschriftungen einlesen"
+      },
+      "jsonExport": {
+        "title": "Ordner für den JSON-Export wählen"
+      },
+      "jsonImport": {
+        "title": "JSON-Ordner des Projekts wählen"
+      },
+      "overwrite": {
+        "title": "Dateien überschreiben?",
+        "message": "{{count}} vorhandene Datei(en) werden überschrieben.",
+        "confirm": "Überschreiben"
+      },
+      "filters": {
+        "pdf": "PDF-Dokument",
+        "dxf": "DXF-Zeichnung",
+        "svg": "SVG-Grafik",
+        "png": "PNG-Bild",
+        "xlsx": "Excel-Arbeitsmappe"
+      }
     }
   },
   "project": {
@@ -377,7 +428,9 @@
     "updateCabinetView": "Schrankansicht ändern",
     "setCabinetSettings": "Schaltschrank-Einstellungen ändern",
     "placeCabinetDevices": "Im Schrank platzieren",
-    "placeCabinetPlcRack": "SPS-Rack auf Schiene setzen"
+    "placeCabinetPlcRack": "SPS-Rack auf Schiene setzen",
+    "importDxf": "DXF importieren",
+    "importLabels": "Beschriftungen importieren"
   },
   "pageKinds": {
     "schematic": "Schaltplan",
@@ -953,7 +1006,57 @@
     "netlist": "Die Netzliste ist ungültig.",
     "netlistWrite": "Die Netzliste konnte nicht geschrieben werden.",
     "wireCountMismatch": "Anzahl der Start- und Zielanschlüsse stimmt nicht überein ({{starts}} / {{targets}}).",
-    "reportWrite": "Der Bericht konnte nicht geschrieben werden."
+    "reportWrite": "Der Bericht konnte nicht geschrieben werden.",
+    "pageMissing": "Die Seite gibt es nicht mehr.",
+    "layerMissing": "Den Layer gibt es nicht mehr.",
+    "tooManyLayers": "Es würden zu viele Layer entstehen.",
+    "invalidOptions": "Die Einstellungen für den Import sind ungültig.",
+    "nothingToImport": "Es gibt nichts zu importieren.",
+    "dxfBinary": "Binäre DXF-Dateien werden nicht unterstützt. Bitte speichern Sie die Zeichnung als ASCII-DXF.",
+    "dxfDwg": "DWG-Dateien werden nicht unterstützt. Bitte speichern Sie die Zeichnung als DXF.",
+    "dxfUnreadable": "Die DXF-Datei ist beschädigt oder keine DXF-Datei.",
+    "dxfTooLarge": "Die DXF-Datei ist zu groß.",
+    "dxfTooManyEntities": "Die DXF-Datei enthält zu viele Elemente.",
+    "exportBusy": "Es läuft bereits ein Export. Bitte warten Sie, bis er fertig ist.",
+    "workerFailed": "Die Verarbeitung im Hintergrund ist fehlgeschlagen (zu groß oder zu lange). Bitte versuchen Sie es erneut.",
+    "noPages": "Es gibt keine Seiten zum Exportieren.",
+    "tooManyPages": "Es sind zu viele Seiten für einen Export.",
+    "tooLarge": "Die Ausgabedatei würde zu groß.",
+    "fontMissing": "Die Schrift für den Export fehlt. Bitte installieren Sie das Programm neu.",
+    "fontUnreadable": "Die Schrift für den Export ist nicht lesbar. Bitte installieren Sie das Programm neu.",
+    "invalidDate": "Das Datum in den Dateiangaben ist ungültig.",
+    "writerFinished": "Der Export wurde bereits abgeschlossen. Bitte starten Sie ihn neu.",
+    "bookmarksTooDeep": "Die Lesezeichen sind zu tief verschachtelt.",
+    "invalidScale": "Der Maßstab für die DXF-Ausgabe ist ungültig.",
+    "invalidLayerNames": "Die Layernamen für die DXF-Ausgabe sind ungültig.",
+    "tooManyCells": "Die Tabelle hat zu viele Zellen.",
+    "noSheets": "Es gibt kein Tabellenblatt zum Schreiben.",
+    "tooManySheets": "Die Arbeitsmappe hat zu viele Blätter.",
+    "invalidSheetName": "Ein Blattname ist für Excel ungültig.",
+    "duplicateSheetName": "Zwei Tabellenblätter haben denselben Namen.",
+    "tooManyColumns": "Die Tabelle hat zu viele Spalten.",
+    "tooManyRows": "Die Tabelle hat zu viele Zeilen.",
+    "invalidColumnWidth": "Eine Spaltenbreite ist ungültig.",
+    "cellTooLong": "Ein Text ist zu lang für eine Excel-Zelle.",
+    "invalidNumber": "Eine Zahl in der Tabelle ist ungültig.",
+    "writeFailed": "Die Excel-Datei konnte nicht erzeugt werden.",
+    "jsonNotAProject": "Der Ordner ist kein JSON-Projekt von ECAD Studio. Er wurde nicht verändert.",
+    "jsonTooNew": "Der JSON-Ordner stammt aus einer neueren Programmversion. Bitte aktualisieren Sie ECAD Studio.",
+    "jsonTooOld": "Der JSON-Ordner stammt aus einer älteren Programmversion und kann nicht gelesen werden.",
+    "jsonMissingFile": "Im JSON-Ordner fehlt eine Datei. {{file}}",
+    "jsonUnknownFile": "Im JSON-Ordner liegt eine unbekannte Datei. {{file}}",
+    "jsonInvalid": "Eine Datei im JSON-Ordner ist ungültig. {{file}}",
+    "jsonMergeConflict": "Eine Datei enthält noch Konfliktmarken von Git (<<<<<<<). Bitte zuerst den Konflikt lösen. {{file}}",
+    "jsonTooLarge": "Das Projekt ist für das JSON-Format zu groß.",
+    "fontTooLarge": "Die Schrift für den Export ist zu groß. Bitte installieren Sie das Programm neu.",
+    "exportExpired": "Der Exportauftrag ist abgelaufen. Bitte starten Sie den Export neu.",
+    "exportType": "Die Daten passen nicht zum Exportformat. Bitte starten Sie den Export neu.",
+    "exportPageCount": "Die Seitenzahl des Exports stimmt nicht. Bitte starten Sie den Export neu.",
+    "exportImage": "Ein Bild konnte nicht übernommen werden. Bitte wählen Sie eine kleinere Auflösung.",
+    "exportWrite": "Die Datei konnte nicht geschrieben werden.",
+    "exportWriteWithCount": "Eine Datei konnte nicht geschrieben werden. Bereits geschriebene Dateien: {{count}}",
+    "labelsTooLarge": "Die Beschriftungsliste ist zu groß und ließe sich nicht wieder einlesen.",
+    "jsonForeignFolder": "Der Zielordner enthält fremde Dateien und ist kein JSON-Projekt. Es wurde nichts geschrieben."
   },
   "commandErrors": {
     "aspectMismatch": "Der Strukturknoten gehört zu einem anderen Aspekt.",
@@ -2011,7 +2114,8 @@
       "hint": "Alle Seiten der Art „Schaltschrankaufbau“",
       "noPages": "Es gibt keine Seite der Art „Schaltschrankaufbau“.",
       "exported": "Aufbauplan als PDF gespeichert."
-    }
+    },
+    "exportXlsx": "Excel exportieren…"
   },
   "terminalNavigator": {
     "filter": "Filter",
@@ -2930,5 +3034,142 @@
     "fillAtLeast": "mindestens",
     "fillUnknown": "{{number}} ohne Durchmesser",
     "fillUnrouted": "Leitungen ohne Weg (Gerät nicht platziert), nicht im Füllgrad: {{number}}"
+  },
+  "exchange": {
+    "export": {
+      "title": "Seiten exportieren",
+      "submit": "Exportieren …",
+      "selection": "Seiten",
+      "selections": {
+        "all": "Alle Blätter ({{total}})",
+        "current": "Aktuelle Seite",
+        "pages": "Ausgewählte Seiten"
+      },
+      "format": "Format",
+      "formats": {
+        "pdf": "PDF (eine Datei)",
+        "dxf": "DXF (CAD-Zeichnung, eine Datei je Seite)",
+        "svg": "SVG (Vektorbild, eine Datei je Seite)",
+        "png": "PNG (Pixelbild, eine Datei je Seite)"
+      },
+      "resolution": "Auflösung",
+      "dpi": "{{dpi}} dpi",
+      "pngTooLarge": "{{dpi}} dpi gesperrt: Die Seite „{{page}}“ ergäbe {{width}} × {{height}} Bildpunkte, das ist zu groß.",
+      "surfaces": "Zusätzlich: Montagefläche in wirklicher Größe (1:1)",
+      "surfaceFile": "Montagefläche",
+      "count": "Zu exportierende Seiten: {{total}}",
+      "done": "Export fertig. Geschriebene Dateien: {{total}}",
+      "cancelled": "Export abgebrochen.",
+      "noPages": "Das Projekt hat keine Seiten zum Exportieren.",
+      "reportsFailed": "Die Berichtsseiten konnten nicht berechnet werden. Es wurde nichts exportiert.",
+      "projectTitle": "Projekt"
+    },
+    "progress": {
+      "title": "Export läuft",
+      "pages": "Seite {{done}} von {{total}}",
+      "cancelling": "Wird abgebrochen …"
+    },
+    "dxf": {
+      "title": "DXF importieren",
+      "apply": "Importieren",
+      "hint": "Es entstehen nur Linien und Texte, keine Leitungen.",
+      "noPage": "Bitte zuerst eine Seite öffnen.",
+      "choose": "DXF-Datei wählen …",
+      "noFile": "Keine Datei gewählt",
+      "preview": "Vorschau der Zeichnung auf dem Blatt",
+      "unit": "Einheit der Zeichnung",
+      "chooseUnit": "Bitte wählen",
+      "fileUnit": "Aus der Datei ({{millimeters}} mm)",
+      "units": {
+        "mm": "Millimeter",
+        "cm": "Zentimeter",
+        "m": "Meter",
+        "inch": "Zoll",
+        "foot": "Fuß"
+      },
+      "unitMissing": "Die Datei nennt keine Einheit. Bitte wählen Sie eine.",
+      "scale": "Maßstab 1 :",
+      "x": "Abstand von links (mm)",
+      "y": "Abstand von oben (mm)",
+      "center": "Auf dem Blatt zentrieren",
+      "size": "Größe auf dem Blatt: {{width}} × {{height}} mm",
+      "positionHint": "Die Lage gilt für die linke obere Ecke der ganzen Zeichnung, auch wenn nur einzelne Layer gewählt sind.",
+      "layers": "Layer der Datei",
+      "layer": "{{name}} (Elemente: {{total}})",
+      "hiddenLayer": "{{name}} (Elemente: {{total}}, ausgeblendet)",
+      "target": "Ziel im Projekt",
+      "modes": {
+        "single": "Alles auf einen Layer",
+        "byName": "Layer der Datei übernehmen (bei Bedarf anlegen)"
+      },
+      "targetLayer": "Layer",
+      "summary": "Neue Objekte: {{total}}",
+      "overflow": "Die Zeichnung ragt über das Blatt hinaus.",
+      "newLayers": "Neue Layer: {{names}}",
+      "dropped": "Zu kleine Elemente, die wegfallen: {{total}}",
+      "invalidInput": "Bitte prüfen Sie Maßstab und Lage (Zahlen, Maßstab größer als 0).",
+      "problems": {
+        "pageMissing": "Die Zielseite gibt es nicht mehr.",
+        "layerLocked": "Der Ziel-Layer ist gesperrt.",
+        "layerMissing": "Den Ziel-Layer gibt es nicht mehr.",
+        "tooManyObjects": "Die Zeichnung hat zu viele Objekte für eine Seite.",
+        "tooManyLayers": "Es würden zu viele Layer entstehen.",
+        "outOfRange": "Die Zeichnung ist bei dieser Einheit und diesem Maßstab zu groß. Bitte prüfen Sie Einheit, Maßstab und Lage.",
+        "invalidOptions": "Die Einstellungen sind ungültig.",
+        "nothingToImport": "Es gibt nichts zu importieren. Bitte wählen Sie mindestens einen Layer mit Inhalt."
+      },
+      "warnings": {
+        "entitySkipped": "Nicht übernommen: {{type}} ({{count}})",
+        "curveApproximated": "Kurven als Linienzug angenähert: {{count}}",
+        "invalidGeometry": "Elemente mit ungültigen Koordinaten übersprungen: {{count}}",
+        "blockSkipped": "Block fehlt oder ist zu tief verschachtelt: {{name}}",
+        "unknownCodePage": "Unbekannter Zeichensatz „{{codePage}}“. Bitte prüfen Sie die Umlaute.",
+        "flattened": "3D-Elemente auf die Zeichenebene gelegt: {{count}}",
+        "paperSpaceSkipped": "Elemente im Papierbereich nicht gelesen: {{count}}"
+      }
+    },
+    "labels": {
+      "title": "Beschriftungen importieren",
+      "apply": "Übernehmen",
+      "fileName": "Beschriftungen",
+      "exported": "Beschriftungen exportiert.",
+      "choose": "Excel-Datei wählen …",
+      "noFile": "Keine Datei gewählt",
+      "rejected": "Die Datei kann nicht übernommen werden:",
+      "inSheet": "Blatt „{{sheet}}“: {{text}}",
+      "inRow": "Blatt „{{sheet}}“, Zeile {{row}}: {{text}}",
+      "problems": {
+        "fileTooLarge": "Die Datei ist zu groß.",
+        "unreadable": "Die Datei ist keine lesbare Excel-Arbeitsmappe.",
+        "noLabelSheet": "Kein Blatt mit den Spalten für Beschriftungen gefunden. Bitte verwenden Sie die exportierte Datei.",
+        "missingColumn": "Eine benötigte Spalte fehlt. Ausgeblendete Spalten dürfen nicht gelöscht werden.",
+        "invalidId": "Die ID in dieser Zeile ist ungültig.",
+        "duplicateId": "Diese ID kommt doppelt vor."
+      },
+      "summary": "Geändert: {{update}}, Konflikte: {{conflict}}, nicht mehr vorhanden: {{missing}}, ungültig: {{invalid}}, unverändert: {{unchanged}}",
+      "nothing": "Es gibt nichts zu übernehmen.",
+      "sections": {
+        "update": "Wird geändert ({{total}})",
+        "conflict": "Konflikte ({{total}})",
+        "missing": "Nicht mehr im Projekt ({{total}})",
+        "invalid": "Ungültig, wird nicht übernommen ({{total}})"
+      },
+      "conflictHint": "Projekt und Datei wurden seit dem Export verschieden geändert. Links steht der Text im Projekt, rechts der Text der Datei. Nur angekreuzte Einträge werden überschrieben.",
+      "overwriteAll": "Alle Konflikte mit der Datei überschreiben",
+      "kinds": {
+        "device": "Betriebsmittel",
+        "terminal": "Klemme/Pin",
+        "groupMarker": "Gruppenschild",
+        "page": "Seite",
+        "structure": "Struktur"
+      },
+      "empty": "(leer)",
+      "more": "… und {{total}} weitere"
+    },
+    "json": {
+      "exported": "JSON-Ordner „{{name}}“: {{written}} geschrieben, {{unchanged}} unverändert, {{removed}} entfernt.",
+      "imported": "JSON-Ordner als neues, ungespeichertes Projekt geöffnet.",
+      "builtinDiffers": "Der JSON-Ordner kann nicht geöffnet werden: Eine mitgelieferte Vorlage (z. B. ein Schriftfeld) weicht darin vom Stand dieses Programms ab. Mitgelieferte Vorlagen dürfen nicht geändert werden. Bitte stellen Sie den ursprünglichen Stand der Datei wieder her oder verwenden Sie eine Kopie der Vorlage."
+    }
   }
 }

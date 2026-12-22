@@ -10,6 +10,7 @@ import {
   type Command,
   type CsvDialect,
   type EcadError,
+  type EcadRendererApiM9,
   type EcadRendererApiM3,
   type EcadResult,
   type EntityId,
@@ -20,6 +21,7 @@ import {
   type ReportSettings,
 } from '@ecad/core/contracts';
 import { displayListToJson } from '@ecad/render';
+import { reportTableToXlsx } from '@ecad/reports';
 import type { EcadDesktopApi } from '../../shared/reportPreferences';
 import { DefaultCsvDialect } from '../../shared/reportPreferences';
 import { useLatest } from '../ui/useLatest';
@@ -30,6 +32,7 @@ import {
   buildCsvExportRequest,
   buildPdfExportRequest,
   buildSchematicPdfRequest,
+  suggestedReportName,
   cabinetPlanPages,
   hasReportFilter,
   reportFilterOptions,
@@ -135,7 +138,7 @@ export function ReportWindow({
   }, []);
 
   const exportReport = useCallback(
-    async (format: 'pdf' | 'csv' | 'schematic') => {
+    async (format: 'pdf' | 'csv' | 'xlsx' | 'schematic') => {
       const input = session.input();
       const snap = session.getSnapshot();
       if (input === null || snap.preview === null || !hasReportApi(api)) return;
@@ -143,19 +146,27 @@ export function ReportWindow({
       setStatus(null);
       try {
         const result =
-          format === 'schematic'
-            ? await api.reports.exportPdf(
-                buildSchematicPdfRequest(input, contextRef.current.t('reports.schematicTitle')),
-              )
-            : format === 'pdf'
-              ? await api.reports.exportPdf(buildPdfExportRequest(input, snap.preview))
-              : await api.reports.exportCsv(
-                  buildCsvExportRequest(
-                    input,
-                    { kind: snap.kind, deviceIds: snap.deviceIds },
-                    dialectRef.current,
-                  ),
-                );
+          format === 'xlsx'
+            ? await (api as unknown as EcadRendererApiM9).exchange.exportXlsx({
+                sheet: reportTableToXlsx(snap.preview.table),
+                suggestedName: suggestedReportName(
+                  snap.preview.table,
+                  input.projectInfo?.name ?? null,
+                ),
+              })
+            : format === 'schematic'
+              ? await api.reports.exportPdf(
+                  buildSchematicPdfRequest(input, contextRef.current.t('reports.schematicTitle')),
+                )
+              : format === 'pdf'
+                ? await api.reports.exportPdf(buildPdfExportRequest(input, snap.preview))
+                : await api.reports.exportCsv(
+                    buildCsvExportRequest(
+                      input,
+                      { kind: snap.kind, deviceIds: snap.deviceIds },
+                      dialectRef.current,
+                    ),
+                  );
         if (result.ok) {
           setExportSeq((n) => n + 1);
           setStatus(
@@ -388,6 +399,16 @@ export function ReportWindow({
           >
             {t('reports.exportCsv')}
           </button>
+          {!('exchange' in api) ? null : (
+            <button
+              type="button"
+              data-testid="report-export-xlsx"
+              disabled={busy || preview === null || !canExport || kind === 'coverSheet'}
+              onClick={() => void exportReport('xlsx')}
+            >
+              {t('reports.exportXlsx')}
+            </button>
+          )}
           <button
             type="button"
             data-testid="report-export-schematic-pdf"

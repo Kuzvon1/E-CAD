@@ -10,6 +10,7 @@ import type {
   EditorMenuCommandEvent,
   ReportCsvExportRequest,
   ReportPdfExportRequest,
+  XlsxSheet,
 } from '@ecad/core/contracts';
 import { buildGoldenTerminalCableDocument } from '@ecad/core/test-support';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -39,6 +40,7 @@ async function mount() {
   let menuListener: ((e: EditorMenuCommandEvent) => void) | undefined;
   const csv: ReportCsvExportRequest[] = [];
   const pdf: ReportPdfExportRequest[] = [];
+  const xlsx: { sheet: XlsxSheet; suggestedName: string }[] = [];
   const preferences = { csvDialect: 'rfc4180' as const };
   const setPreferences = vi.fn((p: unknown) => Promise.resolve(ok(p)));
   const api = {
@@ -58,6 +60,12 @@ async function mount() {
       },
       exportCsv: (r: ReportCsvExportRequest) => {
         csv.push(r);
+        return Promise.resolve(ok(null));
+      },
+    },
+    exchange: {
+      exportXlsx: (r: { sheet: XlsxSheet; suggestedName: string }) => {
+        xlsx.push(r);
         return Promise.resolve(ok(null));
       },
     },
@@ -94,7 +102,7 @@ async function mount() {
       await Promise.resolve();
     });
   };
-  return { host, menu, csv, pdf, executed, onError, setPreferences };
+  return { host, menu, csv, pdf, xlsx, executed, onError, setPreferences };
 }
 
 const q = (el: HTMLElement, id: string) => el.querySelector(`[data-testid=${id}]`);
@@ -142,6 +150,19 @@ describe('ReportWindow', () => {
     expect(m.pdf[0]?.pages[0]?.pageId).toBe('report:terminalPlan:1');
     expect(q(m.host, 'report-status')?.textContent).toContain('Klemmenplan');
     expect(m.onError).not.toHaveBeenCalled();
+  });
+
+  it('Excel-Export übergibt das Blatt des angezeigten Berichts (M9)', async () => {
+    const m = await mount();
+    await m.menu('showReports');
+    await act(async () => {
+      (q(m.host, 'report-export-xlsx') as HTMLButtonElement).click();
+      await Promise.resolve();
+    });
+    expect(m.xlsx).toHaveLength(1);
+    expect(m.xlsx[0]?.suggestedName).toBe('Klemmenplan');
+    expect(m.xlsx[0]?.sheet.rows.length).toBeGreaterThan(0);
+    expect(q(m.host, 'report-status')?.textContent).toContain('Klemmenplan');
   });
 
   it('Einstellungen: Seitenformat als Projektänderung, CSV-Dialekt als App-Einstellung', async () => {
