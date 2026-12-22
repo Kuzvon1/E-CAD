@@ -3,6 +3,8 @@ export * from './geometry';
 export * from './ductNetwork';
 export * from './fill';
 export * from './wireDiameter';
+export * from './potentialChain';
+export * from './wiring';
 export * from './membership';
 export * from './deviceSize';
 export * from './layout';

@@ -11,9 +11,13 @@ import { linearPartAxis, manhattanDistance, touchesOrOverlaps } from './geometry
 /**
  * Shortest wire path through the cable ducts of one mounting surface (ADR 0049, contract `DuctNetwork`).
  *
- * The graph node is "entered a duct at this axis position". Leaving a node walks along the axis to a
- * transition and jumps to the other duct, or walks to the access point of an end duct. Ties: fewer ducts,
- * then the smaller sequence of duct numbers (ducts sorted by top, left, id).
+ * The graph node ("state") is "entered a duct at this axis position". Leaving a state walks along the axis to
+ * a transition and jumps to the other duct. Ties: fewer ducts, then the smaller sequence of duct numbers
+ * (ducts sorted by top, left, id), then the smaller positions along the path.
+ *
+ * The shortest paths from a start do not depend on the destination, so one search per distinct start is kept
+ * and every destination is only looked up in it. A wiring list asks for thousands of routes from a few
+ * hundred points.
  */
 
 interface Transition {
@@ -21,6 +25,8 @@ interface Transition {
   readonly target: number;
   readonly entry: Coord;
   readonly length: Coord;
+  /** Index of the state (`target`, `entry`). */
+  readonly state: number;
 }
 
 interface Access {
@@ -31,25 +37,43 @@ interface Access {
 
 type Segment = DuctRoute['segments'][number];
 
-interface Label {
-  readonly length: Coord;
-  /** Duct numbers of the segments, in path order. */
-  readonly order: readonly number[];
-  readonly segments: readonly Segment[];
-  readonly duct: number;
-  readonly at: Coord;
-  /** The path is finished: access length to the destination is included. */
-  readonly done: boolean;
+/** Segments of a path, newest first; shared between all paths with the same beginning. */
+interface Path {
+  readonly segment: Segment;
+  readonly before: Path | null;
 }
 
-function compareLabels(a: Label, b: Label): number {
-  if (a.length !== b.length) return a.length - b.length;
-  if (a.order.length !== b.order.length) return a.order.length - b.order.length;
-  for (let i = 0; i < a.order.length; i += 1) {
-    const diff = (a.order[i] ?? 0) - (b.order[i] ?? 0);
-    if (diff !== 0) return diff;
+/** How good a path is; compared by length, then number of ducts, duct numbers and positions. */
+interface Rank {
+  readonly path: Path | null;
+  readonly length: Coord;
+  readonly count: number;
+  /** Duct numbers of the segments in path order, one UTF-16 unit each. */
+  readonly order: string;
+}
+
+interface Label extends Rank {
+  readonly duct: number;
+  readonly at: Coord;
+  readonly state: number;
+}
+
+/** For two paths through the same ducts: the one that changes ducts at the smaller positions first. */
+function comparePositions(a: Path | null, b: Path | null): number {
+  // Both paths have the same number of segments; the first difference seen from the start decides.
+  let result = 0;
+  for (let p = a, q = b; p !== q && p !== null && q !== null; p = p.before, q = q.before) {
+    const diff = p.segment.from - q.segment.from || p.segment.to - q.segment.to;
+    if (diff !== 0) result = diff;
   }
-  return 0;
+  return result;
+}
+
+function compareRanks(a: Rank, b: Rank): number {
+  if (a.length !== b.length) return a.length - b.length;
+  if (a.count !== b.count) return a.count - b.count;
+  if (a.order !== b.order) return a.order < b.order ? -1 : 1;
+  return comparePositions(a.path, b.path);
 }
 
 /** Binary min heap over labels. */
@@ -62,7 +86,7 @@ class Queue {
     while (i > 0) {
       const parent = (i - 1) >> 1;
       const above = items[parent];
-      if (above === undefined || compareLabels(above, item) <= 0) break;
+      if (above === undefined || compareRanks(above, item) <= 0) break;
       items[i] = above;
       i = parent;
     }
@@ -80,11 +104,11 @@ class Queue {
       let next = items[child];
       if (next === undefined) break;
       const right = items[child + 1];
-      if (right !== undefined && compareLabels(right, next) < 0) {
+      if (right !== undefined && compareRanks(right, next) < 0) {
         next = right;
         child += 1;
       }
-      if (compareLabels(last, next) <= 0) break;
+      if (compareRanks(last, next) <= 0) break;
       items[i] = next;
       i = child;
     }
@@ -159,18 +183,6 @@ function accessesOf(ducts: readonly DuctGeometry[], end: DuctRouteEnd): Access[]
   return result;
 }
 
-function extend(label: Label, ducts: readonly DuctGeometry[], to: Coord): Omit<Label, 'done'> {
-  const duct = ducts[label.duct];
-  if (duct === undefined || to === label.at) return { ...label, at: to };
-  return {
-    length: label.length + Math.abs(to - label.at),
-    order: [...label.order, label.duct],
-    segments: [...label.segments, { ductId: duct.id, from: label.at, to }],
-    duct: label.duct,
-    at: to,
-  };
-}
-
 export const createDuctNetwork: CreateDuctNetwork = (input): DuctNetwork => {
   const ducts = [...input].sort(
     (a, b) =>
@@ -178,54 +190,125 @@ export const createDuctNetwork: CreateDuctNetwork = (input): DuctNetwork => {
       a.box.minX - b.box.minX ||
       (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
   );
+  /** State index per duct and axis position. */
+  const states = ducts.map(() => new Map<Coord, number>());
+  let stateCount = 0;
+  const stateOf = (duct: number, at: Coord): number => {
+    const known = states[duct]?.get(at);
+    if (known !== undefined) return known;
+    states[duct]?.set(at, stateCount);
+    return stateCount++;
+  };
   const transitions: Transition[][] = ducts.map((a, i) =>
     ducts.flatMap((b, j) => {
       if (i === j || !touchesOrOverlaps(a.box, b.box)) return [];
       const [exit, entry] = transitionAt(a, b);
       const length = manhattanDistance(axisPoint(a, exit), axisPoint(b, entry));
-      return [{ exit, target: j, entry, length }];
+      return [{ exit, target: j, entry, length, state: stateOf(j, entry) }];
     }),
   );
+  const transitionStates = stateCount;
+
+  /** The label after walking along its duct to `to`. */
+  const walk = (label: Label, to: Coord): Rank => {
+    const duct = ducts[label.duct];
+    if (duct === undefined || to === label.at) return label;
+    return {
+      length: label.length + Math.abs(to - label.at),
+      count: label.count + 1,
+      order: label.order + String.fromCharCode(label.duct),
+      path: { segment: { ductId: duct.id, from: label.at, to }, before: label.path },
+    };
+  };
+
+  /** Best label of every reachable state, grouped by duct. */
+  const search = (starts: readonly Access[]): Label[][] => {
+    const settled: Label[][] = ducts.map(() => []);
+    const best: (Label | undefined)[] = [];
+    const done: boolean[] = [];
+    const queue = new Queue();
+    const offer = (label: Label): void => {
+      const known = best[label.state];
+      if (known !== undefined && compareRanks(known, label) <= 0) return;
+      best[label.state] = label;
+      queue.push(label);
+    };
+    // Start positions that are no transition entry get a state of their own.
+    let ownStates = transitionStates;
+    for (const start of starts) {
+      offer({
+        length: start.length,
+        count: 0,
+        order: '',
+        path: null,
+        duct: start.duct,
+        at: start.at,
+        state: states[start.duct]?.get(start.at) ?? ownStates++,
+      });
+    }
+    for (let label = queue.pop(); label !== undefined; label = queue.pop()) {
+      if (done[label.state] === true) continue;
+      done[label.state] = true;
+      settled[label.duct]?.push(label);
+      for (const step of transitions[label.duct] ?? []) {
+        if (done[step.state] === true) continue;
+        const walked = walk(label, step.exit);
+        const length = walked.length + step.length;
+        const known = best[step.state];
+        if (known !== undefined && known.length < length) continue;
+        offer({
+          length,
+          count: walked.count,
+          order: walked.order,
+          path: walked.path,
+          duct: step.target,
+          at: step.entry,
+          state: step.state,
+        });
+      }
+    }
+    return settled;
+  };
+
+  const trees = new Map<string, Label[][] | null>();
+  const accesses = new Map<string, readonly Access[]>();
+  const keyOf = ({ point, access }: DuctRouteEnd): string => `${point.x} ${point.y} ${access}`;
+  const accessesFor = (end: DuctRouteEnd, key: string): readonly Access[] => {
+    let result = accesses.get(key);
+    if (result === undefined) {
+      result = accessesOf(ducts, end);
+      accesses.set(key, result);
+    }
+    return result;
+  };
 
   return {
     route(from, to) {
-      const starts = accessesOf(ducts, from);
-      const ends = accessesOf(ducts, to);
-      if (starts.length === 0 || ends.length === 0) return null;
-      const queue = new Queue();
-      for (const start of starts) {
-        queue.push({
-          length: start.length,
-          order: [],
-          segments: [],
-          duct: start.duct,
-          at: start.at,
-          done: false,
-        });
+      const fromKey = keyOf(from);
+      let tree = trees.get(fromKey);
+      if (tree === undefined) {
+        const starts = accessesFor(from, fromKey);
+        tree = starts.length === 0 ? null : search(starts);
+        trees.set(fromKey, tree);
       }
-      const visited = new Set<string>();
-      for (let label = queue.pop(); label !== undefined; label = queue.pop()) {
-        if (label.done) return { length: label.length, segments: label.segments };
-        const key = `${label.duct}:${label.at}`;
-        if (visited.has(key)) continue;
-        visited.add(key);
-        for (const end of ends) {
-          if (end.duct !== label.duct) continue;
-          const last = extend(label, ducts, end.at);
-          queue.push({ ...last, length: last.length + end.length, done: true });
-        }
-        for (const step of transitions[label.duct] ?? []) {
-          const walked = extend(label, ducts, step.exit);
-          queue.push({
-            ...walked,
-            length: walked.length + step.length,
-            duct: step.target,
-            at: step.entry,
-            done: false,
-          });
+      if (tree === null) return null;
+      let best: Rank | null = null;
+      for (const end of accessesFor(to, keyOf(to))) {
+        for (const label of tree[end.duct] ?? []) {
+          // Most labels lose on length or number of ducts; decide that before building the path.
+          const length = label.length + Math.abs(end.at - label.at) + end.length;
+          if (best !== null && length > best.length) continue;
+          const count = end.at === label.at ? label.count : label.count + 1;
+          if (best?.length === length && count > best.count) continue;
+          const last = walk(label, end.at);
+          const candidate: Rank = { length, count, order: last.order, path: last.path };
+          if (best === null || compareRanks(candidate, best) < 0) best = candidate;
         }
       }
-      return null;
+      if (best === null) return null;
+      const segments: Segment[] = [];
+      for (let path = best.path; path !== null; path = path.before) segments.push(path.segment);
+      return { length: best.length, segments: segments.reverse() };
     },
   };
 };
