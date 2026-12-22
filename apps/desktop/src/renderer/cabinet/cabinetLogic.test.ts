@@ -98,6 +98,32 @@ describe('Ablageziel beim Ziehen', () => {
     expect(worstSeverity(preview.issues)).toBe('error');
   });
 
+  it('senkrechte Schiene: Abstand läuft nach unten, gefangen wird am Schienenanfang', () => {
+    const tr2 = id(snapshot.cabinetRails.find((r) => r.id === rail));
+    const vertical = createDocumentState({
+      ...snapshot,
+      cabinetRails: snapshot.cabinetRails.map((r) =>
+        r === tr2
+          ? { ...r, orientation: 'vertical' as const, position: { x: 44_000, y: 1_000 } }
+          : r,
+      ),
+      cabinetPlacements: snapshot.cabinetPlacements.filter(
+        (p) => p.mount.type !== 'rail' || p.mount.railId !== rail,
+      ),
+    });
+    if (!vertical.ok) throw new Error(vertical.error.code);
+    // -K1 ist 45 × 78 mm, um 90° gedreht also 45 mm längs der Schiene (Achse x = 457,5 mm).
+    const target = dropTarget(
+      vertical.value,
+      computeCabinetLayout(vertical.value),
+      plate,
+      deviceOf('K1'),
+      { x: 45_750, y: 1_000 + 2_250 + 150 },
+      300,
+    );
+    expect(target).toEqual({ type: 'rail', railId: rail, offset: 0, axisOffset: 0 });
+  });
+
   it('gemeinsames Verschieben zählt die Gruppe nicht gegen sich selbst', () => {
     const preview = previewShift(state, [id(ids.placements['A2']), id(ids.placements['A3'])], {
       x: 10_000,
