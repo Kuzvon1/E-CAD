@@ -25,3 +25,4 @@ export * from './articles/validateArticle';
 export * from './articles/resolve';
 export * from './articles/diff';
 export * from './plc/index';
+export * from './cabinet/index';
