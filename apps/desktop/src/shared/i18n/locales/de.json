@@ -3207,7 +3207,9 @@
         "noLabelSheet": "Kein Blatt mit den Spalten für Beschriftungen gefunden. Bitte verwenden Sie die exportierte Datei.",
         "missingColumn": "Eine benötigte Spalte fehlt. Ausgeblendete Spalten dürfen nicht gelöscht werden.",
         "invalidId": "Die ID in dieser Zeile ist ungültig.",
-        "duplicateId": "Diese ID kommt doppelt vor."
+        "duplicateId": "Diese ID kommt doppelt vor.",
+        "formulaWithoutValue": "Die Zelle enthält eine Formel ohne gespeicherten Wert. Bitte in Excel neu berechnen und speichern oder den Text direkt eintragen.",
+        "errorValue": "Die Zelle enthält einen Excel-Fehlerwert."
       },
       "summary": "Geändert: {{update}}, Konflikte: {{conflict}}, nicht mehr vorhanden: {{missing}}, ungültig: {{invalid}}, unverändert: {{unchanged}}",
       "nothing": "Es gibt nichts zu übernehmen.",

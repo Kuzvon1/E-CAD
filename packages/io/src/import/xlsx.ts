@@ -30,7 +30,8 @@ const NsDocRel = [
 const NsPackageRel = 'http://schemas.openxmlformats.org/package/2006/relationships';
 const NsContentTypes = 'http://schemas.openxmlformats.org/package/2006/content-types';
 const WorkbookPart = 'xl/workbook.xml';
-const NumberPattern = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/;
+// Ohne `\d+\.?\d*`: das wäre bei langen Ziffernfolgen ohne gültiges Ende quadratisch.
+const NumberPattern = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/;
 
 /** Rohtext je Zelle: Platz für `_xHHHH_`-Schreibweisen, gekürzt wird erst nach dem Dekodieren. */
 const MaxRawLength = L.maxCellLength * XstringMaxExpansion;
@@ -220,13 +221,16 @@ class SheetTooLarge extends Error {
   }
 }
 
+/** Zelle mit Formel, aber ohne gespeicherten Wert; `row` 1-basiert, `col` 0-basiert. */
+export type MissingValueListener = (sheet: string, row: number, col: number) => void;
+
 interface ParsedSheet {
   readonly sheet: TabularSheet;
   readonly truncated: number;
   readonly formulaWithoutValue: number;
 }
 
-/** Nicht leere Zellen der ganzen Datei (Grenze `maxCells`). */
+/** Belegte Plätze der ganzen Datei, auch mit `null` aufgefüllte (Grenze `maxCells`). */
 interface CellBudget {
   cells: number;
 }
@@ -236,6 +240,7 @@ function readSheet(
   name: string,
   strings: SharedStrings,
   budget: CellBudget,
+  onMissingValue: MissingValueListener | undefined,
 ): ParsedSheet {
   const rows: (TabularCell | null)[][] = [];
   let columnCount = 0;
@@ -251,6 +256,7 @@ function readSheet(
   let cellType = '';
   let hasFormula = false;
   let inV = false;
+  let sawV = false;
   let inIs = false;
   let inT = false;
   let phDepth = 0;
@@ -262,7 +268,9 @@ function readSheet(
 
   const store = (cell: TabularCell | null): void => {
     if (cell === null || curRow === null) return;
-    if (++budget.cells > L.maxCells) {
+    // Vor dem Auffüllen prüfen: eine einzelne Zelle weit rechts belegt alle Plätze davor.
+    budget.cells += Math.max(0, cellCol + 1 - curRow.length);
+    if (budget.cells > L.maxCells) {
       fail('tooManyCells', 'file exceeds maxCells', { limit: L.maxCells });
     }
     while (curRow.length < cellCol) curRow.push(null);
@@ -316,7 +324,11 @@ function readSheet(
         cell = NumberPattern.test(t) ? { kind: 'number', value: t } : { kind: 'text', value: t };
       }
     }
-    if (cell === null && hasFormula) formulaWithoutValue++;
+    if (cell === null && hasFormula) {
+      formulaWithoutValue++;
+      // Ein leerer Textwert (`t="str"` mit `<v>`) ist ein gespeicherter Wert.
+      if (!(cellType === 'str' && sawV)) onMissingValue?.(name, curRowNo, cellCol);
+    }
     store(cell);
   };
 
@@ -359,6 +371,7 @@ function readSheet(
           cellType = attrValue(el, 't') ?? 'n';
           inCell = true;
           hasFormula = false;
+          sawV = false;
           vBuf = '';
           isBuf = '';
           vOver = false;
@@ -366,7 +379,7 @@ function readSheet(
           break;
         }
         case 'v':
-          if (inCell) inV = true;
+          if (inCell) inV = sawV = true;
           break;
         case 'is':
           if (inCell) inIs = true;
@@ -444,6 +457,7 @@ export function readXlsxSheets(
   bytes: Uint8Array,
   inflateRaw: InflateRawFunction,
   includeHidden: boolean,
+  onMissingValue?: MissingValueListener,
 ): EcadResult<TabularWorkbook> {
   return guarded(() => {
     const zip = new ZipArchive(bytes, inflateRaw);
@@ -478,7 +492,7 @@ export function readXlsxSheets(
       usedParts.add(part);
       const xml = requireText(zip, part);
       try {
-        const parsed = readSheet(xml, ref.name, strings, budget);
+        const parsed = readSheet(xml, ref.name, strings, budget, onMissingValue);
         sheets.push(parsed.sheet);
         if (parsed.truncated > 0) {
           warnings.push({

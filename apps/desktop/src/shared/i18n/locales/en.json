@@ -3207,7 +3207,9 @@
         "noLabelSheet": "No sheet with the label columns found. Please use the exported file.",
         "missingColumn": "A required column is missing. Hidden columns must not be deleted.",
         "invalidId": "The ID in this row is invalid.",
-        "duplicateId": "This ID occurs twice."
+        "duplicateId": "This ID occurs twice.",
+        "formulaWithoutValue": "The cell contains a formula without a saved value. Recalculate and save in Excel, or enter the text directly.",
+        "errorValue": "The cell contains an Excel error value."
       },
       "summary": "Changed: {{update}}, conflicts: {{conflict}}, no longer present: {{missing}}, invalid: {{invalid}}, unchanged: {{unchanged}}",
       "nothing": "There is nothing to apply.",

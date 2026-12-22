@@ -166,7 +166,8 @@ class Attributes {
 
 function readModel(hierarchy: Node, problems: Problems): PlcExchangeModel {
   const { roles } = PlcAmlNames;
-  const channelNames = new Set<string>();
+  /** Je Baugruppenkennzeichen: ein zusammengesetzter Schlüssel je Kanal wäre quadratisch. */
+  const channelNames = new Map<string, Set<string>>();
 
   /** InternalElements der erwarteten Rollen; andere werden gemeldet und übergangen. */
   const elements = (parent: Node, path: string, allowed: readonly string[]) => {
@@ -216,12 +217,13 @@ function readModel(hierarchy: Node, problems: Problems): PlcExchangeModel {
     const slot = a.integer('Slot');
     a.done();
     const key = formatExchangeDesignation(designation);
+    const names = channelNames.get(key) ?? new Set<string>();
+    channelNames.set(key, names);
     const channels = elements(element, path, [roles.channel]).map((c) => {
-      const id = JSON.stringify([key, c.element.label]);
-      if (channelNames.has(id)) {
+      if (names.has(c.element.label)) {
         problems.error(null, 'duplicateChannel', { element: c.path });
       }
-      channelNames.add(id);
+      names.add(c.element.label);
       return channel(c.element, c.path);
     });
     return {

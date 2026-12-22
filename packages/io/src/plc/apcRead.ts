@@ -33,6 +33,8 @@ import { ApcInterfaces, ApcRoles, role } from './apcNames';
 import { Problems, fileProblem, problemFromError } from './problems';
 
 const MaxElements = 1_000_000;
+/** Längste Kennung; sie geht in den Schlüssel jeder Schnittstelle ein (GUIDs haben 38 Zeichen). */
+const MaxIdLength = 200;
 
 interface Node {
   /** Elementname ohne Präfix, z. B. `InternalElement`. */
@@ -309,7 +311,11 @@ class Reader {
     };
     const walk = (node: Node): void => {
       if (node.tag === 'InternalLink') this.links.push(node);
-      const elementId = normalId(node.id);
+      let elementId = normalId(node.id);
+      if (elementId.length > MaxIdLength) {
+        this.invalid(node.name, 'ID', elementId);
+        elementId = '';
+      }
       if (node.tag === 'InternalElement' && elementId !== '') {
         if (elementIds.has(elementId)) this.invalid(node.name, 'ID', node.id);
         elementIds.add(elementId);

@@ -178,6 +178,10 @@ export const LabelProblemCodes = [
   'missingColumn',
   'invalidId',
   'duplicateId',
+  /** Text oder Stand beim Export: Formel ohne gespeicherten Wert. */
+  'formulaWithoutValue',
+  /** Text oder Stand beim Export: Excel-Fehlerwert. */
+  'errorValue',
 ] as const;
 export type LabelProblemCode = (typeof LabelProblemCodes)[number];
 

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { EcadResult, TabularWorkbook } from '@ecad/core';
 import { TabularImportLimits as L } from '@ecad/core';
 import { parseCsvFile, readXlsxFile } from '../src/index';
-import { buildZip, colName, enc, inflateRaw } from './xlsxBuilder';
+import { buildXlsx, buildZip, colName, enc, inflateRaw } from './xlsxBuilder';
 
 /** M9 T2, Abnahme 6: höchstens `maxCells` nicht leere Zellen je Datei, geprüft während des Lesens. */
 
@@ -97,5 +97,41 @@ describe('Grenze 2 000 000 Zellen', { timeout: 60_000 }, () => {
   it('XLSX: darüber scheitert beim Lesen, vor dem abgeschnittenen Ende', () => {
     const bytes = workbook([5000, 5001], '<row');
     expect(reason(readXlsxFile(bytes, inflateRaw))).toBe('tooManyCells');
+  });
+});
+
+/** Review M9 W2: Mit `null` aufgefüllte Plätze belegen Speicher und zählen deshalb mit. */
+describe('dünn besetzte Tabelle', { timeout: 60_000 }, () => {
+  /** Je Zeile eine Zelle in Spalte 200 (`GR`). */
+  const sparse = (rows: number, tail = '</sheetData></worksheet>'): Uint8Array =>
+    buildXlsx([{ name: 'A', rows: [] }], {
+      deflate: false,
+      sheetXmlOverride: (_, xml) =>
+        xml.replace(
+          '</sheetData></worksheet>',
+          Array.from(
+            { length: rows },
+            (_row, r) => `<row><c r="GR${String(r + 1)}"><v>1</v></c></row>`,
+          ).join('') + tail,
+        ),
+    });
+
+  it('bis zur Grenze lesbar', () => {
+    expect(reason(readXlsxFile(sparse(10_000), inflateRaw))).toBe('ok');
+  });
+
+  it('darüber abgelehnt, sobald die Plätze belegt würden', () => {
+    expect(reason(readXlsxFile(sparse(10_001, '<row'), inflateRaw))).toBe('tooManyCells');
+  });
+
+  it.each([8, 20])('gewöhnliche Liste mit Lücken: 20 000 Zeilen, %i Spalten', (columns) => {
+    const rows = Array.from({ length: 20_000 }, (_, r) =>
+      Array.from({ length: columns }, (_c, c) =>
+        c < columns - 1 && (r + c) % 3 === 0 ? null : r + c,
+      ),
+    );
+    const result = readXlsxFile(buildXlsx([{ name: 'A', rows }], { deflate: false }), inflateRaw);
+    expect(reason(result)).toBe('ok');
+    expect(result.ok && result.value.sheets[0]?.columnCount).toBe(columns);
   });
 });
