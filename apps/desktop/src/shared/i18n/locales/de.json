@@ -86,7 +86,10 @@
       "findReplace": "Suchen und Ersetzen …",
       "managePlc": "SPS und Bus …",
       "exportPlc": "SPS-Belegung exportieren …",
-      "importPlc": "SPS-Belegung importieren …"
+      "importPlc": "SPS-Belegung importieren …",
+      "manageCabinets": "Schaltschrankaufbau …",
+      "createCabinetLayoutPage": "Aufbauplan-Seite anlegen …",
+      "exportCabinetPlanPdf": "Aufbauplan als PDF exportieren …"
     },
     "reports": {
       "label": "Berichte",
@@ -878,6 +881,36 @@
           "german": "E0.0 / A0.0 / EW64",
           "international": "I0.0 / Q0.0 / IW64",
           "iec": "%IX0.0 / %QX0.0 / %IW64 (IEC 61131-3)"
+        }
+      },
+      "cabinet": {
+        "title": "Schaltschrank",
+        "assumptions": "Die Startwerte sind Annahmen, keine Norm- oder Herstellerwerte. Bitte an die eigenen Leitungen und Kanäle anpassen.",
+        "invalid": "Schaltschrank: Eine Zahl ist ungültig oder ein Querschnitt doppelt.",
+        "diameters": "Außendurchmesser der Adern",
+        "crossSection": "Querschnitt",
+        "diameter": "Außendurchmesser",
+        "addRow": "Zeile hinzufügen",
+        "removeRow": "Zeile entfernen",
+        "potential": {
+          "chain": "als Kette vorschlagen",
+          "asDrawn": "wie gezeichnet („nach Potenzial“)"
+        },
+        "label": {
+          "fallbackWidth": "Ersatzbreite Bauteil (mm)",
+          "fallbackHeight": "Ersatzhöhe Bauteil (mm)",
+          "fallbackTerminalWidth": "Ersatzbreite Klemme (mm)",
+          "fallbackAccessoryWidth": "Ersatzbreite Zubehör (mm)",
+          "clearanceTop": "Mindestabstand oben (mm)",
+          "clearanceBottom": "Mindestabstand unten (mm)",
+          "clearanceLeft": "Mindestabstand links (mm)",
+          "clearanceRight": "Mindestabstand rechts (mm)",
+          "collisionTolerance": "Berührungstoleranz (mm)",
+          "ductMaxFillPercent": "Zulässiger Füllgrad (%)",
+          "lengthEndAllowance": "Zuschlag je Leitungsende (mm)",
+          "lengthTransitionAllowance": "Zuschlag Flächenwechsel (mm)",
+          "lengthReservePercent": "Längenreserve (%)",
+          "potentialWiring": "Potenziale in der Verdrahtungsliste"
         }
       }
     },
@@ -2750,6 +2783,137 @@
     }
   },
   "cabinet": {
+    "decimalSeparator": ",",
+    "defaultName": "Schaltschrank {{code}}",
+    "empty": "Noch kein Schrank angelegt. „Neuer Schrank“ legt Schrank, Montageplatte und Tür an.",
+    "noLocation": "(ohne Ort)",
+    "invalidNumber": "Bitte eine Zahl eingeben (Millimeter, Komma erlaubt).",
+    "window": {
+      "title": "Schaltschrankaufbau",
+      "new": "Neuer Schrank …",
+      "fit": "Alles zeigen",
+      "zoomIn": "Vergrößern",
+      "zoomOut": "Verkleinern",
+      "undo": "Rückgängig",
+      "redo": "Wiederholen",
+      "layoutPage": "Aufbauplan anlegen …"
+    },
+    "tool": {
+      "select": "Auswählen",
+      "rail": "Schiene aufziehen",
+      "duct": "Kanal aufziehen"
+    },
+    "status": {
+      "select": "Ziehen verschiebt (Alt: ohne Fang) · Pfeiltasten 1 mm, mit Umschalt 10 mm · Entf entfernt · R dreht · Mausrad zoomt",
+      "rail": "Schiene mit gedrückter Maustaste aufziehen. Esc bricht ab.",
+      "duct": "Kabelkanal mit gedrückter Maustaste aufziehen. Esc bricht ab.",
+      "free": "Lage ohne Beanstandung"
+    },
+    "group": {
+      "unplaced": "Nicht platziert",
+      "notMounted": "Nicht im Schrankaufbau"
+    },
+    "remount": "Wieder aufnehmen",
+    "cabinet": "Schrank",
+    "surface": "Montagefläche",
+    "rail": "Schiene",
+    "duct": "Kanal",
+    "surfaceKind": {
+      "mountingPlate": "Montageplatte",
+      "door": "Tür",
+      "sidePanel": "Seitenwand"
+    },
+    "addSurface": "Fläche anlegen …",
+    "deleteSurface": "Fläche löschen",
+    "deleteCabinet": "Schrank löschen",
+    "horizontal": "waagerecht",
+    "vertical": "senkrecht",
+    "new": {
+      "rail": "Neue Hutschiene",
+      "duct": "Neuer Kabelkanal"
+    },
+    "add": {
+      "rail": "Schiene anlegen",
+      "duct": "Kanal anlegen"
+    },
+    "remove": {
+      "rail": "Schiene entfernen",
+      "duct": "Kanal entfernen",
+      "placement": "Aus dem Schrank entfernen",
+      "selection": "Auswahl entfernen"
+    },
+    "field": {
+      "name": "Name",
+      "location": "Ort (+)",
+      "width": "Breite (mm)",
+      "height": "Höhe (mm)",
+      "availableDepth": "Aufbautiefe (mm)",
+      "outer_width": "Außenbreite (mm)",
+      "outer_height": "Außenhöhe (mm)",
+      "outer_depth": "Außentiefe (mm)",
+      "outerWidth": "Außenbreite (mm)",
+      "outerHeight": "Außenhöhe (mm)",
+      "outerDepth": "Außentiefe (mm)",
+      "x": "X (mm)",
+      "y": "Y (mm)",
+      "length": "Länge (mm)",
+      "profileWidth": "Profil (mm)",
+      "faceWidth": "Breite (mm)",
+      "depth": "Tiefe (mm)",
+      "maxFill": "Grenzwert Füllgrad (%)",
+      "orientation": "Ausrichtung",
+      "mountOn": "Montage auf",
+      "offset": "Abstand vom Anfang (mm)",
+      "axisOffset": "Versatz quer (mm)",
+      "rotation": "Drehung",
+      "transitionX": "Leitungsübergang X (mm)",
+      "transitionY": "Leitungsübergang Y (mm)"
+    },
+    "onSurface": "Fläche (direkt)",
+    "offsetHint": "Leer = erste freie Lücke auf der Schiene.",
+    "place": "Platzieren",
+    "markNotMounted": "Nicht im Schrankaufbau",
+    "assignArticle": "Artikel zuordnen …",
+    "openArticle": "Artikel öffnen",
+    "size": "Maße B × H × T: {{width}} × {{height}} × {{depth}} mm",
+    "sizeMissing": "Im Artikel fehlt ein Maß, es gilt das Ersatzmaß.",
+    "clearance": "Mindestabstand (mm)",
+    "clearanceDefault": "Auf Standard zurücksetzen",
+    "side": {
+      "top": "oben",
+      "bottom": "unten",
+      "left": "links",
+      "right": "rechts"
+    },
+    "selectedCount": "{{number}} Teile gewählt",
+    "multiHint": "Ziehen oder Pfeiltasten verschieben die Auswahl gemeinsam.",
+    "railUsage": "Belegt {{used}} mm · frei {{free}} mm · größte Lücke {{gap}} mm",
+    "wires": "Leitungen",
+    "fill": "Füllgrad / Grenze",
+    "fillHint": "Geschätzt aus den Leitungen der Verdrahtungsliste, ohne Kabel.",
+    "plcRack": "SPS-Rack auf Schiene setzen",
+    "rackLabel": "{{station}}, Rack {{rack}}",
+    "placeRack": "Rack platzieren",
+    "findings": "Befunde ({{number}})",
+    "severity": {
+      "error": "Fehler",
+      "warning": "Warnung",
+      "info": "Hinweis"
+    },
+    "newDialog": {
+      "title": "Neuer Schrank",
+      "create": "Schrank anlegen",
+      "locationHint": "Betriebsmittel an diesem Ort (und darunter) gehören in den Schrank."
+    },
+    "layoutDialog": {
+      "title": "Aufbauplan-Seite anlegen",
+      "defaultTitle": "Schaltschrankaufbau",
+      "function": "Anlage (=)",
+      "noFunction": "(ohne)",
+      "pageTitle": "Seitenbeschreibung",
+      "scale": "Maßstab",
+      "auto": "passend"
+    },
     "editor": {
       "insert": "Schrankansicht einfügen",
       "insertHint": "Ansicht mit einem Klick auf dem Blatt absetzen, Esc bricht ab",

@@ -196,3 +196,16 @@ describe('Meldungsfenster: Sprungziel Artikel (M6)', () => {
     expect(resolveJump(state.value, gone)).toBeNull();
   });
 });
+
+describe('Schrankmeldungen (M8)', () => {
+  it('setzen in deutscher Oberfläche ein Dezimalkomma', () => {
+    const t = (key: string): string => (key === 'cabinet.decimalSeparator' ? ',' : key);
+    const params = { name: 'Schrank 1.1', number: '2.5', numbers: '0.5 / 10' };
+    expect(displayParams(t, params, 'cabinet.clearance')).toEqual({
+      name: 'Schrank 1.1',
+      number: '2,5',
+      numbers: '0,5 / 10',
+    });
+    expect(displayParams(t, params, 'wireNumber.duplicate')).toEqual(params);
+  });
+});

@@ -3,6 +3,7 @@ import {
   ArticleMenuCommands,
   SupportedLanguages,
   PlcMenuCommands,
+  CabinetMenuCommands,
   TerminalCableMenuCommands,
 } from '@ecad/core/contracts';
 import { describe, expect, it, vi } from 'vitest';
@@ -452,5 +453,30 @@ describe('buildMenuTemplate', () => {
     expect(find(tpl, 'tools.managePlc')?.label).toBe('SPS und Bus …');
     const noProject = buildMenuTemplate({ ...base, hasProject: false });
     for (const [id] of ids) expect(find(noProject, id)?.enabled, id).toBe(false);
+  });
+
+  it('M8: Schrankbefehle lösen alle CabinetMenuCommands aus', () => {
+    const i18n = createMainI18n('de');
+    const act = actions();
+    const base = {
+      t: i18n.t,
+      language: 'de' as const,
+      hasProject: true,
+      actions: act,
+      isDev: false,
+      platform: 'win32' as const,
+    };
+    const tpl = buildMenuTemplate(base);
+    expect(CabinetMenuCommands.map((c) => `tools.${c}`)).toHaveLength(3);
+    for (const command of CabinetMenuCommands) {
+      expect(find(tpl, `tools.${command}`)?.enabled, command).toBe(true);
+      find(tpl, `tools.${command}`)?.click?.();
+      expect(act.editorCommand).toHaveBeenLastCalledWith(command);
+    }
+    expect(find(tpl, 'tools.manageCabinets')?.label).toBe('Schaltschrankaufbau …');
+    const noProject = buildMenuTemplate({ ...base, hasProject: false });
+    for (const command of CabinetMenuCommands) {
+      expect(find(noProject, `tools.${command}`)?.enabled, command).toBe(false);
+    }
   });
 });

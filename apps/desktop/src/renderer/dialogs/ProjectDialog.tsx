@@ -13,6 +13,7 @@ import {
   PageOrientations,
   PropertyLimits,
   type ArticleSettings,
+  type CabinetSettings,
   type DesignationStyle,
   type DocumentState,
   type EcadError,
@@ -27,6 +28,8 @@ import {
   type WireSettings,
 } from '@ecad/core/contracts';
 import { Field, Modal } from '../ui/Modal';
+import { CabinetSettingsFieldset } from './CabinetSettingsFieldset';
+import { cabinetDraftOf, cabinetSettingsOfDraft } from './cabinetSettingsLogic';
 import { CrossReferenceSettingsFieldset } from './CrossReferenceSettingsFieldset';
 import { TerminalSettingsFieldset } from './TerminalSettingsFieldset';
 import { draftOf, settingsOfDraft } from './crossReferenceSettingsLogic';
@@ -39,6 +42,8 @@ export interface ProjectDialogResult {
   readonly settings: Partial<ProjectSettings>;
   /** M6: Projekteinstellung „Artikel“ (Variante); wird über `setArticleSettings` gesetzt. */
   readonly articles?: ArticleSettings;
+  /** M8: Projekteinstellung „Schaltschrank“; wird über `setCabinetSettings` gesetzt. */
+  readonly cabinet?: CabinetSettings;
 }
 
 export interface ProjectDialogProps {
@@ -72,6 +77,9 @@ export function ProjectDialog({ state, info, onClose, onSubmit, describe }: Proj
     draftOf(state.settings.crossReferences),
   );
   const [articles, setArticles] = useState<ArticleSettings>(state.settings.articles);
+  const [cabinet, setCabinet] = useState(() =>
+    cabinetDraftOf(state.settings.cabinet, i18n.language),
+  );
   const [customKey, setCustomKey] = useState('');
   const [customValue, setCustomValue] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -121,6 +129,11 @@ export function ProjectDialog({ state, info, onClose, onSubmit, describe }: Proj
       setError(t('dialogs.project.crossReferences.maxTargetsInvalid'));
       return;
     }
+    const cabinetSettings = cabinetSettingsOfDraft(cabinet);
+    if (cabinetSettings === null) {
+      setError(t('dialogs.project.cabinet.invalid'));
+      return;
+    }
     const failure = await onSubmit({
       name,
       description,
@@ -139,6 +152,7 @@ export function ProjectDialog({ state, info, onClose, onSubmit, describe }: Proj
         plc,
       },
       articles,
+      cabinet: cabinetSettings,
     });
     if (failure !== null) setError(describe(failure));
   };
@@ -301,6 +315,7 @@ export function ProjectDialog({ state, info, onClose, onSubmit, describe }: Proj
           </select>
         </Field>
       </fieldset>
+      <CabinetSettingsFieldset value={cabinet} onChange={setCabinet} />
       <fieldset data-testid="project-articles">
         <legend>{t('dialogs.project.articles.title')}</legend>
         <Field label={t('dialogs.project.articles.variant')}>
