@@ -91,3 +91,6 @@ export {
 } from './pageSet';
 export { CoverSheetConstants, layoutCoverSheet } from './layout';
 export { type AnyReportModel } from './table';
+// M9 T4: Lesezeichenbaum des Projekt-PDF, Berichtstabelle → XLSX-Blatt
+export { buildProjectBookmarks } from './bookmarks';
+export { reportTableToXlsx } from './xlsx';
