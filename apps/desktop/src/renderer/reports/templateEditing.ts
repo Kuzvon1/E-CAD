@@ -1,13 +1,14 @@
 import { BomGroupings } from '@ecad/core/contracts';
 import type {
   AnyReportKind,
+  Language,
   ReportFilterRule,
   ReportSortKey,
   ReportTemplateBody,
   ReportTemplateCapability,
   ReportTemplateColumn,
 } from '@ecad/core/contracts';
-import { ReportTemplateCapabilities, reportColumnKeysOf } from '@ecad/reports';
+import { ReportTemplateCapabilities, reportColumnKeysOf, reportText } from '@ecad/reports';
 import { ReportTemplateLimits } from '@ecad/core/contracts';
 
 /**
@@ -203,4 +204,11 @@ export function templateError(template: ReportTemplateBody, name: string): strin
 /** Vorlagen sind gleich (für „geändert“-Anzeige). */
 export function sameTemplate(a: ReportTemplateBody, b: ReportTemplateBody): boolean {
   return JSON.stringify(a) === JSON.stringify(b);
+}
+
+/** Spaltenname wie im Bericht (Katalog von `@ecad/reports`); ohne Eintrag der Schlüssel. */
+export function reportColumnLabel(language: Language, kind: AnyReportKind, column: string): string {
+  const key = `columns.${kind}.${column}`;
+  const text = reportText(language, key);
+  return text === key ? column : text;
 }

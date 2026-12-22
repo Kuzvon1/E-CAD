@@ -11,7 +11,7 @@ import {
 } from '@ecad/core/contracts';
 import { DefaultCsvDialect } from '../../../shared/reportPreferences';
 import { Field, Modal } from '../../ui/Modal';
-import type { PlcExchangeBackend } from './plcExchangeBackend';
+import { plcExchangeBackend, type PlcExchangeBackend } from './plcExchangeBackend';
 import './exchange.css';
 
 export type PlcExportApi = Pick<EcadRendererApiM7, 'plc' | 'settings' | 'setCsvDialect'>;
@@ -21,7 +21,8 @@ export interface PlcExportDialogProps {
   readonly state: DocumentState;
   readonly connectivity: ConnectivityModel;
   readonly projectName: string;
-  readonly backend: PlcExchangeBackend;
+  /** Standard: core. */
+  readonly backend?: PlcExchangeBackend;
   readonly describe: (error: EcadError) => string;
   readonly onClose: () => void;
 }
@@ -31,7 +32,7 @@ const Formats = ['aml', 'csv'] as const;
 /** Export der SPS-Belegung: Format wählen; der CSV-Dialekt ist die App-Einstellung. */
 export function PlcExportDialog(props: PlcExportDialogProps) {
   const { t, i18n } = useTranslation();
-  const { api, state } = props;
+  const { api, state, backend = plcExchangeBackend } = props;
   const [format, setFormat] = useState<(typeof Formats)[number]>('aml');
   const [dialect, setDialect] = useState<CsvDialect>(DefaultCsvDialect);
   const [error, setError] = useState<string | null>(null);
@@ -59,7 +60,7 @@ export function PlcExportDialog(props: PlcExportDialogProps) {
 
   const run = async (): Promise<void> => {
     if (busy) return;
-    const model = props.backend.exportModel(state);
+    const model = backend.exportModel(state);
     if (!model.ok) {
       setError(exportError(model.error));
       return;
@@ -82,7 +83,7 @@ export function PlcExportDialog(props: PlcExportDialogProps) {
             dialect,
             language,
             addressStyle: state.settings.plc.addressStyle,
-            info: props.backend.exportInfo(state, props.connectivity),
+            info: backend.exportInfo(state, props.connectivity),
           },
     );
     setBusy(false);

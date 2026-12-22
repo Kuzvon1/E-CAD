@@ -1,3 +1,10 @@
+import {
+  buildPlcExchangeInfo,
+  computePlcAssignments,
+  createPlcImportCommand,
+  exportPlcExchange,
+  planPlcImport,
+} from '@ecad/core';
 import type {
   ConnectivityModel,
   CreatePlcImportCommand,
@@ -22,3 +29,11 @@ export interface PlcExchangeBackend {
   readonly planImport: PlanPlcImport;
   readonly importCommand: CreatePlcImportCommand;
 }
+
+export const plcExchangeBackend: PlcExchangeBackend = {
+  exportModel: exportPlcExchange,
+  exportInfo: (state, connectivity) =>
+    buildPlcExchangeInfo(state, computePlcAssignments(state, connectivity)),
+  planImport: planPlcImport,
+  importCommand: createPlcImportCommand,
+};

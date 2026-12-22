@@ -39,6 +39,7 @@ import {
   updateSortKey,
   widthFromMm,
   widthToMm,
+  reportColumnLabel,
 } from './templateEditing';
 
 export interface ReportTemplateEditorProps {
@@ -202,7 +203,7 @@ export function ReportTemplateEditor(props: ReportTemplateEditorProps) {
     );
   };
 
-  const columnLabel = (key: string): string => t(`reportTemplates.columns.${kind}.${key}`, key);
+  const columnLabel = (key: string): string => reportColumnLabel(language, kind, key);
   const set = (next: ReportTemplateBody): void => {
     setDraft(next);
     setNotice(null);

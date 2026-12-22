@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { validatePlcExchange } from '@ecad/core';
 import {
   PlcImportModes,
   type Command,
@@ -12,7 +13,7 @@ import {
   type PlcImportResponse,
 } from '@ecad/core/contracts';
 import { Modal } from '../../ui/Modal';
-import type { PlcExchangeBackend } from './plcExchangeBackend';
+import { plcExchangeBackend, type PlcExchangeBackend } from './plcExchangeBackend';
 import { importSections, problemText, type Translate } from './plcExchangeView';
 import './exchange.css';
 
@@ -21,7 +22,8 @@ export interface PlcImportDialogProps {
   /** Aktueller Zustand; die Vorschau folgt ihm. */
   readonly state: DocumentState;
   readonly execute: (command: Command) => EcadError | null;
-  readonly backend: PlcExchangeBackend;
+  /** Standard: core. */
+  readonly backend?: PlcExchangeBackend;
   readonly describe: (error: EcadError) => string;
   readonly onClose: () => void;
 }
@@ -35,7 +37,7 @@ export const PlcImportListLimit = 500;
  */
 export function PlcImportDialog(props: PlcImportDialogProps) {
   const { t } = useTranslation();
-  const { api, state, backend } = props;
+  const { api, state, backend = plcExchangeBackend } = props;
   const [file, setFile] = useState<PlcImportResponse | null>(null);
   const [mode, setMode] = useState<PlcImportMode>('updateOnly');
   const [error, setError] = useState<string | null>(null);
@@ -58,7 +60,24 @@ export function PlcImportDialog(props: PlcImportDialogProps) {
   };
 
   const outcome = file?.outcome ?? null;
-  const model = outcome?.ok === true ? outcome.value.model : null;
+  // Ein ungültiges Modell ergäbe eine leere Vorschau; deshalb vorher prüfen und als Fehler zeigen.
+  const checked = useMemo(
+    () => (outcome?.ok === true ? validatePlcExchange(outcome.value.model) : null),
+    [outcome],
+  );
+  const model = checked?.ok === true ? checked.value : null;
+  const rejected: readonly PlcImportProblem[] | null =
+    outcome?.ok === false
+      ? outcome.problems
+      : checked?.ok === false
+        ? [
+            {
+              row: null,
+              code: 'invalidModel',
+              params: { field: String(checked.error.params?.['field'] ?? '') },
+            },
+          ]
+        : null;
   const plan = useMemo(
     () => (model === null ? null : backend.planImport(state, model, mode)),
     [backend, state, model, mode],
@@ -148,11 +167,11 @@ export function PlcImportDialog(props: PlcImportDialogProps) {
         </button>
         <span data-testid="plc-import-file">{file?.fileName ?? t('plc.import.noFile')}</span>
       </div>
-      {outcome?.ok === false ? (
+      {rejected !== null ? (
         <section data-testid="plc-import-errors">
           <p role="alert">{t('plc.import.rejected')}</p>
-          {problems(outcome.problems, 'plc-import-problems')}
-          {more(outcome.problems.length)}
+          {problems(rejected, 'plc-import-problems')}
+          {more(rejected.length)}
         </section>
       ) : null}
       {outcome?.ok === true && outcome.value.warnings.length > 0 ? (

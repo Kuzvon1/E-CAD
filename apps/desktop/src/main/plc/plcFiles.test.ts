@@ -1,8 +1,17 @@
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import {
+  buildPlcExchangeInfo,
+  computeConnectivity,
+  computePlcAssignments,
+  createDocumentState,
+  exportPlcExchange,
+} from '@ecad/core';
 import { PlcExchangeLimits, type PlcExchangeModel } from '@ecad/core/contracts';
+import { buildGoldenPlcDocument } from '@ecad/core/test-support';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { validatePlcExport } from '../ipc/plcValidators';
 import { createLogger, createMemorySink } from '../logging/logger';
 import { createPlcFiles, nodePlcFileSystem, type PlcFileSystem } from './plcFiles';
 
@@ -92,6 +101,29 @@ describe('Export', () => {
       amlRequest,
     );
     expect(!failed.ok && failed.error.code).toBe('SAVE_FAILED');
+  });
+});
+
+describe('mit echtem core', () => {
+  it('Anfrage der Fixture passiert den Validator; CSV nennt Betriebsmittel und Pfad', async () => {
+    const state = createDocumentState(buildGoldenPlcDocument());
+    if (!state.ok) throw new Error('state');
+    const exported = exportPlcExchange(state.value);
+    if (!exported.ok) throw new Error(exported.error.detail);
+    const assignments = computePlcAssignments(state.value, computeConnectivity(state.value));
+    const request = validatePlcExport({
+      ...csvRequest,
+      model: exported.value,
+      info: buildPlcExchangeInfo(state.value, assignments),
+    });
+    if (!request.ok) throw new Error(request.error.detail);
+    const path = join(dir, 'g.csv');
+    expect((await setup({ save: [path] }).files.exportFile(request.value)).ok).toBe(true);
+    const csv = readFileSync(path, 'utf8');
+    expect(csv).toContain('+M1-B1');
+    expect(csv).toContain('/3.1');
+    const r = await setup({ open: path }).files.importFile();
+    expect(r.ok && r.value.outcome.ok).toBe(true);
   });
 });
 
