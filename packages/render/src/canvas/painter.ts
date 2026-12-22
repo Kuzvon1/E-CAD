@@ -19,6 +19,8 @@ export interface PaintOptions {
   readonly textBars?: boolean | undefined;
   /** Interaktions-LOD: Strichlinien durchgezogen. */
   readonly solidLines?: boolean | undefined;
+  /** Druckausgabe: auch kleinste Texte als Schrift, nie als Balken. */
+  readonly exactText?: boolean | undefined;
 }
 
 /** Setzt die Basistransformation: danach gelten Seitenkoordinaten (1/100 mm). */
@@ -162,7 +164,10 @@ export class CommandPainter {
     if (c.rotation !== 0) ctx.rotate((c.rotation * Math.PI) / 180_000);
     if (c.scaleX !== 1) ctx.scale(c.scaleX, 1);
     ctx.fillStyle = this.colorFor(c.color);
-    if (this.opts.textBars === true || screenHeight < TextBarThresholdPx) {
+    const bars =
+      this.opts.textBars === true ||
+      (this.opts.exactText !== true && screenHeight < TextBarThresholdPx);
+    if (bars) {
       // LOD: Balken statt Glyphen
       const w = approximateTextMetrics.measureLine(c.text, c.height, c.font);
       const x0 = c.hAlign === 'left' ? 0 : c.hAlign === 'center' ? -w / 2 : -w;
