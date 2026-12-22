@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { ArticleAssignment, DocumentSnapshot, EntityId } from '../../src/index';
-import { resolveCabinetDeviceSize, resolveCabinetDeviceSizes } from '../../src/index';
+import {
+  computeCabinetLayout,
+  resolveCabinetDeviceSize,
+  resolveCabinetDeviceSizes,
+} from '../../src/index';
 import { byId, deviceId, ids, mm, stateWith } from './fixture';
 
 const article = (order: string): EntityId => ids.articles[order] ?? '';
@@ -176,5 +180,38 @@ describe('resolveCabinetDeviceSize', () => {
       missing: ['width', 'height', 'depth'],
       entries: [],
     });
+  });
+});
+
+describe('terminal strip with incomplete terminals (review M8 W3)', () => {
+  const size = (patch: object, order = 'BWN-DS-2.5') =>
+    resolveCabinetDeviceSize(
+      stateWith((s) => withoutDimension(s, order, patch)),
+      deviceId('X3'),
+    );
+
+  it('reports height and depth of a terminal and assumes at least the fallback height', () => {
+    const result = size({ height: null, depth: null });
+    expect(result.missing).toEqual(['height', 'depth']);
+    // 55 mm of the partition plate would be too low; the fallback is 80 mm.
+    expect(result.height).toBe(mm(80));
+    expect(result.depth).toBe(mm(50));
+  });
+
+  it('keeps the complete strip and ignores accessories without height or depth', () => {
+    expect(size({}).missing).toEqual([]);
+    expect(size({ height: null, depth: null }, 'BWN-EW-35').missing).toEqual([]);
+    expect(size({ height: null, depth: null }, 'BWN-TP-2.5').missing).toEqual([]);
+  });
+
+  it('is a finding and „depth unknown“ in the layout', () => {
+    const state = stateWith((s) =>
+      withoutDimension(s, 'BWN-DS-2.5', { height: null, depth: null }),
+    );
+    const findings = computeCabinetLayout(state)
+      .issues.filter((i) => i.deviceIds.includes(deviceId('X3')))
+      .map((i) => `${i.code}:${i.severity}`);
+    expect(findings).toContain('sizeMissing:warning');
+    expect(findings).toContain('depthExceeded:info');
   });
 });

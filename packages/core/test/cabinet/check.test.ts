@@ -7,7 +7,11 @@ import type {
   DocumentSnapshot,
   DocumentState,
 } from '../../src/index';
-import { CabinetPerformanceBudget, computeCabinetLayout } from '../../src/index';
+import {
+  CabinetPerformanceBudget,
+  checkCabinetPlacement,
+  computeCabinetLayout,
+} from '../../src/index';
 import collisions from '../fixtures/m8/beispielschrank.collisions.expected.json';
 import {
   byId,
@@ -234,7 +238,7 @@ describe('limits of the checks', () => {
     expect(codes(shallow(null))).toEqual([]);
   });
 
-  it('keeps at most 20 partners per part', () => {
+  it('drops a pair only when both parts have 20 partners: the list stays linear', () => {
     const state = stateWith((s) => ({
       cabinetDucts: byId([
         ...s.cabinetDucts,
@@ -246,11 +250,83 @@ describe('limits of the checks', () => {
         })),
       ]),
     }));
-    const count = new Map<string, number>();
-    for (const issue of computeCabinetLayout(state).issues) {
-      for (const p of issue.parts) count.set(p.id, (count.get(p.id) ?? 0) + 1);
-    }
-    expect(Math.max(...count.values())).toBe(20);
+    const overlaps = computeCabinetLayout(state).issues.filter((i) => i.code === 'ductOverlap');
+    const stacked = new Set(overlaps.flatMap((i) => i.parts.map((p) => p.id)));
+    expect(stacked.size).toBeGreaterThanOrEqual(40);
+    expect(overlaps.length).toBeLessThanOrEqual(20 * stacked.size);
+    expect(overlaps.length).toBeLessThan((40 * 39) / 2);
+  });
+});
+
+/**
+ * Review M8 W1: 30 narrow devices (no article: fallback 45 mm wide, 80 mm high) seamlessly on one rail, with
+ * long ducts across the whole row.
+ */
+function crowdedRow(ductTops: readonly number[]) {
+  const count = 30;
+  const id = (kind: number, i: number): string =>
+    `00000000-0000-4000-8000-0000000${String(kind)}${String(i).padStart(4, '0')}`;
+  const state = stateWith((s) => {
+    const template = s.devices.find((d) => d.id === deviceId('F1'));
+    if (template === undefined) throw new Error('fixture');
+    return {
+      cabinetSurfaces: s.cabinetSurfaces.map((f) =>
+        f.id === ids.surfaces.plate ? { ...f, width: mm(2000) } : f,
+      ),
+      // One rail with its axis at y = 120: the devices reach from 80 to 160.
+      cabinetRails: [
+        { ...rail('R'), id: id(1, 0), position: { x: 0, y: mm(102.5) }, length: mm(1500) },
+      ],
+      cabinetDucts: byId(
+        ductTops.map((y, i) => ({
+          ...duct(`D${String(i)}`),
+          id: id(2, i),
+          position: { x: 0, y: mm(y) },
+          length: mm(1500),
+        })),
+      ),
+      devices: byId([
+        ...s.devices,
+        ...Array.from({ length: count }, (_, i) => ({
+          ...template,
+          id: id(3, i),
+          productCode: `T${String(i + 1)}`,
+        })),
+      ]),
+      cabinetPlacements: Array.from({ length: count }, (_, i) => ({
+        id: id(5, i),
+        deviceId: id(3, i),
+        mount: { type: 'rail' as const, railId: id(1, 0), offset: mm(i * 45), axisOffset: 0 },
+        clearance: null,
+      })),
+    };
+  });
+  return { state, devices: Array.from({ length: count }, (_, i) => id(3, i)), railId: id(1, 0) };
+}
+
+describe('partner limit (review M8 W1)', () => {
+  const withFinding = (state: DocumentState, code: string): Set<string> =>
+    new Set(
+      computeCabinetLayout(state)
+        .issues.filter((i) => i.code === code)
+        .flatMap((i) => i.deviceIds),
+    );
+
+  it.each([
+    // Ducts 5 mm above and below the devices (clearance 10 mm).
+    ['clearance', [35, 165]],
+    // One duct across all devices.
+    ['overlap', [100]],
+  ] as const)('every one of 30 parts keeps a finding (%s), also in the preview', (code, tops) => {
+    const { state, devices, railId } = crowdedRow(tops);
+    expect(devices.filter((d) => !withFinding(state, code).has(d))).toEqual([]);
+    const last = devices[29] ?? '';
+    const preview = checkCabinetPlacement(state, [last], {
+      type: 'rail',
+      railId,
+      offset: mm(29 * 45),
+    });
+    expect(preview.issues.filter((i) => i.code === code)).toHaveLength(tops.length);
   });
 });
 
