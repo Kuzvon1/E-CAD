@@ -10,3 +10,7 @@ export * from './assignments';
 export * from './exchange';
 export * from './import';
 export * from './placement';
+export { plcApcBusType } from './apcBus';
+export { buildPlcApc } from './apcBuild';
+export { resolvePlcApc } from './apcResolve';
+export { validatePlcApc } from './apcValidate';

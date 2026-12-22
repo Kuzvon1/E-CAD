@@ -1,4 +1,4 @@
-import type { EcadError, PlcImportProblem, PlcReadOutcome } from '@ecad/core';
+import type { EcadError, PlcApcProblemCode, PlcImportProblem, PlcReadOutcome } from '@ecad/core';
 import { PlcExchangeLimits } from '@ecad/core';
 
 /**
@@ -55,13 +55,21 @@ export class Problems {
   readonly errors: PlcImportProblem[] = [];
   readonly warnings: PlcImportProblem[] = [];
 
-  error(row: number | null, code: PlcImportProblemCode, params: PlcImportProblem['params'] = {}) {
+  error(
+    row: number | null,
+    code: PlcImportProblemCode | PlcApcProblemCode,
+    params: PlcImportProblem['params'] = {},
+  ) {
     if (this.errors.length < PlcExchangeLimits.maxProblems) {
       this.errors.push({ row, code, params });
     }
   }
 
-  warn(row: number | null, code: PlcImportProblemCode, params: PlcImportProblem['params'] = {}) {
+  warn(
+    row: number | null,
+    code: PlcImportProblemCode | PlcApcProblemCode,
+    params: PlcImportProblem['params'] = {},
+  ) {
     if (this.warnings.length < PlcExchangeLimits.maxProblems) {
       this.warnings.push({ row, code, params });
     }

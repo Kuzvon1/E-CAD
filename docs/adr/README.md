@@ -61,3 +61,4 @@ Eine überholte Entscheidung wird nicht gelöscht, sondern durch ein neues ADR m
 | [0054](0054-json-projektformat.md) | Projekt als JSON-Ordner für Git | angenommen (Ordnerform vom Anwender zu bestätigen) |
 | [0055](0055-ein-und-ausgabe-im-worker.md) | Ein- und Ausgabe im Worker | angenommen |
 | [0056](0056-automationml-abgleich.md) | AutomationML: Abgleich mit Schema und Vereinsempfehlung | angenommen (Nutzungsrecht vom Anwender zu klären) |
+| [0057](0057-automationml-ar-apc.md) | AutomationML nach AR APC 1.4.0: Abbildung, zweites Profil, Verluste | angenommen |

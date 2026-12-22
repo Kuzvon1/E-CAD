@@ -3,8 +3,9 @@ import { StructureLimits } from '../contracts/document';
 import type { EcadResult } from '../contracts/errors';
 import { PlcLimits, PlcSignalTypeInfo, PlcSignalTypes } from '../contracts/plc';
 import type { PlcCsvScope, PlcExchangeModel, ValidatePlcExchange } from '../contracts/plcExchange';
-import { ValidationFailure, asRec, fail, int, oneOf, str, type Rec } from '../model/primitives';
+import { ValidationFailure, fail, int, oneOf, str } from '../model/primitives';
 import { ecadError, err, ok } from '../result';
+import { list, matching, record, unique } from './validateHelpers';
 
 /**
  * Prüfung des neutralen Austauschmodells (ADR 0042) und Kürzen auf den CSV-Umfang. Rein; für io-Leser und den
@@ -19,43 +20,9 @@ const TextPattern = new RegExp(PlcLimits.textPattern);
 const CodePattern = new RegExp(StructureLimits.codePattern);
 const ProductCodePattern = new RegExp(DeviceLimits.productCodePattern);
 
-/** Genau diese Schlüssel; `optional` darf fehlen (oder `undefined` sein). */
-function record(
-  v: unknown,
-  field: string,
-  required: readonly string[],
-  optional: readonly string[] = [],
-): Rec {
-  const r = asRec(v, field);
-  for (const k of Object.keys(r)) {
-    if (!required.includes(k) && !optional.includes(k)) fail('unknownField', `${field}.${k}`);
-  }
-  for (const k of required) {
-    if (!Object.hasOwn(r, k) || r[k] === undefined) fail('missingField', `${field}.${k}`);
-  }
-  return r;
-}
-
-function list(v: unknown, field: string, max: number): readonly unknown[] {
-  if (!Array.isArray(v)) fail('notArray', field);
-  if (v.length > max) fail('tooMany', field);
-  return v as readonly unknown[];
-}
-
-function matching(v: unknown, field: string, pattern: RegExp, max: number): string {
-  const s = str(v, field, max);
-  if (!pattern.test(s)) fail('invalidText', field);
-  return s;
-}
-
 const name = (v: unknown, field: string): string => matching(v, field, NamePattern, 64);
 const text = (v: unknown, field: string): string =>
   matching(v, field, TextPattern, PlcLimits.textMaxLength);
-
-function unique(seen: Set<string>, key: string, field: string): void {
-  if (seen.has(key)) fail('duplicate', field);
-  seen.add(key);
-}
 
 /** Prüft ein Kennzeichen und liefert seinen Vergleichsschlüssel. Ohne Produktcode ist nichts zuzuordnen. */
 function designation(v: unknown, field: string): string {

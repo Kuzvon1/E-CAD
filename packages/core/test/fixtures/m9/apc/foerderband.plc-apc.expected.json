@@ -1,0 +1,348 @@
+{
+  "projectName": "Förderband",
+  "devices": [
+    {
+      "name": "SPS1",
+      "comment": "Steuerung Förderband",
+      "controller": null,
+      "modules": [
+        {
+          "key": "=A1+S1-A1",
+          "name": "=A1+S1-A1",
+          "rack": 0,
+          "slot": 1,
+          "itemType": "cpu",
+          "typeIdentifier": "*",
+          "typeName": "Zentralbaugruppe",
+          "comment": "Zentralbaugruppe",
+          "plantDesignation": "=A1",
+          "locationDesignation": "+S1",
+          "productDesignation": "-A1",
+          "addresses": [],
+          "channels": []
+        },
+        {
+          "key": "=A1+S1-A2",
+          "name": "=A1+S1-A2",
+          "rack": 0,
+          "slot": 2,
+          "itemType": "other",
+          "typeIdentifier": "*",
+          "typeName": "Digitaleingabe 8 × 24 V DC",
+          "comment": "Digitale Eingänge",
+          "plantDesignation": "=A1",
+          "locationDesignation": "+S1",
+          "productDesignation": "-A2",
+          "addresses": [
+            {
+              "ioType": "input",
+              "startAddress": 0,
+              "bitOffset": 0,
+              "length": 8
+            }
+          ],
+          "channels": [
+            {
+              "name": "0",
+              "type": "digital",
+              "ioType": "input",
+              "number": 0,
+              "length": 1,
+              "tag": {
+                "name": "Teil_erkannt",
+                "dataType": "BOOL",
+                "ioType": "input",
+                "logicalAddress": "0.0",
+                "comment": "Näherungsschalter"
+              }
+            },
+            {
+              "name": "1",
+              "type": "digital",
+              "ioType": "input",
+              "number": 1,
+              "length": 1,
+              "tag": {
+                "name": "Quittieren",
+                "dataType": "BOOL",
+                "ioType": "input",
+                "logicalAddress": "0.1",
+                "comment": "Taster Quittieren"
+              }
+            },
+            {
+              "name": "2",
+              "type": "digital",
+              "ioType": "input",
+              "number": 2,
+              "length": 1,
+              "tag": null
+            },
+            {
+              "name": "3",
+              "type": "digital",
+              "ioType": "input",
+              "number": 3,
+              "length": 1,
+              "tag": null
+            },
+            {
+              "name": "4",
+              "type": "digital",
+              "ioType": "input",
+              "number": 4,
+              "length": 1,
+              "tag": null
+            },
+            {
+              "name": "5",
+              "type": "digital",
+              "ioType": "input",
+              "number": 5,
+              "length": 1,
+              "tag": null
+            },
+            {
+              "name": "6",
+              "type": "digital",
+              "ioType": "input",
+              "number": 6,
+              "length": 1,
+              "tag": null
+            },
+            {
+              "name": "7",
+              "type": "digital",
+              "ioType": "input",
+              "number": 7,
+              "length": 1,
+              "tag": null
+            }
+          ]
+        },
+        {
+          "key": "=A1+S1-A3",
+          "name": "=A1+S1-A3",
+          "rack": 0,
+          "slot": 3,
+          "itemType": "other",
+          "typeIdentifier": "*",
+          "typeName": "Digitalausgabe 8 × 24 V DC",
+          "comment": "Digitale Ausgänge",
+          "plantDesignation": "=A1",
+          "locationDesignation": "+S1",
+          "productDesignation": "-A3",
+          "addresses": [
+            {
+              "ioType": "output",
+              "startAddress": 0,
+              "bitOffset": 0,
+              "length": 8
+            }
+          ],
+          "channels": [
+            {
+              "name": "0",
+              "type": "digital",
+              "ioType": "output",
+              "number": 0,
+              "length": 1,
+              "tag": {
+                "name": "Stoerung",
+                "dataType": "BOOL",
+                "ioType": "output",
+                "logicalAddress": "0.0",
+                "comment": "Störung"
+              }
+            },
+            {
+              "name": "1",
+              "type": "digital",
+              "ioType": "output",
+              "number": 1,
+              "length": 1,
+              "tag": {
+                "name": "Folgeband_Ein",
+                "dataType": "BOOL",
+                "ioType": "output",
+                "logicalAddress": "0.1",
+                "comment": "Folgeband freigeben"
+              }
+            },
+            {
+              "name": "2",
+              "type": "digital",
+              "ioType": "output",
+              "number": 2,
+              "length": 1,
+              "tag": null
+            },
+            {
+              "name": "3",
+              "type": "digital",
+              "ioType": "output",
+              "number": 3,
+              "length": 1,
+              "tag": null
+            },
+            {
+              "name": "4",
+              "type": "digital",
+              "ioType": "output",
+              "number": 4,
+              "length": 1,
+              "tag": null
+            },
+            {
+              "name": "5",
+              "type": "digital",
+              "ioType": "output",
+              "number": 5,
+              "length": 1,
+              "tag": null
+            },
+            {
+              "name": "6",
+              "type": "digital",
+              "ioType": "output",
+              "number": 6,
+              "length": 1,
+              "tag": null
+            },
+            {
+              "name": "7",
+              "type": "digital",
+              "ioType": "output",
+              "number": 7,
+              "length": 1,
+              "tag": null
+            }
+          ]
+        },
+        {
+          "key": "=A1+S1-A4",
+          "name": "=A1+S1-A4",
+          "rack": 0,
+          "slot": 4,
+          "itemType": "other",
+          "typeIdentifier": "*",
+          "typeName": "Analogeingabe 2 × 4–20 mA",
+          "comment": "Analoge Eingänge",
+          "plantDesignation": "=A1",
+          "locationDesignation": "+S1",
+          "productDesignation": "-A4",
+          "addresses": [
+            {
+              "ioType": "input",
+              "startAddress": 64,
+              "bitOffset": 0,
+              "length": 32
+            }
+          ],
+          "channels": [
+            {
+              "name": "0",
+              "type": "analog",
+              "ioType": "input",
+              "number": 0,
+              "length": 16,
+              "tag": {
+                "name": "Bandlast",
+                "dataType": "WORD",
+                "ioType": "input",
+                "logicalAddress": "W64",
+                "comment": "Bandlast"
+              }
+            },
+            {
+              "name": "1",
+              "type": "analog",
+              "ioType": "input",
+              "number": 1,
+              "length": 16,
+              "tag": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Feld1",
+      "comment": "Dezentrale Station Antrieb",
+      "controller": "SPS1",
+      "modules": [
+        {
+          "key": "=A1+M1-A5",
+          "name": "=A1+M1-A5",
+          "rack": 0,
+          "slot": 1,
+          "itemType": "other",
+          "typeIdentifier": "*",
+          "typeName": "Digitaleingabe 4 × 24 V DC",
+          "comment": "Eingänge Antrieb",
+          "plantDesignation": "=A1",
+          "locationDesignation": "+M1",
+          "productDesignation": "-A5",
+          "addresses": [
+            {
+              "ioType": "input",
+              "startAddress": 2,
+              "bitOffset": 0,
+              "length": 4
+            }
+          ],
+          "channels": [
+            {
+              "name": "0",
+              "type": "digital",
+              "ioType": "input",
+              "number": 0,
+              "length": 1,
+              "tag": null
+            },
+            {
+              "name": "1",
+              "type": "digital",
+              "ioType": "input",
+              "number": 1,
+              "length": 1,
+              "tag": null
+            },
+            {
+              "name": "2",
+              "type": "digital",
+              "ioType": "input",
+              "number": 2,
+              "length": 1,
+              "tag": null
+            },
+            {
+              "name": "3",
+              "type": "digital",
+              "ioType": "input",
+              "number": 3,
+              "length": 1,
+              "tag": null
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "subnets": [
+    {
+      "name": "Feldbus1",
+      "type": "Ethernet",
+      "nodes": [
+        {
+          "moduleKey": "=A1+M1-A5",
+          "address": "2"
+        },
+        {
+          "moduleKey": "=A1+S1-A1",
+          "address": "1"
+        }
+      ]
+    }
+  ]
+}

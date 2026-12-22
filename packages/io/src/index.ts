@@ -27,6 +27,10 @@ export { readPlcAml } from './plc/amlRead';
 export { PlcImportProblemCodes } from './plc/problems';
 export type { PlcImportProblemCode } from './plc/problems';
 
+// M9 T9a: AutomationML nach AR APC 1.4.0, ADR 0057.
+export { writePlcApc } from './plc/apcWrite';
+export { readPlcAmlAny } from './plc/apcRead';
+
 // M9 T1: DXF schreiben und lesen, ADR 0052.
 export { writeDxf } from './dxf/write';
 export { readDxf } from './dxf/read';

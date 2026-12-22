@@ -51,3 +51,6 @@ Der AutomationML e. V. hat dem Anwender per E-Mail bestätigt (vom Anwender am 2
 - Auflage 2: Die originalen Bibliotheksdateien liegen weder dem Quellcode noch dem Programm bei; stattdessen Verweis auf die offizielle Download-Quelle <https://www.automationml.org/download-archive/>.
 
 Das ersetzt den Vorbehalt im vorigen Nachtrag. Auch Tests und Fixtures enthalten keine Kopie der Bibliotheken.
+
+## Nachtrag 2026-12-22: Umsetzung
+Abbildung, Profilwahl und Verluste stehen in ADR 0057.

@@ -233,7 +233,7 @@ export type WritePlcAml = (
 
 /**
  * io `readPlcAml`: nur Dateien mit der eigenen Rollenbibliothek; fremde AML-Dateien → Problem `foreignLibrary`
- * (Abbildung fremder Bibliotheken: zurückgestellt, ADR 0056). XML über den vorhandenen engen Tokenizer (keine DTD, keine Entitäten);
+ * (AR APC: plcApc.ts `ReadPlcAmlAny`, ADR 0057). XML über den vorhandenen engen Tokenizer (keine DTD, keine Entitäten);
  * externe Verweise werden nie geladen.
  */
 export type ReadPlcAml = (bytes: Uint8Array) => PlcReadOutcome;
