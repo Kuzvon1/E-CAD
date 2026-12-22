@@ -1,13 +1,23 @@
 # Status
 
-Stand: 2026-12-22 – M8 abgeschlossen (Review-Befunde W1–W8 behoben; format, typecheck, lint, 4339 Vitest, build und 76 E2E grün).
+Stand: 2026-12-22 – M9 in Arbeit und pausiert; zuletzt abgeschlossen: M8.
 
 ## Aktueller Meilenstein
-M9 – Import/Export und Austausch (nicht begonnen). Jeder Meilenstein läuft in einer frischen Orchestrator-Sitzung mit eigenem Thread (Anwender, 2026-12-19). Wo Opus verwendet wird (architect, reviewer, Orchestrator), ab M7 Opus 5.6 (Anwender, 2026-12-21).
+M9 – Import/Export und Austausch (**in Arbeit, pausiert am 2026-12-22 abends**, noch nicht freigegeben). Plan `docs/plans/M9.md`, ADR 0051–0057, Review `docs/reviews/M9-review.md`. Jeder Meilenstein läuft in einer frischen Orchestrator-Sitzung mit eigenem Thread (Anwender, 2026-12-19). Wo Opus verwendet wird (architect, reviewer, Orchestrator), ab M7 Opus 5.6 (Anwender, 2026-12-21).
+
+Auf main: alle Funktionen von M9 (T1–T6, T9a, T9b). Noch nicht auf main: Korrekturen aus dem Review und die Tests der QA (Branches unten).
 
 ## Nächster Schritt
-1. Neue Orchestrator-Sitzung liest CLAUDE.md, ROADMAP, FEATURES, ARCHITECTURE, STATUS und die ADRs (neu: 0045–0050).
-2. architect plant M9. Zu berücksichtigen: PDF-Export aller Seitenarten mit Lesezeichen (der Aufbauplan läuft schon über denselben Weg), DXF auch für den Aufbauplan, Excel-Roundtrip für die Beschriftungsliste, AutomationML-Abgleich (M7), Parsen und PDF im Worker (M5 N8, M6 N5), offene Punkte M8 (unten).
+1. Branches prüfen und zusammenführen (Worktrees unter `.claude/worktrees/`, Stand jeweils im letzten Commit; „wip“ = unfertig):
+   - `m9/fix-io` (Worktree `m9-fix-io`): W2, W3, W5.
+   - `m9/fix-core` (`m9-fix-core`): W1, N4.
+   - `m9/fix-desktop` (`m9-fix-desktop`): W4, N1, N2, N3, N5, N6, N9.
+   - `m9/qa` (`m9-t9`): Tests und Abnahme T7.
+2. Offene QA-Aufgaben: echtes Excel (Beschriftungsmappe und Bericht), Perf-Vergleich m3-check G7 (55,5 ms statt 50 ms, wahrscheinlich Fremdlast durch ein laufendes Spiel), Beispieldateien für den Anwender, ganze E2E-Suite.
+3. Reviewer prüft W1–W5 nach und gibt frei, danach `pnpm run ci`.
+4. FEATURES, ARCHITECTURE, ROADMAP und diese Datei abschließen, Worktrees entfernen, nach M9 anhalten.
+
+Entscheidungen des Anwenders in M9 (2026-12-22): JSON für Git als Ordner mit einer Datei je Seite (ADR 0054); AutomationML nach AR APC 1.4.0 als zweites Profil, schriftliche Zustimmung des Vereins mit zwei Auflagen (ADR 0056, 0057). Das Vereinspaket liegt nur zum Nachschlagen unter `%TEMP%\ar-apc` und kommt nicht ins Repo.
 
 ## Was M8 liefert
 - `packages/core`:
