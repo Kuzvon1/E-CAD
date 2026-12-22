@@ -1,6 +1,7 @@
 import type { DocumentState } from './commands';
 import type { ConnectivityModel } from './connectivity';
 import { ArticleRuleCategories, ArticleRuleCodes } from './articleModel';
+import { CabinetRuleCategories, CabinetRuleCodes, type CabinetRuleTarget } from './cabinetModel';
 import { CrossReferenceRuleCodes } from './crossReferenceModel';
 import type { DeviceDesignationFormatter } from './device';
 import type { EntityId } from './document';
@@ -25,7 +26,7 @@ export const RuleSeverities = ['error', 'warning', 'info'] as const;
 export type RuleSeverity = (typeof RuleSeverities)[number];
 
 /** M5 (`terminalCableModel.ts`): `terminal`, `cable`; M6 (`articleModel.ts`): `article`, M7 (`plcModel.ts`):
- * `plc` am Ende angehängt. */
+ * `plc`, M8 (`cabinetModel.ts`): `cabinet` am Ende angehängt. */
 export const RuleCategories = [
   'connection',
   'wire',
@@ -34,6 +35,7 @@ export const RuleCategories = [
   ...TerminalCableRuleCategories,
   ...ArticleRuleCategories,
   ...PlcRuleCategories,
+  ...CabinetRuleCategories,
 ] as const;
 export type RuleCategory = (typeof RuleCategories)[number];
 
@@ -103,6 +105,8 @@ export const RuleCodes = [
   ...ArticleRuleCodes,
   /** M7 (ADR 0041, `plcModel.ts`): `plc.*`, Schwere je Code dort beschrieben. */
   ...PlcRuleCodes,
+  /** M8 (ADR 0048, `cabinetModel.ts`): `cabinet.*`, Schwere je Code dort beschrieben. */
+  ...CabinetRuleCodes,
 ] as const;
 export type RuleCode = (typeof RuleCodes)[number];
 
@@ -131,7 +135,9 @@ export type RuleTarget =
   | { readonly type: 'device'; readonly deviceId: EntityId }
   | { readonly type: 'potential'; readonly potentialId: EntityId }
   /** Projektartikel (M6): ohne Seitenbezug; die Oberfläche öffnet „Projektartikel“. */
-  | { readonly type: 'article'; readonly articleId: EntityId };
+  | { readonly type: 'article'; readonly articleId: EntityId }
+  /** Teil im Schrankaufbau (M8); die Oberfläche öffnet das Aufbaufenster. */
+  | CabinetRuleTarget;
 
 export interface RuleMessage {
   readonly code: RuleCode;

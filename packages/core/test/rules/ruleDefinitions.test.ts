@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import { CabinetRuleCodes } from '../../src/contracts/cabinetModel';
 import { PlcRuleCodes } from '../../src/contracts/plcModel';
 import { RuleCategories, RuleCodes, RuleSeverities } from '../../src/contracts/ruleCheck';
 import { RuleDefinitions } from '../../src/index';
 
 describe('RuleDefinitions', () => {
   it('ist vollständig über alle RuleCodes', () => {
-    expect(RuleCodes).toHaveLength(38);
+    expect(RuleCodes).toHaveLength(49);
     expect(Object.keys(RuleDefinitions).sort()).toEqual([...RuleCodes].sort());
     for (const code of RuleCodes) {
       const d = RuleDefinitions[code];
@@ -29,6 +30,7 @@ describe('RuleDefinitions', () => {
       cable: 'cable',
       article: 'article',
       plc: 'plc',
+      cabinet: 'cabinet',
     };
     for (const code of RuleCodes) {
       expect(RuleDefinitions[code].category, code).toBe(byPrefix[code.split('.')[0] ?? '']);
@@ -38,12 +40,20 @@ describe('RuleDefinitions', () => {
   it('Standard-Schwere wie im Contract-Kommentar', () => {
     const errors = RuleCodes.filter((c) => RuleDefinitions[c].defaultSeverity === 'error');
     const infos = RuleCodes.filter((c) => RuleDefinitions[c].defaultSeverity === 'info');
-    expect(errors.sort()).toEqual(['net.shortCircuit', 'plc.duplicateAddress', 'wire.openEnd']);
+    expect(errors.sort()).toEqual([
+      'cabinet.outsideSurface',
+      'cabinet.overlap',
+      'net.shortCircuit',
+      'plc.duplicateAddress',
+      'wire.openEnd',
+    ]);
     expect(infos.sort()).toEqual([
       'article.cableLengthMissing',
       'article.deviceWithoutArticle',
       'article.endPlateWithoutArticle',
       'article.unusedProjectArticle',
+      'cabinet.notPlaced',
+      'cabinet.plcSlotOrder',
       'cable.colorMismatch',
       'connection.offGrid',
       'device.secondaryWithoutMain',
@@ -56,9 +66,9 @@ describe('RuleDefinitions', () => {
     ]);
   });
 
-  it('M5–M7: Kategorien terminal/cable/article/plc am Ende von RuleCategories, Codes am Ende von RuleCodes', () => {
-    expect(RuleCategories.slice(-4)).toEqual(['terminal', 'cable', 'article', 'plc']);
-    expect(RuleCodes.slice(-20, -14)).toEqual([
+  it('M5–M8: Kategorien terminal/cable/article/plc/cabinet am Ende von RuleCategories, Codes am Ende von RuleCodes', () => {
+    expect(RuleCategories.slice(-5)).toEqual(['terminal', 'cable', 'article', 'plc', 'cabinet']);
+    expect(RuleCodes.slice(-31, -25)).toEqual([
       'terminal.notInStrip',
       'terminal.withoutRepresentation',
       'cable.coreUsedTwice',
@@ -66,14 +76,15 @@ describe('RuleDefinitions', () => {
       'cable.crossSectionMismatch',
       'cable.colorMismatch',
     ]);
-    expect(RuleCodes.slice(-14, -9)).toEqual([
+    expect(RuleCodes.slice(-25, -20)).toEqual([
       'article.deviceWithoutArticle',
       'article.accessoryMissing',
       'article.cableLengthMissing',
       'article.endPlateWithoutArticle',
       'article.unusedProjectArticle',
     ]);
-    expect(RuleCodes.slice(-9)).toEqual([...PlcRuleCodes]);
+    expect(RuleCodes.slice(-20, -11)).toEqual([...PlcRuleCodes]);
+    expect(RuleCodes.slice(-11)).toEqual([...CabinetRuleCodes]);
   });
 
   it('alle aktiv außer wire.notOrthogonal und connection.offGrid', () => {

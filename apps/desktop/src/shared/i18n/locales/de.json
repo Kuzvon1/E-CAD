@@ -527,6 +527,19 @@
         "symbolNotAssigned": "SPS-Symbol ohne Kanal",
         "duplicateSlot": "Doppelt belegter Steckplatz",
         "duplicateNodeAddress": "Doppelte Teilnehmeradresse"
+      },
+      "cabinet": {
+        "overlap": "Teile überdecken sich",
+        "outsideSurface": "Teil ragt über die Montagefläche",
+        "beyondRail": "Bauteil ragt über das Schienenende",
+        "clearance": "Mindestabstand unterschritten",
+        "depthExceeded": "Bautiefe zu groß oder unbekannt",
+        "sizeMissing": "Bauteilmaß fehlt",
+        "notPlaced": "Betriebsmittel nicht platziert",
+        "locationMismatch": "Betriebsmittel gehört nicht in diesen Schrank",
+        "ductOverlap": "Kabelkanäle überdecken sich",
+        "plcSlotOrder": "SPS-Baugruppen nicht in Steckplatzreihenfolge",
+        "ductOverfilled": "Kabelkanal überfüllt"
       }
     },
     "anchorKind": {
@@ -568,6 +581,19 @@
       "symbolNotAssigned": "SPS-Symbol an {{device}} ist keinem Kanal zugeordnet.",
       "duplicateSlot": "Rack/Steckplatz {{number}} ist mehrfach belegt: {{devices}}.",
       "duplicateNodeAddress": "Netzwerk {{net}}: Teilnehmeradresse {{number}} ist mehrfach vergeben: {{devices}}."
+    },
+    "cabinet": {
+      "overlap": "{{name}}: {{devices}} überdecken sich.",
+      "outsideSurface": "{{name}}: {{devices}} ragt {{number}} mm über die Montagefläche hinaus.",
+      "beyondRail": "{{name}}: {{devices}} ragt {{number}} mm über das Schienenende hinaus.",
+      "clearance": "{{name}}: Mindestabstand zwischen {{devices}} unterschritten (vorhanden / gefordert: {{numbers}} mm).",
+      "depthExceeded": "{{name}}: Bautiefe von {{devices}} zu groß oder unbekannt (Bauteil / verfügbar: {{numbers}} mm).",
+      "sizeMissing": "{{name}}: Im Artikel von {{devices}} fehlt ein Maß; es gilt das Ersatzmaß.",
+      "notPlaced": "{{name}}: {{device}} gehört in den Schrank, ist aber nicht platziert.",
+      "locationMismatch": "{{name}}: {{devices}} gehört nach dem Ort nicht in diesen Schrank.",
+      "ductOverlap": "{{name}}: Die Kanäle {{devices}} überdecken sich.",
+      "plcSlotOrder": "{{name}}: {{devices}} liegen nicht in Steckplatzreihenfolge.",
+      "ductOverfilled": "{{name}}: Kanal {{code}} ist überfüllt (Füllgrad / Grenzwert: {{numbers}} %)."
     }
   },
   "layers": {
