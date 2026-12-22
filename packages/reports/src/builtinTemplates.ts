@@ -22,9 +22,12 @@ const hiddenByDefault: Readonly<Record<AnyReportKind, readonly string[]>> = {
   plcAssignmentList: [],
   plcAddressOverview: [],
   busNodeList: [],
+  cabinetWiringList: [],
+  cabinetLabelList: [],
+  cabinetDuctList: [],
 };
 
-/** Je Seite eine Gruppe: Klemmenplan (Leiste), Kabelplan (Kabel) und SPS-Belegungsliste (Baugruppe). */
+/** Je Seite eine Gruppe: Klemmenplan (Leiste), Kabelplan (Kabel), SPS-Belegung (Baugruppe), Schrank (M8). */
 const newPagePerGroup: Readonly<Record<AnyReportKind, boolean>> = {
   terminalPlan: true,
   cablePlan: true,
@@ -36,6 +39,9 @@ const newPagePerGroup: Readonly<Record<AnyReportKind, boolean>> = {
   plcAssignmentList: true,
   plcAddressOverview: false,
   busNodeList: false,
+  cabinetWiringList: true,
+  cabinetLabelList: true,
+  cabinetDuctList: true,
 };
 
 function coverSheetLayout(language: Language): CoverSheetLayout {

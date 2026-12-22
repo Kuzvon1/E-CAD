@@ -115,6 +115,9 @@ describe('Katalog und Fähigkeiten (T5a)', () => {
       'SPS-Belegungsliste|SPS',
       'Adressübersicht|ADR',
       'Busteilnehmer|BUS',
+      'Verdrahtungsliste|VDL',
+      'Beschriftungsliste|BSL',
+      'Kanalbelegung|KBL',
     ]);
     expect(allKinds.map((k) => formatTitle(k, 'en')).every((t) => !t.includes('titles.'))).toBe(
       true,

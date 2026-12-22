@@ -35,6 +35,19 @@ const nonTextColumns: Readonly<Record<AnyReportKind, Readonly<Record<string, Rep
   plcAssignmentList: {},
   plcAddressOverview: { channelCount: 'integer', usedCount: 'integer', freeCount: 'integer' },
   busNodeList: {},
+  cabinetWiringList: {
+    position: 'integer',
+    crossSection: 'crossSection',
+    estimatedLength: 'quantity',
+  },
+  cabinetLabelList: { position: 'integer', quantity: 'integer' },
+  cabinetDuctList: {
+    position: 'integer',
+    length: 'quantity',
+    wireCount: 'integer',
+    fill: 'quantity',
+    limit: 'quantity',
+  },
 };
 
 /** Wertart einer Spalte (unbekannte Schlüssel: `text`). */
@@ -57,6 +70,9 @@ export const ReportGroupColumnKeys: Readonly<Record<AnyReportKind, string | null
   plcAssignmentList: 'module',
   plcAddressOverview: 'controller',
   busNodeList: 'network',
+  cabinetWiringList: 'cabinet',
+  cabinetLabelList: 'cabinet',
+  cabinetDuctList: 'cabinet',
 };
 
 const without = (kind: AnyReportKind, ...excluded: string[]): readonly string[] =>
@@ -112,6 +128,21 @@ export const ReportTemplateCapabilities: Readonly<Record<AnyReportKind, ReportTe
     busNodeList: {
       groupable: ['network', 'station'],
       sortable: reportColumnKeysOf('busNodeList'),
+      summable: [],
+    },
+    cabinetWiringList: {
+      groupable: ['cabinet', 'color', 'crossSection'],
+      sortable: reportColumnKeysOf('cabinetWiringList'),
+      summable: ['estimatedLength'],
+    },
+    cabinetLabelList: {
+      groupable: ['cabinet', 'kind', 'place'],
+      sortable: reportColumnKeysOf('cabinetLabelList'),
+      summable: ['quantity'],
+    },
+    cabinetDuctList: {
+      groupable: ['cabinet', 'surface'],
+      sortable: reportColumnKeysOf('cabinetDuctList'),
       summable: [],
     },
   };

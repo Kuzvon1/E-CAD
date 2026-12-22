@@ -90,6 +90,15 @@ const PlcDefaultReportDefinitions: readonly {
   { reportKind: 'busNodeList', section: 'back', needs: 'networks' },
 ];
 
+/** M8: Verdrahtungs- und Beschriftungsliste nur anlegen, wenn es einen Schrank gibt. */
+const CabinetDefaultReportDefinitions: readonly {
+  readonly reportKind: AnyReportKind;
+  readonly section: ReportSection;
+}[] = [
+  { reportKind: 'cabinetWiringList', section: 'back' },
+  { reportKind: 'cabinetLabelList', section: 'back' },
+];
+
 function checkTemplate(
   b: Builder,
   t: Omit<ReportTemplate, 'id'>,
@@ -207,6 +216,7 @@ export const createDefaultDefinitions: ReportDefinitionCommandFactories['createD
         ...PlcDefaultReportDefinitions.filter((s) =>
           s.needs === 'modules' ? state.plcModules.size > 0 : state.busNetworks.size > 0,
         ),
+        ...(state.cabinets.size > 0 ? CabinetDefaultReportDefinitions : []),
       ];
       for (const spec of specs) {
         if (have.has(spec.reportKind)) continue;

@@ -500,7 +500,10 @@ export function layoutTemplateTable(
     options.newPagePerGroup ??
     (table.kind === 'terminalPlan' ||
       table.kind === 'cablePlan' ||
-      table.kind === 'plcAssignmentList');
+      table.kind === 'plcAssignmentList' ||
+      table.kind === 'cabinetWiringList' ||
+      table.kind === 'cabinetLabelList' ||
+      table.kind === 'cabinetDuctList');
   const template = resolveReportTemplate(ctx.state, settings);
   const area = computeReportContentArea(
     settings.pageFormat,

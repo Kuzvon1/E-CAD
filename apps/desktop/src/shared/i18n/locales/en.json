@@ -1933,7 +1933,10 @@
       "coverSheet": "Cover sheet",
       "plcAssignmentList": "PLC assignment list",
       "plcAddressOverview": "PLC address overview",
-      "busNodeList": "Bus node list"
+      "busNodeList": "Bus node list",
+      "cabinetWiringList": "Wiring list",
+      "cabinetLabelList": "Label list",
+      "cabinetDuctList": "Duct fill"
     },
     "filter": "Selection",
     "filterAll": "All",

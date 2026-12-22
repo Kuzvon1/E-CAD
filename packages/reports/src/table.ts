@@ -1,5 +1,6 @@
 import {
   type ArticleReportColumnKeys,
+  type CabinetReportColumnKeys,
   type PlcReportColumnKeys,
   ReportColumnKeys,
 } from '@ecad/core';
@@ -7,7 +8,13 @@ import { naturalCompareDesignation } from '@ecad/core';
 import type {
   BillOfMaterialsModel,
   BomLine,
+  CabinetDuctListModel,
+  CabinetLabelListModel,
+  CabinetReportKind,
+  CabinetWiringListModel,
   BusNodeListModel,
+  CabinetReportGroup,
+  CabinetWiringRow,
   PlcAddressOverviewModel,
   PlcAssignmentListModel,
   PlcReportKind,
@@ -53,7 +60,7 @@ import { warningGroupKey } from './bom';
 import { reportColumnKeysOf } from './templateTypes';
 
 /** Die drei M5-Berichtsarten (die M6-Arten stehen in `ArticleReportColumnDefaults`). */
-type M5ReportKind = Exclude<ReportKind, ArticleReportKind | PlcReportKind>;
+type M5ReportKind = Exclude<ReportKind, ArticleReportKind | PlcReportKind | CabinetReportKind>;
 
 /**
  * Spaltenvorgaben je Bericht: Ausrichtung und Breite (1/100 mm). Die Breiten ohne Gruppenspalte ergeben
@@ -205,6 +212,50 @@ export const PlcReportColumnDefaults: {
   },
 };
 
+/** Spaltenvorgaben der M8-Berichte (wie oben: ohne Gruppenspalte zusammen 375 mm). */
+export const CabinetReportColumnDefaults: {
+  readonly [K in CabinetReportKind]: Readonly<
+    Record<
+      (typeof CabinetReportColumnKeys)[K][number],
+      { readonly align: TextHAlign; readonly width: number }
+    >
+  >;
+} = {
+  cabinetWiringList: {
+    cabinet: { align: 'left', width: 4_000 },
+    position: { align: 'center', width: 1_200 },
+    from: { align: 'left', width: 4_400 },
+    to: { align: 'left', width: 4_400 },
+    number: { align: 'left', width: 2_800 },
+    crossSection: { align: 'right', width: 2_600 },
+    color: { align: 'center', width: 1_600 },
+    estimatedLength: { align: 'right', width: 4_600 },
+    ducts: { align: 'left', width: 4_900 },
+    remark: { align: 'left', width: 11_000 },
+  },
+  cabinetLabelList: {
+    cabinet: { align: 'left', width: 4_000 },
+    position: { align: 'center', width: 1_200 },
+    kind: { align: 'left', width: 4_000 },
+    text: { align: 'left', width: 6_000 },
+    description: { align: 'left', width: 11_000 },
+    place: { align: 'left', width: 12_000 },
+    quantity: { align: 'right', width: 3_300 },
+  },
+  cabinetDuctList: {
+    cabinet: { align: 'left', width: 4_000 },
+    position: { align: 'center', width: 1_200 },
+    duct: { align: 'left', width: 4_000 },
+    surface: { align: 'left', width: 6_000 },
+    size: { align: 'center', width: 3_500 },
+    length: { align: 'right', width: 3_500 },
+    wireCount: { align: 'right', width: 3_000 },
+    fill: { align: 'right', width: 3_300 },
+    limit: { align: 'right', width: 3_300 },
+    remark: { align: 'left', width: 9_700 },
+  },
+};
+
 /**
  * Hat der Bericht eine Gruppenspalte (Spalte `ReportGroupColumnKeys`, steht in der Seitenansicht im
  * Gruppenkopf)? Verbindungsliste, Inhaltsverzeichnis und Deckblatt haben keine.
@@ -219,6 +270,7 @@ export function reportColumns(kind: AnyReportKind, language: Language): ReportCo
     ...ReportColumnDefaults,
     ...ArticleReportColumnDefaults,
     ...PlcReportColumnDefaults,
+    ...CabinetReportColumnDefaults,
   }[kind] as Readonly<Record<string, { readonly align: TextHAlign; readonly width: number }>>;
   return reportColumnKeysOf(kind).map((key): ReportColumn => {
     const d = defaults[key];
@@ -437,7 +489,7 @@ function formatConnectionList(
 // M6: Stückliste, Betriebsmittelliste, Inhaltsverzeichnis, Deckblatt
 // ---------------------------------------------------------------------------
 
-/** Alle Berichtsmodelle (M5, M6 und M7). */
+/** Alle Berichtsmodelle (M5 bis M8). */
 export type AnyReportModel =
   | ReportModel
   | BillOfMaterialsModel
@@ -446,7 +498,10 @@ export type AnyReportModel =
   | CoverSheetModel
   | PlcAssignmentListModel
   | PlcAddressOverviewModel
-  | BusNodeListModel;
+  | BusNodeListModel
+  | CabinetWiringListModel
+  | CabinetLabelListModel
+  | CabinetDuctListModel;
 
 /** Einzelpreis: mindestens 2, höchstens 4 Nachkommastellen (nichts geht still verloren). */
 function formatUnitPrice(amount: number, separator: ',' | '.'): string {
@@ -706,6 +761,174 @@ function formatBusNodeList(model: BusNodeListModel, options: ReportFormatOptions
   }));
 }
 
+// ---------------------------------------------------------------------------
+// M8: Verdrahtungsliste, Beschriftungsliste, Kanalbelegung
+// ---------------------------------------------------------------------------
+
+/** Gruppe je Schrank; Zeilen erhalten `Pos.` = Index + 1. */
+function cabinetGroup<Row>(
+  kind: CabinetReportKind,
+  cabinet: CabinetReportGroup<Row>,
+  title: string,
+  row: (r: Row, position: number) => ReportRow,
+  language: Language,
+): ReportGroup {
+  return {
+    key: cabinet.name,
+    title,
+    functionNodeId: cabinet.functionNodeId,
+    locationNodeId: cabinet.locationNodeId,
+    rows: [
+      ...cabinet.rows.map((r, i) => row(r, i + 1)),
+      ...cabinet.warnings.map((w) => warningRow(kind, cabinet.name, w, language)),
+    ],
+  };
+}
+
+function wiringRemark(row: CabinetWiringRow & { readonly surface?: string }, language: Language) {
+  const parts: string[] = [];
+  if (row.kind === 'potentialLink') {
+    parts.push(reportText(language, 'remarks.cabinetPotentialLink', { potential: row.potential }));
+  }
+  if (row.kind === 'external') parts.push(reportText(language, 'remarks.cabinetExternal'));
+  if (row.kind === 'potential') parts.push(reportText(language, 'remarks.cabinetFeed'));
+  if (row.crossesSurface) {
+    parts.push(
+      reportText(language, 'remarks.cabinetCrossesSurface', { surface: row.surface ?? '' }),
+    );
+  }
+  return parts.join('; ');
+}
+
+function formatCabinetWiringList(
+  model: CabinetWiringListModel,
+  options: ReportFormatOptions,
+): ReportGroup[] {
+  const { language, decimalSeparator: sep } = options;
+  return model.cabinets.map((c) =>
+    cabinetGroup(
+      'cabinetWiringList',
+      c,
+      reportText(language, 'groups.cabinet', { name: c.name }),
+      (r, position): ReportRow => {
+        const cells = [
+          c.name,
+          String(position),
+          r.from,
+          r.to,
+          r.number,
+          formatCrossSection(r.crossSection, sep),
+          r.color ?? '',
+          r.estimatedLength === null ? '' : formatScaled(r.estimatedLength, 100, sep),
+          r.ductNames.join(', '),
+          wiringRemark(r, language),
+        ];
+        // Rohwerte: mm in 1/1000.
+        const length = r.estimatedLength === null ? null : r.estimatedLength * 10;
+        return {
+          kind: 'data',
+          cells,
+          values: [
+            c.name,
+            position,
+            ...cells.slice(2, 5),
+            r.crossSection,
+            cells[6] ?? '',
+            length,
+            ...cells.slice(8),
+          ],
+        };
+      },
+      language,
+    ),
+  );
+}
+
+function formatCabinetLabelList(
+  model: CabinetLabelListModel,
+  options: ReportFormatOptions,
+): ReportGroup[] {
+  const { language } = options;
+  return model.cabinets.map((c) =>
+    cabinetGroup(
+      'cabinetLabelList',
+      c,
+      reportText(language, 'groups.cabinet', { name: c.name }),
+      (r, position): ReportRow => {
+        const cells = [
+          c.name,
+          String(position),
+          reportText(language, `values.cabinetLabelKind.${r.kind}`),
+          r.text,
+          r.description,
+          r.place,
+          String(r.quantity),
+        ];
+        return {
+          kind: 'data',
+          cells,
+          values: [c.name, position, ...cells.slice(2, 6), r.quantity],
+        };
+      },
+      language,
+    ),
+  );
+}
+
+function formatCabinetDuctList(
+  model: CabinetDuctListModel,
+  options: ReportFormatOptions,
+): ReportGroup[] {
+  const { language, decimalSeparator: sep } = options;
+  const mm = (value: number): string => formatScaled(value, 100, sep);
+  return model.cabinets.map((c) =>
+    cabinetGroup(
+      'cabinetDuctList',
+      c,
+      // Kabel zählen im Füllgrad nicht mit (ADR 0049): Hinweis im Seitenkopf.
+      reportText(language, 'groups.cabinetDucts', { name: c.name }),
+      (r, position): ReportRow => {
+        const remarks: string[] = [];
+        if (r.exceeded) remarks.push(reportText(language, 'remarks.cabinetOverfilled'));
+        if (r.unknownDiameterCount > 0) {
+          remarks.push(
+            reportText(language, 'remarks.cabinetUnknownDiameter', {
+              count: r.unknownDiameterCount,
+            }),
+          );
+        }
+        const cells = [
+          c.name,
+          String(position),
+          r.name,
+          r.surface,
+          `${mm(r.faceWidth)} × ${mm(r.depth)}`,
+          mm(r.length),
+          String(r.wireCount),
+          `${String(Math.floor(r.fillPermille / 10))}${sep}${String(r.fillPermille % 10)}`,
+          String(r.limitPercent),
+          remarks.join('; '),
+        ];
+        return {
+          kind: 'data',
+          cells,
+          values: [
+            c.name,
+            position,
+            ...cells.slice(2, 5),
+            r.length * 10,
+            r.wireCount,
+            r.fillPermille * 100,
+            r.limitPercent * 1000,
+            cells[9] ?? '',
+          ],
+        };
+      },
+      language,
+    ),
+  );
+}
+
 /**
  * Berichtsmodell → formatierte Tabelle (`FormatReportTable`). Zellen in Spaltenreihenfolge der
  * `ReportColumnKeys`, Warnzeilen am Ende ihrer Gruppe, Zubehör als Zeilenart `accessory`.
@@ -745,6 +968,15 @@ export const formatReportTable = (
       break;
     case 'busNodeList':
       groups = formatBusNodeList(model, options);
+      break;
+    case 'cabinetWiringList':
+      groups = formatCabinetWiringList(model, options);
+      break;
+    case 'cabinetLabelList':
+      groups = formatCabinetLabelList(model, options);
+      break;
+    case 'cabinetDuctList':
+      groups = formatCabinetDuctList(model, options);
       break;
   }
   return {

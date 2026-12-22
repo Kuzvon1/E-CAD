@@ -7,10 +7,17 @@ export {
   createReportBuildContext,
   extendBuildContext,
   lazyArticleUsages,
+  withCabinetModels,
   withPlcAssignments,
 } from './context';
 // M7 T6: SPS-Belegungsliste, Adressübersicht, Busteilnehmer
 export { buildPlcAssignmentList, buildPlcAddressOverview, buildBusNodeList } from './plcReports';
+// M8 T6: Verdrahtungsliste, Beschriftungsliste, Kanalbelegung
+export {
+  buildCabinetWiringList,
+  buildCabinetLabelList,
+  buildCabinetDuctList,
+} from './cabinetReports';
 export { buildTerminalPlan, type TerminalPlanStripWithStructure } from './terminalPlan';
 export { buildCablePlan, cableSides, type CablePlanCableWithStructure } from './cablePlan';
 export { buildConnectionList } from './connectionList';
@@ -30,6 +37,7 @@ export {
   ReportColumnDefaults,
   ArticleReportColumnDefaults,
   PlcReportColumnDefaults,
+  CabinetReportColumnDefaults,
   ReportHasGroupColumn,
   reportColumns,
   formatReportTable,

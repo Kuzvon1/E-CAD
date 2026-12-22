@@ -1,4 +1,6 @@
 import {
+  computeCabinetLayout,
+  computeCabinetWiring,
   computeConnections,
   computeConnectivity,
   computePlcAssignments,
@@ -7,6 +9,9 @@ import {
 } from '@ecad/core';
 import type {
   ArticleUsageModel,
+  CabinetLayoutModel,
+  CabinetReportBuildContext,
+  CabinetWiringModel,
   ConnectivityModel,
   DerivedConnectionModel,
   DocumentState,
@@ -20,19 +25,27 @@ import type {
  * Verbindungen (`computeConnections`) und Kennzeichen-Formatierer. Für Aufrufer ohne eigene Engine
  * (Berichtsfenster, Export, Tests).
  *
- * Netze, Verbindungen und SPS-Belegung sind teuer und werden erst beim ersten Zugriff berechnet (nur
+ * Netze, Verbindungen, SPS-Belegung und Schrankaufbau sind teuer und werden erst beim ersten Zugriff berechnet (nur
  * Klemmenplan, Kabelplan, Verbindungsliste und die SPS-Berichte brauchen sie). Kontext darum nicht per Spread (`{ ...ctx }`) kopieren,
  * sondern mit `extendBuildContext` erweitern.
  */
 export function createReportBuildContext(
   state: DocumentState,
   connectivity?: ConnectivityModel,
-): PlcReportBuildContext {
+): PlcReportBuildContext & CabinetReportBuildContext {
   let model = connectivity;
   let connections: DerivedConnectionModel | undefined;
   let plc: PlcAssignmentModel | undefined;
+  let cabinetLayout: CabinetLayoutModel | undefined;
+  let cabinetWiring: CabinetWiringModel | undefined;
   return {
     state,
+    get cabinetLayout() {
+      return (cabinetLayout ??= computeCabinetLayout(state));
+    },
+    get cabinetWiring() {
+      return (cabinetWiring ??= computeCabinetWiring(state, this.connections, this.cabinetLayout));
+    },
     get connectivity() {
       return (model ??= computeConnectivity(state));
     },
@@ -64,6 +77,24 @@ export function withPlcAssignments<B extends ReportBuildContext>(
     },
   };
   return extendBuildContext(base, extension) as unknown as B & PlcReportBuildContext;
+}
+
+/** Wie `withPlcAssignments`, für Schrankaufbau und Verdrahtung (M8). */
+export function withCabinetModels<B extends ReportBuildContext>(
+  base: B,
+): B & CabinetReportBuildContext {
+  if ('cabinetLayout' in base) return base as B & CabinetReportBuildContext;
+  let layout: CabinetLayoutModel | undefined;
+  let wiring: CabinetWiringModel | undefined;
+  const extension = {
+    get cabinetLayout() {
+      return (layout ??= computeCabinetLayout(base.state));
+    },
+    get cabinetWiring() {
+      return (wiring ??= computeCabinetWiring(base.state, base.connections, this.cabinetLayout));
+    },
+  };
+  return extendBuildContext(base, extension) as unknown as B & CabinetReportBuildContext;
 }
 
 /** Kontext um Felder ergänzen, ohne die verzögerten Werte von `base` schon zu berechnen. */
