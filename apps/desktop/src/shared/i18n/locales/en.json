@@ -2614,7 +2614,9 @@
         "missingAttribute": "The attribute “{{attribute}}” is missing.",
         "unknownElement": "Unknown element, not read.",
         "unknownAttribute": "Unknown attribute “{{attribute}}”, not read."
-      }
+      },
+      "channelOf": "Channel of",
+      "channelsOf": "{{total}} channels of"
     }
   }
 }
