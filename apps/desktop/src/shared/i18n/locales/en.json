@@ -894,7 +894,7 @@
         "addRow": "Add row",
         "removeRow": "Remove row",
         "potential": {
-          "chain": "propose as chain",
+          "chain": "propose as chain (PE and PEN never chained)",
           "asDrawn": "as drawn (“to potential”)"
         },
         "label": {

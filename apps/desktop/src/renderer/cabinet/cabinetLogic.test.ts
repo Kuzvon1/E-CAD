@@ -191,37 +191,26 @@ describe('Füllgrad im Fenster (Review M8 W4)', () => {
     limitPercent: 40,
     exceeded: false,
   });
-  const model = (unknown: number, statuses: readonly string[]) =>
+  const model = (unknown: number, unroutedWireCount: number) =>
     ({
       revision: 0,
-      cabinets: new Map([
-        [
-          ids.cabinet,
-          { wires: statuses.map((lengthStatus) => ({ lengthStatus })), ducts: [fill(unknown)] },
-        ],
-      ]),
+      cabinets: new Map([[ids.cabinet, { wires: [], unroutedWireCount, ducts: [fill(unknown)] }]]),
     }) as unknown as CabinetWiringModel;
 
   it('ist vollständig nur ohne fehlende Leitungen', () => {
-    const full = ductFill(state, model(0, ['estimated']), ids.cabinet, [duct], 'de');
+    const full = ductFill(state, model(0, 0), ids.cabinet, [duct], 'de');
     expect(full.rows[0]).toMatchObject({ name: 'KK3', percent: '1,5', atLeast: false });
     expect(full.unroutedCount).toBe(0);
   });
 
   it('nennt Leitungen ohne Durchmesser und ohne Weg als Untergrenze', () => {
-    const unknown = ductFill(state, model(2, []), ids.cabinet, [duct], 'en');
+    const unknown = ductFill(state, model(2, 0), ids.cabinet, [duct], 'en');
     expect(unknown.rows[0]).toMatchObject({
       percent: '1.5',
       atLeast: true,
       unknownDiameterCount: 2,
     });
-    const unrouted = ductFill(
-      state,
-      model(0, ['notPlaced', 'estimated', 'notPlaced']),
-      ids.cabinet,
-      [duct],
-      'de',
-    );
+    const unrouted = ductFill(state, model(0, 2), ids.cabinet, [duct], 'de');
     expect(unrouted.unroutedCount).toBe(2);
     expect(unrouted.rows[0]?.atLeast).toBe(true);
   });

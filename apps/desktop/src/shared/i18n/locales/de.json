@@ -894,7 +894,7 @@
         "addRow": "Zeile hinzufügen",
         "removeRow": "Zeile entfernen",
         "potential": {
-          "chain": "als Kette vorschlagen",
+          "chain": "als Kette vorschlagen (PE und PEN nie als Kette)",
           "asDrawn": "wie gezeichnet („nach Potenzial“)"
         },
         "label": {

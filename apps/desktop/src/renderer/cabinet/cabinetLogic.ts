@@ -1,5 +1,6 @@
 import {
   buildCabinetTree,
+  cabinetIssueParams,
   checkCabinetPlacement,
   createStateDesignationFormatter,
   findCabinetOfDevice,
@@ -283,7 +284,7 @@ export function ductFill(
   language: string,
 ): { readonly rows: readonly DuctFillRow[]; readonly unroutedCount: number } {
   const cabinet = wiring.cabinets.get(cabinetId);
-  const unroutedCount = cabinet?.wires.filter((w) => w.lengthStatus === 'notPlaced').length ?? 0;
+  const unroutedCount = cabinet?.unroutedWireCount ?? 0;
   const rows = ductIds.flatMap((id): DuctFillRow[] => {
     const fill = cabinet?.ducts.find((d) => d.ductId === id);
     if (fill === undefined) return [];
@@ -309,41 +310,17 @@ export function worstSeverity(issues: readonly CabinetIssue[]): 'error' | 'warni
   return issues.some((i) => i.severity === 'warning') ? 'warning' : 'ok';
 }
 
-/** Parameter der Meldungstexte `ruleCheck.cabinet.<code>`, wie in core `cabinetRules`, Zahlen je Sprache. */
+/** Parameter der Meldungstexte `ruleCheck.cabinet.<code>`, Zahlen mit dem Dezimalzeichen der Sprache. */
 export function issueParams(
   state: DocumentState,
   issue: CabinetIssue,
   language: string,
 ): Record<string, string> {
-  const cabinet = state.cabinets.get(issue.cabinetId)?.name ?? '';
-  const surface = issue.surfaceId === null ? undefined : state.cabinetSurfaces.get(issue.surfaceId);
-  const name = surface === undefined ? cabinet : `${cabinet}, ${surface.name}`;
-  const devices = [
-    ...issue.parts.filter((p) => p.type === 'placement'),
-    ...issue.parts.filter((p) => p.type !== 'placement'),
-  ]
-    .map((p) => {
-      // Vorschau: Platzierungen, die es noch nicht gibt, heißen `preview:<deviceId>`.
-      if (p.type === 'placement' && p.id.startsWith('preview:')) {
-        return deviceLabel(state, p.id.slice('preview:'.length));
-      }
-      return partName(state, p);
-    })
-    .join(', ');
-  const mm = (key: string): string => {
-    const value = issue.params[key];
-    return typeof value === 'number' ? formatMm(value, language) : '?';
-  };
-  const device = issue.deviceIds.map((id) => deviceLabel(state, id)).join(', ');
   return {
-    name,
-    devices,
-    device,
-    number: mm('excess'),
-    numbers:
-      issue.code === 'clearance'
-        ? `${mm('actual')} / ${mm('required')}`
-        : `${mm('actual')} / ${mm('available')}`,
+    ...cabinetIssueParams(state, issue, {
+      device: (deviceId) => deviceLabel(state, deviceId),
+      millimetres: (value) => formatMm(value, language),
+    }),
   };
 }
 
