@@ -2456,7 +2456,8 @@
       "deleteNetwork": "Netzwerk löschen",
       "deleteNetworkMessage": "Netzwerk „{{name}}“ mit allen Teilnehmern löschen? Die Betriebsmittel bleiben erhalten.",
       "export": "Exportieren …",
-      "import": "Importieren …"
+      "import": "Importieren …",
+      "deleteSharedChannelMessage": "Der Kanal gehört zu einem Mehrkanalsymbol. Die Zuordnung des ganzen Symbols wird gelöst: Auch die Kanäle {{names}} verlieren dort ihre Darstellung. Die Symbole bleiben in der Zeichnung."
     },
     "column": {
       "channel": "Kanal",
@@ -2602,6 +2603,8 @@
         "duplicateColumn": "Die Spalte „{{column}}“ kommt doppelt vor.",
         "unknownColumn": "Die Spalte „{{column}}“ ist unbekannt und wird nicht eingelesen.",
         "decodedAsWindows1252": "Die Datei ist nicht in UTF-8 gespeichert und wurde als Windows-1252 gelesen.",
+        "charactersLost": "Spalte „{{column}}“: „{{value}}“ enthält „?“. Die Tabellenkalkulation hat möglicherweise Zeichen verloren; bitte prüfen oder als „CSV UTF-8“ speichern.",
+        "terminalsReadAsNumber": "Anschlüsse „{{value}}“ sehen nach einer Dezimalzahl aus (aus „9,10“ wird „9,1“). Bitte prüfen; mehrere Anschlüsse mit Komma und Leerzeichen trennen.",
         "unknownSignalType": "Unbekannte Signalart „{{value}}“ (erlaubt: DI, DO, AI, AO).",
         "invalidAddress": "Die Adresse „{{value}}“ ist nicht lesbar.",
         "addressMismatch": "Die Adresse „{{value}}“ passt nicht zur Signalart.",

@@ -10,7 +10,8 @@ import { CsvDialects, PlcAddressStyles, PlcExchangeLimits, plcCsvScope } from '@
 import { readPlcAml, readPlcCsv, writePlcAml, writePlcCsv } from '../src/index';
 import { encodeUtf8 } from '../src/bytes';
 import { uuidFromPath } from '../src/plc/uuid';
-import { foerderband, randomModel } from './plcFixture';
+import { protectCell } from '../src/plc/spreadsheet';
+import { foerderband, randomModel, spreadsheetModel } from './plcFixture';
 
 const amlOptions = {
   fileName: 'foerderband.aml',
@@ -169,7 +170,8 @@ describe('in der Tabellenkalkulation bearbeitet (Abnahme 3)', () => {
     const rows = lines();
     rows[0] = (rows[0] ?? '').toLowerCase();
     rows[2] = (rows[2] ?? '').replace(';DI;E0.0;', ';di; e 0.0 ;');
-    rows[18] = (rows[18] ?? '').replace('1+,1-', '1+, 1-');
+    // Die Schreibweise ohne Leerzeichen wird weiter angenommen.
+    rows[18] = (rows[18] ?? '').replace('1+, 1-', '1+,1-');
     expect(read(readPlcCsv(join(rows))).model).toEqual(plcCsvScope(foerderband));
   });
 
@@ -178,6 +180,70 @@ describe('in der Tabellenkalkulation bearbeitet (Abnahme 3)', () => {
     const [head = '', ...rows] = decode(csv(model)).slice(1).trimEnd().split('\r\n');
     const result = read(readPlcCsv(join([head, ...rows.reverse()])));
     expect(result.model.stations.at(-1)?.name).toBe('');
+  });
+});
+
+describe('von der Tabellenkalkulation gespeichert (Review M7 W2)', () => {
+  /** In Microsoft Excel (deutsch) geöffnet und als CSV gespeichert: Windows-1252, ohne BOM. */
+  const saved = readFileSync(new URL('./golden/plc-excel-saved.csv', import.meta.url));
+
+  it('ergibt unverändert das Modell, auch mit den Anschlüssen 1–20', () => {
+    expect(saved[0]).not.toBe(0xef);
+    const result = read(readPlcCsv(new Uint8Array(saved)));
+    expect(result.model).toEqual(spreadsheetModel);
+    expect(result.warnings.map((w) => w.code)).toEqual(['decodedAsWindows1252']);
+  });
+
+  it('die Fixture entspricht der heutigen Schreibform', () => {
+    const written = decode(csv(spreadsheetModel)).slice(1);
+    expect(new TextDecoder('windows-1252').decode(saved)).toBe(written);
+  });
+
+  it.each([
+    ['9,10', "'9,10"],
+    ['01', "'01"],
+    ['1.0', "'1.0"],
+    ['1.2', "'1.2"],
+    ['1-', "'1-"],
+    ['1+', "'1+"],
+    ['1e5', "'1e5"],
+    ['192.168.0.1', "'192.168.0.1"],
+    ['5 A', "'5 A"],
+    ['Mai 5', "'Mai 5"],
+    ['wahr', "'wahr"],
+    ['=A1+S1-A2', "'=A1+S1-A2"],
+    ['9, 10', '9, 10'],
+    ['1+, 1-', '1+, 1-'],
+    ['7', '7'],
+    ['E0.0', 'E0.0'],
+    ['A0.7', 'A0.7'],
+    ['%IW64', '%IW64'],
+    ['EW64', 'EW64'],
+    ['24 V DC', '24 V DC'],
+    ['4–20 mA', '4–20 mA'],
+    ['Teil_erkannt', 'Teil_erkannt'],
+  ])('schreibt %s als %s', (value, cell) => {
+    expect(protectCell(value)).toBe(cell);
+  });
+
+  it('meldet eine als Dezimalzahl gespeicherte Anschlussliste', () => {
+    // So sah die frühere Form `1,10` nach dem Speichern aus.
+    const result = read(readPlcCsv(edit(3, Col.terminals, '9,1')));
+    expect(result.warnings).toEqual([
+      { row: 3, code: 'terminalsReadAsNumber', params: { value: '9,1' } },
+    ]);
+  });
+
+  it('meldet verlorene Zeichen einer Datei ohne BOM', () => {
+    // Excel schreibt Zeichen außerhalb von Windows-1252 als `?`.
+    const rows = decode(edit(3, Col.tagName, 'R_?'))
+      .trimEnd()
+      .split('\r\n');
+    expect(read(readPlcCsv(join(rows))).warnings).toEqual([
+      { row: 3, code: 'charactersLost', params: { column: 'Symbolname', value: 'R_?' } },
+    ]);
+    const withBom = encodeUtf8(`\uFEFF${rows.join('\r\n')}`);
+    expect(read(readPlcCsv(withBom)).warnings).toEqual([]);
   });
 });
 
