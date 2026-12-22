@@ -79,6 +79,7 @@ import {
   type CableLinePreview,
   type CableLineRequest,
 } from './cableLineTool';
+import { placePlcRepresentation, type PlcPlacement } from './plcPlacement';
 import { placeStripRepresentation, type StripPlacement } from './stripPlacement';
 import type { CrossReferenceFlushEvent, DocumentAdapter } from '../document/DocumentAdapter';
 import {
@@ -151,6 +152,18 @@ function entryUsage(
   const out = new Set<EntityId>();
   for (const u of state.getStripEntryUsage(entryId)) out.add(u.objectId);
   for (const u of previous?.getStripEntryUsage(entryId) ?? []) out.add(u.objectId);
+  return out;
+}
+
+/** Darstellungen (Objekt-IDs) eines SPS-Kanals vor und nach der Änderung, ohne Duplikate. */
+function channelUsage(
+  state: DocumentState,
+  previous: DocumentState | undefined,
+  channelId: EntityId,
+): Set<EntityId> {
+  const out = new Set<EntityId>();
+  for (const u of state.getPlcChannelUsage(channelId)) out.add(u.objectId);
+  for (const u of previous?.getPlcChannelUsage(channelId) ?? []) out.add(u.objectId);
   return out;
 }
 
@@ -237,6 +250,11 @@ export interface PlacementRequest {
    * Klick). Nach dem ersten Absetzen mit neuer Leiste gelten weitere Klicks für diese Leiste.
    */
   readonly strip?: StripPlacement | undefined;
+  /**
+   * M7: SPS-Symbol an eine Baugruppe setzen (Befehl `placePlcSymbol`, ein Undo-Schritt je Klick). Weitere
+   * Klicks belegen die nächsten freien Kanäle.
+   */
+  readonly plc?: PlcPlacement | undefined;
 }
 
 /** M5: Ergebnis der Kabeldefinitionslinie (Rückmeldung „x von n Leitungen zugeordnet“). */
@@ -284,6 +302,11 @@ export interface EditorCallbacks {
   onPasted?(before: DocumentState, payload: ClipboardPayload): void;
   /** Rechtsklick auf der Zeichenfläche (Bildschirmkoordinaten des Fensters). */
   onContextMenu?(position: { readonly x: number; readonly y: number }): void;
+  /**
+   * M7: Ein Symbol wurde auf die Zeichenfläche gezogen; `true` = die Oberfläche fragt erst nach (Baugruppe und
+   * Kanal) und platziert dann selbst an `at` (`placeOnce`).
+   */
+  onSymbolDropped?(source: SymbolSource, at: Vec2): boolean;
   /** Taste „I“ im Canvas: Symbolbibliothek zeigen. */
   onShowLibrary?(): void;
   /** M5: Kabeldefinitionslinie abgesetzt (Rückmeldung der Aderzuordnung). */
@@ -769,6 +792,14 @@ export class EditorController {
   }
 
   /** Startet das Platzieren eines Symbols (Vorschau, Drehen, Spiegeln, Fang an Anschlüssen). */
+  /** Einmal an der Bildschirmposition `at` absetzen (Ziehen aus der Bibliothek nach Rückfrage). */
+  placeOnce(request: PlacementRequest, at: Vec2): void {
+    if (!this.startPlacement(request)) return;
+    this.pointerMove(at);
+    this.pointerDown({ ...at, button: 0, shift: false });
+    this.cancel();
+  }
+
   startPlacement(request: PlacementRequest): boolean {
     const def = this.#definitionOf(request.source);
     if (def === null || this.#pageId === null) return false;
@@ -1674,6 +1705,21 @@ export class EditorController {
         }
         continue;
       }
+      // M7: Adresse, Symbolname usw. stehen als Text an den Darstellungen des Kanals
+      if (change.kind === 'plcChannel') {
+        for (const usage of channelUsage(state, previous, change.id)) {
+          if (state.pageObjects.get(usage)?.pageId === pageId) objectIds.push(usage);
+        }
+        continue;
+      }
+      if (
+        change.kind === 'plcModule' ||
+        change.kind === 'plcStation' ||
+        change.kind === 'busNetwork' ||
+        change.kind === 'busNode'
+      ) {
+        continue;
+      }
       if (
         change.kind === 'terminalStrip' ||
         change.kind === 'terminalBridge' ||
@@ -2281,6 +2327,10 @@ export class EditorController {
     const pageId = this.#pageId;
     if (placement === null || pageId === null || placement.position === null) return;
     const request = placement.request;
+    if (request.plc !== undefined) {
+      this.#placePlcAtGhost(placement, request.plc, pageId, placement.position);
+      return;
+    }
     if (request.strip !== undefined) {
       this.#placeStripAtGhost(placement, request.strip, pageId, placement.position);
       return;
@@ -2314,6 +2364,36 @@ export class EditorController {
       objectId: created.id,
       deviceId,
       needsDesignation: createdDevice?.productCode === '',
+    });
+  }
+
+  /** M7: SPS-Symbol an die Baugruppe setzen; danach gelten weitere Klicks den nächsten freien Kanälen. */
+  #placePlcAtGhost(
+    placement: ActivePlacement,
+    plc: PlcPlacement,
+    pageId: EntityId,
+    position: Vec2,
+  ): void {
+    const result = placePlcRepresentation(this.#deps.adapter, {
+      pageId,
+      source: placement.request.source,
+      position,
+      rotation: placement.rotation,
+      mirrored: placement.mirrored,
+      plc,
+    });
+    if (!result.ok) {
+      this.#deps.callbacks.onError(result.error);
+      return;
+    }
+    placement.request = {
+      ...placement.request,
+      plc: { moduleId: plc.moduleId, channels: 'nextFree' },
+    };
+    this.#deps.callbacks.onSymbolPlaced?.({
+      objectId: result.value.objectId,
+      deviceId: result.value.deviceId,
+      needsDesignation: false,
     });
   }
 

@@ -911,3 +911,183 @@ fieldset {
   color: #52606d;
   font-size: 12px;
 }
+
+/* --- M7 T8: SPS und Bus ------------------------------------------------------------------ */
+.modal.wide[data-testid='plc-window'] {
+  width: min(1320px, 96vw);
+  height: 92vh;
+  display: flex;
+  flex-direction: column;
+}
+.modal[data-testid='plc-window'] .modal-body {
+  flex: 1;
+  min-height: 0;
+}
+.plc-tabs {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid #d5dbe1;
+}
+.plc-tabs button[aria-selected='true'] {
+  border-bottom-color: #2f6fd1;
+  font-weight: 700;
+}
+.split-window.plc-split {
+  display: flex;
+  gap: 12px;
+  flex: 1;
+  min-height: 0;
+}
+.plc-split .split-list {
+  flex: 0 0 240px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  overflow: auto;
+  padding-right: 8px;
+  border-right: 1px solid #d5dbe1;
+}
+.plc-split .split-list ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.plc-split .split-list > ul {
+  flex: 1;
+}
+.plc-split .split-list li button {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  text-align: left;
+}
+.plc-split .split-list li button.selected {
+  background: #d6e6fb;
+}
+.plc-split .split-detail {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow: auto;
+}
+.plc-split .split-detail > * {
+  flex-shrink: 0;
+}
+.plc-split .row {
+  flex-wrap: wrap;
+}
+.plc-split .row input,
+.plc-split .row select {
+  flex: 0 1 auto;
+}
+.plc-split .split-list ul ul {
+  padding-left: 12px;
+}
+.plc-split .split-list .plc-module .hint {
+  display: block;
+  margin: 0;
+}
+.plc-split .plc-station {
+  font-weight: 700;
+}
+.plc-group {
+  padding: 3px 8px;
+  color: #52606d;
+  font-style: italic;
+}
+.plc-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 6px 10px;
+}
+.plc-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  align-items: end;
+}
+.plc-pair input,
+.plc-fields input,
+.plc-fields select {
+  width: 100%;
+  box-sizing: border-box;
+}
+.plc-inline {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+.plc-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.plc-table th {
+  position: sticky;
+  top: 0;
+  background: #ffffff;
+  text-align: left;
+  font-size: 12px;
+}
+.plc-table th,
+.plc-table td {
+  padding: 2px 4px;
+  border-bottom: 1px solid #e3e8ed;
+  vertical-align: top;
+}
+.plc-table button.link {
+  border: 0;
+  padding: 0;
+  margin-right: 6px;
+  background: transparent;
+  color: #2f6fd1;
+  text-decoration: underline;
+  white-space: nowrap;
+}
+.plc-table button.icon {
+  padding: 0 6px;
+}
+.plc-table td input {
+  width: 100%;
+  min-width: 62px;
+  box-sizing: border-box;
+}
+.plc-table .narrow {
+  width: 1%;
+  white-space: nowrap;
+}
+.plc-table td.conflict input {
+  border-color: #b42318;
+  background: #fdecea;
+}
+.plc-table .derived {
+  display: block;
+  margin: 2px 0 0;
+}
+.plc-split .spacer,
+.plc-split + .spacer {
+  flex: 1;
+}
+.plc-issue {
+  margin: 0;
+}
+.plc-issue.block {
+  color: #b42318;
+  font-weight: 600;
+}
+.plc-issue.confirm {
+  color: #92400e;
+}
+.plc-issue.warn {
+  color: #7b8794;
+}
+.plc-symbol-name {
+  margin: 0;
+  font-weight: 700;
+}
+.plc-channel-node {
+  white-space: pre;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

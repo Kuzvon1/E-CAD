@@ -52,7 +52,8 @@
       "followCrossReference": "Follow cross-reference",
       "navigateBack": "Back",
       "navigateForward": "Forward",
-      "assignCableCores": "Assign cable cores …"
+      "assignCableCores": "Assign cable cores …",
+      "assignPlcChannel": "Assign PLC channel …"
     },
     "insert": {
       "label": "Insert",
@@ -82,7 +83,10 @@
       "manageProjectArticles": "Project articles …",
       "assignArticles": "Assign articles …",
       "updateArticlesFromLibrary": "Update project articles from library …",
-      "findReplace": "Find and replace …"
+      "findReplace": "Find and replace …",
+      "managePlc": "PLC and bus …",
+      "exportPlc": "Export PLC assignment …",
+      "importPlc": "Import PLC assignment …"
     },
     "reports": {
       "label": "Reports",
@@ -796,6 +800,15 @@
         "title": "Articles",
         "variant": "Active variant (empty = base version)",
         "warnWithout": "Report devices without article"
+      },
+      "plc": {
+        "title": "PLC",
+        "addressStyle": "I/O address notation",
+        "style": {
+          "german": "German: E0.0 / A0.0 / EW64",
+          "international": "I0.0 / Q0.0 / IW64",
+          "iec": "%IX0.0 / %QX0.0 / %IW64 (IEC 61131-3)"
+        }
       }
     },
     "templates": {
@@ -1521,7 +1534,8 @@
     "pages": "Pages",
     "devices": "Devices",
     "library": "Symbols",
-    "terminals": "Terminals/cables"
+    "terminals": "Terminals/cables",
+    "plc": "PLC"
   },
   "symbolLibrary": {
     "search": "Search symbols",
@@ -2335,6 +2349,116 @@
       "ai4Voltage": "Analog input 4 × 0–10 V",
       "ao2Current": "Analog output 2 × 4–20 mA",
       "ao2Voltage": "Analog output 2 × 0–10 V"
+    },
+    "noStation": "No station",
+    "field": {
+      "station": "Station",
+      "rack": "Rack",
+      "slot": "Slot",
+      "designation": "Designation",
+      "functionText": "Function text",
+      "typeLabel": "Type",
+      "module": "Module",
+      "channel": "Channel",
+      "firstChannel": "First channel",
+      "startInput": "Start byte inputs",
+      "startOutput": "Start byte outputs"
+    },
+    "newModule": {
+      "open": "New module …",
+      "title": "New PLC module",
+      "create": "Create",
+      "preset": "Template",
+      "newStation": "New station …",
+      "stationName": "Name of the new station",
+      "automatic": "automatic",
+      "startHint": "Channels get consecutive addresses from this byte. Leave empty to create them without addresses.",
+      "invalidByte": "The start byte must be a whole number from 0 to 65535.",
+      "invalidSlot": "Rack and slot must be whole numbers from 0 to 255."
+    },
+    "place": {
+      "title": "Place PLC symbol",
+      "ok": "Place",
+      "noModule": "There is no PLC module in this project yet. Create one, or place the symbol without assignment for now.",
+      "chooseChannel": "Please choose",
+      "occupiedOption": "{{channel}} (in use)",
+      "channels": "Channels: {{names}}",
+      "confirmOccupied": "Show it once more anyway (e.g. overview and circuit diagram)",
+      "repeatHint": "Then click on the drawing. Each further click uses the next free channel, Esc ends.",
+      "loose": "Place without assignment"
+    },
+    "assign": {
+      "title": "Assign PLC channel",
+      "ok": "Assign",
+      "release": "Remove assignment",
+      "selectOne": "Select exactly one PLC symbol."
+    },
+    "window": {
+      "title": "PLC and bus",
+      "tab": {
+        "hardware": "Hardware",
+        "networks": "Networks"
+      },
+      "newStation": "New station",
+      "deleteStation": "Delete station",
+      "deleteStationMessage": "Delete station “{{name}}”? Its modules are kept and listed under “No station”.",
+      "empty": "No PLC yet. Start with “New module …”; you can create its station at the same time.",
+      "noChannels": "This module has no channels (e.g. CPU or head station).",
+      "assignAddresses": "Reassign addresses",
+      "keyboardHint": "Enter applies and moves to the next row, arrow keys change rows, Esc discards. Grey text below the comment comes from the connected device.",
+      "reserve": "Spare",
+      "noWire": "not wired",
+      "noDevice": "no device found",
+      "mismatch": "does not match: {{devices}}",
+      "addChannel": "Add channel",
+      "delete": "Delete",
+      "deleteChannel": "Delete channel {{name}}",
+      "deleteChannelMessage": "The channel is shown on a drawing. Its symbols stay but lose their assignment.",
+      "deleteModule": "Delete module",
+      "deleteModuleMessage": "Delete module “{{name}}”? It has {{count}} representation(s) on the drawings.",
+      "deleteKeep": "Remove channels only, keep symbols",
+      "deleteAll": "Delete device including symbols",
+      "newNetwork": "New network",
+      "networkPrefix": "Net",
+      "noNetwork": "No network yet. “New network” creates one; then add devices as participants.",
+      "noNodes": "No participants yet. Choose a device below and add it.",
+      "deleteNetwork": "Delete network",
+      "deleteNetworkMessage": "Delete network “{{name}}” with all participants? The devices are kept."
+    },
+    "column": {
+      "channel": "Ch.",
+      "type": "Type",
+      "terminals": "Term.",
+      "address": "Address",
+      "tagName": "Tag name",
+      "comment": "Comment",
+      "signal": "Signal",
+      "device": "Device",
+      "page": "Page",
+      "actions": "Actions"
+    },
+    "station": {
+      "name": "Name",
+      "description": "Description",
+      "controller": "Address space",
+      "ownController": "Own controller",
+      "remoteOf": "Remote station of {{name}}",
+      "hint": "A remote station shares the address space of its controller; duplicate addresses are reported."
+    },
+    "network": {
+      "name": "Name",
+      "protocol": "Protocol",
+      "description": "Description",
+      "address": "Address",
+      "nodeName": "Node name",
+      "device": "Device",
+      "chooseDevice": "Choose device …",
+      "add": "Add participant",
+      "remove": "Remove participant"
+    },
+    "navigator": {
+      "manage": "PLC and bus …",
+      "empty": "No PLC module yet."
     }
   }
 }

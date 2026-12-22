@@ -239,6 +239,12 @@ export function buildMenuTemplate(input: MenuInput): MenuItemConstructorOptions[
       },
       { type: 'separator' },
       {
+        id: 'edit.assignPlcChannel',
+        label: t('menu.edit.assignPlcChannel'),
+        enabled: active && (state?.hasSelection ?? false),
+        click: command('assignPlcChannel'),
+      },
+      {
         id: 'edit.followCrossReference',
         label: t('menu.edit.followCrossReference'),
         enabled: active && state?.canFollowCrossReference === true,
@@ -387,6 +393,26 @@ export function buildMenuTemplate(input: MenuInput): MenuItemConstructorOptions[
         label: t('menu.tools.manageCableTypes'),
         enabled: active,
         click: command('manageCableTypes'),
+      },
+      { type: 'separator' },
+      // M7: SPS und Bus (Export/Import liefert T7)
+      {
+        id: 'tools.managePlc',
+        label: t('menu.tools.managePlc'),
+        enabled: active,
+        click: command('managePlc'),
+      },
+      {
+        id: 'tools.exportPlc',
+        label: t('menu.tools.exportPlc'),
+        enabled: active,
+        click: command('exportPlc'),
+      },
+      {
+        id: 'tools.importPlc',
+        label: t('menu.tools.importPlc'),
+        enabled: active,
+        click: command('importPlc'),
       },
       { type: 'separator' },
       // M6: Artikel (Fenster liefert T10)

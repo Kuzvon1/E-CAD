@@ -18,6 +18,9 @@ import {
   type EcadError,
   type PageFormatId,
   type PageOrientation,
+  PlcAddressStyles,
+  type PlcAddressStyle,
+  type PlcSettings,
   type ProjectInfo,
   type ProjectSettings,
   type TerminalSettings,
@@ -64,6 +67,7 @@ export function ProjectDialog({ state, info, onClose, onSubmit, describe }: Proj
   const [designation, setDesignation] = useState<DesignationSettings>(state.settings.designation);
   const [wires, setWires] = useState<WireSettings>(state.settings.wires);
   const [terminals, setTerminals] = useState<TerminalSettings>(state.settings.terminals);
+  const [plc, setPlc] = useState<PlcSettings>(state.settings.plc);
   const [crossReferences, setCrossReferences] = useState(() =>
     draftOf(state.settings.crossReferences),
   );
@@ -132,6 +136,7 @@ export function ProjectDialog({ state, info, onClose, onSubmit, describe }: Proj
         wires,
         crossReferences: xref,
         terminals,
+        plc,
       },
       articles,
     });
@@ -278,6 +283,24 @@ export function ProjectDialog({ state, info, onClose, onSubmit, describe }: Proj
       />
       <CrossReferenceSettingsFieldset value={crossReferences} onChange={setCrossReferences} />
       <TerminalSettingsFieldset value={terminals} onChange={setTerminals} />
+      <fieldset data-testid="project-plc">
+        <legend>{t('dialogs.project.plc.title')}</legend>
+        <Field label={t('dialogs.project.plc.addressStyle')}>
+          <select
+            data-testid="project-plc-style"
+            value={plc.addressStyle}
+            onChange={(e) => {
+              setPlc({ ...plc, addressStyle: e.target.value as PlcAddressStyle });
+            }}
+          >
+            {PlcAddressStyles.map((style) => (
+              <option key={style} value={style}>
+                {t(`dialogs.project.plc.style.${style}`)}
+              </option>
+            ))}
+          </select>
+        </Field>
+      </fieldset>
       <fieldset data-testid="project-articles">
         <legend>{t('dialogs.project.articles.title')}</legend>
         <Field label={t('dialogs.project.articles.variant')}>
