@@ -2,6 +2,7 @@ import type { EcadRendererApiM6 } from './articleIpc';
 import type { EcadResult } from './errors';
 import type { CsvDialect } from './exportFormats';
 import type { PlcAddressStyle } from './plc';
+import type { PlcAmlReadOutcome, PlcApcExportRequest } from './plcApc';
 import type { PlcExchangeInfoMap, PlcExchangeModel, PlcReadOutcome } from './plcExchange';
 import type { Language } from './project';
 
@@ -10,6 +11,10 @@ import type { Language } from './project';
  * Main prüft das Modell mit core `validatePlcExchange`, serialisiert selbst über io und schreibt atomar; Pfade
  * nur aus Main-Dialogen. Import: Dialog (`*.csv`, `*.aml`), Größe per `stat` und nach dem Lesen, io-Leser.
  * Übernommen wird erst im Renderer nach der Vorschau (`planPlcImport`, `createPlcImportCommand`).
+ *
+ * M9 T9 (ADR 0057): zweites AutomationML-Profil nach AR APC. Export mit `format: 'arApc'` und `PlcApcModel`
+ * (Prüfung core `validatePlcApc`, Schreiber io `writePlcApc`, Dateiendung `.aml`). Import `.aml`: Das Profil
+ * erkennt io `readPlcAmlAny` am Inhalt; übersetzt wird im Renderer (`resolvePlcApc`).
  */
 export const PlcIpcInvokeChannels = {
   exportFile: 'plc:export',
@@ -17,7 +22,7 @@ export const PlcIpcInvokeChannels = {
 } as const;
 export type PlcIpcInvokeChannel = (typeof PlcIpcInvokeChannels)[keyof typeof PlcIpcInvokeChannels];
 
-export type PlcExportRequest = {
+type PlcExchangeExportRequest = {
   readonly model: PlcExchangeModel;
   /** Muster `ReportExportLimits.suggestedNamePattern`, sonst `plc`. */
   readonly suggestedName: string;
@@ -32,12 +37,15 @@ export type PlcExportRequest = {
     }
 );
 
-export interface PlcImportResponse {
+export type PlcExportRequest = PlcExchangeExportRequest | PlcApcExportRequest;
+
+export type PlcImportResponse = {
   /** Nur der Dateiname, nie der Pfad. */
   readonly fileName: string;
-  readonly format: 'csv' | 'aml';
-  readonly outcome: PlcReadOutcome;
-}
+} & (
+  | { readonly format: 'csv'; readonly outcome: PlcReadOutcome }
+  | { readonly format: 'aml'; readonly outcome: PlcAmlReadOutcome }
+);
 
 export interface PlcIpcInvokeMap {
   'plc:export': { request: PlcExportRequest; response: null };

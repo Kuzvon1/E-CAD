@@ -33,3 +33,12 @@
 .plc-exchange-reason {
   opacity: 0.75;
 }
+
+.plc-exchange-losses {
+  max-height: 35vh;
+  overflow-y: auto;
+}
+
+.plc-exchange-new {
+  font-weight: 600;
+}

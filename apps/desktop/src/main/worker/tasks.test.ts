@@ -71,3 +71,20 @@ describe('Aufgaben des Workers', () => {
     ).toMatchObject({ ok: false, error: { params: { reason: 'exportBusy' } } });
   });
 });
+
+describe('readPlc: Profil am Inhalt (ADR 0057)', () => {
+  const read = (xml: string) =>
+    createIoTaskHandler()({
+      id: 1,
+      task: 'readPlc',
+      input: { bytes: new TextEncoder().encode(xml), format: 'aml' },
+    });
+
+  it('fremde AML-Datei ohne Rollen der Empfehlung: foreignLibrary', () => {
+    const r = read('<?xml version="1.0"?><CAEXFile SchemaVersion="2.15" FileName="x.aml"/>');
+    expect(r).toMatchObject({
+      ok: true,
+      value: { ok: false, problems: [{ code: 'foreignLibrary' }] },
+    });
+  });
+});

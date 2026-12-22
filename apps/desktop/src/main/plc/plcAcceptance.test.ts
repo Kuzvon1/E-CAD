@@ -53,6 +53,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createPlcFixture } from '../../../e2e/m7-exchange.fixture';
 import de from '../../shared/i18n/locales/de.json';
 import en from '../../shared/i18n/locales/en.json';
+import { readPlcResponse } from '../../renderer/plc/exchange/plcExchangeView';
 import { createPlcFiles } from './plcFiles';
 import { createInlineIoClient } from '../../../test/fakes/inlineIoClient';
 
@@ -163,9 +164,11 @@ async function exportTo(
 
 async function importFrom(path: string): Promise<PlcExchangeModel> {
   const response = must(await files(path).importFile());
-  if (!response.outcome.ok) throw new Error(JSON.stringify(response.outcome.problems.slice(0, 5)));
-  expect(response.outcome.value.warnings).toEqual([]);
-  return response.outcome.value.model;
+  const read = readPlcResponse(response);
+  if (!read.ok) throw new Error(JSON.stringify(read.problems.slice(0, 5)));
+  if (read.profile === 'arApc') throw new Error('unexpected profile');
+  expect(read.warnings).toEqual([]);
+  return read.model;
 }
 
 function reportsOf(state: DocumentState, language: 'de' | 'en' = 'de') {

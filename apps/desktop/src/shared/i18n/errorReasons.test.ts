@@ -6,6 +6,9 @@ import {
   LabelEntryKinds,
   LabelImportActions,
   LabelProblemCodes,
+  PlcApcExportNoticeCodes,
+  PlcApcImportNoticeCodes,
+  PlcApcProblemCodes,
 } from '@ecad/core/contracts';
 import { describe, expect, it } from 'vitest';
 import { createI18n } from './index';
@@ -172,4 +175,65 @@ describe('Fehlertexte für Import und Export', () => {
     expect(keys.filter((key) => !i18n.exists(key))).toEqual([]);
     expect(i18n.t('dialog.exchange.overwrite.message', { count: 3 })).toContain('3');
   });
+});
+
+describe('Texte für AutomationML nach AR APC (M9 T9b)', () => {
+  /** Gründe, die nur die Modellprüfung bzw. der Aufbau in core kennt, dazu alle aus dem io-Schreiber. */
+  const apcReasons = [
+    ...new Set([
+      ...collect(
+        readFileSync(join(packages, 'io/src/plc/apcWrite.ts'), 'utf8'),
+        /(?:failed|new Unrepresentable)\(\s*'([a-zA-Z]+)'/g,
+      ),
+      'noStation',
+      'missingProductCode',
+      'unknownReference',
+      'invalidController',
+      'duplicate',
+    ]),
+  ];
+
+  it('findet die Gründe des Schreibers', () => {
+    expect(apcReasons).toEqual(
+      expect.arrayContaining([
+        'controllerWithoutSubnet',
+        'tagWithoutCpu',
+        'duplicateTag',
+        'modulesNotGroupedByRack',
+        'invalidXmlChar',
+        'invalidDateTime',
+        'fileTooLarge',
+      ]),
+    );
+  });
+
+  it.each(['de', 'en'] as const)(
+    '%s: jeder Hinweis, Problemcode und Grund hat Text',
+    (language) => {
+      const i18n = createI18n(language);
+      const keys = [
+        ...PlcApcExportNoticeCodes.map((c) => `plc.apc.notices.${c}`),
+        ...PlcApcImportNoticeCodes.map((c) => `plc.apc.notices.${c}`),
+        ...PlcApcProblemCodes.map((c) => `plc.import.problems.${c}`),
+        ...['aml', 'arApc', 'csv'].flatMap((f) => [
+          `plc.export.formats.${f}.name`,
+          `plc.export.formats.${f}.hint`,
+        ]),
+        ...['csv', 'ecadStudio', 'arApc'].map((p) => `plc.import.profiles.${p}`),
+      ];
+      expect(keys.filter((key) => !i18n.exists(key))).toEqual([]);
+      const missing = apcReasons.filter((reason) => {
+        const text = describeError(
+          (key, params) => i18n.t(key, params ?? {}),
+          (key) => i18n.exists(key),
+          { code: 'VALIDATION_FAILED', messageKey: 'errors.VALIDATION_FAILED', params: { reason } },
+        );
+        return text === i18n.t('errors.VALIDATION_FAILED') || text.includes('{{');
+      });
+      expect(missing).toEqual([]);
+      const notice = i18n.t('plc.apc.notices.cpuAssumed', { module: '-A1' });
+      expect(notice).toContain('-A1');
+      expect(notice).not.toContain('{{');
+    },
+  );
 });

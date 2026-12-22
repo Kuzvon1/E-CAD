@@ -2,6 +2,7 @@ import type { DxfDrawing, DxfWriteOptions } from './dxf';
 import type { EcadResult } from './errors';
 import type { PdfBookmark, PdfMetadata } from './exportFormats';
 import type { LabelExchangeModel, LabelReadOutcome, XlsxSheet } from './labelExchange';
+import type { PlcAmlReadOutcome } from './plcApc';
 import type { PlcReadOutcome } from './plcExchange';
 import type { Language } from './project';
 import type { ProjectJsonContent, ProjectJsonFile } from './projectJson';
@@ -41,9 +42,10 @@ export interface IoWorkerTaskMap {
   writeProjectJson: { input: ProjectJsonContent; output: readonly ProjectJsonFile[] };
   readDxf: { input: { readonly bytes: Uint8Array }; output: DxfDrawing };
   readLabels: { input: { readonly bytes: Uint8Array }; output: LabelReadOutcome };
+  /** `csv` → `PlcReadOutcome`; `aml` → `PlcAmlReadOutcome` (Profil am Inhalt erkannt, ADR 0057). */
   readPlc: {
     input: { readonly bytes: Uint8Array; readonly format: 'csv' | 'aml' };
-    output: PlcReadOutcome;
+    output: PlcReadOutcome | PlcAmlReadOutcome;
   };
   readTable: {
     input: {

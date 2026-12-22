@@ -1368,7 +1368,16 @@
       "notTransformable": "Schrankansichten lassen sich nicht drehen oder spiegeln.",
       "emptyRack": "Das Rack enthält keine Baugruppen.",
       "viewsDoNotFit": "Die gewählten Flächen passen in keinem Maßstab auf ein Blatt. Wähle weniger Flächen oder in den Projekteigenschaften ein größeres Blattformat."
-    }
+    },
+    "controllerWithoutSubnet": "Eine dezentrale Station hat kein gemeinsames Netz mit ihrer Steuerung.",
+    "tagWithoutCpu": "Ein Symbolname lässt sich keiner Zentralbaugruppe zuordnen.",
+    "duplicateTag": "Ein Symbolname kommt in einer Steuerung doppelt vor.",
+    "modulesNotGroupedByRack": "Die Baugruppen einer Station sind nicht nach Baugruppenträger (Rack) geordnet.",
+    "invalidXmlChar": "Ein Text enthält ein Zeichen, das sich nicht in der Datei speichern lässt (z. B. ein Steuerzeichen).",
+    "invalidDateTime": "Der Zeitpunkt der Ausgabe ist ungültig.",
+    "fileTooLarge": "Die Datei würde zu groß, um sie wieder einlesen zu können.",
+    "noStation": "Für das SPS-Programm braucht es mindestens eine Station. Legen Sie eine an und ordnen Sie ihr die Baugruppen zu.",
+    "missingProductCode": "Ein Betriebsmittel hat kein Produktkennzeichen."
   },
   "functions": {
     "earth": "Erde",
@@ -2772,17 +2781,26 @@
       "submit": "Exportieren…",
       "formats": {
         "aml": {
-          "name": "AutomationML (.aml)",
+          "name": "ECAD Studio (AutomationML, .aml)",
           "hint": "Vollständige Belegung mit Stationen und Netzwerken, zum verlustfreien Wiedereinlesen."
         },
+        "arApc": {
+          "name": "SPS-Programm (AutomationML nach AR APC, .aml)",
+          "hint": "Nach der Empfehlung „Automation Project Configuration“ (Version 1.4.0) des AutomationML e. V. Mit einem bestimmten SPS-Programm ist die Datei noch nicht erprobt."
+        },
         "csv": {
-          "name": "CSV-Tabelle (.csv)",
+          "name": "Tabelle (CSV, .csv)",
           "hint": "Eine Zeile je Kanal, zum Bearbeiten in der Tabellenkalkulation. Ohne Beschreibungen und Netzwerke."
         }
       },
       "missingProductCode": "Export nicht möglich: Das Betriebsmittel „{{device}}“ hat kein Produktkennzeichen. Ohne dieses lässt es sich beim Import nicht zuordnen. Bitte vergeben Sie eines (z. B. A1).",
       "unnamedDevice": "ohne Funktionstext",
-      "missingProductCodeTotal": "Insgesamt betroffene Betriebsmittel: {{count}}."
+      "missingProductCodeTotal": "Insgesamt betroffene Betriebsmittel: {{count}}.",
+      "apc": {
+        "title": "Das kommt nicht mit",
+        "alwaysMissing": "Anschlussbezeichnungen und Nennsignale sind nicht enthalten. Auch die Beschreibung der Netze, der freie Protokolltext sowie Seite und Pfad fehlen.",
+        "nothingElse": "Bei diesem Projekt fehlt darüber hinaus nichts."
+      }
     },
     "import": {
       "title": "SPS-Belegung importieren",
@@ -2877,15 +2895,52 @@
         "xmlEntity": "Die Datei enthält eine nicht erlaubte XML-Entität.",
         "xmlEncoding": "Die XML-Zeichenkodierung wird nicht unterstützt.",
         "xmlTooDeep": "Die XML-Struktur ist zu tief verschachtelt.",
-        "notCaex": "Die Datei ist keine AutomationML-Datei (CAEX 3.0).",
+        "notCaex": "Die Datei ist keine AutomationML-Datei (CAEX).",
         "unsupportedVersion": "Die Version „{{version}}“ wird nicht unterstützt.",
-        "foreignLibrary": "Die AutomationML-Datei stammt nicht aus ECAD Studio. Andere Rollenbibliotheken werden noch nicht gelesen.",
+        "foreignLibrary": "Die AutomationML-Datei stammt weder aus ECAD Studio noch ist sie nach AR APC aufgebaut.",
         "missingAttribute": "Das Attribut „{{attribute}}“ fehlt.",
         "unknownElement": "Unbekanntes Element, wird nicht eingelesen.",
-        "unknownAttribute": "Unbekanntes Attribut „{{attribute}}“, wird nicht eingelesen."
+        "unknownAttribute": "Unbekanntes Attribut „{{attribute}}“, wird nicht eingelesen.",
+        "apcNoProject": "Die Datei enthält kein Automatisierungsprojekt mit Geräten.",
+        "apcFurtherProjects": "Die Datei enthält mehrere Projekte. Nur das erste wird gelesen; nicht gelesen: {{count}}.",
+        "apcBrokenLink": "Verbindungen zu fehlenden Elementen werden nicht berücksichtigt: {{count}}.",
+        "apcTagWithoutChannel": "Symbole ohne Kanal werden nicht eingelesen: {{count}}.",
+        "apcSubmoduleMerged": "Die Kanäle einer gesteckten Unterbaugruppe werden der Baugruppe darüber zugerechnet.",
+        "apcElementIgnored": "Elemente, die ECAD Studio nicht kennt (z. B. Ports oder Strukturen), werden nicht eingelesen: {{count}}."
       },
       "channelOf": "Kanal von",
-      "channelsOf": "{{total}} Kanäle von"
+      "channelsOf": "{{total}} Kanäle von",
+      "profile": "Format der Datei: {{profile}}",
+      "profiles": {
+        "csv": "CSV-Tabelle",
+        "ecadStudio": "AutomationML aus ECAD Studio",
+        "arApc": "AutomationML nach AR APC (SPS-Programm)"
+      },
+      "newDesignation": "Kennzeichen neu vergeben"
+    },
+    "apc": {
+      "affected": "Anzahl: {{total}} · Betroffen: {{list}}",
+      "notices": {
+        "typeUnknown": "Baugruppen ohne Artikel: Ihr Typ steht nicht in der Datei und muss im SPS-Programm zugeordnet werden.",
+        "moduleWithoutStation": "Baugruppen ohne Station fehlen in der Datei.",
+        "cpuAssumed": "Welche Baugruppe die Zentralbaugruppe (CPU) ist, ist nicht eindeutig. Angenommen wird {{module}}.",
+        "tagsWithoutCpu": "Symbolnamen und Kommentare fehlen, weil es keine Zentralbaugruppe gibt, die sie aufnehmen kann.",
+        "duplicateTag": "Ein Symbolname kommt in einer Steuerung mehrfach vor. Nur der erste steht in der Datei.",
+        "commentWithoutTag": "Kommentare an Kanälen ohne Symbolnamen fehlen.",
+        "addressPartlyMissing": "Nicht alle Kanäle haben eine Adresse. Der Adressbereich dieser Baugruppen fehlt; Adressen stehen nur an Kanälen mit Symbolnamen.",
+        "busTypeUnknown": "Netze unbekannter Art fehlen. Erkannt werden Ethernet, Profinet, EtherCAT, Modbus TCP, Profibus, MPI und AS-Interface im Protokoll.",
+        "nodeSkipped": "Netzteilnehmer fehlen, weil ihre Adresse fehlt oder ihre Baugruppe nicht dabei ist.",
+        "nodeNameLost": "Stationsnamen im Netz werden nur bei Profinet übertragen.",
+        "controllerLinkLost": "Die Zuordnung dieser Stationen zur Steuerung fehlt, weil es kein gemeinsames Netz gibt.",
+        "matchedBySlot": "Baugruppen ohne Kennzeichen in der Datei wurden über Station, Rack und Steckplatz zugeordnet.",
+        "designationAssigned": "Baugruppen ohne Kennzeichen in der Datei haben ein neues Kennzeichen bekommen.",
+        "typeNotImported": "Typkennungen werden nicht übernommen. Ordnen Sie die Artikel im Projekt zu.",
+        "addressMismatch": "Adresse am Symbol und Adressbereich der Baugruppe widersprechen sich. Es gilt der Adressbereich.",
+        "addressUnreadable": "Adressen, die nicht lesbar oder zu groß sind, werden nicht übernommen. Vorhandene Adressen bleiben.",
+        "channelWidthUnsupported": "Kanäle mit einer anderen Breite als 1 Bit (digital) oder 16 Bit (analog) werden nicht übernommen.",
+        "textAdjusted": "Texte wurden gekürzt oder Leerzeichen im Symbolnamen durch „_“ ersetzt.",
+        "positionUnsupported": "Baugruppen ohne gültigen Steckplatz werden nicht übernommen."
+      }
     }
   },
   "cabinet": {

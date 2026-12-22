@@ -8,6 +8,7 @@ import type {
   CsvDialect,
   DocumentState,
   EcadError,
+  PlcApcModel,
   PlcExchangeModel,
   PlcExportRequest,
   PlcImportMode,
@@ -29,6 +30,7 @@ function stateOf(document: ReturnType<typeof buildGoldenPlcDocument>): DocumentS
 }
 
 const model: PlcExchangeModel = { stations: [] };
+const apcModel: PlcApcModel = { projectName: 'x', devices: [], subnets: [] };
 
 const updatePlan: PlcImportPlan = {
   items: [
@@ -71,6 +73,17 @@ async function mount(kind: PlcExchangeKind, options: Options = {}) {
   const backend: PlcExchangeBackend = {
     exportModel: () => (options.exportError === undefined ? ok(model) : err(options.exportError)),
     exportInfo: () => ({ 'a|0': { fieldDevices: '-B1', path: '/1.1' } }),
+    exportApc: () =>
+      options.exportError === undefined
+        ? ok({
+            model: apcModel,
+            notices: [
+              { code: 'typeUnknown', count: 12, examples: ['-A1', '-A2'] },
+              { code: 'cpuAssumed', count: 1, examples: ['-A1'], params: { module: '-A1' } },
+            ],
+          })
+        : err(options.exportError),
+    resolveImport: () => ok({ model, notices: [] }),
     planImport: (_state, _model, mode) => {
       modes.push(mode);
       return options.plan ?? updatePlan;
@@ -180,6 +193,33 @@ describe('Exportdialog', () => {
     expect(text).toContain('„Digitale Eingänge“ hat kein Produktkennzeichen');
     expect(text).toContain('2');
     expect(d.exported).toEqual([]);
+  });
+});
+
+describe('Exportdialog: SPS-Programm (AR APC)', () => {
+  it('zeigt vor dem Speichern, was nicht mitkommt, und exportiert das Modell', async () => {
+    const d = await mount('export');
+    expect(d.find('plc-export-losses')).toBeNull();
+    await d.click('plc-export-arApc');
+    expect(d.find('plc-export-always-missing')?.textContent).toContain(
+      'Anschlussbezeichnungen und Nennsignale sind nicht enthalten',
+    );
+    const notices = d.find('plc-export-notices')?.textContent ?? '';
+    expect(notices).toContain('Baugruppen ohne Artikel');
+    expect(notices).toContain('Anzahl: 12 · Betroffen: -A1, -A2, …');
+    expect(notices).toContain('Angenommen wird -A1.');
+    expect(d.exported).toEqual([]);
+    await d.click('dialog-ok');
+    expect(d.exported).toEqual([{ format: 'arApc', model: apcModel, suggestedName: 'SPS_Band_1' }]);
+  });
+
+  it('ohne Station: Meldung sofort, Exportieren gesperrt', async () => {
+    const d = await mount('export', {
+      exportError: ecadError('VALIDATION_FAILED', { reason: 'noStation' }, 'x'),
+    });
+    await d.click('plc-export-arApc');
+    expect(d.find('plc-export-losses')?.textContent).toContain('VALIDATION_FAILED');
+    expect((d.find('dialog-ok') as HTMLButtonElement).disabled).toBe(true);
   });
 });
 

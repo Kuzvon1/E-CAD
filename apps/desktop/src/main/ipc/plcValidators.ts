@@ -1,4 +1,4 @@
-import { ecadError, err, ok, validatePlcExchange } from '@ecad/core';
+import { ecadError, err, ok, validatePlcApc, validatePlcExchange } from '@ecad/core';
 import {
   CsvDialects,
   PlcAddressStyles,
@@ -13,7 +13,8 @@ import {
 
 /**
  * Kanalgruppe `plc:*` (M7, ADR 0042). Strikt wie alle Kanäle: unbekannte Felder werden abgelehnt; das
- * Austauschmodell prüft core `validatePlcExchange` (Form, Grenzen, eindeutige Namen).
+ * Austauschmodell prüft core `validatePlcExchange` (Form, Grenzen, eindeutige Namen), das Modell nach AR APC
+ * (M9, ADR 0057) core `validatePlcApc`.
  */
 
 const AmlKeys = ['model', 'suggestedName', 'format'] as const;
@@ -61,15 +62,19 @@ function infoProblem(info: unknown): string | null {
 export function validatePlcExport(payload: unknown): EcadResult<PlcExportRequest> {
   if (!isPlainObject(payload)) return invalid('request: expected object');
   const format = payload['format'];
-  if (format !== 'aml' && format !== 'csv') return invalid('format: unknown');
-  const allowed: readonly string[] = format === 'aml' ? AmlKeys : CsvKeys;
+  if (format !== 'aml' && format !== 'arApc' && format !== 'csv') return invalid('format: unknown');
+  const allowed: readonly string[] = format === 'csv' ? CsvKeys : AmlKeys;
   const extra = Object.keys(payload).find((key) => !allowed.includes(key));
   if (extra !== undefined) return invalid(`request: unknown field ${extra}`);
   const name = payload['suggestedName'];
   if (typeof name !== 'string') return invalid('suggestedName: expected string');
+  const suggestedName = SuggestedNameRe.test(name) ? name : 'plc';
+  if (format === 'arApc') {
+    const apc = validatePlcApc(payload['model']);
+    return apc.ok ? ok({ format, model: apc.value, suggestedName }) : apc;
+  }
   const model = validatePlcExchange(payload['model']);
   if (!model.ok) return model;
-  const suggestedName = SuggestedNameRe.test(name) ? name : 'plc';
   if (format === 'aml') return ok({ format, model: model.value, suggestedName });
   const { dialect, language, addressStyle, info } = payload;
   if (!oneOf(dialect, CsvDialects)) return invalid('dialect: unknown');
