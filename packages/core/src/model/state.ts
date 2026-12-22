@@ -37,6 +37,9 @@ import type {
 import type { ReportDefinition, ReportSection, ReportTemplate } from '../contracts/reportTemplates';
 import { articleKeyString } from '../articles/validateArticle';
 import { buildArticleIndex, ownerKey, type ArticleIndex } from './articleIndex';
+import type { BusNetwork, BusNode, PlcChannel, PlcModule, PlcStation } from '../contracts/plc';
+import type { PlcChannelUsage } from '../contracts/plcModel';
+import { buildPlcIndex, stationKey, type PlcIndex } from './plcIndex';
 
 /** Reihenfolge der Seitenobjekte: Layer.sortOrder, dann z, dann id (Zeichenreihenfolge). */
 export type PageIndex = ReadonlyMap<EntityId, readonly EntityId[]>;
@@ -67,6 +70,11 @@ export interface StateParts {
   readonly articleAssignments: ReadonlyMap<EntityId, ArticleAssignment>;
   readonly reportTemplates: ReadonlyMap<EntityId, ReportTemplate>;
   readonly reportDefinitions: ReadonlyMap<EntityId, ReportDefinition>;
+  readonly plcStations: ReadonlyMap<EntityId, PlcStation>;
+  readonly plcModules: ReadonlyMap<EntityId, PlcModule>;
+  readonly plcChannels: ReadonlyMap<EntityId, PlcChannel>;
+  readonly busNetworks: ReadonlyMap<EntityId, BusNetwork>;
+  readonly busNodes: ReadonlyMap<EntityId, BusNode>;
 }
 
 /**
@@ -93,6 +101,7 @@ const rankByState = new WeakMap<DocumentState, ReadonlyMap<EntityId, number>>();
 const wiringByState = new WeakMap<DocumentState, WiringIndex>();
 const terminalByState = new WeakMap<DocumentState, TerminalCableIndex>();
 const articleByState = new WeakMap<DocumentState, ArticleIndex>();
+const plcByState = new WeakMap<DocumentState, PlcIndex>();
 
 function pageRanks(state: DocumentState): ReadonlyMap<EntityId, number> {
   let ranks = rankByState.get(state);
@@ -111,10 +120,12 @@ export function makeState(
   wiring: WiringIndex,
   terminal: TerminalCableIndex,
   article: ArticleIndex,
+  plc: PlcIndex,
 ): DocumentState {
   const sortedDeviceObjects = new Map<EntityId, readonly EntityId[]>();
   const sortedByPage = new Map<string, readonly EntityId[]>();
   const usageCache = new Map<EntityId, readonly StripEntryUsage[]>();
+  const channelUsageCache = new Map<EntityId, readonly PlcChannelUsage[]>();
   const byPage = (cacheKey: string, ids: readonly EntityId[] | undefined): readonly EntityId[] => {
     if (ids === undefined) return EMPTY_IDS;
     const cached = sortedByPage.get(cacheKey);
@@ -232,12 +243,54 @@ export function makeState(
       const id = article.templateByName.get(name);
       return id === undefined ? undefined : parts.reportTemplates.get(id);
     },
+    getPlcModuleByDevice(deviceId: EntityId): PlcModule | undefined {
+      const id = plc.moduleByDevice.get(deviceId);
+      return id === undefined ? undefined : parts.plcModules.get(id);
+    },
+    getPlcModuleIds(stationId: EntityId | null): readonly EntityId[] {
+      return plc.modulesByStation.get(stationKey(stationId)) ?? EMPTY_IDS;
+    },
+    getPlcChannelIds(moduleId: EntityId): readonly EntityId[] {
+      return plc.channelsByModule.get(moduleId) ?? EMPTY_IDS;
+    },
+    getPlcChannelUsage(channelId: EntityId): readonly PlcChannelUsage[] {
+      const cached = channelUsageCache.get(channelId);
+      if (cached !== undefined) return cached;
+      const out: PlcChannelUsage[] = [];
+      for (const objectId of byPage(`k\u0000${channelId}`, plc.instancesByChannel.get(channelId))) {
+        const o = parts.pageObjects.get(objectId);
+        if (o?.kind !== 'symbol' || o.channelAssignments === undefined) continue;
+        for (const connectionId of Object.keys(o.channelAssignments).sort(cmpString)) {
+          const ref = o.channelAssignments[connectionId];
+          if (ref?.channelId === channelId) {
+            out.push({ objectId, connectionId, terminal: ref.terminal });
+          }
+        }
+      }
+      channelUsageCache.set(channelId, out);
+      return out;
+    },
+    getBusNodeIds(networkId: EntityId): readonly EntityId[] {
+      return plc.nodesByNetwork.get(networkId) ?? EMPTY_IDS;
+    },
+    getBusNodeIdsByDevice(deviceId: EntityId): readonly EntityId[] {
+      return plc.nodesByDevice.get(deviceId) ?? EMPTY_IDS;
+    },
+    findPlcStationByName(name: string): PlcStation | undefined {
+      const id = plc.stationByName.get(name);
+      return id === undefined ? undefined : parts.plcStations.get(id);
+    },
+    findBusNetworkByName(name: string): BusNetwork | undefined {
+      const id = plc.networkByName.get(name);
+      return id === undefined ? undefined : parts.busNetworks.get(id);
+    },
   };
   indexByState.set(state, index);
   modelByState.set(state, model);
   wiringByState.set(state, wiring);
   terminalByState.set(state, terminal);
   articleByState.set(state, article);
+  plcByState.set(state, plc);
   return state;
 }
 
@@ -274,6 +327,15 @@ export function getArticleIndex(state: DocumentState): ArticleIndex {
   if (known !== undefined) return known;
   const built = buildArticleIndex(state);
   articleByState.set(state, built);
+  return built;
+}
+
+/** SPS-Index eines Zustands; für fremde `DocumentState`-Implementierungen neu aufgebaut. */
+export function getPlcIndex(state: DocumentState): PlcIndex {
+  const known = plcByState.get(state);
+  if (known !== undefined) return known;
+  const built = buildPlcIndex(state);
+  plcByState.set(state, built);
   return built;
 }
 
@@ -465,6 +527,11 @@ export function createDocumentState(snapshot: DocumentSnapshot): EcadResult<Docu
     articleAssignments: toMap(snapshot.articleAssignments, (a) => a.id),
     reportTemplates: toMap(snapshot.reportTemplates, (t) => t.id),
     reportDefinitions: toMap(snapshot.reportDefinitions, (d) => d.id),
+    plcStations: toMap(snapshot.plcStations, (s) => s.id),
+    plcModules: toMap(snapshot.plcModules, (m) => m.id),
+    plcChannels: toMap(snapshot.plcChannels, (c) => c.id),
+    busNetworks: toMap(snapshot.busNetworks, (n) => n.id),
+    busNodes: toMap(snapshot.busNodes, (n) => n.id),
   };
   const counts: [number, number][] = [
     [snapshot.properties.length, maps.properties.size],
@@ -487,6 +554,11 @@ export function createDocumentState(snapshot: DocumentSnapshot): EcadResult<Docu
     [snapshot.articleAssignments.length, maps.articleAssignments.size],
     [snapshot.reportTemplates.length, maps.reportTemplates.size],
     [snapshot.reportDefinitions.length, maps.reportDefinitions.size],
+    [snapshot.plcStations.length, maps.plcStations.size],
+    [snapshot.plcModules.length, maps.plcModules.size],
+    [snapshot.plcChannels.length, maps.plcChannels.size],
+    [snapshot.busNetworks.length, maps.busNetworks.size],
+    [snapshot.busNodes.length, maps.busNodes.size],
   ];
   if (counts.some(([a, b]) => a !== b)) {
     return err(
@@ -500,7 +572,8 @@ export function createDocumentState(snapshot: DocumentSnapshot): EcadResult<Docu
   const parts: StateParts = { revision: 0, settings: snapshot.settings, ...maps };
   const terminalIndex = buildTerminalCableIndex(maps);
   const articleIndex = buildArticleIndex(maps);
-  const checked = checkSnapshotIntegrity(parts, snapshot, terminalIndex, articleIndex);
+  const plcIndex = buildPlcIndex(maps);
+  const checked = checkSnapshotIntegrity(parts, snapshot, terminalIndex, articleIndex, plcIndex);
   if (!checked.ok) return checked;
   return ok(
     makeState(
@@ -510,6 +583,7 @@ export function createDocumentState(snapshot: DocumentSnapshot): EcadResult<Docu
       buildWiringIndex(maps.pageObjects, maps.potentials),
       terminalIndex,
       articleIndex,
+      plcIndex,
     ),
   );
 }
@@ -548,5 +622,10 @@ export function toDocumentSnapshot(
     articleAssignments: sortedBy(state.articleAssignments),
     reportTemplates: sortedBy(state.reportTemplates),
     reportDefinitions: sortedBy(state.reportDefinitions),
+    plcStations: sortedBy(state.plcStations),
+    plcModules: sortedBy(state.plcModules),
+    plcChannels: sortedBy(state.plcChannels),
+    busNetworks: sortedBy(state.busNetworks),
+    busNodes: sortedBy(state.busNodes),
   };
 }

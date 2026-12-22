@@ -39,6 +39,15 @@ import { wireTargets } from './wiringIndex';
 import type { TerminalCableIndex } from './terminalCableIndex';
 import type { ArticleIndex } from './articleIndex';
 import { checkAllArticles } from './articleReferences';
+import type { PlcIndex } from './plcIndex';
+import { checkAllPlc } from './plcReferences';
+import {
+  checkBusNetwork,
+  checkBusNode,
+  checkPlcChannel,
+  checkPlcModule,
+  checkPlcStation,
+} from './plcValidate';
 import {
   checkArticle,
   checkArticleAssignment,
@@ -97,6 +106,7 @@ export function checkSnapshotIntegrity(
   snapshot: DocumentSnapshot,
   terminalIndex: TerminalCableIndex,
   articleIndex: ArticleIndex,
+  plcIndex: PlcIndex,
 ): EcadResult<void> {
   try {
     checkSettings(parts.settings);
@@ -257,6 +267,13 @@ export function checkSnapshotIntegrity(
     for (const c of parts.cables.values()) checkCable(c);
     for (const c of parts.cableCores.values()) checkCableCore(c);
     checkAllTerminalCable(parts, terminalIndex);
+    // SPS und Bus (M7): Entitäten, dann Referenzen und Kanalzuordnungen
+    for (const s of parts.plcStations.values()) checkPlcStation(s);
+    for (const m of parts.plcModules.values()) checkPlcModule(m);
+    for (const c of parts.plcChannels.values()) checkPlcChannel(c);
+    for (const n of parts.busNetworks.values()) checkBusNetwork(n);
+    for (const n of parts.busNodes.values()) checkBusNode(n);
+    checkAllPlc(parts, plcIndex);
     // Artikel, Zuordnungen, Berichtsvorlagen und -definitionen (M6)
     for (const a of parts.articles.values()) checkArticle(a);
     for (const a of parts.articleAssignments.values()) checkArticleAssignment(a);

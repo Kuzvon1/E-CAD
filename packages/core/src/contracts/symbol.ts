@@ -5,6 +5,7 @@ import type { AngleMdeg, Coord, Point } from './geometry';
 import type { Unsubscribe } from './ipc';
 import type { SymbolConnectivityFields } from './wiring';
 import { TerminalCableSymbolTextSources } from './terminalCableModel';
+import type { PlcSymbolTextSource } from './plcModel';
 
 /**
  * Symbolformat M2 (docs/adr/0014-symbolformat-und-speicherung.md).
@@ -217,7 +218,8 @@ export const SymbolTextSources = [
   ...TerminalCableSymbolTextSources,
 ] as const;
 export type SymbolFixedTextSource = (typeof SymbolTextSources)[number];
-export type SymbolTextSource = SymbolFixedTextSource | `device.property.${string}`;
+export type SymbolTextSource =
+  SymbolFixedTextSource | `device.property.${string}` | PlcSymbolTextSource;
 
 /** Platzhalter für einen Gerätetext. Gezeichnet auf dem mitgelieferten Layer `deviceTexts`. */
 export interface SymbolTextSlot {

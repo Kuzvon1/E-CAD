@@ -5,6 +5,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   DefaultArticleSettings,
+  DefaultPlcSettings,
   canonicalJson,
   type ChangeSet,
   type DocumentSnapshot,
@@ -22,6 +23,7 @@ import {
   removeDir,
   storeOptions,
   type LogEntry,
+  snapshotBeforeSchema8,
 } from './helpers';
 
 const fixtures = resolve(dirname(fileURLToPath(import.meta.url)), 'fixtures');
@@ -143,7 +145,7 @@ describe('Schema v7 (M6, ADR 0038)', () => {
     const r = await createProjectStore(storeOptions(root)).createNew({ name: 'Neu' });
     if (!r.ok) throw new Error('createNew');
     const snap = await loaded(r.value);
-    expect(r.value.getSchemaVersion()).toBe(7);
+    expect(r.value.getSchemaVersion()).toBe(8);
     expect(snap.layers).toHaveLength(12);
     expect(snap.settings.articles).toEqual(DefaultArticleSettings);
     for (const k of [
@@ -157,15 +159,15 @@ describe('Schema v7 (M6, ADR 0038)', () => {
     await r.value.close();
   });
 
-  it('Fixture schema-v7 (eingefroren): öffnet ohne Migration, Snapshot-JSON stimmt mit dem Golden-Dokument', async () => {
+  it('Fixture schema-v7 (eingefroren): nach Migration 8 Snapshot-JSON stimmt mit dem Golden-Dokument', async () => {
     const path = join(root, 'v7.ecad');
     await copyFile(v7Fixture, path);
     const original = await readFile(path);
     const { session, migration } = await open(path);
-    expect(migration).toBeNull();
-    const expected = JSON.parse(
+    expect(migration).toMatchObject({ fromVersion: 7, toVersion: 8 });
+    const expected = snapshotBeforeSchema8(
       await readFile(join(fixtures, 'schema-v7.snapshot.json'), 'utf8'),
-    ) as DocumentSnapshot;
+    );
     const actual = await loaded(session);
     expect(normalized(actual)).toBe(normalized(expected));
     expect(normalized(expected)).toBe(normalized(buildGoldenArticleDocument()));
@@ -182,14 +184,21 @@ describe('Schema v7 (M6, ADR 0038)', () => {
     const { session, migration } = await open(path);
     expect(migration).toMatchObject({
       fromVersion: 6,
-      toVersion: 7,
-      applied: [{ version: 7, name: 'articles_and_report_pages' }],
+      toVersion: 8,
+      applied: [
+        { version: 7, name: 'articles_and_report_pages' },
+        { version: 8, name: 'plc_and_bus' },
+      ],
     });
-    const before = JSON.parse(
+    const before = snapshotBeforeSchema8(
       await readFile(join(fixtures, 'schema-v6.snapshot.json'), 'utf8'),
-    ) as DocumentSnapshot;
+    );
     const after = await loaded(session);
-    expect(after.settings).toEqual({ ...before.settings, articles: DefaultArticleSettings });
+    expect(after.settings).toEqual({
+      ...before.settings,
+      articles: DefaultArticleSettings,
+      plc: DefaultPlcSettings,
+    });
     expect(after.articles).toEqual([]);
     expect(
       canonicalJson({
@@ -216,7 +225,7 @@ describe('Schema v7 (M6, ADR 0038)', () => {
     const saved = await session.save();
     expect(saved.ok && saved.value.backupPath).toBe(join(root, 'v6.v6-backup.ecad'));
     expect(await readFile(join(root, 'v6.v6-backup.ecad'))).toEqual(original);
-    expect(inspectDb(path).userVersion).toBe(7);
+    expect(inspectDb(path).userVersion).toBe(8);
     await session.close();
   });
 
@@ -224,10 +233,10 @@ describe('Schema v7 (M6, ADR 0038)', () => {
     const path = join(root, 'v1.ecad');
     await copyFile(v1Fixture, path);
     const { session, migration } = await open(path);
-    expect(migration).toMatchObject({ fromVersion: 1, toVersion: 7 });
+    expect(migration).toMatchObject({ fromVersion: 1, toVersion: 8 });
     expect(
       (migration as unknown as { applied: { version: number }[] }).applied.map((m) => m.version),
-    ).toEqual([2, 3, 4, 5, 6, 7]);
+    ).toEqual([2, 3, 4, 5, 6, 7, 8]);
     const snap = await loaded(session);
     expect(snap.settings.articles).toEqual(DefaultArticleSettings);
     expect(snap.articles).toEqual([]);
@@ -435,6 +444,11 @@ describe('Schema v7 (M6, ADR 0038)', () => {
   ])('streng beim Laden: %s → FILE_CORRUPT', async (_name, sql) => {
     const path = join(root, 'bad.ecad');
     await copyFile(v7Fixture, path);
+    // Erst auf den aktuellen Stand bringen, sonst scheitert schon die Migration an den Verweisen
+    const current = await open(path);
+    const migrated = await current.session.save();
+    expect(migrated.ok).toBe(true);
+    await current.session.close();
     const db = new DatabaseSync(path);
     db.exec('PRAGMA foreign_keys = OFF; PRAGMA ignore_check_constraints = ON');
     db.exec(sql);

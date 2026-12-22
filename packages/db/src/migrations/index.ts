@@ -6,6 +6,7 @@ import { wiresAndPotentials } from './0004_wires_and_potentials';
 import { crossReferences } from './0005_cross_references';
 import { terminalsAndCables } from './0006_terminals_and_cables';
 import { articlesAndReportPages } from './0007_articles_and_report_pages';
+import { plcAndBus } from './0008_plc_and_bus';
 
 /** Alle Migrationen in aufsteigender Reihenfolge. Neue Migrationen nur hinten anfügen. */
 export const migrations: readonly Migration[] = [
@@ -16,6 +17,7 @@ export const migrations: readonly Migration[] = [
   crossReferences,
   terminalsAndCables,
   articlesAndReportPages,
+  plcAndBus,
 ];
 
 export const CURRENT_SCHEMA_VERSION: number = migrations.reduce(

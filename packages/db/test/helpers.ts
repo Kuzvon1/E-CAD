@@ -2,7 +2,13 @@ import { mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import type { LogContext, Logger, ProjectStoreOptions } from '@ecad/core';
+import {
+  DefaultPlcSettings,
+  type DocumentSnapshot,
+  type LogContext,
+  type Logger,
+  type ProjectStoreOptions,
+} from '@ecad/core';
 
 export const fixedNow = new Date('2026-03-04T05:06:07.000Z');
 
@@ -81,4 +87,21 @@ export function inspectDb(path: string): {
   } finally {
     db.close();
   }
+}
+
+/**
+ * Liest die Snapshot-JSON einer Fixture vor Schema 8: ergänzt nur, was Migration 8 hinzufügt (leere
+ * SPS-/Bus-Listen und die Standardeinstellung `plc`).
+ */
+export function snapshotBeforeSchema8(json: string): DocumentSnapshot {
+  const old = JSON.parse(json) as DocumentSnapshot;
+  return {
+    ...old,
+    settings: { ...old.settings, plc: DefaultPlcSettings },
+    plcStations: [],
+    plcModules: [],
+    plcChannels: [],
+    busNetworks: [],
+    busNodes: [],
+  };
 }

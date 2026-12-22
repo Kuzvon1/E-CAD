@@ -33,6 +33,9 @@ import {
   TerminalCableBuiltinLayerKeys,
   TerminalCablePageObjectKinds,
 } from './terminalCableModel';
+import type { PlcSettings } from './plc';
+import { DefaultPlcSettings } from './plc';
+import type { PlcSnapshotExtension } from './plcModel';
 import type { TitleBlockTemplate } from './titleBlock';
 
 /**
@@ -428,6 +431,8 @@ export interface ProjectSettings {
   readonly reports: ReportSettings;
   /** Artikel (aktive Variante, Warnungen), ab M6 (Migration 7). */
   readonly articles: ArticleSettings;
+  /** SPS (Adressschreibweise), ab M7 (Migration 8). */
+  readonly plc: PlcSettings;
 }
 
 /** ID des Einstellungs-Singletons im ChangeSet. */
@@ -446,6 +451,7 @@ export const DefaultProjectSettings: ProjectSettings = {
   terminals: DefaultTerminalSettings,
   reports: DefaultReportSettings,
   articles: DefaultArticleSettings,
+  plc: DefaultPlcSettings,
 };
 
 /** Rasterweiten, die die UI anbietet (1/100 mm). Andere Werte 10..5000 sind gültig. */
@@ -491,7 +497,8 @@ export interface DocumentSnapshot
     DeviceModelSnapshotExtension,
     WireModelSnapshotExtension,
     TerminalCableSnapshotExtension,
-    ArticleSnapshotExtension {
+    ArticleSnapshotExtension,
+    PlcSnapshotExtension {
   /** Sitzung, aus der der Schnappschuss stammt. */
   readonly sessionId: string;
   /** Revision der Sitzung (zählt angewendete ChangeSets, beginnt bei 0 je Sitzung). */

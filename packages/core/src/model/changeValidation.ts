@@ -17,7 +17,15 @@ import { checkNodeAncestry, pageNumberKey, siblingCodeKey } from './integrity';
 import { symbolSourceKey } from './state';
 import { checkProjectSymbol } from './symbolValidate';
 import { JunctionLimits, PotentialLimits, WireLimits } from '../contracts/wiring';
-import { getArticleIndex, getTerminalCableIndex, getWiringIndex } from './state';
+import { getArticleIndex, getPlcIndex, getTerminalCableIndex, getWiringIndex } from './state';
+import { checkPlcChanges } from './plcReferences';
+import {
+  checkBusNetwork,
+  checkBusNode,
+  checkPlcChannel,
+  checkPlcModule,
+  checkPlcStation,
+} from './plcValidate';
 import { checkArticleChanges } from './articleReferences';
 import {
   checkArticle,
@@ -116,6 +124,21 @@ function checkEntity(kind: EntityKind, value: unknown, field: string): void {
     case 'reportDefinition':
       checkReportDefinition(value, field);
       break;
+    case 'plcStation':
+      checkPlcStation(value, field);
+      break;
+    case 'plcModule':
+      checkPlcModule(value, field);
+      break;
+    case 'plcChannel':
+      checkPlcChannel(value, field);
+      break;
+    case 'busNetwork':
+      checkBusNetwork(value, field);
+      break;
+    case 'busNode':
+      checkBusNode(value, field);
+      break;
   }
 }
 
@@ -171,6 +194,16 @@ export function getEntity(state: DocumentState, kind: EntityKind, id: string): u
       return state.reportTemplates.get(id);
     case 'reportDefinition':
       return state.reportDefinitions.get(id);
+    case 'plcStation':
+      return state.plcStations.get(id);
+    case 'plcModule':
+      return state.plcModules.get(id);
+    case 'plcChannel':
+      return state.plcChannels.get(id);
+    case 'busNetwork':
+      return state.busNetworks.get(id);
+    case 'busNode':
+      return state.busNodes.get(id);
   }
 }
 
@@ -298,6 +331,11 @@ function checkReferences(
     articleAssignment: new Map(),
     reportTemplate: new Map(),
     reportDefinition: new Map(),
+    plcStation: new Map(),
+    plcModule: new Map(),
+    plcChannel: new Map(),
+    busNetwork: new Map(),
+    busNode: new Map(),
   };
   changes.forEach((c) => byKind[c.kind].set(c.id, c));
 
@@ -727,6 +765,16 @@ function checkReferences(
   checkArticleChanges(
     state,
     getArticleIndex(state),
+    byKind,
+    finalOf,
+    (kind, id) => positions.get(`${kind}\u0000${id}`) ?? -1,
+    mark,
+  );
+  // SPS und Bus (M7): Referenzen, Eindeutigkeiten und Kanalzuordnungen
+  checkPlcChanges(
+    state,
+    getPlcIndex(state),
+    getTerminalCableIndex(state),
     byKind,
     finalOf,
     (kind, id) => positions.get(`${kind}\u0000${id}`) ?? -1,

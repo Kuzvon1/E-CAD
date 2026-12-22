@@ -4,3 +4,4 @@ export * from './voltage';
 export * from './fieldRoles';
 export * from './presets';
 export * from './exchangeValidate';
+export * from './slots';
