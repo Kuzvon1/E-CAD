@@ -1933,7 +1933,10 @@
       "coverSheet": "Deckblatt",
       "plcAssignmentList": "SPS-Belegungsliste",
       "plcAddressOverview": "Adressübersicht",
-      "busNodeList": "Busteilnehmer"
+      "busNodeList": "Busteilnehmer",
+      "cabinetWiringList": "Verdrahtungsliste",
+      "cabinetLabelList": "Beschriftungsliste",
+      "cabinetDuctList": "Kanalbelegung"
     },
     "filter": "Auswahl",
     "filterAll": "Alle",

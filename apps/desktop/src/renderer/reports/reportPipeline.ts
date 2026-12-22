@@ -147,6 +147,9 @@ export function buildReportModel(input: ReportInput, options: ReportOptions): Re
     case 'plcAssignmentList':
     case 'plcAddressOverview':
     case 'busNodeList':
+    case 'cabinetWiringList': // M8: T9
+    case 'cabinetLabelList': // M8: T9
+    case 'cabinetDuctList': // M8: T9
       // Laufen über `buildDefinitionReportTable` (Vorlage, `buildDefinitionTable`), nicht über Modelle.
       throw new Error(`Berichtsart ${options.kind} hat kein M5-Modell`);
   }

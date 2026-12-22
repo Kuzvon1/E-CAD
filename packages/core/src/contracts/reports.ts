@@ -1,5 +1,7 @@
 import { ArticleReportColumnKeys, ArticleReportRowKinds } from './articleModel';
 import { ArticleReportKinds } from './bom';
+import { CabinetReportColumnKeys } from './cabinetModel';
+import { CabinetReportKinds } from './cabinetReports';
 import { PlcReportColumnKeys } from './plcModel';
 import { PlcReportKinds } from './plcReports';
 import type { StripAccessoryKind, StripEntryKind, StripKind } from './terminals';
@@ -48,6 +50,7 @@ export const ReportKinds = [
   'connectionList',
   ...ArticleReportKinds,
   ...PlcReportKinds,
+  ...CabinetReportKinds,
 ] as const;
 export type ReportKind = (typeof ReportKinds)[number];
 
@@ -257,6 +260,7 @@ export const ReportColumnKeys = {
   ],
   ...ArticleReportColumnKeys,
   ...PlcReportColumnKeys,
+  ...CabinetReportColumnKeys,
 } as const satisfies Readonly<Record<ReportKind, readonly string[]>>;
 
 export interface ReportColumn {

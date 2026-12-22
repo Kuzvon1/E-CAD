@@ -6,6 +6,7 @@ import {
 } from '../src/index';
 import {
   buildEmptySnapshot,
+  buildGoldenCabinetDocument,
   buildGoldenPlcDocument,
   createSequentialIdGenerator,
 } from '../src/test-support/index';
@@ -45,5 +46,18 @@ describe('createDefaultDefinitions mit SPS', () => {
 
   it('ohne Baugruppen und Netzwerk: Reihe wie in M6', () => {
     expect(createdKinds(buildEmptySnapshot())).toEqual(m6);
+  });
+});
+
+describe('createDefaultDefinitions mit Schaltschrank (M8)', () => {
+  it('Verdrahtungs- und Beschriftungsliste hinten angehängt, keine Kanalbelegung', () => {
+    expect(createdKinds(buildGoldenCabinetDocument())).toEqual([
+      ...m6,
+      'plcAssignmentList',
+      'plcAddressOverview',
+      'busNodeList',
+      'cabinetWiringList',
+      'cabinetLabelList',
+    ]);
   });
 });

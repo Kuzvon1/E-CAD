@@ -23,10 +23,15 @@ import type {
 } from '@ecad/core';
 import { applyReportTemplate } from './applyTemplate';
 import { buildBillOfMaterials } from './bom';
+import {
+  buildCabinetDuctList,
+  buildCabinetLabelList,
+  buildCabinetWiringList,
+} from './cabinetReports';
 import { buildCablePlan } from './cablePlan';
 import { getBuiltinReportTemplate } from './builtinTemplates';
 import { buildConnectionList } from './connectionList';
-import { extendBuildContext, withPlcAssignments } from './context';
+import { extendBuildContext, withCabinetModels, withPlcAssignments } from './context';
 import { buildDeviceList } from './deviceList';
 import { layoutCoverSheet, layoutTemplateTable } from './layout';
 import { buildProjectPageOrder, definitionPrefix, definitionTitle } from './pageOrder';
@@ -61,6 +66,17 @@ const structural: readonly EntityKind[] = [
   'page',
   'pageObject',
 ];
+/** M8: Verdrahtung und Aufbau hängen an Schaltplan, Schrank und Artikelmaßen (Einstellungen: immer). */
+const cabinetKinds: readonly EntityKind[] = [
+  ...structural,
+  'article',
+  'articleAssignment',
+  'cabinet',
+  'cabinetSurface',
+  'cabinetRail',
+  'cabinetDuct',
+  'cabinetPlacement',
+];
 export const ReportKindDependencies: ReportKindDependencyMap = {
   terminalPlan: structural,
   cablePlan: structural,
@@ -86,6 +102,9 @@ export const ReportKindDependencies: ReportKindDependencyMap = {
   plcAddressOverview: [...structural, 'plcStation', 'plcModule', 'plcChannel'],
   // Ohne Leitungen: nur Teilnehmer, Betriebsmittel und ihre Station.
   busNodeList: ['device', 'structureNode', 'busNetwork', 'busNode', 'plcStation', 'plcModule'],
+  cabinetWiringList: cabinetKinds,
+  cabinetLabelList: cabinetKinds,
+  cabinetDuctList: cabinetKinds,
 };
 
 // ---------------------------------------------------------------------------
@@ -184,6 +203,15 @@ export function buildDefinitionTable(
       break;
     case 'busNodeList':
       table = formatReportTable(buildBusNodeList(withPlcAssignments(build)), fmt);
+      break;
+    case 'cabinetWiringList':
+      table = formatReportTable(buildCabinetWiringList(withCabinetModels(build)), fmt);
+      break;
+    case 'cabinetLabelList':
+      table = formatReportTable(buildCabinetLabelList(withCabinetModels(build)), fmt);
+      break;
+    case 'cabinetDuctList':
+      table = formatReportTable(buildCabinetDuctList(withCabinetModels(build)), fmt);
       break;
     case 'billOfMaterials':
       table = formatReportTable(
@@ -335,8 +363,8 @@ export function buildReportPageSet(
   const inputs = new Map<EntityId, DefinitionInput>();
   const reused = new Set<EntityId>();
   const placeholderOrder = buildProjectPageOrder(state, new Map(), language);
-  // Belegung höchstens einmal je Seitensatz berechnen (verzögert).
-  const base = withPlcAssignments(ctx.build);
+  // Belegung, Aufbau und Verdrahtung höchstens einmal je Seitensatz berechnen (verzögert).
+  const base = withCabinetModels(withPlcAssignments(ctx.build));
   const buildCtx = (order: ArticleReportBuildContext['pageOrder']): ReportPageSetContext => ({
     ...ctx,
     build: extendBuildContext(base, { pageOrder: order }),
