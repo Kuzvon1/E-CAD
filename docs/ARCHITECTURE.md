@@ -1,6 +1,6 @@
 # Architektur
 
-Stand: M5 abgeschlossen, M6 geplant (Artikel, Stückliste, Berichtsseiten), 2026-12-21. Pläne: `docs/plans/M1.md` … `docs/plans/M6.md`. Entscheidungen im Detail: `docs/adr/`.
+Stand: M6 abgeschlossen, M7 geplant (SPS und Bus), 2026-12-22. Pläne: `docs/plans/M1.md` … `docs/plans/M7.md`. Entscheidungen im Detail: `docs/adr/`.
 
 ## Schichten
 ```
@@ -24,11 +24,12 @@ Regel: Abhängigkeiten zeigen nur nach unten/zum Kern. `core` kennt weder UI noc
 - Artikel (ab M6, Contracts `articles.ts`, `articleModel.ts`, ADR 0034/0035): Projektartikel `Article` (Kopie aus dem globalen Stamm, Schlüssel Hersteller + Bestellnummer) und Zuordnungen `ArticleAssignment` an Device, Leisteneintrag, Brücke, Klemmentyp oder Kabeltyp (Menge, Variante). Keine Artikelreferenz am Device selbst.
 - Stand M3 (Contracts `wiring.ts`, `wireModel.ts`, `connectivity.ts`, ADR 0018–0021): Seitenobjekte `wire` (zwei Anker `WireEnd` an Symbolanschluss/Knoten/Verbinder/frei, innere Knickpunkte, Routing-Modus, Attribute Nummer/Querschnitt/Farbe), `junction` (Knoten, Darstellung auto/Punkt/ohne), `potentialConnector` (verweist auf `PotentialDefinition`), `continuation` (Unterbrechungsstelle mit Bezeichnung); Entität `potential` (Name eindeutig, Art L/N/PE/…). Endpunkte der Leitungen werden aus den Ankern berechnet, nie gespeichert. `Net` (galvanisch) und Potenzial (inkl. Weitergabe über Schaltglieder) sind abgeleitet. Mitgelieferte Layer ab M3: zusätzlich `wires`, `wireLabels`, `connectors`. `ProjectSettings.wires` (Nummerierung, Vorgaben).
 - Stand M5 (Contracts `terminals.ts`, `cables.ts`, `connections.ts`, `terminalCableModel.ts`, ADR 0028–0031): Leiste (`TerminalStrip`, Art Klemmenleiste/Steckverbinder) = Zusatzdaten eines `Device` (`-X1`); Einträge `StripEntry` (Klemme mit Typ und Ebenen, Pin, Zubehör) in gespeicherter Reihenfolge; `TerminalType` als Projektdaten; `TerminalBridge` je Ebene (galvanisch). Klemmensymbole sind Darstellungen: `SymbolInstanceObject.stripAssignments` (Anschluss → Klemme/Ebene bzw. Pin, Slots aus rules `resolveStripSlots`). Kabel = Zusatzdaten eines `Device` (`-W1`) mit Adern `CableCore` (Bezeichnung, Farbe IEC 60757, Querschnitt, Rolle Leiter/PE/Schirm), `CableType` als Projektdaten, Zuordnung `WireObject.cableCoreId`, Darstellung `cableDefinition` (Seitenobjekt, Layer `cables`). Punkt-zu-Punkt-Verbindungen (`DerivedConnectionModel`) werden abgeleitet (ADR 0030).
-- `Plc`/`Module`/`Channel` (M7)
+- SPS und Bus (ab M7, Contracts `plc.ts`, `plcModel.ts`, ADR 0039–0043): `PlcStation` (Steuerung oder dezentrale Station) → `PlcModule` = Zusatzdaten eines `Device` (`-A2`) mit Rack/Steckplatz → `PlcChannel` (Signalart, Adresse als Byte/Bit, Symbolname, Anschlüsse). SPS-Symbole sind Darstellungen: `SymbolInstanceObject.channelAssignments` (Anschluss → Kanal). `BusNetwork`/`BusNode` = Netzwerk und Teilnehmer. Sensor/Aktor je Kanal wird abgeleitet.
 - Stand M4 (Contracts `crossReference.ts`, `crossReferenceModel.ts`, ADR 0025–0027): Strompfad = Spalte der Feldeinteilung der Rahmenvorlage (optional `zones.columnCount`), Pfadnummer `Seite.Pfad`, Referenz `/5.3` bzw. `=A2/5.3`. `CrossReferenceModel` (abgeleitet, nie gespeichert, inkrementell über `CrossReferenceEngine`): Haupt- ↔ Nebendarstellungen eines Betriebsmittels mit Kontaktpolen (NO/NC/CO, Haupt-/Hilfsstrom), Kontaktspiegel unter dem Hauptsymbol, Unterbrechungsstellen gleicher Bezeichnung, benachbarte Potenzialverbinder. Gespeichert werden nur `ProjectSettings.crossReferences` und der Layer `crossReferences` (Migration 5).
 - Alle Änderungen laufen über `Command`s, die Vorher/Nachher-`ChangeSet`s erzeugen; Undo = Inverse, Persistenz = dieselben ChangeSets (ADR 0009)
 
 ## Persistenz
+- Schema v8 (Migration 8, ADR 0044, geplant M7): Tabellen `plc_station`, `plc_module`, `plc_channel`, `bus_network`, `bus_node`; `channelAssignments` in `page_object.data`; `ProjectSettings.plc`.
 - Schema v7 (Migration 7, ADR 0038, geplant M6): Tabellen `article`, `article_assignment` (je Besitzerart eine Fremdschlüsselspalte, CHECK), `report_template`, `report_definition`; `ProjectSettings.articles`. Berichtsseiten werden nicht gespeichert, nur Definitionen.
 - Artikelstamm (ab M6, ADR 0034/0038): eigene SQLite-Datei `<userData>/articles.ecadparts` (`application_id` „ECAP“, eigene Migrationskette), nur Main, Transaktionen direkt auf der Datei.
 - Schema v6 (Migration 6, ADR 0031): Tabellen `terminal_type`, `terminal_strip`, `strip_entry`, `terminal_bridge`, `cable_type`, `cable`, `cable_core`; Spalte `page_object.cable_core_id`; `stripAssignments` in `page_object.data`; Layer `cables`; `ProjectSettings.terminals`/`.reports`. Berichte werden nicht gespeichert.
@@ -85,6 +86,12 @@ Regel: Abhängigkeiten zeigen nur nach unten/zum Kern. `core` kennt weder UI noc
 - Suchen/Ersetzen: core `searchProject`/`createReplaceCommand` (kein Regex, ersetzt nur freie Texte, ein ChangeSet).
 - Ebene-Schreibweise der Klemmen an einer Stelle (rules `formatStripEntryLevelName`, `ActiveStripLevelSuffixMode`), Mehrstockklemmen immer mit Suffix (Anwender 2026-12-21).
 
+## SPS und Bus (ab M7, ADR 0039–0044)
+- Fachlogik in `packages/core/src/plc` (rein): Adressen formatieren/lesen, Slots, Feldrollen, Vorlagen, `checkPlcPlacement`, `computePlcAssignments` (aus `ConnectivityModel`, nie gespeichert), Austauschmodell und Importplan.
+- Die Netzberechnung bleibt unverändert; Baugruppen sind wie Leisten und Kabel von Querverweisen ausgenommen.
+- Berichte `plcAssignmentList`, `plcAddressOverview`, `busNodeList` auf der Pipeline aus ADR 0032/0036.
+- Austausch: core `buildPlcExchange` → IPC `plc:export` → Main: Prüfung, io `writePlcCsv`/`writePlcAml` → Dialog. Rückweg `plc:import` → io-Leser → Vorschau `planPlcImport` im Renderer → `createPlcImportCommand` (ein Undo-Schritt).
+
 ## Datenfluss Artikel und Berichtsseiten (ab M6)
 ```
 Renderer: Artikelstamm-Fenster ─article-library:search/get-by-keys─► Main ─► db ArticleLibrarySession (articles.ecadparts)
@@ -98,7 +105,7 @@ Renderer: Artikelstamm-Fenster ─article-library:search/get-by-keys─► Main 
 - Netzliste, Querverweise, Regelprüfung: reine Funktionen auf einem Modellschnappschuss, in Worker ausführbar (Worker erst bei Bedarf, M12)
 - Inkrementell: Änderungsmenge → betroffene Seiten/Netze/Querverweise neu berechnen (Netze: Seiten-Cache + billige seitenübergreifende Zusammenführung, ADR 0019)
 
-## Pakete und Grenzen (Stand M5; M6 ändert keine Grenzen, io bleibt ohne Node-APIs, db bekommt den Artikelstamm)
+## Pakete und Grenzen (Stand M5; M6 und M7 ändern keine Grenzen, io bleibt ohne Node-APIs)
 | Paket | Name | Darf importieren | Darf NICHT | Inhalt M0 |
 |---|---|---|---|---|
 | `packages/core` | `@ecad/core` | nichts (nur eigene Dateien) | Node-APIs, Dateisystem, DB, Electron, React, andere `@ecad/*` | `src/contracts/` (Typen + Konstanten); Domänenlogik ab M1 |
@@ -161,6 +168,11 @@ Interne Pakete werden als TypeScript-Quelltext konsumiert (`exports` → `src/in
 | `articleModel.ts` (M6) | Integrationsliste (4 Entitäten, State-/Snapshot-Erweiterung, `ProjectSettings.articles`, Berichtsarten/Spalten/Zeilenart `sum`, Regelcodes, Menübefehle) |
 | `articleIpc.ts` (M6) | Kanäle `article-library:*`, `article:open-datasheet`, `report-template:import/export`, `settings:set-csv-dialect`, `AppSettingsExtensionM6`, `EcadRendererApiM6` |
 | `search.ts` (M6) | Suchen/Ersetzen: Bereiche, Treffer, `SearchProject`, `CreateReplaceCommand` |
+| `plc.ts` (M7) | Entitäten Station/Baugruppe/Kanal/Netzwerk/Teilnehmer, Adressen und Schreibweisen, `PlcSettings`, Slots, Vorprüfung beim Platzieren, `ComputePlcAssignments`, `PlcCommandFactories`, Navigatorbaum |
+| `plcExchange.ts` (M7) | `PlcExchangeModel` (ohne IDs), Importplan/-befehl, CSV-Spalten, AutomationML-Namen, Signaturen der io-Leser/-Schreiber |
+| `plcReports.ts` (M7) | Modelle Belegungsliste, Adressübersicht, Busteilnehmer |
+| `plcModel.ts` (M7) | Integrationsliste (5 Entitäten, State-/Snapshot-Erweiterung, `ProjectSettings.plc`, `channelAssignments`, Textquellen `plc.*`, Berichtsspalten, Regelcodes, Menübefehle) |
+| `plcIpc.ts` (M7) | Kanäle `plc:export`, `plc:import`, `EcadRendererApiM7` |
 | `circuitFixture.ts` (M3) | Format der Testschaltungen (`*.schematic.json`), `BuildCircuitDocument` (nur Tests/E2E) |
 | `documentIpc.ts` (M1) | Kanalgruppe `document:*`, `project:new-from-template`, `title-block:import/export`, Events `document:reset`/`document:flush-requested`/`editor:menu-command`, Send `editor:menu-state`, `DocumentIpcRequestValidators`/`DocumentIpcSendValidators`, `EcadRendererApi` |
 

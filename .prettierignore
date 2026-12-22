@@ -26,3 +26,6 @@ packages/core/test/fixtures/m5/
 
 # M6: handgeschriebene Fixtures (Stückliste, Betriebsmittelliste) werden byte-genau verglichen
 packages/core/test/fixtures/m6/
+
+# M7: handgeschriebene Fixtures (SPS-Belegung, Adressübersicht, Austauschmodell) werden byte-genau verglichen
+packages/core/test/fixtures/m7/

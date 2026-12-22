@@ -43,3 +43,9 @@ Eine überholte Entscheidung wird nicht gelöscht, sondern durch ein neues ADR m
 | [0036](0036-berichtsseiten-und-berichtsvorlagen.md) | Berichtsseiten im Seitenbaum (Definition gespeichert, Seiten berechnet) und Berichtsvorlagen | angenommen (Vorlagenformat vom Anwender zu bestätigen) |
 | [0037](0037-import-csv-und-xlsx.md) | Import CSV/XLSX mit eigenem Leser, Sicherheitsgrenzen | angenommen (keine Fremdabhängigkeit vom Anwender zu bestätigen) |
 | [0038](0038-persistenz-migration-7.md) | Persistenz Artikel/Berichtsdefinitionen (Migration 7) und Schema des Artikelstamms | angenommen (Dateiformat vom Anwender zu bestätigen) |
+| [0039](0039-sps-hardwaremodell.md) | SPS-Hardware: Station, Baugruppe = Betriebsmittel, Kanal; Zuordnung je Symbolanschluss | angenommen (Grundsatz vom Anwender zu bestätigen) |
+| [0040](0040-ea-adressen.md) | E/A-Adressen neutral gespeichert (Byte/Bit), Schreibweise einstellbar | angenommen (Byteadresse vom Anwender zu bestätigen) |
+| [0041](0041-kanalbelegung-ableiten.md) | Sensor/Aktor am Kanal aus den Netzen ableiten, Konsistenzprüfung | angenommen |
+| [0042](0042-sps-austausch-csv-automationml.md) | Austausch der SPS-Belegung: CSV und AutomationML mit eigener Rollenbibliothek | angenommen (Umfang vom Anwender zu bestätigen) |
+| [0043](0043-busteilnehmer.md) | Netzwerke und Busteilnehmer, Topologie als Liste | angenommen |
+| [0044](0044-persistenz-migration-8.md) | Persistenz SPS und Bus (Migration 8) | angenommen (Dateiformat vom Anwender zu bestätigen) |

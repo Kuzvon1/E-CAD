@@ -50,3 +50,8 @@ export * from './reportTemplates';
 export * from './articleModel';
 export * from './articleIpc';
 export * from './search';
+export * from './plc';
+export * from './plcExchange';
+export * from './plcReports';
+export * from './plcModel';
+export * from './plcIpc';

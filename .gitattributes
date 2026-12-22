@@ -5,3 +5,4 @@
 **/golden/**/*.csv -text
 *.ecadparts binary
 *.xlsx binary
+*.aml text eol=lf
