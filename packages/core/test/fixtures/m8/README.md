@@ -39,7 +39,7 @@ W53). Es bleiben 41: W1–W5, W26, W35, W36, W41, W49, W52, W55–W57 (14 an Pot
 Leitungen zwischen Anschlüssen (W6–W21, W31–W34, W40, W45, W47, W48, W50, W51, W54). Davon gehen W47 und W54
 nach außen → 25 gezeichnete Zeilen.
 Potenzialanschlüsse: 0V hat 7 (-A1:M, -A4:1-, -K1:A2, -K2:A2, -X3:5.2, -P1:X2, -P2:X2) → 6 Kettenzeilen;
-24V hat 2 (-A1:L+, -X3:1) → 1 Kettenzeile; L1, L2, L3, N, PE je 1 → 5 Einspeisungen. 25 + 7 + 5 + 2 = 39.
+24V hat 2 (-A1:L+, -X3:1) → 1 Kettenzeile; L1, L2, L3, N, PE je 1 → 5 Zeilen „nach Potenzial“. 25 + 7 + 5 + 2 = 39.
 Querschnitt/Farbe: Hauptstrom 2,5 BK (auch N), PE 2,5 GNYE, Steuerstrom 0,75 BU.
 
 ## Wege und Längen

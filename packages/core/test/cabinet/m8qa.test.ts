@@ -101,7 +101,7 @@ function uncovered(state: DocumentState, placements: readonly EntityId[]): Entit
   return placements.filter((p) => !named.has(p));
 }
 
-describe('many stacked parts (ADR 0048, at most 20 partners per part)', () => {
+describe('many stacked parts (ADR 0048, partner limit of 20)', () => {
   const stacked = (count: number) => {
     let placements: readonly EntityId[] = [];
     const state = stateWith((s) => {
@@ -117,17 +117,14 @@ describe('many stacked parts (ADR 0048, at most 20 partners per part)', () => {
     expect(uncovered(state, placements)).toEqual([]);
   });
 
-  /**
-   * FINDING (cabinet-layout, packages/core/src/cabinet/check.ts `take`): the pair is dropped if EITHER part
-   * already has 20 partners. In a stack of 22 the first 21 fill each other up, the 22nd gets no finding.
-   */
-  it.fails('22 parts on one spot: every part has a finding', () => {
+  /** Review M8 W1: a pair is dropped only when BOTH parts already have 20 partners. */
+  it('22 parts on one spot: every part has a finding', () => {
     const { state, placements } = stacked(22);
     expect(uncovered(state, placements)).toEqual([]);
   });
 
-  /** Same cause for the drag preview: the dropped part gets no red marker. */
-  it.fails('preview: a part dropped onto a stack of 21 is reported', () => {
+  /** The drag preview counts only the moved part. */
+  it('preview: a part dropped onto a stack of 21 is reported', () => {
     const { state } = stacked(21);
     const rail = ids.rails['TS2'] ?? '';
     const preview = checkCabinetPlacement(state, [deviceId('F1')], {
@@ -143,7 +140,8 @@ describe('many stacked parts (ADR 0048, at most 20 partners per part)', () => {
     const { state } = stacked(500);
     const overlaps = computeCabinetLayout(state).issues.filter((i) => i.code === 'overlap');
     expect(overlaps.length).toBeGreaterThan(0);
-    expect(overlaps.length).toBeLessThanOrEqual(500 * 10);
+    // At most 20 pairs per part that is still below the limit.
+    expect(overlaps.length).toBeLessThanOrEqual(500 * 20);
   });
 });
 

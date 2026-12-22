@@ -614,7 +614,8 @@
       "locationMismatch": "{{name}}: {{devices}} gehört nach dem Ort nicht in diesen Schrank.",
       "ductOverlap": "{{name}}: Die Kanäle {{devices}} überdecken sich.",
       "plcSlotOrder": "{{name}}: {{devices}} liegen nicht in Steckplatzreihenfolge.",
-      "ductOverfilled": "{{name}}: Kanal {{code}} ist überfüllt (Füllgrad / Grenzwert: {{numbers}} %)."
+      "ductOverfilled": "{{name}}: Kanal {{code}} ist überfüllt (Füllgrad / Grenzwert: {{numbers}} %).",
+      "ductUnknownDiameter": "{{name}}: Im Kanal {{code}} fehlen {{number}} Leitungen ohne Durchmesser im Füllgrad."
     }
   },
   "layers": {

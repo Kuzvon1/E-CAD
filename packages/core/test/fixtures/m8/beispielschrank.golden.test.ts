@@ -23,10 +23,10 @@ describe('Golden „Schaltschrank S1“', () => {
     }
   });
 
-  it('Verdrahtungsliste: 25 gezeichnet, 7 Kette, 5 Einspeisung, 2 nach außen', () => {
+  it('Verdrahtungsliste: 25 gezeichnet, 7 Kette, 5 nach Potenzial, 2 nach außen', () => {
     const count = (text: string): number => wiring.rows.filter((r) => r[9]?.includes(text)).length;
     expect(count('Reihenfolge vorgeschlagen')).toBe(7);
-    expect(count('Einspeisung')).toBe(5);
+    expect(count('nach Potenzial')).toBe(5);
     expect(count('Ziel nicht im Schrank')).toBe(2);
     expect(39 - 7 - 5 - 2).toBe(25);
     expect(count('über Tür')).toBe(3);

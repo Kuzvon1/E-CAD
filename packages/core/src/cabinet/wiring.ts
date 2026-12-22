@@ -66,11 +66,101 @@ interface Way {
   readonly crossesSurface: boolean;
 }
 
+/** One row "pin to potential" or one proposed link, before it becomes a wire. */
+interface PotentialRow {
+  readonly kind: 'potential' | 'potentialLink';
+  readonly from: End;
+  readonly to: End;
+  readonly attributes: Attributes;
+  readonly connectionIndices: number[];
+  readonly otherNumbers: string[];
+  readonly potentialId: EntityId;
+}
+
 interface CabinetWork {
   readonly wires: { readonly wire: CabinetWire; readonly from: End; readonly to: End }[];
   readonly occupancies: Map<EntityId, DuctOccupancy[]>;
   /** Potential anchors by potential. */
   readonly anchors: Map<EntityId, Anchor[]>;
+}
+
+/** The drawn connection of a pin to the potential, as it is. */
+function drawnRow({ end, potential, potentialId, connection }: Anchor): PotentialRow {
+  return {
+    kind: 'potential',
+    from: end,
+    to: potential,
+    attributes: connection,
+    connectionIndices: [connection.index],
+    otherNumbers: [],
+    potentialId,
+  };
+}
+
+/**
+ * Proposed wires of one potential (`anchors` in mounting order). Every drawn connection is listed in the
+ * connection indices of one of the rows, and no drawn wire number gets lost.
+ */
+function chainRows(
+  potentialId: EntityId,
+  anchors: readonly Anchor[],
+  groups: NodeGroups,
+): PotentialRow[] {
+  const { links, singles, merged } = buildPotentialChain(
+    anchors,
+    (a) => a.end.node,
+    groups,
+    (a) => a.connection.crossSection,
+  );
+  const rows: PotentialRow[] = singles.map(drawnRow);
+  /** The row a group belongs to: the one that leads to it, else the one that starts there. */
+  const rowOf = new Map<Anchor, PotentialRow>();
+  singles.forEach((single, i) => {
+    const row = rows[i];
+    if (row !== undefined) rowOf.set(single, row);
+  });
+  for (const [from, to] of links) {
+    // Attributes of the wire at the destination, else of the start; both have the same cross section.
+    const row: PotentialRow = {
+      kind: 'potentialLink',
+      from: from.end,
+      to: to.end,
+      attributes: {
+        number: to.connection.number || from.connection.number,
+        color: to.connection.color ?? from.connection.color,
+        crossSection: to.connection.crossSection,
+      },
+      connectionIndices: [from.connection.index, to.connection.index],
+      otherNumbers: [],
+      potentialId,
+    };
+    rows.push(row);
+    rowOf.set(to, row);
+    if (!rowOf.has(from)) rowOf.set(from, row);
+  }
+
+  const numbers = new Set(rows.map((row) => row.attributes.number));
+  for (const anchor of anchors) {
+    let row = rowOf.get(anchor);
+    // Not a representative: find the group it was merged into.
+    for (const [representative, others] of merged) {
+      if (row === undefined && others.includes(anchor)) row = rowOf.get(representative);
+    }
+    if (row === undefined) continue;
+    if (!row.connectionIndices.includes(anchor.connection.index)) {
+      row.connectionIndices.push(anchor.connection.index);
+    }
+  }
+  // A number counts as lost if no row shows it; representatives may be among the losers, too.
+  for (const anchor of anchors) {
+    const { number, index } = anchor.connection;
+    if (number === '' || numbers.has(number)) continue;
+    const row = rows.find((r) => r.connectionIndices.includes(index));
+    if (row === undefined) continue;
+    numbers.add(number);
+    row.otherNumbers.push(number);
+  }
+  return rows;
 }
 
 const UnplacedRank = Number.MAX_SAFE_INTEGER - 1;
@@ -314,6 +404,7 @@ export const computeCabinetWiring: ComputeCabinetWiring = (
     attributes: Attributes,
     connectionIndices: readonly number[],
     potentialId: EntityId | null,
+    otherNumbers: readonly string[] = [],
   ): void => {
     const cabinet = work.get(cabinetId);
     if (cabinet === undefined) return;
@@ -351,6 +442,7 @@ export const computeCabinetWiring: ComputeCabinetWiring = (
         connectionIndices,
         potentialId,
         number: attributes.number,
+        otherNumbers,
         color: attributes.color,
         crossSection: attributes.crossSection,
         lengthStatus: missing ? 'notPlaced' : way === null ? 'notApplicable' : 'estimated',
@@ -401,27 +493,25 @@ export const computeCabinetWiring: ComputeCabinetWiring = (
   // Potential chains, after all groups are known.
   const chain = settings.potentialWiring === 'chain';
   for (const [cabinetId, cabinet] of work) {
-    for (const anchors of cabinet.anchors.values()) {
+    for (const [potentialId, anchors] of cabinet.anchors) {
       anchors.sort((a, b) => compareEnds(a.end, b.end) || a.connection.index - b.connection.index);
-      const { links, singles } = buildPotentialChain(anchors, (a) => a.end.node, groups, chain);
-      for (const [from, to] of links) {
-        // Attributes of the wire at the destination, else of the start.
+      // Protective conductors are never looped from device to device (ADR 0049).
+      const type = state.potentials.get(potentialId)?.type;
+      const rows =
+        chain && type !== 'PE' && type !== 'PEN'
+          ? chainRows(potentialId, anchors, groups)
+          : anchors.map(drawnRow);
+      for (const row of rows) {
         add(
           cabinetId,
-          'potentialLink',
-          from.end,
-          to.end,
-          {
-            number: to.connection.number || from.connection.number,
-            color: to.connection.color ?? from.connection.color,
-            crossSection: to.connection.crossSection ?? from.connection.crossSection,
-          },
-          [from.connection.index, to.connection.index],
-          to.potentialId,
+          row.kind,
+          row.from,
+          row.to,
+          row.attributes,
+          row.connectionIndices,
+          row.potentialId,
+          row.otherNumbers,
         );
-      }
-      for (const { end, potential, potentialId, connection } of singles) {
-        add(cabinetId, 'potential', end, potential, connection, [connection.index], potentialId);
       }
     }
   }
@@ -449,7 +539,11 @@ export const computeCabinetWiring: ComputeCabinetWiring = (
           occupancies: cabinet.occupancies.get(duct.id) ?? [],
         }),
       );
-    cabinets.set(cabinetId, { wires: cabinet.wires.map((w) => w.wire), ducts });
+    const wires = cabinet.wires.map((w) => w.wire);
+    const unroutedWireCount = wires.filter(
+      (w) => w.lengthStatus === 'notPlaced' && (w.kind === 'wire' || w.kind === 'potentialLink'),
+    ).length;
+    cabinets.set(cabinetId, { wires, ducts, unroutedWireCount });
   }
 
   return { revision: layout.revision, cabinets };

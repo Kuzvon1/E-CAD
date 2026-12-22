@@ -38,15 +38,17 @@ function buildSize(
   depth: Coord | null,
   fallbackWidth: Coord,
   entries: CabinetDeviceSize['entries'],
-  widthMissing: boolean,
+  incomplete: ReadonlySet<CabinetSizeAxis>,
 ): CabinetDeviceSize {
   const missing: CabinetSizeAxis[] = [];
-  if (width === null || widthMissing) missing.push('width');
-  if (height === null) missing.push('height');
-  if (depth === null) missing.push('depth');
+  if (width === null || incomplete.has('width')) missing.push('width');
+  if (height === null || incomplete.has('height')) missing.push('height');
+  if (depth === null || incomplete.has('depth')) missing.push('depth');
+  const { fallbackHeight } = state.settings.cabinet;
   return {
     width: width ?? fallbackWidth,
-    height: height ?? state.settings.cabinet.fallbackHeight,
+    // A part without height may be higher than the known ones: assume at least the fallback.
+    height: missing.includes('height') ? Math.max(height ?? 0, fallbackHeight) : (height ?? 0),
     depth,
     missing,
     entries,
@@ -71,7 +73,8 @@ function stripSize(
   let total = 0;
   let height: Coord | null = null;
   let depth: Coord | null = null;
-  let anyMissing = false;
+  /** Axes that a width of any entry, or height or depth of a terminal, lacks. */
+  const incomplete = new Set<CabinetSizeAxis>();
   for (const entryId of state.getStripEntryIds(strip.id)) {
     const entry = state.stripEntries.get(entryId);
     if (entry === undefined) continue;
@@ -83,7 +86,12 @@ function stripSize(
       width = known(state.terminalTypes.get(entry.terminalTypeId)?.width);
     }
     const widthMissing = width === null;
-    anyMissing ||= widthMissing;
+    if (widthMissing) incomplete.add('width');
+    // End brackets and plates often have no height or depth in the master data; only terminals count.
+    if (entry.kind !== 'accessory') {
+      if (known(dimensions?.height) === null) incomplete.add('height');
+      if (known(dimensions?.depth) === null) incomplete.add('depth');
+    }
     const applied = width ?? entryFallbackWidth(state, entry);
     entries.push({ entryId, start: total, width: applied, widthMissing });
     total += applied;
@@ -98,7 +106,7 @@ function stripSize(
     depth,
     state.settings.cabinet.fallbackTerminalWidth,
     entries,
-    anyMissing,
+    incomplete,
   );
 }
 
@@ -137,7 +145,7 @@ export function resolveCabinetDeviceSizes(
         known(dimensions?.depth),
         state.settings.cabinet.fallbackWidth,
         [],
-        false,
+        new Set(),
       ),
     );
   }

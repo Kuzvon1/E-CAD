@@ -2,7 +2,14 @@ import type { ChangeSet } from '../contracts/changes';
 import type { Command, DocumentState } from '../contracts/commands';
 import type { EntityId, PageFormatId, PageOrientation } from '../contracts/document';
 import { BuiltinIds, PageFormats } from '../contracts/document';
-import { CabinetScalePresets, CabinetLimits, type CabinetSurface } from '../contracts/cabinet';
+import {
+  CabinetDimensionSets,
+  CabinetScalePresets,
+  CabinetLimits,
+  type CabinetSurface,
+} from '../contracts/cabinet';
+import { layoutCabinetView } from '../cabinet/viewLayout';
+import { approximateTextMetrics } from '../text/metrics';
 import type { EcadError, EcadResult } from '../contracts/errors';
 import type { Box, Point } from '../contracts/geometry';
 import { validateChangeSet } from '../model/changeValidation';
@@ -115,8 +122,8 @@ export function removeRail(b: ChangeBuilder, railId: EntityId): void {
 
 // --- Aufbauplan ----------------------------------------------------------------------------------
 
-/** Margin around each view on the sheet (dimension chains, heading), 1/100 mm. */
-export const ViewMargin = 2_500;
+/** Free space between two views and between a view and the drawing area, 1/100 mm. */
+export const ViewGap = 300;
 /** Sheet margin if the page has no usable title block template. */
 const PlainMargin = 1_000;
 
@@ -152,36 +159,58 @@ export function drawingArea(
   };
 }
 
-function fits(surfaces: readonly CabinetSurface[], scale: number, area: Box): boolean {
-  let width = 0;
-  for (const s of surfaces) {
-    width += Math.round(s.width / scale) + 2 * ViewMargin;
-    if (Math.round(s.height / scale) + 2 * ViewMargin > area.maxY - area.minY) return false;
-  }
-  return width <= area.maxX - area.minX;
+/**
+ * Sheet bounds of each surface view relative to its surface corner: the drawing itself, with all dimension
+ * chains and the heading.
+ */
+function viewExtents(state: DocumentState, surfaces: readonly CabinetSurface[], scale: number) {
+  return surfaces.map(
+    (s) =>
+      layoutCabinetView(
+        state,
+        { surfaceId: s.id, position: { x: 0, y: 0 }, scale, dimensions: CabinetDimensionSets },
+        { metrics: approximateTextMetrics, language: 'de' },
+      ).bounds,
+  );
+}
+
+function fits(extents: readonly Box[], area: Box): boolean {
+  const width = extents.reduce((sum, b) => sum + b.maxX - b.minX + ViewGap, ViewGap);
+  const height =
+    Math.max(...extents.map((b) => b.maxY)) - Math.min(...extents.map((b) => b.minY)) + 2 * ViewGap;
+  return width <= area.maxX - area.minX && height <= area.maxY - area.minY;
 }
 
 /**
  * Smallest preset denominator that fits all surfaces side by side; beyond the presets every integer up to
  * `CabinetLimits.maxScale` (which is also the fallback if nothing fits).
  */
-export function autoScale(surfaces: readonly CabinetSurface[], area: Box): number {
+export function autoScale(
+  state: DocumentState,
+  surfaces: readonly CabinetSurface[],
+  area: Box,
+): number {
   const last = CabinetScalePresets[CabinetScalePresets.length - 1] ?? 1;
   const candidates: number[] = [...CabinetScalePresets];
   for (let n = last + 1; n <= CabinetLimits.maxScale; n++) candidates.push(n);
-  return candidates.find((n) => fits(surfaces, n, area)) ?? CabinetLimits.maxScale;
+  return (
+    candidates.find((n) => fits(viewExtents(state, surfaces, n), area)) ?? CabinetLimits.maxScale
+  );
 }
 
-/** Top left corners of the views, side by side from the left of the drawing area. */
+/** Top left corners of the surfaces: views side by side from the left, surfaces level with each other. */
 export function viewPositions(
+  state: DocumentState,
   surfaces: readonly CabinetSurface[],
   scale: number,
   area: Box,
 ): Point[] {
-  let x = area.minX;
-  return surfaces.map((s) => {
-    const position = { x: x + ViewMargin, y: area.minY + ViewMargin };
-    x += Math.round(s.width / scale) + 2 * ViewMargin;
+  const extents = viewExtents(state, surfaces, scale);
+  const top = Math.min(...extents.map((b) => b.minY));
+  let x = area.minX + ViewGap;
+  return extents.map((b) => {
+    const position = { x: x - b.minX, y: area.minY + ViewGap - top };
+    x += b.maxX - b.minX + ViewGap;
     return position;
   });
 }

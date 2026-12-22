@@ -40,6 +40,8 @@ export interface CabinetWiringRow {
   readonly from: string;
   readonly to: string;
   readonly number: string;
+  /** Weitere gezeichnete Nummern, die diese Zeile ersetzt (Potenzialkette). */
+  readonly otherNumbers: readonly string[];
   readonly crossSection: CrossSection | null;
   readonly color: WireColor | null;
   /** Geschätzt, `null` = keine Angabe. */

@@ -792,6 +792,13 @@ function wiringRemark(row: CabinetWiringRow & { readonly surface?: string }, lan
   }
   if (row.kind === 'external') parts.push(reportText(language, 'remarks.cabinetExternal'));
   if (row.kind === 'potential') parts.push(reportText(language, 'remarks.cabinetFeed'));
+  if (row.otherNumbers.length > 0) {
+    parts.push(
+      reportText(language, 'remarks.cabinetOtherNumbers', {
+        numbers: row.otherNumbers.join(', '),
+      }),
+    );
+  }
   if (row.crossesSurface) {
     parts.push(
       reportText(language, 'remarks.cabinetCrossesSurface', { surface: row.surface ?? '' }),
@@ -809,7 +816,14 @@ function formatCabinetWiringList(
     cabinetGroup(
       'cabinetWiringList',
       c,
-      reportText(language, 'groups.cabinet', { name: c.name }),
+      // The wiring list does not say where a potential chain is fed; the heading does (ADR 0049).
+      reportText(
+        language,
+        c.rows.some((r) => r.kind === 'potentialLink')
+          ? 'groups.cabinetWiringChains'
+          : 'groups.cabinet',
+        { name: c.name },
+      ),
       (r, position): ReportRow => {
         const cells = [
           c.name,

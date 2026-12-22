@@ -16,3 +16,7 @@ Gefordert sind Kollision, Platz und Mindestabstände je Gerät. Verbindliche Abs
 ## Folgen
 - Ein Abstand am Artikel (einmal je Gerätetyp) fehlt. Er würde das Format des Artikelstamms ändern und ist als additive Ergänzung vorgesehen. Bis dahin lassen sich mehrere Bauteile gemeinsam einstellen.
 - Wärme wird nicht bewertet, weil dem Artikel die Verlustleistung fehlt.
+
+## Nachtrag 2026-12-22 (Review M8 W1)
+- Die Grenze von 20 Partnern verwirft ein Paar nur, wenn **beide** Teile sie erreicht haben. Jedes betroffene Teil behält so mindestens einen Befund; ein einzelnes Teil kann dadurch mehr als 20 Befunde tragen, die Liste bleibt linear (höchstens 20 × Zahl der Teile).
+- In der Vorschau zählt nur das bewegte Teil.

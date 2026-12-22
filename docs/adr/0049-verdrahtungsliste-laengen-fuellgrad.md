@@ -32,3 +32,13 @@ Lesarten, die bei der Umsetzung festgelegt wurden:
 - Kabeladern sind keine Zeile, zählen aber für die Gruppenbildung.
 - `lengthStatus = notPlaced` gilt bei jeder Zeilenart, sobald ein Ende im Schrank nicht platziert ist.
 - Wegsuche: Sind zwei Wege gleich lang und führen durch dieselbe Folge von Kanälen, gewinnt der, der die Kanäle an den kleineren Positionen wechselt. Vorher entschied hier der Zufall der Suchreihenfolge; Länge und Kanäle sind davon nicht betroffen, die Lage im Kanal (Füllgrad) schon.
+
+## Nachtrag 2026-12-22 (Review M8 W4–W7, N5–N7)
+Die folgenden Punkte gehen dem Abschnitt „Entscheidung“ und dem Nachtrag oben vor.
+- **Schutzleiter (W5):** Potenziale der Art `PE` und `PEN` werden nie verkettet. Jede gezeichnete Verbindung bleibt eine Zeile „nach PE“. Ein Stern zur PE-Klemme wäre additiv. Gezeichnete PE-Leitungen zwischen Anschlüssen bleiben unverändert.
+- **Querschnitt (W6):** Verkettet werden nur Anschlüsse mit gleichem Querschnitt, je Querschnitt eine Teilkette; „unbekannt“ ist eine eigene. Eine schon verbundene Gruppe zählt mit ihrem größten Querschnitt. Gibt es mehrere Teilketten, bekommt jede an ihrem ersten Anschluss eine Zeile zum Potenzial.
+- **Nummern (W7):** `asDrawn` gibt jede gezeichnete Verbindung aus. Bei `chain` steht jede Verbindung zum Potenzial in den `connectionIndices` mindestens einer Zeile; Nummern, die keine Zeile als eigene zeigt, stehen in `otherNumbers`, in der Bemerkung („auch Nummer …“) und in der Beschriftungsliste (ein Ende).
+- **Füllgrad (W4):** Leitungen ohne Durchmesser fehlen in der Summe; die Regel meldet das als Hinweis. Das Modell nennt je Schrank die Leitungen ohne Weg (`unroutedWireCount`).
+- **Bemerkung (N5):** Zeilen zum Potenzial heißen „nach Potenzial“, nicht „Einspeisung“.
+- **Grenze (N6):** „Je Anschluss höchstens zwei Leitungen“ gilt nur für die Kettenglieder. Der Vertreter einer Gruppe kann zusätzlich gezeichnete Leitungen haben, dann liegen drei oder mehr an ihm.
+- **Grenze (N7):** Wo eine Potenzialkette eingespeist wird, legt die Liste nicht fest. Ab zwei Gruppen eines Querschnitts gibt es keine Zeile zum Potenzial; kommt das Potenzial aus einem anderen Schrank, fehlt diese Leitung in Verdrahtungs- und Beschriftungsliste. Der Gruppenkopf der Verdrahtungsliste weist darauf hin.

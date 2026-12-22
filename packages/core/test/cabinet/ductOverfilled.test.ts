@@ -59,6 +59,38 @@ describe('cabinet.ductOverfilled', () => {
     expect(found.map((m) => m.targets[0])).toEqual([ductTarget('KK4')]);
   });
 
+  it('review M8 W4: wires without diameter give an info hint', () => {
+    // No wire has a cross section: nothing counts, KK3 shows 0 % with 17 wires.
+    const state = stateWith(({ pageObjects }) => ({
+      pageObjects: pageObjects.map((o) =>
+        o.kind === 'wire' ? { ...o, attributes: { ...o.attributes, crossSection: null } } : o,
+      ),
+    }));
+    const found = messages(state);
+    expect(
+      found.map((m) => [m.severity, m.messageKey, m.params['code'], m.params['number']]),
+    ).toEqual([
+      ['info', 'ruleCheck.cabinet.ductUnknownDiameter', 'KK1', '5'],
+      ['info', 'ruleCheck.cabinet.ductUnknownDiameter', 'KK2', '1'],
+      ['info', 'ruleCheck.cabinet.ductUnknownDiameter', 'KK3', '17'],
+      ['info', 'ruleCheck.cabinet.ductUnknownDiameter', 'KK4', '15'],
+    ]);
+  });
+
+  it('review M8 W4: the model counts wires without a way', () => {
+    const state = stateWith(({ cabinetPlacements }) => ({
+      cabinetPlacements: cabinetPlacements.filter((p) => p.id !== ids.placements['K2']),
+    }));
+    const wiring = computeCabinetWiring(
+      state,
+      computeConnections(state, computeConnectivity(state)),
+      computeCabinetLayout(state),
+    );
+    const cabinet = wiring.cabinets.get(ids.cabinet);
+    // -K1:24 → -K2:A1 and the 0V link to -K2:A2.
+    expect(cabinet?.unroutedWireCount).toBe(2);
+  });
+
   it('no ducts: no finding', () => {
     expect(messages(stateWith(() => ({ ...limit(1)(golden.snapshot), cabinetDucts: [] })))).toEqual(
       [],

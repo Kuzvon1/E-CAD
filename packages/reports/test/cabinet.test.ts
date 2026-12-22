@@ -289,3 +289,52 @@ describe('ReportKindDependencies', () => {
     expect(graphics(next, 3)).not.toBe(graphics(pageSetOf(base), 3));
   });
 });
+
+describe('Potenziale (Review M8 N5, N7, W7)', () => {
+  /** The seven wires drawn to 0V numbered N1 … N7. */
+  const numbered = (): DocumentSnapshot => {
+    const { connections } = contextOf();
+    const state = stateOf(buildGoldenCabinetDocument());
+    const zero = [...state.potentials.values()].find((p) => p.name === '0V')?.id;
+    const numbers = new Map(
+      connections.connections
+        .filter((c) => c.to.type === 'potential' && c.to.potentialId === zero)
+        .flatMap((c, i) => c.wireIds.map((id) => [id, `N${String(i + 1)}`] as const)),
+    );
+    return withObjects((o) => {
+      const number = numbers.get(o.id);
+      return o.kind === 'wire' && number !== undefined
+        ? { ...o, attributes: { ...o.attributes, number, numberSource: 'manual' } }
+        : o;
+    });
+  };
+  const All = ['N1', 'N2', 'N3', 'N4', 'N5', 'N6', 'N7'];
+
+  it('W7: every drawn number is named in the wiring list and has a label', () => {
+    const snapshot = numbered();
+    const rows = reportTableToCsv(wiringTable(snapshot)).rows;
+    const named = rows.flatMap((r) => [
+      ...(r[4] ? [r[4]] : []),
+      ...[...(r[9] ?? '').matchAll(/auch Nummer (N\d)/g)].map((m) => m[1] ?? ''),
+    ]);
+    expect([...new Set(named)].sort()).toEqual(All);
+    const labels = reportTableToCsv(labelTable(snapshot)).rows.filter((r) => r[2] === 'Leitung');
+    expect(labels.map((r) => r[3])).toEqual(All);
+  });
+
+  it('N5, N7: „nach Potenzial“; the heading mentions the open feed only for chains', () => {
+    expect(wiringTable().groups[0]?.title).toBe(
+      'Schaltschrank S1 – Einspeisung der Potenzialketten nicht festgelegt',
+    );
+    const snapshot = buildGoldenCabinetDocument();
+    const { settings } = snapshot;
+    const asDrawn = wiringTable({
+      ...snapshot,
+      settings: { ...settings, cabinet: { ...settings.cabinet, potentialWiring: 'asDrawn' } },
+    });
+    expect(asDrawn.groups[0]?.title).toBe('Schaltschrank S1');
+    const remarks = reportTableToCsv(asDrawn).rows.map((r) => r[9]);
+    expect(remarks.filter((r) => r === 'nach Potenzial')).not.toHaveLength(0);
+    expect(remarks.join()).not.toContain('Einspeisung');
+  });
+});

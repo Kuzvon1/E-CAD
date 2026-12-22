@@ -48,7 +48,10 @@ import { findCabinetOfDevice } from './membership';
  * - all other codes: none
  */
 
-/** ADR 0048: at most this many partners per part and code. */
+/**
+ * ADR 0048: a pair is dropped only when BOTH parts already have this many partners for the code, so every
+ * part concerned keeps at least one finding and the list stays linear in the number of parts.
+ */
 export const MaxPartnersPerPart = 20;
 
 const cmp = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
@@ -150,7 +153,13 @@ function sitsOn(item: Part, other: Part): boolean {
   return item.item !== null && other.ref.type === 'rail' && item.item.railId === other.ref.id;
 }
 
-function checkPairs(ctx: Context, surfaceId: EntityId, parts: readonly Part[]): void {
+/** `limited`: parts whose partner count bounds a pair; `null` = all parts (the preview passes the moved ones). */
+function checkPairs(
+  ctx: Context,
+  surfaceId: EntityId,
+  parts: readonly Part[],
+  limited: ReadonlySet<string> | null,
+): void {
   const sorted = [...parts].sort(
     (a, b) =>
       a.box.minX - b.box.minX || a.box.minY - b.box.minY || cmp(partKey(a.ref), partKey(b.ref)),
@@ -160,15 +169,15 @@ function checkPairs(ctx: Context, surfaceId: EntityId, parts: readonly Part[]): 
     0,
   );
   const partners = new Map<string, number>();
-  /** Counts the pair for both parts; `false` if one of them already has the maximum. */
+  /** Counts the pair for both parts; `false` if all parts that bound it already have the maximum. */
   const take = (code: CabinetIssueCode, a: Part, b: Part): boolean => {
-    const keyA = `${code}|${partKey(a.ref)}`;
-    const keyB = `${code}|${partKey(b.ref)}`;
-    const countA = partners.get(keyA) ?? 0;
-    const countB = partners.get(keyB) ?? 0;
-    if (countA >= MaxPartnersPerPart || countB >= MaxPartnersPerPart) return false;
-    partners.set(keyA, countA + 1);
-    partners.set(keyB, countB + 1);
+    const keys = [a, b]
+      .map((part) => partKey(part.ref))
+      .filter((key) => limited === null || limited.has(key))
+      .map((key) => `${code}|${key}`);
+    // A pair without a bounding part does not concern the preview.
+    if (keys.every((key) => (partners.get(key) ?? 0) >= MaxPartnersPerPart)) return false;
+    for (const key of keys) partners.set(key, (partners.get(key) ?? 0) + 1);
     return true;
   };
 
@@ -268,14 +277,14 @@ function checkSingleParts(ctx: Context, geometry: SurfaceGeometry, parts: readon
 
     const available = surface.availableDepth;
     const depth = item.size.depth;
-    if (available !== null && depth === null) {
-      addIssue(ctx, 'depthExceeded', 'info', surface.id, [part.ref], deviceIds, null, {
-        available,
-      });
-    } else if (available !== null && depth !== null && depth > available + ctx.tolerance) {
+    if (available !== null && depth !== null && depth > available + ctx.tolerance) {
       addIssue(ctx, 'depthExceeded', 'warning', surface.id, [part.ref], deviceIds, null, {
         available,
         actual: depth,
+      });
+    } else if (available !== null && item.size.missing.includes('depth')) {
+      addIssue(ctx, 'depthExceeded', 'info', surface.id, [part.ref], deviceIds, null, {
+        available,
       });
     }
 
@@ -381,13 +390,15 @@ function sortIssues(state: DocumentState, issues: CabinetIssue[]): void {
 }
 
 /**
- * Layout and findings of some cabinets for a set of placements. `placementOfDevice` answers for the same set.
+ * Layout and findings of some cabinets for a set of placements. `isPlaced` answers for the same set.
+ * `limited` restricts the partner limit to these parts (preview), see `checkPairs`.
  */
 function layoutFor(
   state: DocumentState,
   cabinetIds: readonly EntityId[],
   placements: Iterable<CabinetPlacement>,
   isPlaced: (deviceId: EntityId) => boolean,
+  limited: ReadonlySet<string> | null = null,
 ): CabinetLayoutModel {
   const geometry = buildCabinetGeometry(state, cabinetIds, placements);
   const unplaced = unplacedDevices(state, cabinetIds, isPlaced);
@@ -402,7 +413,7 @@ function layoutFor(
     for (const surface of cabinet.surfaces) {
       const parts = surfaceParts(state, surface);
       checkSingleParts(ctx, surface, parts);
-      checkPairs(ctx, surface.surface.id, parts);
+      checkPairs(ctx, surface.surface.id, parts, limited);
     }
     checkSlotOrder(ctx, cabinet);
     for (const deviceId of unplaced.get(cabinet.cabinetId) ?? []) {
@@ -550,6 +561,7 @@ export const checkCabinetPlacement: CheckCabinetPlacement = (state, deviceIds, t
     [cabinetId],
     placements,
     (id) => moved.has(id) || state.getPlacementByDevice(id) !== undefined,
+    new Set(planned.map((p) => partKey({ type: 'placement', id: p.id }))),
   );
   return {
     items: model.items.filter((i) => moved.has(i.deviceId)),

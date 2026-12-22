@@ -16,7 +16,9 @@ import {
   deleteSurface,
   duplicateObjects,
   duplicatePage,
+  approximateTextMetrics,
   findClipboardDroppedViews,
+  layoutCabinetView,
   moveParts,
   pasteObjects,
   placeCabinetView,
@@ -29,6 +31,7 @@ import {
   updateRail,
   updateSurface,
 } from '../src/index';
+import { drawingArea } from '../src/commands/cabinetSupport';
 import type { CabinetTreeNode, CabinetViewObject, DocumentState } from '../src/index';
 import { formatDeviceDesignation } from '../src/index';
 import {
@@ -254,8 +257,8 @@ describe('Aufbauplan (Abnahme 3)', () => {
     expect(page.kind).toBe('cabinetLayout');
     expect(page.locationNodeId).toBe(s.cabinets.get(ids.cabinet)?.locationNodeId);
     const [a, b] = created.sort((x, y) => x.position.x - y.position.x);
-    // 2 x 25 mm Rand zwischen den Ansichten
-    expect(def(b).position.x - def(a).position.x).toBe(10_000 + 5_000);
+    // Die zweite Ansicht beginnt rechts von der ersten samt Maßketten.
+    expect(def(b).position.x - def(a).position.x).toBeGreaterThan(10_000);
     expectLoadable(s);
   });
 
@@ -266,9 +269,48 @@ describe('Aufbauplan (Abnahme 3)', () => {
     s = run(editor, layout([ids.surfaces.door]));
     const view = def(newViews(s, before)[0]);
     expect(view.scale).toBeGreaterThanOrEqual(10);
-    expect(view.position.x + 200_000 / view.scale + 2_500).toBeLessThanOrEqual(42_000);
-    // über dem Schriftfeld
-    expect(view.position.y + 180_000 / view.scale + 2_500).toBeLessThanOrEqual(29_700 - 5_600);
+    expectOnSheet(s, [view]);
+  });
+
+  /** Review M8 N8: every dimension chain stays inside the drawing area, views do not overlap. */
+  const expectOnSheet = (s: DocumentState, created: readonly CabinetViewObject[]) => {
+    const area = drawingArea(s, 'A3', 'landscape', s.settings.defaultTemplateId);
+    const boxes = created
+      .map(
+        (v) => layoutCabinetView(s, v, { metrics: approximateTextMetrics, language: 'de' }).bounds,
+      )
+      .sort((a, b) => a.minX - b.minX);
+    for (const [i, box] of boxes.entries()) {
+      expect(box.minX).toBeGreaterThanOrEqual(area.minX);
+      expect(box.minY).toBeGreaterThanOrEqual(area.minY);
+      expect(box.maxX).toBeLessThanOrEqual(area.maxX);
+      expect(box.maxY).toBeLessThanOrEqual(area.maxY);
+      expect(box.minX).toBeGreaterThanOrEqual(boxes[i - 1]?.maxX ?? area.minX);
+    }
+  };
+
+  it.each([
+    ['drei verschiedene senkrechte Schienen', 70_000, 'vertical'],
+    ['850 mm hohe Platte mit drei Schienenlängen', 85_000, 'horizontal'],
+  ] as const)('alle Maßketten auf dem Blatt: %s', (_, height, orientation) => {
+    const editor = cabinetEditor();
+    let s = run(editor, updateSurface(ids.surfaces.plate, { height }));
+    for (const [i, name] of ['TS1', 'TS2', 'TS3'].entries()) {
+      s = run(
+        editor,
+        updateRail(def(ids.rails[name]), {
+          orientation,
+          position:
+            orientation === 'vertical'
+              ? { x: 8_000 + i * 12_000, y: 4_000 + i * 3_000 }
+              : { x: 6_000 + i * 2_000, y: 20_000 + i * 20_000 },
+          length: 20_000 + i * 5_000,
+        }),
+      );
+    }
+    const before = s;
+    s = run(editor, layout([ids.surfaces.plate, ids.surfaces.door]));
+    expectOnSheet(s, newViews(s, before));
   });
 
   it('ohne Fläche wird abgelehnt; Ansicht einfügen und ändern', () => {
