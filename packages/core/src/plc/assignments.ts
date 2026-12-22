@@ -92,7 +92,7 @@ function addressConflicts(
   channels.forEach(({ channel, module }, rank) => {
     if (channel.address === null) return;
     const { area } = PlcSignalTypeInfo[channel.signalType];
-    const key = `${plcAddressSpace(state, module.id)}|${area}`;
+    const key = `${plcAddressSpace(state, module)}|${area}`;
     let space = spaces.get(key);
     if (space === undefined) spaces.set(key, (space = { area, items: [] }));
     const { start, end } = plcAddressBits(channel.signalType, channel.address);

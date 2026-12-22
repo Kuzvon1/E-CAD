@@ -13,18 +13,24 @@ import { resolvePlcSlots } from './slots';
 
 /** Vorprüfung beim Platzieren und Zuordnen eines Kanalsymbols (ADR 0039): Dialog und Befehl gemeinsam. */
 
+/** Adressraum über die Baugruppen-ID (Kanäle verweisen immer auf eine vorhandene Baugruppe). */
+function spaceOf(state: DocumentState, moduleId: EntityId): EntityId {
+  const module = state.plcModules.get(moduleId);
+  return module === undefined ? moduleId : plcAddressSpace(state, module);
+}
+
 function hasAddressConflict(state: DocumentState, channel: PlcChannel): boolean {
   const address = channel.address;
   if (address === null) return false;
   const area = PlcSignalTypeInfo[channel.signalType].area;
-  const space = plcAddressSpace(state, channel.moduleId);
+  const space = spaceOf(state, channel.moduleId);
   const own = plcAddressBits(channel.signalType, address);
   for (const other of state.plcChannels.values()) {
     if (other.id === channel.id || other.address === null) continue;
     if (PlcSignalTypeInfo[other.signalType].area !== area) continue;
     const bits = plcAddressBits(other.signalType, other.address);
     if (own.start >= bits.end || bits.start >= own.end) continue;
-    if (plcAddressSpace(state, other.moduleId) === space) return true;
+    if (spaceOf(state, other.moduleId) === space) return true;
   }
   return false;
 }
