@@ -2,7 +2,7 @@ import { PlcImportModes, type PlcImportProblem } from '@ecad/core/contracts';
 import { PlcImportProblemCodes } from '@ecad/io';
 import { describe, expect, it } from 'vitest';
 import { createI18n } from '../../../shared/i18n';
-import { importSections, problemText, type Translate } from './plcExchangeView';
+import { importRows, importSections, problemText, type Translate } from './plcExchangeView';
 
 const translator = (language: 'de' | 'en'): Translate => {
   const i18n = createI18n(language);
@@ -66,6 +66,33 @@ describe('Texte des Imports', () => {
   ];
   it.each(cases)('setzt Fundstelle und Werte ein: %j', (problem, text) => {
     expect(problemText(de, problem)).toBe(text);
+  });
+
+  it('fasst Kanäle derselben Baugruppe zusammen, Änderungen bleiben einzeln', () => {
+    const channel = (label: string, reason: string | null = null) => ({
+      action: 'add' as const,
+      entity: 'channel' as const,
+      label,
+      changes: [],
+      reason,
+    });
+    const changed = {
+      ...channel('=A1-A2:3'),
+      changes: [{ field: 'tagName', before: '', after: 'x' }],
+    };
+    const rows = importRows([
+      channel('=A1-A2:0'),
+      channel('=A1-A2:1'),
+      channel('=A1-A2:2', 'channelInUse'),
+      changed,
+      channel('=A1-A3:0'),
+    ]);
+    expect(rows.map((r) => [r.item.label, r.channels])).toEqual([
+      ['=A1-A2', ['0', '1']],
+      ['=A1-A2', ['2']],
+      ['=A1-A2:3', null],
+      ['=A1-A3', ['0']],
+    ]);
   });
 
   it('gliedert die Vorschau; Konflikte zählen zu „übersprungen“', () => {

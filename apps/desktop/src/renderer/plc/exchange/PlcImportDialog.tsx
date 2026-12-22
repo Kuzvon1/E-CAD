@@ -14,7 +14,13 @@ import {
 } from '@ecad/core/contracts';
 import { Modal } from '../../ui/Modal';
 import { plcExchangeBackend, type PlcExchangeBackend } from './plcExchangeBackend';
-import { importSections, problemText, type Translate } from './plcExchangeView';
+import {
+  importRows,
+  importSections,
+  problemText,
+  type PlcImportRow,
+  type Translate,
+} from './plcExchangeView';
 import './exchange.css';
 
 export interface PlcImportDialogProps {
@@ -105,12 +111,22 @@ export function PlcImportDialog(props: PlcImportDialogProps) {
       <p className="hint">{t('plc.import.more', { count: count - PlcImportListLimit })}</p>
     );
 
-  const element = (item: PlcImportItem) => (
-    <>
-      <span className="plc-exchange-entity">{t(`plc.import.entities.${item.entity}`)}</span>{' '}
-      {item.label}
-    </>
-  );
+  const element = ({ item, channels }: PlcImportRow) =>
+    channels === null ? (
+      <>
+        <span className="plc-exchange-entity">{t(`plc.import.entities.${item.entity}`)}</span>{' '}
+        {item.label}
+      </>
+    ) : (
+      <>
+        <span className="plc-exchange-entity">
+          {channels.length === 1
+            ? t('plc.import.channelOf')
+            : t('plc.import.channelsOf', { total: channels.length })}
+        </span>{' '}
+        {item.label}: {channels.join(', ')}
+      </>
+    );
 
   const changes = (item: PlcImportItem) =>
     item.changes.map((change) => (
@@ -124,34 +140,38 @@ export function PlcImportDialog(props: PlcImportDialogProps) {
   const section = (
     name: 'added' | 'updated' | 'skipped' | 'missing',
     items: readonly PlcImportItem[],
-  ) =>
-    items.length === 0 ? null : (
+  ) => {
+    if (items.length === 0) return null;
+    const rows = importRows(items);
+    return (
       <section data-testid={`plc-import-${name}`} data-count={items.length}>
         <h3>{t(`plc.import.sections.${name}`, { total: items.length })}</h3>
         {name === 'missing' ? <p className="hint">{t('plc.import.missingHint')}</p> : null}
         <ul className="plc-exchange-list">
-          {items.slice(0, PlcImportListLimit).map((item, index) => (
-            <li key={index} data-testid="plc-import-item">
-              {element(item)}
-              {item.reason === null ? null : (
+          {rows.slice(0, PlcImportListLimit).map((row) => (
+            <li key={`${row.item.entity}:${row.item.label}:${row.channels?.[0] ?? ''}`}>
+              {element(row)}
+              {row.item.reason === null ? null : (
                 <div className="plc-exchange-reason">
-                  {t(`plc.import.reasons.${item.reason}`, item.reason)}
+                  {t(`plc.import.reasons.${row.item.reason}`, row.item.reason)}
                 </div>
               )}
-              {changes(item)}
+              {changes(row.item)}
             </li>
           ))}
         </ul>
-        {more(items.length)}
+        {more(rows.length)}
       </section>
     );
+  };
 
   return (
     <Modal
       title={t('plc.import.title')}
       testId="plc-import"
       onClose={props.onClose}
-      onSubmit={apply}
+      // Ohne etwas zu übernehmen gibt es nur „Schließen“.
+      onSubmit={applicable ? apply : undefined}
       submitLabel={t('plc.import.apply')}
       error={error}
       wide

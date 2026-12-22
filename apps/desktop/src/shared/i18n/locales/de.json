@@ -2614,7 +2614,9 @@
         "missingAttribute": "Das Attribut „{{attribute}}“ fehlt.",
         "unknownElement": "Unbekanntes Element, wird nicht eingelesen.",
         "unknownAttribute": "Unbekanntes Attribut „{{attribute}}“, wird nicht eingelesen."
-      }
+      },
+      "channelOf": "Kanal von",
+      "channelsOf": "{{total}} Kanäle von"
     }
   }
 }
