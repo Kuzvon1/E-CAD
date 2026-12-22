@@ -1,0 +1,107 @@
+{
+  "unit": "1/100 mm",
+  "cases": [
+    {
+      "id": "K1",
+      "change": "-K1 auf TS2 mit Abstand 110 statt 128",
+      "issues": [
+        { "code": "overlap", "severity": "error", "devices": ["-F1", "-K1"], "parts": [],
+          "area": { "minX": 17000, "minY": 28100, "maxX": 17800, "maxY": 35900 } }
+      ]
+    },
+    {
+      "id": "K2",
+      "change": "-K2 auf TS2 mit Abstand 400",
+      "issues": [
+        { "code": "outsideSurface", "severity": "error", "devices": ["-K2"], "parts": [], "excess": 500 },
+        { "code": "beyondRail", "severity": "warning", "devices": ["-K2"], "parts": [], "excess": 2500 }
+      ]
+    },
+    {
+      "id": "K3",
+      "change": "Artikel BWN-ZB-1 mit Höhe 150 statt 100",
+      "issues": [
+        { "code": "clearance", "severity": "warning", "devices": ["-A1"], "parts": ["KK2"], "required": 1000, "actual": 500 },
+        { "code": "clearance", "severity": "warning", "devices": ["-A1"], "parts": ["KK3"], "required": 1000, "actual": 500 }
+      ]
+    },
+    {
+      "id": "K4",
+      "change": "zusätzliche waagerechte Schiene TS4 bei (60 / 310), Länge 420, Profil 35",
+      "issues": [
+        { "code": "overlap", "severity": "error", "devices": [], "parts": ["TS2", "TS4"],
+          "area": { "minX": 6000, "minY": 31000, "maxX": 48000, "maxY": 33750 } },
+        { "code": "overlap", "severity": "error", "devices": ["-Q1"], "parts": ["TS4"],
+          "area": { "minX": 6000, "minY": 31000, "maxX": 11400, "maxY": 34500 } },
+        { "code": "overlap", "severity": "error", "devices": ["-F1"], "parts": ["TS4"],
+          "area": { "minX": 12400, "minY": 31000, "maxX": 17800, "maxY": 34500 } },
+        { "code": "overlap", "severity": "error", "devices": ["-K1"], "parts": ["TS4"],
+          "area": { "minX": 18800, "minY": 31000, "maxX": 23300, "maxY": 34500 } },
+        { "code": "overlap", "severity": "error", "devices": ["-F2"], "parts": ["TS4"],
+          "area": { "minX": 24300, "minY": 31000, "maxX": 28800, "maxY": 34500 } },
+        { "code": "overlap", "severity": "error", "devices": ["-K2"], "parts": ["TS4"],
+          "area": { "minX": 29800, "minY": 31000, "maxX": 34300, "maxY": 34500 } }
+      ]
+    },
+    {
+      "id": "K5",
+      "change": "Artikel BWN-HS-325 ohne Breite",
+      "issues": [{ "code": "sizeMissing", "severity": "warning", "devices": ["-Q1"], "parts": [] }],
+      "sizes": { "-Q1": { "width": 4500, "height": 8000, "missing": ["width"] } }
+    },
+    {
+      "id": "K6",
+      "change": "-P2 auf der Tür bei (120 / 100)",
+      "issues": [
+        { "code": "overlap", "severity": "error", "devices": ["-P1", "-P2"], "parts": [],
+          "area": { "minX": 12000, "minY": 10000, "maxX": 13000, "maxY": 13000 } }
+      ]
+    },
+    {
+      "id": "K7",
+      "change": "zusätzlicher waagerechter Kanal KK6 bei (40 / 380), Länge 460, Breite 40, Tiefe 60",
+      "issues": [
+        { "code": "ductOverlap", "severity": "warning", "devices": [], "parts": ["KK4", "KK6"],
+          "area": { "minX": 4000, "minY": 40000, "maxX": 50000, "maxY": 42000 } }
+      ]
+    },
+    {
+      "id": "K8",
+      "change": "-A2 und -A3 vertauscht (-A3 mit Abstand 60, -A2 mit Abstand 90)",
+      "issues": [{ "code": "plcSlotOrder", "severity": "info", "devices": ["-A2", "-A3"], "parts": [] }]
+    },
+    {
+      "id": "K9",
+      "change": "-K2 ohne Platzierung",
+      "issues": [{ "code": "notPlaced", "severity": "info", "devices": ["-K2"], "parts": [] }]
+    },
+    {
+      "id": "K9-notMounted",
+      "change": "-K2 mit Montageart notMounted",
+      "issues": []
+    },
+    {
+      "id": "K10",
+      "change": "-M1 zusätzlich auf TS1 mit Abstand 200",
+      "issues": [
+        { "code": "locationMismatch", "severity": "warning", "devices": ["-M1"], "parts": [] },
+        { "code": "sizeMissing", "severity": "warning", "devices": ["-M1"], "parts": [] },
+        { "code": "depthExceeded", "severity": "info", "devices": ["-M1"], "parts": [] }
+      ],
+      "sizes": { "-M1": { "width": 4500, "height": 8000, "missing": ["width", "height", "depth"] } }
+    },
+    {
+      "id": "K11",
+      "change": "Grenzwert Füllgrad 2 %",
+      "issues": [
+        { "code": "ductOverfilled", "severity": "warning", "devices": [], "parts": ["KK3"] },
+        { "code": "ductOverfilled", "severity": "warning", "devices": [], "parts": ["KK4"] }
+      ]
+    },
+    {
+      "id": "K12",
+      "change": "keine (-A1 und -A2 berühren sich)",
+      "issues": []
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "header": ["Schrank", "Pos.", "Kanal", "Fläche", "Maß [mm]", "Länge [mm]", "Leitungen", "Füllgrad [%]", "Grenzwert [%]", "Bemerkung"],
+  "rows": [
+    ["Schaltschrank S1", "1", "KK1", "Montageplatte", "40 × 60", "700", "5", "0,8", "40", ""],
+    ["Schaltschrank S1", "2", "KK2", "Montageplatte", "40 × 60", "460", "1", "0,2", "40", ""],
+    ["Schaltschrank S1", "3", "KK3", "Montageplatte", "40 × 60", "460", "17", "2,0", "40", ""],
+    ["Schaltschrank S1", "4", "KK4", "Montageplatte", "40 × 60", "460", "15", "2,7", "40", ""],
+    ["Schaltschrank S1", "5", "KK5", "Montageplatte", "40 × 60", "460", "0", "0,0", "40", ""]
+  ]
+}
