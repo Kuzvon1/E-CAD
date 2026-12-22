@@ -3168,7 +3168,8 @@
     },
     "json": {
       "exported": "JSON folder “{{name}}”: {{written}} written, {{unchanged}} unchanged, {{removed}} removed.",
-      "imported": "JSON folder opened as a new, unsaved project."
+      "imported": "JSON folder opened as a new, unsaved project.",
+      "builtinDiffers": "The JSON folder cannot be opened: a built-in template (for example a title block) differs from the version of this program. Built-in templates must not be changed. Please restore the original file content or use a copy of the template."
     }
   }
 }

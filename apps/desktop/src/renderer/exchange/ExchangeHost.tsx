@@ -130,7 +130,10 @@ export function ExchangeHost(props: ExchangeHostProps) {
       void once(async () => {
         const result = await api.exchange.importProjectJson();
         if (result.ok) info(t('exchange.json.imported'));
-        else failed(result.error);
+        else if (result.error.params?.['reason'] === 'builtinModify') {
+          // Der allgemeine Text („können nicht geändert werden“) erklärt hier nichts.
+          props.onMessage({ text: t('exchange.json.builtinDiffers'), kind: 'error' });
+        } else failed(result.error);
       });
       return;
     }

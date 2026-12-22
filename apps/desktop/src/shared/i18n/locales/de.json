@@ -3168,7 +3168,8 @@
     },
     "json": {
       "exported": "JSON-Ordner „{{name}}“: {{written}} geschrieben, {{unchanged}} unverändert, {{removed}} entfernt.",
-      "imported": "JSON-Ordner als neues, ungespeichertes Projekt geöffnet."
+      "imported": "JSON-Ordner als neues, ungespeichertes Projekt geöffnet.",
+      "builtinDiffers": "Der JSON-Ordner kann nicht geöffnet werden: Eine mitgelieferte Vorlage (z. B. ein Schriftfeld) weicht darin vom Stand dieses Programms ab. Mitgelieferte Vorlagen dürfen nicht geändert werden. Bitte stellen Sie den ursprünglichen Stand der Datei wieder her oder verwenden Sie eine Kopie der Vorlage."
     }
   }
 }

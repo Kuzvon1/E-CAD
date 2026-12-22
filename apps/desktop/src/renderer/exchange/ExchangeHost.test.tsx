@@ -226,6 +226,15 @@ describe('Export', () => {
     expect(h.log.calls).toEqual(['importProjectJson']);
   });
 
+  it('JSON-Import: abweichende mitgelieferte Vorlage wird verständlich gemeldet', async () => {
+    const h = mount({
+      importProjectJson: () =>
+        Promise.resolve(err(ecadError('INVALID_DOCUMENT_CHANGE', { reason: 'builtinModify' }))),
+    });
+    await h.menu('importProjectJson');
+    expect(h.messages[0]?.text).toContain('mitgelieferte Vorlage');
+  });
+
   it('Fehler erscheinen als verständlicher Text', async () => {
     const h = mount({
       exportBegin: () =>
