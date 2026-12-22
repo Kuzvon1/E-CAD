@@ -1,9 +1,10 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLatest } from '../ui/useLatest';
 import { createPageRenderer } from '@ecad/render';
 import type { RenderStats } from '@ecad/core/contracts';
 import type { ClipboardStore } from '../clipboard/ClipboardStore';
 import type { DocumentAdapter } from '../document/DocumentAdapter';
+import { CabinetViewControl } from '../panels/CabinetViewControl';
 import { getDraggedSymbol } from '../symbols/dragState';
 import { EditorController, type EditorCallbacks, type EditorContext } from './EditorController';
 
@@ -36,6 +37,7 @@ export function EditorSurface(props: EditorSurfaceProps) {
   const sceneRef = useRef<HTMLCanvasElement>(null);
   const overlayRef = useRef<HTMLCanvasElement>(null);
   const propsRef = useLatest(props);
+  const [viewControl, setViewControl] = useState<EditorController | null>(null);
   const { adapter } = props;
 
   useEffect(() => {
@@ -73,6 +75,9 @@ export function EditorSurface(props: EditorSurfaceProps) {
         },
         onCableDefinitionPlaced: (event) => {
           propsRef.current.callbacks.onCableDefinitionPlaced?.(event);
+        },
+        onOpenCabinet: (target) => {
+          propsRef.current.callbacks.onOpenCabinet?.(target);
         },
       },
     });
@@ -245,7 +250,9 @@ export function EditorSurface(props: EditorSurfaceProps) {
     controller.attach();
     const { onController } = propsRef.current;
     onController(controller);
+    setViewControl(controller);
     return () => {
+      setViewControl(null);
       onController(null);
       controller.detach();
       for (const cleanup of cleanups.reverse()) cleanup();
@@ -257,6 +264,9 @@ export function EditorSurface(props: EditorSurfaceProps) {
     <div className="surface" ref={hostRef} data-testid="surface">
       <canvas ref={sceneRef} className="scene-canvas" data-testid="scene-canvas" />
       <canvas ref={overlayRef} className="overlay-canvas" data-testid="overlay-canvas" />
+      {viewControl === null ? null : (
+        <CabinetViewControl adapter={adapter} controller={viewControl} />
+      )}
     </div>
   );
 }

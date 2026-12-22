@@ -2002,7 +2002,14 @@
     },
     "exportSchematicPdf": "Schematic as PDF…",
     "exportSchematicPdfHint": "Export all schematic pages of the project as PDF",
-    "schematicTitle": "Schematic"
+    "schematicTitle": "Schematic",
+    "cabinetPlan": {
+      "title": "Cabinet layout plan",
+      "export": "Cabinet layout as PDF",
+      "hint": "All pages of kind “Cabinet layout”",
+      "noPages": "There is no page of kind “Cabinet layout”.",
+      "exported": "Cabinet layout plan saved as PDF."
+    }
   },
   "terminalNavigator": {
     "filter": "Filter",
@@ -2906,6 +2913,16 @@
       "pageTitle": "Page title",
       "scale": "Scale",
       "auto": "automatic"
+    },
+    "editor": {
+      "insert": "Insert cabinet view",
+      "insertHint": "Click on the sheet to place the view, Esc cancels",
+      "surface": "Surface",
+      "scale": "Scale",
+      "noSurface": "There is no cabinet with a mounting surface yet.",
+      "noDimensionInView": "Cabinet views take no manual dimensions. Measures come from the cabinet layout.",
+      "viewsDropped_one": "{{count}} cabinet view was not pasted: different project or missing mounting surface.",
+      "viewsDropped_other": "{{count}} cabinet views were not pasted: different project or missing mounting surface."
     }
   }
 }

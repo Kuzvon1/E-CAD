@@ -2002,7 +2002,14 @@
     },
     "exportSchematicPdf": "Schaltplan als PDF…",
     "exportSchematicPdfHint": "Alle Schaltplanseiten des Projekts als PDF exportieren",
-    "schematicTitle": "Schaltplan"
+    "schematicTitle": "Schaltplan",
+    "cabinetPlan": {
+      "title": "Aufbauplan",
+      "export": "Aufbauplan als PDF",
+      "hint": "Alle Seiten der Art „Schaltschrankaufbau“",
+      "noPages": "Es gibt keine Seite der Art „Schaltschrankaufbau“.",
+      "exported": "Aufbauplan als PDF gespeichert."
+    }
   },
   "terminalNavigator": {
     "filter": "Filter",
@@ -2906,6 +2913,16 @@
       "pageTitle": "Seitenbeschreibung",
       "scale": "Maßstab",
       "auto": "passend"
+    },
+    "editor": {
+      "insert": "Schrankansicht einfügen",
+      "insertHint": "Ansicht mit einem Klick auf dem Blatt absetzen, Esc bricht ab",
+      "surface": "Fläche",
+      "scale": "Maßstab",
+      "noSurface": "Noch kein Schaltschrank mit Montagefläche angelegt.",
+      "noDimensionInView": "In einer Schrankansicht gibt es keine Handmaße. Die Maße kommen aus dem Schrankaufbau.",
+      "viewsDropped_one": "{{count}} Schrankansicht wurde nicht eingefügt: anderes Projekt oder Montagefläche fehlt.",
+      "viewsDropped_other": "{{count}} Schrankansichten wurden nicht eingefügt: anderes Projekt oder Montagefläche fehlt."
     }
   }
 }

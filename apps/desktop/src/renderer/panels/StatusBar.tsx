@@ -124,6 +124,11 @@ export function StatusBar({
                   })}
                 </span>
               )}
+              {status.notice === null ? null : (
+                <span role="status" data-testid="status-notice">
+                  {t(status.notice.key, { count: status.notice.count ?? 0 })}
+                </span>
+              )}
               {status.crossReferenceHint === null ? null : (
                 <span data-testid="status-cross-reference">
                   {t('status.crossReferenceHint', { target: status.crossReferenceHint })}

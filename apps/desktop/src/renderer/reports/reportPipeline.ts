@@ -16,6 +16,7 @@ import type {
   DocumentState,
   EntityId,
   Language,
+  Page,
   PageDisplayList,
   PdfBookmark,
   ProjectInfo,
@@ -76,7 +77,7 @@ export interface ReportOptions {
   readonly template?: ReportTemplateBody;
 }
 
-/** Arten mit eigenem M5-Modell; alle übrigen (M6, M7) laufen über `buildDefinitionTable`. */
+/** Arten mit eigenem M5-Modell; alle übrigen (M6–M8) laufen über `buildDefinitionTable`. */
 type ModelReportKind = 'terminalPlan' | 'cablePlan' | 'connectionList';
 
 export function isDefinitionKind(kind: ReportKind): kind is Exclude<ReportKind, ModelReportKind> {
@@ -147,9 +148,9 @@ export function buildReportModel(input: ReportInput, options: ReportOptions): Re
     case 'plcAssignmentList':
     case 'plcAddressOverview':
     case 'busNodeList':
-    case 'cabinetWiringList': // M8: T9
-    case 'cabinetLabelList': // M8: T9
-    case 'cabinetDuctList': // M8: T9
+    case 'cabinetWiringList':
+    case 'cabinetLabelList':
+    case 'cabinetDuctList':
       // Laufen über `buildDefinitionReportTable` (Vorlage, `buildDefinitionTable`), nicht über Modelle.
       throw new Error(`Berichtsart ${options.kind} hat kein M5-Modell`);
   }
@@ -391,12 +392,38 @@ function safeFileName(raw: string): string {
  * Seitenbaum. `title`: übersetzter Dokumenttitel (z. B. „Schaltplan“).
  */
 export function buildSchematicPdfRequest(
-  input: ReportInput,
+  input: PageExportInput,
+  title: string,
+): ReportPdfExportRequest {
+  return buildPagesPdfRequest(input, getOrderedPages(input.state), title);
+}
+
+/** Eingaben für den Export gezeichneter Projektseiten (ohne Verbindungsmodell). */
+export type PageExportInput = Pick<ReportInput, 'state' | 'projectInfo' | 'language' | 'translate'>;
+
+/**
+ * M8: Aufbauplan – alle Seiten der Art `cabinetLayout` in Seitenbaum-Reihenfolge; `null`, wenn es keine gibt.
+ */
+export function buildCabinetPlanPdfRequest(
+  input: PageExportInput,
+  title: string,
+): ReportPdfExportRequest | null {
+  const pages = cabinetPlanPages(input.state);
+  return pages.length === 0 ? null : buildPagesPdfRequest(input, pages, title);
+}
+
+export function cabinetPlanPages(state: DocumentState): Page[] {
+  return getOrderedPages(state).filter((page) => page.kind === 'cabinetLayout');
+}
+
+/** Ausgewählte Projektseiten als PDF (Druckausgabe, ein Lesezeichen je Seite). */
+export function buildPagesPdfRequest(
+  input: PageExportInput,
+  ordered: readonly Page[],
   title: string,
 ): ReportPdfExportRequest {
   const projectInfo = reportSceneContext(input).projectInfo;
   const labels = pageLabelMap(input.state);
-  const ordered = getOrderedPages(input.state);
   const pages = ordered.map((page) =>
     buildPageDisplayList(page.id, {
       state: input.state,

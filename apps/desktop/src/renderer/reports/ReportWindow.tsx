@@ -23,12 +23,14 @@ import { displayListToJson } from '@ecad/render';
 import type { EcadDesktopApi } from '../../shared/reportPreferences';
 import { DefaultCsvDialect } from '../../shared/reportPreferences';
 import { useLatest } from '../ui/useLatest';
+import { exportCabinetPlanPdf } from './cabinetPlanExport';
 import { hashText } from './hashText';
 import { ReportPreviewCanvas } from './ReportPreviewCanvas';
 import {
   buildCsvExportRequest,
   buildPdfExportRequest,
   buildSchematicPdfRequest,
+  cabinetPlanPages,
   hasReportFilter,
   reportFilterOptions,
 } from './reportPipeline';
@@ -215,6 +217,34 @@ export function ReportWindow({
     // Leisten/Kabel/Kennzeichen ändern sich selten; neu bei jedem neuen Zustand ist billig genug.
     [state, kind],
   );
+  /** M8: Aufbauplan (alle Seiten der Art `cabinetLayout`). */
+  const exportCabinetPlan = useCallback(async () => {
+    const input = session.input();
+    if (input === null || !hasReportApi(api)) return;
+    setBusy(true);
+    setStatus(null);
+    try {
+      const written = await exportCabinetPlanPdf({
+        reports: api.reports,
+        state: input.state,
+        projectInfo: input.projectInfo,
+        language: input.language,
+        t: input.translate,
+        onMessage: (message) => {
+          setStatus(message.text);
+        },
+        onError: onErrorRef.current,
+      });
+      if (written) setExportSeq((n) => n + 1);
+    } finally {
+      setBusy(false);
+    }
+  }, [api, session, onErrorRef]);
+
+  const hasCabinetPlan = useMemo(
+    () => state !== null && cabinetPlanPages(state).length > 0,
+    [state],
+  );
   const hash = useMemo(() => (page === null ? '' : hashText(displayListToJson(page))), [page]);
 
   if (!open) return null;
@@ -367,6 +397,17 @@ export function ReportWindow({
           >
             {t('reports.exportSchematicPdf')}
           </button>
+          {!hasCabinetPlan ? null : (
+            <button
+              type="button"
+              data-testid="report-export-cabinet-pdf"
+              disabled={busy || !canExport}
+              title={t('reports.cabinetPlan.hint')}
+              onClick={() => void exportCabinetPlan()}
+            >
+              {t('reports.cabinetPlan.export')}
+            </button>
+          )}
         </span>
       </div>
       <div

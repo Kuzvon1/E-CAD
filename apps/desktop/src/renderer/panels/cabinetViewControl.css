@@ -1,0 +1,20 @@
+/* M8 T9: „Schrankansicht einfügen“ liegt über der Zeichenfläche (oben links). */
+.cabinet-view-control {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  z-index: 1;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 4px 8px;
+  background: #fff;
+  border: 1px solid #b8c2cc;
+  border-radius: 4px;
+  font-size: 0.85rem;
+}
+.cabinet-view-control label {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}

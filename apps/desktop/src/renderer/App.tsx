@@ -131,6 +131,7 @@ import { PlcNavigator } from './plc/PlcNavigator';
 import { PlcSymbolDialog } from './plc/PlcSymbolDialog';
 import { PlcWindow, type PlcWindowFocus } from './plc/PlcWindow';
 import { CabinetWindow, type CabinetWindowFocus } from './cabinet/CabinetWindow';
+import { exportCabinetPlanPdf } from './reports/cabinetPlanExport';
 import { LayoutPageDialog } from './cabinet/LayoutPageDialog';
 import { assignableObject, placementQuestion, symbolDefinitionOf } from './plc/plcWindowLogic';
 import { TerminalCableNavigator } from './terminals/TerminalCableNavigator';
@@ -483,6 +484,9 @@ export function App({ api }: AppProps) {
         return true;
       },
       onShowLibrary: showLibrary,
+      onOpenCabinet: ({ surfaceId }) => {
+        setDialog({ type: 'cabinet', focus: { surfaceId } });
+      },
       onPasted: (before, payload) => {
         const text = articleConflictNotice(before, payload, (key, params) =>
           tRef.current(key, params ?? {}),
@@ -703,6 +707,22 @@ export function App({ api }: AppProps) {
     }
   }, [adapter, api, reportPages, contextRef, tRef, showError]);
   const exportReportPagesPdfRef = useLatest(exportReportPagesPdf);
+
+  /** M8 T9: Aufbauplan als PDF. */
+  const exportCabinetPlan = useCallback(async (): Promise<void> => {
+    if (!hasReportApi(api)) return;
+    const { projectInfo, i18n: current } = contextRef.current;
+    await exportCabinetPlanPdf({
+      reports: api.reports,
+      state: adapter.state,
+      projectInfo,
+      language: current.language === 'en' ? 'en' : 'de',
+      t: (key) => current.t(key),
+      onMessage: setMessage,
+      onError: showError,
+    });
+  }, [adapter, api, contextRef, showError]);
+  const exportCabinetPlanRef = useLatest(exportCabinetPlan);
 
   const runRuleCheck = useCallback(
     (code: RuleCode | null = null): void => {
@@ -935,8 +955,9 @@ export function App({ api }: AppProps) {
           case 'createCabinetLayoutPage':
             if (adapter.state !== null) setDialog({ type: 'cabinetPage' });
             break;
-          // M8: T9 – der PDF-Export des Aufbauplans abonniert diesen Befehl selbst.
+          // M8 T9: alle Seiten der Art `cabinetLayout` als PDF
           case 'exportCabinetPlanPdf':
+            void exportCabinetPlanRef.current();
             break;
           // M7 T8: SPS und Bus
           case 'managePlc':
@@ -1014,6 +1035,7 @@ export function App({ api }: AppProps) {
       adapter,
       controller,
       exportReportPagesPdfRef,
+      exportCabinetPlanRef,
       tRef,
       showLibrary,
       showError,
@@ -1890,7 +1912,10 @@ export function App({ api }: AppProps) {
             onClose={closeDialog}
             onCreate={(command) => {
               const result = executeResult(command);
-              return result.ok ? null : describe(result.error);
+              if (!result.ok) return describe(result.error);
+              const created = result.value.changes.find((c) => c.kind === 'page' && !c.before);
+              if (created !== undefined) controller?.setPage(created.id);
+              return null;
             }}
           />
         );
