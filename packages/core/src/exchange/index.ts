@@ -2,3 +2,4 @@
 export * from './diffSnapshots';
 export * from './dxfImport';
 export * from './dxfValidate';
+export * from './labels';
