@@ -8,8 +8,9 @@ import {
   type PlcExportRequest,
   type PlcImportResponse,
 } from '@ecad/core/contracts';
-import { readPlcAml, readPlcCsv, writePlcAml, writePlcCsv } from '@ecad/io';
+import { writePlcAml, writePlcCsv } from '@ecad/io';
 import { writeBytesAtomic } from '../reports/reportFiles';
+import type { MainIoClient } from '../worker/client';
 
 /** Dialoge des SPS-Austauschs (Pfade bleiben in Main, ADR 0042). */
 export interface PlcFileDialogs {
@@ -40,7 +41,10 @@ const MaxExportDialogs = 3;
 export interface PlcFiles {
   /** Fehler: CANCELLED, VALIDATION_FAILED, SAVE_FAILED. */
   exportFile(request: PlcExportRequest): Promise<EcadResult<null>>;
-  /** Fehler: CANCELLED, FILE_ACCESS_DENIED. Fehlerhafter Inhalt steht in `outcome.problems`. */
+  /**
+   * Fehler: CANCELLED, FILE_ACCESS_DENIED, INTERNAL (`workerFailed`). Fehlerhafter Inhalt steht in
+   * `outcome.problems`.
+   */
   importFile(): Promise<EcadResult<PlcImportResponse>>;
 }
 
@@ -60,6 +64,8 @@ export function createPlcFiles(deps: {
   readonly dialogs: PlcFileDialogs;
   readonly appVersion: string;
   readonly fs?: PlcFileSystem;
+  /** Gelesen wird im Worker (ADR 0055). */
+  readonly io: MainIoClient;
   /** Schreibzeitpunkt der AML-Datei (ISO 8601). */
   readonly now?: () => string;
   readonly logger: Logger;
@@ -139,11 +145,9 @@ export function createPlcFiles(deps: {
       // Länge nach dem Lesen (die Datei kann zwischen `stat` und Lesen gewachsen sein).
       if (bytes.length > limit) return tooLarge();
       const format = formatOf(path, bytes);
-      return ok({
-        fileName,
-        format,
-        outcome: format === 'aml' ? readPlcAml(bytes) : readPlcCsv(bytes),
-      });
+      const read = await deps.io.run('readPlc', { bytes, format });
+      if (!read.ok) return read;
+      return ok({ fileName, format, outcome: read.value });
     },
   };
 }

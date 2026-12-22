@@ -1,9 +1,11 @@
 import { join } from 'node:path';
+import { Worker } from 'node:worker_threads';
 import { pathToFileURL } from 'node:url';
 import { app, type BrowserWindow, dialog, ipcMain, Menu, session, shell } from 'electron';
 import { ok } from '@ecad/core';
 import {
   DocumentIpcEventChannels,
+  IoWorkerLimits,
   IpcEventChannels,
   type EditorMenuState,
   type Language,
@@ -16,18 +18,23 @@ import { openDatasheet } from './articles/openDatasheet';
 import { createReportTemplateFiles } from './articles/reportTemplateFiles';
 import { createComposition } from './composition';
 import { createElectronDialogs } from './dialogs';
+import { createExportJobs } from './exchange/exportJob';
+import { createFileExchange } from './exchange/fileExchange';
+import { createProjectJsonFiles } from './exchange/projectJsonFiles';
 import { createFatalErrorHandler } from './fatalError';
 import { createMainI18n, type MainI18n } from './i18n/mainI18n';
 import {
   registerIpc,
   type DocumentIpcHandlers,
   type ArticleIpcHandlers,
+  type ExchangeIpcHandlers,
   type IpcHandlers,
   type PlcIpcHandlers,
   type ReportIpcHandlers,
   type SymbolIpcHandlers,
   type WiringIpcHandlers,
 } from './ipc/register';
+import { exchangeRequestValidators } from './ipc/exchangeValidators';
 import { reportRequestValidators } from './ipc/reportValidators';
 import { plcRequestValidators } from './ipc/plcValidators';
 import { createPlcFiles } from './plc/plcFiles';
@@ -53,6 +60,8 @@ import { createSettingsStore } from './settings/settingsStore';
 import { createSymbolLibraryFiles } from './symbolLibraryFiles';
 import { createTitleBlockFiles } from './titleBlockFiles';
 import { createMainWindow, hardenSession, lockDownWebContents } from './window';
+import { createIoWorkerClient } from './worker/client';
+import ioWorkerPath from './worker/ioWorker?modulePath';
 
 // --- Pfade und Logging (vor `ready`) ----------------------------------------------------------
 const userDataOverride = process.env['ECAD_USER_DATA_DIR'];
@@ -181,9 +190,19 @@ async function start(): Promise<void> {
 
   const netlistFiles = createNetlistFiles({ dialogs, logger: logger.child('netlist') });
 
+  // Ein Worker für alles, was Formate schreibt oder liest (ADR 0055); er startet bei Bedarf.
+  const io = createIoWorkerClient({
+    spawn: () =>
+      new Worker(ioWorkerPath, {
+        resourceLimits: { maxOldGenerationSizeMb: IoWorkerLimits.maxOldGenerationSizeMb },
+      }),
+    logger: logger.child('io-worker'),
+  });
+  const loadFont = createBundledFontLoader(import.meta.dirname);
   const reportFiles = createReportFiles({
     dialogs,
-    loadFont: createBundledFontLoader(import.meta.dirname),
+    io,
+    loadFont,
     logger: logger.child('report'),
   });
 
@@ -199,12 +218,14 @@ async function start(): Promise<void> {
     logger: logger.child('article-library'),
   });
   const articleImport = createArticleImport({
+    io,
     library: articleLibrary,
     dialogs,
     language: () => i18n.language,
     logger: logger.child('article-import'),
   });
   const plcFiles = createPlcFiles({
+    io,
     dialogs,
     appVersion: app.getVersion(),
     logger: logger.child('plc'),
@@ -230,6 +251,20 @@ async function start(): Promise<void> {
       refreshMenu();
       win?.webContents.send(IpcEventChannels.projectStateChanged, state);
     },
+  });
+
+  const exportJobs = createExportJobs({
+    dialogs,
+    io,
+    loadFont,
+    logger: logger.child('export'),
+  });
+  const fileExchange = createFileExchange({ dialogs, io, logger: logger.child('exchange') });
+  const projectJsonFiles = createProjectJsonFiles({
+    dialogs,
+    io,
+    controller,
+    logger: logger.child('project-json'),
   });
 
   const changeLanguage = (language: Language) => {
@@ -299,6 +334,19 @@ async function start(): Promise<void> {
     'plc:import': () => plcFiles.importFile(),
   };
 
+  const exchangeHandlers: ExchangeIpcHandlers = {
+    'export:begin': (request) => exportJobs.begin(request),
+    'export:append': (request) => exportJobs.append(request),
+    'export:finish': (request) => exportJobs.finish(request),
+    'export:cancel': (request) => exportJobs.cancel(request.token),
+    'report:export-xlsx': (request) => fileExchange.exportXlsx(request),
+    'dxf:import': () => fileExchange.importDxf(),
+    'labels:export': (request) => fileExchange.exportLabels(request),
+    'labels:import': () => fileExchange.importLabels(),
+    'project-json:export': () => projectJsonFiles.exportFolder(),
+    'project-json:import': () => projectJsonFiles.importFolder(),
+  };
+
   const articleHandlers: ArticleIpcHandlers = {
     'article-library:info': () => Promise.resolve(articleLibrary.info()),
     'article-library:search': (request) => Promise.resolve(articleLibrary.search(request)),
@@ -340,6 +388,7 @@ async function start(): Promise<void> {
     reportHandlers,
     articleHandlers,
     plcHandlers,
+    exchangeHandlers,
     sendHandlers: { 'log:write': createRendererLogForwarder(logger) },
     documentSendHandlers: {
       'editor:menu-state': (state) => {
@@ -359,6 +408,7 @@ async function start(): Promise<void> {
     reportValidators: reportRequestValidators,
     articleValidators: articleRequestValidators,
     plcValidators: plcRequestValidators,
+    exchangeValidators: exchangeRequestValidators,
     sendValidators,
     documentSendValidators,
     isTrustedSender: (event) => {
@@ -391,6 +441,7 @@ async function start(): Promise<void> {
   win.on('closed', () => {
     win = null;
     articleLibrary.close();
+    void io.dispose();
   });
   refreshMenu();
 

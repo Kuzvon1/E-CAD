@@ -12,6 +12,7 @@ import {
   toReportFileName,
   writeBytesAtomic,
 } from './reportFiles';
+import { createInlineIoClient } from '../../../test/fakes/inlineIoClient';
 
 const logs: { level: string; message: string }[] = [];
 const logger: Logger = {
@@ -75,6 +76,7 @@ function setup(options: { path?: string | null; failWrite?: boolean; noFont?: bo
     return Promise.resolve(options.path === undefined ? 'C:/out/bericht' : options.path);
   };
   const files = createReportFiles({
+    io: createInlineIoClient(),
     dialogs: { pickReportPdfPath: pick, pickReportCsvPath: pick },
     loadFont: () =>
       options.noFont === true ? Promise.reject(new Error('ENOENT')) : Promise.resolve(font),

@@ -4,6 +4,7 @@ import {
   DocumentIpcEventChannels,
   DocumentIpcInvokeChannels,
   DocumentIpcSendChannels,
+  ExchangeIpcInvokeChannels,
   IpcEventChannels,
   IpcInvokeChannels,
   IpcSendChannels,
@@ -18,9 +19,10 @@ import {
   type EcadReportTemplateApi,
   type DocumentResetEvent,
   type EcadDocumentApi,
+  type EcadExchangeApi,
   type EcadNetlistApi,
   type EcadPlcApi,
-  type EcadRendererApiM7,
+  type EcadRendererApiM9,
   type EcadReportApi,
   type EcadSymbolLibraryApi,
   type EditorMenuCommandEvent,
@@ -136,7 +138,20 @@ const reportTemplates: EcadReportTemplateApi = {
     ipcRenderer.invoke(ArticleIpcInvokeChannels.exportReportTemplate, { file, suggestedName }),
 };
 
-const api: EcadRendererApiM7 = Object.freeze({
+const exchange: EcadExchangeApi = {
+  exportBegin: (request) => ipcRenderer.invoke(ExchangeIpcInvokeChannels.exportBegin, request),
+  exportAppend: (request) => ipcRenderer.invoke(ExchangeIpcInvokeChannels.exportAppend, request),
+  exportFinish: (request) => ipcRenderer.invoke(ExchangeIpcInvokeChannels.exportFinish, request),
+  exportCancel: (token) => ipcRenderer.invoke(ExchangeIpcInvokeChannels.exportCancel, { token }),
+  exportXlsx: (request) => ipcRenderer.invoke(ExchangeIpcInvokeChannels.exportXlsx, request),
+  importDxf: () => ipcRenderer.invoke(ExchangeIpcInvokeChannels.importDxf),
+  exportLabels: (request) => ipcRenderer.invoke(ExchangeIpcInvokeChannels.exportLabels, request),
+  importLabels: () => ipcRenderer.invoke(ExchangeIpcInvokeChannels.importLabels),
+  exportProjectJson: () => ipcRenderer.invoke(ExchangeIpcInvokeChannels.exportProjectJson),
+  importProjectJson: () => ipcRenderer.invoke(ExchangeIpcInvokeChannels.importProjectJson),
+};
+
+const api: EcadRendererApiM9 = Object.freeze({
   project: Object.freeze(project),
   settings: Object.freeze(settings),
   log: Object.freeze(log),
@@ -147,6 +162,7 @@ const api: EcadRendererApiM7 = Object.freeze({
   articles: Object.freeze(articles),
   reportTemplates: Object.freeze(reportTemplates),
   plc: Object.freeze(plc),
+  exchange: Object.freeze(exchange),
   setCsvDialect: (csvDialect: CsvDialect) =>
     ipcRenderer.invoke(ArticleIpcInvokeChannels.setCsvDialect, { csvDialect }),
 });

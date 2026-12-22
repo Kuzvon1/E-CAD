@@ -12,6 +12,7 @@ import {
 } from '../../renderer/reports/reportPipeline';
 import { reportRequestValidators } from '../ipc/reportValidators';
 import { createReportFiles } from './reportFiles';
+import { createInlineIoClient } from '../../../test/fakes/inlineIoClient';
 
 /**
  * Exportablauf über die Prozessgrenze mit Fakes: Renderer-Pipeline → strukturiert geklont (wie IPC) →
@@ -47,6 +48,7 @@ const font = new Uint8Array(
 function setup() {
   const writes: { path: string; bytes: Uint8Array }[] = [];
   const files = createReportFiles({
+    io: createInlineIoClient(),
     dialogs: {
       pickReportPdfPath: (name) => Promise.resolve(`C:/out/${name}`),
       pickReportCsvPath: (name) => Promise.resolve(`C:/out/${name}`),
