@@ -70,8 +70,8 @@ export const CabinetCanvas = forwardRef<CabinetCanvasHandle, CabinetCanvasProps>
     const overlayRef = useRef<HTMLCanvasElement>(null);
     const renderer = useRef<ReturnType<typeof createPageRenderer> | null>(null);
     const [size, setSize] = useState<Size | null>(null);
-    const [view, setView] = useState<View | null>(null);
-    const [viewKey, setViewKey] = useState('');
+    /** `null` = Ansicht folgt dem Inhalt (ganze Fläche), bis gezoomt oder verschoben wird. */
+    const [manual, setManual] = useState<(View & { readonly key: string }) | null>(null);
 
     const scene = useMemo(
       () =>
@@ -81,26 +81,26 @@ export const CabinetCanvas = forwardRef<CabinetCanvasHandle, CabinetCanvasProps>
       [state, surfaceId, language, layout],
     );
 
-    const fitted = (area: Size): View | null => {
-      if (scene === null) return null;
+    const fitted = useMemo((): View | null => {
+      if (scene === null || size === null) return null;
       const min = scene.toSurface({ x: scene.view.bounds.minX, y: scene.view.bounds.minY });
       const max = scene.toSurface({ x: scene.view.bounds.maxX, y: scene.view.bounds.maxY });
       return {
         scale: Math.min(
-          Math.max(1, area.width - 2 * FitMarginPx) / Math.max(1, max.x - min.x),
-          Math.max(1, area.height - 2 * FitMarginPx) / Math.max(1, max.y - min.y),
+          Math.max(1, size.width - 2 * FitMarginPx) / Math.max(1, max.x - min.x),
+          Math.max(1, size.height - 2 * FitMarginPx) / Math.max(1, max.y - min.y),
         ),
         center: { x: (min.x + max.x) / 2, y: (min.y + max.y) / 2 },
       };
-    };
+    }, [scene, size]);
 
-    // Neue Fläche oder neue Maße der Fläche: ganze Fläche zeigen.
+    // Neue Fläche oder neue Maße der Fläche: wieder die ganze Fläche zeigen.
     const surface = state.cabinetSurfaces.get(surfaceId);
-    const key = `${surfaceId}|${String(surface?.width)}|${String(surface?.height)}`;
-    if (size !== null && scene !== null && key !== viewKey) {
-      setViewKey(key);
-      setView(fitted(size));
-    }
+    const viewKey = `${surfaceId}|${String(surface?.width)}|${String(surface?.height)}`;
+    const view: View | null = manual?.key === viewKey ? manual : fitted;
+    const setView = (next: View): void => {
+      setManual({ ...next, key: viewKey });
+    };
 
     useEffect(() => {
       const element = host.current;
@@ -134,10 +134,10 @@ export const CabinetCanvas = forwardRef<CabinetCanvasHandle, CabinetCanvasProps>
       r.setCamera({ center: scene.toSheet(view.center), scale: view.scale * SceneScale });
     }, [scene, size, view, state]);
 
-    const latest = useRef({ view, size, scene });
+    const latest = useRef({ view });
     useEffect(() => {
-      latest.current = { view, size, scene };
-    }, [view, size, scene]);
+      latest.current = { view };
+    });
 
     const modelAt = (clientX: number, clientY: number): Point | null => {
       const element = host.current;
@@ -159,17 +159,18 @@ export const CabinetCanvas = forwardRef<CabinetCanvasHandle, CabinetCanvasProps>
       const rect = element.getBoundingClientRect();
       const dx = clientX === undefined ? 0 : clientX - rect.left - rect.width / 2;
       const dy = clientY === undefined ? 0 : clientY - rect.top - rect.height / 2;
-      setView((v) => {
-        if (v === null) return v;
-        const scale = Math.min(MaxPxPerUnit, Math.max(MinPxPerUnit, v.scale * factor));
-        return {
-          scale,
-          center: {
-            x: v.center.x + dx / v.scale - dx / scale,
-            y: v.center.y + dy / v.scale - dy / scale,
-          },
-        };
-      });
+      const v = latest.current.view;
+      if (v === null) return;
+      const scale = Math.min(MaxPxPerUnit, Math.max(MinPxPerUnit, v.scale * factor));
+      const next = {
+        scale,
+        center: {
+          x: v.center.x + dx / v.scale - dx / scale,
+          y: v.center.y + dy / v.scale - dy / scale,
+        },
+      };
+      latest.current = { view: next };
+      setView(next);
     };
     const zoomRef = useRef(zoomAt);
     useEffect(() => {
@@ -193,8 +194,7 @@ export const CabinetCanvas = forwardRef<CabinetCanvasHandle, CabinetCanvasProps>
       toSurface: modelAt,
       units: (px) => px / (latest.current.view?.scale ?? 0.05),
       fit: () => {
-        const current = latest.current.size;
-        if (current !== null) setView(fitted(current));
+        setManual(null);
       },
       zoom: (factor) => {
         zoomAt(factor);

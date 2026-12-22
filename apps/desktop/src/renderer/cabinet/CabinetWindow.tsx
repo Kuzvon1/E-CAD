@@ -464,7 +464,7 @@ export function CabinetWindow(props: CabinetWindowProps) {
       const duct = state.cabinetDucts.get(fill.ductId);
       const surface = duct === undefined ? undefined : state.cabinetSurfaces.get(duct.surfaceId);
       const cabinet = surface === undefined ? undefined : state.cabinets.get(surface.cabinetId);
-      const percent = String(fill.fillPermille / 10);
+      const percent = (fill.fillPermille / 10).toFixed(1);
       return {
         key: `fill-${fill.ductId}`,
         code: 'ductOverfilled',
@@ -692,6 +692,7 @@ export function CabinetWindow(props: CabinetWindowProps) {
               />
             )}
             <div
+              hidden={surfaceId === null}
               className={`cabinet-status ${preview === null ? '' : worstSeverity(preview.issues)}`}
               data-testid="cabinet-status"
               aria-live="polite"
