@@ -96,7 +96,7 @@
     "en": "Relay output, NO"
   },
   "representation": "multiLine",
-  "revision": 2,
+  "revision": 3,
   "textSlots": [
     {
       "hAlign": "right",
@@ -135,6 +135,45 @@
       },
       "rotation": 0,
       "source": "crossReference",
+      "vAlign": "middle"
+    },
+    {
+      "hAlign": "left",
+      "height": 200,
+      "keepUpright": true,
+      "key": "address1",
+      "position": {
+        "x": 1000,
+        "y": 1000
+      },
+      "rotation": 0,
+      "source": "plc.address.1",
+      "vAlign": "middle"
+    },
+    {
+      "hAlign": "left",
+      "height": 200,
+      "keepUpright": true,
+      "key": "tagName1",
+      "position": {
+        "x": 1000,
+        "y": 1300
+      },
+      "rotation": 0,
+      "source": "plc.tagName.1",
+      "vAlign": "middle"
+    },
+    {
+      "hAlign": "left",
+      "height": 200,
+      "keepUpright": true,
+      "key": "comment1",
+      "position": {
+        "x": 1000,
+        "y": 1600
+      },
+      "rotation": 0,
+      "source": "plc.comment.1",
       "vAlign": "middle"
     }
   ]

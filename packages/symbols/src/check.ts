@@ -146,7 +146,8 @@ export function checkSymbolDefinition(def: SymbolDefinition, connectionGrid: num
     pt(s.position, `Slot ${s.key}`);
     if (
       !(SymbolTextSources as readonly string[]).includes(s.source) &&
-      !/^device\.property\.[a-zA-Z][a-zA-Z0-9_]*$/.test(s.source)
+      !/^device\.property\.[a-zA-Z][a-zA-Z0-9_]*$/.test(s.source) &&
+      !/^plc\.(address|tagName|comment)\.[1-9][0-9]*$/.test(s.source)
     )
       p.push(`${at} Slot ${s.key}: Quelle ungültig`);
     if (s.height < SymbolLimits.minTextHeight || s.height > SymbolLimits.maxTextHeight)
