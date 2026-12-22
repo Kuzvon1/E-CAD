@@ -216,3 +216,49 @@ describe('Beschriftungsmappe (Abnahme 2)', () => {
     ]);
   });
 });
+
+/** Review M9 W5: nicht auswertbare Zellen dürfen keinen Text verändern. */
+describe('Formeln und Fehlerwerte', () => {
+  /** Blatt „Betriebsmittel“: die Zelle C2 (Text) bzw. E2 (Stand beim Export) ersetzen. */
+  const withCell = (column: 'C' | 'E', cell: string): Uint8Array => {
+    const bytes = edit((sheets) => sheets);
+    const read = readXlsxFile(bytes, inflateRaw);
+    if (!read.ok) throw new Error('read');
+    return buildXlsx(
+      read.value.sheets.map((s) => ({
+        name: s.name,
+        inline: true,
+        rows: s.rows.map((row) => row.map((c): CellValue => c?.value ?? null)),
+      })),
+      {
+        sheetXmlOverride: (index, xml) =>
+          index === 0 ? xml.replace(new RegExp(`<c r="${column}2"[^>]*>.*?</c>`), () => cell) : xml,
+      },
+    );
+  };
+
+  it.each([
+    ['Formel ohne Wert', '<c r="C2"><f>A2</f></c>', 'formulaWithoutValue'],
+    ['Formel mit leerem Wert ohne Typ', '<c r="C2"><f>A2</f><v></v></c>', 'formulaWithoutValue'],
+    ['Formel mit leerem Zahlwert', '<c r="C2" t="n"><f>A2</f><v/></c>', 'formulaWithoutValue'],
+    ['Textformel ohne Wert', '<c r="C2" t="str"><f>A2</f></c>', 'formulaWithoutValue'],
+    ['Fehlerwert', '<c r="C2" t="e"><v>#NAME?</v></c>', 'errorValue'],
+    ['Formel mit Fehlerwert', '<c r="C2" t="e"><f>x()</f><v>#NAME?</v></c>', 'errorValue'],
+  ])('%s → Problem mit Blatt und Zeile', (_, cell, code) => {
+    expect(problems(withCell('C', cell))).toEqual([
+      { code, sheet: 'Betriebsmittel', row: 2, params: {} },
+    ]);
+  });
+
+  it('gilt auch für die Spalte „Stand beim Export“', () => {
+    expect(problems(withCell('E', '<c r="E2"><f>C2</f></c>'))[0]?.code).toBe('formulaWithoutValue');
+  });
+
+  it.each([
+    ['gespeicherter Text', '<c r="C2" t="str"><f>A2</f><v>Neu</v></c>', 'Neu'],
+    ['gespeicherter leerer Text', '<c r="C2" t="str"><f>""</f><v></v></c>', ''],
+    ['gespeicherte Zahl', '<c r="C2"><f>1+1</f><v>2</v></c>', '2'],
+  ])('Formel mit Wert bleibt lesbar: %s', (_, cell, text) => {
+    expect(entries(withCell('C', cell))[0]?.text).toBe(text);
+  });
+});

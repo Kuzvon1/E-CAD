@@ -141,15 +141,20 @@ export function resolve(
   let coordinates = 0;
   const stack: Frame[] = [{ prims: top, inherit: null, depth: 0, next: 0, repeat: null }];
 
+  const count = (points: number): void => {
+    coordinates += points;
+    if (coordinates > ResolveLimits.maxCoordinates) {
+      fail('dxfTooManyEntities', 'too many polyline points');
+    }
+  };
+
   const emit = (prim: Prim, style: Omit<Inherit, 'matrix'>, matrix: Matrix): void => {
+    // Vor dem Abbilden zählen: auch verworfene Kopien eines Linienzugs kosten Laufzeit.
+    if (prim.kind === 'polyline') count(prim.points.length);
     const entity = transform(prim, style, prim.mirrored ? compose(matrix, MirrorX) : matrix, tally);
     if (!entity) return;
-    if (entity.kind === 'polyline') {
-      coordinates += entity.points.length;
-      if (coordinates > ResolveLimits.maxCoordinates) {
-        fail('dxfTooManyEntities', 'too many polyline points');
-      }
-    }
+    // Aus Bögen und Ellipsen neu entstandene Linienzüge.
+    if (entity.kind === 'polyline' && prim.kind !== 'polyline') count(entity.points.length);
     if (out.length >= DxfImportLimits.maxEntities) {
       fail('dxfTooManyEntities', `more than ${DxfImportLimits.maxEntities} entities`);
     }

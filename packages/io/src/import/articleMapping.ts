@@ -34,7 +34,9 @@ import { fail, guarded, toValidationError } from './failure';
 
 /** Kopftext normalisieren: ohne Klammerzusätze, klein, Umlaute vereinfacht, nur a–z0–9. */
 function normalizeHeader(text: string): string {
+  // Gekürzt: viele offene Klammern wären sonst quadratisch.
   return text
+    .slice(0, 200)
     .replace(/\([^)]*\)|\[[^\]]*\]/g, '')
     .toLowerCase()
     .replace(/ä/g, 'a')

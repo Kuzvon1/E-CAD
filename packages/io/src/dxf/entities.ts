@@ -225,9 +225,11 @@ function mtextShape(pairs: readonly Pair[], context: ParseContext): Shape | null
   if (content.length === 0) return null;
   // Richtungsvektor (11/21) oder Winkel (50) – der später genannte gilt.
   let angle = 0;
+  // Einmal vorab: in der Schleife gesucht wäre die Laufzeit quadratisch.
+  const directionX = num(pairs, 11);
   for (const p of pairs) {
     if (p.code === 50) angle = numberOf(p.value);
-    else if (p.code === 21) angle = degrees(Math.atan2(numberOf(p.value), num(pairs, 11)));
+    else if (p.code === 21) angle = degrees(Math.atan2(numberOf(p.value), directionX));
   }
   const attachment = num(pairs, 71, 1);
   const column =

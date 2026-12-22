@@ -75,7 +75,8 @@ export const TabularImportLimits = {
   maxRows: 100_000,
   maxColumns: 200,
   maxCellLength: 10_000,
-  /** M9 (Review M6 N5): nicht leere Zellen der ganzen Datei; darüber `VALIDATION_FAILED`. */
+  /** M9 (Review M6 N5): Zellen der ganzen Datei (XLSX auch aufgefüllte leere Plätze, CSV nur
+   * nicht leere); darüber `VALIDATION_FAILED`. */
   maxCells: 2_000_000,
   maxSheets: 50,
   /** XLSX: Einträge im ZIP-Verzeichnis. */

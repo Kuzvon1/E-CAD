@@ -81,7 +81,12 @@ export const readLabelWorkbook: ReadLabelWorkbook = (bytes, inflateRaw) => {
   const problems = new Problems();
   const failed = () => ({ ok: false as const, problems: problems.list });
 
-  const workbook = readXlsxSheets(bytes, inflateRaw, true);
+  const missingValues = new Set<string>();
+  const cellKey = (sheet: string, row: number, col: number): string =>
+    JSON.stringify([sheet, row, col]);
+  const workbook = readXlsxSheets(bytes, inflateRaw, true, (sheet, row, col) => {
+    missingValues.add(cellKey(sheet, row, col));
+  });
   if (!workbook.ok) {
     const reason = String(workbook.error.params?.['reason'] ?? 'unreadable');
     problems.add(reason === 'fileTooLarge' ? 'fileTooLarge' : 'unreadable', null, null, { reason });
@@ -139,6 +144,18 @@ export const readLabelWorkbook: ReadLabelWorkbook = (bytes, inflateRaw) => {
         continue;
       }
       seen.set(key, { sheet: sheet.name, row });
+      // Sonst würde aus der Zelle ein leerer Text oder `#NAME?` im Projekt.
+      const unusable = (['text', 'exported'] as const)
+        .map((column) => {
+          const col = columns.get(column) ?? -1;
+          if (cells[col]?.kind === 'error') return 'errorValue';
+          return missingValues.has(cellKey(sheet.name, row, col)) ? 'formulaWithoutValue' : null;
+        })
+        .find((code) => code !== null);
+      if (unusable) {
+        problems.add(unusable, sheet.name, row);
+        continue;
+      }
       entries.push({
         kind: kind.kind,
         id: key,
