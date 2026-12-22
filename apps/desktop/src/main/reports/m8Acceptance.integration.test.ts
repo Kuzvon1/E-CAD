@@ -27,6 +27,7 @@ import {
 } from '../../renderer/reports/reportPipeline';
 import { reportRequestValidators } from '../ipc/reportValidators';
 import { createReportFiles } from './reportFiles';
+import { createInlineIoClient } from '../../../test/fakes/inlineIoClient';
 
 /**
  * M8 T11: acceptance without UI. Sample cabinet → `.ecad` → reopen → plan PDF, wiring, label and duct list;
@@ -155,6 +156,7 @@ async function exportAll(state: DocumentState): Promise<Map<string, Uint8Array>>
   const out = new Map<string, Uint8Array>();
   let current = '';
   const files = createReportFiles({
+    io: createInlineIoClient(),
     dialogs: {
       pickReportPdfPath: (name) => Promise.resolve(name),
       pickReportCsvPath: (name) => Promise.resolve(name),

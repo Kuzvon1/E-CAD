@@ -1,9 +1,11 @@
 import { join } from 'node:path';
+import { Worker } from 'node:worker_threads';
 import { pathToFileURL } from 'node:url';
 import { app, type BrowserWindow, dialog, ipcMain, Menu, session, shell } from 'electron';
 import { ok } from '@ecad/core';
 import {
   DocumentIpcEventChannels,
+  IoWorkerLimits,
   IpcEventChannels,
   type EditorMenuState,
   type Language,
@@ -53,6 +55,8 @@ import { createSettingsStore } from './settings/settingsStore';
 import { createSymbolLibraryFiles } from './symbolLibraryFiles';
 import { createTitleBlockFiles } from './titleBlockFiles';
 import { createMainWindow, hardenSession, lockDownWebContents } from './window';
+import { createIoWorkerClient } from './worker/client';
+import ioWorkerPath from './worker/ioWorker?modulePath';
 
 // --- Pfade und Logging (vor `ready`) ----------------------------------------------------------
 const userDataOverride = process.env['ECAD_USER_DATA_DIR'];
@@ -181,9 +185,19 @@ async function start(): Promise<void> {
 
   const netlistFiles = createNetlistFiles({ dialogs, logger: logger.child('netlist') });
 
+  // Ein Worker für alles, was Formate schreibt oder liest (ADR 0055); er startet bei Bedarf.
+  const io = createIoWorkerClient({
+    spawn: () =>
+      new Worker(ioWorkerPath, {
+        resourceLimits: { maxOldGenerationSizeMb: IoWorkerLimits.maxOldGenerationSizeMb },
+      }),
+    logger: logger.child('io-worker'),
+  });
+  const loadFont = createBundledFontLoader(import.meta.dirname);
   const reportFiles = createReportFiles({
     dialogs,
-    loadFont: createBundledFontLoader(import.meta.dirname),
+    io,
+    loadFont,
     logger: logger.child('report'),
   });
 
@@ -199,12 +213,14 @@ async function start(): Promise<void> {
     logger: logger.child('article-library'),
   });
   const articleImport = createArticleImport({
+    io,
     library: articleLibrary,
     dialogs,
     language: () => i18n.language,
     logger: logger.child('article-import'),
   });
   const plcFiles = createPlcFiles({
+    io,
     dialogs,
     appVersion: app.getVersion(),
     logger: logger.child('plc'),
@@ -391,6 +407,7 @@ async function start(): Promise<void> {
   win.on('closed', () => {
     win = null;
     articleLibrary.close();
+    void io.dispose();
   });
   refreshMenu();
 

@@ -1,7 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { readFile, stat } from 'node:fs/promises';
 import { basename, extname } from 'node:path';
-import { inflateRawSync } from 'node:zlib';
 import { ecadError, err, ok } from '@ecad/core';
 import {
   ArticleImportLimits,
@@ -13,12 +12,12 @@ import {
   type ArticleImportRequest,
   type ArticleUpsertReport,
   type EcadResult,
-  type InflateRawFunction,
   type Language,
   type Logger,
   type TabularWorkbook,
 } from '@ecad/core/contracts';
-import { mapArticleRows, parseCsvFile, proposeArticleImportMapping, readXlsxFile } from '@ecad/io';
+import { mapArticleRows, proposeArticleImportMapping } from '@ecad/io';
+import type { MainIoClient } from '../worker/client';
 import type { ArticleLibraryService } from './articleLibraryService';
 
 export interface ArticleImportDialogs {
@@ -35,12 +34,7 @@ export const nodeArticleImportFileSystem: ArticleImportFileSystem = {
   readBytes: async (path) => new Uint8Array(await readFile(path)),
 };
 
-/**
- * Entpacken eines Deflate-Rohstroms mit Obergrenze. `zlib` wirft bei Überschreitung von `maxOutputLength`
- * (ERR_BUFFER_TOO_LARGE); io fängt das und meldet `VALIDATION_FAILED` (Zip-Bomben, ADR 0037).
- */
-export const boundedInflateRaw: InflateRawFunction = (data, maxOutputLength) =>
-  new Uint8Array(inflateRawSync(data, { maxOutputLength }));
+export { boundedInflateRaw } from '../worker/zlib';
 
 export interface ArticleImport {
   /** Dialog → lesen (Größe vor und nach dem Lesen geprüft) → parsen → Token. CANCELLED bei Abbruch. */
@@ -54,7 +48,8 @@ export interface ArticleImportDeps {
   readonly library: Pick<ArticleLibraryService, 'getByKeys' | 'upsert'>;
   readonly dialogs: ArticleImportDialogs;
   readonly fs?: ArticleImportFileSystem;
-  readonly inflateRaw?: InflateRawFunction;
+  /** Gelesen wird im Worker; Zuordnung und Stamm bleiben in Main (ADR 0055). */
+  readonly io: MainIoClient;
   readonly language: () => Language;
   readonly logger: Logger;
   readonly now?: () => number;
@@ -99,7 +94,6 @@ function formatOf(path: string): SourceFormat | 'xls' | null {
  */
 export function createArticleImport(deps: ArticleImportDeps): ArticleImport {
   const fs = deps.fs ?? nodeArticleImportFileSystem;
-  const inflate = deps.inflateRaw ?? boundedInflateRaw;
   const now = deps.now ?? Date.now;
   const newToken = deps.newToken ?? randomUUID;
   const setTimer =
@@ -163,17 +157,10 @@ export function createArticleImport(deps: ArticleImportDeps): ArticleImport {
       }
       const fileName = basename(path);
       const sheetName = fileName.slice(0, fileName.length - extname(fileName).length);
-      let workbook: EcadResult<TabularWorkbook>;
-      try {
-        workbook =
-          format === 'csv'
-            ? parseCsvFile(bytes, { sheetName, separator: 'auto' })
-            : readXlsxFile(bytes, inflate);
-      } catch (cause) {
-        deps.logger.error('article import: parser threw', { cause });
-        return err(ecadError('INTERNAL', undefined, 'parser failed'));
-      }
+      const workbook = await deps.io.run('readTable', { bytes, format, sheetName });
       if (!workbook.ok) {
+        // Absturz, Zeit- oder Speichergrenze des Workers ist kein Fehler der Datei.
+        if (workbook.error.code === 'INTERNAL') return workbook;
         return err(
           ecadError(workbook.error.code, { reason: 'importUnreadable' }, workbook.error.detail),
         );

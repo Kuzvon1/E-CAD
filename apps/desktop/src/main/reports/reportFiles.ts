@@ -1,17 +1,19 @@
 import { randomUUID } from 'node:crypto';
 import { readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
-import { deflateSync } from 'node:zlib';
 import { ecadError, err, ok } from '@ecad/core';
 import {
+  ExportJobLimits,
   PdfLimits,
-  type DeflateFunction,
   type EcadResult,
   type Logger,
   type ReportCsvExportRequest,
   type ReportPdfExportRequest,
 } from '@ecad/core/contracts';
-import { serializeCsv, writePdf } from '@ecad/io';
+import { serializeCsv } from '@ecad/io';
+import type { MainIoClient } from '../worker/client';
+
+export { reportDeflate } from '../worker/zlib';
 
 /** Speichern-Dialoge der Berichte (Pfade bleiben in Main, ADR 0013/0033). */
 export interface ReportFileDialogs {
@@ -27,14 +29,14 @@ export interface ReportFileSystem {
 export type ReportFontLoader = () => Promise<Uint8Array>;
 
 export interface ReportFiles {
-  /** Fehler: CANCELLED, VALIDATION_FAILED, SAVE_FAILED, INTERNAL (Schrift fehlt). */
+  /**
+   * Fehler: CANCELLED, VALIDATION_FAILED (`exportBusy`: ein PDF-Export läuft), SAVE_FAILED,
+   * INTERNAL (Schrift fehlt, `workerFailed`).
+   */
   exportPdf(request: ReportPdfExportRequest): Promise<EcadResult<null>>;
   /** Fehler: CANCELLED, VALIDATION_FAILED, SAVE_FAILED. */
   exportCsv(request: ReportCsvExportRequest): Promise<EcadResult<null>>;
 }
-
-/** Feste Kompressionsstufe (ADR 0033, Nachtrag T3). */
-export const reportDeflate: DeflateFunction = (d) => new Uint8Array(deflateSync(d, { level: 6 }));
 
 /** Erzeugendes Programm in den PDF-Metadaten. */
 export const ReportPdfCreator = 'ECAD Studio';
@@ -84,13 +86,13 @@ export function createReportFiles(deps: {
   readonly dialogs: ReportFileDialogs;
   readonly loadFont: ReportFontLoader;
   readonly fs?: ReportFileSystem;
-  readonly deflate?: DeflateFunction | null;
+  /** Das PDF wird im Worker erzeugt (ADR 0055). */
+  readonly io: MainIoClient;
   /** Datum der PDF-Metadaten (ISO-8601) oder `null`; Standard: jetzt. */
   readonly now?: () => string | null;
   readonly logger: Logger;
 }): ReportFiles {
   const fs = deps.fs ?? nodeReportFileSystem;
-  const deflate = deps.deflate === undefined ? reportDeflate : deps.deflate;
   const now = deps.now ?? (() => new Date().toISOString());
 
   const save = async (
@@ -113,6 +115,38 @@ export function createReportFiles(deps: {
     return ok(null);
   };
 
+  /** In Schritten wie der Projektexport, damit Main nie das ganze Dokument auf einmal übergibt. */
+  const buildPdf = async (
+    request: ReportPdfExportRequest,
+    font: Uint8Array,
+  ): Promise<EcadResult<Uint8Array>> => {
+    const release = deps.io.pdfSlot.tryAcquire();
+    if (release === null) {
+      return err(ecadError('VALIDATION_FAILED', { reason: 'exportBusy' }, 'pdf export running'));
+    }
+    try {
+      const begun = await deps.io.run('pdfBegin', {
+        metadata: {
+          title: request.title,
+          author: '',
+          subject: request.title,
+          creator: ReportPdfCreator,
+          creationDate: now(),
+        },
+        font,
+      });
+      if (!begun.ok) return begun;
+      const step = ExportJobLimits.maxPagesPerAppend;
+      for (let i = 0; i < request.pages.length; i += step) {
+        const added = await deps.io.run('pdfAppend', { pages: request.pages.slice(i, i + step) });
+        if (!added.ok) return added;
+      }
+      return await deps.io.run('pdfFinish', { bookmarks: request.bookmarks });
+    } finally {
+      release();
+    }
+  };
+
   return {
     async exportPdf(request) {
       let font: Uint8Array;
@@ -122,20 +156,7 @@ export function createReportFiles(deps: {
         deps.logger.error('report font missing', { cause });
         return err(ecadError('INTERNAL', undefined, 'report font missing'));
       }
-      const pdf = writePdf({
-        pages: request.pages,
-        metadata: {
-          title: request.title,
-          author: '',
-          subject: request.title,
-          creator: ReportPdfCreator,
-          creationDate: now(),
-        },
-        font: { bytes: font },
-        subsetFont: true,
-        deflate,
-        bookmarks: request.bookmarks,
-      });
+      const pdf = await buildPdf(request, font);
       if (!pdf.ok) return pdf;
       return save(pdf.value, request.suggestedName, 'pdf');
     },

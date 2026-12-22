@@ -14,6 +14,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { validatePlcExport } from '../ipc/plcValidators';
 import { createLogger, createMemorySink } from '../logging/logger';
 import { createPlcFiles, nodePlcFileSystem, type PlcFileSystem } from './plcFiles';
+import { createInlineIoClient } from '../../../test/fakes/inlineIoClient';
 
 const model = JSON.parse(
   readFileSync(
@@ -43,6 +44,7 @@ function setup(
   const save = [...(options.save ?? [])];
   const pickPlcExportPath = vi.fn(() => Promise.resolve(save.shift() ?? null));
   const files = createPlcFiles({
+    io: createInlineIoClient(),
     dialogs: {
       pickPlcExportPath,
       pickPlcImportPath: () => Promise.resolve(options.open ?? null),

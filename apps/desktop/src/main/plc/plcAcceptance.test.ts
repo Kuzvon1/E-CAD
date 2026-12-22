@@ -54,6 +54,7 @@ import { createPlcFixture } from '../../../e2e/m7-exchange.fixture';
 import de from '../../shared/i18n/locales/de.json';
 import en from '../../shared/i18n/locales/en.json';
 import { createPlcFiles } from './plcFiles';
+import { createInlineIoClient } from '../../../test/fakes/inlineIoClient';
 
 /**
  * M7 Gesamtabnahme ohne Oberfläche (T9): Fixture → .ecad speichern/öffnen → Belegung und Berichte → Export
@@ -129,6 +130,7 @@ async function run(session: ProjectDocumentSession, command: Command): Promise<C
 
 function files(path: string) {
   return createPlcFiles({
+    io: createInlineIoClient(),
     dialogs: {
       pickPlcExportPath: () => Promise.resolve(path),
       pickPlcImportPath: () => Promise.resolve(path),

@@ -1,0 +1,165 @@
+import { ecadError, err, ok, validateDxfDrawing } from '@ecad/core';
+import type {
+  DeflateFunction,
+  EcadResult,
+  IoWorkerRequest,
+  IoWorkerTask,
+  IoWorkerTaskMap,
+  PageDisplayList,
+  PdfWriterSession,
+} from '@ecad/core/contracts';
+import {
+  createPdfWriter,
+  encodeUtf8,
+  parseCsvFile,
+  readDxf,
+  readLabelWorkbook,
+  readPlcAml,
+  readPlcCsv,
+  readProjectJson,
+  readXlsxFile,
+  writeDxf,
+  writeLabelWorkbook,
+  writeProjectJson,
+  writeXlsx,
+} from '@ecad/io';
+import { displayListToSvg } from '@ecad/render/svg';
+import { boundedInflateRaw, reportDeflate, zipDeflateRaw } from './zlib';
+
+/**
+ * Die Aufgaben des Ein-/Ausgabe-Workers (ioWorker.ts, ADR 0055): reine Rechnung auf Bytes und Daten, ohne
+ * Dateizugriff. Getrennt vom Thread-Einstieg, damit die Tests sie direkt aufrufen können.
+ */
+export type IoTaskResult = EcadResult<IoWorkerTaskMap[IoWorkerTask]['output']>;
+export type IoTaskHandler = (request: IoWorkerRequest) => IoTaskResult;
+
+export interface IoTaskOptions {
+  /** PDF-Kompression; `null` = ungepackt (Tests). */
+  readonly deflate?: DeflateFunction | null;
+}
+
+const internal = (detail: string): EcadResult<never> =>
+  err(ecadError('INTERNAL', undefined, detail));
+
+/** Je Seite eine Datei; die erste fehlerhafte Seite bricht ab. */
+function perPage(
+  pages: readonly PageDisplayList[],
+  write: (page: PageDisplayList) => EcadResult<Uint8Array>,
+): EcadResult<Uint8Array[]> {
+  const files: Uint8Array[] = [];
+  for (const page of pages) {
+    const written = write(page);
+    if (!written.ok) return written;
+    files.push(written.value);
+  }
+  return ok(files);
+}
+
+export function createIoTaskHandler(options: IoTaskOptions = {}): IoTaskHandler {
+  const deflate = options.deflate === undefined ? reportDeflate : options.deflate;
+  /** Höchstens ein PDF-Auftrag (Contract `pdfBegin`). */
+  let pdf: PdfWriterSession | null = null;
+
+  const run = (request: IoWorkerRequest): IoTaskResult => {
+    switch (request.task) {
+      case 'pdfBegin': {
+        const session = createPdfWriter({
+          metadata: request.input.metadata,
+          font: { bytes: request.input.font },
+          subsetFont: true,
+          deflate,
+        });
+        pdf = session.ok ? session.value : null;
+        return session.ok ? ok(null) : session;
+      }
+      case 'pdfAppend': {
+        if (pdf === null) return internal('no pdf session');
+        for (const page of request.input.pages) {
+          const added = pdf.addPage(page);
+          if (!added.ok) {
+            pdf = null;
+            return added;
+          }
+        }
+        return ok(null);
+      }
+      case 'pdfFinish': {
+        if (pdf === null) return internal('no pdf session');
+        const session = pdf;
+        pdf = null;
+        return session.finish(request.input.bookmarks);
+      }
+      case 'pdfAbort':
+        pdf = null;
+        return ok(null);
+      case 'writeDxf':
+        return perPage(request.input.pages, (page) => writeDxf(page, request.input.options));
+      case 'writeSvg':
+        return perPage(request.input.pages, (page) => ok(encodeUtf8(displayListToSvg(page))));
+      case 'writeXlsx':
+        return writeXlsx(request.input.sheets, zipDeflateRaw);
+      case 'writeLabels':
+        return writeLabelWorkbook(request.input.model, request.input.language, zipDeflateRaw);
+      case 'writeProjectJson':
+        return writeProjectJson(request.input);
+      case 'readDxf': {
+        const drawing = readDxf(request.input.bytes);
+        // Ein Lesefehler darf nie ein ungültiges Modell liefern (Contract `ValidateDxfDrawing`).
+        return drawing.ok ? validateDxfDrawing(drawing.value) : drawing;
+      }
+      case 'readLabels':
+        return ok(readLabelWorkbook(request.input.bytes, boundedInflateRaw));
+      case 'readPlc':
+        return ok(
+          request.input.format === 'aml'
+            ? readPlcAml(request.input.bytes)
+            : readPlcCsv(request.input.bytes),
+        );
+      case 'readTable':
+        return request.input.format === 'csv'
+          ? parseCsvFile(request.input.bytes, {
+              sheetName: request.input.sheetName,
+              separator: 'auto',
+            })
+          : readXlsxFile(request.input.bytes, boundedInflateRaw);
+      case 'readProjectJson':
+        return readProjectJson(request.input.files);
+    }
+  };
+
+  return (request) => {
+    try {
+      return run(request);
+    } catch (cause) {
+      return internal(`task ${request.task} threw: ${String(cause).slice(0, 200)}`);
+    }
+  };
+}
+
+/** Ergebnis-Bytes, die übertragen statt kopiert werden (`transferList`). */
+export function transferableResult(result: IoTaskResult): {
+  readonly result: IoTaskResult;
+  readonly transfer: ArrayBuffer[];
+} {
+  const transfer: ArrayBuffer[] = [];
+  // Ausschnitte (Puffer-Pool von Node) vorher kopieren: übertragen wird immer der ganze Puffer.
+  const own = (bytes: Uint8Array): Uint8Array => {
+    const whole = bytes.byteOffset === 0 && bytes.byteLength === bytes.buffer.byteLength;
+    const copy = whole ? bytes : new Uint8Array(bytes);
+    const buffer = copy.buffer as ArrayBuffer;
+    if (!transfer.includes(buffer)) transfer.push(buffer);
+    return copy;
+  };
+  if (!result.ok) return { result, transfer };
+  const value: unknown = result.value;
+  if (value instanceof Uint8Array) return { result: ok(own(value)), transfer };
+  if (Array.isArray(value)) {
+    const items = value.map((item: unknown) => {
+      if (item instanceof Uint8Array) return own(item);
+      const file = item as { readonly path: string; readonly bytes: Uint8Array };
+      return { path: file.path, bytes: own(file.bytes) };
+    });
+    return { result: ok(items) as unknown as IoTaskResult, transfer };
+  }
+  return { result, transfer };
+}

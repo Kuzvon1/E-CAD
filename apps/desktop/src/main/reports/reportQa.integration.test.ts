@@ -24,6 +24,7 @@ import {
 } from '../../renderer/reports/reportPipeline';
 import { reportRequestValidators } from '../ipc/reportValidators';
 import { createReportFiles } from './reportFiles';
+import { createInlineIoClient } from '../../../test/fakes/inlineIoClient';
 
 /**
  * Randfälle der Gesamtabnahme M5 (T12) über die ganze Exportkette Renderer → Validator → Main (io):
@@ -62,6 +63,7 @@ function inputOf(state: DocumentState): ReportInput {
 function files() {
   const writes: Uint8Array[] = [];
   const f = createReportFiles({
+    io: createInlineIoClient(),
     dialogs: {
       pickReportPdfPath: (name) => Promise.resolve(`C:/out/${name}`),
       pickReportCsvPath: (name) => Promise.resolve(`C:/out/${name}`),
