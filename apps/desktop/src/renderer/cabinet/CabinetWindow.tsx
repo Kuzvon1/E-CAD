@@ -28,6 +28,7 @@ import type {
   Point,
 } from '@ecad/core/contracts';
 import { Modal } from '../ui/Modal';
+import { trackPointer } from '../ui/trackPointer';
 import { CabinetCanvas, type CabinetCanvasHandle } from './CabinetCanvas';
 import { CabinetProperties } from './CabinetProperties';
 import {
@@ -38,10 +39,9 @@ import {
   issueParams,
   linearFromDrag,
   partKey,
-  partRect,
   partSurfaceId,
+  planPartsDrag,
   previewDrop,
-  previewShift,
   worstSeverity,
   type Preview,
   type TreeRow,
@@ -185,6 +185,11 @@ export function CabinetWindow(props: CabinetWindowProps) {
     y: Math.round(((d.point?.y ?? d.origin.y) - d.origin.y) / DragGrid) * DragGrid,
   });
 
+  const partsPlan = (d: Drag & { kind: 'parts' }) =>
+    surfaceId === null
+      ? null
+      : planPartsDrag(state, layout, surfaceId, d.refs, shiftDelta(d), d.snap);
+
   let preview: Preview | null = null;
   let draft: Box | null = null;
   if (drag?.active === true && drag.point !== null) {
@@ -192,27 +197,7 @@ export function CabinetWindow(props: CabinetWindowProps) {
       const target = dropFor(drag);
       preview = target === null ? null : previewDrop(state, drag.deviceId, target);
     } else if (drag.kind === 'parts') {
-      const delta = shiftDelta(drag);
-      const placements = drag.refs.flatMap((r) => (r.type === 'placement' ? [r.id] : []));
-      const others = drag.refs.filter((r) => r.type !== 'placement');
-      const lines = others.flatMap((r) => {
-        const box = partRect(state, layout, r);
-        return box === null
-          ? []
-          : [
-              {
-                minX: box.minX + delta.x,
-                minY: box.minY + delta.y,
-                maxX: box.maxX + delta.x,
-                maxY: box.maxY + delta.y,
-              },
-            ];
-      });
-      const shifted =
-        others.length === 0
-          ? previewShift(state, placements, delta)
-          : { boxes: [], issues: [] as CabinetIssue[] };
-      preview = { boxes: [...lines, ...shifted.boxes], issues: shifted.issues };
+      preview = partsPlan(drag)?.preview ?? null;
     } else if (drag.kind === 'draw') {
       const line = linearFromDrag(
         drag.origin,
@@ -249,23 +234,8 @@ export function CabinetWindow(props: CabinetWindowProps) {
         createdEntityIds(changes, 'cabinetPlacement')[0];
       if (id !== undefined) select([{ type: 'placement', id }]);
     } else if (d.kind === 'parts') {
-      const delta = shiftDelta(d);
-      const only = d.refs.length === 1 ? d.refs[0] : undefined;
-      if (only?.type === 'placement') {
-        // Ein einzelnes Bauteil darf die Schiene wechseln.
-        const placement = state.cabinetPlacements.get(only.id);
-        const box = partRect(state, layout, only);
-        if (placement === undefined || box === null) return;
-        const target = dropTarget(
-          state,
-          layout,
-          surfaceId,
-          placement.deviceId,
-          { x: (box.minX + box.maxX) / 2 + delta.x, y: (box.minY + box.maxY) / 2 + delta.y },
-          d.snap,
-        );
-        run(placeDevices([placement.deviceId], target));
-      } else if (delta.x !== 0 || delta.y !== 0) run(moveParts(d.refs, delta));
+      const command = partsPlan(d)?.command;
+      if (command !== null && command !== undefined) run(command);
     } else if (d.kind === 'draw') {
       const width = d.type === 'rail' ? railWidth : ductWidth;
       const line = linearFromDrag(d.origin, d.point, width);
@@ -310,23 +280,23 @@ export function CabinetWindow(props: CabinetWindowProps) {
   const dragging = drag !== null;
   useEffect(() => {
     if (!dragging) return;
-    const move = (event: PointerEvent): void => {
-      const current = dragRef.current;
-      if (current.drag === null) return;
-      setDrag(current.moveDrag(current.drag, event));
-    };
-    const up = (event: PointerEvent): void => {
-      const current = dragRef.current;
-      if (current.drag === null) return;
-      current.finish(current.moveDrag(current.drag, event));
-      setDrag(null);
-    };
-    window.addEventListener('pointermove', move);
-    window.addEventListener('pointerup', up);
-    return () => {
-      window.removeEventListener('pointermove', move);
-      window.removeEventListener('pointerup', up);
-    };
+    return trackPointer({
+      move: (event) => {
+        const current = dragRef.current;
+        if (current.drag === null) return;
+        setDrag(current.moveDrag(current.drag, event));
+      },
+      up: (event) => {
+        const current = dragRef.current;
+        if (current.drag === null) return;
+        current.finish(current.moveDrag(current.drag, event));
+        setDrag(null);
+      },
+      // Abgebrochene Geste oder Fokusverlust: nichts ändern.
+      cancel: () => {
+        setDrag(null);
+      },
+    });
   }, [dragging]);
 
   const onCanvasDown = (
@@ -693,14 +663,16 @@ export function CabinetWindow(props: CabinetWindowProps) {
             )}
             <div
               hidden={surfaceId === null}
-              className={`cabinet-status ${preview === null ? '' : worstSeverity(preview.issues)}`}
+              className={`cabinet-status ${preview?.checked === true ? worstSeverity(preview.issues) : ''}`}
               data-testid="cabinet-status"
               aria-live="polite"
             >
               {preview !== null
-                ? preview.issues.length === 0
-                  ? t('cabinet.status.free')
-                  : preview.issues.map(ruleText).join(' · ')
+                ? !preview.checked
+                  ? t('cabinet.status.unchecked')
+                  : preview.issues.length === 0
+                    ? t('cabinet.status.free')
+                    : preview.issues.map(ruleText).join(' · ')
                 : drag?.kind === 'device' && drag.active
                   ? deviceLabel(state, drag.deviceId)
                   : tool !== 'select'

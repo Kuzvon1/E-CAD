@@ -7,7 +7,11 @@ import {
   setCabinetSettings,
 } from '@ecad/core';
 import { buildGoldenCabinet } from '@ecad/core/test-support';
-import { DefaultCabinetSettings, type DocumentState } from '@ecad/core/contracts';
+import {
+  DefaultCabinetSettings,
+  type CabinetWiringModel,
+  type DocumentState,
+} from '@ecad/core/contracts';
 import { cabinetDraftOf, cabinetSettingsOfDraft } from '../dialogs/cabinetSettingsLogic';
 import {
   cabinetRows,
@@ -17,7 +21,8 @@ import {
   linearFromDrag,
   parseMm,
   previewDrop,
-  previewShift,
+  planPartsDrag,
+  ductFill,
   worstSeverity,
 } from './cabinetLogic';
 
@@ -124,13 +129,101 @@ describe('Ablageziel beim Ziehen', () => {
     expect(target).toEqual({ type: 'rail', railId: rail, offset: 0, axisOffset: 0 });
   });
 
-  it('gemeinsames Verschieben zählt die Gruppe nicht gegen sich selbst', () => {
-    const preview = previewShift(state, [id(ids.placements['A2']), id(ids.placements['A3'])], {
-      x: 10_000,
-      y: 0,
+  it('mehrere Teile und Schienen: neutrale Vorschau ohne Befunde (Review M8 W2)', () => {
+    const refs = [
+      { type: 'placement' as const, id: id(ids.placements['A2']) },
+      { type: 'placement' as const, id: id(ids.placements['A3']) },
+    ];
+    const group = id(
+      planPartsDrag(state, layout, plate, refs, { x: 10_000, y: 500 }, 0) ?? undefined,
+    );
+    expect(group.preview.checked).toBe(false);
+    expect(group.preview.boxes).toHaveLength(2);
+    // auf der Schiene nur längs
+    expect(group.preview.boxes[0]?.minY).toBe(boxOf('A2').minY);
+    const rail = [{ type: 'rail' as const, id: id(ids.rails['TS1']) }];
+    const moved = id(
+      planPartsDrag(state, layout, plate, rail, { x: 0, y: 20_000 }, 0) ?? undefined,
+    );
+    expect(moved.preview).toMatchObject({ checked: false, issues: [] });
+    expect(planPartsDrag(state, layout, plate, rail, { x: 0, y: 0 }, 0)?.command).toBeNull();
+  });
+
+  it('Vorschau = Ergebnis nach dem Ablegen, auch beim Schienenwechsel (Review M8 W2)', () => {
+    const refs = [{ type: 'placement' as const, id: id(ids.placements['K1']) }];
+    const plan = id(planPartsDrag(state, layout, plate, refs, { x: 0, y: 20_000 }, 0) ?? undefined);
+    expect(plan.preview.checked).toBe(true);
+    expect(plan.preview.issues.map((i) => i.code)).toContain('overlap');
+
+    const prepared = id(plan.command ?? undefined).prepare({ state, generateId: () => 'new' });
+    if (!prepared.ok) throw new Error(prepared.error.code);
+    const changes = prepared.value.changes.flatMap((c) =>
+      c.kind === 'cabinetPlacement' && c.after !== null ? [c.after] : [],
+    );
+    const after = createDocumentState({
+      ...snapshot,
+      cabinetPlacements: snapshot.cabinetPlacements.map(
+        (p) => changes.find((c) => c.id === p.id) ?? p,
+      ),
     });
-    expect(preview.boxes).toHaveLength(2);
-    expect(preview.issues.filter((i) => i.code === 'overlap')).toEqual([]);
+    if (!after.ok) throw new Error(after.error.code);
+    const result = computeCabinetLayout(after.value);
+    const device = deviceOf('K1');
+    expect(plan.preview.boxes).toEqual([result.itemByDevice.get(device)?.box]);
+    expect(result.itemByDevice.get(device)?.railId).toBe(ids.rails['TS3']);
+    const codes = (issues: typeof result.issues) =>
+      issues
+        .filter((i) => i.deviceIds.includes(device))
+        .map((i) => `${i.code}|${i.deviceIds.join()}`)
+        .sort();
+    expect(codes(plan.preview.issues)).toEqual(codes(result.issues));
+  });
+});
+
+describe('Füllgrad im Fenster (Review M8 W4)', () => {
+  const duct = id(ids.ducts['KK3']);
+  const fill = (unknownDiameterCount: number) => ({
+    ductId: duct,
+    wireCount: 3,
+    unknownDiameterCount,
+    maxArea: 0,
+    fillPermille: 15,
+    limitPercent: 40,
+    exceeded: false,
+  });
+  const model = (unknown: number, statuses: readonly string[]) =>
+    ({
+      revision: 0,
+      cabinets: new Map([
+        [
+          ids.cabinet,
+          { wires: statuses.map((lengthStatus) => ({ lengthStatus })), ducts: [fill(unknown)] },
+        ],
+      ]),
+    }) as unknown as CabinetWiringModel;
+
+  it('ist vollständig nur ohne fehlende Leitungen', () => {
+    const full = ductFill(state, model(0, ['estimated']), ids.cabinet, [duct], 'de');
+    expect(full.rows[0]).toMatchObject({ name: 'KK3', percent: '1,5', atLeast: false });
+    expect(full.unroutedCount).toBe(0);
+  });
+
+  it('nennt Leitungen ohne Durchmesser und ohne Weg als Untergrenze', () => {
+    const unknown = ductFill(state, model(2, []), ids.cabinet, [duct], 'en');
+    expect(unknown.rows[0]).toMatchObject({
+      percent: '1.5',
+      atLeast: true,
+      unknownDiameterCount: 2,
+    });
+    const unrouted = ductFill(
+      state,
+      model(0, ['notPlaced', 'estimated', 'notPlaced']),
+      ids.cabinet,
+      [duct],
+      'de',
+    );
+    expect(unrouted.unroutedCount).toBe(2);
+    expect(unrouted.rows[0]?.atLeast).toBe(true);
   });
 });
 
@@ -209,5 +302,25 @@ describe('Projekteinstellungen „Schaltschrank“', () => {
         ],
       }),
     ).toBeNull();
+  });
+});
+
+describe('Grenzen der Einstellungen wie im Modell (Review M8 N4)', () => {
+  const draft = cabinetDraftOf(DefaultCabinetSettings, 'de');
+  const accepted = (patch: Partial<typeof draft>) => {
+    const settings = cabinetSettingsOfDraft({ ...draft, ...patch });
+    if (settings === null) return false;
+    return setCabinetSettings(settings).prepare({ state, generateId: () => 'x' }).ok;
+  };
+
+  it('nimmt Werte an, die das Modell annimmt', () => {
+    expect(accepted({ lengthEndAllowance: '10000' })).toBe(true);
+    expect(accepted({ fallbackWidth: '0,01' })).toBe(true);
+  });
+
+  it('weist ab, was das Modell abweist', () => {
+    expect(accepted({ lengthEndAllowance: '10000,01' })).toBe(false);
+    expect(accepted({ fallbackWidth: '0' })).toBe(false);
+    expect(cabinetSettingsOfDraft({ ...draft, ductMaxFillPercent: '2,5' })).toBeNull();
   });
 });

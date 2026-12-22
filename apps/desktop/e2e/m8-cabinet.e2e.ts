@@ -196,6 +196,32 @@ test('M8 T8: Beispielschrank – Tastatur, Ziehen aus dem Baum, Aufziehen, Ausne
     await page.locator('[data-testid=cabinet-remount][data-label$="-K2"]').click();
     await expect(byDevice(page, 'cabinet-tree-unplaced', '-K2')).toBeVisible();
 
+    // Review M8 W2: beim Schienenwechsel zeigt schon die Vorschau, was nach dem Ablegen gilt
+    const k1 = await centerOf(byDevice(page, 'cabinet-item', '-K1'));
+    const rail3 = await centerOf(page.locator('[data-testid=cabinet-rail][data-label=TS3]'));
+    const x1 = await centerOf(byDevice(page, 'cabinet-item', '-X1'));
+    await page.mouse.move(k1.x, k1.y);
+    await page.mouse.down();
+    await page.mouse.move(x1.x, rail3.y, { steps: 10 });
+    await expect(
+      page.locator('[data-testid=cabinet-preview-marker][data-code=overlap]'),
+    ).not.toHaveCount(0);
+    await expect(page.getByTestId('cabinet-status')).toContainText('überdecken sich');
+    await page.mouse.up();
+    await expect(page.locator('[data-testid=cabinet-finding][data-code=overlap]')).not.toHaveCount(
+      0,
+    );
+    await page.getByTestId('cabinet-undo').click();
+    await expect(page.locator('[data-testid=cabinet-finding][data-code=overlap]')).toHaveCount(0);
+
+    // Review M8 N12: Esc im Feld setzt nur das Feld zurück
+    const rail = await centerOf(page.locator('[data-testid=cabinet-tree-rail][data-label=TS1]'));
+    await page.mouse.click(rail.x, rail.y);
+    await page.getByTestId('cabinet-rail-length').fill('111');
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('cabinet-rail-length')).toHaveValue('420');
+    await expect(page.getByTestId('cabinet-window')).toBeVisible();
+
     // Fehlermeldung mit Dezimalkomma
     await placeOnRail(page, '-K2', '400,5');
     await expect(page.locator('[data-testid=cabinet-finding][data-code=beyondRail]')).toContainText(

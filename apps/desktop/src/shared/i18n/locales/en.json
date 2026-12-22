@@ -2807,7 +2807,8 @@
       "select": "Drag to move (Alt: no snapping) · arrow keys 1 mm, with Shift 10 mm · Del removes · R rotates · wheel zooms",
       "rail": "Drag to draw a rail. Esc cancels.",
       "duct": "Drag to draw a duct. Esc cancels.",
-      "free": "Position without findings"
+      "free": "Position without findings",
+      "unchecked": "Checked after release"
     },
     "group": {
       "unplaced": "Not placed",
@@ -2923,6 +2924,9 @@
       "noDimensionInView": "Cabinet views take no manual dimensions. Measures come from the cabinet layout.",
       "viewsDropped_one": "{{count}} cabinet view was not pasted: different project or missing mounting surface.",
       "viewsDropped_other": "{{count}} cabinet views were not pasted: different project or missing mounting surface."
-    }
+    },
+    "fillAtLeast": "at least",
+    "fillUnknown": "{{number}} without diameter",
+    "fillUnrouted": "Wires without route (device not placed), not included in the fill: {{number}}"
   }
 }
