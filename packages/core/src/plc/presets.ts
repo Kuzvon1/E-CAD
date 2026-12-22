@@ -36,6 +36,12 @@ const single = (i: number): readonly string[] => [String(i + 1)];
 const pair = (i: number): readonly string[] => [`${String(i + 1)}+`, `${String(i + 1)}-`];
 /** Potenzialfreier Schließer je Relaiskanal: `13`/`14`, `23`/`24`, … */
 const contact = (i: number): readonly string[] => [`${String(i + 1)}3`, `${String(i + 1)}4`];
+/**
+ * Potenzialfreier Wechsler je Relaiskanal: Wurzel `11`, Öffner `12`, Schließer `14`. Reihenfolge wie die
+ * Anschlüsse eines Kanals im Symbol (von links nach rechts: Öffner, Wurzel, Schließer).
+ */
+const changeover = (i: number): readonly string[] =>
+  [2, 1, 4].map((n) => `${String(i + 1)}${String(n)}`);
 
 const digitalIn = (n: number): PlcModulePreset =>
   preset(
@@ -70,6 +76,7 @@ export const PlcModulePresets: readonly PlcModulePreset[] = Object.freeze([
   digitalOut(8),
   digitalOut(16),
   preset('relay8', 'Relaisausgabe 8 × Schließer', channels(8, 'digitalOutput', '', contact)),
+  preset('relayCo4', 'Relaisausgabe 4 × Wechsler', channels(4, 'digitalOutput', '', changeover)),
   analog('ai', 'Analogeingabe', 'analogInput', 2, 'Current', '4–20 mA'),
   analog('ai', 'Analogeingabe', 'analogInput', 4, 'Current', '4–20 mA'),
   analog('ai', 'Analogeingabe', 'analogInput', 2, 'Voltage', '0–10 V'),

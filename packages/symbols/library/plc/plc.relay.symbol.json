@@ -5,7 +5,14 @@
       "defaultName": "1",
       "direction": "up",
       "id": "c1",
-      "nameLabel": null,
+      "nameLabel": {
+        "hAlign": "right",
+        "offset": {
+          "x": -100,
+          "y": 100
+        },
+        "vAlign": "bottom"
+      },
       "position": {
         "x": 0,
         "y": 0
@@ -15,7 +22,14 @@
       "defaultName": "2",
       "direction": "down",
       "id": "c2",
-      "nameLabel": null,
+      "nameLabel": {
+        "hAlign": "right",
+        "offset": {
+          "x": -100,
+          "y": -100
+        },
+        "vAlign": "top"
+      },
       "position": {
         "x": 0,
         "y": 1200
@@ -96,7 +110,7 @@
     "en": "Relay output, NO"
   },
   "representation": "multiLine",
-  "revision": 3,
+  "revision": 4,
   "textSlots": [
     {
       "hAlign": "right",

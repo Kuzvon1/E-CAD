@@ -2372,6 +2372,7 @@
       "do8": "Digital output 8 × 24 V DC",
       "do16": "Digital output 16 × 24 V DC",
       "relay8": "Relay output 8",
+      "relayCo4": "Relay output 4 × changeover",
       "ai2Current": "Analog input 2 × 4–20 mA",
       "ai4Current": "Analog input 4 × 4–20 mA",
       "ai2Voltage": "Analog input 2 × 0–10 V",

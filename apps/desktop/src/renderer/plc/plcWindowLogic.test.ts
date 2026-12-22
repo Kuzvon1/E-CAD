@@ -1,4 +1,5 @@
 import { createDocumentState, PlcModulePresets } from '@ecad/core';
+import { builtinLibrary } from '@ecad/symbols';
 import { buildGoldenPlc } from '@ecad/core/test-support';
 import type { DocumentState, SymbolDefinition } from '@ecad/core/contracts';
 import { describe, expect, it } from 'vitest';
@@ -89,6 +90,12 @@ describe('SPS-Fensterlogik (Beispielprojekt „Förderband mit SPS“)', () => {
     expect(presetsFor(definition(state, 'plc.ai.i')).every((p) => p.key.startsWith('ai'))).toBe(
       true,
     );
+    // Wechslerkontakt: drei Anschlüsse, dafür gibt es die Wechslervorlage.
+    expect(
+      presetsFor(must(builtinLibrary.symbols.find((s) => s.key === 'plc.relay.co'))).map(
+        (p) => p.key,
+      ),
+    ).toEqual(['relayCo4']);
     expect(areasOf(must(PlcModulePresets.find((p) => p.key === 'do8')).channels)).toEqual([
       'output',
     ]);

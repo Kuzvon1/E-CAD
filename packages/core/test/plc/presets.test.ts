@@ -12,6 +12,7 @@ describe('PlcModulePresets', () => {
       ['do8', 8],
       ['do16', 16],
       ['relay8', 8],
+      ['relayCo4', 4],
       ['ai2Current', 2],
       ['ai4Current', 4],
       ['ai2Voltage', 2],
@@ -36,6 +37,7 @@ describe('PlcModulePresets', () => {
       terminals: ['2+', '2-'],
     });
     expect(byKey.get('relay8')?.channels[7]?.terminals).toEqual(['83', '84']);
+    expect(byKey.get('relayCo4')?.channels[3]?.terminals).toEqual(['42', '41', '44']);
   });
 
   it('jede Vorlage ist eine gültige Baugruppe', () => {
