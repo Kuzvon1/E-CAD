@@ -16,6 +16,7 @@ export * from './terminals';
 export * from './cables';
 export * from './articles';
 export * from './plc';
+export * from './cabinet';
 export * from './reportDefinitions';
 export { copyOwnerAssignments } from './articleSupport';
 export { allocateSortIndices, appendPosition, createdEntityIds } from './stripSupport';

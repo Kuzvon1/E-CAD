@@ -36,6 +36,7 @@ import {
   type WireObject,
 } from '../contracts/wiring';
 import { CrossReferencePlacementKeys } from '../contracts/crossReference';
+import { CabinetDimensionSets, CabinetLimits } from '../contracts/cabinet';
 import {
   contactMirrorEntryText,
   crossReferenceTextSlot,
@@ -464,6 +465,54 @@ function plcModuleFields(state: DocumentState, d: Device): Entry[] {
   ];
 }
 
+/** Gruppe „Schrankaufbau“ eines platzierten Betriebsmittels (M8); leer ohne Platzierung. */
+function cabinetPlacementFields(state: DocumentState, d: Device): Entry[] {
+  const placement = state.getPlacementByDevice(d.id);
+  if (placement === undefined) return [];
+  const mount = placement.mount;
+  const rail = mount.type === 'rail' ? state.cabinetRails.get(mount.railId) : undefined;
+  const surfaceId = mount.type === 'surface' ? mount.surfaceId : rail?.surfaceId;
+  const surface = surfaceId === undefined ? undefined : state.cabinetSurfaces.get(surfaceId);
+  const cabinet = surface === undefined ? undefined : state.cabinets.get(surface.cabinetId);
+  const group = 'cabinetPlacement';
+  const readOnly = (key: string, type: PropertyFieldType, value: PropertyValue): Entry =>
+    field(group, `cabinetPlacement.${key}`, type, value, { readOnly: true });
+  const out: Entry[] = [
+    field(group, 'cabinetPlacement.mount', 'enum', mount.type, {
+      readOnly: true,
+      options: enumOptions('cabinetMount', ['rail', 'surface', 'notMounted']),
+    }),
+  ];
+  if (mount.type === 'notMounted') return out;
+  out.push(
+    readOnly('cabinet', 'text', cabinet?.name ?? ''),
+    readOnly('surface', 'text', surface?.name ?? ''),
+  );
+  if (mount.type === 'rail') {
+    out.push(
+      readOnly('rail', 'text', rail?.name ?? ''),
+      readOnly('offset', 'length', mount.offset),
+    );
+  } else {
+    out.push(
+      readOnly('positionX', 'length', mount.position.x),
+      readOnly('positionY', 'length', mount.position.y),
+      readOnly('rotation', 'angle', mount.rotation),
+    );
+  }
+  const clearance = placement.clearance ?? state.settings.cabinet.defaultClearance;
+  for (const side of ['Top', 'Right', 'Bottom', 'Left'] as const) {
+    const value = clearance[side.toLowerCase() as keyof typeof clearance];
+    out.push(
+      field(group, `cabinetPlacement.clearance${side}`, 'length', value, {
+        min: 0,
+        max: CabinetLimits.maxClearance,
+      }),
+    );
+  }
+  return out;
+}
+
 /** Felder der Leiste bzw. des Kabels eines Betriebsmittels (M5). */
 function ownerFields(state: DocumentState, d: Device): Entry[] {
   const strip = state.getStripByDevice(d.id);
@@ -695,8 +744,36 @@ function objectEntries(state: DocumentState, o: PageObject, ctx: PropertySheetCo
         crossReferenceTargetsField(state, o.id),
       );
       break;
+    case 'cabinetView':
+      out.push(
+        field('cabinetView', 'cabinetView.surface', 'text', surfaceLabel(state, o.surfaceId), {
+          readOnly: true,
+        }),
+        field('cabinetView', 'cabinetView.scale', 'integer', o.scale, {
+          min: 1,
+          max: CabinetLimits.maxScale,
+        }),
+        ...CabinetDimensionSets.map((set) =>
+          field(
+            'cabinetView',
+            `cabinetView.dimensions.${set}`,
+            'boolean',
+            o.dimensions.includes(set),
+          ),
+        ),
+        field('geometry', 'geometry.position.x', 'length', o.position.x),
+        field('geometry', 'geometry.position.y', 'length', o.position.y),
+      );
+      break;
   }
   return out;
+}
+
+/** `<Schrank>: <Fläche>`. */
+function surfaceLabel(state: DocumentState, surfaceId: EntityId): string {
+  const surface = state.cabinetSurfaces.get(surfaceId);
+  if (surface === undefined) return '';
+  return `${state.cabinets.get(surface.cabinetId)?.name ?? ''}: ${surface.name}`;
 }
 
 function articleEntries(state: DocumentState, owner: ArticleOwnerRef): Entry[] {
@@ -735,7 +812,11 @@ function deviceEntries(
       }),
     );
   }
-  out.push(...ownerFields(state, d), ...plcModuleFields(state, d));
+  out.push(
+    ...ownerFields(state, d),
+    ...plcModuleFields(state, d),
+    ...cabinetPlacementFields(state, d),
+  );
   const keys = new Set<string>([...KnownDevicePropertyKeys, ...Object.keys(d.properties)]);
   for (const k of [...keys].sort()) {
     out.push(
@@ -754,6 +835,8 @@ const GROUP_ORDER = [
   'strip',
   'terminal',
   'plcModule',
+  'cabinetPlacement',
+  'cabinetView',
   'plcChannel',
   'cable',
   'article',
