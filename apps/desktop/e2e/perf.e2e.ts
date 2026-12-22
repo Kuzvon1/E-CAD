@@ -16,6 +16,9 @@ import { runPerfScenario } from './perfGesture';
 test('fps: 10 000 Objekte, Zeichenzeit mit LOD (harte Grenze), volle Darstellung (nur Messung)', async () => {
   const file = process.env['ECAD_PERF_FILE'];
   if (file === undefined) throw new Error('ECAD_PERF_FILE fehlt (globalSetup)');
+  // Laden und Szenario (bis zu vier Durchläufe) dauern ohne Fremdlast schon 45–50 s; das Zeitlimit des
+  // Tests ist kein Messwert (wie m3-check G7, M5 Review N12). Die harte Grenze prüft `runPerfScenario`.
+  test.setTimeout(120_000);
   const { app, page } = await launchApp();
   try {
     await setContentSize(app, 1600, 1000);
