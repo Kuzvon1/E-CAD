@@ -29,6 +29,17 @@ import { checkJunctionCrossWithoutDot } from './junctionCrossWithoutDot';
 import { checkNetPotentialsMerged } from './netPotentialsMerged';
 import { checkNetShortCircuit } from './netShortCircuit';
 import { checkNetWithoutPins } from './netWithoutPins';
+import {
+  checkPlcChannelUsedTwice,
+  checkPlcChannelWithoutAddress,
+  checkPlcChannelWithoutDevice,
+  checkPlcDuplicateAddress,
+  checkPlcDuplicateNodeAddress,
+  checkPlcDuplicateSlot,
+  checkPlcSymbolNotAssigned,
+  checkPlcTypeMismatch,
+  checkPlcVoltageMismatch,
+} from './plcRules';
 import { checkPotentialUnused } from './potentialUnused';
 import { checkTerminalNotInStrip } from './terminalNotInStrip';
 import { checkTerminalWithoutRepresentation } from './terminalWithoutRepresentation';
@@ -70,6 +81,15 @@ export const RuleCheckFunctions: Readonly<Record<RuleCode, RuleCheckFunction>> =
   'article.cableLengthMissing': checkArticleCableLengthMissing,
   'article.endPlateWithoutArticle': checkArticleEndPlateWithoutArticle,
   'article.unusedProjectArticle': checkArticleUnusedProjectArticle,
+  'plc.duplicateAddress': checkPlcDuplicateAddress,
+  'plc.channelUsedTwice': checkPlcChannelUsedTwice,
+  'plc.typeMismatch': checkPlcTypeMismatch,
+  'plc.voltageMismatch': checkPlcVoltageMismatch,
+  'plc.channelWithoutAddress': checkPlcChannelWithoutAddress,
+  'plc.channelWithoutDevice': checkPlcChannelWithoutDevice,
+  'plc.symbolNotAssigned': checkPlcSymbolNotAssigned,
+  'plc.duplicateSlot': checkPlcDuplicateSlot,
+  'plc.duplicateNodeAddress': checkPlcDuplicateNodeAddress,
 });
 
 /** i18n-Schlüssel des Meldungstexts (`ruleCheck.` + Code). */
