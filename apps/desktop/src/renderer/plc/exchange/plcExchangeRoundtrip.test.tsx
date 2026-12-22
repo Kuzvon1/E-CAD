@@ -17,7 +17,7 @@ import type {
   PlcImportResponse,
 } from '@ecad/core/contracts';
 import { buildGoldenPlcDocument } from '@ecad/core/test-support';
-import { readPlcAml, readPlcCsv, writePlcAml, writePlcCsv } from '@ecad/io';
+import { readPlcAmlAny, readPlcCsv, writePlcAml, writePlcApc, writePlcCsv } from '@ecad/io';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createI18n } from '../../../shared/i18n';
 import { PlcExchangeDialog, type PlcExchangeKind } from './PlcExchangeDialog';
@@ -73,14 +73,17 @@ async function mount(
   const api = {
     plc: {
       exportFile: (request: PlcExportRequest) => {
+        const header = {
+          fileName: 'a.aml',
+          appVersion: '1.0.0',
+          writtenAt: '2026-01-01T00:00:00Z',
+        };
         const bytes =
           request.format === 'aml'
-            ? writePlcAml(request.model, {
-                fileName: 'a.aml',
-                appVersion: '1.0.0',
-                writtenAt: '2026-01-01T00:00:00Z',
-              })
-            : writePlcCsv(request.model, request);
+            ? writePlcAml(request.model, header)
+            : request.format === 'arApc'
+              ? writePlcApc(request.model, header)
+              : writePlcCsv(request.model, request);
         if (!bytes.ok) return Promise.resolve(bytes);
         files.written?.(bytes.value);
         return Promise.resolve(ok(null));
@@ -116,7 +119,7 @@ async function mount(
   });
 }
 
-async function exportFile(format: 'aml' | 'csv'): Promise<Uint8Array> {
+async function exportFile(format: 'aml' | 'arApc' | 'csv'): Promise<Uint8Array> {
   let bytes: Uint8Array | undefined;
   await mount('export', editorOf(snapshot), {
     written: (b) => {
@@ -129,11 +132,10 @@ async function exportFile(format: 'aml' | 'csv'): Promise<Uint8Array> {
   return bytes;
 }
 
-const response = (format: 'aml' | 'csv', bytes: Uint8Array): PlcImportResponse => ({
-  fileName: `plc.${format}`,
-  format,
-  outcome: format === 'aml' ? readPlcAml(bytes) : readPlcCsv(bytes),
-});
+const response = (format: 'aml' | 'csv', bytes: Uint8Array): PlcImportResponse =>
+  format === 'aml'
+    ? { fileName: 'plc.aml', format, outcome: readPlcAmlAny(bytes) }
+    : { fileName: 'plc.csv', format, outcome: readPlcCsv(bytes) };
 
 const golden = buildPlcExchange(editorOf(snapshot).getState());
 
@@ -184,12 +186,74 @@ describe('SPS-Austausch gegen echtes core', () => {
         format: 'aml',
         outcome: {
           ok: true,
-          value: { model: { stations: 'kaputt' } as never, warnings: [] },
+          value: {
+            profile: 'ecadStudio',
+            result: { model: { stations: 'kaputt' } as never, warnings: [] },
+          },
         },
       },
     });
     await click('plc-import-choose');
     expect(element('plc-import-problems')?.textContent).toContain('stations');
     expect(element('plc-import-summary')).toBeNull();
+  });
+});
+
+describe('AutomationML nach AR APC gegen echtes core und io (ADR 0057)', () => {
+  const text = (bytes: Uint8Array) => new TextDecoder().decode(bytes);
+
+  it('Vorschau des Exports nennt die Verluste des Beispielprojekts', async () => {
+    await mount('export', editorOf(snapshot), {});
+    await click('plc-export-arApc');
+    const codes = [...(element('plc-export-notices')?.querySelectorAll('li') ?? [])].map((li) =>
+      li.getAttribute('data-code'),
+    );
+    expect(codes).toEqual(['typeUnknown', 'nodeNameLost']);
+  });
+
+  it('geänderter Symbolname: Profil, genau eine Änderung, Undo', async () => {
+    const bytes = await exportFile('arApc');
+    expect(text(bytes)).toContain('Teil_erkannt');
+    const changed = new TextEncoder().encode(text(bytes).replaceAll('Teil_erkannt', 'Teil_da'));
+    const target = editorOf(snapshot);
+    await mount('import', target, { response: response('aml', changed) });
+    await click('plc-import-choose');
+    expect(element('plc-import-profile')?.textContent).toContain('AR APC');
+    expect(element('plc-import-updated')?.getAttribute('data-count')).toBe('1');
+    expect(element('plc-import-updated')?.textContent).toContain(
+      'Symbolname: Teil_erkannt → Teil_da',
+    );
+    expect(element('plc-import-added')).toBeNull();
+    expect(element('plc-import-skipped')).toBeNull();
+    expect(element('plc-import-new-designation')).toBeNull();
+    await click('dialog-ok');
+    target.undo();
+    expect(buildPlcExchange(target.getState())).toEqual(golden);
+  });
+
+  it('Datei ohne Kennzeichen: neu vergebene sind in der Vorschau markiert, mit Hinweis', async () => {
+    const bytes = await exportFile('arApc');
+    // Die IEC-Angaben entfernen und die Namen der Baugruppen ohne Vorzeichen schreiben.
+    const anonymous = text(bytes)
+      .replace(/<Attribute Name="(Plant|Location|Product)\w* IEC"[\s\S]*?<\/Attribute>\s*/g, '')
+      .replaceAll(/Name="=A1\+(S1|M1)-(A\d)"/g, 'Name="Karte $2"');
+    expect(anonymous).toContain('Karte A2');
+    const target = editorOf(emptySnapshot);
+    await mount('import', target, {
+      response: response('aml', new TextEncoder().encode(anonymous)),
+    });
+    await click('plc-import-choose');
+    expect(element('plc-import-errors')).toBeNull();
+    const marks = host?.querySelectorAll('[data-testid="plc-import-new-designation"]') ?? [];
+    expect(marks).toHaveLength(5);
+    expect(element('plc-import-notices')?.textContent).toContain('neues Kennzeichen');
+  });
+
+  it('eigenes Profil wird als solches angezeigt', async () => {
+    const bytes = await exportFile('aml');
+    await mount('import', editorOf(snapshot), { response: response('aml', bytes) });
+    await click('plc-import-choose');
+    expect(element('plc-import-profile')?.textContent).toContain('AutomationML aus ECAD Studio');
+    expect(element('plc-import-notices')).toBeNull();
   });
 });

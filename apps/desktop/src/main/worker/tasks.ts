@@ -14,7 +14,7 @@ import {
   parseCsvFile,
   readDxf,
   readLabelWorkbook,
-  readPlcAml,
+  readPlcAmlAny,
   readPlcCsv,
   readProjectJson,
   readXlsxFile,
@@ -112,7 +112,7 @@ export function createIoTaskHandler(options: IoTaskOptions = {}): IoTaskHandler 
       case 'readPlc':
         return ok(
           request.input.format === 'aml'
-            ? readPlcAml(request.input.bytes)
+            ? readPlcAmlAny(request.input.bytes)
             : readPlcCsv(request.input.bytes),
         );
       case 'readTable':

@@ -171,3 +171,37 @@ describe('Import', () => {
     }
   });
 });
+
+describe('AutomationML nach AR APC', () => {
+  const request = {
+    format: 'arApc',
+    suggestedName: 'SPS_Test',
+    model: {
+      projectName: 'Förderband',
+      devices: [{ name: 'SPS1', controller: null, modules: [] }],
+      subnets: [],
+    },
+  } as const;
+
+  it('schreibt .aml (CAEX 2.15) und liest es mit erkanntem Profil zurück', async () => {
+    const { files, pickPlcExportPath } = setup({ save: [join(dir, 'p'), join(dir, 'p.aml')] });
+    expect((await files.exportFile(request)).ok).toBe(true);
+    expect(pickPlcExportPath).toHaveBeenCalledWith('SPS_Test.aml', 'aml');
+    expect(readdirSync(dir)).toEqual(['p.aml']);
+    const text = readFileSync(join(dir, 'p.aml'), 'utf8');
+    expect(text).toContain('SchemaVersion="2.15"');
+    expect(text).toContain('FileName="p.aml"');
+    const r = await setup({ open: join(dir, 'p.aml') }).files.importFile();
+    if (!r.ok || r.value.format !== 'aml' || !r.value.outcome.ok) throw new Error('import');
+    expect(r.value.outcome.value.profile).toBe('arApc');
+  });
+
+  it('Fehler des Schreibers: nichts wird geschrieben', async () => {
+    const r = await setup({ save: [join(dir, 'x.aml')] }).files.exportFile({
+      ...request,
+      model: { ...request.model, projectName: 'a\u0001' },
+    });
+    expect(!r.ok && r.error.params?.['reason']).toBe('invalidXmlChar');
+    expect(readdirSync(dir)).toEqual([]);
+  });
+});

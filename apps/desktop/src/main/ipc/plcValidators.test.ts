@@ -109,3 +109,32 @@ describe('validatePlcExport', () => {
     expect(validatePlcExport({ ...aml, model: fixtureModel() }).ok).toBe(true);
   });
 });
+
+describe('validatePlcExport: AR APC', () => {
+  const apc = {
+    projectName: 'Förderband',
+    devices: [{ name: 'SPS1', controller: null, modules: [] }],
+    subnets: [],
+  };
+  const request = { format: 'arApc', model: apc, suggestedName: 'SPS_Test' };
+
+  it('nimmt eine gültige Anfrage an', () => {
+    const r = validatePlcExport(request);
+    expect(r.ok && r.value).toEqual(request);
+    const renamed = validatePlcExport({ ...request, suggestedName: 'a/b' });
+    expect(renamed.ok && renamed.value.suggestedName).toBe('plc');
+  });
+
+  it.each([
+    ['unbekanntes Feld', { ...request, path: 'C:/x.aml' }],
+    ['CSV-Feld', { ...request, dialect: 'excelDe' }],
+    ['unbekanntes Feld im Modell', { ...request, model: { ...apc, extra: 1 } }],
+    ['ungültiges Modell', { ...request, model: { ...apc, projectName: '' } }],
+    ['Austauschmodell statt AR-APC-Modell', { ...request, model }],
+    ['AR-APC-Modell im eigenen Profil', { ...request, format: 'aml' }],
+    ['ohne Modell', { format: 'arApc', suggestedName: 'x' }],
+  ] as const)('lehnt ab: %s', (_name, payload) => {
+    const r = validatePlcExport(payload);
+    expect(!r.ok && r.error.code).toBe('VALIDATION_FAILED');
+  });
+});

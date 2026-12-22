@@ -4,6 +4,7 @@ import { validatePlcExchange } from '@ecad/core';
 import {
   PlcImportModes,
   type Command,
+  type ConnectivityModel,
   type DocumentState,
   type EcadError,
   type EcadPlcApi,
@@ -17,16 +18,21 @@ import { plcExchangeBackend, type PlcExchangeBackend } from './plcExchangeBacken
 import {
   importRows,
   importSections,
+  newDesignationLabels,
   problemText,
+  readPlcResponse,
   type PlcImportRow,
   type Translate,
 } from './plcExchangeView';
+import { PlcApcNoticeList } from './PlcApcNoticeList';
 import './exchange.css';
 
 export interface PlcImportDialogProps {
   readonly api: { readonly plc: EcadPlcApi };
   /** Aktueller Zustand; die Vorschau folgt ihm. */
   readonly state: DocumentState;
+  /** Für die wirksamen Kommentare beim Import nach AR APC. */
+  readonly connectivity: ConnectivityModel;
   readonly execute: (command: Command) => EcadError | null;
   /** Standard: core. */
   readonly backend?: PlcExchangeBackend;
@@ -42,7 +48,8 @@ const NoteFields: ReadonlySet<string> = new Set(['newDevice', 'newStructure', 'd
 
 /**
  * Import der SPS-Belegung: Datei wählen, Vorschau (neu, geändert, übersprungen, nicht in der Datei) oder
- * Fehlerliste; übernommen wird in einem Undo-Schritt, gelöscht wird nie.
+ * Fehlerliste; übernommen wird in einem Undo-Schritt, gelöscht wird nie. Eine Datei nach AR APC wird zuerst für
+ * dieses Projekt übersetzt (`resolvePlcApc`), dann läuft dieselbe Vorschau.
  */
 export function PlcImportDialog(props: PlcImportDialogProps) {
   const { t } = useTranslation();
@@ -68,16 +75,26 @@ export function PlcImportDialog(props: PlcImportDialogProps) {
     setMode(state.plcModules.size === 0 ? 'addAndUpdate' : 'updateOnly');
   };
 
-  const outcome = file?.outcome ?? null;
-  // Ein ungültiges Modell ergäbe eine leere Vorschau; deshalb vorher prüfen und als Fehler zeigen.
-  const checked = useMemo(
-    () => (outcome?.ok === true ? validatePlcExchange(outcome.value.model) : null),
-    [outcome],
+  const read = useMemo(() => (file === null ? null : readPlcResponse(file)), [file]);
+  // Die Übersetzung nach AR APC hängt vom Projekt ab.
+  const translated = useMemo(
+    () =>
+      read?.ok === true && read.profile === 'arApc'
+        ? backend.resolveImport(state, read.model, props.connectivity)
+        : null,
+    [backend, read, state, props.connectivity],
   );
+  // Ein ungültiges Modell ergäbe eine leere Vorschau; deshalb vorher prüfen und als Fehler zeigen.
+  const checked = useMemo(() => {
+    if (read?.ok !== true) return null;
+    if (read.profile !== 'arApc') return validatePlcExchange(read.model);
+    if (translated === null) return null;
+    return translated.ok ? validatePlcExchange(translated.value.model) : translated;
+  }, [read, translated]);
   const model = checked?.ok === true ? checked.value : null;
   const rejected: readonly PlcImportProblem[] | null =
-    outcome?.ok === false
-      ? outcome.problems
+    read?.ok === false
+      ? read.problems
       : checked?.ok === false
         ? [
             {
@@ -87,6 +104,15 @@ export function PlcImportDialog(props: PlcImportDialogProps) {
             },
           ]
         : null;
+  const warnings = read?.ok === true ? read.warnings : [];
+  const notices = translated?.ok === true ? translated.value.notices : [];
+  const assigned = useMemo(
+    () =>
+      read?.ok === true && read.profile === 'arApc' && model !== null
+        ? newDesignationLabels(read.model, model, state.settings.designationStyle)
+        : null,
+    [read, model, state.settings.designationStyle],
+  );
   const plan = useMemo(
     () => (model === null ? null : backend.planImport(state, model, mode)),
     [backend, state, model, mode],
@@ -160,6 +186,12 @@ export function PlcImportDialog(props: PlcImportDialogProps) {
           {rows.slice(0, PlcImportListLimit).map((row) => (
             <li key={`${row.item.entity}:${row.item.label}:${row.channels?.[0] ?? ''}`}>
               {element(row)}
+              {row.item.entity === 'module' && assigned?.has(row.item.label) === true ? (
+                <span className="plc-exchange-new" data-testid="plc-import-new-designation">
+                  {' '}
+                  ({t('plc.import.newDesignation')})
+                </span>
+              ) : null}
               {row.item.reason === null ? null : (
                 <div className="plc-exchange-reason">
                   {t(`plc.import.reasons.${row.item.reason}`, row.item.reason)}
@@ -196,6 +228,11 @@ export function PlcImportDialog(props: PlcImportDialogProps) {
         </button>
         <span data-testid="plc-import-file">{file?.fileName ?? t('plc.import.noFile')}</span>
       </div>
+      {read?.ok === true ? (
+        <p data-testid="plc-import-profile">
+          {t('plc.import.profile', { profile: t(`plc.import.profiles.${read.profile}`) })}
+        </p>
+      ) : null}
       {rejected !== null ? (
         <section data-testid="plc-import-errors">
           <p role="alert">{t('plc.import.rejected')}</p>
@@ -203,10 +240,15 @@ export function PlcImportDialog(props: PlcImportDialogProps) {
           {more(rejected.length)}
         </section>
       ) : null}
-      {outcome?.ok === true && outcome.value.warnings.length > 0 ? (
+      {warnings.length > 0 || notices.length > 0 ? (
         <section>
           <h3>{t('plc.import.warnings')}</h3>
-          {problems(outcome.value.warnings, 'plc-import-warnings')}
+          <div className="plc-exchange-losses">
+            {warnings.length > 0 ? problems(warnings, 'plc-import-warnings') : null}
+            {notices.length > 0 ? (
+              <PlcApcNoticeList notices={notices} testId="plc-import-notices" />
+            ) : null}
+          </div>
         </section>
       ) : null}
       {sections === null || plan === null ? null : (

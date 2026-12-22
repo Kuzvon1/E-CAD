@@ -1,4 +1,14 @@
-import type { PlcImportItem, PlcImportPlan, PlcImportProblem } from '@ecad/core/contracts';
+import { formatDesignation } from '@ecad/core';
+import {
+  PlcLimits,
+  type DesignationStyle,
+  type PlcApcModel,
+  type PlcExchangeModel,
+  type PlcImportItem,
+  type PlcImportPlan,
+  type PlcImportProblem,
+  type PlcImportResponse,
+} from '@ecad/core/contracts';
 
 /** Reine Aufbereitung der Importvorschau und der Fehlerliste (ohne React). */
 
@@ -88,4 +98,67 @@ export function problemText(t: Translate, problem: PlcImportProblem): string {
         ? ''
         : t('plc.import.atElement', { element: params['element'] });
   return `${location === '' ? '' : `${location}: `}${message}${first}`;
+}
+
+/** Gelesene Datei, gleich geformt für CSV und beide AutomationML-Profile. */
+export type PlcReadFile =
+  | { readonly ok: false; readonly problems: readonly PlcImportProblem[] }
+  | {
+      readonly ok: true;
+      readonly profile: 'csv' | 'ecadStudio';
+      readonly model: PlcExchangeModel;
+      readonly warnings: readonly PlcImportProblem[];
+    }
+  | {
+      readonly ok: true;
+      readonly profile: 'arApc';
+      readonly model: PlcApcModel;
+      readonly warnings: readonly PlcImportProblem[];
+    };
+
+export function readPlcResponse(response: PlcImportResponse): PlcReadFile {
+  if (response.format === 'csv') {
+    const { outcome } = response;
+    return outcome.ok ? { ok: true, profile: 'csv', ...outcome.value } : outcome;
+  }
+  const { outcome } = response;
+  if (!outcome.ok) return outcome;
+  const { value } = outcome;
+  return value.profile === 'arApc'
+    ? { ok: true, profile: value.profile, ...value.result }
+    : { ok: true, profile: value.profile, ...value.result };
+}
+
+/**
+ * Bezüge (wie in der Vorschau) der Baugruppen, deren Kennzeichen nicht in der Datei steht: `resolvePlcApc` hat
+ * es neu vergeben (oder über den Platz gefunden; dann ist die Baugruppe nicht neu). Die Baugruppen beider
+ * Modelle stehen je Station in derselben Reihenfolge; ohne gültigen Platz übernimmt core sie nicht.
+ */
+export function newDesignationLabels(
+  file: PlcApcModel,
+  resolved: PlcExchangeModel,
+  style: DesignationStyle,
+): ReadonlySet<string> {
+  const labels = new Set<string>();
+  file.devices.forEach((device, i) => {
+    const taken = device.modules.filter(
+      (m) => m.slot !== null && m.slot <= PlcLimits.maxSlot && m.rack <= PlcLimits.maxRack,
+    );
+    resolved.stations[i]?.modules.forEach((module, j) => {
+      const source = taken[j];
+      if (source === undefined) return;
+      const { functionCodes, locationCodes, productCode } = module.designation;
+      const name = source.name.trim();
+      const inFile =
+        source.productDesignation?.trim().replace(/^-/, '') === productCode ||
+        (/^[=+-]/.test(name) && name.endsWith(`-${productCode}`));
+      if (inFile) return;
+      const chain = [
+        ...functionCodes.map((code) => ({ aspect: 'function' as const, code })),
+        ...locationCodes.map((code) => ({ aspect: 'location' as const, code })),
+      ];
+      labels.add(`${formatDesignation(chain, style)}-${productCode}`);
+    });
+  });
+  return labels;
 }

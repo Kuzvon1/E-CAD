@@ -1368,7 +1368,16 @@
       "notTransformable": "Cabinet views cannot be rotated or mirrored.",
       "emptyRack": "The rack contains no modules.",
       "viewsDoNotFit": "The selected surfaces do not fit on one sheet at any scale. Choose fewer surfaces or a larger sheet format in the project properties."
-    }
+    },
+    "controllerWithoutSubnet": "A distributed station shares no network with its controller.",
+    "tagWithoutCpu": "A tag name cannot be assigned to a CPU.",
+    "duplicateTag": "A tag name is used twice in a controller.",
+    "modulesNotGroupedByRack": "The modules of a station are not ordered by rack.",
+    "invalidXmlChar": "A text contains a character that cannot be stored in the file (e.g. a control character).",
+    "invalidDateTime": "The export time is invalid.",
+    "fileTooLarge": "The file would be too large to be read back.",
+    "noStation": "The PLC program export needs at least one station. Create one and assign the modules to it.",
+    "missingProductCode": "A device has no product code."
   },
   "functions": {
     "earth": "Earth",
@@ -2772,17 +2781,26 @@
       "submit": "Export…",
       "formats": {
         "aml": {
-          "name": "AutomationML (.aml)",
+          "name": "ECAD Studio (AutomationML, .aml)",
           "hint": "Complete assignment with stations and networks, can be read back without loss."
         },
+        "arApc": {
+          "name": "PLC program (AutomationML according to AR APC, .aml)",
+          "hint": "Follows the recommendation “Automation Project Configuration” (version 1.4.0) by AutomationML e.V. The file has not yet been tried with any particular PLC program."
+        },
         "csv": {
-          "name": "CSV table (.csv)",
+          "name": "Table (CSV, .csv)",
           "hint": "One row per channel, for editing in a spreadsheet. Without descriptions and networks."
         }
       },
       "missingProductCode": "Export not possible: the device “{{device}}” has no product code. Without it, it cannot be matched on import. Please assign one (e.g. A1).",
       "unnamedDevice": "without description",
-      "missingProductCodeTotal": "Devices affected in total: {{count}}."
+      "missingProductCodeTotal": "Devices affected in total: {{count}}.",
+      "apc": {
+        "title": "What will not be included",
+        "alwaysMissing": "Terminal designations and rated signals are not included. Network descriptions, the free protocol text, page and path are missing as well.",
+        "nothingElse": "Nothing else is missing for this project."
+      }
     },
     "import": {
       "title": "Import PLC assignment",
@@ -2877,15 +2895,52 @@
         "xmlEntity": "The file contains an XML entity that is not allowed.",
         "xmlEncoding": "The XML encoding is not supported.",
         "xmlTooDeep": "The XML structure is nested too deeply.",
-        "notCaex": "The file is not an AutomationML file (CAEX 3.0).",
+        "notCaex": "The file is not an AutomationML file (CAEX).",
         "unsupportedVersion": "Version “{{version}}” is not supported.",
-        "foreignLibrary": "The AutomationML file was not written by ECAD Studio. Other role libraries are not read yet.",
+        "foreignLibrary": "The AutomationML file neither comes from ECAD Studio nor follows AR APC.",
         "missingAttribute": "The attribute “{{attribute}}” is missing.",
         "unknownElement": "Unknown element, not read.",
-        "unknownAttribute": "Unknown attribute “{{attribute}}”, not read."
+        "unknownAttribute": "Unknown attribute “{{attribute}}”, not read.",
+        "apcNoProject": "The file contains no automation project with devices.",
+        "apcFurtherProjects": "The file contains several projects. Only the first one is read; not read: {{count}}.",
+        "apcBrokenLink": "Links to missing elements are ignored: {{count}}.",
+        "apcTagWithoutChannel": "Tags without a channel are not read: {{count}}.",
+        "apcSubmoduleMerged": "The channels of a pluggable submodule are counted as part of the module above it.",
+        "apcElementIgnored": "Elements that ECAD Studio does not know (e.g. ports or structures) are not read: {{count}}."
       },
       "channelOf": "Channel of",
-      "channelsOf": "{{total}} channels of"
+      "channelsOf": "{{total}} channels of",
+      "profile": "File format: {{profile}}",
+      "profiles": {
+        "csv": "CSV table",
+        "ecadStudio": "AutomationML from ECAD Studio",
+        "arApc": "AutomationML according to AR APC (PLC program)"
+      },
+      "newDesignation": "new designation assigned"
+    },
+    "apc": {
+      "affected": "Count: {{total}} · Affected: {{list}}",
+      "notices": {
+        "typeUnknown": "Modules without an article: their type is not in the file and has to be assigned in the PLC program.",
+        "moduleWithoutStation": "Modules without a station are missing in the file.",
+        "cpuAssumed": "It is not clear which module is the CPU. {{module}} is assumed.",
+        "tagsWithoutCpu": "Tag names and comments are missing because there is no CPU that can hold them.",
+        "duplicateTag": "A tag name is used more than once in a controller. Only the first one is in the file.",
+        "commentWithoutTag": "Comments on channels without a tag name are missing.",
+        "addressPartlyMissing": "Not all channels have an address. The address range of these modules is missing; addresses are only stored for channels with a tag name.",
+        "busTypeUnknown": "Networks of unknown type are missing. Recognised in the protocol: Ethernet, Profinet, EtherCAT, Modbus TCP, Profibus, MPI and AS-Interface.",
+        "nodeSkipped": "Network nodes are missing because they have no address or their module is not included.",
+        "nodeNameLost": "Node names are only transferred for Profinet.",
+        "controllerLinkLost": "The assignment of these stations to their controller is missing because they share no network.",
+        "matchedBySlot": "Modules without a designation in the file were matched by station, rack and slot.",
+        "designationAssigned": "Modules without a designation in the file were given a new designation.",
+        "typeNotImported": "Type identifiers are not imported. Assign the articles in the project.",
+        "addressMismatch": "The symbol address and the module address range contradict each other. The address range applies.",
+        "addressUnreadable": "Addresses that cannot be read or are too large are not imported. Existing addresses are kept.",
+        "channelWidthUnsupported": "Channels with a width other than 1 bit (digital) or 16 bits (analog) are not imported.",
+        "textAdjusted": "Texts were shortened or spaces in tag names were replaced by “_”.",
+        "positionUnsupported": "Modules without a valid slot are not imported."
+      }
     }
   },
   "cabinet": {

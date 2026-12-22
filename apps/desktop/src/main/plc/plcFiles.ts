@@ -5,10 +5,12 @@ import {
   PlcExchangeLimits,
   type EcadResult,
   type Logger,
+  type PlcAmlReadOutcome,
   type PlcExportRequest,
   type PlcImportResponse,
+  type PlcReadOutcome,
 } from '@ecad/core/contracts';
-import { writePlcAml, writePlcCsv } from '@ecad/io';
+import { writePlcAml, writePlcApc, writePlcCsv } from '@ecad/io';
 import { writeBytesAtomic } from '../reports/reportFiles';
 import type { MainIoClient } from '../worker/client';
 
@@ -92,24 +94,29 @@ export function createPlcFiles(deps: {
   return {
     async exportFile(request) {
       const trimmed = request.suggestedName.trim();
+      // Beide AutomationML-Profile haben die Endung `.aml`.
+      const extension = request.format === 'csv' ? 'csv' : 'aml';
       const target = await pickTarget(
-        `${trimmed.length > 0 ? trimmed : 'plc'}.${request.format}`,
-        request.format,
+        `${trimmed.length > 0 ? trimmed : 'plc'}.${extension}`,
+        extension,
       );
       if (target === null) return err(ecadError('CANCELLED'));
+      const header = (): { fileName: string; appVersion: string; writtenAt: string } => ({
+        fileName: basename(target),
+        appVersion: deps.appVersion,
+        writtenAt: now(),
+      });
       const bytes =
         request.format === 'aml'
-          ? writePlcAml(request.model, {
-              fileName: basename(target),
-              appVersion: deps.appVersion,
-              writtenAt: now(),
-            })
-          : writePlcCsv(request.model, {
-              dialect: request.dialect,
-              language: request.language,
-              addressStyle: request.addressStyle,
-              info: request.info,
-            });
+          ? writePlcAml(request.model, header())
+          : request.format === 'arApc'
+            ? writePlcApc(request.model, header())
+            : writePlcCsv(request.model, {
+                dialect: request.dialect,
+                language: request.language,
+                addressStyle: request.addressStyle,
+                info: request.info,
+              });
       if (!bytes.ok) return bytes;
       try {
         await fs.writeBytes(target, bytes.value);
@@ -147,7 +154,12 @@ export function createPlcFiles(deps: {
       const format = formatOf(path, bytes);
       const read = await deps.io.run('readPlc', { bytes, format });
       if (!read.ok) return read;
-      return ok({ fileName, format, outcome: read.value });
+      // Die Form des Ergebnisses folgt dem Format der Anfrage (Contract `readPlc`).
+      return ok(
+        format === 'aml'
+          ? { fileName, format, outcome: read.value as PlcAmlReadOutcome }
+          : { fileName, format, outcome: read.value as PlcReadOutcome },
+      );
     },
   };
 }
