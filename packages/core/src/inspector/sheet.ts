@@ -37,6 +37,8 @@ import {
 } from '../contracts/wiring';
 import { CrossReferencePlacementKeys } from '../contracts/crossReference';
 import { CabinetDimensionSets, CabinetLimits } from '../contracts/cabinet';
+import { resolveDeviceUsages } from '../articles/resolve';
+import { resolveCabinetDeviceSize } from '../cabinet/deviceSize';
 import {
   contactMirrorEntryText,
   crossReferenceTextSlot,
@@ -465,6 +467,19 @@ function plcModuleFields(state: DocumentState, d: Device): Entry[] {
   ];
 }
 
+/** `<Hersteller> <Bestellnummer>` der ersten eigenen Zuordnung, '' ohne Artikel. */
+function mainArticleLabel(state: DocumentState, deviceId: EntityId): string {
+  const usage = resolveDeviceUsages(state, [deviceId]).usages.find(
+    (u) =>
+      u.origin === 'own' &&
+      u.accessoryOf === null &&
+      u.bridgeId === null &&
+      u.stripEntryId === null,
+  );
+  const article = usage === undefined ? undefined : state.articles.get(usage.articleId);
+  return article === undefined ? '' : `${article.manufacturer} ${article.orderNumber}`;
+}
+
 /** Gruppe „Schrankaufbau“ eines platzierten Betriebsmittels (M8); leer ohne Platzierung. */
 function cabinetPlacementFields(state: DocumentState, d: Device): Entry[] {
   const placement = state.getPlacementByDevice(d.id);
@@ -499,6 +514,21 @@ function cabinetPlacementFields(state: DocumentState, d: Device): Entry[] {
       readOnly('positionY', 'length', mount.position.y),
       readOnly('rotation', 'angle', mount.rotation),
     );
+  }
+  const size = resolveCabinetDeviceSize(state, d.id);
+  out.push(
+    readOnly('width', 'length', size.width),
+    readOnly('height', 'length', size.height),
+    readOnly('depth', 'length', size.depth),
+    readOnly(
+      'fallbackSize',
+      'boolean',
+      size.missing.includes('width') || size.missing.includes('height'),
+    ),
+  );
+  // Maßgebend ist der Hauptartikel (ADR 0046); Leisten summieren über ihre Einträge
+  if (state.getStripByDevice(d.id)?.kind !== 'terminalStrip') {
+    out.push(readOnly('article', 'text', mainArticleLabel(state, d.id)));
   }
   const clearance = placement.clearance ?? state.settings.cabinet.defaultClearance;
   for (const side of ['Top', 'Right', 'Bottom', 'Left'] as const) {

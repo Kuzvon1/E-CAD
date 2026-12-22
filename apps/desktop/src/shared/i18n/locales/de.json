@@ -372,7 +372,9 @@
     "removeCabinetParts": "Aus dem Schrank entfernen",
     "createCabinetLayoutPage": "Aufbauplan-Seite anlegen",
     "updateCabinetView": "Schrankansicht ändern",
-    "setCabinetSettings": "Schaltschrank-Einstellungen ändern"
+    "setCabinetSettings": "Schaltschrank-Einstellungen ändern",
+    "placeCabinetDevices": "Im Schrank platzieren",
+    "placeCabinetPlcRack": "SPS-Rack auf Schiene setzen"
   },
   "pageKinds": {
     "schematic": "Schaltplan",
@@ -1200,7 +1202,8 @@
       "unknownDuct": "Der Kabelkanal ist nicht vorhanden.",
       "unknownPlacement": "Die Platzierung ist nicht vorhanden.",
       "noSurface": "Es ist keine Montagefläche gewählt.",
-      "notTransformable": "Schrankansichten lassen sich nicht drehen oder spiegeln."
+      "notTransformable": "Schrankansichten lassen sich nicht drehen oder spiegeln.",
+      "emptyRack": "Das Rack enthält keine Baugruppen."
     }
   },
   "functions": {
@@ -1508,7 +1511,12 @@
         "clearanceTop": "Mindestabstand oben (mm)",
         "clearanceRight": "Mindestabstand rechts (mm)",
         "clearanceBottom": "Mindestabstand unten (mm)",
-        "clearanceLeft": "Mindestabstand links (mm)"
+        "clearanceLeft": "Mindestabstand links (mm)",
+        "width": "Breite (mm)",
+        "height": "Höhe (mm)",
+        "depth": "Tiefe (mm)",
+        "fallbackSize": "Ersatzmaß verwendet",
+        "article": "Maßgebender Artikel"
       },
       "cabinetView": {
         "surface": "Fläche",

@@ -1,3 +1,4 @@
+import type { CabinetCommandFactories } from '../contracts/cabinet';
 import type { DeviceCommandFactories } from '../contracts/editing';
 import type { WiringCommandFactories } from '../contracts/wiringEditing';
 import { placeContinuation, placePotentialConnector, updateConnector } from './connectors';
@@ -14,6 +15,27 @@ import {
   updateWires,
 } from './wires';
 import { duplicateObjects, pasteObjects } from './clipboard';
+import {
+  addDuct,
+  addRail,
+  addSurface,
+  createCabinet,
+  createLayoutPage,
+  deleteCabinet,
+  deleteSurface,
+  moveParts,
+  placeCabinetView,
+  placeDevices,
+  placePlcRack,
+  removeParts,
+  setCabinetSettings,
+  updateCabinet,
+  updateCabinetView,
+  updateDuct,
+  updatePlacements,
+  updateRail,
+  updateSurface,
+} from './cabinet';
 import {
   assignDevice,
   createDevice,
@@ -67,4 +89,27 @@ export const wiringCommandFactories: WiringCommandFactories = {
   deletePotentials,
   numberWires,
   removeWireNumbers,
+};
+
+/** M8-Fabrikfunktionen gemäß Contract `CabinetCommandFactories` (cabinet.ts). */
+export const cabinetCommandFactories: CabinetCommandFactories = {
+  createCabinet,
+  updateCabinet,
+  deleteCabinet,
+  addSurface,
+  updateSurface,
+  deleteSurface,
+  addRail,
+  updateRail,
+  addDuct,
+  updateDuct,
+  placeDevices,
+  placePlcRack,
+  updatePlacements,
+  moveParts,
+  removeParts,
+  createLayoutPage,
+  placeCabinetView,
+  updateCabinetView,
+  setCabinetSettings,
 };

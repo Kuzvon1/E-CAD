@@ -6,6 +6,7 @@ import {
   type CabinetDimensionSet,
   type CabinetDuct,
   type CabinetPlacement,
+  type CabinetPlacementTarget,
   type CabinetRail,
   type CabinetSurface,
   type CabinetViewObject,
@@ -14,6 +15,7 @@ import {
 import type { EntityId, Page } from '../contracts/document';
 import { ProjectSettingsId } from '../contracts/document';
 import type { EcadResult } from '../contracts/errors';
+import { planCabinetPlacements } from '../cabinet/check';
 import { ok } from '../result';
 import { ChangeBuilder } from './builder';
 import {
@@ -191,6 +193,65 @@ export const updateDuct: CabinetCommandFactories['updateDuct'] = (id, patch) =>
       surfaceId: d.value.surfaceId,
     });
     return done;
+  });
+
+/** Platziert bzw. setzt um; Lage wie die Vorschau (`planCabinetPlacements`). */
+function placeInDraft(
+  b: ChangeBuilder,
+  deviceIds: readonly EntityId[],
+  target: CabinetPlacementTarget,
+  newId: () => EntityId,
+): EcadResult<void> {
+  const ids = [...new Set(deviceIds)];
+  for (const id of ids) {
+    if (b.device(id) === undefined) return failResult('unknownDevice', { id });
+    if (b.cableOfDevice(id) !== undefined) {
+      return reject('commandErrors.cabinet.deviceIsCable', { id });
+    }
+  }
+  if (target.type === 'notMounted') {
+    for (const deviceId of ids) {
+      const existing = b.placementOfDevice(deviceId);
+      b.put('cabinetPlacement', {
+        id: existing?.id ?? newId(),
+        deviceId,
+        mount: { type: 'notMounted' },
+        clearance: existing?.clearance ?? null,
+      });
+    }
+    return done;
+  }
+  const exists =
+    target.type === 'rail' ? lookupRail(b, target.railId) : lookupSurface(b, target.surfaceId);
+  if (!exists.ok) return exists;
+  for (const placement of planCabinetPlacements(b.state, ids, roundDeep(target), newId)) {
+    b.put('cabinetPlacement', placement);
+  }
+  return done;
+}
+
+export const placeDevices: CabinetCommandFactories['placeDevices'] = (deviceIds, target) =>
+  cabinetCommand('commands.placeCabinetDevices', (b, newId) =>
+    placeInDraft(b, deviceIds, target, newId),
+  );
+
+export const placePlcRack: CabinetCommandFactories['placePlcRack'] = (input) =>
+  cabinetCommand('commands.placeCabinetPlcRack', (b, newId) => {
+    if (b.get('plcStation', input.stationId) === undefined) {
+      return reject('commandErrors.plc.unknownStation', { id: input.stationId });
+    }
+    // `modulesOfStation` liefert nach (Rack, Steckplatz)
+    const deviceIds = b
+      .modulesOfStation(input.stationId)
+      .filter((m) => m.rack === input.rack)
+      .map((m) => m.deviceId);
+    if (deviceIds.length === 0) return reject('commandErrors.cabinet.emptyRack');
+    return placeInDraft(
+      b,
+      deviceIds,
+      { type: 'rail', railId: input.railId, offset: input.offset },
+      newId,
+    );
   });
 
 export const updatePlacements: CabinetCommandFactories['updatePlacements'] = (ids, patch) =>

@@ -16,6 +16,8 @@ import {
   moveParts,
   pasteObjects,
   placeCabinetView,
+  placeDevices,
+  placePlcRack,
   removeParts,
   setCabinetSettings,
   updateCabinetView,
@@ -65,6 +67,19 @@ describe('Zufallsfolgen mit Schrankbefehlen (Abnahme 4)', () => {
       });
 
       const operations: Record<string, (s: DocumentState) => Command> = {
+        place: (s) =>
+          placeDevices([pick(s.devices), pick(s.devices)], {
+            type: 'rail',
+            railId: pick(s.cabinetRails),
+          }),
+        placeSurface: (s) =>
+          placeDevices([pick(s.devices)], {
+            type: 'surface',
+            surfaceId: pick(s.cabinetSurfaces),
+            position: point(),
+          }),
+        rack: (s) =>
+          placePlcRack({ stationId: pick(s.plcStations), rack: 0, railId: pick(s.cabinetRails) }),
         createCabinet: () =>
           createCabinet({
             cabinet: {

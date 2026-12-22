@@ -372,7 +372,9 @@
     "removeCabinetParts": "Remove from cabinet",
     "createCabinetLayoutPage": "Create cabinet layout page",
     "updateCabinetView": "Edit cabinet view",
-    "setCabinetSettings": "Change cabinet settings"
+    "setCabinetSettings": "Change cabinet settings",
+    "placeCabinetDevices": "Place in cabinet",
+    "placeCabinetPlcRack": "Place PLC rack on rail"
   },
   "pageKinds": {
     "schematic": "Schematic",
@@ -1200,7 +1202,8 @@
       "unknownDuct": "The wire duct does not exist.",
       "unknownPlacement": "The placement does not exist.",
       "noSurface": "No mounting surface is selected.",
-      "notTransformable": "Cabinet views cannot be rotated or mirrored."
+      "notTransformable": "Cabinet views cannot be rotated or mirrored.",
+      "emptyRack": "The rack contains no modules."
     }
   },
   "functions": {
@@ -1508,7 +1511,12 @@
         "clearanceTop": "Clearance top (mm)",
         "clearanceRight": "Clearance right (mm)",
         "clearanceBottom": "Clearance bottom (mm)",
-        "clearanceLeft": "Clearance left (mm)"
+        "clearanceLeft": "Clearance left (mm)",
+        "width": "Width (mm)",
+        "height": "Height (mm)",
+        "depth": "Depth (mm)",
+        "fallbackSize": "Fallback size used",
+        "article": "Article defining the size"
       },
       "cabinetView": {
         "surface": "Surface",

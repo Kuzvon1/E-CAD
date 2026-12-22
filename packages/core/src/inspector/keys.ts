@@ -193,6 +193,16 @@ const fixed: Readonly<Record<string, KeySpec>> = {
   'cabinetPlacement.positionX': { type: 'length', nullable: false, readOnly: true, targets: DEV },
   'cabinetPlacement.positionY': { type: 'length', nullable: false, readOnly: true, targets: DEV },
   'cabinetPlacement.rotation': { type: 'angle', nullable: false, readOnly: true, targets: DEV },
+  'cabinetPlacement.width': { type: 'length', nullable: false, readOnly: true, targets: DEV },
+  'cabinetPlacement.height': { type: 'length', nullable: false, readOnly: true, targets: DEV },
+  'cabinetPlacement.depth': { type: 'length', nullable: true, readOnly: true, targets: DEV },
+  'cabinetPlacement.fallbackSize': {
+    type: 'boolean',
+    nullable: false,
+    readOnly: true,
+    targets: DEV,
+  },
+  'cabinetPlacement.article': { type: 'text', nullable: false, readOnly: true, targets: DEV },
   'cabinetPlacement.clearanceTop': {
     type: 'length',
     nullable: false,
