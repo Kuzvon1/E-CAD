@@ -4,6 +4,9 @@ import type { ArticleImportDialogs } from './articles/articleImport';
 import type { ArticleLibraryDialogs } from './articles/articleLibraryService';
 import type { DatasheetDialogs } from './articles/openDatasheet';
 import type { ReportTemplateFileDialogs } from './articles/reportTemplateFiles';
+import type { ExportDialogs } from './exchange/exportJob';
+import type { FileExchangeDialogs } from './exchange/fileExchange';
+import type { ProjectJsonDialogs } from './exchange/projectJsonFiles';
 import type { MainI18n } from './i18n/mainI18n';
 import type { NetlistFileDialogs } from './netlistFiles';
 import type { PlcFileDialogs } from './plc/plcFiles';
@@ -28,7 +31,10 @@ export function createElectronDialogs(
   ArticleImportDialogs &
   DatasheetDialogs &
   ReportTemplateFileDialogs &
-  PlcFileDialogs {
+  PlcFileDialogs &
+  ExportDialogs &
+  FileExchangeDialogs &
+  ProjectJsonDialogs {
   const t = i18n.t;
   const openDialog = async (options: Electron.OpenDialogOptions): Promise<string | null> => {
     const win = getWindow();
@@ -50,7 +56,73 @@ export function createElectronDialogs(
     const win = getWindow();
     return win === null ? dialog.showMessageBox(options) : dialog.showMessageBox(win, options);
   };
+  const xlsxFilters = () => [{ name: t('dialog.exchange.filters.xlsx'), extensions: ['xlsx'] }];
   return {
+    pickExportFilePath(suggestedFileName, target) {
+      return saveDialog({
+        title: t('dialog.exchange.exportFile.title'),
+        defaultPath: suggestedFileName,
+        filters: [{ name: t(`dialog.exchange.filters.${target}`), extensions: [target] }],
+      });
+    },
+    pickExportFolder() {
+      return openDialog({
+        title: t('dialog.exchange.exportFolder.title'),
+        properties: ['openDirectory', 'createDirectory'],
+      });
+    },
+    async confirmOverwriteFiles(count) {
+      const { response } = await box({
+        type: 'warning',
+        title: t('dialog.exchange.overwrite.title'),
+        message: t('dialog.exchange.overwrite.message', { count }),
+        buttons: [t('dialog.exchange.overwrite.confirm'), t('dialog.overwrite.cancel')],
+        defaultId: 1,
+        cancelId: 1,
+        noLink: true,
+      });
+      return response === 0;
+    },
+    pickXlsxPath(suggestedFileName) {
+      return saveDialog({
+        title: t('dialog.exchange.xlsx.title'),
+        defaultPath: suggestedFileName,
+        filters: xlsxFilters(),
+      });
+    },
+    pickDxfImportPath() {
+      return openDialog({
+        title: t('dialog.exchange.dxfImport.title'),
+        properties: ['openFile'],
+        filters: [{ name: t('dialog.exchange.filters.dxf'), extensions: ['dxf'] }],
+      });
+    },
+    pickLabelsExportPath(suggestedFileName) {
+      return saveDialog({
+        title: t('dialog.exchange.labelsExport.title'),
+        defaultPath: suggestedFileName,
+        filters: xlsxFilters(),
+      });
+    },
+    pickLabelsImportPath() {
+      return openDialog({
+        title: t('dialog.exchange.labelsImport.title'),
+        properties: ['openFile'],
+        filters: xlsxFilters(),
+      });
+    },
+    pickJsonExportFolder() {
+      return openDialog({
+        title: t('dialog.exchange.jsonExport.title'),
+        properties: ['openDirectory', 'createDirectory'],
+      });
+    },
+    pickJsonImportFolder() {
+      return openDialog({
+        title: t('dialog.exchange.jsonImport.title'),
+        properties: ['openDirectory'],
+      });
+    },
     async confirmUnsaved(projectName): Promise<UnsavedChoice> {
       const { response } = await box({
         type: 'warning',

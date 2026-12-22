@@ -18,18 +18,23 @@ import { openDatasheet } from './articles/openDatasheet';
 import { createReportTemplateFiles } from './articles/reportTemplateFiles';
 import { createComposition } from './composition';
 import { createElectronDialogs } from './dialogs';
+import { createExportJobs } from './exchange/exportJob';
+import { createFileExchange } from './exchange/fileExchange';
+import { createProjectJsonFiles } from './exchange/projectJsonFiles';
 import { createFatalErrorHandler } from './fatalError';
 import { createMainI18n, type MainI18n } from './i18n/mainI18n';
 import {
   registerIpc,
   type DocumentIpcHandlers,
   type ArticleIpcHandlers,
+  type ExchangeIpcHandlers,
   type IpcHandlers,
   type PlcIpcHandlers,
   type ReportIpcHandlers,
   type SymbolIpcHandlers,
   type WiringIpcHandlers,
 } from './ipc/register';
+import { exchangeRequestValidators } from './ipc/exchangeValidators';
 import { reportRequestValidators } from './ipc/reportValidators';
 import { plcRequestValidators } from './ipc/plcValidators';
 import { createPlcFiles } from './plc/plcFiles';
@@ -248,6 +253,20 @@ async function start(): Promise<void> {
     },
   });
 
+  const exportJobs = createExportJobs({
+    dialogs,
+    io,
+    loadFont,
+    logger: logger.child('export'),
+  });
+  const fileExchange = createFileExchange({ dialogs, io, logger: logger.child('exchange') });
+  const projectJsonFiles = createProjectJsonFiles({
+    dialogs,
+    io,
+    controller,
+    logger: logger.child('project-json'),
+  });
+
   const changeLanguage = (language: Language) => {
     const updated = settings.setLanguage(language);
     i18n.setLanguage(language);
@@ -315,6 +334,19 @@ async function start(): Promise<void> {
     'plc:import': () => plcFiles.importFile(),
   };
 
+  const exchangeHandlers: ExchangeIpcHandlers = {
+    'export:begin': (request) => exportJobs.begin(request),
+    'export:append': (request) => exportJobs.append(request),
+    'export:finish': (request) => exportJobs.finish(request),
+    'export:cancel': (request) => exportJobs.cancel(request.token),
+    'report:export-xlsx': (request) => fileExchange.exportXlsx(request),
+    'dxf:import': () => fileExchange.importDxf(),
+    'labels:export': (request) => fileExchange.exportLabels(request),
+    'labels:import': () => fileExchange.importLabels(),
+    'project-json:export': () => projectJsonFiles.exportFolder(),
+    'project-json:import': () => projectJsonFiles.importFolder(),
+  };
+
   const articleHandlers: ArticleIpcHandlers = {
     'article-library:info': () => Promise.resolve(articleLibrary.info()),
     'article-library:search': (request) => Promise.resolve(articleLibrary.search(request)),
@@ -356,6 +388,7 @@ async function start(): Promise<void> {
     reportHandlers,
     articleHandlers,
     plcHandlers,
+    exchangeHandlers,
     sendHandlers: { 'log:write': createRendererLogForwarder(logger) },
     documentSendHandlers: {
       'editor:menu-state': (state) => {
@@ -375,6 +408,7 @@ async function start(): Promise<void> {
     reportValidators: reportRequestValidators,
     articleValidators: articleRequestValidators,
     plcValidators: plcRequestValidators,
+    exchangeValidators: exchangeRequestValidators,
     sendValidators,
     documentSendValidators,
     isTrustedSender: (event) => {
