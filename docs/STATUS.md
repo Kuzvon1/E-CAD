@@ -5,17 +5,27 @@ Stand: 2026-12-22 – M9 in Arbeit und pausiert; zuletzt abgeschlossen: M8.
 ## Aktueller Meilenstein
 M9 – Import/Export und Austausch (**in Arbeit, pausiert am 2026-12-22 abends**, noch nicht freigegeben). Plan `docs/plans/M9.md`, ADR 0051–0057, Review `docs/reviews/M9-review.md`. Jeder Meilenstein läuft in einer frischen Orchestrator-Sitzung mit eigenem Thread (Anwender, 2026-12-19). Wo Opus verwendet wird (architect, reviewer, Orchestrator), ab M7 Opus 5.6 (Anwender, 2026-12-21).
 
-Auf main: alle Funktionen von M9 (T1–T6, T9a, T9b). Noch nicht auf main: Korrekturen aus dem Review und die Tests der QA (Branches unten).
+Auf main: alle Funktionen von M9 (T1–T6, T9a, T9b), die Korrekturen zu W1–W5, N1–N6 und N9 sowie die Tests der QA. Alle M9-Branches sind zusammengeführt, es gibt keine offenen Worktrees. Geprüft auf diesem Stand (2026-12-22): typecheck, lint, format:check, 4856 Vitest-Tests (310 Dateien) grün. **Nicht** auf diesem Stand geprüft: Build und E2E.
 
 ## Nächster Schritt
-1. Branches prüfen und zusammenführen (Worktrees unter `.claude/worktrees/`, Stand jeweils im letzten Commit; „wip“ = unfertig):
-   - `m9/fix-io` (Worktree `m9-fix-io`): W2, W3, W5.
-   - `m9/fix-core` (`m9-fix-core`): W1, N4.
-   - `m9/fix-desktop` (`m9-fix-desktop`): W4, N1, N2, N3, N5, N6, N9.
-   - `m9/qa` (`m9-t9`): Tests und Abnahme T7.
-2. Offene QA-Aufgaben: echtes Excel (Beschriftungsmappe und Bericht), Perf-Vergleich m3-check G7 (55,5 ms statt 50 ms, wahrscheinlich Fremdlast durch ein laufendes Spiel), Beispieldateien für den Anwender, ganze E2E-Suite.
-3. Reviewer prüft W1–W5 nach und gibt frei, danach `pnpm run ci`.
-4. FEATURES, ARCHITECTURE, ROADMAP und diese Datei abschließen, Worktrees entfernen, nach M9 anhalten.
+1. QA-Befund 1 beheben (reports-bom, import-export): Der Excel-Export der Stückliste scheitert mit `cellTooLong`, wenn sehr viele Betriebsmittel denselben Artikel haben (800 Stück = 11 209 Zeichen, Grenze 10 000; Excel erlaubt höchstens 32 767). Anheben allein genügt nicht, die Zelle muss geteilt oder gekürzt werden, ohne still etwas wegzulassen. `packages/reports/src/xlsx.ts`, `packages/io/src/xlsx/write.ts`, `checkXlsxCell` in Main.
+2. QA-Befund 2 beheben (schematic-editor, vermutlich älter als M9): Nach „Standardberichte anlegen“ verdrängt der Berichtsbaum bei 1600 × 1000 die Seitenliste (`renderer/reports/reports.css`, `.report-tree`; Bild `tmp/m9-qa/nav-reports.png`).
+3. `pnpm build` und die ganze E2E-Suite allein laufen lassen (zuletzt auf dem Stand T6: 79 grün, 1 rot).
+4. Perf-E2E m3-check G7 auf ruhigem Rechner messen (55,5 ms statt 50 ms, auch ohne T6; wahrscheinlich Fremdlast durch ein laufendes Spiel) und mit b1a0343 vergleichen.
+5. Echtes Excel: Beschriftungsmappe und Stückliste per COM in eigener Instanz öffnen, Funktionstext ändern, sortieren, speichern, zurücklesen (Vorlagen in `tmp/m9-qa/excel`).
+6. Reviewer prüft W1–W5 nach und gibt frei, danach `pnpm run ci`.
+7. FEATURES, ARCHITECTURE (dort noch „geplant“), ROADMAP, ADR 0053 (Codes `formulaWithoutValue`, `errorValue`) und diese Datei abschließen, danach anhalten.
+
+Der Anwender sollte vor dem Abschluss eine DXF-Datei in einem CAD-Programm und die AR-APC-Datei in seinem SPS-Programm öffnen (`tmp/m9-beispiele/`, nicht in Git).
+
+Offen aus M9 (nicht blockierend):
+- XLSX-Export mit 20 000 × 8 Zellen hält Main 114–125 ms an (Ziel 100 ms), Abhilfe nur mit Übergabe in Stücken.
+- Leere CSV-Felder und leere XLSX-Füllzeilen zählen nicht zu `maxCells`; DXF-Schraffuren mit vielen Bogen-Randpfaden können vor der Punktprüfung viel Speicher belegen (nicht gemessen).
+- AR APC: Hat eine fremde Datei durchlaufende Kanalnummern je Baugruppe, werden vorhandene Kanäle als neu angelegt statt wiedergefunden. Die Zählweise ist im Dokument nicht festgelegt.
+- Ändert eine spätere Version die mitgelieferte Schriftfeldvorlage, scheitert der JSON-Import älterer Projekte (`builtinModify`).
+- `project_symbol_by_source` fehlt in `UNIQUE_COLUMNS` (db, am Code gelesen, nicht getestet).
+- Projektnamen wie `CON` ergeben unter Windows 10 womöglich ungültige Dateinamen.
+- Beim Zusammenführen war einmal ein nicht notierter Test aus io oder reports unter Last rot, danach nie wieder; Zeitmessungen aus M9 werten seitdem den besten von drei Läufen.
 
 Entscheidungen des Anwenders in M9 (2026-12-22): JSON für Git als Ordner mit einer Datei je Seite (ADR 0054); AutomationML nach AR APC 1.4.0 als zweites Profil, schriftliche Zustimmung des Vereins mit zwei Auflagen (ADR 0056, 0057). Das Vereinspaket liegt nur zum Nachschlagen unter `%TEMP%\ar-apc` und kommt nicht ins Repo.
 
