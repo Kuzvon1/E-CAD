@@ -12,6 +12,81 @@ export const foerderband = JSON.parse(
   ),
 ) as PlcExchangeModel;
 
+/** Werte, die eine Tabellenkalkulation ungeschützt umdeuten würde (nur Zeichen aus Windows-1252). */
+const risky = [
+  '01',
+  '007',
+  '1.0',
+  '1.2',
+  '1,5',
+  '1-',
+  '1+',
+  '1-2',
+  '1/2',
+  '1e5',
+  '(1)',
+  '5%',
+  '1:30',
+  '-5',
+  '+S1',
+  '=A1',
+  '@x',
+  'wahr',
+  'TRUE',
+  'MRZ1',
+  'Mai5',
+  'SEPT1',
+  '5A',
+  '12.12',
+  '.5',
+  '192.168.0.1',
+  '1234567890123456',
+  'E0.0',
+  '0',
+  '7',
+];
+
+/** Erfundenes Modell im Umfang der CSV; Grundlage der in Excel gespeicherten Fixture. */
+export const spreadsheetModel: PlcExchangeModel = {
+  stations: [
+    {
+      name: '1.2',
+      controller: null,
+      modules: [
+        {
+          // Zehn Kanäle mit den Anschlüssen 1–20 (Review M7 W2).
+          designation: { functionCodes: ['A1'], locationCodes: ['S1'], productCode: 'A1' },
+          rack: 0,
+          slot: 1,
+          channels: Array.from({ length: 10 }, (_, i) => ({
+            name: String(i).padStart(2, '0'),
+            signalType: 'analogInput' as const,
+            address: { byte: 2 * i, bit: null },
+            tagName: '',
+            comment: '',
+            signal: '4–20 mA',
+            terminals: [String(2 * i + 1), String(2 * i + 2)],
+          })),
+        },
+        {
+          designation: { functionCodes: [], locationCodes: [], productCode: 'A2' },
+          rack: 1,
+          slot: 2,
+          channels: risky.map((value, i) => ({
+            name: value.length > 16 ? String(i) : value,
+            signalType: 'digitalOutput' as const,
+            address: { byte: Math.floor(i / 8), bit: i % 8 },
+            tagName: value,
+            comment: value,
+            signal: i % 2 === 0 ? '5 A' : '24 V DC',
+            terminals: i % 3 === 0 ? [`${i}+`, `${i}-`] : i % 3 === 1 ? [`0${i}`] : [`${i}.1`],
+          })),
+        },
+      ],
+    },
+  ],
+};
+
 /** Mulberry32: fester Seed → gleiche Folge. */
 function random(seed: number): () => number {
   let a = seed >>> 0;

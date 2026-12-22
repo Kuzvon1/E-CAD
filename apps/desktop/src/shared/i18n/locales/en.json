@@ -2598,6 +2598,8 @@
         "duplicateColumn": "The column “{{column}}” occurs twice.",
         "unknownColumn": "The column “{{column}}” is unknown and is not read.",
         "decodedAsWindows1252": "The file is not saved as UTF-8 and was read as Windows-1252.",
+        "charactersLost": "Column “{{column}}”: “{{value}}” contains “?”. The spreadsheet may have lost characters; please check or save as “CSV UTF-8”.",
+        "terminalsReadAsNumber": "Terminals “{{value}}” look like a decimal number (“9,10” becomes “9,1”). Please check; separate several terminals with a comma and a space.",
         "unknownSignalType": "Unknown signal type “{{value}}” (allowed: DI, DO, AI, AO).",
         "invalidAddress": "The address “{{value}}” cannot be read.",
         "addressMismatch": "The address “{{value}}” does not match the signal type.",

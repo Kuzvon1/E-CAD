@@ -27,6 +27,8 @@ export const PlcImportProblemCodes = [
   'duplicateColumn',
   'unknownColumn',
   'decodedAsWindows1252',
+  'charactersLost',
+  'terminalsReadAsNumber',
   'unknownSignalType',
   'invalidAddress',
   'addressMismatch',
