@@ -148,6 +148,7 @@ export const buildCabinetWiringList: BuildCabinetWiringList = (
         from,
         to: r.endpointText(wire.to, scope.structure),
         number: wire.number,
+        otherNumbers: wire.otherNumbers,
         crossSection: wire.crossSection,
         color: wire.color,
         estimatedLength: wire.estimatedLength,
@@ -191,13 +192,16 @@ function terminalLabels(
   });
 }
 
-/** Je Leitungsnummer ein Eintrag; Anzahl = Enden im Schrank. */
+/** Je Leitungsnummer ein Eintrag (auch die ersetzten der Potenzialkette); Anzahl = Enden im Schrank. */
 function wireLabels(ctx: CabinetReportBuildContext, cabinetId: EntityId): CabinetLabelRow[] {
   const ends = new Map<string, number>();
+  const add = (number: string, count: number): void => {
+    if (number !== '') ends.set(number, (ends.get(number) ?? 0) + count);
+  };
   for (const wire of ctx.cabinetWiring.cabinets.get(cabinetId)?.wires ?? []) {
-    if (wire.number === '') continue;
-    const inside = wire.kind === 'wire' || wire.kind === 'potentialLink' ? 2 : 1;
-    ends.set(wire.number, (ends.get(wire.number) ?? 0) + inside);
+    add(wire.number, wire.kind === 'wire' || wire.kind === 'potentialLink' ? 2 : 1);
+    // A drawn wire to the potential has one end in the cabinet.
+    for (const number of wire.otherNumbers) add(number, 1);
   }
   return [...ends]
     .sort(([a], [b]) => naturalCompareDesignation(a, b))
@@ -253,7 +257,7 @@ export const buildCabinetDuctList: BuildCabinetDuctList = (
       ];
     });
     // Leitungen ohne Weg fehlen im Füllgrad; das darf nicht still bleiben.
-    const missing = (wiring?.wires ?? []).filter((w) => w.lengthStatus === 'notPlaced').length;
+    const missing = wiring?.unroutedWireCount ?? 0;
     const warnings: ReportWarning[] =
       rows.length === 0 || missing === 0
         ? []

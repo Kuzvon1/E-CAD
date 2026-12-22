@@ -37,7 +37,7 @@ function row(state: DocumentState, wire: CabinetWire, index: number): string[] {
     remarks.push(`Potenzial ${name}, Reihenfolge vorgeschlagen`);
   }
   if (wire.kind === 'external') remarks.push('Ziel nicht im Schrank');
-  if (wire.kind === 'potential') remarks.push('Einspeisung');
+  if (wire.kind === 'potential') remarks.push('nach Potenzial');
   if (wire.crossesSurface) remarks.push('über Tür');
   return [
     'Schaltschrank S1',
@@ -335,6 +335,114 @@ describe('potentials', () => {
     expect(first.some((w) => w.crossesSurface)).toBe(false);
     // 0V in the first cabinet: 5 pins, plus 24V.
     expect(links(first)).toBe(5);
+  });
+});
+
+/**
+ * Review M8 W5–W7: seven drawn connections to one potential. The golden 0V pins, in mounting order: -A1:M,
+ * -A4:1-, -K1:A2, -K2:A2, -X3:5.2, -P1:X2, -P2:X2.
+ */
+function zeroVolt(
+  change: (connection: DerivedConnection, pin: string) => Partial<DerivedConnection> = () => ({}),
+  adjust: (snapshot: DocumentSnapshot) => DocumentSnapshot = (s) => s,
+) {
+  const { state, connections, layout } = wiringOf(adjust(golden.snapshot));
+  const potential = [...state.potentials.values()].find((p) => p.name === '0V')?.id;
+  const atZeroVolt = (c: DerivedConnection) =>
+    c.to.type === 'potential' && c.to.potentialId === potential;
+  const changed = connections.connections.map((c) =>
+    atZeroVolt(c) ? { ...c, ...change(c, text(state, c.from)) } : c,
+  );
+  const wiring = computeCabinetWiring(state, { ...connections, connections: changed }, layout);
+  const rows = wiresOf(wiring).filter((w) => w.potentialId === potential);
+  return {
+    state,
+    rows,
+    brief: rows.map((w) => [w.kind, text(state, w.from), text(state, w.to)]),
+    indices: new Set(rows.flatMap((w) => w.connectionIndices)),
+    drawn: changed.filter(atZeroVolt).map((c) => c.index),
+  };
+}
+
+const Pins = ['-A1:M', '-A4:1-', '-K1:A2', '-K2:A2', '-X3:5.2', '-P1:X2', '-P2:X2'];
+const numbered = (_: DerivedConnection, pin: string) => ({
+  number: `N${String(Pins.indexOf(pin) + 1)}`,
+});
+
+describe('review M8: potential chains', () => {
+  it.each(['PE', 'PEN'] as const)('W5: %s is never chained', (type) => {
+    const { brief } = zeroVolt(undefined, (s) => ({
+      ...s,
+      potentials: s.potentials.map((p) => (p.name === '0V' ? { ...p, type } : p)),
+    }));
+    expect(brief).toEqual(Pins.map((pin) => ['potential', pin, '0V']));
+  });
+
+  it('W6: only equal cross sections are chained, every sub chain is fed', () => {
+    const { brief, rows } = zeroVolt((_, pin) => ({
+      crossSection: ['-K1:A2', '-X3:5.2'].includes(pin) ? 6_000 : 750,
+    }));
+    expect(brief).toEqual([
+      ['potentialLink', '-A1:M', '-A4:1-'],
+      ['potential', '-A1:M', '0V'],
+      ['potentialLink', '-A4:1-', '-K2:A2'],
+      ['potentialLink', '-K1:A2', '-X3:5.2'],
+      ['potential', '-K1:A2', '0V'],
+      ['potentialLink', '-K2:A2', '-P1:X2'],
+      ['potentialLink', '-P1:X2', '-P2:X2'],
+    ]);
+    const sizes = rows.map((w) => w.crossSection);
+    expect(sizes).toEqual([750, 750, 750, 6_000, 6_000, 750, 750]);
+  });
+
+  it('W6: an unknown cross section is not chained with known ones', () => {
+    const { brief } = zeroVolt((_, pin) => ({ crossSection: pin === '-K1:A2' ? null : 750 }));
+    expect(brief.filter((r) => r.includes('-K1:A2'))).toEqual([['potential', '-K1:A2', '0V']]);
+    expect(brief).toContainEqual(['potential', '-A1:M', '0V']);
+  });
+
+  it('W7: no drawn number gets lost in a chain', () => {
+    const { rows, indices, drawn } = zeroVolt(numbered);
+    const numbers = rows.flatMap((w) => [w.number, ...w.otherNumbers]);
+    expect(numbers.sort()).toEqual(['N1', 'N2', 'N3', 'N4', 'N5', 'N6', 'N7']);
+    expect(rows[0]).toMatchObject({ number: 'N2', otherNumbers: ['N1'] });
+    expect(drawn.filter((i) => !indices.has(i))).toEqual([]);
+  });
+
+  it('W7: the same number everywhere changes nothing', () => {
+    const { rows } = zeroVolt(() => ({ number: '100' }));
+    expect(rows.flatMap((w) => w.otherNumbers)).toEqual([]);
+  });
+
+  it('W7: two numbered wires from one pin both stay, chained and as drawn', () => {
+    const run = (potentialWiring: 'chain' | 'asDrawn') => {
+      const { state, connections, layout } = wiringOf({
+        ...golden.snapshot,
+        settings: {
+          ...golden.snapshot.settings,
+          cabinet: { ...golden.snapshot.settings.cabinet, potentialWiring },
+        },
+      });
+      const supply = connections.connections.find(
+        (c) => c.to.type === 'potential' && text(state, c.from) === '-X3:1',
+      );
+      if (!supply) throw new Error('supply');
+      const two = [
+        ...connections.connections.map((c) => (c === supply ? { ...c, number: '101' } : c)),
+        { ...supply, index: 1_000, number: '102' },
+      ];
+      const wiring = computeCabinetWiring(state, { ...connections, connections: two }, layout);
+      return wiresOf(wiring)
+        .filter(
+          (w) => w.connectionIndices.includes(supply.index) || w.connectionIndices.includes(1_000),
+        )
+        .map((w) => [w.kind, w.number, ...w.otherNumbers]);
+    };
+    expect(run('chain')).toEqual([['potentialLink', '101', '102']]);
+    expect(run('asDrawn')).toEqual([
+      ['potential', '101'],
+      ['potential', '102'],
+    ]);
   });
 });
 

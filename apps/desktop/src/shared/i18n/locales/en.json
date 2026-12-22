@@ -614,7 +614,8 @@
       "locationMismatch": "{{name}}: by its location, {{devices}} does not belong in this cabinet.",
       "ductOverlap": "{{name}}: the ducts {{devices}} overlap.",
       "plcSlotOrder": "{{name}}: {{devices}} are not mounted in slot order.",
-      "ductOverfilled": "{{name}}: duct {{code}} is overfilled (fill / limit: {{numbers}} %)."
+      "ductOverfilled": "{{name}}: duct {{code}} is overfilled (fill / limit: {{numbers}} %).",
+      "ductUnknownDiameter": "{{name}}: {{number}} wires without diameter are missing in the fill of duct {{code}}."
     }
   },
   "layers": {

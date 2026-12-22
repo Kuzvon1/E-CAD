@@ -75,6 +75,8 @@ export interface Finding {
    * Zählbereich). Eine ausdrückliche Option `severity` hat Vorrang.
    */
   readonly severity?: RuleSeverity;
+  /** Abweichender Meldungstext (i18n-Schlüssel); fehlt = `ruleCheck.<code>`. */
+  readonly messageKey?: string;
   /**
    * Seiten, die der Befund betrifft (für die Option `pageIds`). Fehlt das Feld, gilt der Befund
    * projektweit und bleibt immer erhalten (z. B. unbenutzte Potenzialdefinition).

@@ -42,7 +42,9 @@ export interface CabinetDeviceSize {
  * - Betriebsmittel (auch SPS-Baugruppe, Steckverbinder): Hauptartikel = erste wirksame eigene Zuordnung nach
  *   `sortIndex` (Variantenregel wie `ResolveArticleUsages`). Breite = Artikelbreite × Menge, aufgerundet auf
  *   ganze Stück. Fehlende Werte werden NICHT aus dem zweiten Artikel oder Zubehör geholt.
- * - Klemmenleiste: Breite = Summe der Einträge; Höhe und Tiefe = größter bekannter Wert der Einträge.
+ * - Klemmenleiste: Breite = Summe der Einträge; Höhe und Tiefe = größter bekannter Wert der Einträge. Fehlt
+ *   einer KLEMME die Höhe oder Tiefe, steht die Achse in `missing`; die Höhe ist dann mindestens das
+ *   Ersatzmaß, die Tiefe der größte bekannte Wert. Zubehör ohne Höhe oder Tiefe zählt nicht.
  *   Breite je Eintrag: Artikel des Eintrags (eigen oder über den Klemmentyp), sonst `TerminalType.width`,
  *   sonst Ersatzbreite. Leere Leiste: Ersatzbreite einer Klemme.
  */
@@ -229,11 +231,16 @@ export interface CabinetWire {
   /** Anschluss im Schrank, der in Montagereihenfolge zuerst kommt. */
   readonly from: ConnectionEndpoint;
   readonly to: ConnectionEndpoint;
-  /** Zugrunde liegende Verbindungen (`DerivedConnection.index`); zwei bei `potentialLink`. */
+  /**
+   * Zugrunde liegende Verbindungen (`DerivedConnection.index`); bei `potentialLink` mindestens zwei. Bei der
+   * Potenzialkette steht jede gezeichnete Verbindung zum Potenzial in mindestens einer Zeile.
+   */
   readonly connectionIndices: readonly number[];
   /** Bei `potentialLink` und `potential`. */
   readonly potentialId: EntityId | null;
   readonly number: string;
+  /** Gezeichnete Nummern zugrunde liegender Verbindungen, die in keiner Zeile als `number` stehen. */
+  readonly otherNumbers: readonly string[];
   readonly color: WireColor | null;
   readonly crossSection: CrossSection | null;
   readonly lengthStatus: CabinetWireLengthStatus;
@@ -271,6 +278,11 @@ export interface CabinetWiringModel {
       readonly wires: readonly CabinetWire[];
       /** Alle Kanäle des Schranks nach (Fläche, oben, links, ID). */
       readonly ducts: readonly CabinetDuctFill[];
+      /**
+       * Leitungen im Schrank (`wire`, `potentialLink`) ohne Weg, weil ein Ende nicht platziert ist. Sie fehlen
+       * in jedem Füllgrad. Leitungen ohne Durchmesser: `CabinetDuctFill.unknownDiameterCount`.
+       */
+      readonly unroutedWireCount: number;
     }
   >;
 }

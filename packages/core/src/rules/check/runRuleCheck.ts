@@ -189,7 +189,7 @@ export const runRuleCheck: RunRuleCheck = (input, options = {}) => {
       const message: RuleMessage = {
         code,
         severity: forced ?? f.severity ?? definition.defaultSeverity,
-        messageKey: ruleMessageKey(code),
+        messageKey: f.messageKey ?? ruleMessageKey(code),
         params: f.params,
         targets: f.targets,
         key: ruleMessageKeyOf(code, f.targets),
