@@ -205,6 +205,13 @@
         "svg": "SVG graphic",
         "png": "PNG image",
         "xlsx": "Excel workbook"
+      },
+      "overwriteFolder": {
+        "title": "Overwrite JSON folder?",
+        "message": "Folder “{{folder}}”\n\nFiles to be overwritten: {{overwrite}}\nPage files to be deleted: {{remove}}",
+        "otherProject": "Caution: the folder seems to contain a different project (“{{previous}}”). You are exporting “{{name}}”.",
+        "foreign": "These files are not part of the export and will be kept: {{files}}\nAs long as they are in the folder, it cannot be imported.",
+        "confirm": "Overwrite"
       }
     }
   },
@@ -1045,7 +1052,7 @@
     "jsonTooOld": "The JSON folder comes from an older program version and cannot be read.",
     "jsonMissingFile": "A file is missing in the JSON folder. {{file}}",
     "jsonUnknownFile": "There is an unknown file in the JSON folder. {{file}}",
-    "jsonInvalid": "A file in the JSON folder is invalid. {{file}}",
+    "jsonInvalid": "A file in the JSON folder is invalid. {{file}} If it does not belong to the project, move it out of the folder.",
     "jsonMergeConflict": "A file still contains Git conflict markers (<<<<<<<). Please resolve the conflict first. {{file}}",
     "jsonTooLarge": "The project is too large for the JSON format.",
     "fontTooLarge": "The font for the export is too large. Please reinstall the program.",
@@ -3117,7 +3124,8 @@
       "cancelled": "Export cancelled.",
       "noPages": "The project has no pages to export.",
       "reportsFailed": "The report pages could not be calculated. Nothing was exported.",
-      "projectTitle": "Project"
+      "projectTitle": "Project",
+      "cancelledWithFiles": "Export cancelled. Files already written are kept: {{total}}"
     },
     "progress": {
       "title": "Exporting",

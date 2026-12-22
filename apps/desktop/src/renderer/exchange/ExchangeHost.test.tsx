@@ -169,6 +169,36 @@ describe('Export', () => {
     expect(h.messages).toEqual([{ kind: 'info', text: 'Export abgebrochen.' }]);
   });
 
+  it('N3: die Meldung nach dem Abbruch nennt die Zahl der geschriebenen Dateien', async () => {
+    let release = (): void => undefined;
+    const h = mount({
+      exportAppend: () =>
+        new Promise((resolve) => {
+          release = () => {
+            resolve(ok(null));
+          };
+        }),
+    });
+    await h.menu('exportPages');
+    await h.click('export-selection-all');
+    await h.click('export-format-svg');
+    await h.click('dialog-ok');
+    await settle();
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    });
+    act(() => {
+      release();
+    });
+    await settle();
+    expect(h.messages).toEqual([
+      {
+        kind: 'info',
+        text: expect.stringMatching(/Export abgebrochen\..*erhalten: [1-9]/) as string,
+      },
+    ]);
+  });
+
   it('Seiten als PNG: zu große Auflösung ist gesperrt und begründet', async () => {
     const h = mount();
     await h.menu('exportPages');

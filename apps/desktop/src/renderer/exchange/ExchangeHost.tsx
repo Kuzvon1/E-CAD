@@ -111,7 +111,11 @@ export function ExchangeHost(props: ExchangeHostProps) {
     if (outcome.status === 'done') {
       info(t('exchange.export.done', { total: outcome.fileCount }));
     } else if (outcome.status === 'cancelled') {
-      info(t('exchange.export.cancelled'));
+      info(
+        outcome.writtenCount > 0
+          ? t('exchange.export.cancelledWithFiles', { total: outcome.writtenCount })
+          : t('exchange.export.cancelled'),
+      );
     } else failed(outcome.error);
   };
 

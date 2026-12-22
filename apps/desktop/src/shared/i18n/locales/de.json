@@ -205,6 +205,13 @@
         "svg": "SVG-Grafik",
         "png": "PNG-Bild",
         "xlsx": "Excel-Arbeitsmappe"
+      },
+      "overwriteFolder": {
+        "title": "JSON-Ordner überschreiben?",
+        "message": "Ordner „{{folder}}“\n\nÜberschriebene Dateien: {{overwrite}}\nGelöschte Seitendateien: {{remove}}",
+        "otherProject": "Achtung: Im Ordner liegt anscheinend ein anderes Projekt („{{previous}}“). Sie exportieren „{{name}}“.",
+        "foreign": "Diese Dateien gehören nicht zum Export und bleiben liegen: {{files}}\nSolange sie im Ordner liegen, lässt er sich nicht einlesen.",
+        "confirm": "Überschreiben"
       }
     }
   },
@@ -1045,7 +1052,7 @@
     "jsonTooOld": "Der JSON-Ordner stammt aus einer älteren Programmversion und kann nicht gelesen werden.",
     "jsonMissingFile": "Im JSON-Ordner fehlt eine Datei. {{file}}",
     "jsonUnknownFile": "Im JSON-Ordner liegt eine unbekannte Datei. {{file}}",
-    "jsonInvalid": "Eine Datei im JSON-Ordner ist ungültig. {{file}}",
+    "jsonInvalid": "Eine Datei im JSON-Ordner ist ungültig. {{file}} Gehört sie nicht zum Projekt, verschieben Sie sie aus dem Ordner.",
     "jsonMergeConflict": "Eine Datei enthält noch Konfliktmarken von Git (<<<<<<<). Bitte zuerst den Konflikt lösen. {{file}}",
     "jsonTooLarge": "Das Projekt ist für das JSON-Format zu groß.",
     "fontTooLarge": "Die Schrift für den Export ist zu groß. Bitte installieren Sie das Programm neu.",
@@ -3117,7 +3124,8 @@
       "cancelled": "Export abgebrochen.",
       "noPages": "Das Projekt hat keine Seiten zum Exportieren.",
       "reportsFailed": "Die Berichtsseiten konnten nicht berechnet werden. Es wurde nichts exportiert.",
-      "projectTitle": "Projekt"
+      "projectTitle": "Projekt",
+      "cancelledWithFiles": "Export abgebrochen. Bereits geschriebene Dateien bleiben erhalten: {{total}}"
     },
     "progress": {
       "title": "Export läuft",

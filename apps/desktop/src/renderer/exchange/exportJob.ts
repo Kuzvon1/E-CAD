@@ -27,7 +27,8 @@ export interface ExportJob {
 
 export type ExportOutcome =
   | { readonly status: 'done'; readonly fileCount: number }
-  | { readonly status: 'cancelled' }
+  /** `writtenCount`: schon geschriebene Dateien, die liegen bleiben (Seiten in einen Ordner). */
+  | { readonly status: 'cancelled'; readonly writtenCount: number }
   | { readonly status: 'error'; readonly error: EcadError };
 
 export interface ExportRunOptions {
@@ -65,7 +66,7 @@ export async function runExportJob(
   });
   if (!begun.ok) {
     return begun.error.code === 'CANCELLED'
-      ? { status: 'cancelled' }
+      ? { status: 'cancelled', writtenCount: 0 }
       : { status: 'error', error: begun.error };
   }
   const { token } = begun.value;
@@ -73,13 +74,16 @@ export async function runExportJob(
     await api.exportCancel(token);
     return outcome;
   };
+  let done = 0;
+  // Mehrere Bild- oder DXF-Seiten schreibt Main sofort; PDF und Einzeldatei erst am Ende.
+  const cancelled = (): Promise<ExportOutcome> =>
+    abort({ status: 'cancelled', writtenCount: job.target !== 'pdf' && total > 1 ? done : 0 });
   try {
-    let done = 0;
     let carried: PageDisplayList | null = null;
     onProgress(0, total);
     while (done < total) {
       await pause();
-      if (isCancelled()) return await abort({ status: 'cancelled' });
+      if (isCancelled()) return await cancelled();
       let appended: Awaited<ReturnType<EcadExchangeApi['exportAppend']>>;
       let count = 1;
       if (job.target === 'png') {
@@ -88,7 +92,7 @@ export async function runExportJob(
           return await abort({ status: 'error', error: ecadError('INTERNAL') });
         }
         const image = await options.renderPng(sheet.build(), job.dpi);
-        if (isCancelled()) return await abort({ status: 'cancelled' });
+        if (isCancelled()) return await cancelled();
         appended = await api.exportAppend({ token, type: 'png', images: [image] });
       } else {
         const pages: PageDisplayList[] = [];
@@ -114,7 +118,7 @@ export async function runExportJob(
       onProgress(done, total);
     }
     await pause();
-    if (isCancelled()) return await abort({ status: 'cancelled' });
+    if (isCancelled()) return await cancelled();
     const finished = await api.exportFinish({
       token,
       bookmarks: job.target === 'pdf' ? job.bookmarks : [],

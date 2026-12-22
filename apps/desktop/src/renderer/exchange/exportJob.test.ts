@@ -121,17 +121,30 @@ describe('Abbruch und Fehler', () => {
     const { api, log } = fakeExchange();
     await expect(run(api, job, () => log.appended.length > 0)).resolves.toEqual({
       status: 'cancelled',
+      writtenCount: 0,
     });
     expect(log.appended).toHaveLength(1);
     expect(log.cancelled).toEqual(['token-1']);
     expect(log.finished).toEqual([]);
   });
 
+  it('N3: Abbruch eines Seitenexports in einen Ordner zählt die geschriebenen Dateien', async () => {
+    const job = { ...repeated(ExportJobLimits.maxPagesPerAppend * 2), target: 'svg' as const };
+    const { api, log } = fakeExchange();
+    await expect(run(api, job, () => log.appended.length > 0)).resolves.toEqual({
+      status: 'cancelled',
+      writtenCount: ExportJobLimits.maxPagesPerAppend,
+    });
+  });
+
   it('abgebrochener Speichern-Dialog: nichts wird gesendet', async () => {
     const { api, log } = fakeExchange({
       exportBegin: () => Promise.resolve(err(ecadError('CANCELLED'))),
     });
-    await expect(run(api, repeated(1))).resolves.toEqual({ status: 'cancelled' });
+    await expect(run(api, repeated(1))).resolves.toEqual({
+      status: 'cancelled',
+      writtenCount: 0,
+    });
     expect(log.appended).toEqual([]);
     expect(log.cancelled).toEqual([]);
   });

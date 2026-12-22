@@ -5,7 +5,13 @@ import type { ExchangeIpcRequest, PageDisplayList } from '@ecad/core/contracts';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createInlineIoClient } from '../../../test/fakes/inlineIoClient';
 import { createLogger, createMemorySink } from '../logging/logger';
-import { createExportJobs, isAcceptablePng, type ExportJobDeps } from './exportJob';
+import {
+  abortExportsWithRenderer,
+  createExportJobs,
+  isAcceptablePng,
+  type ExportJobDeps,
+  type RendererEvents,
+} from './exportJob';
 
 const font = new Uint8Array(
   readFileSync(resolve(import.meta.dirname, '../../renderer/assets/fonts/NotoSans-Regular.ttf')),
@@ -165,6 +171,42 @@ describe('Exportauftrag', () => {
     expect(await jobs.cancel(token)).toEqual({ ok: true, value: null });
     expect(await jobs.append(pages(token, 'b'))).toMatchObject(reason('exportExpired'));
     expect(readdirSync(dir)).toEqual([]);
+  });
+
+  it('N6: Neuladen oder Absturz des Renderers beendet den Auftrag', async () => {
+    const { jobs, io, dialogs } = setup();
+    const listeners = new Map<string, (details?: unknown) => void>();
+    abortExportsWithRenderer(
+      {
+        on: (event: string, listener: (details?: unknown) => void) =>
+          listeners.set(event, listener),
+      } as unknown as RendererEvents,
+      jobs,
+    );
+    const navigate = (isMainFrame: boolean, isSameDocument: boolean) =>
+      listeners.get('did-start-navigation')?.({ isMainFrame, isSameDocument });
+
+    const token = await begin(jobs, request('pdf', 2));
+    navigate(false, false);
+    navigate(true, true);
+    expect((await jobs.append(pages(token, 'a'))).ok).toBe(true);
+    navigate(true, false);
+    expect(await jobs.append(pages(token, 'b'))).toMatchObject(reason('exportExpired'));
+    const next = await begin(jobs, request('pdf', 1));
+    listeners.get('render-process-gone')?.();
+    expect(await jobs.append(pages(next, 'a'))).toMatchObject(reason('exportExpired'));
+
+    // Auch während der Dialog noch offen ist: kein Auftrag danach.
+    let choose: (path: string | null) => void = () => undefined;
+    dialogs.pickExportFilePath.mockImplementationOnce(
+      () => new Promise<string | null>((done) => (choose = done)),
+    );
+    const pending = jobs.begin(request('pdf', 1));
+    await new Promise((done) => setTimeout(done, 0));
+    navigate(true, false);
+    choose(join(dir, 'x.pdf'));
+    expect(await pending).toMatchObject({ ok: false, error: { code: 'CANCELLED' } });
+    expect(io.pdfSlot.tryAcquire()).not.toBeNull();
   });
 
   it('Ordner: eindeutige Namen, Rückfrage vor dem ersten Schreiben für alle zusammen', async () => {

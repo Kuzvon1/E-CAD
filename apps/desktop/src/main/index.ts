@@ -18,7 +18,7 @@ import { openDatasheet } from './articles/openDatasheet';
 import { createReportTemplateFiles } from './articles/reportTemplateFiles';
 import { createComposition } from './composition';
 import { createElectronDialogs } from './dialogs';
-import { createExportJobs } from './exchange/exportJob';
+import { abortExportsWithRenderer, createExportJobs } from './exchange/exportJob';
 import { createFileExchange } from './exchange/fileExchange';
 import { createProjectJsonFiles } from './exchange/projectJsonFiles';
 import { createFatalErrorHandler } from './fatalError';
@@ -433,6 +433,7 @@ async function start(): Promise<void> {
     // E2E im Hintergrund (Nebenmonitor, ohne Fokus); in der paketierten App wirkungslos.
     background: !app.isPackaged && process.env['ECAD_E2E_WINDOW'] === 'background',
   });
+  abortExportsWithRenderer(win.webContents, exportJobs);
   win.on('close', (event) => {
     if (allowQuit) return;
     event.preventDefault();
