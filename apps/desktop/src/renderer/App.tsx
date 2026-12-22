@@ -41,6 +41,7 @@ import {
   type EcadRendererApiM3,
   type EcadRendererApiM6,
   type EcadRendererApiM7,
+  type EcadRendererApiM9,
   type EcadReportTemplateApi,
   type ProjectSearchHit,
   type ReportTemplateBody,
@@ -103,6 +104,7 @@ import { PanelTabs } from './ui/PanelTabs';
 import { useLatest } from './ui/useLatest';
 import { useProjectState, useSettingsChanged } from './useProjectState';
 import { ArticleHost } from './articles/ArticleHost';
+import { ExchangeHost } from './exchange/ExchangeHost';
 import { articleConflictNotice } from './articles/clipboardNotice';
 import { openProjectArticles } from './articles/articlesUi';
 import { ownersFromSelection } from './articles/ownersFromSelection';
@@ -1023,6 +1025,15 @@ export function App({ api }: AppProps) {
           case 'showReports':
           case 'exportReportPdf':
           case 'exportReportCsv':
+            break;
+          // M9: Import und Export (renderer/exchange) abonnieren diese Befehle selbst.
+          case 'exportProjectPdf':
+          case 'exportPages':
+          case 'importDxf':
+          case 'exportLabels':
+          case 'importLabels':
+          case 'exportProjectJson':
+          case 'importProjectJson':
             break;
         }
       }),
@@ -2250,6 +2261,22 @@ export function App({ api }: AppProps) {
             ownersFromSelection(adapter.state, controller?.getSelectionIds() ?? [])
           }
           onError={showError}
+        />
+      ) : null}
+      {/* M9: Import und Export (abonniert die Menübefehle selbst) */}
+      {'exchange' in api ? (
+        <ExchangeHost
+          api={api as unknown as EcadRendererApiM9}
+          source={adapter}
+          computeReportPages={() => {
+            reportPages.recompute(true);
+            return reportPages.getSnapshot().set;
+          }}
+          getProjectInfo={() => projectInfo}
+          getCurrentPageId={() => currentPageId}
+          execute={execute}
+          describe={describe}
+          onMessage={setMessage}
         />
       ) : null}
       {/* M5 T11: Berichtsfenster (abonniert showReports/exportReportPdf/exportReportCsv selbst) */}

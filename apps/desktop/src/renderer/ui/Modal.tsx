@@ -8,6 +8,7 @@ export interface ModalProps {
   /** Wird bei Enter/OK aufgerufen; ohne Angabe gibt es nur „Schließen“. */
   readonly onSubmit?: (() => void) | undefined;
   readonly submitLabel?: string;
+  readonly cancelLabel?: string | undefined;
   /** OK-Knopf sperren (z. B. solange eine Bestätigung fehlt). */
   readonly submitDisabled?: boolean;
   readonly error?: string | null;
@@ -68,7 +69,8 @@ export function Modal(props: ModalProps) {
         ) : null}
         <div className="modal-buttons">
           <button type="button" data-testid="dialog-cancel" onClick={props.onClose}>
-            {props.onSubmit === undefined ? t('dialogs.close') : t('dialogs.cancel')}
+            {props.cancelLabel ??
+              (props.onSubmit === undefined ? t('dialogs.close') : t('dialogs.cancel'))}
           </button>
           {props.onSubmit === undefined ? null : (
             <button

@@ -1,0 +1,42 @@
+.exchange-choice label,
+.exchange-list label {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5em;
+  margin: 0.25em 0;
+}
+
+.exchange-list {
+  max-height: 30vh;
+  overflow-y: auto;
+  margin: 0.25em 0;
+  padding-left: 1.25em;
+}
+
+.exchange-preview {
+  max-height: 45vh;
+  overflow-y: auto;
+}
+
+.exchange-preview .exchange-list {
+  max-height: none;
+}
+
+.exchange-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 1em;
+}
+
+.exchange-preview-canvas {
+  align-self: center;
+  border: 1px solid #888;
+}
+
+.exchange-kind {
+  opacity: 0.75;
+}
+
+.exchange-warning {
+  font-style: italic;
+}

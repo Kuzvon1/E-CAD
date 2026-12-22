@@ -1,0 +1,130 @@
+import { ecadError } from '@ecad/core';
+import {
+  ExportJobLimits,
+  type DxfWriteOptions,
+  type EcadError,
+  type EcadExchangeApi,
+  type ExportTarget,
+  type PageDisplayList,
+  type PdfBookmark,
+  type PngResolution,
+} from '@ecad/core/contracts';
+import type { ExportSheet } from './exportSheets';
+
+/** Ein Exportauftrag, vollständig beim Start festgelegt. */
+export interface ExportJob {
+  readonly target: ExportTarget;
+  readonly title: string;
+  readonly suggestedName: string;
+  readonly sheets: readonly ExportSheet[];
+  /** Nur bei `pdf`. */
+  readonly bookmarks: readonly PdfBookmark[];
+  /** Nur bei `dxf`. */
+  readonly dxf: DxfWriteOptions | null;
+  /** Nur bei `png`. */
+  readonly dpi: PngResolution | null;
+}
+
+export type ExportOutcome =
+  | { readonly status: 'done'; readonly fileCount: number }
+  | { readonly status: 'cancelled' }
+  | { readonly status: 'error'; readonly error: EcadError };
+
+export interface ExportRunOptions {
+  readonly isCancelled: () => boolean;
+  readonly onProgress: (done: number, total: number) => void;
+  /** Zeichnet eine Seite als PNG (nur Ziel `png`). */
+  readonly renderPng?: (page: PageDisplayList, dpi: PngResolution) => Promise<Uint8Array>;
+  /** Gibt die Oberfläche frei. */
+  readonly pause?: () => Promise<void>;
+}
+
+const nextTask = (): Promise<void> =>
+  new Promise((resolve) => {
+    setTimeout(resolve, 0);
+  });
+
+const commandCount = (page: PageDisplayList): number =>
+  page.items.reduce((sum, item) => sum + item.commands.length, 0);
+
+/** `begin` → `append` in Stücken → `finish`; bei Abbruch oder Fehler `cancel`. */
+export async function runExportJob(
+  api: EcadExchangeApi,
+  job: ExportJob,
+  options: ExportRunOptions,
+): Promise<ExportOutcome> {
+  const { isCancelled, onProgress, pause = nextTask } = options;
+  const total = job.sheets.length;
+  const begun = await api.exportBegin({
+    target: job.target,
+    pageCount: total,
+    title: job.title,
+    suggestedName: job.suggestedName,
+    fileNames: job.target === 'pdf' ? [] : job.sheets.map((s) => s.fileName),
+    dxf: job.dxf,
+  });
+  if (!begun.ok) {
+    return begun.error.code === 'CANCELLED'
+      ? { status: 'cancelled' }
+      : { status: 'error', error: begun.error };
+  }
+  const { token } = begun.value;
+  const abort = async (outcome: ExportOutcome): Promise<ExportOutcome> => {
+    await api.exportCancel(token);
+    return outcome;
+  };
+  try {
+    let done = 0;
+    let carried: PageDisplayList | null = null;
+    onProgress(0, total);
+    while (done < total) {
+      await pause();
+      if (isCancelled()) return await abort({ status: 'cancelled' });
+      let appended: Awaited<ReturnType<EcadExchangeApi['exportAppend']>>;
+      let count = 1;
+      if (job.target === 'png') {
+        const sheet = job.sheets[done];
+        if (sheet === undefined || job.dpi === null || options.renderPng === undefined) {
+          return await abort({ status: 'error', error: ecadError('INTERNAL') });
+        }
+        const image = await options.renderPng(sheet.build(), job.dpi);
+        if (isCancelled()) return await abort({ status: 'cancelled' });
+        appended = await api.exportAppend({ token, type: 'png', images: [image] });
+      } else {
+        const pages: PageDisplayList[] = [];
+        let commands = 0;
+        while (pages.length < ExportJobLimits.maxPagesPerAppend && done + pages.length < total) {
+          const page: PageDisplayList | undefined =
+            carried ?? job.sheets[done + pages.length]?.build();
+          carried = null;
+          if (page === undefined) break;
+          const size = commandCount(page);
+          if (pages.length > 0 && commands + size > ExportJobLimits.maxCommandsPerAppend) {
+            carried = page;
+            break;
+          }
+          commands += size;
+          pages.push(page);
+        }
+        count = pages.length;
+        appended = await api.exportAppend({ token, type: 'pages', pages });
+      }
+      if (!appended.ok) return await abort({ status: 'error', error: appended.error });
+      done += count;
+      onProgress(done, total);
+    }
+    await pause();
+    if (isCancelled()) return await abort({ status: 'cancelled' });
+    const finished = await api.exportFinish({
+      token,
+      bookmarks: job.target === 'pdf' ? job.bookmarks : [],
+    });
+    if (!finished.ok) return await abort({ status: 'error', error: finished.error });
+    return { status: 'done', fileCount: finished.value.fileCount };
+  } catch (cause) {
+    return await abort({
+      status: 'error',
+      error: ecadError('INTERNAL', undefined, cause instanceof Error ? cause.message : ''),
+    });
+  }
+}
