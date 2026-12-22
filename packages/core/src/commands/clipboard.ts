@@ -46,6 +46,7 @@ import {
 } from './stripSupport';
 import type { RouteEndpoint } from '../contracts/routing';
 import type { PotentialDefinition, WireEnd } from '../contracts/wiring';
+import { layoutCabinetView } from '../cabinet/viewLayout';
 import { boxFromPoints } from '../geometry/box';
 import { resolveWireEnd, type WiringLookup } from '../wiring/anchors';
 import { connectorGraphicBounds, wirePoints } from '../wiring/layout';
@@ -151,7 +152,8 @@ export function copyToClipboard(
       );
     } else {
       b = getObjectBounds(o, stubMetrics, {
-        resolveCabinetSurface: (id) => state.cabinetSurfaces.get(id) ?? null,
+        resolveCabinetView: (view) =>
+          layoutCabinetView(state, view, { metrics: stubMetrics, language: 'de' }),
       });
     }
     box = box === null ? b : boxUnion(box, b);
