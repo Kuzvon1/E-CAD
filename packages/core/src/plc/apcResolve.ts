@@ -28,6 +28,7 @@ import type {
 import { createNaturalCompare } from '../connectivity/natural';
 import { err, ok } from '../result';
 import { parseDeviceDesignation, proposeProductCode } from '../rules/deviceDesignation';
+import { plcAddressBits } from './addressSpace';
 import { parsePlcAddress } from './address';
 import { plcApcArticle } from './apcBuild';
 import { plcApcBusType } from './apcBus';
@@ -140,41 +141,74 @@ function addressAt(bit: number, bits: 1 | 16): PlcAddress | null {
 const widthOf = (c: PlcApcChannel): number => c.length ?? (c.type === 'digital' ? 1 : 16);
 
 /**
- * Bitpositionen aus den Adressbereichen der Baugruppe, je Richtung in Dateireihenfolge. Bei nur einem Bereich
- * zählt seine Länge nicht; bei mehreren muss die Rechnung aufgehen, sonst gilt die Adresse am Symbol.
+ * Bitpositionen aus den Adressbereichen der Baugruppe, je Richtung aus der Kanalnummer, nie aus der Reihenfolge
+ * der Datei. Lieber keine Adresse als eine geratene: Eine Richtung mit gemischten Signalarten oder Breiten bleibt
+ * ohne, ebenso eine Nummerierung, die nicht 0..n-1 ist, solange bei mehreren Arten offen ist, ob je Art neu oder
+ * über die Baugruppe gezählt wird (das Dokument sagt nur „ab 0“), und jede Stelle außerhalb eines bekannten
+ * Bereichs.
  */
 function rangeAddresses(module: PlcApcModule): ReadonlyMap<PlcApcChannel, number> {
   const out = new Map<PlcApcChannel, number>();
+  const numbers = new Set(module.channels.map((c) => c.number));
+  const kinds = new Set(module.channels.map((c) => `${c.type}|${c.ioType}`));
+  // Dieselbe Nummer in zwei Arten beweist, dass je Art neu gezählt wird.
+  const perKind = kinds.size === 1 || numbers.size < module.channels.length;
+
   for (const ioType of ['input', 'output'] as const) {
     const ranges = module.addresses.filter((a) => a.ioType === ioType);
     const channels = module.channels.filter((c) => c.ioType === ioType);
     const [first] = ranges;
-    if (first === undefined) continue;
-    if (ranges.length === 1) {
-      let at = first.startAddress * 8 + first.bitOffset;
-      for (const c of channels) {
-        out.set(c, at);
-        at += widthOf(c);
-      }
+    const [sample] = channels;
+    if (first === undefined || sample === undefined) continue;
+    const width = widthOf(sample);
+    if (width === 0 || channels.some((c) => c.type !== sample.type || widthOf(c) !== width)) {
       continue;
     }
-    const found: [PlcApcChannel, number][] = [];
-    let next = 0;
-    const fits = ranges.every((r) => {
-      if (r.length === null) return false;
-      let at = r.startAddress * 8 + r.bitOffset;
-      const end = at + r.length;
-      while (at < end) {
-        const c = channels[next++];
-        if (c === undefined) return false;
-        found.push([c, at]);
-        at += widthOf(c);
+    // Nummern sind je Art eindeutig: lückenlos ab 0 genau dann, wenn die größte n-1 ist.
+    const complete = channels.every((c) => c.number < channels.length);
+    if (!complete && !perKind) continue;
+    const total = ranges.reduce<number | null>(
+      (sum, r) => (sum === null || r.length === null ? null : sum + r.length),
+      0,
+    );
+    const needed = channels.length * width;
+    if (total !== null && total < needed) continue;
+    // Mehrere Bereiche nur, wenn die Rechnung genau aufgeht.
+    if (
+      ranges.length > 1 &&
+      (!complete || total !== needed || ranges.some((r) => (r.length ?? 0) % width !== 0))
+    ) {
+      continue;
+    }
+    for (const c of channels) {
+      let offset = c.number * width;
+      for (const r of ranges) {
+        if (r.length === null || offset + width <= r.length) {
+          out.set(c, r.startAddress * 8 + r.bitOffset + offset);
+          break;
+        }
+        offset -= r.length;
       }
-      return at === end;
-    });
-    if (fits && next === channels.length) for (const [c, at] of found) out.set(c, at);
+    }
   }
   return out;
+}
+
+/** Die Stelle liegt außerhalb aller Bereiche ihrer Richtung; ohne bekannte Längen ist das nicht zu sagen. */
+function outsideRanges(
+  ranges: PlcApcModule['addresses'],
+  address: PlcAddress,
+  bits: 1 | 16,
+): boolean {
+  const { start, end } = plcAddressBits(bits === 16 ? 'analogInput' : 'digitalInput', address);
+  return (
+    ranges.length > 0 &&
+    ranges.every((r) => {
+      if (r.length === null) return false;
+      const from = r.startAddress * 8 + r.bitOffset;
+      return start < from || end > from + r.length;
+    })
+  );
 }
 
 const sameAddress = (a: PlcAddress, b: PlcAddress): boolean => a.byte === b.byte && a.bit === b.bit;
@@ -334,16 +368,22 @@ export const resolvePlcApc: ResolvePlcApc = (state, input, assignments) => {
       const name =
         before?.name ?? unique(names, fit(notices, c.name, 16, label) || String(c.number), 16);
 
-      // Adresse: Bereich der Baugruppe, sonst am Symbol, sonst die vorhandene.
+      // Adresse: am Symbol, sonst aus Bereich und Kanalnummer, sonst die vorhandene.
       const symbolText = c.tag?.logicalAddress ?? '';
       const fromSymbol = symbolText === '' ? null : symbolAddress(symbolText, signalType);
       const at = ranges.get(c);
       const fromRange = at === undefined ? null : addressAt(at, bits);
-      if (fromRange !== null && fromSymbol !== null && !sameAddress(fromRange, fromSymbol)) {
+      const own = module.addresses.filter((a) => a.ioType === c.ioType);
+      if (
+        fromSymbol !== null &&
+        (fromRange === null
+          ? outsideRanges(own, fromSymbol, bits)
+          : !sameAddress(fromRange, fromSymbol))
+      ) {
         notices.add('addressMismatch', label);
       }
-      const address = fromRange ?? fromSymbol;
-      if (address === null && (at !== undefined || symbolText !== '')) {
+      const address = fromSymbol ?? fromRange;
+      if (address === null && (own.length > 0 || symbolText !== '')) {
         notices.add('addressUnreadable', label);
       }
 

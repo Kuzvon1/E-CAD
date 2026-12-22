@@ -75,6 +75,14 @@ function validOptions(options: DxfImportOptions): boolean {
   );
 }
 
+/** Ohne Steuerzeichen, halbe Ersatzpaare und U+FFFE/U+FFFF; `keep` nennt erlaubte Steuerzeichen. */
+const printable = (value: string, keep = ''): string =>
+  value.replace(/[\p{Cc}\p{Cs}\ufffe\uffff]/gu, (c) => (keep.includes(c) ? c : ''));
+
+/** Kürzt, ohne ein Ersatzpaar zu zerschneiden. */
+const clip = (value: string, max: number): string =>
+  value.slice(0, max).replace(/[\ud800-\udbff]$/, '');
+
 /** Linke obere Ecke der Zeichnung (Zeichnungseinheiten, y nach oben). */
 function anchorOf(drawing: DxfDrawing): { readonly minX: number; readonly maxY: number } {
   if (drawing.bounds !== null) return drawing.bounds;
@@ -233,10 +241,10 @@ function draftsOf(
       ];
     }
     case 'text': {
-      const content = e.content
-        .replace(/\r\n?/g, '\n')
-        .replace(/\t/g, ' ')
-        .slice(0, PageObjectLimits.maxTextLength);
+      const content = clip(
+        printable(e.content.replace(/\r\n?/g, '\n').replace(/\t/g, ' '), '\n'),
+        PageObjectLimits.maxTextLength,
+      );
       if (content.trim() === '') return [];
       return [
         {
@@ -269,7 +277,11 @@ function boundsOf(object: PageObject): Box {
   return getObjectBounds(bare, approximateTextMetrics);
 }
 
-const layerName = (name: string): string => name.slice(0, LayerLimits.nameMaxLength) || '0';
+/** Ein nur aus Leerzeichen bestehender Name ist keiner: Layer „0“. */
+function layerName(name: string): string {
+  const cleaned = clip(printable(name), LayerLimits.nameMaxLength);
+  return cleaned.trim() === '' ? '0' : cleaned;
+}
 
 /** Vorhandener eigener Layer gleichen Namens (DXF unterscheidet Groß-/Kleinschreibung nicht). */
 function findLayer(state: DocumentState, name: string): Layer | undefined {

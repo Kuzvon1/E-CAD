@@ -421,7 +421,7 @@ describe('resolvePlcApc: fremde Dateien', () => {
     expect(planPlcImport(state, resolve(state, model).model, 'addAndUpdate').items).toEqual([]);
   });
 
-  it('Adressen: Widerspruch, unlesbar, mehrere Bereiche, die nicht aufgehen', () => {
+  it('Adressen: die am Symbol gilt, Widerspruch wird gemeldet', () => {
     const at = (text: string) =>
       changeChannel(fixture, A2, '0', (c) => ({
         ...c,
@@ -432,25 +432,191 @@ describe('resolvePlcApc: fremde Dateien', () => {
     }
     const mismatch = resolve(state, at('I3.3'));
     expect(codes(mismatch.notices)).toEqual([['addressMismatch', 1]]);
-    expect(planPlcImport(state, mismatch.model, 'addAndUpdate').items).toEqual([]);
+    expect(def(mismatch.model.stations[0]?.modules[1]?.channels[0]).address).toEqual({
+      byte: 3,
+      bit: 3,
+    });
 
     const noRange = changeModule(at('MW4'), A2, (m) => ({ ...m, addresses: [] }));
     const unreadable = resolve(state, noRange);
     expect(codes(unreadable.notices)).toEqual([['addressUnreadable', 1]]);
     expect(planPlcImport(state, unreadable.model, 'addAndUpdate').items).toEqual([]);
+  });
 
-    const broken = changeModule(at('5.0'), A2, (m) => ({
-      ...m,
-      addresses: [
-        { ioType: 'input', startAddress: 7, bitOffset: 0, length: 3 },
-        { ioType: 'input', startAddress: 9, bitOffset: 0, length: 3 },
-      ],
-    }));
-    const channels = def(resolve(state, broken).model.stations[0]?.modules[1]).channels;
-    expect(channels.slice(0, 2).map((c) => c.address)).toEqual([
-      { byte: 5, bit: 0 },
-      { byte: 0, bit: 1 },
-    ]);
+  describe('Adressen aus Bereich und Kanalnummer (Review M9 W1)', () => {
+    type Io = 'input' | 'output';
+    interface Spec {
+      readonly number: number;
+      readonly symbol?: string | undefined;
+      readonly io?: Io | undefined;
+      readonly analog?: boolean | undefined;
+    }
+    const range = (ioType: Io, startAddress: number, length: number | null) => ({
+      ioType,
+      startAddress,
+      bitOffset: 0,
+      length,
+    });
+    /** Eine fremde Baugruppe im leeren Projekt; Ergebnis: Adresse je Kanal in Dateireihenfolge. */
+    const read = (specs: readonly Spec[], addresses: PlcApcModule['addresses']) => {
+      const channels = specs.map((s, i): PlcApcChannel => {
+        const io = s.io ?? 'input';
+        return {
+          name: `k${String(i)}`,
+          type: s.analog === true ? 'analog' : 'digital',
+          ioType: io,
+          number: s.number,
+          length: s.analog === true ? 16 : 1,
+          tag:
+            s.symbol === undefined
+              ? null
+              : {
+                  name: `t${String(i)}`,
+                  dataType: s.analog === true ? 'WORD' : 'BOOL',
+                  ioType: io,
+                  logicalAddress: s.symbol,
+                },
+        };
+      });
+      const model: PlcApcModel = {
+        projectName: 'fremd',
+        subnets: [],
+        devices: [
+          {
+            name: 'S',
+            controller: null,
+            modules: [
+              {
+                key: 'm',
+                name: '-A1',
+                rack: 0,
+                slot: 1,
+                itemType: 'cpu',
+                typeIdentifier: null,
+                addresses,
+                channels,
+              },
+            ],
+          },
+        ],
+      };
+      const result = resolve(must(createDocumentState(emptySnapshot)), model);
+      return {
+        addresses: def(result.model.stations[0]?.modules[0]).channels.map((c) =>
+          c.address === null
+            ? null
+            : c.address.bit === null
+              ? c.address.byte
+              : `${String(c.address.byte)}.${String(c.address.bit)}`,
+        ),
+        notices: codes(result.notices),
+      };
+    };
+
+    it.each([8, null])('Folge 2, 1, 0 (Länge %s)', (length) => {
+      const ranges = [range('input', 10, length)];
+      const plain = read([{ number: 2 }, { number: 1 }, { number: 0 }], ranges);
+      expect(plain).toEqual({ addresses: ['10.2', '10.1', '10.0'], notices: [] });
+      const symbols = read(
+        [
+          { number: 2, symbol: 'E10.2' },
+          { number: 1, symbol: 'E10.1' },
+          { number: 0, symbol: 'E10.0' },
+        ],
+        ranges,
+      );
+      expect(symbols).toEqual(plain);
+    });
+
+    it('nur die Kanäle 0 und 8', () => {
+      const ranges = [range('input', 10, 16)];
+      const expected = { addresses: ['10.0', '11.0'], notices: [] };
+      expect(read([{ number: 0 }, { number: 8 }], ranges)).toEqual(expected);
+      expect(
+        read(
+          [
+            { number: 0, symbol: 'E10.0' },
+            { number: 8, symbol: 'E11.0' },
+          ],
+          ranges,
+        ),
+      ).toEqual(expected);
+    });
+
+    it('außerhalb eines bekannten Bereichs bleibt leer, das Symbol gilt trotzdem', () => {
+      const ranges = [range('input', 10, 8)];
+      expect(read([{ number: 0 }, { number: 8 }], ranges)).toEqual({
+        addresses: ['10.0', null],
+        notices: [['addressUnreadable', 1]],
+      });
+      expect(read([{ number: 8, symbol: 'E11.0' }], ranges)).toEqual({
+        addresses: ['11.0'],
+        notices: [['addressMismatch', 1]],
+      });
+      // Länge kleiner als die Kanäle (etwa in Byte gezählt): nichts raten.
+      expect(read([{ number: 0 }, { number: 1 }], [range('input', 10, 1)]).addresses).toEqual([
+        null,
+        null,
+      ]);
+    });
+
+    it('analoge Kanäle mit 16 Bit', () => {
+      const ranges = [range('input', 64, 48)];
+      const specs = [2, 0, 1].map((number) => ({ number, analog: true }));
+      expect(read(specs, ranges)).toEqual({ addresses: [68, 64, 66], notices: [] });
+      expect(
+        read(
+          specs.map((s) => ({ ...s, symbol: `W${String(64 + 2 * s.number)}` })),
+          ranges,
+        ),
+      ).toEqual({ addresses: [68, 64, 66], notices: [] });
+    });
+
+    it('gemischte Baugruppe: je Art neu gezählt ist eindeutig', () => {
+      const specs: Spec[] = [
+        { number: 1 },
+        { number: 0 },
+        { number: 8, io: 'output' },
+        { number: 0, io: 'output' },
+      ];
+      const ranges = [range('input', 0, 8), range('output', 4, 16)];
+      expect(read(specs, ranges)).toEqual({
+        addresses: ['0.1', '0.0', '5.0', '4.0'],
+        notices: [],
+      });
+    });
+
+    it('gemischte Baugruppe: durchlaufende Nummern bleiben ohne Adresse, mit Symbol nicht', () => {
+      const specs: Spec[] = [
+        { number: 0 },
+        { number: 1 },
+        { number: 2, io: 'output' },
+        { number: 3, io: 'output' },
+      ];
+      const ranges = [range('input', 0, 8), range('output', 4, 8)];
+      expect(read(specs, ranges)).toEqual({
+        addresses: ['0.0', '0.1', null, null],
+        notices: [['addressUnreadable', 2]],
+      });
+      expect(
+        read(
+          specs.map((s) =>
+            s.io === 'output' ? { ...s, symbol: `A4.${String(s.number - 2)}` } : s,
+          ),
+          ranges,
+        ),
+      ).toEqual({ addresses: ['0.0', '0.1', '4.0', '4.1'], notices: [] });
+    });
+
+    it('digital und analog in einer Richtung, und mehrere Bereiche', () => {
+      expect(
+        read([{ number: 0 }, { number: 0, analog: true }], [range('input', 0, 32)]).addresses,
+      ).toEqual([null, null]);
+      const two = [range('input', 7, 2), range('input', 9, 2)];
+      const numbers = [3, 2, 1, 0].map((number) => ({ number }));
+      expect(read(numbers, two).addresses).toEqual(['9.1', '9.0', '7.1', '7.0']);
+      expect(read(numbers.slice(1), two).addresses).toEqual([null, null, null]);
+    });
   });
 
   it('Kanalbreite 8, Position, Teilnehmer an übergangener Baugruppe', () => {
@@ -458,7 +624,11 @@ describe('resolvePlcApc: fremde Dateien', () => {
       state,
       changeChannel(fixture, A2, '7', (c) => ({ ...c, length: 8 })),
     );
-    expect(codes(wide.notices)).toEqual([['channelWidthUnsupported', 1]]);
+    // Mit gemischten Breiten ist die Stelle der Kanäle ohne Symbol nicht mehr eindeutig.
+    expect(codes(wide.notices)).toEqual([
+      ['addressUnreadable', 5],
+      ['channelWidthUnsupported', 1],
+    ]);
     expect(wide.model.stations[0]?.modules[1]?.channels).toHaveLength(7);
 
     const noSlot = resolve(

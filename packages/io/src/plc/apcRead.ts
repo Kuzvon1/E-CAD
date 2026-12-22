@@ -457,8 +457,11 @@ class Reader {
   ): void {
     this.depth(level);
     this.addresses(draft, element);
+    // Nummern, die schon vor dieser Unterbaugruppe vergeben waren.
+    const shift = submodule ? this.shifts(draft, element) : null;
     for (const i of interfaces(element)) {
-      if (interfaceKind(i) === 'channel') this.channel(draft, element, i, submodule);
+      if (interfaceKind(i) !== 'channel') continue;
+      this.channel(draft, element, i, shift);
     }
     for (const e of elements(element)) {
       const kind = roleOf(e);
@@ -479,6 +482,28 @@ class Reader {
         this.ignored++;
       }
     }
+  }
+
+  /**
+   * Unterbaugruppen zählen oft wieder ab 0: Trifft eine Nummer auf eine vergebene, rücken alle Kanäle dieser Art
+   * hinter die höchste. Die Abstände innerhalb der Unterbaugruppe bleiben, gleich in welcher Reihenfolge sie stehen.
+   */
+  private shifts(draft: ModuleDraft, element: Node): ReadonlyMap<string, number> {
+    const out = new Map<string, number>();
+    for (const i of interfaces(element)) {
+      if (interfaceKind(i) !== 'channel') continue;
+      const a = this.attributes(i);
+      const text = (name: string): string => this.value(a, name)?.trim().toLowerCase() ?? '';
+      const kind = `${text('Type')}|${text('IoType')}`;
+      if (!draft.channelNumbers.has(`${kind}|${String(Number(text('Number')))}`)) continue;
+      let highest = -1;
+      for (const key of draft.channelNumbers) {
+        if (key.startsWith(`${kind}|`))
+          highest = Math.max(highest, Number(key.slice(kind.length + 1)));
+      }
+      out.set(kind, highest + 1);
+    }
+    return out;
   }
 
   private addresses(draft: ModuleDraft, element: Node): void {
@@ -503,7 +528,12 @@ class Reader {
     }
   }
 
-  private channel(draft: ModuleDraft, element: Node, node: Node, submodule: boolean): void {
+  private channel(
+    draft: ModuleDraft,
+    element: Node,
+    node: Node,
+    shift: ReadonlyMap<string, number> | null,
+  ): void {
     this.limit(draft.channels.length, PlcLimits.maxChannelsPerModule, 'channels');
     this.limit(this.channelCount++, PlcLimits.maxModules * 10, 'channels');
     const path = `${element.name}/${node.name}`;
@@ -513,13 +543,12 @@ class Reader {
     let number = this.integer(path, 'Number', this.required(path, a, 'Number') || '0');
     const length = this.optionalInteger(path, a, 'Length');
     let name = node.name;
-    const key = (n: number): string => `${type}|${ioType}|${String(n)}`;
-    if (submodule || draft.channelNumbers.has(key(number))) {
-      // Unterbaugruppen zählen jeweils ab 0: in der Baugruppe fortlaufend weiterzählen.
-      if (!submodule) {
-        this.problems.error(null, 'duplicateChannel', { element: path.slice(0, 120) });
-      }
-      while (draft.channelNumbers.has(key(number))) number++;
+    const kind = `${type}|${ioType}`;
+    number += shift?.get(kind) ?? 0;
+    const key = (n: number): string => `${kind}|${String(n)}`;
+    if (draft.channelNumbers.has(key(number))) {
+      this.problems.error(null, 'duplicateChannel', { element: path.slice(0, 120) });
+    } else if (shift !== null) {
       for (let i = 2; draft.channelNames.has(name); i++) name = `${node.name}_${String(i)}`;
     } else if (draft.channelNames.has(name)) {
       this.problems.error(null, 'duplicateChannel', { element: path.slice(0, 120) });
