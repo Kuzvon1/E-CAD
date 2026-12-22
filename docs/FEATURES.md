@@ -91,11 +91,13 @@ Hinweis M7: Sensor/Aktor je Kanal wird aus den Netzen berechnet. Austausch als C
 ## Schaltschrank
 | Feature | Prio | MS | Status |
 |---|---|---|---|
-| Montageplatte, Hutschiene, Kanäle (2D) | P1 | M8 | ☐ |
-| Bauteilplatzierung mit Maßen, Kollisionsprüfung | P1 | M8 | ☐ |
-| Kanalfüllgrad, Beschriftungsliste | P2 | M8 | ☐ |
-| Verdrahtungsliste für Montage | P1 | M8 | ☐ |
+| Montageplatte, Hutschiene, Kanäle (2D) | P1 | M8 | ☑ |
+| Bauteilplatzierung mit Maßen, Kollisionsprüfung | P1 | M8 | ☑ |
+| Kanalfüllgrad, Beschriftungsliste | P2 | M8 | ☑ |
+| Verdrahtungsliste für Montage | P1 | M8 | ☑ |
 | 3D-Schaltschrank | P3 | M11+ | ☐ |
+
+Hinweis M8: Leitungslängen sind geschätzt, Potenzialketten sind Vorschläge (PE und PEN nie als Kette), der Füllgrad rechnet ohne Feldkabel. Schienen und Kanäle stehen noch nicht in der Stückliste.
 
 ## Import/Export
 | Feature | Prio | MS | Status |

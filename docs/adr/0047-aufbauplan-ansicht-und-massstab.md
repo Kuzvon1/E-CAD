@@ -20,3 +20,5 @@ Der Aufbauplan soll denselben Weg zu Bildschirm und PDF nehmen wie Schaltpläne 
 
 ## Nachtrag 2026-12-22 (Review M8 N8)
 `createLayoutPage` bestimmt Maßstab und Lage aus den Hüllkörpern von `layoutCabinetView` (mit allen Maßketten und Überschrift), nicht aus einem festen Rand.
+
+**Review M8 W8:** Die Ansichten liegen in Reihen (die nächste Ansicht beginnt eine neue Reihe, wenn sie nicht mehr daneben passt). „Passend“ nimmt den kleinsten Nenner, bei dem alle Reihen in den Zeichenbereich passen. Weil Überschriften mit dem Maßstab nicht kleiner werden, kann auch 1:100 zu groß sein; der Befehl lehnt dann mit `viewsDoNotFit` ab. Der Dialog wählt nur die Flächen eines Schranks vor.

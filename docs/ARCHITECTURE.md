@@ -1,6 +1,6 @@
 # Architektur
 
-Stand: M7 abgeschlossen (SPS und Bus), M8 geplant (Schaltschrankaufbau), 2026-12-22. Pläne: `docs/plans/M1.md` … `docs/plans/M8.md`. Entscheidungen im Detail: `docs/adr/`.
+Stand: M7 abgeschlossen (SPS und Bus), M8 abgeschlossen (Schaltschrankaufbau), 2026-12-22. Pläne: `docs/plans/M1.md` … `docs/plans/M8.md`. Entscheidungen im Detail: `docs/adr/`.
 
 ## Schichten
 ```
@@ -30,7 +30,7 @@ Regel: Abhängigkeiten zeigen nur nach unten/zum Kern. `core` kennt weder UI noc
 - Alle Änderungen laufen über `Command`s, die Vorher/Nachher-`ChangeSet`s erzeugen; Undo = Inverse, Persistenz = dieselben ChangeSets (ADR 0009)
 
 ## Persistenz
-- Schema v9 (Migration 9, ADR 0050, geplant M8): Tabellen `cabinet`, `cabinet_surface`, `cabinet_rail`, `cabinet_duct`, `cabinet_placement`; Spalte `page_object.cabinet_surface_id`; Layer `cabinet`; `ProjectSettings.cabinet`.
+- Schema v9 (Migration 9, ADR 0050, M8): Tabellen `cabinet`, `cabinet_surface`, `cabinet_rail`, `cabinet_duct`, `cabinet_placement`; Spalte `page_object.cabinet_surface_id`; Layer `cabinet`; `ProjectSettings.cabinet`.
 - Schema v8 (Migration 8, ADR 0044): Tabellen `plc_station`, `plc_module`, `plc_channel`, `bus_network`, `bus_node`; `channelAssignments` in `page_object.data`; `ProjectSettings.plc`.
 - Schema v7 (Migration 7, ADR 0038, geplant M6): Tabellen `article`, `article_assignment` (je Besitzerart eine Fremdschlüsselspalte, CHECK), `report_template`, `report_definition`; `ProjectSettings.articles`. Berichtsseiten werden nicht gespeichert, nur Definitionen.
 - Artikelstamm (ab M6, ADR 0034/0038): eigene SQLite-Datei `<userData>/articles.ecadparts` (`application_id` „ECAP“, eigene Migrationskette), nur Main, Transaktionen direkt auf der Datei.

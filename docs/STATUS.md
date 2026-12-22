@@ -1,13 +1,28 @@
 # Status
 
-Stand: 2026-12-22 – M7 abgeschlossen (Review-Befunde W1–W5 behoben; format, typecheck, lint, 3885 Vitest und 72/72 E2E grün).
+Stand: 2026-12-22 – M8 abgeschlossen (Review-Befunde W1–W8 behoben; format, typecheck, lint, 4339 Vitest, build und 76 E2E grün).
 
 ## Aktueller Meilenstein
-M8 – Schaltschrank-Aufbau 2D (nicht begonnen). Jeder Meilenstein läuft in einer frischen Orchestrator-Sitzung mit eigenem Thread (Anwender, 2026-12-19). Wo Opus verwendet wird (architect, reviewer, Orchestrator), ab M7 Opus 5.6 (Anwender, 2026-12-21).
+M9 – Import/Export und Austausch (nicht begonnen). Jeder Meilenstein läuft in einer frischen Orchestrator-Sitzung mit eigenem Thread (Anwender, 2026-12-19). Wo Opus verwendet wird (architect, reviewer, Orchestrator), ab M7 Opus 5.6 (Anwender, 2026-12-21).
 
 ## Nächster Schritt
-1. Neue Orchestrator-Sitzung liest CLAUDE.md, ROADMAP, FEATURES, ARCHITECTURE, STATUS und die ADRs (neu: 0039–0044).
-2. architect plant M8. Grundlage: Maße B/H/T am Projektartikel (M6), Betriebsmittel samt Baugruppen (Rack/Steckplatz, M7), Klemmenleisten und Verbindungen (M5) für die Verdrahtungsliste, offene Review-Punkte M7 (unten).
+1. Neue Orchestrator-Sitzung liest CLAUDE.md, ROADMAP, FEATURES, ARCHITECTURE, STATUS und die ADRs (neu: 0045–0050).
+2. architect plant M9. Zu berücksichtigen: PDF-Export aller Seitenarten mit Lesezeichen (der Aufbauplan läuft schon über denselben Weg), DXF auch für den Aufbauplan, Excel-Roundtrip für die Beschriftungsliste, AutomationML-Abgleich (M7), Parsen und PDF im Worker (M5 N8, M6 N5), offene Punkte M8 (unten).
+
+## Was M8 liefert
+- `packages/core`:
+  - Schrankmodell (ADR 0045): Schrank je Ort → Montageflächen (Platte, Tür, Seitenwand) → Hutschienen und Kabelkanäle; je Betriebsmittel höchstens eine Platzierung, auf der Schiene als Abstand vom Schienenanfang. Alles in wirklichen Maßen.
+  - Bauteilmaße aus dem Projektartikel (ADR 0046), Klemmenleisten aus der Summe ihrer Einträge; ohne Maß Ersatzmaß, gestrichelt mit `?` und Befund.
+  - Kollision, Mindestabstand, Überstand, Tiefe, Steckplatzfolge, nicht platziert (ADR 0048) als 11 Regeln `cabinet.*`, dieselbe Rechnung für Ziehvorschau und „Projekt prüfen“.
+  - Verdrahtungsmodell (ADR 0049): Leitungen im Schrank mit geschätzter Länge über das Kanalnetz, Potenzialketten je Querschnitt als Vorschlag, PE und PEN nie als Kette, Kanalfüllgrad.
+  - Befehle, Lösch-Kaskaden, Eigenschaften, Schrankbaum, Zwischenablage.
+- `packages/db`: Migration 9 (ADR 0050), v1–v8 öffnen verlustfrei mit Backup.
+- `packages/render`: maßstäbliche Schrankansicht mit Maßketten auf der Seite und im Fenster.
+- `packages/reports`: Verdrahtungsliste (`VDL`), Beschriftungsliste (`BSL`), Kanalbelegung (`KBL`), auch als Berichtsseiten mit Vorlagen und als CSV.
+- `apps/desktop`: Fenster „Schaltschrankaufbau“ (Assistent, Ziehen mit Fang, Eingabe als Zahl, Schiene/Kanal aufziehen, Befunde mit Sprung, Füllgrad), Aufbauplan-Seite anlegen, Ansicht im Seiteneditor, „Aufbauplan als PDF“, Projekteinstellungen „Schaltschrank“.
+- Abnahme ROADMAP: (a) Aufbauplan des Beispielschranks mit Maßen als PDF – `render/test/cabinet`, `io/test/cabinetPlan` (Platte 100 × 140 mm und Tür 112 × 152 mm im PDF nachgemessen, 1:5), E2E m8-plan (G2); (b) Kollisionstests – `core/test/cabinet/check*` (K1–K12), `m8qa`, E2E m8-cabinet (G1). Listen gegen von Hand erstellte Tabellen (`packages/core/test/fixtures/m8/`).
+- Tests: 4339 Vitest-Tests (282 Dateien), 76 Playwright-E2E-Tests (2026-12-22).
+- Leistung (1000 Betriebsmittel, davon 500 im Schrank mit 60 Klemmenleisten): Aufbau mit Prüfung ≈ 8 ms, Verdrahtung ≈ 19 ms, Zeichenfläche ≈ 8 ms, Ziehen je Mausbewegung ≈ 7 ms (nur Rechnung), Regelprüfung 73 statt 46 ms.
 
 ## Was M7 liefert
 - `packages/core`:
@@ -176,11 +191,29 @@ M8 – Schaltschrank-Aufbau 2D (nicht begonnen). Jeder Meilenstein läuft in ein
 - „Seite duplizieren“ löst die Kanalzuordnung in der Kopie, weil ein Kanal sonst doppelt belegt wäre.
 - `plc.typeMismatch` meldet nicht, wenn eine Black Box im Netz liegt oder Spule/Leuchte am Digitaleingang hängt (Fehlalarme vermeiden, Review M7 W4).
 
+- M8-Formatentscheidungen (vom Anwender bestätigt, 2026-12-22, „passt auch so, alle 4 punkte“): Schrank in wirklichen Maßen, Aufbauplan nur Ansicht; ein Betriebsmittel = ein Platz; Lage auf der Schiene als Abstand vom Schienenanfang; ein Schrank je Ort (ADR 0045–0050).
+- Potenzialketten nur zwischen Anschlüssen gleichen Querschnitts, jede Teilkette mit eigener Zeile zum Potenzial; so speist kein dünnes Glied einen dickeren Anschluss (Review M8 W6).
+- PE und PEN werden nie verkettet, weil der Ausbau eines Geräts sonst den Schutzleiter der folgenden unterbricht (Review M8 W5).
+- Beim Ziehen mehrerer Teile, von Schienen und Kanälen zeigt das Fenster keine Bewertung, sondern „Geprüft wird nach dem Loslassen“ (Review M8 W2).
+- Füllgrad-Grenze 40 %, Mindestabstand 10 mm, Leitungsdurchmesser und Längenzuschläge sind Annahmen, keine Normwerte; je Projekt einstellbar.
+
 ## Offene Fragen an den Anwender
+- Potenziale in der Verdrahtungsliste (nicht blockierend): Standard ist die vorgeschlagene Kette, umschaltbar auf „wie gezeichnet“. Der Anwender hat sich dazu nicht geäußert.
 - Zählweise von `%IW` (nicht blockierend): Umgesetzt ist die Bytezählung (`%IW64` = Byte 64 und 65). Die Antwort „bits“ (2026-12-22) war nicht eindeutig; eine wortweise Zählung ließe sich als weitere Schreibweise ergänzen.
 - Kennbuchstaben gegen die Norm gegenprüfen (nicht blockierend): Die Zweibuchstaben-Codes der Schutzgeräte wurden vom Reviewer korrigiert (Überspannung FA, Fehlerstrom FB, Überstrom FC); LS-Schalter einbuchstabig Q, zweibuchstabig FC, Motorschutzschalter QA – uneinheitlich, aber vertretbar. Außerdem Zeitmarken und Vor-/Nacheilmarken der Kontakte (Fachprüfung H4–H6) und die Form des Lasttrennschalters (A7).
 
 ## Offene Punkte (nicht blockierend)
+### Aus M8 (Review `docs/reviews/M8-review.md`)
+- Schienen, Kanäle und Feldkabel fehlen in Stückliste bzw. Füllgrad; Klemmenleiste über zwei Schienen, Mindestabstand am Artikel und Wärme sind nicht vorgesehen (Plan M8, Abgrenzung).
+- N7: Die Einspeisung einer Potenzialkette ist nicht festgelegt (Hinweis im Gruppenkopf, nicht in der CSV); den Summenstrom einer Kette prüft das Programm nicht.
+- N10: Gleiche Kennzeichen an verschiedenen Orten sind in der Ansicht nicht unterscheidbar.
+- N11: Außenmaße des Gehäuses erscheinen nicht im Plan.
+- N18: Fallen zwei Leitungen gleicher Nummer durch die Kette weg, zählt die Beschriftungsliste nur ein Schild.
+- Bei Maßstab 1:10 und kleiner ist die Klemmenteilung nicht sichtbar.
+- Schrankansicht einfügen geht nur auf Aufbauplanseiten, auf anderen Seiten nur über Kopieren.
+- Schwere von `cabinet.ductOverfilled` gilt auch für den Hinweis auf Leitungen ohne Durchmesser.
+- Lange Seiten- und Berichtstitel laufen im Schriftfeld über den Rahmen (Textbreite wird zu schmal genähert, vermutlich schon vor M8); Reserve in render beim Zeichnen der Schriftfeldfelder ergänzen, ändert Golden-Dateien.
+- Zeichenzeit des Schrankfensters bei 500 Bauteilen in der Oberfläche nicht gemessen; Maßhaltigkeit auf echtem Papier nicht geprüft.
 ### Aus M7 (Review `docs/reviews/M7-review.md`)
 - Ältere Projekte zeigen Adressen am SPS-Symbol erst nach „Symbole aus Bibliothek aktualisieren“.
 - N19: Hinter einem Schütz geschaltete 24 V (Not-Halt) gelten nicht als Versorgungsnetz, die Belegung kann dort zusätzliche Geräte nennen; Abhilfe: eigenes Potenzial am geschalteten Strang (ADR 0041).

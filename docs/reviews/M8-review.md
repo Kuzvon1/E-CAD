@@ -93,3 +93,51 @@ Keine.
 - E2E, laufende Anwendung, Aussehen von Fenster und PDF am Bildschirm; Textüberlagerung nur am Code und an Hüllkörpern beurteilt.
 - Gesamter Vitest-Lauf und Leistungsmesswerte unter Last.
 - Fachliche Forderungen zum Schutzleiter aus allgemeinem Fachwissen, nicht am Normtext nachgelesen.
+
+## Nachprüfung
+Stand: 2026-12-22, Diff `9399dc2..957fae1`, nur gelesen. Die ursprünglichen Fälle wurden mit Wegwerftests im Temp-Verzeichnis erneut ausgeführt, dazu wenige gezielte Vitest-Dateien (Schrank in core, reports und desktop, alle grün). Wegen der laufenden E2E-Messung nicht ausgeführt: gesamter Vitest-Lauf, `pnpm typecheck`, `pnpm lint`, E2E.
+
+| Befund | Stand | Beleg |
+|---|---|---|
+| W1 Partnergrenze | behoben | 25 schmale Bauteile: 50 × `clearance`, keines ohne Befund. Großes Teil über 30 kleinen: 30 × `overlap`, keines ohne Befund. Die Vorschau meldet das 25. Bauteil. |
+| W2 Ziehvorschau | behoben | `planPartsDrag` liefert Vorschau und Befehl aus demselben Ziel. -K1 auf TS3: `overlap` in der Vorschau und danach. Schiene: `checked = false`, neutrale Anzeige. |
+| W3 Leistenmaße | behoben | -X3 ohne Höhe und Tiefe der Klemmen: 80 mm hoch (Ersatzmaß), `sizeMissing` und „Tiefe unbekannt“. |
+| W4 Füllgrad | behoben | Fenster zeigt „mindestens“, „n ohne Durchmesser“ und Leitungen ohne Weg. Die Regel gibt einen Hinweis. |
+| W5 Schutzleiter | behoben | Sieben Anschlüsse an einem Potenzial der Art `PE`: sieben Zeilen zum Potenzial, keine Kette. |
+| W6 Querschnitt | behoben | 6, 1,5 und 0,75 mm² an 0V: drei Teilketten, jede mit eigener Zeile zum Potenzial, kein Glied mit fremdem Querschnitt. |
+| W7 Nummern | behoben | N1 bis N7: N4 steht als „auch Nummer N4“ in der Zeile und in der Beschriftungsliste. `asDrawn` gibt jede Verbindung aus. |
+| N3 leerer Undo-Schritt | behoben | Vergleich mit `canonicalJson` in `projectCommands.ts`, mit Test. |
+| N4 Dialoggrenzen | behoben | Grenzen wie im Modell, Prozentwerte ganzzahlig. |
+| N5 „Einspeisung“ | behoben | „nach Potenzial“. Die Golden-Datei ändert sich nur in dieser Bemerkung. |
+| N6, N7 | behoben | Als Grenzen in ADR 0049, N7 zusätzlich im Gruppenkopf. |
+| N8 Rand | teilweise | Beide ursprünglichen Fälle liegen jetzt im Zeichenbereich. Neuer Fehler bei vielen Flächen, siehe W8. |
+| N12 Esc | behoben | Erstes Esc setzt das Feld zurück, das zweite schließt. Mit Test. |
+| N13 `pointercancel` | behoben | `trackPointer` bricht auch bei Fokusverlust ab. Mit Test. |
+| N16 doppelte Logik | behoben | `cabinetIssueParams` in core, von Regel und Fenster genutzt. |
+
+**Beurteilung der Festlegungen**
+- **W6, Teilkette je Querschnitt:** richtig und besser als der größte Querschnitt für alle. Gezeichnete Querschnitte bleiben unverändert, und kein dünnes Glied speist einen dickeren Anschluss. Die Zeile zum Potenzial zeigt, dass jede Teilkette eine eigene Einspeisung braucht. Dass eine lange Kette gleichen Querschnitts den Summenstrom trägt, prüft das Programm weiterhin nicht.
+- **W2, neutrale Anzeige:** richtig. Sie behauptet nichts Ungeprüftes, die Befunde erscheinen nach dem Loslassen.
+- **Hinweis im Gruppenkopf:** ausreichend für Blatt und PDF. In der CSV fehlt er, weil sie keine Gruppenköpfe enthält; dort bleibt je Zeile „Reihenfolge vorgeschlagen“.
+
+**Neu, vor der Freigabe zu beheben:**
+- **W8 „Passend“ legt ab fünf Flächen eine unbrauchbare Seite an** (core, core-engine; `packages/core/src/commands/cabinetSupport.ts`, `fits` und `autoScale`). Seit der Korrektur zu N8 zählt die Überschrift zur Breite jeder Ansicht. Sie wird mit dem Maßstab nicht kleiner. Ab fünf Flächen nebeneinander passt deshalb auf A3 kein Maßstab mehr, und es gilt der Rückfallwert 1:100. Nachgestellt mit der Fixture und weiteren Flächen von 500 × 700 mm:
+
+  | Flächen | Maßstab | rechter Rand der letzten Ansicht (Blatt endet bei 420 mm) |
+  |---|---|---|
+  | 4 | 1:10 | 390 mm |
+  | 5 | 1:100 | 494 mm |
+  | 6 | 1:100 | 589 mm |
+
+  Vor der Korrektur ergab die alte Formel für fünf Flächen 1:20 (nachgerechnet). Der Dialog wählt alle Flächen aller Schränke vor. Drei Schränke mit Platte und Tür genügen also, und der Anwender bekommt mit der Vorgabe winzige Ansichten, die über das Blatt hinausragen, ohne Meldung.
+  **Vorschlag:** Die Überschrift nicht in die Breite einrechnen, sondern auf die Breite der Ansicht begrenzen (`maxWidth`), oder in mehrere Reihen umbrechen. Passt nichts, den Befehl mit einer Meldung ablehnen statt 1:100 zu nehmen. Im Dialog nur die Flächen eines Schranks vorwählen. Test mit sechs Flächen: alle Hüllkörper im Zeichenbereich oder Meldung.
+
+**Hinweis (blockiert nicht):**
+- **N18 Anzahl der Schilder bei ersetzten Nummern.** Fallen zwei gezeichnete Leitungen mit derselben Nummer weg, nennt `otherNumbers` sie einmal, und die Beschriftungsliste zählt nur ein Ende (nachgestellt mit zweimal 102 am selben Anschluss). Die Nummer selbst fehlt nicht.
+
+**Weiter offen, für STATUS.md:** N10 (gleiche Kennzeichen), N11 (Außenmaße fehlen im Plan), N18.
+
+**Ergebnis:** W1 bis W7 sind behoben. Freigabe, sobald W8 mit Regressionstest behoben ist und `pnpm run ci` sowie E2E grün sind.
+
+## Abschluss (Orchestrator, 2026-12-22)
+W8 behoben (`b911c76`): Reihenumbruch, Ablehnung mit Meldung, nur ein Schrank vorgewählt. Tests in `packages/core/test/cabinetCommands.test.ts` (5, 6 und 9 Flächen im Zeichenbereich ohne Überlappung, Ablehnung bei 20 Flächen mit langem Schranknamen). Diese Korrektur hat der Reviewer nicht erneut gesehen. Die Bedingung `pnpm run ci` samt E2E ist erfüllt (Zahlen in `docs/STATUS.md`).

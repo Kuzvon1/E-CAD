@@ -53,7 +53,7 @@ Jeder Meilenstein hat Abnahmekriterien. Fertig heißt: alle Kriterien erfüllt, 
 - Sensor/Aktor-Zuordnung zu Kanälen mit Konsistenzprüfung
 - **Abnahme:** Kanalbelegung wird beim Platzieren geprüft und ausgewertet; Export lässt sich wieder importieren (Roundtrip-Test)
 
-## M8 – Schaltschrank-Aufbau (2D)
+## M8 – Schaltschrank-Aufbau (2D) ✅ (2026-12-22)
 - Montageplatte, Hutschienen, Kabelkanäle, Bauteilplatzierung mit Maßen aus Artikelstamm
 - Kollisions- und Platzprüfung, Kanalfüllgrad, Beschriftungsliste
 - Verdrahtungsliste aus Schaltplan für die Montage
