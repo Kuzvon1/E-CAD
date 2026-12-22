@@ -30,6 +30,7 @@ import { CrossReferencePlacementKeys } from '../contracts/crossReference';
 import { applyCableLength, applyCableTypeInDraft } from '../commands/cables';
 import { reject, withoutCore } from '../commands/stripSupport';
 import { applyEntryPatch } from '../commands/terminals';
+import { CabinetDimensionSets, CabinetLimits } from '../contracts/cabinet';
 import { applyChannelPatches, applyModulePatch } from '../commands/plc';
 import { parsePlcAddress } from '../plc/address';
 import { PlcSignalTypeInfo, type PlcChannel } from '../contracts/plc';
@@ -131,11 +132,26 @@ function objectEdit(
         o.kind !== 'symbol' &&
         o.kind !== 'junction' &&
         o.kind !== 'potentialConnector' &&
-        o.kind !== 'continuation'
+        o.kind !== 'continuation' &&
+        o.kind !== 'cabinetView'
       ) {
         return na();
       }
       return patch({ position: { ...o.position, [key.slice(-1)]: num(value) } });
+    case 'cabinetView.scale':
+      if (o.kind !== 'cabinetView') return na();
+      return patch({ scale: num(value) });
+    case 'cabinetView.dimensions.overall':
+    case 'cabinetView.dimensions.rails':
+    case 'cabinetView.dimensions.surfaceItems': {
+      if (o.kind !== 'cabinetView') return na();
+      const set = key.slice('cabinetView.dimensions.'.length);
+      return patch({
+        dimensions: CabinetDimensionSets.filter((s) =>
+          s === set ? value === true : o.dimensions.includes(s),
+        ),
+      });
+    }
     case 'geometry.closed':
       if (o.kind !== 'polyline') return na();
       return patch({ closed: value, ...(value === false ? { fill: null } : {}) });
@@ -417,7 +433,12 @@ function deviceEdit(
 }
 
 function isDeviceKey(key: string): boolean {
-  return key.startsWith('device.') || key.startsWith('cable.') || key.startsWith('plcModule.');
+  return (
+    key.startsWith('device.') ||
+    key.startsWith('cable.') ||
+    key.startsWith('plcModule.') ||
+    key.startsWith('cabinetPlacement.')
+  );
 }
 
 function isChannelKey(key: string): boolean {
@@ -489,6 +510,28 @@ function channelEdit(
       return failResult('notApplicable', { key });
   }
   return applyChannelPatches(b, [{ id: channelId, patch }]);
+}
+
+/** Ein Mindestabstand der Platzierung; der erste eigene Wert übernimmt die übrigen aus den Einstellungen. */
+function clearanceEdit(
+  b: ChangeBuilder,
+  deviceId: EntityId,
+  key: string,
+  value: PropertyValue,
+): EcadResult<void> {
+  const placement = b.placementOfDevice(deviceId);
+  if (placement === undefined) return failResult('notApplicable', { key });
+  const side = key.slice('cabinetPlacement.clearance'.length).toLowerCase();
+  const distance = Math.round(value as number);
+  if (distance < 0 || distance > CabinetLimits.maxClearance) {
+    return reject('commandErrors.cabinet.invalidValue', { key });
+  }
+  const current = placement.clearance ?? b.state.settings.cabinet.defaultClearance;
+  const next = { ...current, [side]: distance };
+  if (next[side as keyof typeof next] !== current[side as keyof typeof current]) {
+    b.put('cabinetPlacement', { ...placement, clearance: next });
+  }
+  return ok(undefined);
 }
 
 function isArticleKey(key: string): boolean {
@@ -660,6 +703,11 @@ function applyDeviceEdits(
     }
     if (e.key.startsWith('plcModule.')) {
       const r = moduleEdit(b, deviceId, e.key, e.value);
+      if (!r.ok) return r;
+      continue;
+    }
+    if (e.key.startsWith('cabinetPlacement.')) {
+      const r = clearanceEdit(b, deviceId, e.key, e.value);
       if (!r.ok) return r;
       continue;
     }

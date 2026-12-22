@@ -31,7 +31,8 @@ import { failResult } from './helpers';
  */
 
 /** Fehlerschlüssel der Leisten-/Kabelbefehle (i18n `commandErrors.terminals.*` bzw. `commandErrors.cables.*`). */
-export type CommandErrorKey = `commandErrors.${'terminals' | 'cables' | 'plc'}.${string}`;
+export type CommandErrorKey =
+  `commandErrors.${'terminals' | 'cables' | 'plc' | 'cabinet'}.${string}`;
 
 /**
  * Fehler `INVALID_DOCUMENT_CHANGE` mit `params.reason` = Schlüssel ohne `commandErrors.` (z. B.

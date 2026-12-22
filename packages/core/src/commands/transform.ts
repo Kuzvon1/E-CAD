@@ -9,6 +9,7 @@ import type { WireDirection, WireEnd, WireObject } from '../contracts/wiring';
 import { ok } from '../result';
 import { ChangeBuilder } from './builder';
 import { failResult, isLayerLocked, roundDeep } from './helpers';
+import { reject } from './stripSupport';
 import { WireDraft, reconcileWires } from './wireSupport';
 
 type Operation = TransformRequest['operation'];
@@ -99,7 +100,7 @@ function rotateObject90(o: PageObject, pivot: Point): PageObject {
     case 'cableDefinition':
       return { ...o, start: p(o.start), end: p(o.end) };
     case 'cabinetView':
-      return o; // M8: T4 – Drehen lehnt Ansichten ab
+      return o; // `transformObjects` lehnt Ansichten ab (ADR 0047)
   }
 }
 
@@ -187,7 +188,7 @@ function mirrorObject(o: PageObject, pivot: Point, axis: 'vertical' | 'horizonta
     case 'cableDefinition':
       return { ...o, start: p(o.start), end: p(o.end) };
     case 'cabinetView':
-      return o; // M8: T4 – Spiegeln lehnt Ansichten ab
+      return o; // `transformObjects` lehnt Ansichten ab (ADR 0047)
   }
 }
 
@@ -221,6 +222,10 @@ export function transformObjects(request: TransformRequest): Command {
         const o = b.object(id);
         if (o === undefined) return failResult('unknownObject', { id });
         if (isLayerLocked(state, o.layerId)) return failResult('layerLocked', { id });
+        // Eine Ansicht ist immer aufrecht (ADR 0047)
+        if (o.kind === 'cabinetView') {
+          return reject('commandErrors.cabinet.notTransformable', { id });
+        }
         b.putObject(transformPageObject(o, pivot, request.operation));
       }
       // Pflicht 1 (wiringEditing.ts): Leitungen mitführen

@@ -5,6 +5,7 @@ import { StructureLimits } from '../contracts/document';
 import { validateStructureCode } from '../rules/designation';
 import { ok } from '../result';
 import { failResult, lookupNode } from './helpers';
+import { reject } from './stripSupport';
 import type { EcadResult } from '../contracts/errors';
 
 function checkCode(code: string, aspect: StructureAspect): EcadResult<void> | null {
@@ -101,6 +102,9 @@ export function deleteStructureNode(id: EntityId): Command {
       for (const p of state.pages.values()) {
         if (p.functionNodeId === id || p.locationNodeId === id)
           return failResult('usedByPages', { id });
+      }
+      if (state.getCabinetByLocation(id) !== undefined) {
+        return reject('commandErrors.cabinet.locationUsed', { id });
       }
       return ok({ changes: [{ kind: 'structureNode', id, before: r.value, after: null }] });
     },

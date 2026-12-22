@@ -150,7 +150,9 @@ export function copyToClipboard(
         o.kind === 'potentialConnector' ? state.potentials.get(o.potentialId)?.type : undefined,
       );
     } else {
-      b = getObjectBounds(o, stubMetrics);
+      b = getObjectBounds(o, stubMetrics, {
+        resolveCabinetSurface: (id) => state.cabinetSurfaces.get(id) ?? null,
+      });
     }
     box = box === null ? b : boxUnion(box, b);
   }
@@ -241,6 +243,23 @@ export function findClipboardArticleConflicts(
   return out;
 }
 
+/**
+ * Ansichten der Zwischenablage, die beim Einfügen wegfallen: aus einem anderen Projekt oder ohne ihre Fläche
+ * (ADR 0047; die Oberfläche meldet sie). Rein.
+ */
+export function findClipboardDroppedViews(
+  state: DocumentState,
+  payload: ClipboardPayload,
+  projectId: string,
+): readonly EntityId[] {
+  const sameProject = payload.sourceProjectId === projectId;
+  return payload.objects
+    .filter(
+      (o) => o.kind === 'cabinetView' && !(sameProject && state.cabinetSurfaces.has(o.surfaceId)),
+    )
+    .map((o) => o.id);
+}
+
 const byId = <T extends { readonly id: string }>(a: T, b: T): number =>
   a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
 
@@ -327,6 +346,8 @@ function defaultLayerFor(o: PageObject): EntityId {
     case 'potentialConnector':
     case 'continuation':
       return BuiltinIds.layers.connectors;
+    case 'cabinetView':
+      return BuiltinIds.layers.cabinet;
     default:
       return BuiltinIds.layers.graphics;
   }
@@ -594,6 +615,13 @@ function planPaste(
 
   // Objekte in Zeichenreihenfolge anlegen
   for (const src of payload.objects) {
+    // Ansichten nur im selben Projekt mit vorhandener Fläche (ADR 0047), sonst weglassen
+    if (
+      src.kind === 'cabinetView' &&
+      !(plan.sameProject && b.get('cabinetSurface', src.surfaceId) !== undefined)
+    ) {
+      continue;
+    }
     const pageId = plan.targetPageOf(src);
     if (!state.pages.has(pageId)) return failResult('unknownPage', { id: pageId });
     const layerId = state.layers.has(src.layerId) ? src.layerId : defaultLayerFor(src);

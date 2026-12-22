@@ -356,7 +356,25 @@
     "addBusNode": "Busteilnehmer hinzufügen",
     "updateBusNode": "Busteilnehmer ändern",
     "removeBusNode": "Busteilnehmer entfernen",
-    "placeCabinetView": "Schrankansicht platzieren"
+    "placeCabinetView": "Schrankansicht platzieren",
+    "createCabinet": "Schrank anlegen",
+    "updateCabinet": "Schrank ändern",
+    "deleteCabinet": "Schrank löschen",
+    "addCabinetSurface": "Montagefläche anlegen",
+    "updateCabinetSurface": "Montagefläche ändern",
+    "deleteCabinetSurface": "Montagefläche löschen",
+    "addCabinetRail": "Hutschiene anlegen",
+    "updateCabinetRail": "Hutschiene ändern",
+    "addCabinetDuct": "Kabelkanal anlegen",
+    "updateCabinetDuct": "Kabelkanal ändern",
+    "updateCabinetPlacements": "Platzierung ändern",
+    "moveCabinetParts": "Im Schrank verschieben",
+    "removeCabinetParts": "Aus dem Schrank entfernen",
+    "createCabinetLayoutPage": "Aufbauplan-Seite anlegen",
+    "updateCabinetView": "Schrankansicht ändern",
+    "setCabinetSettings": "Schaltschrank-Einstellungen ändern",
+    "placeCabinetDevices": "Im Schrank platzieren",
+    "placeCabinetPlcRack": "SPS-Rack auf Schiene setzen"
   },
   "pageKinds": {
     "schematic": "Schaltplan",
@@ -1190,7 +1208,29 @@
     "alreadyPlaced": "Das Betriebsmittel ist bereits platziert.",
     "duplicateEntry": "Ein Eintrag kommt doppelt vor.",
     "invalidOrder": "Die Reihenfolge der Einträge ist ungültig.",
-    "notAscending": "Die Werte müssen aufsteigend und eindeutig sein."
+    "notAscending": "Die Werte müssen aufsteigend und eindeutig sein.",
+    "cabinet": {
+      "nameInUse": "Dieser Name ist bereits vergeben.",
+      "locationInUse": "Für diesen Ort gibt es bereits einen Schrank.",
+      "locationUsed": "Der Ort gehört zu einem Schrank und kann nicht gelöscht werden.",
+      "alreadyPlaced": "Das Betriebsmittel ist bereits platziert.",
+      "deviceIsCable": "Kabel werden nicht im Schrank platziert.",
+      "unknownReference": "Ein benötigtes Element ist nicht vorhanden.",
+      "inUse": "Das Element wird noch verwendet.",
+      "tooMany": "Die zulässige Anzahl ist erreicht.",
+      "tooLong": "Der Text ist zu lang.",
+      "invalidName": "Ungültiger Name (1 bis 64 Zeichen, einzeilig, ohne Leerzeichen am Rand).",
+      "invalidExtent": "Das Maß liegt außerhalb des zulässigen Bereichs (1 mm bis 10 m).",
+      "invalidValue": "Der Wert ist ungültig.",
+      "unknownCabinet": "Der Schrank ist nicht vorhanden.",
+      "unknownSurface": "Die Montagefläche ist nicht vorhanden.",
+      "unknownRail": "Die Hutschiene ist nicht vorhanden.",
+      "unknownDuct": "Der Kabelkanal ist nicht vorhanden.",
+      "unknownPlacement": "Die Platzierung ist nicht vorhanden.",
+      "noSurface": "Es ist keine Montagefläche gewählt.",
+      "notTransformable": "Schrankansichten lassen sich nicht drehen oder spiegeln.",
+      "emptyRack": "Das Rack enthält keine Baugruppen."
+    }
   },
   "functions": {
     "earth": "Erde",
@@ -1330,7 +1370,9 @@
       "cable": "Kabel",
       "article": "Artikel",
       "plcModule": "SPS-Baugruppe",
-      "plcChannel": "SPS-Kanal"
+      "plcChannel": "SPS-Kanal",
+      "cabinetPlacement": "Schrankaufbau",
+      "cabinetView": "Schrankansicht"
     },
     "field": {
       "object": {
@@ -1482,6 +1524,34 @@
         "tagName": "Symbolname",
         "comment": "Kommentar",
         "signal": "Nennsignal"
+      },
+      "cabinetPlacement": {
+        "mount": "Montageart",
+        "cabinet": "Schrank",
+        "surface": "Fläche",
+        "rail": "Hutschiene",
+        "offset": "Abstand vom Schienenanfang (mm)",
+        "positionX": "Position X (mm)",
+        "positionY": "Position Y (mm)",
+        "rotation": "Drehung (°)",
+        "clearanceTop": "Mindestabstand oben (mm)",
+        "clearanceRight": "Mindestabstand rechts (mm)",
+        "clearanceBottom": "Mindestabstand unten (mm)",
+        "clearanceLeft": "Mindestabstand links (mm)",
+        "width": "Breite (mm)",
+        "height": "Höhe (mm)",
+        "depth": "Tiefe (mm)",
+        "fallbackSize": "Ersatzmaß verwendet",
+        "article": "Maßgebender Artikel"
+      },
+      "cabinetView": {
+        "surface": "Fläche",
+        "scale": "Maßstab 1 :",
+        "dimensions": {
+          "overall": "Maßkette Gesamtmaß",
+          "rails": "Maßkette Schienen",
+          "surfaceItems": "Maßkette Bohrbild"
+        }
       }
     },
     "option": {
@@ -1575,6 +1645,11 @@
         "digitalOutput": "Digitalausgang",
         "analogInput": "Analogeingang",
         "analogOutput": "Analogausgang"
+      },
+      "cabinetMount": {
+        "rail": "Hutschiene",
+        "surface": "Direkt auf der Fläche",
+        "notMounted": "Nicht montiert"
       }
     },
     "noStructure": "– keine –",

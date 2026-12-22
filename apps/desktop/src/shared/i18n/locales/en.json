@@ -356,7 +356,25 @@
     "addBusNode": "Add bus node",
     "updateBusNode": "Edit bus node",
     "removeBusNode": "Remove bus node",
-    "placeCabinetView": "Place cabinet view"
+    "placeCabinetView": "Place cabinet view",
+    "createCabinet": "Create cabinet",
+    "updateCabinet": "Edit cabinet",
+    "deleteCabinet": "Delete cabinet",
+    "addCabinetSurface": "Add mounting surface",
+    "updateCabinetSurface": "Edit mounting surface",
+    "deleteCabinetSurface": "Delete mounting surface",
+    "addCabinetRail": "Add DIN rail",
+    "updateCabinetRail": "Edit DIN rail",
+    "addCabinetDuct": "Add wire duct",
+    "updateCabinetDuct": "Edit wire duct",
+    "updateCabinetPlacements": "Edit placement",
+    "moveCabinetParts": "Move in cabinet",
+    "removeCabinetParts": "Remove from cabinet",
+    "createCabinetLayoutPage": "Create cabinet layout page",
+    "updateCabinetView": "Edit cabinet view",
+    "setCabinetSettings": "Change cabinet settings",
+    "placeCabinetDevices": "Place in cabinet",
+    "placeCabinetPlcRack": "Place PLC rack on rail"
   },
   "pageKinds": {
     "schematic": "Schematic",
@@ -1190,7 +1208,29 @@
     "alreadyPlaced": "The device is already placed.",
     "duplicateEntry": "An entry occurs twice.",
     "invalidOrder": "The entries are in an invalid order.",
-    "notAscending": "The values must be ascending and unique."
+    "notAscending": "The values must be ascending and unique.",
+    "cabinet": {
+      "nameInUse": "This name is already in use.",
+      "locationInUse": "There is already a cabinet for this location.",
+      "locationUsed": "The location belongs to a cabinet and cannot be deleted.",
+      "alreadyPlaced": "The device is already placed.",
+      "deviceIsCable": "Cables are not placed in a cabinet.",
+      "unknownReference": "A required element does not exist.",
+      "inUse": "The element is still in use.",
+      "tooMany": "The permitted number has been reached.",
+      "tooLong": "The text is too long.",
+      "invalidName": "Invalid name (1 to 64 characters, single line, no leading or trailing spaces).",
+      "invalidExtent": "The dimension is out of range (1 mm to 10 m).",
+      "invalidValue": "The value is invalid.",
+      "unknownCabinet": "The cabinet does not exist.",
+      "unknownSurface": "The mounting surface does not exist.",
+      "unknownRail": "The DIN rail does not exist.",
+      "unknownDuct": "The wire duct does not exist.",
+      "unknownPlacement": "The placement does not exist.",
+      "noSurface": "No mounting surface is selected.",
+      "notTransformable": "Cabinet views cannot be rotated or mirrored.",
+      "emptyRack": "The rack contains no modules."
+    }
   },
   "functions": {
     "earth": "Earth",
@@ -1330,7 +1370,9 @@
       "cable": "Cable",
       "article": "Articles",
       "plcModule": "PLC module",
-      "plcChannel": "PLC channel"
+      "plcChannel": "PLC channel",
+      "cabinetPlacement": "Cabinet layout",
+      "cabinetView": "Cabinet view"
     },
     "field": {
       "object": {
@@ -1482,6 +1524,34 @@
         "tagName": "Tag name",
         "comment": "Comment",
         "signal": "Rated signal"
+      },
+      "cabinetPlacement": {
+        "mount": "Mounting type",
+        "cabinet": "Cabinet",
+        "surface": "Surface",
+        "rail": "DIN rail",
+        "offset": "Offset from rail start (mm)",
+        "positionX": "Position X (mm)",
+        "positionY": "Position Y (mm)",
+        "rotation": "Rotation (°)",
+        "clearanceTop": "Clearance top (mm)",
+        "clearanceRight": "Clearance right (mm)",
+        "clearanceBottom": "Clearance bottom (mm)",
+        "clearanceLeft": "Clearance left (mm)",
+        "width": "Width (mm)",
+        "height": "Height (mm)",
+        "depth": "Depth (mm)",
+        "fallbackSize": "Fallback size used",
+        "article": "Article defining the size"
+      },
+      "cabinetView": {
+        "surface": "Surface",
+        "scale": "Scale 1 :",
+        "dimensions": {
+          "overall": "Overall dimensions",
+          "rails": "Rail dimensions",
+          "surfaceItems": "Drilling pattern dimensions"
+        }
       }
     },
     "option": {
@@ -1575,6 +1645,11 @@
         "digitalOutput": "Digital output",
         "analogInput": "Analog input",
         "analogOutput": "Analog output"
+      },
+      "cabinetMount": {
+        "rail": "DIN rail",
+        "surface": "Directly on the surface",
+        "notMounted": "Not mounted"
       }
     },
     "noStructure": "– none –",
