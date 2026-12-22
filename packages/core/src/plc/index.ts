@@ -5,3 +5,4 @@ export * from './fieldRoles';
 export * from './presets';
 export * from './exchangeValidate';
 export * from './slots';
+export * from './placement';

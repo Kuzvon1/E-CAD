@@ -51,6 +51,9 @@ import { StripKinds, TerminalLimits } from '../contracts/terminals';
 import { formatCableCoreSummary } from '../rules/cableRules';
 import { formatDeviceDesignation, naturalCompareDesignation } from '../rules/deviceDesignation';
 import { resolveStripSlots } from '../rules/stripRules';
+import { PlcLimits, PlcSignalTypes, type PlcChannel } from '../contracts/plc';
+import { formatPlcAddress } from '../plc/address';
+import { resolvePlcSlots } from '../plc/slots';
 import { formatStripPinReference } from '../terminalCable/queries';
 import {
   ConnectionNamePrefix,
@@ -171,7 +174,12 @@ function symbolFields(state: DocumentState, o: Extract<PageObject, { kind: 'symb
           `${ConnectionNamePrefix}${c.id}`,
           'text',
           o.connectionNames[c.id] ?? c.defaultName,
-          { maxLength: 16, labelKey: 'inspector.field.symbol.connectionName' },
+          {
+            maxLength: 16,
+            labelKey: 'inspector.field.symbol.connectionName',
+            // Anschlussnamen zugeordneter Kanalsymbole kommen vom Kanal (ADR 0039)
+            readOnly: o.channelAssignments?.[c.id] !== undefined,
+          },
         ),
       );
     }
@@ -362,6 +370,100 @@ function stripMemberFields(
   return out;
 }
 
+/** Kanäle, denen die Instanz zugeordnet ist, in Slot-Reihenfolge. */
+function assignedChannels(
+  state: DocumentState,
+  o: Extract<PageObject, { kind: 'symbol' }>,
+): PlcChannel[] {
+  const assignments = o.channelAssignments;
+  const def = state.projectSymbols.get(o.symbolId)?.definition;
+  if (assignments === undefined || def === undefined) return [];
+  const out: PlcChannel[] = [];
+  for (const slot of resolvePlcSlots(def)) {
+    const ref = assignments[slot.connectionIds[0] ?? ''];
+    const c = ref === undefined ? undefined : state.plcChannels.get(ref.channelId);
+    if (c !== undefined) out.push(c);
+  }
+  return out;
+}
+
+/**
+ * Felder des zugeordneten SPS-Kanals (M7). Bei mehreren Kanälen je Symbol nur eine lesbare Liste; geändert
+ * wird dann im Fenster „SPS und Bus“.
+ */
+function plcChannelFields(
+  state: DocumentState,
+  o: Extract<PageObject, { kind: 'symbol' }>,
+  ctx: PropertySheetContext,
+): Entry[] {
+  const channels = assignedChannels(state, o);
+  const first = channels[0];
+  if (first === undefined) return [];
+  const style = state.settings.plc.addressStyle;
+  if (channels.length > 1) {
+    const lines = channels.map((c) =>
+      [c.name, formatPlcAddress(c.signalType, c.address, style), c.tagName]
+        .filter((t) => t !== '')
+        .join('  '),
+    );
+    return [
+      field('plcChannel', 'plcChannel.list', 'multilineText', lines.join('\n'), {
+        readOnly: true,
+      }),
+    ];
+  }
+  const module = state.plcModules.get(first.moduleId);
+  const device = module === undefined ? undefined : state.devices.get(module.deviceId);
+  const text = (key: string, value: string, maxLength: number): Entry =>
+    field('plcChannel', `plcChannel.${key}`, 'text', value, { maxLength });
+  return [
+    field(
+      'plcChannel',
+      'plcChannel.module',
+      'text',
+      device === undefined ? '' : ctx.formatDesignation(device, { mode: 'full' }),
+      { readOnly: true },
+    ),
+    field('plcChannel', 'plcChannel.name', 'text', first.name, { readOnly: true }),
+    field('plcChannel', 'plcChannel.signalType', 'enum', first.signalType, {
+      readOnly: true,
+      options: enumOptions('plcSignalType', PlcSignalTypes),
+    }),
+    text('address', formatPlcAddress(first.signalType, first.address, style), 16),
+    text('tagName', first.tagName, 128),
+    text('comment', first.comment, PlcLimits.textMaxLength),
+    text('signal', first.signal, PlcLimits.textMaxLength),
+  ];
+}
+
+/** Felder der SPS-Baugruppe eines Betriebsmittels (M7). */
+function plcModuleFields(state: DocumentState, d: Device): Entry[] {
+  const module = state.getPlcModuleByDevice(d.id);
+  if (module === undefined) return [];
+  const stations = [...state.plcStations.values()].sort((a, b) =>
+    a.name < b.name ? -1 : a.name > b.name ? 1 : 0,
+  );
+  return [
+    field('plcModule', 'plcModule.station', 'enum', module.stationId ?? '', {
+      options: [
+        { value: '', labelKey: 'inspector.option.notSet' },
+        ...stations.map((s) => ({ value: s.id, label: s.name })),
+      ],
+    }),
+    field('plcModule', 'plcModule.rack', 'integer', module.rack, {
+      min: 0,
+      max: PlcLimits.maxRack,
+    }),
+    field('plcModule', 'plcModule.slot', 'integer', module.slot, {
+      min: 0,
+      max: PlcLimits.maxSlot,
+    }),
+    field('plcModule', 'plcModule.typeLabel', 'text', module.typeLabel, {
+      maxLength: PlcLimits.textMaxLength,
+    }),
+  ];
+}
+
 /** Felder der Leiste bzw. des Kabels eines Betriebsmittels (M5). */
 function ownerFields(state: DocumentState, d: Device): Entry[] {
   const strip = state.getStripByDevice(d.id);
@@ -440,7 +542,7 @@ function coreOptions(state: DocumentState): PropertyOption[] {
   return out;
 }
 
-function objectEntries(state: DocumentState, o: PageObject): Entry[] {
+function objectEntries(state: DocumentState, o: PageObject, ctx: PropertySheetContext): Entry[] {
   const out: Entry[] = [
     field('general', 'object.layerId', 'layer', o.layerId, {
       options: layerOptions(state, o.layerId),
@@ -530,7 +632,11 @@ function objectEntries(state: DocumentState, o: PageObject): Entry[] {
       );
       break;
     case 'symbol':
-      out.push(...symbolFields(state, o), ...stripMemberFields(state, o));
+      out.push(
+        ...symbolFields(state, o),
+        ...stripMemberFields(state, o),
+        ...plcChannelFields(state, o, ctx),
+      );
       break;
     case 'wire':
       out.push(...wireFields(o));
@@ -629,7 +735,7 @@ function deviceEntries(
       }),
     );
   }
-  out.push(...ownerFields(state, d));
+  out.push(...ownerFields(state, d), ...plcModuleFields(state, d));
   const keys = new Set<string>([...KnownDevicePropertyKeys, ...Object.keys(d.properties)]);
   for (const k of [...keys].sort()) {
     out.push(
@@ -647,6 +753,8 @@ const GROUP_ORDER = [
   'device',
   'strip',
   'terminal',
+  'plcModule',
+  'plcChannel',
   'cable',
   'article',
   'symbol',
@@ -778,7 +886,7 @@ export const buildPropertySheet: BuildPropertySheet = (state, target, context) =
       const deviceIds = objects.map(objectDeviceId);
       const distinct = new Set(deviceIds);
       const lists: Entry[][] = objects.map((o) => {
-        const entries = objectEntries(state, o);
+        const entries = objectEntries(state, o, context);
         const deviceId = objectDeviceId(o);
         if (deviceId !== null) {
           const d = state.devices.get(deviceId);

@@ -499,6 +499,10 @@ export class ChangeBuilder {
     else e.after = value;
     if (kind === 'articleAssignment' && value !== null) this.draftAssignmentIds.add(id);
     if (value === null && OwnerKinds.has(kind)) this.cascadeAssignments(kind, id);
+    // Busteilnahmen fallen mit ihrem Betriebsmittel weg (Kaskade, ADR 0043)
+    if (value === null && kind === 'device') {
+      for (const node of this.nodesOfDevice(id)) this.write('busNode', node.id, null);
+    }
   }
 
   object(id: EntityId): PageObject | undefined {

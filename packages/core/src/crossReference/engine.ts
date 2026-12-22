@@ -105,8 +105,8 @@ export function createCrossReferenceEngine(initial: DocumentState): CrossReferen
       const dirty = new Map<string, GroupRef>();
       const touched = new Set<EntityId>();
       for (const c of delta.changes) {
-        if (c.kind === 'terminalStrip' || c.kind === 'cable') {
-          // Leiste/Kabel angelegt oder gelöscht: Querverweise des Betriebsmittels entfallen bzw. kehren zurück.
+        if (c.kind === 'terminalStrip' || c.kind === 'cable' || c.kind === 'plcModule') {
+          // Leiste/Kabel/Baugruppe angelegt oder gelöscht: Querverweise des Betriebsmittels entfallen bzw. kehren zurück.
           for (const v of [c.before, c.after]) {
             if (v === null) continue;
             const g: GroupRef = { type: 'device', key: v.deviceId };
