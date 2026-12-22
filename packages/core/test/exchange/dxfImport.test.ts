@@ -536,3 +536,55 @@ describe('Undo-Name', () => {
     expect(createDxfImportCommand(drawing, options).labelKey).toBe('commands.importDxf');
   });
 });
+
+describe('Steuerzeichen und halbe Ersatzpaare (Review M9 N4)', () => {
+  const text = (content: string, layer = '0'): DxfEntity => ({
+    ...Plain,
+    layer,
+    kind: 'text',
+    x: 0,
+    y: 0,
+    content,
+    height: 2.5,
+    rotation: 0,
+    hAlign: 'left',
+    vAlign: 'bottom',
+  });
+  it('werden aus Texten entfernt; Zeilenumbrüche und ganze Ersatzpaare bleiben', () => {
+    const max = PageObjectLimits.maxTextLength;
+    const d = drawing([
+      text('a\u0000b\u0007\u007f\u0085\ud800c\udc00\ufffe\r\nd\te \u{1F600}'),
+      text('\u0007\ud800'),
+      text(`${'x'.repeat(max - 1)}\u{1F600}`),
+    ]);
+    expect(planDxfImport(state(), d, options()).droppedCount).toBe(1);
+    expect(run(d).objects.map((o) => (o.kind === 'text' ? o.content : ''))).toEqual([
+      'abc\nd e \u{1F600}',
+      'x'.repeat(max - 1),
+    ]);
+  });
+
+  it('Layernamen werden bereinigt, leere werden „0“, gleich gewordene verlieren nichts', () => {
+    const names = ['A\u0007B', 'AB', '   ', '\ud800', '0', ''];
+    const d = drawing(
+      names.map((n) => text('t', n)),
+      { layers: names.map((n) => dxfLayer(n)) },
+    );
+    const byName = options({ layerMode: { type: 'byName' } });
+    const plan = planDxfImport(state(), d, byName);
+    expect(plan.problem).toBeNull();
+    expect(plan.newLayerNames).toEqual(['AB', '0']);
+    const { editor, objects } = run(d, byName);
+    const s = editor.getState();
+    expect(objects.map((o) => s.layers.get(o.layerId)?.name)).toEqual([
+      'AB',
+      'AB',
+      '0',
+      '0',
+      '0',
+      '0',
+    ]);
+    expect(new Set(objects.map((o) => `${o.layerId}|${String(o.z)}`)).size).toBe(6);
+    must(createDocumentState(toDocumentSnapshot(s, '', 0)));
+  });
+});
