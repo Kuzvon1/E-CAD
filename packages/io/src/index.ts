@@ -1,7 +1,12 @@
 // Öffentliche API von @ecad/io (M5: CSV- und PDF-Export, ADR 0033).
 export { serializeCsv, guardFormula, quoteCsvField } from './csv';
-export { writePdf } from './pdf/writer';
-export { validatePdfExportRequest, validateCsvExportRequest, ExportValueLimits } from './validate';
+export { writePdf, createPdfWriter } from './pdf/writer';
+export {
+  validatePdfExportRequest,
+  validateCsvExportRequest,
+  validateDisplayPages,
+  ExportValueLimits,
+} from './validate';
 export { encodeUtf8 } from './bytes';
 
 // M6 T3: Tabellen-Import (CSV/XLSX) und Artikelzuordnung, ADR 0037.
@@ -21,3 +26,7 @@ export { writePlcAml } from './plc/amlWrite';
 export { readPlcAml } from './plc/amlRead';
 export { PlcImportProblemCodes } from './plc/problems';
 export type { PlcImportProblemCode } from './plc/problems';
+
+// M9 T1: DXF schreiben und lesen, ADR 0052.
+export { writeDxf } from './dxf/write';
+export { readDxf } from './dxf/read';

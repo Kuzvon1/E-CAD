@@ -1,7 +1,8 @@
 import { deflateSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
-import type { PageDisplayList } from '@ecad/core';
-import { writePdf } from '../src/index';
+import type { PageDisplayList, PdfBookmark } from '@ecad/core';
+import { PdfBookmarkLimits } from '@ecad/core';
+import { createPdfWriter, writePdf } from '../src/index';
 import { pdfDate, subsetTag } from '../src/pdf/writer';
 import { fmt } from '../src/pdf/content';
 import { parseTrueType } from '../src/pdf/truetype';
@@ -376,6 +377,158 @@ describe('writePdf', () => {
       expect(reason(writePdf(pdfInput([page])))).toBe('notInteger');
     });
   });
+});
+
+// ---------------------------------------------------------------------------
+// M9: Lesezeichenbaum und Sitzung
+// ---------------------------------------------------------------------------
+
+const tree: readonly PdfBookmark[] = [
+  { title: 'Inhalt', pageIndex: 0 },
+  {
+    title: '=A1 Förderband',
+    pageIndex: 1,
+    children: [
+      {
+        title: '+S1',
+        pageIndex: 1,
+        children: [
+          { title: '1 Einspeisung', pageIndex: 1 },
+          { title: '2 Steuerung', pageIndex: 2 },
+        ],
+      },
+      { title: '+F1', pageIndex: 3, children: [{ title: '1 Feld', pageIndex: 3 }] },
+    ],
+  },
+  { title: 'Klemmenplan', pageIndex: 4 },
+];
+
+/** Gliederung aus dem PDF zurücklesen; prüft `/Parent`, `/Prev`, `/Next` und `/Last` jeder Ebene. */
+function readOutline(bytes: Uint8Array): { root: number; items: unknown[] } {
+  const pdf = parsePdf(bytes);
+  const dict = (id: number): string => pdf.objects.get(id)?.dict ?? '';
+  const ref = (d: string, key: string): number | null => {
+    const m = new RegExp(`/${key} (\\d+) 0 R`).exec(d);
+    return m ? Number(m[1]) : null;
+  };
+  const count = (d: string): number | null => {
+    const m = /\/Count (-?\d+)/.exec(d);
+    return m ? Number(m[1]) : null;
+  };
+  const kids = /\/Kids \[(.*?)\]/.exec(dict(2))?.[1] ?? '';
+  const pageIds = [...kids.matchAll(/(\d+) 0 R/g)].map((m) => Number(m[1]));
+  const walk = (parent: number): unknown[] => {
+    const result: unknown[] = [];
+    let previous: number | null = null;
+    for (let id = ref(dict(parent), 'First'); id !== null; id = ref(dict(id), 'Next')) {
+      const d = dict(id);
+      expect(ref(d, 'Parent')).toBe(parent);
+      expect(ref(d, 'Prev')).toBe(previous);
+      const hex = /\/Title <FEFF([0-9A-F]*)>/.exec(d)?.[1] ?? '';
+      const title = String.fromCharCode(...(hex.match(/.{4}/g) ?? []).map((h) => parseInt(h, 16)));
+      const pageIndex = pageIds.indexOf(Number(/\/Dest \[(\d+) 0 R/.exec(d)?.[1]));
+      result.push({ title, pageIndex, count: count(d), children: walk(id) });
+      previous = id;
+    }
+    expect(ref(dict(parent), 'Last')).toBe(previous);
+    return result;
+  };
+  const root = ref(dict(1), 'Outlines') ?? 0;
+  return { root: count(dict(root)) ?? 0, items: walk(root) };
+}
+
+const fivePages = (): PageDisplayList[] => Array.from({ length: 5 }, (_, i) => reportPage(i));
+
+describe('PDF-Lesezeichenbaum und Sitzung', () => {
+  it('Golden: drei Ebenen, Verkettung und /Count', () => {
+    const bytes = write(fivePages(), { bookmarks: tree });
+    expectGoldenBytes('pdf-bookmarks.pdf', bytes);
+    const node = (
+      title: string,
+      pageIndex: number,
+      count: number | null = null,
+      children: unknown[] = [],
+    ) => ({ title, pageIndex, count, children });
+    expect(readOutline(bytes)).toEqual({
+      // 3 Einträge oben + 2 sichtbare Kinder der aufgeklappten ersten Ebene
+      root: 5,
+      items: [
+        node('Inhalt', 0),
+        node('=A1 Förderband', 1, 2, [
+          node('+S1', 1, -2, [node('1 Einspeisung', 1), node('2 Steuerung', 2)]),
+          node('+F1', 3, -1, [node('1 Feld', 3)]),
+        ]),
+        node('Klemmenplan', 4),
+      ],
+    });
+  });
+
+  it('Sitzung Seite für Seite = writePdf, mit und ohne Kompression', () => {
+    for (const deflate of [null, (d: Uint8Array) => new Uint8Array(deflateSync(d, { level: 6 }))]) {
+      const pages = [allCommandsPage(), reportPage(1)];
+      const input = pdfInput(pages, { deflate });
+      const session = createPdfWriter(input);
+      if (!session.ok) throw new Error('keine Sitzung');
+      for (const p of pages) expect(session.value.addPage(p).ok).toBe(true);
+      const result = session.value.finish(input.bookmarks);
+      if (!result.ok) throw new Error(JSON.stringify(result.error));
+      expect(Buffer.from(result.value).equals(Buffer.from(write(pages, { deflate })))).toBe(true);
+    }
+  });
+
+  it('Sitzung: ohne Seiten, ungültige Seite, zweites finish', () => {
+    const reason = (r: { ok: boolean; error?: { params?: Record<string, unknown> } }): unknown =>
+      r.ok ? 'ok' : r.error?.params?.['reason'];
+    const session = createPdfWriter(pdfInput([]));
+    if (!session.ok) throw new Error('keine Sitzung');
+    const s = session.value;
+    expect(reason(s.finish([]))).toBe('noPages');
+    expect(reason(s.addPage({ ...allCommandsPage(), sheetWidth: 0 }))).toBe('outOfRange');
+    expect(reason(s.addPage(allCommandsPage()))).toBe('ok');
+    expect(reason(s.finish([{ title: 'x', pageIndex: 1 }]))).toBe('outOfRange');
+    expect(reason(s.finish([]))).toBe('ok');
+    expect(reason(s.finish([]))).toBe('writerFinished');
+    expect(reason(s.addPage(allCommandsPage()))).toBe('writerFinished');
+  });
+
+  it('Grenzen des Baums: Tiefe, Gesamtzahl, Zyklus', () => {
+    const reason = (bookmarks: readonly PdfBookmark[]): unknown => {
+      const r = writePdf(pdfInput([allCommandsPage()], { bookmarks }));
+      return r.ok ? 'ok' : r.error.params?.['reason'];
+    };
+    const chain = (depth: number): PdfBookmark =>
+      depth === 1
+        ? { title: 'x', pageIndex: 0 }
+        : { title: 'x', pageIndex: 0, children: [chain(depth - 1)] };
+    expect(reason([chain(PdfBookmarkLimits.maxDepth)])).toBe('ok');
+    expect(reason([chain(PdfBookmarkLimits.maxDepth + 1)])).toBe('bookmarksTooDeep');
+    const wide = Array.from({ length: PdfBookmarkLimits.maxTotal }, () => chain(1));
+    expect(reason([{ title: 'x', pageIndex: 0, children: wide }])).toBe('tooManyBookmarks');
+    const cycle: { title: string; pageIndex: number; children: PdfBookmark[] } = {
+      title: 'x',
+      pageIndex: 0,
+      children: [],
+    };
+    cycle.children.push(cycle);
+    expect(reason([cycle])).toBe('bookmarksTooDeep');
+  });
+
+  it('Messwert: 500 Seiten schreiben', () => {
+    const page = reportPage(0);
+    const t0 = performance.now();
+    const session = createPdfWriter(
+      pdfInput([], { deflate: (d) => new Uint8Array(deflateSync(d, { level: 6 })) }),
+    );
+    if (!session.ok) throw new Error('keine Sitzung');
+    for (let i = 0; i < 500; i++) session.value.addPage(page);
+    const result = session.value.finish([]);
+    const ms = performance.now() - t0;
+    if (!result.ok) throw new Error(JSON.stringify(result.error));
+    process.stdout.write(
+      `PDF schreiben: 500 Seiten, ${result.value.length} Bytes, ${ms.toFixed(0)} ms\n`,
+    );
+    expect(ms).toBeLessThan(30_000);
+  }, 60_000);
 });
 
 describe('Hilfsfunktionen', () => {

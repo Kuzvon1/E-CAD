@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { PdfLimits, ReportExportLimits } from '@ecad/core';
-import { validatePdfExportRequest } from '../src/index';
+import { ExportJobLimits, PdfLimits, ReportExportLimits } from '@ecad/core';
+import { validateDisplayPages, validatePdfExportRequest } from '../src/index';
 import { allCommandsPage, stroke } from './helpers';
 
 const valid = () => ({
@@ -205,5 +205,49 @@ describe('validatePdfExportRequest', () => {
       ],
     };
     expect(reasonOf({ ...valid(), pages: [page], bookmarks: [] })).toBe('tooManyCommands');
+  });
+});
+
+describe('validateDisplayPages', () => {
+  const reason = (payload: unknown): unknown => {
+    const r = validateDisplayPages(payload);
+    return r.ok ? 'ok' : r.error.params?.['reason'];
+  };
+  it('liefert eine bereinigte Kopie', () => {
+    const r = validateDisplayPages([{ ...allCommandsPage(), extra: 1 }]);
+    expect(r.ok && r.value).toEqual([allCommandsPage()]);
+  });
+  it('Grenzen je append und ungültige Werte', () => {
+    expect(reason('x')).toBe('notArray');
+    expect(reason([])).toBe('noPages');
+    const page = allCommandsPage();
+    const many = Array.from({ length: ExportJobLimits.maxPagesPerAppend + 1 }, () => page);
+    expect(reason(many)).toBe('tooManyPages');
+    expect(reason([{ ...page, sheetWidth: 1.5 }])).toBe('notInteger');
+    const line = { op: 'line', x1: 0, y1: 0, x2: 1, y2: 1, stroke };
+    const half = {
+      ...page,
+      items: [
+        {
+          ...page.items[0],
+          commands: Array.from(
+            { length: ExportJobLimits.maxCommandsPerAppend / 2 + 1 },
+            () => line,
+          ),
+        },
+      ],
+    };
+    expect(reason([half, half])).toBe('tooManyCommands');
+  });
+});
+
+describe('validatePdfExportRequest: Lesezeichenbaum (M9)', () => {
+  it('behält Untereinträge und prüft deren Seitenindex', () => {
+    const child = { title: 'b', pageIndex: 0 };
+    const request = { ...valid(), bookmarks: [{ title: 'a', pageIndex: 0, children: [child] }] };
+    const r = validatePdfExportRequest(request);
+    expect(r.ok && r.value.bookmarks).toEqual(request.bookmarks);
+    const bad = { title: 'a', pageIndex: 0, children: [{ title: 'b', pageIndex: 1 }] };
+    expect(reasonOf({ ...valid(), bookmarks: [bad] })).toBe('outOfRange');
   });
 });

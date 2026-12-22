@@ -8,6 +8,7 @@ import type {
   EcadResult,
   PageDisplayList,
   PdfBookmark,
+  ValidateDisplayPages,
   ReportCsvExportRequest,
   ReportPdfExportRequest,
   ResolvedStroke,
@@ -18,8 +19,10 @@ import {
   CsvDialects,
   CsvLimits,
   DisplayItemRoles,
+  ExportJobLimits,
   FontKeys,
   LineTypes,
+  PdfBookmarkLimits,
   PdfLimits,
   ReportExportLimits,
   TextHAligns,
@@ -43,7 +46,7 @@ export const ExportValueLimits = {
   maxSheetSize: 508_000,
   maxTextLength: 10_000,
   maxIdLength: 200,
-  maxBookmarks: 10_000,
+  maxBookmarks: PdfBookmarkLimits.maxTotal,
   maxBookmarkTitleLength: 500,
 } as const;
 
@@ -306,17 +309,33 @@ function pagesOf(v: unknown, path: string): PageDisplayList[] {
   return raw.map((p, i) => page(p, `${path}[${i}]`, total));
 }
 
+/**
+ * Lesezeichenbaum (`PdfBookmarkLimits`): Tiefe und Gesamtzahl werden vor dem Absteigen geprüft. Damit endet
+ * die Rekursion auch bei zyklischen oder vielfach geteilten Teilbäumen.
+ */
 function bookmarksOf(v: unknown, path: string, pageCount: number): PdfBookmark[] {
-  const raw = arr(v, path);
-  if (raw.length > ExportValueLimits.maxBookmarks)
-    fail('tooManyBookmarks', path, 'too many bookmarks');
-  return raw.map((b, i) => {
-    const o = obj(b, `${path}[${i}]`);
-    return {
-      title: str(o['title'], `${path}[${i}].title`, ExportValueLimits.maxBookmarkTitleLength),
-      pageIndex: int(o['pageIndex'], `${path}[${i}].pageIndex`, 0, pageCount - 1),
-    };
-  });
+  let total = 0;
+  const level = (value: unknown, at: string, depth: number): PdfBookmark[] => {
+    const raw = arr(value, at);
+    total += raw.length;
+    if (total > ExportValueLimits.maxBookmarks) fail('tooManyBookmarks', at, 'too many bookmarks');
+    return raw.map((b, i) => {
+      const here = `${at}[${i}]`;
+      const o = obj(b, here);
+      const entry: PdfBookmark = {
+        title: str(o['title'], `${here}.title`, ExportValueLimits.maxBookmarkTitleLength),
+        pageIndex: int(o['pageIndex'], `${here}.pageIndex`, 0, pageCount - 1),
+      };
+      if (o['children'] === undefined) return entry;
+      const children = arr(o['children'], `${here}.children`);
+      if (children.length === 0) return entry;
+      if (depth >= PdfBookmarkLimits.maxDepth) {
+        fail('bookmarksTooDeep', `${here}.children`, 'bookmark tree too deep');
+      }
+      return { ...entry, children: level(children, `${here}.children`, depth + 1) };
+    });
+  };
+  return level(v, path, 1);
 }
 
 const SuggestedNameRe = new RegExp(ReportExportLimits.suggestedNamePattern);
@@ -338,6 +357,39 @@ export function validatePages(pages: unknown): EcadResult<PageDisplayList[]> {
     return err(toError(e));
   }
 }
+
+/**
+ * Seiten eines `export:append` (Contract `ValidateDisplayPages`): gleiche Regeln wie `report:export-pdf`,
+ * dazu höchstens `maxPagesPerAppend` Seiten und `maxCommandsPerAppend` Befehle.
+ */
+export const validateDisplayPages: ValidateDisplayPages = (payload: unknown) => {
+  try {
+    const raw = arr(payload, 'pages');
+    if (raw.length === 0) fail('noPages', 'pages', 'at least one page expected');
+    if (raw.length > ExportJobLimits.maxPagesPerAppend) {
+      fail('tooManyPages', 'pages', `more than ${ExportJobLimits.maxPagesPerAppend} pages`);
+    }
+    // Befehle vorab zählen: die Kopie entsteht nur für Nutzlasten innerhalb der Grenze.
+    let commands = 0;
+    raw.forEach((p, i) => {
+      const items = arr(obj(p, `pages[${i}]`)['items'], `pages[${i}].items`);
+      items.forEach((it, k) => {
+        const path = `pages[${i}].items[${k}]`;
+        commands += arr(obj(it, path)['commands'], `${path}.commands`).length;
+        if (commands > ExportJobLimits.maxCommandsPerAppend) {
+          fail(
+            'tooManyCommands',
+            path,
+            `more than ${ExportJobLimits.maxCommandsPerAppend} commands in one request`,
+          );
+        }
+      });
+    });
+    return ok(pagesOf(raw, 'pages'));
+  } catch (e) {
+    return err(toError(e));
+  }
+};
 
 export function validateBookmarks(
   bookmarks: unknown,

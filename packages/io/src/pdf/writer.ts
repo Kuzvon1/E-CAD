@@ -1,4 +1,13 @@
-import type { EcadResult, PdfDocumentInput, PdfMetadata, WritePdf } from '@ecad/core';
+import type {
+  CreatePdfWriter,
+  EcadResult,
+  PageDisplayList,
+  PdfBookmark,
+  PdfDocumentInput,
+  PdfMetadata,
+  PdfWriterSession,
+  WritePdf,
+} from '@ecad/core';
 import { PdfLimits, ecadError, err, ok } from '@ecad/core';
 import { ByteBuilder, asciiBytes } from '../bytes';
 import { validateBookmarks, validatePages } from '../validate';
@@ -16,7 +25,7 @@ import {
  *
  * Objektreihenfolge (fest): 1 Catalog, 2 Pages, 3 Info, je Seite Page + Inhaltsstrom, dann (nur wenn Text
  * vorkommt) Type0-Schrift, CIDFontType2, FontDescriptor, FontFile2, ToUnicode, dann (nur mit
- * Lesezeichen) Outlines + ein Objekt je Lesezeichen. Kein `/ID`, Datum nur aus `metadata.creationDate`.
+ * Lesezeichen) Outlines + ein Objekt je Lesezeichen (Baum in Vorordnung). Kein `/ID`, Datum nur aus `metadata.creationDate`.
  */
 
 const FontResourceName = 'F1';
@@ -42,12 +51,12 @@ class PdfObjects {
 
   /** Strom; `extra` = weitere Einträge des Strom-Wörterbuchs. Kompression nur mit `deflate`. */
   stream(id: number, data: Uint8Array, extra = ''): void {
-    let bytes = data;
-    let filter = '';
-    if (this.deflate) {
-      bytes = this.deflate(data);
-      filter = ' /Filter /FlateDecode';
-    }
+    this.packedStream(id, this.deflate ? this.deflate(data) : data, extra);
+  }
+
+  /** Wie `stream`, die Daten sind aber schon mit `deflate` behandelt. */
+  packedStream(id: number, bytes: Uint8Array, extra = ''): void {
+    const filter = this.deflate ? ' /Filter /FlateDecode' : '';
     this.begin(id);
     this.out.ascii(`<< /Length ${bytes.length}${filter}${extra} >>\nstream\n`);
     this.out.bytes(bytes);
@@ -183,19 +192,228 @@ function toUnicodeCMap(unicodeByGlyph: ReadonlyMap<number, number>): string {
   return `${lines.join('\n')}\n`;
 }
 
-function fail(reason: string, detail: string): EcadResult<Uint8Array> {
+function fail<T = Uint8Array>(reason: string, detail: string): EcadResult<T> {
   return err(ecadError('VALIDATION_FAILED', { reason }, detail));
 }
 
-export const writePdf: WritePdf = (input: PdfDocumentInput): EcadResult<Uint8Array> => {
-  const pagesResult = validatePages(input.pages);
-  if (!pagesResult.ok) return pagesResult;
-  const pages = pagesResult.value;
-  const bookmarksResult = validateBookmarks(input.bookmarks, pages.length);
-  if (!bookmarksResult.ok) return bookmarksResult;
-  const bookmarks = bookmarksResult.value;
+function fontError<T>(e: unknown): EcadResult<T> {
+  if (e instanceof FontError) {
+    return err(
+      ecadError('VALIDATION_FAILED', { reason: 'fontUnreadable', fontReason: e.reason }, e.message),
+    );
+  }
+  throw e;
+}
 
-  const fontBytes = input.font.bytes;
+/** Gliederungsknoten in Vorordnung; `parent` = -1 für die oberste Ebene. */
+interface OutlineNode {
+  readonly bookmark: PdfBookmark;
+  readonly parent: number;
+  readonly level: number;
+  readonly children: number[];
+}
+
+function flattenOutline(bookmarks: readonly PdfBookmark[]): {
+  nodes: OutlineNode[];
+  roots: number[];
+} {
+  const nodes: OutlineNode[] = [];
+  const add = (list: readonly PdfBookmark[], parent: number, level: number): number[] =>
+    list.map((bookmark) => {
+      const index = nodes.length;
+      const node: OutlineNode = { bookmark, parent, level, children: [] };
+      nodes.push(node);
+      node.children.push(...add(bookmark.children ?? [], index, level + 1));
+      return index;
+    });
+  const roots = add(bookmarks, -1, 1);
+  return { nodes, roots };
+}
+
+/**
+ * Gliederung: Die erste Ebene ist aufgeklappt, ab der zweiten sind Einträge mit Kindern zugeklappt
+ * (`/Count` negativ). `/Count` der Wurzel = Zahl der sichtbaren Einträge.
+ */
+function writeOutline(
+  pdf: PdfObjects,
+  outlineBase: number,
+  bookmarks: readonly PdfBookmark[],
+  pageId: (i: number) => number,
+): void {
+  const { nodes, roots } = flattenOutline(bookmarks);
+  const id = (index: number): number => outlineBase + 1 + index;
+  const ends = (list: readonly number[]): string =>
+    `/First ${id(list[0] ?? 0)} 0 R /Last ${id(list[list.length - 1] ?? 0)} 0 R`;
+  let visible = roots.length;
+  for (const r of roots) visible += nodes[r]?.children.length ?? 0;
+  pdf.dict(outlineBase, `<< /Type /Outlines ${ends(roots)} /Count ${visible} >>`);
+  nodes.forEach((node, index) => {
+    const siblings = node.parent < 0 ? roots : (nodes[node.parent]?.children ?? []);
+    const at = siblings.indexOf(index);
+    const prev = siblings[at - 1];
+    const next = siblings[at + 1];
+    const links = [
+      prev === undefined ? '' : `/Prev ${id(prev)} 0 R`,
+      next === undefined ? '' : `/Next ${id(next)} 0 R`,
+    ];
+    if (node.children.length > 0) {
+      const count = node.level === 1 ? node.children.length : -node.children.length;
+      links.push(`${ends(node.children)} /Count ${count}`);
+    }
+    const joined = links.filter((s) => s.length > 0).join(' ');
+    const parent = node.parent < 0 ? outlineBase : id(node.parent);
+    pdf.dict(
+      id(index),
+      `<< /Title ${pdfTextString(node.bookmark.title)} /Parent ${parent} 0 R${joined ? ` ${joined}` : ''} /Dest [${pageId(node.bookmark.pageIndex)} 0 R /Fit] >>`,
+    );
+  });
+}
+
+interface StoredPage {
+  readonly size: readonly [string, string];
+  /** Inhaltsstrom, bereits gepackt. */
+  readonly content: Uint8Array;
+}
+
+class Session implements PdfWriterSession {
+  private readonly pages: StoredPage[] = [];
+  private readonly glyphs: GlyphCollector;
+  private contentBytes = 0;
+  private done = false;
+
+  constructor(
+    private readonly font: TrueTypeFont,
+    private readonly fontBytes: Uint8Array,
+    private readonly info: string,
+    private readonly subsetFont: boolean,
+    private readonly deflate: ((data: Uint8Array) => Uint8Array) | null,
+  ) {
+    this.glyphs = new GlyphCollector(font);
+  }
+
+  addPage(page: PageDisplayList): EcadResult<null> {
+    const checked = validatePages([page]);
+    if (!checked.ok) return checked;
+    const [copy] = checked.value;
+    return copy ? this.addChecked(copy) : fail('noPages', 'page missing');
+  }
+
+  /** Seite, die `validatePages` schon durchlaufen hat. */
+  addChecked(page: PageDisplayList): EcadResult<null> {
+    if (this.done) return fail('writerFinished', 'PDF writer is already finished');
+    if (this.pages.length >= PdfLimits.maxPages) {
+      return fail('tooManyPages', `more than ${PdfLimits.maxPages} pages`);
+    }
+    let raw: Uint8Array;
+    try {
+      raw = asciiBytes(buildPageContent(page, this.glyphs, FontResourceName));
+    } catch (e) {
+      return fontError(e);
+    }
+    const content = this.deflate ? this.deflate(raw) : raw;
+    this.contentBytes += content.length;
+    if (this.contentBytes > PdfLimits.maxBytes) {
+      return fail('tooLarge', `PDF exceeds ${PdfLimits.maxBytes} bytes`);
+    }
+    this.pages.push({ size: pageSizePt(page), content });
+    return ok(null);
+  }
+
+  finish(bookmarks: readonly PdfBookmark[]): EcadResult<Uint8Array> {
+    if (this.done) return fail('writerFinished', 'PDF writer is already finished');
+    if (this.pages.length === 0) return fail('noPages', 'at least one page expected');
+    const checked = validateBookmarks(bookmarks, this.pages.length);
+    if (!checked.ok) return checked;
+    this.done = true;
+    try {
+      return this.write(checked.value);
+    } catch (e) {
+      return fontError(e);
+    }
+  }
+
+  private write(bookmarks: readonly PdfBookmark[]): EcadResult<Uint8Array> {
+    const { font, glyphs } = this;
+    const hasText = glyphs.glyphByCodePoint.size > 0;
+    const pageCount = this.pages.length;
+    const firstPageId = 4;
+    const fontBase = firstPageId + pageCount * 2;
+    const fontIds = hasText
+      ? {
+          type0: fontBase,
+          cid: fontBase + 1,
+          descriptor: fontBase + 2,
+          file: fontBase + 3,
+          toUnicode: fontBase + 4,
+        }
+      : null;
+    const outlineBase = fontBase + (hasText ? 5 : 0);
+    const pageId = (i: number): number => firstPageId + i * 2;
+
+    const pdf = new PdfObjects(this.deflate);
+    const catalog = ['/Type /Catalog', '/Pages 2 0 R'];
+    if (bookmarks.length > 0) {
+      catalog.push(`/Outlines ${outlineBase} 0 R`, '/PageMode /UseOutlines');
+    }
+    pdf.dict(1, `<< ${catalog.join(' ')} >>`);
+    const kids = this.pages.map((_, i) => `${pageId(i)} 0 R`).join(' ');
+    pdf.dict(2, `<< /Type /Pages /Kids [${kids}] /Count ${pageCount} >>`);
+    pdf.dict(3, this.info);
+
+    const resources = fontIds
+      ? `<< /Font << /${FontResourceName} ${fontIds.type0} 0 R >> >>`
+      : '<< >>';
+    this.pages.forEach((page, i) => {
+      const [w, h] = page.size;
+      pdf.dict(
+        pageId(i),
+        `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${w} ${h}] /Resources ${resources} /Contents ${pageId(i) + 1} 0 R >>`,
+      );
+      pdf.packedStream(pageId(i) + 1, page.content);
+    });
+
+    if (fontIds) {
+      const used = glyphs.usedGlyphs();
+      const closed = closeGlyphSet(font, used);
+      let fontFile: Uint8Array;
+      let baseFont = font.postScriptName;
+      if (this.subsetFont) {
+        fontFile = subsetTrueType(font, closed, glyphs.glyphByCodePoint);
+        baseFont = `${subsetTag(closed)}+${baseFont}`;
+      } else {
+        fontFile = this.fontBytes;
+      }
+      const scale = 1000 / font.unitsPerEm;
+      const [x0, y0, x1, y1] = font.bbox;
+      const widthGlyphs = [...new Set([0, ...used])].sort((a, b) => a - b);
+      pdf.dict(
+        fontIds.type0,
+        `<< /Type /Font /Subtype /Type0 /BaseFont /${baseFont} /Encoding /Identity-H /DescendantFonts [${fontIds.cid} 0 R] /ToUnicode ${fontIds.toUnicode} 0 R >>`,
+      );
+      pdf.dict(
+        fontIds.cid,
+        `<< /Type /Font /Subtype /CIDFontType2 /BaseFont /${baseFont} /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> /FontDescriptor ${fontIds.descriptor} 0 R /DW ${fmt((font.advances[0] ?? 0) * scale)} /W ${widthsArray(font, widthGlyphs)} /CIDToGIDMap /Identity >>`,
+      );
+      pdf.dict(
+        fontIds.descriptor,
+        `<< /Type /FontDescriptor /FontName /${baseFont} /Flags 4 /FontBBox [${fmt(x0 * scale)} ${fmt(y0 * scale)} ${fmt(x1 * scale)} ${fmt(y1 * scale)}] /ItalicAngle ${fmt(font.italicAngle)} /Ascent ${fmt(font.ascent * scale)} /Descent ${fmt(font.descent * scale)} /CapHeight ${fmt(font.capHeight * scale)} /StemV 80 /FontFile2 ${fontIds.file} 0 R >>`,
+      );
+      pdf.stream(fontIds.file, fontFile, ` /Length1 ${fontFile.length}`);
+      pdf.stream(fontIds.toUnicode, asciiBytes(toUnicodeCMap(glyphs.unicodeByGlyph)));
+    }
+
+    if (bookmarks.length > 0) writeOutline(pdf, outlineBase, bookmarks, pageId);
+
+    const bytes = pdf.finish(1, 3);
+    if (bytes.length > PdfLimits.maxBytes) {
+      return fail('tooLarge', `PDF exceeds ${PdfLimits.maxBytes} bytes`);
+    }
+    return ok(bytes);
+  }
+}
+
+function openSession(options: Parameters<CreatePdfWriter>[0]): EcadResult<Session> {
+  const fontBytes = options.font.bytes;
   if (!(fontBytes instanceof Uint8Array)) return fail('fontMissing', 'font bytes missing');
   if (fontBytes.length > PdfLimits.maxFontBytes) {
     return fail(
@@ -207,116 +425,28 @@ export const writePdf: WritePdf = (input: PdfDocumentInput): EcadResult<Uint8Arr
   try {
     font = parseTrueType(fontBytes);
   } catch (e) {
-    if (e instanceof FontError) {
-      return err(
-        ecadError(
-          'VALIDATION_FAILED',
-          { reason: 'fontUnreadable', fontReason: e.reason },
-          e.message,
-        ),
-      );
-    }
-    throw e;
+    return fontError(e);
   }
-  const info = infoDict(input.metadata);
-  if (info === null)
+  const info = infoDict(options.metadata);
+  if (info === null) {
     return fail('invalidDate', 'metadata.creationDate is not a valid ISO-8601 date');
-
-  // Inhaltsströme zuerst (sammelt die benutzten Glyphen).
-  const glyphs = new GlyphCollector(font);
-  const contents = pages.map((page) => buildPageContent(page, glyphs, FontResourceName));
-  const hasText = glyphs.glyphByCodePoint.size > 0;
-
-  const pageCount = pages.length;
-  const firstPageId = 4;
-  const fontBase = firstPageId + pageCount * 2;
-  const fontIds = hasText
-    ? {
-        type0: fontBase,
-        cid: fontBase + 1,
-        descriptor: fontBase + 2,
-        file: fontBase + 3,
-        toUnicode: fontBase + 4,
-      }
-    : null;
-  const outlineBase = fontBase + (hasText ? 5 : 0);
-  const pageId = (i: number): number => firstPageId + i * 2;
-
-  const pdf = new PdfObjects(input.deflate);
-  const catalog = ['/Type /Catalog', '/Pages 2 0 R'];
-  if (bookmarks.length > 0) catalog.push(`/Outlines ${outlineBase} 0 R`, '/PageMode /UseOutlines');
-  pdf.dict(1, `<< ${catalog.join(' ')} >>`);
-  const kids = pages.map((_, i) => `${pageId(i)} 0 R`).join(' ');
-  pdf.dict(2, `<< /Type /Pages /Kids [${kids}] /Count ${pageCount} >>`);
-  pdf.dict(3, info);
-
-  const resources = fontIds
-    ? `<< /Font << /${FontResourceName} ${fontIds.type0} 0 R >> >>`
-    : '<< >>';
-  pages.forEach((page, i) => {
-    const [w, h] = pageSizePt(page);
-    pdf.dict(
-      pageId(i),
-      `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${w} ${h}] /Resources ${resources} /Contents ${pageId(i) + 1} 0 R >>`,
-    );
-    pdf.stream(pageId(i) + 1, asciiBytes(contents[i] ?? ''));
-  });
-
-  if (fontIds) {
-    const used = glyphs.usedGlyphs();
-    const closed = closeGlyphSet(font, used);
-    let fontFile: Uint8Array;
-    let baseFont = font.postScriptName;
-    if (input.subsetFont) {
-      fontFile = subsetTrueType(font, closed, glyphs.glyphByCodePoint);
-      baseFont = `${subsetTag(closed)}+${baseFont}`;
-    } else {
-      fontFile = fontBytes;
-    }
-    const scale = 1000 / font.unitsPerEm;
-    const [x0, y0, x1, y1] = font.bbox;
-    const widthGlyphs = [...new Set([0, ...used])].sort((a, b) => a - b);
-    pdf.dict(
-      fontIds.type0,
-      `<< /Type /Font /Subtype /Type0 /BaseFont /${baseFont} /Encoding /Identity-H /DescendantFonts [${fontIds.cid} 0 R] /ToUnicode ${fontIds.toUnicode} 0 R >>`,
-    );
-    pdf.dict(
-      fontIds.cid,
-      `<< /Type /Font /Subtype /CIDFontType2 /BaseFont /${baseFont} /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> /FontDescriptor ${fontIds.descriptor} 0 R /DW ${fmt((font.advances[0] ?? 0) * scale)} /W ${widthsArray(font, widthGlyphs)} /CIDToGIDMap /Identity >>`,
-    );
-    pdf.dict(
-      fontIds.descriptor,
-      `<< /Type /FontDescriptor /FontName /${baseFont} /Flags 4 /FontBBox [${fmt(x0 * scale)} ${fmt(y0 * scale)} ${fmt(x1 * scale)} ${fmt(y1 * scale)}] /ItalicAngle ${fmt(font.italicAngle)} /Ascent ${fmt(font.ascent * scale)} /Descent ${fmt(font.descent * scale)} /CapHeight ${fmt(font.capHeight * scale)} /StemV 80 /FontFile2 ${fontIds.file} 0 R >>`,
-    );
-    pdf.stream(fontIds.file, fontFile, ` /Length1 ${fontFile.length}`);
-    pdf.stream(fontIds.toUnicode, asciiBytes(toUnicodeCMap(glyphs.unicodeByGlyph)));
   }
+  return ok(new Session(font, fontBytes, info, options.subsetFont, options.deflate));
+}
 
-  if (bookmarks.length > 0) {
-    const first = outlineBase + 1;
-    const last = outlineBase + bookmarks.length;
-    pdf.dict(
-      outlineBase,
-      `<< /Type /Outlines /First ${first} 0 R /Last ${last} 0 R /Count ${bookmarks.length} >>`,
-    );
-    bookmarks.forEach((b, i) => {
-      const id = first + i;
-      const links = [
-        i > 0 ? `/Prev ${id - 1} 0 R` : '',
-        i < bookmarks.length - 1 ? `/Next ${id + 1} 0 R` : '',
-      ]
-        .filter((s) => s.length > 0)
-        .join(' ');
-      pdf.dict(
-        id,
-        `<< /Title ${pdfTextString(b.title)} /Parent ${outlineBase} 0 R${links ? ` ${links}` : ''} /Dest [${pageId(b.pageIndex)} 0 R /Fit] >>`,
-      );
-    });
-  }
+/** Seitenweises Schreiben (Contract `CreatePdfWriter`, ADR 0051). */
+export const createPdfWriter: CreatePdfWriter = (options) => openSession(options);
 
-  const bytes = pdf.finish(1, 3);
-  if (bytes.length > PdfLimits.maxBytes) {
-    return fail('tooLarge', `PDF exceeds ${PdfLimits.maxBytes} bytes`);
+export const writePdf: WritePdf = (input: PdfDocumentInput): EcadResult<Uint8Array> => {
+  const pagesResult = validatePages(input.pages);
+  if (!pagesResult.ok) return pagesResult;
+  const bookmarksResult = validateBookmarks(input.bookmarks, pagesResult.value.length);
+  if (!bookmarksResult.ok) return bookmarksResult;
+  const session = openSession(input);
+  if (!session.ok) return session;
+  for (const page of pagesResult.value) {
+    const added = session.value.addChecked(page);
+    if (!added.ok) return added;
   }
-  return ok(bytes);
+  return session.value.finish(bookmarksResult.value);
 };
