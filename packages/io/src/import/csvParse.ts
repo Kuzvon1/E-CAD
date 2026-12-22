@@ -80,6 +80,7 @@ export function parseCsvFile(
     const rows: TabularRow[] = [];
     let columnCount = 0;
     let truncated = 0;
+    let cells = 0;
     let row: (TabularCell | null)[] = [];
     const n = text.length;
     let i = 0;
@@ -91,6 +92,9 @@ export function parseCsvFile(
           limit: L.maxColumns,
           row: rows.length + 1,
         });
+      }
+      if (value !== '' && ++cells > L.maxCells) {
+        fail('tooManyCells', 'file exceeds maxCells', { limit: L.maxCells });
       }
       if (wasTruncated) truncated++;
       row.push(value === '' ? null : { kind: 'text', value });
