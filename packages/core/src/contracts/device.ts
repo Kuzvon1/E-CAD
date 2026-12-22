@@ -3,6 +3,7 @@ import type { EcadResult } from './errors';
 import type { Point } from './geometry';
 import type { SymbolRotation } from './symbol';
 import type { StripAssignments } from './terminals';
+import type { PlcChannelAssignments } from './plc';
 
 /**
  * Betriebsmittel (Device), Funktionsdefinitionen und Betriebsmittelkennzeichnung (BMK) nach dem
@@ -244,6 +245,10 @@ export interface SymbolInstanceObject extends PageObjectBase {
    * nie ein leeres Objekt.
    */
   readonly stripAssignments?: StripAssignments;
+  /**
+   * Zuordnung der Anschlüsse zu SPS-Kanälen (M7, plc.ts). Fehlt = keine Zuordnung, nie ein leeres Objekt.
+   */
+  readonly channelAssignments?: PlcChannelAssignments;
 }
 
 // ---------------------------------------------------------------------------

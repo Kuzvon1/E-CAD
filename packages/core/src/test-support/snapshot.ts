@@ -146,5 +146,10 @@ export function buildEmptySnapshot(options: EmptySnapshotOptions = {}): Document
     articleAssignments: [],
     reportTemplates: [],
     reportDefinitions: [],
+    plcStations: [],
+    plcModules: [],
+    plcChannels: [],
+    busNetworks: [],
+    busNodes: [],
   };
 }

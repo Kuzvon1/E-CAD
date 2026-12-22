@@ -57,6 +57,8 @@ describe('Abnahme 1-3: neu, speichern, öffnen', () => {
     expect(info.tables).toEqual([
       'article',
       'article_assignment',
+      'bus_network',
+      'bus_node',
       'cable',
       'cable_core',
       'cable_type',
@@ -65,6 +67,9 @@ describe('Abnahme 1-3: neu, speichern, öffnen', () => {
       'layer',
       'page',
       'page_object',
+      'plc_channel',
+      'plc_module',
+      'plc_station',
       'potential',
       'project',
       'project_property',

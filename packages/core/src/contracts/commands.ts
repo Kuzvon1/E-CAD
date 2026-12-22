@@ -14,6 +14,7 @@ import type { DeviceModelStateExtension } from './deviceModel';
 import type { WireModelStateExtension } from './wireModel';
 import type { ArticleStateExtension } from './articleModel';
 import type { TerminalCableStateExtension } from './terminalCableModel';
+import type { PlcStateExtension } from './plcModel';
 import type { Unsubscribe } from './ipc';
 import type { TitleBlockTemplate } from './titleBlock';
 
@@ -34,7 +35,8 @@ export interface DocumentState
     DeviceModelStateExtension,
     WireModelStateExtension,
     TerminalCableStateExtension,
-    ArticleStateExtension {
+    ArticleStateExtension,
+    PlcStateExtension {
   /** Lokale Revision: steigt mit jeder angewendeten Änderung (auch Transaktionsschritten). */
   readonly revision: number;
   readonly settings: ProjectSettings;

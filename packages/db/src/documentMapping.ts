@@ -13,6 +13,11 @@ import {
   type PotentialDefinition,
   type ProjectProperty,
   type ProjectSettings,
+  type BusNetwork,
+  type BusNode,
+  type PlcChannel,
+  type PlcModule,
+  type PlcStation,
   type StructureNode,
   type TitleBlockTemplate,
   type WireEnd,
@@ -622,6 +627,63 @@ function terminalSpec(table: string, kind: TerminalCableKind): TableSpec {
   };
 }
 
+// --- SPS und Bus (ADR 0044) -----------------------------------------------------------------------
+
+const PLC_COLUMNS = {
+  plcStation: [
+    { column: 'id', field: 'id', type: 'text' },
+    { column: 'name', field: 'name', type: 'text' },
+    { column: 'controller_id', field: 'controllerId', type: 'text', nullable: true },
+  ],
+  plcModule: [
+    { column: 'id', field: 'id', type: 'text' },
+    { column: 'device_id', field: 'deviceId', type: 'text' },
+    { column: 'station_id', field: 'stationId', type: 'text', nullable: true },
+    { column: 'rack', field: 'rack', type: 'int' },
+    { column: 'slot', field: 'slot', type: 'int' },
+  ],
+  plcChannel: [
+    { column: 'id', field: 'id', type: 'text' },
+    { column: 'module_id', field: 'moduleId', type: 'text' },
+    { column: 'sort_index', field: 'sortIndex', type: 'int' },
+    { column: 'name', field: 'name', type: 'text' },
+  ],
+  busNetwork: [
+    { column: 'id', field: 'id', type: 'text' },
+    { column: 'name', field: 'name', type: 'text' },
+  ],
+  busNode: [
+    { column: 'id', field: 'id', type: 'text' },
+    { column: 'network_id', field: 'networkId', type: 'text' },
+    { column: 'device_id', field: 'deviceId', type: 'text' },
+  ],
+} as const satisfies Record<string, readonly ColumnMap[]>;
+
+type PlcKind = keyof typeof PLC_COLUMNS;
+
+export const rowToPlcStation = (row: Row): PlcStation =>
+  rowToEntity(row, PLC_COLUMNS.plcStation) as never;
+export const rowToPlcModule = (row: Row): PlcModule =>
+  rowToEntity(row, PLC_COLUMNS.plcModule) as never;
+export const rowToPlcChannel = (row: Row): PlcChannel =>
+  rowToEntity(row, PLC_COLUMNS.plcChannel) as never;
+export const rowToBusNetwork = (row: Row): BusNetwork =>
+  rowToEntity(row, PLC_COLUMNS.busNetwork) as never;
+export const rowToBusNode = (row: Row): BusNode => rowToEntity(row, PLC_COLUMNS.busNode) as never;
+
+export function plcToParams(kind: PlcKind, entity: object): Params {
+  return entityToParams(entity, PLC_COLUMNS[kind]);
+}
+
+function plcSpec(table: string, kind: PlcKind): TableSpec {
+  return {
+    table,
+    key: 'id',
+    columns: [...PLC_COLUMNS[kind].map((c) => c.column), 'data'],
+    orderBy: 'id',
+  };
+}
+
 // --- Tabellen ---------------------------------------------------------------------------------
 
 interface TableSpec {
@@ -752,6 +814,11 @@ const TABLES = {
   },
   reportTemplate: articleSpec('report_template', 'reportTemplate'),
   reportDefinition: articleSpec('report_definition', 'reportDefinition'),
+  plcStation: plcSpec('plc_station', 'plcStation'),
+  plcModule: plcSpec('plc_module', 'plcModule'),
+  plcChannel: plcSpec('plc_channel', 'plcChannel'),
+  busNetwork: plcSpec('bus_network', 'busNetwork'),
+  busNode: plcSpec('bus_node', 'busNode'),
 } as const satisfies Record<string, TableSpec>;
 
 function upsertSql(spec: TableSpec): string {
@@ -809,6 +876,11 @@ export function readDocumentRows(
       return normalized.value;
     }),
     reportDefinitions: all(TABLES.reportDefinition).map(rowToReportDefinition),
+    plcStations: all(TABLES.plcStation).map(rowToPlcStation),
+    plcModules: all(TABLES.plcModule).map(rowToPlcModule),
+    plcChannels: all(TABLES.plcChannel).map(rowToPlcChannel),
+    busNetworks: all(TABLES.busNetwork).map(rowToBusNetwork),
+    busNodes: all(TABLES.busNode).map(rowToBusNode),
   };
 }
 
@@ -830,6 +902,17 @@ const UNIQUE_COLUMNS = {
     { column: 'order_number', field: 'orderNumber' },
   ],
   reportTemplate: [{ column: 'name', field: 'name' }],
+  plcStation: [{ column: 'name', field: 'name' }],
+  plcModule: [{ column: 'device_id', field: 'deviceId' }],
+  plcChannel: [
+    { column: 'module_id', field: 'moduleId' },
+    { column: 'name', field: 'name' },
+  ],
+  busNetwork: [{ column: 'name', field: 'name' }],
+  busNode: [
+    { column: 'network_id', field: 'networkId' },
+    { column: 'device_id', field: 'deviceId' },
+  ],
 } as const satisfies Record<string, readonly { readonly column: string; readonly field: string }[]>;
 
 /** Vorbereitete Statements zum Schreiben von Änderungen (pro Sitzung einmal). */
@@ -933,6 +1016,13 @@ export class ChangeWriter {
         break;
       case 'articleAssignment':
         this.upsert('articleAssignment').run(...articleAssignmentToParams(change.after));
+        break;
+      case 'plcStation':
+      case 'plcModule':
+      case 'plcChannel':
+      case 'busNetwork':
+      case 'busNode':
+        this.upsert(change.kind).run(...plcToParams(change.kind, change.after));
         break;
       default:
         this.upsert(change.kind).run(...terminalCableToParams(change.kind, change.after));

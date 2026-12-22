@@ -7,6 +7,8 @@ import type { Cable, CableCore, CableDefinitionObject } from '../contracts/cable
 import type { StripEntry, TerminalBridge, TerminalStrip } from '../contracts/terminals';
 import type { PotentialDefinition, WireObject } from '../contracts/wiring';
 import type { TerminalCableEntityTypeMap } from '../contracts/terminalCableModel';
+import type { PlcEntityTypeMap } from '../contracts/plcModel';
+import type { BusNode, PlcChannel, PlcModule } from '../contracts/plc';
 import type {
   Article,
   ArticleAssignment,
@@ -21,6 +23,12 @@ import { canonicalEquals } from '../model/canonical';
 /** Klemmen-/Kabelentitäten (M5), die der Entwurf generisch führt. */
 export type TerminalCableKind = keyof TerminalCableEntityTypeMap;
 
+/** SPS-/Bus-Entitäten (M7). */
+export type PlcKind = keyof PlcEntityTypeMap;
+
+type GenericEntityTypeMap = TerminalCableEntityTypeMap & PlcEntityTypeMap;
+type GenericKind = TerminalCableKind | PlcKind;
+
 type BuilderKind =
   | 'pageObject'
   | 'device'
@@ -32,7 +40,7 @@ type BuilderKind =
   | 'reportTemplate'
   | 'reportDefinition'
   | 'titleBlockTemplate'
-  | TerminalCableKind;
+  | GenericKind;
 
 /** Entitätsarten, die Besitzer von Artikelzuordnungen sein können (`ArticleOwnerRef.kind`). */
 const OwnerKinds: ReadonlySet<string> = new Set([
@@ -108,6 +116,16 @@ export class ChangeBuilder {
         return this.state.cables.get(id) ?? null;
       case 'cableCore':
         return this.state.cableCores.get(id) ?? null;
+      case 'plcStation':
+        return this.state.plcStations.get(id) ?? null;
+      case 'plcModule':
+        return this.state.plcModules.get(id) ?? null;
+      case 'plcChannel':
+        return this.state.plcChannels.get(id) ?? null;
+      case 'busNetwork':
+        return this.state.busNetworks.get(id) ?? null;
+      case 'busNode':
+        return this.state.busNodes.get(id) ?? null;
     }
   }
 
@@ -221,7 +239,7 @@ export class ChangeBuilder {
     }
   }
 
-  private baseMap(kind: TerminalCableKind): ReadonlyMap<EntityId, unknown> {
+  private baseMap(kind: GenericKind): ReadonlyMap<EntityId, unknown> {
     switch (kind) {
       case 'terminalType':
         return this.state.terminalTypes;
@@ -237,22 +255,32 @@ export class ChangeBuilder {
         return this.state.cables;
       case 'cableCore':
         return this.state.cableCores;
+      case 'plcStation':
+        return this.state.plcStations;
+      case 'plcModule':
+        return this.state.plcModules;
+      case 'plcChannel':
+        return this.state.plcChannels;
+      case 'busNetwork':
+        return this.state.busNetworks;
+      case 'busNode':
+        return this.state.busNodes;
     }
   }
 
-  // --- Klemmen-/Kabelentitäten (M5) ------------------------------------------------------------
+  // --- Klemmen-/Kabelentitäten (M5), SPS und Bus (M7) ------------------------------------------
 
-  /** Aktueller Wert einer Klemmen-/Kabelentität im Entwurf. */
-  get<K extends TerminalCableKind>(
+  /** Aktueller Wert einer Klemmen-/Kabel- oder SPS-/Bus-Entität im Entwurf. */
+  get<K extends GenericKind>(
     kind: K,
     id: EntityId,
-  ): TerminalCableEntityTypeMap[K] | undefined {
-    return (this.read(kind, id) as TerminalCableEntityTypeMap[K] | null) ?? undefined;
+  ): GenericEntityTypeMap[K] | undefined {
+    return (this.read(kind, id) as GenericEntityTypeMap[K] | null) ?? undefined;
   }
-  put<K extends TerminalCableKind>(kind: K, value: TerminalCableEntityTypeMap[K]): void {
+  put<K extends GenericKind>(kind: K, value: GenericEntityTypeMap[K]): void {
     this.write(kind, value.id, value);
   }
-  remove(kind: TerminalCableKind, id: EntityId): void {
+  remove(kind: GenericKind, id: EntityId): void {
     this.write(kind, id, null);
   }
 
@@ -260,32 +288,32 @@ export class ChangeBuilder {
    * Alle Entitäten einer Art im Entwurf (Zustand in Map-Reihenfolge, dann neue in Anlagereihenfolge),
    * optional gefiltert. Für Abfragen über kleine Mengen (Typen, Einträge einer Leiste, Adern).
    */
-  all<K extends TerminalCableKind>(
+  all<K extends GenericKind>(
     kind: K,
-    filter?: (value: TerminalCableEntityTypeMap[K]) => boolean,
-  ): TerminalCableEntityTypeMap[K][] {
-    const out: TerminalCableEntityTypeMap[K][] = [];
+    filter?: (value: GenericEntityTypeMap[K]) => boolean,
+  ): GenericEntityTypeMap[K][] {
+    const out: GenericEntityTypeMap[K][] = [];
     for (const id of this.baseMap(kind).keys()) {
       const v = this.get(kind, id);
       if (v !== undefined && (filter === undefined || filter(v))) out.push(v);
     }
     for (const e of this.entries.values()) {
       if (e.kind !== kind || e.before !== null || e.after === null) continue;
-      const v = e.after as TerminalCableEntityTypeMap[K];
+      const v = e.after as GenericEntityTypeMap[K];
       if (filter === undefined || filter(v)) out.push(v);
     }
     return out;
   }
 
   /** Entitäten aus einer Index-Liste des Zustands plus im Entwurf geschriebene, die `accept` erfüllen. */
-  private indexed<K extends TerminalCableKind>(
+  private indexed<K extends GenericKind>(
     kind: K,
     baseIds: readonly EntityId[],
-    accept: (value: TerminalCableEntityTypeMap[K]) => boolean,
-  ): TerminalCableEntityTypeMap[K][] {
+    accept: (value: GenericEntityTypeMap[K]) => boolean,
+  ): GenericEntityTypeMap[K][] {
     const ids = new Set<EntityId>(baseIds);
     for (const e of this.entries.values()) if (e.kind === kind) ids.add(e.id);
-    const out: TerminalCableEntityTypeMap[K][] = [];
+    const out: GenericEntityTypeMap[K][] = [];
     for (const id of ids) {
       const v = this.get(kind, id);
       if (v !== undefined && accept(v)) out.push(v);
@@ -385,6 +413,73 @@ export class ChangeBuilder {
       if (e.kind !== 'pageObject' || e.after === null) continue;
       const o = e.after as PageObject;
       if (o.kind === 'cableDefinition' && o.deviceId === deviceId) found.set(o.id, o);
+    }
+    return [...found.values()].sort(byId);
+  }
+
+  // --- SPS und Bus (M7) ------------------------------------------------------------------------
+
+  /** Baugruppe eines Betriebsmittels im Entwurf. */
+  moduleOfDevice(deviceId: EntityId): PlcModule | undefined {
+    const base = this.state.getPlcModuleByDevice(deviceId);
+    return this.indexed(
+      'plcModule',
+      base === undefined ? [] : [base.id],
+      (m) => m.deviceId === deviceId,
+    )[0];
+  }
+
+  /** Baugruppen einer Station (`null` = ohne Station) im Entwurf, nach (Rack, Steckplatz, `id`). */
+  modulesOfStation(stationId: EntityId | null): PlcModule[] {
+    return this.indexed(
+      'plcModule',
+      this.state.getPlcModuleIds(stationId),
+      (m) => m.stationId === stationId,
+    ).sort((a, b) => a.rack - b.rack || a.slot - b.slot || byId(a, b));
+  }
+
+  /** Kanäle einer Baugruppe im Entwurf, nach (`sortIndex`, `id`). */
+  channelsOfModule(moduleId: EntityId): PlcChannel[] {
+    return this.indexed(
+      'plcChannel',
+      this.state.getPlcChannelIds(moduleId),
+      (c) => c.moduleId === moduleId,
+    ).sort(bySortIndex);
+  }
+
+  /** Teilnehmer eines Netzwerks im Entwurf, nach ID. */
+  nodesOfNetwork(networkId: EntityId): BusNode[] {
+    return this.indexed(
+      'busNode',
+      this.state.getBusNodeIds(networkId),
+      (n) => n.networkId === networkId,
+    ).sort(byId);
+  }
+
+  /** Teilnahmen eines Betriebsmittels im Entwurf, nach ID. */
+  nodesOfDevice(deviceId: EntityId): BusNode[] {
+    return this.indexed(
+      'busNode',
+      this.state.getBusNodeIdsByDevice(deviceId),
+      (n) => n.deviceId === deviceId,
+    ).sort(byId);
+  }
+
+  /** Symbolinstanzen des Entwurfs mit mindestens einer Zuordnung auf den Kanal, nach ID. */
+  instancesOfChannel(channelId: EntityId): SymbolInstanceObject[] {
+    const found = new Map<EntityId, SymbolInstanceObject>();
+    const uses = (o: PageObject | undefined): o is SymbolInstanceObject =>
+      o?.kind === 'symbol' &&
+      o.channelAssignments !== undefined &&
+      Object.values(o.channelAssignments).some((r) => r.channelId === channelId);
+    for (const u of this.state.getPlcChannelUsage(channelId)) {
+      const o = this.object(u.objectId);
+      if (uses(o)) found.set(o.id, o);
+    }
+    for (const e of this.entries.values()) {
+      if (e.kind !== 'pageObject' || e.after === null) continue;
+      const o = e.after as PageObject;
+      if (uses(o)) found.set(o.id, o);
     }
     return [...found.values()].sort(byId);
   }

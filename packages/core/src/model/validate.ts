@@ -68,6 +68,7 @@ import {
 } from './wiringValidate';
 import { checkCrossReferenceSettings } from './crossReferenceSettings';
 import { checkArticleSettings } from './articleValidate';
+import { checkChannelAssignmentsShape, checkPlcSettings } from './plcValidate';
 import {
   checkCableDefinitionFields,
   checkReportSettings,
@@ -116,6 +117,7 @@ export function checkSettings(value: unknown, field = 'settings'): void {
       'terminals',
       'reports',
       'articles',
+      'plc',
     ],
     field,
   );
@@ -136,6 +138,7 @@ export function checkSettings(value: unknown, field = 'settings'): void {
   checkTerminalSettings(r['terminals'], `${field}.terminals`);
   checkReportSettings(r['reports'], `${field}.reports`);
   checkArticleSettings(r['articles'], `${field}.articles`);
+  checkPlcSettings(r['plc'], `${field}.plc`);
 }
 
 /** Kennzeichen-Einstellungen (`ProjectSettings.designation`, ab Migration 3). */
@@ -400,7 +403,12 @@ export function checkPageObject(value: unknown, field = 'pageObject'): void {
         'textPlacements',
         // M5: optional, fehlt = keine Leistenzuordnung (`undefined` zählt wie „fehlt“)
         ...(r['stripAssignments'] === undefined ? [] : ['stripAssignments']),
+        // M7: optional, fehlt = keine Kanalzuordnung
+        ...(r['channelAssignments'] === undefined ? [] : ['channelAssignments']),
       ]);
+      if (r['channelAssignments'] !== undefined) {
+        checkChannelAssignmentsShape(r['channelAssignments'], `${field}.channelAssignments`);
+      }
       if (r['stripAssignments'] !== undefined) {
         checkStripAssignmentsShape(r['stripAssignments'], `${field}.stripAssignments`);
       }

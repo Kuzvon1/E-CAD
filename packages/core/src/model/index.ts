@@ -19,3 +19,6 @@ export * from './terminalCableValidate';
 export * from './articleIndex';
 export * from './articleReferences';
 export * from './articleValidate';
+export * from './plcIndex';
+export * from './plcReferences';
+export * from './plcValidate';

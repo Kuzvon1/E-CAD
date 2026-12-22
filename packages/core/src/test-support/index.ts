@@ -16,3 +16,4 @@ export * from './circuits';
 export * from './goldenCrossReference';
 export * from './goldenTerminalCable';
 export * from './goldenArticle';
+export * from './goldenPlc';
