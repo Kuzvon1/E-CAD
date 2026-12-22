@@ -14,3 +14,10 @@ export {
   validateArticleImportMapping,
 } from './import/articleMapping';
 export type { ArticleDataValidator } from './import/articleMapping';
+
+// M7 T3: Austausch der SPS-Belegung als CSV und AutomationML, ADR 0042.
+export { writePlcCsv, readPlcCsv } from './plc/csv';
+export { writePlcAml } from './plc/amlWrite';
+export { readPlcAml } from './plc/amlRead';
+export { PlcImportProblemCodes } from './plc/problems';
+export type { PlcImportProblemCode } from './plc/problems';

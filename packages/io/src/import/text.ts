@@ -4,13 +4,15 @@
 
 const CHUNK = 8192;
 
+/** `apply` nimmt das Teilfeld direkt; eine Kopie als Array wäre bei großen Dateien spürbar langsam. */
+const fromUnits = (units: Uint16Array): string =>
+  String.fromCharCode.apply(null, units as unknown as number[]);
+
 function unitsToString(units: Uint16Array, n: number): string {
-  if (n <= CHUNK) return String.fromCharCode.apply(null, Array.from(units.subarray(0, n)));
+  if (n <= CHUNK) return fromUnits(units.subarray(0, n));
   const parts: string[] = [];
   for (let i = 0; i < n; i += CHUNK) {
-    parts.push(
-      String.fromCharCode.apply(null, Array.from(units.subarray(i, Math.min(n, i + CHUNK)))),
-    );
+    parts.push(fromUnits(units.subarray(i, Math.min(n, i + CHUNK))));
   }
   return parts.join('');
 }
