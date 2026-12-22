@@ -69,3 +69,10 @@ Lizenz: Code Apache-2.0; die Symboldaten unter `library/` stehen unter CC0 1.0 (
 - `test/stripSlots.test.ts` prüft die Slots (`resolveStripSlots`) für jedes Symbol der Bibliothek gegen eine Tabelle:
   Sicherungsklemme (Durchgang, keine Brücke) = eine Ebene, Doppel-/Dreistock = 2/3 Ebenen, Stecker/Buchsen = je Pin
   ein Slot; alle anderen Symbole haben keine Slots.
+
+## SPS-Kanalsymbole (M7 T4, ADR 0039)
+
+- Die 14 Kanalsymbole (alle `plc.*` außer `plc.supply`) zeigen je Kanal-Slot die Adresse (`plc.address.<n>`), die
+  Einkanalsymbole zusätzlich Symbolname (`plc.tagName.1`) und Kommentar (`plc.comment.1`).
+- Lage auf der anschlussfreien Seite (Eingänge unten, Ausgänge oben, Relaisausgänge rechts); bei mehreren Kanälen
+  steht die Adresse senkrecht unter bzw. über dem jeweiligen Anschluss. Ohne Zuordnung bleiben die Texte leer.

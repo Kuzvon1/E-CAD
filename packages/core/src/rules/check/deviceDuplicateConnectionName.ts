@@ -12,6 +12,9 @@ import { type CheckContext, type Finding, devicePageIds, objectTarget } from './
  * Klemmensymbole einer Leiste tragen dieselben Symbolbezeichnungen (`1`/`2`), mehrere Darstellungen
  * derselben Klemme und Stift/Buchse desselben Pins sind gewollt. Eindeutige Klemmennamen je Leiste
  * erzwingt das Modell.
+ *
+ * M7 (ADR 0039): Derselbe Kanalanschluss an mehreren Darstellungen (Übersicht und Stromlaufplan) ist ein
+ * Anschluss und zählt einmal.
  */
 export function checkDeviceDuplicateConnectionName(ctx: CheckContext): Finding[] {
   const out: Finding[] = [];
@@ -19,6 +22,7 @@ export function checkDeviceDuplicateConnectionName(ctx: CheckContext): Finding[]
     const ids = ctx.state.getDeviceObjectIds(d.id);
     if (ids.length === 0) continue;
     const byName = new Map<string, RuleTarget[]>();
+    const channelTerminals = new Set<string>();
     for (const id of ids) {
       const o = ctx.state.pageObjects.get(id);
       if (o?.kind !== 'symbol') continue;
@@ -27,6 +31,12 @@ export function checkDeviceDuplicateConnectionName(ctx: CheckContext): Finding[]
         if (o.stripAssignments?.[c.id] !== undefined) continue;
         const name = o.connectionNames[c.id] ?? c.defaultName;
         if (name === '') continue;
+        const channel = o.channelAssignments?.[c.id];
+        if (channel !== undefined) {
+          const terminal = JSON.stringify([channel.channelId, channel.terminal, name]);
+          if (channelTerminals.has(terminal)) continue;
+          channelTerminals.add(terminal);
+        }
         const point = ctx.pinPosition(o, c.id);
         const t = objectTarget(o, {
           connectionId: c.id,

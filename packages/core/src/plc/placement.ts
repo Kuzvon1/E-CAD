@@ -3,42 +3,34 @@ import type { EntityId } from '../contracts/document';
 import {
   PlcSignalTypeInfo,
   type CheckPlcPlacement,
-  type PlcAddress,
   type PlcChannel,
   type PlcPlacementIssue,
   type PlcPlacementIssueCode,
   type PlcSlot,
 } from '../contracts/plc';
+import { plcAddressBits, plcAddressSpace } from './addressSpace';
 import { resolvePlcSlots } from './slots';
 
 /** Vorprüfung beim Platzieren und Zuordnen eines Kanalsymbols (ADR 0039): Dialog und Befehl gemeinsam. */
 
-/** Adressraum einer Baugruppe: ihre Steuerung samt dezentraler Stationen, ohne Station sie selbst. */
-function addressSpace(state: DocumentState, moduleId: EntityId): string {
-  const stationId = state.plcModules.get(moduleId)?.stationId ?? null;
-  if (stationId === null) return moduleId;
-  return state.plcStations.get(stationId)?.controllerId ?? stationId;
-}
-
-/** Überlappen sich zwei Adressen desselben Bereichs (auch Bit im Wort)? */
-function overlaps(a: PlcChannel, x: PlcAddress, b: PlcChannel, y: PlcAddress): boolean {
-  const from = (p: PlcAddress): number => p.byte * 8 + (p.bit ?? 0);
-  return (
-    from(x) < from(y) + PlcSignalTypeInfo[b.signalType].bits &&
-    from(y) < from(x) + PlcSignalTypeInfo[a.signalType].bits
-  );
+/** Adressraum über die Baugruppen-ID (Kanäle verweisen immer auf eine vorhandene Baugruppe). */
+function spaceOf(state: DocumentState, moduleId: EntityId): EntityId {
+  const module = state.plcModules.get(moduleId);
+  return module === undefined ? moduleId : plcAddressSpace(state, module);
 }
 
 function hasAddressConflict(state: DocumentState, channel: PlcChannel): boolean {
   const address = channel.address;
   if (address === null) return false;
   const area = PlcSignalTypeInfo[channel.signalType].area;
-  const space = addressSpace(state, channel.moduleId);
+  const space = spaceOf(state, channel.moduleId);
+  const own = plcAddressBits(channel.signalType, address);
   for (const other of state.plcChannels.values()) {
     if (other.id === channel.id || other.address === null) continue;
     if (PlcSignalTypeInfo[other.signalType].area !== area) continue;
-    if (!overlaps(channel, address, other, other.address)) continue;
-    if (addressSpace(state, other.moduleId) === space) return true;
+    const bits = plcAddressBits(other.signalType, other.address);
+    if (own.start >= bits.end || bits.start >= own.end) continue;
+    if (spaceOf(state, other.moduleId) === space) return true;
   }
   return false;
 }
