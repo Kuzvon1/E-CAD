@@ -6,6 +6,8 @@ import type { PlcWindowFocus } from './PlcWindow';
 
 export interface PlcNavigatorProps {
   readonly state: DocumentState | null;
+  /** Reiter sichtbar? Verdeckt wird der Baum nicht berechnet; Aufklappzustand bleibt erhalten. */
+  readonly visible: boolean;
   readonly onReveal: (pageId: EntityId, objectId: EntityId) => void;
   /** Fenster „SPS und Bus“ öffnen (ohne Ziel: Übersicht). */
   readonly onOpen: (focus?: PlcWindowFocus) => void;
@@ -17,12 +19,14 @@ export interface PlcNavigatorProps {
  */
 export function PlcNavigator(props: PlcNavigatorProps) {
   const { t } = useTranslation();
-  const { state } = props;
+  const { state, visible } = props;
   const [closed, setClosed] = useState<ReadonlySet<EntityId>>(new Set());
-  const tree = useMemo(() => (state === null ? null : buildPlcTree(state)), [state]);
-  if (tree === null || state === null) {
-    return <p className="hint">{t('navigator.emptyProject')}</p>;
-  }
+  const tree = useMemo(
+    () => (state === null || !visible ? null : buildPlcTree(state)),
+    [state, visible],
+  );
+  if (state === null) return <p className="hint">{t('navigator.emptyProject')}</p>;
+  if (tree === null) return null;
   const indent = (depth: number) => ({ paddingLeft: `${String(8 + depth * 14)}px` });
   const toggled = (set: ReadonlySet<EntityId>, id: EntityId): Set<EntityId> => {
     const next = new Set(set);

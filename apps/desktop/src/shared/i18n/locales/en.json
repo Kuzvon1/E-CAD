@@ -2456,7 +2456,8 @@
       "deleteNetwork": "Delete network",
       "deleteNetworkMessage": "Delete network “{{name}}” with all participants? The devices are kept.",
       "export": "Export …",
-      "import": "Import …"
+      "import": "Import …",
+      "deleteSharedChannelMessage": "The channel belongs to a multi-channel symbol. The assignment of the whole symbol is removed: channels {{names}} lose their representation there too. The symbols stay on the drawing."
     },
     "column": {
       "channel": "Ch.",

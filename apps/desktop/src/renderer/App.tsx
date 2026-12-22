@@ -2072,6 +2072,7 @@ export function App({ api }: AppProps) {
               plc: (
                 <PlcNavigator
                   state={state}
+                  visible={leftTab === 'plc'}
                   onReveal={(pageId, objectId) => controller?.revealObject(pageId, objectId)}
                   onOpen={(focus) => {
                     setDialog({ type: 'plc', focus });
