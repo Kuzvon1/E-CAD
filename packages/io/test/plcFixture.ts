@@ -1,127 +1,16 @@
 /**
  * Austauschmodell „Förderband mit SPS“ (docs/plans/M7.md) und Zufallsmodelle für die io-Tests.
- * M7: T2 – nach dem T2-Merge liefert `foerderband.plc-exchange.expected.json` das Fixture-Modell.
  */
-import type {
-  PlcExchangeChannel,
-  PlcExchangeDesignation,
-  PlcExchangeModel,
-  PlcExchangeModule,
-  PlcSignalType,
-} from '@ecad/core';
+import { readFileSync } from 'node:fs';
+import type { PlcExchangeModel, PlcExchangeModule, PlcSignalType } from '@ecad/core';
 
-const device = (location: string, productCode: string): PlcExchangeDesignation => ({
-  functionCodes: ['A1'],
-  locationCodes: [location],
-  productCode,
-});
-
-type Named = Readonly<Record<number, readonly [tagName: string, comment?: string]>>;
-
-function digital(
-  signalType: PlcSignalType,
-  count: number,
-  byte: number,
-  named: Named = {},
-): PlcExchangeChannel[] {
-  return Array.from({ length: count }, (_, i) => ({
-    name: String(i),
-    signalType,
-    address: { byte, bit: i },
-    tagName: named[i]?.[0] ?? '',
-    comment: named[i]?.[1] ?? '',
-    signal: '24 V DC',
-    terminals: [String(i + 1)],
-  }));
-}
-
-const analog = (i: number, tagName: string): PlcExchangeChannel => ({
-  name: String(i),
-  signalType: 'analogInput',
-  address: { byte: 64 + 2 * i, bit: null },
-  tagName,
-  comment: '',
-  signal: '4–20 mA',
-  terminals: [`${i + 1}+`, `${i + 1}-`],
-});
-
-const module = (
-  location: string,
-  code: string,
-  slot: number,
-  description: string,
-  typeLabel: string,
-  channels: PlcExchangeChannel[],
-): PlcExchangeModule => ({
-  designation: device(location, code),
-  description,
-  typeLabel,
-  rack: 0,
-  slot,
-  channels,
-});
-
-export const foerderband: PlcExchangeModel = {
-  stations: [
-    {
-      name: 'SPS1',
-      description: 'Steuerung Förderband',
-      controller: null,
-      modules: [
-        module('S1', 'A1', 1, 'Zentralbaugruppe', 'Zentralbaugruppe', []),
-        module(
-          'S1',
-          'A2',
-          2,
-          'Digitale Eingänge',
-          'Digitaleingabe 8 × 24 V DC',
-          digital('digitalInput', 8, 0, { 0: ['Teil_erkannt'], 1: ['Quittieren'] }),
-        ),
-        module(
-          'S1',
-          'A3',
-          3,
-          'Digitale Ausgänge',
-          'Digitalausgabe 8 × 24 V DC',
-          digital('digitalOutput', 8, 0, {
-            0: ['Stoerung'],
-            1: ['Folgeband_Ein', 'Folgeband freigeben'],
-          }),
-        ),
-        module('S1', 'A4', 4, 'Analoge Eingänge', 'Analogeingabe 2 × 4–20 mA', [
-          analog(0, 'Bandlast'),
-          analog(1, ''),
-        ]),
-      ],
-    },
-    {
-      name: 'Feld1',
-      description: 'Dezentrale Station Antrieb',
-      controller: 'SPS1',
-      modules: [
-        module(
-          'M1',
-          'A5',
-          1,
-          'Eingänge Antrieb',
-          'Digitaleingabe 4 × 24 V DC',
-          digital('digitalInput', 4, 2),
-        ),
-      ],
-    },
-  ],
-  networks: [
-    {
-      name: 'Feldbus1',
-      protocol: 'Feldbus (Ethernet)',
-      description: '',
-      nodes: [
-        { designation: device('M1', 'A5'), address: '2', nodeName: 'feld1' },
-        { designation: device('S1', 'A1'), address: '1', nodeName: 'sps1' },
-      ],
-    },
-  ],
-};
+/** Handgeschriebene Erwartung aus T2 (core), einzige Quelle des Fixture-Modells. */
+export const foerderband = JSON.parse(
+  readFileSync(
+    new URL('../../core/test/fixtures/m7/foerderband.plc-exchange.expected.json', import.meta.url),
+    'utf-8',
+  ),
+) as PlcExchangeModel;
 
 /** Mulberry32: fester Seed → gleiche Folge. */
 function random(seed: number): () => number {

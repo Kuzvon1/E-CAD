@@ -12,12 +12,11 @@ import type {
   PlcSignalType,
   ReadPlcAml,
 } from '@ecad/core';
-import { PlcAmlNames, PlcExchangeLimits, PlcSignalTypes } from '@ecad/core';
+import { PlcAmlNames, PlcExchangeLimits, PlcSignalTypes, validatePlcExchange } from '@ecad/core';
 import { guarded, fail } from '../import/failure';
 import { decodeUtf8Strict } from '../import/text';
 import { attrValue, parseXml } from '../import/xml';
 import { CaexNamespace, rolePath } from './amlNames';
-import { validatePlcExchange } from './coreDeps';
 import { formatExchangeDesignation } from './designation';
 import { Problems, fileProblem, problemFromError } from './problems';
 

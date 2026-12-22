@@ -1,7 +1,7 @@
 import type { DesignationStyle, PlcExchangeDesignation } from '@ecad/core';
 import { formatDesignation, parseDeviceDesignation } from '@ecad/core';
 
-/** Vollständiges Kennzeichen, z. B. `=A1+S1-A2`; ohne Produktkennzeichen `-?` wie in core. */
+/** Vollständiges Kennzeichen, z. B. `=A1+S1-A2`. */
 export function formatExchangeDesignation(
   d: PlcExchangeDesignation,
   style: DesignationStyle = 'repeatPrefix',
@@ -13,17 +13,17 @@ export function formatExchangeDesignation(
     ],
     style,
   );
-  return `${text}-${d.productCode === '' ? '?' : d.productCode}`;
+  return `${text}-${d.productCode}`;
 }
 
-/** Liest beide Schreibweisen (`=A1=M2` und `=A1.M2`); ungültig → `null`. */
+/**
+ * Liest beide Schreibweisen (`=A1=M2` und `=A1.M2`). Ungültig oder ohne Produktkennzeichen → `null`
+ * (ohne dieses lässt sich keine Baugruppe zuordnen, wie in `validatePlcExchange`).
+ */
 export function parseExchangeDesignation(text: string): PlcExchangeDesignation | null {
-  const unnamed = text.endsWith('-?');
-  const source = unnamed ? text.slice(0, -2) : text;
-  if (unnamed && source === '') return { functionCodes: [], locationCodes: [], productCode: '' };
   for (const style of ['repeatPrefix', 'dotSeparated'] as const) {
-    const parsed = parseDeviceDesignation(source, style);
-    if (parsed.ok && !(unnamed && parsed.value.productCode !== '')) return parsed.value;
+    const parsed = parseDeviceDesignation(text, style);
+    if (parsed.ok && parsed.value.productCode !== '') return parsed.value;
   }
   return null;
 }

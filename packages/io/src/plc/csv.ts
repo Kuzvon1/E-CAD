@@ -20,11 +20,13 @@ import {
   PlcSignalTypeInfo,
   ecadError,
   err,
+  formatPlcAddress,
   ok,
+  parsePlcAddress,
+  validatePlcExchange,
 } from '@ecad/core';
 import { serializeCsv } from '../csv';
 import { parseCsvFile } from '../import/csvParse';
-import { formatPlcAddress, parsePlcAddress, validatePlcExchange } from './coreDeps';
 import { formatExchangeDesignation, parseExchangeDesignation } from './designation';
 import { Problems, fileProblem, problemFromError } from './problems';
 import type { PlcImportProblemCode } from './problems';

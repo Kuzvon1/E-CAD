@@ -6,9 +6,8 @@ import type {
   PlcImportProblem,
   PlcReadOutcome,
 } from '@ecad/core';
-import { CsvDialects, PlcAddressStyles, PlcExchangeLimits } from '@ecad/core';
+import { CsvDialects, PlcAddressStyles, PlcExchangeLimits, plcCsvScope } from '@ecad/core';
 import { readPlcAml, readPlcCsv, writePlcAml, writePlcCsv } from '../src/index';
-import { plcCsvScope } from '../src/plc/coreDeps';
 import { encodeUtf8 } from '../src/bytes';
 import { uuidFromPath } from '../src/plc/uuid';
 import { foerderband, randomModel } from './plcFixture';
@@ -68,27 +67,20 @@ describe('Roundtrip (Abnahme 1)', () => {
     }
   });
 
-  it('Kennzeichen ohne Produktcode und Punktschreibweise', () => {
-    const model: PlcExchangeModel = {
-      stations: [
-        {
-          name: '',
-          controller: null,
-          modules: [
-            {
-              designation: { functionCodes: ['A1'], locationCodes: [], productCode: '' },
-              rack: 0,
-              slot: 0,
-              channels: [],
-            },
-          ],
-        },
-      ],
-    };
-    expect(read(readPlcCsv(csv(model))).model).toEqual(model);
+  it('liest Kennzeichen auch in Punktschreibweise', () => {
     const dotted = decode(csv(foerderband)).replace(/=A1\+S1-A1/, '=A1.M2+S1-A1');
     const first = read(readPlcCsv(encodeUtf8(dotted))).model.stations[0]?.modules[0];
     expect(first?.designation.functionCodes).toEqual(['A1', 'M2']);
+  });
+
+  it('weist Werte jenseits der Modellgrenzen mit Feldangabe ab', () => {
+    const bad = decode(aml(foerderband)).replace('<Value>64</Value>', '<Value>70000</Value>');
+    expect(problems(readPlcAml(encodeUtf8(bad)))).toEqual([
+      expect.objectContaining({ code: 'invalidModel' }),
+    ]);
+    expect(problems(readPlcCsv(edit(3, Col.module, '=A1+S1-?')))).toContainEqual(
+      expect.objectContaining({ code: 'invalidDesignation', row: 3 }),
+    );
   });
 });
 

@@ -1,6 +1,13 @@
 /** AutomationML-Schreiber (CAEX 3.0, Contract `WritePlcAml`, ADR 0042). */
 import type { PlcExchangeDesignation, WritePlcAml } from '@ecad/core';
-import { PlcAmlNames, PlcExchangeLimits, ecadError, err, ok } from '@ecad/core';
+import {
+  PlcAmlNames,
+  PlcExchangeLimits,
+  ecadError,
+  err,
+  ok,
+  validatePlcExchange,
+} from '@ecad/core';
 import { encodeUtf8 } from '../bytes';
 import {
   BaseLibAlias,
@@ -10,7 +17,6 @@ import {
   SuperiorStandardVersion,
   rolePath,
 } from './amlNames';
-import { validatePlcExchange } from './coreDeps';
 import { formatExchangeDesignation } from './designation';
 import { uuidFromPath } from './uuid';
 
