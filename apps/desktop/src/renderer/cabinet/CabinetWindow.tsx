@@ -50,10 +50,10 @@ import { LayoutPageDialog } from './LayoutPageDialog';
 import { NewCabinetDialog } from './NewCabinetDialog';
 import './cabinet.css';
 
-/** Auswahl beim Öffnen (Sprung aus „Projekt prüfen“). */
+/** Fläche und Auswahl beim Öffnen (Sprung aus „Projekt prüfen“; ohne `part` nur die Fläche). */
 export interface CabinetWindowFocus {
   readonly surfaceId: EntityId;
-  readonly part: CabinetPartRef;
+  readonly part?: CabinetPartRef | undefined;
 }
 
 export interface CabinetWindowProps {
@@ -123,7 +123,7 @@ export function CabinetWindow(props: CabinetWindowProps) {
     props.initialFocus?.surfaceId ?? null,
   );
   const [selection, setSelection] = useState<readonly CabinetPartRef[]>(
-    props.initialFocus === undefined ? [] : [props.initialFocus.part],
+    props.initialFocus?.part === undefined ? [] : [props.initialFocus.part],
   );
   const [device, setDevice] = useState<EntityId | null>(null);
   const [tool, setTool] = useState<Tool>('select');
