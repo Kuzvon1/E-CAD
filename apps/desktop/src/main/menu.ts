@@ -415,6 +415,26 @@ export function buildMenuTemplate(input: MenuInput): MenuItemConstructorOptions[
         click: command('importPlc'),
       },
       { type: 'separator' },
+      // M8: Schaltschrankaufbau (PDF-Export liefert T9)
+      {
+        id: 'tools.manageCabinets',
+        label: t('menu.tools.manageCabinets'),
+        enabled: active,
+        click: command('manageCabinets'),
+      },
+      {
+        id: 'tools.createCabinetLayoutPage',
+        label: t('menu.tools.createCabinetLayoutPage'),
+        enabled: active,
+        click: command('createCabinetLayoutPage'),
+      },
+      {
+        id: 'tools.exportCabinetPlanPdf',
+        label: t('menu.tools.exportCabinetPlanPdf'),
+        enabled: active,
+        click: command('exportCabinetPlanPdf'),
+      },
+      { type: 'separator' },
       // M6: Artikel (Fenster liefert T10)
       {
         id: 'tools.manageArticleLibrary',

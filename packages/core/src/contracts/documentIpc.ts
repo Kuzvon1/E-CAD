@@ -5,6 +5,7 @@ import type { EcadApi, EmptyPayload, NewProjectRequest, ProjectState, Unsubscrib
 import type { TitleBlockTemplateFile } from './titleBlock';
 import { ArticleMenuCommands } from './articleModel';
 import { PlcMenuCommands } from './plcModel';
+import { CabinetMenuCommands } from './cabinetModel';
 import { TerminalCableMenuCommands } from './terminalCableModel';
 
 /**
@@ -104,6 +105,7 @@ export const EditorMenuCommands = [
   ...ArticleMenuCommands,
   // M7 (docs/plans/M7.md, T8; Integration nach plcModel.ts)
   ...PlcMenuCommands,
+  ...CabinetMenuCommands,
 ] as const;
 export type EditorMenuCommand = (typeof EditorMenuCommands)[number];
 
