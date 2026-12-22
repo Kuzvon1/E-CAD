@@ -1,4 +1,7 @@
 import type { SymbolInstanceObject } from '../contracts/device';
+import type { CabinetViewObject } from '../contracts/cabinet';
+import type { CabinetViewLayout } from '../contracts/cabinetLayout';
+import { cabinetTextInput } from '../cabinet/viewLayout';
 import type { PageObject } from '../contracts/document';
 import type { SymbolInstanceLayout } from '../contracts/editing';
 import type { Box, Vec2 } from '../contracts/geometry';
@@ -40,6 +43,9 @@ export interface GeometryContext {
   /** Aufgelöste Lage von Kabeldefinitionslinien; fehlt sie, zählt die Strecke. */
   readonly cableDefinitionLayout?:
     ((object: CableDefinitionObject) => CableDefinitionLayout | null) | undefined;
+  /** Aufgelöste Schaltschrankansicht; fehlt sie, zählt der Einfügepunkt. */
+  readonly cabinetViewLayout?:
+    ((object: CabinetViewObject) => CabinetViewLayout | null) | undefined;
 }
 
 export function strokeWidthOf(o: PageObject, ctx: GeometryContext): number {
@@ -361,6 +367,33 @@ function graphicsIntersectBox(
   );
 }
 
+/** Schrankansicht: die Fläche zählt als gefüllt (Auswahl als Ganzes), außerhalb Maßketten und Texte. */
+function cabinetViewDistance(layout: CabinetViewLayout, p: Vec2, ctx: GeometryContext): number {
+  if (boxContainsPoint(layout.surfaceBox, p)) return 0;
+  let best = distanceToPolygonBoundary(p, boxCorners(layout.surfaceBox));
+  for (const g of layout.graphics) {
+    if (g.kind === 'line') best = Math.min(best, distancePointToSegment(p, g.start, g.end));
+    else if (g.kind === 'text') {
+      const poly = textPolygon(cabinetTextInput(g), ctx.metrics);
+      best = Math.min(best, pointInPolygon(p, poly) ? 0 : distanceToPolygonBoundary(p, poly));
+    }
+  }
+  return best;
+}
+
+function cabinetViewIntersectsBox(
+  layout: CabinetViewLayout,
+  box: Box,
+  ctx: GeometryContext,
+): boolean {
+  if (polygonIntersectsBox(boxCorners(layout.surfaceBox), box)) return true;
+  return layout.graphics.some((g) => {
+    if (g.kind === 'line') return segmentIntersectsBox(g.start, g.end, box);
+    if (g.kind !== 'text') return false;
+    return polygonIntersectsBox(textPolygon(cabinetTextInput(g), ctx.metrics), box);
+  });
+}
+
 /** Abstand eines Punkts zur Geometrie (Kontur; gefüllte Flächen und Textrechtecke: 0 im Inneren), abzüglich halber Linienbreite. */
 export function objectDistance(o: PageObject, p: Vec2, ctx: GeometryContext): number {
   const half = strokeWidthOf(o, ctx) / 2;
@@ -423,8 +456,11 @@ export function objectDistance(o: PageObject, p: Vec2, ctx: GeometryContext): nu
       if (layout === null) return distancePointToSegment(p, o.start, o.end);
       return graphicsDistance(layout, p, ctx);
     }
-    case 'cabinetView':
-      return Math.hypot(p.x - o.position.x, p.y - o.position.y); // M8: T7
+    case 'cabinetView': {
+      const layout = ctx.cabinetViewLayout?.(o) ?? null;
+      if (layout === null) return Math.hypot(p.x - o.position.x, p.y - o.position.y);
+      return cabinetViewDistance(layout, p, ctx);
+    }
   }
 }
 
@@ -473,7 +509,10 @@ export function objectIntersectsBox(o: PageObject, box: Box, ctx: GeometryContex
       if (layout === null) return segmentIntersectsBox(o.start, o.end, box);
       return graphicsIntersectBox(layout, box, ctx);
     }
-    case 'cabinetView':
-      return boxContainsPoint(box, o.position); // M8: T7
+    case 'cabinetView': {
+      const layout = ctx.cabinetViewLayout?.(o) ?? null;
+      if (layout === null) return boxContainsPoint(box, o.position);
+      return cabinetViewIntersectsBox(layout, box, ctx);
+    }
   }
 }

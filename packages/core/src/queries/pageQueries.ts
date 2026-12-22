@@ -1,4 +1,7 @@
-import type { ChangeSet } from '../contracts/changes';
+import type { ChangeSet, EntityKind } from '../contracts/changes';
+import type { CabinetViewObject } from '../contracts/cabinet';
+import type { CabinetViewLayout } from '../contracts/cabinetLayout';
+import { layoutCabinetView } from '../cabinet/viewLayout';
 import type { DocumentEditor, DocumentState } from '../contracts/commands';
 import type { DeviceDesignationFormatter } from '../contracts/device';
 import type { EntityId, PageObject } from '../contracts/document';
@@ -49,6 +52,24 @@ function cableDevicesOf(prev: DocumentState, next: DocumentState, c: EntityChang
   return out;
 }
 
+/**
+ * Entitätsarten, die Inhalt und Hüllkörper einer Schrankansicht ändern können, ohne dass sich das
+ * Ansichtsobjekt ändert (Einstellungen und Strukturknoten verwerfen ohnehin alle Indizes).
+ */
+export const CabinetViewDependencies: ReadonlySet<EntityKind> = new Set<EntityKind>([
+  'cabinet',
+  'cabinetSurface',
+  'cabinetRail',
+  'cabinetDuct',
+  'cabinetPlacement',
+  'device',
+  'article',
+  'articleAssignment',
+  'terminalStrip',
+  'stripEntry',
+  'terminalType',
+]);
+
 interface PageIndex {
   readonly tree: SpatialIndex<EntityId>;
   readonly boxes: Map<EntityId, Box>;
@@ -87,6 +108,16 @@ export function createPageQueries(
   const connectorLayout = (c: ConnectorObject) => layoutConnector(state, c, metrics);
   const cableDefinitionLayout = (o: CableDefinitionObject) =>
     layoutCableDefinition(state, o, metrics);
+  // Je Ansichtsobjekt einmal je Zustand berechnet (Trefferprüfung läuft bei jeder Mausbewegung).
+  let cabinetViews = new WeakMap<CabinetViewObject, CabinetViewLayout>();
+  const cabinetViewLayout = (o: CabinetViewObject): CabinetViewLayout => {
+    let layout = cabinetViews.get(o);
+    if (layout === undefined) {
+      layout = layoutCabinetView(state, o, { metrics, language: 'de' });
+      cabinetViews.set(o, layout);
+    }
+    return layout;
+  };
   const geomCtx: GeometryContext = {
     metrics,
     layerLineWidth: layerWidth,
@@ -94,6 +125,7 @@ export function createPageQueries(
     wireLayout,
     connectorLayout,
     cableDefinitionLayout,
+    cabinetViewLayout,
   };
   const boundsOf = (o: PageObject): Box =>
     getObjectBounds(o, metrics, {
@@ -102,7 +134,7 @@ export function createPageQueries(
       resolveWireLayout: wireLayout,
       resolveConnectorLayout: connectorLayout,
       resolveCableDefinitionLayout: cableDefinitionLayout,
-      resolveCabinetSurface: (surfaceId) => state.cabinetSurfaces.get(surfaceId) ?? null,
+      resolveCabinetView: cabinetViewLayout,
     });
 
   function pageIndex(pageId: EntityId): PageIndex {
@@ -312,6 +344,7 @@ export function createPageQueries(
       const prev = state;
       state = next;
       if (next === prev) return;
+      cabinetViews = new WeakMap();
       if (delta === null || (delta.changes.length === 0 && next.pageObjects !== prev.pageObjects)) {
         pages.clear();
         return;
@@ -395,6 +428,14 @@ export function createPageQueries(
         }
       }
       for (const c of delta.changes) if (c.kind === 'pageObject') dependents.delete(c.id);
+      // Schrankansichten hängen am Modell, nicht an ihrem Seitenobjekt
+      if (delta.changes.some((c) => CabinetViewDependencies.has(c.kind))) {
+        for (const pageId of pages.keys()) {
+          for (const oid of next.getPageObjectIds(pageId)) {
+            if (next.pageObjects.get(oid)?.kind === 'cabinetView') dependents.add(oid);
+          }
+        }
+      }
       for (const oid of dependents) {
         const o = next.pageObjects.get(oid);
         if (o === undefined) continue;
