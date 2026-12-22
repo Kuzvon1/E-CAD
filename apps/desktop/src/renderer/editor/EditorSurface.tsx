@@ -157,10 +157,9 @@ export function EditorSurface(props: EditorSurfaceProps) {
       const source = getDraggedSymbol();
       if (source === null) return;
       event.preventDefault();
-      if (!controller.startPlacement({ source, device: 'auto' })) return;
-      controller.pointerMove(local(event));
-      controller.pointerDown({ ...local(event), button: 0, shift: false });
-      controller.cancel();
+      // M7: SPS-Symbole brauchen erst Baugruppe und Kanal
+      if (propsRef.current.callbacks.onSymbolDropped?.(source, local(event)) === true) return;
+      controller.placeOnce({ source, device: 'auto' }, local(event));
     });
     on('auxclick', (event) => {
       event.preventDefault();

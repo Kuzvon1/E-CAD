@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import {
   addTitleBlockTemplate,
   assignCores,
+  assignPlcSymbol,
   assignedWireIds,
   buildNetlist,
   createDeviceDesignationFormatter,
@@ -43,6 +44,7 @@ import {
   type EcadError,
   type EcadRendererApiM3,
   type EcadRendererApiM6,
+  type EcadRendererApiM7,
   type EcadReportTemplateApi,
   type ProjectSearchHit,
   type ReportTemplateBody,
@@ -53,6 +55,7 @@ import {
   type SymbolSource,
   SymbolLibraryFormat,
   type EditorMenuCommand,
+  type Vec2,
   type CrossReferenceTarget,
   type EditorMenuState,
   type DocumentState,
@@ -80,7 +83,11 @@ import { SymbolEditorDialog } from './symbolEditor/SymbolEditorDialog';
 import { TemplatesDialog } from './dialogs/TemplatesDialog';
 import { ClipboardStore } from './clipboard/ClipboardStore';
 import { DocumentAdapter } from './document/DocumentAdapter';
-import type { EditorCallbacks, EditorController } from './editor/EditorController';
+import type {
+  EditorCallbacks,
+  EditorController,
+  PlacementRequest,
+} from './editor/EditorController';
 import { EditorSurface } from './editor/EditorSurface';
 import { describeError } from './errors';
 import { applyPropertyEdit, type DesignationFlowUi } from './flows/designationFlows';
@@ -115,6 +122,14 @@ import {
 } from './reports/reportPipeline';
 import { SearchPanel } from './search/SearchPanel';
 import { CableWindow } from './terminals/CableWindow';
+import type { PlcPlacement } from './editor/plcPlacement';
+import { runSteps as runTransaction } from './editor/stripPlacement';
+import type { PlcTransaction } from './plc/NewModuleDialog';
+import { PlcExchangeDialog, type PlcExchangeKind } from './plc/exchange/PlcExchangeDialog';
+import { PlcNavigator } from './plc/PlcNavigator';
+import { PlcSymbolDialog } from './plc/PlcSymbolDialog';
+import { PlcWindow, type PlcWindowFocus } from './plc/PlcWindow';
+import { assignableObject, placementQuestion, symbolDefinitionOf } from './plc/plcWindowLogic';
 import { TerminalCableNavigator } from './terminals/TerminalCableNavigator';
 import { TerminalStripWindow } from './terminals/TerminalStripWindow';
 import {
@@ -171,13 +186,23 @@ type Dialog =
       readonly yesLabel: string;
       readonly resolve: (yes: boolean) => void;
     }
+  // M7 T8: SPS und Bus
+  | { readonly type: 'plc'; readonly focus?: PlcWindowFocus | undefined }
+  | {
+      readonly type: 'plcPlace';
+      readonly source: SymbolSource;
+      readonly moduleId: EntityId | null;
+      /** Ablagepunkt beim Ziehen aus der Bibliothek: nach der Rückfrage dort absetzen. */
+      readonly at?: Vec2 | undefined;
+    }
+  | { readonly type: 'plcAssign'; readonly objectId: EntityId }
   | {
       readonly type: 'paste';
       readonly defaultMode: PasteDesignationMode;
       readonly resolve: (mode: PasteDesignationMode | null) => void;
     };
 
-type LeftTab = 'pages' | 'devices' | 'library' | 'terminals';
+type LeftTab = 'pages' | 'devices' | 'library' | 'terminals' | 'plc';
 
 const noopSubscribe = () => () => undefined;
 const editorKeys = new WeakMap<object, number>();
@@ -214,6 +239,8 @@ export function App({ api }: AppProps) {
   const project = useProjectState(api);
   const [controller, setController] = useState<EditorController | null>(null);
   const [dialog, setDialog] = useState<Dialog | null>(null);
+  /** M7: SPS-Austausch; liegt über dem Fenster „SPS und Bus“ und lässt es offen. */
+  const [plcExchange, setPlcExchange] = useState<PlcExchangeKind | null>(null);
   const [message, setMessage] = useState<Message | null>(null);
   const [leftTab, setLeftTab] = useState<LeftTab>('pages');
   const [libraryFocus, setLibraryFocus] = useState(0);
@@ -442,6 +469,13 @@ export function App({ api }: AppProps) {
       onContextMenu: (position) => {
         setContextMenu(position);
       },
+      onSymbolDropped: (source, at) => {
+        const docState = adapter.state;
+        const question = docState === null ? null : placementQuestion(docState, source, null);
+        if (question === null) return false;
+        setDialog({ type: 'plcPlace', source, at, ...question });
+        return true;
+      },
       onShowLibrary: showLibrary,
       onPasted: (before, payload) => {
         const text = articleConflictNotice(before, payload, (key, params) =>
@@ -459,15 +493,29 @@ export function App({ api }: AppProps) {
         });
       },
     }),
-    [showError, applyEdit, showLibrary, tRef],
+    [adapter, showError, applyEdit, showLibrary, tRef],
   );
 
   const startPlacement = useCallback(
     (source: SymbolSource, device: DeviceAssignment | 'auto' = 'auto') => {
       if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+      // M7: SPS-Symbole erst einer Baugruppe und einem Kanal zuordnen
+      const question =
+        adapter.state === null || (controller?.pageId ?? null) === null
+          ? null
+          : placementQuestion(
+              adapter.state,
+              source,
+              device !== 'auto' && device.type === 'existing' ? device.deviceId : null,
+            );
+      if (question !== null) {
+        controller?.cancel();
+        setDialog({ type: 'plcPlace', source, ...question });
+        return;
+      }
       controller?.startPlacement({ source, device });
     },
-    [controller],
+    [adapter, controller],
   );
 
   const importLibrary = useCallback(async () => {
@@ -869,6 +917,24 @@ export function App({ api }: AppProps) {
           case 'manageCableTypes':
             if (adapter.state !== null) setDialog({ type: 'cableTypes' });
             break;
+          // M7 T8: SPS und Bus
+          case 'managePlc':
+            if (adapter.state !== null) setDialog({ type: 'plc' });
+            break;
+          case 'assignPlcChannel': {
+            if (adapter.state === null) break;
+            const objectId = assignableObject(adapter.state, controller?.getSelectionIds() ?? []);
+            if (objectId === null) {
+              setMessage({ text: tRef.current('plc.assign.selectOne'), kind: 'info' });
+            } else setDialog({ type: 'plcAssign', objectId });
+            break;
+          }
+          case 'exportPlc':
+          case 'importPlc':
+            if (adapter.state !== null) {
+              setPlcExchange(command === 'exportPlc' ? 'export' : 'import');
+            }
+            break;
           case 'placeTerminal':
             if (adapter.state !== null && (controller?.pageId ?? null) !== null) {
               setDialog({ type: 'placeTerminal' });
@@ -927,6 +993,7 @@ export function App({ api }: AppProps) {
       adapter,
       controller,
       exportReportPagesPdfRef,
+      tRef,
       showLibrary,
       showError,
       importLibrary,
@@ -1025,6 +1092,10 @@ export function App({ api }: AppProps) {
       const committed = tx.value.commit();
       return committed.ok ? null : committed.error;
     },
+    [adapter],
+  );
+  const plcTransaction = useCallback<PlcTransaction>(
+    (labelKey, steps) => runTransaction(adapter, labelKey, steps),
     [adapter],
   );
   const executeAll = useCallback(
@@ -1242,6 +1313,18 @@ export function App({ api }: AppProps) {
         label: t('menu.edit.assignCableCores'),
         onSelect: () => {
           setDialog({ type: 'assignCores', wireIds });
+        },
+      });
+    }
+    const plcObject =
+      state === null ? null : assignableObject(state, controller?.getSelectionIds() ?? []);
+    if (plcObject !== null) {
+      items.push({
+        id: 'assignPlcChannel',
+        label: t('menu.edit.assignPlcChannel'),
+        separator: true,
+        onSelect: () => {
+          setDialog({ type: 'plcAssign', objectId: plcObject });
         },
       });
     }
@@ -1741,6 +1824,94 @@ export function App({ api }: AppProps) {
             onClose={closeDialog}
           />
         );
+      case 'plc':
+        if (state === null) return null;
+        return (
+          <PlcWindow
+            state={state}
+            connectivity={adapter.connectivity}
+            newDevice={newDevice}
+            initialFocus={dialog.focus}
+            execute={executeResult}
+            transaction={plcTransaction}
+            describe={describe}
+            onReveal={reveal}
+            onExchange={setPlcExchange}
+            onClose={closeDialog}
+          />
+        );
+      case 'plcPlace': {
+        if (state === null) return null;
+        const definition = symbolDefinitionOf(state, dialog.source);
+        if (definition === undefined) return null;
+        const { source, at } = dialog;
+        const place = (plc?: PlcPlacement): void => {
+          setDialog(null);
+          const request: PlacementRequest = { source, device: 'auto', plc };
+          if (at === undefined) controller?.startPlacement(request);
+          else controller?.placeOnce(request, at);
+        };
+        return (
+          <PlcSymbolDialog
+            state={state}
+            definition={definition}
+            language={language}
+            mode="place"
+            initialModuleId={dialog.moduleId}
+            newDevice={newDevice}
+            transaction={plcTransaction}
+            describe={describe}
+            onConfirm={(plc) => {
+              place(plc);
+              return null;
+            }}
+            onWithout={() => {
+              place();
+            }}
+            onClose={closeDialog}
+          />
+        );
+      }
+      case 'plcAssign': {
+        const object = state?.pageObjects.get(dialog.objectId);
+        if (state === null || object?.kind !== 'symbol') return null;
+        const definition = state.projectSymbols.get(object.symbolId)?.definition;
+        if (definition === undefined) return null;
+        const current = Object.values(object.channelAssignments ?? {})[0]?.channelId ?? null;
+        const moduleId =
+          (object.deviceId === null
+            ? undefined
+            : state.getPlcModuleByDevice(object.deviceId)?.id) ?? null;
+        const apply = (command: Command): EcadError | null => {
+          const failure = execute(command);
+          if (failure === null) setDialog(null);
+          return failure;
+        };
+        return (
+          <PlcSymbolDialog
+            state={state}
+            definition={definition}
+            language={language}
+            mode="assign"
+            objectId={object.id}
+            initialModuleId={moduleId}
+            initialChannelId={current}
+            newDevice={newDevice}
+            transaction={plcTransaction}
+            describe={describe}
+            onConfirm={(plc) => apply(assignPlcSymbol(object.id, plc))}
+            onWithout={
+              moduleId === null
+                ? undefined
+                : () => {
+                    const failure = apply(assignPlcSymbol(object.id, null));
+                    if (failure !== null) showError(failure);
+                  }
+            }
+            onClose={closeDialog}
+          />
+        );
+      }
       case 'reportDefinitions':
         if (state === null) return null;
         return (
@@ -1835,6 +2006,7 @@ export function App({ api }: AppProps) {
               { id: 'devices', label: t('leftTabs.devices') },
               { id: 'library', label: t('leftTabs.library') },
               { id: 'terminals', label: t('leftTabs.terminals') },
+              { id: 'plc', label: t('leftTabs.plc') },
             ]}
             panes={{
               pages: (
@@ -1894,6 +2066,15 @@ export function App({ api }: AppProps) {
                   }}
                   onOpenCable={(cableId) => {
                     setDialog({ type: 'cables', cableId });
+                  }}
+                />
+              ),
+              plc: (
+                <PlcNavigator
+                  state={state}
+                  onReveal={(pageId, objectId) => controller?.revealObject(pageId, objectId)}
+                  onOpen={(focus) => {
+                    setDialog({ type: 'plc', focus });
                   }}
                 />
               ),
@@ -1995,6 +2176,21 @@ export function App({ api }: AppProps) {
         }}
       />
       {renderDialog()}
+      {/* M7: SPS-Belegung exportieren/importieren (Menü und Fenster „SPS und Bus“) */}
+      {'plc' in api && state !== null && adapter.connectivity !== null ? (
+        <PlcExchangeDialog
+          kind={plcExchange}
+          api={api as EcadRendererApiM7}
+          state={state}
+          connectivity={adapter.connectivity}
+          projectName={projectName ?? ''}
+          execute={execute}
+          describe={describe}
+          onClose={() => {
+            setPlcExchange(null);
+          }}
+        />
+      ) : null}
       {/* M6 T10: Artikelfenster (abonnieren die Artikel-Menübefehle selbst) */}
       {'articles' in api ? (
         <ArticleHost

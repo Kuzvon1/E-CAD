@@ -52,7 +52,8 @@
       "followCrossReference": "Querverweis folgen",
       "navigateBack": "Zurück",
       "navigateForward": "Vor",
-      "assignCableCores": "Adern zuordnen …"
+      "assignCableCores": "Adern zuordnen …",
+      "assignPlcChannel": "SPS-Kanal zuordnen …"
     },
     "insert": {
       "label": "Einfügen",
@@ -82,7 +83,10 @@
       "manageProjectArticles": "Projektartikel …",
       "assignArticles": "Artikel zuordnen …",
       "updateArticlesFromLibrary": "Projektartikel aus Stamm aktualisieren …",
-      "findReplace": "Suchen und Ersetzen …"
+      "findReplace": "Suchen und Ersetzen …",
+      "managePlc": "SPS und Bus …",
+      "exportPlc": "SPS-Belegung exportieren …",
+      "importPlc": "SPS-Belegung importieren …"
     },
     "reports": {
       "label": "Berichte",
@@ -819,6 +823,15 @@
         "title": "Artikel",
         "variant": "Aktive Variante (leer = Grundausführung)",
         "warnWithout": "Betriebsmittel ohne Artikel melden"
+      },
+      "plc": {
+        "title": "SPS",
+        "addressStyle": "Schreibweise der E/A-Adressen",
+        "style": {
+          "german": "E0.0 / A0.0 / EW64",
+          "international": "I0.0 / Q0.0 / IW64",
+          "iec": "%IX0.0 / %QX0.0 / %IW64 (IEC 61131-3)"
+        }
       }
     },
     "templates": {
@@ -1544,7 +1557,8 @@
     "pages": "Seiten",
     "devices": "Betriebsmittel",
     "library": "Symbole",
-    "terminals": "Klemmen/Kabel"
+    "terminals": "Klemmen/Kabel",
+    "plc": "SPS"
   },
   "symbolLibrary": {
     "search": "Symbole suchen",
@@ -2364,6 +2378,119 @@
       "ai4Voltage": "Analogeingabe 4 × 0–10 V",
       "ao2Current": "Analogausgabe 2 × 4–20 mA",
       "ao2Voltage": "Analogausgabe 2 × 0–10 V"
+    },
+    "noStation": "Ohne Station",
+    "field": {
+      "station": "Station",
+      "rack": "Rack",
+      "slot": "Steckplatz",
+      "designation": "Kennzeichen",
+      "functionText": "Funktionstext",
+      "typeLabel": "Bauart",
+      "module": "Baugruppe",
+      "channel": "Kanal",
+      "firstChannel": "Erster Kanal",
+      "startInput": "Startbyte Eingänge",
+      "startOutput": "Startbyte Ausgänge"
+    },
+    "newModule": {
+      "open": "Neue Baugruppe …",
+      "title": "Neue SPS-Baugruppe",
+      "create": "Anlegen",
+      "preset": "Vorlage",
+      "newStation": "Neue Station …",
+      "stationName": "Name der neuen Station",
+      "automatic": "automatisch",
+      "startHint": "Die Kanäle bekommen ab diesem Byte fortlaufende Adressen. Leer lassen: ohne Adressen anlegen.",
+      "invalidByte": "Das Startbyte muss eine ganze Zahl von 0 bis 65535 sein.",
+      "invalidSlot": "Rack und Steckplatz müssen ganze Zahlen von 0 bis 255 sein.",
+      "noPreset": "Zu diesem Symbol passt keine Vorlage. Legen Sie die Baugruppe an und ändern Sie danach im Fenster „SPS und Bus“ die Anschlüsse ihrer Kanäle."
+    },
+    "place": {
+      "title": "SPS-Symbol platzieren",
+      "ok": "Platzieren",
+      "noModule": "Im Projekt gibt es noch keine SPS-Baugruppe. Legen Sie eine an oder platzieren Sie das Symbol vorerst ohne Zuordnung.",
+      "chooseChannel": "Bitte wählen",
+      "occupiedOption": "{{channel}} (belegt)",
+      "channels": "Kanäle: {{names}}",
+      "confirmOccupied": "Trotzdem ein weiteres Mal darstellen (z. B. Übersicht und Stromlaufplan)",
+      "repeatHint": "Danach auf die Zeichenfläche klicken. Jeder weitere Klick belegt den nächsten freien Kanal, Esc beendet.",
+      "loose": "Ohne Zuordnung platzieren"
+    },
+    "assign": {
+      "title": "SPS-Kanal zuordnen",
+      "ok": "Zuordnen",
+      "release": "Zuordnung lösen",
+      "selectOne": "Bitte genau ein SPS-Symbol auswählen."
+    },
+    "window": {
+      "title": "SPS und Bus",
+      "tab": {
+        "hardware": "Hardware",
+        "networks": "Netzwerke"
+      },
+      "newStation": "Neue Station",
+      "deleteStation": "Station löschen",
+      "deleteStationMessage": "Station „{{name}}“ löschen? Ihre Baugruppen bleiben erhalten und stehen dann unter „Ohne Station“.",
+      "empty": "Noch keine SPS angelegt. Beginnen Sie mit „Neue Baugruppe …“; die Station kann dabei gleich mit angelegt werden.",
+      "noChannels": "Diese Baugruppe hat keine Kanäle (z. B. Zentralbaugruppe oder Kopfstation).",
+      "assignAddresses": "Adressen neu vergeben",
+      "keyboardHint": "Eingabe übernimmt und springt in die nächste Zeile, Pfeiltasten wechseln die Zeile, Esc verwirft. Grauer Text unter dem Kommentar kommt vom angeschlossenen Betriebsmittel.",
+      "reserve": "Reserve",
+      "noWire": "nicht verdrahtet",
+      "noDevice": "kein Gerät gefunden",
+      "mismatch": "passt nicht: {{devices}}",
+      "addChannel": "Kanal hinzufügen",
+      "delete": "Löschen",
+      "deleteChannel": "Kanal {{name}} löschen",
+      "deleteChannelMessage": "Der Kanal ist dargestellt. Seine Symbole bleiben in der Zeichnung, verlieren aber die Zuordnung.",
+      "deleteModule": "Baugruppe löschen",
+      "deleteModuleMessage": "Baugruppe „{{name}}“ löschen? Sie hat {{count}} Darstellung(en) in der Zeichnung.",
+      "deleteKeep": "Nur Kanäle entfernen, Symbole bleiben",
+      "deleteAll": "Betriebsmittel samt Symbolen löschen",
+      "newNetwork": "Neues Netzwerk",
+      "networkPrefix": "Netz",
+      "noNetwork": "Noch kein Netzwerk. „Neues Netzwerk“ legt eines an; danach fügen Sie die Betriebsmittel als Teilnehmer hinzu.",
+      "noNodes": "Noch keine Teilnehmer. Betriebsmittel unten auswählen und hinzufügen.",
+      "deleteNetwork": "Netzwerk löschen",
+      "deleteNetworkMessage": "Netzwerk „{{name}}“ mit allen Teilnehmern löschen? Die Betriebsmittel bleiben erhalten.",
+      "export": "Exportieren …",
+      "import": "Importieren …"
+    },
+    "column": {
+      "channel": "Kanal",
+      "type": "Art",
+      "terminals": "Anschl.",
+      "address": "Adresse",
+      "tagName": "Symbolname",
+      "comment": "Kommentar",
+      "signal": "Nennsignal",
+      "device": "Betriebsmittel",
+      "page": "Seite",
+      "actions": "Aktionen"
+    },
+    "station": {
+      "name": "Name",
+      "description": "Beschreibung",
+      "controller": "Adressraum",
+      "ownController": "Eigene Steuerung",
+      "remoteOf": "Dezentrale Station von {{name}}",
+      "hint": "Eine dezentrale Station teilt sich den Adressraum mit ihrer Steuerung; doppelte Adressen werden gemeldet."
+    },
+    "network": {
+      "name": "Name",
+      "protocol": "Protokoll",
+      "description": "Beschreibung",
+      "address": "Adresse",
+      "nodeName": "Stationsname",
+      "device": "Betriebsmittel",
+      "chooseDevice": "Betriebsmittel wählen …",
+      "add": "Teilnehmer hinzufügen",
+      "remove": "Teilnehmer entfernen"
+    },
+    "navigator": {
+      "manage": "SPS und Bus …",
+      "empty": "Noch keine SPS-Baugruppe."
     },
     "exchange": {
       "dialog": {

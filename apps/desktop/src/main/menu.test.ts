@@ -2,6 +2,7 @@
 import {
   ArticleMenuCommands,
   SupportedLanguages,
+  PlcMenuCommands,
   TerminalCableMenuCommands,
 } from '@ecad/core/contracts';
 import { describe, expect, it, vi } from 'vitest';
@@ -411,5 +412,45 @@ describe('buildMenuTemplate', () => {
       expect(act.editorCommand).toHaveBeenLastCalledWith(command);
     }
     expect(find(tpl, 'tools.findReplace')?.accelerator).toBe('CmdOrCtrl+Shift+F');
+  });
+
+  it('M7: SPS-Befehle lösen alle PlcMenuCommands aus', () => {
+    const i18n = createMainI18n('de');
+    const act = actions();
+    const base = {
+      t: i18n.t,
+      language: 'de' as const,
+      hasProject: true,
+      actions: act,
+      isDev: false,
+      platform: 'win32' as const,
+    };
+    const tpl = buildMenuTemplate({
+      ...base,
+      editorState: {
+        canUndo: false,
+        canRedo: false,
+        undoLabelKey: null,
+        redoLabelKey: null,
+        hasSelection: true,
+        gridVisible: true,
+        snapEnabled: true,
+      },
+    });
+    const ids = [
+      ['tools.managePlc', 'managePlc'],
+      ['edit.assignPlcChannel', 'assignPlcChannel'],
+      ['tools.exportPlc', 'exportPlc'],
+      ['tools.importPlc', 'importPlc'],
+    ] as const;
+    expect(ids.map(([, c]) => c).sort()).toEqual([...PlcMenuCommands].sort());
+    for (const [id, command] of ids) {
+      expect(find(tpl, id)?.enabled, id).toBe(true);
+      find(tpl, id)?.click?.();
+      expect(act.editorCommand).toHaveBeenLastCalledWith(command);
+    }
+    expect(find(tpl, 'tools.managePlc')?.label).toBe('SPS und Bus …');
+    const noProject = buildMenuTemplate({ ...base, hasProject: false });
+    for (const [id] of ids) expect(find(noProject, id)?.enabled, id).toBe(false);
   });
 });
