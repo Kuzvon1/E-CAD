@@ -100,11 +100,12 @@ Regel: Abhängigkeiten zeigen nur nach unten/zum Kern. `core` kennt weder UI noc
 - Berichte `cabinetWiringList`, `cabinetLabelList`, `cabinetDuctList` auf der Pipeline aus ADR 0032/0036. PDF und CSV über die vorhandenen Kanäle `report:*`.
 - Regeln `cabinet.*` übernehmen die Befunde aus `computeCabinetLayout`; Kollisionen sperren keinen Befehl.
 
-## Import/Export und Austausch (ab M9, geplant, ADR 0051–0056)
+## Import/Export und Austausch (ab M9, geplant, ADR 0051–0057)
 - Projekt-PDF: Seiten in `ProjectPageOrder`, Lesezeichenbaum aus reports `buildProjectBookmarks`, io `createPdfWriter` schreibt seitenweise.
 - DXF: io `writeDxf` aus der Display-Liste (jede Seitenart, Montagefläche 1:1); io `readDxf` → `DxfDrawing` → core `planDxfImport`/`createDxfImportCommand`. Import liefert nur Grafik, nie Leitungen.
 - Bilder: SVG aus render im Worker, PNG vom Canvas-Backend im Renderer.
 - Excel: io `writeXlsx` für Berichte (reports `reportTableToXlsx`) und die Beschriftungsmappe (core `buildLabelExchange`, `planLabelImport`, Schlüssel = ID).
+- AutomationML für SPS-Programme (ADR 0057): core `buildPlcApc` → `PlcApcModel` → io `writePlcApc`; zurück io `readPlcAmlAny` (Profil am Inhalt erkannt) → core `resolvePlcApc` → `PlcExchangeModel` → Vorschau und Befehl aus M7. Das eigene Profil (ADR 0042) bleibt Vorgabe.
 - Fachlogik ohne Formatwissen in `packages/core/src/exchange`, Bytes nur in io.
 
 ```
@@ -205,6 +206,7 @@ Interne Pakete werden als TypeScript-Quelltext konsumiert (`exports` → `src/in
 | `labelExchange.ts` (M9) | `WriteXlsx`, `XlsxSheet`, `ReportTableToXlsx`; Beschriftungsmodell, Importplan/-befehl, Mappe lesen/schreiben |
 | `projectJson.ts` (M9) | Ordnerformat `ecad-studio.project-json` v1, `ProjectJsonDataKeys`, Schreiben/Lesen, `DiffSnapshots` |
 | `exchangeIpc.ts` (M9) | Kanäle `export:*`, `report:export-xlsx`, `dxf:import`, `labels:*`, `project-json:*`, `EcadRendererApiM9`, Menübefehle |
+| `plcApc.ts` (M9) | AutomationML nach AR APC 1.4.0: Dateimodell `PlcApcModel`, Hinweise auf Verluste, `BuildPlcApc`/`ResolvePlcApc` (core), `WritePlcApc`/`ReadPlcAmlAny` (io), Integrationsliste |
 | `ioWorker.ts` (M9) | Aufgaben, Nachrichten und Client des Main-Workers, Grenzen |
 | `circuitFixture.ts` (M3) | Format der Testschaltungen (`*.schematic.json`), `BuildCircuitDocument` (nur Tests/E2E) |
 | `documentIpc.ts` (M1) | Kanalgruppe `document:*`, `project:new-from-template`, `title-block:import/export`, Events `document:reset`/`document:flush-requested`/`editor:menu-command`, Send `editor:menu-state`, `DocumentIpcRequestValidators`/`DocumentIpcSendValidators`, `EcadRendererApi` |

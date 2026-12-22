@@ -65,3 +65,4 @@ export * from './labelExchange';
 export * from './projectJson';
 export * from './exchangeIpc';
 export * from './ioWorker';
+export * from './plcApc';

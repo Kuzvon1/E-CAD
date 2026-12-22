@@ -23,7 +23,7 @@ Abnahme M7: Der Export lässt sich wieder importieren. AutomationML (IEC 62714) 
 | Rolle `Network`, darin `NetworkNode` | Netzwerk, Teilnehmer |
 
   Codelisten und Anschlüsse werden als nummerierte Unterattribute geschrieben, nicht als getrennter Text. Reihenfolge der Kanäle = Reihenfolge der Elemente. `ID` ist eine aus dem Namenspfad gebildete UUID; der Schreibzeitpunkt kommt vom Aufrufer.
-- **Nicht in M7:** Einlesen fremder AML-Dateien und die Abbildung auf eine Austauschempfehlung des AutomationML e. V. für die Projektkonfiguration von Steuerungen. Der Leser lehnt fremde Dateien verständlich ab. *(Ergebnis der Prüfung in M9: ADR 0056.)* M9 prüft die Spezifikation und ergänzt ein zweites Profil auf demselben `PlcExchangeModel`.
+- **Nicht in M7:** Einlesen fremder AML-Dateien und die Abbildung auf eine Austauschempfehlung des AutomationML e. V. für die Projektkonfiguration von Steuerungen. Der Leser lehnt fremde Dateien verständlich ab. *(Ergebnis der Prüfung in M9: ADR 0056, zweites Profil: ADR 0057.)* M9 prüft die Spezifikation und ergänzt ein zweites Profil auf demselben `PlcExchangeModel`.
 
 ## Nachtrag M7 T3: CAEX-3.0-Kopf und Basisbibliothek
 Geprüft am 2026-12-22 an öffentlichen Quellen. Nichts davon wurde ins Repo kopiert.
