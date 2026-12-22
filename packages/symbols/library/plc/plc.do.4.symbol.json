@@ -143,7 +143,7 @@
     "en": "Digital output, 4 channels"
   },
   "representation": "multiLine",
-  "revision": 2,
+  "revision": 3,
   "textSlots": [
     {
       "hAlign": "right",
@@ -169,6 +169,58 @@
       },
       "rotation": 0,
       "source": "device.description",
+      "vAlign": "middle"
+    },
+    {
+      "hAlign": "left",
+      "height": 180,
+      "keepUpright": true,
+      "key": "address1",
+      "position": {
+        "x": 0,
+        "y": 300
+      },
+      "rotation": 270000,
+      "source": "plc.address.1",
+      "vAlign": "middle"
+    },
+    {
+      "hAlign": "left",
+      "height": 180,
+      "keepUpright": true,
+      "key": "address2",
+      "position": {
+        "x": 400,
+        "y": 300
+      },
+      "rotation": 270000,
+      "source": "plc.address.2",
+      "vAlign": "middle"
+    },
+    {
+      "hAlign": "left",
+      "height": 180,
+      "keepUpright": true,
+      "key": "address3",
+      "position": {
+        "x": 800,
+        "y": 300
+      },
+      "rotation": 270000,
+      "source": "plc.address.3",
+      "vAlign": "middle"
+    },
+    {
+      "hAlign": "left",
+      "height": 180,
+      "keepUpright": true,
+      "key": "address4",
+      "position": {
+        "x": 1200,
+        "y": 300
+      },
+      "rotation": 270000,
+      "source": "plc.address.4",
       "vAlign": "middle"
     }
   ]

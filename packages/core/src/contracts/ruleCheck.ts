@@ -6,6 +6,7 @@ import type { DeviceDesignationFormatter } from './device';
 import type { EntityId } from './document';
 import type { ErrorParams } from './errors';
 import type { Point } from './geometry';
+import { PlcRuleCategories, PlcRuleCodes } from './plcModel';
 import { TerminalCableRuleCategories, TerminalCableRuleCodes } from './terminalCableModel';
 
 /**
@@ -23,7 +24,8 @@ import { TerminalCableRuleCategories, TerminalCableRuleCodes } from './terminalC
 export const RuleSeverities = ['error', 'warning', 'info'] as const;
 export type RuleSeverity = (typeof RuleSeverities)[number];
 
-/** M5 (`terminalCableModel.ts`): `terminal`, `cable`; M6 (`articleModel.ts`): `article` am Ende angehängt. */
+/** M5 (`terminalCableModel.ts`): `terminal`, `cable`; M6 (`articleModel.ts`): `article`, M7 (`plcModel.ts`):
+ * `plc` am Ende angehängt. */
 export const RuleCategories = [
   'connection',
   'wire',
@@ -31,6 +33,7 @@ export const RuleCategories = [
   'device',
   ...TerminalCableRuleCategories,
   ...ArticleRuleCategories,
+  ...PlcRuleCategories,
 ] as const;
 export type RuleCategory = (typeof RuleCategories)[number];
 
@@ -98,6 +101,8 @@ export const RuleCodes = [
    * `article.unusedProjectArticle` (info).
    */
   ...ArticleRuleCodes,
+  /** M7 (ADR 0041, `plcModel.ts`): `plc.*`, Schwere je Code dort beschrieben. */
+  ...PlcRuleCodes,
 ] as const;
 export type RuleCode = (typeof RuleCodes)[number];
 

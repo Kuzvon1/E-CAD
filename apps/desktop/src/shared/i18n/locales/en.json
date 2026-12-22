@@ -336,6 +336,7 @@
     "createReportTemplate": "Create report template",
     "updateReportTemplate": "Change report template",
     "deleteReportTemplate": "Delete report template",
+    "importPlc": "Import PLC assignment",
     "createPlcStation": "Create PLC station",
     "updatePlcStation": "Edit PLC station",
     "deletePlcStation": "Delete PLC station",
@@ -513,6 +514,17 @@
         "cableLengthMissing": "Cable with a length-based article but without a length.",
         "endPlateWithoutArticle": "End plate without its own article and without one inherited from the terminal type.",
         "unusedProjectArticle": "Project article without any assignment."
+      },
+      "plc": {
+        "duplicateAddress": "Duplicate I/O address",
+        "channelUsedTwice": "Channel wired twice",
+        "typeMismatch": "Device does not match signal type",
+        "voltageMismatch": "Voltage does not match rated signal",
+        "channelWithoutAddress": "Wired channel without address",
+        "channelWithoutDevice": "Wired channel without sensor/actuator",
+        "symbolNotAssigned": "PLC symbol without channel",
+        "duplicateSlot": "Slot occupied twice",
+        "duplicateNodeAddress": "Duplicate node address"
       }
     },
     "anchorKind": {
@@ -543,6 +555,17 @@
       "none": "No messages. The project has no findings.",
       "filteredNone": "No message matches the filter.",
       "targetGone": "The target of the message no longer exists. Please check again."
+    },
+    "plc": {
+      "duplicateAddress": "Address {{number}} is used more than once: {{devices}}.",
+      "channelUsedTwice": "Channel {{name}} is wired at {{count}} representations.",
+      "typeMismatch": "Channel {{name}}: {{devices}} does not match the signal type.",
+      "voltageMismatch": "Channel {{name}}: potential {{potentials}} does not match the rated signal {{description}}.",
+      "channelWithoutAddress": "Channel {{name}} is wired but has no address.",
+      "channelWithoutDevice": "Channel {{name}} is wired, but no sensor or actuator was found.",
+      "symbolNotAssigned": "PLC symbol of {{device}} is not assigned to a channel.",
+      "duplicateSlot": "Rack/slot {{number}} is occupied more than once: {{devices}}.",
+      "duplicateNodeAddress": "Network {{net}}: node address {{number}} is assigned more than once: {{devices}}."
     }
   },
   "layers": {

@@ -19,6 +19,7 @@ import {
 import { createNaturalCompare, type NaturalCompare } from '../connectivity/natural';
 import { resolvePotentialPaths } from '../rules/connectivityRules';
 import { createDeviceDesignationFormatter } from '../rules/deviceDesignation';
+import { plcAddressBits, plcAddressSpace } from './addressSpace';
 import { PlcFieldRoles } from './fieldRoles';
 
 /** Kanalbelegung aus den Netzen (ADR 0041). Rein, nichts davon wird gespeichert. */
@@ -75,12 +76,6 @@ export function orderPlcModules(
   return out;
 }
 
-/** Adressraum einer Baugruppe: ihre Steuerung, ohne Station die Baugruppe selbst. */
-export function plcAddressSpace(state: DocumentState, module: PlcModule): EntityId {
-  if (module.stationId === null) return module.id;
-  return state.plcStations.get(module.stationId)?.controllerId ?? module.stationId;
-}
-
 interface Interval {
   readonly channelId: EntityId;
   readonly start: number;
@@ -96,12 +91,12 @@ function addressConflicts(
   const spaces = new Map<string, { area: PlcAddressArea; items: Interval[] }>();
   channels.forEach(({ channel, module }, rank) => {
     if (channel.address === null) return;
-    const { area, bits } = PlcSignalTypeInfo[channel.signalType];
+    const { area } = PlcSignalTypeInfo[channel.signalType];
     const key = `${plcAddressSpace(state, module)}|${area}`;
     let space = spaces.get(key);
     if (space === undefined) spaces.set(key, (space = { area, items: [] }));
-    const start = channel.address.byte * 8 + (channel.address.bit ?? 0);
-    space.items.push({ channelId: channel.id, start, end: start + bits, rank });
+    const { start, end } = plcAddressBits(channel.signalType, channel.address);
+    space.items.push({ channelId: channel.id, start, end, rank });
   });
   const found: { conflict: PlcAddressConflict; a: number; b: number }[] = [];
   for (const { area, items } of spaces.values()) {

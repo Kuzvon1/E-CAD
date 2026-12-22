@@ -8,11 +8,13 @@ import type {
 } from '../../contracts/device';
 import type { EntityId, Page, PageObject } from '../../contracts/document';
 import type { ErrorParams } from '../../contracts/errors';
+import type { PlcAssignmentModel } from '../../contracts/plc';
 import type { Point } from '../../contracts/geometry';
 import type { RuleCheckInput, RuleSeverity, RuleTarget } from '../../contracts/ruleCheck';
 import type { WireObject } from '../../contracts/wiring';
 import { computeConnections } from '../../connections/compute';
 import { createNaturalCompare, type NaturalCompare } from '../../connectivity/natural';
+import { computePlcAssignments } from '../../plc/assignments';
 import { getOrderedPages } from '../../titleblock/pageOrder';
 import { resolveInstanceConnection } from '../../wiring/anchors';
 import { wirePoints } from '../../wiring/layout';
@@ -55,6 +57,8 @@ export interface CheckContext {
    * brauchen sie; Projekte ohne Adern zahlen nichts).
    */
   connections(): DerivedConnectionModel;
+  /** Kanalbelegung (M7, ADR 0041), beim ersten Aufruf je Lauf berechnet. */
+  plcAssignments(): PlcAssignmentModel;
 }
 
 /** Befund einer Regel; der Ablauf (`runRuleCheck`) ergänzt Code, Schwere, Schlüssel und Sortierung. */
@@ -91,6 +95,7 @@ export function createCheckContext(
   const designationCache = new Map<EntityId, string>();
   const naturalCompare = createNaturalCompare();
   let connections: DerivedConnectionModel | undefined;
+  let plc: PlcAssignmentModel | undefined;
 
   const deviceDesignation = (device: Device): string => {
     let s = designationCache.get(device.id);
@@ -157,6 +162,10 @@ export function createCheckContext(
     connections() {
       connections ??= computeConnections(state, connectivity);
       return connections;
+    },
+    plcAssignments() {
+      plc ??= computePlcAssignments(state, connectivity);
+      return plc;
     },
   };
 }

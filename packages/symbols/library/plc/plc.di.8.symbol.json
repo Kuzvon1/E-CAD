@@ -243,7 +243,7 @@
     "en": "Digital input, 8 channels"
   },
   "representation": "multiLine",
-  "revision": 2,
+  "revision": 3,
   "textSlots": [
     {
       "hAlign": "right",
@@ -269,6 +269,110 @@
       },
       "rotation": 0,
       "source": "device.description",
+      "vAlign": "middle"
+    },
+    {
+      "hAlign": "right",
+      "height": 180,
+      "keepUpright": true,
+      "key": "address1",
+      "position": {
+        "x": 0,
+        "y": 1300
+      },
+      "rotation": 270000,
+      "source": "plc.address.1",
+      "vAlign": "middle"
+    },
+    {
+      "hAlign": "right",
+      "height": 180,
+      "keepUpright": true,
+      "key": "address2",
+      "position": {
+        "x": 400,
+        "y": 1300
+      },
+      "rotation": 270000,
+      "source": "plc.address.2",
+      "vAlign": "middle"
+    },
+    {
+      "hAlign": "right",
+      "height": 180,
+      "keepUpright": true,
+      "key": "address3",
+      "position": {
+        "x": 800,
+        "y": 1300
+      },
+      "rotation": 270000,
+      "source": "plc.address.3",
+      "vAlign": "middle"
+    },
+    {
+      "hAlign": "right",
+      "height": 180,
+      "keepUpright": true,
+      "key": "address4",
+      "position": {
+        "x": 1200,
+        "y": 1300
+      },
+      "rotation": 270000,
+      "source": "plc.address.4",
+      "vAlign": "middle"
+    },
+    {
+      "hAlign": "right",
+      "height": 180,
+      "keepUpright": true,
+      "key": "address5",
+      "position": {
+        "x": 1600,
+        "y": 1300
+      },
+      "rotation": 270000,
+      "source": "plc.address.5",
+      "vAlign": "middle"
+    },
+    {
+      "hAlign": "right",
+      "height": 180,
+      "keepUpright": true,
+      "key": "address6",
+      "position": {
+        "x": 2000,
+        "y": 1300
+      },
+      "rotation": 270000,
+      "source": "plc.address.6",
+      "vAlign": "middle"
+    },
+    {
+      "hAlign": "right",
+      "height": 180,
+      "keepUpright": true,
+      "key": "address7",
+      "position": {
+        "x": 2400,
+        "y": 1300
+      },
+      "rotation": 270000,
+      "source": "plc.address.7",
+      "vAlign": "middle"
+    },
+    {
+      "hAlign": "right",
+      "height": 180,
+      "keepUpright": true,
+      "key": "address8",
+      "position": {
+        "x": 2800,
+        "y": 1300
+      },
+      "rotation": 270000,
+      "source": "plc.address.8",
       "vAlign": "middle"
     }
   ]
