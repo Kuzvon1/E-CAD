@@ -30,3 +30,8 @@ export type { PlcImportProblemCode } from './plc/problems';
 // M9 T1: DXF schreiben und lesen, ADR 0052.
 export { writeDxf } from './dxf/write';
 export { readDxf } from './dxf/read';
+
+// Excel, Beschriftungen und JSON-Ordner (M9, ADR 0053, 0054).
+export { writeXlsx } from './xlsx';
+export { writeLabelWorkbook, readLabelWorkbook } from './labels';
+export { writeProjectJson, readProjectJson } from './projectJson';
