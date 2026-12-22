@@ -1,72 +1,22 @@
-import type { CabinetPartRef } from '../../contracts/cabinet';
+import { cabinetIssueParams } from '../../cabinet/issueParams';
 import type { CabinetIssue, CabinetIssueCode } from '../../contracts/cabinetLayout';
-import type { EntityId } from '../../contracts/document';
 import type { ErrorParams } from '../../contracts/errors';
 import type { RuleTarget } from '../../contracts/ruleCheck';
 import type { CheckContext, Finding, RuleCheckFunction } from './context';
 
 /**
  * Regeln `cabinet.*` (M8, ADR 0048): übernehmen die Befunde von `computeCabinetLayout`.
- *
- * Parameter der Meldungstexte: `name` (Schrank bzw. „Schrank, Fläche“), `devices` (Kennzeichen, Schienen- und
- * Kanalnamen), `device` (nur `notPlaced`), `number` (Überstand in mm), `numbers` (zwei Maße in mm, „a / b“).
+ * Parameter der Meldungstexte: `cabinetIssueParams`.
  */
 
-const millimetres = (value: unknown): string =>
-  typeof value === 'number' ? String(value / 100) : '?';
-
-function deviceName(ctx: CheckContext, deviceId: EntityId): string {
-  const device = ctx.state.devices.get(deviceId);
-  return device === undefined ? '' : ctx.deviceDesignation(device);
-}
-
-function partName(ctx: CheckContext, part: CabinetPartRef): string {
-  switch (part.type) {
-    case 'rail':
-      return ctx.state.cabinetRails.get(part.id)?.name ?? '';
-    case 'duct':
-      return ctx.state.cabinetDucts.get(part.id)?.name ?? '';
-    case 'placement': {
-      const placement = ctx.state.cabinetPlacements.get(part.id);
-      return placement === undefined ? '' : deviceName(ctx, placement.deviceId);
-    }
-  }
-}
-
 function params(ctx: CheckContext, issue: CabinetIssue): ErrorParams {
-  const cabinet = ctx.state.cabinets.get(issue.cabinetId)?.name ?? '';
-  const surface =
-    issue.surfaceId === null ? undefined : ctx.state.cabinetSurfaces.get(issue.surfaceId);
-  const name = surface === undefined ? cabinet : `${cabinet}, ${surface.name}`;
-  // Devices first, then rails and ducts.
-  const devices = [
-    ...issue.parts.filter((p) => p.type === 'placement'),
-    ...issue.parts.filter((p) => p.type !== 'placement'),
-  ]
-    .map((p) => partName(ctx, p))
-    .join(', ');
-  const values = issue.params;
-  switch (issue.code) {
-    case 'notPlaced':
-      return { name, device: issue.deviceIds.map((id) => deviceName(ctx, id)).join(', ') };
-    case 'outsideSurface':
-    case 'beyondRail':
-      return { name, devices, number: millimetres(values['excess']) };
-    case 'clearance':
-      return {
-        name,
-        devices,
-        numbers: `${millimetres(values['actual'])} / ${millimetres(values['required'])}`,
-      };
-    case 'depthExceeded':
-      return {
-        name,
-        devices,
-        numbers: `${millimetres(values['actual'])} / ${millimetres(values['available'])}`,
-      };
-    default:
-      return { name, devices };
-  }
+  return cabinetIssueParams(ctx.state, issue, {
+    device: (deviceId) => {
+      const device = ctx.state.devices.get(deviceId);
+      return device === undefined ? '' : ctx.deviceDesignation(device);
+    },
+    millimetres: (value) => String(value / 100),
+  });
 }
 
 function targets(issue: CabinetIssue): RuleTarget[] {

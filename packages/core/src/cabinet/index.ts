@@ -12,3 +12,4 @@ export * from './check';
 export * from './viewDimensions';
 export * from './viewLayout';
 export * from './hitTest';
+export * from './issueParams';
