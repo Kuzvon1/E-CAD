@@ -59,8 +59,8 @@ const view = (key: string): SymbolInstanceObject => {
   return o;
 };
 
-const ins = <T extends { id: string }>(kind: EntityKind, after: T): EntityChange =>
-  ({ kind, id: after.id, before: null, after }) as unknown as EntityChange;
+const ins = (kind: EntityKind, after: object): EntityChange =>
+  ({ kind, id: (after as { id: string }).id, before: null, after }) as unknown as EntityChange;
 const upd = (kind: EntityKind, before: { id: string }, patch: object): EntityChange =>
   ({ kind, id: before.id, before, after: { ...before, ...patch } }) as unknown as EntityChange;
 const del = (kind: EntityKind, before: { id: string }): EntityChange =>
@@ -298,7 +298,7 @@ const cases: readonly Case[] = [
         id: newId(),
         deviceId: module('A1').deviceId,
         kind: 'terminalStrip',
-      } as never),
+      }),
     ],
     reason: 'deviceIsModule',
     loadReason: 'deviceIsStrip',

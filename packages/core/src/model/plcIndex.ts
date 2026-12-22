@@ -127,9 +127,7 @@ function comparatorFor(key: MultiKey, maps: SortMaps): (a: EntityId, b: EntityId
     return (a, b) => {
       const ma = maps.plcModules.get(a);
       const mb = maps.plcModules.get(b);
-      return (
-        (ma?.rack ?? 0) - (mb?.rack ?? 0) || (ma?.slot ?? 0) - (mb?.slot ?? 0) || cmpId(a, b)
-      );
+      return (ma?.rack ?? 0) - (mb?.rack ?? 0) || (ma?.slot ?? 0) - (mb?.slot ?? 0) || cmpId(a, b);
     };
   }
   return cmpId;

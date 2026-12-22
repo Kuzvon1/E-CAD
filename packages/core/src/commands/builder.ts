@@ -271,10 +271,7 @@ export class ChangeBuilder {
   // --- Klemmen-/Kabelentitäten (M5), SPS und Bus (M7) ------------------------------------------
 
   /** Aktueller Wert einer Klemmen-/Kabel- oder SPS-/Bus-Entität im Entwurf. */
-  get<K extends GenericKind>(
-    kind: K,
-    id: EntityId,
-  ): GenericEntityTypeMap[K] | undefined {
+  get<K extends GenericKind>(kind: K, id: EntityId): GenericEntityTypeMap[K] | undefined {
     return (this.read(kind, id) as GenericEntityTypeMap[K] | null) ?? undefined;
   }
   put<K extends GenericKind>(kind: K, value: GenericEntityTypeMap[K]): void {

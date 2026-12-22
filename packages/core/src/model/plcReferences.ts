@@ -325,15 +325,16 @@ function createChangeView(
   };
   /** Im Set geschriebene Entitäten je Beziehung und Schlüssel (Nachher-Zustand). */
   const memo = new Map<GroupName, Map<string, EntityId[]>>();
-  const changed = <G extends GroupName>(name: G): Map<string, EntityId[]> => {
+  const changed = (name: GroupName): Map<string, EntityId[]> => {
     let groups = memo.get(name);
     if (groups !== undefined) return groups;
     groups = new Map();
     memo.set(name, groups);
-    const { kind, keys } = GroupDefinitions[name];
+    const { kind } = GroupDefinitions[name];
+    const keys = GroupDefinitions[name].keys as (value: unknown) => readonly string[];
     for (const c of byKind[kind].values()) {
       if (c.after === null) continue;
-      for (const k of keys(c.after as Groups[G])) {
+      for (const k of keys(c.after)) {
         const list = groups.get(k);
         if (list === undefined) groups.set(k, [c.id]);
         else list.push(c.id);
