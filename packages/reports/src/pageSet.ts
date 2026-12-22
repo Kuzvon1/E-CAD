@@ -26,10 +26,11 @@ import { buildBillOfMaterials } from './bom';
 import { buildCablePlan } from './cablePlan';
 import { getBuiltinReportTemplate } from './builtinTemplates';
 import { buildConnectionList } from './connectionList';
-import { extendBuildContext } from './context';
+import { extendBuildContext, withPlcAssignments } from './context';
 import { buildDeviceList } from './deviceList';
 import { layoutCoverSheet, layoutTemplateTable } from './layout';
 import { buildProjectPageOrder, definitionPrefix, definitionTitle } from './pageOrder';
+import { buildBusNodeList, buildPlcAddressOverview, buildPlcAssignmentList } from './plcReports';
 import { formatReportTable } from './table';
 import { buildCoverSheet, buildTableOfContents } from './tableOfContents';
 import { buildTerminalPlan } from './terminalPlan';
@@ -81,6 +82,10 @@ export const ReportKindDependencies: ReportKindDependencyMap = {
   // Funktion/Ort aus der Struktur, Berichtsart und Titel aus den Definitionen.
   tableOfContents: ['page', 'structureNode', 'reportDefinition', 'reportTemplate'],
   coverSheet: ['property'],
+  plcAssignmentList: [...structural, 'plcStation', 'plcModule', 'plcChannel'],
+  plcAddressOverview: [...structural, 'plcStation', 'plcModule', 'plcChannel'],
+  // Ohne Leitungen: nur Teilnehmer, Betriebsmittel und ihre Station.
+  busNodeList: ['device', 'structureNode', 'busNetwork', 'busNode', 'plcStation', 'plcModule'],
 };
 
 // ---------------------------------------------------------------------------
@@ -170,6 +175,15 @@ export function buildDefinitionTable(
       break;
     case 'connectionList':
       table = formatReportTable(buildConnectionList(build), fmt);
+      break;
+    case 'plcAssignmentList':
+      table = formatReportTable(buildPlcAssignmentList(withPlcAssignments(build), filter), fmt);
+      break;
+    case 'plcAddressOverview':
+      table = formatReportTable(buildPlcAddressOverview(withPlcAssignments(build)), fmt);
+      break;
+    case 'busNodeList':
+      table = formatReportTable(buildBusNodeList(withPlcAssignments(build)), fmt);
       break;
     case 'billOfMaterials':
       table = formatReportTable(
@@ -321,9 +335,11 @@ export function buildReportPageSet(
   const inputs = new Map<EntityId, DefinitionInput>();
   const reused = new Set<EntityId>();
   const placeholderOrder = buildProjectPageOrder(state, new Map(), language);
+  // Belegung höchstens einmal je Seitensatz berechnen (verzögert).
+  const base = withPlcAssignments(ctx.build);
   const buildCtx = (order: ArticleReportBuildContext['pageOrder']): ReportPageSetContext => ({
     ...ctx,
-    build: extendBuildContext(ctx.build, { pageOrder: order }),
+    build: extendBuildContext(base, { pageOrder: order }),
   });
 
   const canReuse = (def: ReportDefinition, input: DefinitionInput): boolean => {

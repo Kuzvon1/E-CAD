@@ -1696,7 +1696,10 @@
       "billOfMaterials": "Bill of materials",
       "deviceList": "Device list",
       "tableOfContents": "Table of contents",
-      "coverSheet": "Cover sheet"
+      "coverSheet": "Cover sheet",
+      "plcAssignmentList": "PLC assignment list",
+      "plcAddressOverview": "PLC address overview",
+      "busNodeList": "Bus node list"
     },
     "filter": "Selection",
     "filterAll": "All",

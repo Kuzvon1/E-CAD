@@ -112,6 +112,9 @@ describe('Katalog und Fähigkeiten (T5a)', () => {
       'Betriebsmittelliste|BML',
       'Inhaltsverzeichnis|IHV',
       'Deckblatt|DB',
+      'SPS-Belegungsliste|SPS',
+      'Adressübersicht|ADR',
+      'Busteilnehmer|BUS',
     ]);
     expect(allKinds.map((k) => formatTitle(k, 'en')).every((t) => !t.includes('titles.'))).toBe(
       true,

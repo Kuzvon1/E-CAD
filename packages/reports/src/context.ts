@@ -1,6 +1,7 @@
 import {
   computeConnections,
   computeConnectivity,
+  computePlcAssignments,
   createDeviceDesignationFormatter,
   resolveArticleUsages,
 } from '@ecad/core';
@@ -9,6 +10,8 @@ import type {
   ConnectivityModel,
   DerivedConnectionModel,
   DocumentState,
+  PlcAssignmentModel,
+  PlcReportBuildContext,
   ReportBuildContext,
 } from '@ecad/core';
 
@@ -17,16 +20,17 @@ import type {
  * Verbindungen (`computeConnections`) und Kennzeichen-Formatierer. Für Aufrufer ohne eigene Engine
  * (Berichtsfenster, Export, Tests).
  *
- * Netze und Verbindungen sind teuer und werden erst beim ersten Zugriff berechnet (nur Klemmenplan,
- * Kabelplan und Verbindungsliste brauchen sie). Kontext darum nicht per Spread (`{ ...ctx }`) kopieren,
+ * Netze, Verbindungen und SPS-Belegung sind teuer und werden erst beim ersten Zugriff berechnet (nur
+ * Klemmenplan, Kabelplan, Verbindungsliste und die SPS-Berichte brauchen sie). Kontext darum nicht per Spread (`{ ...ctx }`) kopieren,
  * sondern mit `extendBuildContext` erweitern.
  */
 export function createReportBuildContext(
   state: DocumentState,
   connectivity?: ConnectivityModel,
-): ReportBuildContext {
+): PlcReportBuildContext {
   let model = connectivity;
   let connections: DerivedConnectionModel | undefined;
+  let plc: PlcAssignmentModel | undefined;
   return {
     state,
     get connectivity() {
@@ -35,11 +39,31 @@ export function createReportBuildContext(
     get connections() {
       return (connections ??= computeConnections(state, this.connectivity));
     },
+    get plc() {
+      return (plc ??= computePlcAssignments(state, this.connectivity));
+    },
     formatDevice: createDeviceDesignationFormatter(
       state.structureNodes,
       state.settings.designationStyle,
     ),
   };
+}
+
+/**
+ * Kontext, der `plc` liefert: `base`, falls er das schon kann (ohne die Belegung zu berechnen), sonst um die
+ * verzögert berechnete Belegung erweitert. Für Aufrufer, die ihren Kontext selbst zusammensetzen.
+ */
+export function withPlcAssignments<B extends ReportBuildContext>(
+  base: B,
+): B & PlcReportBuildContext {
+  if ('plc' in base) return base as B & PlcReportBuildContext;
+  let plc: PlcAssignmentModel | undefined;
+  const extension = {
+    get plc() {
+      return (plc ??= computePlcAssignments(base.state, base.connectivity));
+    },
+  };
+  return extendBuildContext(base, extension) as unknown as B & PlcReportBuildContext;
 }
 
 /** Kontext um Felder ergänzen, ohne die verzögerten Werte von `base` schon zu berechnen. */
