@@ -199,7 +199,7 @@ export const PlcApcImportNoticeCodes = [
   'designationAssigned',
   /** Typkennungen werden nicht übernommen; Artikel im Projekt zuordnen. */
   'typeNotImported',
-  /** Symboladresse und Adressbereich der Baugruppe widersprechen sich; der Bereich gilt. */
+  /** Symboladresse und Adressbereich der Baugruppe widersprechen sich; die Symboladresse gilt. */
   'addressMismatch',
   /** Adresse nicht lesbar oder außerhalb der Grenzen: Kanal ohne Adresse, vorhandene bleibt. */
   'addressUnreadable',
