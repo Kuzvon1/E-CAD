@@ -5,8 +5,8 @@ import { expect, test, type ElectronApplication, type Page } from '@playwright/t
 import type { DocumentState, SymbolInstanceObject } from '@ecad/core/contracts';
 import {
   clickMenu,
-  clickPage,
   closeApp,
+  displayListOfFile,
   launchApp,
   pagePoint,
   setContentSize,
@@ -104,8 +104,9 @@ test('M7 G1: Baugruppe anlegen, Kanäle beim Platzieren prüfen, Belegung, Doppe
     await pickSymbol(page, 'plc.di');
     await expect(channel.locator('option:checked')).toHaveText('1 · E0.1');
     await channel.selectOption({ label: '0 · E0.0 (belegt)' });
-    await expect(page.locator('[data-testid=plc-symbol-issue][data-code=channelOccupied]'))
-      .toBeVisible();
+    await expect(
+      page.locator('[data-testid=plc-symbol-issue][data-code=channelOccupied]'),
+    ).toBeVisible();
     await expect(dialog.getByTestId('dialog-ok')).toBeDisabled();
     await page.getByTestId('plc-symbol-confirm').check();
     await expect(dialog.getByTestId('dialog-ok')).toBeEnabled();
@@ -176,9 +177,19 @@ test('M7 G1: Baugruppe anlegen, Kanäle beim Platzieren prüfen, Belegung, Doppe
     await expect(page.getByTestId('plc-channel-row')).toHaveCount(8);
     expect(await firstRows(page)).toEqual(before);
     await expect(channelRow(page, '0').getByTestId('plc-channel-tag')).toHaveValue('Quittieren');
+    // Austausch liegt über dem Fenster und lässt es offen
+    await page.getByTestId('plc-window-export').click();
+    await expect(page.getByTestId('plc-export')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('plc-export')).toHaveCount(0);
+    await expect(page.getByTestId('plc-window')).toBeVisible();
     await closePlcWindow(page);
 
     const saved = await stateOfFile(file);
+    // Adresse und Symbolname stehen als Text am Symbol (gleiche Zeichenbefehle wie Bildschirm und PDF)
+    const drawn = await displayListOfFile(file, 0);
+    expect(drawn).toContain('%IX0.0');
+    expect(drawn).toContain('Quittieren');
     expect(saved.plcChannels.size).toBe(8);
     expect(symbolsOf(saved).filter((o) => o.channelAssignments !== undefined)).toHaveLength(2);
   } finally {

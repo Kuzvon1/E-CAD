@@ -23,11 +23,14 @@ import {
   type DocumentIpcHandlers,
   type ArticleIpcHandlers,
   type IpcHandlers,
+  type PlcIpcHandlers,
   type ReportIpcHandlers,
   type SymbolIpcHandlers,
   type WiringIpcHandlers,
 } from './ipc/register';
 import { reportRequestValidators } from './ipc/reportValidators';
+import { plcRequestValidators } from './ipc/plcValidators';
+import { createPlcFiles } from './plc/plcFiles';
 import { isTrustedRendererUrl } from './ipc/trust';
 import {
   documentRequestValidators,
@@ -201,6 +204,11 @@ async function start(): Promise<void> {
     language: () => i18n.language,
     logger: logger.child('article-import'),
   });
+  const plcFiles = createPlcFiles({
+    dialogs,
+    appVersion: app.getVersion(),
+    logger: logger.child('plc'),
+  });
   const reportTemplateFiles = createReportTemplateFiles({
     dialogs,
     logger: logger.child('report-template'),
@@ -286,6 +294,11 @@ async function start(): Promise<void> {
     'report:export-csv': (request) => reportFiles.exportCsv(request),
   };
 
+  const plcHandlers: PlcIpcHandlers = {
+    'plc:export': (request) => plcFiles.exportFile(request),
+    'plc:import': () => plcFiles.importFile(),
+  };
+
   const articleHandlers: ArticleIpcHandlers = {
     'article-library:info': () => Promise.resolve(articleLibrary.info()),
     'article-library:search': (request) => Promise.resolve(articleLibrary.search(request)),
@@ -326,6 +339,7 @@ async function start(): Promise<void> {
     wiringHandlers,
     reportHandlers,
     articleHandlers,
+    plcHandlers,
     sendHandlers: { 'log:write': createRendererLogForwarder(logger) },
     documentSendHandlers: {
       'editor:menu-state': (state) => {
@@ -344,6 +358,7 @@ async function start(): Promise<void> {
     wiringValidators: wiringRequestValidators,
     reportValidators: reportRequestValidators,
     articleValidators: articleRequestValidators,
+    plcValidators: plcRequestValidators,
     sendValidators,
     documentSendValidators,
     isTrustedSender: (event) => {

@@ -6,6 +6,8 @@ import {
   createPropertyEditCommand,
   createStation,
   ok,
+  PlcModulePresets,
+  resolvePlcSlots,
 } from '@ecad/core';
 import type {
   ChangeSet,
@@ -51,10 +53,15 @@ const NewStation = 'new';
 export function NewModuleDialog(props: NewModuleDialogProps) {
   const { state } = props;
   const { t } = useTranslation();
-  const presets = presetsFor(props.definition);
-  const [presetKey, setPresetKey] = useState(
-    () => (presets.find((p) => p.key === 'di8') ?? presets[0])?.key ?? '',
-  );
+  const fitting = presetsFor(props.definition);
+  // Passt keine Vorlage (z. B. Wechslerkontakt), alle anbieten und auf die Kanaltabelle verweisen
+  const presets = fitting.length === 0 ? PlcModulePresets : fitting;
+  const [presetKey, setPresetKey] = useState(() => {
+    const type =
+      props.definition === null ? undefined : resolvePlcSlots(props.definition)[0]?.signalType;
+    const sameType = presets.find((p) => p.channels.some((c) => c.signalType === type));
+    return (sameType ?? presets.find((p) => p.key === 'di8') ?? presets[0])?.key ?? '';
+  });
   const preset = presets.find((p) => p.key === presetKey) ?? presets[0];
   const stations = [...state.plcStations.values()].sort((a, b) => a.name.localeCompare(b.name));
   const [station, setStation] = useState<string>(
@@ -149,6 +156,11 @@ export function NewModuleDialog(props: NewModuleDialogProps) {
       submitLabel={t('plc.newModule.create')}
       error={error}
     >
+      {fitting.length === 0 ? (
+        <p className="hint" data-testid="plc-new-module-no-preset">
+          {t('plc.newModule.noPreset')}
+        </p>
+      ) : null}
       <Field label={t('plc.newModule.preset')}>
         <select
           autoFocus

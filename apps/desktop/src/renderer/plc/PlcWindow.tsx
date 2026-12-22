@@ -41,6 +41,8 @@ export interface PlcWindowProps {
   readonly describe: (error: EcadError) => string;
   /** Sprung zur Darstellung (schließt das Fenster). */
   readonly onReveal: (pageId: EntityId, objectId: EntityId) => void;
+  /** SPS-Belegung exportieren bzw. importieren. */
+  readonly onExchange: (kind: 'export' | 'import') => void;
   readonly onClose: () => void;
 }
 
@@ -116,6 +118,19 @@ export function PlcWindow(props: PlcWindowProps) {
               }}
             >
               {t(`plc.window.tab.${id}`)}
+            </button>
+          ))}
+          <span className="spacer" />
+          {(['export', 'import'] as const).map((kind) => (
+            <button
+              key={kind}
+              type="button"
+              data-testid={`plc-window-${kind}`}
+              onClick={() => {
+                props.onExchange(kind);
+              }}
+            >
+              {t(`plc.window.${kind}`)}
             </button>
           ))}
         </div>

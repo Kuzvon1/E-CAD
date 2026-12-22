@@ -44,6 +44,7 @@ import {
   type EcadError,
   type EcadRendererApiM3,
   type EcadRendererApiM6,
+  type EcadRendererApiM7,
   type EcadReportTemplateApi,
   type ProjectSearchHit,
   type ReportTemplateBody,
@@ -124,6 +125,7 @@ import { CableWindow } from './terminals/CableWindow';
 import type { PlcPlacement } from './editor/plcPlacement';
 import { runSteps as runTransaction } from './editor/stripPlacement';
 import type { PlcTransaction } from './plc/NewModuleDialog';
+import { PlcExchangeDialog, type PlcExchangeKind } from './plc/exchange/PlcExchangeDialog';
 import { PlcNavigator } from './plc/PlcNavigator';
 import { PlcSymbolDialog } from './plc/PlcSymbolDialog';
 import { PlcWindow, type PlcWindowFocus } from './plc/PlcWindow';
@@ -237,6 +239,8 @@ export function App({ api }: AppProps) {
   const project = useProjectState(api);
   const [controller, setController] = useState<EditorController | null>(null);
   const [dialog, setDialog] = useState<Dialog | null>(null);
+  /** M7: SPS-Austausch; liegt über dem Fenster „SPS und Bus“ und lässt es offen. */
+  const [plcExchange, setPlcExchange] = useState<PlcExchangeKind | null>(null);
   const [message, setMessage] = useState<Message | null>(null);
   const [leftTab, setLeftTab] = useState<LeftTab>('pages');
   const [libraryFocus, setLibraryFocus] = useState(0);
@@ -927,7 +931,9 @@ export function App({ api }: AppProps) {
           }
           case 'exportPlc':
           case 'importPlc':
-            // M7 T7: Der Austauschdialog abonniert diese Befehle selbst (siehe „SPS-Austausch“ unten).
+            if (adapter.state !== null) {
+              setPlcExchange(command === 'exportPlc' ? 'export' : 'import');
+            }
             break;
           case 'placeTerminal':
             if (adapter.state !== null && (controller?.pageId ?? null) !== null) {
@@ -1830,6 +1836,7 @@ export function App({ api }: AppProps) {
             transaction={plcTransaction}
             describe={describe}
             onReveal={reveal}
+            onExchange={setPlcExchange}
             onClose={closeDialog}
           />
         );
@@ -2169,8 +2176,21 @@ export function App({ api }: AppProps) {
         }}
       />
       {renderDialog()}
-      {/* M7 T7: SPS-Austausch (Export-/Importdialog) hier einhängen; er abonniert exportPlc/importPlc
-          selbst, wie das Berichtsfenster. */}
+      {/* M7: SPS-Belegung exportieren/importieren (Menü und Fenster „SPS und Bus“) */}
+      {'plc' in api && state !== null && adapter.connectivity !== null ? (
+        <PlcExchangeDialog
+          kind={plcExchange}
+          api={api as EcadRendererApiM7}
+          state={state}
+          connectivity={adapter.connectivity}
+          projectName={projectName ?? ''}
+          execute={execute}
+          describe={describe}
+          onClose={() => {
+            setPlcExchange(null);
+          }}
+        />
+      ) : null}
       {/* M6 T10: Artikelfenster (abonnieren die Artikel-Menübefehle selbst) */}
       {'articles' in api ? (
         <ArticleHost

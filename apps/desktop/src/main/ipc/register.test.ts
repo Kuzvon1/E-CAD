@@ -9,6 +9,7 @@ import {
   WiringIpcInvokeChannels,
   NetlistFormat,
   ReportIpcInvokeChannels,
+  PlcIpcInvokeChannels,
   type IpcInvokeChannel,
 } from '@ecad/core/contracts';
 import { describe, expect, it, vi } from 'vitest';
@@ -20,6 +21,7 @@ import {
   type IpcMainLike,
   type ReportIpcHandlers,
   type ArticleIpcHandlers,
+  type PlcIpcHandlers,
   type SymbolIpcHandlers,
   type WiringIpcHandlers,
 } from './register';
@@ -33,6 +35,7 @@ import {
 } from './validators';
 import { articleRequestValidators } from '../articles/articleValidators';
 import { reportRequestValidators } from './reportValidators';
+import { plcRequestValidators } from './plcValidators';
 
 interface FakeEvent {
   trusted: boolean;
@@ -67,6 +70,9 @@ function setup(trusted = true) {
   const articleHandlers = Object.fromEntries(
     Object.values(ArticleIpcInvokeChannels).map((c) => [c, vi.fn(() => Promise.resolve(ok(null)))]),
   ) as unknown as ArticleIpcHandlers;
+  const plcHandlers = Object.fromEntries(
+    Object.values(PlcIpcInvokeChannels).map((c) => [c, vi.fn(() => Promise.resolve(ok(null)))]),
+  ) as unknown as PlcIpcHandlers;
   const menuState = vi.fn();
   const logWrite = vi.fn();
   const sink = createMemorySink();
@@ -78,6 +84,7 @@ function setup(trusted = true) {
     wiringHandlers,
     reportHandlers,
     articleHandlers,
+    plcHandlers,
     sendHandlers: { 'log:write': logWrite },
     documentSendHandlers: { 'editor:menu-state': menuState },
     validators: requestValidators,
@@ -86,6 +93,7 @@ function setup(trusted = true) {
     wiringValidators: wiringRequestValidators,
     reportValidators: reportRequestValidators,
     articleValidators: articleRequestValidators,
+    plcValidators: plcRequestValidators,
     sendValidators,
     documentSendValidators,
     isTrustedSender: (e) => e.trusted && trusted,
@@ -100,6 +108,7 @@ function setup(trusted = true) {
     wiringHandlers,
     reportHandlers,
     articleHandlers,
+    plcHandlers,
     menuState,
     logWrite,
     sink,
@@ -117,11 +126,25 @@ describe('registerIpc', () => {
         ...Object.values(WiringIpcInvokeChannels),
         ...Object.values(ReportIpcInvokeChannels),
         ...Object.values(ArticleIpcInvokeChannels),
+        ...Object.values(PlcIpcInvokeChannels),
       ].sort(),
     );
     expect([...send.keys()].sort()).toEqual(
       [...Object.values(IpcSendChannels), ...Object.values(DocumentIpcSendChannels)].sort(),
     );
+  });
+
+  it('plc:* läuft über Absenderprüfung und Validator', async () => {
+    const { invoke, plcHandlers } = setup();
+    expect(await invoke.get('plc:import')?.({ trusted: false }, undefined)).toMatchObject({
+      ok: false,
+    });
+    expect(await invoke.get('plc:import')?.({ trusted: true }, { path: 'x' })).toMatchObject({
+      ok: false,
+    });
+    expect(plcHandlers['plc:import']).not.toHaveBeenCalled();
+    await invoke.get('plc:import')?.({ trusted: true }, undefined);
+    expect(plcHandlers['plc:import']).toHaveBeenCalledOnce();
   });
 
   it('report:* und M6-Kanäle laufen über Absenderprüfung und Validator', async () => {

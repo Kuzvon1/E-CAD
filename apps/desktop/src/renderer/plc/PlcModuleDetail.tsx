@@ -263,7 +263,7 @@ export function PlcModuleDetail(props: PlcModuleDetailProps) {
               <tr>
                 <th className="narrow">{t('plc.column.channel')}</th>
                 <th className="narrow">{t('plc.column.type')}</th>
-                <th className="narrow">{t('plc.column.terminals')}</th>
+                <th className="terminals">{t('plc.column.terminals')}</th>
                 <th className="short">{t('plc.column.address')}</th>
                 <th className="wide">{t('plc.column.tagName')}</th>
                 <th className="wide">{t('plc.column.comment')}</th>
@@ -286,7 +286,16 @@ export function PlcModuleDetail(props: PlcModuleDetailProps) {
                     >
                       {SignalShort[c.signalType]}
                     </td>
-                    <td className="narrow">{c.terminals.join(' ')}</td>
+                    <td className="terminals">
+                      <CommitInput
+                        testId="plc-channel-terminals"
+                        label={`${t('plc.column.terminals')} ${c.name}`}
+                        value={c.terminals.join(' ')}
+                        onCommit={(text) => {
+                          patch(c.id, { terminals: text.split(/[\s,]+/).filter((x) => x !== '') });
+                        }}
+                      />
+                    </td>
                     <td
                       className={conflict ? 'conflict' : undefined}
                       title={conflict ? t('commandErrors.plc.addressConflict') : undefined}

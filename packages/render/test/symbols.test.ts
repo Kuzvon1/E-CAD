@@ -14,6 +14,7 @@ import {
   buildAffectedItems,
   buildPageDisplayList,
   buildSymbolPreview,
+  defaultPlaceholderText,
   displayListToJson,
   displayListToSvg,
   drawOverlay,
@@ -171,6 +172,11 @@ describe('Symbolinstanzen in der Display-Liste (T3)', () => {
 });
 
 describe('buildSymbolPreview', () => {
+  it('M7: SPS-Kanaltexte bleiben in der Vorschau leer', () => {
+    expect(defaultPlaceholderText(testSymbols.coil, 'plc.address.1')).toBe('');
+    expect(defaultPlaceholderText(testSymbols.coil, 'plc.comment.1')).toBe('');
+  });
+
   it('Platzhaltertext, Anschlüsse, ganzzahlig, deterministisch', () => {
     const p = buildSymbolPreview(testSymbols.coil);
     const texts = p.commands.flatMap((c) => (c.op === 'text' ? [c.text] : []));

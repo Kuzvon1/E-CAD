@@ -930,6 +930,9 @@ fieldset {
   gap: 4px;
   border-bottom: 1px solid #d5dbe1;
 }
+.plc-tabs .spacer {
+  flex: 1;
+}
 .plc-tabs button[aria-selected='true'] {
   border-bottom-color: #2f6fd1;
   font-weight: 700;
@@ -1070,6 +1073,9 @@ fieldset {
 .plc-table th.wide {
   width: 22%;
 }
+.plc-table .terminals {
+  width: 6%;
+}
 .plc-table .derived {
   display: block;
   margin: 2px 0 0;
@@ -1094,6 +1100,11 @@ fieldset {
 .plc-symbol-name {
   margin: 0;
   font-weight: 700;
+}
+.navigator[data-testid='plc-navigator'] ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
 }
 .plc-channel-node {
   white-space: pre;
