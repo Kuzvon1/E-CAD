@@ -1054,7 +1054,11 @@
     "importEmpty": "The file contains no table.",
     "importUnreadable": "The file could not be read.",
     "invalidMapping": "The column mapping does not fit the file.",
-    "articleLibraryInvalid": "The file is not a valid article library or is damaged."
+    "articleLibraryInvalid": "The file is not a valid article library or is damaged.",
+    "duplicate": "This entry occurs twice.",
+    "ungroupedNotLast": "The group without a station must be last.",
+    "ungroupedStation": "Modules without a station have neither a controller nor a description.",
+    "invalidController": "The controller is invalid: a remote station cannot be a controller."
   },
   "functions": {
     "earth": "Earth",
@@ -2222,6 +2226,27 @@
       "cableCore": "Core",
       "article": "Article",
       "projectProperty": "Project property"
+    }
+  },
+  "plc": {
+    "address": {
+      "syntax": "The address cannot be read (e.g. E0.0, EW64, %IX0.0).",
+      "bitRange": "The bit must be between 0 and 7.",
+      "byteRange": "The byte address must be between 0 and 65535."
+    },
+    "presets": {
+      "cpu": "CPU module",
+      "di8": "Digital input 8 × 24 V DC",
+      "di16": "Digital input 16 × 24 V DC",
+      "do8": "Digital output 8 × 24 V DC",
+      "do16": "Digital output 16 × 24 V DC",
+      "relay8": "Relay output 8",
+      "ai2Current": "Analog input 2 × 4–20 mA",
+      "ai4Current": "Analog input 4 × 4–20 mA",
+      "ai2Voltage": "Analog input 2 × 0–10 V",
+      "ai4Voltage": "Analog input 4 × 0–10 V",
+      "ao2Current": "Analog output 2 × 4–20 mA",
+      "ao2Voltage": "Analog output 2 × 0–10 V"
     }
   }
 }

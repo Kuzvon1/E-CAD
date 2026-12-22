@@ -1,0 +1,95 @@
+{
+  "stations": [
+    {
+      "name": "SPS1",
+      "description": "Steuerung Förderband",
+      "controller": null,
+      "modules": [
+        {
+          "designation": { "functionCodes": ["A1"], "locationCodes": ["S1"], "productCode": "A1" },
+          "description": "Zentralbaugruppe",
+          "typeLabel": "Zentralbaugruppe",
+          "rack": 0,
+          "slot": 1,
+          "channels": []
+        },
+        {
+          "designation": { "functionCodes": ["A1"], "locationCodes": ["S1"], "productCode": "A2" },
+          "description": "Digitale Eingänge",
+          "typeLabel": "Digitaleingabe 8 × 24 V DC",
+          "rack": 0,
+          "slot": 2,
+          "channels": [
+            { "name": "0", "signalType": "digitalInput", "address": { "byte": 0, "bit": 0 }, "tagName": "Teil_erkannt", "comment": "", "signal": "24 V DC", "terminals": ["1"] },
+            { "name": "1", "signalType": "digitalInput", "address": { "byte": 0, "bit": 1 }, "tagName": "Quittieren", "comment": "", "signal": "24 V DC", "terminals": ["2"] },
+            { "name": "2", "signalType": "digitalInput", "address": { "byte": 0, "bit": 2 }, "tagName": "", "comment": "", "signal": "24 V DC", "terminals": ["3"] },
+            { "name": "3", "signalType": "digitalInput", "address": { "byte": 0, "bit": 3 }, "tagName": "", "comment": "", "signal": "24 V DC", "terminals": ["4"] },
+            { "name": "4", "signalType": "digitalInput", "address": { "byte": 0, "bit": 4 }, "tagName": "", "comment": "", "signal": "24 V DC", "terminals": ["5"] },
+            { "name": "5", "signalType": "digitalInput", "address": { "byte": 0, "bit": 5 }, "tagName": "", "comment": "", "signal": "24 V DC", "terminals": ["6"] },
+            { "name": "6", "signalType": "digitalInput", "address": { "byte": 0, "bit": 6 }, "tagName": "", "comment": "", "signal": "24 V DC", "terminals": ["7"] },
+            { "name": "7", "signalType": "digitalInput", "address": { "byte": 0, "bit": 7 }, "tagName": "", "comment": "", "signal": "24 V DC", "terminals": ["8"] }
+          ]
+        },
+        {
+          "designation": { "functionCodes": ["A1"], "locationCodes": ["S1"], "productCode": "A3" },
+          "description": "Digitale Ausgänge",
+          "typeLabel": "Digitalausgabe 8 × 24 V DC",
+          "rack": 0,
+          "slot": 3,
+          "channels": [
+            { "name": "0", "signalType": "digitalOutput", "address": { "byte": 0, "bit": 0 }, "tagName": "Stoerung", "comment": "", "signal": "24 V DC", "terminals": ["1"] },
+            { "name": "1", "signalType": "digitalOutput", "address": { "byte": 0, "bit": 1 }, "tagName": "Folgeband_Ein", "comment": "Folgeband freigeben", "signal": "24 V DC", "terminals": ["2"] },
+            { "name": "2", "signalType": "digitalOutput", "address": { "byte": 0, "bit": 2 }, "tagName": "", "comment": "", "signal": "24 V DC", "terminals": ["3"] },
+            { "name": "3", "signalType": "digitalOutput", "address": { "byte": 0, "bit": 3 }, "tagName": "", "comment": "", "signal": "24 V DC", "terminals": ["4"] },
+            { "name": "4", "signalType": "digitalOutput", "address": { "byte": 0, "bit": 4 }, "tagName": "", "comment": "", "signal": "24 V DC", "terminals": ["5"] },
+            { "name": "5", "signalType": "digitalOutput", "address": { "byte": 0, "bit": 5 }, "tagName": "", "comment": "", "signal": "24 V DC", "terminals": ["6"] },
+            { "name": "6", "signalType": "digitalOutput", "address": { "byte": 0, "bit": 6 }, "tagName": "", "comment": "", "signal": "24 V DC", "terminals": ["7"] },
+            { "name": "7", "signalType": "digitalOutput", "address": { "byte": 0, "bit": 7 }, "tagName": "", "comment": "", "signal": "24 V DC", "terminals": ["8"] }
+          ]
+        },
+        {
+          "designation": { "functionCodes": ["A1"], "locationCodes": ["S1"], "productCode": "A4" },
+          "description": "Analoge Eingänge",
+          "typeLabel": "Analogeingabe 2 × 4–20 mA",
+          "rack": 0,
+          "slot": 4,
+          "channels": [
+            { "name": "0", "signalType": "analogInput", "address": { "byte": 64, "bit": null }, "tagName": "Bandlast", "comment": "", "signal": "4–20 mA", "terminals": ["1+", "1-"] },
+            { "name": "1", "signalType": "analogInput", "address": { "byte": 66, "bit": null }, "tagName": "", "comment": "", "signal": "4–20 mA", "terminals": ["2+", "2-"] }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Feld1",
+      "description": "Dezentrale Station Antrieb",
+      "controller": "SPS1",
+      "modules": [
+        {
+          "designation": { "functionCodes": ["A1"], "locationCodes": ["M1"], "productCode": "A5" },
+          "description": "Eingänge Antrieb",
+          "typeLabel": "Digitaleingabe 4 × 24 V DC",
+          "rack": 0,
+          "slot": 1,
+          "channels": [
+            { "name": "0", "signalType": "digitalInput", "address": { "byte": 2, "bit": 0 }, "tagName": "", "comment": "", "signal": "24 V DC", "terminals": ["1"] },
+            { "name": "1", "signalType": "digitalInput", "address": { "byte": 2, "bit": 1 }, "tagName": "", "comment": "", "signal": "24 V DC", "terminals": ["2"] },
+            { "name": "2", "signalType": "digitalInput", "address": { "byte": 2, "bit": 2 }, "tagName": "", "comment": "", "signal": "24 V DC", "terminals": ["3"] },
+            { "name": "3", "signalType": "digitalInput", "address": { "byte": 2, "bit": 3 }, "tagName": "", "comment": "", "signal": "24 V DC", "terminals": ["4"] }
+          ]
+        }
+      ]
+    }
+  ],
+  "networks": [
+    {
+      "name": "Feldbus1",
+      "protocol": "Feldbus (Ethernet)",
+      "description": "",
+      "nodes": [
+        { "designation": { "functionCodes": ["A1"], "locationCodes": ["M1"], "productCode": "A5" }, "address": "2", "nodeName": "feld1" },
+        { "designation": { "functionCodes": ["A1"], "locationCodes": ["S1"], "productCode": "A1" }, "address": "1", "nodeName": "sps1" }
+      ]
+    }
+  ]
+}

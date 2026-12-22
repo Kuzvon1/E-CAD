@@ -1054,7 +1054,11 @@
     "importEmpty": "Die Datei enthält keine Tabelle.",
     "importUnreadable": "Die Datei konnte nicht gelesen werden.",
     "invalidMapping": "Die Spaltenzuordnung passt nicht zur Datei.",
-    "articleLibraryInvalid": "Die Datei ist kein gültiger Artikelstamm oder beschädigt."
+    "articleLibraryInvalid": "Die Datei ist kein gültiger Artikelstamm oder beschädigt.",
+    "duplicate": "Dieser Eintrag kommt doppelt vor.",
+    "ungroupedNotLast": "Die Gruppe ohne Station muss zuletzt stehen.",
+    "ungroupedStation": "Baugruppen ohne Station haben weder Steuerung noch Beschreibung.",
+    "invalidController": "Die Steuerung ist ungültig: Eine dezentrale Station kann keine Steuerung sein."
   },
   "functions": {
     "earth": "Erde",
@@ -2222,6 +2226,27 @@
       "cableCore": "Ader",
       "article": "Artikel",
       "projectProperty": "Projekteigenschaft"
+    }
+  },
+  "plc": {
+    "address": {
+      "syntax": "Die Adresse ist nicht lesbar (z. B. E0.0, EW64, %IX0.0).",
+      "bitRange": "Das Bit muss zwischen 0 und 7 liegen.",
+      "byteRange": "Die Byteadresse muss zwischen 0 und 65535 liegen."
+    },
+    "presets": {
+      "cpu": "Zentralbaugruppe",
+      "di8": "Digitaleingabe 8 × 24 V DC",
+      "di16": "Digitaleingabe 16 × 24 V DC",
+      "do8": "Digitalausgabe 8 × 24 V DC",
+      "do16": "Digitalausgabe 16 × 24 V DC",
+      "relay8": "Relaisausgabe 8",
+      "ai2Current": "Analogeingabe 2 × 4–20 mA",
+      "ai4Current": "Analogeingabe 4 × 4–20 mA",
+      "ai2Voltage": "Analogeingabe 2 × 0–10 V",
+      "ai4Voltage": "Analogeingabe 4 × 0–10 V",
+      "ao2Current": "Analogausgabe 2 × 4–20 mA",
+      "ao2Voltage": "Analogausgabe 2 × 0–10 V"
     }
   }
 }
