@@ -297,3 +297,29 @@ export function assignableObject(
   const definition = state.projectSymbols.get(object.symbolId)?.definition;
   return definition !== undefined && isPlcSymbol(definition) ? id : null;
 }
+
+/** Anschlussfeld der Kanaltabelle: Namen dürfen Leerzeichen enthalten (`A 1`), getrennt wird nur am Komma. */
+export const formatTerminals = (terminals: readonly string[]): string => terminals.join(', ');
+
+export function parseTerminals(text: string): string[] {
+  return text
+    .split(',')
+    .map((name) => name.trim())
+    .filter((name) => name !== '');
+}
+
+/**
+ * Weitere Kanäle an denselben Symbolen wie `channelId` (Mehrkanalsymbol), in Kanalreihenfolge. Wird der Kanal
+ * gelöscht, verlieren auch sie die Zuordnung an diesen Symbolen.
+ */
+export function sharedChannels(state: DocumentState, channelId: EntityId): PlcChannel[] {
+  const shared = new Set<EntityId>();
+  for (const usage of state.getPlcChannelUsage(channelId)) {
+    const object = state.pageObjects.get(usage.objectId);
+    if (object?.kind !== 'symbol') continue;
+    for (const ref of Object.values(object.channelAssignments ?? {})) shared.add(ref.channelId);
+  }
+  shared.delete(channelId);
+  const moduleId = state.plcChannels.get(channelId)?.moduleId;
+  return moduleId === undefined ? [] : channelsOf(state, moduleId).filter((c) => shared.has(c.id));
+}

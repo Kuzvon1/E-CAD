@@ -29,9 +29,12 @@ import { CommitInput } from '../terminals/CommitInput';
 import { Field, Modal } from '../ui/Modal';
 import {
   areasOf,
+  formatTerminals,
   newChannelInput,
   nextFreeByte,
   parseStartBytes,
+  parseTerminals,
+  sharedChannels,
   SignalShort,
 } from './plcWindowLogic';
 
@@ -290,9 +293,9 @@ export function PlcModuleDetail(props: PlcModuleDetailProps) {
                       <CommitInput
                         testId="plc-channel-terminals"
                         label={`${t('plc.column.terminals')} ${c.name}`}
-                        value={c.terminals.join(' ')}
+                        value={formatTerminals(c.terminals)}
                         onCommit={(text) => {
-                          patch(c.id, { terminals: text.split(/[\s,]+/).filter((x) => x !== '') });
+                          patch(c.id, { terminals: parseTerminals(text) });
                         }}
                       />
                     </td>
@@ -493,7 +496,15 @@ export function PlcModuleDetail(props: PlcModuleDetailProps) {
           }}
           submitLabel={t('plc.window.delete')}
         >
-          <p>{t('plc.window.deleteChannelMessage')}</p>
+          <p data-testid="plc-delete-channel-message">
+            {sharedChannels(state, confirm.channel.id).length === 0
+              ? t('plc.window.deleteChannelMessage')
+              : t('plc.window.deleteSharedChannelMessage', {
+                  names: sharedChannels(state, confirm.channel.id)
+                    .map((c) => c.name)
+                    .join(', '),
+                })}
+          </p>
         </Modal>
       )}
     </>

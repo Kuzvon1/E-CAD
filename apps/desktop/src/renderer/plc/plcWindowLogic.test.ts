@@ -7,6 +7,9 @@ import {
   areasOf,
   assignableObject,
   fittingChannels,
+  formatTerminals,
+  parseTerminals,
+  sharedChannels,
   moduleChoices,
   newChannelInput,
   nextFreeByte,
@@ -134,5 +137,40 @@ describe('SPS-Fensterlogik (Beispielprojekt „Förderband mit SPS“)', () => {
     expect(assignableObject(state, [plc.id])).toBe(plc.id);
     expect(assignableObject(state, [plc.id, plc.id])).toBeNull();
     expect(assignableObject(state, [])).toBeNull();
+  });
+
+  it('N16: Anschlussnamen mit Leerzeichen bleiben erhalten, getrennt wird nur am Komma', () => {
+    expect(formatTerminals(['A 1', 'A 2'])).toBe('A 1, A 2');
+    expect(parseTerminals(' A 1 ,A 2, ')).toEqual(['A 1', 'A 2']);
+    expect(parseTerminals(formatTerminals(['1+', '1-']))).toEqual(['1+', '1-']);
+    expect(parseTerminals('')).toEqual([]);
+  });
+
+  it('N3: nennt die übrigen Kanäle eines Mehrkanalsymbols', () => {
+    const { state, ids } = golden();
+    const [a, b] = [must(ids.channels['A2:0']), must(ids.channels['A2:1'])];
+    expect(sharedChannels(state, a)).toEqual([]);
+    // Ein Symbol, das beide Kanäle darstellt
+    const object = must(state.pageObjects.get(must(state.getPlcChannelUsage(a)[0]).objectId));
+    if (object.kind !== 'symbol') throw new Error('kein Symbol');
+    const multi: DocumentState = {
+      ...state,
+      getPlcChannelIds: (id) => state.getPlcChannelIds(id),
+      getPlcChannelUsage: (id) => state.getPlcChannelUsage(id),
+      pageObjects: new Map([
+        ...state.pageObjects,
+        [
+          object.id,
+          {
+            ...object,
+            channelAssignments: {
+              c1: { channelId: a, terminal: 0 },
+              c2: { channelId: b, terminal: 0 },
+            },
+          },
+        ],
+      ]),
+    };
+    expect(sharedChannels(multi, a).map((c) => c.name)).toEqual(['1']);
   });
 });
