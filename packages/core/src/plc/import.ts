@@ -5,7 +5,6 @@ import type { EntityId, StructureAspect, StructureNode } from '../contracts/docu
 import {
   PlcFunctionSignalTypes,
   PlcLimits,
-  PlcSignalTypeInfo,
   type BusNetwork,
   type BusNode,
   type PlcChannel,
