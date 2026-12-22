@@ -1,13 +1,29 @@
 # Status
 
-Stand: 2026-12-22 – M6 abgeschlossen (Reviewer-Freigabe unter Bedingungen, Bedingungen W1–W3 erfüllt; `pnpm run ci` grün: 3409 Vitest, 70/70 E2E).
+Stand: 2026-12-22 – M7 abgeschlossen (Review-Befunde W1–W5 behoben; format, typecheck, lint, 3885 Vitest und 72/72 E2E grün).
 
 ## Aktueller Meilenstein
-M7 – SPS und Buskomponenten (nicht begonnen). Jeder Meilenstein läuft in einer frischen Orchestrator-Sitzung mit eigenem Thread (Anwender, 2026-12-19).
+M8 – Schaltschrank-Aufbau 2D (nicht begonnen). Jeder Meilenstein läuft in einer frischen Orchestrator-Sitzung mit eigenem Thread (Anwender, 2026-12-19). Wo Opus verwendet wird (architect, reviewer, Orchestrator), ab M7 Opus 5.6 (Anwender, 2026-12-21).
 
 ## Nächster Schritt
-1. Neue Orchestrator-Sitzung liest CLAUDE.md, ROADMAP, FEATURES, ARCHITECTURE, STATUS und die ADRs (neu: 0034–0038, Nachträge 0028 N3, 0035, 0038).
-2. architect plant M7. Grundlage: Artikelstamm und Artikelzuordnung aus M6 (SPS-Karten als Betriebsmittel mit Artikeln), Berichtsmodell mit Vorlagen und Berichtsseiten (SPS-Belegungsliste als neue Berichtsart, ADR 0036), offene Review-Punkte M6 (unten).
+1. Neue Orchestrator-Sitzung liest CLAUDE.md, ROADMAP, FEATURES, ARCHITECTURE, STATUS und die ADRs (neu: 0039–0044).
+2. architect plant M8. Grundlage: Maße B/H/T am Projektartikel (M6), Betriebsmittel samt Baugruppen (Rack/Steckplatz, M7), Klemmenleisten und Verbindungen (M5) für die Verdrahtungsliste, offene Review-Punkte M7 (unten).
+
+## Was M7 liefert
+- `packages/core`:
+  - SPS-Hardware (ADR 0039): Station (Steuerung oder dezentral) → Baugruppe = Betriebsmittel (`-A2`) mit Rack/Steckplatz → Kanäle mit Signalart, Anschlüssen, Symbolname, Kommentar, Nennsignal. SPS-Symbole sind Darstellungen mit Kanalzuordnung je Anschluss. Herstellerneutrale Baugruppenvorlagen.
+  - Adressen (ADR 0040): neutral als Byte/Bit gespeichert, Schreibweise je Projekt umschaltbar (`E0.0`, `I0.0`, `%IX0.0`), Worte zählen in Bytes (`EW64`/`%IW64` = Byte 64 und 65); Adressvergabe ab Startbyte, dezentrale Stationen im Adressraum ihrer Steuerung.
+  - Kanalbelegung (ADR 0041): Sensor/Aktor je Kanal aus den Netzen berechnet (über Klemmen, Stecker, Kabel, Kontakte), Versorgungsnetze auch hinter Sicherungen gesperrt; nie gespeichert.
+  - Vorprüfung beim Platzieren (nächster freier Kanal, Signalart, belegt), Befehle, Kaskaden, Zwischenablage, Eigenschaftenfenster, Navigatorbaum, 9 Regeln `plc.*`.
+  - Busteilnehmer (ADR 0043): Netzwerk, Protokoll als Freitext, Teilnehmeradresse und Stationsname.
+- `packages/db`: Migration 8 (ADR 0044), v1–v7 öffnen verlustfrei mit Backup.
+- `packages/io`: SPS-Austausch CSV und AutomationML (CAEX 3.0, eigene Rollenbibliothek, ADR 0042), schreiben und lesen; CSV übersteht Öffnen und Speichern in deutschem Excel (mit Excel 16 geprüft). Keine neuen Abhängigkeiten.
+- `packages/reports`: SPS-Belegungsliste, Adressübersicht, Busteilnehmerliste, auch als Berichtsseiten mit Vorlagen.
+- `packages/symbols`: Adresse an 14 Kanalsymbolen, Symbolname und Kommentar an Einkanalsymbolen (umbrochen, höchstens 18 mm breit).
+- `apps/desktop`: Fenster „SPS und Bus“ (Hardware, Netzwerke), Dialog beim Platzieren, Navigator-Register „SPS“, Projekteinstellung Adressschreibweise, Export/Import mit Vorschau (neu, geändert alt → neu, übersprungen, nicht in der Datei; löscht nie), Spaltennamen im Vorlagen-Editor.
+- Abnahme ROADMAP: (a) Kanalbelegung beim Platzieren geprüft und ausgewertet – `core/test/plcPlacement`, `core/test/plc/assignments*`, E2E m7-plc (G1); (b) Export wieder importierbar – `io/test/plcExchange`, `core/test/plc/import`, `desktop/main/plc/plcAcceptance`, E2E m7-exchange (G2). Berichte gegen von Hand erstellte Tabellen (`packages/core/test/fixtures/m7/`).
+- Tests: 3885 Vitest-Tests (247 Dateien), 72 Playwright-E2E-Tests (2026-12-22).
+- Leistung (100 Seiten, 2000 verdrahtete Kanäle): Belegung ≈ 18–24 ms, Regelprüfung ≈ 114–128 ms, Belegungsliste ≈ 20–28 ms, Kanaländerung ≈ 5 ms; Import 10 000 Kanäle Vorschau und Übernahme je ≤ 0,15 s (nur core).
 
 ## Was M6 liefert
 - `packages/core`:
@@ -156,10 +172,27 @@ M7 – SPS und Buskomponenten (nicht begonnen). Jeder Meilenstein läuft in eine
 - Textobjekte auf gesperrten Layern sind bei Suchen/Ersetzen nicht ersetzbar.
 - Rote Perf-E2E am 2026-12-21 abends waren Fremdlast, keine Regression (HEAD und Stand vor W3 messen gleich); Bildabstand-Wächter 50 ms liegt bei 144 Hz nur eine Periode über dem Normalwert 48,6 ms. `perf.e2e` Zeitlimit 120 s wie G7 (Messgrenzen unverändert).
 
+- M7-Formatentscheidungen (vom Anwender bestätigt, 2026-12-22): Karte = Betriebsmittel mit Kanälen; Adresse als Byte/Bit mit umschaltbarer Schreibweise; dezentrale Stationen teilen den Adressraum der Steuerung; AutomationML mit eigenem, offen dokumentiertem Aufbau (Abgleich mit der Vereinsempfehlung in M9); CSV mit einer Zeile je Kanal, Import nur mit Vorschau und ohne Löschen (ADR 0039–0042).
+- „Seite duplizieren“ löst die Kanalzuordnung in der Kopie, weil ein Kanal sonst doppelt belegt wäre.
+- `plc.typeMismatch` meldet nicht, wenn eine Black Box im Netz liegt oder Spule/Leuchte am Digitaleingang hängt (Fehlalarme vermeiden, Review M7 W4).
+
 ## Offene Fragen an den Anwender
+- Zählweise von `%IW` (nicht blockierend): Umgesetzt ist die Bytezählung (`%IW64` = Byte 64 und 65). Die Antwort „bits“ (2026-12-22) war nicht eindeutig; eine wortweise Zählung ließe sich als weitere Schreibweise ergänzen.
 - Kennbuchstaben gegen die Norm gegenprüfen (nicht blockierend): Die Zweibuchstaben-Codes der Schutzgeräte wurden vom Reviewer korrigiert (Überspannung FA, Fehlerstrom FB, Überstrom FC); LS-Schalter einbuchstabig Q, zweibuchstabig FC, Motorschutzschalter QA – uneinheitlich, aber vertretbar. Außerdem Zeitmarken und Vor-/Nacheilmarken der Kontakte (Fachprüfung H4–H6) und die Form des Lasttrennschalters (A7).
 
 ## Offene Punkte (nicht blockierend)
+### Aus M7 (Review `docs/reviews/M7-review.md`)
+- Ältere Projekte zeigen Adressen am SPS-Symbol erst nach „Symbole aus Bibliothek aktualisieren“.
+- N19: Hinter einem Schütz geschaltete 24 V (Not-Halt) gelten nicht als Versorgungsnetz, die Belegung kann dort zusätzliche Geräte nennen; Abhilfe: eigenes Potenzial am geschalteten Strang (ADR 0041).
+- N20: Lasttrennschalter von 24 V direkt auf dem Ausgangsnetz verhindert das Finden der Spule (nur Info).
+- N6: Adressübersicht zeigt Lücken innerhalb einer Baugruppe nicht.
+- N10/N21: Kanalreihenfolge und geleerter Funktionstext aus der Datei werden beim Import nicht übernommen (ADR 0042).
+- N17: Vorlage für Widerstandsfühler (mehr als zwei Anschlüsse) fehlt.
+- N22: Warnung `charactersLost` auch bei eigenen `rfc4180`-Exporten mit echtem „?“.
+- Alte CSV nach Umbenennen einer Baugruppe legt mit „Fehlendes anlegen“ die alte Baugruppe erneut an (Vorschau zeigt „neu“).
+- AutomationML-Ausgabe nicht gegen das CAEX-Schema geprüft, Bezug zur Basisbibliothek teils unbelegt (ADR 0042) – M9.
+- CSV mit englischem Excel nicht geprüft.
+- Render-LOD-Bündelung (Review M4 N12) war für M7 vorgemerkt, nicht umgesetzt.
 ### Aus M6 (Review `docs/reviews/M6-review.md`)
 - N5: Import ohne Gesamtgrenze für Zellen, Parsen synchron im Main-Prozess; `maxCells` und Worker/`utilityProcess` einplanen (spätestens M9).
 - N7: `AppSettings.articleLibraryPath` geht an den Renderer; Kommentar „Pfade verlassen Main nicht“ oder Contract angleichen.

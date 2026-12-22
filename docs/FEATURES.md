@@ -81,10 +81,12 @@ Hinweis M6: Artikelstamm als eigene Datei `*.ecadparts`, benutzte Artikel als Ko
 ## SPS und Bus
 | Feature | Prio | MS | Status |
 |---|---|---|---|
-| SPS-Racks, Karten, Kanäle | P1 | M7 | ☐ |
-| E/A-Adressierung und Symbolik | P1 | M7 | ☐ |
-| SPS-Belegungsliste, Export | P1 | M7 | ☐ |
-| Busteilnehmer, Topologie-Übersicht | P2 | M7 | ☐ |
+| SPS-Racks, Karten, Kanäle | P1 | M7 | ☑ |
+| E/A-Adressierung und Symbolik | P1 | M7 | ☑ |
+| SPS-Belegungsliste, Export | P1 | M7 | ☑ |
+| Busteilnehmer, Topologie-Übersicht | P2 | M7 | ☑ |
+
+Hinweis M7: Sensor/Aktor je Kanal wird aus den Netzen berechnet. Austausch als CSV und AutomationML mit Rückimport in ECAD Studio; fremde AML-Dateien folgen in M9. Bus als Liste je Netzwerk, keine gezeichnete Topologie.
 
 ## Schaltschrank
 | Feature | Prio | MS | Status |

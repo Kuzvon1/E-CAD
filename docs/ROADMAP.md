@@ -47,7 +47,7 @@ Jeder Meilenstein hat Abnahmekriterien. Fertig heißt: alle Kriterien erfüllt, 
 - Berichte: Stückliste (gruppiert), Betriebsmittelliste, Inhaltsverzeichnis, Deckblatt
 - **Abnahme:** Stückliste summiert korrekt, Berichte automatisch aktualisiert, Berichtsvorlagen anpassbar
 
-## M7 – SPS und Buskomponenten
+## M7 – SPS und Buskomponenten ✅ (2026-12-22)
 - SPS-Hardware (Racks, Karten, Kanäle), E/A-Adressierung (Siemens-/IEC-Stil), Symbolik
 - SPS-Belegungsliste, Adressübersicht, Export (CSV, AutomationML)
 - Sensor/Aktor-Zuordnung zu Kanälen mit Konsistenzprüfung
