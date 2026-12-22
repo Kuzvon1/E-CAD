@@ -1,0 +1,27 @@
+{
+  "header": ["Baugruppe", "Kanal", "Adresse", "Symbolname", "Signalart", "Anschluss", "Nennsignal", "Betriebsmittel", "Funktionstext", "Seite/Pfad", "Bemerkung"],
+  "rows": [
+    ["=A1+S1-A2", "0", "E0.0", "Teil_erkannt", "DI", "1", "24 V DC", "+M1-B1", "Näherungsschalter", "/3.1", ""],
+    ["=A1+S1-A2", "1", "E0.1", "Quittieren", "DI", "2", "24 V DC", "+B1-S3", "Taster Quittieren", "/3.2", ""],
+    ["=A1+S1-A2", "2", "E0.2", "", "DI", "3", "24 V DC", "", "", "", "Reserve"],
+    ["=A1+S1-A2", "3", "E0.3", "", "DI", "4", "24 V DC", "", "", "", "Reserve"],
+    ["=A1+S1-A2", "4", "E0.4", "", "DI", "5", "24 V DC", "", "", "", "Reserve"],
+    ["=A1+S1-A2", "5", "E0.5", "", "DI", "6", "24 V DC", "", "", "", "Reserve"],
+    ["=A1+S1-A2", "6", "E0.6", "", "DI", "7", "24 V DC", "", "", "", "Reserve"],
+    ["=A1+S1-A2", "7", "E0.7", "", "DI", "8", "24 V DC", "", "", "", "Reserve"],
+    ["=A1+S1-A3", "0", "A0.0", "Stoerung", "DO", "1", "24 V DC", "-P2", "Störung", "/3.3", ""],
+    ["=A1+S1-A3", "1", "A0.1", "Folgeband_Ein", "DO", "2", "24 V DC", "-K2", "Folgeband freigeben", "/3.4", ""],
+    ["=A1+S1-A3", "2", "A0.2", "", "DO", "3", "24 V DC", "", "", "", "Reserve"],
+    ["=A1+S1-A3", "3", "A0.3", "", "DO", "4", "24 V DC", "", "", "", "Reserve"],
+    ["=A1+S1-A3", "4", "A0.4", "", "DO", "5", "24 V DC", "", "", "", "Reserve"],
+    ["=A1+S1-A3", "5", "A0.5", "", "DO", "6", "24 V DC", "", "", "", "Reserve"],
+    ["=A1+S1-A3", "6", "A0.6", "", "DO", "7", "24 V DC", "", "", "", "Reserve"],
+    ["=A1+S1-A3", "7", "A0.7", "", "DO", "8", "24 V DC", "", "", "", "Reserve"],
+    ["=A1+S1-A4", "0", "EW64", "Bandlast", "AI", "1+, 1-", "4–20 mA", "+M1-B2", "Bandlast", "/3.5", ""],
+    ["=A1+S1-A4", "1", "EW66", "", "AI", "2+, 2-", "4–20 mA", "", "", "", "Reserve"],
+    ["=A1+M1-A5", "0", "E2.0", "", "DI", "1", "24 V DC", "", "", "", "Reserve"],
+    ["=A1+M1-A5", "1", "E2.1", "", "DI", "2", "24 V DC", "", "", "", "Reserve"],
+    ["=A1+M1-A5", "2", "E2.2", "", "DI", "3", "24 V DC", "", "", "", "Reserve"],
+    ["=A1+M1-A5", "3", "E2.3", "", "DI", "4", "24 V DC", "", "", "", "Reserve"]
+  ]
+}
