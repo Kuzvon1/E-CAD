@@ -49,3 +49,9 @@ Eine überholte Entscheidung wird nicht gelöscht, sondern durch ein neues ADR m
 | [0042](0042-sps-austausch-csv-automationml.md) | Austausch der SPS-Belegung: CSV und AutomationML mit eigener Rollenbibliothek | angenommen (Umfang vom Anwender zu bestätigen) |
 | [0043](0043-busteilnehmer.md) | Netzwerke und Busteilnehmer, Topologie als Liste | angenommen |
 | [0044](0044-persistenz-migration-8.md) | Persistenz SPS und Bus (Migration 8) | angenommen (Dateiformat vom Anwender zu bestätigen) |
+| [0045](0045-schrankmodell.md) | Schrankmodell: Schrank, Montageflächen, Schienen, Kanäle, Platzierung je Betriebsmittel | angenommen (Grundsatz vom Anwender zu bestätigen) |
+| [0046](0046-bauteilmasse-im-schrank.md) | Bauteilmaße aus dem Projektartikel, Ersatzmaß mit Befund | angenommen |
+| [0047](0047-aufbauplan-ansicht-und-massstab.md) | Aufbauplan: Ansicht als Seitenobjekt, Maßstab, automatische Bemaßung | angenommen (Seitenobjekt vom Anwender zu bestätigen) |
+| [0048](0048-kollision-und-platzpruefung.md) | Kollisions- und Platzprüfung, Mindestabstände | angenommen |
+| [0049](0049-verdrahtungsliste-laengen-fuellgrad.md) | Verdrahtungsliste, geschätzte Längen, Kanalfüllgrad | angenommen (Potenzialkette vom Anwender zu bestätigen) |
+| [0050](0050-persistenz-migration-9.md) | Persistenz Schaltschrankaufbau (Migration 9) | angenommen (Dateiformat vom Anwender zu bestätigen) |

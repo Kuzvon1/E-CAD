@@ -29,3 +29,6 @@ packages/core/test/fixtures/m6/
 
 # M7: handgeschriebene Fixtures (SPS-Belegung, Adressübersicht, Austauschmodell) werden byte-genau verglichen
 packages/core/test/fixtures/m7/
+
+# M8: handgeschriebene Fixtures (Verdrahtungs-, Beschriftungs-, Kanalliste, Kollisionsfälle) werden byte-genau verglichen
+packages/core/test/fixtures/m8/

@@ -1,6 +1,6 @@
 # Architektur
 
-Stand: M7 abgeschlossen (SPS und Bus), 2026-12-22. Pläne: `docs/plans/M1.md` … `docs/plans/M7.md`. Entscheidungen im Detail: `docs/adr/`.
+Stand: M7 abgeschlossen (SPS und Bus), M8 geplant (Schaltschrankaufbau), 2026-12-22. Pläne: `docs/plans/M1.md` … `docs/plans/M8.md`. Entscheidungen im Detail: `docs/adr/`.
 
 ## Schichten
 ```
@@ -25,10 +25,12 @@ Regel: Abhängigkeiten zeigen nur nach unten/zum Kern. `core` kennt weder UI noc
 - Stand M3 (Contracts `wiring.ts`, `wireModel.ts`, `connectivity.ts`, ADR 0018–0021): Seitenobjekte `wire` (zwei Anker `WireEnd` an Symbolanschluss/Knoten/Verbinder/frei, innere Knickpunkte, Routing-Modus, Attribute Nummer/Querschnitt/Farbe), `junction` (Knoten, Darstellung auto/Punkt/ohne), `potentialConnector` (verweist auf `PotentialDefinition`), `continuation` (Unterbrechungsstelle mit Bezeichnung); Entität `potential` (Name eindeutig, Art L/N/PE/…). Endpunkte der Leitungen werden aus den Ankern berechnet, nie gespeichert. `Net` (galvanisch) und Potenzial (inkl. Weitergabe über Schaltglieder) sind abgeleitet. Mitgelieferte Layer ab M3: zusätzlich `wires`, `wireLabels`, `connectors`. `ProjectSettings.wires` (Nummerierung, Vorgaben).
 - Stand M5 (Contracts `terminals.ts`, `cables.ts`, `connections.ts`, `terminalCableModel.ts`, ADR 0028–0031): Leiste (`TerminalStrip`, Art Klemmenleiste/Steckverbinder) = Zusatzdaten eines `Device` (`-X1`); Einträge `StripEntry` (Klemme mit Typ und Ebenen, Pin, Zubehör) in gespeicherter Reihenfolge; `TerminalType` als Projektdaten; `TerminalBridge` je Ebene (galvanisch). Klemmensymbole sind Darstellungen: `SymbolInstanceObject.stripAssignments` (Anschluss → Klemme/Ebene bzw. Pin, Slots aus rules `resolveStripSlots`). Kabel = Zusatzdaten eines `Device` (`-W1`) mit Adern `CableCore` (Bezeichnung, Farbe IEC 60757, Querschnitt, Rolle Leiter/PE/Schirm), `CableType` als Projektdaten, Zuordnung `WireObject.cableCoreId`, Darstellung `cableDefinition` (Seitenobjekt, Layer `cables`). Punkt-zu-Punkt-Verbindungen (`DerivedConnectionModel`) werden abgeleitet (ADR 0030).
 - SPS und Bus (ab M7, Contracts `plc.ts`, `plcModel.ts`, ADR 0039–0043): `PlcStation` (Steuerung oder dezentrale Station) → `PlcModule` = Zusatzdaten eines `Device` (`-A2`) mit Rack/Steckplatz → `PlcChannel` (Signalart, Adresse als Byte/Bit, Symbolname, Anschlüsse). SPS-Symbole sind Darstellungen: `SymbolInstanceObject.channelAssignments` (Anschluss → Kanal). `BusNetwork`/`BusNode` = Netzwerk und Teilnehmer. Sensor/Aktor je Kanal wird abgeleitet.
+- Schaltschrank (ab M8, Contracts `cabinet.ts`, `cabinetModel.ts`, ADR 0045–0047): `Cabinet` (Ort +) → `CabinetSurface` (Montageplatte, Tür, Seitenwand) → `CabinetRail`, `CabinetDuct`; `CabinetPlacement` = Lage eines `Device` auf Schiene oder Fläche, in wirklichen Maßen. `CabinetViewObject` (Seitenobjekt) zeigt eine Fläche maßstäblich. Bauteilmaße kommen aus dem Projektartikel.
 - Stand M4 (Contracts `crossReference.ts`, `crossReferenceModel.ts`, ADR 0025–0027): Strompfad = Spalte der Feldeinteilung der Rahmenvorlage (optional `zones.columnCount`), Pfadnummer `Seite.Pfad`, Referenz `/5.3` bzw. `=A2/5.3`. `CrossReferenceModel` (abgeleitet, nie gespeichert, inkrementell über `CrossReferenceEngine`): Haupt- ↔ Nebendarstellungen eines Betriebsmittels mit Kontaktpolen (NO/NC/CO, Haupt-/Hilfsstrom), Kontaktspiegel unter dem Hauptsymbol, Unterbrechungsstellen gleicher Bezeichnung, benachbarte Potenzialverbinder. Gespeichert werden nur `ProjectSettings.crossReferences` und der Layer `crossReferences` (Migration 5).
 - Alle Änderungen laufen über `Command`s, die Vorher/Nachher-`ChangeSet`s erzeugen; Undo = Inverse, Persistenz = dieselben ChangeSets (ADR 0009)
 
 ## Persistenz
+- Schema v9 (Migration 9, ADR 0050, geplant M8): Tabellen `cabinet`, `cabinet_surface`, `cabinet_rail`, `cabinet_duct`, `cabinet_placement`; Spalte `page_object.cabinet_surface_id`; Layer `cabinet`; `ProjectSettings.cabinet`.
 - Schema v8 (Migration 8, ADR 0044): Tabellen `plc_station`, `plc_module`, `plc_channel`, `bus_network`, `bus_node`; `channelAssignments` in `page_object.data`; `ProjectSettings.plc`.
 - Schema v7 (Migration 7, ADR 0038, geplant M6): Tabellen `article`, `article_assignment` (je Besitzerart eine Fremdschlüsselspalte, CHECK), `report_template`, `report_definition`; `ProjectSettings.articles`. Berichtsseiten werden nicht gespeichert, nur Definitionen.
 - Artikelstamm (ab M6, ADR 0034/0038): eigene SQLite-Datei `<userData>/articles.ecadparts` (`application_id` „ECAP“, eigene Migrationskette), nur Main, Transaktionen direkt auf der Datei.
@@ -92,6 +94,12 @@ Regel: Abhängigkeiten zeigen nur nach unten/zum Kern. `core` kennt weder UI noc
 - Berichte `plcAssignmentList`, `plcAddressOverview`, `busNodeList` auf der Pipeline aus ADR 0032/0036.
 - Austausch: core `buildPlcExchange` → IPC `plc:export` → Main: Prüfung, io `writePlcCsv`/`writePlcAml` → Dialog. Rückweg `plc:import` → io-Leser → Vorschau `planPlcImport` im Renderer → `createPlcImportCommand` (ein Undo-Schritt).
 
+## Schaltschrankaufbau (ab M8, ADR 0045–0050)
+- Fachlogik in `packages/core/src/cabinet` (rein, nichts davon gespeichert): `resolveCabinetDeviceSize`, `computeCabinetLayout` (Lagen, Schienenbelegung, Befunde), `checkCabinetPlacement` (Vorschau), `createDuctNetwork` (Wege), `computeCabinetWiring` (Verdrahtungsliste, geschätzte Längen, Füllgrad).
+- Darstellung: core `layoutCabinetView` → render (`src/cabinet`) → Display-Liste → Canvas, SVG, PDF. Aufbaufenster und Seite nutzen dieselbe Funktion. Maßzahlen kommen aus dem Modell, nicht vom Blatt.
+- Berichte `cabinetWiringList`, `cabinetLabelList`, `cabinetDuctList` auf der Pipeline aus ADR 0032/0036. PDF und CSV über die vorhandenen Kanäle `report:*`.
+- Regeln `cabinet.*` übernehmen die Befunde aus `computeCabinetLayout`; Kollisionen sperren keinen Befehl.
+
 ## Datenfluss Artikel und Berichtsseiten (ab M6)
 ```
 Renderer: Artikelstamm-Fenster ─article-library:search/get-by-keys─► Main ─► db ArticleLibrarySession (articles.ecadparts)
@@ -105,7 +113,7 @@ Renderer: Artikelstamm-Fenster ─article-library:search/get-by-keys─► Main 
 - Netzliste, Querverweise, Regelprüfung: reine Funktionen auf einem Modellschnappschuss, in Worker ausführbar (Worker erst bei Bedarf, M12)
 - Inkrementell: Änderungsmenge → betroffene Seiten/Netze/Querverweise neu berechnen (Netze: Seiten-Cache + billige seitenübergreifende Zusammenführung, ADR 0019)
 
-## Pakete und Grenzen (Stand M5; M6 und M7 ändern keine Grenzen, io bleibt ohne Node-APIs)
+## Pakete und Grenzen (Stand M5; M6 bis M8 ändern keine Grenzen, io bleibt ohne Node-APIs)
 | Paket | Name | Darf importieren | Darf NICHT | Inhalt M0 |
 |---|---|---|---|---|
 | `packages/core` | `@ecad/core` | nichts (nur eigene Dateien) | Node-APIs, Dateisystem, DB, Electron, React, andere `@ecad/*` | `src/contracts/` (Typen + Konstanten); Domänenlogik ab M1 |
@@ -173,6 +181,10 @@ Interne Pakete werden als TypeScript-Quelltext konsumiert (`exports` → `src/in
 | `plcReports.ts` (M7) | Modelle Belegungsliste, Adressübersicht, Busteilnehmer |
 | `plcModel.ts` (M7) | Integrationsliste (5 Entitäten, State-/Snapshot-Erweiterung, `ProjectSettings.plc`, `channelAssignments`, Textquellen `plc.*`, Berichtsspalten, Regelcodes, Menübefehle) |
 | `plcIpc.ts` (M7) | Kanäle `plc:export`, `plc:import`, `EcadRendererApiM7` |
+| `cabinet.ts` (M8) | Entitäten Schrank/Fläche/Schiene/Kanal/Platzierung, `CabinetViewObject`, `CabinetSettings`, `CabinetCommandFactories`, Navigatorbaum |
+| `cabinetLayout.ts` (M8) | Abgeleitet: Bauteilmaße, Aufbau und Befunde, Kanalnetz, Verdrahtungsmodell mit Füllgrad, Ansichtslayout, Hit-Test, Budgets |
+| `cabinetReports.ts` (M8) | Modelle Verdrahtungsliste, Beschriftungsliste, Kanalbelegung |
+| `cabinetModel.ts` (M8) | Integrationsliste (5 Entitäten, Seitenobjekt, Seitenart, Layer, State-/Snapshot-Erweiterung, `ProjectSettings.cabinet`, Berichtsspalten, Regelcodes, `CabinetRuleTarget`, Menübefehle) |
 | `circuitFixture.ts` (M3) | Format der Testschaltungen (`*.schematic.json`), `BuildCircuitDocument` (nur Tests/E2E) |
 | `documentIpc.ts` (M1) | Kanalgruppe `document:*`, `project:new-from-template`, `title-block:import/export`, Events `document:reset`/`document:flush-requested`/`editor:menu-command`, Send `editor:menu-state`, `DocumentIpcRequestValidators`/`DocumentIpcSendValidators`, `EcadRendererApi` |
 
@@ -258,7 +270,7 @@ Renderer: Berichtsfenster ─(offen, nach Commit entprellt)─► computeConnect
 ```
 
 ## Offene Entscheidungen (ADR nötig)
-- Verbindungsreihenfolge an Knoten: Standard in ADR 0030 (Kette in Tiefensuche); einstellbare Montagefolge mit der Verdrahtungsliste (M8). Querverweis-Anzeige an Unterbrechungsstellen: entschieden in ADR 0026
+- Verbindungsreihenfolge an Knoten: Standard in ADR 0030 (Kette in Tiefensuche); Potenziale im Schrank als vorgeschlagene Kette (ADR 0049), von Hand festgelegte Folge bei Bedarf. Querverweis-Anzeige an Unterbrechungsstellen: entschieden in ADR 0026
 - Berichtsseiten im Seitenbaum, Berichtsvorlagen: entschieden in ADR 0036; Seitenüberschreibung intern/extern je Klemme (bei Bedarf)
 - Pfadeinteilung je Seite unabhängig vom Rahmen (ADR 0025, nur bei Bedarf); Kontaktbelegung frei/belegt mit Artikeldaten (nach M6, braucht Kontaktbestückung am Artikel)
 - Netzberechnung im Worker (wenn Messung in M12 es verlangt)

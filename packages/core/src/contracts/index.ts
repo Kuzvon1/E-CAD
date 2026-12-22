@@ -55,3 +55,7 @@ export * from './plcExchange';
 export * from './plcReports';
 export * from './plcModel';
 export * from './plcIpc';
+export * from './cabinet';
+export * from './cabinetLayout';
+export * from './cabinetReports';
+export * from './cabinetModel';

@@ -77,7 +77,7 @@ export interface CableType {
   readonly description: string;
   /** Aufbau in Reihenfolge; 1..`CableLimits.maxCores`. */
   readonly cores: readonly CableTypeCore[];
-  /** Außendurchmesser in 1/100 mm (Kanalfüllgrad M8) oder `null`. */
+  /** Außendurchmesser in 1/100 mm oder `null`. Der Kanalfüllgrad in M8 zählt noch keine Kabel (ADR 0049). */
   readonly outerDiameter: number | null;
   /** Freitext, z. B. `300/500 V`. */
   readonly voltageRating: string;
