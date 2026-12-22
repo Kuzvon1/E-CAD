@@ -174,45 +174,67 @@ function viewExtents(state: DocumentState, surfaces: readonly CabinetSurface[], 
   );
 }
 
-function fits(extents: readonly Box[], area: Box): boolean {
-  const width = extents.reduce((sum, b) => sum + b.maxX - b.minX + ViewGap, ViewGap);
-  const height =
-    Math.max(...extents.map((b) => b.maxY)) - Math.min(...extents.map((b) => b.minY)) + 2 * ViewGap;
-  return width <= area.maxX - area.minX && height <= area.maxY - area.minY;
+/**
+ * View positions in rows from the top left; surfaces of a row are level with each other. A view that no longer
+ * fits beside the others starts a new row. `fits` = everything stays inside the drawing area.
+ */
+function arrange(
+  extents: readonly Box[],
+  area: Box,
+): { readonly positions: Point[]; readonly fits: boolean } {
+  const rows: Box[][] = [];
+  let used = 0;
+  for (const b of extents) {
+    const width = b.maxX - b.minX + ViewGap;
+    const row = rows[rows.length - 1];
+    if (row === undefined || area.minX + ViewGap + used + width > area.maxX) {
+      rows.push([b]);
+      used = width;
+    } else {
+      row.push(b);
+      used += width;
+    }
+  }
+  const positions: Point[] = [];
+  let fits = true;
+  let y = area.minY + ViewGap;
+  for (const row of rows) {
+    const top = Math.min(...row.map((b) => b.minY));
+    const bottom = Math.max(...row.map((b) => b.maxY));
+    let x = area.minX + ViewGap;
+    for (const b of row) {
+      positions.push({ x: x - b.minX, y: y - top });
+      x += b.maxX - b.minX + ViewGap;
+    }
+    y += bottom - top + ViewGap;
+    if (x > area.maxX || y > area.maxY) fits = false;
+  }
+  return { positions, fits };
 }
 
 /**
- * Smallest preset denominator that fits all surfaces side by side; beyond the presets every integer up to
- * `CabinetLimits.maxScale` (which is also the fallback if nothing fits).
+ * Smallest preset denominator at which all views fit on the sheet; beyond the presets every integer up to
+ * `CabinetLimits.maxScale`. `null` = they do not fit at any scale (headings do not shrink).
  */
 export function autoScale(
   state: DocumentState,
   surfaces: readonly CabinetSurface[],
   area: Box,
-): number {
+): number | null {
   const last = CabinetScalePresets[CabinetScalePresets.length - 1] ?? 1;
   const candidates: number[] = [...CabinetScalePresets];
   for (let n = last + 1; n <= CabinetLimits.maxScale; n++) candidates.push(n);
-  return (
-    candidates.find((n) => fits(viewExtents(state, surfaces, n), area)) ?? CabinetLimits.maxScale
-  );
+  return candidates.find((n) => arrange(viewExtents(state, surfaces, n), area).fits) ?? null;
 }
 
-/** Top left corners of the surfaces: views side by side from the left, surfaces level with each other. */
+/** Top left corners of the surfaces on the sheet, in rows (`arrange`). */
 export function viewPositions(
   state: DocumentState,
   surfaces: readonly CabinetSurface[],
   scale: number,
   area: Box,
 ): Point[] {
-  const extents = viewExtents(state, surfaces, scale);
-  const top = Math.min(...extents.map((b) => b.minY));
-  let x = area.minX + ViewGap;
-  return extents.map((b) => {
-    const position = { x: x - b.minX, y: area.minY + ViewGap - top };
-    x += b.maxX - b.minX + ViewGap;
-    return position;
-  });
+  return arrange(viewExtents(state, surfaces, scale), area).positions;
 }
 
 export const CabinetLayerId = BuiltinIds.layers.cabinet;

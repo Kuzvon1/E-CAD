@@ -1263,7 +1263,8 @@
       "unknownPlacement": "Die Platzierung ist nicht vorhanden.",
       "noSurface": "Es ist keine Montagefläche gewählt.",
       "notTransformable": "Schrankansichten lassen sich nicht drehen oder spiegeln.",
-      "emptyRack": "Das Rack enthält keine Baugruppen."
+      "emptyRack": "Das Rack enthält keine Baugruppen.",
+      "viewsDoNotFit": "Die gewählten Flächen passen in keinem Maßstab auf ein Blatt. Wähle weniger Flächen oder in den Projekteigenschaften ein größeres Blattformat."
     }
   },
   "functions": {

@@ -23,12 +23,15 @@ export function LayoutPageDialog({ state, onCreate, onClose }: LayoutPageDialogP
     .flatMap((cabinet) =>
       state.getCabinetSurfaceIds(cabinet.id).flatMap((id) => {
         const surface = state.cabinetSurfaces.get(id);
-        return surface === undefined ? [] : [{ id, label: `${cabinet.name}, ${surface.name}` }];
+        return surface === undefined
+          ? []
+          : [{ id, cabinetId: cabinet.id, label: `${cabinet.name}, ${surface.name}` }];
       }),
     );
   const functions = [...state.structureNodes.values()].filter((n) => n.aspect === 'function');
   const [chosen, setChosen] = useState<ReadonlySet<EntityId>>(
-    () => new Set(surfaces.map((s) => s.id)),
+    // Nur ein Schrank vorgewählt: mehrere Schränke auf einem Blatt werden schnell zu klein.
+    () => new Set(surfaces.filter((s) => s.cabinetId === surfaces[0]?.cabinetId).map((s) => s.id)),
   );
   const [functionId, setFunctionId] = useState('');
   const [title, setTitle] = useState(t('cabinet.layoutDialog.defaultTitle'));

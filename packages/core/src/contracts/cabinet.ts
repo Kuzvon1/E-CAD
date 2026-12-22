@@ -350,7 +350,10 @@ export interface CabinetCommandFactories {
   moveParts(refs: readonly CabinetPartRef[], delta: Point): Command;
   /** Schiene löschen entfernt die Platzierungen darauf (Betriebsmittel sind danach nicht platziert). */
   removeParts(refs: readonly CabinetPartRef[]): Command;
-  /** Seite der Art `cabinetLayout` mit je einer Ansicht; `scale: 'auto'` = kleinster passender Nenner. */
+  /**
+   * Seite der Art `cabinetLayout` mit je einer Ansicht, in Reihen angeordnet; `scale: 'auto'` = kleinster
+   * passender Nenner, sonst Fehler `viewsDoNotFit`.
+   */
   createLayoutPage(input: {
     readonly surfaceIds: readonly EntityId[];
     readonly functionNodeId: EntityId | null;

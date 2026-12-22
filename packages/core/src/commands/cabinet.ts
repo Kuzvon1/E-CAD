@@ -375,6 +375,7 @@ export const createLayoutPage: CabinetCommandFactories['createLayoutPage'] = (in
     b.putPage(page);
     const area = drawingArea(state, input.format, input.orientation, templateId);
     const scale = input.scale === 'auto' ? autoScale(state, surfaces, area) : input.scale;
+    if (scale === null) return reject('commandErrors.cabinet.viewsDoNotFit');
     const positions = viewPositions(state, surfaces, scale, area);
     surfaces.forEach((surface, i) => {
       const view: CabinetViewObject = {

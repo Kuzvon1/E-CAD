@@ -1263,7 +1263,8 @@
       "unknownPlacement": "The placement does not exist.",
       "noSurface": "No mounting surface is selected.",
       "notTransformable": "Cabinet views cannot be rotated or mirrored.",
-      "emptyRack": "The rack contains no modules."
+      "emptyRack": "The rack contains no modules.",
+      "viewsDoNotFit": "The selected surfaces do not fit on one sheet at any scale. Choose fewer surfaces or a larger sheet format in the project properties."
     }
   },
   "functions": {

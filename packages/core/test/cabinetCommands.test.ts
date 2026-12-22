@@ -275,17 +275,22 @@ describe('Aufbauplan (Abnahme 3)', () => {
   /** Review M8 N8: every dimension chain stays inside the drawing area, views do not overlap. */
   const expectOnSheet = (s: DocumentState, created: readonly CabinetViewObject[]) => {
     const area = drawingArea(s, 'A3', 'landscape', s.settings.defaultTemplateId);
-    const boxes = created
-      .map(
-        (v) => layoutCabinetView(s, v, { metrics: approximateTextMetrics, language: 'de' }).bounds,
-      )
-      .sort((a, b) => a.minX - b.minX);
+    const boxes = created.map(
+      (v) => layoutCabinetView(s, v, { metrics: approximateTextMetrics, language: 'de' }).bounds,
+    );
     for (const [i, box] of boxes.entries()) {
       expect(box.minX).toBeGreaterThanOrEqual(area.minX);
       expect(box.minY).toBeGreaterThanOrEqual(area.minY);
       expect(box.maxX).toBeLessThanOrEqual(area.maxX);
       expect(box.maxY).toBeLessThanOrEqual(area.maxY);
-      expect(box.minX).toBeGreaterThanOrEqual(boxes[i - 1]?.maxX ?? area.minX);
+      for (const other of boxes.slice(0, i)) {
+        const apart =
+          box.minX >= other.maxX ||
+          other.minX >= box.maxX ||
+          box.minY >= other.maxY ||
+          other.minY >= box.maxY;
+        expect(apart).toBe(true);
+      }
     }
   };
 
@@ -311,6 +316,40 @@ describe('Aufbauplan (Abnahme 3)', () => {
     const before = s;
     s = run(editor, layout([ids.surfaces.plate, ids.surfaces.door]));
     expectOnSheet(s, newViews(s, before));
+  });
+
+  const withSurfaces = (editor: ReturnType<typeof cabinetEditor>, count: number) => {
+    let s = editor.getState();
+    for (let i = s.cabinetSurfaces.size; i < count; i++) {
+      s = run(
+        editor,
+        addSurface(ids.cabinet, {
+          kind: 'sidePanel',
+          name: `Seite ${String(i)}`,
+          width: 50_000,
+          height: 70_000,
+          availableDepth: null,
+        }),
+      );
+    }
+    return s;
+  };
+
+  it.each([5, 6, 9])('%i Flächen liegen in Reihen auf dem Blatt (Review M8 W8)', (count) => {
+    const editor = cabinetEditor();
+    const before = withSurfaces(editor, count);
+    const s = run(editor, layout([...before.cabinetSurfaces.keys()]));
+    const created = newViews(s, before);
+    expect(created).toHaveLength(count);
+    expect(def(created[0]).scale).toBeLessThanOrEqual(20);
+    expectOnSheet(s, created);
+  });
+
+  it('lehnt ab, wenn kein Maßstab passt (Review M8 W8)', () => {
+    const editor = cabinetEditor();
+    run(editor, updateCabinet(ids.cabinet, { name: 'Schaltschrank '.repeat(4) + 'S1' }));
+    const s = withSurfaces(editor, 20);
+    expectReason(editor, layout([...s.cabinetSurfaces.keys()]), 'cabinet.viewsDoNotFit');
   });
 
   it('ohne Fläche wird abgelehnt; Ansicht einfügen und ändern', () => {
