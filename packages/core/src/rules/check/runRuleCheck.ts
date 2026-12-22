@@ -13,6 +13,19 @@ import { checkArticleCableLengthMissing } from './articleCableLengthMissing';
 import { checkArticleDeviceWithoutArticle } from './articleDeviceWithoutArticle';
 import { checkArticleEndPlateWithoutArticle } from './articleEndPlateWithoutArticle';
 import { checkArticleUnusedProjectArticle } from './articleUnusedProjectArticle';
+import { checkCabinetDuctOverfilled } from './cabinetDuctOverfilled';
+import {
+  checkCabinetBeyondRail,
+  checkCabinetClearance,
+  checkCabinetDepthExceeded,
+  checkCabinetDuctOverlap,
+  checkCabinetLocationMismatch,
+  checkCabinetNotPlaced,
+  checkCabinetOutsideSurface,
+  checkCabinetOverlap,
+  checkCabinetPlcSlotOrder,
+  checkCabinetSizeMissing,
+} from './cabinetRules';
 import { checkCableColorMismatch } from './cableColorMismatch';
 import { checkCableCoreConflict } from './cableCoreConflict';
 import { checkCableCoreUsedTwice } from './cableCoreUsedTwice';
@@ -90,6 +103,17 @@ export const RuleCheckFunctions: Readonly<Record<RuleCode, RuleCheckFunction>> =
   'plc.symbolNotAssigned': checkPlcSymbolNotAssigned,
   'plc.duplicateSlot': checkPlcDuplicateSlot,
   'plc.duplicateNodeAddress': checkPlcDuplicateNodeAddress,
+  'cabinet.overlap': checkCabinetOverlap,
+  'cabinet.outsideSurface': checkCabinetOutsideSurface,
+  'cabinet.beyondRail': checkCabinetBeyondRail,
+  'cabinet.clearance': checkCabinetClearance,
+  'cabinet.depthExceeded': checkCabinetDepthExceeded,
+  'cabinet.sizeMissing': checkCabinetSizeMissing,
+  'cabinet.notPlaced': checkCabinetNotPlaced,
+  'cabinet.locationMismatch': checkCabinetLocationMismatch,
+  'cabinet.ductOverlap': checkCabinetDuctOverlap,
+  'cabinet.plcSlotOrder': checkCabinetPlcSlotOrder,
+  'cabinet.ductOverfilled': checkCabinetDuctOverfilled,
 });
 
 /** i18n-Schlüssel des Meldungstexts (`ruleCheck.` + Code). */
@@ -108,6 +132,8 @@ const targetId = (t: RuleTarget): string => {
       return t.potentialId;
     case 'article':
       return t.articleId;
+    case 'cabinetPart':
+      return t.part.id;
   }
 };
 
@@ -130,6 +156,7 @@ function sortPage(ctx: CheckContext, target: RuleTarget | undefined): number {
     }
     case 'potential':
     case 'article':
+    case 'cabinetPart':
       return Infinity;
   }
 }

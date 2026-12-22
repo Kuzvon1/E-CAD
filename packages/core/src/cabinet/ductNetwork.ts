@@ -299,7 +299,7 @@ export const createDuctNetwork: CreateDuctNetwork = (input): DuctNetwork => {
           const length = label.length + Math.abs(end.at - label.at) + end.length;
           if (best !== null && length > best.length) continue;
           const count = end.at === label.at ? label.count : label.count + 1;
-          if (best !== null && length === best.length && count > best.count) continue;
+          if (best?.length === length && count > best.count) continue;
           const last = walk(label, end.at);
           const candidate: Rank = { length, count, order: last.order, path: last.path };
           if (best === null || compareRanks(candidate, best) < 0) best = candidate;

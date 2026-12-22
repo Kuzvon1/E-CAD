@@ -527,6 +527,19 @@
         "symbolNotAssigned": "PLC symbol without channel",
         "duplicateSlot": "Slot occupied twice",
         "duplicateNodeAddress": "Duplicate node address"
+      },
+      "cabinet": {
+        "overlap": "Parts overlap",
+        "outsideSurface": "Part extends beyond the mounting surface",
+        "beyondRail": "Device extends beyond the rail end",
+        "clearance": "Minimum clearance not met",
+        "depthExceeded": "Mounting depth exceeded or unknown",
+        "sizeMissing": "Device dimension missing",
+        "notPlaced": "Device not placed",
+        "locationMismatch": "Device does not belong in this cabinet",
+        "ductOverlap": "Cable ducts overlap",
+        "plcSlotOrder": "PLC modules not in slot order",
+        "ductOverfilled": "Cable duct overfilled"
       }
     },
     "anchorKind": {
@@ -568,6 +581,19 @@
       "symbolNotAssigned": "PLC symbol of {{device}} is not assigned to a channel.",
       "duplicateSlot": "Rack/slot {{number}} is occupied more than once: {{devices}}.",
       "duplicateNodeAddress": "Network {{net}}: node address {{number}} is assigned more than once: {{devices}}."
+    },
+    "cabinet": {
+      "overlap": "{{name}}: {{devices}} overlap.",
+      "outsideSurface": "{{name}}: {{devices}} extends {{number}} mm beyond the mounting surface.",
+      "beyondRail": "{{name}}: {{devices}} extends {{number}} mm beyond the end of the rail.",
+      "clearance": "{{name}}: minimum clearance between {{devices}} not met (actual / required: {{numbers}} mm).",
+      "depthExceeded": "{{name}}: depth of {{devices}} too large or unknown (device / available: {{numbers}} mm).",
+      "sizeMissing": "{{name}}: the article of {{devices}} lacks a dimension; the fallback size is used.",
+      "notPlaced": "{{name}}: {{device}} belongs in the cabinet but is not placed.",
+      "locationMismatch": "{{name}}: by its location, {{devices}} does not belong in this cabinet.",
+      "ductOverlap": "{{name}}: the ducts {{devices}} overlap.",
+      "plcSlotOrder": "{{name}}: {{devices}} are not mounted in slot order.",
+      "ductOverfilled": "{{name}}: duct {{code}} is overfilled (fill / limit: {{numbers}} %)."
     }
   },
   "layers": {
