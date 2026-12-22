@@ -1,13 +1,13 @@
 # Status
 
-Stand: 2026-12-21 – M6 fachlich fertig, Abschluss offen: Reviewer-Bedingungen W1–W3 umgesetzt, `typecheck`/`lint`/`format:check`/`test` (3409) grün, E2E 68/70 – zwei Perf-Specs reißen seit W3 den Bildabstand-Wächter (siehe Nächster Schritt) (Reviewer-Freigabe unter Bedingungen, Bedingungen B1–B4 erfüllt; `pnpm run ci` grün).
+Stand: 2026-12-22 – M6 abgeschlossen (Reviewer-Freigabe unter Bedingungen, Bedingungen W1–W3 erfüllt; `pnpm run ci` grün: 3409 Vitest, 70/70 E2E).
 
 ## Aktueller Meilenstein
-M6 – Artikeldatenbank und Stückliste: fachlich fertig, Abschlussprüfung offen (Sitzung am 2026-12-21 spätabends angehalten). Danach M7 – SPS und Buskomponenten. Jeder Meilenstein läuft in einer frischen Orchestrator-Sitzung mit eigenem Thread (Anwender, 2026-12-19).
+M7 – SPS und Buskomponenten (nicht begonnen). Jeder Meilenstein läuft in einer frischen Orchestrator-Sitzung mit eigenem Thread (Anwender, 2026-12-19).
 
 ## Nächster Schritt
-1. **Perf-E2E nach W3 geklärt (2026-12-22): keine Regression.** HEAD und ff3978a (vor W3) messen abwechselnd je 2× gleich: m3-check G7 Bildabstand-Median 48,6 ms auf beiden, Zeichenzeit 13,6–16,5 ms; perf 27,7–27,8 ms auf beiden. Der Monitor läuft mit 144 Hz: 48,6 ms = 7 Bildperioden, der Wächter (50 ms) liegt direkt darüber; die roten Werte 55,4/62,4 ms sind 8 bzw. 9 Perioden (Fremdlast). `perf.e2e` braucht ohne Last 45–50 s, Zeitlimit jetzt 120 s wie bei G7 (Messgrenzen unverändert).
-2. Danach `pnpm run ci` vollständig grün, Doku-Änderungen (FEATURES, ROADMAP ✅, STATUS, ADR-Nachträge 0035/0038 – schon geschrieben) committen, Zusammenfassung an den Anwender. M7 nicht selbst beginnen.
+1. Neue Orchestrator-Sitzung liest CLAUDE.md, ROADMAP, FEATURES, ARCHITECTURE, STATUS und die ADRs (neu: 0034–0038, Nachträge 0028 N3, 0035, 0038).
+2. architect plant M7. Grundlage: Artikelstamm und Artikelzuordnung aus M6 (SPS-Karten als Betriebsmittel mit Artikeln), Berichtsmodell mit Vorlagen und Berichtsseiten (SPS-Belegungsliste als neue Berichtsart, ADR 0036), offene Review-Punkte M6 (unten).
 
 ## Was M6 liefert
 - `packages/core`:
@@ -22,7 +22,7 @@ M6 – Artikeldatenbank und Stückliste: fachlich fertig, Abschlussprüfung offe
 - `packages/render`: Blattzählung „Blatt x von y“ inkl. Berichtsseiten, Seiten-IDs `report:<Definition>:<n>`.
 - `apps/desktop`: Fenster Artikelstamm, Import-Assistent, „Artikel zuordnen“ (aus Menü, Eigenschaften, Navigator, Leisten-/Kabel-/Typfenstern), Projektartikel mit Abgleich; Seitenbaum-Bereich „Berichte“ (vorn/hinten, `STL/1` …), Berichte im Projekt, Standardberichte anlegen, Vorlagen-Editor mit Vorschau und Import/Export, Berichtsseiten-Ansicht, automatische Aktualisierung (nur bei Bedarf bzw. im Leerlauf), Suchen/Ersetzen-Panel (Strg+Umschalt+F), Projekteinstellung „Artikel“ (Variante), Datenblatt öffnen mit Rückfrage, CSV-Dialekt in den App-Einstellungen, Berichtsseiten als PDF.
 - Abnahme ROADMAP: (a) Stückliste summiert korrekt – Förderband 835,855 € (Anzeige 835,86 EUR), Variante USA 870,855 €, gegen von Hand erstellte Tabellen (`packages/core/test/fixtures/m6/`) in `reports/test/bom.golden.test.ts` und bytegleich als CSV aus der App (E2E m6-reports G3); (b) Berichte automatisch aktualisiert – E2E m6-reports G2 (Klemme ergänzt → Stückliste und Berichtsseite ohne Neuöffnen, Undo); (c) Berichtsvorlagen anpassbar – E2E G3 (Spalten, Gruppierung, Filter, Speichern), Unit-Tests Sortierung/Summen, Vorlagendatei exportieren/importieren (E2E).
-- Tests: 3409 Vitest-Tests (210 Dateien), 70 Playwright-E2E-Tests (vor den Review-Nacharbeiten vollständig, danach M6-/M5-Berichts-Specs erneut).
+- Tests: 3409 Vitest-Tests (210 Dateien), 70 Playwright-E2E-Tests, `pnpm run ci` grün (2026-12-22).
 - Leistung (ohne GPU): Stückliste 5040 Betriebsmittel ≈ 21–32 ms, Artikelauflösung ≈ 15–23 ms, Seitensatz 2712 Blätter ≈ 0,6–1,0 s, Suche 500 Seiten/50 000 Objekte ≈ 7,5 ms, Import XLSX 20 000 Zeilen ≈ 0,6 s, CSV ≈ 0,16 s, Stamm-Suche 100 000 Artikel ≈ 35–105 ms; Textänderung in großem Projekt löst keine Berichtsneuberechnung mehr aus (813 → 0,02 ms), Symbol verschieben mit Neuberechnung ≈ 0,4 s (im Leerlauf, wenn Berichte nicht sichtbar).
 
 ## Was M5 liefert
@@ -154,6 +154,7 @@ M6 – Artikeldatenbank und Stückliste: fachlich fertig, Abschlussprüfung offe
 - Ungültige Datensätze im Stamm werden übersprungen und gezählt statt den Stamm zu sperren (Review W1).
 - Berichtsseiten werden nur bei sichtbaren Berichten sofort, sonst im Leerlauf neu berechnet; die Blattzählung kann bis dahin kurz den alten Seitenumfang eines Berichts zeigen (Review W3).
 - Textobjekte auf gesperrten Layern sind bei Suchen/Ersetzen nicht ersetzbar.
+- Rote Perf-E2E am 2026-12-21 abends waren Fremdlast, keine Regression (HEAD und Stand vor W3 messen gleich); Bildabstand-Wächter 50 ms liegt bei 144 Hz nur eine Periode über dem Normalwert 48,6 ms. `perf.e2e` Zeitlimit 120 s wie G7 (Messgrenzen unverändert).
 
 ## Offene Fragen an den Anwender
 - Kennbuchstaben gegen die Norm gegenprüfen (nicht blockierend): Die Zweibuchstaben-Codes der Schutzgeräte wurden vom Reviewer korrigiert (Überspannung FA, Fehlerstrom FB, Überstrom FC); LS-Schalter einbuchstabig Q, zweibuchstabig FC, Motorschutzschalter QA – uneinheitlich, aber vertretbar. Außerdem Zeitmarken und Vor-/Nacheilmarken der Kontakte (Fachprüfung H4–H6) und die Form des Lasttrennschalters (A7).
@@ -169,6 +170,7 @@ M6 – Artikeldatenbank und Stückliste: fachlich fertig, Abschlussprüfung offe
 - Inhaltsverzeichnis: Fortsetzungsseiten (z. B. VBL/1, VBL/2) tragen denselben Titel; Warnzeile auf der Seite mit Präfix „Warnung:“, in CSV ohne.
 - Berichtsneuberechnung läuft im Hauptthread (≈ 0,4 s bei 500 Seiten nach Symbolverschiebung, nur bei sichtbaren Berichten sofort); Worker spätestens M12.
 - Stamm auf Netzlaufwerk: nur ein Schreiber.
+- Einmaliger Hänger in G7 (Geste lief nicht zu Ende, 120 s Zeitlimit) beim Vergleichslauf 2026-12-22, danach nicht wieder; bei Wiederholung `document.visibilityState` und rAF-Rate protokollieren.
 ### Aus M5 (Review `docs/reviews/M5-review.md`)
 - ✓ (M6) N3 entschieden und umgesetzt (Anwender, 2026-12-21): Bei Mehrstockklemmen wird Ebene 1 immer mit Suffix geschrieben (`-X3:5.1`, `-X3:5.2`), einstöckige Klemmen ohne (`-X3:5`). (ADR 0028 Nachtrag M6).
 - W5: Inkrementelle Netzberechnung wächst linear mit der Projektgröße (456 Seiten/912 Leisten ≈ 30 ms je Commit); Zwischenspeicher für Leistenknoten, Budget für große Projekte festlegen.
