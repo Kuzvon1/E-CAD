@@ -142,6 +142,11 @@ export function buildReportModel(input: ReportInput, options: ReportOptions): Re
     case 'coverSheet':
       // Artikelberichte laufen über `buildArticleTable` (Vorlage, Backend T5b), nicht über Modelle.
       throw new Error(`Berichtsart ${options.kind} hat kein M5-Modell`);
+    case 'plcAssignmentList':
+    case 'plcAddressOverview':
+    case 'busNodeList':
+      // M7: T7
+      throw new Error(`Berichtsart ${options.kind} ist im Berichtsfenster noch nicht angebunden`);
   }
 }
 

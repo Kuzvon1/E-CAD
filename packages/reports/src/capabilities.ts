@@ -32,6 +32,9 @@ const nonTextColumns: Readonly<Record<AnyReportKind, Readonly<Record<string, Rep
   deviceList: {},
   tableOfContents: { sheet: 'integer' },
   coverSheet: {},
+  plcAssignmentList: {},
+  plcAddressOverview: { channelCount: 'integer', usedCount: 'integer', freeCount: 'integer' },
+  busNodeList: {},
 };
 
 /** Wertart einer Spalte (unbekannte Schlüssel: `text`). */
@@ -51,6 +54,9 @@ export const ReportGroupColumnKeys: Readonly<Record<AnyReportKind, string | null
   deviceList: 'location',
   tableOfContents: null,
   coverSheet: null,
+  plcAssignmentList: 'module',
+  plcAddressOverview: 'controller',
+  busNodeList: 'network',
 };
 
 const without = (kind: AnyReportKind, ...excluded: string[]): readonly string[] =>
@@ -93,4 +99,19 @@ export const ReportTemplateCapabilities: Readonly<Record<AnyReportKind, ReportTe
       summable: [],
     },
     coverSheet: { groupable: [], sortable: [], summable: [] },
+    plcAssignmentList: {
+      groupable: ['module', 'signalType'],
+      sortable: reportColumnKeysOf('plcAssignmentList'),
+      summable: [],
+    },
+    plcAddressOverview: {
+      groupable: ['controller', 'area', 'station'],
+      sortable: reportColumnKeysOf('plcAddressOverview'),
+      summable: [],
+    },
+    busNodeList: {
+      groupable: ['network', 'station'],
+      sortable: reportColumnKeysOf('busNodeList'),
+      summable: [],
+    },
   };

@@ -77,6 +77,8 @@ export interface ReportResolver {
    */
   devicePath(device: Device, rel: Structure): string;
   coreOwner(coreId: EntityId | null): CoreOwner | null;
+  /** Pfadreferenz eines Seitenobjekts relativ zu `rel` ('' bei unbekanntem Objekt). */
+  objectPath(objectId: EntityId, rel: Structure): string;
   /** Ziel nach `ReportTarget` für den Endpunkt `target` der Verbindung `c`. */
   target(c: DerivedConnection, target: ConnectionEndpoint, rel: Structure): ReportTarget;
 }
@@ -286,6 +288,7 @@ export function createReportResolver(ctx: ReportBuildContext): ReportResolver {
     functionText,
     devicePath: (device, rel) => pathText(deviceLocation(device), rel),
     coreOwner,
+    objectPath: (objectId, rel) => pathText(locationOf(objectId), rel),
     target: (c, target, rel): ReportTarget => {
       const owner = coreOwner(c.cableCoreId);
       return {

@@ -79,6 +79,17 @@ export const DefaultReportDefinitions: readonly {
   { reportKind: 'connectionList', section: 'back' },
 ];
 
+/** M7: nur anlegen, wenn das Projekt Baugruppen bzw. ein Netzwerk hat (sonst bleibt die Reihe wie in M6). */
+const PlcDefaultReportDefinitions: readonly {
+  readonly reportKind: AnyReportKind;
+  readonly section: ReportSection;
+  readonly needs: 'modules' | 'networks';
+}[] = [
+  { reportKind: 'plcAssignmentList', section: 'back', needs: 'modules' },
+  { reportKind: 'plcAddressOverview', section: 'back', needs: 'modules' },
+  { reportKind: 'busNodeList', section: 'back', needs: 'networks' },
+];
+
 function checkTemplate(
   b: Builder,
   t: Omit<ReportTemplate, 'id'>,
@@ -191,7 +202,13 @@ export const createDefaultDefinitions: ReportDefinitionCommandFactories['createD
     prepare({ state, generateId }) {
       const b = new ChangeBuilder(state);
       const have = new Set(b.allDefinitions().map((d) => d.reportKind));
-      for (const spec of DefaultReportDefinitions) {
+      const specs = [
+        ...DefaultReportDefinitions,
+        ...PlcDefaultReportDefinitions.filter((s) =>
+          s.needs === 'modules' ? state.plcModules.size > 0 : state.busNetworks.size > 0,
+        ),
+      ];
+      for (const spec of specs) {
         if (have.has(spec.reportKind)) continue;
         if (b.allDefinitions().length >= ReportDefinitionLimits.maxDefinitions) {
           return failResult('tooManyDefinitions');

@@ -1781,7 +1781,10 @@
       "billOfMaterials": "Stückliste",
       "deviceList": "Betriebsmittelliste",
       "tableOfContents": "Inhaltsverzeichnis",
-      "coverSheet": "Deckblatt"
+      "coverSheet": "Deckblatt",
+      "plcAssignmentList": "SPS-Belegungsliste",
+      "plcAddressOverview": "Adressübersicht",
+      "busNodeList": "Busteilnehmer"
     },
     "filter": "Auswahl",
     "filterAll": "Alle",
