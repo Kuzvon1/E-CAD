@@ -79,7 +79,8 @@ function designation(v: unknown, field: string): string {
 function address(v: unknown, bits: 1 | 16, field: string): void {
   if (v === null) return;
   const r = record(v, field, ['byte', 'bit']);
-  int(r['byte'], `${field}.byte`, 0, PlcLimits.maxByteAddress);
+  // Ein Analogwort belegt zwei Bytes (wie model/plcValidate.ts).
+  int(r['byte'], `${field}.byte`, 0, PlcLimits.maxByteAddress - (bits === 16 ? 1 : 0));
   if (bits === 1) int(r['bit'], `${field}.bit`, 0, 7);
   else if (r['bit'] !== null) fail('outOfRange', `${field}.bit`);
 }

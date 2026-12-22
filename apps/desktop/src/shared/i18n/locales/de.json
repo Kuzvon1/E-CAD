@@ -332,6 +332,7 @@
     "createReportTemplate": "Berichtsvorlage anlegen",
     "updateReportTemplate": "Berichtsvorlage ändern",
     "deleteReportTemplate": "Berichtsvorlage löschen",
+    "importPlc": "SPS-Belegung importieren",
     "createPlcStation": "SPS-Station anlegen",
     "updatePlcStation": "SPS-Station ändern",
     "deletePlcStation": "SPS-Station löschen",
@@ -509,6 +510,17 @@
         "cableLengthMissing": "Kabel mit Artikel nach Kabellänge, aber ohne Länge.",
         "endPlateWithoutArticle": "Endplatte ohne eigenen und ohne vom Klemmentyp geerbten Artikel.",
         "unusedProjectArticle": "Projektartikel ohne Zuordnung."
+      },
+      "plc": {
+        "duplicateAddress": "Doppelte E/A-Adresse",
+        "channelUsedTwice": "Kanal doppelt verdrahtet",
+        "typeMismatch": "Gerät passt nicht zur Signalart",
+        "voltageMismatch": "Spannung passt nicht zum Nennsignal",
+        "channelWithoutAddress": "Verdrahteter Kanal ohne Adresse",
+        "channelWithoutDevice": "Verdrahteter Kanal ohne Sensor/Aktor",
+        "symbolNotAssigned": "SPS-Symbol ohne Kanal",
+        "duplicateSlot": "Doppelt belegter Steckplatz",
+        "duplicateNodeAddress": "Doppelte Teilnehmeradresse"
       }
     },
     "anchorKind": {
@@ -539,6 +551,17 @@
       "none": "Keine Meldungen. Das Projekt ist ohne Befund.",
       "filteredNone": "Keine Meldung passt zum Filter.",
       "targetGone": "Das Ziel der Meldung existiert nicht mehr. Bitte erneut prüfen."
+    },
+    "plc": {
+      "duplicateAddress": "Adresse {{number}} ist mehrfach belegt: {{devices}}.",
+      "channelUsedTwice": "Kanal {{name}} ist an {{count}} Darstellungen verdrahtet.",
+      "typeMismatch": "Kanal {{name}}: {{devices}} passt nicht zur Signalart.",
+      "voltageMismatch": "Kanal {{name}}: Potenzial {{potentials}} passt nicht zum Nennsignal {{description}}.",
+      "channelWithoutAddress": "Kanal {{name}} ist verdrahtet, hat aber keine Adresse.",
+      "channelWithoutDevice": "Kanal {{name}} ist verdrahtet, aber es wurde kein Sensor oder Aktor gefunden.",
+      "symbolNotAssigned": "SPS-Symbol an {{device}} ist keinem Kanal zugeordnet.",
+      "duplicateSlot": "Rack/Steckplatz {{number}} ist mehrfach belegt: {{devices}}.",
+      "duplicateNodeAddress": "Netzwerk {{net}}: Teilnehmeradresse {{number}} ist mehrfach vergeben: {{devices}}."
     }
   },
   "layers": {

@@ -23,6 +23,9 @@ import type {
  * (wahrscheinliches Versehen, welcher Wert stimmt, entscheidet der Anwender); abweichende Farbe ist ein
  * Hinweis. Kein `error`: nichts davon ist ohne Kenntnis der Anlage eindeutig falsch.
  *
+ * M7 (ADR 0041): Nur die doppelte Adresse ist eindeutig falsch (`error`). Die Gerätesuche kann in
+ * Sonderschaltungen irren, darum höchstens `warning`.
+ *
  * Kategorien: Knoten- und Leitungsnummern-Regeln gehören zur Kategorie `wire`, Unterbrechungsstellen
  * und Potenzialdefinitionen zu `net`.
  */
@@ -67,4 +70,13 @@ export const RuleDefinitions: RuleDefinitionTable = Object.freeze({
   'article.cableLengthMissing': def('article.cableLengthMissing', 'article', 'info'),
   'article.endPlateWithoutArticle': def('article.endPlateWithoutArticle', 'article', 'info'),
   'article.unusedProjectArticle': def('article.unusedProjectArticle', 'article', 'info'),
+  'plc.duplicateAddress': def('plc.duplicateAddress', 'plc', 'error'),
+  'plc.channelUsedTwice': def('plc.channelUsedTwice', 'plc', 'warning'),
+  'plc.typeMismatch': def('plc.typeMismatch', 'plc', 'warning'),
+  'plc.voltageMismatch': def('plc.voltageMismatch', 'plc', 'warning'),
+  'plc.channelWithoutAddress': def('plc.channelWithoutAddress', 'plc', 'warning'),
+  'plc.channelWithoutDevice': def('plc.channelWithoutDevice', 'plc', 'info'),
+  'plc.symbolNotAssigned': def('plc.symbolNotAssigned', 'plc', 'info'),
+  'plc.duplicateSlot': def('plc.duplicateSlot', 'plc', 'warning'),
+  'plc.duplicateNodeAddress': def('plc.duplicateNodeAddress', 'plc', 'warning'),
 });
