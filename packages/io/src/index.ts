@@ -26,3 +26,7 @@ export { writePlcAml } from './plc/amlWrite';
 export { readPlcAml } from './plc/amlRead';
 export { PlcImportProblemCodes } from './plc/problems';
 export type { PlcImportProblemCode } from './plc/problems';
+
+// M9 T1: DXF schreiben und lesen, ADR 0052.
+export { writeDxf } from './dxf/write';
+export { readDxf } from './dxf/read';
