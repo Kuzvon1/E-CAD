@@ -20,7 +20,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createInlineIoClient } from '../../../test/fakes/inlineIoClient';
 import { createLogger, createMemorySink } from '../logging/logger';
 import { ProjectController } from '../project/ProjectController';
-import { createProjectJsonFiles } from './projectJsonFiles';
+import { createProjectJsonFiles, type ProjectFolderChange } from './projectJsonFiles';
 import { applyProjectFolder, planProjectFolder, readProjectFolder } from './projectJsonFolder';
 
 const logger = createLogger({ sink: createMemorySink(), minLevel: 'debug', scope: 'json' });
@@ -36,9 +36,10 @@ afterEach(() => {
 
 const encode = (text: string) => new TextEncoder().encode(text);
 const header = `{"format":"ecad-studio.project-json","formatVersion":1,"documentVersion":9}\n`;
+const pageText = (id: string) => `{"page":{"id":"${id}"},"objects":[]}\n`;
 const files = (...pages: string[]): ProjectJsonFile[] => [
   { path: 'data/devices.json', bytes: encode('[]\n') },
-  ...pages.map((name) => ({ path: `pages/${name}.json`, bytes: encode(`{"n":"${name}"}\n`) })),
+  ...pages.map((name) => ({ path: `pages/${name}.json`, bytes: encode(pageText(name)) })),
   { path: 'project.json', bytes: encode(header) },
 ];
 
@@ -111,7 +112,13 @@ describe('JSON-Ordner schreiben (ADR 0054)', () => {
     const plan = await exportTo(root, files('a', 'c'));
     expect(plan).toMatchObject({
       ok: true,
-      value: { unchangedCount: 3, remove: ['pages/b.json'], overwriteCount: 1 },
+      value: {
+        unchangedCount: 3,
+        remove: ['pages/b.json'],
+        overwriteCount: 0,
+        foreign: ['data/extra.json', 'pages/ordner.json'],
+        otherProject: null,
+      },
     });
     expect(list(join(root, 'pages'))).toEqual([
       '.versteckt.json',
@@ -123,6 +130,84 @@ describe('JSON-Ordner schreiben (ADR 0054)', () => {
     expect(list(join(root, 'data'))).toEqual(['devices.json', 'extra.json']);
     expect(readFileSync(join(root, 'README.md'), 'utf8')).toBe('meins');
     expect(statSync(join(root, 'pages', 'a.json')).mtime).toEqual(old);
+  });
+
+  it('W4: löscht nur, was nach dem Inhalt eine Seitendatei ist; der Rest bleibt und wird genannt', async () => {
+    const root = join(dir, 'P');
+    await exportTo(root, files('a', 'b'));
+    const own = {
+      'notizen.json': '{"merke":"Schütz tauschen"}',
+      'konflikt.json': '<<<<<<< HEAD',
+      'halb.json': '{"page":{"id":"x"},"objects":[],"extra":1}',
+    };
+    for (const [name, text] of Object.entries(own)) writeFileSync(join(root, 'pages', name), text);
+
+    expect(await exportTo(root, files('a'))).toMatchObject({
+      ok: true,
+      value: {
+        remove: ['pages/b.json'],
+        foreign: ['pages/halb.json', 'pages/konflikt.json', 'pages/notizen.json'],
+      },
+    });
+    expect(list(join(root, 'pages'))).toEqual(['a.json', ...Object.keys(own)].sort());
+  });
+
+  it('W4: erkennt ein anderes Projekt am Namen oder an den Seiten', async () => {
+    const named = (name: string, ...pages: string[]) =>
+      files(...pages).map((file) =>
+        file.path === 'project.json'
+          ? { path: file.path, bytes: encode(header.replace('}', `,"name":"${name}"}`)) }
+          : file,
+      );
+    const root = join(dir, 'P');
+    await exportTo(root, named('Alt', 'a'));
+    const otherOf = async (content: readonly ProjectJsonFile[]) => {
+      const plan = await planProjectFolder(root, content);
+      return plan.ok ? plan.value.otherProject : 'Fehler';
+    };
+    expect(await otherOf(named('Alt', 'a', 'b'))).toBeNull();
+    expect(await otherOf(named('Neu', 'a'))).toEqual({ previousName: 'Alt' });
+    expect(await otherOf(named('Alt', 'z'))).toEqual({ previousName: 'Alt' });
+  });
+
+  it('N1: nimmt den Rest eines abgebrochenen ersten Exports an, aber keinen fremden Ordner', async () => {
+    const root = join(dir, 'P');
+    mkdirSync(join(root, 'data'), { recursive: true });
+    mkdirSync(join(root, 'pages'));
+    writeFileSync(join(root, 'data', 'devices.json'), '[]\n');
+    writeFileSync(join(root, 'pages', 'a.json'), pageText('a'));
+    const temp = `.b.json.42.${'0'.repeat(8)}-0000-4000-8000-${'0'.repeat(12)}.tmp`;
+    writeFileSync(join(root, 'pages', temp), '{"pa');
+    expect(await exportTo(root, files('a', 'b'))).toMatchObject({
+      ok: true,
+      value: { unchangedCount: 2, otherProject: null },
+    });
+    expect(list(root)).toEqual(['data', 'pages', 'project.json']);
+
+    const foreign: [string, string][] = [
+      ['README.md', 'meins'],
+      ['data/extra.json', '[]'],
+      ['data/devices.json', '{"a":1}'],
+      ['pages/notizen.json', '{}'],
+      ['pages/bild.png', 'x'],
+      ['andere/x.json', '[]'],
+    ];
+    for (const [index, [path, text]] of foreign.entries()) {
+      const other = join(dir, `fremd${String(index)}`);
+      mkdirSync(join(other, 'data'), { recursive: true });
+      mkdirSync(join(other, 'pages'));
+      mkdirSync(join(other, 'andere'));
+      if (!path.startsWith('andere')) rmSync(join(other, 'andere'), { recursive: true });
+      writeFileSync(join(other, ...path.split('/')), text);
+      expect(await planProjectFolder(other, files('a')), path).toMatchObject(
+        rejected('jsonForeignFolder'),
+      );
+    }
+    const onlyEmpty = join(dir, 'leere-Ordner');
+    mkdirSync(join(onlyEmpty, 'data'), { recursive: true });
+    expect(await planProjectFolder(onlyEmpty, files())).toMatchObject(
+      rejected('jsonForeignFolder'),
+    );
   });
 
   it('folgt keiner Verknüpfung', async () => {
@@ -206,7 +291,7 @@ describe('JSON-Export und -Import mit echter Persistenz', () => {
     const dialogs = {
       pickJsonExportFolder: vi.fn(() => Promise.resolve<string | null>(join(dir, 'ziel'))),
       pickJsonImportFolder: vi.fn(() => Promise.resolve<string | null>(null)),
-      confirmOverwriteFiles: vi.fn(() => Promise.resolve(true)),
+      confirmOverwriteProject: vi.fn((_change: ProjectFolderChange) => Promise.resolve(true)),
     };
     const io = createInlineIoClient();
     const json = createProjectJsonFiles({ dialogs, io, controller, logger });
@@ -258,13 +343,51 @@ describe('JSON-Export und -Import mit echter Persistenz', () => {
 
     // Zweiter Export: nichts zu schreiben, keine Rückfrage.
     expect(await json.exportFolder()).toMatchObject({ ok: true, value: { writtenCount: 0 } });
-    expect(dialogs.confirmOverwriteFiles).not.toHaveBeenCalled();
+    expect(dialogs.confirmOverwriteProject).not.toHaveBeenCalled();
 
     // Ungespeichert: dieselbe Rückfrage wie bei „Öffnen“, vor der Ordnerwahl.
     confirmUnsaved.mockResolvedValueOnce('cancel' as never);
     dialogs.pickJsonImportFolder.mockClear();
     expect(await json.importFolder()).toMatchObject({ ok: false, error: { code: 'CANCELLED' } });
     expect(dialogs.pickJsonImportFolder).not.toHaveBeenCalled();
+    await controller.requestQuit();
+  });
+
+  it('N2 und W4: der gewählte .ecadjson-Ordner ist das Ziel; die Rückfrage trennt beide Zahlen', async () => {
+    const source = writeSource('Schrank');
+    const { controller, dialogs, json } = setup();
+    dialogs.pickJsonImportFolder.mockResolvedValue(source);
+    await json.importFolder();
+    // Ein anderes Projekt im Ordner: anderer Name, eine fremde Seite und eine eigene Datei.
+    const headerPath = join(source, 'project.json');
+    writeFileSync(headerPath, readFileSync(headerPath, 'utf8').replace('"Schrank"', '"Alt"'));
+    writeFileSync(join(source, 'pages', 'alt.json'), pageText('alt'));
+    writeFileSync(join(source, 'pages', 'notizen.json'), '{}');
+    dialogs.pickJsonExportFolder.mockResolvedValue(source);
+    dialogs.confirmOverwriteProject.mockResolvedValueOnce(false);
+
+    expect(await json.exportFolder()).toMatchObject({ ok: false, error: { code: 'CANCELLED' } });
+    expect(dialogs.confirmOverwriteProject).toHaveBeenCalledWith({
+      folderName: 'Schrank.ecadjson',
+      projectName: 'Schrank',
+      overwriteCount: 1,
+      removeCount: 1,
+      foreign: ['pages/notizen.json'],
+      otherProject: { previousName: 'Alt' },
+    });
+    expect(readdirSync(join(source, 'pages'))).toContain('alt.json');
+
+    expect(await json.exportFolder()).toMatchObject({
+      ok: true,
+      value: { directoryName: 'Schrank.ecadjson', writtenCount: 1, removedCount: 1 },
+    });
+    expect(readdirSync(source).sort()).toEqual(['data', 'pages', 'project.json']);
+
+    // Die eigene Datei bleibt; der Import nennt sie.
+    expect(await json.importFolder()).toMatchObject({
+      ok: false,
+      error: { params: { reason: 'jsonInvalid', file: 'pages/notizen.json' } },
+    });
     await controller.requestQuit();
   });
 

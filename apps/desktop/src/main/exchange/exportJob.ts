@@ -41,6 +41,27 @@ export interface ExportJobs {
     request: ExchangeIpcRequest<'export:finish'>,
   ): Promise<EcadResult<ExchangeIpcInvokeMap['export:finish']['response']>>;
   cancel(token: string): Promise<EcadResult<null>>;
+  /** Beendet den Auftrag ohne Token (Fenster neu geladen oder abgestürzt), auch während `begin`. */
+  abortAll(): Promise<void>;
+}
+
+/** Sicht auf `webContents`, damit die Bindung ohne Electron testbar ist. */
+export interface RendererEvents {
+  on(
+    event: 'did-start-navigation',
+    listener: (details: { isMainFrame: boolean; isSameDocument: boolean }) => void,
+  ): unknown;
+  on(event: 'render-process-gone', listener: () => void): unknown;
+}
+
+/** Ein neu geladener oder abgestürzter Renderer kennt das Token nicht mehr: Auftrag beenden. */
+export function abortExportsWithRenderer(contents: RendererEvents, jobs: ExportJobs): void {
+  contents.on('did-start-navigation', (details) => {
+    if (details.isMainFrame && !details.isSameDocument) void jobs.abortAll();
+  });
+  contents.on('render-process-gone', () => {
+    void jobs.abortAll();
+  });
 }
 
 export interface ExportJobDeps {
@@ -103,6 +124,8 @@ export function createExportJobs(deps: ExportJobDeps): ExportJobs {
   let job: Job | null = null;
   /** `begin` wartet auf Dialoge: in dieser Zeit ist der Platz schon belegt. */
   let starting = false;
+  /** Zählt `abortAll`: ein `begin`, das davor anfing, legt keinen Auftrag mehr an. */
+  let generation = 0;
 
   const stopTimer = (target: Job): void => {
     if (target.timer !== null) clearTimeout(target.timer);
@@ -215,6 +238,7 @@ export function createExportJobs(deps: ExportJobDeps): ExportJobs {
       const release = request.target === 'pdf' ? deps.io.pdfSlot.tryAcquire() : () => undefined;
       if (release === null) return invalid('exportBusy', 'pdf export running');
       starting = true;
+      const own = generation;
       let started = false;
       try {
         let font: Uint8Array | null = null;
@@ -227,7 +251,7 @@ export function createExportJobs(deps: ExportJobDeps): ExportJobs {
           }
         }
         const picked = await pickPaths(request);
-        if (picked === null) return err(ecadError('CANCELLED'));
+        if (picked === null || own !== generation) return err(ecadError('CANCELLED'));
         if (font !== null) {
           const begun = await deps.io.run('pdfBegin', {
             metadata: {
@@ -240,6 +264,10 @@ export function createExportJobs(deps: ExportJobDeps): ExportJobs {
             font,
           });
           if (!begun.ok) return begun;
+          if (own !== generation) {
+            await deps.io.run('pdfAbort', null);
+            return err(ecadError('CANCELLED'));
+          }
         }
         job = {
           token: newToken(),
@@ -317,6 +345,11 @@ export function createExportJobs(deps: ExportJobDeps): ExportJobs {
         await end(target);
         return ok({ fileCount });
       });
+    },
+
+    async abortAll() {
+      generation++;
+      if (job !== null) await end(job);
     },
 
     async cancel(token) {

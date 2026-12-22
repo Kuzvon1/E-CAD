@@ -1,9 +1,10 @@
-import type { IoWorkerRequest } from '@ecad/core/contracts';
-import { describe, expect, it } from 'vitest';
+import type { IoWorkerRequest, IoWorkerResponse } from '@ecad/core/contracts';
+import { describe, expect, it, vi } from 'vitest';
 import { createInlineIoClient } from '../../../test/fakes/inlineIoClient';
 import { createArticleImport } from '../articles/articleImport';
 import { createLogger, createMemorySink } from '../logging/logger';
 import { createReportFiles } from '../reports/reportFiles';
+import { createIoWorkerClient, type WorkerLike } from './client';
 import { createIoTaskHandler, transferableResult } from './tasks';
 
 const logger = createLogger({ sink: createMemorySink(), minLevel: 'debug', scope: 'io' });
@@ -52,6 +53,46 @@ describe('Aufgaben des Workers', () => {
       logger,
     });
     expect(await imports.open()).toEqual(failure);
+  });
+
+  it('N5: nach einem Fehler in pdfAppend geht der Worker in die Ruhezeit', async () => {
+    const terminate = vi.fn(() => Promise.resolve());
+    const tasks: string[] = [];
+    let reply: (response: IoWorkerResponse) => void = () => undefined;
+    const worker: WorkerLike = {
+      postMessage: (value) => {
+        const { id, task } = value as IoWorkerRequest;
+        tasks.push(task);
+        const result =
+          task === 'pdfAppend'
+            ? { ok: false as const, error: { code: 'INTERNAL' as const, messageKey: 'x' } }
+            : { ok: true as const, value: null };
+        queueMicrotask(() => {
+          reply({ id, result });
+        });
+      },
+      on: (event: string, listener: unknown) => {
+        if (event === 'message') reply = listener as typeof reply;
+      },
+      terminate,
+    };
+    const io = createIoWorkerClient({ spawn: () => worker, logger, idleMs: 10 });
+    const reports = createReportFiles({
+      io,
+      dialogs: {
+        pickReportPdfPath: () => Promise.resolve(null),
+        pickReportCsvPath: () => Promise.resolve(null),
+      },
+      loadFont: () => Promise.resolve(new Uint8Array(1)),
+      logger,
+    });
+    const page = { pageId: 'p', sheetWidth: 1, sheetHeight: 1, items: [] };
+    const request = { pages: [page], title: 'x', bookmarks: [], suggestedName: 'x' };
+    expect((await reports.exportPdf(request)).ok).toBe(false);
+    expect(tasks).toEqual(['pdfBegin', 'pdfAppend', 'pdfAbort']);
+    await new Promise((done) => setTimeout(done, 50));
+    expect(terminate).toHaveBeenCalledOnce();
+    expect(io.pdfSlot.tryAcquire()).not.toBeNull();
   });
 
   it('Berichts-PDF während eines laufenden PDF-Exports: exportBusy', async () => {

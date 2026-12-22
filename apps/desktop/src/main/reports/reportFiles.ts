@@ -124,6 +124,7 @@ export function createReportFiles(deps: {
     if (release === null) {
       return err(ecadError('VALIDATION_FAILED', { reason: 'exportBusy' }, 'pdf export running'));
     }
+    let finished = false;
     try {
       const begun = await deps.io.run('pdfBegin', {
         metadata: {
@@ -141,8 +142,12 @@ export function createReportFiles(deps: {
         const added = await deps.io.run('pdfAppend', { pages: request.pages.slice(i, i + step) });
         if (!added.ok) return added;
       }
-      return await deps.io.run('pdfFinish', { bookmarks: request.bookmarks });
+      const pdf = await deps.io.run('pdfFinish', { bookmarks: request.bookmarks });
+      finished = pdf.ok;
+      return pdf;
     } finally {
+      // Sonst gälte der Auftrag im Worker als offen, und die Ruhezeit liefe nie an.
+      if (!finished) await deps.io.run('pdfAbort', null);
       release();
     }
   };

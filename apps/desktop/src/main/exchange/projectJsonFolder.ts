@@ -1,13 +1,15 @@
 /**
  * Der JSON-Ordner auf der Platte (ADR 0054). Alles über `lstat`: Verknüpfungen werden weder gelesen noch
- * verfolgt. Gelöscht werden ausschließlich überholte Dateien `pages/*.json` in einem Ordner mit gültiger
- * `project.json` dieses Formats.
+ * verfolgt. Gelöscht werden ausschließlich überholte Seitendateien dieses Formats (`pages/*.json` mit `page`
+ * und `objects`) in einem Ordner mit gültiger `project.json` oder den Resten eines abgebrochenen ersten
+ * Exports.
  */
 import type { Stats } from 'node:fs';
 import { lstat, mkdir, readdir, readFile, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { ecadError, err, ok } from '@ecad/core';
 import {
+  ProjectJsonDataKeys,
   ProjectJsonDocumentVersion,
   ProjectJsonFormat,
   ProjectJsonLimits,
@@ -30,30 +32,75 @@ const lstatOrNull = async (path: string): Promise<Stats | null> => {
 const invalid = (reason: string, file = ''): EcadResult<never> =>
   err(ecadError('VALIDATION_FAILED', { reason, file }, `project folder: ${reason}`));
 
-/** `project.json` dieses Formats und nicht neuer als diese Version. */
-async function checkHeader(path: string): Promise<EcadResult<null>> {
+type Json = Record<string, unknown>;
+
+const isObject = (value: unknown): value is Json =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/** Inhalt einer regulären Datei als JSON; `undefined`: keine solche Datei, zu groß oder kein JSON. */
+async function readJson(path: string): Promise<unknown> {
   const stats = await lstatOrNull(path);
-  if (!stats?.isFile() || stats.size > ProjectJsonLimits.maxFileBytes) {
-    return invalid('jsonForeignFolder');
-  }
-  let header: unknown;
+  if (!stats?.isFile() || stats.size > ProjectJsonLimits.maxFileBytes) return undefined;
+  const text = await readFile(path, 'utf8');
   try {
-    header = JSON.parse(await readFile(path, 'utf8'));
+    return JSON.parse(text.startsWith('\uFEFF') ? text.slice(1) : text) as unknown;
   } catch {
-    return invalid('jsonForeignFolder');
+    return undefined;
   }
-  const h = header as Record<string, unknown> | null;
-  if (typeof h !== 'object' || h?.['format'] !== ProjectJsonFormat.id) {
+}
+
+/** Seiten-ID, wenn die Datei nach ihrem Inhalt eine Seitendatei dieses Formats ist, sonst `null`. */
+async function pageIdOf(path: string): Promise<string | null> {
+  const value = await readJson(path);
+  if (!isObject(value) || Object.keys(value).sort().join() !== 'objects,page') return null;
+  const { page, objects } = value;
+  return isObject(page) && typeof page['id'] === 'string' && Array.isArray(objects)
+    ? page['id']
+    : null;
+}
+
+/** `project.json` dieses Formats und nicht neuer als diese Version; liefert den Projektnamen. */
+async function checkHeader(path: string): Promise<EcadResult<string>> {
+  const header = await readJson(path);
+  if (!isObject(header) || header['format'] !== ProjectJsonFormat.id) {
     return invalid('jsonForeignFolder');
   }
   const newer = (value: unknown, current: number) => typeof value !== 'number' || value > current;
   if (
-    newer(h['formatVersion'], ProjectJsonFormat.version) ||
-    newer(h['documentVersion'], ProjectJsonDocumentVersion)
+    newer(header['formatVersion'], ProjectJsonFormat.version) ||
+    newer(header['documentVersion'], ProjectJsonDocumentVersion)
   ) {
     return invalid('jsonTooNew', projectFile);
   }
-  return ok(null);
+  return ok(typeof header['name'] === 'string' ? header['name'] : '');
+}
+
+/** Temporäre Datei von `writeBytesAtomic`, die ein Abbruch liegen lassen kann. */
+const LeftoverTemp = /^\..+\.\d+\.[0-9a-f-]{36}\.tmp$/;
+
+/**
+ * Rest eines abgebrochenen ersten Exports (`project.json` wird zuletzt geschrieben): nur die Ordner `data/`
+ * und `pages/`, darin nur Datendateien bekannter Namen und Seitendateien dieses Formats.
+ */
+async function isAbortedExport(root: string): Promise<boolean> {
+  const dataNames = new Set(ProjectJsonDataKeys.map((key) => `${key}.json`));
+  let files = 0;
+  for (const entry of await readdir(root, { withFileTypes: true })) {
+    if (entry.isFile() && LeftoverTemp.test(entry.name)) continue;
+    const isData = entry.name === dataDirectory;
+    if (!entry.isDirectory() || (!isData && entry.name !== pagesDirectory)) return false;
+    for (const child of await readdir(join(root, entry.name), { withFileTypes: true })) {
+      if (!child.isFile()) return false;
+      if (LeftoverTemp.test(child.name)) continue;
+      const path = join(root, entry.name, child.name);
+      const ours = isData
+        ? dataNames.has(child.name) && Array.isArray(await readJson(path))
+        : child.name.endsWith('.json') && (await pageIdOf(path)) !== null;
+      if (!ours) return false;
+      files++;
+    }
+  }
+  return files > 0;
 }
 
 export interface FolderPlan {
@@ -62,8 +109,15 @@ export interface FolderPlan {
   readonly unchangedCount: number;
   /** Überholte Seitendateien, relativ zum Ordner. */
   readonly remove: readonly string[];
-  /** Vorhandene Dateien, die dabei verändert oder entfernt werden (Rückfrage). */
+  /** Vorhandene Dateien, die dabei verändert werden (Rückfrage). */
   readonly overwriteCount: number;
+  /** `data/*.json` und `pages/*.json`, die nicht zum Export gehören und liegen bleiben. */
+  readonly foreign: readonly string[];
+  /**
+   * Im Ordner liegt anscheinend ein anderes Projekt: anderer Name, oder keine seiner Seiten ist im Export.
+   * Eine Projekt-ID kennt das Format nicht. `null` sonst.
+   */
+  readonly otherProject: { readonly previousName: string } | null;
 }
 
 /** Prüft den Zielordner und legt fest, was zu tun ist. Schreibt nichts. */
@@ -73,16 +127,22 @@ export async function planProjectFolder(
 ): Promise<EcadResult<FolderPlan>> {
   const rootStats = await lstatOrNull(root);
   let existing = false;
+  let previousName: string | null = null;
   if (rootStats !== null) {
     if (!rootStats.isDirectory()) return invalid('jsonForeignFolder');
     if ((await readdir(root)).length > 0) {
-      const header = await checkHeader(join(root, projectFile));
-      if (!header.ok) return header;
-      existing = true;
       for (const directory of [dataDirectory, pagesDirectory]) {
         const stats = await lstatOrNull(join(root, directory));
         if (stats !== null && !stats.isDirectory()) return invalid('jsonForeignFolder', directory);
       }
+      if ((await lstatOrNull(join(root, projectFile))) !== null) {
+        const header = await checkHeader(join(root, projectFile));
+        if (!header.ok) return header;
+        previousName = header.value;
+      } else if (!(await isAbortedExport(root))) {
+        return invalid('jsonForeignFolder');
+      }
+      existing = true;
     }
   }
 
@@ -107,26 +167,53 @@ export async function planProjectFolder(
   write.sort((a, b) => Number(a.path === projectFile) - Number(b.path === projectFile));
 
   const remove: string[] = [];
-  if (existing && (await lstatOrNull(join(root, pagesDirectory))) !== null) {
-    const kept = new Set(files.map((file) => file.path));
-    for (const entry of await readdir(join(root, pagesDirectory), { withFileTypes: true })) {
-      if (!entry.isFile() || !entry.name.endsWith('.json') || entry.name.startsWith('.')) continue;
-      const relative = `${pagesDirectory}/${entry.name}`;
+  const foreign: string[] = [];
+  const oldPageIds: string[] = [];
+  const kept = new Set(files.map((file) => file.path));
+  for (const directory of existing ? [dataDirectory, pagesDirectory] : []) {
+    if ((await lstatOrNull(join(root, directory))) === null) continue;
+    for (const entry of await readdir(join(root, directory), { withFileTypes: true })) {
+      // Andere Dateien liest der Import nicht.
+      if (!entry.name.endsWith('.json') || entry.name.startsWith('.')) continue;
+      const relative = `${directory}/${entry.name}`;
+      const path = join(root, directory, entry.name);
+      const pageId = directory === pagesDirectory && entry.isFile() ? await pageIdOf(path) : null;
+      if (pageId !== null) oldPageIds.push(pageId);
       if (kept.has(relative)) continue;
       // Nur in der Schreibweise abweichend: auf Windows dieselbe Datei, sie bleibt.
       const twin = files.find((file) => file.path.toLowerCase() === relative.toLowerCase());
       if (twin !== undefined) {
         const [a, b] = await Promise.all([
           lstatOrNull(join(root, ...twin.path.split('/'))),
-          lstatOrNull(join(root, pagesDirectory, entry.name)),
+          lstatOrNull(path),
         ]);
         if (a !== null && a.ino === b?.ino) continue;
       }
-      remove.push(relative);
+      (pageId === null ? foreign : remove).push(relative);
     }
   }
-  overwriteCount += remove.length;
-  return ok({ write, unchangedCount, remove, overwriteCount });
+
+  const decoder = new TextDecoder();
+  const newIds = new Set<unknown>(
+    files
+      .filter((file) => file.path.startsWith(`${pagesDirectory}/`))
+      .map((file) => (JSON.parse(decoder.decode(file.bytes)) as { page?: Json }).page?.['id']),
+  );
+  const header = files.find((file) => file.path === projectFile);
+  const newName =
+    header === undefined ? null : (JSON.parse(decoder.decode(header.bytes)) as Json)['name'];
+  const renamed = previousName !== null && typeof newName === 'string' && previousName !== newName;
+  const unrelated = oldPageIds.length > 0 && !oldPageIds.some((id) => newIds.has(id));
+  const otherProject = previousName !== null && (renamed || unrelated) ? { previousName } : null;
+
+  return ok({
+    write,
+    unchangedCount,
+    remove: remove.sort(),
+    overwriteCount,
+    foreign: foreign.sort(),
+    otherProject,
+  });
 }
 
 /** Schreibt jede Datei atomar (`project.json` zuletzt) und entfernt danach die überholten Seiten. */

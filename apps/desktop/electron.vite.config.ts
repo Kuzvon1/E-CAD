@@ -34,18 +34,27 @@ function devContentSecurityPolicy(): Plugin {
   };
 }
 
-/** Legt die OFL-Lizenz der gebündelten Schrift neben das Renderer-Bundle (Lizenzpflicht, M4). */
-function bundleFontLicense(): Plugin {
-  const source = new URL('./src/renderer/assets/fonts/OFL.txt', import.meta.url);
+/**
+ * Legt Lizenz, NOTICE (AutomationML-Quellenangabe) und die OFL-Lizenz der gebündelten Schrift neben das
+ * Renderer-Bundle (`out/renderer/licenses/`).
+ */
+function bundleLicenses(): Plugin {
+  const files = {
+    'NotoSans-OFL.txt': './src/renderer/assets/fonts/OFL.txt',
+    'LICENSE.txt': '../../LICENSE',
+    'NOTICE.txt': '../../NOTICE',
+  };
   return {
-    name: 'ecad-font-license',
+    name: 'ecad-licenses',
     apply: 'build',
     generateBundle() {
-      this.emitFile({
-        type: 'asset',
-        fileName: 'licenses/NotoSans-OFL.txt',
-        source: readFileSync(source),
-      });
+      for (const [name, source] of Object.entries(files)) {
+        this.emitFile({
+          type: 'asset',
+          fileName: `licenses/${name}`,
+          source: readFileSync(new URL(source, import.meta.url)),
+        });
+      }
     },
   };
 }
@@ -89,6 +98,6 @@ export default defineConfig({
     },
   },
   renderer: {
-    plugins: [react(), devContentSecurityPolicy(), bundleFontLicense()],
+    plugins: [react(), devContentSecurityPolicy(), bundleLicenses()],
   },
 });

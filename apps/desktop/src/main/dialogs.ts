@@ -83,6 +83,37 @@ export function createElectronDialogs(
       });
       return response === 0;
     },
+    async confirmOverwriteProject(change) {
+      const detail: string[] = [];
+      if (change.otherProject !== null) {
+        detail.push(
+          t('dialog.exchange.overwriteFolder.otherProject', {
+            previous: change.otherProject.previousName,
+            name: change.projectName,
+          }),
+        );
+      }
+      if (change.foreign.length > 0) {
+        const shown = change.foreign.slice(0, 5).join(', ');
+        const files = change.foreign.length > 5 ? `${shown}, …` : shown;
+        detail.push(t('dialog.exchange.overwriteFolder.foreign', { files }));
+      }
+      const { response } = await box({
+        type: 'warning',
+        title: t('dialog.exchange.overwriteFolder.title'),
+        message: t('dialog.exchange.overwriteFolder.message', {
+          folder: change.folderName,
+          overwrite: change.overwriteCount,
+          remove: change.removeCount,
+        }),
+        ...(detail.length > 0 ? { detail: detail.join('\n\n') } : {}),
+        buttons: [t('dialog.exchange.overwriteFolder.confirm'), t('dialog.overwrite.cancel')],
+        defaultId: 1,
+        cancelId: 1,
+        noLink: true,
+      });
+      return response === 0;
+    },
     pickXlsxPath(suggestedFileName) {
       return saveDialog({
         title: t('dialog.exchange.xlsx.title'),
