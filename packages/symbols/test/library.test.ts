@@ -275,3 +275,23 @@ describe('SPS-Relaisausgänge', () => {
     },
   );
 });
+
+describe('SPS-Relaisausgänge: Kanaltexte', () => {
+  it.each(['plc.relay', 'plc.relay.co'])(
+    '%s: unter dem Kasten, 1,5 mm rechts neben dem rechten unteren Anschluss',
+    (key) => {
+      const def = builtinLibrary.symbols.find((s) => s.key === key);
+      const box = def?.graphics.find((g) => g.kind === 'rectangle');
+      if (def === undefined || box?.kind !== 'rectangle') throw new Error(key);
+      const down = def.connections.filter((c) => c.direction === 'down');
+      const right = Math.max(...down.map((c) => c.position.x));
+      const slots = def.textSlots.filter((s) => s.source.startsWith('plc.'));
+      expect(slots).toHaveLength(3);
+      for (const s of slots) {
+        expect(s.hAlign).toBe('left');
+        expect(s.position.x).toBe(right + 150);
+        expect(s.position.y - s.height / 2).toBeGreaterThan(box.origin.y + box.height);
+      }
+    },
+  );
+});

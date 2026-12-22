@@ -37,6 +37,9 @@ export interface PlcImportDialogProps {
 /** Mehr Zeilen zeigt eine Liste nicht; die Zahl in der Überschrift bleibt vollständig. */
 export const PlcImportListLimit = 500;
 
+/** Vermerke ohne alten Wert (neu Angelegtes, Überschneidung), nicht „alt → neu“. */
+const NoteFields: ReadonlySet<string> = new Set(['newDevice', 'newStructure', 'duplicateAddress']);
+
 /**
  * Import der SPS-Belegung: Datei wählen, Vorschau (neu, geändert, übersprungen, nicht in der Datei) oder
  * Fehlerliste; übernommen wird in einem Undo-Schritt, gelöscht wird nie.
@@ -132,8 +135,14 @@ export function PlcImportDialog(props: PlcImportDialogProps) {
     item.changes.map((change) => (
       <div key={change.field} data-testid="plc-import-change">
         {t(`plc.import.fields.${change.field}`, change.field)}:{' '}
-        <del>{change.before === '' ? t('plc.import.empty') : change.before}</del> →{' '}
-        <ins>{change.after === '' ? t('plc.import.empty') : change.after}</ins>
+        {NoteFields.has(change.field) ? (
+          change.after
+        ) : (
+          <>
+            <del>{change.before === '' ? t('plc.import.empty') : change.before}</del> →{' '}
+            <ins>{change.after === '' ? t('plc.import.empty') : change.after}</ins>
+          </>
+        )}
       </div>
     ));
 

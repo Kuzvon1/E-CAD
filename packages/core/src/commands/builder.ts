@@ -65,6 +65,8 @@ interface Entry {
   after: unknown;
 }
 
+const NoEntries: readonly Entry[] = [];
+
 /**
  * Sammelt Änderungen eines Commands als Entwurf über dem Zustand und erzeugt am Ende EIN ChangeSet mit
  * höchstens einer Änderung je (Art, ID). Lesezugriffe sehen den Entwurf (neu angelegte, geänderte und
@@ -72,6 +74,8 @@ interface Entry {
  */
 export class ChangeBuilder {
   private readonly entries = new Map<string, Entry>();
+  /** Dieselben Einträge je Art, damit Abfragen nicht den ganzen Entwurf durchlaufen (große Importe). */
+  private readonly entriesByKind = new Map<BuilderKind, Entry[]>();
   private objectSetVersion = 0;
   private readonly writtenIds = new Set<EntityId>();
   private readonly writtenSymbolIds = new Set<EntityId>();
@@ -152,8 +156,8 @@ export class ChangeBuilder {
       const cur = this.article(base.id);
       if (cur !== undefined && articleKeyString(cur) === k) return cur;
     }
-    for (const e of this.entries.values()) {
-      if (e.kind !== 'article' || e.after === null) continue;
+    for (const e of this.ofKind('article')) {
+      if (e.after === null) continue;
       const a = e.after as Article;
       if (articleKeyString(a) === k) return a;
     }
@@ -226,8 +230,8 @@ export class ChangeBuilder {
       const v = this.read(kind, id) as T | null;
       if (v !== null) out.push(v);
     }
-    for (const e of this.entries.values()) {
-      if (e.kind === kind && e.before === null && e.after !== null) out.push(e.after as T);
+    for (const e of this.ofKind(kind)) {
+      if (e.before === null && e.after !== null) out.push(e.after as T);
     }
     return out;
   }
@@ -294,8 +298,8 @@ export class ChangeBuilder {
       const v = this.get(kind, id);
       if (v !== undefined && (filter === undefined || filter(v))) out.push(v);
     }
-    for (const e of this.entries.values()) {
-      if (e.kind !== kind || e.before !== null || e.after === null) continue;
+    for (const e of this.ofKind(kind)) {
+      if (e.before !== null || e.after === null) continue;
       const v = e.after as GenericEntityTypeMap[K];
       if (filter === undefined || filter(v)) out.push(v);
     }
@@ -309,7 +313,7 @@ export class ChangeBuilder {
     accept: (value: GenericEntityTypeMap[K]) => boolean,
   ): GenericEntityTypeMap[K][] {
     const ids = new Set<EntityId>(baseIds);
-    for (const e of this.entries.values()) if (e.kind === kind) ids.add(e.id);
+    for (const e of this.ofKind(kind)) ids.add(e.id);
     const out: GenericEntityTypeMap[K][] = [];
     for (const id of ids) {
       const v = this.get(kind, id);
@@ -372,8 +376,8 @@ export class ChangeBuilder {
       const w = this.object(id);
       if (w?.kind === 'wire' && w.cableCoreId === coreId) found.set(id, w);
     }
-    for (const e of this.entries.values()) {
-      if (e.kind !== 'pageObject' || e.after === null) continue;
+    for (const e of this.ofKind('pageObject')) {
+      if (e.after === null) continue;
       const w = e.after as PageObject;
       if (w.kind === 'wire' && w.cableCoreId === coreId) found.set(w.id, w);
     }
@@ -391,8 +395,8 @@ export class ChangeBuilder {
       const o = this.object(u.objectId);
       if (uses(o)) found.set(o.id, o);
     }
-    for (const e of this.entries.values()) {
-      if (e.kind !== 'pageObject' || e.after === null) continue;
+    for (const e of this.ofKind('pageObject')) {
+      if (e.after === null) continue;
       const o = e.after as PageObject;
       if (uses(o)) found.set(o.id, o);
     }
@@ -406,8 +410,8 @@ export class ChangeBuilder {
       const o = this.object(id);
       if (o?.kind === 'cableDefinition' && o.deviceId === deviceId) found.set(id, o);
     }
-    for (const e of this.entries.values()) {
-      if (e.kind !== 'pageObject' || e.after === null) continue;
+    for (const e of this.ofKind('pageObject')) {
+      if (e.after === null) continue;
       const o = e.after as PageObject;
       if (o.kind === 'cableDefinition' && o.deviceId === deviceId) found.set(o.id, o);
     }
@@ -473,12 +477,17 @@ export class ChangeBuilder {
       const o = this.object(u.objectId);
       if (uses(o)) found.set(o.id, o);
     }
-    for (const e of this.entries.values()) {
-      if (e.kind !== 'pageObject' || e.after === null) continue;
+    for (const e of this.ofKind('pageObject')) {
+      if (e.after === null) continue;
       const o = e.after as PageObject;
       if (uses(o)) found.set(o.id, o);
     }
     return [...found.values()].sort(byId);
+  }
+
+  /** Einträge einer Art in Schreibreihenfolge. */
+  private ofKind(kind: BuilderKind): readonly Entry[] {
+    return this.entriesByKind.get(kind) ?? NoEntries;
   }
 
   private read(kind: BuilderKind, id: EntityId): unknown {
@@ -494,9 +503,13 @@ export class ChangeBuilder {
     if (kind === 'pageObject') this.writtenIds.add(id);
     else if (kind === 'projectSymbol') this.writtenSymbolIds.add(id);
     const e = this.entries.get(key);
-    if (e === undefined)
-      this.entries.set(key, { kind, id, before: this.base(kind, id), after: value });
-    else e.after = value;
+    if (e === undefined) {
+      const entry: Entry = { kind, id, before: this.base(kind, id), after: value };
+      this.entries.set(key, entry);
+      const list = this.entriesByKind.get(kind);
+      if (list === undefined) this.entriesByKind.set(kind, [entry]);
+      else list.push(entry);
+    } else e.after = value;
     if (kind === 'articleAssignment' && value !== null) this.draftAssignmentIds.add(id);
     if (value === null && OwnerKinds.has(kind)) this.cascadeAssignments(kind, id);
     // Busteilnahmen fallen mit ihrem Betriebsmittel weg (Kaskade, ADR 0043)
@@ -558,8 +571,8 @@ export class ChangeBuilder {
 
   /** Potenzial gleichen Namens im Entwurf (Zustand + Änderungen) oder `undefined`. */
   findPotentialByName(name: string, exceptId?: EntityId): PotentialDefinition | undefined {
-    for (const e of this.entries.values()) {
-      if (e.kind !== 'potential' || e.after === null) continue;
+    for (const e of this.ofKind('potential')) {
+      if (e.after === null) continue;
       const p = e.after as PotentialDefinition;
       if (p.name === name && p.id !== exceptId) return p;
     }
@@ -575,8 +588,7 @@ export class ChangeBuilder {
     readonly before: PageObject | null;
     readonly after: PageObject | null;
   }> {
-    for (const e of [...this.entries.values()]) {
-      if (e.kind !== 'pageObject') continue;
+    for (const e of [...this.ofKind('pageObject')]) {
       yield {
         id: e.id,
         before: e.before as PageObject | null,
@@ -588,7 +600,7 @@ export class ChangeBuilder {
   /** IDs der im Entwurf geschriebenen Projektsymbole. */
   changedSymbolIds(): EntityId[] {
     const out: EntityId[] = [];
-    for (const e of this.entries.values()) if (e.kind === 'projectSymbol') out.push(e.id);
+    for (const e of this.ofKind('projectSymbol')) out.push(e.id);
     return out;
   }
 
@@ -618,8 +630,8 @@ export class ChangeBuilder {
     for (const id of this.state.getPageObjectIds(pageId)) {
       if (this.object(id)?.pageId === pageId) out.push(id);
     }
-    for (const e of this.entries.values()) {
-      if (e.kind !== 'pageObject' || e.before !== null || e.after === null) continue;
+    for (const e of this.ofKind('pageObject')) {
+      if (e.before !== null || e.after === null) continue;
       if ((e.after as PageObject).pageId === pageId) out.push(e.id);
     }
     return out;
@@ -635,8 +647,8 @@ export class ChangeBuilder {
       const w = this.object(wid);
       if (w?.kind === 'wire' && anchors(w)) found.set(wid, w);
     }
-    for (const e of this.entries.values()) {
-      if (e.kind !== 'pageObject' || e.after === null) continue;
+    for (const e of this.ofKind('pageObject')) {
+      if (e.after === null) continue;
       const w = e.after as PageObject;
       if (w.kind === 'wire' && anchors(w)) found.set(w.id, w);
     }
@@ -650,8 +662,8 @@ export class ChangeBuilder {
       const cur = this.device(d.id);
       if (cur !== undefined) out.push(cur);
     }
-    for (const e of this.entries.values()) {
-      if (e.kind === 'device' && e.before === null && e.after !== null) out.push(e.after as Device);
+    for (const e of this.ofKind('device')) {
+      if (e.before === null && e.after !== null) out.push(e.after as Device);
     }
     return out;
   }
@@ -665,8 +677,8 @@ export class ChangeBuilder {
       const o = this.instance(id);
       if (o?.deviceId === deviceId) out.push(o);
     }
-    for (const e of this.entries.values()) {
-      if (e.kind !== 'pageObject' || seen.has(e.id) || e.after === null) continue;
+    for (const e of this.ofKind('pageObject')) {
+      if (seen.has(e.id) || e.after === null) continue;
       const o = e.after as PageObject;
       if (o.kind === 'symbol' && o.deviceId === deviceId) out.push(o);
     }
@@ -682,8 +694,8 @@ export class ChangeBuilder {
       const o = this.instance(id);
       if (o?.symbolId === symbolId) out.push(o);
     }
-    for (const e of this.entries.values()) {
-      if (e.kind !== 'pageObject' || seen.has(e.id) || e.after === null) continue;
+    for (const e of this.ofKind('pageObject')) {
+      if (seen.has(e.id) || e.after === null) continue;
       const o = e.after as PageObject;
       if (o.kind === 'symbol' && o.symbolId === symbolId) out.push(o);
     }
@@ -697,8 +709,8 @@ export class ChangeBuilder {
       const o = this.object(id);
       if (o?.pageId === pageId && o.layerId === layerId && o.z > top) top = o.z;
     }
-    for (const e of this.entries.values()) {
-      if (e.kind !== 'pageObject' || e.before !== null || e.after === null) continue;
+    for (const e of this.ofKind('pageObject')) {
+      if (e.before !== null || e.after === null) continue;
       const o = e.after as PageObject;
       if (o.pageId === pageId && o.layerId === layerId && o.z > top) top = o.z;
     }

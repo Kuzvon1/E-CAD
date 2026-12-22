@@ -13,7 +13,9 @@ import {
   PlcAssignmentLimits,
   computeConnectivity,
   computePlcAssignments,
+  createDeviceDesignationFormatter,
   createDocumentState,
+  runRuleCheck,
 } from '../../src/index';
 import {
   buildEmptySnapshot,
@@ -24,7 +26,7 @@ import {
   testSymbols,
 } from '../../src/test-support/index';
 import { Scenario, at, pin } from '../connectivity/scenario';
-import { bestMedianMsSpaced, def, must } from '../helpers';
+import { bestMedianMsSpaced, bestOfMs, def, must } from '../helpers';
 
 const sensor: SymbolDefinition = {
   ...plcTestSymbols.analogSensor,
@@ -208,15 +210,15 @@ describe('computePlcAssignments: Suche', () => {
     const a = r.view(direct);
     const b = r.view(behind);
     const sensorOnRail = r.symbol(sensor, 'B1');
-    const contact = r.symbol(testSymbols.coil, 'K1');
+    const analog = r.symbol(plcTestSymbols.analogSensor, 'B2');
     const rail = r.s.connector(r.page, zero, 30_000, 2_000);
     r.s.wire(r.page, at(rail), pin(sensorOnRail, 'c1'));
     r.wire(a, 'c1', sensorOnRail, 'c1');
-    r.wire(b, 'c1', contact, 'c1');
+    r.wire(b, 'c1', analog, 'c2');
     const out = r.run();
     expect(out.codes(direct)).toEqual([]);
-    // Die Spule passt nicht zum Eingang und hat keinen Durchgang.
-    expect(out.codes(behind, 'mismatchedDevices')).toEqual(['K1:0']);
+    // Der Analogsensor passt nicht zum Digitaleingang.
+    expect(out.codes(behind, 'mismatchedDevices')).toEqual(['B2:0']);
   });
 
   it('Relaisausgang: Gerät hinter dem Ausgang, Versorgung am Wurzelkontakt, eigener Kontakt zählt nicht', () => {
@@ -288,4 +290,209 @@ describe('computePlcAssignments: Suche', () => {
     expect(count).toBe(2_000);
     expect(ms).toBeLessThanOrEqual(PlcAssignmentLimits.computeMs);
   });
+});
+
+const variant = (
+  base: SymbolDefinition,
+  key: string,
+  functionKind: SymbolDefinition['functionKind'],
+): SymbolDefinition => ({ ...base, key, functionKind });
+const fuse = variant(testSymbols.contactNO, 'test.fuse', 'fuse');
+const breaker = variant(testSymbols.contactNO, 'test.breaker', 'circuitBreaker');
+const terminalFuse = variant(testSymbols.contactNO, 'test.terminal.fuse', 'terminalFuse');
+const lamp = variant(testSymbols.coil, 'test.lamp', 'lamp');
+const fan = variant(testSymbols.coil, 'test.fan', 'fan');
+const blackBox = variant(testSymbols.coil, 'test.blackbox', 'blackBox');
+
+/** Versorgung `24V` (bzw. `0V`) über die Organe `guards`; liefert Abgang (letztes Organ, `c2`). */
+function strand(
+  r: ReturnType<typeof rig>,
+  guards: readonly SymbolDefinition[] = [fuse],
+  name = '24V',
+): SymbolInstanceObject {
+  const rail = r.s.connector(
+    r.page,
+    r.s.potential(name, name === '0V' ? 'DCMinus' : 'DCPlus'),
+    40_000,
+    -4_000,
+  );
+  let last: SymbolInstanceObject | undefined;
+  guards.forEach((definition, i) => {
+    const guard = r.symbol(definition, `F${name === '0V' ? '2' : '1'}${String(i)}`);
+    if (last === undefined) r.s.wire(r.page, at(rail), pin(guard, 'c1'));
+    else r.wire(last, 'c2', guard, 'c1');
+    last = guard;
+  });
+  return def(last);
+}
+
+describe('computePlcAssignments: abgesicherte Versorgung (Review M7, W1)', () => {
+  /** Relaisausgang: 13 am Strang, 14 frei für die Last. */
+  const relayOnStrand = (guards?: readonly SymbolDefinition[]) => {
+    const r = rig('digitalOutput');
+    const c = r.channel('0', ['13', '14']);
+    const card = r.view(c, relay);
+    const supply = strand(r, guards);
+    r.wire(supply, 'c2', card, 'c1');
+    return { r, c, card, supply };
+  };
+
+  it.each([
+    ['Sicherung', [fuse]],
+    ['zweistufig abgesichert', [breaker, fuse]],
+    ['Sicherungsklemme', [terminalFuse]],
+  ])('Relaisausgang, am selben Strang hängt eine Leuchte (%s)', (_name, guards) => {
+    const { r, c, card, supply } = relayOnStrand(guards);
+    r.wire(card, 'c2', r.symbol(testSymbols.coil, 'K2'), 'c1');
+    r.wire(supply, 'c2', r.symbol(lamp, 'P1'), 'c1');
+    expect(r.run().codes(c)).toEqual(['K2:0']);
+  });
+
+  it('Relaisausgang über Öffner an die Spule', () => {
+    const { r, c, card, supply } = relayOnStrand();
+    const k7 = r.symbol(testSymbols.contactNC, 'K7');
+    r.wire(card, 'c2', k7, 'c1');
+    r.wire(k7, 'c2', r.symbol(testSymbols.coil, 'K2'), 'c1');
+    r.wire(supply, 'c2', r.symbol(lamp, 'P1'), 'c1');
+    expect(r.run().codes(c)).toEqual(['K2:1']);
+  });
+
+  it('ein Taster schaltet eine zweite Spule vom selben Strang', () => {
+    const { r, c, card, supply } = relayOnStrand();
+    r.wire(card, 'c2', r.symbol(testSymbols.coil, 'K2'), 'c1');
+    const s5 = r.symbol(testSymbols.contactNO, 'S5');
+    r.wire(supply, 'c2', s5, 'c1');
+    r.wire(s5, 'c2', r.symbol(testSymbols.coil, 'K9'), 'c1');
+    expect(r.run().codes(c)).toEqual(['K2:0']);
+  });
+
+  it('Relaisausgang an einen Lüfter: kein Feldgerät', () => {
+    const { r, c, card, supply } = relayOnStrand();
+    r.wire(card, 'c2', r.symbol(fan, 'M1'), 'c1');
+    r.wire(supply, 'c2', r.symbol(lamp, 'P1'), 'c1');
+    expect(r.run().codes(c)).toEqual([]);
+  });
+
+  it('zwei Analogeingänge mit gemeinsamem 0 V hinter einem Automaten: je Kanal ein Sensor', () => {
+    const r = rig('analogInput');
+    const zero = strand(r, [breaker], '0V');
+    const channels = ['1', '2'].map((n) => {
+      const c = r.channel(n, [`${n}+`, `${n}-`]);
+      const card = r.view(c, plcTestSymbols.analogInput);
+      const b = r.symbol(plcTestSymbols.analogSensor, `B${n}`);
+      r.wire(b, 'c2', card, 'c1');
+      r.wire(zero, 'c2', card, 'c2');
+      r.wire(zero, 'c2', b, 'c1');
+      return c;
+    });
+    const out = r.run();
+    expect(channels.map((c) => out.codes(c))).toEqual([['B1:0'], ['B2:0']]);
+  });
+
+  it('Digitaleingang überwacht den Abgang der Sicherung: kein Feldgerät', () => {
+    const r = rig();
+    const c = r.channel('0');
+    const card = r.view(c);
+    const supply = strand(r);
+    r.wire(supply, 'c2', card, 'c1');
+    r.wire(supply, 'c2', r.symbol(testSymbols.contactNO, 'S1'), 'c1');
+    r.wire(supply, 'c2', r.symbol(testSymbols.contactNC, 'K5'), 'c1');
+    const out = r.run();
+    expect(out.codes(c)).toEqual([]);
+    expect(out.codes(c, 'mismatchedDevices')).toEqual([]);
+    expect(out.of(c).status).toBe('connected');
+  });
+});
+
+describe('computePlcAssignments: keine Fehlalarme (Review M7, W4)', () => {
+  const inputWith = (...devices: readonly (readonly [SymbolDefinition, string])[]) => {
+    const r = rig();
+    const c = r.channel('0');
+    const card = r.view(c);
+    for (const [definition, code] of devices) r.wire(card, 'c1', r.symbol(definition, code), 'c1');
+    const out = r.run();
+    return out.codes(c, 'mismatchedDevices');
+  };
+
+  it('Black Box schaltet den Eingang, parallel eine Meldeleuchte oder ein Analogsensor', () => {
+    expect(inputWith([blackBox, 'B1'], [lamp, 'P1'])).toEqual([]);
+    expect(inputWith([blackBox, 'B1'], [plcTestSymbols.analogSensor, 'B2'])).toEqual([]);
+  });
+
+  it('Rücklesen einer Spule oder Leuchte ist nicht unpassend', () => {
+    expect(inputWith([testSymbols.coil, 'K1'])).toEqual([]);
+    expect(inputWith([lamp, 'P1'])).toEqual([]);
+  });
+
+  it('ein Analogsensor am Digitaleingang bleibt unpassend', () => {
+    expect(inputWith([plcTestSymbols.analogSensor, 'B2'])).toEqual(['B2:0']);
+  });
+});
+
+describe('Adresskonflikte bei vielen gleichen Adressen (Review M7, N5)', () => {
+  it('500 Baugruppen × 16 gleiche Adressen: linear, jeder Kanal genannt, im Zeitbudget', () => {
+    const gen = createSequentialIdGenerator('plc-many');
+    const station = { id: gen(), name: 'SPS1', description: '', controllerId: null };
+    const devices: Device[] = [];
+    const modules: PlcModule[] = [];
+    const channels: PlcChannel[] = [];
+    for (let m = 0; m < 500; m++) {
+      const device: Device = {
+        id: gen(),
+        functionNodeId: null,
+        locationNodeId: null,
+        productCode: `A${String(m + 1)}`,
+        description: '',
+        properties: {},
+      };
+      devices.push(device);
+      const module = {
+        id: gen(),
+        deviceId: device.id,
+        stationId: station.id,
+        rack: 0,
+        typeLabel: '',
+      };
+      modules.push({ ...module, slot: m % 256 });
+      for (let bit = 0; bit < 16; bit++) {
+        channels.push({
+          id: gen(),
+          moduleId: module.id,
+          sortIndex: (bit + 1) * 10,
+          name: String(bit),
+          signalType: 'digitalInput',
+          address: { byte: bit >> 3, bit: bit % 8 },
+          tagName: '',
+          comment: '',
+          signal: '',
+          terminals: [String(bit + 1)],
+        });
+      }
+    }
+    const byId = <T extends { readonly id: string }>(xs: readonly T[]): T[] =>
+      [...xs].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+    const state = must(
+      createDocumentState({
+        ...buildEmptySnapshot({ sessionId: 'plc-many' }),
+        devices: byId(devices),
+        plcStations: [station],
+        plcModules: byId(modules),
+        plcChannels: byId(channels),
+      }),
+    );
+    const connectivity = computeConnectivity(state);
+    const formatDevice = createDeviceDesignationFormatter(state.structureNodes, 'repeatPrefix');
+    let model = computePlcAssignments(state, connectivity);
+    const ms = bestOfMs(
+      3,
+      () => {
+        model = computePlcAssignments(state, connectivity);
+        runRuleCheck({ state, connectivity, formatDevice });
+      },
+      1_000,
+    );
+    expect(model.addressConflicts).toHaveLength(16 * 499);
+    expect(new Set(model.addressConflicts.flatMap((c) => c.channelIds)).size).toBe(8_000);
+    expect(ms).toBeLessThanOrEqual(1_000);
+  }, 30_000);
 });
