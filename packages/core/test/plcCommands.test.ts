@@ -528,8 +528,7 @@ describe('Symboltexte, Navigator, Querverweise', () => {
       ),
     );
     const resolve = createSymbolLayoutResolver(() => editor.getState(), {
-      // Schmal genug, dass der Symbolname in eine Zeile passt (sonst würde er am Symbol umbrochen).
-      measureLine: (t, h) => t.length * h * 0.5,
+      measureLine: (t, h) => t.length * h,
       lineSpacing: 1.2,
     });
     const values = (o = instanceOf(editor.getState(), view.id)) => {
@@ -542,8 +541,12 @@ describe('Symboltexte, Navigator, Querverweise', () => {
       );
     };
     expect(values()).toEqual({ address: 'E0.0', tagName: 'Teil_erkannt', comment: '' });
+    // Ein langer Symbolname steht am Symbol umbrochen; die Umbrüche zählen hier nicht.
     const texts = () =>
-      JSON.stringify(resolve(instanceOf(editor.getState(), view.id))?.texts ?? []);
+      JSON.stringify(resolve(instanceOf(editor.getState(), view.id))?.texts ?? []).replaceAll(
+        '\\n',
+        '',
+      );
     expect(texts()).toContain('Teil_erkannt');
     must(
       editor.execute(

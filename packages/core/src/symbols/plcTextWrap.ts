@@ -5,17 +5,47 @@ import type { SymbolTextSlot } from '../contracts/symbol';
 /**
  * Umbruch von Symbolname und Kommentar am SPS-Symbol, damit lange Texte nicht in die Nachbarspalten laufen
  * (üblicher Kanalabstand 20–24 mm). Nur die Anzeige am Symbol; Daten, Berichte und Fenster behalten den vollen
- * Text.
+ * Text. Gemessen wird mit den Zeichenbreiten der Anzeigeschrift, nicht mit den übergebenen Textmaßen: So bricht
+ * der Text am Bildschirm, im PDF und in den Hüllkörpern gleich um.
  */
 export const PlcSymbolTextWrap = {
-  /**
-   * Größte Zeilenbreite nach den übergebenen Textmaßen. Die Näherung (0,6 × Höhe je Zeichen) liegt etwa 15 %
-   * unter der Bildschirmschrift; gezeichnet bleiben es damit höchstens rund ±10,5 mm.
-   */
+  /** Größte sichtbare Zeilenbreite (18 mm, Kanalabstand ab 20 mm). */
   maxWidth: 1_800,
+  /** Linksbündige Texte (Relaisausgänge): nicht weiter als 19 mm rechts vom Ursprung (Kanalabstand 24 mm). */
+  maxRight: 1_900,
   tagNameLines: 2,
   commentLines: 3,
 } as const;
+
+/**
+ * Vorschubbreiten der Anzeigeschrift (Noto Sans) in Tausendstel Geviert, nach Breite gruppiert; alle anderen
+ * Zeichen gelten als `DefaultAdvance`.
+ */
+const Advances: readonly (readonly [number, string])[] = [
+  [260, "'ijl ."],
+  [270, ',;:!J'],
+  [330, '()-[]I'],
+  [375, 'ft/'],
+  [415, '{}"r'],
+  [480, 'zsc'],
+  [530, 'vyFLxk'],
+  [625, 'opqbdghnuüöKRµßCAÄ'],
+  [650, '#B'],
+  [740, 'GDUÜ&H'],
+  [800, 'NOQÖw…'],
+  [935, '%@MWm'],
+];
+const DefaultAdvance = 575;
+const advanceOf = new Map(Advances.flatMap(([w, chars]) => Array.from(chars, (c) => [c, w])));
+/** Versalhöhe je Geviert in Tausendstel (`StandardFontMetrics.capHeightRatio`): Schrifthöhe = Versalhöhe. */
+const CapHeight = 720;
+
+/** Gezeichnete Breite einer Zeile in der Anzeigeschrift. */
+export function plcTextWidth(line: string, height: Coord): number {
+  let advance = 0;
+  for (const c of line) advance += advanceOf.get(c) ?? DefaultAdvance;
+  return (advance * height) / CapHeight;
+}
 
 const Ellipsis = '…';
 const MinSplitRest = 3;
@@ -32,10 +62,9 @@ function wrap(
   pieces: RegExp,
   splitWords: boolean,
   height: Coord,
-  metrics: TextMetricsProvider,
+  maxWidth: number,
 ): string {
-  const fits = (line: string): boolean =>
-    metrics.measureLine(line.trimEnd(), height, 'standard') <= PlcSymbolTextWrap.maxWidth;
+  const fits = (line: string): boolean => plcTextWidth(line.trimEnd(), height) <= maxWidth;
   /** Längster Anfang von `line`, der samt `suffix` passt (mindestens ein Zeichen). */
   const head = (line: string, suffix: string): string => {
     const chars = Array.from(line);
@@ -81,11 +110,17 @@ function wrap(
     .join('\n');
 }
 
-const wrapTagName = (text: string, height: Coord, metrics: TextMetricsProvider): string =>
-  wrap(text, PlcSymbolTextWrap.tagNameLines, /[^_\s]*[_\s]|[^_\s]+/g, false, height, metrics);
+const wrapTagName = (text: string, height: Coord, maxWidth: number): string =>
+  wrap(text, PlcSymbolTextWrap.tagNameLines, /[^_\s]*[_\s]|[^_\s]+/g, false, height, maxWidth);
 
-const wrapComment = (text: string, height: Coord, metrics: TextMetricsProvider): string =>
-  wrap(text, PlcSymbolTextWrap.commentLines, /\S+\s*/g, true, height, metrics);
+const wrapComment = (text: string, height: Coord, maxWidth: number): string =>
+  wrap(text, PlcSymbolTextWrap.commentLines, /\S+\s*/g, true, height, maxWidth);
+
+/** Größte Breite eines Platzhalters: linksbündige beginnen rechts vom Anschluss und enden vor dem nächsten. */
+const widthOf = (slot: SymbolTextSlot): number =>
+  slot.hAlign === 'left'
+    ? Math.min(PlcSymbolTextWrap.maxWidth, PlcSymbolTextWrap.maxRight - slot.position.x)
+    : PlcSymbolTextWrap.maxWidth;
 
 const lineCount = (text: string): number => text.split('\n').length;
 
@@ -113,14 +148,14 @@ export function layoutPlcSlotText(
     tag !== undefined && comment !== undefined && comment.position.y < tag.position.y ? -1 : 1;
   const value = textValues[slot.key] ?? '';
   const content = isTag
-    ? wrapTagName(value, slot.height, metrics)
-    : wrapComment(value, slot.height, metrics);
+    ? wrapTagName(value, slot.height, widthOf(slot))
+    : wrapComment(value, slot.height, widthOf(slot));
   const pitch = metrics.lineSpacing * slot.height;
   let shift = ((lineCount(content) - 1) * pitch) / 2;
   if (!isTag && tag !== undefined) {
     const tagValue = textValues[tag.key] ?? '';
     if (tagValue !== '') {
-      shift += (lineCount(wrapTagName(tagValue, tag.height, metrics)) - 1) * pitch;
+      shift += (lineCount(wrapTagName(tagValue, tag.height, widthOf(tag))) - 1) * pitch;
     }
   }
   return { content, shiftY: direction * shift };

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SymbolDefinition, SymbolTextSlot } from '../src/index';
+import { plcTextWidth } from '../src/symbols/plcTextWrap';
 import {
   PlcModulePresets,
   approximateTextMetrics,
@@ -50,8 +51,9 @@ function texts(values: Record<string, string>, definition = symbol(1_750, 2_050)
   return new Map(layout.texts.filter((t) => t.role === 'slot').map((t) => [t.key, t]));
 }
 
-/** 200 hoch → 120 je Zeichen, 1 800 breit → 15 Zeichen je Zeile. */
 const lines = (text: string | undefined): string[] => def(text).split('\n');
+const widest = (text: string | undefined): number =>
+  Math.max(...lines(text).map((l) => plcTextWidth(l, 200)));
 
 describe('SPS-Symboltexte', () => {
   it('kurze Texte bleiben an ihrem Platz', () => {
@@ -60,28 +62,55 @@ describe('SPS-Symboltexte', () => {
     expect(t.get('comment1')).toMatchObject({ content: 'Band läuft', position: { y: 2_050 } });
   });
 
-  it('Symbolname bricht an _ um, höchstens 2 Zeilen mit …', () => {
-    const t = texts({ tagName1: 'Teil_erkannt_Foerderband_Einlauf' });
-    expect(lines(t.get('tagName1')?.content)).toEqual(['Teil_erkannt_', 'Foerderband_Ei…']);
+  it('Symbolname bricht an _ um, höchstens 2 Zeilen mit …, sichtbar höchstens 18 mm', () => {
+    for (const tagName1 of ['Teil_erkannt_Foerderband_Einlauf', 'Motor_Foerderband_Rechtslauf']) {
+      const content = texts({ tagName1 }).get('tagName1')?.content;
+      expect(lines(content)).toHaveLength(2);
+      expect(lines(content)[0]?.endsWith('_')).toBe(true);
+      expect(lines(content)[1]?.endsWith('…')).toBe(true);
+      expect(widest(content)).toBeLessThanOrEqual(1_800);
+    }
   });
 
   it('ein Wort ohne Trennstelle wird in einer Zeile gekürzt', () => {
-    const t = texts({ tagName1: 'TeilErkanntFoerderbandEinlauf' });
-    expect(t.get('tagName1')?.content).toBe('TeilErkanntFoe…');
+    const content = texts({ tagName1: 'TeilErkanntFoerderbandEinlauf' }).get('tagName1')?.content;
+    expect(content).toMatch(/^TeilErkannt\w*…$/);
+    expect(widest(content)).toBeLessThanOrEqual(1_800);
   });
 
-  it('Kommentar: höchstens 3 Zeilen mit …, lange Wörter werden geteilt', () => {
-    const long = lines(
-      texts({
-        comment1: 'Näherungsschalter Teil am Einlauf erkannt, Förderband 1 Abschnitt A',
-      }).get('comment1')?.content,
-    );
-    expect(long).toEqual(['Näherungsschal-', 'ter Teil am', 'Einlauf erkann…']);
-    const fits = lines(
-      texts({ comment1: 'Freigabe für das folgende Band' }).get('comment1')?.content,
-    );
-    expect(fits.join(' ')).toBe('Freigabe für das folgende Band');
-    for (const line of [...long, ...fits]) expect(line.length).toBeLessThanOrEqual(15);
+  it('Kommentar: höchstens 3 Zeilen mit …, lange Wörter mit Trennstrich geteilt', () => {
+    const long = texts({
+      comment1: 'Näherungsschalter Teil am Einlauf erkannt, Förderband 1 Abschnitt A',
+    }).get('comment1')?.content;
+    expect(lines(long)).toHaveLength(3);
+    expect(lines(long)[0]).toMatch(/^Näherungs\w*-$/);
+    expect(lines(long)[2]?.endsWith('…')).toBe(true);
+    const fits = texts({ comment1: 'Freigabe für das folgende Band' }).get('comment1')?.content;
+    expect(lines(fits).join(' ')).toBe('Freigabe für das folgende Band');
+    for (const content of [long, fits]) expect(widest(content)).toBeLessThanOrEqual(1_800);
+  });
+
+  it('linksbündig rechts neben dem Anschluss gilt die engere Grenze je Lage', () => {
+    for (const x of [150, 550]) {
+      const relayLike: SymbolDefinition = {
+        ...symbol(1_500, 1_800),
+        textSlots: symbol(1_500, 1_800).textSlots.map((s) => ({
+          ...s,
+          hAlign: 'left',
+          position: { x, y: s.position.y },
+        })),
+      };
+      const t = texts(
+        {
+          tagName1: 'Teil_erkannt_Foerderband_Einlauf',
+          comment1: 'Näherungsschalter Teil am Einlauf erkannt, Förderband 1',
+        },
+        relayLike,
+      );
+      for (const key of ['tagName1', 'comment1']) {
+        expect(x + widest(t.get(key)?.content)).toBeLessThanOrEqual(1_900);
+      }
+    }
   });
 
   it('weitere Zeilen wachsen vom Symbol weg; der Kommentar weicht dem Symbolnamen aus', () => {
@@ -91,6 +120,9 @@ describe('SPS-Symboltexte', () => {
     };
     // unten: Block-Mitte je Zusatzzeile um den halben Zeilenabstand (150) tiefer
     const below = texts(values);
+    const tagExtra = lines(below.get('tagName1')?.content).length - 1;
+    const commentExtra = lines(below.get('comment1')?.content).length - 1;
+    expect([tagExtra, commentExtra]).toEqual([1, 2]);
     expect(below.get('tagName1')?.position.y).toBe(1_750 + 150);
     expect(below.get('comment1')?.position.y).toBe(2_050 + 300 + 300);
     // oben (Ausgänge): spiegelbildlich
