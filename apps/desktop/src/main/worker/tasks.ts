@@ -7,6 +7,7 @@ import type {
   IoWorkerTaskMap,
   PageDisplayList,
   PdfWriterSession,
+  ValidateMacroFile,
 } from '@ecad/core/contracts';
 import {
   createPdfWriter,
@@ -27,6 +28,8 @@ import {
   writeXlsx,
 } from '@ecad/io';
 import { displayListToSvg } from '@ecad/render/svg';
+import { readMacro } from '../macros/readMacro';
+import { validateMacroStub } from '../macros/validateMacroStub';
 import { packState, unpackState } from './stateArchive';
 import { boundedInflateRaw, reportDeflate, zipDeflateRaw } from './zlib';
 
@@ -40,6 +43,8 @@ export type IoTaskHandler = (request: IoWorkerRequest) => IoTaskResult;
 export interface IoTaskOptions {
   /** PDF-Kompression; `null` = ungepackt (Tests). */
   readonly deflate?: DeflateFunction | null;
+  /** Prüfung fremder Makrodateien; Tests können sie ersetzen. */
+  readonly validateMacro?: ValidateMacroFile;
 }
 
 const internal = (detail: string): EcadResult<never> =>
@@ -61,6 +66,7 @@ function perPage(
 
 export function createIoTaskHandler(options: IoTaskOptions = {}): IoTaskHandler {
   const deflate = options.deflate === undefined ? reportDeflate : options.deflate;
+  const validateMacro = options.validateMacro ?? validateMacroStub;
   /** Höchstens ein PDF-Auftrag (Contract `pdfBegin`). */
   let pdf: PdfWriterSession | null = null;
 
@@ -128,6 +134,8 @@ export function createIoTaskHandler(options: IoTaskOptions = {}): IoTaskHandler 
           : readXlsxFile(request.input.bytes, boundedInflateRaw);
       case 'readProjectJson':
         return readProjectJson(request.input.files);
+      case 'readMacro':
+        return readMacro(request.input, validateMacro);
       case 'packState':
         return packState(request.input);
       case 'unpackState':

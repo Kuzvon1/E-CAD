@@ -1,5 +1,6 @@
 import type { DxfDrawing, DxfWriteOptions } from './dxf';
 import type { EcadResult } from './errors';
+import type { ExtensionWorkerTaskMap } from './extensionIpc';
 import type { PdfBookmark, PdfMetadata } from './exportFormats';
 import type { LabelExchangeModel, LabelReadOutcome, XlsxSheet } from './labelExchange';
 import type { PlcAmlReadOutcome } from './plcApc';
@@ -17,7 +18,7 @@ import type { TabularWorkbook } from './tabularImport';
  * Der Worker rechnet nur: Er bekommt Bytes und Daten und liefert Bytes und Daten. Dialoge, Pfade, Lesen und
  * Schreiben von Dateien bleiben in Main. Anfragen laufen nacheinander.
  */
-export interface IoWorkerTaskMap extends QualityWorkerTaskMap {
+export interface IoWorkerTaskMap extends QualityWorkerTaskMap, ExtensionWorkerTaskMap {
   /** Schrift wird einmal je Auftrag übergeben; höchstens ein PDF-Auftrag gleichzeitig. */
   pdfBegin: {
     input: { readonly metadata: PdfMetadata; readonly font: Uint8Array };

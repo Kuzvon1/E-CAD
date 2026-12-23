@@ -1,5 +1,6 @@
 import type { EcadError, Language } from '@ecad/core/contracts';
 import { createI18n } from '../../shared/i18n';
+import { macroTexts } from './macroTexts';
 import { pluginTexts } from './pluginTexts';
 
 export interface MainI18n {
@@ -13,8 +14,10 @@ export interface MainI18n {
 export function createMainI18n(initial: Language): MainI18n {
   const instance = createI18n(initial);
   // `deep` ohne Überschreiben: ergänzt nur; die gemeinsamen Ressourcen (Renderer) bleiben maßgeblich.
-  for (const [lng, texts] of Object.entries(pluginTexts)) {
-    instance.addResourceBundle(lng, 'translation', texts, true, false);
+  for (const bundle of [pluginTexts, macroTexts]) {
+    for (const [lng, texts] of Object.entries(bundle)) {
+      instance.addResourceBundle(lng, 'translation', texts, true, false);
+    }
   }
   let language = initial;
   const t: MainI18n['t'] = (key, params) =>

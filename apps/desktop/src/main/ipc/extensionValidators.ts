@@ -1,8 +1,10 @@
 /**
- * Kanäle aus extensionIpc.ts (M11). Strikt wie alle Kanäle. Die `macro:*`-Prüfer sichern nur die Form; T7 ersetzt
- * sie zusammen mit den Handlern.
+ * Kanäle aus extensionIpc.ts (M11). Strikt wie alle Kanäle. Bei `macro:save` sichert der Prüfer die Hülle; den
+ * Inhalt prüft die Ablage im Worker.
  */
 import {
+  MacroLimits,
+  PageDisciplineKinds,
   PluginErrorNames,
   PluginLimits,
   PluginPermissions,
@@ -11,6 +13,7 @@ import {
   type Macro,
   type PluginHostMessage,
 } from '@ecad/core/contracts';
+import { macroIdPattern } from '../macros/readMacro';
 import { isPluginId } from '../plugins/manifest';
 import { scriptIdPattern } from '../plugins/scriptStore';
 import {
@@ -35,9 +38,38 @@ const scriptId = (value: unknown): string => {
 };
 const instanceId = (value: unknown): string => string(value, 'instanceId', 36);
 
-const macroId = guard<{ readonly id: string }>((payload) => {
-  const o = strict(payload, 'request', ['id']);
-  return { id: string(o['id'], 'id', 200) };
+const macroIdValue = (value: unknown): string => {
+  const id = string(value, 'id', 36);
+  return macroIdPattern.test(id) ? id : fail('id: invalid');
+};
+
+const macroId = guard<{ readonly id: string }>((payload) => ({
+  id: macroIdValue(strict(payload, 'request', ['id'])['id']),
+}));
+
+const macroSave = guard<{ readonly macro: Macro }>((payload) => {
+  const macro = strict(strict(payload, 'request', ['macro'])['macro'], 'macro', [
+    'id',
+    'name',
+    'description',
+    'category',
+    'keywords',
+    'discipline',
+    'placeholders',
+    'valueSets',
+    'content',
+  ]);
+  macroIdValue(macro['id']);
+  string(macro['name'], 'macro.name', MacroLimits.nameMaxLength);
+  string(macro['description'], 'macro.description', MacroLimits.descriptionMaxLength);
+  string(macro['category'], 'macro.category', MacroLimits.categoryMaxLength);
+  array(macro['keywords'], 'macro.keywords', MacroLimits.maxKeywords);
+  oneOf(macro['discipline'], PageDisciplineKinds, 'macro.discipline');
+  array(macro['placeholders'], 'macro.placeholders', MacroLimits.maxPlaceholders);
+  array(macro['valueSets'], 'macro.valueSets', MacroLimits.maxValueSets);
+  const content = object(macro['content'], 'macro.content');
+  array(content['objects'], 'macro.content.objects', MacroLimits.maxObjects);
+  return { macro: macro as unknown as Macro };
 });
 
 const byPluginId = guard<{ readonly id: string }>((payload) => ({
@@ -94,10 +126,7 @@ const send = guard<ExtensionIpcRequest<'plugin:send'>>((payload) => {
 export const extensionRequestValidators: ExtensionIpcRequestValidators = {
   'macro:list': empty,
   'macro:get': macroId,
-  'macro:save': guard<{ readonly macro: Macro }>((payload) => {
-    const o = strict(payload, 'request', ['macro']);
-    return { macro: object(o['macro'], 'macro') as unknown as Macro };
-  }),
+  'macro:save': macroSave,
   'macro:delete': macroId,
   'macro:import': empty,
   'macro:export': macroId,

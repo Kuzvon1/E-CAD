@@ -1,14 +1,16 @@
-/** Handler der Kanäle aus extensionIpc.ts. Die `macro:*`-Kanäle füllt T7. */
+/** Handler der Kanäle aus extensionIpc.ts; die `macro:*`-Kanäle kommen aus macros/macroHandlers.ts. */
 import { ecadError, err, ok } from '@ecad/core';
-import type { EcadResult, Language, Logger } from '@ecad/core/contracts';
+import type { Language, Logger } from '@ecad/core/contracts';
 import { pathExists, pickSaveTarget } from '../exchange/saveTarget';
 import type { ExtensionIpcHandlers } from '../ipc/register';
+import type { MacroHandlers } from '../macros/macroHandlers';
 import { writeTextAtomic } from '../symbolLibraryFiles';
 import type { PluginStore } from './pluginStore';
 import type { SandboxManager } from './sandboxManager';
 import type { ScriptStore } from './scriptStore';
 
 export interface ExtensionHandlerDeps {
+  readonly macros: MacroHandlers;
   readonly plugins: PluginStore;
   readonly scripts: ScriptStore;
   readonly sandboxes: SandboxManager;
@@ -23,17 +25,8 @@ export const PluginTypesFileName = 'ecad-plugin';
 
 export function createExtensionHandlers(deps: ExtensionHandlerDeps): ExtensionIpcHandlers {
   const { plugins, scripts, sandboxes } = deps;
-  // M11: T7
-  const notYet = (): Promise<EcadResult<never>> =>
-    Promise.resolve(err(ecadError('INTERNAL', undefined, 'macros not available yet')));
-
   return {
-    'macro:list': notYet,
-    'macro:get': notYet,
-    'macro:save': notYet,
-    'macro:delete': notYet,
-    'macro:import': notYet,
-    'macro:export': notYet,
+    ...deps.macros,
 
     'plugin:list': () => plugins.list(),
     'plugin:install': () =>
