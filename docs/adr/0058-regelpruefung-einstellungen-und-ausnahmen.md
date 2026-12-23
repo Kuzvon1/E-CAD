@@ -18,3 +18,6 @@ Seit M3 sind 49 Regeln entstanden, einstellbar nur über Aufrufoptionen (ADR 002
 - `runRuleCheck` bleibt rein und unverändert aufrufbar; `evaluateRules` legt Einstellungen, eigene Regeln und Ausnahmen darum.
 - Nicht enthalten, weil Daten fehlen: Querschnitt gegen Absicherung, Summenströme, Wärme, Kontaktbestückung.
 - Neue Regeln melden in alten Projekten neue Befunde. Rein stilistische sind deshalb ab Werk aus.
+
+## Nachtrag (Review M10 W5, 2026-12-23)
+Die gemerkten Parameter enthalten auch die wirksame Schwere (`exceptionSeverity`) und bei Stromlauf-, Schrank- und eigenen Regeln einen Fingerabdruck der beteiligten Daten (`exceptionFacts`, etwa Potenzialart, Spannung, Farbe, Querschnitt, Regelinhalt). Wird ein ausgenommener Befund gefährlicher oder ändert der Anwender die Schwere in den Einstellungen, erscheint er wieder.

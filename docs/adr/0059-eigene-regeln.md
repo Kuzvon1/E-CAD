@@ -18,3 +18,6 @@ Optionen: (1) Skript, (2) Ausdruckssprache, (3) Formular aus Objektart, Bedingun
 ## Folgen
 - Beziehungen zwischen Objekten („Schütz ohne Hilfskontakt im selben Schrank“) lassen sich nicht ausdrücken.
 - Neue Felder sind additiv; umbenannt werden sie nie.
+
+## Nachtrag (Review M10 W6, 2026-12-23)
+Das Rechenbudget zählt bei jedem Textvergleich die Textlänge (`maxPatternSteps`, 20 Mio. Zeichen je Lauf), dazu Bedingungen und Treffer. Eingesetzte Werte und Meldungen werden gekürzt. Der schlimmste erlaubte Fall blieb in der Messung unter einer Sekunde.
