@@ -1,6 +1,6 @@
 # ADR 0063 – Mehrsprachige Texte über ein Projektwörterbuch
 
-Status: angenommen (M10-Planung, 2026-12-23; Speicherform vom Anwender zu bestätigen)
+Status: angenommen (M10-Planung, 2026-12-23; Speicherform vom Anwender bestätigt, 2026-12-23)
 
 ## Kontext
 Projekttexte sollen in weiteren Sprachen ausgegeben werden. Dieselben Texte („Motorschutz“, „Reserve“) kommen in einem Projekt hundertfach vor.

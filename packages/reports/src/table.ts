@@ -326,13 +326,13 @@ export function reportColumns(kind: AnyReportKind, language: Language): ReportCo
   });
 }
 
+/** Zeilen mit Text über die ganze Breite (Warnung, Hinweis): weder sortiert noch gefiltert oder summiert. */
+export const isTextRow = (row: ReportRow): boolean => row.kind === 'warning' || row.kind === 'note';
+
 /**
  * Warnzeile: Text in der ersten Datenspalte nach der Gruppenspalte, Gruppenspalte mit dem Gruppenschlüssel
  * (CSV wiederholt die Gruppe in jeder Zeile), übrige Zellen ''.
  */
-/** Zeilen mit Text über die ganze Breite (Warnung, Hinweis): weder sortiert noch gefiltert oder summiert. */
-export const isTextRow = (row: ReportRow): boolean => row.kind === 'warning' || row.kind === 'note';
-
 export function warningRow(
   kind: ReportKind,
   groupKey: string,

@@ -56,8 +56,13 @@ test('G6: Motorstarter prüfen, Kurzschluss L1–N als einziger Fehler, Sprung, 
 
     // 1. Ausgangslage: keine Fehler, keine Warnungen (Testschaltung ist sauber, core T4b-2)
     await check(app, page);
-    expect(await counts(page)).toEqual({ error: 0, warning: 0, info: 0 });
-    await expect(page.getByTestId('rule-empty')).toBeVisible();
+    //    Seit M10 vier Hinweise: Die Potenziale der Schaltung haben keine Spannungsangabe.
+    expect(await counts(page)).toEqual({ error: 0, warning: 0, info: 4 });
+    const messages = page.locator('[data-testid=rule-message]');
+    await expect(messages).toHaveCount(4);
+    for (const message of await messages.all()) {
+      await expect(message).toHaveAttribute('data-code', 'potential.voltageMissing');
+    }
     // Fenster schließen: Zeichenfläche wieder in voller Höhe (Seitenpunkte wie in den übrigen E2E)
     await page.getByTestId('rule-close').click();
     await expect(page.getByTestId('rule-check-panel')).toHaveCount(0);
@@ -108,7 +113,7 @@ test('G6: Motorstarter prüfen, Kurzschluss L1–N als einziger Fehler, Sprung, 
     await expect(page.getByTestId('rule-stale')).toBeVisible();
     await page.getByTestId('rule-recheck').click();
     await expect(page.getByTestId('rule-stale')).toHaveCount(0);
-    expect(await counts(page)).toEqual({ error: 0, warning: 0, info: 0 });
+    expect(await counts(page)).toEqual({ error: 0, warning: 0, info: 4 });
     await expect(page.getByTestId('workspace')).toHaveAttribute('data-rule-marker', '');
 
     // 5. Freies Leitungsende: Fehler wire.openEnd, Klick auf „Offene Enden“ filtert darauf

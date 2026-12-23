@@ -65,7 +65,7 @@ Jeder Meilenstein hat Abnahmekriterien. Fertig heißt: alle Kriterien erfüllt, 
 - Git-freundliches JSON-Diff-Format des Projekts
 - **Abnahme:** DXF-Roundtrip erhält Geometrie, PDF-Golden-Tests, JSON-Export deterministisch
 
-## M10 – Qualität, Revisionen, Teamarbeit
+## M10 – Qualität, Revisionen, Teamarbeit ✅ (2026-12-23, ohne Mehrbenutzer)
 - Vollständige Regelprüfung (Design Rules, Norm-Checks, benutzerdefinierte Regeln)
 - Revisionen und Änderungsverfolgung, Änderungsliste im Schriftfeld, Revisionsstände
 - ~~Mehrbenutzer-Grundlage (Sperren pro Seite oder Merge über JSON-Format), Rechteverwaltung~~ zurückgestellt (Anwender, 2026-12-23; ADR 0061, 0062)

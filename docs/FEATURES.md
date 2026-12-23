@@ -16,7 +16,7 @@ Status: ☐ offen · ◐ in Arbeit · ☑ fertig. Priorität: P0 Kern, P1 wichti
 | Seitenbaum, Seitentypen, Seitenformate A4–A0 | P0 | M1 | ☑ |
 | Zeichnungsrahmen und Schriftfeld mit Feldern | P0 | M1 | ☑ |
 | Projektvorlagen, Projekteigenschaften | P1 | M1 | ☑ |
-| Mehrsprachige Texte, Übersetzungsmanager | P2 | M10 | ☐ |
+| Mehrsprachige Texte, Übersetzungsmanager | P2 | M10 | ☑ |
 
 ## Zeichnen und Bearbeiten
 | Feature | Prio | MS | Status |
@@ -113,9 +113,11 @@ Hinweis M9: Der DXF-Import liefert nur Linien und Texte, keine Leitungen (ADR 00
 ## Qualität und Zusammenarbeit
 | Feature | Prio | MS | Status |
 |---|---|---|---|
-| Vollständige Regelprüfung, eigene Regeln | P1 | M10 | ☐ |
-| Revisionen, Änderungsverfolgung | P1 | M10 | ☐ |
-| Mehrbenutzer (Sperren/Merge), Rechte | P2 | M10 | ☐ |
+| Vollständige Regelprüfung, eigene Regeln | P1 | M10 | ☑ |
+| Revisionen, Änderungsverfolgung | P1 | M10 | ☑ |
+| Mehrbenutzer (Sperren/Merge), Rechte | P2 | zurückgestellt | ☐ |
+
+Hinweis M10: Mehrbenutzer und Rollen braucht der Anwender vorerst nicht (2026-12-23, ADR 0061, 0062). Die Norm-Regeln sind vereinfachte Hinweise, kein Nachweis der Normeinhaltung. Übersetzt wird mit einem Wörterbuch je Projekt, ohne Netzdienst.
 
 ## Erweiterungen
 | Feature | Prio | MS | Status |

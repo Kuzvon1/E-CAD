@@ -1,14 +1,25 @@
 # Status
 
-Stand: 2026-12-23 – M9 abgeschlossen, Reviewer-Freigabe erteilt (format, typecheck, lint, 4899 Vitest, build und 85 E2E grün).
+Stand: 2026-12-23 – M10 abgeschlossen, Reviewer-Freigabe erteilt (format, typecheck, lint, 5372 Vitest, build und 89 E2E grün).
 
 ## Aktueller Meilenstein
-M10 – Qualität, Revisionen, Teamarbeit (nicht begonnen). Jeder Meilenstein läuft in einer frischen Orchestrator-Sitzung mit eigenem Thread (Anwender, 2026-12-19). Wo Opus verwendet wird (architect, reviewer, Orchestrator), ab M7 Opus 5.6 (Anwender, 2026-12-21).
+M11 – Erweiterungen (nicht begonnen). Jeder Meilenstein läuft in einer frischen Orchestrator-Sitzung mit eigenem Thread (Anwender, 2026-12-19). Wo Opus verwendet wird (architect, reviewer, Orchestrator), ab M7 Opus 5.6 (Anwender, 2026-12-21).
 
 ## Nächster Schritt
-1. Neue Orchestrator-Sitzung liest CLAUDE.md, ROADMAP, FEATURES, ARCHITECTURE, STATUS und die ADRs (neu: 0051–0057).
-2. architect plant M10. Zu berücksichtigen: Zusammenführen über den JSON-Ordner (ADR 0054), Oberfläche für die Einstellungen der Regelprüfung, offene Punkte aus M9 (unten).
+1. Neue Orchestrator-Sitzung liest CLAUDE.md, ROADMAP, FEATURES, ARCHITECTURE, STATUS und die ADRs (neu: 0058–0064).
+2. architect plant M11 (Makros, Einzeiler, KNX, Fluidtechnik, Plugin-API). Zu berücksichtigen: jede neue Migration braucht einen Umsetzschritt für JSON-Ordner und gespeicherte Revisionsstände (ADR 0064); jeder neue Weg, das Dokument zu ändern, muss durch `checkEditAllowed` (Freigabesperre), auch Makros und Plugins.
 3. Rückmeldung des Anwenders zu DXF (CAD-Programm) und AR APC (SPS-Programm) einholen; Beispieldateien in `tmp/m9-beispiele/` (nicht in Git).
+
+## Was M10 liefert
+- **Regelprüfung** (ADR 0058, 0059): 20 neue Regeln, darunter 9 `norm.*` (Farben PE/N, geschalteter Schutzleiter, Schutzleiterklemme …) als Warnung oder Hinweis. Einstellungen je Regel, eigene Regeln per Formular mit Treffervorschau, Regeldatei `*.ecadrules.json`, Ausnahmen je Befund mit Begründung; wird der Befund gefährlicher, erscheint er wieder.
+- **Revisionen** (ADR 0060): beginnen, prüfen, freigeben, vergleichen. Jede Freigabe legt den vollständigen Stand gepackt in der Projektdatei ab. Danach ist das Projekt gesperrt, bis eine neue Revision beginnt (`checkEditAllowed`, `document/editGuard.ts`, auch für Undo, Redo und Importe). Seitenliste mit geänderten und abgeleiteten Seiten, gegen das gezeichnete Bild geprüft.
+- **Berichte und Schriftfeld:** Revisionsliste (auch als Berichtsseite), Vergleichsbericht als PDF, CSV, XLSX; Vorlage „mit Änderungsliste“ mit drei Zeilen im Schriftfeld.
+- **Übersetzungen** (ADR 0063): Wörterbuch je Projekt, Übersetzungsmanager, Austausch als CSV und XLSX mit Vorschau, Ansicht in Fremdsprache nur zum Lesen, Sprachwahl in den Exporten. Fehlt eine Übersetzung, steht der Quelltext da.
+- **Persistenz** (ADR 0064): Migration 10, additiv; v1 bis v9 öffnen verlustfrei mit Backup. JSON-Ordner aus M9 (Stand 9) bleiben lesbar. Keine neuen Abhängigkeiten.
+- **Zurückgestellt** (Anwender, 2026-12-23): Zusammenführen von Kopien und Rollen (ADR 0061, 0062).
+- Abnahme ROADMAP: (a) Revisionsbericht stimmt – von Hand geschriebene Erwartung in `core/test/fixtures/m10/revision`, `reports/test/revisionReports`, `render/test/revisionPages`, E2E m10-revision; (b) 20+ Fehlerfälle – F1 bis F32 in `core/test/acceptance/m10`.
+- Tests: 5372 Vitest-Tests (dazu 2 übersprungen), 89 Playwright-E2E-Tests (2026-12-23). `articleLibraryPerf` riss im Gesamtlauf das Zeitbudget und war allein grün; `m4-xref` G2 (Bildvergleich) fiel in einem Lauf unter Fremdlast einmal durch, danach sechsmal allein und im zweiten Gesamtlauf grün.
+- Leistung (Median aus drei Läufen, 500 Seiten, 76 600 Objekte): Stand packen 0,9 s, 5,8 MB; Vergleich 0,3 s, ungünstigster Fall 0,8 s; Sprachsicht 39 ms; Regelprüfung mit 100 Seiten 278 ms.
 
 ## Was M9 liefert
 - **PDF:** ganzes Projekt als Vektor-PDF in Blattreihenfolge mit Lesezeichenbaum (ADR 0051).
@@ -215,12 +226,28 @@ M10 – Qualität, Revisionen, Teamarbeit (nicht begonnen). Jeder Meilenstein l�
 - DXF-Import erzeugt keine Leitungen, weil DXF Leitung, Symbol und Rahmen nicht unterscheidet und eine falsche Netzliste richtig aussähe (ADR 0052).
 - AR-APC-Import: lieber keine Adresse als eine geratene; eine lesbare Adresse am Symbol hat Vorrang (Review M9 W1, W6, N16).
 
+- M10-Entscheidungen (vom Anwender bestätigt, 2026-12-23): Freigegeben heißt gesperrt; jede Freigabe speichert den ganzen Stand; Übersetzungen als Wörterbuch je Projekt; Dateiformat Stand 10 mit Sicherungskopie. Arbeiten zu mehreren wird „nicht unbedingt“ gebraucht, deshalb ohne Zusammenführen und ohne Rollen („super, passt“).
+- Regel `device.multipleMain` entfällt: Das Modell verhindert eine zweite Hauptdarstellung schon.
+- Ändert der Anwender nur die Schwere einer Regel, wird eine Ausnahme neu abgefragt; lieber einmal zu viel gefragt als ein Fehler verdeckt.
+- Eine offene Revision lässt sich nur löschen, wenn das Projekt noch dem freigegebenen Stand entspricht, sonst wäre die Sperre umgangen.
+
 ## Offene Fragen an den Anwender
+- Norm-Regeln fachlich durchsehen (nicht blockierend): Texte und Schwere der neuen Regeln, vor allem Motorschutz (nur Motorschutzschalter, Überlastrelais, thermischer Auslöser zählen), N-Farbe und Schutzleiterklemme. Grenze 50 V AC / 120 V DC nur über Sekundärquellen belegt (IEC 61140).
 - Potenziale in der Verdrahtungsliste (nicht blockierend): Standard ist die vorgeschlagene Kette, umschaltbar auf „wie gezeichnet“. Der Anwender hat sich dazu nicht geäußert.
 - Zählweise von `%IW` (nicht blockierend): Umgesetzt ist die Bytezählung (`%IW64` = Byte 64 und 65). Die Antwort „bits“ (2026-12-22) war nicht eindeutig; eine wortweise Zählung ließe sich als weitere Schreibweise ergänzen.
 - Kennbuchstaben gegen die Norm gegenprüfen (nicht blockierend): Die Zweibuchstaben-Codes der Schutzgeräte wurden vom Reviewer korrigiert (Überspannung FA, Fehlerstrom FB, Überstrom FC); LS-Schalter einbuchstabig Q, zweibuchstabig FC, Motorschutzschalter QA – uneinheitlich, aber vertretbar. Außerdem Zeitmarken und Vor-/Nacheilmarken der Kontakte (Fachprüfung H4–H6) und die Form des Lasttrennschalters (A7).
 
 ## Offene Punkte (nicht blockierend)
+### Aus M10 (Review `docs/reviews/M10-review.md`)
+- N16: Beim Freigeben steht das Programm bei 500 Seiten rund 0,8 s (Ziel 100 ms verfehlt): `loadDocument` liest in einem Zug, dazu Übergabe an den Worker 0,3 s. Test `m10qaMainBlocking` (nur mit `ECAD_QA_PERF=1`). Lösung in M12.
+- Berichtsseiten (z. B. Stückliste) und „Blatt x von y“ stehen nicht in der Seitenliste einer Revision; Dialog und Bericht weisen darauf hin.
+- JSON-Ordner enthalten keine gespeicherten Stände; nach dem Import ist mit alten Revisionen kein Vergleich möglich.
+- Projektname und -beschreibung: `page.translationMissing` prüft sie nicht; im fremdsprachigen Vergleich bleiben sie im Original.
+- Nicht übersetzbar: Beschreibung von SPS-Station und Busnetz, Bemaßungstext, freie Schriftfeldwerte. Symbolnamen im Vergleich bleiben deutsch.
+- Regeleinstellungen, Textlagen und Spalten von Berichtsvorlagen stehen im Vergleich nur als „geändert“.
+- `compareStates` lehnt mehr als 200 000 Änderungen ab (Fehlermeldung, kein Absturz).
+- Menü „Bericht als PDF/CSV exportieren“ verwendet beim ersten Öffnen die Quellsprache.
+- Übersetzungsdatei nicht in echtem Excel erprobt.
 ### Aus M9 (Review `docs/reviews/M9-review.md`)
 - Kein Versuch mit einem fremden CAD- oder SPS-Programm (Anwender).
 - Sehr lange Aufzählungen (Stückliste, Spalte Betriebsmittel) werden im PDF und in der Ansicht auf die Spaltenbreite gestaucht und sind dort nicht lesbar (ADR 0053); Umbruch in der Zelle fehlt.
@@ -229,7 +256,7 @@ M10 – Qualität, Revisionen, Teamarbeit (nicht begonnen). Jeder Meilenstein l�
 - Leere CSV-Felder und leere XLSX-Füllzeilen zählen nicht zu `maxCells`; DXF-Schraffuren mit vielen Bogen-Randpfaden vor der Punktprüfung nicht gemessen. Sehr breite, dünn gefüllte Tabellen (etwa 50 000 × 45) werden abgelehnt.
 - DXF: Inseln in Schraffuren werden zugefüllt, Muster-Schraffuren und ATTRIB-Texte nur gezählt.
 - Ändert eine spätere Version die mitgelieferte Schriftfeldvorlage, scheitert der JSON-Import älterer Projekte (`builtinModify`); jede künftige Migration braucht einen Umsetzschritt für JSON.
-- `project_symbol_by_source` fehlt in `UNIQUE_COLUMNS` (db, am Code gelesen, nicht getestet).
+- ✓ (M10) `project_symbol_by_source` fehlt in `UNIQUE_COLUMNS` (db, am Code gelesen, nicht getestet).
 - Projektnamen wie `CON` ergeben unter Windows 10 womöglich ungültige Dateinamen.
 - Worker aus einem paketierten Programm (asar) nicht geprüft (M12).
 ### Aus M8 (Review `docs/reviews/M8-review.md`)
@@ -282,7 +309,7 @@ M10 – Qualität, Revisionen, Teamarbeit (nicht begonnen). Jeder Meilenstein l�
 ### Aus M4 (Review `docs/reviews/M4-review.md`)
 - ✓ N1 (render/Contract): Querverweis-Items per WeakSet markiert; additives Contract-Feld (z. B. `DisplayItem.role`) einführen.
 - N2: Hit-Test-Logik doppelt in Desktop und core; core-Variante mit vorberechneten Layouts anbieten.
-- N5: Mehrere Hauptdarstellungen eines Geräts werden still sortiert; ggf. Regel `device.multipleMain`.
+- ✓ (M10) N5: Mehrere Hauptdarstellungen eines Geräts lässt das Modell nicht zu, eine Regel ist unnötig.
 - ✓ N6 (Norm): Pfadreferenz mehrdeutig, wenn der Zielseite der abweichende Strukturknoten fehlt.
 - N7 (Norm): Thermische Strombahnen des Überlastrelais als Schließer im Spiegel – mit standards-expert klären.
 - ✓ N9: Offset des Kontaktspiegels dreht beim Drehen der Spule mit, der Spiegel bleibt aufrecht.
@@ -299,10 +326,10 @@ M10 – Qualität, Revisionen, Teamarbeit (nicht begonnen). Jeder Meilenstein l�
 - M7 (render): LOD-Zeichnung bündeln (≈ 20 000 Canvas-Operationen je Bild) – größter Hebel für > 30 fps.
 - M8 (desktop/core): Segment-Verschiebe-Vorschau dupliziert core-Geometrie und weicht beim Endsegment ab; Hilfsfunktion aus core nutzen.
 - M9 (core/desktop): Leitungssegmente je Zustand/Seite cachen; Mitführen beim Verschieben von 50 Symbolen ≈ 0,5–0,7 s; Benchmark für `buildRouteRequest`.
-- M10 (Contract/desktop): Warnungen der Ladetoleranz (ADR 0023) im Import-Ergebnis an die Oberfläche geben.
+- Warnungen der Ladetoleranz (ADR 0023) an die Oberfläche geben: mit M10 nur für Regeldateien umgesetzt, übrige Importe offen.
 - Normfragen: geerdete Seite eines Steuertransformators mit Potenzialtyp N, FE mit PE, `DCMinus` pauschal 0 V; `autotransformer` und `meter.w`/`counter.energy` ohne Durchgang.
 - Bedienung: Strg+Z beim Zeichnen bricht ab und macht zusätzlich den letzten Befehl rückgängig; Rücktaste zum letzten Zwischenpunkt fehlt; Tastenkürzel für „Projekt prüfen“ fehlt.
-- Einstellungen der Regelprüfung (Aktivieren, Schwere) noch ohne UI (M10).
+- ✓ (M10) Einstellungen der Regelprüfung (Aktivieren, Schwere) noch ohne UI.
 - Nummerieren beim Zeichnen rechnet die Netzliste des ganzen Projekts neu (Standard aus).
 - Contract: `OverlayState.snapMarker.kind` ist `string`; `WireNumberTemplateLimits` nicht in contracts.
 - Doppelte Hilfslogik in core (`wirePoints`/`viewWirePoints`, Mitte des längsten Segments, Anschlussname `'' → '#id'`).
