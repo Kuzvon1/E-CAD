@@ -28,7 +28,10 @@ export interface PluginDevice {
   readonly productCode: string;
   readonly description: string;
   readonly properties: Readonly<Record<string, string>>;
-  /** Funktionsart der Hauptdarstellung, z. B. `contactorCoil`; ohne Darstellung ''. */
+  /**
+   * Funktionsart der Hauptdarstellung, z. B. `contactorCoil`. Ohne Hauptdarstellung die der ersten Darstellung,
+   * ohne jede Darstellung ''.
+   */
   readonly functionKind: string;
   /** Seiten der Darstellungen, Hauptdarstellung zuerst. */
   readonly pageIds: readonly string[];
@@ -91,7 +94,8 @@ export interface PluginQueryResult<T> {
 
 /**
  * Änderungen. `ref` benennt ein neues Objekt; spätere Schritte desselben Aufrufs verwenden es als `$<ref>` an Stelle
- * einer ID. Leere Felder bleiben unverändert.
+ * einer ID. Weggelassene Felder bleiben unverändert; `''` setzt ein Feld leer (`productCode: ''` entfernt das
+ * Kennzeichen).
  */
 export type PluginOperation =
   | {
@@ -112,7 +116,10 @@ export type PluginOperation =
   | { readonly type: 'updateText'; readonly id: string; readonly content: string }
   | { readonly type: 'updatePage'; readonly id: string; readonly title: string }
   | {
-      /** Neue Seite nach `afterPageId`, gleiche Struktur, gleiches Format, nächste freie Nummer. */
+      /**
+       * Neue Seite mit Struktur, Format und Rahmen von `afterPageId` und der nächsten freien Nummer dahinter. Ohne
+       * `kind` gleiche Seitenart. Raster und Schriftfeldwerte werden nicht kopiert.
+       */
       readonly type: 'createPage';
       readonly ref?: string;
       readonly afterPageId: string;
@@ -120,6 +127,7 @@ export type PluginOperation =
       readonly title: string;
     }
   | {
+      /** Auf dem Grafik-Layer, links an der Grundlinie; ohne `height` die Texthöhe des Projekts. */
       readonly type: 'createText';
       readonly pageId: string;
       readonly position: PluginPoint;
@@ -127,6 +135,11 @@ export type PluginOperation =
       readonly height?: number;
     }
   | {
+      /**
+       * Makro wie beim Einfügen aus der Bibliothek, mit neuen Kennzeichen. Werte aus `values` gehen dem Wertesatz
+       * `valueSet` (Name) vor, sonst gilt die Vorgabe des Makros. Die eingefügten Objekte bekommen kein `ref`.
+       * Höchstens 100 je Aufruf.
+       */
       readonly type: 'insertMacro';
       readonly macroId: string;
       readonly pageId: string;
