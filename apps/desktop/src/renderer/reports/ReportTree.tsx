@@ -53,52 +53,56 @@ export function ReportTree({
           {t('reportPages.manage')}
         </button>
       </div>
-      {!expanded ? null : empty ? (
-        <p className="hint">{t('reportPages.treeEmpty')}</p>
-      ) : (
-        ReportSections.map((section) => {
-          const list = definitionsOf(state, section);
-          if (list.length === 0) return null;
-          return (
-            <div key={section} data-testid={`report-tree-${section}`}>
-              <div className="tree-row group">{t(`reportDefinitions.section.${section}`)}</div>
-              <ul>
-                {list.map((definition) => {
-                  const pages = set?.pages.get(definition.id) ?? [];
-                  return (
-                    <li key={definition.id} data-testid="report-tree-def">
-                      <div className="tree-row structure">{definitionTitle(definition, t)}</div>
-                      <ul>
-                        {pages.map((page) => (
-                          <li key={page.index}>
-                            <button
-                              type="button"
-                              className="tree-row page"
-                              data-testid="report-tree-page"
-                              data-designation={page.designation}
-                              data-definition-id={definition.id}
-                              onDoubleClick={() => {
-                                onOpenPage(definition.id, page.index - 1);
-                              }}
-                              onClick={() => {
-                                onOpenPage(definition.id, page.index - 1);
-                              }}
-                            >
-                              <span className="designation">{page.designation}</span>
-                              {page.title === '' ? null : (
-                                <span className="page-title"> {page.title}</span>
-                              )}
-                            </button>
-                          </li>
-                        ))}
-                      </ul>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          );
-        })
+      {!expanded ? null : (
+        <div className="report-tree-body" data-testid="report-tree-body">
+          {empty ? (
+            <p className="hint">{t('reportPages.treeEmpty')}</p>
+          ) : (
+            ReportSections.map((section) => {
+              const list = definitionsOf(state, section);
+              if (list.length === 0) return null;
+              return (
+                <div key={section} data-testid={`report-tree-${section}`}>
+                  <div className="tree-row group">{t(`reportDefinitions.section.${section}`)}</div>
+                  <ul>
+                    {list.map((definition) => {
+                      const pages = set?.pages.get(definition.id) ?? [];
+                      return (
+                        <li key={definition.id} data-testid="report-tree-def">
+                          <div className="tree-row structure">{definitionTitle(definition, t)}</div>
+                          <ul>
+                            {pages.map((page) => (
+                              <li key={page.index}>
+                                <button
+                                  type="button"
+                                  className="tree-row page"
+                                  data-testid="report-tree-page"
+                                  data-designation={page.designation}
+                                  data-definition-id={definition.id}
+                                  onDoubleClick={() => {
+                                    onOpenPage(definition.id, page.index - 1);
+                                  }}
+                                  onClick={() => {
+                                    onOpenPage(definition.id, page.index - 1);
+                                  }}
+                                >
+                                  <span className="designation">{page.designation}</span>
+                                  {page.title === '' ? null : (
+                                    <span className="page-title"> {page.title}</span>
+                                  )}
+                                </button>
+                              </li>
+                            ))}
+                          </ul>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              );
+            })
+          )}
+        </div>
       )}
     </div>
   );
