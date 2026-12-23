@@ -12,6 +12,7 @@ import {
   setContentSize,
   stateOfFile,
   stubOpenPath,
+  stubMessageBox,
   stubSavePath,
   waitForRender,
 } from './helpers';
@@ -133,6 +134,12 @@ test('M11 G1: Motorabgang als Makro speichern, nach Neustart zweimal einfügen',
     await expect
       .poll(() => statSync(macroFile, { throwIfNoEntry: false })?.size ?? 0)
       .toBeGreaterThan(0);
+    // Dieselbe Datei wieder einlesen: Rückfrage (nativ), „Überspringen“
+    await stubOpenPath(app, macroFile);
+    await stubMessageBox(app, 0);
+    await dialog.getByTestId('macro-import').click();
+    await expect(dialog.getByTestId('macro-info')).toContainText('übersprungen');
+    await expect(dialog.getByTestId('macro-item')).toHaveCount(1);
     await dialog.getByTestId('dialog-ok').click();
 
     await dialog.getByTestId('macro-value-set').selectOption('4 kW');
