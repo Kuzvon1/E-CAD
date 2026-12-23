@@ -5,6 +5,8 @@ import {
   type SymbolLibraryFile,
 } from '@ecad/core';
 import building from '../libraries/building/manifest.json';
+import { symbols as buildingMultiLine } from '../libraries/building/multi-line/index';
+import { symbols as buildingSingleLine } from '../libraries/building/single-line/index';
 import fluid from '../libraries/fluid/manifest.json';
 import processEngineering from '../libraries/process/manifest.json';
 import { builtinLibrary } from './library';
@@ -20,10 +22,10 @@ function assemble(manifest: Manifest, symbols: readonly SymbolDefinition[]): Sym
   };
 }
 
-// Die Symbole folgen in M11: Gebäudeautomation mit den neuen Funktionsarten, Fluid und Verfahren mit T5.
+// Fluid und Verfahren folgen mit M11 T5.
 export const fluidLibrary = assemble(fluid, []);
 export const processLibrary = assemble(processEngineering, []);
-export const buildingLibrary = assemble(building, []);
+export const buildingLibrary = assemble(building, [...buildingSingleLine, ...buildingMultiLine]);
 
 /**
  * Alle mitgelieferten Bibliotheken (ADR 0067), in Anzeigereihenfolge. Die erste ist `builtinLibrary`.

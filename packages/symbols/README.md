@@ -8,9 +8,13 @@ Lizenz: Code Apache-2.0; die Symboldaten unter `library/` stehen unter CC0 1.0 (
 ## Mitgelieferte Bibliotheken (M11, ADR 0067)
 
 `builtinLibraries` (`src/libraries.ts`): `ecad.iec60617` (`library/`) sowie `ecad.fluid`, `ecad.process` und
-`ecad.building` (`libraries/<name>/`). Die drei neuen sind noch leer. Die Zeichnungen der Gebäudeautomation
-liegen bereits unter `libraries/building/`; eingebunden werden sie, sobald core die Funktionsarten
-`buildingBus*` kennt.
+`ecad.building` (`libraries/<name>/`). Fluid und Verfahren sind noch leer (T5).
+
+`ecad.building` (M11 T2): 15 Geräte einpolig (`single-line`) und 5 allpolig für den Stromlaufplan (`multi-line`,
+Schlüssel `ml.*`), Funktionsarten `buildingBus*` (Tabelle in `test/building.test.ts`). Der Busanschluss `+`/`-` liegt
+rechts, die Gerätetexte links. Schalt-, Dimm- und Jalousieaktor tragen eigene `potentialPaths` vom Eingang zum
+Ausgang (Schaltweg wie bei einem Kontakt, ADR 0019); Kontakte im Sinn der Querverweise sind sie nicht.
+Golden-Dateien: `test/golden/building/`, Übersicht `catalog.svg` darin.
 
 ## Aufbau
 
