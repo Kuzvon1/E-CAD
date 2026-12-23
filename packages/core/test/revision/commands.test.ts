@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import type { DocumentEditor, DocumentSnapshot, Revision } from '../../src/index';
+import type {
+  DocumentEditor,
+  DocumentSnapshot,
+  DocumentState,
+  ReleasedBaseline,
+  Revision,
+} from '../../src/index';
 import {
   checkEditAllowed,
   compareStates,
@@ -33,6 +39,14 @@ function editorOf(snapshot: DocumentSnapshot = buildGoldenDeviceDocument()): Doc
   });
 }
 
+const texts = { name: 'Projekt', description: '' };
+/** Stand der Freigabe, wie ihn die App aus dem Speicher lädt. */
+const baseline = (state: DocumentState, after = texts): ReleasedBaseline => ({
+  checksum: release.stateChecksum,
+  state,
+  project: { before: texts, after },
+});
+
 const last = (editor: DocumentEditor): Revision =>
   def(latestRevision(editor.getState()) ?? undefined);
 const rename = (editor: DocumentEditor, title: string) =>
@@ -58,10 +72,11 @@ describe('Revisionsbefehle', () => {
     must(editor.execute(revisionCommands.releaseRevision(id, release)));
     expect(last(editor)).toMatchObject({ status: 'released', description: 'Neu' });
     expect(latestReleasedRevision(editor.getState())?.id).toBe(id);
+    const released = editor.getState();
     must(editor.execute(revisionCommands.openRevision({ ...open, label: 'B' })));
     expect(last(editor)).toMatchObject({ label: 'B', sortIndex: 1 });
     expect(latestReleasedRevision(editor.getState())?.id).toBe(id);
-    must(editor.execute(revisionCommands.deleteOpenRevision(last(editor).id)));
+    must(editor.execute(revisionCommands.deleteOpenRevision(last(editor).id, baseline(released))));
     expect(last(editor).id).toBe(id);
   });
 
@@ -158,6 +173,99 @@ describe('Revisionsbefehle', () => {
     expect(editor.getState()).toBe(state);
     must(editor.undo());
     expect(reasonOf(editor, def(editor.peekRedo() ?? undefined))).toBe('revisionReleased');
+  });
+});
+
+describe('Offene Revision verwerfen (Review M10 W4)', () => {
+  /** A freigegeben, B begonnen; `released` ist der Stand von A. */
+  function started() {
+    const editor = editorOf();
+    must(editor.execute(revisionCommands.openRevision(open)));
+    must(editor.execute(revisionCommands.releaseRevision(last(editor).id, release)));
+    const released = editor.getState();
+    must(editor.execute(revisionCommands.openRevision({ ...open, label: 'B' })));
+    return { editor, released, id: last(editor).id };
+  }
+
+  it('lehnt ab, wenn das Projekt vom freigegebenen Stand abweicht', () => {
+    const { editor, released, id } = started();
+    must(editor.execute(rename(editor, 'Geändert')));
+    expectInvalid(
+      editor,
+      revisionCommands.deleteOpenRevision(id, baseline(released)),
+      'revisionHasChanges',
+    );
+    must(editor.undo());
+    must(editor.execute(revisionCommands.deleteOpenRevision(id, baseline(released))));
+    expect(last(editor).label).toBe('A');
+  });
+
+  it('zählt auch Name und Beschreibung', () => {
+    const { editor, released, id } = started();
+    expectInvalid(
+      editor,
+      revisionCommands.deleteOpenRevision(
+        id,
+        baseline(released, { name: 'Anders', description: '' }),
+      ),
+      'revisionHasChanges',
+    );
+  });
+
+  it('lehnt ohne den richtigen Stand ab', () => {
+    const { editor, released, id } = started();
+    expectInvalid(editor, revisionCommands.deleteOpenRevision(id), 'revisionBaselineMissing');
+    expectInvalid(
+      editor,
+      revisionCommands.deleteOpenRevision(id, {
+        ...baseline(released),
+        checksum: 'b'.repeat(64),
+      }),
+      'revisionBaselineMissing',
+    );
+  });
+
+  it('ohne freigegebene Vorgängerin braucht es keinen Stand', () => {
+    const editor = editorOf();
+    must(editor.execute(revisionCommands.openRevision(open)));
+    must(editor.execute(rename(editor, 'Geändert')));
+    must(editor.execute(revisionCommands.deleteOpenRevision(last(editor).id)));
+    expect(editor.getState().revisions.size).toBe(0);
+  });
+});
+
+describe('Reihenfolge am Zahlenende (Review M10 N3)', () => {
+  it('ein ausgereizter Zähler verhindert keine neue Revision', () => {
+    const base = buildGoldenDeviceDocument();
+    const released = (label: string, sortIndex: number, n: number): Revision => ({
+      id: `00000000-0000-4000-8000-00000000000${String(n)}`,
+      label,
+      sortIndex,
+      status: 'released',
+      description: '',
+      createdBy: '',
+      createdOn: '',
+      checkedBy: '',
+      checkedOn: '',
+      releasedBy: '',
+      releasedOn: '',
+      pages: [],
+      stateChecksum: 'a'.repeat(64),
+    });
+    const editor = editorOf({
+      ...base,
+      revisions: [released('A', 5, 1), released('B', Number.MAX_SAFE_INTEGER, 2)],
+    });
+    must(editor.execute(revisionCommands.openRevision({ ...open, label: 'C' })));
+    expect(last(editor)).toMatchObject({ label: 'C', sortIndex: 7, status: 'open' });
+    expect(
+      editor
+        .getState()
+        .getRevisionIds()
+        .map((id) => editor.getState().revisions.get(id)?.label),
+    ).toEqual(['A', 'B', 'C']);
+    must(editor.undo());
+    expect(last(editor).sortIndex).toBe(Number.MAX_SAFE_INTEGER);
   });
 });
 

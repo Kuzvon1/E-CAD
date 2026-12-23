@@ -40,7 +40,10 @@ function infoProblem(info: ArchivedStateInfo): string | null {
   return null;
 }
 
-/** Legt den Stand ab, wenn er noch fehlt. Ergebnis: ob eine Zeile hinzukam. */
+/**
+ * Legt den Stand ab. Eine vorhandene Zeile gleicher Prüfsumme mit anderen Bytes wird ersetzt: Sie kann beschädigt
+ * sein, der neue Stand ist frisch gepackt. Ergebnis: ob geschrieben wurde.
+ */
 export function putState(
   db: DatabaseSync,
   info: ArchivedStateInfo,
@@ -53,7 +56,12 @@ export function putState(
   if (problem !== null) return invalid('stateInvalid', `invalid state ${problem}`);
   const result = db
     .prepare(
-      'INSERT OR IGNORE INTO revision_state (checksum, document_version, created_at, data) VALUES (?, ?, ?, ?)',
+      `INSERT INTO revision_state (checksum, document_version, created_at, data) VALUES (?, ?, ?, ?)
+       ON CONFLICT (checksum) DO UPDATE SET
+         document_version = excluded.document_version,
+         created_at = excluded.created_at,
+         data = excluded.data
+       WHERE revision_state.data IS NOT excluded.data`,
     )
     .run(info.checksum, info.documentVersion, info.createdAt, packed);
   return ok(Number(result.changes) > 0);
@@ -93,29 +101,6 @@ export function listStates(db: DatabaseSync): ArchivedStateInfo[] {
     .prepare(`SELECT ${InfoColumns} FROM revision_state ORDER BY created_at, checksum`)
     .all()
     .map(rowToInfo);
-}
-
-/** Alle oder keinen; Stände freigegebener Revisionen bleiben. Ergebnis: Zahl der gelöschten Zeilen. */
-export function deleteStates(db: DatabaseSync, checksums: readonly string[]): EcadResult<number> {
-  if (!Array.isArray(checksums) || !checksums.every((c) => typeof c === 'string')) {
-    return invalid('stateInvalid', 'checksums must be strings');
-  }
-  // Nur freigegebene Revisionen tragen eine Prüfsumme (Modellregel).
-  const used = db.prepare('SELECT 1 FROM revision WHERE state_checksum = ?');
-  if (checksums.some((c) => used.get(c) !== undefined)) {
-    return invalid('stateInUse', 'state belongs to a released revision');
-  }
-  const remove = db.prepare('DELETE FROM revision_state WHERE checksum = ?');
-  let removed = 0;
-  db.exec('BEGIN IMMEDIATE');
-  try {
-    for (const c of checksums) removed += Number(remove.run(c).changes);
-    db.exec('COMMIT');
-  } catch (error) {
-    db.exec('ROLLBACK');
-    throw error;
-  }
-  return ok(removed);
 }
 
 /**

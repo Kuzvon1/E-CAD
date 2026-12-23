@@ -363,7 +363,6 @@ async function start(): Promise<void> {
     'revision:archive-state': (request) => revisionStates.archive(request.expectedRevision),
     'revision:load-state': (request) => revisionStates.load(request.checksum),
     'revision:list-states': () => controller.listArchivedStates(),
-    'revision:delete-states': (request) => controller.deleteArchivedStates(request.checksums),
     'translation:export': (request) => qualityFiles.exportTranslations(request),
     'translation:import': () => qualityFiles.importTranslations(),
     'rules:export': (request) => qualityFiles.exportRules(request),

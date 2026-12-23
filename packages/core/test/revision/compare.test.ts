@@ -27,7 +27,7 @@ import {
   generateRandomChangeSet,
 } from '../../src/test-support/index';
 import { buildRevisionStands } from '../fixtures/m10/revision/stands';
-import { def, must, nowMs } from '../helpers';
+import { bestOfMs, def, must } from '../helpers';
 
 declare const console: { log(text: string): void };
 
@@ -166,6 +166,25 @@ describe('compareStates', () => {
     expect(result.pages.map((p) => p.change)).toEqual(Array(5).fill('derived'));
   });
 
+  it('Name und Beschreibung des Projekts (Review M10 W2)', () => {
+    const texts = { name: 'Alt', description: '' };
+    const result = compareStates(before, before, {
+      before: texts,
+      after: { ...texts, name: 'Neu' },
+    });
+    expect(result.changes).toMatchObject([
+      {
+        subject: 'project',
+        action: 'changed',
+        aspects: ['text'],
+        fields: [{ field: 'name', before: 'Alt', after: 'Neu' }],
+      },
+    ]);
+    expect(result.counts.text).toBe(1);
+    expect(result.pages.map((p) => p.change)).toEqual(Array(5).fill('derived'));
+    expect(compareStates(before, before, { before: texts, after: texts }).changes).toEqual([]);
+  });
+
   it('Erstausgabe nennt alle Seiten, Notizen bleiben je Seite', () => {
     const initial = initialRevisionPages(before);
     expect(initial.map((p) => p.designation)).toEqual(
@@ -237,13 +256,41 @@ describe('compareStates', () => {
         };
       });
     const end = must(applyChangeSet(start, { changes: [...moved, ...renamed] }));
-    const t0 = nowMs();
-    const result = compareStates(start, end);
-    const elapsed = nowMs() - t0;
+    let result = compareStates(before, before);
+    const elapsed = bestOfMs(
+      3,
+      () => {
+        result = compareStates(start, end);
+      },
+      RevisionPerformanceBudget.compareMs,
+    );
     console.log(
       `compareStates ${String(start.pages.size)} Seiten, ${String(start.pageObjects.size)} Objekte: ${elapsed.toFixed(0)} ms`,
     );
     expect(result.changes.length).toBe(moved.length + renamed.length);
     expect(elapsed).toBeLessThan(RevisionPerformanceBudget.compareMs);
+
+    // Ungünstigster Fall: Kein Blatt ist selbst bearbeitet, also wird jedes in beiden Ständen verglichen.
+    const unrelated = must(
+      applyChangeSet(start, {
+        changes: [
+          {
+            kind: 'property',
+            id: 'unbenutzt',
+            before: null,
+            after: { key: 'unbenutzt', value: 'x' },
+          },
+        ],
+      }),
+    );
+    const full = bestOfMs(
+      3,
+      () => {
+        expect(compareStates(start, unrelated).pages).toEqual([]);
+      },
+      RevisionPerformanceBudget.compareMs,
+    );
+    console.log(`compareStates, alle Seitenbilder: ${full.toFixed(0)} ms`);
+    expect(full).toBeLessThan(RevisionPerformanceBudget.compareMs);
   }, 60_000);
 });

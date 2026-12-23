@@ -126,7 +126,7 @@ describe('Stände ablegen und laden', () => {
     const none = { ok: false, error: { code: 'NO_PROJECT_OPEN' } };
     expect(await states.archive(0)).toMatchObject(none);
     expect(await states.load('0'.repeat(64))).toMatchObject(none);
-    expect(await controller.deleteArchivedStates([])).toMatchObject(none);
+    expect(await controller.listArchivedStates()).toMatchObject(none);
   });
 
   it('der Speicher-Fake bildet die Stände nach', async () => {
@@ -138,8 +138,6 @@ describe('Stände ablegen und laden', () => {
     value(await controller.close());
     value(await controller.open());
     expect(value(await controller.listArchivedStates())).toEqual([info]);
-    value(await controller.deleteArchivedStates([info.checksum]));
-    expect(value(await controller.listArchivedStates())).toEqual([]);
     await controller.requestQuit();
   });
 });

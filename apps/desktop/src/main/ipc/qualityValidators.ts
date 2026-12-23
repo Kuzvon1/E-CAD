@@ -27,7 +27,6 @@ import {
   suggestedName,
 } from './exchangeValidators';
 
-const MaxChecksums = 10_000;
 const checksumPattern = new RegExp(RevisionLimits.checksumPattern);
 const languagePattern = new RegExp(TranslationLimits.languagePattern);
 const scopes = ['all', ...TranslatableTextKinds] as const;
@@ -59,11 +58,6 @@ const archiveState = guard<QualityIpcRequest<'revision:archive-state'>>((payload
 const loadState = guard<QualityIpcRequest<'revision:load-state'>>((payload) => {
   const o = strict(payload, 'request', ['checksum']);
   return { checksum: checksum(o['checksum']) };
-});
-
-const deleteStates = guard<QualityIpcRequest<'revision:delete-states'>>((payload) => {
-  const o = strict(payload, 'request', ['checksums']);
-  return { checksums: array(o['checksums'], 'checksums', MaxChecksums).map(checksum) };
 });
 
 /** Texte je Sprache: nur die Sprachen der Tabelle. */
@@ -135,7 +129,6 @@ export const qualityRequestValidators: QualityIpcRequestValidators = {
   'revision:archive-state': archiveState,
   'revision:load-state': loadState,
   'revision:list-states': empty,
-  'revision:delete-states': deleteStates,
   'translation:export': exportTranslations,
   'translation:import': empty,
   'rules:export': exportRules,

@@ -51,6 +51,10 @@ function checkRevisionOrder(revisions: ReadonlyMap<EntityId, Revision>): void {
   }
 }
 
+/** Eine der beiden Zahlen liegt am Ende des sicheren Bereichs. */
+const mayRenumber = (a: Revision, b: Revision): boolean =>
+  Math.max(a.sortIndex, b.sortIndex) > Number.MAX_SAFE_INTEGER - RevisionLimits.maxRevisions;
+
 const Checks: Readonly<Record<QualityKind, (maps: QualityMaps) => void>> = {
   customRule: ({ customRules }) => {
     if (customRules.size > RuleConfigLimits.maxRules) fail('tooMany', 'customRule');
@@ -99,13 +103,17 @@ export function checkQualityChanges(
       if (change.after === null) final.delete(id);
       else final.set(id, change.after);
       if (kind === 'revision') {
-        // Freigegeben bleibt unverändert; Undo (zurück auf „offen“) und Löschen bleiben möglich.
+        // Freigegeben bleibt unverändert; Undo (zurück auf „offen“) und Löschen bleiben möglich. Am Zahlenende
+        // darf sich allein die Reihenfolgezahl ändern, damit neu durchgezählt werden kann (samt Undo).
         const before = change.before as EntityTypeMap['revision'] | null;
         const after = change.after as EntityTypeMap['revision'] | null;
         if (
           before?.status === 'released' &&
           after?.status === 'released' &&
-          !canonicalEquals(before, after)
+          !canonicalEquals(before, {
+            ...after,
+            sortIndex: mayRenumber(before, after) ? before.sortIndex : after.sortIndex,
+          })
         ) {
           fail('revisionImmutable', 'revision');
         }

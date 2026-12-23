@@ -16,7 +16,6 @@ export const QualityIpcInvokeChannels = {
   archiveState: 'revision:archive-state',
   loadState: 'revision:load-state',
   listStates: 'revision:list-states',
-  deleteStates: 'revision:delete-states',
   exportTranslations: 'translation:export',
   importTranslations: 'translation:import',
   exportRules: 'rules:export',
@@ -40,7 +39,6 @@ export interface QualityIpcInvokeMap {
     response: ProjectJsonContent;
   };
   'revision:list-states': { request: undefined; response: readonly ArchivedStateInfo[] };
-  'revision:delete-states': { request: { readonly checksums: readonly string[] }; response: null };
   'translation:export': {
     request: {
       readonly table: TranslationTable;

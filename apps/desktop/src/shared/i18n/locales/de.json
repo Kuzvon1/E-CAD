@@ -1534,6 +1534,8 @@
     "unknownRuleCode": "Diese Regel ist unbekannt.",
     "unknownRuleField": "Dieses Feld gibt es bei der gewählten Objektart nicht.",
     "revisionChecked": "Die Revision ist geprüft. Zum Ändern zurück in Bearbeitung nehmen.",
+    "revisionHasChanges": "Die Revision lässt sich nicht verwerfen: Das Projekt weicht vom freigegebenen Stand {{label}} ab. Die Änderungen zuerst mit „Rückgängig“ zurücknehmen oder die Revision freigeben.",
+    "revisionBaselineMissing": "Die Revision lässt sich nicht verwerfen: Der Stand der letzten Freigabe liegt nicht vor.",
     "revisionReleased": "Die Revision ist freigegeben. Zum Ändern eine neue Revision beginnen.",
     "unknownCustomRule": "Die eigene Regel gibt es nicht mehr.",
     "unknownRuleException": "Die Ausnahme gibt es nicht mehr.",

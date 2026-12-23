@@ -219,17 +219,6 @@ export class InMemorySession implements ProjectDocumentSession {
     return Promise.resolve(this.#guard(() => ok([...this.states.values()].map((s) => s.info))));
   }
 
-  deleteStates(checksums: readonly string[]): EcadAsyncResult<null> {
-    return Promise.resolve(
-      this.#guard(() => {
-        for (const checksum of checksums) {
-          if (this.states.delete(checksum)) this.#dirty = true;
-        }
-        return ok(null);
-      }),
-    );
-  }
-
   getInfo(): EcadAsyncResult<ProjectInfo> {
     return Promise.resolve(this.#guard(() => ok(this.#info)));
   }
