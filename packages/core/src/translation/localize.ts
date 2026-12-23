@@ -1,7 +1,13 @@
 import type { DocumentState } from '../contracts/commands';
 import type { ProjectInfo } from '../contracts/project';
-import type { LanguageCode, LocalizedDocument, Translation } from '../contracts/translation';
+import type {
+  LanguageCode,
+  LocalizeDocument,
+  LocalizedDocument,
+  Translation,
+} from '../contracts/translation';
 import { EntityTextFields, ProjectTextFields, isTranslatable } from './fields';
+import type { TextVisitor } from './fields';
 import { findText, indexTranslations } from './lookup';
 
 export interface LocalizeDictionary {
@@ -23,27 +29,25 @@ export function localizeWithDictionary(
   if (language === dictionary.source) return { state, projectInfo, missingCount: 0 };
   const index = indexTranslations(dictionary.translations);
   const missing = new Set<string>();
-  const translate = (kind: (typeof EntityTextFields)[number]['kind'], source: string) => {
-    const text = findText(index, kind, source, language);
-    if (text === undefined || text === '') {
-      missing.add(source);
-      return source;
-    }
-    return text;
+  const translate: TextVisitor = (slot) => {
+    const text = findText(index, slot.kind, slot.source, language);
+    if (text !== undefined && text !== '') return text;
+    if (slot.translatedIn?.some((l) => l === language) !== true) missing.add(slot.source);
+    return null;
   };
 
   const maps = new Map<string, Map<string, unknown>>();
   for (const f of EntityTextFields) {
     const original = state[f.map] as ReadonlyMap<string, unknown>;
+    const selected = f.select?.(state);
     for (const [id, entity] of maps.get(f.map) ?? original) {
-      const source = f.read(entity);
-      if (source === null || !isTranslatable(source)) continue;
-      const text = translate(f.kind, source);
-      if (text === source) continue;
+      if (selected !== undefined && !selected.has(id)) continue;
+      const next = f.visit(entity, translate);
+      if (next === entity) continue;
       let copy = maps.get(f.map);
       if (copy === undefined) maps.set(f.map, (copy = new Map(original)));
       // Ein vorhandener Schlüssel wird ersetzt: Reihenfolge und Durchlauf bleiben gleich.
-      copy.set(id, f.write(entity, text));
+      copy.set(id, next);
     }
   }
 
@@ -51,8 +55,8 @@ export function localizeWithDictionary(
   for (const { key } of ProjectTextFields) {
     const source = projectInfo[key];
     if (!isTranslatable(source)) continue;
-    const text = translate('project', source);
-    if (text !== source) info = { ...info, [key]: text };
+    const text = translate({ kind: 'project', source, maxLength: 0 });
+    if (text !== null && text !== source) info = { ...info, [key]: text };
   }
 
   return {
@@ -75,6 +79,10 @@ function withMaps(state: DocumentState, maps: object): DocumentState {
       const found = state.findTerminalTypeByName(name);
       return found && next.terminalTypes.get(found.id);
     },
+    getPlcModuleByDevice(deviceId) {
+      const found = state.getPlcModuleByDevice(deviceId);
+      return found && next.plcModules.get(found.id);
+    },
     findCableTypeByName(name) {
       const found = state.findCableTypeByName(name);
       return found && next.cableTypes.get(found.id);
@@ -90,3 +98,20 @@ function withMaps(state: DocumentState, maps: object): DocumentState {
   };
   return next;
 }
+
+const cache = new WeakMap<DocumentState, Map<LanguageCode, [ProjectInfo, LocalizedDocument]>>();
+
+/** Contract `LocalizeDocument`, je Zustand und Sprache zwischengespeichert. */
+export const localizeDocument: LocalizeDocument = (state, projectInfo, language) => {
+  let byLanguage = cache.get(state);
+  if (byLanguage === undefined)
+    cache.set(state, (byLanguage = new Map<LanguageCode, [ProjectInfo, LocalizedDocument]>()));
+  const known = byLanguage.get(language);
+  if (known?.[0] === projectInfo) return known[1];
+  const result = localizeWithDictionary(state, projectInfo, language, {
+    source: state.settings.languages.source,
+    translations: state.translations.values(),
+  });
+  byLanguage.set(language, [projectInfo, result]);
+  return result;
+};

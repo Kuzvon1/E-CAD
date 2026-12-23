@@ -445,7 +445,8 @@
     "deleteRuleExceptions": "Remove exception",
     "importRuleFile": "Import rules",
     "setTranslations": "Change translations",
-    "deleteTranslations": "Delete translations"
+    "deleteTranslations": "Delete translations",
+    "importTranslations": "Import translations"
   },
   "pageKinds": {
     "schematic": "Schematic",

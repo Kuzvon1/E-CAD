@@ -34,7 +34,10 @@ function locate(ctx: CheckContext, usage: TextUsage): Location {
   const id = usage.id;
   switch (usage.kind) {
     case 'page':
-      return { target: { type: 'page', pageId: id }, pageIds: [id] };
+      // Eingefrorene Seitentitel einer Revision können auf eine gelöschte Seite zeigen.
+      return state.pages.has(id)
+        ? { target: { type: 'page', pageId: id }, pageIds: [id] }
+        : project;
     case 'device':
       return deviceLocation(ctx, id);
     case 'graphicText':
@@ -75,7 +78,9 @@ export function checkPageTranslationMissing(ctx: CheckContext): Finding[] {
   const bySource = new Map<string, { languages: Set<string>; usages: TextUsage[] }>();
   for (const usage of listTextUsages(ctx.state)) {
     const missing = targets.filter(
-      (language) => findText(index, usage.kind, usage.source, language) === undefined,
+      (language) =>
+        usage.translatedIn?.some((l) => l === language) !== true &&
+        findText(index, usage.kind, usage.source, language) === undefined,
     );
     if (missing.length === 0) continue;
     let group = bySource.get(usage.source);

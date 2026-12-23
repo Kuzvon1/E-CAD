@@ -40,6 +40,9 @@ function build(
 }
 
 const found = (state: DocumentState) => messagesOf(state, 'page.translationMissing');
+/** Ohne die mitgelieferten Schriftfeldtexte, die bei Sprachen außer de und en dazukommen. */
+const ownTexts = (state: DocumentState) =>
+  found(state).filter((x) => ['Antrieb', 'Steuerung'].includes(String(x.params['description'])));
 
 describe('page.translationMissing', () => {
   it('positiv: ein Seitentitel ohne Eintrag', () => {
@@ -58,7 +61,7 @@ describe('page.translationMissing', () => {
 
   it('Grenzfall: Eintrag einer anderen Textart, fehlende Sprache mit Rückfall auf `all`', () => {
     expect(found(build(['en'], [entry('Antrieb', { en: 'Drive' }, 'device')]))).toHaveLength(1);
-    const m = found(
+    const m = ownTexts(
       build(
         ['en', 'fr'],
         [entry('Antrieb', { en: 'Drive' }, 'page'), entry('Antrieb', { fr: 'Commande' })],
@@ -67,9 +70,15 @@ describe('page.translationMissing', () => {
     expect(m).toEqual([]);
   });
 
+  it('mitgelieferte Schriftfeldtexte fehlen nur in Sprachen außer de und en', () => {
+    const m = found(build(['en', 'fr'], [entry('Antrieb', { en: 'Drive', fr: 'Commande' })]));
+    expect(m.length).toBeGreaterThan(0);
+    expect(new Set(m.map((x) => x.params['code']))).toEqual(new Set(['fr']));
+  });
+
   it('ein Befund je Quelltext mit allen fehlenden Sprachen und eindeutigem Schlüssel', () => {
     const state = build(['en', 'fr'], [], ['Antrieb', 'Antrieb', 'Steuerung'], 'Antrieb');
-    const m = found(state);
+    const m = ownTexts(state);
     expect(m.map((x) => [x.params['code'], x.params['description']])).toEqual([
       ['en, fr', 'Antrieb'],
       ['en, fr', 'Steuerung'],

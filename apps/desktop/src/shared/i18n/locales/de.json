@@ -445,7 +445,8 @@
     "deleteRuleExceptions": "Ausnahme aufheben",
     "importRuleFile": "Regeln importieren",
     "setTranslations": "Übersetzungen ändern",
-    "deleteTranslations": "Übersetzungen löschen"
+    "deleteTranslations": "Übersetzungen löschen",
+    "importTranslations": "Übersetzungen importieren"
   },
   "pageKinds": {
     "schematic": "Schaltplan",

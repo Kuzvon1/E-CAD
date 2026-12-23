@@ -3,6 +3,7 @@ import {
   type DocumentSnapshot,
   type DocumentState,
   type ProjectInfo,
+  type TemplateGraphic,
   type TextObject,
   type Translation,
   type TranslationScope,
@@ -22,6 +23,19 @@ export const projectInfo: ProjectInfo = {
   modifiedAt: '2026-12-23T00:00:00.000Z',
   createdWithAppVersion: '0.0.0',
 };
+
+/** Fester Text ohne Übersetzungsschlüssel, wie in einer eigenen Vorlage. */
+const staticText = (content: string): TemplateGraphic => ({
+  kind: 'text',
+  position: { x: 100, y: 100 },
+  content,
+  labelKey: null,
+  height: 250,
+  rotation: 0,
+  hAlign: 'left',
+  vAlign: 'baseline',
+  font: 'standard',
+});
 
 function textObject(): TextObject {
   const found = buildGoldenDocument().pageObjects.find((o) => o.kind === 'text');
@@ -52,6 +66,45 @@ export function snapshotWithTexts(): DocumentSnapshot {
   return {
     ...base,
     properties: [{ key: 'kunde', value: 'Q-projectProperty' }],
+    plcModules: setFirst(
+      base.plcModules.map((m) => ({ ...m, typeLabel: '' })),
+      () => ({ typeLabel: 'Q-plcModule' }),
+    ),
+    titleBlockTemplates: base.titleBlockTemplates.map((t) => ({
+      ...t,
+      definition: {
+        ...t.definition,
+        titleBlock: {
+          ...t.definition.titleBlock,
+          graphics: [...t.definition.titleBlock.graphics, staticText('Q-templateText')],
+        },
+      },
+    })),
+    revisions: [
+      {
+        id: uuid(5),
+        label: 'A',
+        sortIndex: 0,
+        status: 'open',
+        description: 'Q-revision',
+        createdBy: 'LK',
+        createdOn: '2026-12-23',
+        checkedBy: '',
+        checkedOn: '',
+        releasedBy: '',
+        releasedOn: '',
+        pages: [
+          {
+            pageId,
+            designation: '/1',
+            title: 'Q-page',
+            change: 'changed',
+            note: 'Q-note',
+          },
+        ],
+        stateChecksum: null,
+      },
+    ],
     devices: setFirst(clear(base.devices), () => ({ description: 'Q-device' })),
     stripEntries: [
       ...setFirst(
