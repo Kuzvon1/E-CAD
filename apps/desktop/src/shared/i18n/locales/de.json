@@ -503,7 +503,9 @@
       "openEnd": "Leitung im Netz „{{net}}“ hat {{ends}} offene(s) Ende(n).",
       "crossesAnchor": "Leitung im Netz „{{net}}“ läuft über {{anchorKind}} {{anchor}}, ohne dort verbunden zu sein.",
       "overlap": "Leitungen der Netze „{{net}}“ und „{{otherNet}}“ überdecken sich.",
-      "notOrthogonal": "Leitung im Netz „{{net}}“ hat {{count}} schräge(s) Segment(e)."
+      "notOrthogonal": "Leitung im Netz „{{net}}“ hat {{count}} schräge(s) Segment(e).",
+      "crossSectionMissing": "Leitung im Netz „{{net}}“ ohne Querschnitt.",
+      "numberMissing": "Leitung im Netz „{{net}}“ ohne Nummer."
     },
     "junction": {
       "crossWithoutDot": "Kreuzungsabzweig im Netz „{{net}}“ ohne Verbindungspunkt."
@@ -517,13 +519,17 @@
       "unpaired": "Unterbrechungsstelle „{{name}}“ hat kein Gegenstück."
     },
     "potential": {
-      "unused": "Potenzial „{{name}}“ wird nicht verwendet."
+      "unused": "Potenzial „{{name}}“ wird nicht verwendet.",
+      "voltageMissing": "Potenzial „{{name}}“ ohne Spannungsangabe."
     },
     "device": {
       "duplicateProductCode": "Kennzeichen -{{code}} kommt {{count}}-mal vor: {{devices}}.",
       "missingDesignation": "Betriebsmittel ohne Kennzeichen ({{device}}).",
       "duplicateConnectionName": "Anschluss {{connection}} kommt an {{device}} {{count}}-mal vor.",
-      "secondaryWithoutMain": "{{device}} hat Kontakte ({{count}} Nebendarstellungen), aber keine Hauptdarstellung – keine Querverweise."
+      "secondaryWithoutMain": "{{device}} hat Kontakte ({{count}} Nebendarstellungen), aber keine Hauptdarstellung – keine Querverweise.",
+      "multipleMain": "{{device}} hat {{count}} Hauptdarstellungen.",
+      "coilWithoutContacts": "{{device}}: Spule ohne gezeichneten Kontakt.",
+      "motorWithoutOverload": "{{device}}: In der gezeichneten Zuleitung liegt kein Motorschutzschalter und kein Überlastrelais."
     },
     "wireNumber": {
       "inconsistent": "Netz „{{net}}“ hat verschiedene Leitungsnummern: {{numbers}}.",
@@ -555,7 +561,9 @@
         "openEnd": "Leitungsende ohne Anker.",
         "crossesAnchor": "Leitung läuft über einen Anschlusspunkt, Knoten oder Verbinder, ohne verbunden zu sein.",
         "overlap": "Zwei Leitungen überdecken sich kollinear.",
-        "notOrthogonal": "Leitung mit schrägem Segment."
+        "notOrthogonal": "Leitung mit schrägem Segment.",
+        "crossSectionMissing": "Leitung ohne Querschnitt.",
+        "numberMissing": "Leitung ohne Nummer."
       },
       "junction": {
         "crossWithoutDot": "Knoten mit vier Leitungen ohne Punkt (verwechselbar mit einer Kreuzung)."
@@ -569,13 +577,17 @@
         "unpaired": "Unterbrechungsstelle, deren Bezeichnung nur einmal vorkommt."
       },
       "potential": {
-        "unused": "Potenzialdefinition ohne Potenzialverbinder."
+        "unused": "Potenzialdefinition ohne Potenzialverbinder.",
+        "voltageMissing": "Potenzial ohne Spannungsangabe."
       },
       "device": {
         "duplicateProductCode": "Gleicher Produktcode bei verschiedenen Betriebsmitteln (Doppel-BMK).",
         "missingDesignation": "Betriebsmittel mit Darstellung, aber ohne Kennzeichen.",
         "duplicateConnectionName": "Gleiche Anschlussbezeichnung mehrfach an einem Betriebsmittel.",
-        "secondaryWithoutMain": "Betriebsmittel mit Kontakten (Nebendarstellungen), aber ohne Hauptdarstellung."
+        "secondaryWithoutMain": "Betriebsmittel mit Kontakten (Nebendarstellungen), aber ohne Hauptdarstellung.",
+        "multipleMain": "Mehrere Hauptdarstellungen.",
+        "coilWithoutContacts": "Spule ohne Kontakte.",
+        "motorWithoutOverload": "Motor ohne Überlastschutz in der Zuleitung."
       },
       "wireNumber": {
         "inconsistent": "Leitungen eines Netzes tragen verschiedene Nummern.",
@@ -621,6 +633,27 @@
         "ductOverlap": "Kabelkanäle überdecken sich",
         "plcSlotOrder": "SPS-Baugruppen nicht in Steckplatzreihenfolge",
         "ductOverfilled": "Kabelkanal überfüllt"
+      },
+      "page": {
+        "symbolOverlap": "Übereinanderliegende Symbole.",
+        "objectOutsideSheet": "Objekt außerhalb des Blatts.",
+        "empty": "Leere Seite.",
+        "titleMissing": "Fehlender Seitentitel.",
+        "translationMissing": "Fehlende Übersetzung."
+      },
+      "norm": {
+        "protectiveConductorColor": "Farbe des Schutzleiters (Quelle: IEC 60204-1, IEC 60445).",
+        "greenYellowMisused": "Grün-Gelb außerhalb des Schutzleiters (Quelle: IEC 60204-1, IEC 60445).",
+        "neutralConductorColor": "Farbe des Neutralleiters (Quelle: IEC 60204-1, IEC 60445).",
+        "protectiveConductorSwitched": "Geschalteter oder abgesicherter Schutzleiter (Quelle: IEC 60204-1).",
+        "protectiveTerminalMismatch": "Schutzleiterklemmen (Quelle: IEC 60204-1).",
+        "protectiveCoreMismatch": "Schutzleiterader im Kabel (Quelle: IEC 60204-1, IEC 60445).",
+        "mixedVoltageInCable": "Spannungsbereiche im Kabel (Quelle: IEC 60204-1).",
+        "letterCode": "Kennbuchstabe (Quelle: IEC 81346-2).",
+        "textHeight": "Kleine Schrift (Quelle: IEC 61082-1)."
+      },
+      "custom": {
+        "rule": "Eigene Regel"
       }
     },
     "anchorKind": {
@@ -676,6 +709,27 @@
       "plcSlotOrder": "{{name}}: {{devices}} liegen nicht in Steckplatzreihenfolge.",
       "ductOverfilled": "{{name}}: Kanal {{code}} ist überfüllt (Füllgrad / Grenzwert: {{numbers}} %).",
       "ductUnknownDiameter": "{{name}}: Im Kanal {{code}} fehlen {{number}} Leitungen ohne Durchmesser im Füllgrad."
+    },
+    "page": {
+      "symbolOverlap": "Symbole liegen übereinander: {{devices}}.",
+      "objectOutsideSheet": "Objekt liegt ganz oder teilweise außerhalb des Blatts.",
+      "empty": "Schaltplanseite ohne Inhalt.",
+      "titleMissing": "Seite ohne Titel.",
+      "translationMissing": "Text ohne Übersetzung ({{code}}): {{description}}"
+    },
+    "norm": {
+      "protectiveConductorColor": "Schutzleiter im Netz „{{net}}“ hat die Farbe {{code}} statt Grün-Gelb (GNYE).",
+      "greenYellowMisused": "Grün-gelbe Leitung im Netz „{{net}}“, das kein Schutzleiter ist.",
+      "neutralConductorColor": "Neutralleiter im Netz „{{net}}“ hat die Farbe {{code}} statt Blau (BU).",
+      "protectiveConductorSwitched": "{{device}}:{{connection}}: Schutzleiter „{{net}}“ liegt an einem Schalt- oder Schutzorgan.",
+      "protectiveTerminalMismatch": "Klemme {{device}}:{{name}} passt nicht zum Netz „{{net}}“ (Schutzleiterfunktion).",
+      "protectiveCoreMismatch": "Kabel {{device}}, Ader {{name}}: Netz „{{net}}“ passt nicht zur Schutzleiterfunktion der Ader.",
+      "mixedVoltageInCable": "Kabel {{device}} führt verschiedene Spannungsbereiche: {{potentials}}. Isolierung prüfen.",
+      "letterCode": "{{device}}: Kennbuchstabe weicht vom Vorschlag {{code}} ab.",
+      "textHeight": "Schrifthöhe {{number}} mm liegt unter {{numbers}} mm."
+    },
+    "custom": {
+      "rule": "{{name}}: {{description}}"
     }
   },
   "layers": {

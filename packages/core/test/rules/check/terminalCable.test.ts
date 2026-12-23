@@ -171,7 +171,10 @@ describe('Beispielprojekt „Förderband“', () => {
   it('überhaupt keine Meldung (alle Regeln mit Standardeinstellung)', () => {
     // Regression M5 T6: device.duplicateConnectionName meldete die Symbolbezeichnungen 1/2 aller
     // Klemmensymbole einer Leiste als doppelt.
-    expect(check(base).messages).toEqual([]);
+    // M10: Die schwarz gezeichnete N-Leitung ist ein berechtigter Hinweis.
+    expect(check(base).messages.map((m) => `${m.severity} ${m.code}`)).toEqual([
+      'info norm.neutralConductorColor',
+    ]);
   });
 
   it('device.duplicateConnectionName: lose Klemmensymbole eines Betriebsmittels melden weiter', () => {

@@ -8,6 +8,12 @@ import type { EntityId } from './document';
 import type { ErrorParams } from './errors';
 import type { Point } from './geometry';
 import { PlcRuleCategories, PlcRuleCodes } from './plcModel';
+import {
+  QualityRuleCategories,
+  QualityRuleCodes,
+  type CustomRuleMessageInfo,
+  type QualityRuleTarget,
+} from './ruleConfig';
 import { TerminalCableRuleCategories, TerminalCableRuleCodes } from './terminalCableModel';
 
 /**
@@ -36,6 +42,8 @@ export const RuleCategories = [
   ...ArticleRuleCategories,
   ...PlcRuleCategories,
   ...CabinetRuleCategories,
+  /** M10 (ADR 0058/0059, `ruleConfig.ts`): `page`, `norm`, `custom`. */
+  ...QualityRuleCategories,
 ] as const;
 export type RuleCategory = (typeof RuleCategories)[number];
 
@@ -107,6 +115,8 @@ export const RuleCodes = [
   ...PlcRuleCodes,
   /** M8 (ADR 0048, `cabinetModel.ts`): `cabinet.*`, Schwere je Code dort beschrieben. */
   ...CabinetRuleCodes,
+  /** M10 (ADR 0058/0059, `ruleConfig.ts`): Seiten-, Norm- und eigene Regeln, Schwere je Code dort beschrieben. */
+  ...QualityRuleCodes,
 ] as const;
 export type RuleCode = (typeof RuleCodes)[number];
 
@@ -137,7 +147,9 @@ export type RuleTarget =
   /** Projektartikel (M6): ohne Seitenbezug; die Oberfläche öffnet „Projektartikel“. */
   | { readonly type: 'article'; readonly articleId: EntityId }
   /** Teil im Schrankaufbau (M8); die Oberfläche öffnet das Aufbaufenster. */
-  | CabinetRuleTarget;
+  | CabinetRuleTarget
+  /** Seite oder Projekt (M10). */
+  | QualityRuleTarget;
 
 export interface RuleMessage {
   readonly code: RuleCode;
@@ -153,6 +165,8 @@ export interface RuleMessage {
    * Schlüssel (Grundlage für spätere Unterdrückung, M10).
    */
   readonly key: string;
+  /** Nur bei `custom.rule` (M10, ADR 0059). */
+  readonly customRule?: CustomRuleMessageInfo;
 }
 
 export interface RuleCheckInput {

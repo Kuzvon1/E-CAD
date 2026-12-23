@@ -75,7 +75,10 @@ describe('Beispielprojekt „Förderband mit Artikeln“', () => {
   const base = build((s) => s);
 
   it('meldet genau article.cableLengthMissing für -W3 (alle Regeln, Standardeinstellung)', () => {
-    const all = check(base, { enabled: allOn }).messages;
+    // M10: Die schwarz gezeichnete N-Leitung des F�rderbands ist ein berechtigter Norm-Hinweis.
+    const all = check(base, { enabled: allOn }).messages.filter(
+      (m) => m.code !== 'norm.neutralConductorColor',
+    );
     expect(all.map((m) => m.code)).toEqual(['article.cableLengthMissing']);
     expect(all[0]?.severity).toBe('info');
     expect(all[0]?.params).toEqual({ device: '=A1+S1-W3' });

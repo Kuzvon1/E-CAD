@@ -11,24 +11,34 @@ const circuit = (name: string): DocumentState => {
   return circuitState(c);
 };
 
+/**
+ * M10: Die Testschaltungen legen Potenziale ohne Spannungsangabe an; `potential.voltageMissing` (Hinweis) meldet
+ * das zu Recht und wird in den Erwartungen der Basisregeln ausgeklammert.
+ */
+const noVoltage = { 'potential.voltageMissing': false } as const;
+
 describe('Regelprüfung der Testschaltungen (T4b-2)', () => {
   it('Motorstarter: keine Meldung (auch mit allen Regeln aktiv)', () => {
     const state = circuit('motor-starter');
-    expect(check(state).messages).toEqual([]);
+    expect(check(state, { enabled: noVoltage }).messages).toEqual([]);
+    expect(check(state).messages.map((m) => m.code)).toEqual(
+      Array<string>(4).fill('potential.voltageMissing'),
+    );
     expect(
-      check(state, { enabled: { 'wire.notOrthogonal': true, 'connection.offGrid': true } })
-        .messages,
+      check(state, {
+        enabled: { ...noVoltage, 'wire.notOrthogonal': true, 'connection.offGrid': true },
+      }).messages,
     ).toEqual([]);
   });
 
   it('Wendeschütz: nur Hinweise net.potentialsMerged (L1/L3 hinter dem Phasentausch)', () => {
-    const r = check(circuit('reversing-starter'));
+    const r = check(circuit('reversing-starter'), { enabled: noVoltage });
     expect(r.counts).toEqual({ error: 0, warning: 0, info: 4 });
     expect(r.messages.map(brief)).toMatchSnapshot();
   });
 
   it('Stern-Dreieck: nur Hinweis net.potentialsMerged am Sternpunkt ~-K3:2 (L1, L2, L3)', () => {
-    const r = check(circuit('star-delta'));
+    const r = check(circuit('star-delta'), { enabled: noVoltage });
     expect(r.counts).toEqual({ error: 0, warning: 0, info: 1 });
     expect(r.messages.map(brief)).toEqual([
       'info net.potentialsMerged {"net":"~-K3:2","potentials":"L1, L2, L3","direct":""}',

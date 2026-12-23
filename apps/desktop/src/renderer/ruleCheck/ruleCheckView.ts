@@ -194,6 +194,10 @@ function objectOf(state: DocumentState, target: RuleTarget): RuleJump | null {
         ? { type: 'cabinet', surfaceId, part }
         : null;
     }
+    // M10: T8 – Sprung zur Seite; Projektmeldungen haben kein Ziel.
+    case 'page':
+    case 'project':
+      return null;
   }
 }
 
