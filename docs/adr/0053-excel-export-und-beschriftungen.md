@@ -18,3 +18,20 @@ Beschriftungen (Funktionstexte, Seitentitel, Klemmenbemerkungen) werden oft in E
 - Wer die ausgeblendeten Spalten löscht, kann die Datei nicht mehr einlesen; der Leser sagt das.
 - In ein anderes Projekt lässt sich die Mappe nicht einspielen (alle Einträge „fehlt“).
 - SPS-Symbolnamen und -Kommentare bleiben beim SPS-Austausch, damit es für jeden Text einen Weg gibt.
+
+## Ergänzung: lange Zellen in Berichten
+
+Die Spalte „Betriebsmittel“ der Stückliste wird bei vielen gleichen Artikeln länger als die Zellgrenze (10 000 Zeichen in XLSX, CSV und PDF; 800 Stück ergeben gut 11 000). Die Grenzen bleiben. `splitLongRows` (reports) verteilt solche Zellen auf Folgezeilen direkt darunter, bevor CSV, XLSX und Berichtsseiten entstehen:
+
+- Geteilt wird nach `, ` oder `; `, ohne Trennstelle hart, nie in einem Ersatzpaar. Nichts wird weggelassen.
+- Folgezeilen tragen die Gruppe, die Fortsetzung und „Fortsetzung Pos. n“, keine Mengen und Preise; Summen bleiben richtig.
+- Zeilen innerhalb der Grenze bleiben unverändert.
+
+Sortiert man in Excel um, stehen Folgezeilen nicht mehr bei ihrer Zeile; die Kennzeichnung nennt die Position. In PDF und Bildschirmansicht werden so lange Zellen weiterhin auf die Spaltenbreite gestaucht (ADR 0032) und sind dann nicht lesbar.
+
+## Ergänzung: Problemcodes beim Einlesen der Beschriftungsmappe
+
+- `formulaWithoutValue`: Die Zelle „Text“ oder „Stand beim Export“ enthält eine Formel ohne gespeicherten Wert.
+- `errorValue`: Die Zelle enthält einen Fehlerwert wie `#NV`.
+
+In beiden Fällen wird die Zeile nicht übernommen, damit kein Text still geleert wird.

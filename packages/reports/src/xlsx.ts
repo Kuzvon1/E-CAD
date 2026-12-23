@@ -7,6 +7,7 @@ import type {
 } from '@ecad/core';
 import { reportText } from './catalog';
 import { reportTableToCsv } from './csv';
+import { splitLongRows } from './split';
 
 /**
  * Spalten, die eine Menge, eine Länge oder einen Geldbetrag zeigen. Nur sie werden Zahlenzellen;
@@ -50,8 +51,9 @@ function sheetName(table: ReportTable): string {
  * wenn `ReportRow.values` an der Stelle eine Zahl oder einen Geldbetrag liefert.
  */
 export const reportTableToXlsx: ReportTableToXlsx = (table) => {
-  const csv = reportTableToCsv(table);
-  const sources: readonly ReportRow[] = table.groups.flatMap((g) => g.rows);
+  const split = splitLongRows(table);
+  const csv = reportTableToCsv(split);
+  const sources: readonly ReportRow[] = split.groups.flatMap((g) => g.rows);
   const numeric = table.columns.map((c) => numberColumns[table.kind]?.includes(c.key) === true);
   const rows = csv.rows.map((cells, r) =>
     cells.map((text, c): XlsxCell => {

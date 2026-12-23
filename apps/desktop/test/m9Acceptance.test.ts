@@ -28,6 +28,7 @@ import {
   type PageDisplayList,
   type PageFormatId,
   type PageOrientation,
+  type ReportTable,
 } from '@ecad/core/contracts';
 import {
   buildGoldenArticleDocument,
@@ -44,6 +45,7 @@ import {
   readLabelWorkbook,
   readProjectJson,
   readXlsxFile,
+  serializeCsv,
   writeDxf,
   writeLabelWorkbook,
   writeProjectJson,
@@ -57,6 +59,7 @@ import {
   createReportBuildContext,
   formatReportTable,
   getBuiltinReportTemplate,
+  reportTableToCsv,
   reportTableToXlsx,
 } from '@ecad/reports';
 import { latin1, parsePdf, pdfInput } from '../../../packages/io/test/helpers';
@@ -66,6 +69,8 @@ import {
   collectSurfaceSheets,
   type SheetInput,
 } from '../src/renderer/exchange/exportSheets';
+import { exchangeRequestValidators } from '../src/main/ipc/exchangeValidators';
+import { reportRequestValidators } from '../src/main/ipc/reportValidators';
 import { buildProjectPdfJob, layerNames } from '../src/renderer/exchange/projectExport';
 
 /**
@@ -511,6 +516,169 @@ describe('Berichte als XLSX: reports → io → Leser', () => {
       .filter((r) => r.some((v) => v !== ''));
     expect(actual).toEqual(expected);
   });
+});
+
+// ---------------------------------------------------------------------------
+// QA-Befund 1: sehr viele Betriebsmittel mit demselben Artikel
+// ---------------------------------------------------------------------------
+
+/** Beispielprojekt mit einem zusätzlichen Artikel (39,50 EUR), den `count` neue Betriebsmittel tragen. */
+function withSharedArticle(count: number) {
+  const base = buildGoldenArticleDocument();
+  const [device] = base.devices;
+  const [assignment] = base.articleAssignments;
+  const article = base.articles.find((a) => a.price !== null);
+  if (!device || !assignment || !article) throw new Error('fixture');
+  const id = (block: number, i: number) =>
+    `${block.toString(16).padStart(8, '0')}-0000-4000-8000-${i.toString(16).padStart(12, '0')}`;
+  const numbers = Array.from({ length: count }, (_, i) => i + 1000);
+  const shared = {
+    ...article,
+    id: id(1, 1),
+    orderNumber: 'SPLIT-1',
+    price: { amount: 395_000, currency: 'EUR' },
+    accessories: [],
+  };
+  const snapshot: DocumentSnapshot = {
+    ...base,
+    articles: [...base.articles, shared],
+    devices: [
+      ...base.devices,
+      ...numbers.map((n) => ({
+        ...device,
+        id: id(2, n),
+        productCode: `K${String(n)}`,
+      })),
+    ],
+    articleAssignments: [
+      ...base.articleAssignments,
+      ...numbers.map((n) => ({
+        ...assignment,
+        id: id(3, n),
+        articleId: shared.id,
+        owner: { kind: 'device' as const, id: id(2, n) },
+        quantity: 1000,
+        quantityMode: 'fixed' as const,
+        variant: '',
+      })),
+    ],
+  };
+  return { snapshot, designations: numbers.map((n) => `-K${String(n)}`) };
+}
+
+function bomTable(snapshot: DocumentSnapshot): ReportTable {
+  const state = stateFrom(snapshot);
+  const context = {
+    ...createReportBuildContext(state),
+    usages: resolveArticleUsages(state),
+    pageOrder: buildProjectPageOrder(state, new Map()),
+    projectInfo: {
+      projectId: 'p',
+      name: 'QA',
+      description: '',
+      createdAt: '2026-01-01T00:00:00.000Z',
+      modifiedAt: '2026-01-01T00:00:00.000Z',
+      createdWithAppVersion: '0.0.0',
+    },
+  };
+  const built = buildDefinitionTable(
+    {
+      id: '00000000-0000-4000-8000-000000000001',
+      reportKind: 'billOfMaterials',
+      section: 'back',
+      sortIndex: 0,
+      title: '',
+      templateId: null,
+      filter: {},
+      pageFormat: null,
+      orientation: null,
+      frameTemplateId: null,
+      designationPrefix: '',
+    },
+    context,
+    'de',
+    ',',
+  );
+  if (built.table === null) throw new Error('no table');
+  return built.table;
+}
+
+/** Summe einer Spalte mit höchstens 4 Nachkommastellen als Ganzzahl (1/10 000). */
+const columnSum = (cells: readonly string[]): number =>
+  cells.reduce((sum, c) => sum + Math.round(Number(c.replace(',', '.') || '0') * 10_000), 0);
+
+/** Produktsegmente der neuen Betriebsmittel (`-K1000`…) aus einer Aufzählung. */
+const sharedCodes = (list: string): string[] =>
+  list.split(/,\s*/).flatMap((part) => /-K\d{4}$/.exec(part)?.[0] ?? []);
+
+describe('Stückliste mit sehr vielen Betriebsmitteln je Artikel (QA-Befund 1)', () => {
+  it.each([800, 3000])(
+    '%i Stück: XLSX, CSV und PDF exportieren alle Kennzeichen, Summen exakt',
+    (count) => {
+      const { snapshot, designations } = withSharedArticle(count);
+      const table = bomTable(snapshot);
+      const column = (key: string) => table.columns.findIndex((c) => c.key === key);
+      const [devices, quantity, total] = ['devices', 'quantity', 'totalPrice'].map(column) as [
+        number,
+        number,
+        number,
+      ];
+
+      // XLSX: Prüfung in Main, Schreiber, Rücklesen.
+      const sheet = reportTableToXlsx(table);
+      const checked = exchangeRequestValidators['report:export-xlsx'](
+        structuredClone({ sheet, suggestedName: 'Stueckliste' }),
+      );
+      expect(checked.ok).toBe(true);
+      const written = writeXlsx([sheet], deflateRaw);
+      if (!written.ok) throw new Error(JSON.stringify(written.error));
+      const read = readXlsxFile(written.value, inflateRaw);
+      if (!read.ok) throw new Error(JSON.stringify(read.error));
+      const rows = (read.value.sheets[0]?.rows ?? []).slice(1);
+      const text = (r: (typeof rows)[number], i: number) => r[i]?.value ?? '';
+      const found = rows.flatMap((r) => sharedCodes(text(r, devices)));
+      expect(found.sort()).toEqual(designations);
+
+      // Summen wie ohne Aufteilung: Rohzeilen der Tabelle.
+      const raw = table.groups.flatMap((g) => g.rows.map((r) => r.cells));
+      for (const i of [quantity, total]) {
+        expect(columnSum(rows.map((r) => text(r, i)))).toBe(columnSum(raw.map((r) => r[i] ?? '')));
+      }
+      const line = rows.findIndex((r) => text(r, devices).includes('-K1000,'));
+      expect(Number(text(rows[line] ?? [], quantity))).toBe(count);
+      expect(Number(text(rows[line] ?? [], total))).toBe((count * 395) / 10);
+      const next = rows[line + 1] ?? [];
+      expect(next.map((c) => c?.value ?? '').join(' ')).toContain('Fortsetzung Pos.');
+      expect(next.some((c) => c?.kind === 'number')).toBe(false);
+
+      // CSV: IPC-Prüfung und Serialisierung.
+      const csv = reportTableToCsv(table);
+      const request = { table: csv, dialect: 'excelDe' as const, suggestedName: 'Stueckliste' };
+      expect(reportRequestValidators['report:export-csv'](request).ok).toBe(true);
+      expect(serializeCsv(csv, 'excelDe').ok).toBe(true);
+
+      // PDF: Berichtsseiten durch den Schreiber aus io.
+      const { set, input } = inputOf(() => snapshot);
+      const job = buildProjectPdfJob(input, set);
+      if (job === null) throw new Error('no job');
+      const writer = createPdfWriter(pdfInput([], { deflate }));
+      if (!writer.ok) throw new Error(JSON.stringify(writer.error));
+      const printed: string[] = [];
+      for (const build of job.sheets) {
+        const page = build.build();
+        for (const item of page.items) {
+          for (const c of item.commands) if (c.op === 'text') printed.push(c.text);
+        }
+        const added = writer.value.addPage(page);
+        expect(added).toMatchObject({ ok: true });
+      }
+      expect(writer.value.finish(job.bookmarks).ok).toBe(true);
+      // Die Betriebsmittelliste nennt jedes Kennzeichen einzeln; gezählt werden die Aufzählungen.
+      const inBom = printed.filter((t) => t.includes(', ')).flatMap(sharedCodes);
+      expect(inBom.sort()).toEqual(designations);
+    },
+    60_000,
+  );
 });
 
 // ---------------------------------------------------------------------------
