@@ -349,6 +349,7 @@
     "rotateObjects": "Drehen",
     "mirrorObjects": "Spiegeln",
     "pasteObjects": "Einfügen",
+    "insertMacro": "Makro einfügen",
     "duplicateObjects": "Duplizieren",
     "cutObjects": "Ausschneiden",
     "assignDeviceAndCleanup": "Betriebsmittel zuordnen",
@@ -1188,6 +1189,9 @@
     "duplicateName": "Der Regelname {{name}} kommt in der Datei doppelt vor."
   },
   "commandErrors": {
+    "macroEmpty": "Die Auswahl enthält nichts, woraus ein Makro entstehen kann.",
+    "macroSeveralPages": "Ein Makro darf nur Objekte einer Seite enthalten.",
+    "macroTargetNotAllowed": "Dieses Betriebsmittel kann nicht als Ziel gewählt werden.",
     "representationNotAllowed": "Dieses Symbol ist auf dieser Seitenart nicht zulässig.",
     "notOnThisPageKind": "Auf dieser Seitenart ist das nicht möglich.",
     "pageDisciplineInUse": "Die Seitenart lässt sich so nur auf einer Seite ohne Symbole, Linien und Verbinder ändern.",

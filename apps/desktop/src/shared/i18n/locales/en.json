@@ -349,6 +349,7 @@
     "rotateObjects": "Rotate",
     "mirrorObjects": "Mirror",
     "pasteObjects": "Paste",
+    "insertMacro": "Insert macro",
     "duplicateObjects": "Duplicate",
     "cutObjects": "Cut",
     "assignDeviceAndCleanup": "Assign device",
@@ -1188,6 +1189,9 @@
     "duplicateName": "The rule name {{name}} occurs twice in the file."
   },
   "commandErrors": {
+    "macroEmpty": "The selection contains nothing a macro can be made from.",
+    "macroSeveralPages": "A macro may only contain objects of one page.",
+    "macroTargetNotAllowed": "This device cannot be chosen as a target.",
     "representationNotAllowed": "This symbol is not allowed on this kind of page.",
     "notOnThisPageKind": "This is not possible on this kind of page.",
     "pageDisciplineInUse": "The page kind can only be changed this way on a page without symbols, lines and connectors.",
