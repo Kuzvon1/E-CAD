@@ -445,7 +445,13 @@
     "deleteRuleExceptions": "Remove exception",
     "importRuleFile": "Import rules",
     "setTranslations": "Change translations",
-    "deleteTranslations": "Delete translations"
+    "deleteTranslations": "Delete translations",
+    "openRevision": "Start revision",
+    "updateRevision": "Edit revision",
+    "markRevisionChecked": "Check revision",
+    "returnRevisionToOpen": "Withdraw check",
+    "releaseRevision": "Release revision",
+    "deleteOpenRevision": "Discard revision"
   },
   "pageKinds": {
     "schematic": "Schematic",
@@ -1477,7 +1483,12 @@
     "revisionReleased": "The revision has been released. Start a new revision to make changes.",
     "unknownCustomRule": "The custom rule no longer exists.",
     "unknownRuleException": "The exception no longer exists.",
-    "unknownTranslation": "The dictionary entry no longer exists."
+    "unknownTranslation": "The dictionary entry no longer exists.",
+    "unknownRevision": "The revision no longer exists.",
+    "revisionAlreadyOpen": "A revision is already being edited.",
+    "revisionNotOpen": "The revision is not being edited.",
+    "revisionNotChecked": "The revision has not been checked.",
+    "revisionCheckRequired": "The revision must be checked before release."
   },
   "functions": {
     "earth": "Earth",

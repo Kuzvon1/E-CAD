@@ -1,0 +1,155 @@
+{
+  "changes": [
+    {
+      "change": 9,
+      "subject": "page",
+      "designation": "=A1+S1/1",
+      "action": "changed",
+      "aspects": ["text"],
+      "fields": [{ "field": "title", "before": "Hauptstrom", "after": "Hauptstromkreis" }],
+      "pages": ["=A1+S1/1"]
+    },
+    {
+      "change": 5,
+      "subject": "page",
+      "designation": "=A1+S1/5",
+      "action": "removed",
+      "aspects": ["text", "layout"],
+      "fields": [],
+      "pages": ["=A1+S1/5"]
+    },
+    {
+      "change": 4,
+      "subject": "page",
+      "designation": "=A1+S1/6",
+      "action": "added",
+      "aspects": ["text", "layout"],
+      "fields": [],
+      "pages": ["=A1+S1/6"]
+    },
+    {
+      "change": 2,
+      "subject": "device",
+      "designation": "=A1+B1-S4",
+      "action": "changed",
+      "aspects": ["text"],
+      "fields": [{ "field": "productCode", "before": "S3", "after": "S4" }],
+      "pages": ["=A1+S1/3"]
+    },
+    {
+      "change": 6,
+      "subject": "device",
+      "designation": "=A1+S1-K2",
+      "action": "changed",
+      "aspects": ["parts"],
+      "fields": [
+        {
+          "field": "article",
+          "before": "Beispielwerk Nord BWN-HR-24",
+          "after": "Beispielwerk Nord BWN-HR-24N"
+        }
+      ],
+      "pages": ["=A1+S1/3"]
+    },
+    {
+      "change": 10,
+      "subject": "device",
+      "designation": "=A1+S1-K3",
+      "action": "changed",
+      "aspects": ["layout"],
+      "fields": [
+        { "field": "symbolPage", "before": "=A1+S1/2", "after": "=A1+S1/1" },
+        { "field": "symbolPosition", "before": "136/168", "after": "240/96" }
+      ],
+      "pages": ["=A1+S1/1", "=A1+S1/2"]
+    },
+    {
+      "change": 3,
+      "subject": "device",
+      "designation": "=A1+S1-P1",
+      "action": "changed",
+      "aspects": ["layout"],
+      "fields": [{ "field": "symbolPosition", "before": "256/104", "after": "260/104" }],
+      "pages": ["=A1+S1/2"]
+    },
+    {
+      "change": 1,
+      "subject": "wire",
+      "designation": "24V – =A1+S1-X3:1",
+      "action": "changed",
+      "aspects": ["electrical"],
+      "fields": [{ "field": "crossSection", "before": "0,75", "after": "1,5" }],
+      "pages": ["=A1+S1/2"]
+    },
+    {
+      "change": 7,
+      "subject": "terminalStrip",
+      "designation": "=A1+S1-X3",
+      "action": "changed",
+      "aspects": ["electrical", "parts"],
+      "fields": [
+        { "field": "entry", "before": null, "after": "7" },
+        { "field": "symbol", "before": null, "after": "=A1+S1/2" }
+      ],
+      "pages": ["=A1+S1/2"]
+    },
+    {
+      "change": 8,
+      "subject": "plc",
+      "designation": "=A1+S1-A2",
+      "action": "changed",
+      "aspects": ["electrical"],
+      "fields": [{ "field": "channelAddress", "before": "1: E0.1", "after": "1: E1.1" }],
+      "pages": ["=A1+S1/3"]
+    },
+    {
+      "change": 6,
+      "subject": "article",
+      "designation": "Beispielwerk Nord BWN-HR-24N",
+      "action": "added",
+      "aspects": ["parts"],
+      "fields": [],
+      "pages": []
+    }
+  ],
+  "counts": { "electrical": 3, "parts": 3, "text": 4, "layout": 4, "data": 0 },
+  "pages": [
+    { "designation": "=A1+S1/1", "title": "Hauptstromkreis", "change": "changed" },
+    { "designation": "=A1+S1/2", "title": "Steuerung", "change": "changed" },
+    { "designation": "=A1+S1/3", "title": "SPS", "change": "changed" },
+    { "designation": "=A1+S1/4", "title": "Freigaben", "change": "derived" },
+    { "designation": "=A1+S1/6", "title": "Wartung", "change": "added" },
+    { "designation": "=A1+S1/5", "title": "Reserve", "change": "removed" }
+  ],
+  "revisions": [
+    {
+      "label": "A",
+      "sortIndex": 0,
+      "status": "released",
+      "description": "Erstausgabe",
+      "createdBy": "A. Beispiel",
+      "createdOn": "2026-12-01",
+      "checkedBy": "B. Muster",
+      "checkedOn": "2026-12-02",
+      "releasedBy": "C. Vorlage",
+      "releasedOn": "2026-12-03",
+      "notes": {}
+    },
+    {
+      "label": "B",
+      "sortIndex": 1,
+      "status": "released",
+      "description": "Umbau Steuerung nach Inbetriebnahme",
+      "createdBy": "A. Beispiel",
+      "createdOn": "2026-12-20",
+      "checkedBy": "B. Muster",
+      "checkedOn": "2026-12-21",
+      "releasedBy": "C. Vorlage",
+      "releasedOn": "2026-12-23",
+      "notes": {
+        "=A1+S1/2": "Klemme -X3:7 ergänzt, Querschnitt 24 V erhöht",
+        "=A1+S1/3": "-S3 in -S4 umbenannt, Adresse E1.1"
+      }
+    }
+  ]
+}

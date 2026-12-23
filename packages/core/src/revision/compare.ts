@@ -1,0 +1,452 @@
+/**
+ * Vergleich zweier Stände (Contract `CompareStates`, ADR 0060): Änderungen aus Sicht des Anwenders, betroffene
+ * Seiten und Zähler. Rein und deterministisch; nichts wird gespeichert.
+ */
+import type { CabinetPlacement, CabinetRail, CabinetSurface } from '../contracts/cabinet';
+import type { EntityChange, EntityKind } from '../contracts/changes';
+import type { DocumentState } from '../contracts/commands';
+import type { EntityId, PageObject } from '../contracts/document';
+import {
+  RevisionAspects,
+  RevisionSubjects,
+  type CompareStates,
+  type RevisionAspect,
+  type RevisionChange,
+  type RevisionFieldChange,
+} from '../contracts/revision';
+import { diffSnapshots } from '../exchange/diffSnapshots';
+import { canonicalEquals } from '../model/canonical';
+import { toDocumentSnapshot } from '../model/state';
+import { naturalCompareDesignation } from '../rules/deviceDesignation';
+import {
+  articleLabel,
+  deviceObjectIds,
+  pageLabel,
+  pagesOfObjects,
+  subjectDesignation,
+  subjectDeviceId,
+  subjectKey,
+  subjectOfEntity,
+  type States,
+  type SubjectRef,
+} from './describe';
+import { diffFields, type Entity, type FieldDiff } from './fields';
+import { buildPageList, orderPageIds } from './pages';
+
+interface Draft {
+  readonly ref: SubjectRef;
+  readonly aspects: Set<RevisionAspect>;
+  readonly fields: RevisionFieldChange[];
+  readonly drawn: Set<EntityId>;
+}
+
+type AnyEntity = Entity & { readonly id?: string };
+
+/** Teile eines Dings: Name im Feld `field` und, falls vorhanden, ihre eigene Bezeichnung. */
+const Parts: Partial<Record<EntityKind, string>> = {
+  stripEntry: 'entry',
+  terminalBridge: 'bridge',
+  cableCore: 'core',
+  articleAssignment: 'article',
+  plcChannel: 'channel',
+  busNode: 'busNode',
+  cabinetSurface: 'surface',
+  cabinetRail: 'rail',
+  cabinetDuct: 'duct',
+  cabinetPlacement: 'placement',
+};
+
+const ObjectParts: Partial<Record<PageObject['kind'], string>> = {
+  symbol: 'symbol',
+  cableDefinition: 'definition',
+  cabinetView: 'view',
+  potentialConnector: 'connector',
+};
+
+/** Welche Aspekte das Anlegen oder Löschen einer Entität hat. */
+const ExistenceAspects: Readonly<Record<EntityKind, readonly RevisionAspect[]>> = {
+  settings: ['data'],
+  property: ['text'],
+  structureNode: ['text'],
+  layer: ['data'],
+  titleBlockTemplate: ['data'],
+  page: ['layout'],
+  pageObject: ['layout'],
+  device: ['electrical'],
+  projectSymbol: ['data'],
+  potential: ['electrical'],
+  terminalType: ['parts'],
+  terminalStrip: ['electrical', 'parts'],
+  stripEntry: ['electrical', 'parts'],
+  terminalBridge: ['electrical'],
+  cableType: ['parts'],
+  cable: ['electrical', 'parts'],
+  cableCore: ['electrical', 'parts'],
+  article: ['parts'],
+  articleAssignment: ['parts'],
+  reportTemplate: ['data'],
+  reportDefinition: ['data'],
+  plcStation: ['electrical'],
+  plcModule: ['electrical', 'parts'],
+  plcChannel: ['electrical'],
+  busNetwork: ['electrical'],
+  busNode: ['electrical'],
+  cabinet: ['layout'],
+  cabinetSurface: ['layout'],
+  cabinetRail: ['layout'],
+  cabinetDuct: ['layout'],
+  cabinetPlacement: ['layout'],
+  customRule: ['data'],
+  ruleException: [],
+  revision: [],
+  translation: ['text'],
+};
+
+function existenceAspects(kind: EntityKind, entity: AnyEntity): readonly RevisionAspect[] {
+  if (kind !== 'pageObject') return ExistenceAspects[kind];
+  const o = entity as unknown as PageObject;
+  if (o.kind === 'text') return ['text'];
+  if (o.kind === 'symbol') return o.deviceId === null ? ['layout'] : ['electrical'];
+  if (o.kind === 'wire' || o.kind === 'junction') return ['electrical'];
+  if (o.kind === 'continuation' || o.kind === 'potentialConnector') return ['electrical'];
+  if (o.kind === 'cableDefinition') return ['electrical'];
+  return ['layout'];
+}
+
+/** Bezeichnung eines Teils in seinem Stand. */
+function partLabel(state: DocumentState, kind: EntityKind, entity: AnyEntity): string {
+  const text = (key: string): string => {
+    const value = entity[key];
+    return typeof value === 'string' ? value : '';
+  };
+  switch (kind) {
+    case 'pageObject': {
+      const page = state.pages.get(text('pageId'));
+      return page === undefined ? '' : pageLabel(state, page);
+    }
+    case 'stripEntry':
+      return text('name') || text('accessory');
+    case 'terminalBridge':
+      return (entity['entryIds'] as readonly EntityId[])
+        .map((id) => {
+          const entry = state.stripEntries.get(id);
+          return entry === undefined || entry.kind === 'accessory' ? '' : entry.name;
+        })
+        .join('–');
+    case 'cableCore':
+      return text('designation');
+    case 'articleAssignment':
+      return articleLabel(state, text('articleId'));
+    case 'busNode':
+      return text('nodeName') || text('address');
+    case 'cabinetPlacement': {
+      const device = state.devices.get(text('deviceId'));
+      return device === undefined ? '' : device.productCode;
+    }
+    default:
+      return text('name');
+  }
+}
+
+/** Teile mit eigener Bezeichnung nennen sie vor jedem Wert, z. B. `1: E0.1`. */
+const LabelledValues: ReadonlySet<EntityKind> = new Set<EntityKind>([
+  'stripEntry',
+  'cableCore',
+  'plcChannel',
+  'busNode',
+  'cabinetSurface',
+  'cabinetRail',
+  'cabinetDuct',
+]);
+
+const upperFirst = (text: string): string => `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
+
+function partFields(
+  kind: EntityKind,
+  part: string,
+  label: readonly [before: string, after: string],
+  diffs: readonly FieldDiff[],
+): RevisionFieldChange[] {
+  return diffs.map((d) => {
+    const field = d.key === 'articleId' ? d.field : `${part}${upperFirst(d.field)}`;
+    const value = (text: string | null, name: string): string | null =>
+      LabelledValues.has(kind) && text !== null ? `${name}: ${text}` : text;
+    return { field, before: value(d.before, label[0]), after: value(d.after, label[1]) };
+  });
+}
+
+/** Felder eines Betriebsmittels, die auf dem Blatt stehen. */
+const DrawnDeviceKeys = new Set([
+  'productCode',
+  'description',
+  'functionNodeId',
+  'locationNodeId',
+  'properties',
+]);
+const DrawnChannelKeys = new Set([
+  'name',
+  'address',
+  'tagName',
+  'comment',
+  'signal',
+  'signalType',
+  'terminals',
+]);
+
+/** Seiten je Potenzial (Verbinder) und je Schrank (Ansichten), einmal je Stand gesammelt. */
+const placedIndex = new WeakMap<DocumentState, ReadonlyMap<EntityId, readonly EntityId[]>>();
+
+function placedPages(state: DocumentState, ownerId: EntityId): readonly EntityId[] {
+  let index = placedIndex.get(state);
+  if (index === undefined) {
+    const built = new Map<EntityId, EntityId[]>();
+    for (const o of state.pageObjects.values()) {
+      const owner =
+        o.kind === 'potentialConnector'
+          ? o.potentialId
+          : o.kind === 'cabinetView'
+            ? state.cabinetSurfaces.get(o.surfaceId)?.cabinetId
+            : undefined;
+      if (owner === undefined) continue;
+      const pages = built.get(owner);
+      if (pages === undefined) built.set(owner, [o.pageId]);
+      else pages.push(o.pageId);
+    }
+    index = built;
+    placedIndex.set(state, index);
+  }
+  return index.get(ownerId) ?? [];
+}
+
+/** Schrank hinter einer Änderung an Schrank, Fläche, Schiene, Kanal oder Platzierung. */
+function cabinetOf(
+  states: States,
+  change: EntityChange,
+  entity: EntityChange['before'],
+): EntityId | null {
+  const bySurface = (surfaceId: EntityId): EntityId | null =>
+    (states[0].cabinetSurfaces.get(surfaceId) ?? states[1].cabinetSurfaces.get(surfaceId))
+      ?.cabinetId ?? null;
+  const byRail = (railId: EntityId): EntityId | null => {
+    const rail = states[0].cabinetRails.get(railId) ?? states[1].cabinetRails.get(railId);
+    return rail === undefined ? null : bySurface(rail.surfaceId);
+  };
+  if (change.kind === 'cabinet') return change.id;
+  if (change.kind === 'cabinetSurface') {
+    return (entity as CabinetSurface).cabinetId;
+  }
+  if (change.kind === 'cabinetRail' || change.kind === 'cabinetDuct') {
+    return bySurface((entity as CabinetRail).surfaceId);
+  }
+  const { mount } = entity as CabinetPlacement;
+  if (mount.type === 'notMounted') return null;
+  return mount.type === 'rail' ? byRail(mount.railId) : bySurface(mount.surfaceId);
+}
+
+/**
+ * Seiten, auf denen diese Änderung selbst etwas Gezeichnetes betrifft. `changedKeys` ist `null` beim Anlegen
+ * und Löschen. Was nur anderswo steht (Artikel, Brücken, Revisionsdaten), ergibt nichts.
+ */
+function drawnPages(
+  states: States,
+  ref: SubjectRef,
+  change: EntityChange,
+  changedKeys: ReadonlySet<string> | null,
+): EntityId[] {
+  const touches = (drawn: ReadonlySet<string>): boolean =>
+    changedKeys === null || [...changedKeys].some((k) => drawn.has(k));
+  const both = (pages: (state: DocumentState) => readonly EntityId[]): EntityId[] => [
+    ...pages(states[0]),
+    ...pages(states[1]),
+  ];
+  const id = change.id;
+  switch (change.kind) {
+    case 'page':
+      return [id];
+    case 'pageObject':
+      return [change.before, change.after].flatMap((o) => (o === null ? [] : [o.pageId]));
+    case 'device':
+      return touches(DrawnDeviceKeys) ? both((s) => pagesOfObjects(s, deviceObjectIds(s, id))) : [];
+    case 'stripEntry':
+      return touches(new Set(['name', 'levelCount']))
+        ? both((s) => s.getStripEntryUsage(id).flatMap((u) => pagesOfObjects(s, [u.objectId])))
+        : [];
+    case 'plcChannel':
+      return touches(DrawnChannelKeys)
+        ? both((s) => s.getPlcChannelUsage(id).flatMap((u) => pagesOfObjects(s, [u.objectId])))
+        : [];
+    case 'cableCore':
+      return both((s) => pagesOfObjects(s, s.getCoreWireIds(id)));
+    case 'cable':
+    case 'cableType': {
+      const deviceId = subjectDeviceId(states, ref);
+      return deviceId === null
+        ? []
+        : both((s) => pagesOfObjects(s, s.getCableDefinitionIds(deviceId)));
+    }
+    case 'potential':
+      return both((st) => placedPages(st, id));
+    // Auch ein versetztes Betriebsmittel ändert die Ansicht seines Schranks.
+    case 'cabinet':
+    case 'cabinetSurface':
+    case 'cabinetRail':
+    case 'cabinetDuct':
+    case 'cabinetPlacement': {
+      // Vorher und nachher: Eine Platzierung kann den Schrank wechseln.
+      return [change.before, change.after].flatMap((entity) => {
+        const cabinetId = entity === null ? null : cabinetOf(states, change, entity);
+        return cabinetId === null ? [] : both((st) => placedPages(st, cabinetId));
+      });
+    }
+    default:
+      return [];
+  }
+}
+
+/** Seiten, auf denen das Ding dargestellt ist, für den Sprung zur Stelle. */
+function representationPages(states: States, ref: SubjectRef): EntityId[] {
+  const deviceId = subjectDeviceId(states, ref);
+  if (deviceId === null) return [];
+  return states.flatMap((s) => pagesOfObjects(s, deviceObjectIds(s, deviceId)));
+}
+
+const exists = (state: DocumentState, ref: SubjectRef): boolean =>
+  ref.id === 'settings' || subjectDesignation(state, ref) !== null;
+
+/** Wählt bei einem Besitzerwechsel unabhängig von der Vergleichsrichtung. */
+function changeSubject(states: States, change: EntityChange): SubjectRef | null {
+  const of = (entity: unknown): SubjectRef | null =>
+    entity === null ? null : subjectOfEntity(states, change.kind, entity as never);
+  const after = of(change.after);
+  const before = of(change.before);
+  if (after === null) return before;
+  if (before === null) return after;
+  return subjectKey(before) < subjectKey(after) ? before : after;
+}
+
+function addChange(states: States, draft: Draft, change: EntityChange): void {
+  const [after, before] = states;
+  const old = change.before as unknown as AnyEntity | null;
+  const next = change.after as unknown as AnyEntity | null;
+  const entity = next ?? old;
+  if (entity === null) return;
+  const state = next === null ? before : after;
+  const objectKind = change.kind === 'pageObject' ? (entity as unknown as PageObject).kind : null;
+  const isGraphicOrWire = draft.ref.subject === 'graphic' || draft.ref.subject === 'wire';
+  const part =
+    objectKind === null
+      ? Parts[change.kind]
+      : isGraphicOrWire
+        ? undefined
+        : ObjectParts[objectKind];
+
+  let changedKeys: Set<string> | null = null;
+  if (old !== null && next !== null) {
+    const diffs = diffFields(states, change.kind, objectKind ?? change.kind, old, next);
+    changedKeys = new Set(Object.keys(next).filter((k) => !canonicalEquals(old[k], next[k])));
+    for (const d of diffs) draft.aspects.add(d.aspect);
+    if (part === undefined) {
+      draft.fields.push(
+        ...diffs.map((d) => ({ field: d.field, before: d.before, after: d.after })),
+      );
+    } else {
+      const label = [
+        partLabel(before, change.kind, old),
+        partLabel(after, change.kind, next),
+      ] as const;
+      draft.fields.push(...partFields(change.kind, part, label, diffs));
+    }
+  } else {
+    for (const a of existenceAspects(change.kind, entity)) draft.aspects.add(a);
+    if (part !== undefined) {
+      const label = partLabel(state, change.kind, entity);
+      draft.fields.push({
+        field: part,
+        before: old === null ? null : label,
+        after: next === null ? null : label,
+      });
+    }
+  }
+  for (const page of drawnPages(states, draft.ref, change, changedKeys)) draft.drawn.add(page);
+}
+
+const compareText = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
+
+export const compareStates: CompareStates = (before, after) => {
+  const states: States = [after, before];
+  const diff = diffSnapshots(toDocumentSnapshot(before, '', 0), toDocumentSnapshot(after, '', 0));
+  // Nur jenseits von `ChangeSetLimits.maxChanges`: kein Vergleich zweier Stände desselben Projekts.
+  if (!diff.ok) throw new Error(diff.error.detail);
+
+  const drafts = new Map<string, Draft>();
+  const draftOf = (ref: SubjectRef): Draft => {
+    const key = subjectKey(ref);
+    let draft = drafts.get(key);
+    if (draft === undefined) {
+      draft = { ref, aspects: new Set(), fields: [], drawn: new Set() };
+      drafts.set(key, draft);
+    }
+    return draft;
+  };
+
+  const pageExistenceChanged = (pageId: EntityId): boolean =>
+    before.pages.has(pageId) !== after.pages.has(pageId);
+
+  for (const change of diff.value.changes) {
+    let ref = changeSubject(states, change);
+    if (ref === null) continue;
+    // Grafik auf einem neuen oder gelöschten Blatt ist Teil dieses Blatts.
+    if (ref.subject === 'graphic' && change.kind === 'pageObject') {
+      const pageId = (change.after ?? change.before)?.pageId ?? '';
+      if (pageExistenceChanged(pageId)) ref = { subject: 'page', id: pageId };
+    }
+    const draft = draftOf(ref);
+    if (ref.subject === 'page' && change.kind === 'pageObject') {
+      for (const a of existenceAspects(change.kind, (change.after ?? change.before) as never)) {
+        draft.aspects.add(a);
+      }
+      draft.drawn.add(ref.id);
+    } else {
+      addChange(states, draft, change);
+    }
+  }
+
+  const order = orderPageIds(states);
+  const changes: RevisionChange[] = [...drafts.values()].map((draft) => {
+    const { ref } = draft;
+    const inBefore = exists(before, ref);
+    const inAfter = exists(after, ref);
+    const action = inBefore === inAfter ? 'changed' : inAfter ? 'added' : 'removed';
+    const pages = draft.drawn.size > 0 ? [...draft.drawn] : representationPages(states, ref);
+    return {
+      subject: ref.subject,
+      subjectId: ref.id,
+      action,
+      aspects: RevisionAspects.filter((a) => draft.aspects.has(a)),
+      designation: subjectDesignation(inAfter ? after : before, ref) ?? '',
+      fields:
+        action === 'changed'
+          ? draft.fields.sort(
+              (a, b) =>
+                compareText(a.field, b.field) ||
+                compareText(a.before ?? '', b.before ?? '') ||
+                compareText(a.after ?? '', b.after ?? ''),
+            )
+          : [],
+      pageIds: order(pages),
+    };
+  });
+  changes.sort(
+    (a, b) =>
+      RevisionSubjects.indexOf(a.subject) - RevisionSubjects.indexOf(b.subject) ||
+      naturalCompareDesignation(a.designation, b.designation) ||
+      compareText(a.subjectId, b.subjectId),
+  );
+
+  const counts = Object.fromEntries(
+    RevisionAspects.map((a) => [a, changes.filter((c) => c.aspects.includes(a)).length]),
+  ) as Record<RevisionAspect, number>;
+
+  const marked = new Set([...drafts.values()].flatMap((d) => [...d.drawn]));
+  return { changes, pages: buildPageList(states, marked, diff.value.changes), counts };
+};

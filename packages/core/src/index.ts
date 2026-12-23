@@ -30,4 +30,5 @@ export * from './cabinet/index';
 export { checkCabinetPlacement } from './cabinet/check';
 export * from './exchange/index';
 export * from './access/index';
+export * from './revision/index';
 export * from './translation/index';

@@ -445,7 +445,13 @@
     "deleteRuleExceptions": "Ausnahme aufheben",
     "importRuleFile": "Regeln importieren",
     "setTranslations": "Übersetzungen ändern",
-    "deleteTranslations": "Übersetzungen löschen"
+    "deleteTranslations": "Übersetzungen löschen",
+    "openRevision": "Revision beginnen",
+    "updateRevision": "Revision ändern",
+    "markRevisionChecked": "Revision prüfen",
+    "returnRevisionToOpen": "Prüfung zurücknehmen",
+    "releaseRevision": "Revision freigeben",
+    "deleteOpenRevision": "Revision verwerfen"
   },
   "pageKinds": {
     "schematic": "Schaltplan",
@@ -1477,7 +1483,12 @@
     "revisionReleased": "Die Revision ist freigegeben. Zum Ändern eine neue Revision beginnen.",
     "unknownCustomRule": "Die eigene Regel gibt es nicht mehr.",
     "unknownRuleException": "Die Ausnahme gibt es nicht mehr.",
-    "unknownTranslation": "Den Wörterbucheintrag gibt es nicht mehr."
+    "unknownTranslation": "Den Wörterbucheintrag gibt es nicht mehr.",
+    "unknownRevision": "Die Revision gibt es nicht mehr.",
+    "revisionAlreadyOpen": "Es gibt schon eine Revision in Bearbeitung.",
+    "revisionNotOpen": "Die Revision ist nicht in Bearbeitung.",
+    "revisionNotChecked": "Die Revision ist nicht geprüft.",
+    "revisionCheckRequired": "Vor der Freigabe muss die Revision geprüft sein."
   },
   "functions": {
     "earth": "Erde",
