@@ -101,3 +101,48 @@ Keine.
 - Öffnen der DXF-, Excel- und AR-APC-Dateien in fremden Programmen (Ausnahme: openpyxl).
 - PNG-Ausgabe, Breitentabelle des Schriftfelds und Berichts-XLSX nur überflogen bzw. nicht im Einzelnen gelesen.
 - Absturz mitten im Schreiben nur durch Abbruch nach zehn Dateien nachgestellt, nicht durch Beenden des Prozesses.
+
+## Nachprüfung
+Stand: 2026-12-23, Diff `09fa320..0157c0f`, nur gelesen. Alle Fälle mit den ursprünglichen Skripten gegen den neuen Stand wiederholt, dazu 23 gezielte Vitest-Dateien (304 Tests grün). Nicht ausgeführt: gesamter Vitest-Lauf, `pnpm typecheck`, `pnpm lint`, Build, E2E.
+
+| Befund | Stand | Beleg |
+|---|---|---|
+| W1 Adressen AR APC | behoben | Kanäle 2, 1, 0: E10.2, E10.1, E10.0. Nur Kanal 0 und 8: E10.0 und E11.0. Neuer Fall bei Unterbaugruppen, siehe W6. |
+| W2 dünn besetzte Excel-Datei | behoben | 10-MB-Datei mit 20 Blättern: Ablehnung `tooManyCells` nach 0,3 s, Main höchstens 12 ms blockiert, 129 MB Speicher (vorher 16 s, 5,3 s, 4,1 GB). |
+| W3 MTEXT | behoben | 0,4 MB in 33 ms (vorher 23,8 s). |
+| W4 Rückfrage beim JSON-Export | behoben | Eigene `pages/notizen.json` bleibt liegen und wird in der Rückfrage genannt. Überschriebene und gelöschte Dateien stehen getrennt da, ein anderes Projekt wird gemeldet. |
+| W5 Formeln und Fehlerwerte | behoben | Beide Fälle werden mit Blatt und Zeile abgelehnt. |
+| N1 abgebrochener Erstexport | weitgehend behoben | Nach zehn geschriebenen Dateien geht der nächste Export. Sind nur die leeren Ordner `data/` und `pages/` entstanden, bleibt der Ordner gesperrt (nachgestellt), siehe N14. |
+| N2 Ordner selbst gewählt | behoben | Er wird selbst zum Ziel, kein zweiter darin (nachgestellt). |
+| N3 Zahl beim Abbruch | behoben | Am Code geprüft, die Meldung nennt die Zahl der geschriebenen Dateien. |
+| N4 Zeichen aus DXF | behoben | Steuerzeichen und halbe Ersatzpaare entfallen, ein leerer Layername wird „0“. |
+| N5 Worker nach Fehler | behoben | Der Worker endet nach der Ruhezeit. |
+| N6 neu geladenes Fenster | behoben | Am Code geprüft: `abortAll` bei Neuladen und Absturz, auch während `begin`. |
+| N9 `NOTICE` im Programm | behoben | Am Code geprüft: `LICENSE.txt` und `NOTICE.txt` unter `licenses/`. Den Build selbst habe ich nicht geprüft. |
+
+**Neue Fehler durch die Korrekturen gesucht**
+- **JSON-Ordner ohne `project.json`: in Ordnung.** Ordner mit fremder Datei, fremdem Unterinhalt oder JSON anderer Form werden abgelehnt und bleiben unverändert (vier Fälle). Heißt eine fremde Datei wie eine Datendatei und enthält eine Liste, gibt es vor dem Überschreiben die Rückfrage; nach „Abbrechen“ ist nichts verändert. Reihenfolge: planen, fragen, schreiben, löschen, zuletzt `project.json`. Planen bei 500 Seiten (15 MB): 0,7 s, Main höchstens 30 ms am Stück.
+- **Gemischte Baugruppen: in Ordnung.** Digital und analog in einer Richtung, durchlaufende Nummern (Ausgänge 8 bis 15) und Längen in Byte ergeben keine Adresse, mit Hinweis. Zwei Unterbaugruppen mit je eigenem vollem Bereich stimmen.
+- **`maxCells`: in Ordnung für übliche Tabellen.** 40 000 × 45 zu einem Drittel gefüllt und 100 000 × 20 gehen. 50 000 × 45 zu einem Drittel gefüllt wird jetzt abgelehnt, siehe N15.
+- **Seitenbaum: in Ordnung.** Code und Bildschirmfotos der QA (1600 × 1000 und 1280 × 720, viele Seiten, eingeklappt) zeigen beide Bereiche bedienbar und getrennt rollend.
+
+**Vor der Freigabe zu beheben**
+- **W6 Unterbaugruppe ohne Adresse bekommt den Bereich einer anderen** (io und core, plc-io; `apcRead.ts`, `addresses`, und `apcResolve.ts`, `rangeAddresses`). Der Leser legt Adressbereiche und Kanäle aller Unterbaugruppen zusammen. Danach ist nicht mehr bekannt, wozu ein Bereich gehört. `Address` und `Length` sind nach dem Dokument optional (Tab. 6), die Dateien sind also zulässig. Nachgestellt, ohne Adressen am Symbol und ohne jeden Hinweis:
+
+  | Unterbaugruppe 1 | Unterbaugruppe 2 | Ergebnis |
+  |---|---|---|
+  | 4 Eingänge, keine Adresse | 4 Eingänge, Start 20, Länge 8 | 1 → E20.0 bis E20.3, 2 → E20.4 bis E20.7 (richtig: keine, E20.0 bis E20.3) |
+  | 8 Eingänge, keine Adresse | 8 Eingänge, Start 20, ohne Länge | 1 → E20.0 bis E20.7, 2 → E21.0 bis E21.7 |
+
+  Der Fehler bestand schon vor den Korrekturen und fiel mir beim ersten Durchgang nicht auf.
+  **Vorschlag:** Trägt eine Unterbaugruppe den Bereich und liegen Kanäle derselben Richtung außerhalb von ihr ohne eigenen Bereich, für diese Richtung keine Bereiche übernehmen, mit Hinweis. Ein Bereich an der Baugruppe selbst gilt weiter für alle. Beide Fälle als Test.
+
+**Hinweise (blockieren nicht)**
+- **N14 Leere Ordner nach sehr frühem Abbruch** (`projectJsonFolder.ts`, `isAbortedExport`). `files > 0` weist einen Ordner mit nur leerem `data/` und `pages/` ab. Leere Ordner enthalten nichts Schützenswertes und können angenommen werden.
+- **N15 Meldung bei zu vielen Zellen** (`articleImport.ts`, aus dem Code). Der Artikelimport ersetzt den Grund durch „Die Datei konnte nicht gelesen werden.“ Seit W2 trifft das auch große, dünn besetzte Tabellen. `tooManyCells` durchreichen, der Text dafür ist vorhanden.
+
+**Excel:** Laut Orchestrator wurden die Mappen mit Excel 16 geöffnet, geändert, sortiert und fehlerfrei zurückgelesen. Damit ist dieser Punkt aus N11 erledigt; selbst geprüft habe ich ihn nicht.
+
+**Noch nicht geprüft:** die Aufteilung zu langer Zellen im Stücklisten-Export (Worktree `m9-fix-bom`, nicht in main).
+
+**Ergebnis:** W1 bis W5 sind behoben. **Nicht freigegeben**, bis W6 mit Regressionstest behoben ist, die Änderung aus `m9-fix-bom` geprüft ist und `pnpm run ci` sowie E2E auf dem Endstand grün sind.
