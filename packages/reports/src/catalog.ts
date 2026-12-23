@@ -330,6 +330,11 @@ export const reportTextCatalog: ReportTextCatalog = {
     'values.revisionSubject.template': 'Vorlage',
     'warnings.revisionComparisonNeedsStands':
       'Für den Vergleich im Fenster Revisionen zwei Stände wählen',
+    'values.boolean.true': 'ja',
+    'values.boolean.false': 'nein',
+    'values.revisionValue.empty': '(leer)',
+    'values.revisionValue.changed': 'geändert',
+    'values.revisionValue.settings': 'Projekteinstellungen',
   },
   en: {
     'titles.terminalPlan': 'Terminal diagram',
@@ -644,6 +649,11 @@ export const reportTextCatalog: ReportTextCatalog = {
     'values.revisionSubject.rule': 'Rule',
     'values.revisionSubject.template': 'Template',
     'warnings.revisionComparisonNeedsStands': 'Choose two states in the revision window to compare',
+    'values.boolean.true': 'yes',
+    'values.boolean.false': 'no',
+    'values.revisionValue.empty': '(empty)',
+    'values.revisionValue.changed': 'changed',
+    'values.revisionValue.settings': 'Project settings',
   },
 };
 

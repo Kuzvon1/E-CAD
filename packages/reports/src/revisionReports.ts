@@ -6,6 +6,7 @@ import {
   compareStates,
   formatPageDesignation,
   formatRevisionDate,
+  RevisionChangedValue,
   revisionDate,
   revisionsNewestFirst,
   structureChain,
@@ -14,6 +15,7 @@ import type {
   DocumentState,
   EntityId,
   Language,
+  ReportFormatOptions,
   ReportBuildContext,
   ReportGroup,
   ReportRow,
@@ -27,6 +29,7 @@ import type {
 import { reportText } from './catalog';
 import { joinList } from './format';
 import { revisionFieldLabel } from './revisionFieldLabels';
+import { revisionDesignationText, revisionValueText } from './revisionValues';
 import { reportColumns } from './table';
 
 export function buildRevisionList(ctx: Pick<ReportBuildContext, 'state'>): RevisionListModel {
@@ -136,8 +139,9 @@ function changeRows(
   change: RevisionChange,
   position: number,
   model: RevisionComparisonReportModel,
-  language: Language,
+  { language, decimalSeparator }: ReportFormatOptions,
 ): ReportRow[] {
+  const designation = revisionDesignationText(language, change.subject, change.designation);
   const pages = joinList(change.pageIds.map((id) => model.pageDesignations[id] ?? ''));
   const aspects = joinList(
     change.aspects.map((a) => reportText(language, `values.revisionAspect.${a}`)),
@@ -147,7 +151,7 @@ function changeRows(
       reportText(language, `values.revisionSubject.${change.subject}`),
       String(position),
       reportText(language, `values.revisionAction.${change.action}`),
-      change.designation,
+      designation,
       field,
       before,
       after,
@@ -158,9 +162,13 @@ function changeRows(
   };
   return change.fields.length === 0
     ? [row('', '', '')]
-    : change.fields.map((f) =>
-        row(revisionFieldLabel(language, f.field), f.before ?? '', f.after ?? ''),
-      );
+    : change.fields.map((f) => {
+        const text = (value: string | null): string =>
+          revisionValueText(language, f.field, value, decimalSeparator);
+        // „geändert“ steht allein unter „Nachher“; ein leeres „Vorher“ ist dann keine Aussage.
+        const before = f.after === RevisionChangedValue ? '' : text(f.before);
+        return row(revisionFieldLabel(language, f.field), before, text(f.after));
+      });
 }
 
 /**
@@ -169,13 +177,14 @@ function changeRows(
  */
 export function formatRevisionComparison(
   model: RevisionComparisonReportModel,
-  language: Language,
+  options: ReportFormatOptions,
 ): ReportGroup[] {
+  const { language } = options;
   const groups = new Map<string, ReportRow[]>();
   model.comparison.changes.forEach((change, i) => {
     const key = reportText(language, `values.revisionSubject.${change.subject}`);
     const rows = groups.get(key) ?? [];
-    rows.push(...changeRows(change, i + 1, model, language));
+    rows.push(...changeRows(change, i + 1, model, options));
     groups.set(key, rows);
   });
   const pageTitle = reportText(language, 'groups.affectedPages');

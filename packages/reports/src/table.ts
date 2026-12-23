@@ -1040,7 +1040,7 @@ export const formatReportTable = (
       groups = formatRevisionList(model, options.language);
       break;
     case 'revisionComparison':
-      groups = formatRevisionComparison(model, options.language);
+      groups = formatRevisionComparison(model, options);
       break;
   }
   return {

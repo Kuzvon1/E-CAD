@@ -7,6 +7,11 @@ import type { Language } from '@ecad/core';
 
 const Labels: Readonly<Record<Language, Readonly<Record<string, string>>>> = {
   de: {
+    axisOffset: 'Achsabstand',
+    top: 'oben',
+    right: 'rechts',
+    bottom: 'unten',
+    left: 'links',
     aspect: 'Anordnung',
     accessory: 'Zubehör',
     accessories: 'Zubehör',
@@ -192,6 +197,11 @@ const Labels: Readonly<Record<Language, Readonly<Record<string, string>>>> = {
     connector: 'Potenzialverbinder',
   },
   en: {
+    axisOffset: 'Axis offset',
+    top: 'top',
+    right: 'right',
+    bottom: 'bottom',
+    left: 'left',
     aspect: 'Aspect',
     accessory: 'Accessory',
     accessories: 'Accessories',
@@ -378,7 +388,157 @@ const Labels: Readonly<Record<Language, Readonly<Record<string, string>>>> = {
   },
 };
 
-/** Teile, deren Felder core mit dem Namen des Teils voranstellt. */
+/** Bezeichnungen der Einstellungsfelder `settings.<Gruppe>.<Name>`, je Namensteil. */
+const SettingLabels: Readonly<Record<Language, Readonly<Record<string, string>>>> = {
+  de: {
+    designationStyle: 'Kennzeichenschreibweise',
+    defaultPageFormat: 'Blattformat',
+    defaultPageOrientation: 'Blattausrichtung',
+    defaultTemplateId: 'Schriftfeldvorlage',
+    gridSize: 'Raster',
+    defaultTextHeight: 'Texthöhe',
+    designation: 'Kennzeichnung',
+    letterCodeScheme: 'Kennbuchstaben',
+    numbering: 'Nummerierung',
+    numberingScope: 'Zählbereich',
+    displayMode: 'Anzeige',
+    autoAssignOnPlace: 'beim Platzieren vergeben',
+    renumberOnPaste: 'beim Einfügen neu nummerieren',
+    wires: 'Leitungen',
+    mode: 'Art',
+    template: 'Muster',
+    counterStart: 'Startwert',
+    counterDigits: 'Stellen',
+    potentialNets: 'Potenzialnetze',
+    numberOnDraw: 'beim Zeichnen nummerieren',
+    defaultCrossSection: 'Vorgabequerschnitt',
+    defaultColor: 'Vorgabefarbe',
+    junctionStyle: 'Verbindungspunkte',
+    defaultRouting: 'Leitungsführung',
+    showWireNumbers: 'Nummern anzeigen',
+    crossReferences: 'Querverweise',
+    contactMirror: 'Kontaktspiegel',
+    contactMirrorConnectionNames: 'Anschlüsse im Kontaktspiegel',
+    showMainOnSecondary: 'Verweis auf Hauptdarstellung',
+    continuations: 'Unterbrechungsstellen',
+    potentialConnectors: 'Potenzialverbinder',
+    maxTargetsPerText: 'Ziele je Text',
+    terminals: 'Klemmen',
+    entryNumbering: 'Nummerierung',
+    labelMode: 'Beschriftung',
+    insertEndBrackets: 'Endwinkel einfügen',
+    reports: 'Berichte',
+    pageFormat: 'Blattformat',
+    orientation: 'Ausrichtung',
+    templateId: 'Vorlage',
+    articles: 'Artikel',
+    activeVariant: 'aktive Variante',
+    warnDevicesWithoutArticle: 'Warnung ohne Artikel',
+    plc: 'SPS',
+    addressStyle: 'Adressschreibweise',
+    cabinet: 'Schaltschrank',
+    fallbackWidth: 'Ersatzbreite',
+    fallbackHeight: 'Ersatzhöhe',
+    fallbackTerminalWidth: 'Ersatzbreite Klemme',
+    fallbackAccessoryWidth: 'Ersatzbreite Zubehör',
+    defaultClearance: 'Freiraum',
+    top: 'oben',
+    right: 'rechts',
+    bottom: 'unten',
+    left: 'links',
+    collisionTolerance: 'Kollisionstoleranz',
+    ductMaxFillPercent: 'Füllgrenze Kanal',
+    wireDiameters: 'Leitungsdurchmesser',
+    lengthEndAllowance: 'Längenzugabe Ende',
+    lengthTransitionAllowance: 'Längenzugabe Übergang',
+    lengthReservePercent: 'Längenreserve',
+    potentialWiring: 'Potenzialverdrahtung',
+    ruleCheck: 'Regelprüfung',
+    rules: 'Regeln',
+    minTextHeight: 'kleinste Texthöhe',
+    revisions: 'Revisionen',
+    labelScheme: 'Indexart',
+    requireCheck: 'Freigabe nur nach Prüfung',
+    languages: 'Sprachen',
+    source: 'Quellsprache',
+    targets: 'Zielsprachen',
+  },
+  en: {
+    designationStyle: 'Designation style',
+    defaultPageFormat: 'Sheet format',
+    defaultPageOrientation: 'Sheet orientation',
+    defaultTemplateId: 'Title block template',
+    gridSize: 'Grid',
+    defaultTextHeight: 'Text height',
+    designation: 'Designation',
+    letterCodeScheme: 'Letter codes',
+    numbering: 'Numbering',
+    numberingScope: 'Numbering scope',
+    displayMode: 'Display',
+    autoAssignOnPlace: 'assign on placing',
+    renumberOnPaste: 'renumber on paste',
+    wires: 'Wires',
+    mode: 'Mode',
+    template: 'Template',
+    counterStart: 'Start value',
+    counterDigits: 'Digits',
+    potentialNets: 'Potential nets',
+    numberOnDraw: 'number while drawing',
+    defaultCrossSection: 'Default cross-section',
+    defaultColor: 'Default colour',
+    junctionStyle: 'Junctions',
+    defaultRouting: 'Routing',
+    showWireNumbers: 'show numbers',
+    crossReferences: 'Cross references',
+    contactMirror: 'Contact mirror',
+    contactMirrorConnectionNames: 'terminals in contact mirror',
+    showMainOnSecondary: 'reference to main representation',
+    continuations: 'Interruption points',
+    potentialConnectors: 'Potential connectors',
+    maxTargetsPerText: 'Targets per text',
+    terminals: 'Terminals',
+    entryNumbering: 'Numbering',
+    labelMode: 'Labels',
+    insertEndBrackets: 'insert end brackets',
+    reports: 'Reports',
+    pageFormat: 'Sheet format',
+    orientation: 'Orientation',
+    templateId: 'Template',
+    articles: 'Articles',
+    activeVariant: 'active variant',
+    warnDevicesWithoutArticle: 'warn when article missing',
+    plc: 'PLC',
+    addressStyle: 'Address style',
+    cabinet: 'Cabinet',
+    fallbackWidth: 'Fallback width',
+    fallbackHeight: 'Fallback height',
+    fallbackTerminalWidth: 'Fallback terminal width',
+    fallbackAccessoryWidth: 'Fallback accessory width',
+    defaultClearance: 'Clearance',
+    top: 'top',
+    right: 'right',
+    bottom: 'bottom',
+    left: 'left',
+    collisionTolerance: 'Collision tolerance',
+    ductMaxFillPercent: 'Duct fill limit',
+    wireDiameters: 'Wire diameters',
+    lengthEndAllowance: 'End allowance',
+    lengthTransitionAllowance: 'Transition allowance',
+    lengthReservePercent: 'Length reserve',
+    potentialWiring: 'Potential wiring',
+    ruleCheck: 'Rule check',
+    rules: 'Rules',
+    minTextHeight: 'Minimum text height',
+    revisions: 'Revisions',
+    labelScheme: 'Index scheme',
+    requireCheck: 'release only after check',
+    languages: 'Languages',
+    source: 'Source language',
+    targets: 'Target languages',
+  },
+};
+
+/** Teile und Gruppen, deren Felder core mit ihrem Namen voranstellt. */
 const Parts = [
   'entry',
   'bridge',
@@ -394,18 +554,46 @@ const Parts = [
   'definition',
   'view',
   'connector',
+  'stroke',
+  'label',
+  'clearance',
+  'dimensions',
+  'mount',
 ] as const;
 
-function lookup(language: Language, field: string): string | null {
-  const table = Labels[language];
-  if (Object.hasOwn(table, field)) return table[field] ?? null;
+/** Zerlegt `symbolPosition` in Teil und Feld, wenn das Feld bekannt ist. */
+function split(field: string): { readonly part: string; readonly rest: string } | null {
+  if (Object.hasOwn(Labels.de, field)) return null;
   for (const part of Parts) {
-    const rest = field.slice(part.length);
-    if (!field.startsWith(part) || !/^[A-Z]/.test(rest)) continue;
-    const inner = `${rest.charAt(0).toLowerCase()}${rest.slice(1)}`;
-    if (Object.hasOwn(table, inner)) return `${table[part] ?? part}: ${table[inner] ?? inner}`;
+    const tail = field.slice(part.length);
+    if (!field.startsWith(part) || !/^[A-Z]/.test(tail)) continue;
+    const rest = `${tail.charAt(0).toLowerCase()}${tail.slice(1)}`;
+    if (Object.hasOwn(Labels.de, rest) || split(rest) !== null) return { part, rest };
   }
   return null;
+}
+
+/** Das innerste Feld eines zusammengesetzten Namens; bestimmt, wie sein Wert zu lesen ist. */
+export function revisionFieldLeaf(field: string): string {
+  if (field.startsWith('settings.')) return field.slice(field.lastIndexOf('.') + 1);
+  const parts = split(field);
+  return parts === null ? field : revisionFieldLeaf(parts.rest);
+}
+
+function lookup(language: Language, field: string): string | null {
+  if (field.startsWith('settings.')) {
+    const table = SettingLabels[language];
+    const names = field.split('.').slice(1);
+    return names.every((n) => Object.hasOwn(table, n))
+      ? names.map((n) => table[n] ?? n).join(': ')
+      : null;
+  }
+  const table = Labels[language];
+  if (Object.hasOwn(table, field)) return table[field] ?? null;
+  const parts = split(field);
+  if (parts === null) return null;
+  const inner = lookup(language, parts.rest);
+  return inner === null ? null : `${table[parts.part] ?? parts.part}: ${inner}`;
 }
 
 export function revisionFieldLabel(language: Language, field: string): string {
