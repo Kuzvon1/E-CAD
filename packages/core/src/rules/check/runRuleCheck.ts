@@ -83,7 +83,7 @@ import { checkNormProtectiveCoreMismatch } from './normProtectiveCoreMismatch';
 import { checkNormMixedVoltageInCable } from './normMixedVoltageInCable';
 import { checkNormLetterCode } from './normLetterCode';
 import { checkNormTextHeight } from './normTextHeight';
-import { checkCustomRulePlaceholder } from './customRulePlaceholder';
+import { checkCustomRule } from './customRuleCheck';
 
 /** Eine Prüffunktion je Code (vollständig, der Typ erzwingt es). */
 export const RuleCheckFunctions: Readonly<Record<RuleCode, RuleCheckFunction>> = Object.freeze({
@@ -155,7 +155,7 @@ export const RuleCheckFunctions: Readonly<Record<RuleCode, RuleCheckFunction>> =
   'norm.mixedVoltageInCable': checkNormMixedVoltageInCable,
   'norm.letterCode': checkNormLetterCode,
   'norm.textHeight': checkNormTextHeight,
-  'custom.rule': checkCustomRulePlaceholder,
+  'custom.rule': checkCustomRule,
 });
 
 /** i18n-Schlüssel des Meldungstexts (`ruleCheck.` + Code). */

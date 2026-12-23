@@ -31,6 +31,19 @@ export interface OutputDocument {
 export const hasTargetLanguages = (state: DocumentState | null): boolean =>
   (state?.settings.languages.targets.length ?? 0) > 0;
 
+/**
+ * Kürzel der Ausgabesprache: die gewählte Zielsprache, sonst die Quellsprache (auch, wenn die gewählte
+ * inzwischen entfernt wurde). `null`, wenn das Projekt keine Zielsprache hat.
+ */
+export function outputCode(
+  state: DocumentState | null,
+  choice: LanguageCode | null,
+): LanguageCode | null {
+  if (state === null || !hasTargetLanguages(state)) return null;
+  const { source, targets } = state.settings.languages;
+  return choice !== null && targets.includes(choice) ? choice : source;
+}
+
 /** `choice === null` oder keine Zielsprache: Ausgabe wie bisher in der Sprache der Oberfläche. */
 export function outputDocument(
   state: DocumentState,
@@ -39,12 +52,10 @@ export function outputDocument(
   uiLanguage: Language,
 ): OutputDocument {
   const translations = [...state.translations.values()];
-  if (!hasTargetLanguages(state)) {
-    return { code: null, state, projectInfo, language: uiLanguage, translations };
+  const code = outputCode(state, choice);
+  if (code === null) {
+    return { code, state, projectInfo, language: uiLanguage, translations };
   }
-  const { source, targets } = state.settings.languages;
-  // Eine inzwischen entfernte Sprache fällt auf die Quellsprache zurück.
-  const code = choice !== null && targets.includes(choice) ? choice : source;
   const language = resolveFixedTextLanguage(code);
   const fixed = { code, language, textLanguage: language, translations };
   if (projectInfo === null) return { ...fixed, state, projectInfo };

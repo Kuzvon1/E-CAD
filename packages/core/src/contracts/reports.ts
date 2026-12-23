@@ -287,7 +287,14 @@ export interface ReportColumn {
   readonly width: Coord;
 }
 
-export const ReportRowKinds = ['data', 'accessory', 'warning', ...ArticleReportRowKinds] as const;
+export const ReportRowKinds = [
+  'data',
+  'accessory',
+  'warning',
+  /** M10: fester Hinweis (kein Problem im Projekt); Aufbau wie eine Warnzeile. */
+  'note',
+  ...ArticleReportRowKinds,
+] as const;
 export type ReportRowKind = (typeof ReportRowKinds)[number];
 
 export interface ReportRow {

@@ -18,6 +18,7 @@ import type {
   DocumentEditor,
   DocumentState,
   EcadResult,
+  ProjectInfo,
   ProjectJsonContent,
   Revision,
 } from '@ecad/core/contracts';
@@ -108,6 +109,12 @@ export function createApp() {
     return wire.ok ? ok(JSON.parse(wire.value.contentJson) as ProjectJsonContent) : wire;
   };
 
+  /** Projektangaben, wie sie der Renderer vom Main kennt. */
+  const projectInfo = async (): Promise<ProjectInfo | null> => {
+    const project = value(await controller.getState());
+    return project.status === 'open' ? project.info : null;
+  };
+
   const lastRevision = (): Revision => {
     const found = latestRevision(current().getState());
     if (found === null) throw new Error('no revision');
@@ -134,6 +141,7 @@ export function createApp() {
       { loadState: ({ checksum }) => loadStateContent(checksum) },
       current().getState(),
       lastRevision(),
+      await projectInfo(),
     );
     // Wie der Dialog: Die Seitenliste steht vor dem Ablegen des neuen Stands fest.
     await flush();
@@ -172,6 +180,7 @@ export function createApp() {
     run,
     release,
     lastRevision,
+    projectInfo,
     loadStateContent,
     async newProject(name = 'Förderanlage Süd') {
       value(await controller.newProject({ name }));

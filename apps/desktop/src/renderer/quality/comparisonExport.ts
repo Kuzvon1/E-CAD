@@ -71,20 +71,19 @@ export function inOutputLanguage(source: ComparisonExport): ComparisonExport {
     localizeWithDictionary(state, projectInfo, code, dictionary).state;
   const before = view(source.before);
   const after = view(source.after);
-  const translated = new Map(
-    (safeCompare(before, after)?.changes ?? []).map((c) => [`${c.subject}:${c.subjectId}`, c]),
-  );
+  // core ordnet je Entität zu: Jede Zeile behält die Werte ihrer eigenen Klemme, ihres Kanals, ihrer Ader.
+  const shown = safeCompare(source.before, source.after, undefined, { before, after });
+  const translated = new Map((shown?.changes ?? []).map((c) => [`${c.subject}:${c.subjectId}`, c]));
   const changes = comparison.changes.map((change) => {
     const other = translated.get(`${change.subject}:${change.subjectId}`);
-    if (other === undefined) return change;
-    const fields = new Map(other.fields.map((f) => [f.field, f]));
-    return {
-      ...change,
-      designation: other.designation,
-      fields: change.fields.map((f) => fields.get(f.field) ?? f),
-    };
+    // Nicht sicher zugeordnet (oder Projektangaben): das Original bleibt stehen.
+    return other?.fields.length === change.fields.length
+      ? { ...change, designation: other.designation, fields: other.fields }
+      : change;
   });
-  return { ...source, before, after, comparison: { ...comparison, changes } };
+  const titles = new Map((shown?.pages ?? []).map((p) => [p.pageId, p.title]));
+  const pages = comparison.pages.map((p) => ({ ...p, title: titles.get(p.pageId) ?? p.title }));
+  return { ...source, before, after, comparison: { ...comparison, changes, pages } };
 }
 
 /** Vergleich als PDF (Berichtsseiten), CSV (Dialekt der App) oder XLSX. */

@@ -240,11 +240,15 @@ export type RevisionProjectTexts = Pick<ProjectInfo, 'name' | 'description'>;
  * core `compareStates`: über `diffSnapshots`, dazu die gedruckten Teile jeder Seite in beiden Ständen für die
  * Seitenliste. Rein, deterministisch. `revision` und `ruleException` zählen nicht. Gleiche Stände → leer.
  * Ohne `project` gelten Name und Beschreibung als unverändert (und leer).
+ *
+ * `display`: Sprachsichten derselben Stände. Welche Änderungen und Zeilen es gibt und ihre Reihenfolge bestimmen
+ * allein `before`/`after`; nur Werte, Bezeichnungen und Seitentitel kommen, je Entität, aus `display`.
  */
 export type CompareStates = (
   before: DocumentState,
   after: DocumentState,
   project?: { readonly before: RevisionProjectTexts; readonly after: RevisionProjectTexts },
+  display?: { readonly before: DocumentState; readonly after: DocumentState },
 ) => RevisionComparison;
 
 // ---------------------------------------------------------------------------

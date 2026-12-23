@@ -6,6 +6,7 @@ import {
   ReportLayoutConstants,
   ReportTextRotations,
 } from '@ecad/core';
+import { isTextRow } from './table';
 import type {
   DocumentState,
   EntityId,
@@ -310,7 +311,8 @@ function warningText(row: ReportRow, g: PageGeometry): string {
     .map((i) => row.cells[i] ?? '')
     .filter((c) => c !== '')
     .join(' ');
-  return reportText(g.language, 'page.warningPrefix', { text });
+  const prefix = row.kind === 'note' ? 'page.notePrefix' : 'page.warningPrefix';
+  return reportText(g.language, prefix, { text });
 }
 
 function drawPage(page: PlannedPage, table: ReportTable, g: PageGeometry): ReportGraphic[] {
@@ -367,7 +369,7 @@ function drawPage(page: PlannedPage, table: ReportTable, g: PageGeometry): Repor
   }
   // Senkrechte Linien je Lauf aufeinanderfolgender Zellenzeilen (Warn- und Titelzeilen sind verbunden)
   const spans = page.lines.map(
-    (line) => line.type === 'title' || (line.type === 'row' && line.row.kind === 'warning'),
+    (line) => line.type === 'title' || (line.type === 'row' && isTextRow(line.row)),
   );
   for (let c = 1; c < bounds.length - 1; c++) {
     const bx = bounds[c] ?? 0;
@@ -412,7 +414,7 @@ function drawPage(page: PlannedPage, table: ReportTable, g: PageGeometry): Repor
       );
       return;
     }
-    if (line.type === 'row' && line.row.kind === 'warning') {
+    if (line.type === 'row' && isTextRow(line.row)) {
       const text = warningText(line.row, g);
       texts.push(
         textGraphic(

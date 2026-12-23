@@ -358,6 +358,10 @@ export function App({ api }: AppProps) {
 
   // --- Kontext für die Szene (Projektname, Sprache, Übersetzer) ---------------------------
   const contextRef = useLatest({ projectInfo, i18n });
+  // M10: Rückgängig/Wiederholen vergleichen Name und Beschreibung mit dem gesperrten Stand.
+  useEffect(() => {
+    adapter.setProjectTexts(() => contextRef.current.projectInfo);
+  }, [adapter, contextRef]);
   // M6: Berichtsseiten (Seitensatz) werden entprellt neu berechnet; Blattzählung der Schaltplanseiten.
   const reportPages = useMemo(
     () =>

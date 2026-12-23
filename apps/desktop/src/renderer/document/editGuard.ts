@@ -1,4 +1,12 @@
-import { checkEditAllowed, composeChangeSets, latestRevision, ok } from '@ecad/core';
+import {
+  applyChangeSet,
+  checkEditAllowed,
+  composeChangeSets,
+  ecadError,
+  err,
+  latestRevision,
+  ok,
+} from '@ecad/core';
 import {
   ProjectSettingsId,
   type ChangeSet,
@@ -7,6 +15,7 @@ import {
   type DocumentState,
   type EcadResult,
   type Revision,
+  type RevisionProjectTexts,
   type Transaction,
 } from '@ecad/core/contracts';
 
@@ -23,10 +32,53 @@ export interface BlockedEdit {
   retry(): EcadResult<unknown>;
 }
 
+/**
+ * Name und Beschreibung des Projekts liegen in Main und nicht im Undo-Verlauf. Damit Rückgängig und
+ * Wiederholen keinen geprüften oder freigegebenen Stand mit anderen Angaben herstellen, merkt sich diese
+ * Funktion je gesperrtem Stand die Angaben beim Verlassen: Bis dahin konnten sie sich nicht ändern, und jeder
+ * Stand, zu dem man zurückkehren kann, wurde in dieser Sitzung verlassen.
+ */
+function projectTextsGuard(editor: DocumentEditor, texts: () => RevisionProjectTexts | null) {
+  /** Je Fassung einer Revision: Undo und Redo setzen dasselbe Objekt wieder ein. */
+  const seen = new WeakMap<Revision, RevisionProjectTexts>();
+  const locked = (state: DocumentState): Revision | null => {
+    const revision = latestRevision(state);
+    return revision === null || revision.status === 'open' ? null : revision;
+  };
+  return {
+    /** Vor jeder Änderung aufrufen. */
+    remember(): void {
+      const revision = locked(editor.getState());
+      const current = texts();
+      if (revision !== null && current !== null) {
+        seen.set(revision, { name: current.name, description: current.description });
+      }
+    },
+    check(next: ChangeSet): EcadResult<null> {
+      if (!next.changes.some((c) => c.kind === 'revision')) return ok(null);
+      const applied = applyChangeSet(editor.getState(), next);
+      const revision = applied.ok ? locked(applied.value) : null;
+      const then = revision === null ? undefined : seen.get(revision);
+      const now = texts();
+      if (revision === null || then === undefined || now === null) return ok(null);
+      if (then.name === now.name && then.description === now.description) return ok(null);
+      return err(
+        ecadError(
+          'INVALID_DOCUMENT_CHANGE',
+          { reason: 'projectTextsChanged', label: revision.label, ...then },
+          'project texts differ from the locked state',
+        ),
+      );
+    },
+  };
+}
+
 export function guardEditor(
   editor: DocumentEditor,
   onBlocked: (blocked: BlockedEdit) => void,
+  projectTexts: () => RevisionProjectTexts | null = () => null,
 ): DocumentEditor {
+  const locks = projectTextsGuard(editor, projectTexts);
   const block = (state: DocumentState, labelKey: string, changeSet: ChangeSet): void => {
     const revision = latestRevision(state);
     if (revision === null) return;
@@ -37,6 +89,7 @@ export function guardEditor(
   };
 
   const execute = (command: Command): EcadResult<ChangeSet> => {
+    locks.remember();
     let refused = null as { state: DocumentState; changeSet: ChangeSet } | null;
     const result = editor.execute({
       labelKey: command.labelKey,
@@ -61,9 +114,14 @@ export function guardEditor(
     run: () => EcadResult<ChangeSet | null>,
   ): EcadResult<ChangeSet | null> => {
     if (next === null) return run();
+    locks.remember();
     const state = editor.getState();
     const allowed = checkEditAllowed(state, next);
-    if (allowed.ok) return run();
+    if (allowed.ok) {
+      // Kein Entsperren hilft hier: keine Rückfrage, nur die Meldung mit den damaligen Angaben.
+      const texts = locks.check(next);
+      return texts.ok ? run() : texts;
+    }
     block(state, labelKey ?? 'commands.updateSettings', next);
     return allowed;
   };
@@ -72,6 +130,7 @@ export function guardEditor(
     getState: () => editor.getState(),
     execute,
     beginTransaction(labelKey) {
+      locks.remember();
       const before = editor.getState();
       const begun = editor.beginTransaction(labelKey);
       if (!begun.ok) return begun;

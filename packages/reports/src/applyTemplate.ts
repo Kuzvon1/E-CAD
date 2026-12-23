@@ -1,4 +1,5 @@
 import { naturalCompareDesignation } from '@ecad/core';
+import { isTextRow } from './table';
 import type {
   ReportCellValue,
   ReportColumn,
@@ -246,7 +247,7 @@ export function applyReportTemplate(
   const filtered: ReportGroup[] = table.groups.map((group) => ({
     ...group,
     rows: group.rows.filter((row) => {
-      if (row.kind === 'warning') return true;
+      if (isTextRow(row)) return true;
       if (row.kind === 'sum') return false;
       return rules.every((r) => matchesRule(cellOf(row, r.index), r.rule, r.valueKind));
     }),
@@ -267,8 +268,8 @@ export function applyReportTemplate(
       : [{ index: i, descending: k.direction === 'desc' }];
   });
   groups = groups.map((group) => {
-    const data = group.rows.filter((r) => r.kind !== 'warning');
-    const warnings = group.rows.filter((r) => r.kind === 'warning');
+    const data = group.rows.filter((r) => !isTextRow(r));
+    const warnings = group.rows.filter(isTextRow);
     return { ...group, rows: [...sortRows(data, sortKeys), ...warnings] };
   });
 
@@ -317,20 +318,20 @@ export function applyReportTemplate(
     (s) => s.index !== groupColumnIndex && !summed.some((c) => c.index === s.index),
   );
   const total = newSumState();
-  const withData = groups.filter((g) => g.rows.some((r) => r.kind !== 'warning')).length;
+  const withData = groups.filter((g) => g.rows.some((r) => !isTextRow(r))).length;
 
   const project = (row: ReportRow, group: ReportGroup): ReportRow => {
     const cells = selection.map((s) => row.cells[s.index] ?? '');
     const values =
       row.values === undefined ? undefined : selection.map((s) => row.values?.[s.index] ?? null);
-    if (row.kind === 'warning') {
+    if (isTextRow(row)) {
       const text = row.cells.find((c, i) => c !== '' && i !== groupColumnIndex) ?? '';
       const out = selection.map((): string => '');
       if (groupColumnPosition >= 0)
         out[groupColumnPosition] = row.cells[groupColumnIndex ?? 0] ?? group.key;
       const target = textColumn >= 0 ? textColumn : 0;
       if (text !== '' && out.length > 0) out[target] = text;
-      return { kind: 'warning', cells: out };
+      return { kind: row.kind, cells: out };
     }
     return values === undefined ? { kind: row.kind, cells } : { kind: row.kind, cells, values };
   };
@@ -386,8 +387,8 @@ export function applyReportTemplate(
   };
 
   const outGroups: ReportGroup[] = groups.map((group) => {
-    const data = group.rows.filter((r) => r.kind !== 'warning');
-    const warnings = group.rows.filter((r) => r.kind === 'warning');
+    const data = group.rows.filter((r) => !isTextRow(r));
+    const warnings = group.rows.filter(isTextRow);
     const state = newSumState();
     for (const row of data) addToSums(state, row, summed);
     mergeSums(total, state);
@@ -417,7 +418,7 @@ function regroup(
   const stray: ReportRow[] = [];
   for (const group of groups) {
     for (const row of group.rows) {
-      if (row.kind === 'warning') continue;
+      if (isTextRow(row)) continue;
       const key = row.cells[columnIndex] ?? '';
       const list = buckets.get(key) ?? [];
       list.push(row);
@@ -426,7 +427,7 @@ function regroup(
   }
   for (const group of groups) {
     for (const row of group.rows) {
-      if (row.kind !== 'warning') continue;
+      if (!isTextRow(row)) continue;
       if (buckets.has(group.key)) {
         const list = warnings.get(group.key) ?? [];
         list.push(row);

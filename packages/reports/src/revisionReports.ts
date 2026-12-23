@@ -101,10 +101,10 @@ const dataRow = (cells: readonly string[]): ReportRow => ({ kind: 'data', cells,
 
 /**
  * Fester Hinweis am Ende beider Revisionsberichte: was die Seitenliste nie nennt (ADR 0060). Text in der
- * ersten Spalte nach der Gruppenspalte, wie bei Warnzeilen.
+ * ersten Spalte nach der Gruppenspalte, wie bei Warnzeilen, aber ohne „Warnung“.
  */
 const notListedRow = (language: Language): ReportRow => ({
-  kind: 'warning',
+  kind: 'note',
   cells: Array.from({ length: 9 }, (_, i) =>
     i === 1 ? reportText(language, 'warnings.revisionNotListed') : '',
   ),

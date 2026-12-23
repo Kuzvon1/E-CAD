@@ -16,6 +16,7 @@ import {
 } from '../contracts/revision';
 import { diffSnapshots } from '../exchange/diffSnapshots';
 import { canonicalEquals } from '../model/canonical';
+import { getEntity } from '../model/changeValidation';
 import { toDocumentSnapshot } from '../model/state';
 import { naturalCompareDesignation } from '../rules/deviceDesignation';
 import {
@@ -31,14 +32,17 @@ import {
   type States,
   type SubjectRef,
 } from './describe';
-import { diffFields, type Entity, type FieldDiff } from './fields';
+import { diffFields, type Entity, type FieldDiff, type ShownValues } from './fields';
 import type { ProjectTexts } from './drawing';
 import { buildPageList, orderPageIds } from './pages';
+
+/** Zeile mit Originalwerten (bestimmen Reihenfolge) und, bei einer Sprachsicht, den gezeigten Werten. */
+type Row = RevisionFieldChange & { readonly shown?: ShownValues | undefined };
 
 interface Draft {
   readonly ref: SubjectRef;
   readonly aspects: Set<RevisionAspect>;
-  readonly fields: RevisionFieldChange[];
+  readonly fields: Row[];
   readonly drawn: Set<EntityId>;
 }
 
@@ -168,12 +172,16 @@ function partFields(
   part: string,
   label: readonly [before: string, after: string],
   diffs: readonly FieldDiff[],
-): RevisionFieldChange[] {
+): Row[] {
   return diffs.map((d) => {
     const field = d.key === 'articleId' ? d.field : `${part}${upperFirst(d.field)}`;
     const value = (text: string | null, name: string): string | null =>
       LabelledValues.has(kind) && text !== null ? `${name}: ${text}` : text;
-    return { field, before: value(d.before, label[0]), after: value(d.after, label[1]) };
+    const side = (values: ShownValues): ShownValues => ({
+      before: value(values.before, label[0]),
+      after: value(values.after, label[1]),
+    });
+    return { field, ...side(d), shown: d.shown === undefined ? undefined : side(d.shown) };
   });
 }
 
@@ -326,7 +334,7 @@ function changeSubject(states: States, change: EntityChange): SubjectRef | null 
   return subjectKey(before) < subjectKey(after) ? before : after;
 }
 
-function addChange(states: States, draft: Draft, change: EntityChange): void {
+function addChange(states: States, draft: Draft, change: EntityChange, view: States | null): void {
   const [after, before] = states;
   const old = change.before as unknown as AnyEntity | null;
   const next = change.after as unknown as AnyEntity | null;
@@ -344,12 +352,30 @@ function addChange(states: States, draft: Draft, change: EntityChange): void {
 
   let changedKeys: Set<string> | null = null;
   if (old !== null && next !== null) {
-    const diffs = diffFields(states, change.kind, objectKind ?? change.kind, old, next);
+    const viewed = (state: DocumentState): AnyEntity | undefined =>
+      getEntity(state, change.kind, change.id) as AnyEntity | undefined;
+    const shownNext = view === null ? undefined : viewed(view[0]);
+    const shownOld = view === null ? undefined : viewed(view[1]);
+    const diffs = diffFields(
+      states,
+      change.kind,
+      objectKind ?? change.kind,
+      old,
+      next,
+      view === null || shownOld === undefined || shownNext === undefined
+        ? undefined
+        : { states: view, before: shownOld, after: shownNext },
+    );
     changedKeys = new Set(Object.keys(next).filter((k) => !canonicalEquals(old[k], next[k])));
     for (const d of diffs) draft.aspects.add(d.aspect);
     if (part === undefined) {
       draft.fields.push(
-        ...diffs.map((d) => ({ field: d.field, before: d.before, after: d.after })),
+        ...diffs.map((d) => ({
+          field: d.field,
+          before: d.before,
+          after: d.after,
+          shown: d.shown,
+        })),
       );
     } else {
       const label = [
@@ -390,7 +416,8 @@ function projectChange(before: ProjectTexts, after: ProjectTexts): Draft | null 
   };
 }
 
-export const compareStates: CompareStates = (before, after, project) => {
+export const compareStates: CompareStates = (before, after, project, display) => {
+  const view: States | null = display === undefined ? null : [display.after, display.before];
   const oldTexts = project?.before ?? NoProjectTexts;
   const newTexts = project?.after ?? NoProjectTexts;
   const states: States = [after, before];
@@ -427,7 +454,7 @@ export const compareStates: CompareStates = (before, after, project) => {
       }
       draft.drawn.add(ref.id);
     } else {
-      addChange(states, draft, change);
+      addChange(states, draft, change, view);
     }
   }
 
@@ -435,36 +462,47 @@ export const compareStates: CompareStates = (before, after, project) => {
   if (texts !== null) drafts.set(subjectKey(texts.ref), texts);
 
   const order = orderPageIds(states);
-  const changes: RevisionChange[] = [...drafts.values()].map((draft) => {
+  const sorted = [...drafts.values()].map((draft) => {
     const { ref } = draft;
     const inBefore = exists(before, ref);
     const inAfter = exists(after, ref);
-    const action = inBefore === inAfter ? 'changed' : inAfter ? 'added' : 'removed';
+    const action: RevisionChange['action'] =
+      inBefore === inAfter ? 'changed' : inAfter ? 'added' : 'removed';
     const pages = draft.drawn.size > 0 ? [...draft.drawn] : representationPages(states, ref);
+    // Sortiert wird immer nach den Originalen: gleiche Reihenfolge in jeder Sprache.
+    const designation = subjectDesignation(inAfter ? after : before, ref) ?? '';
+    const shownState = view === null ? null : view[inAfter ? 0 : 1];
     return {
-      subject: ref.subject,
-      subjectId: ref.id,
-      action,
-      aspects: RevisionAspects.filter((a) => draft.aspects.has(a)),
-      designation: subjectDesignation(inAfter ? after : before, ref) ?? '',
-      fields:
-        action === 'changed'
-          ? draft.fields.sort(
-              (a, b) =>
-                compareText(a.field, b.field) ||
-                compareText(a.before ?? '', b.before ?? '') ||
-                compareText(a.after ?? '', b.after ?? ''),
-            )
-          : [],
-      pageIds: order(pages),
+      designation,
+      change: {
+        subject: ref.subject,
+        subjectId: ref.id,
+        action,
+        aspects: RevisionAspects.filter((a) => draft.aspects.has(a)),
+        designation:
+          shownState === null ? designation : (subjectDesignation(shownState, ref) ?? designation),
+        fields:
+          action === 'changed'
+            ? draft.fields
+                .sort(
+                  (a, b) =>
+                    compareText(a.field, b.field) ||
+                    compareText(a.before ?? '', b.before ?? '') ||
+                    compareText(a.after ?? '', b.after ?? ''),
+                )
+                .map(({ field, shown, ...original }) => ({ field, ...(shown ?? original) }))
+            : [],
+        pageIds: order(pages),
+      } satisfies RevisionChange,
     };
   });
-  changes.sort(
+  sorted.sort(
     (a, b) =>
-      RevisionSubjects.indexOf(a.subject) - RevisionSubjects.indexOf(b.subject) ||
+      RevisionSubjects.indexOf(a.change.subject) - RevisionSubjects.indexOf(b.change.subject) ||
       naturalCompareDesignation(a.designation, b.designation) ||
-      compareText(a.subjectId, b.subjectId),
+      compareText(a.change.subjectId, b.change.subjectId),
   );
+  const changes: RevisionChange[] = sorted.map((s) => s.change);
 
   const counts = Object.fromEntries(
     RevisionAspects.map((a) => [a, changes.filter((c) => c.aspects.includes(a)).length]),
@@ -473,7 +511,10 @@ export const compareStates: CompareStates = (before, after, project) => {
   const marked = new Set([...drafts.values()].flatMap((d) => [...d.drawn]));
   return {
     changes,
-    pages: buildPageList(states, [newTexts, oldTexts], marked, diff.value.changes),
+    pages: buildPageList(states, [newTexts, oldTexts], marked, diff.value.changes).map((page) => {
+      const shown = view?.map((v) => v.pages.get(page.pageId)).find((p) => p !== undefined);
+      return shown === undefined ? page : { ...page, title: shown.title };
+    }),
     counts,
   };
 };

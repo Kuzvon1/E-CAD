@@ -1543,7 +1543,8 @@
     "revisionAlreadyOpen": "Es gibt schon eine Revision in Bearbeitung.",
     "revisionNotOpen": "Die Revision ist nicht in Bearbeitung.",
     "revisionNotChecked": "Die Revision ist nicht geprüft.",
-    "revisionCheckRequired": "Vor der Freigabe muss die Revision geprüft sein."
+    "revisionCheckRequired": "Vor der Freigabe muss die Revision geprüft sein.",
+    "projectTextsChanged": "Rückgängig und Wiederholen gehen hier nicht weiter: Revision {{label}} wurde mit anderen Projektangaben geprüft oder freigegeben. Stellen Sie in den Projekteigenschaften zuerst den Namen „{{name}}“ und die Beschreibung „{{description}}“ wieder her."
   },
   "functions": {
     "earth": "Erde",
