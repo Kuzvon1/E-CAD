@@ -6,7 +6,7 @@ Stand: 2026-12-23 – M10 abgeschlossen, Reviewer-Freigabe erteilt (format, type
 M11 – Erweiterungen (in Arbeit, pausiert am 2026-12-23 auf Wunsch des Anwenders). Jeder Meilenstein läuft in einer frischen Orchestrator-Sitzung mit eigenem Thread (Anwender, 2026-12-19). Wo Opus verwendet wird (architect, reviewer, Orchestrator), ab M7 Opus 5.6 (Anwender, 2026-12-21).
 
 ## Nächster Schritt
-1. Plan `docs/plans/M11.md`, ADR 0065–0070 und Contracts liegen auf main (56e3534). Vier Entscheidungen für den Anwender am Ende des Plans; er wurde gefragt, umgesetzt wird die Empfehlung.
+1. Plan `docs/plans/M11.md`, ADR 0065–0070 und Contracts liegen auf main (56e3534). Die vier Entscheidungen am Ende des Plans hat der Anwender bestätigt.
 2. Welle 1 fortsetzen. Zwischenstände, ungeprüft, je als WIP-Commit in `.claude/worktrees/m11-<t>`:
    - T1 (`m11-t1`): Teil 1, Integration der Contracts, fast vollständig; danach nach main mergen, dann Teil 2 (Migration 11, Netze, Querverweise).
    - T2 (`m11-t2`): Katalog und Übersichtsplansymbole gezeichnet; offen: Überlastrelais (Linie läuft durch das Zeichen ϑ), Gebäudeautomation, Schritt b nach T1 Teil 1.
@@ -234,6 +234,8 @@ M11 – Erweiterungen (in Arbeit, pausiert am 2026-12-23 auf Wunsch des Anwender
 - Regel `device.multipleMain` entfällt: Das Modell verhindert eine zweite Hauptdarstellung schon.
 - Ändert der Anwender nur die Schwere einer Regel, wird eine Ausnahme neu abgefragt; lieber einmal zu viel gefragt als ein Fehler verdeckt.
 - Eine offene Revision lässt sich nur löschen, wenn das Projekt noch dem freigegebenen Stand entspricht, sonst wäre die Sperre umgangen.
+
+- M11-Entscheidungen (vom Anwender bestätigt, 2026-12-23, „ist okay“): Dateistand 11 mit Sicherungskopie; eigene Seiten für Übersichtsplan, Fluidplan und Fließbild, die nie zur Verdrahtung zählen; Makros als eigene Dateien ohne Verbindung zum Projekt; Plugins ohne Zugriff auf Dateien und Internet (ADR 0065–0070).
 
 ## Offene Fragen an den Anwender
 - Norm-Regeln fachlich durchsehen (nicht blockierend): Texte und Schwere der neuen Regeln, vor allem Motorschutz (nur Motorschutzschalter, Überlastrelais, thermischer Auslöser zählen), N-Farbe und Schutzleiterklemme. Grenze 50 V AC / 120 V DC nur über Sekundärquellen belegt (IEC 61140).
