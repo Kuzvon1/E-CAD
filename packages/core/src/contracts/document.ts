@@ -50,6 +50,7 @@ import {
   CabinetPageKinds,
   CabinetPageObjectKinds,
 } from './cabinetModel';
+import { DisciplinePageKinds } from './disciplines';
 
 /**
  * Dokumentmodell M1: Projektstruktur (IEC 81346), Seiten, Layer, Grafikobjekte.
@@ -235,7 +236,13 @@ export const LayerLimits = {
 // ---------------------------------------------------------------------------
 
 /** Seitentypen M1. Spätere Meilensteine ergänzen (z. B. 'report', 'cabinetLayout'), nie umbenennen. */
-export const PageKinds = ['schematic', 'cover', 'overview', ...CabinetPageKinds] as const;
+export const PageKinds = [
+  'schematic',
+  'cover',
+  'overview',
+  ...CabinetPageKinds,
+  ...DisciplinePageKinds,
+] as const;
 export type PageKind = (typeof PageKinds)[number];
 
 export const PageLimits = {

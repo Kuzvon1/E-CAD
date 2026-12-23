@@ -4,6 +4,7 @@ import type { Point } from './geometry';
 import type { SymbolRotation } from './symbol';
 import type { StripAssignments } from './terminals';
 import type { PlcChannelAssignments } from './plc';
+import { DisciplineFunctionCategories, DisciplineFunctionKinds } from './disciplines';
 
 /**
  * Betriebsmittel (Device), Funktionsdefinitionen und Betriebsmittelkennzeichnung (BMK) nach dem
@@ -38,6 +39,7 @@ export const FunctionCategories = [
   'passive',
   'potential',
   'other',
+  ...DisciplineFunctionCategories,
 ] as const;
 export type FunctionCategory = (typeof FunctionCategories)[number];
 
@@ -153,6 +155,7 @@ export const FunctionKinds = [
   'battery',
   // Sonstiges
   'blackBox',
+  ...DisciplineFunctionKinds,
 ] as const;
 export type FunctionKind = (typeof FunctionKinds)[number];
 

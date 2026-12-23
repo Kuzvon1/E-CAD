@@ -1,6 +1,7 @@
 import type { ChangeSet } from './changes';
 import type { DocumentState } from './commands';
 import type { ContactKind } from './device';
+import type { DeviceCrossReferenceExtension } from './disciplines';
 import type { EntityId } from './document';
 import type { ResolvedSymbolText } from './editing';
 import type { Box, Coord, Point, Vec2 } from './geometry';
@@ -147,7 +148,7 @@ export interface RepresentationReference {
 }
 
 /** Querverweise eines Betriebsmittels (nur Betriebsmittel mit ≥ 1 Darstellung). */
-export interface DeviceCrossReference {
+export interface DeviceCrossReference extends DeviceCrossReferenceExtension<RepresentationReference> {
   readonly deviceId: EntityId;
   /** Hauptdarstellung (Spule, Motorschutzschalter …) oder `null`. */
   readonly main: RepresentationReference | null;

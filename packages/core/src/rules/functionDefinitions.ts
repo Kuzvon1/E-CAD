@@ -161,6 +161,33 @@ const rows: Readonly<Record<FunctionKind, Row>> = {
   battery: row('passive', 'G', 'GC', { main: true }),
   // Sonstiges
   blackBox: row('other', 'A', 'UA', { main: true }),
+  // M11: Fluidtechnik. HINWEIS (unbelegt, Vorschlag; Fachprüfung in T6): Kennbuchstaben angelehnt an die
+  // Zweckklassen von IEC 81346-2, nicht gegen den Normtext geprüft; nicht nach ISO 1219-2 (ADR 0067).
+  fluidCylinder: row('fluid', 'M', 'MM', { main: true }),
+  fluidMotor: row('fluid', 'M', 'MM', { main: true }),
+  fluidPump: row('fluid', 'G', 'GP', { main: true }),
+  fluidCompressor: row('fluid', 'G', 'GQ', { main: true }),
+  fluidDirectionalValve: row('fluid', 'Q', 'QM', { main: true }),
+  fluidPressureValve: row('fluid', 'Q', 'QN', { main: true }),
+  fluidFlowValve: row('fluid', 'R', 'RN', { main: true }),
+  fluidCheckValve: row('fluid', 'R', 'RM', { main: true }),
+  fluidShutoffValve: row('fluid', 'Q', 'QM', { main: true }),
+  fluidAccumulator: row('fluid', 'C', 'CM', { main: true }),
+  fluidConditioner: row('fluid', 'H', 'HQ', { main: true }),
+  fluidGauge: row('fluid', 'P', 'PG', { main: true }),
+  fluidPort: noDevice('fluid', 'G', 'GS'),
+  // M11: Verfahrenstechnik (Vorschlag wie oben).
+  processVessel: row('process', 'C', 'CM', { main: true }),
+  processHeatExchanger: row('process', 'E', 'EP', { main: true }),
+  processMachine: row('process', 'G', 'GP', { main: true }),
+  processValve: row('process', 'Q', 'QM', { main: true }),
+  processInstrument: row('process', 'B', 'BX', { main: true }),
+  // M11: Gebäudeautomation (Vorschlag wie oben).
+  buildingBusSupply: row('buildingAutomation', 'G', 'GB', { main: true }),
+  buildingBusCoupler: row('buildingAutomation', 'K', 'KF', { main: true }),
+  buildingBusGateway: row('buildingAutomation', 'K', 'KF', { main: true }),
+  buildingBusSensor: row('buildingAutomation', 'B', 'BX', { main: true }),
+  buildingBusActuator: row('buildingAutomation', 'K', 'KF', { main: true }),
 };
 
 function build(): FunctionDefinitionTable {

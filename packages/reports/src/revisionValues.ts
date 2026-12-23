@@ -17,6 +17,10 @@ const Codes: Readonly<
       cover: 'Deckblatt',
       overview: 'Übersicht',
       cabinetLayout: 'Schaltschrankaufbau',
+      // M11: T11
+      singleLine: 'Übersichtsplan (einpolig)',
+      fluid: 'Fluidplan',
+      process: 'Fließbild',
       terminalStrip: 'Klemmenleiste',
       connector: 'Steckverbinder',
       terminal: 'Klemme',
@@ -221,6 +225,10 @@ const Codes: Readonly<
       cover: 'Cover sheet',
       overview: 'Overview',
       cabinetLayout: 'Cabinet layout',
+      // M11: T11
+      singleLine: 'Single-line diagram',
+      fluid: 'Fluid power diagram',
+      process: 'Process flow diagram',
       terminalStrip: 'Terminal strip',
       connector: 'Connector',
       terminal: 'Terminal',

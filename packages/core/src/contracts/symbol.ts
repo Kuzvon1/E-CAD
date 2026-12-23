@@ -6,6 +6,7 @@ import type { Unsubscribe } from './ipc';
 import type { SymbolConnectivityFields } from './wiring';
 import { TerminalCableSymbolTextSources } from './terminalCableModel';
 import type { PlcSymbolTextSource } from './plcModel';
+import { DisciplineRepresentationKinds } from './disciplines';
 
 /**
  * Symbolformat M2 (docs/adr/0014-symbolformat-und-speicherung.md).
@@ -91,7 +92,12 @@ export const SymbolLimits = {
 } as const;
 
 /** Darstellungsarten. M2 liefert nur `multiLine`; nie umbenennen, nur ergänzen. */
-export const RepresentationKinds = ['multiLine', 'singleLine', 'overview'] as const;
+export const RepresentationKinds = [
+  'multiLine',
+  'singleLine',
+  'overview',
+  ...DisciplineRepresentationKinds,
+] as const;
 export type RepresentationKind = (typeof RepresentationKinds)[number];
 
 // ---------------------------------------------------------------------------
