@@ -136,3 +136,21 @@ richtigen Anschluss. Rückschlagventile: Durchfluss 1 nach 2.
 
 Außerhalb von M11 aufgefallen, nur zur Kenntnis: [P] führt den Hauptschalter unter QA (im Programm QB) und
 nennt für das Drosselrückschlagventil RN (ADR 0067 zitiert die ältere Fassung mit RZ).
+
+## Stand nach T6 Schritt b
+
+- Kennbuchstaben geändert: `processInstrument` und `buildingBusSensor` BU statt BX (Vorschlag; [W]:
+  Erkennung mehrerer Größen. Ein Code nur mit Klassenbuchstabe ist nicht möglich, die Tabelle verlangt zwei
+  Buchstaben; die oben genannte Empfehlung „nur Klasse B“ ist damit überholt), `buildingBusSupply` TB
+  ([W]: TB wandelt zwischen Wechsel- und Gleichstrom, Beispiel Stromversorgung).
+- **Offen:** Das vorhandene `powerSupply` (und `plcPowerSupply`) trägt weiter GB, das [W] als Batterie führt. In M11
+  bewusst nicht geändert, weil es den Bestand beträfe. Ebenso `frequencyConverter` TC ([W] nennt TA für
+  Umrichter).
+- U4: `switch.pressure` kann die vorhandene Funktionsart `pressureSwitch` bekommen (Kennbuchstabe BP). Das Symbol
+  hat nur einen Anschluss und damit keinen Kontaktpol; Netze entstehen auf Fluidseiten nicht.
+- H1 und H2 (Drehpunkt und Zusatzzeichen im Bestand) liegen beim Anwender.
+- Regeln (ADR 0066): Alle Regeln außerhalb `RulesOnEveryPage` sehen nur elektrische Seiten und Darstellungen.
+  Folge: Ein Betriebsmittel, das nur im Fluidplan, Fließbild oder Übersichtsplan vorkommt, bekommt auch keine
+  Artikelhinweise, obwohl es in der Stückliste steht (außer es hat Leiste, Kabel, SPS-Baugruppe, Busteilnehmer
+  oder Aufbauplatz). Eigene Regeln sehen wie nach T1 nur bei der Objektart Leitung ausschließlich elektrische
+  Seiten.

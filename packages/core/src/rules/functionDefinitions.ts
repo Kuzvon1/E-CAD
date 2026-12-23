@@ -161,33 +161,35 @@ const rows: Readonly<Record<FunctionKind, Row>> = {
   battery: row('passive', 'G', 'GC', { main: true }),
   // Sonstiges
   blackBox: row('other', 'A', 'UA', { main: true }),
-  // M11: Fluidtechnik. HINWEIS (unbelegt, Vorschlag; Fachprüfung in T6): Kennbuchstaben angelehnt an die
+  // M11 (Fachprüfung T6, docs/reviews/M11-symbol-fachpruefung.md): Kennbuchstaben angelehnt an die
   // Zweckklassen von IEC 81346-2, nicht gegen den Normtext geprüft; nicht nach ISO 1219-2 (ADR 0067).
-  fluidCylinder: row('fluid', 'M', 'MM', { main: true }),
-  fluidMotor: row('fluid', 'M', 'MM', { main: true }),
-  fluidPump: row('fluid', 'G', 'GP', { main: true }),
-  fluidCompressor: row('fluid', 'G', 'GQ', { main: true }),
-  fluidDirectionalValve: row('fluid', 'Q', 'QM', { main: true }),
-  fluidPressureValve: row('fluid', 'Q', 'QN', { main: true }),
-  fluidFlowValve: row('fluid', 'R', 'RN', { main: true }),
-  fluidCheckValve: row('fluid', 'R', 'RM', { main: true }),
-  fluidShutoffValve: row('fluid', 'Q', 'QM', { main: true }),
-  fluidAccumulator: row('fluid', 'C', 'CM', { main: true }),
-  fluidConditioner: row('fluid', 'H', 'HQ', { main: true }),
-  fluidGauge: row('fluid', 'P', 'PG', { main: true }),
-  fluidPort: noDevice('fluid', 'G', 'GS'),
-  // M11: Verfahrenstechnik (Vorschlag wie oben).
-  processVessel: row('process', 'C', 'CM', { main: true }),
-  processHeatExchanger: row('process', 'E', 'EP', { main: true }),
-  processMachine: row('process', 'G', 'GP', { main: true }),
-  processValve: row('process', 'Q', 'QM', { main: true }),
-  processInstrument: row('process', 'B', 'BX', { main: true }),
-  // M11: Gebäudeautomation (Vorschlag wie oben).
-  buildingBusSupply: row('buildingAutomation', 'G', 'GB', { main: true }),
-  buildingBusCoupler: row('buildingAutomation', 'K', 'KF', { main: true }),
-  buildingBusGateway: row('buildingAutomation', 'K', 'KF', { main: true }),
-  buildingBusSensor: row('buildingAutomation', 'B', 'BX', { main: true }),
-  buildingBusActuator: row('buildingAutomation', 'K', 'KF', { main: true }),
+  // „belegt“ = in einer öffentlichen Sekundärquelle für dieses Bauteil genannt, sonst „Vorschlag“.
+  fluidCylinder: row('fluid', 'M', 'MM', { main: true }), // belegt
+  fluidMotor: row('fluid', 'M', 'MM', { main: true }), // belegt
+  fluidPump: row('fluid', 'G', 'GP', { main: true }), // belegt
+  fluidCompressor: row('fluid', 'G', 'GQ', { main: true }), // belegt
+  fluidDirectionalValve: row('fluid', 'Q', 'QM', { main: true }), // belegt
+  fluidPressureValve: row('fluid', 'Q', 'QN', { main: true }), // Vorschlag
+  fluidFlowValve: row('fluid', 'R', 'RN', { main: true }), // belegt
+  fluidCheckValve: row('fluid', 'R', 'RM', { main: true }), // belegt für Rückschlagventile
+  fluidShutoffValve: row('fluid', 'Q', 'QM', { main: true }), // belegt
+  fluidAccumulator: row('fluid', 'C', 'CM', { main: true }), // Vorschlag (CM: geschlossene Speicher)
+  fluidConditioner: row('fluid', 'H', 'HQ', { main: true }), // Sammelcode: belegt nur für Filter
+  fluidGauge: row('fluid', 'P', 'PG', { main: true }), // belegt für Anzeigen (Schalter: pressureSwitch)
+  fluidPort: noDevice('fluid', 'G', 'GS'), // ohne Betriebsmittel, Code unbelegt
+  processVessel: row('process', 'C', 'CM', { main: true }), // belegt für Tanks, sonst Vorschlag
+  processHeatExchanger: row('process', 'E', 'EP', { main: true }), // Vorschlag
+  processMachine: row('process', 'G', 'GP', { main: true }), // belegt für Pumpen, sonst Vorschlag
+  processValve: row('process', 'Q', 'QM', { main: true }), // belegt für Absperrarmaturen
+  // Messstelle: Die Messgröße ist je Stelle verschieden, darum BU (mehrere Größen), Vorschlag. Nicht BX
+  // (Bild- und Schallerkennung).
+  processInstrument: row('process', 'B', 'BU', { main: true }),
+  buildingBusSupply: row('buildingAutomation', 'T', 'TB', { main: true }), // belegt (AC/DC-Wandlung)
+  buildingBusCoupler: row('buildingAutomation', 'K', 'KF', { main: true }), // belegt
+  buildingBusGateway: row('buildingAutomation', 'K', 'KF', { main: true }), // belegt
+  // Sensor, Taster und Binäreingang teilen die Funktionsart: BU (mehrere Größen), Vorschlag.
+  buildingBusSensor: row('buildingAutomation', 'B', 'BU', { main: true }),
+  buildingBusActuator: row('buildingAutomation', 'K', 'KF', { main: true }), // Vorschlag
 };
 
 function build(): FunctionDefinitionTable {
