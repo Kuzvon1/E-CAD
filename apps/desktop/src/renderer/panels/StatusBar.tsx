@@ -140,6 +140,11 @@ export function StatusBar({
                   {t(status.notice.key, { count: status.notice.count ?? 0 })}
                 </span>
               )}
+              {status.placingMacro === null ? null : (
+                <span data-testid="status-macro">
+                  {t('macros.placing', { name: status.placingMacro })}
+                </span>
+              )}
               {status.crossReferenceHint === null ? null : (
                 <span data-testid="status-cross-reference">
                   {t('status.crossReferenceHint', { target: status.crossReferenceHint })}

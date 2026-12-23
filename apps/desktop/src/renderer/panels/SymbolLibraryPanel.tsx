@@ -56,7 +56,7 @@ function preferred(discipline: PageDiscipline): {
         : discipline === 'process'
           ? DisciplineLibraryIds.process
           : null,
-    categoryId: discipline === 'singleLine' ? 'singleLine' : null,
+    categoryId: discipline === 'singleLine' ? 'single-line' : null,
   };
 }
 

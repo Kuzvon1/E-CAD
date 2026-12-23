@@ -1373,9 +1373,8 @@ export function App({ api }: AppProps) {
       return;
     }
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
-    if (controller?.startMacroPlacement({ ...choice, ghost: drawn.value.commands }) === true) {
-      setMessage({ text: t('macros.placing', { name: choice.macro.name }), kind: 'info' });
-    }
+    setMessage(null);
+    controller?.startMacroPlacement({ ...choice, ghost: drawn.value.commands });
   };
   /** Struktur neuer Leisten/Kabel = Struktur der aktuellen Seite. */
   const newDevice = useMemo<NewOwnerDeviceInput>(() => {

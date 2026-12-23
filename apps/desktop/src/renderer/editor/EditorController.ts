@@ -211,8 +211,8 @@ export interface EditorStatus {
   readonly toolPoints: number;
   /** M2: Symbol wird platziert (Vorschau am Cursor). */
   readonly placing: boolean;
-  /** M11: ein Makro wird platziert (Vorschau am Cursor). */
-  readonly placingMacro: boolean;
+  /** M11: Name des Makros, das gerade am Cursor hängt, bzw. `null`. */
+  readonly placingMacro: string | null;
   /** M11: Linienart, mit der auf dieser Seite gezogen wird (nur nicht elektrische Seiten) bzw. `null`. */
   readonly linePreset: LinePreset | null;
   /** M2: Zwischenablage wird eingefügt (Vorschau am Cursor). */
@@ -3078,7 +3078,7 @@ export class EditorController {
       snapEnabled: this.#snapEnabled,
       toolPoints: this.#wire === null ? this.#points.length : this.#wire.path.length,
       placing: this.#placement !== null,
-      placingMacro: this.#macro !== null,
+      placingMacro: this.#macro?.placement.macro.name ?? null,
       linePreset: this.#linePreset(),
       pasting: this.#paste !== null,
       selectionRevision: this.#selectionRev,
