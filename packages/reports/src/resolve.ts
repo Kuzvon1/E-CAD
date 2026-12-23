@@ -7,6 +7,7 @@ import {
   getObjectReferencePoint,
   getOrderedPages,
   getPathAt,
+  isElectricalPage,
   naturalCompareDesignation,
   structureChainCodes,
 } from '@ecad/core';
@@ -73,7 +74,8 @@ export interface ReportResolver {
   /**
    * Pfadreferenz der Hauptdarstellung eines Betriebsmittels relativ zu `rel` (`/1.3`), sonst der ersten
    * Darstellung (Seitenbaum-Reihenfolge, dann Pfad); Leisten: erste Darstellung eines Eintrags; Kabel und
-   * Betriebsmittel ohne Darstellung: ''.
+   * Betriebsmittel ohne Darstellung: ''. Darstellungen auf elektrischen Seiten gehen denen im Übersichtsplan,
+   * Fluidplan und Fließbild vor (ADR 0066); diese zählen nur, wenn es keine elektrische gibt.
    */
   devicePath(device: Device, rel: Structure): string;
   coreOwner(coreId: EntityId | null): CoreOwner | null;
@@ -248,20 +250,11 @@ export function createReportResolver(ctx: ReportBuildContext): ReportResolver {
   const locationText = (nodeId: EntityId | null): string => aspectText('location', nodeId);
   const functionText = (nodeId: EntityId | null): string => aspectText('function', nodeId);
 
-  const deviceLocation = (device: Device): ReferenceLocation | null => {
-    const strip = state.getStripByDevice(device.id);
+  /** Hauptdarstellung, sonst erste Darstellung unter den Symbolen eines Betriebsmittels. */
+  const symbolLocation = (ids: readonly EntityId[]): ReferenceLocation | null => {
     let best: ReferenceLocation | null = null;
-    if (strip !== undefined) {
-      for (const entryId of state.getStripEntryIds(strip.id)) {
-        for (const u of state.getStripEntryUsage(entryId)) {
-          const loc = locationOf(u.objectId);
-          if (loc !== null && (best === null || compareLocations(loc, best) < 0)) best = loc;
-        }
-      }
-      return best;
-    }
     let main: ReferenceLocation | null = null;
-    for (const id of state.getDeviceObjectIds(device.id)) {
+    for (const id of ids) {
       const o = state.pageObjects.get(id);
       if (o?.kind !== 'symbol') continue;
       const loc = locationOf(id);
@@ -270,6 +263,29 @@ export function createReportResolver(ctx: ReportBuildContext): ReportResolver {
       if (best === null || compareLocations(loc, best) < 0) best = loc;
     }
     return main ?? best;
+  };
+
+  const deviceLocation = (device: Device): ReferenceLocation | null => {
+    const electrical: EntityId[] = [];
+    const others: EntityId[] = [];
+    for (const id of state.getDeviceObjectIds(device.id)) {
+      const o = state.pageObjects.get(id);
+      if (o === undefined) continue;
+      (isElectricalPage(state, o.pageId) ? electrical : others).push(id);
+    }
+    const strip = state.getStripByDevice(device.id);
+    if (strip !== undefined) {
+      let best: ReferenceLocation | null = null;
+      for (const entryId of state.getStripEntryIds(strip.id)) {
+        for (const u of state.getStripEntryUsage(entryId)) {
+          const loc = locationOf(u.objectId);
+          if (loc !== null && (best === null || compareLocations(loc, best) < 0)) best = loc;
+        }
+      }
+      // Leiste ohne platzierte Klemme, aber z. B. im Übersichtsplan dargestellt.
+      return best ?? symbolLocation(others);
+    }
+    return symbolLocation(electrical) ?? symbolLocation(others);
   };
 
   return {

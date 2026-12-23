@@ -1,0 +1,152 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="297mm" height="210mm" viewBox="0 0 29700 21000">
+  <g data-source="sheet">
+    <rect x="0" y="0" width="29700" height="21000" fill="#ffffff" stroke="none"/>
+  </g>
+  <g data-source="frame">
+    <rect x="2000" y="500" width="27200" height="20000" fill="none" stroke="#000000" stroke-width="35"/>
+    <rect x="2500" y="1000" width="26200" height="19000" fill="none" stroke="#000000" stroke-width="70"/>
+  </g>
+  <g data-source="frame">
+    <text transform="translate(4683 875)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="347.222" text-anchor="middle" fill="#000000">1</text>
+    <text transform="translate(4683 20375)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="347.222" text-anchor="middle" fill="#000000">1</text>
+    <line x1="6867" y1="500" x2="6867" y2="1000" stroke="#000000" stroke-width="35"/>
+    <line x1="6867" y1="20000" x2="6867" y2="20500" stroke="#000000" stroke-width="35"/>
+    <text transform="translate(9050 875)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="347.222" text-anchor="middle" fill="#000000">2</text>
+    <text transform="translate(9050 20375)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="347.222" text-anchor="middle" fill="#000000">2</text>
+    <line x1="11233" y1="500" x2="11233" y2="1000" stroke="#000000" stroke-width="35"/>
+    <line x1="11233" y1="20000" x2="11233" y2="20500" stroke="#000000" stroke-width="35"/>
+    <text transform="translate(13416 875)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="347.222" text-anchor="middle" fill="#000000">3</text>
+    <text transform="translate(13416 20375)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="347.222" text-anchor="middle" fill="#000000">3</text>
+    <line x1="15600" y1="500" x2="15600" y2="1000" stroke="#000000" stroke-width="35"/>
+    <line x1="15600" y1="20000" x2="15600" y2="20500" stroke="#000000" stroke-width="35"/>
+    <text transform="translate(17783 875)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="347.222" text-anchor="middle" fill="#000000">4</text>
+    <text transform="translate(17783 20375)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="347.222" text-anchor="middle" fill="#000000">4</text>
+    <line x1="19967" y1="500" x2="19967" y2="1000" stroke="#000000" stroke-width="35"/>
+    <line x1="19967" y1="20000" x2="19967" y2="20500" stroke="#000000" stroke-width="35"/>
+    <text transform="translate(22150 875)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="347.222" text-anchor="middle" fill="#000000">5</text>
+    <text transform="translate(22150 20375)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="347.222" text-anchor="middle" fill="#000000">5</text>
+    <line x1="24333" y1="500" x2="24333" y2="1000" stroke="#000000" stroke-width="35"/>
+    <line x1="24333" y1="20000" x2="24333" y2="20500" stroke="#000000" stroke-width="35"/>
+    <text transform="translate(26516 875)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="347.222" text-anchor="middle" fill="#000000">6</text>
+    <text transform="translate(26516 20375)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="347.222" text-anchor="middle" fill="#000000">6</text>
+    <text transform="translate(2250 3500)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="347.222" text-anchor="middle" fill="#000000">A</text>
+    <text transform="translate(28950 3500)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="347.222" text-anchor="middle" fill="#000000">A</text>
+    <line x1="2000" y1="5750" x2="2500" y2="5750" stroke="#000000" stroke-width="35"/>
+    <line x1="28700" y1="5750" x2="29200" y2="5750" stroke="#000000" stroke-width="35"/>
+    <text transform="translate(2250 8250)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="347.222" text-anchor="middle" fill="#000000">B</text>
+    <text transform="translate(28950 8250)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="347.222" text-anchor="middle" fill="#000000">B</text>
+    <line x1="2000" y1="10500" x2="2500" y2="10500" stroke="#000000" stroke-width="35"/>
+    <line x1="28700" y1="10500" x2="29200" y2="10500" stroke="#000000" stroke-width="35"/>
+    <text transform="translate(2250 13000)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="347.222" text-anchor="middle" fill="#000000">C</text>
+    <text transform="translate(28950 13000)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="347.222" text-anchor="middle" fill="#000000">C</text>
+    <line x1="2000" y1="15250" x2="2500" y2="15250" stroke="#000000" stroke-width="35"/>
+    <line x1="28700" y1="15250" x2="29200" y2="15250" stroke="#000000" stroke-width="35"/>
+    <text transform="translate(2250 17750)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="347.222" text-anchor="middle" fill="#000000">D</text>
+    <text transform="translate(28950 17750)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="347.222" text-anchor="middle" fill="#000000">D</text>
+  </g>
+  <g data-source="frame">
+    <rect x="10700" y="14400" width="18000" height="5600" fill="none" stroke="#000000" stroke-width="50"/>
+    <line x1="10700" y1="15800" x2="28700" y2="15800" stroke="#000000" stroke-width="25"/>
+    <line x1="10700" y1="17200" x2="28700" y2="17200" stroke="#000000" stroke-width="25"/>
+    <line x1="10700" y1="18600" x2="28700" y2="18600" stroke="#000000" stroke-width="25"/>
+    <line x1="19700" y1="14400" x2="19700" y2="20000" stroke="#000000" stroke-width="25"/>
+    <text transform="translate(10850 14700)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="250" text-anchor="start" fill="#000000">Kunde</text>
+    <text transform="translate(19850 14700)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="250" text-anchor="start" fill="#000000">Seitenbeschreibung</text>
+    <text transform="translate(10850 16100)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="250" text-anchor="start" fill="#000000">Projekt</text>
+    <text transform="translate(19850 16100)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="250" text-anchor="start" fill="#000000">Kennzeichnung</text>
+    <text transform="translate(10850 17500)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="250" text-anchor="start" fill="#000000">Projektnummer</text>
+    <text transform="translate(19850 17500)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="250" text-anchor="start" fill="#000000">Bearbeiter</text>
+    <text transform="translate(10850 18900)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="250" text-anchor="start" fill="#000000">Firma</text>
+    <text transform="translate(19850 18900)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="250" text-anchor="start" fill="#000000">Datum</text>
+    <text transform="translate(27700 19850)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="486.111" text-anchor="middle" fill="#000000">/</text>
+    <text transform="translate(19850 15650)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="486.111" text-anchor="start" fill="#000000">Fließbild Umwälzung</text>
+    <text transform="translate(10850 17050)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="486.111" text-anchor="start" fill="#000000">Testprojekt</text>
+    <text transform="translate(19850 17050)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="486.111" text-anchor="start" fill="#000000">/4</text>
+    <text transform="translate(27000 19850)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="486.111" text-anchor="end" fill="#000000">4</text>
+    <text transform="translate(28550 19850)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="486.111" text-anchor="end" fill="#000000">4</text>
+  </g>
+  <g data-object="50b85af9-0000-4000-8000-00000000006a">
+    <polygon points="5200,6800 5200,5200 6400,4800 7600,5200 7600,6800" fill="none" stroke="#000000" stroke-width="25" stroke-linejoin="round"/>
+    <line x1="4800" y1="6400" x2="5200" y2="6400" stroke="#000000" stroke-width="25"/>
+    <line x1="7600" y1="6400" x2="8000" y2="6400" stroke="#000000" stroke-width="25"/>
+    <text transform="translate(4600 5925)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="347.222" text-anchor="end" fill="#000000">-B1</text>
+    <text transform="translate(4600 6325)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="347.222" text-anchor="end" fill="#000000">Vorlage</text>
+  </g>
+  <g data-object="50b85af9-0000-4000-8000-00000000006d">
+    <line x1="10400" y1="10400" x2="10600" y2="10400" stroke="#000000" stroke-width="25"/>
+    <circle cx="11200" cy="10400" r="600" fill="none" stroke="#000000" stroke-width="25"/>
+    <line x1="11800" y1="10400" x2="12000" y2="10400" stroke="#000000" stroke-width="25"/>
+    <line x1="11200" y1="9800" x2="11800" y2="10400" stroke="#000000" stroke-width="25"/>
+    <line x1="11200" y1="11000" x2="11800" y2="10400" stroke="#000000" stroke-width="25"/>
+    <text transform="translate(10200 10525)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="347.222" text-anchor="end" fill="#000000">-GP1</text>
+    <text transform="translate(10200 10925)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="347.222" text-anchor="end" fill="#000000">Umwälzpumpe</text>
+  </g>
+  <g data-object="50b85af9-0000-4000-8000-000000000070">
+    <line x1="14000" y1="10400" x2="14400" y2="10400" stroke="#000000" stroke-width="25"/>
+    <line x1="15200" y1="10400" x2="15600" y2="10400" stroke="#000000" stroke-width="25"/>
+    <polygon points="14400,10100 14800,10400 14400,10700" fill="none" stroke="#000000" stroke-width="25" stroke-linejoin="round"/>
+    <polygon points="15200,10100 14800,10400 15200,10700" fill="none" stroke="#000000" stroke-width="25" stroke-linejoin="round"/>
+    <line x1="14800" y1="10400" x2="14800" y2="9900" stroke="#000000" stroke-width="25"/>
+    <line x1="14600" y1="9900" x2="15000" y2="9900" stroke="#000000" stroke-width="25"/>
+    <text transform="translate(13800 10425)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="347.222" text-anchor="end" fill="#000000">-QM3</text>
+  </g>
+  <g data-object="50b85af9-0000-4000-8000-000000000073">
+    <line x1="17600" y1="10400" x2="18000" y2="10400" stroke="#000000" stroke-width="25"/>
+    <line x1="18800" y1="10400" x2="19200" y2="10400" stroke="#000000" stroke-width="25"/>
+    <polygon points="18000,10100 18400,10400 18000,10700" fill="none" stroke="#000000" stroke-width="25" stroke-linejoin="round"/>
+    <polygon points="18800,10100 18400,10400 18800,10700" fill="none" stroke="#000000" stroke-width="25" stroke-linejoin="round"/>
+    <line x1="18400" y1="10400" x2="18400" y2="9900" stroke="#000000" stroke-width="25"/>
+    <path d="M18100 9900A300 300 0 0 1 18700 9900" fill="none" stroke="#000000" stroke-width="25"/>
+    <line x1="18100" y1="9900" x2="18700" y2="9900" stroke="#000000" stroke-width="25"/>
+    <line x1="18400" y1="9600" x2="18400" y2="9200" stroke="#000000" stroke-width="25"/>
+    <text transform="translate(17400 10075)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="347.222" text-anchor="end" fill="#000000">-QM4</text>
+    <text transform="translate(17400 10475)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="347.222" text-anchor="end" fill="#000000">Regelventil</text>
+  </g>
+  <g data-object="50b85af9-0000-4000-8000-000000000075">
+    <line x1="20800" y1="10400" x2="22000" y2="10400" stroke="#000000" stroke-width="25"/>
+    <polygon points="21800,10400 21300,10200 21300,10600" fill="#000000" stroke="#000000" stroke-width="25" stroke-linejoin="round"/>
+  </g>
+  <g data-object="50b85af9-0000-4000-8000-000000000078">
+    <polygon points="24000,5600 24200,5350 24400,5250 24800,5200 25200,5250 25400,5350 25600,5600 25600,7200 25400,7450 25200,7550 24800,7600 24400,7550 24200,7450 24000,7200" fill="none" stroke="#000000" stroke-width="25" stroke-linejoin="round"/>
+    <line x1="24800" y1="4800" x2="24800" y2="5200" stroke="#000000" stroke-width="25"/>
+    <line x1="24800" y1="7600" x2="24800" y2="8000" stroke="#000000" stroke-width="25"/>
+    <line x1="23600" y1="6400" x2="24000" y2="6400" stroke="#000000" stroke-width="25"/>
+    <line x1="25600" y1="6400" x2="26000" y2="6400" stroke="#000000" stroke-width="25"/>
+    <text transform="translate(23400 6525)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="347.222" text-anchor="end" fill="#000000">-B2</text>
+    <text transform="translate(23400 6925)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="347.222" text-anchor="end" fill="#000000">Behälter</text>
+  </g>
+  <g data-object="50b85af9-0000-4000-8000-000000000080">
+    <line x1="18400" y1="6800" x2="18400" y2="7200" stroke="#000000" stroke-width="25"/>
+    <circle cx="18400" cy="6200" r="600" fill="none" stroke="#000000" stroke-width="25"/>
+    <line x1="17800" y1="6200" x2="19000" y2="6200" stroke="#000000" stroke-width="25"/>
+    <text transform="translate(17600 6525)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="347.222" text-anchor="end" fill="#000000">-BF1</text>
+    <text transform="translate(18400 6075)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="347.222" text-anchor="middle" fill="#000000">FIC</text>
+  </g>
+  <g data-object="50b85af9-0000-4000-8000-000000000084">
+    <line x1="8800" y1="2800" x2="8800" y2="3200" stroke="#000000" stroke-width="25"/>
+    <circle cx="8800" cy="2200" r="600" fill="none" stroke="#000000" stroke-width="25"/>
+    <text transform="translate(8000 2525)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="347.222" text-anchor="end" fill="#000000">-BP1</text>
+    <text transform="translate(8800 2325)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="347.222" text-anchor="middle" fill="#000000">LI</text>
+  </g>
+  <g data-object="50b85af9-0000-4000-8000-000000000079">
+    <polyline points="8000,6400 8800,6400 8800,10400 10400,10400" fill="none" stroke="#000000" stroke-width="70" stroke-linejoin="round"/>
+  </g>
+  <g data-object="50b85af9-0000-4000-8000-00000000007a">
+    <polyline points="12000,10400 14000,10400" fill="none" stroke="#000000" stroke-width="70" stroke-linejoin="round"/>
+  </g>
+  <g data-object="50b85af9-0000-4000-8000-00000000007b">
+    <polyline points="15600,10400 17600,10400" fill="none" stroke="#000000" stroke-width="70" stroke-linejoin="round"/>
+  </g>
+  <g data-object="50b85af9-0000-4000-8000-00000000007c">
+    <polyline points="19200,10400 20800,10400" fill="none" stroke="#000000" stroke-width="70" stroke-linejoin="round"/>
+  </g>
+  <g data-object="50b85af9-0000-4000-8000-00000000007d">
+    <polyline points="22000,10400 24800,10400 24800,8000" fill="none" stroke="#000000" stroke-width="70" stroke-linejoin="round"/>
+  </g>
+  <g data-object="50b85af9-0000-4000-8000-000000000081">
+    <polyline points="18400,7200 18400,9200" fill="none" stroke="#000000" stroke-width="25" stroke-dasharray="300 150" stroke-linejoin="round"/>
+  </g>
+  <g data-object="50b85af9-0000-4000-8000-000000000085">
+    <polyline points="8800,3200 8800,4000 6400,4000 6400,4800" fill="none" stroke="#000000" stroke-width="35" stroke-linejoin="round"/>
+  </g>
+</svg>
