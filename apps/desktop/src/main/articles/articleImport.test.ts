@@ -189,6 +189,34 @@ describe('createArticleImport', () => {
     });
   });
 
+  it('N15: nennt den Grund des Tabellenlesers, sonst bleibt es bei „nicht lesbar“', async () => {
+    const wide = 'a;'.repeat(21) + '\n';
+    const cases: [Uint8Array, object][] = [
+      [
+        new Uint8Array(Buffer.from(wide.repeat(TabularImportLimits.maxCells / 20))),
+        { reason: 'importTooManyCells', limit: TabularImportLimits.maxCells },
+      ],
+      [
+        new Uint8Array(Buffer.from('a\n'.repeat(TabularImportLimits.maxRows + 1))),
+        { reason: 'importTooManyRows', limit: TabularImportLimits.maxRows },
+      ],
+      [
+        new Uint8Array(Buffer.from('a;'.repeat(TabularImportLimits.maxColumns + 1))),
+        { reason: 'importTooManyColumns', limit: TabularImportLimits.maxColumns },
+      ],
+      [new Uint8Array(Buffer.from('a;"b')), { reason: 'importUnterminatedQuote', row: 1 }],
+      [new Uint8Array([0xff, 0xfe, 0x61, 0]), { reason: 'importUtf16' }],
+      [new Uint8Array([0x61, 0]), { reason: 'importUnreadable' }],
+    ];
+    for (const [bytes, params] of cases) {
+      const { imp } = setup({ '/x/a.csv': bytes }, '/x/a.csv');
+      expect(await imp.open()).toMatchObject({
+        ok: false,
+        error: { code: 'VALIDATION_FAILED', params },
+      });
+    }
+  });
+
   it('Datei, die nach `stat` wächst, wird nach dem Lesen abgelehnt', async () => {
     const big = new Uint8Array(TabularImportLimits.maxFileBytes + 1);
     const dir = mkdtempSync(join(tmpdir(), 'ecad-imp-'));

@@ -80,11 +80,10 @@ const LeftoverTemp = /^\..+\.\d+\.[0-9a-f-]{36}\.tmp$/;
 
 /**
  * Rest eines abgebrochenen ersten Exports (`project.json` wird zuletzt geschrieben): nur die Ordner `data/`
- * und `pages/`, darin nur Datendateien bekannter Namen und Seitendateien dieses Formats.
+ * und `pages/`, darin nichts oder nur Datendateien bekannter Namen und Seitendateien dieses Formats.
  */
 async function isAbortedExport(root: string): Promise<boolean> {
   const dataNames = new Set(ProjectJsonDataKeys.map((key) => `${key}.json`));
-  let files = 0;
   for (const entry of await readdir(root, { withFileTypes: true })) {
     if (entry.isFile() && LeftoverTemp.test(entry.name)) continue;
     const isData = entry.name === dataDirectory;
@@ -97,10 +96,9 @@ async function isAbortedExport(root: string): Promise<boolean> {
         ? dataNames.has(child.name) && Array.isArray(await readJson(path))
         : child.name.endsWith('.json') && (await pageIdOf(path)) !== null;
       if (!ours) return false;
-      files++;
     }
   }
-  return files > 0;
+  return true;
 }
 
 export interface FolderPlan {
