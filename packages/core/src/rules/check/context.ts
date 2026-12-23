@@ -20,6 +20,8 @@ import { computePlcAssignments } from '../../plc/assignments';
 import { getOrderedPages } from '../../titleblock/pageOrder';
 import { resolveInstanceConnection } from '../../wiring/anchors';
 import { wirePoints } from '../../wiring/layout';
+import { isElectricalPage } from '../discipline';
+import { electricalState } from './electricalView';
 
 /**
  * Gemeinsamer Prüfkontext der Regelprüfung (ADR 0022). Wird je Lauf einmal aufgebaut und hält
@@ -65,6 +67,11 @@ export interface CheckContext {
   plcAssignments(): PlcAssignmentModel;
   /** Schrankaufbau mit Befunden (M8, ADR 0048), beim ersten Aufruf je Lauf berechnet. */
   cabinetLayout(): CabinetLayoutModel;
+  /**
+   * Sicht der elektrischen Regeln (M11, ADR 0066): nur elektrische Seiten und Darstellungen. Ohne andere
+   * Seiten der Kontext selbst. Alle Regeln außerhalb `RulesOnEveryPage` prüfen mit dieser Sicht.
+   */
+  electrical(): CheckContext;
 }
 
 /** Befund einer Regel; der Ablauf (`runRuleCheck`) ergänzt Code, Schwere, Schlüssel und Sortierung. */
@@ -96,9 +103,20 @@ export function createCheckContext(
   input: RuleCheckInput,
   pageIds: readonly EntityId[] | undefined,
 ): CheckContext {
-  const { state, connectivity } = input;
+  return buildContext(input, input.state, pageIds, false);
+}
+
+function buildContext(
+  input: RuleCheckInput,
+  state: DocumentState,
+  pageIds: readonly EntityId[] | undefined,
+  electricalOnly: boolean,
+): CheckContext {
+  const { connectivity } = input;
   const formatDevice: DeviceDesignationFormatter = input.formatDevice;
-  const pages = getOrderedPages(state);
+  const pages = electricalOnly
+    ? getOrderedPages(state).filter((p) => isElectricalPage(state, p.id))
+    : getOrderedPages(state);
   const index = new Map<EntityId, number>();
   pages.forEach((p, i) => index.set(p.id, i));
   const filter = pageIds === undefined ? null : new Set(pageIds);
@@ -109,6 +127,7 @@ export function createCheckContext(
   let connections: DerivedConnectionModel | undefined;
   let plc: PlcAssignmentModel | undefined;
   let cabinet: CabinetLayoutModel | undefined;
+  let electrical: CheckContext | undefined;
 
   const deviceDesignation = (device: Device): string => {
     let s = designationCache.get(device.id);
@@ -119,7 +138,7 @@ export function createCheckContext(
     return s;
   };
 
-  return {
+  const context: CheckContext = {
     state,
     connectivity,
     pages,
@@ -185,7 +204,15 @@ export function createCheckContext(
       cabinet ??= computeCabinetLayout(state);
       return cabinet;
     },
+    electrical() {
+      if (electrical === undefined) {
+        const view = electricalOnly ? state : electricalState(state);
+        electrical = view === state ? context : buildContext(input, view, pageIds, true);
+      }
+      return electrical;
+    },
   };
+  return context;
 }
 
 // ---------------------------------------------------------------------------

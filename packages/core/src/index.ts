@@ -33,3 +33,4 @@ export * from './access/index';
 export * from './revision/index';
 export * from './translation/index';
 export * from './plugin/index';
+export * from './macro/index';

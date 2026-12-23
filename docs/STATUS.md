@@ -236,6 +236,7 @@ M11 – Erweiterungen (in Arbeit, pausiert am 2026-12-23 auf Wunsch des Anwender
 - Eine offene Revision lässt sich nur löschen, wenn das Projekt noch dem freigegebenen Stand entspricht, sonst wäre die Sperre umgangen.
 
 - M11-Entscheidungen (vom Anwender bestätigt, 2026-12-23, „ist okay“): Dateistand 11 mit Sicherungskopie; eigene Seiten für Übersichtsplan, Fluidplan und Fließbild, die nie zur Verdrahtung zählen; Makros als eigene Dateien ohne Verbindung zum Projekt; Plugins ohne Zugriff auf Dateien und Internet (ADR 0065–0070).
+- Schaltzeichen der Kontakte korrigieren: Drehpunkt unten, Zusatzzeichen (Kreuz, Halbkreis, Trennstrich) am festen Kontakt, für Bestand und neue einpolige Symbole; Anschlüsse bleiben (Anwender, 2026-12-23, „ja jetzt korrigieren“). Bestehende Projekte behalten ihr Bild bis „Symbole aus Bibliothek aktualisieren“.
 
 ## Offene Fragen an den Anwender
 - Norm-Regeln fachlich durchsehen (nicht blockierend): Texte und Schwere der neuen Regeln, vor allem Motorschutz (nur Motorschutzschalter, Überlastrelais, thermischer Auslöser zählen), N-Farbe und Schutzleiterklemme. Grenze 50 V AC / 120 V DC nur über Sekundärquellen belegt (IEC 61140).
