@@ -39,3 +39,6 @@ export { readDxf } from './dxf/read';
 export { writeXlsx } from './xlsx';
 export { writeLabelWorkbook, readLabelWorkbook } from './labels';
 export { writeProjectJson, readProjectJson } from './projectJson';
+
+// M10 T3: Übersetzungen als CSV und XLSX, ADR 0063.
+export { writeTranslationXlsx, writeTranslationCsv, readTranslationFile } from './translations';
