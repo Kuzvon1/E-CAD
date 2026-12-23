@@ -4,6 +4,7 @@ import {
   ProjectInfoLimits,
   type ApplyChangesRequest,
   type ApplyChangesResult,
+  type ArchivedStateInfo,
   type ChangeSet,
   type DocumentSnapshot,
   type ProjectDocumentSession,
@@ -181,6 +182,23 @@ export class InMemorySession implements ProjectDocumentSession {
 
   isDirty(): boolean {
     return this.#dirty;
+  }
+
+  // M10: T6 (Platzhalter für die Stände)
+  putState(): EcadAsyncResult<null> {
+    return Promise.resolve(err(ecadError('INTERNAL')));
+  }
+
+  getState(): EcadAsyncResult<{ info: ArchivedStateInfo; packed: Uint8Array }> {
+    return Promise.resolve(err(ecadError('INTERNAL')));
+  }
+
+  listStates(): EcadAsyncResult<readonly ArchivedStateInfo[]> {
+    return Promise.resolve(err(ecadError('INTERNAL')));
+  }
+
+  deleteStates(): EcadAsyncResult<null> {
+    return Promise.resolve(err(ecadError('INTERNAL')));
   }
 
   getInfo(): EcadAsyncResult<ProjectInfo> {

@@ -437,7 +437,15 @@
     "placeCabinetDevices": "Place in cabinet",
     "placeCabinetPlcRack": "Place PLC rack on rail",
     "importDxf": "Import DXF",
-    "importLabels": "Import labels"
+    "importLabels": "Import labels",
+    "createCustomRule": "Create custom rule",
+    "updateCustomRule": "Change custom rule",
+    "deleteCustomRules": "Delete custom rules",
+    "addRuleExceptions": "Except finding",
+    "deleteRuleExceptions": "Remove exception",
+    "importRuleFile": "Import rules",
+    "setTranslations": "Change translations",
+    "deleteTranslations": "Delete translations"
   },
   "pageKinds": {
     "schematic": "Schematic",
@@ -1464,7 +1472,12 @@
     "revisionImmutable": "A released revision cannot be changed.",
     "unexpectedValue": "This comparison takes no value.",
     "unknownRuleCode": "This rule is unknown.",
-    "unknownRuleField": "The selected object type has no such field."
+    "unknownRuleField": "The selected object type has no such field.",
+    "revisionChecked": "The revision has been checked. Return it to editing to make changes.",
+    "revisionReleased": "The revision has been released. Start a new revision to make changes.",
+    "unknownCustomRule": "The custom rule no longer exists.",
+    "unknownRuleException": "The exception no longer exists.",
+    "unknownTranslation": "The dictionary entry no longer exists."
   },
   "functions": {
     "earth": "Earth",
