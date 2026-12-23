@@ -437,7 +437,15 @@
     "placeCabinetDevices": "Im Schrank platzieren",
     "placeCabinetPlcRack": "SPS-Rack auf Schiene setzen",
     "importDxf": "DXF importieren",
-    "importLabels": "Beschriftungen importieren"
+    "importLabels": "Beschriftungen importieren",
+    "createCustomRule": "Eigene Regel anlegen",
+    "updateCustomRule": "Eigene Regel ändern",
+    "deleteCustomRules": "Eigene Regeln löschen",
+    "addRuleExceptions": "Befund ausnehmen",
+    "deleteRuleExceptions": "Ausnahme aufheben",
+    "importRuleFile": "Regeln importieren",
+    "setTranslations": "Übersetzungen ändern",
+    "deleteTranslations": "Übersetzungen löschen"
   },
   "pageKinds": {
     "schematic": "Schaltplan",
@@ -1466,7 +1474,12 @@
     "revisionImmutable": "Eine freigegebene Revision kann nicht geändert werden.",
     "unexpectedValue": "Dieser Vergleich braucht keinen Wert.",
     "unknownRuleCode": "Diese Regel ist unbekannt.",
-    "unknownRuleField": "Dieses Feld gibt es bei der gewählten Objektart nicht."
+    "unknownRuleField": "Dieses Feld gibt es bei der gewählten Objektart nicht.",
+    "revisionChecked": "Die Revision ist geprüft. Zum Ändern zurück in Bearbeitung nehmen.",
+    "revisionReleased": "Die Revision ist freigegeben. Zum Ändern eine neue Revision beginnen.",
+    "unknownCustomRule": "Die eigene Regel gibt es nicht mehr.",
+    "unknownRuleException": "Die Ausnahme gibt es nicht mehr.",
+    "unknownTranslation": "Den Wörterbucheintrag gibt es nicht mehr."
   },
   "functions": {
     "earth": "Erde",

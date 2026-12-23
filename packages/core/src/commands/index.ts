@@ -24,3 +24,4 @@ export { finishVertices, reconcileWires, WireDraft } from './wireSupport';
 export type { ReconcileOptions, WholeTransform } from './wireSupport';
 export { translatePageObject } from './objects';
 export * from './factories';
+export * from './quality';

@@ -1,6 +1,7 @@
 import type { ChangeSet } from './changes';
 import type { DocumentSnapshot } from './document';
 import type { NewProjectInput } from './project';
+import type { ArchivedStateStore } from './revision';
 import type {
   EcadAsyncResult,
   OpenedProject,
@@ -34,7 +35,7 @@ export interface ApplyChangesResult {
   readonly revision: number;
 }
 
-export interface ProjectDocumentSession extends ProjectSession {
+export interface ProjectDocumentSession extends ProjectSession, ArchivedStateStore {
   /** Aktuelle Revision (0 nach Anlegen/Öffnen, +1 je erfolgreichem `applyChanges`). */
   getRevision(): number;
 

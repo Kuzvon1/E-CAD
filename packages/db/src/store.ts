@@ -20,6 +20,7 @@ import {
   type ProjectStoreOptions,
 } from '@ecad/core';
 import { insertPage, upsertTemplate } from './documentMapping';
+import { removeOrphanStates } from './revisionStates';
 import { errnoCode, nodeFs, type DbFs } from './fsFacade';
 import {
   MigrationError,
@@ -336,6 +337,12 @@ export function createStore(
           logger: migrationLogger,
         });
         readProjectInfo(db);
+        // Nur hier: In der Sitzung kann der Undo-Verlauf noch auf einen Stand zeigen (Redo).
+        try {
+          removeOrphanStates(db);
+        } catch (error) {
+          logger.warn('could not remove unused revision states', { error: errorText(error) });
+        }
         if (template !== null) {
           // Die Vorlage ist ein neues Projekt: ohne Revisionen und Stände (ADR 0060).
           dropHistory(db);

@@ -11,6 +11,7 @@ import {
   toDocumentSnapshot,
   type ApplyChangesRequest,
   type ApplyChangesResult,
+  type ArchivedStateInfo,
   type DocumentSnapshot,
   type DocumentState,
   type EcadResult,
@@ -21,6 +22,7 @@ import {
   type SaveOptions,
   type SaveReport,
 } from '@ecad/core';
+import { deleteStates, getState, listStates, putState } from './revisionStates';
 import { ChangeWriter, CorruptRowError, readDocumentRows } from './documentMapping';
 import { errnoCode, type DbFs, type FsStat } from './fsFacade';
 import { pragmaNumber, sqlLiteral } from './sqlite';
@@ -342,6 +344,41 @@ export class ProjectSessionImpl implements ProjectDocumentSession {
       this.dirty = true;
       return ok(readProjectInfo(this.db));
     });
+  }
+
+  putState(info: ArchivedStateInfo, packed: Uint8Array): Promise<EcadResult<null>> {
+    return this.enqueue(() => {
+      const added = putState(this.db, info, packed);
+      if (!added.ok) return added;
+      if (added.value) this.touch();
+      return ok(null);
+    });
+  }
+
+  getState(
+    checksum: string,
+  ): Promise<EcadResult<{ readonly info: ArchivedStateInfo; readonly packed: Uint8Array }>> {
+    return this.enqueue(() => getState(this.db, checksum));
+  }
+
+  listStates(): Promise<EcadResult<readonly ArchivedStateInfo[]>> {
+    return this.enqueue(() => ok(listStates(this.db)));
+  }
+
+  deleteStates(checksums: readonly string[]): Promise<EcadResult<null>> {
+    return this.enqueue(() => {
+      const removed = deleteStates(this.db, checksums);
+      if (!removed.ok) return removed;
+      if (removed.value > 0) this.touch();
+      return ok(null);
+    });
+  }
+
+  private touch(): void {
+    this.db
+      .prepare('UPDATE project SET modified_at = ? WHERE id = 1')
+      .run(this.clock().toISOString());
+    this.dirty = true;
   }
 
   save(options?: SaveOptions): Promise<EcadResult<SaveReport>> {
