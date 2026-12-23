@@ -1,0 +1,1 @@
+export { validateMacroFile } from './validate';
