@@ -287,6 +287,9 @@ button[aria-pressed='true'].row-button {
   border-color: #2f6fd1;
   color: #ffffff;
 }
+.modal-buttons .primary:hover:not(:disabled) {
+  background: #2760b5;
+}
 .field {
   display: flex;
   flex-direction: column;
