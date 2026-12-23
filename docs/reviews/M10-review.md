@@ -169,3 +169,19 @@ N13 möglichst mit erledigen (reports-bom), N14 nach Gelegenheit.
 - Aussehen der neuen Fenster, PDF in Fremdsprache als Datei, Bedienung in der laufenden App.
 - Öffnen und Ändern der Übersetzungsdatei in Excel.
 - Blockade von Main beim Ablegen und Laden (wie im ersten Gang).
+
+## Dritter Gang: Nachprüfung W7, W8, N13
+Stand: 2026-12-23, Diff `98d27cf..8587b6a`, nur gelesen. Eigene Wegwerftests und 36 gezielte Vitest-Dateien (337 Tests grün). Gesamtlauf und E2E laufen beim Orchestrator.
+
+| Befund | Stand | Beleg |
+|---|---|---|
+| W7 Vergleich in Fremdsprache | behoben | 683 Vergleiche mit 7912 Zeilen: alle Klemmen, Kanäle und Adern zugleich geändert, Klemmen eingefügt, gelöscht und umsortiert, dazu Zufallsänderungen. Jede Übersetzung war das Original mit einem Zeichen davor; ohne dieses Zeichen ist der fremdsprachige Vergleich gleich dem Original. Haben alle Texte dieselbe Übersetzung, geht keine Änderung verloren. |
+| W8 Undo und Projektname | behoben | 200 Zufallsketten mit 12 000 Schritten aus Ändern, Umbenennen, Beginnen, Prüfen, Freigeben, Undo und Redo: Kein freigegebener Stand trägt einen anderen Namen. 41 Schritte wurden abgelehnt; nach Wiederherstellen des genannten Namens ging es jedes Mal weiter, ausgesperrt war niemand. |
+| N13 Beschriftung | behoben | Eigene Zeilenart mit „Hinweis:“ und „Note:“. Sortieren, Filtern und Summen behandeln sie wie Warnzeilen. |
+| N14 Kleinigkeiten | behoben | Datei umbenannt, Sprachauswahl nur noch an einer Stelle. |
+
+**Hinweise (blockieren nicht)**
+- **N15 Verrutschter Kommentar** (reports; `packages/reports/src/table.ts:329–334`). Die Beschreibung von `warningRow` steht jetzt über `isTextRow`.
+- **N16 Main blockiert beim Ablegen eines Stands** (db; Befund der QA, `apps/desktop/test/m10qaMainBlocking.test.ts`, von mir nicht nachgemessen). Der Schnappschuss wird in einem Stück gelesen, laut QA rund 0,8 s bei 500 Seiten; das Ziel im Plan sind 100 ms. Es geschieht nur bei der Freigabe, Daten sind nicht gefährdet. In STATUS.md aufnehmen und mit M12 lösen.
+
+**Ergebnis: Freigabe**, unter der Bedingung, dass `pnpm run ci` und E2E auf dem Endstand grün sind.
