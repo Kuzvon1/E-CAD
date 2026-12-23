@@ -1,5 +1,6 @@
 import type {
   DocumentState,
+  ErrorParams,
   ProjectSettings,
   RuleCheckOptions,
   RuleCheckReport,
@@ -56,7 +57,7 @@ export function check(state: DocumentState, options?: RuleCheckOptions): RuleChe
     ...options,
     enabled: { ...withoutArticleRule, ...options?.enabled },
   };
-  return runRuleCheck(
+  const report = runRuleCheck(
     {
       state,
       connectivity: computeConnectivity(state),
@@ -67,6 +68,10 @@ export function check(state: DocumentState, options?: RuleCheckOptions): RuleChe
     },
     merged,
   );
+  return {
+    ...report,
+    messages: report.messages.map((m) => ({ ...m, params: plainParams(m.params) })),
+  };
 }
 
 /** Nur die Meldungen eines Codes (Regel aktiviert, sofern `options.enabled` nichts anderes sagt). */
@@ -83,4 +88,10 @@ export function messagesOf(
 
 /** Kurzform für Snapshots: Schwere, Code, Parameter. */
 export const brief = (m: RuleMessage): string =>
-  `${m.severity} ${m.code} ${JSON.stringify(m.params)}`;
+  `${m.severity} ${m.code} ${JSON.stringify(plainParams(m.params))}`;
+
+/** Meldungsparameter ohne den Fingerabdruck der Ausnahmen. */
+export function plainParams(params: ErrorParams): ErrorParams {
+  const { exceptionSeverity: _severity, exceptionFacts: _facts, ...rest } = params;
+  return rest;
+}

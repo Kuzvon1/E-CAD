@@ -684,7 +684,7 @@
         "protectiveConductorSwitched": "Switched or fused protective conductor (source: IEC 60204-1).",
         "protectiveTerminalMismatch": "Protective earth terminals (source: IEC 60204-1).",
         "protectiveCoreMismatch": "Protective earth core in a cable (source: IEC 60204-1, IEC 60445).",
-        "mixedVoltageInCable": "Voltage ranges in a cable (source: IEC 60204-1).",
+        "mixedVoltageInCable": "Cable with extra-low voltage (up to 50 V AC or 120 V DC, limit per IEC 61140) and higher voltage (for insulation see IEC 60204-1).",
         "letterCode": "Letter code (source: IEC 81346-2).",
         "textHeight": "Small text (source: IEC 61082-1)."
       },

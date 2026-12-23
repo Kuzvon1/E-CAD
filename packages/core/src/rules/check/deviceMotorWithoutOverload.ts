@@ -19,7 +19,7 @@ type Verdict = 'protected' | 'unknown' | 'unprotected' | 'unsupplied';
  * Sucht von den Motornetzen gegen die Einspeisung (Potenzialdurchgänge von unten nach oben). Netze mit direkt
  * festgelegtem Potenzial beenden den Zweig; L oder DC+ dort heißt „Einspeisung erreicht“.
  */
-function trace(ctx: CheckContext, start: readonly Net[]): Verdict {
+function trace(ctx: CheckContext, start: readonly Net[], passed: Set<FunctionKind>): Verdict {
   const seen = new Set<number>(start.map((n) => n.index));
   const queue = [...start];
   let supplied = false;
@@ -40,6 +40,7 @@ function trace(ctx: CheckContext, start: readonly Net[]): Verdict {
       for (const [source, target] of resolvePotentialPaths(def)) {
         if (target !== pin.connectionId) continue;
         if (protection.has(def.functionKind)) return 'protected';
+        passed.add(def.functionKind);
         const next = ctx.connectivity.netOfPin(o.id, source);
         if (next === undefined || seen.has(next.index)) continue;
         seen.add(next.index);
@@ -86,10 +87,13 @@ export function checkDeviceMotorWithoutOverload(ctx: CheckContext): Finding[] {
       }
     }
     if (!motor || protectedByDevice || start.size === 0) continue;
-    if (trace(ctx, [...start.values()]) !== 'unprotected') continue;
+    const passed = new Set<FunctionKind>();
+    if (trace(ctx, [...start.values()], passed) !== 'unprotected') continue;
     out.push({
       params: { device: ctx.deviceDesignation(d) },
       targets: [{ type: 'device', deviceId: d.id }],
+      // Fällt z. B. die Sicherung in der Zuleitung weg, wird neu gefragt.
+      facts: [...passed].sort(),
       pageIds: devicePageIds(ctx, d.id),
     });
   }

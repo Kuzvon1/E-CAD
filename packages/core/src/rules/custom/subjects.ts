@@ -16,6 +16,14 @@ import { type CheckContext, devicePageIds, objectTarget } from '../check/context
 /** `null` = Zahl fehlt. */
 export type FieldValue = string | number | boolean | null;
 
+/** Feldwert samt abgeleiteter Formen, je Objekt und Feld einmal je Prüflauf berechnet. */
+export interface FieldMemo {
+  readonly value: FieldValue;
+  folded?: string;
+  chars?: readonly string[];
+  hash?: string;
+}
+
 export interface Subject {
   readonly id: EntityId;
   readonly value: (field: string, propertyKey: string) => FieldValue;

@@ -8,6 +8,7 @@ import {
 } from '../../../src/index';
 import { buildGoldenPlc } from '../../../src/test-support/index';
 import { def, must } from '../../helpers';
+import { plainParams } from './helpers';
 
 /** Regeln `plc.*` auf dem Beispielprojekt „Förderband mit SPS“: je Regel ein positiver und ein negativer Fall. */
 const { snapshot, ids } = buildGoldenPlc();
@@ -59,7 +60,9 @@ function messages(...patches: readonly ((s: Snap) => Snap)[]): readonly RuleMess
       state.settings.designationStyle,
     ),
   });
-  return report.messages.filter((m) => m.code.startsWith('plc.'));
+  return report.messages
+    .filter((m) => m.code.startsWith('plc.'))
+    .map((m) => ({ ...m, params: plainParams(m.params) }));
 }
 const of = (list: readonly RuleMessage[], code: RuleCode): readonly RuleMessage[] =>
   list.filter((m) => m.code === code);
