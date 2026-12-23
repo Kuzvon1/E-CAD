@@ -52,7 +52,7 @@ function compileCondition(c: CustomRuleCondition): Predicate {
       if (c.operator === 'greaterThan') return value > number;
       return c.operator === 'lessThan' && value < number;
     }
-    const text = foldRuleText(String(value));
+    const text = value === '' ? '' : foldRuleText(String(value));
     switch (c.operator) {
       case 'equals':
         return text === wanted;
@@ -100,12 +100,13 @@ function evaluateRule(
   rule: CustomRule,
   budget: StepBudget,
   pageFilter: ReadonlySet<EntityId> | null,
+  subjects: (object: CustomRule['object']) => readonly Subject[],
 ): RuleResult {
   const predicates = rule.conditions.map(compileCondition);
   const all = rule.combine === 'all';
   const messages: RuleMessage[] = [];
   if (predicates.length === 0) return { messages, complete: true };
-  for (const subject of CustomRuleSubjects[rule.object](ctx)) {
+  for (const subject of subjects(rule.object)) {
     let hit = all;
     for (const predicate of predicates) {
       const result = predicate(subject, budget);
@@ -133,6 +134,16 @@ function evaluateRule(
   return { messages, complete: true };
 }
 
+/** Prüfobjekte je Objektart einmal je Lauf, nicht je Regel. */
+function subjectCache(ctx: CheckContext) {
+  const cache = new Map<CustomRule['object'], readonly Subject[]>();
+  return (object: CustomRule['object']): readonly Subject[] => {
+    let list = cache.get(object);
+    if (list === undefined) cache.set(object, (list = [...CustomRuleSubjects[object](ctx)]));
+    return list;
+  };
+}
+
 export interface CustomRulesResult {
   /** Unsortiert. */
   readonly messages: readonly RuleMessage[];
@@ -153,6 +164,7 @@ export function evaluateCustomRules(
   const filter = pageIds === undefined ? null : new Set(pageIds);
   const messages: RuleMessage[] = [];
   const incompleteRuleIds: EntityId[] = [];
+  const subjects = subjectCache(ctx);
   const ordered = [...rules].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   ordered.forEach((rule, index) => {
     if (!rule.enabled) return;
@@ -160,7 +172,7 @@ export function evaluateCustomRules(
       incompleteRuleIds.push(rule.id);
       return;
     }
-    const result = evaluateRule(ctx, rule, budget, filter);
+    const result = evaluateRule(ctx, rule, budget, filter, subjects);
     for (const m of result.messages) messages.push(m);
     if (!result.complete) incompleteRuleIds.push(rule.id);
   });
@@ -176,7 +188,13 @@ export const PreviewSampleCount = 10;
  */
 export const previewCustomRule: PreviewCustomRule = (state, input: RuleCheckInput, rule) => {
   const ctx = createCheckContext({ ...input, state }, undefined);
-  const { messages } = evaluateRule(ctx, rule, { steps: RuleConfigLimits.maxPatternSteps }, null);
+  const { messages } = evaluateRule(
+    ctx,
+    rule,
+    { steps: RuleConfigLimits.maxPatternSteps },
+    null,
+    subjectCache(ctx),
+  );
   return {
     count: messages.length,
     samples: buildRuleReport(ctx, messages).messages.slice(0, PreviewSampleCount),
