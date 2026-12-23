@@ -71,6 +71,35 @@ function sortKey(state: DocumentState): (o: PageObject) => readonly [number, num
   ];
 }
 
+/** Hüllkörper eines Objekts, wie er den Anker der Zwischenablage bestimmt (feste Ersatzmetrik). */
+export function clipboardBox(state: DocumentState, o: PageObject): ReturnType<typeof boxUnion> {
+  if (o.kind === 'symbol') {
+    const sym = state.projectSymbols.get(o.symbolId);
+    return sym === undefined
+      ? { minX: o.position.x, minY: o.position.y, maxX: o.position.x, maxY: o.position.y }
+      : layoutSymbolInstance(o, sym, {}, stubMetrics).graphicBounds;
+  }
+  if (o.kind === 'wire') {
+    return boxFromPoints(wirePoints(state, o)) ?? getObjectBounds(o, stubMetrics);
+  }
+  if (o.kind === 'potentialConnector' || o.kind === 'continuation') {
+    return connectorGraphicBounds(
+      o,
+      o.kind === 'potentialConnector' ? state.potentials.get(o.potentialId)?.type : undefined,
+    );
+  }
+  return getObjectBounds(o, stubMetrics, {
+    resolveCabinetView: (view) =>
+      layoutCabinetView(state, view, { metrics: stubMetrics, language: 'de' }),
+  });
+}
+
+/** Zusätze für Makros (M11). */
+export interface CopyExtras {
+  /** Kabel und Adern auch dann mitnehmen, wenn nur die Leitung und keine Kabeldefinitionslinie dabei ist. */
+  readonly wireCables?: boolean;
+}
+
 /**
  * Rein: Inhalt der Zwischenablage für die genannten Objekte (unbekannte IDs werden übersprungen).
  * Objekte stehen in Zeichenreihenfolge (Seite, Layer, z). Enthält die benutzten Betriebsmittel und
@@ -80,6 +109,7 @@ export function copyToClipboard(
   state: DocumentState,
   objectIds: readonly EntityId[],
   projectId: string,
+  extras: CopyExtras = {},
 ): ClipboardPayload {
   const key = sortKey(state);
   const objects: PageObject[] = [];
@@ -123,7 +153,6 @@ export function copyToClipboard(
   const seenSymbols = new Set<EntityId>();
   let box: ReturnType<typeof boxUnion> | null = null;
   for (const o of objects) {
-    let b;
     if (o.kind === 'symbol') {
       const sym = state.projectSymbols.get(o.symbolId);
       if (sym !== undefined && !seenSymbols.has(sym.id)) {
@@ -137,30 +166,14 @@ export function copyToClipboard(
           devices.push(d);
         }
       }
-      b =
-        sym === undefined
-          ? { minX: o.position.x, minY: o.position.y, maxX: o.position.x, maxY: o.position.y }
-          : layoutSymbolInstance(o, sym, {}, stubMetrics).graphicBounds;
-    } else if (o.kind === 'wire') {
-      b = boxFromPoints(wirePoints(state, o)) ?? getObjectBounds(o, stubMetrics);
-    } else if (o.kind === 'potentialConnector' || o.kind === 'continuation') {
-      if (o.kind === 'potentialConnector' && !seenPotentials.has(o.potentialId)) {
-        const p = state.potentials.get(o.potentialId);
-        if (p !== undefined) {
-          seenPotentials.add(p.id);
-          potentials.push(p);
-        }
+    } else if (o.kind === 'potentialConnector' && !seenPotentials.has(o.potentialId)) {
+      const p = state.potentials.get(o.potentialId);
+      if (p !== undefined) {
+        seenPotentials.add(p.id);
+        potentials.push(p);
       }
-      b = connectorGraphicBounds(
-        o,
-        o.kind === 'potentialConnector' ? state.potentials.get(o.potentialId)?.type : undefined,
-      );
-    } else {
-      b = getObjectBounds(o, stubMetrics, {
-        resolveCabinetView: (view) =>
-          layoutCabinetView(state, view, { metrics: stubMetrics, language: 'de' }),
-      });
     }
+    const b = clipboardBox(state, o);
     box = box === null ? b : boxUnion(box, b);
   }
   // M5: Kabel-Devices der Kabeldefinitionslinien gehören dazu
@@ -172,7 +185,14 @@ export function copyToClipboard(
       devices.push(d);
     }
   }
-  const tcPayload = terminalCablePayload(state, objects);
+  const tcPayload = terminalCablePayload(state, objects, extras.wireCables === true);
+  for (const c of tcPayload.cables ?? []) {
+    const d = seenDevices.has(c.deviceId) ? undefined : state.devices.get(c.deviceId);
+    if (d !== undefined) {
+      seenDevices.add(d.id);
+      devices.push(d);
+    }
+  }
   const grid = Math.max(state.settings.gridSize, 1);
   const snap = (v: number): number => Math.round(v / grid) * grid + 0;
   return {
@@ -279,6 +299,7 @@ const byId = <T extends { readonly id: string }>(a: T, b: T): number =>
 function terminalCablePayload(
   state: DocumentState,
   objects: readonly PageObject[],
+  wireCables: boolean,
 ): Partial<ClipboardPayload> {
   const strips = new Map<EntityId, TerminalStrip>();
   const entries = new Map<EntityId, StripEntry>();
@@ -286,7 +307,23 @@ function terminalCablePayload(
   const cables = new Map<EntityId, Cable>();
   const cores = new Map<EntityId, CableCore>();
   const cableTypes = new Map<EntityId, CableType>();
+  const addCable = (cable: Cable): void => {
+    cables.set(cable.id, cable);
+    for (const id of state.getCableCoreIds(cable.id)) {
+      const c = state.cableCores.get(id);
+      if (c !== undefined) cores.set(c.id, c);
+    }
+    if (cable.cableTypeId !== null) {
+      const t = state.cableTypes.get(cable.cableTypeId);
+      if (t !== undefined) cableTypes.set(t.id, t);
+    }
+  };
   for (const o of objects) {
+    if (wireCables && o.kind === 'wire' && o.cableCoreId !== undefined) {
+      const core = state.cableCores.get(o.cableCoreId);
+      const cable = core === undefined ? undefined : state.cables.get(core.cableId);
+      if (cable !== undefined) addCable(cable);
+    }
     if (o.kind === 'symbol' && o.stripAssignments !== undefined) {
       for (const ref of Object.values(o.stripAssignments)) {
         const e = state.stripEntries.get(ref.entryId);
@@ -301,16 +338,7 @@ function terminalCablePayload(
       }
     } else if (o.kind === 'cableDefinition') {
       const cable = state.getCableByDevice(o.deviceId);
-      if (cable === undefined) continue;
-      cables.set(cable.id, cable);
-      for (const id of state.getCableCoreIds(cable.id)) {
-        const c = state.cableCores.get(id);
-        if (c !== undefined) cores.set(c.id, c);
-      }
-      if (cable.cableTypeId !== null) {
-        const t = state.cableTypes.get(cable.cableTypeId);
-        if (t !== undefined) cableTypes.set(t.id, t);
-      }
+      if (cable !== undefined) addCable(cable);
     }
   }
   const bridges: TerminalBridge[] = [];
@@ -339,7 +367,7 @@ function terminalCablePayload(
   return out;
 }
 
-function defaultLayerFor(o: PageObject): EntityId {
+export function defaultLayerFor(o: PageObject): EntityId {
   switch (o.kind) {
     case 'symbol':
       return BuiltinIds.layers.symbols;
@@ -368,6 +396,23 @@ interface PastePlan {
   readonly mode: 'renumber' | 'keep';
   /** Quelle ist das aktuelle Projekt (Betriebsmittel-IDs sind vergleichbar). */
   readonly sameProject: boolean;
+  /** Zusätze für Makros (M11, ADR 0065); ohne sie verhält sich das Einfügen wie bisher. */
+  readonly macro?: {
+    /**
+     * Betriebsmittel der Nutzlast → vorhandenes Betriebsmittel im Ziel. Kabel bekommen immer ein neues
+     * Kennzeichen, die Aderzuordnung der Leitungen folgt auf die neuen Adern.
+     */
+    readonly deviceTargets: ReadonlyMap<EntityId, EntityId>;
+  };
+}
+
+/** Was beim Einfügen entstanden ist (Quell-ID → Ziel-ID). */
+export interface PasteReport {
+  /** Betriebsmittel in der Reihenfolge der Kennzeichenvergabe. */
+  readonly deviceMap: ReadonlyMap<EntityId, EntityId>;
+  /** Vorhandene Betriebsmittel des Ziels, die weiterverwendet wurden (Ziel-IDs). */
+  readonly reused: ReadonlySet<EntityId>;
+  readonly objectMap: ReadonlyMap<EntityId, EntityId>;
 }
 
 /** Erster freier Schlüssel `<key>2`, `<key>3` …; hält die Längengrenze der Schlüssel ein. */
@@ -379,12 +424,12 @@ function freeSymbolKey(key: string, taken: (candidate: string) => boolean): stri
   }
 }
 
-/** Gemeinsame Logik von Einfügen und Duplizieren; schreibt in den Entwurf. */
-function planPaste(
+/** Gemeinsame Logik von Einfügen, Duplizieren und Makros; schreibt in den Entwurf. */
+export function planPaste(
   b: ChangeBuilder,
   plan: PastePlan,
   generateId: () => EntityId,
-): EcadResult<void> {
+): EcadResult<PasteReport> {
   const { payload } = plan;
   if (
     (payload.format as string) !== ClipboardFormat.id ||
@@ -446,7 +491,8 @@ function planPaste(
 
   // Betriebsmittel in stabiler Reihenfolge (Zielseite, y, x der ersten Darstellung)
   interface Rep {
-    readonly o: SymbolInstanceObject | CableDefinitionObject;
+    /** `null`: Ader einer Leitung eines Kabels ohne Kabeldefinitionslinie (nur Makros). */
+    readonly o: SymbolInstanceObject | CableDefinitionObject | null;
     readonly page: EntityId;
     readonly pos: Point;
   }
@@ -460,11 +506,39 @@ function planPaste(
     } else {
       continue;
     }
-    const deviceId = rep.o.deviceId;
+    const deviceId = rep.o?.deviceId ?? null;
     if (deviceId === null) continue;
     const list = repsByDevice.get(deviceId);
     if (list === undefined) repsByDevice.set(deviceId, [rep]);
     else list.push(rep);
+  }
+  // Lage der Leitungsenden in der Quelle
+  const payloadObjects = new Map(payload.objects.map((o) => [o.id, o] as const));
+  const source: WiringLookup = {
+    object: (i) => payloadObjects.get(i),
+    projectSymbol: (i) => payloadSymbols.get(i),
+  };
+  if (plan.macro !== undefined) addWireCableReps();
+
+  function addWireCableReps(): void {
+    const cableOfCore = new Map((payload.cableCores ?? []).map((c) => [c.id, c.cableId] as const));
+    const deviceOfCable = new Map((payload.cables ?? []).map((c) => [c.id, c.deviceId] as const));
+    const drawn = new Set(repsByDevice.keys());
+    for (const o of payload.objects) {
+      if (o.kind !== 'wire' || o.cableCoreId === undefined) continue;
+      const deviceId = deviceOfCable.get(cableOfCore.get(o.cableCoreId) ?? '');
+      if (deviceId === undefined || drawn.has(deviceId)) continue;
+      const at = o.vertices[0] ?? resolveWireEnd(source, o.from)?.position;
+      if (at === undefined) continue;
+      const rep: Rep = {
+        o: null,
+        page: plan.targetPageOf(o),
+        pos: { x: at.x + dx, y: at.y + dy },
+      };
+      const list = repsByDevice.get(deviceId);
+      if (list === undefined) repsByDevice.set(deviceId, [rep]);
+      else list.push(rep);
+    }
   }
   const ordered = [...repsByDevice.entries()]
     .map(([id, reps]) => {
@@ -501,8 +575,17 @@ function planPaste(
     const src = payloadDevices.get(id);
     if (src === undefined || first === undefined) continue;
     const owner = sourceOwner(src.id);
-    // Leisten und Kabel werden in beiden Modi über das Kennzeichen wiederverwendet (editing.ts, M5)
-    const keepDesignation = plan.mode === 'keep' || owner !== 'none';
+    const target = plan.macro?.deviceTargets.get(src.id);
+    if (target !== undefined) {
+      deviceMap.set(id, target);
+      reused.add(target);
+      continue;
+    }
+    // Leisten und Kabel werden in beiden Modi über das Kennzeichen wiederverwendet (editing.ts, M5);
+    // Kabel eines Makros bekommen immer ein neues.
+    const keepDesignation =
+      plan.mode === 'keep' ||
+      (owner !== 'none' && !(owner === 'cable' && plan.macro !== undefined));
     if (
       keepDesignation &&
       plan.sameProject &&
@@ -515,8 +598,8 @@ function planPaste(
     }
     const page = state.pages.get(first.page);
     if (page === undefined) return failResult('unknownPage', { id: first.page });
-    const rep = reps.find((r) => r.o.kind === 'symbol' && r.o.role === 'main') ?? reps[0];
-    const sym = rep?.o.kind === 'symbol' ? payloadSymbols.get(rep.o.symbolId) : undefined;
+    const rep = reps.find((r) => r.o?.kind === 'symbol' && r.o.role === 'main') ?? reps[0];
+    const sym = rep?.o?.kind === 'symbol' ? payloadSymbols.get(rep.o.symbolId) : undefined;
     const kind: FunctionKind = sym?.definition.functionKind ?? 'coil';
     const autoCode = (fn: EntityId | null, loc: EntityId | null): string =>
       owner === 'none'
@@ -601,12 +684,7 @@ function planPaste(
     }
   }
 
-  // Lage der Leitungsenden in der Quelle (für das Nachführen bei abweichenden Projektsymbolen)
-  const payloadObjects = new Map(payload.objects.map((o) => [o.id, o] as const));
-  const source: WiringLookup = {
-    object: (i) => payloadObjects.get(i),
-    projectSymbol: (i) => payloadSymbols.get(i),
-  };
+  // Für das Nachführen bei abweichenden Projektsymbolen
   const previous = new Map<EntityId, { start: RouteEndpoint; end: RouteEndpoint }>();
   const shifted = (end: WireEnd): RouteEndpoint | null => {
     const r = resolveWireEnd(source, end);
@@ -651,9 +729,12 @@ function planPaste(
         to,
         attributes: { ...moved.attributes, number: '', numberSource: 'none' },
       };
-      // Aderzuordnung nur beim Einfügen ins selbe Projekt mit `keep` (editing.ts, M5)
+      // Aderzuordnung nur beim Einfügen ins selbe Projekt mit `keep` (editing.ts, M5); Makros: neue Ader
       const core = moved.cableCoreId;
-      if (
+      if (core !== undefined && plan.macro !== undefined) {
+        const mapped = owners.value.coreMap.get(core);
+        moved = mapped === undefined ? withoutCore(moved) : { ...moved, cableCoreId: mapped };
+      } else if (
         core !== undefined &&
         !(plan.mode === 'keep' && plan.sameProject && b.get('cableCore', core) !== undefined)
       ) {
@@ -724,13 +805,15 @@ function planPaste(
   }
   owners.value.finish();
   reconcileWires(new WireDraft(b), { previous });
-  return ok(undefined);
+  return ok({ deviceMap, reused, objectMap: idMap });
 }
 
 /** Art des „Besitzers“ eines Betriebsmittels (M5): Leiste, Steckverbinder, Kabel oder keiner. */
 type OwnerKind = 'none' | 'cable' | TerminalStrip['kind'];
 
 interface OwnerPlan {
+  /** Ader der Nutzlast → neu angelegte Ader. */
+  readonly coreMap: ReadonlyMap<EntityId, EntityId>;
   /** Zuordnung einer eingefügten Instanz auf Zieleinträge (`undefined` = entfällt). */
   mapAssignments(
     inst: SymbolInstanceObject,
@@ -789,6 +872,7 @@ function planOwners(
 
   const cableTypes = new Map((payload.cableTypes ?? []).map((t) => [t.id, t] as const));
   const payloadCores = payload.cableCores ?? [];
+  const coreMap = new Map<EntityId, EntityId>();
   for (const src of payload.cables ?? []) {
     const deviceId = deviceMap.get(src.deviceId);
     if (deviceId === undefined) continue;
@@ -809,8 +893,10 @@ function planOwners(
     const cable: Cable = { ...src, id: generateId(), deviceId, cableTypeId: typeId };
     b.put('cable', cable);
     for (const core of payloadCores) {
-      if (core.cableId === src.id)
-        b.put('cableCore', { ...core, id: generateId(), cableId: cable.id });
+      if (core.cableId !== src.id) continue;
+      const created = { ...core, id: generateId(), cableId: cable.id };
+      b.put('cableCore', created);
+      coreMap.set(core.id, created.id);
     }
   }
 
@@ -927,6 +1013,7 @@ function planOwners(
   };
 
   return ok({
+    coreMap,
     mapAssignments(inst, assignments) {
       const out: Record<string, { entryId: EntityId; level: number }> = {};
       for (const [cid, ref] of Object.entries(assignments)) {
