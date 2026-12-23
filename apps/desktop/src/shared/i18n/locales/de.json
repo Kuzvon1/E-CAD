@@ -103,7 +103,8 @@
       "manageCabinets": "Schaltschrankaufbau …",
       "createCabinetLayoutPage": "Aufbauplan-Seite anlegen …",
       "exportCabinetPlanPdf": "Aufbauplan als PDF exportieren …",
-      "ruleSettings": "Regelprüfung einrichten …"
+      "ruleSettings": "Regelprüfung einrichten …",
+      "manageRevisions": "Revisionen …"
     },
     "reports": {
       "label": "Berichte",
@@ -273,7 +274,8 @@
     "openEnds": "Offene Enden: {{count}}",
     "openEndsHint": "Klicken: offene Leitungsenden im Meldungsfenster anzeigen",
     "crossReferenceHint": "Querverweis {{target}} – Doppelklick springt",
-    "cableLine": "Kabellinie: {{crossed}} Leitungen gekreuzt, {{assignable}} zuordenbar"
+    "cableLine": "Kabellinie: {{crossed}} Leitungen gekreuzt, {{assignable}} zuordenbar",
+    "revision": "Revision {{label}}: {{status}}"
   },
   "errors": {
     "CANCELLED": "Der Vorgang wurde abgebrochen.",
@@ -3385,7 +3387,8 @@
     "json": {
       "exported": "JSON-Ordner „{{name}}“: {{written}} geschrieben, {{unchanged}} unverändert, {{removed}} entfernt.",
       "imported": "JSON-Ordner als neues, ungespeichertes Projekt geöffnet.",
-      "builtinDiffers": "Der JSON-Ordner kann nicht geöffnet werden: Eine mitgelieferte Vorlage (z. B. ein Schriftfeld) weicht darin vom Stand dieses Programms ab. Mitgelieferte Vorlagen dürfen nicht geändert werden. Bitte stellen Sie den ursprünglichen Stand der Datei wieder her oder verwenden Sie eine Kopie der Vorlage."
+      "builtinDiffers": "Der JSON-Ordner kann nicht geöffnet werden: Eine mitgelieferte Vorlage (z. B. ein Schriftfeld) weicht darin vom Stand dieses Programms ab. Mitgelieferte Vorlagen dürfen nicht geändert werden. Bitte stellen Sie den ursprünglichen Stand der Datei wieder her oder verwenden Sie eine Kopie der Vorlage.",
+      "statesNotIncluded": "Die gespeicherten Revisionsstände liegen nicht im Ordner; nur die Projektdatei enthält sie."
     }
   },
   "quality": {
@@ -3439,7 +3442,9 @@
       "settings": "Die Einstellungen der Regeln werden durch die der Datei ersetzt. Gelöscht wird keine eigene Regel.",
       "warnings": "Hinweise zur Datei:",
       "unknownField": "Unbekanntes Feld ausgelassen: {{name}}",
-      "unknownRule": "Unbekannte Regel ausgelassen: {{name}}"
+      "unknownRule": "Unbekannte Regel ausgelassen: {{name}}",
+      "ruleError": "Regel „{{name}}“ in der Datei: {{text}}",
+      "unnamedRuleError": "Eine Regel ohne Namen in der Datei: {{text}}"
     },
     "ruleForm": {
       "new": "Neue Regel",
@@ -3458,7 +3463,6 @@
       "removeCondition": "Bedingung entfernen",
       "patternHelp": "Muster: * beliebig viele Zeichen, ? ein Zeichen, # eine Ziffer, @ ein Buchstabe.",
       "message": "Meldungstext",
-      "placeholders": "Platzhalter: {{list}}",
       "previewIncomplete": "Vorschau: Bitte die Bedingungen vollständig ausfüllen.",
       "previewCount": "Treffer im Projekt: {{total}}",
       "errors": {
@@ -3478,7 +3482,8 @@
         "message": "Bitte einen Meldungstext eingeben.",
         "placeholder": "Der Meldungstext enthält einen unbekannten Platzhalter.",
         "id": "Die Regel ist unvollständig."
-      }
+      },
+      "insert": "Einfügen:"
     },
     "objects": {
       "device": "Betriebsmittel",
@@ -3554,6 +3559,138 @@
       "lessThan": "ist kleiner als",
       "isTrue": "ja",
       "isFalse": "nein"
+    }
+  },
+  "revision": {
+    "status": {
+      "open": "in Arbeit",
+      "checked": "geprüft",
+      "released": "freigegeben"
+    },
+    "pageChange": {
+      "initial": "Erstausgabe",
+      "added": "neu",
+      "changed": "geändert",
+      "derived": "abgeleitet",
+      "removed": "entfernt"
+    },
+    "action": {
+      "added": "hinzugefügt",
+      "removed": "entfernt",
+      "changed": "geändert"
+    },
+    "aspect": {
+      "electrical": "elektrisch",
+      "parts": "Teile",
+      "text": "Text",
+      "layout": "Lage",
+      "data": "Daten"
+    },
+    "subject": {
+      "project": "Projekt",
+      "structure": "Struktur",
+      "page": "Seite",
+      "device": "Betriebsmittel",
+      "wire": "Leitung",
+      "terminalStrip": "Klemmenleiste",
+      "cable": "Kabel",
+      "plc": "SPS",
+      "cabinet": "Schaltschrank",
+      "potential": "Potenzial",
+      "article": "Artikel",
+      "graphic": "Grafik",
+      "translation": "Übersetzung",
+      "rule": "Regel",
+      "template": "Vorlage"
+    },
+    "label": "Index",
+    "statusTitle": "Status",
+    "description": "Anlass",
+    "name": "Name",
+    "date": "Datum",
+    "createdBy": "Erstellt",
+    "checkedBy": "Geprüft",
+    "releasedBy": "Freigegeben",
+    "createdByUnnamed": "ohne Name",
+    "checkedByUnnamed": "ohne Name",
+    "releasedByUnnamed": "ohne Name",
+    "named": "Revision {{label}}",
+    "page": "Seite",
+    "pageTitle": "Titel",
+    "change": "Änderung",
+    "note": "Änderungstext",
+    "computing": "Berechne …",
+    "window": {
+      "title": "Revisionen",
+      "none": "Noch keine Revision. Mit der ersten Freigabe wird der Stand des Projekts gespeichert.",
+      "new": "Neue Revision beginnen …",
+      "check": "Als geprüft markieren …",
+      "reopen": "Zurück in Bearbeitung",
+      "release": "Freigeben …",
+      "delete": "Löschen …",
+      "checkFirst": "Vor der Freigabe muss die Revision geprüft sein.",
+      "determine": "Geänderte Seiten ermitteln",
+      "noPages": "Die Seitenliste wird spätestens bei der Freigabe ermittelt."
+    },
+    "start": {
+      "title": "Neue Revision beginnen",
+      "confirm": "Beginnen"
+    },
+    "prompt": {
+      "title": "Neue Revision beginnen?",
+      "yes": "Ja, beginnen",
+      "no": "Nein",
+      "released": "Revision {{label}} ist freigegeben. Zum Ändern eine neue Revision beginnen. Danach wird Ihre Änderung ausgeführt.",
+      "checkedTitle": "Prüfung zurücknehmen?",
+      "checked": "Revision {{label}} ist geprüft. Zum Ändern zurück in Bearbeitung gehen. Die Prüfung muss danach wiederholt werden.",
+      "reopen": "Zurück in Bearbeitung"
+    },
+    "check": {
+      "title": "Revision {{label}} als geprüft markieren",
+      "confirm": "Geprüft",
+      "hint": "Danach ist das Projekt gesperrt, bis die Prüfung zurückgenommen oder die Revision freigegeben ist."
+    },
+    "release": {
+      "title": "Revision {{label}} freigeben",
+      "confirm": "Freigeben",
+      "errors": "Offene Fehler der Regelprüfung: {{total}}",
+      "noErrors": "Die Regelprüfung meldet keine Fehler.",
+      "pages": "Betroffene Seiten: {{total}}",
+      "lockHint": "Nach der Freigabe ist das Projekt gesperrt, bis eine neue Revision beginnt. Der Stand wird in der Projektdatei gespeichert.",
+      "changed": "Das Projekt hat sich währenddessen geändert. Bitte erneut freigeben.",
+      "missingPrevious": "Der Stand der vorherigen Revision fehlt. Deshalb werden alle Seiten genannt.",
+      "tooLarge": "Die Unterschiede sind zu groß für einen Vergleich. Deshalb werden alle Seiten genannt."
+    },
+    "delete": {
+      "title": "Revision {{label}} löschen",
+      "confirm": "Löschen",
+      "text": "Die Revision wird gelöscht. Die Änderungen am Projekt bleiben erhalten.",
+      "warning": "Das Projekt gilt dann wieder als freigegebener Stand der vorherigen Revision, obwohl es davon abweichen kann."
+    },
+    "compare": {
+      "title": "Stände vergleichen",
+      "from": "Von",
+      "to": "Nach",
+      "current": "aktueller Stand",
+      "run": "Vergleichen",
+      "none": "Noch kein gespeicherter Stand zum Vergleichen. Er entsteht bei der Freigabe.",
+      "missing": "Für diese Revisionen fehlt der gespeicherte Stand (z. B. nach einem JSON-Import), ein Vergleich ist nicht möglich: {{list}}",
+      "tooLarge": "Die Unterschiede sind zu groß für einen Vergleich.",
+      "stale": "Das Projekt wurde seit dem Vergleich geändert.",
+      "count": "Änderungen: {{total}}",
+      "subject": "Art",
+      "designation": "Kennzeichen",
+      "action": "Was",
+      "details": "Vorher → nachher",
+      "jump": "Zur Stelle springen",
+      "truncated": "Angezeigt werden die ersten {{total}} Änderungen. Bitte nach Aspekt filtern."
+    },
+    "settings": {
+      "title": "Einstellungen",
+      "scheme": "Index zählen mit",
+      "letters": "Buchstaben (A, B, C)",
+      "numbers": "Zahlen (1, 2, 3)",
+      "requireCheck": "Freigabe erst nach Prüfung"
     }
   }
 }

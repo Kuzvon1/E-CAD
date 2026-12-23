@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { ProjectState } from '@ecad/core/contracts';
+import type { ProjectState, Revision } from '@ecad/core/contracts';
 import type { EditorController } from '../editor/EditorController';
 
 export interface StatusBarProps {
@@ -8,6 +8,8 @@ export interface StatusBarProps {
   readonly controller: EditorController | null;
   readonly message: { readonly text: string; readonly kind: 'error' | 'info' } | null;
   readonly onDismissMessage: () => void;
+  /** M10: letzte Revision des Projekts (Index und Status). */
+  readonly revision?: Revision | null;
   /** Klick auf „Offene Enden“: Regelprüfung mit Filter `wire.openEnd`. */
   readonly onOpenEnds?: () => void;
 }
@@ -29,6 +31,7 @@ export function StatusBar({
   message,
   onDismissMessage,
   onOpenEnds,
+  revision,
 }: StatusBarProps) {
   const { t, i18n } = useTranslation();
   const status = useSyncExternalStore(
@@ -56,6 +59,14 @@ export function StatusBar({
           <span data-testid="status-state">
             {project.isDirty ? t('status.modified') : t('status.saved')}
           </span>
+          {revision === null || revision === undefined ? null : (
+            <span data-testid="status-revision" data-status={revision.status}>
+              {t('status.revision', {
+                label: revision.label,
+                status: t(`revision.status.${revision.status}`),
+              })}
+            </span>
+          )}
           <span>{t('status.schema', { version: project.schemaVersion })}</span>
           {project.lastMigration === null ? null : (
             <span data-testid="status-migration">

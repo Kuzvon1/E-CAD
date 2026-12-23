@@ -1,6 +1,6 @@
 /** Welches Fenster der Qualitätsfunktionen (M10) offen ist. Muster wie articles/articlesUi.ts. */
 export interface QualityRequest {
-  readonly kind: 'ruleSettings';
+  readonly kind: 'ruleSettings' | 'revisions';
 }
 
 let request: QualityRequest | null = null;
@@ -21,6 +21,9 @@ export const qualityUi = {
   getSnapshot: (): QualityRequest | null => request,
   openRuleSettings: (): void => {
     set({ kind: 'ruleSettings' });
+  },
+  openRevisions: (): void => {
+    set({ kind: 'revisions' });
   },
   close: (): void => {
     set(null);

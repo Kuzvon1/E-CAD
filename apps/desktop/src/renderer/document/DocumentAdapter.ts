@@ -8,6 +8,7 @@ import {
   createDocumentState,
   ecadError,
   err,
+  latestRevision,
   type BoundPageQueries,
 } from '@ecad/core';
 import type {
@@ -28,6 +29,7 @@ import type {
   Transaction,
   Unsubscribe,
 } from '@ecad/core/contracts';
+import { checkProjectInfoAllowed, guardEditor, type BlockedEdit } from './editGuard';
 
 export interface DocumentAdapterOptions {
   readonly api: EcadDocumentApi;
@@ -87,6 +89,7 @@ export class DocumentAdapter {
   readonly #disposers: Unsubscribe[] = [];
   #editorDisposers: Unsubscribe[] = [];
   #beforeFlush: (() => void) | null = null;
+  readonly #blockedListeners = new Set<(blocked: BlockedEdit) => void>();
 
   constructor(options: DocumentAdapterOptions) {
     this.#options = options;
@@ -196,6 +199,35 @@ export class DocumentAdapter {
     };
   }
 
+  /** Meldet Änderungen, die eine geprüfte oder freigegebene Revision abgelehnt hat (M10). */
+  onBlocked(listener: (blocked: BlockedEdit) => void): Unsubscribe {
+    this.#blockedListeners.add(listener);
+    return () => {
+      this.#blockedListeners.delete(listener);
+    };
+  }
+
+  /**
+   * Bearbeitungsschutz für Änderungen an Projektname und -beschreibung (liegen in Main, nicht im Editor).
+   * `retry` holt sie nach dem Entsperren nach.
+   */
+  checkProjectInfoChange(retry: () => void): EcadResult<null> {
+    const state = this.state;
+    if (state === null) return err(ecadError('NO_PROJECT_OPEN'));
+    const allowed = checkProjectInfoAllowed(state);
+    const revision = latestRevision(state);
+    if (!allowed.ok && revision !== null) {
+      this.#block(this.#generation, {
+        revision,
+        retry: () => {
+          retry();
+          return { ok: true, value: null };
+        },
+      });
+    }
+    return allowed;
+  }
+
   execute(command: Command): EcadResult<ChangeSet> {
     if (this.#editor === null) return err(ecadError('NO_PROJECT_OPEN'));
     return this.#editor.execute(command);
@@ -264,6 +296,17 @@ export class DocumentAdapter {
 
   // -------------------------------------------------------------------------
 
+  #block(generation: number, blocked: BlockedEdit): void {
+    for (const listener of [...this.#blockedListeners]) {
+      listener({
+        revision: blocked.revision,
+        // Nach einem Projektwechsel oder Neuladen gehört die Änderung nirgends mehr hin.
+        retry: () =>
+          generation === this.#generation ? blocked.retry() : err(ecadError('NO_PROJECT_OPEN')),
+      });
+    }
+  }
+
   #notify(): void {
     for (const listener of [...this.#listeners]) listener();
   }
@@ -292,10 +335,16 @@ export class DocumentAdapter {
   #attach(state: DocumentState, sessionId: string, revision: number): void {
     this.#detach();
     this.#queue = [];
-    const editor = createDocumentEditor(state, {
-      generateId: this.#options.generateId ?? (() => crypto.randomUUID()),
-      ...(this.#options.now === undefined ? {} : { now: this.#options.now }),
-    });
+    const generation = this.#generation + 1;
+    const editor = guardEditor(
+      createDocumentEditor(state, {
+        generateId: this.#options.generateId ?? (() => crypto.randomUUID()),
+        ...(this.#options.now === undefined ? {} : { now: this.#options.now }),
+      }),
+      (blocked) => {
+        this.#block(generation, blocked);
+      },
+    );
     this.#editor = editor;
     this.#queries = bindPageQueries(editor, approximateTextMetrics);
     const connectivity = createConnectivityEngine(state);

@@ -2,7 +2,15 @@
 import { act, useReducer } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { I18nextProvider } from 'react-i18next';
-import { createDevice, createPage, ecadError, err, ok } from '@ecad/core';
+import {
+  createDevice,
+  createPage,
+  ecadError,
+  err,
+  ok,
+  toDocumentSnapshot,
+  updatePage,
+} from '@ecad/core';
 import { buildEmptySnapshot, createSequentialIdGenerator } from '@ecad/core/test-support';
 import type {
   EcadDocumentApi,
@@ -112,7 +120,27 @@ async function setup() {
     const result = adapter.execute(command);
     return result.ok ? null : result.error;
   };
+  /** Abgelegte Stände wie in Main: Schnappschuss ohne Revisionen. */
+  const states = new Map<string, ReturnType<typeof toDocumentSnapshot>>();
   const quality = {
+    archiveState: vi.fn(() => {
+      const current = adapter.state;
+      if (current === null) return Promise.resolve(err(ecadError('NO_PROJECT_OPEN')));
+      const checksum = String(states.size + 1).repeat(64);
+      states.set(checksum, { ...toDocumentSnapshot(current, '', 0), revisions: [] });
+      return Promise.resolve(ok({ checksum }));
+    }),
+    listStates: vi.fn(() =>
+      Promise.resolve(ok([...states.keys()].map((checksum) => ({ checksum })))),
+    ),
+    loadState: vi.fn(({ checksum }: { checksum: string }) => {
+      const snapshot = states.get(checksum);
+      return Promise.resolve(
+        snapshot === undefined
+          ? err(ecadError('VALIDATION_FAILED', { reason: 'stateMissing' }))
+          : ok({ name: 'Anlage', description: '', snapshot }),
+      );
+    }),
     exportRules: vi.fn(() => Promise.resolve(ok(null))),
     importRules: vi.fn(() => Promise.resolve(err(ecadError('CANCELLED')))),
     setUserName: vi.fn(() => Promise.resolve(ok({ userName: 'x' }))),
@@ -149,6 +177,7 @@ async function setup() {
         />
         <QualityHost
           api={{
+            settings,
             quality: quality as unknown as EcadQualityApi,
             document: {
               onMenuCommand: (listener) => {
@@ -159,6 +188,11 @@ async function setup() {
               },
             },
           }}
+          source={adapter}
+          onJump={(pageId) => {
+            jumps.push(pageId);
+          }}
+          onUnlocked={redraw}
           state={state}
           connectivity={connectivity}
           projectName="Anlage"
@@ -174,6 +208,7 @@ async function setup() {
     );
   }
   let selected: string | null = null;
+  const jumps: string[] = [];
 
   host = document.createElement('div');
   document.body.append(host);
@@ -195,7 +230,12 @@ async function setup() {
     if (current === null) throw new Error('kein Projekt');
     return current;
   };
-  return { adapter, state, open, quality };
+  const menu = (command: EditorMenuCommand): void => {
+    act(() => {
+      send(command);
+    });
+  };
+  return { adapter, state, open, menu, quality, states, jumps };
 }
 
 function createMotorRule(): void {
@@ -319,5 +359,171 @@ describe('Ausnahmen im Meldungsfenster', () => {
     click(byId('rule-exception-remove'));
     expect(state().ruleExceptions.size).toBe(0);
     expect(all('rule-message')).toHaveLength(open1);
+  });
+});
+
+/** Klick auf OK des Fensters `testId`. */
+const confirm = (testId: string): void => {
+  click(within(testId, 'dialog-ok'));
+};
+
+describe('Revisionen und Freigabesperre', () => {
+  async function releasedA() {
+    const context = await setup();
+    context.menu('manageRevisions');
+    click(byId('revision-new'));
+    expect((byId('revision-label') as HTMLInputElement).value).toBe('A');
+    confirm('revision-start');
+    click(byId('revision-release'));
+    await settle();
+    expect(all('revision-page').map((r) => r.dataset['change'])).toEqual(['initial']);
+    confirm('release-dialog');
+    await settle();
+    expect(byId('revision-row').dataset['status']).toBe('released');
+    click(within('revision-window', 'dialog-cancel'));
+    const pageId = [...context.state().pages.keys()][0] ?? '';
+    return { ...context, pageId };
+  }
+
+  it('fragt beim Ändern eines freigegebenen Stands und führt die Änderung nach Ja aus', async () => {
+    const { adapter, state, pageId } = await releasedA();
+    act(() => {
+      adapter.execute(updatePage(pageId, { title: 'Antrieb' }));
+    });
+    await settle();
+    expect(state().pages.get(pageId)?.title).toBe('S1');
+    expect(byId('revision-prompt').textContent).toContain('Revision A ist freigegeben');
+    expect((byId('revision-label') as HTMLInputElement).value).toBe('B');
+    confirm('revision-prompt');
+    expect(state().pages.get(pageId)?.title).toBe('Antrieb');
+    expect(state().revisions.size).toBe(2);
+    expect(document.querySelector('[data-testid="revision-prompt"]')).toBeNull();
+  });
+
+  it('lässt bei Nein alles, wie es ist', async () => {
+    const { adapter, state, pageId } = await releasedA();
+    act(() => {
+      adapter.execute(updatePage(pageId, { title: 'Antrieb' }));
+    });
+    click(within('revision-prompt', 'dialog-cancel'));
+    expect(state().pages.get(pageId)?.title).toBe('S1');
+    expect(state().revisions.size).toBe(1);
+  });
+
+  it('nennt bei der nächsten Freigabe die geänderte Seite, vergleicht und springt', async () => {
+    const { adapter, state, menu, pageId, jumps } = await releasedA();
+    act(() => {
+      adapter.execute(updatePage(pageId, { title: 'Antrieb' }));
+    });
+    await settle();
+    confirm('revision-prompt');
+    menu('manageRevisions');
+    click(byId('revision-release'));
+    await settle();
+    expect(all('revision-page').map((r) => r.dataset['change'])).toEqual(['changed']);
+    const note = byId('revision-note');
+    type(note, 'Titel ergänzt');
+    blur(note);
+    confirm('release-dialog');
+    await settle();
+    const released = [...state().revisions.values()].find((r) => r.label === 'B');
+    expect(released?.status).toBe('released');
+    expect(released?.pages.map((p) => p.note)).toEqual(['Titel ergänzt']);
+
+    click(byId('compare-run'));
+    await settle();
+    // A gegen den aktuellen Stand
+    type(byId('compare-from'), state().getRevisionIds()[0] ?? '');
+    click(byId('compare-run'));
+    await settle();
+    expect(byId('compare-count').dataset['count']).toBe('1');
+    expect(byId('compare-change').textContent).toContain('S1 → Antrieb');
+    click(byId('compare-aspect-text'));
+    expect(byId('compare-count').dataset['count']).toBe('0');
+    click(byId('compare-aspect-text'));
+    click(byId('compare-jump'));
+    expect(jumps).toEqual([pageId]);
+  });
+
+  it('lässt die Revision unverändert, wenn der Stand nicht abgelegt werden kann', async () => {
+    const { state, menu, quality } = await setup();
+    quality.archiveState.mockResolvedValueOnce(err(ecadError('REVISION_CONFLICT', undefined, 'x')));
+    menu('manageRevisions');
+    click(byId('revision-new'));
+    confirm('revision-start');
+    click(byId('revision-release'));
+    await settle();
+    confirm('release-dialog');
+    await settle();
+    expect(byId('release-dialog').querySelector('[role="alert"]')).not.toBeNull();
+    expect([...state().revisions.values()].map((r) => r.status)).toEqual(['open']);
+  });
+
+  it('bietet ohne gespeicherten Stand keinen Vergleich an', async () => {
+    const { menu, states } = await releasedA();
+    states.clear();
+    menu('manageRevisions');
+    await settle();
+    expect(byId('revision-states-missing').textContent).toContain('A');
+    expect(document.querySelector('[data-testid="compare-run"]')).toBeNull();
+    expect(byId('revision-compare-none')).toBeDefined();
+  });
+
+  it('sperrt nach „geprüft“ und geht auf Wunsch zurück in Bearbeitung', async () => {
+    const { adapter, state, menu } = await setup();
+    menu('manageRevisions');
+    click(byId('revision-new'));
+    confirm('revision-start');
+    click(byId('revision-check'));
+    confirm('check-dialog');
+    click(within('revision-window', 'dialog-cancel'));
+    const pageId = [...state().pages.keys()][0] ?? '';
+    act(() => {
+      adapter.execute(updatePage(pageId, { title: 'neu' }));
+    });
+    expect(byId('revision-prompt').textContent).toContain('ist geprüft');
+    confirm('revision-prompt');
+    expect(state().pages.get(pageId)?.title).toBe('neu');
+    expect([...state().revisions.values()].map((r) => r.status)).toEqual(['open']);
+  });
+});
+
+describe('Eigene Regeln für Elektrotechniker', () => {
+  it('fügt Platzhalter mit deutscher Beschriftung ein und bietet feste Werte zur Auswahl', async () => {
+    const { state, open } = await setup();
+    open();
+    click(byId('custom-rule-new'));
+    type(byId('custom-rule-name'), 'Deckblatt');
+    type(byId('custom-rule-object'), 'page');
+    type(byId('condition-field'), 'kind');
+    const value = byId('condition-value') as HTMLSelectElement;
+    expect([...value.options].map((o) => o.textContent)).toContain('Deckblatt');
+    expect(value.value).toBe('schematic');
+    const chip = all('rule-placeholder').find((c) => c.textContent === 'Titel');
+    if (chip === undefined) throw new Error('Platzhalter Titel');
+    click(chip);
+    expect((byId('custom-rule-message') as HTMLInputElement).value).toBe('{title}');
+    type(byId('condition-operator'), 'oneOf');
+    const boxes = [...byId('condition-choices').querySelectorAll('input')];
+    click(boxes.find((b) => b.value === 'cover') as HTMLElement);
+    confirm('custom-rule-dialog');
+    expect([...state().customRules.values()][0]?.conditions[0]).toMatchObject({
+      field: 'kind',
+      operator: 'oneOf',
+      value: 'schematic;cover',
+    });
+  });
+
+  it('nennt bei einer fehlerhaften Regeldatei Regelname und Grund', async () => {
+    const { open, quality } = await setup();
+    quality.importRules.mockResolvedValueOnce(
+      err(ecadError('VALIDATION_FAILED', { reason: 'operator', name: 'Werksregel' })),
+    );
+    open();
+    click(byId('rules-import'));
+    await settle();
+    expect(byId('dialog-error').textContent).toBe(
+      'Regel „Werksregel“ in der Datei: Ein Vergleich passt nicht zum Feld.',
+    );
   });
 });

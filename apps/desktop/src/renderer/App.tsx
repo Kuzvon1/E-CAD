@@ -28,6 +28,7 @@ import {
   upsertProjectSymbol,
   updatePage,
   updateStructureNode,
+  latestRevision,
 } from '@ecad/core';
 import {
   TitleBlockFormat,
@@ -956,7 +957,7 @@ export function App({ api }: AppProps) {
           case 'checkProject':
             runRuleCheck();
             break;
-          // M10: `ruleSettings` abonniert QualityHost selbst; Revisionen und Übersetzungen folgen (T8b, T9).
+          // M10: `ruleSettings` und `manageRevisions` abonniert QualityHost selbst; Übersetzungen folgen (T9).
           case 'ruleSettings':
           case 'manageRevisions':
           case 'manageTranslations':
@@ -1509,6 +1510,9 @@ export function App({ api }: AppProps) {
   const submitProject = async (result: ProjectDialogResult): Promise<EcadError | null> => {
     if (state === null || projectInfo === null) return null;
     if (result.name !== projectInfo.name || result.description !== projectInfo.description) {
+      // M10: Name und Beschreibung stehen im Schriftfeld und sind wie das Dokument geschützt.
+      const allowed = adapter.checkProjectInfoChange(() => void submitProject(result));
+      if (!allowed.ok) return allowed.error;
       const updated = await api.project.updateInfo({
         name: result.name,
         description: result.description,
@@ -2260,6 +2264,7 @@ export function App({ api }: AppProps) {
       <StatusBar
         project={project}
         controller={controller}
+        revision={state === null ? null : latestRevision(state)}
         message={message}
         onOpenEnds={() => {
           runRuleCheck('wire.openEnd');
@@ -2282,18 +2287,6 @@ export function App({ api }: AppProps) {
           onClose={() => {
             setPlcExchange(null);
           }}
-        />
-      ) : null}
-      {/* M10: Fenster der Regelprüfung (abonniert die Menübefehle selbst) */}
-      {'quality' in api ? (
-        <QualityHost
-          api={api as EcadRendererApiM10}
-          state={state}
-          connectivity={adapter.connectivity}
-          projectName={projectName ?? ''}
-          execute={execute}
-          describe={describe}
-          onClosed={refreshRuleCheck}
         />
       ) : null}
       {/* M6 T10: Artikelfenster (abonnieren die Artikel-Menübefehle selbst) */}
@@ -2369,6 +2362,27 @@ export function App({ api }: AppProps) {
           }}
         />
       )}
+      {/* M10: Regelprüfung, Revisionen, Freigabesperre. Zuletzt, damit die Rückfrage oben liegt. */}
+      {'quality' in api ? (
+        <QualityHost
+          api={api as EcadRendererApiM10}
+          source={adapter}
+          state={state}
+          connectivity={adapter.connectivity}
+          projectName={projectName ?? ''}
+          execute={execute}
+          describe={describe}
+          onJump={(pageId, objectId) => {
+            if (objectId === null) controller?.setPage(pageId);
+            else controller?.revealObject(pageId, objectId);
+          }}
+          onUnlocked={() => {
+            setMessage(null);
+            setDialog((current) => (current?.type === 'project' ? null : current));
+          }}
+          onClosed={refreshRuleCheck}
+        />
+      ) : null}
     </div>
   );
 }

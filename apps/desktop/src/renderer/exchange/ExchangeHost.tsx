@@ -185,14 +185,15 @@ export function ExchangeHost(props: ExchangeHostProps) {
             failed(result.error);
             return;
           }
-          info(
-            t('exchange.json.exported', {
-              name: result.value.directoryName,
-              written: result.value.writtenCount,
-              unchanged: result.value.unchangedCount,
-              removed: result.value.removedCount,
-            }),
-          );
+          const done = t('exchange.json.exported', {
+            name: result.value.directoryName,
+            written: result.value.writtenCount,
+            unchanged: result.value.unchangedCount,
+            removed: result.value.removedCount,
+          });
+          // M10: Die Stände freigegebener Revisionen liegen nur in der Projektdatei.
+          const stored = [...state.revisions.values()].some((r) => r.stateChecksum !== null);
+          info(stored ? `${done} ${t('exchange.json.statesNotIncluded')}` : done);
         });
         break;
     }

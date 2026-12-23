@@ -2,6 +2,11 @@ import { RuleDefinitions, validateCustomRule } from '@ecad/core';
 import {
   CustomRuleFields,
   CustomRuleOperators,
+  FunctionKinds,
+  PageFormats,
+  PageKinds,
+  PlcSignalTypes,
+  PotentialTypes,
   RuleCodes,
   RuleConfigLimits,
   RuleFileFormat,
@@ -107,21 +112,69 @@ export function fieldType(object: CustomRuleObject, field: string): CustomRuleFi
   return fields[field] ?? 'text';
 }
 
+export interface FixedValues {
+  readonly values: readonly string[];
+  /** i18n-Präfix der Anzeige; `null` = der Wert selbst (Blattformate). */
+  readonly labelPrefix: string | null;
+}
+
+/** Felder, deren Werte das Programm vorgibt; gespeichert wird der interne Wert. */
+export function fixedValues(object: CustomRuleObject, field: string): FixedValues | null {
+  if (object === 'page' && field === 'kind') {
+    return { values: PageKinds, labelPrefix: 'pageKinds' };
+  }
+  if (object === 'page' && field === 'format') {
+    return { values: Object.keys(PageFormats), labelPrefix: null };
+  }
+  if ((object === 'potential' && field === 'type') || field === 'potentialType') {
+    return { values: PotentialTypes, labelPrefix: 'potentials.type' };
+  }
+  if (field === 'signalType') {
+    return { values: PlcSignalTypes, labelPrefix: 'inspector.option.plcSignalType' };
+  }
+  if (field === 'functionKind') return { values: FunctionKinds, labelPrefix: 'functions' };
+  return null;
+}
+
+const FixedValueOperators: readonly CustomRuleOperator[] = [
+  'equals',
+  'notEquals',
+  'oneOf',
+  'isEmpty',
+  'isNotEmpty',
+];
+
 export const operatorsOf = (
   object: CustomRuleObject,
   field: string,
 ): readonly CustomRuleOperator[] => CustomRuleOperators[fieldType(object, field)];
+
+/**
+ * Vergleiche, die das Formular anbietet: bei festen Werten nur die, die eine Auswahl erlauben. Der Vergleich
+ * einer vorhandenen Regel (z. B. importiert) bleibt wählbar.
+ */
+export function offeredOperators(
+  object: CustomRuleObject,
+  field: string,
+  current: CustomRuleOperator,
+): readonly CustomRuleOperator[] {
+  const all = operatorsOf(object, field);
+  if (fixedValues(object, field) === null) return all;
+  return all.filter((o) => FixedValueOperators.includes(o) || o === current);
+}
 
 export const needsValue = (operator: CustomRuleOperator): boolean =>
   !['isEmpty', 'isNotEmpty', 'isTrue', 'isFalse'].includes(operator);
 
 export function newCondition(object: CustomRuleObject, field?: string): CustomRuleCondition {
   const name = field ?? Object.keys(CustomRuleFields[object])[0] ?? '';
+  const operator = operatorsOf(object, name)[0] ?? 'equals';
   return {
     field: name,
     propertyKey: '',
-    operator: operatorsOf(object, name)[0] ?? 'equals',
-    value: '',
+    operator,
+    // Eine Auswahl zeigt immer einen Wert; er soll auch gespeichert werden.
+    value: needsValue(operator) ? (fixedValues(object, name)?.values[0] ?? '') : '',
   };
 }
 
