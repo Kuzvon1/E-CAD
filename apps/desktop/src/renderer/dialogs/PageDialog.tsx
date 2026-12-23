@@ -129,6 +129,9 @@ export function PageDialog({ state, page, onClose, onSubmit, describe }: PageDia
       <p className="designation" data-testid="page-designation">
         {t('dialogs.page.designation')}: <strong>{designation}</strong>
       </p>
+      <p className="hint" data-testid="page-kind-hint">
+        {t(`dialogs.page.kindHint.${kind}`)}
+      </p>
       <div className="grid2">
         <Field label={t('dialogs.page.kind')}>
           <select

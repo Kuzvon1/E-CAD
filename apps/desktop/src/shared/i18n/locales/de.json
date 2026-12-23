@@ -66,7 +66,8 @@
       "navigateBack": "Zurück",
       "navigateForward": "Vor",
       "assignCableCores": "Adern zuordnen …",
-      "assignPlcChannel": "SPS-Kanal zuordnen …"
+      "assignPlcChannel": "SPS-Kanal zuordnen …",
+      "createMacro": "Als Makro speichern …"
     },
     "insert": {
       "label": "Einfügen",
@@ -75,7 +76,8 @@
       "potentialConnector": "Potenzialverbinder …",
       "continuation": "Unterbrechungsstelle …",
       "terminal": "Klemme/Stecker …",
-      "cableDefinition": "Kabeldefinitionslinie …"
+      "cableDefinition": "Kabeldefinitionslinie …",
+      "macro": "Makro …"
     },
     "tools": {
       "label": "Extras",
@@ -925,7 +927,16 @@
       "customKey": "Schlüssel",
       "customValue": "Wert",
       "addField": "Feld hinzufügen",
-      "designation": "Kennzeichnung"
+      "designation": "Kennzeichnung",
+      "kindHint": {
+        "schematic": "Stromlaufplan: Linien sind elektrische Leitungen.",
+        "cover": "Deckblatt des Projekts.",
+        "overview": "Übersichtsseite: Linien sind elektrische Leitungen und zählen zur Netzliste.",
+        "cabinetLayout": "Ansicht des Schaltschranks.",
+        "singleLine": "Einpolige Darstellung: eine Linie steht für mehrere Adern und zählt nicht zur Netzliste.",
+        "fluid": "Pneumatik und Hydraulik: Linien sind Fluidleitungen.",
+        "process": "Verfahrensschema mit Rohrleitungen und Messstellen."
+      }
     },
     "project": {
       "title": "Projekteigenschaften",
@@ -1186,7 +1197,19 @@
     "ruleFileVersion": "Die Regeldatei hat eine unbekannte Version.",
     "ruleFileSettings": "Die Einstellungen in der Regeldatei sind ungültig.",
     "ruleFileRules": "Die Liste der eigenen Regeln in der Regeldatei ist ungültig.",
-    "duplicateName": "Der Regelname {{name}} kommt in der Datei doppelt vor."
+    "duplicateName": "Der Regelname {{name}} kommt in der Datei doppelt vor.",
+    "macroInvalid": "Das Makro ist fehlerhaft und kann nicht verwendet werden.",
+    "macroTooNew": "Das Makro stammt aus einer neueren Programmversion.",
+    "macroUnknownPlaceholder": "Das Makro fragt einen Wert ab, den es nicht gibt.",
+    "macroTooLarge": "Das Makro ist zu groß.",
+    "macroUnknown": "Das Makro gibt es nicht mehr.",
+    "macroTooMany": "Die Makrobibliothek ist voll.",
+    "macroFileLink": "Die Datei ist eine Verknüpfung und wird nicht gelesen.",
+    "macroFileUnreadable": "Die Datei kann nicht gelesen werden.",
+    "macroDuplicateId": "Das Makro ist doppelt im Ordner vorhanden.",
+    "macroSkipped": "übersprungen",
+    "macroWrite": "Das Makro konnte nicht gespeichert werden.",
+    "macroDelete": "Das Makro konnte nicht gelöscht werden."
   },
   "commandErrors": {
     "macroEmpty": "Die Auswahl enthält nichts, woraus ein Makro entstehen kann.",
@@ -3887,6 +3910,118 @@
       "readOnly": "Nur zum Lesen: Hier lässt sich nichts ändern. Bearbeitet wird immer in der Quellsprache.",
       "page": "Seite",
       "empty": "Das Projekt hat keine Seiten."
+    }
+  },
+  "linePresets": {
+    "label": "Linienart",
+    "singleLine": {
+      "power": "Leistung",
+      "control": "Steuerung",
+      "bus": "Bus"
+    },
+    "fluid": {
+      "working": "Arbeitsleitung",
+      "pilot": "Steuerleitung",
+      "drain": "Leckleitung"
+    },
+    "process": {
+      "main": "Hauptleitung",
+      "auxiliary": "Nebenleitung",
+      "signal": "Signalleitung"
+    }
+  },
+  "macros": {
+    "name": "Name",
+    "preview": "Vorschau",
+    "saved": "Makro „{{name}}“ gespeichert.",
+    "placing": "„{{name}}“: Klicken fügt ein, jeder weitere Klick noch einmal. Esc beendet.",
+    "badCrossSection": "Querschnitt bei „{{name}}“ bitte in mm² angeben, z. B. 2,5.",
+    "field": {
+      "text": "Text",
+      "description": "Funktionstext {{device}}",
+      "property": "{{name}} {{device}}",
+      "continuation": "Unterbrechungsstelle",
+      "potential": "Potenzial",
+      "crossSection": "Querschnitt {{value}}",
+      "color": "Aderfarbe {{value}}",
+      "article": "Artikel {{device}}"
+    },
+    "create": {
+      "title": "Als Makro speichern",
+      "submit": "Makro speichern",
+      "category": "Ordner",
+      "categoryHint": "z. B. Antriebe/Direktstart",
+      "description": "Beschreibung (freiwillig)",
+      "questions": "Beim Einfügen abfragen",
+      "questionsHint": "Angekreuzte Werte können beim Einfügen geändert werden. Gleiche Namen der Abfrage werden zusammen gefragt.",
+      "place": "Stelle",
+      "current": "Jetzt",
+      "questionName": "Name der Abfrage",
+      "part": "Veränderlicher Teil",
+      "valueSets": "Wertesätze (freiwillig)",
+      "valueSetsHint": "Ein Wertesatz setzt alle abgefragten Werte auf einmal, z. B. „2,2 kW“. Querschnitte in mm².",
+      "setName": "Wertesatz",
+      "setNameHint": "z. B. 2,2 kW",
+      "addSet": "Wertesatz hinzufügen",
+      "removeSet": "Wertesatz entfernen",
+      "nameMissing": "Bitte geben Sie dem Makro einen Namen.",
+      "labelMissing": "Jede angekreuzte Zeile braucht einen Namen der Abfrage.",
+      "partMissing": "„{{name}}“: Der veränderliche Teil muss genau so im Text vorkommen.",
+      "setNameMissing": "Jeder Wertesatz braucht einen Namen.",
+      "exists": "„{{name}}“ gibt es in diesem Ordner schon. Noch einmal „Makro speichern“ ersetzt es.",
+      "wires": "Leitungen: {{count}}"
+    },
+    "notice": {
+      "devicePartial": "{{device}} liegt nur teilweise in der Auswahl.",
+      "wireCut": "Leitungen, die aus der Auswahl hinausführen, enden im Makro offen.",
+      "cabinetViewDropped": "Schrankansichten werden nicht ins Makro übernommen.",
+      "placeholderUnused": "Eine Abfrage wird nirgends verwendet."
+    },
+    "library": {
+      "title": "Makro einfügen",
+      "next": "Weiter",
+      "search": "Makro suchen …",
+      "import": "Importieren …",
+      "export": "Exportieren …",
+      "delete": "Löschen",
+      "confirmDelete": "Wirklich löschen?",
+      "all": "Alle Makros",
+      "noFolder": "Ohne Ordner",
+      "empty": "Noch keine Makros. Markieren Sie einen Teil des Plans und wählen Sie „Bearbeiten > Als Makro speichern“.",
+      "noHit": "Kein Makro gefunden.",
+      "selectHint": "Makro in der Liste auswählen.",
+      "unfit": "Passt nicht auf diese Seite. Das Makro stammt von einer Seite der Art „{{kind}}“.",
+      "stripped": "Unbekannte Angaben wurden weggelassen.",
+      "exported": "„{{name}}“ exportiert.",
+      "invalidFiles": "Nicht lesbar im Makroordner: {{names}}",
+      "imported": "Importierte Makros: {{count}}."
+    },
+    "discipline": {
+      "electrical": "Stromlaufplan",
+      "singleLine": "Übersichtsplan",
+      "fluid": "Fluidplan",
+      "process": "Fließbild"
+    },
+    "insert": {
+      "title": "Makro einfügen: {{name}}",
+      "submit": "Platzieren",
+      "back": "Zurück",
+      "valueSet": "Wertesatz",
+      "deviceTarget": "{{device}} des Makros",
+      "plcTarget": "SPS-Baugruppe für {{device}}",
+      "newDevice": "neu anlegen",
+      "noModule": "ohne Kanalzuordnung",
+      "badValue": "Ein Querschnitt ist unlesbar. Bitte in mm² angeben, z. B. 2,5."
+    },
+    "plan": {
+      "title": "Das entsteht:",
+      "new": "{{source}} wird {{designation}}",
+      "target": "{{source}} kommt an das vorhandene {{designation}}",
+      "sameDesignation": "{{source}} erweitert das vorhandene {{designation}}",
+      "joins": "„{{name}}“ verbindet sich mit dem vorhandenen Plan",
+      "renamed": "„{{name}}“ heißt jetzt „{{inserted}}“",
+      "potential": "Potenzial {{name}} verbindet sich mit dem vorhandenen",
+      "articles": "Ein Artikel ist im Projekt mit anderen Daten vorhanden; die Daten des Projekts bleiben."
     }
   }
 }

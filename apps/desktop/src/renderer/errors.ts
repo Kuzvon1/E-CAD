@@ -83,6 +83,19 @@ export const ReasonKeys: Readonly<Record<string, string>> = {
   ruleFileSettings: 'errorReasons.ruleFileSettings',
   ruleFileRules: 'errorReasons.ruleFileRules',
   duplicateName: 'errorReasons.duplicateName',
+  // M11: Makros
+  macroInvalid: 'errorReasons.macroInvalid',
+  macroTooNew: 'errorReasons.macroTooNew',
+  macroUnknownPlaceholder: 'errorReasons.macroUnknownPlaceholder',
+  macroTooLarge: 'errorReasons.macroTooLarge',
+  macroUnknown: 'errorReasons.macroUnknown',
+  macroTooMany: 'errorReasons.macroTooMany',
+  macroFileLink: 'errorReasons.macroFileLink',
+  macroFileUnreadable: 'errorReasons.macroFileUnreadable',
+  macroDuplicateId: 'errorReasons.macroDuplicateId',
+  macroSkipped: 'errorReasons.macroSkipped',
+  macroWrite: 'errorReasons.macroWrite',
+  macroDelete: 'errorReasons.macroDelete',
 };
 
 function textParams(error: EcadError): Record<string, string | number | boolean> {

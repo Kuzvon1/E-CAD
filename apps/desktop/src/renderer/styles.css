@@ -287,6 +287,9 @@ button[aria-pressed='true'].row-button {
   border-color: #2f6fd1;
   color: #ffffff;
 }
+.modal-buttons .primary:hover:not(:disabled) {
+  background: #2760b5;
+}
 .field {
   display: flex;
   flex-direction: column;
@@ -1123,4 +1126,12 @@ fieldset {
   white-space: pre;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* M11: Linienart nicht elektrischer Seiten */
+.line-preset {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
 }

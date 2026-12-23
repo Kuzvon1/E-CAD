@@ -8,6 +8,7 @@ import {
   buildNetlist,
   createDeviceDesignationFormatter,
   createStateDesignationFormatter,
+  getPageDiscipline,
   copyTitleBlockTemplate,
   createDevice,
   createLayer,
@@ -52,6 +53,7 @@ import {
   type SymbolLibraryFile,
   type SymbolSource,
   SymbolLibraryFormat,
+  LinePresets,
   type EditorMenuCommand,
   type Vec2,
   type CrossReferenceTarget,
@@ -62,6 +64,7 @@ import {
   type Page,
   type RuleCheckEvaluation,
   type EcadRendererApiM10,
+  type EcadRendererApiM11,
   type RuleCode,
   type RuleMessage,
   type StructureAspect,
@@ -147,6 +150,9 @@ import { CabinetWindow, type CabinetWindowFocus } from './cabinet/CabinetWindow'
 import { exportCabinetPlanPdf } from './reports/cabinetPlanExport';
 import { LayoutPageDialog } from './cabinet/LayoutPageDialog';
 import { assignableObject, placementQuestion, symbolDefinitionOf } from './plc/plcWindowLogic';
+import { CreateMacroDialog } from './macros/CreateMacroDialog';
+import { MacroLibraryDialog, type MacroPlacementChoice } from './macros/MacroLibraryDialog';
+import { drawMacro } from './macros/macroPreview';
 import { TerminalCableNavigator } from './terminals/TerminalCableNavigator';
 import { TerminalStripWindow } from './terminals/TerminalStripWindow';
 import {
@@ -170,6 +176,9 @@ type Dialog =
     }
   | { readonly type: 'page'; readonly pageId: EntityId }
   | { readonly type: 'project' }
+  // M11: Makros
+  | { readonly type: 'createMacro'; readonly objectIds: readonly EntityId[] }
+  | { readonly type: 'macroLibrary' }
   | { readonly type: 'symbolEditor' }
   | { readonly type: 'templates' }
   // M6 T11: Berichte
@@ -1082,6 +1091,20 @@ export function App({ api }: AppProps) {
           case 'manageCableTypes':
             if (adapter.state !== null) setDialog({ type: 'cableTypes' });
             break;
+          // M11: Makros
+          case 'createMacro': {
+            const objectIds = controller?.getSelectionIds() ?? [];
+            if (adapter.state !== null && objectIds.length > 0) {
+              setDialog({ type: 'createMacro', objectIds });
+            }
+            break;
+          }
+          case 'insertMacro':
+            if (adapter.state !== null && controller !== null && controller.pageId !== null) {
+              controller.cancel();
+              setDialog({ type: 'macroLibrary' });
+            }
+            break;
           // M8 T8: Schaltschrankaufbau
           case 'manageCabinets':
             if (adapter.state !== null) setDialog({ type: 'cabinet' });
@@ -1213,6 +1236,7 @@ export function App({ api }: AppProps) {
         canFollowCrossReference: (info?.crossReferenceTargets.length ?? 0) > 0,
         canNavigateBack: status?.canNavigateBack ?? false,
         canNavigateForward: status?.canNavigateForward ?? false,
+        electricalPage: controller === null ? true : controller.discipline === 'electrical',
       };
       // Main verwirft den Menüzustand bei jedem Sitzungswechsel: neuer Editor = neu senden.
       let editorKey = editorKeys.get(editor ?? emptyKey);
@@ -1319,6 +1343,39 @@ export function App({ api }: AppProps) {
     subscribeStatus,
     () => controller?.getStatus().selectionRevision ?? 0,
   );
+  const linePresetKey = useSyncExternalStore(
+    subscribeStatus,
+    () => controller?.getStatus().linePreset?.key ?? null,
+  );
+  /** M11: Fachrichtung der angezeigten Seite (Werkzeuge und Bibliothek richten sich danach). */
+  const discipline =
+    state === null || currentPageId === null
+      ? ('electrical' as const)
+      : getPageDiscipline(state, currentPageId);
+  const linePresets = useMemo(
+    () => LinePresets.filter((p) => p.discipline === discipline),
+    [discipline],
+  );
+  const openCreateMacro = (): void => {
+    const objectIds = controller?.getSelectionIds() ?? [];
+    if (objectIds.length > 0) setDialog({ type: 'createMacro', objectIds });
+  };
+  const startMacro = (choice: MacroPlacementChoice): void => {
+    setDialog(null);
+    if (projectInfo === null) return;
+    const drawn = drawMacro(choice.macro, choice.values, {
+      projectInfo,
+      translate: (key) => t(key),
+      language: i18n.language === 'en' ? 'en' : 'de',
+    });
+    if (!drawn.ok) {
+      showError(drawn.error);
+      return;
+    }
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    setMessage(null);
+    controller?.startMacroPlacement({ ...choice, ghost: drawn.value.commands });
+  };
   /** Struktur neuer Leisten/Kabel = Struktur der aktuellen Seite. */
   const newDevice = useMemo<NewOwnerDeviceInput>(() => {
     const page = currentPageId === null ? undefined : state?.pages.get(currentPageId);
@@ -1451,6 +1508,13 @@ export function App({ api }: AppProps) {
         disabled: !has,
         onSelect: () => controller?.deleteSelection(),
       },
+      {
+        id: 'createMacro',
+        label: t('menu.edit.createMacro'),
+        separator: true,
+        disabled: !has,
+        onSelect: openCreateMacro,
+      },
       ...wiringContextItems(),
     ];
   };
@@ -1471,6 +1535,17 @@ export function App({ api }: AppProps) {
   const wiringContextItems = (): ContextMenuItem[] => {
     const info = controller?.selectionInfo();
     const items: ContextMenuItem[] = [];
+    const electrical = discipline === 'electrical';
+    if ((info?.wireIds.length ?? 0) > 0) {
+      linePresets.forEach((preset, index) => {
+        items.push({
+          id: `linePreset-${preset.key}`,
+          label: `${t('linePresets.label')}: ${t(`linePresets.${preset.key}`)}`,
+          separator: index === 0,
+          onSelect: () => controller?.setLinePreset(preset.key),
+        });
+      });
+    }
     if ((info?.wireIds.length ?? 0) > 0) {
       items.push({
         id: 'rerouteWires',
@@ -1479,7 +1554,7 @@ export function App({ api }: AppProps) {
         onSelect: () => controller?.rerouteSelection(),
       });
     }
-    if ((info?.count ?? 0) > 0) {
+    if (electrical && (info?.count ?? 0) > 0) {
       items.push({
         id: 'highlightNet',
         label: t('menu.view.highlightNet'),
@@ -1487,7 +1562,7 @@ export function App({ api }: AppProps) {
         onSelect: () => controller?.highlightNetOfSelection(),
       });
     }
-    if ((info?.wireIds.length ?? 0) > 0) {
+    if (electrical && (info?.wireIds.length ?? 0) > 0) {
       items.push({
         id: 'numberWires',
         label: t('menu.tools.numberWires'),
@@ -1501,7 +1576,7 @@ export function App({ api }: AppProps) {
         onSelect: () => controller?.removeWireNumbersOfSelection(),
       });
     }
-    if ((info?.wireIds.length ?? 0) > 0) {
+    if (electrical && (info?.wireIds.length ?? 0) > 0) {
       const wireIds = info?.wireIds ?? [];
       items.push({
         id: 'assignCableCores',
@@ -2213,6 +2288,39 @@ export function App({ api }: AppProps) {
             onClose={closeDialog}
           />
         );
+      case 'createMacro':
+        return state === null || projectInfo === null || !('extensions' in api) ? null : (
+          <CreateMacroDialog
+            state={state}
+            objectIds={dialog.objectIds}
+            projectInfo={projectInfo}
+            language={language}
+            api={(api as EcadRendererApiM11).extensions}
+            describe={describe}
+            onClose={closeDialog}
+            onSaved={(name) => {
+              setDialog(null);
+              setMessage({ text: t('macros.saved', { name }), kind: 'info' });
+            }}
+          />
+        );
+      case 'macroLibrary':
+        return state === null ||
+          projectInfo === null ||
+          currentPageId === null ||
+          !('extensions' in api) ? null : (
+          <MacroLibraryDialog
+            state={state}
+            pageId={currentPageId}
+            discipline={discipline}
+            projectInfo={projectInfo}
+            language={language}
+            api={(api as EcadRendererApiM11).extensions}
+            describe={describe}
+            onClose={closeDialog}
+            onPlace={startMacro}
+          />
+        );
       case 'templates':
         if (state === null) return null;
         return (
@@ -2276,6 +2384,10 @@ export function App({ api }: AppProps) {
           onProjectProperties={() => {
             setDialog({ type: 'project' });
           }}
+          electrical={discipline === 'electrical'}
+          linePresets={linePresets}
+          linePreset={linePresetKey}
+          onLinePreset={(key) => controller?.setLinePreset(key)}
         />
         <div className="main">
           <div className="left-column">
@@ -2367,6 +2479,7 @@ export function App({ api }: AppProps) {
                     state={state}
                     language={i18n.language === 'en' ? 'en' : 'de'}
                     enabled={enabled}
+                    discipline={discipline}
                     focusSignal={libraryFocus}
                     assignTarget={assignTarget}
                     onClearAssignTarget={() => {
