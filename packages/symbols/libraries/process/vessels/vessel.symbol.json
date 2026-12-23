@@ -1,0 +1,215 @@
+{
+  "categoryId": "vessels",
+  "connections": [
+    {
+      "defaultName": "",
+      "direction": "up",
+      "id": "c1",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "defaultName": "",
+      "direction": "left",
+      "id": "c2",
+      "nameLabel": null,
+      "position": {
+        "x": -1200,
+        "y": 1600
+      }
+    },
+    {
+      "defaultName": "",
+      "direction": "right",
+      "id": "c3",
+      "nameLabel": null,
+      "position": {
+        "x": 1200,
+        "y": 1600
+      }
+    },
+    {
+      "defaultName": "",
+      "direction": "down",
+      "id": "c4",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 3200
+      }
+    }
+  ],
+  "description": {
+    "de": "Behälter, Fließbild.",
+    "en": "Vessel, process diagram."
+  },
+  "functionKind": "processVessel",
+  "graphics": [
+    {
+      "closed": true,
+      "filled": false,
+      "kind": "polyline",
+      "points": [
+        {
+          "x": -800,
+          "y": 800
+        },
+        {
+          "x": -600,
+          "y": 550
+        },
+        {
+          "x": -400,
+          "y": 450
+        },
+        {
+          "x": 0,
+          "y": 400
+        },
+        {
+          "x": 400,
+          "y": 450
+        },
+        {
+          "x": 600,
+          "y": 550
+        },
+        {
+          "x": 800,
+          "y": 800
+        },
+        {
+          "x": 800,
+          "y": 2400
+        },
+        {
+          "x": 600,
+          "y": 2650
+        },
+        {
+          "x": 400,
+          "y": 2750
+        },
+        {
+          "x": 0,
+          "y": 2800
+        },
+        {
+          "x": -400,
+          "y": 2750
+        },
+        {
+          "x": -600,
+          "y": 2650
+        },
+        {
+          "x": -800,
+          "y": 2400
+        }
+      ],
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 0,
+        "y": 400
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 0
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 0,
+        "y": 3200
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 2800
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": -800,
+        "y": 1600
+      },
+      "kind": "line",
+      "start": {
+        "x": -1200,
+        "y": 1600
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 1200,
+        "y": 1600
+      },
+      "kind": "line",
+      "start": {
+        "x": 800,
+        "y": 1600
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    }
+  ],
+  "key": "vessel",
+  "keywords": ["Druckbehälter", "Reaktor", "vessel"],
+  "name": {
+    "de": "Behälter",
+    "en": "Vessel"
+  },
+  "representation": "process",
+  "revision": 1,
+  "textSlots": [
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "designation",
+      "position": {
+        "x": -1400,
+        "y": 1600
+      },
+      "rotation": 0,
+      "source": "device.designation",
+      "vAlign": "middle"
+    },
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "description",
+      "position": {
+        "x": -1400,
+        "y": 2000
+      },
+      "rotation": 0,
+      "source": "device.description",
+      "vAlign": "middle"
+    }
+  ]
+}

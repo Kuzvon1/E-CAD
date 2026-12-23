@@ -1,0 +1,157 @@
+{
+  "categoryId": "valves",
+  "connections": [
+    {
+      "defaultName": "",
+      "direction": "left",
+      "id": "c1",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "defaultName": "",
+      "direction": "right",
+      "id": "c2",
+      "nameLabel": null,
+      "position": {
+        "x": 1600,
+        "y": 0
+      }
+    }
+  ],
+  "description": {
+    "de": "Kugelhahn, Fließbild.",
+    "en": "Ball valve, process diagram."
+  },
+  "functionKind": "processValve",
+  "graphics": [
+    {
+      "end": {
+        "x": 400,
+        "y": 0
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 0
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 1600,
+        "y": 0
+      },
+      "kind": "line",
+      "start": {
+        "x": 1200,
+        "y": 0
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "closed": true,
+      "filled": false,
+      "kind": "polyline",
+      "points": [
+        {
+          "x": 400,
+          "y": -300
+        },
+        {
+          "x": 800,
+          "y": 0
+        },
+        {
+          "x": 400,
+          "y": 300
+        }
+      ],
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "closed": true,
+      "filled": false,
+      "kind": "polyline",
+      "points": [
+        {
+          "x": 1200,
+          "y": -300
+        },
+        {
+          "x": 800,
+          "y": 0
+        },
+        {
+          "x": 1200,
+          "y": 300
+        }
+      ],
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "center": {
+        "x": 800,
+        "y": 0
+      },
+      "filled": true,
+      "kind": "circle",
+      "radius": 150,
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    }
+  ],
+  "key": "valve.ball",
+  "keywords": ["Hahn"],
+  "name": {
+    "de": "Kugelhahn",
+    "en": "Ball valve"
+  },
+  "representation": "process",
+  "revision": 1,
+  "textSlots": [
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "designation",
+      "position": {
+        "x": -200,
+        "y": 0
+      },
+      "rotation": 0,
+      "source": "device.designation",
+      "vAlign": "middle"
+    },
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "description",
+      "position": {
+        "x": -200,
+        "y": 400
+      },
+      "rotation": 0,
+      "source": "device.description",
+      "vAlign": "middle"
+    }
+  ]
+}

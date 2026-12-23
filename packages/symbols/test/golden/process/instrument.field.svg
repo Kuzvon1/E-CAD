@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2850 -2000 4225 2400" width="42.25mm" height="24mm">
+  <g fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round">
+    <line x1="0" y1="-400" x2="0" y2="0" stroke-width="25"/>
+    <circle cx="0" cy="-1000" r="600" stroke-width="25"/>
+  </g>
+  <g fill="none" stroke="#cc0000" stroke-width="15">
+    <circle cx="0" cy="0" r="60"/>
+  </g>
+  <g fill="#888888">
+    <text x="-800" y="-800" font-size="250" font-family="sans-serif" text-anchor="end" dominant-baseline="central" fill="#888888" stroke="none">designation</text>
+    <text x="-800" y="-400" font-size="250" font-family="sans-serif" text-anchor="end" dominant-baseline="central" fill="#888888" stroke="none">description</text>
+    <text x="0" y="-1000" font-size="250" font-family="sans-serif" text-anchor="middle" dominant-baseline="central" fill="#888888" stroke="none">technicalData</text>
+  </g>
+</svg>

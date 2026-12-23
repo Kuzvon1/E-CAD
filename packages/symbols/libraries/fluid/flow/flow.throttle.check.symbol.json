@@ -1,0 +1,245 @@
+{
+  "categoryId": "flow",
+  "connections": [
+    {
+      "defaultName": "2",
+      "direction": "up",
+      "id": "c1",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "defaultName": "1",
+      "direction": "down",
+      "id": "c2",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 1600
+      }
+    }
+  ],
+  "description": {
+    "de": "Drosselrückschlagventil, Fluidplan.",
+    "en": "One-way flow control valve, fluid power diagram."
+  },
+  "functionKind": "fluidFlowValve",
+  "graphics": [
+    {
+      "end": {
+        "x": 0,
+        "y": 1600
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 0
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "center": {
+        "x": -400,
+        "y": 800
+      },
+      "kind": "arc",
+      "radius": 300,
+      "startAngle": 320000,
+      "stroke": {
+        "lineType": null,
+        "width": null
+      },
+      "sweepAngle": 80000
+    },
+    {
+      "center": {
+        "x": 400,
+        "y": 800
+      },
+      "kind": "arc",
+      "radius": 300,
+      "startAngle": 140000,
+      "stroke": {
+        "lineType": null,
+        "width": null
+      },
+      "sweepAngle": 80000
+    },
+    {
+      "end": {
+        "x": 350,
+        "y": 500
+      },
+      "kind": "line",
+      "start": {
+        "x": -350,
+        "y": 1100
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "closed": true,
+      "filled": true,
+      "kind": "polyline",
+      "points": [
+        {
+          "x": 350,
+          "y": 500
+        },
+        {
+          "x": 150,
+          "y": 550
+        },
+        {
+          "x": 300,
+          "y": 700
+        }
+      ],
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "closed": false,
+      "filled": false,
+      "kind": "polyline",
+      "points": [
+        {
+          "x": 0,
+          "y": 200
+        },
+        {
+          "x": 800,
+          "y": 200
+        },
+        {
+          "x": 800,
+          "y": 600
+        }
+      ],
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "center": {
+        "x": 800,
+        "y": 750
+      },
+      "filled": false,
+      "kind": "circle",
+      "radius": 150,
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "closed": false,
+      "filled": false,
+      "kind": "polyline",
+      "points": [
+        {
+          "x": 550,
+          "y": 750
+        },
+        {
+          "x": 800,
+          "y": 1000
+        },
+        {
+          "x": 1050,
+          "y": 750
+        }
+      ],
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "closed": false,
+      "filled": false,
+      "kind": "polyline",
+      "points": [
+        {
+          "x": 800,
+          "y": 1000
+        },
+        {
+          "x": 800,
+          "y": 1400
+        },
+        {
+          "x": 0,
+          "y": 1400
+        }
+      ],
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "filled": false,
+      "height": 800,
+      "kind": "rectangle",
+      "origin": {
+        "x": -500,
+        "y": 400
+      },
+      "stroke": {
+        "lineType": "dashed",
+        "width": null
+      },
+      "width": 1700
+    }
+  ],
+  "key": "flow.throttle.check",
+  "keywords": ["Drossel", "Rückschlag"],
+  "name": {
+    "de": "Drosselrückschlagventil",
+    "en": "One-way flow control valve"
+  },
+  "representation": "fluid",
+  "revision": 1,
+  "textSlots": [
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "designation",
+      "position": {
+        "x": -900,
+        "y": 800
+      },
+      "rotation": 0,
+      "source": "device.designation",
+      "vAlign": "middle"
+    },
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "description",
+      "position": {
+        "x": -900,
+        "y": 1200
+      },
+      "rotation": 0,
+      "source": "device.description",
+      "vAlign": "middle"
+    }
+  ]
+}

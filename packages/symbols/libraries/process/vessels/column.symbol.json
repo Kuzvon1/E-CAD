@@ -1,0 +1,275 @@
+{
+  "categoryId": "vessels",
+  "connections": [
+    {
+      "defaultName": "",
+      "direction": "up",
+      "id": "c1",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "defaultName": "",
+      "direction": "left",
+      "id": "c2",
+      "nameLabel": null,
+      "position": {
+        "x": -1200,
+        "y": 2400
+      }
+    },
+    {
+      "defaultName": "",
+      "direction": "right",
+      "id": "c3",
+      "nameLabel": null,
+      "position": {
+        "x": 1200,
+        "y": 2400
+      }
+    },
+    {
+      "defaultName": "",
+      "direction": "down",
+      "id": "c4",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 4800
+      }
+    }
+  ],
+  "description": {
+    "de": "Kolonne, Fließbild.",
+    "en": "Column, process diagram."
+  },
+  "functionKind": "processVessel",
+  "graphics": [
+    {
+      "closed": true,
+      "filled": false,
+      "kind": "polyline",
+      "points": [
+        {
+          "x": -600,
+          "y": 800
+        },
+        {
+          "x": -400,
+          "y": 550
+        },
+        {
+          "x": -300,
+          "y": 450
+        },
+        {
+          "x": 0,
+          "y": 400
+        },
+        {
+          "x": 300,
+          "y": 450
+        },
+        {
+          "x": 400,
+          "y": 550
+        },
+        {
+          "x": 600,
+          "y": 800
+        },
+        {
+          "x": 600,
+          "y": 4000
+        },
+        {
+          "x": 400,
+          "y": 4250
+        },
+        {
+          "x": 300,
+          "y": 4350
+        },
+        {
+          "x": 0,
+          "y": 4400
+        },
+        {
+          "x": -300,
+          "y": 4350
+        },
+        {
+          "x": -400,
+          "y": 4250
+        },
+        {
+          "x": -600,
+          "y": 4000
+        }
+      ],
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 0,
+        "y": 400
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 0
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 0,
+        "y": 4800
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 4400
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": -600,
+        "y": 2400
+      },
+      "kind": "line",
+      "start": {
+        "x": -1200,
+        "y": 2400
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 1200,
+        "y": 2400
+      },
+      "kind": "line",
+      "start": {
+        "x": 600,
+        "y": 2400
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 600,
+        "y": 1200
+      },
+      "kind": "line",
+      "start": {
+        "x": -600,
+        "y": 1200
+      },
+      "stroke": {
+        "lineType": "dashed",
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 600,
+        "y": 1800
+      },
+      "kind": "line",
+      "start": {
+        "x": -600,
+        "y": 1800
+      },
+      "stroke": {
+        "lineType": "dashed",
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 600,
+        "y": 3000
+      },
+      "kind": "line",
+      "start": {
+        "x": -600,
+        "y": 3000
+      },
+      "stroke": {
+        "lineType": "dashed",
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 600,
+        "y": 3600
+      },
+      "kind": "line",
+      "start": {
+        "x": -600,
+        "y": 3600
+      },
+      "stroke": {
+        "lineType": "dashed",
+        "width": null
+      }
+    }
+  ],
+  "key": "column",
+  "keywords": ["Rektifikation", "Destillation", "tower"],
+  "name": {
+    "de": "Kolonne",
+    "en": "Column"
+  },
+  "representation": "process",
+  "revision": 1,
+  "textSlots": [
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "designation",
+      "position": {
+        "x": -1400,
+        "y": 2400
+      },
+      "rotation": 0,
+      "source": "device.designation",
+      "vAlign": "middle"
+    },
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "description",
+      "position": {
+        "x": -1400,
+        "y": 2800
+      },
+      "rotation": 0,
+      "source": "device.description",
+      "vAlign": "middle"
+    }
+  ]
+}

@@ -1,0 +1,73 @@
+{
+  "categoryId": "sources",
+  "connections": [
+    {
+      "defaultName": "",
+      "direction": "up",
+      "id": "c1",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 0
+      }
+    }
+  ],
+  "description": {
+    "de": "Tankanschluss, Fluidplan.",
+    "en": "Reservoir connection, fluid power diagram."
+  },
+  "functionKind": "fluidPort",
+  "graphics": [
+    {
+      "end": {
+        "x": 0,
+        "y": 600
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 0
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "closed": false,
+      "filled": false,
+      "kind": "polyline",
+      "points": [
+        {
+          "x": -400,
+          "y": 300
+        },
+        {
+          "x": -400,
+          "y": 700
+        },
+        {
+          "x": 400,
+          "y": 700
+        },
+        {
+          "x": 400,
+          "y": 300
+        }
+      ],
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    }
+  ],
+  "key": "tank",
+  "keywords": ["Tank", "Behälter", "reservoir"],
+  "name": {
+    "de": "Tankanschluss",
+    "en": "Reservoir connection"
+  },
+  "representation": "fluid",
+  "revision": 1,
+  "textSlots": []
+}

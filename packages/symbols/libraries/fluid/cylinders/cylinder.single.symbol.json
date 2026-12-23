@@ -1,0 +1,160 @@
+{
+  "categoryId": "cylinders",
+  "connections": [
+    {
+      "defaultName": "1",
+      "direction": "down",
+      "id": "c1",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 0
+      }
+    }
+  ],
+  "description": {
+    "de": "Zylinder, einfachwirkend mit Federrückstellung, Fluidplan.",
+    "en": "Single-acting cylinder, spring return, fluid power diagram."
+  },
+  "functionKind": "fluidCylinder",
+  "graphics": [
+    {
+      "filled": false,
+      "height": 800,
+      "kind": "rectangle",
+      "origin": {
+        "x": -400,
+        "y": -1200
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      },
+      "width": 2400
+    },
+    {
+      "end": {
+        "x": 600,
+        "y": -400
+      },
+      "kind": "line",
+      "start": {
+        "x": 600,
+        "y": -1200
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 2400,
+        "y": -800
+      },
+      "kind": "line",
+      "start": {
+        "x": 600,
+        "y": -800
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 0,
+        "y": 0
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": -400
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "closed": false,
+      "filled": false,
+      "kind": "polyline",
+      "points": [
+        {
+          "x": 600,
+          "y": -600
+        },
+        {
+          "x": 800,
+          "y": -1100
+        },
+        {
+          "x": 1000,
+          "y": -500
+        },
+        {
+          "x": 1200,
+          "y": -1100
+        },
+        {
+          "x": 1400,
+          "y": -500
+        },
+        {
+          "x": 1600,
+          "y": -1100
+        },
+        {
+          "x": 1800,
+          "y": -500
+        },
+        {
+          "x": 2000,
+          "y": -600
+        }
+      ],
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    }
+  ],
+  "key": "cylinder.single",
+  "keywords": ["Zylinder", "cylinder"],
+  "name": {
+    "de": "Zylinder, einfachwirkend mit Federrückstellung",
+    "en": "Single-acting cylinder, spring return"
+  },
+  "representation": "fluid",
+  "revision": 1,
+  "textSlots": [
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "designation",
+      "position": {
+        "x": -600,
+        "y": -600
+      },
+      "rotation": 0,
+      "source": "device.designation",
+      "vAlign": "middle"
+    },
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "description",
+      "position": {
+        "x": -600,
+        "y": -200
+      },
+      "rotation": 0,
+      "source": "device.description",
+      "vAlign": "middle"
+    }
+  ]
+}
