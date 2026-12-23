@@ -3555,5 +3555,133 @@
       "isTrue": "ja",
       "isFalse": "nein"
     }
+  },
+  "translations": {
+    "title": "Übersetzungen",
+    "search": "Text suchen",
+    "shownLanguage": "Angezeigte Sprache",
+    "allLanguages": "Alle Zielsprachen",
+    "filter": {
+      "label": "Zeilen filtern",
+      "all": "Alle Texte",
+      "missing": "Nur fehlende",
+      "unused": "Nur unbenutzte"
+    },
+    "columns": {
+      "source": "Quelltext",
+      "usage": "Verwendung",
+      "actions": "Aktionen"
+    },
+    "scope": {
+      "all": "Alle",
+      "device": "Betriebsmittel",
+      "terminal": "Klemme",
+      "groupMarker": "Gruppenschild",
+      "page": "Seitentitel",
+      "structure": "Struktur",
+      "graphicText": "Freier Text",
+      "plcChannel": "SPS-Kanal",
+      "potential": "Potenzial",
+      "article": "Artikel",
+      "cableType": "Kabeltyp",
+      "terminalType": "Klemmentyp",
+      "cabinet": "Schaltschrank",
+      "reportTitle": "Berichtstitel",
+      "project": "Projekt",
+      "projectProperty": "Projekteigenschaft",
+      "revision": "Revision",
+      "templateText": "Schriftfeldtext",
+      "plcModule": "SPS-Baugruppe"
+    },
+    "usage": "{{total}} × verwendet",
+    "unused": "unbenutzt",
+    "exceptionFor": "Ausnahme für {{kind}}",
+    "inherited": "wie „Alle“: {{text}}",
+    "cellLabel": "{{language}} für „{{source}}“",
+    "jump": "Zeigen",
+    "jumpHint": "Zur Fundstelle springen; erneut klicken zeigt die nächste",
+    "noPlace": "Für diesen Text gibt es keine Stelle zum Anzeigen.",
+    "exception": "Ausnahme …",
+    "exceptionHint": "Für eine Textart anders übersetzen",
+    "removeException": "Ausnahme aufheben",
+    "delete": "Löschen",
+    "takeOver": "Alte Übersetzung übernehmen",
+    "takeOverHint": "Bisheriger Text „{{source}}“: {{texts}}",
+    "shownRows": "{{shown}} von {{total}} Zeilen",
+    "missingCount": "{{language}}: {{total}} fehlen",
+    "importButton": "Importieren …",
+    "exportXlsx": "Excel exportieren …",
+    "exportCsv": "CSV exportieren …",
+    "exportUnused": "Unbenutzte mit exportieren",
+    "exported": "Übersetzungen exportiert.",
+    "fileName": "Uebersetzungen",
+    "deleteUnused": "Unbenutzte löschen ({{total}})",
+    "confirmUnused": {
+      "title": "Unbenutzte Übersetzungen löschen",
+      "text": "Alle unbenutzten Einträge löschen ({{total}})? Das lässt sich rückgängig machen."
+    },
+    "noTarget": "Fügen Sie oben eine Zielsprache hinzu, um Übersetzungen einzutragen.",
+    "languages": {
+      "source": "Quellsprache",
+      "targets": "Zielsprachen:",
+      "add": "Sprache hinzufügen",
+      "choose": "Sprache wählen …",
+      "other": "Andere (Kürzel eingeben)",
+      "code": "Kürzel, z. B. vi",
+      "invalidCode": "Das ist kein Sprachkürzel. Beispiele: vi oder pt-BR.",
+      "notAdded": "Diese Sprache ist schon vorhanden, oder die Höchstzahl ist erreicht.",
+      "remove": "{{language}} entfernen",
+      "removeHint": "Sprache entfernen; eingetragene Übersetzungen bleiben im Projekt"
+    },
+    "exceptionDialog": {
+      "title": "Ausnahme für eine Textart",
+      "hint": "Diese Übersetzung gilt nur für die gewählte Textart. Leere Sprachen verwenden weiter die allgemeine Übersetzung.",
+      "kind": "Textart"
+    },
+    "import": {
+      "title": "Übersetzungen importieren",
+      "choose": "Datei wählen …",
+      "noFile": "Keine Datei gewählt",
+      "rejected": "Die Datei kann nicht eingelesen werden:",
+      "apply": "Übernehmen ({{total}})",
+      "nothing": "Es gibt nichts zu übernehmen.",
+      "summary": "Neu: {{add}}, geändert: {{update}}, Konflikte: {{conflict}}, unbenutzt: {{unused}}, ungültig: {{invalid}}, unverändert: {{unchanged}}",
+      "newLanguages": "Neue Zielsprachen: {{languages}}",
+      "otherSource": "Die Datei nennt als Quellsprache {{file}}, das Projekt hat {{project}}. Bitte prüfen Sie, ob es die richtige Datei ist.",
+      "tooManyLanguages": "Damit hätte das Projekt mehr als {{max}} Zielsprachen.",
+      "sections": {
+        "add": "Neue Übersetzungen ({{total}})",
+        "update": "Geänderte Übersetzungen ({{total}})",
+        "conflict": "Konflikte ({{total}})",
+        "unusedSource": "Texte, die im Projekt nicht vorkommen ({{total}})",
+        "invalid": "Nicht übernehmbar ({{total}})"
+      },
+      "hints": {
+        "conflict": "Im Projekt und in der Datei verschieden geändert. Nur angehakte Zeilen ersetzen den Text im Projekt.",
+        "unusedSource": "Nur angehakte Zeilen werden trotzdem übernommen.",
+        "invalid": "Zu lang, unzulässige Zeichen oder doppelt in der Datei."
+      },
+      "all": {
+        "conflict": "Alle Texte aus der Datei nehmen",
+        "unusedSource": "Alle übernehmen"
+      },
+      "more": "und {{total}} weitere",
+      "inRow": "Zeile {{row}}: {{text}}",
+      "problems": {
+        "unreadable": "Die Datei ist weder eine lesbare Excel-Arbeitsmappe noch eine CSV-Datei.",
+        "missingColumn": "Eine benötigte Spalte fehlt. Bitte verwenden Sie die exportierte Datei.",
+        "noLanguageColumn": "Die Datei hat keine Sprachspalte.",
+        "unknownScope": "Der Bereich ist unbekannt.",
+        "duplicateRow": "Dieser Text kommt doppelt vor.",
+        "errorValue": "Die Zelle enthält einen Excel-Fehlerwert.",
+        "formulaWithoutValue": "Die Zelle enthält eine Formel ohne gespeicherten Wert. Bitte in Excel neu berechnen und speichern."
+      }
+    },
+    "output": {
+      "label": "Ausgabesprache",
+      "source": "{{language}} – Originaltexte",
+      "missing": "Fehlende Übersetzungen: {{total}}. Dort erscheint der Originaltext.",
+      "glyphs": "Zeichen ohne Schrift ({{total}}): {{characters}} – sie erscheinen als Ersatzzeichen."
+    }
   }
 }

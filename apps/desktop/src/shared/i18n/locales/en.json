@@ -3555,5 +3555,133 @@
       "isTrue": "yes",
       "isFalse": "no"
     }
+  },
+  "translations": {
+    "title": "Translations",
+    "search": "Search text",
+    "shownLanguage": "Shown language",
+    "allLanguages": "All target languages",
+    "filter": {
+      "label": "Filter rows",
+      "all": "All texts",
+      "missing": "Missing only",
+      "unused": "Unused only"
+    },
+    "columns": {
+      "source": "Source text",
+      "usage": "Usage",
+      "actions": "Actions"
+    },
+    "scope": {
+      "all": "All",
+      "device": "Device",
+      "terminal": "Terminal",
+      "groupMarker": "Group marker",
+      "page": "Page title",
+      "structure": "Structure",
+      "graphicText": "Free text",
+      "plcChannel": "PLC channel",
+      "potential": "Potential",
+      "article": "Article",
+      "cableType": "Cable type",
+      "terminalType": "Terminal type",
+      "cabinet": "Cabinet",
+      "reportTitle": "Report title",
+      "project": "Project",
+      "projectProperty": "Project property",
+      "revision": "Revision",
+      "templateText": "Title block text",
+      "plcModule": "PLC module"
+    },
+    "usage": "used {{total}} ×",
+    "unused": "unused",
+    "exceptionFor": "Exception for {{kind}}",
+    "inherited": "as “All”: {{text}}",
+    "cellLabel": "{{language}} for “{{source}}”",
+    "jump": "Show",
+    "jumpHint": "Jump to the place of use; click again for the next one",
+    "noPlace": "There is no place to show for this text.",
+    "exception": "Exception …",
+    "exceptionHint": "Translate differently for one text type",
+    "removeException": "Remove exception",
+    "delete": "Delete",
+    "takeOver": "Take over old translation",
+    "takeOverHint": "Previous text “{{source}}”: {{texts}}",
+    "shownRows": "{{shown}} of {{total}} rows",
+    "missingCount": "{{language}}: {{total}} missing",
+    "importButton": "Import …",
+    "exportXlsx": "Export Excel …",
+    "exportCsv": "Export CSV …",
+    "exportUnused": "Include unused in export",
+    "exported": "Translations exported.",
+    "fileName": "Translations",
+    "deleteUnused": "Delete unused ({{total}})",
+    "confirmUnused": {
+      "title": "Delete unused translations",
+      "text": "Delete all unused entries ({{total}})? This can be undone."
+    },
+    "noTarget": "Add a target language above to enter translations.",
+    "languages": {
+      "source": "Source language",
+      "targets": "Target languages:",
+      "add": "Add language",
+      "choose": "Choose language …",
+      "other": "Other (enter code)",
+      "code": "Code, e.g. vi",
+      "invalidCode": "This is not a language code. Examples: vi or pt-BR.",
+      "notAdded": "This language is already there, or the maximum is reached.",
+      "remove": "Remove {{language}}",
+      "removeHint": "Remove language; entered translations stay in the project"
+    },
+    "exceptionDialog": {
+      "title": "Exception for a text type",
+      "hint": "This translation applies only to the chosen text type. Empty languages keep using the general translation.",
+      "kind": "Text type"
+    },
+    "import": {
+      "title": "Import translations",
+      "choose": "Choose file …",
+      "noFile": "No file chosen",
+      "rejected": "The file cannot be read:",
+      "apply": "Apply ({{total}})",
+      "nothing": "There is nothing to apply.",
+      "summary": "New: {{add}}, changed: {{update}}, conflicts: {{conflict}}, unused: {{unused}}, invalid: {{invalid}}, unchanged: {{unchanged}}",
+      "newLanguages": "New target languages: {{languages}}",
+      "otherSource": "The file names {{file}} as source language, the project uses {{project}}. Please check that this is the right file.",
+      "tooManyLanguages": "The project would have more than {{max}} target languages.",
+      "sections": {
+        "add": "New translations ({{total}})",
+        "update": "Changed translations ({{total}})",
+        "conflict": "Conflicts ({{total}})",
+        "unusedSource": "Texts not used in the project ({{total}})",
+        "invalid": "Cannot be applied ({{total}})"
+      },
+      "hints": {
+        "conflict": "Changed differently in the project and in the file. Only ticked rows replace the text in the project.",
+        "unusedSource": "Only ticked rows are applied anyway.",
+        "invalid": "Too long, forbidden characters or twice in the file."
+      },
+      "all": {
+        "conflict": "Take all texts from the file",
+        "unusedSource": "Apply all"
+      },
+      "more": "and {{total}} more",
+      "inRow": "Row {{row}}: {{text}}",
+      "problems": {
+        "unreadable": "The file is neither a readable Excel workbook nor a CSV file.",
+        "missingColumn": "A required column is missing. Please use the exported file.",
+        "noLanguageColumn": "The file has no language column.",
+        "unknownScope": "The scope is unknown.",
+        "duplicateRow": "This text appears twice.",
+        "errorValue": "The cell contains an Excel error value.",
+        "formulaWithoutValue": "The cell contains a formula without a stored value. Please recalculate in Excel and save."
+      }
+    },
+    "output": {
+      "label": "Output language",
+      "source": "{{language}} – original texts",
+      "missing": "Missing translations: {{total}}. The original text is used there.",
+      "glyphs": "Characters without a font ({{total}}): {{characters}} – they appear as replacement characters."
+    }
   }
 }
