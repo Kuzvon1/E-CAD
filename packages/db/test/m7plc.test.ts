@@ -132,7 +132,7 @@ describe('Schema v8 (M7, ADR 0044)', () => {
   it('Neu: Schema 9, Standardeinstellung plc, keine SPS-Entitäten', async () => {
     const r = await createProjectStore(storeOptions(root)).createNew({ name: 'Neu' });
     if (!r.ok) throw new Error('createNew');
-    expect(r.value.getSchemaVersion()).toBe(9);
+    expect(r.value.getSchemaVersion()).toBe(10);
     const snap = await loaded(r.value);
     expect(snap.settings.plc).toEqual(DefaultPlcSettings);
     for (const k of PlcKeys) expect(snap[k]).toEqual([]);
@@ -144,7 +144,7 @@ describe('Schema v8 (M7, ADR 0044)', () => {
     await copyFile(join(fixtures, 'schema-v8.ecad'), path);
     const original = await readFile(path);
     const { session, migration } = await open(path);
-    expect(migration).toMatchObject({ fromVersion: 8, toVersion: 9 });
+    expect(migration).toMatchObject({ fromVersion: 8, toVersion: 10 });
     const expected = snapshotBeforeSchema9(await fixtureSnapshot('schema-v8.snapshot.json'));
     expect(normalized(await loaded(session))).toBe(normalized(expected));
     expect(normalized(expected)).toBe(normalized(buildGoldenPlcDocument()));
@@ -159,10 +159,11 @@ describe('Schema v8 (M7, ADR 0044)', () => {
     const { session, migration } = await open(path);
     expect(migration).toMatchObject({
       fromVersion: 7,
-      toVersion: 9,
+      toVersion: 10,
       applied: [
         { version: 8, name: 'plc_and_bus' },
         { version: 9, name: 'cabinet_layout' },
+        { version: 10, name: 'quality_and_collaboration' },
       ],
     });
     const before = await fixtureSnapshot('schema-v7.snapshot.json');
@@ -182,7 +183,7 @@ describe('Schema v8 (M7, ADR 0044)', () => {
     const saved = await session.save();
     expect(saved.ok && saved.value.backupPath).toBe(join(root, 'v7.v7-backup.ecad'));
     expect(await readFile(join(root, 'v7.v7-backup.ecad'))).toEqual(original);
-    expect(inspectDb(path).userVersion).toBe(9);
+    expect(inspectDb(path).userVersion).toBe(10);
     await session.close();
   });
 
@@ -191,7 +192,7 @@ describe('Schema v8 (M7, ADR 0044)', () => {
     await copyFile(join(fixtures, 'schema-v1.ecad'), path);
     const original = await readFile(path);
     const { session, migration } = await open(path);
-    expect(migration).toMatchObject({ fromVersion: 1, toVersion: 9 });
+    expect(migration).toMatchObject({ fromVersion: 1, toVersion: 10 });
     const snap = await loaded(session);
     expect(snap.settings.plc).toEqual(DefaultPlcSettings);
     for (const k of PlcKeys) expect(snap[k]).toEqual([]);

@@ -10,12 +10,13 @@ import {
 } from '@ecad/core';
 import * as support from '@ecad/core/test-support';
 import { encodeUtf8 } from '../src/bytes';
-import { readProjectJson, writeProjectJson } from '../src/projectJson';
+import { readProjectJson, upgradeProjectContent, writeProjectJson } from '../src/projectJson';
 import { formatJson } from '../src/projectJson/format';
 import { goldenDir } from './helpers';
 
 const goldenRoot = join(goldenDir, 'projectJson', 'schaltschrank.ecadjson');
 const update = process.env['ECAD_UPDATE_GOLDEN'] === '1';
+const QualityKeys = ['customRules', 'ruleExceptions', 'revisions', 'translations'] as const;
 
 /** Wie ein geladenes Projekt: ohne Sitzung, Listen nach ID. */
 function normalize(snapshot: DocumentSnapshot): DocumentSnapshot {
@@ -103,7 +104,7 @@ describe('JSON-Ordner: Golden und Determinismus (Abnahme 3)', () => {
     }
     const header = text(must(files.find((f) => f.path === 'project.json')));
     expect(header).toMatch(
-      /^\{\n {2}"format": "ecad-studio.project-json",\n {2}"formatVersion": 1,\n {2}"documentVersion": 9,\n {2}"description"/,
+      /^\{\n {2}"format": "ecad-studio.project-json",\n {2}"formatVersion": 1,\n {2}"documentVersion": 10,\n {2}"description"/,
     );
     for (const f of files) {
       const s = text(f);
@@ -199,6 +200,21 @@ describe('JSON-Ordner: Roundtrip und Fehler (Abnahme 4)', () => {
     },
   );
 
+  it.each(Array.from({ length: 10 }, (_, i) => i * 10))(
+    'Zufallsprojekte ab Seed %i: alle Arten, Export → Import → Export bytegleich',
+    (start) => {
+      for (let seed = start; seed < start + 10; seed++) {
+        const c = content(support.buildRandomProject(seed));
+        for (const key of QualityKeys) expect(c.snapshot[key].length, key).toBeGreaterThan(0);
+        const files = write(c);
+        const back = read(files);
+        expect(back).toEqual(c);
+        expect(write(back)).toEqual(files);
+      }
+    },
+    60_000,
+  );
+
   it('CRLF und BOM (Git unter Windows, Editor) ändern nichts', () => {
     const files = write(cabinet).map((f) => ({
       path: f.path,
@@ -234,7 +250,7 @@ describe('JSON-Ordner: Roundtrip und Fehler (Abnahme 4)', () => {
     ['ohne project.json', replace('project.json', () => null), 'jsonNotAProject'],
     ['fremdes Format', json('project.json', (v) => ({ ...v, format: 'x' })), 'jsonNotAProject'],
     ['neueres Format', json('project.json', (v) => ({ ...v, formatVersion: 2 })), 'jsonTooNew'],
-    ['neueres Modell', json('project.json', (v) => ({ ...v, documentVersion: 10 })), 'jsonTooNew'],
+    ['neueres Modell', json('project.json', (v) => ({ ...v, documentVersion: 11 })), 'jsonTooNew'],
     ['älteres Modell', json('project.json', (v) => ({ ...v, documentVersion: 8 })), 'jsonTooOld'],
     [
       'Datei fehlt',
@@ -360,5 +376,64 @@ describe('JSON-Ordner: Roundtrip und Fehler (Abnahme 4)', () => {
             );
       expect(() => readProjectJson(replace(victim.path, () => damaged))).not.toThrow();
     }
+  });
+});
+
+describe('JSON-Ordner: Stand 9 (M9, ADR 0064)', () => {
+  /** Eingefroren: so hat M9 den Beispielschrank exportiert. Wird nie neu geschrieben. */
+  const oldRoot = join(goldenDir, 'projectJson-v9', 'schaltschrank.ecadjson');
+  const old = (): ProjectJsonFile[] =>
+    listFiles(oldRoot).map((path) => ({ path, bytes: readFileSync(join(oldRoot, path)) }));
+  const header = (change: Record<string, unknown>): ProjectJsonFile[] =>
+    old().map((f) =>
+      f.path === 'project.json'
+        ? {
+            path: f.path,
+            bytes: encodeUtf8(JSON.stringify({ ...(JSON.parse(text(f)) as object), ...change })),
+          }
+        : f,
+    );
+  const reason = (files: readonly ProjectJsonFile[]) => {
+    const r = readProjectJson(files);
+    return r.ok ? 'ok' : r.error.params?.['reason'];
+  };
+
+  it('ergibt dasselbe wie die migrierte .ecad (= Beispielschrank, siehe db m8cabinet v9)', () => {
+    expect(old().some((f) => f.path === 'data/revisions.json')).toBe(false);
+    expect(read(old())).toEqual(cabinet);
+    // Der nächste Export ist der Golden-Ordner des aktuellen Stands.
+    expect(write(read(old()))).toEqual(write(cabinet));
+  });
+
+  it('Stand 8 ist zu alt, Stand 11 zu neu', () => {
+    expect(reason(header({ documentVersion: 8 }))).toBe('jsonTooOld');
+    expect(reason(header({ documentVersion: 11 }))).toBe('jsonTooNew');
+  });
+
+  it('eine fehlende alte Datei bleibt ein Fehler', () => {
+    expect(reason(old().filter((f) => f.path !== 'data/cabinets.json'))).toBe('jsonMissingFile');
+  });
+
+  it('Stand 10 verlangt die neuen Dateien', () => {
+    expect(reason(header({ documentVersion: 10 }))).toBe('jsonMissingFile');
+  });
+
+  it('Inhalt eines neueren Stands in einem Ordner mit Stand 9 wird abgelehnt', () => {
+    const extra = { path: 'data/revisions.json', bytes: encodeUtf8('[]') };
+    expect(reason([...old(), extra])).toBe('jsonUnknownFile');
+    const settings = write(cabinet).find((f) => f.path === 'project.json');
+    const newSettings = (JSON.parse(text(must(settings))) as { settings: unknown }).settings;
+    expect(reason(header({ settings: newSettings }))).toBe('jsonInvalid');
+  });
+
+  it('upgradeProjectContent: Eingabe unverändert, ab aktuellem Stand dieselbe Eingabe', () => {
+    const raw = Object.freeze({ settings: Object.freeze({ gridSize: 400 }) });
+    const up = upgradeProjectContent(9, raw);
+    expect(up.ok && up.value['translations']).toEqual([]);
+    expect(raw).toEqual({ settings: { gridSize: 400 } });
+    const same = upgradeProjectContent(10, raw);
+    expect(same.ok && same.value).toBe(raw);
+    expect(upgradeProjectContent(8, raw).ok).toBe(false);
+    expect(upgradeProjectContent(9, { settings: null }).ok).toBe(false);
   });
 });

@@ -381,6 +381,9 @@ describe('Projekt aus Schema v7 mit losen SPS-Symbolen', () => {
     sessions = sessions.filter((x) => x !== made);
     const db = new DatabaseSync(path);
     db.exec(`
+      DROP TABLE custom_rule; DROP TABLE rule_exception; DROP TABLE revision;
+      DROP TABLE translation; DROP TABLE revision_state;
+      UPDATE project_settings SET data = json_remove(data, '$.ruleCheck', '$.revisions', '$.languages') WHERE id = 1;
       DROP TABLE bus_node; DROP TABLE bus_network; DROP TABLE plc_channel;
       DROP TABLE plc_module; DROP TABLE plc_station;
       DROP TABLE cabinet_placement; DROP TABLE cabinet_duct; DROP TABLE cabinet_rail;
@@ -397,7 +400,7 @@ describe('Projekt aus Schema v7 mit losen SPS-Symbolen', () => {
 
     const opened = must(await store().open(path));
     sessions.push(opened.session);
-    expect(opened.migration).toMatchObject({ fromVersion: 7, toVersion: 9 });
+    expect(opened.migration).toMatchObject({ fromVersion: 7, toVersion: 10 });
     const session = opened.session;
     const before = await stateOfSession(session);
     const plcViews = (s: DocumentState): SymbolInstanceObject[] =>

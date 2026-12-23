@@ -164,5 +164,9 @@ export function buildEmptySnapshot(options: EmptySnapshotOptions = {}): Document
     cabinetRails: [],
     cabinetDucts: [],
     cabinetPlacements: [],
+    customRules: [],
+    ruleExceptions: [],
+    revisions: [],
+    translations: [],
   };
 }

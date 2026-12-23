@@ -40,6 +40,10 @@ const ListKeys = {
   cabinetRail: 'cabinetRails',
   cabinetDuct: 'cabinetDucts',
   cabinetPlacement: 'cabinetPlacements',
+  customRule: 'customRules',
+  ruleException: 'ruleExceptions',
+  revision: 'revisions',
+  translation: 'translations',
 } as const satisfies Readonly<Record<ListKind, SnapshotListKey>>;
 
 /** Übersetzungsfehler, sobald eine Liste des Schnappschusses hier fehlt (kein stiller Datenverlust). */

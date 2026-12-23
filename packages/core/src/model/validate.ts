@@ -60,6 +60,11 @@ import {
   validationResult,
 } from './primitives';
 import {
+  checkLanguageSettings,
+  checkRevisionSettings,
+  checkRuleCheckSettings,
+} from './qualitySettings';
+import {
   checkContinuationFields,
   checkJunctionFields,
   checkPotentialConnectorFields,
@@ -120,6 +125,9 @@ export function checkSettings(value: unknown, field = 'settings'): void {
       'articles',
       'plc',
       'cabinet',
+      'ruleCheck',
+      'revisions',
+      'languages',
     ],
     field,
   );
@@ -142,6 +150,9 @@ export function checkSettings(value: unknown, field = 'settings'): void {
   checkArticleSettings(r['articles'], `${field}.articles`);
   checkPlcSettings(r['plc'], `${field}.plc`);
   checkCabinetSettings(r['cabinet'], `${field}.cabinet`);
+  checkRuleCheckSettings(r['ruleCheck'], `${field}.ruleCheck`);
+  checkRevisionSettings(r['revisions'], `${field}.revisions`);
+  checkLanguageSettings(r['languages'], `${field}.languages`);
 }
 
 /** Kennzeichen-Einstellungen (`ProjectSettings.designation`, ab Migration 3). */

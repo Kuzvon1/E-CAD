@@ -4,7 +4,6 @@
  */
 import type {
   DocumentSnapshot,
-  PageObject,
   ProjectJsonDataKey,
   ProjectJsonFile,
   ReadProjectJson,
@@ -14,11 +13,13 @@ import {
   ProjectJsonDocumentVersion,
   ProjectJsonFormat,
   ProjectJsonLimits as L,
+  OldestProjectJsonDocumentVersion,
   createDocumentState,
   toDocumentSnapshot,
 } from '@ecad/core';
 import { fail, guarded } from '../import/failure';
 import { decodeUtf8Strict } from '../import/text';
+import { allowedMissingFiles, upgradeProjectContent } from './upgrade';
 
 const DataPaths = new Map<string, ProjectJsonDataKey>(
   ProjectJsonDataKeys.map((key) => [`${ProjectJsonFormat.dataDirectory}/${key}.json`, key]),
@@ -138,16 +139,16 @@ function readHeader(file: ProjectJsonFile): Json {
   if (!isObject(value) || value['format'] !== ProjectJsonFormat.id) {
     fail('jsonNotAProject', 'project.json is not an ECAD Studio project', { file: file.path });
   }
-  for (const [key, current] of [
-    ['formatVersion', ProjectJsonFormat.version],
-    ['documentVersion', ProjectJsonDocumentVersion],
+  for (const [key, current, oldest] of [
+    ['formatVersion', ProjectJsonFormat.version, ProjectJsonFormat.version],
+    ['documentVersion', ProjectJsonDocumentVersion, OldestProjectJsonDocumentVersion],
   ] as const) {
     const version = value[key];
     if (typeof version !== 'number' || !Number.isInteger(version)) {
       invalid(file.path, `${key} is not an integer`);
     }
     if (version > current) fail('jsonTooNew', `${key} is newer`, { file: file.path, version });
-    if (version < current) fail('jsonTooOld', `${key} is older`, { file: file.path, version });
+    if (version < oldest) fail('jsonTooOld', `${key} is older`, { file: file.path, version });
   }
   const header = exactKeys(
     value,
@@ -169,11 +170,20 @@ export const readProjectJson: ReadProjectJson = (files) =>
     const projectFile = byPath.get(ProjectJsonFormat.projectFile);
     if (projectFile === undefined) fail('jsonNotAProject', 'project.json is missing');
     const header = readHeader(projectFile);
+    const documentVersion = header['documentVersion'] as number;
+    // Die Dateien neuerer Arten gehören nicht in einen älteren Ordner (Reste eines anderen Exports).
+    const missingAllowed = new Set(allowedMissingFiles(documentVersion, files));
 
     const ids = new Map<string, string>();
     const data: Record<string, Json[]> = {};
     for (const [path, key] of DataPaths) {
       const file = byPath.get(path);
+      if (missingAllowed.has(path)) {
+        if (file !== undefined) {
+          fail('jsonUnknownFile', 'file of a newer version', { file: path });
+        }
+        continue;
+      }
       if (file === undefined) fail('jsonMissingFile', 'data file is missing', { file: path });
       data[key] = entities(parse(file), path, ids);
     }
@@ -192,15 +202,22 @@ export const readProjectJson: ReadProjectJson = (files) =>
     }
 
     // Form und Verweise prüft core; erst danach gelten die Typen.
-    const snapshot = {
+    const upgraded = upgradeProjectContent(documentVersion, {
       ...data,
       sessionId: '',
       revision: 0,
       settings: header['settings'],
       properties: header['properties'],
       pages,
-      pageObjects: pageObjects as unknown as PageObject[],
-    } as unknown as DocumentSnapshot;
+      pageObjects,
+    });
+    if (!upgraded.ok) {
+      const reason = upgraded.error.params?.['reason'];
+      fail('jsonInvalid', upgraded.error.detail ?? String(reason), {
+        file: ProjectJsonFormat.projectFile,
+      });
+    }
+    const snapshot = upgraded.value as unknown as DocumentSnapshot;
     let state;
     try {
       state = createDocumentState(snapshot);

@@ -507,6 +507,10 @@ function snapshotParts(state: DocumentState): Omit<DocumentSnapshot, 'sessionId'
     cabinetRails: [...state.cabinetRails.values()],
     cabinetDucts: [...state.cabinetDucts.values()],
     cabinetPlacements: [...state.cabinetPlacements.values()],
+    customRules: [...state.customRules.values()],
+    ruleExceptions: [...state.ruleExceptions.values()],
+    revisions: [...state.revisions.values()],
+    translations: [...state.translations.values()],
   };
 }
 

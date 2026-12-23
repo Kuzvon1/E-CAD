@@ -1,7 +1,6 @@
-import type { AccessSettings } from './access';
 import type { Command } from './commands';
 import type { EntityId } from './document';
-import type { ExchangeState, Revision, RevisionReportKind, RevisionSettings } from './revision';
+import type { Revision, RevisionReportKind, RevisionSettings } from './revision';
 import type { CustomRule, RuleCheckSettings, RuleException, RuleFile } from './ruleConfig';
 import type { LanguageSettings, Translation } from './translation';
 
@@ -13,7 +12,7 @@ import type { LanguageSettings, Translation } from './translation';
  *   changes.ts     – `EntityTypeMap` erweitert `QualityEntityTypeMap`, `EntityKinds` um `...QualityEntityKinds`.
  *   commands.ts    – `DocumentState` erweitert `QualityStateExtension`.
  *   document.ts    – `DocumentSnapshot` erweitert `QualitySnapshotExtension`; `ProjectSettings` und
- *                    `DefaultProjectSettings` um `ruleCheck`, `revisions`, `access`, `languages`.
+ *                    `DefaultProjectSettings` um `ruleCheck`, `revisions`, `languages`.
  *   projectJson.ts – `ProjectJsonDocumentVersion` 10, `ProjectJsonDataKeys` um `...QualityDataKeys`.
  *   documentPersistence.ts – `ProjectDocumentSession` erweitert `ArchivedStateStore`.
  * T2 (standards-expert): ruleCheck.ts – `RuleCategories` um `...QualityRuleCategories`, `RuleCodes` um
@@ -32,7 +31,6 @@ export interface QualityEntityTypeMap {
   customRule: CustomRule;
   ruleException: RuleException;
   revision: Revision;
-  exchangeState: ExchangeState;
   translation: Translation;
 }
 
@@ -40,7 +38,6 @@ export const QualityEntityKinds = [
   'customRule',
   'ruleException',
   'revision',
-  'exchangeState',
   'translation',
 ] as const satisfies readonly (keyof QualityEntityTypeMap)[];
 
@@ -49,7 +46,6 @@ export interface QualitySnapshotExtension {
   readonly customRules: readonly CustomRule[];
   readonly ruleExceptions: readonly RuleException[];
   readonly revisions: readonly Revision[];
-  readonly exchangeStates: readonly ExchangeState[];
   readonly translations: readonly Translation[];
 }
 
@@ -57,7 +53,6 @@ export const QualityDataKeys = [
   'customRules',
   'ruleExceptions',
   'revisions',
-  'exchangeStates',
   'translations',
 ] as const satisfies readonly (keyof QualitySnapshotExtension)[];
 
@@ -65,7 +60,6 @@ export interface QualityStateExtension {
   readonly customRules: ReadonlyMap<EntityId, CustomRule>;
   readonly ruleExceptions: ReadonlyMap<EntityId, RuleException>;
   readonly revisions: ReadonlyMap<EntityId, Revision>;
-  readonly exchangeStates: ReadonlyMap<EntityId, ExchangeState>;
   readonly translations: ReadonlyMap<EntityId, Translation>;
   /** Nach `sortIndex`. */
   getRevisionIds(): readonly EntityId[];
@@ -76,7 +70,6 @@ export interface QualityStateExtension {
 export interface QualitySettingsExtension {
   readonly ruleCheck: RuleCheckSettings;
   readonly revisions: RevisionSettings;
-  readonly access: AccessSettings;
   readonly languages: LanguageSettings;
 }
 
@@ -129,17 +122,11 @@ export const RevisionReportColumnKeys = {
 /**
  * - `ruleSettings`: Einstellungen, Ausnahmen und eigene Regeln
  * - `manageRevisions`: Revisionen, Freigabe, Vergleich
- * - `createHandoverCopy`: Kopie für Kollegen
- * - `mergeProject`: Stand eines Kollegen einarbeiten
  * - `manageTranslations`: Übersetzungsmanager
- * - `manageRoles`: Rollen
  */
 export const QualityMenuCommands = [
   'ruleSettings',
   'manageRevisions',
-  'createHandoverCopy',
-  'mergeProject',
   'manageTranslations',
-  'manageRoles',
 ] as const;
 export type QualityMenuCommand = (typeof QualityMenuCommands)[number];

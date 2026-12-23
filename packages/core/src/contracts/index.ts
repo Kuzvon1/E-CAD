@@ -69,7 +69,6 @@ export * from './plcApc';
 export * from './ruleConfig';
 export * from './access';
 export * from './revision';
-export * from './merge';
 export * from './translation';
 export * from './qualityModel';
 export * from './qualityIpc';

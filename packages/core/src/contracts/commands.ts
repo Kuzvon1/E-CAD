@@ -17,6 +17,7 @@ import type { TerminalCableStateExtension } from './terminalCableModel';
 import type { PlcStateExtension } from './plcModel';
 import type { CabinetStateExtension } from './cabinetModel';
 import type { Unsubscribe } from './ipc';
+import type { QualityStateExtension } from './qualityModel';
 import type { TitleBlockTemplate } from './titleBlock';
 
 /**
@@ -38,7 +39,8 @@ export interface DocumentState
     TerminalCableStateExtension,
     ArticleStateExtension,
     PlcStateExtension,
-    CabinetStateExtension {
+    CabinetStateExtension,
+    QualityStateExtension {
   /** Lokale Revision: steigt mit jeder angewendeten Änderung (auch Transaktionsschritten). */
   readonly revision: number;
   readonly settings: ProjectSettings;

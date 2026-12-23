@@ -1,6 +1,7 @@
 import type { ChangeSet } from './changes';
 import type { DocumentSnapshot } from './document';
 import type { EcadResult } from './errors';
+import { QualityDataKeys } from './qualityModel';
 
 /**
  * Projekt als Ordner mit JSON-Dateien für Git (M9). Entscheidung: docs/adr/0054-json-projektformat.md.
@@ -25,10 +26,10 @@ export const ProjectJsonFormat = {
 
 /**
  * Stand des Dokumentmodells = Schemaversion der Datenbank (Test in desktop vergleicht mit
- * `CURRENT_SCHEMA_VERSION`). Der Leser nimmt genau diesen Stand an; ab der nächsten Migration gehört zu
- * jeder Migration ein Umsetzschritt für JSON (ADR 0054).
+ * `CURRENT_SCHEMA_VERSION`). Der Leser nimmt diesen Stand an und setzt ältere ab Stand 9 um
+ * (`UpgradeProjectContent`); zu jeder Migration gehört ein Umsetzschritt für JSON (ADR 0054, 0064).
  */
-export const ProjectJsonDocumentVersion = 9;
+export const ProjectJsonDocumentVersion = 10;
 
 type SnapshotArrayKey = Exclude<
   keyof DocumentSnapshot,
@@ -64,6 +65,7 @@ export const ProjectJsonDataKeys = [
   'cabinetRails',
   'cabinetDucts',
   'cabinetPlacements',
+  ...QualityDataKeys,
 ] as const satisfies readonly SnapshotArrayKey[];
 export type ProjectJsonDataKey = (typeof ProjectJsonDataKeys)[number];
 

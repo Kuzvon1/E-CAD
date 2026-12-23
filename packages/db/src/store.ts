@@ -195,6 +195,16 @@ export function createStore(
     insertPage(db, page);
   }
 
+  /** Nur, wenn das Schema die Tabellen kennt (synthetische Migrationslisten in Tests haben sie nicht). */
+  function dropHistory(db: DatabaseSync): void {
+    for (const table of ['revision', 'revision_state']) {
+      const known = db
+        .prepare("SELECT 1 FROM sqlite_schema WHERE type = 'table' AND name = ?")
+        .get(table);
+      if (known !== undefined) db.exec(`DELETE FROM ${table}`);
+    }
+  }
+
   /**
    * Prüft die Quelldatei und kopiert sie per VACUUM INTO in die Arbeitskopie.
    *
@@ -327,6 +337,8 @@ export function createStore(
         });
         readProjectInfo(db);
         if (template !== null) {
+          // Die Vorlage ist ein neues Projekt: ohne Revisionen und Stände (ADR 0060).
+          dropHistory(db);
           const now = clock().toISOString();
           db.prepare(
             'UPDATE project SET project_id = ?, name = ?, description = ?, created_at = ?, modified_at = ?, created_with_app_version = ? WHERE id = 1',

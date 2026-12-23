@@ -1,4 +1,9 @@
 import {
+  normalizeLanguageSettings,
+  normalizeRevisionSettings,
+  normalizeRuleCheckSettings,
+} from './qualitySettings';
+import {
   ContactMirrorModes,
   ContinuationReferenceModes,
   CrossReferenceLimits,
@@ -131,7 +136,7 @@ export function normalizeCrossReferenceSettings(
 
 /**
  * Ladetolerante Normalisierung der gelesenen Projekteinstellungen: die Gruppen `crossReferences` (M4),
- * `terminals` und `reports` (M5, ADR 0031), `articles` (M6, ADR 0038) `plc` (M7, ADR 0044) sowie `cabinet` (M8, ADR 0050, je Feld) werden ergänzt bzw. bereinigt, alles andere bleibt
+ * `terminals` und `reports` (M5, ADR 0031), `articles` (M6, ADR 0038) `plc` (M7, ADR 0044) `cabinet` (M8, ADR 0050) sowie `ruleCheck`, `revisions` und `languages` (M10, ADR 0064), je Feld, werden ergänzt bzw. bereinigt, alles andere bleibt
  * unverändert (und wird danach streng geprüft). Kein Objekt → unverändert zurück (die strenge Prüfung
  * meldet den Fehler).
  */
@@ -143,6 +148,9 @@ export function normalizeLoadedSettings(raw: unknown): NormalizedSettings<Projec
   const a = normalizeArticleSettings(raw['articles'], 'settings.articles');
   const p = normalizePlcSettings(raw['plc'], 'settings.plc');
   const c = normalizeCabinetSettings(raw['cabinet'], 'settings.cabinet');
+  const q = normalizeRuleCheckSettings(raw['ruleCheck'], 'settings.ruleCheck');
+  const v = normalizeRevisionSettings(raw['revisions'], 'settings.revisions');
+  const l = normalizeLanguageSettings(raw['languages'], 'settings.languages');
   const warnings = [
     ...x.warnings,
     ...t.warnings,
@@ -150,6 +158,9 @@ export function normalizeLoadedSettings(raw: unknown): NormalizedSettings<Projec
     ...a.warnings,
     ...p.warnings,
     ...c.warnings,
+    ...q.warnings,
+    ...v.warnings,
+    ...l.warnings,
   ];
   if (warnings.length === 0) return { value: raw as unknown as ProjectSettings, warnings: [] };
   return {
@@ -164,6 +175,12 @@ export function normalizeLoadedSettings(raw: unknown): NormalizedSettings<Projec
         a.warnings.length === 0 ? (raw['articles'] as ProjectSettings['articles']) : a.value,
       plc: p.warnings.length === 0 ? (raw['plc'] as ProjectSettings['plc']) : p.value,
       cabinet: c.warnings.length === 0 ? (raw['cabinet'] as ProjectSettings['cabinet']) : c.value,
+      ruleCheck:
+        q.warnings.length === 0 ? (raw['ruleCheck'] as ProjectSettings['ruleCheck']) : q.value,
+      revisions:
+        v.warnings.length === 0 ? (raw['revisions'] as ProjectSettings['revisions']) : v.value,
+      languages:
+        l.warnings.length === 0 ? (raw['languages'] as ProjectSettings['languages']) : l.value,
     },
     warnings,
   };

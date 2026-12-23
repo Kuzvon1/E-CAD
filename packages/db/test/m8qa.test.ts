@@ -37,7 +37,7 @@ describe('every old version opens with an empty cabinet model and survives a sav
     const original = await readFile(path);
     const opened = await store().open(path);
     if (!opened.ok) throw new Error(JSON.stringify(opened.error));
-    expect(opened.value.migration).toMatchObject({ fromVersion: version, toVersion: 9 });
+    expect(opened.value.migration).toMatchObject({ fromVersion: version, toVersion: 10 });
     const first = await loaded(opened.value.session);
     expect(first.cabinets).toEqual([]);
     expect(first.cabinetPlacements).toEqual([]);

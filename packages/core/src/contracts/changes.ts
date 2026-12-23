@@ -18,6 +18,8 @@ import { PlcEntityKinds } from './plcModel';
 import type { CabinetEntityTypeMap } from './cabinetModel';
 import { CabinetEntityKinds } from './cabinetModel';
 import type { TitleBlockTemplate } from './titleBlock';
+import type { QualityEntityTypeMap } from './qualityModel';
+import { QualityEntityKinds } from './qualityModel';
 
 /**
  * Änderungsmengen (docs/adr/0009-dokumentmodell-und-undo.md).
@@ -42,7 +44,8 @@ export interface EntityTypeMap
     TerminalCableEntityTypeMap,
     ArticleEntityTypeMap,
     PlcEntityTypeMap,
-    CabinetEntityTypeMap {
+    CabinetEntityTypeMap,
+    QualityEntityTypeMap {
   settings: ProjectSettings;
   property: ProjectProperty;
   structureNode: StructureNode;
@@ -69,6 +72,7 @@ export const EntityKinds = [
   ...ArticleEntityKinds,
   ...PlcEntityKinds,
   ...CabinetEntityKinds,
+  ...QualityEntityKinds,
 ] as const satisfies readonly EntityKind[];
 
 /** Änderung einer Entität. Für `settings` ist `id` = `ProjectSettingsId`, für `property` der Schlüssel. */
