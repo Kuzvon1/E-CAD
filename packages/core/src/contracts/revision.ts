@@ -1,6 +1,7 @@
 import type { Command, DocumentState } from './commands';
 import type { EntityId } from './document';
 import type { EcadResult } from './errors';
+import type { ProjectInfo } from './project';
 import type { ProjectJsonContent } from './projectJson';
 
 /**
@@ -87,7 +88,19 @@ export const RevisionLimits = {
 /** core: A, B … Z, AA (ohne I und O) bzw. 1, 2 …; überspringt vergebene. */
 export type SuggestRevisionLabel = (state: DocumentState) => string;
 
-/** core `commands/revision.ts`. Fehler → `params.reason`. */
+/** Stand der jüngsten freigegebenen Revision, gegen den das Verwerfen geprüft wird. */
+export interface ReleasedBaseline {
+  /** Prüfsumme, unter der der Stand geladen wurde (`Revision.stateChecksum`). */
+  readonly checksum: string;
+  readonly state: DocumentState;
+  /** Projektangaben im Stand (`before`) und jetzt (`after`). */
+  readonly project: {
+    readonly before: RevisionProjectTexts;
+    readonly after: RevisionProjectTexts;
+  };
+}
+
+/** core `revision/commands.ts`. Fehler → `params.reason`. */
 export interface RevisionCommandFactories {
   /** Nur wenn keine offene oder geprüfte Revision besteht. */
   openRevision(input: Pick<Revision, 'label' | 'description' | 'createdBy' | 'createdOn'>): Command;
@@ -106,8 +119,13 @@ export interface RevisionCommandFactories {
       readonly stateChecksum: string;
     },
   ): Command;
-  /** Nur nicht freigegebene. Änderungen am Dokument bleiben. */
-  deleteOpenRevision(id: EntityId): Command;
+  /**
+   * Nur nicht freigegebene. Gibt es eine freigegebene Vorgängerin, muss das Projekt ihrem Stand entsprechen:
+   * Sonst stünde „freigegeben“ auf einem Inhalt, den niemand freigegeben hat (ADR 0060). Dafür gehört deren Stand
+   * mit; fehlt er oder ist es ein anderer → `revisionBaselineMissing`, weicht das Projekt ab →
+   * `revisionHasChanges`.
+   */
+  deleteOpenRevision(id: EntityId, released?: ReleasedBaseline): Command;
 }
 
 // ---------------------------------------------------------------------------
@@ -150,8 +168,6 @@ export interface ArchivedStateStore {
     checksum: string,
   ): Promise<EcadResult<{ readonly info: ArchivedStateInfo; readonly packed: Uint8Array }>>;
   listStates(): Promise<EcadResult<readonly ArchivedStateInfo[]>>;
-  /** Lehnt Stände freigegebener Revisionen ab (`stateInUse`). */
-  deleteStates(checksums: readonly string[]): Promise<EcadResult<null>>;
 }
 
 // ---------------------------------------------------------------------------
@@ -217,11 +233,19 @@ export interface RevisionComparison {
   readonly counts: Readonly<Record<RevisionAspect, number>>;
 }
 
+/** Projektangaben neben dem Dokument (Schriftfeldquellen `project.name`, `project.description`). */
+export type RevisionProjectTexts = Pick<ProjectInfo, 'name' | 'description'>;
+
 /**
- * core `compareStates`: über `diffSnapshots`, dazu Querverweistexte beider Stände für `derived`. Rein,
- * deterministisch. `revision` und `ruleException` zählen nicht. Gleiche Stände → leer.
+ * core `compareStates`: über `diffSnapshots`, dazu die gedruckten Teile jeder Seite in beiden Ständen für die
+ * Seitenliste. Rein, deterministisch. `revision` und `ruleException` zählen nicht. Gleiche Stände → leer.
+ * Ohne `project` gelten Name und Beschreibung als unverändert (und leer).
  */
-export type CompareStates = (before: DocumentState, after: DocumentState) => RevisionComparison;
+export type CompareStates = (
+  before: DocumentState,
+  after: DocumentState,
+  project?: { readonly before: RevisionProjectTexts; readonly after: RevisionProjectTexts },
+) => RevisionComparison;
 
 // ---------------------------------------------------------------------------
 // Schriftfeld

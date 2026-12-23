@@ -1,12 +1,12 @@
 /** Seitenliste einer Revision: hinzugefügt, geändert, entfernt und abgeleitet (ADR 0060). */
 import type { EntityChange } from '../contracts/changes';
 import type { DocumentState } from '../contracts/commands';
-import type { EntityId, Page, PageObject } from '../contracts/document';
+import type { EntityId, Page } from '../contracts/document';
 import type { RevisionPage, RevisionPageChange } from '../contracts/revision';
-import { computeCrossReferences, sameObjectReferences } from '../crossReference/model';
 import { canonicalEquals } from '../model/canonical';
-import { getOrderedPages, structureChain } from '../titleblock/pageOrder';
+import { getOrderedPages } from '../titleblock/pageOrder';
 import { pageLabel, type States } from './describe';
+import { createPageDrawing, sameDrawing, type ProjectTexts } from './drawing';
 
 /** Blattreihenfolge des neueren Stands, gelöschte Seiten danach; ohne Doppelte. */
 export function orderPageIds([after, before]: States): (ids: readonly EntityId[]) => EntityId[] {
@@ -30,96 +30,40 @@ function entry(state: DocumentState, page: Page, change: RevisionPageChange): Re
   };
 }
 
-/** Einstellungen, die das Bild vieler Seiten bestimmen, ohne dass an ihnen etwas geändert wurde. */
-const DrawingSettings = [
-  'designationStyle',
-  'designation',
-  'wires',
-  'terminals',
-  'plc',
-  'cabinet',
-  'crossReferences',
-] as const;
-
-const DrawnKinds: ReadonlySet<PageObject['kind']> = new Set<PageObject['kind']>([
-  'symbol',
-  'wire',
-  'potentialConnector',
-  'continuation',
-  'cableDefinition',
-  'cabinetView',
-]);
-
-/** Seiten, deren Bild sich durch projektweite Angaben ändert (Schriftfeld, Layer, Struktur, Schreibweise). */
-function globallyAffected(
-  after: DocumentState,
-  changes: readonly EntityChange[],
-): (page: Page) => boolean {
-  let allTitleBlocks = false;
-  let drawingSettings = false;
-  const templates = new Set<EntityId>();
-  const layers = new Set<EntityId>();
-  const nodes = new Set<EntityId>();
-  for (const c of changes) {
-    if (c.kind === 'property') allTitleBlocks = true;
-    else if (c.kind === 'titleBlockTemplate') templates.add(c.id);
-    else if (c.kind === 'layer') layers.add(c.id);
-    else if (c.kind === 'structureNode') nodes.add(c.id);
-    else if (c.kind === 'settings') {
-      drawingSettings ||= DrawingSettings.some(
-        (k) => !canonicalEquals(c.before?.[k], c.after?.[k]),
-      );
-    }
-  }
-  const underNode = (nodeId: EntityId | null): boolean =>
-    structureChain(after, nodeId).some((n) => nodes.has(n.id));
-  return (page) => {
-    if (page.templateId !== null && (allTitleBlocks || templates.has(page.templateId))) return true;
-    if (underNode(page.functionNodeId) || underNode(page.locationNodeId)) return true;
-    if (!drawingSettings && layers.size === 0 && nodes.size === 0) return false;
-    return after.getPageObjectIds(page.id).some((id) => {
-      const o = after.pageObjects.get(id);
-      if (o === undefined) return false;
-      if (layers.has(o.layerId)) return true;
-      if (drawingSettings && DrawnKinds.has(o.kind)) return true;
-      if (o.kind !== 'symbol' && o.kind !== 'cableDefinition') return false;
-      const device = o.deviceId === null ? undefined : after.devices.get(o.deviceId);
-      return (
-        device !== undefined &&
-        (underNode(device.functionNodeId) || underNode(device.locationNodeId))
-      );
-    });
-  };
+/** Seiten, deren eigene Daten (Seite oder Seitenobjekte) sich geändert haben. */
+function editedPages(changes: readonly EntityChange[]): ReadonlySet<EntityId> {
+  return new Set(
+    changes.flatMap((c) => {
+      if (c.kind === 'page') return [c.id];
+      if (c.kind !== 'pageObject') return [];
+      return [c.before, c.after].flatMap((o) => (o === null ? [] : [o.pageId]));
+    }),
+  );
 }
 
 /**
- * `marked`: Seiten, an denen selbst etwas geändert wurde. Für die übrigen entscheiden die Querverweise beider
- * Stände und projektweite Angaben, ob das Blatt trotzdem getauscht werden muss (`derived`).
+ * Ein Blatt steht in der Liste, wenn seine eigenen Daten geändert sind oder sein gedrucktes Bild ein anderes ist.
+ * `marked`: Blätter, auf denen etwas Geändertes gezeigt wird; ist ihr Bild anders, gelten sie als `changed`,
+ * alle übrigen mit anderem Bild als `derived`.
  */
 export function buildPageList(
   states: States,
+  projectTexts: readonly [after: ProjectTexts, before: ProjectTexts],
   marked: ReadonlySet<EntityId>,
   changes: readonly EntityChange[],
 ): RevisionPage[] {
   const [after, before] = states;
-  if (changes.length === 0) return [];
-  const global = globallyAffected(after, changes);
-  const oldRefs = computeCrossReferences(before);
-  const newRefs = computeCrossReferences(after);
+  if (changes.length === 0 && canonicalEquals(projectTexts[0], projectTexts[1])) return [];
+  const edited = editedPages(changes);
+  const draw = createPageDrawing(after, projectTexts[0]);
+  const drawOld = createPageDrawing(before, projectTexts[1]);
   const out: RevisionPage[] = [];
   for (const page of getOrderedPages(after)) {
-    if (!before.pages.has(page.id)) out.push(entry(after, page, 'added'));
-    else if (marked.has(page.id)) out.push(entry(after, page, 'changed'));
-    else if (
-      global(page) ||
-      after
-        .getPageObjectIds(page.id)
-        .some(
-          (id) =>
-            !sameObjectReferences(oldRefs.getObjectReferences(id), newRefs.getObjectReferences(id)),
-        )
-    ) {
-      out.push(entry(after, page, 'derived'));
+    const old = before.pages.get(page.id);
+    if (old === undefined) out.push(entry(after, page, 'added'));
+    else if (edited.has(page.id)) out.push(entry(after, page, 'changed'));
+    else if (!sameDrawing(drawOld(old), draw(page))) {
+      out.push(entry(after, page, marked.has(page.id) ? 'changed' : 'derived'));
     }
   }
   for (const page of getOrderedPages(before)) {

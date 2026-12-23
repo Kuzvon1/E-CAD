@@ -20,6 +20,9 @@ export interface SubjectRef {
 /** Die beiden Stände eines Vergleichs, der neuere zuerst: Er liefert Verweise und Kennzeichen. */
 export type States = readonly [after: DocumentState, before: DocumentState];
 
+/** Kennung des Eintrags für Name und Beschreibung des Projekts. */
+export const ProjectTextsId = 'projectInfo';
+
 export const subjectKey = (ref: SubjectRef): string => `${ref.subject}\u0000${ref.id}`;
 
 const ref = (subject: RevisionSubject, id: EntityId): SubjectRef => ({ subject, id });
@@ -249,7 +252,7 @@ export function subjectDesignation(
 ): string | null {
   switch (subject) {
     case 'project': {
-      if (id === 'settings') return '';
+      if (id === 'settings' || id === ProjectTextsId) return '';
       if (state.properties.has(id)) return id;
       const layer = state.layers.get(id);
       return layer === undefined ? null : layer.name || (layer.builtinKey ?? '');

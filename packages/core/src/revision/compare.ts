@@ -25,12 +25,14 @@ import {
   pagesOfObjects,
   subjectDesignation,
   subjectDeviceId,
+  ProjectTextsId,
   subjectKey,
   subjectOfEntity,
   type States,
   type SubjectRef,
 } from './describe';
 import { diffFields, type Entity, type FieldDiff } from './fields';
+import type { ProjectTexts } from './drawing';
 import { buildPageList, orderPageIds } from './pages';
 
 interface Draft {
@@ -372,7 +374,25 @@ function addChange(states: States, draft: Draft, change: EntityChange): void {
 
 const compareText = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
-export const compareStates: CompareStates = (before, after) => {
+const NoProjectTexts: ProjectTexts = { name: '', description: '' };
+
+/** Name und Beschreibung stehen neben dem Dokument; ihre Änderung ist ein Eintrag am Projekt. */
+function projectChange(before: ProjectTexts, after: ProjectTexts): Draft | null {
+  const fields = (['description', 'name'] as const)
+    .filter((k) => before[k] !== after[k])
+    .map((k) => ({ field: k, before: before[k], after: after[k] }));
+  if (fields.length === 0) return null;
+  return {
+    ref: { subject: 'project', id: ProjectTextsId },
+    aspects: new Set(['text']),
+    fields,
+    drawn: new Set(),
+  };
+}
+
+export const compareStates: CompareStates = (before, after, project) => {
+  const oldTexts = project?.before ?? NoProjectTexts;
+  const newTexts = project?.after ?? NoProjectTexts;
   const states: States = [after, before];
   const diff = diffSnapshots(toDocumentSnapshot(before, '', 0), toDocumentSnapshot(after, '', 0));
   // Nur jenseits von `ChangeSetLimits.maxChanges`: kein Vergleich zweier Stände desselben Projekts.
@@ -411,6 +431,9 @@ export const compareStates: CompareStates = (before, after) => {
     }
   }
 
+  const texts = projectChange(oldTexts, newTexts);
+  if (texts !== null) drafts.set(subjectKey(texts.ref), texts);
+
   const order = orderPageIds(states);
   const changes: RevisionChange[] = [...drafts.values()].map((draft) => {
     const { ref } = draft;
@@ -448,5 +471,9 @@ export const compareStates: CompareStates = (before, after) => {
   ) as Record<RevisionAspect, number>;
 
   const marked = new Set([...drafts.values()].flatMap((d) => [...d.drawn]));
-  return { changes, pages: buildPageList(states, marked, diff.value.changes), counts };
+  return {
+    changes,
+    pages: buildPageList(states, [newTexts, oldTexts], marked, diff.value.changes),
+    counts,
+  };
 };
