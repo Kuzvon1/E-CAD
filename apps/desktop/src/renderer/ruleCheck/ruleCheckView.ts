@@ -1,4 +1,4 @@
-import { createDeviceDesignationFormatter, runRuleCheck } from '@ecad/core';
+import { createDeviceDesignationFormatter, evaluateRules } from '@ecad/core';
 import {
   RuleCodes,
   RuleSeverities,
@@ -7,7 +7,8 @@ import {
   type DocumentState,
   type EntityId,
   type ErrorParams,
-  type RuleCheckReport,
+  type RuleCheckEvaluation,
+  type RuleCheckInput,
   type RuleCode,
   type RuleMessage,
   type RuleSeverity,
@@ -20,19 +21,27 @@ import {
  * Sprungziele ohne Oberfläche testbar sind.
  */
 
-/** Regelprüfung des ganzen Projekts auf dem aktuellen Verbindungsmodell (nicht neu berechnen). */
-export function checkProject(
+/** Eingaben der Regelprüfung auf dem aktuellen Verbindungsmodell (nicht neu berechnen). */
+export function ruleCheckInput(
   state: DocumentState,
   connectivity: ConnectivityModel,
-): RuleCheckReport {
-  return runRuleCheck({
+): RuleCheckInput {
+  return {
     state,
     connectivity,
     formatDevice: createDeviceDesignationFormatter(
       state.structureNodes,
       state.settings.designationStyle,
     ),
-  });
+  };
+}
+
+/** Regelprüfung des ganzen Projekts mit Einstellungen, eigenen Regeln und Ausnahmen (ADR 0058). */
+export function checkProject(
+  state: DocumentState,
+  connectivity: ConnectivityModel,
+): RuleCheckEvaluation {
+  return evaluateRules(ruleCheckInput(state, connectivity));
 }
 
 export type Translate = (key: string, params?: Record<string, unknown>) => string;
@@ -42,7 +51,8 @@ export const AnchorKinds = ['symbol', 'junction', 'potentialConnector', 'continu
 
 /**
  * Parameter für die Anzeige: rohe Schlüssel (z. B. `anchorKind`) werden übersetzt. Zahlen der
- * Schrankmeldungen (mm, %) kommen aus core mit Dezimalpunkt und erhalten das Zeichen der Sprache.
+ * Schrankmeldungen (mm, %) und der Schrifthöhe kommen aus core mit Dezimalpunkt und erhalten das Zeichen
+ * der Sprache.
  */
 export function displayParams(
   t: Translate,
@@ -50,12 +60,13 @@ export function displayParams(
   code?: RuleCode,
 ): Record<string, unknown> {
   const out: Record<string, unknown> = { ...params };
-  if (code?.startsWith('cabinet.') === true) {
+  if (code?.startsWith('cabinet.') === true || code === 'norm.textHeight') {
     const separator = t('cabinet.decimalSeparator');
     for (const key of ['number', 'numbers']) {
       const value = params[key];
-      if (typeof value === 'string') {
-        out[key] = value.replace(/(\d)\.(\d)/g, `$1${separator}$2`);
+      // Schrifthöhen liefert core als Zahl.
+      if (typeof value === 'string' || typeof value === 'number') {
+        out[key] = String(value).replace(/(\d)\.(\d)/g, `$1${separator}$2`);
       }
     }
   }
@@ -135,6 +146,7 @@ export type RuleJump =
       readonly highlightNet: boolean;
       readonly connectionId?: string | undefined;
     }
+  | { readonly type: 'page'; readonly pageId: EntityId }
   | { readonly type: 'potential'; readonly potentialId: EntityId }
   | { readonly type: 'article'; readonly articleId: EntityId }
   | {
@@ -194,8 +206,9 @@ function objectOf(state: DocumentState, target: RuleTarget): RuleJump | null {
         ? { type: 'cabinet', surfaceId, part }
         : null;
     }
-    // M10: T8 – Sprung zur Seite; Projektmeldungen haben kein Ziel.
     case 'page':
+      return state.pages.has(target.pageId) ? { type: 'page', pageId: target.pageId } : null;
+    // Gilt für das ganze Projekt: kein Sprung.
     case 'project':
       return null;
   }
@@ -232,6 +245,7 @@ export function locationOf(
   if (jump.type === 'potential') return state.potentials.get(jump.potentialId)?.name ?? '';
   // Artikel haben keinen Ort; Hersteller und Bestellnummer stehen im Meldungstext.
   if (jump.type === 'article') return '';
+  if (jump.type === 'page') return pageLabels.get(jump.pageId) ?? '';
   if (jump.type === 'cabinet') return state.cabinetSurfaces.get(jump.surfaceId)?.name ?? '';
   return pageLabels.get(jump.pageId) ?? '';
 }

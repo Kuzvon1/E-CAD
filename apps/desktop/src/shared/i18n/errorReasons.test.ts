@@ -237,3 +237,41 @@ describe('Texte für AutomationML nach AR APC (M9 T9b)', () => {
     },
   );
 });
+
+describe('Texte für Stände, Regeldatei und Übersetzungen (M10 T8)', () => {
+  const reasons = [
+    ...new Set(
+      [
+        '../../main/worker/stateArchive.ts',
+        '../../main/quality/qualityFiles.ts',
+        '../../../../../packages/core/src/rules/config/ruleFile.ts',
+      ].flatMap((file) =>
+        collect(
+          readFileSync(join(import.meta.dirname, file), 'utf8'),
+          /(?:failed|invalid)\(\s*'([a-zA-Z]+)'/g,
+        ),
+      ),
+    ),
+    'stateMissing',
+    'stateInUse',
+    'stateTooNew',
+  ];
+
+  it.each(['de', 'en'] as const)('%s: jeder Grund ergibt einen eigenen Text', (language) => {
+    expect(reasons.length).toBeGreaterThanOrEqual(15);
+    const i18n = createI18n(language);
+    const missing = reasons.filter((reason) => {
+      const text = describeError(
+        (key, params) => i18n.t(key, params ?? {}),
+        (key) => i18n.exists(key),
+        {
+          code: 'VALIDATION_FAILED',
+          messageKey: 'errors.VALIDATION_FAILED',
+          params: { reason, name: 'Regel' },
+        },
+      );
+      return text === i18n.t('errors.VALIDATION_FAILED') || text.includes('{{');
+    });
+    expect(missing).toEqual([]);
+  });
+});
