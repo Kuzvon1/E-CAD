@@ -6,6 +6,7 @@ import {
   type CustomRuleCondition,
   type PreviewCustomRule,
 } from '../../contracts/ruleConfig';
+import { canonicalJson } from '../../model/canonical';
 import { type CheckContext, createCheckContext } from '../check/context';
 import { buildRuleReport, ruleMessageKey } from '../check/runRuleCheck';
 import { factsHash, withFingerprint } from '../check/fingerprint';
@@ -142,7 +143,8 @@ function evaluateRule(
   if (predicates.length === 0) return { messages, complete: true };
   // Alles am Regelinhalt, was über den Befund entscheidet (Schwere steht getrennt im Fingerabdruck).
   const definition = factsHash(
-    JSON.stringify([rule.object, rule.combine, rule.conditions, rule.message]),
+    // Kanonisch: Nach dem Speichern und Öffnen stehen die Schlüssel der Bedingungen anders geordnet.
+    canonicalJson([rule.object, rule.combine, rule.conditions, rule.message]),
   );
   for (const item of subjects(rule.object)) {
     const { subject } = item;
