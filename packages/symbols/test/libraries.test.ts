@@ -64,6 +64,15 @@ describe('mitgelieferte Bibliotheken (M11)', () => {
     expect(new Set(hits.map((h) => h.libraryId))).toEqual(new Set(['ecad.iec60617', 'test.lib']));
   });
 
+  it('gleich gute Treffer: elektrische Symbole vor Fluid und Verfahren', () => {
+    const catalog = createSymbolCatalog();
+    for (const query of ['Motor', 'Pumpe', 'Druckschalter', 'Pressostat', 'Gebläse', 'Durchfluss'])
+      expect(catalog.search(query, { language: 'de' })[0]?.libraryId, query).toBe('ecad.iec60617');
+    // Ein genauer Name findet sein Symbol weiterhin zuerst.
+    expect(catalog.search('Kreiselpumpe', { language: 'de' })[0]?.key).toBe('pump.centrifugal');
+    expect(catalog.search('Hydromotor', { language: 'de' })[0]?.key).toBe('motor.hydraulic');
+  });
+
   it('kein Bus- oder Herstellername in Namen, Beschreibungen, Stichwörtern und Schlüsseln', () => {
     const found: string[] = [];
     for (const lib of builtinLibraries) {

@@ -1,4 +1,5 @@
 import {
+  DisciplineLibraryIds,
   ecadError,
   err,
   ok,
@@ -13,6 +14,10 @@ import {
   type SymbolSearchOptions,
 } from '@ecad/core';
 import { BuiltinLibraryIds, builtinLibraries } from './libraries';
+
+/** Bei gleicher Treffergüte stehen Fluid- und Verfahrenssymbole hinter den elektrischen. */
+const NON_ELECTRICAL = new Set<string>([DisciplineLibraryIds.fluid, DisciplineLibraryIds.process]);
+const searchRank = (libraryId: string): number => (NON_ELECTRICAL.has(libraryId) ? 1 : 0);
 
 /** Kleinbuchstaben, ohne Akzente/Umlaut-Punkte, ß → ss: „Schließer“ findet „schliesser“. */
 function normalize(s: string): string {
@@ -135,7 +140,12 @@ export function createSymbolCatalog(): SymbolCatalog {
           }
         }
       }
-      hits.sort((a, b) => b.score - a.score || a.name.localeCompare(b.name, options.language));
+      hits.sort(
+        (a, b) =>
+          b.score - a.score ||
+          searchRank(a.libraryId) - searchRank(b.libraryId) ||
+          a.name.localeCompare(b.name, options.language),
+      );
       return hits
         .slice(0, options.limit ?? 50)
         .map(({ libraryId, key, score }) => ({ libraryId, key, score }));

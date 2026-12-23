@@ -76,12 +76,12 @@
     {
       "end": {
         "x": -400,
-        "y": 800
+        "y": 400
       },
       "kind": "line",
       "start": {
         "x": 0,
-        "y": 400
+        "y": 800
       },
       "stroke": {
         "lineType": null,
@@ -110,7 +110,7 @@
     "en": "Relay output, NO"
   },
   "representation": "multiLine",
-  "revision": 5,
+  "revision": 6,
   "textSlots": [
     {
       "hAlign": "right",

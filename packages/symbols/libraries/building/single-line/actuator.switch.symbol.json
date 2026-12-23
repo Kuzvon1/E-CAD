@@ -90,12 +90,12 @@
     {
       "end": {
         "x": -300,
-        "y": 1150
+        "y": 850
       },
       "kind": "line",
       "start": {
         "x": 0,
-        "y": 800
+        "y": 1200
       },
       "stroke": {
         "lineType": null,
@@ -125,7 +125,7 @@
     "en": "Switch actuator, single-line"
   },
   "representation": "singleLine",
-  "revision": 1,
+  "revision": 2,
   "textSlots": [
     {
       "hAlign": "right",

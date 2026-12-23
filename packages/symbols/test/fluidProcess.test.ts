@@ -37,14 +37,17 @@ const FLUID = byKind({
   fluidCompressor: 'compressor',
   fluidMotor: 'motor.hydraulic motor.pneumatic',
   fluidCylinder: 'cylinder.single cylinder.double cylinder.double.cushioned actuator.rotary',
-  fluidDirectionalValve: VALVES,
+  // Schnellentlüftung trägt das Kennzeichen eines Wegeventils (Fachprüfung U3).
+  fluidDirectionalValve: `${VALVES} logic.quick.exhaust`,
   fluidPressureValve: 'pressure.relief pressure.reducing pressure.sequence',
   fluidFlowValve: 'flow.throttle flow.throttle.check',
-  fluidCheckValve: 'check check.spring check.pilot logic.shuttle logic.dual logic.quick.exhaust',
+  fluidCheckValve: 'check check.spring check.pilot logic.shuttle logic.dual',
   fluidShutoffValve: 'shutoff',
   fluidConditioner: 'filter separator lubricator cooler service.unit silencer',
   fluidAccumulator: 'accumulator',
-  fluidGauge: 'gauge.pressure gauge.flow switch.pressure',
+  fluidGauge: 'gauge.pressure gauge.flow',
+  // Schalter mit Kennbuchstabe BP; ein Anschluss, deshalb ohne Kontaktpol (Fachprüfung U4).
+  pressureSwitch: 'switch.pressure',
 });
 
 const PROCESS = byKind({

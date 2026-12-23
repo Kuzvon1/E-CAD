@@ -102,12 +102,12 @@
     {
       "end": {
         "x": -400,
-        "y": 800
+        "y": 400
       },
       "kind": "line",
       "start": {
         "x": 0,
-        "y": 400
+        "y": 800
       },
       "stroke": {
         "lineType": null,
@@ -116,13 +116,13 @@
     },
     {
       "end": {
-        "x": -250,
-        "y": 800
+        "x": 150,
+        "y": 400
       },
       "kind": "line",
       "start": {
-        "x": -550,
-        "y": 800
+        "x": -150,
+        "y": 400
       },
       "stroke": {
         "lineType": null,
@@ -162,12 +162,12 @@
     {
       "end": {
         "x": 400,
-        "y": 800
+        "y": 400
       },
       "kind": "line",
       "start": {
         "x": 800,
-        "y": 400
+        "y": 800
       },
       "stroke": {
         "lineType": null,
@@ -176,13 +176,13 @@
     },
     {
       "end": {
-        "x": 550,
-        "y": 800
+        "x": 950,
+        "y": 400
       },
       "kind": "line",
       "start": {
-        "x": 250,
-        "y": 800
+        "x": 650,
+        "y": 400
       },
       "stroke": {
         "lineType": null,
@@ -222,12 +222,12 @@
     {
       "end": {
         "x": 1200,
-        "y": 800
+        "y": 400
       },
       "kind": "line",
       "start": {
         "x": 1600,
-        "y": 400
+        "y": 800
       },
       "stroke": {
         "lineType": null,
@@ -236,13 +236,13 @@
     },
     {
       "end": {
-        "x": 1350,
-        "y": 800
+        "x": 1750,
+        "y": 400
       },
       "kind": "line",
       "start": {
-        "x": 1050,
-        "y": 800
+        "x": 1450,
+        "y": 400
       },
       "stroke": {
         "lineType": null,
@@ -325,7 +325,7 @@
     "en": "Main switch, 3-pole"
   },
   "representation": "multiLine",
-  "revision": 3,
+  "revision": 4,
   "textSlots": [
     {
       "hAlign": "right",

@@ -154,3 +154,22 @@ nennt für das Drosselrückschlagventil RN (ADR 0067 zitiert die ältere Fassung
   Artikel.
   Eigene Regeln sehen wie nach T1 nur bei der Objektart Leitung ausschließlich elektrische
   Seiten.
+
+## Behoben
+
+Umgesetzt durch den symbol-librarian nach der Entscheidung des Anwenders vom 2026-12-23 („ja jetzt korrigieren“).
+Damit entfällt für die betroffenen Symbole die Vorgabe „Bestandssymbole bytegleich“.
+
+| Nr | Stand |
+| -- | ----- |
+| H1 | behoben: Drehpunkt unten, feststehendes Schaltstück oben, Schließer als „\\“. Beim Öffner liegt der Querstrich oben, das Messer links (senkrecht gespiegelte bisherige Form). |
+| H1, Ausnahme | **offen:** Wechsler (`contact.co*`), `push.co`, `switch.selector.2pos`/`3pos`, `plc.relay.co` sind unverändert. Der gemeinsame Anschluss liegt oben, ein Drehpunkt unten ginge nur mit verschobenen Anschlüssen. |
+| H2 | behoben: Kreuz, Halbkreis und Trennstrich am feststehenden Schaltstück, `switch.loadbreak.3p` mit Kreis. |
+| F1, F2, F3 | behoben, bezogen auf die neue Lage (feststehendes Schaltstück bei y 400). Kreuz und Halbkreis sind 2 mm groß, damit sie die Anschlussnamen nicht berühren. |
+| F4, F5 | behoben. |
+| U1, U2, U3 | behoben (U2: Steuerleitung und Verstellpfeil ergänzt). |
+| U4 | behoben: `switch.pressure` trägt `pressureSwitch` (BP). |
+| H6 | unverändert: Der Bestand hat in keinem Symbol „SPS“, die Zeichnungen nutzen englische Kurzzeichen (DI, AI, PWR). |
+
+Geänderte Symbole tragen eine um 1 erhöhte Revision. Projekte behalten ihre Kopien, bis „Symbole aus Bibliothek
+aktualisieren“ ausgeführt wird. Die übrigen Hinweise (H3 bis H5, H7 bis H13) sind nicht bearbeitet.

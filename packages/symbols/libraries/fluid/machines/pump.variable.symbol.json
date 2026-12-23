@@ -2,7 +2,7 @@
   "categoryId": "machines",
   "connections": [
     {
-      "defaultName": "A",
+      "defaultName": "P",
       "direction": "up",
       "id": "c1",
       "nameLabel": null,
@@ -140,7 +140,7 @@
     "en": "Hydraulic pump, variable"
   },
   "representation": "fluid",
-  "revision": 1,
+  "revision": 2,
   "textSlots": [
     {
       "hAlign": "right",

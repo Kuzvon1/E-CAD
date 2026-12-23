@@ -7,7 +7,7 @@
   </g>
   <g fill="none" stroke="#cc0000" stroke-width="15">
     <circle cx="0" cy="0" r="60"/>
-    <text x="-100" y="150" font-size="150" font-family="sans-serif" text-anchor="end" dominant-baseline="central" fill="#cc0000" stroke="none">A</text>
+    <text x="-100" y="150" font-size="150" font-family="sans-serif" text-anchor="end" dominant-baseline="central" fill="#cc0000" stroke="none">P</text>
     <circle cx="0" cy="2000" r="60"/>
     <text x="-100" y="1850" font-size="150" font-family="sans-serif" text-anchor="end" dominant-baseline="central" fill="#cc0000" stroke="none">S</text>
   </g>

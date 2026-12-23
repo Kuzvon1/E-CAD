@@ -180,6 +180,22 @@ describe('Kontaktpole je Symbol (resolveContactPoles)', () => {
   });
 });
 
+/**
+ * Kreuz, Trennstrich und Lasttrennkreis sitzen seit dem Umzeichnen am feststehenden Schaltstück und reichen
+ * rechts über den Pol hinaus. Die Platzhalter blieben an ihrer Stelle (bestehende Pläne); ihr Abstand zur
+ * Grafik ist dort kleiner als sonst: 1 mm beim Kreuz, 0,5 mm beim Trennstrich. Der Schützhalbkreis ist
+ * schmaler geworden, sein Abstand deshalb größer (2,5 mm).
+ */
+const gaps = (keys: string, gap: number): [string, number][] =>
+  keys.split(' ').map((key) => [key, gap]);
+const PINNED_GAP = new Map([
+  ...gaps('breaker.1p breaker.2p breaker.3p breaker.4p motor.protector.3p', 100),
+  ...gaps('rcbo.2p rcbo.4p rcd.2p rcd.4p', 100),
+  ...gaps('switch.loadbreak.3p switch.main.1p switch.main.3p', 50),
+  ...gaps('contact.power.nc contact.power.no', 250),
+  ...gaps('contactor.main.2p contactor.main.3p contactor.main.4p', 250),
+]);
+
 describe('Querverweis-Platzhalter', () => {
   it('jedes Symbol mit Kontaktart und die Spulen, Leuchten und Schalter ohne Kontaktart haben ihn', () => {
     const expected = all
@@ -207,12 +223,16 @@ describe('Querverweis-Platzhalter', () => {
         true,
       ]);
       const b = symbolBounds(def);
-      expect(slot.position.x - b.maxX, def.key).toBeGreaterThanOrEqual(
-        CrossReferenceLayoutConstants.textGap,
-      );
-      expect(slot.position.x - b.maxX, def.key).toBeLessThan(
-        CrossReferenceLayoutConstants.textGap + 50,
-      );
+      const pinned = PINNED_GAP.get(def.key);
+      if (pinned !== undefined) expect(slot.position.x - b.maxX, def.key).toBe(pinned);
+      else {
+        expect(slot.position.x - b.maxX, def.key).toBeGreaterThanOrEqual(
+          CrossReferenceLayoutConstants.textGap,
+        );
+        expect(slot.position.x - b.maxX, def.key).toBeLessThan(
+          CrossReferenceLayoutConstants.textGap + 50,
+        );
+      }
       expect(slot.position.y, def.key).toBeGreaterThanOrEqual(b.minY);
       expect(slot.position.y, def.key).toBeLessThanOrEqual(b.maxY);
       expect(slot.position.x % 50 === 0 && slot.position.y % 50 === 0, def.key).toBe(true);

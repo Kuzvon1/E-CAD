@@ -58,6 +58,18 @@ allen Gruppen unbelegt (allgemeine Kenntnis, fachlich zu prüfen).
 - [W4] https://de.wikipedia.org/wiki/R%26I-Flie%C3%9Fschema
 - [W5] https://chenected.aiche.org/2010/09/pid-part-3-symbology-primer
 
+## Schaltglieder (M11, Entscheidung des Anwenders)
+
+- Drehpunkt des beweglichen Schaltstücks unten (y 800), feststehendes Schaltstück oben (y 400), Schließer als
+  „\\“. Beim Öffner liegt der Querstrich am feststehenden Schaltstück, das Messer liegt von rechts unten daran.
+- Kreuz (Leistungsschalter), Halbkreis (Schütz), Trennstrich und Lasttrennkreis sitzen am feststehenden
+  Schaltstück; Zeit- und Voreilmarken am Messer.
+- Wechsler, Wahlschalter und `plc.relay.co` sind unverändert: Ihr gemeinsamer Anschluss liegt oben, der
+  Drehpunkt deshalb auch. Anschlüsse wurden nicht verschoben.
+- Sicherungstrenner: Die Sicherung sitzt über der Trennstelle, der Drehpunkt bei y 1200.
+- `test/contactDrawing.test.ts` hält Anschlüsse, Durchgänge, Brücken, Kontaktart und Textplatzhalter gegen den
+  Stand davor (`test/fixtures/before-contact-redraw.json`).
+
 ## Aufbau
 
 - `library/manifest.json`: Bibliotheks-ID, Version, Lizenz, Anschlussraster (400 = 4 mm), alle Kategorien.

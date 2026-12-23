@@ -61,12 +61,12 @@
     {
       "end": {
         "x": -400,
-        "y": 800
+        "y": 400
       },
       "kind": "line",
       "start": {
         "x": 0,
-        "y": 400
+        "y": 800
       },
       "stroke": {
         "lineType": null,
@@ -76,7 +76,7 @@
     {
       "center": {
         "x": -400,
-        "y": 800
+        "y": 400
       },
       "filled": true,
       "kind": "circle",
@@ -94,7 +94,7 @@
     "en": "NO contact, early closing"
   },
   "representation": "multiLine",
-  "revision": 3,
+  "revision": 4,
   "textSlots": [
     {
       "hAlign": "right",

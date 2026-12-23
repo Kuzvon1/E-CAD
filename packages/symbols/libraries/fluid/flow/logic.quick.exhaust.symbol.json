@@ -36,7 +36,7 @@
     "de": "Schnellentlüftungsventil, Fluidplan.",
     "en": "Quick exhaust valve, fluid power diagram."
   },
-  "functionKind": "fluidCheckValve",
+  "functionKind": "fluidDirectionalValve",
   "graphics": [
     {
       "filled": false,
@@ -164,7 +164,7 @@
     "en": "Quick exhaust valve"
   },
   "representation": "fluid",
-  "revision": 1,
+  "revision": 2,
   "textSlots": [
     {
       "hAlign": "right",

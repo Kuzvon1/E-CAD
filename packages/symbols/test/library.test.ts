@@ -73,7 +73,7 @@ describe('mitgelieferte Bibliothek', () => {
 
   it('hat Kopfdaten und alle 14 Kategorien', () => {
     expect(builtinLibrary.libraryId).toBe('ecad.iec60617');
-    expect(builtinLibrary.version).toBe('1.1.0');
+    expect(builtinLibrary.version).toBe('1.2.0');
     expect(builtinLibrary.connectionGrid).toBe(400);
     expect(builtinLibrary.categories).toHaveLength(14);
   });
