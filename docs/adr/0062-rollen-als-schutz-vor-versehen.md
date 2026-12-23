@@ -1,6 +1,6 @@
 # ADR 0062 – Rollen als Schutz vor Versehen
 
-Status: angenommen (M10-Planung, 2026-12-23)
+Status: **zurückgestellt** (2026-12-23), zusammen mit ADR 0061: Ohne mehrere Bearbeiter haben Rollen keinen Zweck. Die Freigabesperre aus ADR 0060 ist davon unabhängig und wird umgesetzt.
 
 ## Kontext
 ROADMAP nennt Rechteverwaltung. Das Projekt ist eine lokale SQLite-Datei, das Programm quelloffen, eine Anmeldung gibt es nicht. Wer die Datei hat, kann alles darin ändern, auch jede Rolle.

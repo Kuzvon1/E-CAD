@@ -1,6 +1,6 @@
 # ADR 0061 – Zusammenarbeit: Kopien zusammenführen statt Seiten sperren
 
-Status: angenommen (M10-Planung, 2026-12-23; Bedienkonzept vom Anwender zu bestätigen)
+Status: **zurückgestellt** (2026-12-23). Der Anwender braucht das Arbeiten zu mehreren vorerst nicht („mehrere arbeiten brauchen wir nicht unbedingt“). Nichts davon ist in M10 umgesetzt, auch nicht Austauschstände und Hinweisdatei. Der Text bleibt als Grundlage; das Format lässt sich später additiv ergänzen.
 
 ## Kontext
 Mehrere Personen sollen an einem Projekt arbeiten. Das Programm hat keinen Server und arbeitet ohne Netz.

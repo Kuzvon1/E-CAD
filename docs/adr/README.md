@@ -64,8 +64,8 @@ Eine überholte Entscheidung wird nicht gelöscht, sondern durch ein neues ADR m
 | [0057](0057-automationml-ar-apc.md) | AutomationML nach AR APC 1.4.0: Abbildung, zweites Profil, Verluste | angenommen |
 | [0058](0058-regelpruefung-einstellungen-und-ausnahmen.md) | Regelprüfung: gespeicherte Einstellungen, Ausnahmen, Norm-Hinweise | angenommen |
 | [0059](0059-eigene-regeln.md) | Eigene Regeln: deklarativ, ohne Programmcode und ohne reguläre Ausdrücke | angenommen |
-| [0060](0060-revisionen-und-staende.md) | Revisionen: Vollstand je Freigabe, Vergleich wird berechnet | angenommen (Dateiformat und Freigabesperre vom Anwender zu bestätigen) |
-| [0061](0061-zusammenfuehren-statt-seitensperren.md) | Zusammenarbeit: Kopien zusammenführen statt Seiten sperren | angenommen (Bedienkonzept vom Anwender zu bestätigen) |
-| [0062](0062-rollen-als-schutz-vor-versehen.md) | Rollen als Schutz vor Versehen, keine Sicherheitsgrenze | angenommen |
-| [0063](0063-projektwoerterbuch.md) | Mehrsprachige Texte über ein Projektwörterbuch | angenommen (Speicherform vom Anwender zu bestätigen) |
-| [0064](0064-persistenz-migration-10.md) | Persistenz Qualität und Zusammenarbeit (Migration 10), Umsetzschritt für JSON | angenommen (Dateiformat vom Anwender zu bestätigen) |
+| [0060](0060-revisionen-und-staende.md) | Revisionen: Vollstand je Freigabe, Vergleich wird berechnet | angenommen (vom Anwender bestätigt) |
+| [0061](0061-zusammenfuehren-statt-seitensperren.md) | Zusammenarbeit: Kopien zusammenführen statt Seiten sperren | zurückgestellt |
+| [0062](0062-rollen-als-schutz-vor-versehen.md) | Rollen als Schutz vor Versehen, keine Sicherheitsgrenze | zurückgestellt |
+| [0063](0063-projektwoerterbuch.md) | Mehrsprachige Texte über ein Projektwörterbuch | angenommen (vom Anwender bestätigt) |
+| [0064](0064-persistenz-migration-10.md) | Persistenz Qualität und Zusammenarbeit (Migration 10), Umsetzschritt für JSON | angenommen (vom Anwender bestätigt) |

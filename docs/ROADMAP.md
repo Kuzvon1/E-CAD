@@ -68,7 +68,7 @@ Jeder Meilenstein hat Abnahmekriterien. Fertig heißt: alle Kriterien erfüllt, 
 ## M10 – Qualität, Revisionen, Teamarbeit
 - Vollständige Regelprüfung (Design Rules, Norm-Checks, benutzerdefinierte Regeln)
 - Revisionen und Änderungsverfolgung, Änderungsliste im Schriftfeld, Revisionsstände
-- Mehrbenutzer-Grundlage (Sperren pro Seite oder Merge über JSON-Format), Rechteverwaltung
+- ~~Mehrbenutzer-Grundlage (Sperren pro Seite oder Merge über JSON-Format), Rechteverwaltung~~ zurückgestellt (Anwender, 2026-12-23; ADR 0061, 0062)
 - Übersetzungsmanager (mehrsprachige Texte, Export/Import)
 - **Abnahme:** Revisionsbericht stimmt, Regelprüfung meldet 20+ definierte Fehlerfälle korrekt
 

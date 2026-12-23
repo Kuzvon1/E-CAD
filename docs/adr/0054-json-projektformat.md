@@ -22,7 +22,7 @@ Status: angenommen (M9-Planung, 2026-12-22; Ordnerform vom Anwender am 2026-12-2
 
 - JSON ist kein Archivformat; zum Aufbewahren dient `.ecad`.
 - Bricht ein Export mitten im Schreiben ab, kann der Ordner alten und neuen Stand mischen. Ein erneuter Export behebt es, Git zeigt den Unterschied.
-- Das Zusammenführen zweier Stände mit Git kann Verweise verletzen. Der Import prüft alles und lehnt ab; eine geführte Zusammenführung ist M10.
+- Das Zusammenführen zweier Stände mit Git kann Verweise verletzen. Der Import prüft alles und lehnt ab; eine geführte Zusammenführung ist zurückgestellt (ADR 0061).
 - Projekte mit mehr als 200 000 Entitäten lassen sich exportieren, aber nicht importieren (`ChangeSetLimits`).
 
 Hinweis (M10): Ab Stand 10 liest der Import auch Stand 9 (Umsetzschritt, ADR 0064). Zusammenführen: ADR 0061. Abgelegte Revisionsstände sind nicht im Ordner (ADR 0060).
