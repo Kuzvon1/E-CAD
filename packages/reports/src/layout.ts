@@ -22,6 +22,7 @@ import type {
 } from '@ecad/core';
 import { reportText } from './catalog';
 import { ReportGroupColumnKeys } from './capabilities';
+import { splitLongRows } from './split';
 import type { CoverSheetModel, Language, ReportGroup, ReportRow, ReportTable } from '@ecad/core';
 
 /**
@@ -490,11 +491,13 @@ export interface LayoutTableOptions {
  * Das Ergebnis trägt `reportKind` der Tabelle (nach der Contract-Integration identisch zu `ReportKind`).
  */
 export function layoutTemplateTable(
-  table: ReportTable,
+  source: ReportTable,
   ctx: ReportLayoutContext,
   options: Partial<LayoutTableOptions> = {},
 ): readonly ReportPageLayout[] {
   const { settings } = ctx;
+  // Überlange Zellen lehnt der PDF-Export ab (ADR 0053).
+  const table = splitLongRows(source);
   const groupKey = ReportGroupColumnKeys[table.kind];
   const perGroup =
     options.newPagePerGroup ??
