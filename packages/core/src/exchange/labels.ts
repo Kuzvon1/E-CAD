@@ -40,12 +40,18 @@ const PageKindNames: Readonly<Record<Language, Readonly<Record<PageKind, string>
     cover: 'Deckblatt',
     overview: 'Übersicht',
     cabinetLayout: 'Schaltschrankaufbau',
+    singleLine: 'Übersichtsplan (einpolig)',
+    fluid: 'Fluidplan',
+    process: 'Fließbild',
   },
   en: {
     schematic: 'Schematic',
     cover: 'Cover',
     overview: 'Overview',
     cabinetLayout: 'Cabinet layout',
+    singleLine: 'Single-line diagram',
+    fluid: 'Fluid power diagram',
+    process: 'Process flow diagram',
   },
 };
 

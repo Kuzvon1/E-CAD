@@ -165,6 +165,30 @@ export const ContactCircuitRules: Readonly<Record<FunctionKind, ContactCircuitRu
     battery: none,
     // HINWEIS: Black Box mit gesetzter Kontaktart (Projektsymbol) – Bezeichnung entscheidet.
     blackBox: auxMarked,
+    // M11: keine Kontakte.
+    fluidCylinder: none,
+    fluidMotor: none,
+    fluidPump: none,
+    fluidCompressor: none,
+    fluidDirectionalValve: none,
+    fluidPressureValve: none,
+    fluidFlowValve: none,
+    fluidCheckValve: none,
+    fluidShutoffValve: none,
+    fluidAccumulator: none,
+    fluidConditioner: none,
+    fluidGauge: none,
+    fluidPort: none,
+    processVessel: none,
+    processHeatExchanger: none,
+    processMachine: none,
+    processValve: none,
+    processInstrument: none,
+    buildingBusSupply: none,
+    buildingBusCoupler: none,
+    buildingBusGateway: none,
+    buildingBusSensor: none,
+    buildingBusActuator: none,
   });
 
 // ---------------------------------------------------------------------------

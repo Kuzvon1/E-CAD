@@ -482,7 +482,10 @@
     "schematic": "Schematic",
     "cover": "Cover sheet",
     "overview": "Overview",
-    "cabinetLayout": "Cabinet layout"
+    "cabinetLayout": "Cabinet layout",
+    "singleLine": "Single-line diagram",
+    "fluid": "Fluid power diagram",
+    "process": "Process flow diagram"
   },
   "page": {
     "kind": {
@@ -1639,7 +1642,30 @@
     "lightEmittingDiode": "Light-emitting diode",
     "inductor": "Inductor",
     "battery": "Battery",
-    "blackBox": "General device"
+    "blackBox": "General device",
+    "fluidCylinder": "Cylinder",
+    "fluidMotor": "Fluid motor",
+    "fluidPump": "Pump (fluid power)",
+    "fluidCompressor": "Compressor (fluid power)",
+    "fluidDirectionalValve": "Directional control valve",
+    "fluidPressureValve": "Pressure control valve",
+    "fluidFlowValve": "Flow control valve",
+    "fluidCheckValve": "Non-return valve",
+    "fluidShutoffValve": "Shut-off valve (fluid power)",
+    "fluidAccumulator": "Accumulator",
+    "fluidConditioner": "Fluid conditioning unit",
+    "fluidGauge": "Gauge (fluid power)",
+    "fluidPort": "Fluid port",
+    "processVessel": "Vessel",
+    "processHeatExchanger": "Heat exchanger",
+    "processMachine": "Process machine",
+    "processValve": "Process valve",
+    "processInstrument": "Process instrument",
+    "buildingBusSupply": "Bus power supply",
+    "buildingBusCoupler": "Bus coupler",
+    "buildingBusGateway": "Bus gateway",
+    "buildingBusSensor": "Bus sensor",
+    "buildingBusActuator": "Bus actuator"
   },
   "deviceProperties": {
     "technicalData": "Technical data",
@@ -1900,7 +1926,10 @@
         "schematic": "Schematic",
         "cover": "Cover",
         "overview": "Overview",
-        "cabinetLayout": "Cabinet layout"
+        "cabinetLayout": "Cabinet layout",
+        "singleLine": "Single-line diagram",
+        "fluid": "Fluid power diagram",
+        "process": "Process flow diagram"
       },
       "pageOrientation": {
         "landscape": "Landscape",

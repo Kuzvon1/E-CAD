@@ -3,12 +3,16 @@
 Stand: 2026-12-23 – M10 abgeschlossen, Reviewer-Freigabe erteilt (format, typecheck, lint, 5372 Vitest, build und 89 E2E grün).
 
 ## Aktueller Meilenstein
-M11 – Erweiterungen (nicht begonnen). Jeder Meilenstein läuft in einer frischen Orchestrator-Sitzung mit eigenem Thread (Anwender, 2026-12-19). Wo Opus verwendet wird (architect, reviewer, Orchestrator), ab M7 Opus 5.6 (Anwender, 2026-12-21).
+M11 – Erweiterungen (in Arbeit, pausiert am 2026-12-23 auf Wunsch des Anwenders). Jeder Meilenstein läuft in einer frischen Orchestrator-Sitzung mit eigenem Thread (Anwender, 2026-12-19). Wo Opus verwendet wird (architect, reviewer, Orchestrator), ab M7 Opus 5.6 (Anwender, 2026-12-21).
 
 ## Nächster Schritt
-1. Neue Orchestrator-Sitzung liest CLAUDE.md, ROADMAP, FEATURES, ARCHITECTURE, STATUS und die ADRs (neu: 0058–0064).
-2. architect plant M11 (Makros, Einzeiler, KNX, Fluidtechnik, Plugin-API). Zu berücksichtigen: jede neue Migration braucht einen Umsetzschritt für JSON-Ordner und gespeicherte Revisionsstände (ADR 0064); jeder neue Weg, das Dokument zu ändern, muss durch `checkEditAllowed` (Freigabesperre), auch Makros und Plugins.
-3. Rückmeldung des Anwenders zu DXF (CAD-Programm) und AR APC (SPS-Programm) einholen; Beispieldateien in `tmp/m9-beispiele/` (nicht in Git).
+1. Plan `docs/plans/M11.md`, ADR 0065–0070 und Contracts liegen auf main (56e3534). Vier Entscheidungen für den Anwender am Ende des Plans; er wurde gefragt, umgesetzt wird die Empfehlung.
+2. Welle 1 fortsetzen. Zwischenstände, ungeprüft, je als WIP-Commit in `.claude/worktrees/m11-<t>`:
+   - T1 (`m11-t1`): Teil 1, Integration der Contracts, fast vollständig; danach nach main mergen, dann Teil 2 (Migration 11, Netze, Querverweise).
+   - T2 (`m11-t2`): Katalog und Übersichtsplansymbole gezeichnet; offen: Überlastrelais (Linie läuft durch das Zeichen ϑ), Gebäudeautomation, Schritt b nach T1 Teil 1.
+   - T3 (`m11-t3`): Sandbox, Ablage und E2E angelegt; offen: ob der Speicherwächter IndexedDB und das private Dateisystem im Worker erfasst (Messdatei `e2e/zz-tmp-storage.e2e.ts` danach entfernen), Abnahme.
+3. Danach Wellen 2 bis 5 laut Plan. Gemeinsame Regeln für die Agents: `tmp/m11/AGENT-REGELN.md` (nicht in Git).
+4. Rückmeldung des Anwenders zu DXF (CAD-Programm) und AR APC (SPS-Programm) einholen; Beispieldateien in `tmp/m9-beispiele/` (nicht in Git).
 
 ## Was M10 liefert
 - **Regelprüfung** (ADR 0058, 0059): 20 neue Regeln, darunter 9 `norm.*` (Farben PE/N, geschalteter Schutzleiter, Schutzleiterklemme …) als Warnung oder Hinweis. Einstellungen je Regel, eigene Regeln per Formular mit Treffervorschau, Regeldatei `*.ecadrules.json`, Ausnahmen je Befund mit Begründung; wird der Befund gefährlicher, erscheint er wieder.

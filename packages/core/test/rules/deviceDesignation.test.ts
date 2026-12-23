@@ -80,6 +80,8 @@ describe('FunctionDefinitions', () => {
       'chassis',
       'shield',
       'graphic',
+      // M11: Druckquelle, Entlüftung und Tankanschluss
+      'fluidPort',
     ];
     for (const k of FunctionKinds) {
       expect(FunctionDefinitions[k].requiresDevice, k).toBe(!none.includes(k));

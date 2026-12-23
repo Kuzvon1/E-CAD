@@ -482,7 +482,10 @@
     "schematic": "Schaltplan",
     "cover": "Deckblatt",
     "overview": "Übersicht",
-    "cabinetLayout": "Schaltschrankaufbau"
+    "cabinetLayout": "Schaltschrankaufbau",
+    "singleLine": "Übersichtsplan (einpolig)",
+    "fluid": "Fluidplan",
+    "process": "Fließbild"
   },
   "page": {
     "kind": {
@@ -1639,7 +1642,30 @@
     "lightEmittingDiode": "Leuchtdiode",
     "inductor": "Spule/Drossel",
     "battery": "Batterie",
-    "blackBox": "Allgemeines Gerät"
+    "blackBox": "Allgemeines Gerät",
+    "fluidCylinder": "Zylinder",
+    "fluidMotor": "Fluidmotor",
+    "fluidPump": "Pumpe (Fluidtechnik)",
+    "fluidCompressor": "Verdichter (Fluidtechnik)",
+    "fluidDirectionalValve": "Wegeventil",
+    "fluidPressureValve": "Druckventil",
+    "fluidFlowValve": "Stromventil",
+    "fluidCheckValve": "Sperrventil",
+    "fluidShutoffValve": "Absperrventil (Fluidtechnik)",
+    "fluidAccumulator": "Speicher",
+    "fluidConditioner": "Druckmedienaufbereitung",
+    "fluidGauge": "Messgerät (Fluidtechnik)",
+    "fluidPort": "Fluidanschluss",
+    "processVessel": "Behälter",
+    "processHeatExchanger": "Wärmeübertrager",
+    "processMachine": "Maschine (Verfahrenstechnik)",
+    "processValve": "Armatur",
+    "processInstrument": "Messstelle",
+    "buildingBusSupply": "Bus-Spannungsversorgung",
+    "buildingBusCoupler": "Bus-Koppler",
+    "buildingBusGateway": "Bus-Gateway",
+    "buildingBusSensor": "Bus-Sensor",
+    "buildingBusActuator": "Bus-Aktor"
   },
   "deviceProperties": {
     "technicalData": "Technische Daten",
@@ -1900,7 +1926,10 @@
         "schematic": "Schaltplan",
         "cover": "Deckblatt",
         "overview": "Übersicht",
-        "cabinetLayout": "Schaltschrankaufbau"
+        "cabinetLayout": "Schaltschrankaufbau",
+        "singleLine": "Übersichtsplan (einpolig)",
+        "fluid": "Fluidplan",
+        "process": "Fließbild"
       },
       "pageOrientation": {
         "landscape": "Querformat",
