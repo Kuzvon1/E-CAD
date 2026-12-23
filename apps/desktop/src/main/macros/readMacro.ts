@@ -1,6 +1,6 @@
 /**
  * Worker-Aufgabe `readMacro`: fremde Bytes → geprüftes Makro. Grenzen vor dem Parsen (Größe, Verschachtelung),
- * strenges UTF-8, `__proto__` abgelehnt; Form und Inhalt prüft `validate` (core). Nie eine Ausnahme.
+ * strenges UTF-8. Form, Inhalt und gefährliche Schlüssel (`__proto__`) prüft `validate` (core). Nie eine Ausnahme.
  */
 import { ecadError, err, ok } from '@ecad/core';
 import {
@@ -8,6 +8,8 @@ import {
   ProjectJsonLimits,
   type EcadResult,
   type ExtensionWorkerTaskMap,
+  type Macro,
+  type MacroSummary,
   type ValidateMacroFile,
 } from '@ecad/core/contracts';
 
@@ -49,10 +51,7 @@ export function readMacro(
     // `fatal`: kein stilles Ersetzen ungültiger Zeichen; eine BOM fällt weg.
     const text = new TextDecoder('utf-8', { fatal: true }).decode(input.bytes);
     if (tooDeep(text)) return failed('macroInvalid');
-    parsed = JSON.parse(text, (key, value: unknown) => {
-      if (key === '__proto__') throw new Error('forbidden key');
-      return value;
-    }) as unknown;
+    parsed = JSON.parse(text);
   } catch {
     return failed('macroInvalid');
   }
@@ -61,4 +60,25 @@ export function readMacro(
   const { file, strippedFields } = checked.value;
   if (!macroIdPattern.test(file.macro.id)) return failed('macroInvalid');
   return ok({ macro: file.macro, strippedFields });
+}
+
+const summarize = (macro: Macro): MacroSummary => ({
+  id: macro.id,
+  name: macro.name,
+  description: macro.description,
+  category: macro.category,
+  keywords: macro.keywords,
+  discipline: macro.discipline,
+  objectCount: macro.content.objects.length,
+  placeholderCount: macro.placeholders.length,
+  valueSetNames: macro.valueSets.map((set) => set.name),
+});
+
+/** Für die Liste: dieselbe vollständige Prüfung wie `readMacro`, zurück geht nur die Zusammenfassung. */
+export function summarizeMacro(
+  bytes: Uint8Array,
+  validate: ValidateMacroFile,
+): EcadResult<MacroSummary> {
+  const read = readMacro({ bytes, unknownFields: 'reject' }, validate);
+  return read.ok ? ok(summarize(read.value.macro)) : read;
 }

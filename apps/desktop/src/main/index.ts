@@ -1,3 +1,4 @@
+import { availableParallelism } from 'node:os';
 import { join } from 'node:path';
 import { Worker } from 'node:worker_threads';
 import { pathToFileURL } from 'node:url';
@@ -224,6 +225,19 @@ async function start(): Promise<void> {
       }),
     logger: logger.child('io-worker'),
   });
+  // Nur für die erste Liste einer großen Makrobibliothek: mehrere Prüfer nebeneinander, danach gleich wieder weg.
+  const macroReaders = Array.from(
+    { length: Math.max(1, Math.min(4, availableParallelism() - 1)) },
+    () =>
+      createIoWorkerClient({
+        spawn: () =>
+          new Worker(ioWorkerPath, {
+            resourceLimits: { maxOldGenerationSizeMb: IoWorkerLimits.maxOldGenerationSizeMb },
+          }),
+        logger: logger.child('macro-reader'),
+        idleMs: 2_000,
+      }),
+  );
   const loadFont = createBundledFontLoader(import.meta.dirname);
   const reportFiles = createReportFiles({
     dialogs,
@@ -283,6 +297,7 @@ async function start(): Promise<void> {
   const macroStore = createMacroStore({
     dir: join(userDataDir, 'macros'),
     io,
+    listReaders: macroReaders,
     trash: (path) => shell.trashItem(path),
     logger: logger.child('macros'),
   });
@@ -556,6 +571,7 @@ async function start(): Promise<void> {
     sandboxes.stopAll();
     articleLibrary.close();
     void io.dispose();
+    for (const reader of macroReaders) void reader.dispose();
   });
   refreshMenu();
 

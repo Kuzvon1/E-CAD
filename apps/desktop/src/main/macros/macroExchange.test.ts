@@ -111,7 +111,9 @@ describe('Makroexport', () => {
     const out1 = join(t.root, 'eins.ecadmacro.json');
     t.dialogs.pickMacroExportPath.mockResolvedValueOnce(out1);
     expect((await t.exchange.exportFile(m.id)).ok).toBe(true);
-    expect(t.dialogs.pickMacroExportPath).toHaveBeenLastCalledWith('Motorabgang.ecadmacro.json');
+    expect(t.dialogs.pickMacroExportPath).toHaveBeenLastCalledWith(
+      'Motorabgang Direktstart.ecadmacro.json',
+    );
 
     await t.store.remove(m.id);
     await t.importPaths(out1);
@@ -119,6 +121,12 @@ describe('Makroexport', () => {
     t.dialogs.pickMacroExportPath.mockResolvedValueOnce(out2);
     expect((await t.exchange.exportFile(m.id)).ok).toBe(true);
     expect(readFileSync(`${out2}.ecadmacro.json`)).toEqual(readFileSync(out1));
+    // Nichts geht verloren: exportiert ist die ganze Fixture.
+    expect(JSON.parse(readFileSync(out1, 'utf8'))).toEqual({
+      format: 'ecad-studio.macro',
+      formatVersion: 1,
+      macro: m,
+    });
   });
 
   it('Abbruch und unbekannte ID', async () => {

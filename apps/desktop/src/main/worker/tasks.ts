@@ -1,4 +1,4 @@
-import { ecadError, err, ok, validateDxfDrawing } from '@ecad/core';
+import { ecadError, err, ok, validateDxfDrawing, validateMacroFile } from '@ecad/core';
 import type {
   DeflateFunction,
   EcadResult,
@@ -28,8 +28,7 @@ import {
   writeXlsx,
 } from '@ecad/io';
 import { displayListToSvg } from '@ecad/render/svg';
-import { readMacro } from '../macros/readMacro';
-import { validateMacroStub } from '../macros/validateMacroStub';
+import { readMacro, summarizeMacro } from '../macros/readMacro';
 import { packState, unpackState } from './stateArchive';
 import { boundedInflateRaw, reportDeflate, zipDeflateRaw } from './zlib';
 
@@ -66,7 +65,7 @@ function perPage(
 
 export function createIoTaskHandler(options: IoTaskOptions = {}): IoTaskHandler {
   const deflate = options.deflate === undefined ? reportDeflate : options.deflate;
-  const validateMacro = options.validateMacro ?? validateMacroStub;
+  const validateMacro = options.validateMacro ?? validateMacroFile;
   /** Höchstens ein PDF-Auftrag (Contract `pdfBegin`). */
   let pdf: PdfWriterSession | null = null;
 
@@ -136,6 +135,8 @@ export function createIoTaskHandler(options: IoTaskOptions = {}): IoTaskHandler 
         return readProjectJson(request.input.files);
       case 'readMacro':
         return readMacro(request.input, validateMacro);
+      case 'summarizeMacro':
+        return summarizeMacro(request.input.bytes, validateMacro);
       case 'packState':
         return packState(request.input);
       case 'unpackState':

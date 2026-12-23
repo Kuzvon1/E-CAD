@@ -1,12 +1,12 @@
+import { validateMacroFile } from '@ecad/core';
 import { MacroLimits } from '@ecad/core/contracts';
 import { describe, expect, it } from 'vitest';
 import { bytesOf, macro } from '../../../test/macroFixtures';
 import { createIoTaskHandler } from '../worker/tasks';
 import { readMacro } from './readMacro';
-import { validateMacroStub } from './validateMacroStub';
 
 const read = (bytes: Uint8Array, unknownFields: 'reject' | 'strip' = 'reject') =>
-  readMacro({ bytes, unknownFields }, validateMacroStub);
+  readMacro({ bytes, unknownFields }, validateMacroFile);
 const reason = (bytes: Uint8Array | string) => {
   const result = read(typeof bytes === 'string' ? Buffer.from(bytes) : bytes);
   return result.ok ? 'ok' : result.error.params?.['reason'];
@@ -58,7 +58,7 @@ describe('readMacro', () => {
     const bytes = Buffer.from(file({ ...macro(), extra: 1 }, { more: 2 }));
     expect(read(bytes).ok).toBe(false);
     const stripped = read(bytes, 'strip');
-    expect(stripped.ok && stripped.value.strippedFields).toEqual(['more', 'macro.extra']);
+    expect(stripped.ok && stripped.value.strippedFields).toEqual(['file.more', 'macro.extra']);
     expect(stripped.ok && 'extra' in stripped.value.macro).toBe(false);
   });
 

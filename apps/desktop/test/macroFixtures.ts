@@ -1,10 +1,11 @@
-/** Makros und Ablage für die Tests der Makrobibliothek. Die Prüfung ist bis T4 die Attrappe. */
+/** Makros und Ablage für die Tests der Makrobibliothek; Inhalt ist die Fixture `motorabgang` aus core. */
 import { randomUUID } from 'node:crypto';
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { Macro } from '@ecad/core/contracts';
+import type { Macro, MacroFile } from '@ecad/core/contracts';
+import fixtureText from '../../../packages/core/test/fixtures/m11/macros/motorabgang.ecadmacro.json?raw';
 import { createLogger, createMemorySink } from '../src/main/logging/logger';
 import { createMacroStore, macroFileSuffix } from '../src/main/macros/macroStore';
 import { serializeMacro } from '../src/main/macros/serialize';
@@ -12,27 +13,10 @@ import { createInlineIoClient } from './fakes/inlineIoClient';
 
 export const logger = createLogger({ sink: createMemorySink(), minLevel: 'debug', scope: 'test' });
 
+/** Die Fixture (Motorabgang: Geräte, Leitungen, Kabel, Artikel, drei Wertesätze) mit neuer ID. */
 export function macro(patch: Partial<Macro> = {}): Macro {
-  return {
-    id: randomUUID(),
-    name: 'Motorabgang',
-    description: '',
-    category: 'Antriebe',
-    keywords: ['motor'],
-    discipline: 'electrical',
-    placeholders: [],
-    valueSets: [{ name: '2,2 kW', values: {} }],
-    content: {
-      format: 'ecad-studio.clipboard',
-      formatVersion: 1,
-      sourceProjectId: '',
-      anchor: { x: 0, y: 0 },
-      objects: [],
-      devices: [],
-      projectSymbols: [],
-    },
-    ...patch,
-  };
+  const file = JSON.parse(fixtureText) as MacroFile;
+  return { ...file.macro, id: randomUUID(), ...patch };
 }
 
 export function bytesOf(value: Macro): Buffer {

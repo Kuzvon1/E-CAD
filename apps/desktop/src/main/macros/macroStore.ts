@@ -18,7 +18,6 @@ import {
   type MacroSummary,
 } from '@ecad/core/contracts';
 import { createQueue, readPlainFile, writeNewFile, type ReadProblem } from '../plugins/files';
-import { macroIdPattern } from './readMacro';
 import { serializeMacro } from './serialize';
 
 export interface MacroStore {
@@ -32,6 +31,11 @@ export interface MacroStore {
 export interface MacroStoreDeps {
   readonly dir: string;
   readonly io: IoWorkerClient;
+  /**
+   * Weitere Worker nur für die Liste: Die Prüfung kostet je Datei rund 2 ms, bei vielen neuen Dateien zu viel
+   * für einen Thread. Ohne Angabe liest `io` allein.
+   */
+  readonly listReaders?: readonly IoWorkerClient[];
   /** Papierkorb des Betriebssystems (`shell.trashItem`). */
   readonly trash: (path: string) => Promise<void>;
   readonly logger: Logger;
@@ -72,20 +76,11 @@ export const reasonOf = (error: {
 const failed = (reason: string): EcadResult<never> =>
   err(ecadError('VALIDATION_FAILED', { reason }, reason));
 
-const summarize = (macro: Macro): MacroSummary => ({
-  id: macro.id,
-  name: macro.name,
-  description: macro.description,
-  category: macro.category,
-  keywords: macro.keywords,
-  discipline: macro.discipline,
-  objectCount: macro.content.objects.length,
-  placeholderCount: macro.placeholders.length,
-  valueSetNames: macro.valueSets.map((set) => set.name),
-});
-
 const StatBatch = 64;
-const ParallelReads = 8;
+/** Aufträge, die je Worker gleichzeitig anstehen. */
+const ReadsPerWorker = 4;
+/** Bis hierhin lohnt der Start weiterer Worker nicht. */
+export const ListPoolThreshold = 32;
 
 export function createMacroStore(deps: MacroStoreDeps): MacroStore {
   const { dir, io, logger } = deps;
@@ -99,6 +94,15 @@ export function createMacroStore(deps: MacroStoreDeps): MacroStore {
     if (!file.ok) return failed(macroReadReason[file.problem]);
     const read = await io.run('readMacro', { bytes: file.bytes, unknownFields: 'reject' });
     return read.ok ? ok(read.value.macro) : read;
+  }
+
+  async function summarizeFile(
+    name: string,
+    reader: IoWorkerClient,
+  ): Promise<EcadResult<MacroSummary>> {
+    const file = await readPlainFile(join(dir, name), MacroLimits.fileMaxBytes);
+    if (!file.ok) return failed(macroReadReason[file.problem]);
+    return reader.run('summarizeMacro', { bytes: file.bytes });
   }
 
   async function findFiles(): Promise<Found[]> {
@@ -126,7 +130,11 @@ export function createMacroStore(deps: MacroStoreDeps): MacroStore {
   }
 
   /** Liest eine Datei in den Zwischenspeicher; `false`: der Worker ist dabei ausgefallen. */
-  async function index(file: Found, next: Map<string, Entry>): Promise<boolean> {
+  async function index(
+    file: Found,
+    next: Map<string, Entry>,
+    reader: IoWorkerClient,
+  ): Promise<boolean> {
     const entry = (summary: MacroSummary | null, reason: string): void => {
       next.set(file.name, { size: file.size, mtimeMs: file.mtimeMs, summary, reason });
     };
@@ -134,8 +142,8 @@ export function createMacroStore(deps: MacroStoreDeps): MacroStore {
       entry(null, 'macroFileLink');
       return true;
     }
-    const read = await load(file.name);
-    if (read.ok) entry(summarize(read.value), '');
+    const read = await summarizeFile(file.name, reader);
+    if (read.ok) entry(read.value, '');
     else if (read.error.code === 'INTERNAL') return false;
     else entry(null, reasonOf(read.error));
     return true;
@@ -152,17 +160,20 @@ export function createMacroStore(deps: MacroStoreDeps): MacroStore {
       return false;
     });
     const retry: Found[] = [];
+    const pool = deps.listReaders ?? [];
+    const readers = changed.length > ListPoolThreshold && pool.length > 0 ? pool : [io];
     let at = 0;
+    const lane = async (reader: IoWorkerClient): Promise<void> => {
+      for (let file = changed[at++]; file !== undefined; file = changed[at++]) {
+        if (!(await index(file, next, reader))) retry.push(file);
+      }
+    };
     await Promise.all(
-      Array.from({ length: ParallelReads }, async () => {
-        for (let file = changed[at++]; file !== undefined; file = changed[at++]) {
-          if (!(await index(file, next))) retry.push(file);
-        }
-      }),
+      readers.flatMap((reader) => Array.from({ length: ReadsPerWorker }, () => lane(reader))),
     );
-    // Ein Ausfall des Workers trifft alle wartenden Aufträge: einzeln wiederholen, erst dann ist die Datei schuld.
+    // Ein Ausfall eines Workers trifft alle wartenden Aufträge: einzeln wiederholen, erst dann ist die Datei schuld.
     for (const file of retry) {
-      if (await index(file, next)) continue;
+      if (await index(file, next, io)) continue;
       next.set(file.name, {
         size: file.size,
         mtimeMs: file.mtimeMs,
@@ -245,10 +256,9 @@ export function createMacroStore(deps: MacroStoreDeps): MacroStore {
         const bytes = serializeMacro(macro);
         if (bytes === null) return failed('macroTooLarge');
         // Auch Inhalt aus dem Renderer ist nicht vertrauenswürdig: geprüft wird genau das, was gespeichert wird.
-        const checked = await io.run('readMacro', { bytes, unknownFields: 'reject' });
+        const checked = await io.run('summarizeMacro', { bytes });
         if (!checked.ok) return checked;
-        const { id } = checked.value.macro;
-        if (!macroIdPattern.test(id)) return failed('macroInvalid');
+        const { id } = checked.value;
         if (!scanned) await scan();
         let present = primaries().get(id);
         if (present !== undefined && !(await unchanged(present))) {
@@ -266,7 +276,7 @@ export function createMacroStore(deps: MacroStoreDeps): MacroStore {
           cache.set(name, {
             size: info.size,
             mtimeMs: info.mtimeMs,
-            summary: summarize(checked.value.macro),
+            summary: checked.value,
             reason: '',
           });
         } catch (cause) {

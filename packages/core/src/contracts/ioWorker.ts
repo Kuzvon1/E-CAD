@@ -2,6 +2,7 @@ import type { DxfDrawing, DxfWriteOptions } from './dxf';
 import type { EcadResult } from './errors';
 import type { ExtensionWorkerTaskMap } from './extensionIpc';
 import type { PdfBookmark, PdfMetadata } from './exportFormats';
+import type { MacroSummary } from './macro';
 import type { LabelExchangeModel, LabelReadOutcome, XlsxSheet } from './labelExchange';
 import type { PlcAmlReadOutcome } from './plcApc';
 import type { PlcReadOutcome } from './plcExchange';
@@ -19,6 +20,8 @@ import type { TabularWorkbook } from './tabularImport';
  * Schreiben von Dateien bleiben in Main. Anfragen laufen nacheinander.
  */
 export interface IoWorkerTaskMap extends QualityWorkerTaskMap, ExtensionWorkerTaskMap {
+  /** Wie `readMacro`, aber nur die Angaben für die Liste: Das Makro wird nicht zurückkopiert. */
+  summarizeMacro: { input: { readonly bytes: Uint8Array }; output: MacroSummary };
   /** Schrift wird einmal je Auftrag übergeben; höchstens ein PDF-Auftrag gleichzeitig. */
   pdfBegin: {
     input: { readonly metadata: PdfMetadata; readonly font: Uint8Array };

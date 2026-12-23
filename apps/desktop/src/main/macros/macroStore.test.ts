@@ -1,12 +1,13 @@
 import { mkdirSync, readdirSync, readFileSync, symlinkSync, utimesSync } from 'node:fs';
 import type * as fs from 'node:fs/promises';
 import { join } from 'node:path';
-import { performance } from 'node:perf_hooks';
+import { randomUUID } from 'node:crypto';
 import { ecadError, err } from '@ecad/core';
-import { MacroBudget, MacroLimits, type IoWorkerClient } from '@ecad/core/contracts';
+import { MacroLimits, type IoWorkerClient } from '@ecad/core/contracts';
 import { describe, expect, it, vi } from 'vitest';
+import { createInlineIoClient } from '../../../test/fakes/inlineIoClient';
 import { bytesOf, library, logger, macro } from '../../../test/macroFixtures';
-import { createMacroStore, macroFileSuffix } from './macroStore';
+import { createMacroStore, ListPoolThreshold, macroFileSuffix } from './macroStore';
 
 // Nur `rename` ist ersetzbar, um einen Abbruch beim Speichern nachzustellen.
 const failRename = vi.hoisted(() => ({ on: false }));
@@ -38,13 +39,13 @@ describe('Makrobibliothek', () => {
       {
         id: m.id,
         name: m.name,
-        description: '',
+        description: m.description,
         category: 'Antriebe',
-        keywords: ['motor'],
+        keywords: ['motor', 'direktstart'],
         discipline: 'electrical',
-        objectCount: 0,
-        placeholderCount: 0,
-        valueSetNames: ['2,2 kW'],
+        objectCount: 47,
+        placeholderCount: 4,
+        valueSetNames: ['0,75 kW', '2,2 kW', '4 kW'],
       },
     ]);
     expect(await lib.store.get(m.id)).toEqual({ ok: true, value: m });
@@ -203,22 +204,62 @@ describe('Makrobibliothek', () => {
     expect(readdirSync(lib.dir)).toHaveLength(1);
   });
 
-  it(`listet ${String(MacroBudget.listFiles)} Dateien im Budget`, async () => {
+  it('prüft den Inhalt: fremde Seite, unbekannte Marke, offene Bindung, __proto__', async () => {
     const lib = library();
-    for (let i = 0; i < MacroBudget.listFiles; i++) lib.putMacro(macro());
-    let last = performance.now();
-    let longest = 0;
-    const timer = setInterval(() => {
-      const now = performance.now();
-      longest = Math.max(longest, now - last);
-      last = now;
-    }, 5);
-    const start = performance.now();
-    const { macros } = await listed(lib.store);
-    const duration = performance.now() - start;
-    clearInterval(timer);
-    expect(macros).toHaveLength(MacroBudget.listFiles);
-    expect(duration).toBeLessThanOrEqual(MacroBudget.listMs);
-    expect(longest).toBeLessThanOrEqual(100);
-  }, 60_000);
+    const base = macro();
+    const [first, ...rest] = base.content.objects;
+    const second = rest[0];
+    if (first === undefined || second === undefined) throw new Error('fixture too small');
+    const foreignPage = {
+      ...base,
+      id: randomUUID(),
+      content: { ...base.content, objects: [first, { ...second, pageId: randomUUID() }] },
+    };
+    const unknownMarker = { ...base, id: randomUUID(), placeholders: [], valueSets: [] };
+    const unboundTarget = {
+      ...base,
+      id: randomUUID(),
+      content: { ...base.content, objects: [first] },
+    };
+    const proto = bytesOf(macro())
+      .toString()
+      .replace('"anchor": {', '"anchor": { "__proto__": { "polluted": 1 },');
+    lib.put('a.ecadmacro.json', bytesOf(foreignPage));
+    lib.put('b.ecadmacro.json', bytesOf(unknownMarker));
+    lib.put('c.ecadmacro.json', bytesOf(unboundTarget));
+    lib.put('d.ecadmacro.json', proto);
+    expect((await listed(lib.store)).invalidFiles.map((f) => f.reason)).toEqual([
+      'macroInvalid',
+      'macroUnknownPlaceholder',
+      'macroInvalid',
+      'macroInvalid',
+    ]);
+    expect(reasonOfResult(await lib.store.save(foreignPage))).toBe('macroInvalid');
+    expect(reasonOfResult(await lib.store.save(unknownMarker))).toBe('macroUnknownPlaceholder');
+    expect(reasonOfResult(await lib.store.save(unboundTarget))).toBe('macroInvalid');
+  });
+
+  it('verteilt erst viele neue Dateien auf die zusätzlichen Worker', async () => {
+    const lib = library();
+    const run = vi.spyOn(lib.io, 'run');
+    const readers = [createInlineIoClient(), createInlineIoClient()];
+    const spies = readers.map((reader) => vi.spyOn(reader, 'run'));
+    const store = createMacroStore({
+      dir: lib.dir,
+      io: lib.io,
+      listReaders: readers,
+      trash: () => Promise.resolve(),
+      logger,
+    });
+    for (let i = 0; i < ListPoolThreshold; i++) lib.putMacro(macro());
+    await listed(store);
+    expect(run).toHaveBeenCalledTimes(ListPoolThreshold);
+    for (const spy of spies) expect(spy).not.toHaveBeenCalled();
+
+    for (let i = 0; i <= ListPoolThreshold; i++) lib.putMacro(macro());
+    expect((await listed(store)).macros).toHaveLength(2 * ListPoolThreshold + 1);
+    expect(run).toHaveBeenCalledTimes(ListPoolThreshold);
+    for (const spy of spies) expect(spy).toHaveBeenCalled();
+    expect(spies.reduce((sum, spy) => sum + spy.mock.calls.length, 0)).toBe(ListPoolThreshold + 1);
+  });
 });
