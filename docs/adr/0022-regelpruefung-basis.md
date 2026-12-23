@@ -19,3 +19,5 @@ M3: „Regelprüfung (Basis): offene Anschlüsse, Kurzschluss zwischen Potenzial
 ## Nachtrag (M3-Review, 2026-12-20): Schwere-Option und befundspezifische Schwere
 - Eine Regel kann je Befund eine fachliche Schwere setzen (z. B. `net.shortCircuit` als Warnung bei Schutzleiterverbindung PE/0 V, `net.potentialsMerged` als Warnung bei Kurzschluss über ein Schaltglied).
 - Die Aufrufoption `severity` wirkt nur, wenn sie vom Standard der Regel (`RuleDefinitions`) abweicht; dann gilt sie für alle Befunde der Regel. Eine Option gleich dem Standard ändert nichts, die befundspezifische Schwere bleibt. Grund: Einstellungsoberflächen (M10) übergeben häufig den Standard mit; das darf fachliche Herabstufungen oder Hochstufungen nicht verdecken.
+
+Hinweis (M10): Einstellungen liegen in `ProjectSettings.ruleCheck`, Ausnahmen in einer eigenen Entität (ADR 0058).

@@ -22,3 +22,5 @@ M1: „Zeichnungsrahmen/Schriftfeld (Vorlagen, Platzhalter-Felder)“, „Projek
 ## Folgen
 - Format ist dokumentiert durch den TypeScript-Contract; eine JSON-Schema-Datei für Dritte kann daraus später erzeugt werden (M9, JSON-Format).
 - Spätere Erweiterungen (Revisionstabelle im Schriftfeld, M10) = Formatversion 2 mit Migration in core.
+
+Hinweis (M10): Die Änderungsliste kommt ohne Formatversion 2 aus, über neue Feldquellen (ADR 0060).

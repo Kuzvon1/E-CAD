@@ -36,3 +36,6 @@ packages/core/test/fixtures/m8/
 # M9: handgeschriebene Fixtures (DXF, Beschriftungen) und JSON-Projektordner werden byte-genau verglichen
 packages/core/test/fixtures/m9/
 *.ecadjson/
+
+# M10: handgeschriebene Fixtures (Regeln, Revisionen, Zusammenführen) werden byte-genau verglichen
+packages/core/test/fixtures/m10/

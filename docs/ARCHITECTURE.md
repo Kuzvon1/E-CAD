@@ -1,6 +1,6 @@
 # Architektur
 
-Stand: M7 abgeschlossen (SPS und Bus), M8 abgeschlossen (Schaltschrankaufbau), M9 abgeschlossen (Import/Export), 2026-12-23. Pläne: `docs/plans/M1.md` … `docs/plans/M9.md`. Entscheidungen im Detail: `docs/adr/`.
+Stand: M7 abgeschlossen (SPS und Bus), M8 abgeschlossen (Schaltschrankaufbau), M9 abgeschlossen (Import/Export), M10 geplant (Qualität, Revisionen, Teamarbeit), 2026-12-23. Pläne: `docs/plans/M1.md` … `docs/plans/M10.md`. Entscheidungen im Detail: `docs/adr/`.
 
 ## Schichten
 ```
@@ -30,6 +30,7 @@ Regel: Abhängigkeiten zeigen nur nach unten/zum Kern. `core` kennt weder UI noc
 - Alle Änderungen laufen über `Command`s, die Vorher/Nachher-`ChangeSet`s erzeugen; Undo = Inverse, Persistenz = dieselben ChangeSets (ADR 0009)
 
 ## Persistenz
+- Schema v10 (Migration 10, ADR 0064, geplant M10): Tabellen `custom_rule`, `rule_exception`, `revision`, `exchange_state`, `translation`; `revision_state` (gepackte Stände, keine Entität); `ProjectSettings.ruleCheck`, `.revisions`, `.access`, `.languages`. Ab hier gehört zu jeder Migration ein Umsetzschritt für JSON-Ordner und Stände (`upgradeProjectContent`).
 - Schema v9 (Migration 9, ADR 0050, M8): Tabellen `cabinet`, `cabinet_surface`, `cabinet_rail`, `cabinet_duct`, `cabinet_placement`; Spalte `page_object.cabinet_surface_id`; Layer `cabinet`; `ProjectSettings.cabinet`.
 - Schema v8 (Migration 8, ADR 0044): Tabellen `plc_station`, `plc_module`, `plc_channel`, `bus_network`, `bus_node`; `channelAssignments` in `page_object.data`; `ProjectSettings.plc`.
 - Schema v7 (Migration 7, ADR 0038, geplant M6): Tabellen `article`, `article_assignment` (je Besitzerart eine Fremdschlüsselspalte, CHECK), `report_template`, `report_definition`; `ProjectSettings.articles`. Berichtsseiten werden nicht gespeichert, nur Definitionen.
@@ -114,6 +115,20 @@ Export  Renderer: DocumentState festhalten ─export:begin─► Main: Dialog, T
                   Lesezeichen ─export:finish─► Worker: Bytes ─► Main: atomar schreiben
 Import  Main: Dialog, Größe prüfen, lesen ─► Worker: io-Leser ─► Renderer: Vorschau (core plan…) ─Command─► wie M1
 JSON    Main: Flush, loadDocument ─► Worker: writeProjectJson ─► Main: Ordner schreiben (kein Weg über den Renderer)
+```
+
+## Qualität, Revisionen, Teamarbeit (ab M10, ADR 0058–0064, geplant)
+- Regelprüfung: `evaluateRules` legt Projekteinstellungen, eigene Regeln (deklarativ, ohne Programmcode und ohne reguläre Ausdrücke) und begründete Ausnahmen um `runRuleCheck`.
+- Revisionen: `Revision` ist eine Entität; der Stand bei der Freigabe liegt als gepackter Vollstand nur in der `.ecad`, Schlüssel ist die Prüfsumme. `compareStates` berechnet Änderungen je Betriebsmittel, Leitung und Seite.
+- `checkEditAllowed` (core) entscheidet als einzige Stelle über Freigabesperre und Rollen. Rollen schützen vor Versehen, sie sind keine Sicherheitsgrenze.
+- Zusammenarbeit: Drei-Wege-Zusammenführung in `packages/core/src/merge`, Ausgangsstand ist der neueste gemeinsame Stand beider Dateien. Ergebnis als ein Undo-Schritt. Keine Seitensperren.
+- Mehrsprachigkeit: Wörterbuch je Projekt; `localizeDocument` liefert ein Dokument mit ersetzten Texten für Zeichnung, Schriftfeld, Berichte und Export. Befehle arbeiten nie darauf.
+
+```
+Freigabe        Renderer ─revision:archive-state─► Main: Flush, loadDocument ─► Worker: JSON, SHA-256, gzip ─► db revision_state
+                Prüfsumme ─► Command releaseRevision ─► wie M1
+Vergleich       revision:load-state ─► Worker: entpacken, umsetzen ─► Renderer: compareStates ─► Fenster, Bericht
+Zusammenführen  merge:open (nur lesen) ─► Ausgangsstand ─► planMerge ─► Wahl je Konflikt ─► resolveMerge ─► merge:adopt-states ─► ein Command
 ```
 
 ## Datenfluss Artikel und Berichtsseiten (ab M6)
@@ -207,6 +222,13 @@ Interne Pakete werden als TypeScript-Quelltext konsumiert (`exports` → `src/in
 | `projectJson.ts` (M9) | Ordnerformat `ecad-studio.project-json` v1, `ProjectJsonDataKeys`, Schreiben/Lesen, `DiffSnapshots` |
 | `exchangeIpc.ts` (M9) | Kanäle `export:*`, `report:export-xlsx`, `dxf:import`, `labels:*`, `project-json:*`, `EcadRendererApiM9`, Menübefehle |
 | `plcApc.ts` (M9) | AutomationML nach AR APC 1.4.0: Dateimodell `PlcApcModel`, Hinweise auf Verluste, `BuildPlcApc`/`ResolvePlcApc` (core), `WritePlcApc`/`ReadPlcAmlAny` (io), Integrationsliste |
+| `ruleConfig.ts` (M10) | Neue Regelcodes, `RuleCheckSettings`, `RuleException`, `CustomRule` mit Feldern und Operatoren, `EvaluateRules`, Regeldatei `*.ecadrules.json` |
+| `access.ts` (M10) | Rollen, `CheckEditAllowed`, Hinweisdatei `*.ecad.lock` |
+| `revision.ts` (M10) | `Revision`, `ExchangeState`, abgelegte Stände (`ArchivedStateStore`), `CompareStates`, Schriftfeldquellen, Berichtsmodelle |
+| `merge.ts` (M10) | `PlanMerge`, `ResolveMerge`, Konflikte und Wahlen, `FindMergeBases` |
+| `translation.ts` (M10) | Wörterbuch, `LocalizeDocument`, Austausch CSV/XLSX, Importplan |
+| `qualityModel.ts` (M10) | Integrationsliste (5 Entitäten, State-/Snapshot-Erweiterung, 4 Einstellungsgruppen, Befehle, Berichtsspalten, Menübefehle) |
+| `qualityIpc.ts` (M10) | Kanäle `revision:*`, `exchange:*`, `merge:*`, `translation:*`, `rules:*`, Worker-Aufgaben, `UpgradeProjectContent`, `EcadRendererApiM10` |
 | `ioWorker.ts` (M9) | Aufgaben, Nachrichten und Client des Main-Workers, Grenzen |
 | `circuitFixture.ts` (M3) | Format der Testschaltungen (`*.schematic.json`), `BuildCircuitDocument` (nur Tests/E2E) |
 | `documentIpc.ts` (M1) | Kanalgruppe `document:*`, `project:new-from-template`, `title-block:import/export`, Events `document:reset`/`document:flush-requested`/`editor:menu-command`, Send `editor:menu-state`, `DocumentIpcRequestValidators`/`DocumentIpcSendValidators`, `EcadRendererApi` |
@@ -303,7 +325,7 @@ Renderer: Berichtsfenster ─(offen, nach Commit entprellt)─► computeConnect
 - Exakte Textmetrik der gebündelten Schrift in core (statt Näherung) – bei Bedarf M12; Schriftfeldfelder ab M9 mit Breitentabelle in render
 - Dauerhafter Benutzer-Symbolbibliotheksordner, System-Zwischenablage (M11)
 - Seitenweises Nachladen des Dokuments für sehr große Projekte (M12)
-- Mehrbenutzer: Sperrmodell vs. Merge
+- Mehrbenutzer: entschieden in ADR 0061 (Zusammenführen statt Sperren)
 - Plugin-Sandbox
 - db in Worker/Utility-Prozess auslagern (wenn synchrone SQLite-Zugriffe die UI spürbar blockieren)
 - Wiederherstellung verwaister Arbeitskopien nach Absturz, Autosave
