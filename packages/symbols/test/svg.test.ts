@@ -1,9 +1,9 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import type { SymbolDefinition } from '@ecad/core';
-import { builtinLibrary, catalogToSvg, symbolToSvg } from '../src/index';
+import { buildingLibrary, builtinLibrary, catalogToSvg, symbolToSvg } from '../src/index';
 
 const goldenDir = join(fileURLToPath(new URL('.', import.meta.url)), 'golden');
 const update = process.env['ECAD_UPDATE_GOLDEN'] === '1';
@@ -11,13 +11,16 @@ const update = process.env['ECAD_UPDATE_GOLDEN'] === '1';
 function compare(name: string, actual: string): void {
   const file = join(goldenDir, name);
   if (update) {
-    mkdirSync(goldenDir, { recursive: true });
+    mkdirSync(dirname(file), { recursive: true });
     writeFileSync(file, actual);
     return;
   }
   expect(existsSync(file), `Golden fehlt: ${name} (ECAD_UPDATE_GOLDEN=1 setzen)`).toBe(true);
   expect(actual, name).toBe(readFileSync(file, 'utf8'));
 }
+
+const bySingleLine = (single: boolean) =>
+  builtinLibrary.symbols.filter((s) => (s.categoryId === 'single-line') === single);
 
 describe('SVG-Golden je Symbol', () => {
   for (const def of builtinLibrary.symbols) {
@@ -27,7 +30,24 @@ describe('SVG-Golden je Symbol', () => {
   }
 
   it('Übersicht aller Symbole', () => {
-    compare('catalog.svg', catalogToSvg(builtinLibrary.symbols));
+    // catalog.svg zeigt unverändert die allpoligen Symbole; der Übersichtsplan hat seine eigene Übersicht.
+    compare('catalog.svg', catalogToSvg(bySingleLine(false)));
+  });
+
+  it('Übersicht der einpoligen Symbole', () => {
+    compare('catalog-single-line.svg', catalogToSvg(bySingleLine(true)));
+  });
+});
+
+describe('SVG-Golden der Gebäudeautomation', () => {
+  for (const def of buildingLibrary.symbols) {
+    it(def.key, () => {
+      compare(`building/${def.key}.svg`, symbolToSvg(def));
+    });
+  }
+
+  it('Übersicht aller Symbole', () => {
+    compare('building/catalog.svg', catalogToSvg(buildingLibrary.symbols));
   });
 });
 

@@ -1,0 +1,185 @@
+{
+  "categoryId": "single-line",
+  "connections": [
+    {
+      "defaultName": "",
+      "direction": "up",
+      "id": "c1",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "defaultName": "",
+      "direction": "down",
+      "id": "c2",
+      "nameLabel": null,
+      "position": {
+        "x": -400,
+        "y": 1600
+      }
+    },
+    {
+      "defaultName": "",
+      "direction": "down",
+      "id": "c3",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 1600
+      }
+    },
+    {
+      "defaultName": "",
+      "direction": "down",
+      "id": "c4",
+      "nameLabel": null,
+      "position": {
+        "x": 400,
+        "y": 1600
+      }
+    }
+  ],
+  "description": {
+    "de": "Verteiler, einpolige Darstellung.",
+    "en": "Distribution board, single-line representation."
+  },
+  "functionKind": "blackBox",
+  "graphics": [
+    {
+      "end": {
+        "x": 0,
+        "y": 400
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 0
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "filled": false,
+      "height": 800,
+      "kind": "rectangle",
+      "origin": {
+        "x": -800,
+        "y": 400
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      },
+      "width": 1600
+    },
+    {
+      "closed": true,
+      "filled": true,
+      "kind": "polyline",
+      "points": [
+        {
+          "x": -800,
+          "y": 1200
+        },
+        {
+          "x": 800,
+          "y": 400
+        },
+        {
+          "x": 800,
+          "y": 1200
+        }
+      ],
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": -400,
+        "y": 1600
+      },
+      "kind": "line",
+      "start": {
+        "x": -400,
+        "y": 1200
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 0,
+        "y": 1600
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 1200
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 400,
+        "y": 1600
+      },
+      "kind": "line",
+      "start": {
+        "x": 400,
+        "y": 1200
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    }
+  ],
+  "key": "sl.distribution",
+  "keywords": ["Unterverteilung", "Schaltschrank", "panel board", "einpolig", "single-line"],
+  "name": {
+    "de": "Verteiler, Übersichtsplan",
+    "en": "Distribution board, single-line"
+  },
+  "representation": "singleLine",
+  "revision": 1,
+  "textSlots": [
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "designation",
+      "position": {
+        "x": -1000,
+        "y": 800
+      },
+      "rotation": 0,
+      "source": "device.designation",
+      "vAlign": "middle"
+    },
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "description",
+      "position": {
+        "x": -1000,
+        "y": 1200
+      },
+      "rotation": 0,
+      "source": "device.description",
+      "vAlign": "middle"
+    }
+  ]
+}

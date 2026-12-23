@@ -1,0 +1,168 @@
+{
+  "categoryId": "single-line",
+  "connections": [
+    {
+      "defaultName": "",
+      "direction": "up",
+      "id": "c1",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "defaultName": "",
+      "direction": "down",
+      "id": "c2",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 2000
+      }
+    }
+  ],
+  "description": {
+    "de": "Unterbrechungsfreie Stromversorgung, einpolige Darstellung.",
+    "en": "Uninterruptible power supply, single-line representation."
+  },
+  "functionKind": "powerSupply",
+  "graphics": [
+    {
+      "end": {
+        "x": 0,
+        "y": 400
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 0
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 0,
+        "y": 2000
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 1600
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "filled": false,
+      "height": 1200,
+      "kind": "rectangle",
+      "origin": {
+        "x": -600,
+        "y": 400
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      },
+      "width": 1200
+    },
+    {
+      "content": "~",
+      "hAlign": "center",
+      "height": 350,
+      "keepUpright": true,
+      "kind": "text",
+      "position": {
+        "x": 0,
+        "y": 650
+      },
+      "rotation": 0,
+      "vAlign": "middle"
+    },
+    {
+      "end": {
+        "x": 350,
+        "y": 950
+      },
+      "kind": "line",
+      "start": {
+        "x": -350,
+        "y": 950
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 200,
+        "y": 1100
+      },
+      "kind": "line",
+      "start": {
+        "x": -200,
+        "y": 1100
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "content": "~",
+      "hAlign": "center",
+      "height": 350,
+      "keepUpright": true,
+      "kind": "text",
+      "position": {
+        "x": 0,
+        "y": 1350
+      },
+      "rotation": 0,
+      "vAlign": "middle"
+    }
+  ],
+  "key": "sl.ups",
+  "keywords": ["USV", "UPS", "Notstrom", "backup", "einpolig", "single-line"],
+  "name": {
+    "de": "Unterbrechungsfreie Stromversorgung, Übersichtsplan",
+    "en": "Uninterruptible power supply, single-line"
+  },
+  "representation": "singleLine",
+  "revision": 1,
+  "textSlots": [
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "designation",
+      "position": {
+        "x": -800,
+        "y": 1000
+      },
+      "rotation": 0,
+      "source": "device.designation",
+      "vAlign": "middle"
+    },
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "description",
+      "position": {
+        "x": -800,
+        "y": 1400
+      },
+      "rotation": 0,
+      "source": "device.description",
+      "vAlign": "middle"
+    }
+  ]
+}

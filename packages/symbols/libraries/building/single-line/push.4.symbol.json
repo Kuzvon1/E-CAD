@@ -1,0 +1,143 @@
+{
+  "categoryId": "single-line",
+  "connections": [
+    {
+      "defaultName": "",
+      "direction": "up",
+      "id": "c1",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 0
+      }
+    }
+  ],
+  "description": {
+    "de": "Tastsensor 4-fach, einpolige Darstellung.",
+    "en": "Push-button sensor, 4-gang, single-line representation."
+  },
+  "functionKind": "buildingBusSensor",
+  "graphics": [
+    {
+      "end": {
+        "x": 0,
+        "y": 400
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 0
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "filled": false,
+      "height": 1200,
+      "kind": "rectangle",
+      "origin": {
+        "x": -600,
+        "y": 400
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      },
+      "width": 1200
+    },
+    {
+      "filled": false,
+      "height": 300,
+      "kind": "rectangle",
+      "origin": {
+        "x": -400,
+        "y": 600
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      },
+      "width": 300
+    },
+    {
+      "filled": false,
+      "height": 300,
+      "kind": "rectangle",
+      "origin": {
+        "x": 100,
+        "y": 600
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      },
+      "width": 300
+    },
+    {
+      "filled": false,
+      "height": 300,
+      "kind": "rectangle",
+      "origin": {
+        "x": -400,
+        "y": 1100
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      },
+      "width": 300
+    },
+    {
+      "filled": false,
+      "height": 300,
+      "kind": "rectangle",
+      "origin": {
+        "x": 100,
+        "y": 1100
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      },
+      "width": 300
+    }
+  ],
+  "key": "push.4",
+  "keywords": ["Gebäudeautomation", "building automation", "Taster", "Wippe", "push button"],
+  "name": {
+    "de": "Tastsensor 4-fach, Übersichtsplan",
+    "en": "Push-button sensor, 4-gang, single-line"
+  },
+  "representation": "singleLine",
+  "revision": 1,
+  "textSlots": [
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "designation",
+      "position": {
+        "x": -800,
+        "y": 800
+      },
+      "rotation": 0,
+      "source": "device.designation",
+      "vAlign": "middle"
+    },
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "description",
+      "position": {
+        "x": -800,
+        "y": 1200
+      },
+      "rotation": 0,
+      "source": "device.description",
+      "vAlign": "middle"
+    }
+  ]
+}

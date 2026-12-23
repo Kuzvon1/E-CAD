@@ -5,6 +5,17 @@ SVG-Ausgabe und Strukturprüfung. Format: `packages/core/src/contracts/symbol.ts
 
 Lizenz: Code Apache-2.0; die Symboldaten unter `library/` stehen unter CC0 1.0 (`library/LICENSE`).
 
+## Mitgelieferte Bibliotheken (M11, ADR 0067)
+
+`builtinLibraries` (`src/libraries.ts`): `ecad.iec60617` (`library/`) sowie `ecad.fluid`, `ecad.process` und
+`ecad.building` (`libraries/<name>/`). Fluid und Verfahren sind noch leer (T5).
+
+`ecad.building` (M11 T2): 15 Geräte einpolig (`single-line`) und 5 allpolig für den Stromlaufplan (`multi-line`,
+Schlüssel `ml.*`), Funktionsarten `buildingBus*` (Tabelle in `test/building.test.ts`). Der Busanschluss `+`/`-` liegt
+rechts, die Gerätetexte links. Schalt-, Dimm- und Jalousieaktor tragen eigene `potentialPaths` vom Eingang zum
+Ausgang (Schaltweg wie bei einem Kontakt, ADR 0019); Kontakte im Sinn der Querverweise sind sie nicht.
+Golden-Dateien: `test/golden/building/`, Übersicht `catalog.svg` darin.
+
 ## Aufbau
 
 - `library/manifest.json`: Bibliotheks-ID, Version, Lizenz, Anschlussraster (400 = 4 mm), alle Kategorien.
@@ -13,7 +24,9 @@ Lizenz: Code Apache-2.0; die Symboldaten unter `library/` stehen unter CC0 1.0 (
 - `src/library.ts` (`builtinLibrary`), `src/catalog.ts` (`createSymbolCatalog`), `src/svg.ts`
   (`symbolToSvg`, `catalogToSvg`), `src/check.ts` (`checkSymbolLibrary`).
 - `scripts/generate-library.mjs`: erzeugt die Symbole der Kategorien general, contacts, switches,
-  pushbuttons, coils, protection samt `index.ts` (`node packages/symbols/scripts/generate-library.mjs`).
+  pushbuttons, coils, protection samt `index.ts` (`node packages/symbols/scripts/generate-library.mjs`). Die Kategorie `single-line` kommt
+  aus `scripts/single-line.mjs`, die Gebäudeautomation aus `scripts/building.mjs`. Die Kategorie `plc` überschreibt
+  das Skript nicht: Ihre Kanaltexte (M7) kennt es nicht.
 - `test/golden/<schlüssel>.svg`, `test/golden/catalog.svg` (Übersicht zur Sichtprüfung). Neu erzeugen mit
   `ECAD_UPDATE_GOLDEN=1 pnpm exec vitest run packages/symbols`, danach die Diffs ansehen.
 
@@ -78,3 +91,11 @@ Lizenz: Code Apache-2.0; die Symboldaten unter `library/` stehen unter CC0 1.0 (
   steht die Adresse senkrecht unter bzw. über dem jeweiligen Anschluss. Ohne Zuordnung bleiben die Texte leer.
 - Symbolname und Kommentar werden am Symbol umbrochen und mit „…“ gekürzt (core `symbols/plcTextWrap.ts`); die
   Anschlussnamen der Relaisausgänge stehen über `nameLabel` neben der Leitung, außerhalb des Kastens.
+
+## Übersichtsplan (M11 T2)
+
+- Kategorie `single-line` (Version 1.1.0), Schlüssel `sl.*`, `representation: singleLine`, ohne Anschlussnamen und
+  ohne Kontaktart. Jedes Symbol trägt die Hauptfunktion des Betriebsmittels (`test/singleLine.test.ts`).
+- Sammelschiene, Stromwandler und Leiterzahl 2 bis 5 und n sitzen als Brücke in der Linie.
+- SPS-Station und Verteiler tragen `blackBox` (keine SPS-Kanäle, Kennbuchstabe A).
+- Übersicht: `test/golden/catalog-single-line.svg`; `catalog.svg` zeigt weiter die übrigen Symbole.

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2600 -400 3350 2500" width="33.5mm" height="25mm">
+  <g fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round">
+    <line x1="0" y1="0" x2="0" y2="200" stroke-width="25"/>
+    <rect x="-200" y="200" width="400" height="800" stroke-width="25"/>
+    <line x1="0" y1="1000" x2="0" y2="1200" stroke-width="25"/>
+    <polyline points="100,350 -100,600 100,600 -100,850" stroke-width="25"/>
+    <line x1="0" y1="1200" x2="0" y2="1400" stroke-width="25"/>
+    <line x1="-350" y1="1400" x2="350" y2="1400" stroke-width="25"/>
+    <line x1="-200" y1="1550" x2="200" y2="1550" stroke-width="25"/>
+    <line x1="-50" y1="1700" x2="50" y2="1700" stroke-width="25"/>
+  </g>
+  <g fill="none" stroke="#cc0000" stroke-width="15">
+    <circle cx="0" cy="0" r="60"/>
+  </g>
+  <g fill="#888888">
+    <text x="-550" y="850" font-size="250" font-family="sans-serif" text-anchor="end" dominant-baseline="central" fill="#888888" stroke="none">designation</text>
+    <text x="-550" y="1250" font-size="250" font-family="sans-serif" text-anchor="end" dominant-baseline="central" fill="#888888" stroke="none">description</text>
+  </g>
+</svg>

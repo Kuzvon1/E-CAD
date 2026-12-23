@@ -1,0 +1,132 @@
+{
+  "bridgedConnections": [["c1", "c2"]],
+  "categoryId": "single-line",
+  "connections": [
+    {
+      "defaultName": "",
+      "direction": "up",
+      "id": "c1",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "defaultName": "",
+      "direction": "down",
+      "id": "c2",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 800
+      }
+    }
+  ],
+  "description": {
+    "de": "Leiterzahl 5, einpolige Darstellung.",
+    "en": "Conductor count 5, single-line representation."
+  },
+  "functionKind": "graphic",
+  "graphics": [
+    {
+      "end": {
+        "x": 0,
+        "y": 800
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 0
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 250,
+        "y": 100
+      },
+      "kind": "line",
+      "start": {
+        "x": -250,
+        "y": 300
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 250,
+        "y": 200
+      },
+      "kind": "line",
+      "start": {
+        "x": -250,
+        "y": 400
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 250,
+        "y": 300
+      },
+      "kind": "line",
+      "start": {
+        "x": -250,
+        "y": 500
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 250,
+        "y": 400
+      },
+      "kind": "line",
+      "start": {
+        "x": -250,
+        "y": 600
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 250,
+        "y": 500
+      },
+      "kind": "line",
+      "start": {
+        "x": -250,
+        "y": 700
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    }
+  ],
+  "key": "sl.wires.5",
+  "keywords": ["Aderzahl", "Leiter", "conductors", "einpolig", "single-line"],
+  "name": {
+    "de": "Leiterzahl 5, Übersichtsplan",
+    "en": "Conductor count 5, single-line"
+  },
+  "representation": "singleLine",
+  "revision": 1,
+  "textSlots": []
+}

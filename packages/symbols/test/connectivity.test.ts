@@ -159,7 +159,37 @@ const EXPECTED: Readonly<Record<string, Expected>> = {
   'meter.w': NONE,
   'meter.v': NONE,
   'counter.energy': NONE,
+  // Übersichtsplan (M11): wirksam nur, wenn das Symbol auf einer elektrischen Seite liegt.
+  'sl.breaker': { paths: ['c1>c2'] },
+  'sl.breaker.power': { paths: ['c1>c2'] },
+  'sl.fuse': { paths: ['c1>c2'] },
+  'sl.motor.protector': { paths: ['c1>c2'] },
+  'sl.overload': { paths: ['c1>c2'] },
+  'sl.rcbo': { paths: ['c1>c2'] },
+  'sl.rcd': { paths: ['c1>c2'] },
+  'sl.switch.disconnector': { paths: ['c1>c2'] },
+  'sl.switch.loadbreak': { paths: ['c1>c2'] },
+  'sl.terminal.strip': { bridged: ['c1,c2'] },
+  // Sammelschiene, Stromwandler (Primärleiter) und Leiterzahl sitzen in der Linie: Brücke.
+  'sl.busbar': { bridged: ['c1,c2,c3,c4,c5,c6'] },
+  'sl.transformer.current': { bridged: ['c1,c2'] },
+  'sl.wires.2': { bridged: ['c1,c2'] },
+  'sl.wires.3': { bridged: ['c1,c2'] },
+  'sl.wires.4': { bridged: ['c1,c2'] },
+  'sl.wires.5': { bridged: ['c1,c2'] },
+  'sl.wires.n': { bridged: ['c1,c2'] },
 };
+
+/** Neue Symbole (Revision 1) mit ausdrücklicher Brücke, weil ihre Funktionsart keine vorgibt. */
+const SINGLE_LINE_BRIDGED = [
+  'sl.busbar',
+  'sl.transformer.current',
+  'sl.wires.2',
+  'sl.wires.3',
+  'sl.wires.4',
+  'sl.wires.5',
+  'sl.wires.n',
+];
 
 /**
  * Symbole mit ausdrücklich gesetzten Feldern (Standard passt fachlich nicht), mit Begründung:
@@ -244,7 +274,7 @@ describe('Bibliothek: Brücken und Potenzialdurchgänge (ADR 0019)', () => {
       .filter((s) => s.def.bridgedConnections !== undefined || s.def.potentialPaths !== undefined)
       .map((s) => s.def.key)
       .sort();
-    expect(withFields).toEqual(Object.keys(EXPLICIT).sort());
+    expect(withFields).toEqual([...Object.keys(EXPLICIT), ...SINGLE_LINE_BRIDGED].sort());
     for (const [key, field] of Object.entries(EXPLICIT)) {
       const def = all.find((s) => s.def.key === key)?.def;
       expect(def?.[field], key).toBeDefined();

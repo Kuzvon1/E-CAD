@@ -1,5 +1,12 @@
 // Öffentliche API von @ecad/symbols: mitgelieferte Bibliothek, Katalog, SVG-Ausgabe, Strukturprüfung.
 export { BuiltinLibraryId, builtinLibrary, builtinSymbolsByCategory } from './library';
+export {
+  BuiltinLibraryIds,
+  buildingLibrary,
+  builtinLibraries,
+  fluidLibrary,
+  processLibrary,
+} from './libraries';
 export { createSymbolCatalog } from './catalog';
 export {
   catalogToSvg,
