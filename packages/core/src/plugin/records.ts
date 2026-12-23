@@ -141,6 +141,7 @@ function deviceSource(
     items,
     record({ d, text }) {
       const objects = representations(d);
+      // Ohne Hauptdarstellung die erste Darstellung (elektrische zuerst).
       const main = objects.find((o): o is SymbolInstanceObject => o.kind === 'symbol');
       const symbol = main === undefined ? undefined : state.projectSymbols.get(main.symbolId);
       return {

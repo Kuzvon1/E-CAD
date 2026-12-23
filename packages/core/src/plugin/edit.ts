@@ -3,17 +3,24 @@
  * sich einen Entwurf (`ChangeBuilder`), jeder sieht das Ergebnis der vorigen; ein Fehler verwirft alles. Regeln wie in
  * `updateDevice`, `updateWires`, `updateObjects`, `updatePage`, `createPage`, `createObjects` und `deleteObjects`. Die
  * Commands selbst je Schritt auszuführen, kopierte je Schritt den ganzen Zustand (20 000 Schritte: Minuten).
+ *
+ * `insertMacro` läuft als vorhandener Command: Entwurf davor abschließen und anwenden, Makro auf diesem Stand planen,
+ * ChangeSets zusammenfassen, danach ein neuer Entwurf.
  */
 import { ChangeBuilder } from '../commands/builder';
-import { fail, failResult, isLayerLocked } from '../commands/helpers';
+import { failResult, isLayerLocked } from '../commands/helpers';
 import { reconcileWires, WireDraft } from '../commands/wireSupport';
-import type { Command, DocumentState } from '../contracts/commands';
+import type { Command, CommandContext, DocumentState } from '../contracts/commands';
 import type { Device } from '../contracts/device';
 import { BuiltinIds, type EntityId, type Page, type PageObject } from '../contracts/document';
 import type { EcadResult } from '../contracts/errors';
 import type { CreatePluginEditCommand } from '../contracts/plugin';
 import type { PluginOperation } from '../contracts/pluginApi';
+import type { ChangeSet } from '../contracts/changes';
+import type { Macro } from '../contracts/macro';
 import type { WireAttributes, WireObject } from '../contracts/wiring';
+import { insertMacro } from '../macro/insert';
+import { applyChangeSet, composeChangeSets } from '../model/changes';
 import { ok } from '../result';
 
 type Operation<T extends PluginOperation['type']> = Extract<PluginOperation, { type: T }>;
@@ -23,10 +30,20 @@ const structureKey = (fn: EntityId | null, loc: EntityId | null): string =>
 const designationKey = (d: Device): string =>
   `${structureKey(d.functionNodeId, d.locationNodeId)}|${d.productCode}`;
 
+/** `$ref` → neue ID; sonst die ID selbst. */
+function resolveRef(created: ReadonlyMap<string, EntityId>, value: string): EcadResult<EntityId> {
+  if (!value.startsWith('$')) return ok(value);
+  const id = created.get(value.slice(1));
+  return id === undefined ? failResult('unknownObject', { id: value }) : ok(id);
+}
+
 /** Ein Entwurf mit den Nachschlagetabellen, die viele Schritte sonst je einzeln neu durchliefen. */
-function createDraft(state: DocumentState, generateId: () => EntityId) {
+function createDraft(
+  state: DocumentState,
+  generateId: () => EntityId,
+  created: Map<string, EntityId>,
+) {
   const b = new ChangeBuilder(state);
-  const created = new Map<string, EntityId>();
   let deleted = false;
   let designations: Map<string, Set<EntityId>> | undefined;
   const pageNumbers = new Map<string, Set<number>>();
@@ -58,11 +75,7 @@ function createDraft(state: DocumentState, generateId: () => EntityId) {
     return set;
   };
 
-  const resolve = (value: string): EcadResult<EntityId> => {
-    if (!value.startsWith('$')) return ok(value);
-    const id = created.get(value.slice(1));
-    return id === undefined ? failResult('unknownObject', { id: value }) : ok(id);
-  };
+  const resolve = (value: string): EcadResult<EntityId> => resolveRef(created, value);
 
   /** Vorhandenes Objekt auf einem nicht gesperrten Layer. */
   const object = (value: string): EcadResult<PageObject> => {
@@ -81,6 +94,7 @@ function createDraft(state: DocumentState, generateId: () => EntityId) {
     return p === undefined ? failResult('unknownPage', { id: id.value }) : ok(p);
   };
 
+  /** Weggelassenes Feld bleibt, `''` setzt leer: `productCode: ''` entfernt damit das Kennzeichen. */
   const updateDevice = (op: Operation<'updateDevice'>): EcadResult<void> => {
     const id = resolve(op.id);
     if (!id.ok) return id;
@@ -130,6 +144,10 @@ function createDraft(state: DocumentState, generateId: () => EntityId) {
     return ok(undefined);
   };
 
+  /**
+   * Nächste freie Nummer NACH der Bezugsseite (nicht die erste Lücke davor). Ohne `kind` deren Art; Raster und
+   * Schriftfeldwerte werden nicht übernommen.
+   */
   const createPage = (op: Operation<'createPage'>): EcadResult<void> => {
     const after = page(op.afterPageId);
     if (!after.ok) return after;
@@ -157,6 +175,7 @@ function createDraft(state: DocumentState, generateId: () => EntityId) {
     return ok(undefined);
   };
 
+  /** Grafik-Layer, links an der Grundlinie; ohne `height` die Texthöhe des Projekts. */
   const createText = (op: Operation<'createText'>): EcadResult<void> => {
     const target = page(op.pageId);
     if (!target.ok) return target;
@@ -183,7 +202,7 @@ function createDraft(state: DocumentState, generateId: () => EntityId) {
     return ok(undefined);
   };
 
-  const step = (op: PluginOperation): EcadResult<void> => {
+  const step = (op: Exclude<PluginOperation, { type: 'insertMacro' }>): EcadResult<void> => {
     switch (op.type) {
       case 'updateDevice':
         return updateDevice(op);
@@ -217,15 +236,11 @@ function createDraft(state: DocumentState, generateId: () => EntityId) {
         deleted ||= ids.size > 0;
         return ok(undefined);
       }
-      case 'insertMacro':
-        // M11: T9 Schritt b (nach T4): Entwurf abschließen, anwenden, Makro planen, zusammenfassen.
-        return failResult('notApplicable');
     }
   };
 
   return {
     step,
-    created,
     build() {
       // Leitungsenden an gelöschten Objekten werden frei, verwaiste Knoten entfallen.
       if (deleted) reconcileWires(new WireDraft(b));
@@ -234,24 +249,92 @@ function createDraft(state: DocumentState, generateId: () => EntityId) {
   };
 }
 
-export const createPluginEditCommand: CreatePluginEditCommand = ({ label, operations }) => {
+/** Werte eines Wertesatzes, einzelne Werte gehen vor; fehlende Schlüssel nimmt `insertMacro` aus den Vorgaben. */
+function macroCommand(
+  op: Operation<'insertMacro'>,
+  pageId: EntityId,
+  macros: ReadonlyMap<string, Macro>,
+): EcadResult<Command> {
+  const macro = macros.get(op.macroId);
+  if (macro === undefined) return failResult('unknownReference', { id: op.macroId });
+  let preset: Readonly<Record<string, string>> = {};
+  if (op.valueSet !== undefined) {
+    const set = macro.valueSets.find((v) => v.name === op.valueSet);
+    if (set === undefined) return failResult('unknownReference', { id: op.valueSet });
+    preset = set.values;
+  }
+  return ok(
+    insertMacro(macro, {
+      targetPageId: pageId,
+      position: op.position,
+      values: { ...preset, ...op.values },
+    }),
+  );
+}
+
+function prepareEdit(
+  operations: readonly PluginOperation[],
+  macros: ReadonlyMap<string, Macro>,
+  { state, generateId }: CommandContext,
+): EcadResult<{ changes: ChangeSet; created: ReadonlyMap<string, EntityId> }> {
+  const created = new Map<string, EntityId>();
+  let current = state;
+  let total: ChangeSet = { changes: [] };
+  let draft: ReturnType<typeof createDraft> | null = null;
+
+  /** Übernimmt ein ChangeSet in den Zwischenstand, den der nächste Abschnitt sieht. */
+  const take = (changes: ChangeSet): EcadResult<void> => {
+    const applied = applyChangeSet(current, changes);
+    if (!applied.ok) return applied;
+    current = applied.value;
+    total = composeChangeSets(total, changes);
+    return ok(undefined);
+  };
+
+  const run = (op: PluginOperation): EcadResult<void> => {
+    if (op.type !== 'insertMacro') {
+      draft ??= createDraft(current, generateId, created);
+      return draft.step(op);
+    }
+    if (draft !== null) {
+      const taken = take(draft.build());
+      if (!taken.ok) return taken;
+      draft = null;
+    }
+    const pageId = resolveRef(created, op.pageId);
+    if (!pageId.ok) return pageId;
+    const command = macroCommand(op, pageId.value, macros);
+    if (!command.ok) return command;
+    const prepared = command.value.prepare({ state: current, generateId });
+    return prepared.ok ? take(prepared.value) : prepared;
+  };
+
+  for (const [index, op] of operations.entries()) {
+    const result = run(op);
+    if (!result.ok) {
+      const params = { ...result.error.params, operation: index };
+      return { ok: false, error: { ...result.error, params } };
+    }
+  }
+  // Der letzte Abschnitt bleibt ungeprüft: `execute` prüft das Ganze beim Anwenden.
+  const last = (draft as ReturnType<typeof createDraft> | null)?.build();
+  return ok({
+    changes: last === undefined ? total : composeChangeSets(total, last),
+    created,
+  });
+}
+
+export const createPluginEditCommand: CreatePluginEditCommand = ({ label, operations, macros }) => {
   let created: Readonly<Record<string, string>> = {};
   const command: Command = {
-    // Freier Text statt i18n-Schlüssel: Die Oberfläche zeigt ihn unverändert an.
+    // Freier Text statt i18n-Schlüssel.
     labelKey: label,
-    prepare({ state, generateId }) {
+    prepare(context) {
       created = {};
-      const draft = createDraft(state, generateId);
-      for (const [index, op] of operations.entries()) {
-        const result = draft.step(op);
-        if (!result.ok) {
-          const reason = String(result.error.params?.['reason'] ?? '');
-          return { ok: false, error: fail(reason, { ...result.error.params, operation: index }) };
-        }
-      }
-      const changes = draft.build();
-      created = Object.fromEntries(draft.created);
-      return ok(changes);
+      const result = prepareEdit(operations, macros, context);
+      if (!result.ok) return result;
+      created = Object.fromEntries(result.value.created);
+      return ok(result.value.changes);
     },
   };
   return { command, created: () => created };

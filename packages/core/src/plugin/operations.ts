@@ -28,6 +28,7 @@ function defined<T extends object>(o: T): { [K in keyof T]: Exclude<T[K], undefi
 function operationReader(r: InputReader): (raw: unknown, field: string) => PluginOperation {
   const refs = new Set<string>();
   let deletedIds = 0;
+  let macros = 0;
 
   /** ID oder `$ref` eines früheren Schritts; damit sind unbekannte und zyklische Bezüge ausgeschlossen. */
   const target = (v: unknown, field: string): string => {
@@ -173,6 +174,7 @@ function operationReader(r: InputReader): (raw: unknown, field: string) => Plugi
       }
       case 'insertMacro': {
         const o = fields(['macroId', 'pageId', 'position'], ['valueSet', 'values']);
+        if (++macros > Limits.maxMacrosPerEdit) reject(at('type'), 'pluginLimit');
         let values: Record<string, string> | undefined;
         if (o['values'] !== undefined) {
           values = Object.fromEntries(

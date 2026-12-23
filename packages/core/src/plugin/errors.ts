@@ -8,6 +8,7 @@ const argumentReasons: ReadonlySet<string> = new Set([
   'unknownObject',
   'unknownDevice',
   'wrongObjectKind',
+  'unknownReference',
 ]);
 
 export function pluginErrorName(error: EcadError): PluginErrorName {
