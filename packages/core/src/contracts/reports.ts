@@ -4,6 +4,8 @@ import { CabinetReportColumnKeys } from './cabinetModel';
 import { CabinetReportKinds } from './cabinetReports';
 import { PlcReportColumnKeys } from './plcModel';
 import { PlcReportKinds } from './plcReports';
+import { RevisionReportColumnKeys } from './qualityModel';
+import { RevisionReportKinds, type RevisionComparisonModel } from './revision';
 import type { StripAccessoryKind, StripEntryKind, StripKind } from './terminals';
 import type { CableCoreRole } from './cables';
 import type { DocumentState } from './commands';
@@ -51,6 +53,7 @@ export const ReportKinds = [
   ...ArticleReportKinds,
   ...PlcReportKinds,
   ...CabinetReportKinds,
+  ...RevisionReportKinds,
 ] as const;
 export type ReportKind = (typeof ReportKinds)[number];
 
@@ -189,6 +192,15 @@ export interface ConnectionListModel {
 
 export type ReportModel = TerminalPlanModel | CablePlanModel | ConnectionListModel;
 
+/**
+ * M10: Vergleichsmodell für den Bericht `revisionComparison`. `RevisionChange.pageIds` nennt auch Seiten,
+ * die nicht in der Seitenliste stehen; ihre Kennzeichnung liefert darum der Aufbau mit.
+ */
+export interface RevisionComparisonReportModel extends RevisionComparisonModel {
+  /** Seiten-ID → Kennzeichnung (neuerer Stand, sonst der ältere). */
+  readonly pageDesignations: Readonly<Record<EntityId, string>>;
+}
+
 export interface ReportBuildContext {
   readonly state: DocumentState;
   readonly connectivity: ConnectivityModel;
@@ -261,6 +273,7 @@ export const ReportColumnKeys = {
   ...ArticleReportColumnKeys,
   ...PlcReportColumnKeys,
   ...CabinetReportColumnKeys,
+  ...RevisionReportColumnKeys,
 } as const satisfies Readonly<Record<ReportKind, readonly string[]>>;
 
 export interface ReportColumn {

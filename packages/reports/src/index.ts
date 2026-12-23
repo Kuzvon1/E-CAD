@@ -38,6 +38,7 @@ export {
   ArticleReportColumnDefaults,
   PlcReportColumnDefaults,
   CabinetReportColumnDefaults,
+  RevisionReportColumnDefaults,
   ReportHasGroupColumn,
   reportColumns,
   formatReportTable,
@@ -94,3 +95,10 @@ export { type AnyReportModel } from './table';
 // M9 T4: Lesezeichenbaum des Projekt-PDF, Berichtstabelle → XLSX-Blatt
 export { buildProjectBookmarks } from './bookmarks';
 export { reportTableToXlsx } from './xlsx';
+// M10 T7: Revisionsliste und Revisionsvergleich
+export {
+  buildRevisionList,
+  buildRevisionComparison,
+  type RevisionComparisonInput,
+} from './revisionReports';
+export { revisionFieldLabel, isKnownRevisionField } from './revisionFieldLabels';

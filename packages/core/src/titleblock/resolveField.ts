@@ -1,10 +1,12 @@
 import type { DocumentState } from '../contracts/commands';
 import type { Page } from '../contracts/document';
+import type { Language } from '../contracts/project';
 import type { ProjectInfo } from '../contracts/project';
 import type { ProjectPageNumbering } from '../contracts/reportTemplates';
 import type { TitleBlockDefinition } from '../contracts/titleBlock';
 import { formatDesignation, formatPageDesignation } from '../rules/designation';
 import { getPageIndexInfo, structureChain } from './pageOrder';
+import { resolveRevisionField } from './revisionFields';
 
 export interface TitleBlockFieldWarning {
   readonly source: string;
@@ -17,6 +19,8 @@ export interface TitleBlockFieldContext {
   readonly page: Page;
   /** Übersetzt i18n-Schlüssel (z. B. `pageKinds.schematic`); fehlt → Rohwert. */
   readonly translate?: ((key: string) => string) | undefined;
+  /** M10: Sprache für Revisionsstatus und -datum; fehlt → Quellsprache des Projekts (de, sonst en). */
+  readonly textLanguage?: Language | undefined;
   /** Wird für unbekannte Quellen aufgerufen (Ergebnis bleibt leer). */
   readonly onWarning?: ((warning: TitleBlockFieldWarning) => void) | undefined;
   /**
@@ -81,6 +85,8 @@ export function resolveTitleBlockField(source: string, ctx: TitleBlockFieldConte
   if (source.startsWith('page.field.')) {
     return page.fieldValues[source.slice('page.field.'.length)] ?? '';
   }
+  const revision = resolveRevisionField(source, ctx);
+  if (revision !== null) return revision;
   ctx.onWarning?.({ source, reason: 'unknownSource' });
   return '';
 }

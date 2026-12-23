@@ -24,7 +24,8 @@ export function createFieldResolver(
         // Nicht übersetzte Schlüssel (leer oder unverändert) → Rohwert (wie bisher).
         translate: (key) => {
           const t = translate(key);
-          return t === '' || t === key ? page.kind : t;
+          const missing = t === '' || t === key;
+          return missing && key.startsWith('pageKinds.') ? page.kind : t;
         },
       }),
   };

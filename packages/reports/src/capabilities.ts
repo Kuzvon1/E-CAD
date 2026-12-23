@@ -41,6 +41,8 @@ const nonTextColumns: Readonly<Record<AnyReportKind, Readonly<Record<string, Rep
     estimatedLength: 'quantity',
   },
   cabinetLabelList: { position: 'integer', quantity: 'integer' },
+  revisionList: {},
+  revisionComparison: { position: 'integer' },
   cabinetDuctList: {
     position: 'integer',
     length: 'quantity',
@@ -73,6 +75,8 @@ export const ReportGroupColumnKeys: Readonly<Record<AnyReportKind, string | null
   cabinetWiringList: 'cabinet',
   cabinetLabelList: 'cabinet',
   cabinetDuctList: 'cabinet',
+  revisionList: 'revision',
+  revisionComparison: 'subject',
 };
 
 const without = (kind: AnyReportKind, ...excluded: string[]): readonly string[] =>
@@ -143,6 +147,16 @@ export const ReportTemplateCapabilities: Readonly<Record<AnyReportKind, ReportTe
     cabinetDuctList: {
       groupable: ['cabinet', 'surface'],
       sortable: reportColumnKeysOf('cabinetDuctList'),
+      summable: [],
+    },
+    revisionList: {
+      groupable: ['revision', 'change'],
+      sortable: reportColumnKeysOf('revisionList'),
+      summable: [],
+    },
+    revisionComparison: {
+      groupable: ['subject', 'action', 'aspect'],
+      sortable: reportColumnKeysOf('revisionComparison'),
       summable: [],
     },
   };

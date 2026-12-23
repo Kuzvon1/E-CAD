@@ -309,7 +309,10 @@ export function checkReportDefinition(value: unknown, field = 'reportDefinition'
     field,
   );
   id(r['id'], `${field}.id`);
-  knownKind(r['reportKind'], `${field}.reportKind`);
+  // M10: Der Vergleich braucht zwei Stände und ist darum keine Berichtsseite (ADR 0060).
+  if (knownKind(r['reportKind'], `${field}.reportKind`) === 'revisionComparison') {
+    fail('invalidEnum', `${field}.reportKind`);
+  }
   oneOf(r['section'], ReportSections, `${field}.section`);
   int(r['sortIndex'], `${field}.sortIndex`, 0, ReportDefinitionMaxSortIndex);
   str(r['title'], `${field}.title`, ReportDefinitionLimits.titleMaxLength);
