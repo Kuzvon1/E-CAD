@@ -59,7 +59,8 @@ import {
   type EntityId,
   type Layer,
   type Page,
-  type RuleCheckReport,
+  type RuleCheckEvaluation,
+  type EcadRendererApiM10,
   type RuleCode,
   type RuleMessage,
   type StructureAspect,
@@ -93,7 +94,8 @@ import { DeviceNavigator } from './panels/DeviceNavigator';
 import { LayerPanel } from './panels/LayerPanel';
 import { Navigator, type NavSelection } from './panels/Navigator';
 import { PropertyPanel } from './panels/PropertyPanel';
-import { RuleCheckPanel } from './panels/RuleCheckPanel';
+import { RuleCheckArea } from './ruleCheck/RuleCheckArea';
+import { QualityHost } from './quality/QualityHost';
 import { checkProject, resolveJump } from './ruleCheck/ruleCheckView';
 import { StatusBar } from './panels/StatusBar';
 import { SymbolLibraryPanel, type AssignTarget } from './panels/SymbolLibraryPanel';
@@ -258,7 +260,7 @@ export function App({ api }: AppProps) {
   } | null>(null);
   /** Ergebnis der letzten Regelprüfung (Meldungsfenster sichtbar, solange gesetzt). */
   const [ruleCheck, setRuleCheck] = useState<{
-    readonly report: RuleCheckReport;
+    readonly evaluation: RuleCheckEvaluation;
     /** Geprüfter Zustand (unveränderlich): ein anderer Zustand = Prüfung veraltet. */
     readonly checked: DocumentState;
   } | null>(null);
@@ -728,13 +730,25 @@ export function App({ api }: AppProps) {
       // immer aktuelles Verbindungsmodell des Adapters, nicht neu berechnen
       const connectivity = adapter.connectivity;
       if (docState === null || connectivity === null) return;
-      setRuleCheck({ report: checkProject(docState, connectivity), checked: docState });
+      setRuleCheck({ evaluation: checkProject(docState, connectivity), checked: docState });
       setRuleSelection(null);
       setRuleCodeFilter((prev) => ({ code, signal: prev.signal + 1 }));
       controller?.setRuleMarker(null);
     },
     [adapter, controller],
   );
+
+  /** Nach Ausnahmen oder Einstellungen: Ergebnis auffrischen, Filter und Auswahl behalten. */
+  const refreshRuleCheck = useCallback((): void => {
+    const docState = adapter.state;
+    const connectivity = adapter.connectivity;
+    if (docState === null || connectivity === null) return;
+    setRuleCheck((current) =>
+      current === null || current.checked === docState
+        ? current
+        : { evaluation: checkProject(docState, connectivity), checked: docState },
+    );
+  }, [adapter]);
 
   const closeRuleCheck = useCallback(() => {
     setRuleCheck(null);
@@ -753,7 +767,16 @@ export function App({ api }: AppProps) {
       setRuleSelection({ key: message.key, nextTarget: targetIndex + 1 });
       const jump = resolveJump(docState, message, targetIndex);
       if (jump === null) {
-        setMessage({ text: tRef.current('ruleCheck.panel.targetGone'), kind: 'info' });
+        const projectWide = message.targets.every((target) => target.type === 'project');
+        setMessage({
+          text: tRef.current(`ruleCheck.panel.${projectWide ? 'projectWide' : 'targetGone'}`),
+          kind: 'info',
+        });
+        return;
+      }
+      if (jump.type === 'page') {
+        controller?.setRuleMarker(null);
+        controller?.setPage(jump.pageId);
         return;
       }
       if (jump.type === 'article') {
@@ -932,6 +955,11 @@ export function App({ api }: AppProps) {
             break;
           case 'checkProject':
             runRuleCheck();
+            break;
+          // M10: `ruleSettings` abonniert QualityHost selbst; Revisionen und Übersetzungen folgen (T8b, T9).
+          case 'ruleSettings':
+          case 'manageRevisions':
+          case 'manageTranslations':
             break;
           // M5 T10: Klemmen und Kabel
           case 'manageTerminalStrips':
@@ -2191,9 +2219,13 @@ export function App({ api }: AppProps) {
             />
           )}
           {ruleCheck === null || state === null ? null : (
-            <RuleCheckPanel
+            <RuleCheckArea
+              api={api as EcadRendererApiM10}
+              execute={execute}
+              describe={describe}
+              onChanged={refreshRuleCheck}
               state={state}
-              report={ruleCheck.report}
+              evaluation={ruleCheck.evaluation}
               stale={state !== ruleCheck.checked}
               selectedKey={ruleSelection?.key ?? null}
               codeFilter={ruleCodeFilter}
@@ -2250,6 +2282,18 @@ export function App({ api }: AppProps) {
           onClose={() => {
             setPlcExchange(null);
           }}
+        />
+      ) : null}
+      {/* M10: Fenster der Regelprüfung (abonniert die Menübefehle selbst) */}
+      {'quality' in api ? (
+        <QualityHost
+          api={api as EcadRendererApiM10}
+          state={state}
+          connectivity={adapter.connectivity}
+          projectName={projectName ?? ''}
+          execute={execute}
+          describe={describe}
+          onClosed={refreshRuleCheck}
         />
       ) : null}
       {/* M6 T10: Artikelfenster (abonnieren die Artikel-Menübefehle selbst) */}

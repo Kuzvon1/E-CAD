@@ -1,0 +1,56 @@
+/* --- M10: Fenster der Regelprüfung --------------------------------------------------- */
+.quality-scroll {
+  max-height: 34vh;
+  overflow: auto;
+  margin: 0;
+}
+.quality-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.quality-table th {
+  position: sticky;
+  top: 0;
+  background: #e8ecf0;
+  text-align: left;
+}
+.quality-table th,
+.quality-table td {
+  padding: 2px 6px;
+  border-bottom: 1px solid #d5dbe1;
+  vertical-align: top;
+}
+.quality-inline {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.quality-inline input[data-testid='rule-min-text-height'] {
+  width: 70px;
+}
+.quality-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.quality-actions {
+  display: flex;
+  gap: 4px;
+  margin-left: auto;
+}
+.quality-condition {
+  display: flex;
+  gap: 4px;
+}
+.quality-condition input {
+  flex: 1;
+  min-width: 0;
+}
+.quality-preview {
+  max-height: 20vh;
+  overflow: auto;
+  border: 1px solid #d5dbe1;
+  padding: 0 8px;
+  font-size: 12px;
+}

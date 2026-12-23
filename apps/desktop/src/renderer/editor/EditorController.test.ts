@@ -1374,7 +1374,7 @@ describe('EditorController: Meldungsfenster der Regelprüfung (M3 T9)', () => {
     const model = s.adapter.connectivity;
     if (state === null || model === null) throw new Error('kein Zustand');
     // Regelprüfung auf dem Verbindungsmodell des Adapters
-    const report = checkProject(state, model);
+    const { report } = checkProject(state, model);
     const open = report.messages.filter((m) => m.code === 'wire.openEnd');
     expect(open).toHaveLength(1);
     expect(report.counts.error).toBe(1);

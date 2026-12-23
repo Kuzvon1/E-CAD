@@ -154,7 +154,7 @@ describe('Meldungsfenster: Texte, Filter, Sprungziele (M3 T9)', () => {
     if (state === null || model === null) throw new Error('kein Zustand');
 
     // unbenutztes Potenzial: Ziel ist das Potenzial
-    const report = checkProject(state, model);
+    const { report } = checkProject(state, model);
     const unused = report.messages.find((m) => m.code === 'potential.unused');
     if (unused === undefined) throw new Error('potential.unused erwartet');
     expect(resolveJump(state, unused)).toEqual({ type: 'potential', potentialId });
@@ -207,5 +207,32 @@ describe('Schrankmeldungen (M8)', () => {
       numbers: '0,5 / 10',
     });
     expect(displayParams(t, params, 'wireNumber.duplicate')).toEqual(params);
+  });
+});
+
+describe('Meldungsfenster: Seite, Projekt, Schrifthöhe (M10 T8)', () => {
+  it('springt zur Seite; Projektmeldungen haben kein Ziel', async () => {
+    const adapter = await adapterWithPage();
+    const state = adapter.state;
+    const pageId = [...(state?.pages.keys() ?? [])][0];
+    if (state === null || pageId === undefined) throw new Error('Seite erwartet');
+    const m = message({
+      code: 'page.empty',
+      severity: 'info',
+      targets: [{ type: 'page', pageId }],
+    });
+    expect(resolveJump(state, m)).toEqual({ type: 'page', pageId });
+    expect(locationOf(state, m, new Map([[pageId, '/1']]))).toBe('/1');
+    expect(resolveJump(state, message({ targets: [{ type: 'project' }] }))).toBeNull();
+  });
+
+  it('schreibt die Schrifthöhe in der Sprache mit Dezimalkomma', () => {
+    const de = createI18n('de');
+    const t = (key: string, params?: Record<string, unknown>) =>
+      params === undefined ? de.t(key) : de.t(key, params);
+    expect(displayParams(t, { number: 1.8, numbers: 2.5 }, 'norm.textHeight')).toMatchObject({
+      number: '1,8',
+      numbers: '2,5',
+    });
   });
 });

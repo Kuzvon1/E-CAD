@@ -520,6 +520,12 @@ export function buildMenuTemplate(input: MenuInput): MenuItemConstructorOptions[
         enabled: active,
         click: command('checkProject'),
       },
+      {
+        id: 'tools.ruleSettings',
+        label: t('menu.tools.ruleSettings'),
+        enabled: active,
+        click: command('ruleSettings'),
+      },
     ],
   };
   // M5: Berichte (Fenster und Export liefert T11; das Menü gehört zur Bearbeitungsoberfläche, T10)

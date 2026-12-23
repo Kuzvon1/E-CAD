@@ -7,6 +7,7 @@ import { ArticleMenuCommands } from './articleModel';
 import { PlcMenuCommands } from './plcModel';
 import { CabinetMenuCommands } from './cabinetModel';
 import { ExchangeMenuCommands } from './exchangeIpc';
+import { QualityMenuCommands } from './qualityModel';
 import { TerminalCableMenuCommands } from './terminalCableModel';
 
 /**
@@ -109,6 +110,8 @@ export const EditorMenuCommands = [
   ...CabinetMenuCommands,
   // M9 (docs/plans/M9.md, T6; Integration nach exchangeIpc.ts)
   ...ExchangeMenuCommands,
+  // M10 (docs/plans/M10.md, T8; Integration nach qualityModel.ts)
+  ...QualityMenuCommands,
 ] as const;
 export type EditorMenuCommand = (typeof EditorMenuCommands)[number];
 

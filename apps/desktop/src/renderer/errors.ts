@@ -68,6 +68,22 @@ export const ReasonKeys: Readonly<Record<string, string>> = {
   jsonInvalid: 'errorReasons.jsonInvalid',
   jsonMergeConflict: 'errorReasons.jsonMergeConflict',
   jsonTooLarge: 'errorReasons.jsonTooLarge',
+  // M10: Stände, Regeldatei, Übersetzungen
+  stateMissing: 'errorReasons.stateMissing',
+  stateInvalid: 'errorReasons.stateInvalid',
+  stateInUse: 'errorReasons.stateInUse',
+  stateCorrupt: 'errorReasons.stateCorrupt',
+  stateChecksum: 'errorReasons.stateChecksum',
+  stateTooLarge: 'errorReasons.stateTooLarge',
+  stateTooNew: 'errorReasons.stateTooNew',
+  translationsTooLarge: 'errorReasons.translationsTooLarge',
+  ruleFileTooLarge: 'errorReasons.ruleFileTooLarge',
+  ruleFileUnreadable: 'errorReasons.ruleFileUnreadable',
+  ruleFileFormat: 'errorReasons.ruleFileFormat',
+  ruleFileVersion: 'errorReasons.ruleFileVersion',
+  ruleFileSettings: 'errorReasons.ruleFileSettings',
+  ruleFileRules: 'errorReasons.ruleFileRules',
+  duplicateName: 'errorReasons.duplicateName',
 };
 
 function textParams(error: EcadError): Record<string, string | number | boolean> {
