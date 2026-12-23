@@ -63,6 +63,7 @@ import { checkWireNumberDuplicate } from './wireNumberDuplicate';
 import { checkWireNumberInconsistent } from './wireNumberInconsistent';
 import { checkWireOpenEnd } from './wireOpenEnd';
 import { checkWireOverlap } from './wireOverlap';
+import { createTargetFacts, withFingerprint } from './fingerprint';
 import { checkDeviceCoilWithoutContacts } from './deviceCoilWithoutContacts';
 import { checkDeviceMotorWithoutOverload } from './deviceMotorWithoutOverload';
 import { checkPageSymbolOverlap } from './pageSymbolOverlap';
@@ -257,6 +258,7 @@ export const runRuleCheck: RunRuleCheck = (input, options = {}) => {
 export function collectRuleMessages(ctx: CheckContext, options: RuleCheckOptions): RuleMessage[] {
   const filter = options.pageIds === undefined ? null : new Set(options.pageIds);
   const messages: RuleMessage[] = [];
+  const targetFacts = createTargetFacts(ctx);
   for (const code of RuleCodes) {
     const definition = RuleDefinitions[code];
     if (!(options.enabled?.[code] ?? definition.enabledByDefault)) continue;
@@ -267,11 +269,15 @@ export function collectRuleMessages(ctx: CheckContext, options: RuleCheckOptions
       if (f.targets.length === 0) continue;
       if (filter !== null && f.pageIds !== undefined && !f.pageIds.some((p) => filter.has(p)))
         continue;
+      const severity = forced ?? f.severity ?? definition.defaultSeverity;
       messages.push({
         code,
-        severity: forced ?? f.severity ?? definition.defaultSeverity,
+        severity,
         messageKey: f.messageKey ?? ruleMessageKey(code),
-        params: f.params,
+        params: withFingerprint(f.params, severity, [
+          ...targetFacts(code, f.targets),
+          ...(f.facts ?? []),
+        ]),
         targets: f.targets,
         key: f.key ?? ruleMessageKeyOf(code, f.targets),
       });

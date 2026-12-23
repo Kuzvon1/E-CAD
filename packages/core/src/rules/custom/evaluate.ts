@@ -8,19 +8,35 @@ import {
 } from '../../contracts/ruleConfig';
 import { type CheckContext, createCheckContext } from '../check/context';
 import { buildRuleReport, ruleMessageKey } from '../check/runRuleCheck';
-import { compilePattern, foldRuleText, matchTokens, type StepBudget } from './matchPattern';
-import { CustomRuleSubjects, type FieldValue, type Subject } from './subjects';
+import { factsHash, withFingerprint } from '../check/fingerprint';
+import { CustomRuleWork, type RuleBudget } from './budget';
+import { compilePattern, foldRuleText, matchTokens, patternChars } from './matchPattern';
+import { CustomRuleSubjects, type FieldMemo, type Subject } from './subjects';
 
 /**
  * Auswertung eigener Regeln (ADR 0059): reine Vergleiche über feste Felder und Operatoren, kein Programmcode,
  * kein regulärer Ausdruck aus der Projektdatei.
  */
 
-/** `null` = Vergleichsbudget erschöpft. */
-type Predicate = (subject: Subject, budget: StepBudget) => boolean | null;
+/** Prüfobjekt mit den je Feld gemerkten Werten. */
+interface Item {
+  readonly subject: Subject;
+  readonly memo: Map<string, FieldMemo>;
+}
+
+function fieldOf(item: Item, field: string, propertyKey: string): FieldMemo {
+  const key = propertyKey === '' ? field : `${field} ${propertyKey}`;
+  let memo = item.memo.get(key);
+  if (memo === undefined) {
+    item.memo.set(key, (memo = { value: item.subject.value(field, propertyKey) }));
+  }
+  return memo;
+}
+
+/** `null` = Rechengrenze erreicht. */
+type Predicate = (item: Item, budget: RuleBudget) => boolean | null;
 
 function compileCondition(c: CustomRuleCondition): Predicate {
-  const read = (s: Subject): FieldValue => s.value(c.field, c.propertyKey);
   const wanted = foldRuleText(c.value);
   const number = Number(c.value);
   const tokens =
@@ -31,8 +47,10 @@ function compileCondition(c: CustomRuleCondition): Predicate {
       .map((v) => v.trim())
       .filter((v) => v !== ''),
   );
-  return (subject, budget) => {
-    const value = read(subject);
+  return (item, budget) => {
+    if (--budget.comparisons < 0) return null;
+    const memo = fieldOf(item, c.field, c.propertyKey);
+    const { value } = memo;
     switch (c.operator) {
       case 'isEmpty':
         return value === null || value === '';
@@ -52,7 +70,10 @@ function compileCondition(c: CustomRuleCondition): Predicate {
       if (c.operator === 'greaterThan') return value > number;
       return c.operator === 'lessThan' && value < number;
     }
-    const text = value === '' ? '' : foldRuleText(String(value));
+    // Jeder Textvergleich zählt die Länge des Texts, auch `contains` oder `equals`.
+    budget.steps -= String(value).length + wanted.length;
+    if (budget.steps < 0) return null;
+    const text = (memo.folded ??= foldRuleText(String(value)));
     switch (c.operator) {
       case 'equals':
         return text === wanted;
@@ -69,9 +90,9 @@ function compileCondition(c: CustomRuleCondition): Predicate {
       case 'oneOf':
         return choices.has(text);
       case 'matches':
-        return matchTokens(text, tokens, budget);
+        return matchTokens((memo.chars ??= patternChars(text)), tokens, budget);
       case 'notMatches': {
-        const hit = matchTokens(text, tokens, budget);
+        const hit = matchTokens((memo.chars ??= patternChars(text)), tokens, budget);
         return hit === null ? null : !hit;
       }
       default:
@@ -80,13 +101,26 @@ function compileCondition(c: CustomRuleCondition): Predicate {
   };
 }
 
-/** Setzt `{designation}` und `{<Feld>}` ein. Ergebnis ist reiner Text. */
-function fillMessage(rule: CustomRule, subject: Subject): string {
-  return rule.message.replace(/\{([A-Za-z]+)\}/g, (all, key: string) => {
-    if (key === 'designation') return subject.designation();
+const cut = (text: string, max: number): string =>
+  text.length > max ? `${text.slice(0, max)}…` : text;
+
+/** Setzt `{designation}` und `{<Feld>}` ein, gekürzt. Ergebnis ist reiner Text. */
+function fillMessage(rule: CustomRule, item: Item): string {
+  const inserted = (text: string): string => cut(text, CustomRuleWork.maxInsertedChars);
+  const filled = rule.message.replace(/\{([A-Za-z]+)\}/g, (all, key: string) => {
+    if (key === 'designation') return inserted(item.subject.designation());
     const propertyKey = rule.conditions.find((c) => c.field === key)?.propertyKey ?? '';
-    const value = subject.value(key, propertyKey);
-    return value === null ? '' : String(value);
+    const { value } = fieldOf(item, key, propertyKey);
+    return value === null ? '' : inserted(String(value));
+  });
+  return cut(filled, CustomRuleWork.maxMessageChars);
+}
+
+/** Werte der Bedingungsfelder: Ändern sie sich, wird eine Ausnahme neu abgefragt. */
+function fieldHashes(rule: CustomRule, item: Item): string[] {
+  return rule.conditions.map((c) => {
+    const memo = fieldOf(item, c.field, c.propertyKey);
+    return (memo.hash ??= factsHash(JSON.stringify(memo.value)));
   });
 }
 
@@ -98,18 +132,23 @@ interface RuleResult {
 function evaluateRule(
   ctx: CheckContext,
   rule: CustomRule,
-  budget: StepBudget,
+  budget: RuleBudget,
   pageFilter: ReadonlySet<EntityId> | null,
-  subjects: (object: CustomRule['object']) => readonly Subject[],
+  subjects: (object: CustomRule['object']) => readonly Item[],
 ): RuleResult {
   const predicates = rule.conditions.map(compileCondition);
   const all = rule.combine === 'all';
   const messages: RuleMessage[] = [];
   if (predicates.length === 0) return { messages, complete: true };
-  for (const subject of subjects(rule.object)) {
+  // Alles am Regelinhalt, was über den Befund entscheidet (Schwere steht getrennt im Fingerabdruck).
+  const definition = factsHash(
+    JSON.stringify([rule.object, rule.combine, rule.conditions, rule.message]),
+  );
+  for (const item of subjects(rule.object)) {
+    const { subject } = item;
     let hit = all;
     for (const predicate of predicates) {
-      const result = predicate(subject, budget);
+      const result = predicate(item, budget);
       if (result === null) return { messages, complete: false };
       hit = result;
       if (result !== all) break;
@@ -120,12 +159,17 @@ function evaluateRule(
     }
     if (messages.length >= RuleConfigLimits.maxFindingsPerRule)
       return { messages, complete: false };
-    const text = fillMessage(rule, subject);
+    budget.comparisons -= CustomRuleWork.comparisonsPerFinding;
+    if (budget.comparisons < 0) return { messages, complete: false };
+    const text = fillMessage(rule, item);
     messages.push({
       code: 'custom.rule',
       severity: rule.severity,
       messageKey: ruleMessageKey('custom.rule'),
-      params: { name: rule.name, description: text },
+      params: withFingerprint({ name: rule.name, description: text }, rule.severity, [
+        definition,
+        ...fieldHashes(rule, item),
+      ]),
       targets: subject.targets(),
       key: ['custom.rule', rule.id, subject.id].join('|'),
       customRule: { ruleId: rule.id, name: rule.name, text },
@@ -136,10 +180,16 @@ function evaluateRule(
 
 /** Prüfobjekte je Objektart einmal je Lauf, nicht je Regel. */
 function subjectCache(ctx: CheckContext) {
-  const cache = new Map<CustomRule['object'], readonly Subject[]>();
-  return (object: CustomRule['object']): readonly Subject[] => {
+  const cache = new Map<CustomRule['object'], readonly Item[]>();
+  return (object: CustomRule['object']): readonly Item[] => {
     let list = cache.get(object);
-    if (list === undefined) cache.set(object, (list = [...CustomRuleSubjects[object](ctx)]));
+    if (list === undefined) {
+      list = Array.from(CustomRuleSubjects[object](ctx), (subject) => ({
+        subject,
+        memo: new Map<string, FieldMemo>(),
+      }));
+      cache.set(object, list);
+    }
     return list;
   };
 }
@@ -160,7 +210,10 @@ export function evaluateCustomRules(
   pageIds: readonly EntityId[] | undefined,
   maxPatternSteps: number = RuleConfigLimits.maxPatternSteps,
 ): CustomRulesResult {
-  const budget: StepBudget = { steps: maxPatternSteps };
+  const budget: RuleBudget = {
+    steps: maxPatternSteps,
+    comparisons: CustomRuleWork.maxComparisons,
+  };
   const filter = pageIds === undefined ? null : new Set(pageIds);
   const messages: RuleMessage[] = [];
   const incompleteRuleIds: EntityId[] = [];
@@ -191,7 +244,7 @@ export const previewCustomRule: PreviewCustomRule = (state, input: RuleCheckInpu
   const { messages } = evaluateRule(
     ctx,
     rule,
-    { steps: RuleConfigLimits.maxPatternSteps },
+    { steps: RuleConfigLimits.maxPatternSteps, comparisons: CustomRuleWork.maxComparisons },
     null,
     subjectCache(ctx),
   );

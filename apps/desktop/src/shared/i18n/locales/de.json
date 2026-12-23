@@ -685,7 +685,7 @@
         "protectiveConductorSwitched": "Geschalteter oder abgesicherter Schutzleiter (Quelle: IEC 60204-1).",
         "protectiveTerminalMismatch": "Schutzleiterklemmen (Quelle: IEC 60204-1).",
         "protectiveCoreMismatch": "Schutzleiterader im Kabel (Quelle: IEC 60204-1, IEC 60445).",
-        "mixedVoltageInCable": "Spannungsbereiche im Kabel (Quelle: IEC 60204-1).",
+        "mixedVoltageInCable": "Kabel mit Kleinspannung (bis 50 V AC bzw. 120 V DC, Grenze nach IEC 61140) und höherer Spannung (zur Isolierung siehe IEC 60204-1).",
         "letterCode": "Kennbuchstabe (Quelle: IEC 81346-2).",
         "textHeight": "Kleine Schrift (Quelle: IEC 61082-1)."
       },

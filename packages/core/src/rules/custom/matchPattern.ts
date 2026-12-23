@@ -19,6 +19,9 @@ export function foldRuleText(text: string): string {
 /** Zeichen als Unicode-Codepunkte. */
 const codePoints = (text: string): string[] => Array.from(text);
 
+/** Gefalteter Text als Zeichenfolge für `matchTokens`. */
+export const patternChars = (text: string): readonly string[] => codePoints(foldRuleText(text));
+
 export function compilePattern(pattern: string): readonly Token[] {
   const chars = codePoints(foldRuleText(pattern));
   const tokens: Token[] = [];
@@ -36,17 +39,20 @@ export function compilePattern(pattern: string): readonly Token[] {
   return tokens;
 }
 
-const digit = /^[0-9]$/;
 const letter = /^\p{L}$/u;
+
+/** Ohne regulären Ausdruck für die häufigen Zeichen: Der Vergleich läuft bis zu millionenfach je Prüflauf. */
+const isDigit = (c: string): boolean => c >= '0' && c <= '9' && c.length === 1;
+const isLetter = (c: string): boolean => (c >= 'a' && c <= 'z' && c.length === 1) || letter.test(c);
 
 function fits(token: Token, c: string): boolean {
   switch (token.type) {
     case 'char':
       return token.char === c;
     case 'digit':
-      return digit.test(c);
+      return isDigit(c);
     case 'letter':
-      return letter.test(c);
+      return isLetter(c);
     default:
       return token.type === 'one';
   }
@@ -57,13 +63,12 @@ export interface StepBudget {
   steps: number;
 }
 
-/** `null`, wenn das Budget erschöpft ist (Ergebnis unbekannt). */
+/** `chars` = `patternChars(text)`. `null`, wenn das Budget erschöpft ist (Ergebnis unbekannt). */
 export function matchTokens(
-  text: string,
+  chars: readonly string[],
   tokens: readonly Token[],
   budget: StepBudget,
 ): boolean | null {
-  const chars = codePoints(foldRuleText(text));
   let t = 0;
   let p = 0;
   let star = -1;
@@ -88,4 +93,4 @@ export function matchTokens(
 
 /** Contract `MatchPattern`. */
 export const matchPattern: MatchPattern = (text, pattern) =>
-  matchTokens(text, compilePattern(pattern), { steps: Infinity }) === true;
+  matchTokens(patternChars(text), compilePattern(pattern), { steps: Infinity }) === true;

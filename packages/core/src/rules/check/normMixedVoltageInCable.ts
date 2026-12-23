@@ -3,7 +3,7 @@ import type { WireObject } from '../../contracts/wiring';
 import { cableDesignationOfCore, sortedWires, wirePageIds, wireTargets } from './cableCommon';
 import type { CheckContext, Finding } from './context';
 
-/** Kleinspannungsgrenzen (Volt). */
+/** Kleinspannungsgrenzen (Volt) nach IEC 61140; dort gilt der DC-Wert für oberschwingungsfreie Gleichspannung. */
 const limit = { AC: 50, DC: 120 } as const;
 
 type Range = 'low' | 'high';
@@ -24,8 +24,10 @@ export function voltageRange(text: string): Range | null {
 
 /**
  * `norm.mixedVoltageInCable` (M10): In einem Kabel liegen Adern mit Kleinspannung und Adern mit höherer
- * Spannung (Grenze 50 V AC, 120 V DC). Quelle: IEC 60204-1. Hinweis: Mit ausreichender Isolierung aller Adern
- * ist das zulässig; die Isolierung ist der Zeichnung nicht anzusehen.
+ * Spannung. Die Grenze 50 V AC / 120 V DC ist die Kleinspannungsgrenze (Quelle: IEC 61140, Bereich I nach
+ * IEC 60449), nicht aus IEC 60204-1; diese ist die Quelle für die Anforderung an die Isolierung bei
+ * verschiedenen Spannungen. Hinweis: Mit ausreichender Isolierung aller Adern ist das zulässig; die Isolierung
+ * ist der Zeichnung nicht anzusehen.
  */
 export function checkNormMixedVoltageInCable(ctx: CheckContext): Finding[] {
   const { state } = ctx;

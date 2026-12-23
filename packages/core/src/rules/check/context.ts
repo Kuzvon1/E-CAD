@@ -77,6 +77,8 @@ export interface Finding {
    * Zählbereich). Eine ausdrückliche Option `severity` hat Vorrang.
    */
   readonly severity?: RuleSeverity;
+  /** Regelspezifisches für den Fingerabdruck der Ausnahmen, das Ziele und Parameter nicht zeigen. */
+  readonly facts?: readonly (string | number)[];
   /** Eigener Schlüssel, wenn Code und Ziel-IDs den Befund nicht eindeutig benennen. */
   readonly key?: string;
   /** Abweichender Meldungstext (i18n-Schlüssel); fehlt = `ruleCheck.<code>`. */

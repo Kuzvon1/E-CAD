@@ -37,7 +37,7 @@ import {
 } from '../../../src/test-support/index';
 import { createCheckContext } from '../../../src/rules/check/context';
 import { evaluateCustomRules } from '../../../src/rules/custom/evaluate';
-import { at, free, pin, Scenario } from './helpers';
+import { at, free, pin, plainParams, Scenario } from './helpers';
 
 /** M10 (T2-4 bis 6): eigene Regeln, Ausnahmen, Grenzen, Regeldatei. */
 
@@ -223,7 +223,10 @@ describe('eigene Regeln: Operatoren', () => {
       rule('device', conditions, { message: '<i>{designation}</i> {property} $& {productCode}' }),
     ).samples;
     expect(m?.customRule?.text).toBe('<i>-K1</i> <b>x</b> $& K1');
-    expect(m?.params).toEqual({ name: 'Regel', description: '<i>-K1</i> <b>x</b> $& K1' });
+    expect(plainParams(m?.params ?? {})).toEqual({
+      name: 'Regel',
+      description: '<i>-K1</i> <b>x</b> $& K1',
+    });
     expect(m?.code).toBe('custom.rule');
     expect(m?.key.startsWith(`custom.rule|${RuleId}|`)).toBe(true);
   });

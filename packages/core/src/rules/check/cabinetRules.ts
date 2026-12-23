@@ -40,6 +40,12 @@ function rule(code: CabinetIssueCode): RuleCheckFunction {
         params: params(ctx, issue),
         targets: targets(issue),
         severity: issue.severity,
+        // Größe der Überdeckung: Wächst sie, gilt eine Ausnahme nicht mehr.
+        ...(issue.area === null
+          ? {}
+          : {
+              facts: [issue.area.maxX - issue.area.minX, issue.area.maxY - issue.area.minY],
+            }),
       }));
   };
 }

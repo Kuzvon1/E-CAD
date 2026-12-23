@@ -107,24 +107,31 @@ export function checkPlcTypeMismatch(ctx: CheckContext): Finding[] {
 }
 
 export function checkPlcVoltageMismatch(ctx: CheckContext): Finding[] {
-  return perChannel(ctx, (a, name) => {
+  if (ctx.state.plcChannels.size === 0) return [];
+  const out: Finding[] = [];
+  for (const a of ctx.plcAssignments().channels.values()) {
     const signal = ctx.state.plcChannels.get(a.channelId)?.signal ?? '';
     const rated = parseNominalVoltage(signal);
-    if (rated === null) return null;
+    if (rated === null) continue;
     const differing = a.supplyPotentialIds.filter((id) => {
       const applied = parseNominalVoltage(ctx.state.potentials.get(id)?.voltage ?? '');
       return (
         applied !== null && (applied.volts !== rated.volts || applied.current !== rated.current)
       );
     });
-    return differing.length === 0
-      ? null
-      : {
-          name,
-          description: signal,
-          potentials: ctx.potentialNames(differing).join(', '),
-        };
-  });
+    if (differing.length === 0) continue;
+    out.push({
+      params: {
+        name: channelName(ctx, a),
+        description: signal,
+        potentials: ctx.potentialNames(differing).join(', '),
+      },
+      // Die anliegende Spannung selbst, auch wenn der Potenzialname bleibt.
+      facts: differing.map((id) => ctx.state.potentials.get(id)?.voltage ?? '').sort(),
+      ...locate(ctx, [a]),
+    });
+  }
+  return out;
 }
 
 export function checkPlcChannelWithoutAddress(ctx: CheckContext): Finding[] {

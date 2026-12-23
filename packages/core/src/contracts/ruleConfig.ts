@@ -78,7 +78,7 @@ export const NormRuleSources = {
   'norm.protectiveConductorSwitched': 'IEC 60204-1',
   'norm.protectiveTerminalMismatch': 'IEC 60204-1',
   'norm.protectiveCoreMismatch': 'IEC 60204-1, IEC 60445',
-  'norm.mixedVoltageInCable': 'IEC 60204-1',
+  'norm.mixedVoltageInCable': 'IEC 61140, IEC 60204-1',
   'norm.letterCode': 'IEC 81346-2',
   'norm.textHeight': 'IEC 61082-1',
 } as const satisfies Partial<Readonly<Record<QualityRuleCode, string>>>;
@@ -297,8 +297,11 @@ export const RuleConfigLimits = {
   minTextHeightMax: 2_000,
   /** Danach gilt die Regel als unvollständig geprüft (`incompleteRuleIds`). */
   maxFindingsPerRule: 2_000,
-  /** Zeichenvergleiche von `matches` je Prüflauf über alle Regeln. */
-  maxPatternSteps: 50_000_000,
+  /**
+   * Zeichen je Prüflauf über alle Regeln: Länge jedes verglichenen Texts, bei `matches` dazu jeder
+   * Vergleichsschritt. Danach gelten die offenen Regeln als unvollständig geprüft.
+   */
+  maxPatternSteps: 20_000_000,
 } as const;
 
 /** core `validateCustomRule`: Feld und Operator passen zur Objektart, Grenzen, unbekannte Platzhalter. */
