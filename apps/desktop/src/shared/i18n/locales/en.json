@@ -66,7 +66,8 @@
       "navigateBack": "Back",
       "navigateForward": "Forward",
       "assignCableCores": "Assign cable cores …",
-      "assignPlcChannel": "Assign PLC channel …"
+      "assignPlcChannel": "Assign PLC channel …",
+      "createMacro": "Save as macro …"
     },
     "insert": {
       "label": "Insert",
@@ -75,7 +76,8 @@
       "potentialConnector": "Potential connector …",
       "continuation": "Continuation …",
       "terminal": "Terminal/connector …",
-      "cableDefinition": "Cable definition line …"
+      "cableDefinition": "Cable definition line …",
+      "macro": "Macro …"
     },
     "tools": {
       "label": "Tools",
@@ -925,7 +927,16 @@
       "customKey": "Key",
       "customValue": "Value",
       "addField": "Add field",
-      "designation": "Designation"
+      "designation": "Designation",
+      "kindHint": {
+        "schematic": "Circuit diagram: lines are electrical wires.",
+        "cover": "Cover sheet of the project.",
+        "overview": "Overview page: lines are electrical wires and count for the netlist.",
+        "cabinetLayout": "View of the control cabinet.",
+        "singleLine": "Single-line representation: one line stands for several conductors and is not part of the netlist.",
+        "fluid": "Pneumatics and hydraulics: lines are fluid lines.",
+        "process": "Process diagram with pipes and measuring points."
+      }
     },
     "project": {
       "title": "Project Properties",
@@ -1186,7 +1197,19 @@
     "ruleFileVersion": "The rule file has an unknown version.",
     "ruleFileSettings": "The settings in the rule file are invalid.",
     "ruleFileRules": "The list of custom rules in the rule file is invalid.",
-    "duplicateName": "The rule name {{name}} occurs twice in the file."
+    "duplicateName": "The rule name {{name}} occurs twice in the file.",
+    "macroInvalid": "The macro is faulty and cannot be used.",
+    "macroTooNew": "The macro was made with a newer version of the program.",
+    "macroUnknownPlaceholder": "The macro asks for a value that does not exist.",
+    "macroTooLarge": "The macro is too large.",
+    "macroUnknown": "The macro no longer exists.",
+    "macroTooMany": "The macro library is full.",
+    "macroFileLink": "The file is a link and is not read.",
+    "macroFileUnreadable": "The file cannot be read.",
+    "macroDuplicateId": "The macro exists twice in the folder.",
+    "macroSkipped": "skipped",
+    "macroWrite": "The macro could not be saved.",
+    "macroDelete": "The macro could not be deleted."
   },
   "commandErrors": {
     "macroEmpty": "The selection contains nothing a macro can be made from.",
@@ -3887,6 +3910,118 @@
       "readOnly": "Read only: nothing can be changed here. Editing always happens in the source language.",
       "page": "Page",
       "empty": "The project has no pages."
+    }
+  },
+  "linePresets": {
+    "label": "Line type",
+    "singleLine": {
+      "power": "Power",
+      "control": "Control",
+      "bus": "Bus"
+    },
+    "fluid": {
+      "working": "Working line",
+      "pilot": "Pilot line",
+      "drain": "Drain line"
+    },
+    "process": {
+      "main": "Main pipe",
+      "auxiliary": "Auxiliary pipe",
+      "signal": "Signal line"
+    }
+  },
+  "macros": {
+    "name": "Name",
+    "preview": "Preview",
+    "saved": "Macro “{{name}}” saved.",
+    "placing": "“{{name}}”: click to insert, every further click inserts again. Esc ends.",
+    "badCrossSection": "Please enter the cross section of “{{name}}” in mm², e.g. 2.5.",
+    "field": {
+      "text": "Text",
+      "description": "Function text {{device}}",
+      "property": "{{name}} {{device}}",
+      "continuation": "Interruption point",
+      "potential": "Potential",
+      "crossSection": "Cross section {{value}}",
+      "color": "Wire color {{value}}",
+      "article": "Article {{device}}"
+    },
+    "create": {
+      "title": "Save as macro",
+      "submit": "Save macro",
+      "category": "Folder",
+      "categoryHint": "e.g. Drives/Direct start",
+      "description": "Description (optional)",
+      "questions": "Ask when inserting",
+      "questionsHint": "Ticked values can be changed when inserting. Equal question names are asked together.",
+      "place": "Place",
+      "current": "Now",
+      "questionName": "Question name",
+      "part": "Variable part",
+      "valueSets": "Value sets (optional)",
+      "valueSetsHint": "A value set fills all asked values at once, e.g. “2.2 kW”. Cross sections in mm².",
+      "setName": "Value set",
+      "setNameHint": "e.g. 2.2 kW",
+      "addSet": "Add value set",
+      "removeSet": "Remove value set",
+      "nameMissing": "Please give the macro a name.",
+      "labelMissing": "Every ticked row needs a question name.",
+      "partMissing": "“{{name}}”: the variable part must appear in the text exactly like this.",
+      "setNameMissing": "Every value set needs a name.",
+      "exists": "“{{name}}” already exists in this folder. Click “Save macro” again to replace it.",
+      "wires": "wires: {{count}}"
+    },
+    "notice": {
+      "devicePartial": "{{device}} is only partly part of the selection.",
+      "wireCut": "Wires leading out of the selection end open in the macro.",
+      "cabinetViewDropped": "Cabinet views are not part of the macro.",
+      "placeholderUnused": "A question is not used anywhere."
+    },
+    "library": {
+      "title": "Insert macro",
+      "next": "Next",
+      "search": "Search macro …",
+      "import": "Import …",
+      "export": "Export …",
+      "delete": "Delete",
+      "confirmDelete": "Really delete?",
+      "all": "All macros",
+      "noFolder": "No folder",
+      "empty": "No macros yet. Select part of the diagram and choose “Edit > Save as macro”.",
+      "noHit": "No macro found.",
+      "selectHint": "Select a macro in the list.",
+      "unfit": "Does not fit this page. The macro comes from a page of type “{{kind}}”.",
+      "stripped": "Unknown entries were left out.",
+      "exported": "“{{name}}” exported.",
+      "invalidFiles": "Not readable in the macro folder: {{names}}",
+      "imported": "Macros imported: {{count}}."
+    },
+    "discipline": {
+      "electrical": "Circuit diagram",
+      "singleLine": "Single-line diagram",
+      "fluid": "Fluid diagram",
+      "process": "Process diagram"
+    },
+    "insert": {
+      "title": "Insert macro: {{name}}",
+      "submit": "Place",
+      "back": "Back",
+      "valueSet": "Value set",
+      "deviceTarget": "{{device}} of the macro",
+      "plcTarget": "PLC module for {{device}}",
+      "newDevice": "create new",
+      "noModule": "no channel assignment",
+      "badValue": "A cross section cannot be read. Please enter it in mm², e.g. 2.5."
+    },
+    "plan": {
+      "title": "This will be created:",
+      "new": "{{source}} becomes {{designation}}",
+      "target": "{{source}} is attached to the existing {{designation}}",
+      "sameDesignation": "{{source}} extends the existing {{designation}}",
+      "joins": "“{{name}}” connects to the existing diagram",
+      "renamed": "“{{name}}” is now “{{inserted}}”",
+      "potential": "Potential {{name}} connects to the existing one",
+      "articles": "An article exists in the project with different data; the project data is kept."
     }
   }
 }

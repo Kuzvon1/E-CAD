@@ -217,6 +217,12 @@ export function buildMenuTemplate(input: MenuInput): MenuItemConstructorOptions[
         click: command('duplicate'),
       },
       {
+        id: 'edit.createMacro',
+        label: t('menu.edit.createMacro'),
+        enabled: active && state?.hasSelection === true,
+        click: command('createMacro'),
+      },
+      {
         id: 'edit.delete',
         label: t('menu.edit.delete'),
         accelerator: 'Delete',
@@ -323,6 +329,13 @@ export function buildMenuTemplate(input: MenuInput): MenuItemConstructorOptions[
         enabled: active,
         click: command('placeSymbol'),
       },
+      {
+        id: 'insert.macro',
+        label: t('menu.insert.macro'),
+        accelerator: 'CmdOrCtrl+M',
+        enabled: active,
+        click: command('insertMacro'),
+      },
       { type: 'separator' },
       {
         // Einzeltasten fängt die Zeichenfläche selbst ab (sonst griffen sie auch in Eingabefeldern).
@@ -336,7 +349,7 @@ export function buildMenuTemplate(input: MenuInput): MenuItemConstructorOptions[
       {
         id: 'insert.potentialConnector',
         label: t('menu.insert.potentialConnector'),
-        enabled: active,
+        enabled: active && state?.electricalPage !== false,
         click: command('placePotentialConnector'),
       },
       {
@@ -349,13 +362,13 @@ export function buildMenuTemplate(input: MenuInput): MenuItemConstructorOptions[
       {
         id: 'insert.terminal',
         label: t('menu.insert.terminal'),
-        enabled: active,
+        enabled: active && state?.electricalPage !== false,
         click: command('placeTerminal'),
       },
       {
         id: 'insert.cableDefinition',
         label: t('menu.insert.cableDefinition'),
-        enabled: active,
+        enabled: active && state?.electricalPage !== false,
         click: command('placeCableDefinition'),
       },
     ],

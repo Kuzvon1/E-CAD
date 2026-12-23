@@ -1,0 +1,88 @@
+/* Makrofenster (M11). Modale Fenster nutzen das gemeinsame .modal aus styles.css. */
+.modal.wide[data-testid='macro-create'],
+.modal.wide[data-testid='macro-library'] {
+  width: min(1040px, 96vw);
+}
+.macro-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+}
+.macro-head > div {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.macro-preview {
+  width: 100%;
+  height: 240px;
+  box-sizing: border-box;
+  border: 1px solid #d5dbe1;
+  background: #ffffff;
+}
+.macro-table-wrap {
+  max-height: 220px;
+  overflow: auto;
+  border: 1px solid #d5dbe1;
+}
+.macro-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.macro-table th,
+.macro-table td {
+  padding: 3px 6px;
+  text-align: left;
+  vertical-align: middle;
+}
+.macro-table th {
+  position: sticky;
+  top: 0;
+  background: #eef1f4;
+}
+.macro-table input:not([type='checkbox']),
+.macro-table select {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 90px;
+}
+.macro-section h3 {
+  margin: 4px 0;
+  font-size: 13px;
+}
+.macro-browser {
+  display: grid;
+  grid-template-columns: 180px 260px minmax(0, 1fr);
+  gap: 8px;
+  height: 380px;
+}
+.macro-browser ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  border: 1px solid #d5dbe1;
+}
+.macro-browser .macro-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  overflow: auto;
+}
+.macro-item .badge {
+  margin-left: 6px;
+}
+.macro-item.unfit {
+  color: #7b8794;
+}
+.macro-plan {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13px;
+}
+.macro-bad {
+  color: #b42318;
+}

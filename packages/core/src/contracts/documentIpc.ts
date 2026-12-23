@@ -112,6 +112,9 @@ export const EditorMenuCommands = [
   ...ExchangeMenuCommands,
   // M10 (docs/plans/M10.md, T8; Integration nach qualityModel.ts)
   ...QualityMenuCommands,
+  // M11: Makros
+  'createMacro',
+  'insertMacro',
 ] as const;
 export type EditorMenuCommand = (typeof EditorMenuCommands)[number];
 
@@ -143,6 +146,8 @@ export interface EditorMenuState {
   /** M4: Navigationsverlauf (Sprünge über Querverweise, Navigator, Meldungen) zurück/vor möglich. */
   readonly canNavigateBack?: boolean | undefined;
   readonly canNavigateForward?: boolean | undefined;
+  /** M11: `false` auf Übersichtsplan, Fluidplan und Fließbild (kein Potenzial, keine Klemme, kein Kabel). */
+  readonly electricalPage?: boolean | undefined;
 }
 
 export type DocumentIpcInvokeChannel =

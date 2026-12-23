@@ -45,7 +45,10 @@ interface SymbolChoice {
   readonly source: SymbolSource;
 }
 
-/** Klemmen-/Stecker-Symbole: Projektsymbole und Bibliothekssymbole (ohne Doppelte). */
+/**
+ * Klemmen-/Stecker-Symbole: Projektsymbole und Bibliothekssymbole (ohne Doppelte). Einpolige Symbole des
+ * Übersichtsplans gehören zu keiner Leiste und fehlen (M11).
+ */
 export function stripSymbolChoices(
   state: DocumentState,
   catalog: CatalogStore['catalog'],
@@ -55,7 +58,7 @@ export function stripSymbolChoices(
   const seen = new Set<string>();
   for (const ps of state.projectSymbols.values()) {
     const kind = stripKindOf(ps.definition);
-    if (kind === null) continue;
+    if (kind === null || ps.definition.representation === 'singleLine') continue;
     seen.add(`${ps.libraryId}/${ps.definition.key}`);
     result.push({
       id: `project:${ps.id}`,
@@ -67,7 +70,8 @@ export function stripSymbolChoices(
   for (const lib of catalog.libraries()) {
     for (const def of catalog.symbols(lib.libraryId, null, { recursive: true, language })) {
       const kind = stripKindOf(def);
-      if (kind === null || seen.has(`${lib.libraryId}/${def.key}`)) continue;
+      if (kind === null || def.representation === 'singleLine') continue;
+      if (seen.has(`${lib.libraryId}/${def.key}`)) continue;
       result.push({
         id: `library:${lib.libraryId}/${def.key}`,
         label: def.name[language],

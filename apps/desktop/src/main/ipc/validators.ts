@@ -242,6 +242,7 @@ function validateMenuState(payload: unknown): EcadResult<EditorMenuState> {
     'canFollowCrossReference',
     'canNavigateBack',
     'canNavigateForward',
+    'electricalPage',
   ];
   const extra = unknownKey(payload, keys);
   if (extra !== null) return invalid(`unknown field ${extra}`);
@@ -263,6 +264,7 @@ function validateMenuState(payload: unknown): EcadResult<EditorMenuState> {
     'canFollowCrossReference',
     'canNavigateBack',
     'canNavigateForward',
+    'electricalPage',
   ]) {
     const value = payload[key];
     if (value !== undefined && typeof value !== 'boolean') return invalid(`${key} must be boolean`);

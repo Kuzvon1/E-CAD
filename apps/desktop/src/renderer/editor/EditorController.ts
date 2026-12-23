@@ -4,9 +4,12 @@ import {
   copyToClipboard,
   createObjects,
   createSymbolLayoutResolver,
+  updateWires,
   deleteObjects,
   drawWire,
   drawWires,
+  getPageDiscipline,
+  insertMacro,
   duplicateObjects,
   ecadError,
   findClipboardDroppedViews,
@@ -73,6 +76,10 @@ import {
   type Vec2,
   type ViewOptions,
   type ClipboardPayload,
+  type LinePreset,
+  type Macro,
+  type PageDiscipline,
+  LinePresets,
 } from '@ecad/core/contracts';
 import type { ClipboardStore } from '../clipboard/ClipboardStore';
 import {
@@ -204,6 +211,10 @@ export interface EditorStatus {
   readonly toolPoints: number;
   /** M2: Symbol wird platziert (Vorschau am Cursor). */
   readonly placing: boolean;
+  /** M11: ein Makro wird platziert (Vorschau am Cursor). */
+  readonly placingMacro: boolean;
+  /** M11: Linienart, mit der auf dieser Seite gezogen wird (nur nicht elektrische Seiten) bzw. `null`. */
+  readonly linePreset: LinePreset | null;
   /** M2: Zwischenablage wird eingefügt (Vorschau am Cursor). */
   readonly pasting: boolean;
   /** M2: zählt jede Änderung der Auswahl (für Eigenschaftenfenster und Menüzustand). */
@@ -274,6 +285,16 @@ export interface PlacementRequest {
    * Klicks belegen die nächsten freien Kanäle.
    */
   readonly plc?: PlcPlacement | undefined;
+}
+
+/** M11: Makro, das am Cursor hängt (docs/plans/M11.md, T8). */
+export interface MacroPlacement {
+  readonly macro: Macro;
+  readonly values: Readonly<Record<string, string>>;
+  readonly deviceTargets: Readonly<Record<EntityId, EntityId>>;
+  readonly plcTargets: Readonly<Record<EntityId, EntityId>>;
+  /** Zeichnung relativ zum Bezugspunkt. */
+  readonly ghost: readonly DrawCommand[];
 }
 
 /** M5: Ergebnis der Kabeldefinitionslinie (Rückmeldung „x von n Leitungen zugeordnet“). */
@@ -446,6 +467,9 @@ export class EditorController {
   readonly #readyListeners = new Set<() => void>();
   #selectionRev = 0;
   #placement: ActivePlacement | null = null;
+  #macro: { readonly placement: MacroPlacement; position: Vec2 | null } | null = null;
+  /** M11: gewählte Linienart je Fachrichtung (Schlüssel aus `LinePresets`). */
+  readonly #linePresets = new Map<PageDiscipline, string>();
   #paste: {
     readonly payload: NonNullable<ReturnType<ClipboardStore['get']>>;
     readonly ghost: readonly DrawCommand[];
@@ -617,6 +641,11 @@ export class EditorController {
     if (pageId === this.#pageId) return;
     this.cancel();
     this.#pageId = pageId;
+    // M11: Potenzial- und Netzwerkzeug gibt es nur auf elektrischen Seiten.
+    if (this.discipline !== 'electrical' && (this.#connector !== null || this.#tool === 'net')) {
+      const kind = this.#connector?.placement.kind;
+      if (kind !== 'continuation') this.setTool('select');
+    }
     this.#setSelected(new Set());
     this.#hover = null;
     this.#crossReferenceHover = null;
@@ -633,6 +662,7 @@ export class EditorController {
     this.#points = [];
     this.#box = null;
     this.#placement = null;
+    this.#macro = null;
     this.#paste = null;
     this.#cabinetView = null;
     this.#notice = null;
@@ -898,6 +928,112 @@ export class EditorController {
     this.cancel();
   }
 
+  /** M11: Makro am Cursor; jeder Klick fügt es ein (ein Undo-Schritt), Esc beendet. */
+  startMacroPlacement(placement: MacroPlacement): boolean {
+    if (this.#pageId === null) return false;
+    this.cancel();
+    this.#connector = null;
+    this.#cableLine = null;
+    this.#tool = 'select';
+    this.#macro = { placement, position: null };
+    this.#pushOverlay();
+    this.#touchStatus();
+    return true;
+  }
+
+  #placeMacroAtGhost(page: Vec2): void {
+    const pending = this.#macro;
+    const pageId = this.#pageId;
+    if (pending === null || pageId === null) return;
+    const { macro, values, deviceTargets, plcTargets } = pending.placement;
+    // Mit vorhandenem Ziel nur einmal: Ein zweites Mal hinge dieselben Teile doppelt daran.
+    const once = Object.keys(deviceTargets).length > 0;
+    const placed = (value: unknown): void => {
+      if (once) this.#macro = null;
+      this.#selectCreated(value);
+    };
+    const result = this.run(
+      insertMacro(macro, {
+        targetPageId: pageId,
+        position: this.#gridPoint(page),
+        values,
+        deviceTargets,
+        plcTargets,
+      }),
+    );
+    if (result.ok) placed(result.value);
+    // Freigegebene Revision: nach „Neue Revision“ wird nachgeholt.
+    else this.#deps.adapter.afterUnblock(placed);
+  }
+
+  /** M11: Linienarten der aktuellen Seite (leer auf elektrischen Seiten). */
+  get linePresets(): readonly LinePreset[] {
+    const discipline = this.discipline;
+    return LinePresets.filter((p) => p.discipline === discipline);
+  }
+
+  /** M11: Fachrichtung der angezeigten Seite. */
+  get discipline(): PageDiscipline {
+    const state = this.#state();
+    return state === null || this.#pageId === null
+      ? 'electrical'
+      : getPageDiscipline(state, this.#pageId);
+  }
+
+  #linePreset(): LinePreset | null {
+    const presets = this.linePresets;
+    const chosen = this.#linePresets.get(this.discipline);
+    return presets.find((p) => p.key === chosen) ?? presets[0] ?? null;
+  }
+
+  /** M11: Linienart für neue Linien; ausgewählte Linien werden sofort geändert. */
+  setLinePreset(key: string): void {
+    const preset = this.linePresets.find((p) => p.key === key);
+    if (preset === undefined) return;
+    this.#linePresets.set(preset.discipline, preset.key);
+    const state = this.#state();
+    const wires = [...this.#selected].filter((id) => state?.pageObjects.get(id)?.kind === 'wire');
+    if (wires.length > 0) {
+      this.run(
+        updateWires(wires, {
+          stroke: { color: null, width: preset.width, lineType: preset.lineType },
+        }),
+      );
+    }
+    this.#touchStatus();
+  }
+
+  /** Zieht die Linien und gibt ihnen auf nicht elektrischen Seiten die gewählte Art (ein Undo-Schritt). */
+  #drawLines(command: Command): EcadResult<unknown> {
+    const preset = this.#linePreset();
+    if (preset === null) return this.run(command);
+    const tx = this.#deps.adapter.beginTransaction(command.labelKey);
+    if (!tx.ok) {
+      this.#deps.callbacks.onError(tx.error);
+      return tx;
+    }
+    const drawn = tx.value.execute(command);
+    if (!drawn.ok) {
+      tx.value.rollback();
+      this.#deps.callbacks.onError(drawn.error);
+      return drawn;
+    }
+    const ids = drawn.value.changes.flatMap((c) =>
+      c.kind === 'pageObject' && c.before === null && c.after?.kind === 'wire' ? [c.id] : [],
+    );
+    const styled = tx.value.execute(
+      updateWires(ids, { stroke: { color: null, width: preset.width, lineType: preset.lineType } }),
+    );
+    if (!styled.ok) {
+      tx.value.rollback();
+      this.#deps.callbacks.onError(styled.error);
+      return styled;
+    }
+    const committed = tx.value.commit();
+    if (!committed.ok) this.#deps.callbacks.onError(committed.error);
+    return committed;
+  }
+
   startPlacement(request: PlacementRequest): boolean {
     const def = this.#definitionOf(request.source);
     if (def === null || this.#pageId === null) return false;
@@ -1134,7 +1270,12 @@ export class EditorController {
 
   /** Rechtsklick: Objekt unter dem Cursor auswählen, dann Menü anzeigen (oder Platzieren beenden). */
   contextMenuAt(local: Vec2, client: Vec2): void {
-    if (this.#placement !== null || this.#paste !== null || this.#cabinetView !== null) {
+    if (
+      this.#placement !== null ||
+      this.#paste !== null ||
+      this.#cabinetView !== null ||
+      this.#macro !== null
+    ) {
       this.cancel();
       return;
     }
@@ -1374,6 +1515,10 @@ export class EditorController {
       this.#placeCabinetViewAt(page);
       return;
     }
+    if (this.#macro !== null) {
+      this.#placeMacroAtGhost(page);
+      return;
+    }
     if (this.#placement !== null) {
       this.#updatePlacementGhost(page);
       this.#placeAtGhost();
@@ -1457,6 +1602,13 @@ export class EditorController {
     }
     const page = this.#deps.renderer.screenToPage(px);
     this.#cursor = px;
+    if (this.#macro !== null) {
+      this.#macro.position = this.#gridPoint(page);
+      this.#cursorPage = this.#macro.position;
+      this.#pushOverlay();
+      this.#touchStatus();
+      return;
+    }
     if (this.#placement !== null || this.#paste !== null || this.#cabinetView !== null) {
       if (this.#placement !== null) this.#updatePlacementGhost(page);
       else if (this.#paste !== null) this.#updatePasteGhost(page);
@@ -1575,6 +1727,7 @@ export class EditorController {
       this.#placement === null &&
       this.#paste === null &&
       this.#cabinetView === null &&
+      this.#macro === null &&
       this.#connector === null &&
       this.#interaction.type === 'idle' &&
       !this.#promptOpen
@@ -1592,7 +1745,7 @@ export class EditorController {
     if (this.#tool === 'wire' && this.#wire !== null) {
       const input = finishAtLastWaypoint(this.#wire);
       if (input === null) return false;
-      const result = this.run(drawWire(input));
+      const result = this.#drawLines(drawWire(input));
       if (result.ok) this.#wire = null;
       this.#pushOverlay();
       this.#touchStatus();
@@ -1632,6 +1785,7 @@ export class EditorController {
           this.#placement !== null ||
           this.#paste !== null ||
           this.#cabinetView !== null ||
+          this.#macro !== null ||
           this.#notice !== null ||
           this.#wire !== null ||
           this.#sweep !== null
@@ -1663,7 +1817,7 @@ export class EditorController {
           }
           return true;
         }
-        if (this.#paste !== null || this.#cabinetView !== null) return true;
+        if (this.#paste !== null || this.#cabinetView !== null || this.#macro !== null) return true;
         if (this.#interaction.type === 'move') {
           if (event.repeat !== true) this.#rotateDuringMove();
           return true;
@@ -1993,6 +2147,9 @@ export class EditorController {
       );
     } else if (paste?.position !== undefined && paste.position !== null) {
       ghost = translateCommands(paste.ghost, paste.position.x, paste.position.y);
+    } else if (this.#macro !== null && this.#macro.position !== null) {
+      const { position } = this.#macro;
+      ghost = translateCommands(this.#macro.placement.ghost, position.x, position.y);
     } else if (this.#cabinetView !== null && this.#cabinetView.position !== null) {
       const { position } = this.#cabinetView;
       ghost = translateCommands(this.#cabinetView.ghost, position.x, position.y);
@@ -2734,7 +2891,7 @@ export class EditorController {
       : hit;
     const input = finishInput(state, drawing, to);
     if (input === null) return;
-    const result = this.run(drawWire(input));
+    const result = this.#drawLines(drawWire(input));
     if (result.ok) this.#wire = null;
     this.#pushOverlay();
     this.#touchStatus();
@@ -2761,7 +2918,7 @@ export class EditorController {
         }),
       );
     } else {
-      this.run(drawWires(inputs));
+      this.#drawLines(drawWires(inputs));
     }
     this.#pushOverlay();
     this.#touchStatus();
@@ -2921,6 +3078,8 @@ export class EditorController {
       snapEnabled: this.#snapEnabled,
       toolPoints: this.#wire === null ? this.#points.length : this.#wire.path.length,
       placing: this.#placement !== null,
+      placingMacro: this.#macro !== null,
+      linePreset: this.#linePreset(),
       pasting: this.#paste !== null,
       selectionRevision: this.#selectionRev,
       wireColors: this.#wireColors,

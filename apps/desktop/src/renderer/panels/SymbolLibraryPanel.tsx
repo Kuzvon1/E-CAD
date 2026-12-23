@@ -1,7 +1,10 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+  AllowedRepresentations,
+  DisciplineLibraryIds,
   ProjectSymbolLibraryId,
+  type PageDiscipline,
   type DocumentState,
   type EntityId,
   type SymbolCategory,
@@ -22,6 +25,8 @@ export interface SymbolLibraryPanelProps {
   readonly state: DocumentState | null;
   readonly language: 'de' | 'en';
   readonly enabled: boolean;
+  /** M11: Fachrichtung der Seite: angezeigt wird nur, was auf sie darf. */
+  readonly discipline: PageDiscipline;
   /** Zähler: bei jeder Erhöhung wird das Suchfeld fokussiert (Menü „Symbol …“, Taste I). */
   readonly focusSignal: number;
   readonly assignTarget: AssignTarget | null;
@@ -39,15 +44,46 @@ interface Entry {
 
 const PROJECT = '__project__';
 
+/** Bibliothek und Kategorie, die auf einer Seite dieser Fachrichtung zuerst gezeigt werden. */
+function preferred(discipline: PageDiscipline): {
+  libraryId: string | null;
+  categoryId: string | null;
+} {
+  return {
+    libraryId:
+      discipline === 'fluid'
+        ? DisciplineLibraryIds.fluid
+        : discipline === 'process'
+          ? DisciplineLibraryIds.process
+          : null,
+    categoryId: discipline === 'singleLine' ? 'singleLine' : null,
+  };
+}
+
 /** Bibliotheksbrowser: Bibliotheken, Kategorien, Suche, Vorschau; Doppelklick startet das Platzieren. */
 export function SymbolLibraryPanel(props: SymbolLibraryPanelProps) {
   const { t } = useTranslation();
   const { store, state, language } = props;
   const version = useSyncExternalStore(store.subscribe, store.getVersion);
+  const { discipline } = props;
   const [libraryId, setLibraryId] = useState<string>(
-    () => store.catalog.libraries()[0]?.libraryId ?? '',
+    () => preferred(discipline).libraryId ?? store.catalog.libraries()[0]?.libraryId ?? '',
   );
-  const [categoryId, setCategoryId] = useState<string | null>(null);
+  const [categoryId, setCategoryId] = useState<string | null>(
+    () => preferred(discipline).categoryId,
+  );
+  const [shownDiscipline, setShownDiscipline] = useState(discipline);
+  if (discipline !== shownDiscipline) {
+    // Seitenwechsel in eine andere Fachrichtung: passende Bibliothek und Kategorie zeigen.
+    setShownDiscipline(discipline);
+    setLibraryId(preferred(discipline).libraryId ?? store.catalog.libraries()[0]?.libraryId ?? '');
+    setCategoryId(preferred(discipline).categoryId);
+  }
+  const allowed = useCallback(
+    (definition: SymbolDefinition): boolean =>
+      AllowedRepresentations[discipline].includes(definition.representation),
+    [discipline],
+  );
   const [query, setQuery] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -57,18 +93,37 @@ export function SymbolLibraryPanel(props: SymbolLibraryPanelProps) {
   }, [props.focusSignal]);
 
   // `version` zählt Katalogänderungen (importierte Bibliotheken) und löst die Neuberechnung aus.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const libraries = useMemo(() => store.catalog.libraries(), [store, version]);
+  const libraries = useMemo(
+    () =>
+      store.catalog
+        .libraries()
+        .filter((l) =>
+          store.catalog.symbols(l.libraryId, null, { recursive: true, language }).some(allowed),
+        ),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [store, version, language, allowed],
+  );
   const effectiveLibrary =
     libraryId === PROJECT || libraries.some((l) => l.libraryId === libraryId)
       ? libraryId
       : (libraries[0]?.libraryId ?? '');
 
   const categories = useMemo<readonly SymbolCategory[]>(
-    () => (effectiveLibrary === PROJECT ? [] : store.catalog.categories(effectiveLibrary)),
+    () =>
+      effectiveLibrary === PROJECT
+        ? []
+        : store.catalog
+            .categories(effectiveLibrary)
+            .filter((c) =>
+              store.catalog
+                .symbols(effectiveLibrary, c.id, { recursive: true, language })
+                .some(allowed),
+            ),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [store, effectiveLibrary, version],
+    [store, effectiveLibrary, version, discipline],
   );
+  const shownCategory =
+    categoryId !== null && categories.some((c) => c.id === categoryId) ? categoryId : null;
 
   const entries = useMemo<Entry[]>(() => {
     const libraryEntry = (lib: string, def: SymbolDefinition): Entry | null => {
@@ -89,16 +144,20 @@ export function SymbolLibraryPanel(props: SymbolLibraryPanelProps) {
       };
     };
     if (query.trim() !== '') {
-      const hits = store.catalog.search(query.trim(), { language, limit: 100 });
-      return hits.flatMap((hit) => {
-        const def = store.catalog.getSymbol(hit.libraryId, hit.key);
-        const entry = def === undefined ? null : libraryEntry(hit.libraryId, def);
-        return entry === null ? [] : [entry];
-      });
+      const hits = store.catalog.search(query.trim(), { language, limit: 500 });
+      return hits
+        .flatMap((hit) => {
+          const def = store.catalog.getSymbol(hit.libraryId, hit.key);
+          const entry =
+            def === undefined || !allowed(def) ? null : libraryEntry(hit.libraryId, def);
+          return entry === null ? [] : [entry];
+        })
+        .slice(0, 100);
     }
     if (effectiveLibrary === PROJECT) {
       if (state === null) return [];
       return [...state.projectSymbols.values()]
+        .filter((symbol) => allowed(symbol.definition))
         .map((symbol): Entry => {
           const current =
             symbol.libraryId === ProjectSymbolLibraryId
@@ -114,13 +173,14 @@ export function SymbolLibraryPanel(props: SymbolLibraryPanelProps) {
         .sort((a, b) => a.definition.name[language].localeCompare(b.definition.name[language]));
     }
     return store.catalog
-      .symbols(effectiveLibrary, categoryId, { recursive: true, language })
+      .symbols(effectiveLibrary, shownCategory, { recursive: true, language })
+      .filter(allowed)
       .flatMap((def) => {
         const entry = libraryEntry(effectiveLibrary, def);
         return entry === null ? [] : [entry];
       });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [store, state, language, query, effectiveLibrary, categoryId, version]);
+  }, [store, state, language, query, effectiveLibrary, shownCategory, version, discipline]);
 
   const selected = entries.find((e) => e.id === selectedId) ?? null;
 
@@ -132,7 +192,7 @@ export function SymbolLibraryPanel(props: SymbolLibraryPanelProps) {
         <li key={category.id}>
           <button
             type="button"
-            className={`tree-row${categoryId === category.id ? ' selected' : ''}`}
+            className={`tree-row${shownCategory === category.id ? ' selected' : ''}`}
             style={{ paddingLeft: `${String(8 + depth * 12)}px` }}
             data-testid="library-category"
             data-category-id={category.id}
@@ -205,7 +265,7 @@ export function SymbolLibraryPanel(props: SymbolLibraryPanelProps) {
           <li>
             <button
               type="button"
-              className={`tree-row${categoryId === null ? ' selected' : ''}`}
+              className={`tree-row${shownCategory === null ? ' selected' : ''}`}
               data-testid="library-category-all"
               onClick={() => {
                 setCategoryId(null);

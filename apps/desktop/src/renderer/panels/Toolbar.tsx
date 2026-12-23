@@ -1,7 +1,14 @@
 import { useTranslation } from 'react-i18next';
+import type { LinePreset } from '@ecad/core/contracts';
 import { ToolKinds, type ToolKind } from '../editor/tools';
 
 export interface ToolbarProps {
+  /** M11: Linienarten der Seite; leer auf elektrischen Seiten. */
+  readonly linePresets?: readonly LinePreset[];
+  readonly linePreset?: string | null;
+  readonly onLinePreset?: (key: string) => void;
+  /** M11: Seite ist elektrisch (sonst kein Potenzial- und Netzwerkzeug). */
+  readonly electrical?: boolean;
   readonly tool: ToolKind;
   readonly gridVisible: boolean;
   readonly snapEnabled: boolean;
@@ -27,7 +34,10 @@ export function Toolbar(props: ToolbarProps) {
             data-testid={`tool-${kind}`}
             aria-pressed={props.tool === kind}
             className={props.tool === kind ? 'active' : undefined}
-            disabled={!props.enabled}
+            disabled={
+              !props.enabled ||
+              (props.electrical === false && (kind === 'potentialConnector' || kind === 'net'))
+            }
             title={t(`tools.hint.${kind}`)}
             onClick={() => {
               props.onTool(kind);
@@ -37,6 +47,26 @@ export function Toolbar(props: ToolbarProps) {
           </button>
         ))}
       </div>
+      {props.linePresets === undefined || props.linePresets.length === 0 ? null : (
+        <label className="line-preset">
+          {t('linePresets.label')}
+          <select
+            data-testid="line-preset"
+            value={props.linePreset ?? ''}
+            disabled={!props.enabled}
+            onChange={(e) => {
+              props.onLinePreset?.(e.target.value);
+              e.target.blur();
+            }}
+          >
+            {props.linePresets.map((p) => (
+              <option key={p.key} value={p.key}>
+                {t(`linePresets.${p.key}`)}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       <div className="tools">
         <button
           type="button"
