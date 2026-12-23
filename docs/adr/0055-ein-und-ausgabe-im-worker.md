@@ -17,3 +17,10 @@ PDF-Erzeugung (Review M5 N8) und das Parsen von Importdateien (Review M6 N5) lau
 ## Folgen
 - Die Übergabe großer Tabellen aus dem Worker kostet Main weiterhin Zeit; T5 misst sie.
 - Berichtsberechnung im Renderer und SQLite in Main bleiben, wo sie sind (M12).
+
+## Nachtrag M11 T7 (2026-12-23): weitere Worker für die Makroliste
+
+Beim ersten Auflisten der Makrobibliothek prüft Main jede Datei vollständig. Sind mehr als 32 Dateien neu, laufen dafür bis zu vier Worker nebeneinander, sie enden nach 2 s ohne Arbeit. Alle übrigen Aufträge bleiben bei dem einen Worker.
+
+- Zurück kommt nur die Zusammenfassung (`summarizeMacro`), nicht das ganze Makro.
+- Gemessen mit 1 000 Makros zu je 100 kB nach Programmstart: 0,66 bis 1,07 s statt 1,7 bis 2,4 s. Direkt nach dem Schreiben so vieler Dateien dauert es 1,5 bis 2,5 s, das Ziel von 1,5 s gilt deshalb für den ersten Aufruf nach dem Programmstart.
