@@ -8,3 +8,4 @@ export {
 } from './runRuleCheck';
 export type { CheckContext, Finding, RuleCheckFunction } from './context';
 export { isProtectiveBonding } from './netShortCircuit';
+export { voltageRange } from './normMixedVoltageInCable';

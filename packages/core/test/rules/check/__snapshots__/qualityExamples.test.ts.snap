@@ -1,0 +1,36 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`neue Regeln an den Beispielprojekten > mit Standardeinstellungen 1`] = `
+{
+  "article": {
+    "info norm.neutralConductorColor": 1,
+  },
+  "cabinet": {
+    "info device.coilWithoutContacts": 1,
+    "info norm.neutralConductorColor": 1,
+  },
+  "cross-reference": {},
+  "devices": {},
+  "golden": {},
+  "motor-starter": {
+    "info potential.voltageMissing": 4,
+  },
+  "plc": {
+    "info device.coilWithoutContacts": 1,
+    "info norm.neutralConductorColor": 1,
+  },
+  "reversing-starter": {
+    "info potential.voltageMissing": 4,
+  },
+  "star-delta": {
+    "info potential.voltageMissing": 4,
+  },
+  "terminal-cable": {
+    "info norm.neutralConductorColor": 1,
+  },
+  "wiring": {
+    "info potential.voltageMissing": 1,
+    "warning norm.greenYellowMisused": 1,
+  },
+}
+`;

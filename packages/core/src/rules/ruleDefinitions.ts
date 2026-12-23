@@ -93,4 +93,28 @@ export const RuleDefinitions: RuleDefinitionTable = Object.freeze({
   'cabinet.ductOverlap': def('cabinet.ductOverlap', 'cabinet', 'warning'),
   'cabinet.plcSlotOrder': def('cabinet.plcSlotOrder', 'cabinet', 'info'),
   'cabinet.ductOverfilled': def('cabinet.ductOverfilled', 'cabinet', 'warning'),
+  // M10 (ADR 0058). Rein stilistische Regeln sind ab Werk aus, damit alte Projekte nicht überflutet werden.
+  'device.multipleMain': def('device.multipleMain', 'device', 'warning'),
+  'device.coilWithoutContacts': def('device.coilWithoutContacts', 'device', 'info'),
+  'device.motorWithoutOverload': def('device.motorWithoutOverload', 'device', 'info'),
+  'page.symbolOverlap': def('page.symbolOverlap', 'page', 'warning'),
+  'page.objectOutsideSheet': def('page.objectOutsideSheet', 'page', 'warning'),
+  'page.empty': def('page.empty', 'page', 'info'),
+  'page.titleMissing': def('page.titleMissing', 'page', 'info'),
+  'wire.crossSectionMissing': def('wire.crossSectionMissing', 'wire', 'info', false),
+  'wire.numberMissing': def('wire.numberMissing', 'wire', 'info', false),
+  'potential.voltageMissing': def('potential.voltageMissing', 'net', 'info'),
+  'page.translationMissing': def('page.translationMissing', 'page', 'info'),
+  // Norm-Regeln: in eigenen Worten und vereinfacht, nie `error`.
+  'norm.protectiveConductorColor': def('norm.protectiveConductorColor', 'norm', 'warning'),
+  'norm.greenYellowMisused': def('norm.greenYellowMisused', 'norm', 'warning'),
+  'norm.neutralConductorColor': def('norm.neutralConductorColor', 'norm', 'info'),
+  'norm.protectiveConductorSwitched': def('norm.protectiveConductorSwitched', 'norm', 'warning'),
+  'norm.protectiveTerminalMismatch': def('norm.protectiveTerminalMismatch', 'norm', 'warning'),
+  'norm.protectiveCoreMismatch': def('norm.protectiveCoreMismatch', 'norm', 'warning'),
+  'norm.mixedVoltageInCable': def('norm.mixedVoltageInCable', 'norm', 'info'),
+  'norm.letterCode': def('norm.letterCode', 'norm', 'info', false),
+  'norm.textHeight': def('norm.textHeight', 'norm', 'info'),
+  // Platzhalter für die Tabelle: Schwere und Schalter gelten je eigener Regel.
+  'custom.rule': def('custom.rule', 'custom', 'warning'),
 });

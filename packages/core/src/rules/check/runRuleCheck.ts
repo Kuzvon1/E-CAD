@@ -1,4 +1,5 @@
 import type {
+  RuleCheckOptions,
   RuleCheckReport,
   RuleCode,
   RuleMessage,
@@ -62,6 +63,27 @@ import { checkWireNumberDuplicate } from './wireNumberDuplicate';
 import { checkWireNumberInconsistent } from './wireNumberInconsistent';
 import { checkWireOpenEnd } from './wireOpenEnd';
 import { checkWireOverlap } from './wireOverlap';
+import { checkDeviceMultipleMain } from './deviceMultipleMain';
+import { checkDeviceCoilWithoutContacts } from './deviceCoilWithoutContacts';
+import { checkDeviceMotorWithoutOverload } from './deviceMotorWithoutOverload';
+import { checkPageSymbolOverlap } from './pageSymbolOverlap';
+import { checkPageObjectOutsideSheet } from './pageObjectOutsideSheet';
+import { checkPageEmpty } from './pageEmpty';
+import { checkPageTitleMissing } from './pageTitleMissing';
+import { checkWireCrossSectionMissing } from './wireCrossSectionMissing';
+import { checkWireNumberMissing } from './wireNumberMissing';
+import { checkPotentialVoltageMissing } from './potentialVoltageMissing';
+import { checkPageTranslationMissing } from './pageTranslationMissing';
+import { checkNormProtectiveConductorColor } from './normProtectiveConductorColor';
+import { checkNormGreenYellowMisused } from './normGreenYellowMisused';
+import { checkNormNeutralConductorColor } from './normNeutralConductorColor';
+import { checkNormProtectiveConductorSwitched } from './normProtectiveConductorSwitched';
+import { checkNormProtectiveTerminalMismatch } from './normProtectiveTerminalMismatch';
+import { checkNormProtectiveCoreMismatch } from './normProtectiveCoreMismatch';
+import { checkNormMixedVoltageInCable } from './normMixedVoltageInCable';
+import { checkNormLetterCode } from './normLetterCode';
+import { checkNormTextHeight } from './normTextHeight';
+import { checkCustomRulePlaceholder } from './customRulePlaceholder';
 
 /** Eine Prüffunktion je Code (vollständig, der Typ erzwingt es). */
 export const RuleCheckFunctions: Readonly<Record<RuleCode, RuleCheckFunction>> = Object.freeze({
@@ -114,6 +136,27 @@ export const RuleCheckFunctions: Readonly<Record<RuleCode, RuleCheckFunction>> =
   'cabinet.ductOverlap': checkCabinetDuctOverlap,
   'cabinet.plcSlotOrder': checkCabinetPlcSlotOrder,
   'cabinet.ductOverfilled': checkCabinetDuctOverfilled,
+  'device.multipleMain': checkDeviceMultipleMain,
+  'device.coilWithoutContacts': checkDeviceCoilWithoutContacts,
+  'device.motorWithoutOverload': checkDeviceMotorWithoutOverload,
+  'page.symbolOverlap': checkPageSymbolOverlap,
+  'page.objectOutsideSheet': checkPageObjectOutsideSheet,
+  'page.empty': checkPageEmpty,
+  'page.titleMissing': checkPageTitleMissing,
+  'wire.crossSectionMissing': checkWireCrossSectionMissing,
+  'wire.numberMissing': checkWireNumberMissing,
+  'potential.voltageMissing': checkPotentialVoltageMissing,
+  'page.translationMissing': checkPageTranslationMissing,
+  'norm.protectiveConductorColor': checkNormProtectiveConductorColor,
+  'norm.greenYellowMisused': checkNormGreenYellowMisused,
+  'norm.neutralConductorColor': checkNormNeutralConductorColor,
+  'norm.protectiveConductorSwitched': checkNormProtectiveConductorSwitched,
+  'norm.protectiveTerminalMismatch': checkNormProtectiveTerminalMismatch,
+  'norm.protectiveCoreMismatch': checkNormProtectiveCoreMismatch,
+  'norm.mixedVoltageInCable': checkNormMixedVoltageInCable,
+  'norm.letterCode': checkNormLetterCode,
+  'norm.textHeight': checkNormTextHeight,
+  'custom.rule': checkCustomRulePlaceholder,
 });
 
 /** i18n-Schlüssel des Meldungstexts (`ruleCheck.` + Code). */
@@ -134,6 +177,10 @@ const targetId = (t: RuleTarget): string => {
       return t.articleId;
     case 'cabinetPart':
       return t.part.id;
+    case 'page':
+      return t.pageId;
+    case 'project':
+      return 'project';
   }
 };
 
@@ -154,15 +201,46 @@ function sortPage(ctx: CheckContext, target: RuleTarget | undefined): number {
       const o = first === undefined ? undefined : ctx.state.pageObjects.get(first);
       return o === undefined ? Infinity : ctx.pageIndex(o.pageId);
     }
+    case 'page':
+      return ctx.pageIndex(target.pageId);
     case 'potential':
     case 'article':
     case 'cabinetPart':
+    case 'project':
       return Infinity;
   }
 }
 
 const severityRank: Readonly<Record<RuleSeverity, number>> = { error: 0, warning: 1, info: 2 };
 const codeRank = new Map<RuleCode, number>(RuleCodes.map((c, i) => [c, i]));
+
+/** Bericht aus Meldungen: sortiert nach Schwere, Seite (Seitenbaum), Code, Schlüssel; mit Zählern. */
+export function buildRuleReport(
+  ctx: CheckContext,
+  messages: readonly RuleMessage[],
+): RuleCheckReport {
+  const rows = messages.map((message) => ({ message, page: sortPage(ctx, message.targets[0]) }));
+  rows.sort(
+    (a, b) =>
+      severityRank[a.message.severity] - severityRank[b.message.severity] ||
+      (a.page === b.page ? 0 : a.page < b.page ? -1 : 1) ||
+      (codeRank.get(a.message.code) ?? 0) - (codeRank.get(b.message.code) ?? 0) ||
+      (a.message.key < b.message.key ? -1 : a.message.key > b.message.key ? 1 : 0),
+  );
+  const sorted = rows.map((r) => r.message);
+  return { messages: sorted, counts: countSeverities(sorted) };
+}
+
+export function countSeverities(
+  messages: readonly RuleMessage[],
+): Readonly<Record<RuleSeverity, number>> {
+  const counts = Object.fromEntries(RuleSeverities.map((s) => [s, 0])) as Record<
+    RuleSeverity,
+    number
+  >;
+  for (const m of messages) counts[m.severity]++;
+  return counts;
+}
 
 /**
  * Contract `RunRuleCheck` (ADR 0022): rein und deterministisch. Ablauf je aktivierter Regel:
@@ -174,8 +252,13 @@ const codeRank = new Map<RuleCode, number>(RuleCodes.map((c, i) => [c, i]));
  */
 export const runRuleCheck: RunRuleCheck = (input, options = {}) => {
   const ctx = createCheckContext(input, options.pageIds);
+  return buildRuleReport(ctx, collectRuleMessages(ctx, options));
+};
+
+/** Meldungen aller aktiven Regeln, unsortiert. */
+export function collectRuleMessages(ctx: CheckContext, options: RuleCheckOptions): RuleMessage[] {
   const filter = options.pageIds === undefined ? null : new Set(options.pageIds);
-  const rows: { message: RuleMessage; page: number }[] = [];
+  const messages: RuleMessage[] = [];
   for (const code of RuleCodes) {
     const definition = RuleDefinitions[code];
     if (!(options.enabled?.[code] ?? definition.enabledByDefault)) continue;
@@ -186,29 +269,15 @@ export const runRuleCheck: RunRuleCheck = (input, options = {}) => {
       if (f.targets.length === 0) continue;
       if (filter !== null && f.pageIds !== undefined && !f.pageIds.some((p) => filter.has(p)))
         continue;
-      const message: RuleMessage = {
+      messages.push({
         code,
         severity: forced ?? f.severity ?? definition.defaultSeverity,
         messageKey: f.messageKey ?? ruleMessageKey(code),
         params: f.params,
         targets: f.targets,
         key: ruleMessageKeyOf(code, f.targets),
-      };
-      rows.push({ message, page: sortPage(ctx, f.targets[0]) });
+      });
     }
   }
-  rows.sort(
-    (a, b) =>
-      severityRank[a.message.severity] - severityRank[b.message.severity] ||
-      (a.page === b.page ? 0 : a.page < b.page ? -1 : 1) ||
-      (codeRank.get(a.message.code) ?? 0) - (codeRank.get(b.message.code) ?? 0) ||
-      (a.message.key < b.message.key ? -1 : a.message.key > b.message.key ? 1 : 0),
-  );
-  const counts = Object.fromEntries(RuleSeverities.map((s) => [s, 0])) as Record<
-    RuleSeverity,
-    number
-  >;
-  for (const r of rows) counts[r.message.severity]++;
-  const report: RuleCheckReport = { messages: rows.map((r) => r.message), counts };
-  return report;
-};
+  return messages;
+}

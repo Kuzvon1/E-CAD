@@ -503,7 +503,9 @@
       "openEnd": "Wire in net \"{{net}}\" has {{ends}} open end(s).",
       "crossesAnchor": "Wire in net \"{{net}}\" runs across {{anchorKind}} {{anchor}} without being connected there.",
       "overlap": "Wires of nets \"{{net}}\" and \"{{otherNet}}\" overlap.",
-      "notOrthogonal": "Wire in net \"{{net}}\" has {{count}} diagonal segment(s)."
+      "notOrthogonal": "Wire in net \"{{net}}\" has {{count}} diagonal segment(s).",
+      "crossSectionMissing": "Wire in net “{{net}}” has no cross-section.",
+      "numberMissing": "Wire in net “{{net}}” has no number."
     },
     "junction": {
       "crossWithoutDot": "Cross junction in net \"{{net}}\" without connection dot."
@@ -517,13 +519,17 @@
       "unpaired": "Continuation \"{{name}}\" has no counterpart."
     },
     "potential": {
-      "unused": "Potential \"{{name}}\" is not used."
+      "unused": "Potential \"{{name}}\" is not used.",
+      "voltageMissing": "Potential “{{name}}” has no voltage."
     },
     "device": {
       "duplicateProductCode": "Designation -{{code}} occurs {{count}} times: {{devices}}.",
       "missingDesignation": "Device without designation ({{device}}).",
       "duplicateConnectionName": "Connection {{connection}} occurs {{count}} times on {{device}}.",
-      "secondaryWithoutMain": "{{device}} has contacts ({{count}} secondary representations) but no main representation – no cross-references."
+      "secondaryWithoutMain": "{{device}} has contacts ({{count}} secondary representations) but no main representation – no cross-references.",
+      "multipleMain": "{{device}} has {{count}} main representations.",
+      "coilWithoutContacts": "{{device}}: coil without any drawn contact.",
+      "motorWithoutOverload": "{{device}}: no motor protective switch or overload relay in the drawn supply."
     },
     "wireNumber": {
       "inconsistent": "Net \"{{net}}\" has different wire numbers: {{numbers}}.",
@@ -555,7 +561,9 @@
         "openEnd": "Wire end without anchor.",
         "crossesAnchor": "Wire runs across a connection point, junction or connector without being connected.",
         "overlap": "Two wires overlap collinearly.",
-        "notOrthogonal": "Wire with a diagonal segment."
+        "notOrthogonal": "Wire with a diagonal segment.",
+        "crossSectionMissing": "Wire without cross-section.",
+        "numberMissing": "Wire without number."
       },
       "junction": {
         "crossWithoutDot": "Junction with four wires and no dot (can be mistaken for a crossing)."
@@ -569,13 +577,17 @@
         "unpaired": "Continuation whose name occurs only once."
       },
       "potential": {
-        "unused": "Potential definition without potential connector."
+        "unused": "Potential definition without potential connector.",
+        "voltageMissing": "Potential without voltage."
       },
       "device": {
         "duplicateProductCode": "Same product code on different devices (duplicate designation).",
         "missingDesignation": "Device with representation but without designation.",
         "duplicateConnectionName": "Same connection name more than once on a device.",
-        "secondaryWithoutMain": "Device with contacts (secondary representations) but no main representation."
+        "secondaryWithoutMain": "Device with contacts (secondary representations) but no main representation.",
+        "multipleMain": "Multiple main representations.",
+        "coilWithoutContacts": "Coil without contacts.",
+        "motorWithoutOverload": "Motor without overload protection in its supply."
       },
       "wireNumber": {
         "inconsistent": "Wires of one net carry different numbers.",
@@ -621,6 +633,27 @@
         "ductOverlap": "Cable ducts overlap",
         "plcSlotOrder": "PLC modules not in slot order",
         "ductOverfilled": "Cable duct overfilled"
+      },
+      "page": {
+        "symbolOverlap": "Overlapping symbols.",
+        "objectOutsideSheet": "Object outside the sheet.",
+        "empty": "Empty page.",
+        "titleMissing": "Missing page title.",
+        "translationMissing": "Missing translation."
+      },
+      "norm": {
+        "protectiveConductorColor": "Protective conductor colour (source: IEC 60204-1, IEC 60445).",
+        "greenYellowMisused": "Green-yellow outside the protective conductor (source: IEC 60204-1, IEC 60445).",
+        "neutralConductorColor": "Neutral conductor colour (source: IEC 60204-1, IEC 60445).",
+        "protectiveConductorSwitched": "Switched or fused protective conductor (source: IEC 60204-1).",
+        "protectiveTerminalMismatch": "Protective earth terminals (source: IEC 60204-1).",
+        "protectiveCoreMismatch": "Protective earth core in a cable (source: IEC 60204-1, IEC 60445).",
+        "mixedVoltageInCable": "Voltage ranges in a cable (source: IEC 60204-1).",
+        "letterCode": "Letter code (source: IEC 81346-2).",
+        "textHeight": "Small text (source: IEC 61082-1)."
+      },
+      "custom": {
+        "rule": "Custom rule"
       }
     },
     "anchorKind": {
@@ -676,6 +709,27 @@
       "plcSlotOrder": "{{name}}: {{devices}} are not mounted in slot order.",
       "ductOverfilled": "{{name}}: duct {{code}} is overfilled (fill / limit: {{numbers}} %).",
       "ductUnknownDiameter": "{{name}}: {{number}} wires without diameter are missing in the fill of duct {{code}}."
+    },
+    "page": {
+      "symbolOverlap": "Symbols lie on top of each other: {{devices}}.",
+      "objectOutsideSheet": "Object is partly or completely outside the sheet.",
+      "empty": "Schematic page without content.",
+      "titleMissing": "Page without title.",
+      "translationMissing": "Text without translation ({{code}}): {{description}}"
+    },
+    "norm": {
+      "protectiveConductorColor": "Protective conductor in net “{{net}}” is {{code}} instead of green-yellow (GNYE).",
+      "greenYellowMisused": "Green-yellow wire in net “{{net}}”, which is not a protective conductor.",
+      "neutralConductorColor": "Neutral conductor in net “{{net}}” is {{code}} instead of blue (BU).",
+      "protectiveConductorSwitched": "{{device}}:{{connection}}: protective conductor “{{net}}” is connected to a switching or protective device.",
+      "protectiveTerminalMismatch": "Terminal {{device}}:{{name}} does not suit net “{{net}}” (protective earth function).",
+      "protectiveCoreMismatch": "Cable {{device}}, core {{name}}: net “{{net}}” does not suit the protective function of the core.",
+      "mixedVoltageInCable": "Cable {{device}} carries different voltage ranges: {{potentials}}. Check the insulation.",
+      "letterCode": "{{device}}: letter code differs from the suggestion {{code}}.",
+      "textHeight": "Text height {{number}} mm is below {{numbers}} mm."
+    },
+    "custom": {
+      "rule": "{{name}}: {{description}}"
     }
   },
   "layers": {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type {
+  CustomRule,
   Device,
   DocumentState,
   Page,
@@ -11,7 +12,10 @@ import {
   computeConnectivity,
   createDeviceDesignationFormatter,
   createDocumentState,
-  RuleCheckPerformanceBudget,
+  DefaultRuleCheckSettings,
+  evaluateRulesWith,
+  RuleCheckM10Budget,
+  RuleCodes,
   runRuleCheck,
 } from '../../../src/index';
 import {
@@ -139,7 +143,7 @@ describe('Regelprüfung – Benchmark (T4b-5)', () => {
       state.structureNodes,
       state.settings.designationStyle,
     );
-    const options = { enabled: { 'wire.notOrthogonal': true, 'connection.offGrid': true } };
+    const options = { enabled: Object.fromEntries(RuleCodes.map((c) => [c, true])) };
     const first = runRuleCheck({ state, connectivity, formatDevice }, options); // Aufwärmen
     expect(first.messages.length).toBeGreaterThan(0);
     const ms = await bestMedianMsSpaced(
@@ -147,13 +151,72 @@ describe('Regelprüfung – Benchmark (T4b-5)', () => {
       () => {
         runRuleCheck({ state, connectivity, formatDevice }, options);
       },
-      { budget: RuleCheckPerformanceBudget.fullCheckMs, rounds: 60, pauseMs: 500 },
+      { budget: RuleCheckM10Budget.fullCheckMs, rounds: 60, pauseMs: 500 },
     );
     if (process.env['ECAD_BENCH_LOG'] !== undefined) {
       console.log(
         `Regelprüfung: ${ms.toFixed(1)} ms, ${String(first.messages.length)} Meldungen ${JSON.stringify(first.counts)}`,
       );
     }
-    expect(ms).toBeLessThanOrEqual(RuleCheckPerformanceBudget.fullCheckMs);
+    expect(ms).toBeLessThanOrEqual(RuleCheckM10Budget.fullCheckMs);
+  }, 90_000);
+
+  it('200 eigene Regeln mit je 3 Bedingungen: höchstens customRulesMs zusätzlich (Median)', async () => {
+    const state = benchState();
+    const input = {
+      state,
+      connectivity: computeConnectivity(state),
+      formatDevice: createDeviceDesignationFormatter(
+        state.structureNodes,
+        state.settings.designationStyle,
+      ),
+    };
+    const condition = (
+      field: string,
+      operator: CustomRule['conditions'][number]['operator'],
+      value = '',
+    ) => ({ field, propertyKey: '', operator, value });
+    const rules = Array.from({ length: 200 }, (_, i): CustomRule => ({
+      id: `rule-${String(i).padStart(3, '0')}`,
+      name: `Regel ${String(i)}`,
+      enabled: true,
+      severity: 'warning',
+      object: i % 2 === 0 ? 'device' : 'wire',
+      combine: 'all',
+      conditions:
+        i % 2 === 0
+          ? [
+              condition('productCode', 'matches', '*#*'),
+              condition('functionText', 'isEmpty'),
+              condition('representationCount', 'greaterThan', '5'),
+            ]
+          : [
+              condition('number', 'isEmpty'),
+              condition('color', 'isEmpty'),
+              condition('crossSection', 'greaterThan', '1'),
+            ],
+      message: '{designation}',
+    }));
+    const config = { settings: DefaultRuleCheckSettings, customRules: rules, exceptions: [] };
+    const none = { ...config, customRules: [] };
+    expect(evaluateRulesWith(input, config).incompleteRuleIds).toEqual([]);
+    const base = await bestMedianMsSpaced(
+      5,
+      () => {
+        evaluateRulesWith(input, none);
+      },
+      { budget: RuleCheckM10Budget.fullCheckMs, rounds: 20, pauseMs: 200 },
+    );
+    const ms = await bestMedianMsSpaced(
+      5,
+      () => {
+        evaluateRulesWith(input, config);
+      },
+      { budget: base + RuleCheckM10Budget.customRulesMs, rounds: 40, pauseMs: 500 },
+    );
+    if (process.env['ECAD_BENCH_LOG'] !== undefined) {
+      console.log(`Eigene Regeln: ${base.toFixed(1)} ms ohne, ${ms.toFixed(1)} ms mit`);
+    }
+    expect(ms - base).toBeLessThanOrEqual(RuleCheckM10Budget.customRulesMs);
   }, 90_000);
 });
