@@ -93,6 +93,11 @@ export default defineConfig({
       // Sandbox-Preload kann keine Node-Module nachladen: alles ins Bundle, nur `electron` bleibt extern.
       externalizeDeps: false,
       rolldownOptions: {
+        input: {
+          index: 'src/preload/index.ts',
+          // Eigener kleiner Preload der Plugin-Sandbox (ADR 0068).
+          'plugin-sandbox': 'src/plugin-sandbox/preload.ts',
+        },
         output: { format: 'cjs', entryFileNames: '[name].cjs' },
       },
     },
