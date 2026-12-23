@@ -76,7 +76,7 @@ Hinweis M5: Berichte als Fenster mit Vorschau und Export PDF/CSV (immer aktuell)
 | Inhaltsverzeichnis, Deckblatt automatisch | P0 | M6 | ☑ |
 | Anpassbare Berichtsvorlagen | P1 | M6 | ☑ |
 
-Hinweis M6: Artikelstamm als eigene Datei `*.ecadparts`, benutzte Artikel als Kopie im Projekt; Berichtsseiten (Stückliste, Betriebsmittelliste, Inhaltsverzeichnis, Deckblatt, Klemmen-/Kabelplan, Verbindungsliste) als berechnete Seiten im Seitenbaum mit Blattzählung; Vorlagen austauschbar als `*.ecadreport.json`. XLSX-Export und Excel-Roundtrip folgen in M9.
+Hinweis M6: Artikelstamm als eigene Datei `*.ecadparts`, benutzte Artikel als Kopie im Projekt; Berichtsseiten (Stückliste, Betriebsmittelliste, Inhaltsverzeichnis, Deckblatt, Klemmen-/Kabelplan, Verbindungsliste) als berechnete Seiten im Seitenbaum mit Blattzählung; Vorlagen austauschbar als `*.ecadreport.json`. XLSX-Export und Excel-Roundtrip: M9.
 
 ## SPS und Bus
 | Feature | Prio | MS | Status |
@@ -86,7 +86,7 @@ Hinweis M6: Artikelstamm als eigene Datei `*.ecadparts`, benutzte Artikel als Ko
 | SPS-Belegungsliste, Export | P1 | M7 | ☑ |
 | Busteilnehmer, Topologie-Übersicht | P2 | M7 | ☑ |
 
-Hinweis M7: Sensor/Aktor je Kanal wird aus den Netzen berechnet. Austausch als CSV und AutomationML mit Rückimport in ECAD Studio; fremde AML-Dateien folgen in M9. Bus als Liste je Netzwerk, keine gezeichnete Topologie.
+Hinweis M7: Sensor/Aktor je Kanal wird aus den Netzen berechnet. Austausch als CSV und AutomationML mit Rückimport in ECAD Studio; fremde AML-Dateien nach AR APC ab M9. Bus als Liste je Netzwerk, keine gezeichnete Topologie.
 
 ## Schaltschrank
 | Feature | Prio | MS | Status |
@@ -102,11 +102,13 @@ Hinweis M8: Leitungslängen sind geschätzt, Potenzialketten sind Vorschläge (P
 ## Import/Export
 | Feature | Prio | MS | Status |
 |---|---|---|---|
-| PDF-Export (vektor, Bookmarks) | P0 | M9 | ☐ |
-| DXF Import/Export | P1 | M9 | ☐ |
-| AutomationML/CAEX | P2 | M9 | ☐ |
-| Excel-Roundtrip | P2 | M9 | ☐ |
-| JSON-Diff-Format (git-freundlich) | P1 | M9 | ☐ |
+| PDF-Export (vektor, Bookmarks) | P0 | M9 | ☑ |
+| DXF Import/Export | P1 | M9 | ☑ |
+| AutomationML/CAEX | P2 | M9 | ☑ |
+| Excel-Roundtrip | P2 | M9 | ☑ |
+| JSON-Diff-Format (git-freundlich) | P1 | M9 | ☑ |
+
+Hinweis M9: Der DXF-Import liefert nur Linien und Texte, keine Leitungen (ADR 0052). Seiten auch als SVG und PNG, Montageflächen 1:1 als DXF. Excel-Roundtrip gilt für Beschriftungen, Berichte gibt es als XLSX. AutomationML in zwei Profilen: eigenes (verlustfrei) und nach AR APC 1.4.0 des AutomationML e. V.; mit CAD- und SPS-Programmen noch nicht erprobt.
 
 ## Qualität und Zusammenarbeit
 | Feature | Prio | MS | Status |

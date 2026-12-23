@@ -1,33 +1,27 @@
 # Status
 
-Stand: 2026-12-22 – M9 in Arbeit und pausiert; zuletzt abgeschlossen: M8.
+Stand: 2026-12-23 – M9 abgeschlossen, Reviewer-Freigabe erteilt (format, typecheck, lint, 4899 Vitest, build und 85 E2E grün).
 
 ## Aktueller Meilenstein
-M9 – Import/Export und Austausch (**in Arbeit, pausiert am 2026-12-22 abends**, noch nicht freigegeben). Plan `docs/plans/M9.md`, ADR 0051–0057, Review `docs/reviews/M9-review.md`. Jeder Meilenstein läuft in einer frischen Orchestrator-Sitzung mit eigenem Thread (Anwender, 2026-12-19). Wo Opus verwendet wird (architect, reviewer, Orchestrator), ab M7 Opus 5.6 (Anwender, 2026-12-21).
-
-Auf main: alle Funktionen von M9 (T1–T6, T9a, T9b), die Korrekturen zu W1–W5, N1–N6 und N9 sowie die Tests der QA. Alle M9-Branches sind zusammengeführt, es gibt keine offenen Worktrees. Geprüft auf diesem Stand (2026-12-22): typecheck, lint, format:check, 4856 Vitest-Tests (310 Dateien) grün. **Nicht** auf diesem Stand geprüft: Build und E2E.
+M10 – Qualität, Revisionen, Teamarbeit (nicht begonnen). Jeder Meilenstein läuft in einer frischen Orchestrator-Sitzung mit eigenem Thread (Anwender, 2026-12-19). Wo Opus verwendet wird (architect, reviewer, Orchestrator), ab M7 Opus 5.6 (Anwender, 2026-12-21).
 
 ## Nächster Schritt
-1. QA-Befund 1 beheben (reports-bom, import-export): Der Excel-Export der Stückliste scheitert mit `cellTooLong`, wenn sehr viele Betriebsmittel denselben Artikel haben (800 Stück = 11 209 Zeichen, Grenze 10 000; Excel erlaubt höchstens 32 767). Anheben allein genügt nicht, die Zelle muss geteilt oder gekürzt werden, ohne still etwas wegzulassen. `packages/reports/src/xlsx.ts`, `packages/io/src/xlsx/write.ts`, `checkXlsxCell` in Main.
-2. QA-Befund 2 beheben (schematic-editor, vermutlich älter als M9): Nach „Standardberichte anlegen“ verdrängt der Berichtsbaum bei 1600 × 1000 die Seitenliste (`renderer/reports/reports.css`, `.report-tree`; Bild `tmp/m9-qa/nav-reports.png`).
-3. `pnpm build` und die ganze E2E-Suite allein laufen lassen (zuletzt auf dem Stand T6: 79 grün, 1 rot).
-4. Perf-E2E m3-check G7 auf ruhigem Rechner messen (55,5 ms statt 50 ms, auch ohne T6; wahrscheinlich Fremdlast durch ein laufendes Spiel) und mit b1a0343 vergleichen.
-5. Echtes Excel: Beschriftungsmappe und Stückliste per COM in eigener Instanz öffnen, Funktionstext ändern, sortieren, speichern, zurücklesen (Vorlagen in `tmp/m9-qa/excel`).
-6. Reviewer prüft W1–W5 nach und gibt frei, danach `pnpm run ci`.
-7. FEATURES, ARCHITECTURE (dort noch „geplant“), ROADMAP, ADR 0053 (Codes `formulaWithoutValue`, `errorValue`) und diese Datei abschließen, danach anhalten.
+1. Neue Orchestrator-Sitzung liest CLAUDE.md, ROADMAP, FEATURES, ARCHITECTURE, STATUS und die ADRs (neu: 0051–0057).
+2. architect plant M10. Zu berücksichtigen: Zusammenführen über den JSON-Ordner (ADR 0054), Oberfläche für die Einstellungen der Regelprüfung, offene Punkte aus M9 (unten).
+3. Rückmeldung des Anwenders zu DXF (CAD-Programm) und AR APC (SPS-Programm) einholen; Beispieldateien in `tmp/m9-beispiele/` (nicht in Git).
 
-Der Anwender sollte vor dem Abschluss eine DXF-Datei in einem CAD-Programm und die AR-APC-Datei in seinem SPS-Programm öffnen (`tmp/m9-beispiele/`, nicht in Git).
-
-Offen aus M9 (nicht blockierend):
-- XLSX-Export mit 20 000 × 8 Zellen hält Main 114–125 ms an (Ziel 100 ms), Abhilfe nur mit Übergabe in Stücken.
-- Leere CSV-Felder und leere XLSX-Füllzeilen zählen nicht zu `maxCells`; DXF-Schraffuren mit vielen Bogen-Randpfaden können vor der Punktprüfung viel Speicher belegen (nicht gemessen).
-- AR APC: Hat eine fremde Datei durchlaufende Kanalnummern je Baugruppe, werden vorhandene Kanäle als neu angelegt statt wiedergefunden. Die Zählweise ist im Dokument nicht festgelegt.
-- Ändert eine spätere Version die mitgelieferte Schriftfeldvorlage, scheitert der JSON-Import älterer Projekte (`builtinModify`).
-- `project_symbol_by_source` fehlt in `UNIQUE_COLUMNS` (db, am Code gelesen, nicht getestet).
-- Projektnamen wie `CON` ergeben unter Windows 10 womöglich ungültige Dateinamen.
-- Beim Zusammenführen war einmal ein nicht notierter Test aus io oder reports unter Last rot, danach nie wieder; Zeitmessungen aus M9 werten seitdem den besten von drei Läufen.
-
-Entscheidungen des Anwenders in M9 (2026-12-22): JSON für Git als Ordner mit einer Datei je Seite (ADR 0054); AutomationML nach AR APC 1.4.0 als zweites Profil, schriftliche Zustimmung des Vereins mit zwei Auflagen (ADR 0056, 0057). Das Vereinspaket liegt nur zum Nachschlagen unter `%TEMP%\ar-apc` und kommt nicht ins Repo.
+## Was M9 liefert
+- **PDF:** ganzes Projekt als Vektor-PDF in Blattreihenfolge mit Lesezeichenbaum (ADR 0051).
+- **DXF** (ADR 0052): Export jeder Seitenart und der Montageflächen 1:1, Import mit Vorschau (Einheit, Maßstab, Lage, Layer) als Grafik in einem Undo-Schritt.
+- **Bilder:** Seiten als SVG und PNG.
+- **Excel** (ADR 0053): Beschriftungsmappe mit Rückimport (Vorschau, Konflikte einzeln wählbar), alle 13 Berichte als XLSX; sehr lange Aufzählungen laufen auf Folgezeilen weiter.
+- **JSON-Ordner** `*.ecadjson` für Git (ADR 0054), deterministisch, Rückimport verlustfrei.
+- **AutomationML nach AR APC 1.4.0** (ADR 0056, 0057) als zweites Profil neben dem eigenen, mit Hinweisen auf Verluste. Zustimmung des AutomationML e. V. mit zwei Auflagen (Quellenangabe in `NOTICE`, keine Originalbibliotheken).
+- **Worker** im Main-Prozess für Schreiben und Lesen (ADR 0055); Schriftfeldtexte bleiben im Feld; Seitenliste und Berichtsbaum rollen getrennt. Keine Datenbankmigration, keine neuen Abhängigkeiten.
+- Abnahme ROADMAP: (a) DXF-Roundtrip – `io/test/dxf` (200 Zufallsseiten), `desktop/test/m9Acceptance`, E2E m9-exchange G2; (b) PDF-Golden – `io/test/pdf`, E2E G1; (c) JSON deterministisch – `io/test/projectJson`, `m9Acceptance` (v1 bis v9 bytegleich), E2E G4.
+- Echtes Excel 16: Beschriftungsmappe und Stückliste ohne Reparatur geöffnet, alle Zellen gleich; nach Ändern, Sortieren und Speichern zeigt die Vorschau genau die zwei Änderungen. Die Stückliste mit Folgezeilen wurde nicht in Excel geöffnet.
+- Tests: 4899 Vitest-Tests, 85 Playwright-E2E-Tests (2026-12-23). E2E ohne die Zeitmessungen mit vier Workern (1,3 min), danach `perf`, `perf-symbols` und `m3-check` allein (2,5 min).
+- Leistung: Projekt-PDF mit 500 Seiten 0,6 s, 500 DXF 1,7 s, JSON-Export und -Import je 1,4 s; Perf-E2E G7 Bildabstand 48,5 ms (die 55,5 ms vom Vortag waren Fremdlast).
 
 ## Was M8 liefert
 - `packages/core`:
@@ -217,12 +211,27 @@ Entscheidungen des Anwenders in M9 (2026-12-22): JSON für Git als Ordner mit ei
 - Beim Ziehen mehrerer Teile, von Schienen und Kanälen zeigt das Fenster keine Bewertung, sondern „Geprüft wird nach dem Loslassen“ (Review M8 W2).
 - Füllgrad-Grenze 40 %, Mindestabstand 10 mm, Leitungsdurchmesser und Längenzuschläge sind Annahmen, keine Normwerte; je Projekt einstellbar.
 
+- M9-Entscheidungen des Anwenders (2026-12-22): JSON für Git als Ordner mit einer Datei je Seite (ADR 0054); AutomationML nach der Vorlage des Vereins mit dessen schriftlicher Zustimmung (ADR 0056).
+- DXF-Import erzeugt keine Leitungen, weil DXF Leitung, Symbol und Rahmen nicht unterscheidet und eine falsche Netzliste richtig aussähe (ADR 0052).
+- AR-APC-Import: lieber keine Adresse als eine geratene; eine lesbare Adresse am Symbol hat Vorrang (Review M9 W1, W6, N16).
+
 ## Offene Fragen an den Anwender
 - Potenziale in der Verdrahtungsliste (nicht blockierend): Standard ist die vorgeschlagene Kette, umschaltbar auf „wie gezeichnet“. Der Anwender hat sich dazu nicht geäußert.
 - Zählweise von `%IW` (nicht blockierend): Umgesetzt ist die Bytezählung (`%IW64` = Byte 64 und 65). Die Antwort „bits“ (2026-12-22) war nicht eindeutig; eine wortweise Zählung ließe sich als weitere Schreibweise ergänzen.
 - Kennbuchstaben gegen die Norm gegenprüfen (nicht blockierend): Die Zweibuchstaben-Codes der Schutzgeräte wurden vom Reviewer korrigiert (Überspannung FA, Fehlerstrom FB, Überstrom FC); LS-Schalter einbuchstabig Q, zweibuchstabig FC, Motorschutzschalter QA – uneinheitlich, aber vertretbar. Außerdem Zeitmarken und Vor-/Nacheilmarken der Kontakte (Fachprüfung H4–H6) und die Form des Lasttrennschalters (A7).
 
 ## Offene Punkte (nicht blockierend)
+### Aus M9 (Review `docs/reviews/M9-review.md`)
+- Kein Versuch mit einem fremden CAD- oder SPS-Programm (Anwender).
+- Sehr lange Aufzählungen (Stückliste, Spalte Betriebsmittel) werden im PDF und in der Ansicht auf die Spaltenbreite gestaucht und sind dort nicht lesbar (ADR 0053); Umbruch in der Zelle fehlt.
+- AR APC: Bereiche ohne Länge oder mit Länge in Byte bleiben bei mehreren Unterbaugruppen ohne Adresse, mit Hinweis. Zählt eine fremde Datei die Kanäle durchlaufend je Baugruppe, werden vorhandene Kanäle neu angelegt statt wiedergefunden (Zählweise im Dokument nicht festgelegt).
+- XLSX-Export mit 20 000 × 8 Zellen hält Main 114–125 ms an (Ziel 100 ms); JSON-Import großer Projekte läuft in Main (`applyChanges`), Blockade nicht gemessen.
+- Leere CSV-Felder und leere XLSX-Füllzeilen zählen nicht zu `maxCells`; DXF-Schraffuren mit vielen Bogen-Randpfaden vor der Punktprüfung nicht gemessen. Sehr breite, dünn gefüllte Tabellen (etwa 50 000 × 45) werden abgelehnt.
+- DXF: Inseln in Schraffuren werden zugefüllt, Muster-Schraffuren und ATTRIB-Texte nur gezählt.
+- Ändert eine spätere Version die mitgelieferte Schriftfeldvorlage, scheitert der JSON-Import älterer Projekte (`builtinModify`); jede künftige Migration braucht einen Umsetzschritt für JSON.
+- `project_symbol_by_source` fehlt in `UNIQUE_COLUMNS` (db, am Code gelesen, nicht getestet).
+- Projektnamen wie `CON` ergeben unter Windows 10 womöglich ungültige Dateinamen.
+- Worker aus einem paketierten Programm (asar) nicht geprüft (M12).
 ### Aus M8 (Review `docs/reviews/M8-review.md`)
 - Schienen, Kanäle und Feldkabel fehlen in Stückliste bzw. Füllgrad; Klemmenleiste über zwei Schienen, Mindestabstand am Artikel und Wärme sind nicht vorgesehen (Plan M8, Abgrenzung).
 - N7: Die Einspeisung einer Potenzialkette ist nicht festgelegt (Hinweis im Gruppenkopf, nicht in der CSV); den Summenstrom einer Kette prüft das Programm nicht.
@@ -232,7 +241,7 @@ Entscheidungen des Anwenders in M9 (2026-12-22): JSON für Git als Ordner mit ei
 - Bei Maßstab 1:10 und kleiner ist die Klemmenteilung nicht sichtbar.
 - Schrankansicht einfügen geht nur auf Aufbauplanseiten, auf anderen Seiten nur über Kopieren.
 - Schwere von `cabinet.ductOverfilled` gilt auch für den Hinweis auf Leitungen ohne Durchmesser.
-- Lange Seiten- und Berichtstitel laufen im Schriftfeld über den Rahmen (Textbreite wird zu schmal genähert, vermutlich schon vor M8); Reserve in render beim Zeichnen der Schriftfeldfelder ergänzen, ändert Golden-Dateien.
+- ✓ (M9) Lange Seiten- und Berichtstitel laufen im Schriftfeld über den Rahmen (Textbreite wird zu schmal genähert, vermutlich schon vor M8); Reserve in render beim Zeichnen der Schriftfeldfelder ergänzen, ändert Golden-Dateien.
 - Zeichenzeit des Schrankfensters bei 500 Bauteilen in der Oberfläche nicht gemessen; Maßhaltigkeit auf echtem Papier nicht geprüft.
 ### Aus M7 (Review `docs/reviews/M7-review.md`)
 - Ältere Projekte zeigen Adressen am SPS-Symbol erst nach „Symbole aus Bibliothek aktualisieren“.
@@ -243,11 +252,11 @@ Entscheidungen des Anwenders in M9 (2026-12-22): JSON für Git als Ordner mit ei
 - N17: Vorlage für Widerstandsfühler (mehr als zwei Anschlüsse) fehlt.
 - N22: Warnung `charactersLost` auch bei eigenen `rfc4180`-Exporten mit echtem „?“.
 - Alte CSV nach Umbenennen einer Baugruppe legt mit „Fehlendes anlegen“ die alte Baugruppe erneut an (Vorschau zeigt „neu“).
-- AutomationML-Ausgabe nicht gegen das CAEX-Schema geprüft, Bezug zur Basisbibliothek teils unbelegt (ADR 0042) – M9.
+- AutomationML-Ausgabe nur mit eigenem Strukturprüfer geprüft (M9), nicht gegen das CAEX-Schema; Bezug zur Basisbibliothek teils unbelegt (ADR 0042, 0056).
 - CSV mit englischem Excel nicht geprüft.
 - Render-LOD-Bündelung (Review M4 N12) war für M7 vorgemerkt, nicht umgesetzt.
 ### Aus M6 (Review `docs/reviews/M6-review.md`)
-- N5: Import ohne Gesamtgrenze für Zellen, Parsen synchron im Main-Prozess; `maxCells` und Worker/`utilityProcess` einplanen (spätestens M9).
+- ✓ (M9) N5: Import ohne Gesamtgrenze für Zellen, Parsen synchron im Main-Prozess; `maxCells` und Worker/`utilityProcess` einplanen (spätestens M9).
 - N7: `AppSettings.articleLibraryPath` geht an den Renderer; Kommentar „Pfade verlassen Main nicht“ oder Contract angleichen.
 - N8: Endung wird nach dem Speichern-Dialog angehängt (Vorlagen jetzt mit Rückfrage; Stamm-Datei und Schriftfeldvorlagen noch nach altem Muster).
 - N16: Perf-Unit-Tests werten den besten Einzellauf; Contract-Texte sagen „Median“ – angleichen oder `bestMedianMsSpaced` nutzen. Einige ältere Einzelmessungen können unter Last noch reißen.
@@ -261,7 +270,7 @@ Entscheidungen des Anwenders in M9 (2026-12-22): JSON für Git als Ordner mit ei
 - ✓ (M6) N3 entschieden und umgesetzt (Anwender, 2026-12-21): Bei Mehrstockklemmen wird Ebene 1 immer mit Suffix geschrieben (`-X3:5.1`, `-X3:5.2`), einstöckige Klemmen ohne (`-X3:5`). (ADR 0028 Nachtrag M6).
 - W5: Inkrementelle Netzberechnung wächst linear mit der Projektgröße (456 Seiten/912 Leisten ≈ 30 ms je Commit); Zwischenspeicher für Leistenknoten, Budget für große Projekte festlegen.
 - ✓ (M6) N1: Drehsinn senkrechter Berichtstexte (`rotation 90 000` = unten nach oben, render zeichnet 270°) auf benannte Konstante umstellen; ESLint-Grenze für reports/io ergänzen.
-- N8: PDF-Erzeugung blockiert Main – für M9 (große Projekte) einen Worker einplanen.
+- ✓ (M9) N8: PDF-Erzeugung blockiert Main – für M9 (große Projekte) einen Worker einplanen.
 - ✓ (M6) N10: README zur gebündelten Schrift ergänzen (OFL, Teilmengen-Einbettung).
 - Brücke zwischen Sicherungsklemme und normaler Klemme verbindet im Netz nicht (bewusst, ADR 0020 Nachtrag).
 - Gemischte Etagenklemme (z. B. PE + L) nicht abbildbar, weil ein Klemmentyp nur eine Funktion trägt.

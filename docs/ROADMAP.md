@@ -59,7 +59,7 @@ Jeder Meilenstein hat Abnahmekriterien. Fertig heißt: alle Kriterien erfüllt, 
 - Verdrahtungsliste aus Schaltplan für die Montage
 - **Abnahme:** Aufbauplan eines Beispielschranks mit Maßen als PDF, Kollisionstests grün
 
-## M9 – Import/Export und Austausch
+## M9 – Import/Export und Austausch ✅ (2026-12-23)
 - PDF-Export (vektor, mit Seiten- und Bookmark-Struktur), DXF-Import/-Export, Bild-Export
 - AutomationML/CAEX Import/Export, Excel-Roundtrip für Beschriftungen
 - Git-freundliches JSON-Diff-Format des Projekts

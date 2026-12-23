@@ -1,6 +1,6 @@
 # Architektur
 
-Stand: M7 abgeschlossen (SPS und Bus), M8 abgeschlossen (Schaltschrankaufbau), M9 geplant (Import/Export), 2026-12-22. Pläne: `docs/plans/M1.md` … `docs/plans/M9.md`. Entscheidungen im Detail: `docs/adr/`.
+Stand: M7 abgeschlossen (SPS und Bus), M8 abgeschlossen (Schaltschrankaufbau), M9 abgeschlossen (Import/Export), 2026-12-23. Pläne: `docs/plans/M1.md` … `docs/plans/M9.md`. Entscheidungen im Detail: `docs/adr/`.
 
 ## Schichten
 ```
@@ -100,7 +100,7 @@ Regel: Abhängigkeiten zeigen nur nach unten/zum Kern. `core` kennt weder UI noc
 - Berichte `cabinetWiringList`, `cabinetLabelList`, `cabinetDuctList` auf der Pipeline aus ADR 0032/0036. PDF und CSV über die vorhandenen Kanäle `report:*`.
 - Regeln `cabinet.*` übernehmen die Befunde aus `computeCabinetLayout`; Kollisionen sperren keinen Befehl.
 
-## Import/Export und Austausch (ab M9, geplant, ADR 0051–0057)
+## Import/Export und Austausch (ab M9, ADR 0051–0057)
 - Projekt-PDF: Seiten in `ProjectPageOrder`, Lesezeichenbaum aus reports `buildProjectBookmarks`, io `createPdfWriter` schreibt seitenweise.
 - DXF: io `writeDxf` aus der Display-Liste (jede Seitenart, Montagefläche 1:1); io `readDxf` → `DxfDrawing` → core `planDxfImport`/`createDxfImportCommand`. Import liefert nur Grafik, nie Leitungen.
 - Bilder: SVG aus render im Worker, PNG vom Canvas-Backend im Renderer.
