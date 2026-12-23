@@ -270,6 +270,7 @@ export const reportTextCatalog: ReportTextCatalog = {
     'values.continuationOfItem': 'Fortsetzung Pos. {item}',
     'page.continued': '{title} (Fortsetzung)',
     'page.warningPrefix': 'Warnung: {text}',
+    'page.notePrefix': 'Hinweis: {text}',
 
     // M10: Revisionsberichte
     'titles.revisionList': 'Revisionsliste',
@@ -594,6 +595,7 @@ export const reportTextCatalog: ReportTextCatalog = {
     'values.continuationOfItem': 'Continued, item {item}',
     'page.continued': '{title} (continued)',
     'page.warningPrefix': 'Warning: {text}',
+    'page.notePrefix': 'Note: {text}',
 
     // M10: Revisionsberichte
     'titles.revisionList': 'Revision list',

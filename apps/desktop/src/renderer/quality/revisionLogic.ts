@@ -64,9 +64,10 @@ export function safeCompare(
   before: DocumentState,
   after: DocumentState,
   project?: ReleasedBaseline['project'],
+  display?: Parameters<typeof compareStates>[3],
 ): RevisionComparison | null {
   try {
-    return compareStates(before, after, project);
+    return compareStates(before, after, project, display);
   } catch {
     return null;
   }

@@ -1,6 +1,6 @@
 import { createPage, ok, revisionCommands, updatePage, updateSettings } from '@ecad/core';
 import { buildEmptySnapshot, createSequentialIdGenerator } from '@ecad/core/test-support';
-import type { DocumentEditor, EcadDocumentApi } from '@ecad/core/contracts';
+import type { Command, DocumentEditor, EcadDocumentApi } from '@ecad/core/contracts';
 import { describe, expect, it } from 'vitest';
 import { DocumentAdapter } from './DocumentAdapter';
 import { guardEditor, type BlockedEdit } from './editGuard';
@@ -183,5 +183,122 @@ describe('Folgeschritt nach dem Entsperren', () => {
     // Ein zweites Nachholen ruft den Folgeschritt nicht erneut auf.
     s.blocked[0]?.retry();
     expect(results).toHaveLength(1);
+  });
+});
+
+/** Review M10 W8: Name und Beschreibung liegen nicht im Undo-Verlauf. */
+describe('Rückgängig und Wiederholen zu einem geprüften oder freigegebenen Stand', () => {
+  const original = { name: 'Anlage', description: 'Halle 1' };
+
+  async function withTexts() {
+    const s = await setup();
+    let texts = original;
+    s.adapter.setProjectTexts(() => texts);
+    /** Wie in der App: erst prüfen, dann umbenennen. */
+    const rename = (next: Partial<typeof original>): boolean => {
+      if (!s.adapter.checkProjectInfoChange(() => undefined).ok) return false;
+      texts = { ...texts, ...next };
+      return true;
+    };
+    const editor = (): DocumentEditor => {
+      if (s.adapter.editor === null) throw new Error('no editor');
+      return s.adapter.editor;
+    };
+    const undo = () => editor().undo();
+    const redo = () => editor().redo();
+    const latest = () => {
+      const state = editor().getState();
+      const found = state.revisions.get(state.getRevisionIds().at(-1) ?? '');
+      return `${found?.label ?? ''} ${found?.status ?? ''}`;
+    };
+    const run = (command: Command): void => {
+      const result = s.adapter.execute(command);
+      if (!result.ok) throw new Error(String(result.error.params?.['reason']));
+    };
+    return { ...s, rename, undo, redo, latest, run };
+  }
+
+  it('Revision B begonnen, umbenannt, Rückgängig: abgelehnt, bis der Name wieder stimmt', async () => {
+    const s = await withTexts();
+    s.release();
+    s.open('B');
+    expect(s.rename({ name: 'Neu' })).toBe(true);
+    const refused = s.undo();
+    expect(reason(refused)).toBe('projectTextsChanged');
+    expect(refused.ok ? null : refused.error.params).toMatchObject({ ...original, label: 'A' });
+    expect(s.latest()).toBe('B open');
+    // Keine Sackgasse und keine Rückfrage zur Freigabesperre.
+    expect(s.blocked).toEqual([]);
+    expect(s.rename({ name: 'Anlage' })).toBe(true);
+    expect(s.undo().ok).toBe(true);
+    expect(s.latest()).toBe('A released');
+  });
+
+  it('Freigabe rückgängig, umbenannt, Wiederholen: abgelehnt', async () => {
+    const s = await withTexts();
+    s.release();
+    expect(s.undo().ok).toBe(true);
+    expect(s.rename({ description: 'Halle 2' })).toBe(true);
+    expect(reason(s.redo())).toBe('projectTextsChanged');
+    expect(s.latest()).toBe('A open');
+    s.rename({ description: 'Halle 1' });
+    expect(s.redo().ok).toBe(true);
+    expect(s.latest()).toBe('A released');
+  });
+
+  it('geprüft, zurückgenommen, umbenannt, Rückgängig: abgelehnt', async () => {
+    const s = await withTexts();
+    const id = s.open('A');
+    s.run(revisionCommands.markChecked(id, 'X', '2026-12-23'));
+    s.run(revisionCommands.returnToOpen(id));
+    s.rename({ name: 'Neu' });
+    expect(reason(s.undo())).toBe('projectTextsChanged');
+    expect(s.latest()).toBe('A open');
+  });
+
+  it('zweimal gleich geprüft mit verschiedenen Namen: jeder Stand hat seine Angaben', async () => {
+    const s = await withTexts();
+    const id = s.open('A');
+    s.run(revisionCommands.markChecked(id, 'X', '2026-12-23'));
+    s.run(revisionCommands.returnToOpen(id));
+    s.rename({ name: 'Neu' });
+    s.run(revisionCommands.markChecked(id, 'X', '2026-12-23'));
+    // Zurück vor die zweite Prüfung: erlaubt. Vor die Rücknahme: das wäre die erste Prüfung.
+    expect(s.undo().ok).toBe(true);
+    expect(reason(s.undo())).toBe('projectTextsChanged');
+    s.rename({ name: 'Anlage' });
+    expect(s.undo().ok).toBe(true);
+    expect(s.latest()).toBe('A checked');
+    // Und wieder nach vorn bis zur zweiten Prüfung nur mit deren Namen.
+    s.run(revisionCommands.returnToOpen(id));
+    expect(s.latest()).toBe('A open');
+  });
+
+  it('nach Änderungen in der neuen Revision: nur der Schritt zur Freigabe wird abgelehnt', async () => {
+    const s = await withTexts();
+    s.release();
+    s.open('B');
+    s.run(updatePage(s.pageId, { title: 'S2' }));
+    s.rename({ name: 'Neu' });
+    expect(s.undo().ok).toBe(true);
+    expect(reason(s.undo())).toBe('projectTextsChanged');
+  });
+
+  it('offene Revision verworfen, zurückgeholt, umbenannt, Wiederholen: abgelehnt', async () => {
+    const s = await withTexts();
+    s.release();
+    const id = s.open('B');
+    s.run({
+      labelKey: 'commands.deleteOpenRevision',
+      prepare: ({ state }) => {
+        const before = state.revisions.get(id);
+        if (before === undefined) throw new Error('no revision');
+        return ok({ changes: [{ kind: 'revision', id, before, after: null }] });
+      },
+    });
+    expect(s.undo().ok).toBe(true);
+    s.rename({ name: 'Neu' });
+    expect(reason(s.redo())).toBe('projectTextsChanged');
+    expect(s.latest()).toBe('B open');
   });
 });

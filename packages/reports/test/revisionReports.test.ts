@@ -281,7 +281,7 @@ describe('Revisionsliste (Abnahme 1)', () => {
     for (const row of [...listB, ...listA]) {
       for (const cell of row.slice(1)) if (cell !== '') expect(texts).toContain(cell);
     }
-    expect(texts).toContain(`Warnung: ${notListed}`);
+    expect(texts).toContain(`Hinweis: ${notListed}`);
     expect(texts).toContain('Revision B');
     expect(texts).toContain('Revision A');
     expectGoldenPages('m10.revision-list.pages.json', pages);
@@ -353,7 +353,7 @@ describe('Revisionsvergleich (Abnahme 1)', () => {
     for (const row of [...comparisonRows, ...affectedRows]) {
       for (const cell of row.slice(1)) if (cell !== '') expect(texts).toContain(cell);
     }
-    expect(texts).toContain(`Warnung: ${notListed}`);
+    expect(texts).toContain(`Hinweis: ${notListed}`);
     expectGoldenPages('m10.revision-comparison.pages.json', pages);
   });
 

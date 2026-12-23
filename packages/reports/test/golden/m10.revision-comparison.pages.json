@@ -223,7 +223,7 @@
       {"kind":"text","x":3600,"y":16450,"text":"6","height":250,"hAlign":"center","vAlign":"middle","rotation":0,"maxWidth":null},
       {"kind":"text","x":4300,"y":16450,"text":"entfernt","height":250,"hAlign":"left","vAlign":"middle","rotation":0,"maxWidth":null},
       {"kind":"text","x":6900,"y":16450,"text":"=A1+S1/5 – Reserve","height":250,"hAlign":"left","vAlign":"middle","rotation":0,"maxWidth":null},
-      {"kind":"text","x":3100,"y":16950,"text":"Warnung: Nicht in der Seitenliste: Berichtsseiten (z. B. Stückliste) und die Blattzahl „x von y“. Bei Bedarf neu drucken.","height":250,"hAlign":"left","vAlign":"middle","rotation":0,"maxWidth":null}
+      {"kind":"text","x":3100,"y":16950,"text":"Hinweis: Nicht in der Seitenliste: Berichtsseiten (z. B. Stückliste) und die Blattzahl „x von y“. Bei Bedarf neu drucken.","height":250,"hAlign":"left","vAlign":"middle","rotation":0,"maxWidth":null}
     ]
   }
 ]

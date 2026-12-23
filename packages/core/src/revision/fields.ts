@@ -16,6 +16,17 @@ export interface FieldDiff extends RevisionFieldChange {
   /** Schlüssel der Entität (bei Gruppen wie `attributes` der innere). */
   readonly key: string;
   readonly aspect: RevisionAspect;
+  /** Dieselbe Zeile aus der Sprachsicht; fehlt, wenn die Originalwerte stehen bleiben. */
+  readonly shown?: ShownValues | undefined;
+}
+
+export type ShownValues = Pick<RevisionFieldChange, 'before' | 'after'>;
+
+/** Sprachsicht derselben Entität in beiden Ständen (`states` wie bei `diffFields`). */
+export interface ShownEntities {
+  readonly states: readonly [DocumentState, DocumentState];
+  readonly before: Entity;
+  readonly after: Entity;
 }
 
 /** Arten, bei denen alle Felder denselben Aspekt haben. */
@@ -272,7 +283,8 @@ export function aspectOf(kind: EntityKind, subKind: string, key: string): Revisi
 
 /**
  * Unterschiede zwischen `before` (Werte im Stand `states[1]`) und `after` (Stand `states[0]`). `subKind` ist die
- * Objektart bei Seitenobjekten, sonst die Entitätsart.
+ * Objektart bei Seitenobjekten, sonst die Entitätsart. `shown`: Welche Zeilen es gibt, bestimmen immer die
+ * Originale; nur ihr Text kommt je Zeile aus derselben Entität der Sprachsicht.
  */
 export function diffFields(
   states: readonly [DocumentState, DocumentState],
@@ -280,42 +292,81 @@ export function diffFields(
   subKind: string,
   before: Entity,
   after: Entity,
+  shown?: ShownEntities,
 ): FieldDiff[] {
-  const [afterState, beforeState] = states;
   const out: FieldDiff[] = [];
+  /** Zeichnet beide Seiten einer Zeile als Text; `null`, wenn sich daraus nichts Lesbares ergibt. */
+  interface Side {
+    readonly states: readonly [DocumentState, DocumentState];
+    readonly a: Entity;
+    readonly b: Entity;
+  }
+  const unreadable = (old: string | null, next: string | null): boolean =>
+    old === next || [old, next].includes(RevisionChangedValue);
+
   /** Gleicher Text trotz anderem Wert (oder nicht darstellbar): nur „geändert“. */
   const pair = (
     key: string,
     field: string,
-    old: string | null,
-    next: string | null,
+    texts: (side: Side) => readonly [string | null, string | null],
+    original: Side,
+    view: Side | null,
     aspectKey = key,
   ): void => {
-    const unreadable = old === next || [old, next].includes(RevisionChangedValue);
+    const [old, next] = texts(original);
+    const hidden = unreadable(old, next);
+    let other: ShownValues | undefined;
+    if (view !== null && !hidden) {
+      const [from, to] = texts(view);
+      // Gleiche Übersetzung zweier verschiedener Texte: Das Original zeigt die Änderung.
+      if (!unreadable(from, to)) other = { before: from, after: to };
+    }
     out.push({
       key,
       field,
       aspect: aspectOf(kind, subKind, aspectKey),
-      before: unreadable ? null : old,
-      after: unreadable ? RevisionChangedValue : next,
+      before: hidden ? null : old,
+      after: hidden ? RevisionChangedValue : next,
+      shown: other,
     });
   };
   const value = (state: DocumentState, entity: Entity, key: string, raw: unknown): string | null =>
     formatValue(state, entity, kind, key, raw);
+  const values =
+    (key: string, old: (side: Side) => unknown, next: (side: Side) => unknown) =>
+    (side: Side): readonly [string | null, string | null] =>
+      Records.has(key)
+        ? [recordText(old(side)), recordText(next(side))]
+        : [
+            value(side.states[1], side.a, key, old(side)),
+            value(side.states[0], side.b, key, next(side)),
+          ];
+
+  const original: Side = { states, a: before, b: after };
+  const view: Side | null =
+    shown === undefined ? null : { states: shown.states, a: shown.before, b: shown.after };
+  const at = (entity: Entity, path: readonly string[]): unknown =>
+    path.reduce<unknown>((node, key) => (node as Entity | null | undefined)?.[key], entity);
+  const side = (path: readonly string[], key: string) =>
+    values(
+      key,
+      (s) => at(s.a, path),
+      (s) => at(s.b, path),
+    );
 
   /** Einstellungen: je geändertem Blatt ein Feld `settings.<Gruppe>.<Name>`. */
-  const settings = (path: string, key: string, old: unknown, next: unknown): void => {
+  const settings = (path: readonly string[], key: string, old: unknown, next: unknown): void => {
     if (canonicalEquals(old ?? null, next ?? null)) return;
     // `rules` hat freie Schlüssel (Regelcodes) und bleibt ein Feld.
     if (key !== 'rules' && (isPlainObject(old) || isPlainObject(next))) {
       const a = (old ?? {}) as Entity;
       const b = (next ?? {}) as Entity;
       for (const inner of new Set([...Object.keys(a), ...Object.keys(b)])) {
-        settings(`${path}.${inner}`, inner, a[inner], b[inner]);
+        settings([...path, inner], inner, a[inner], b[inner]);
       }
       return;
     }
-    pair(key, path, value(beforeState, before, key, old), value(afterState, after, key, next));
+    pair(key, `settings.${path.join('.')}`, side(path, key), original, view);
   };
 
   const walk = (a: Entity, b: Entity, group: string): void => {
@@ -326,17 +377,21 @@ export function diffFields(
       if (canonicalEquals(old ?? null, next ?? null)) continue;
       const nested = isPlainObject(old) || isPlainObject(next);
       if (kind === 'settings') {
-        settings(`settings.${key}`, key, old, next);
+        settings([key], key, old, next);
       } else if (group === '' && Groups.has(key) && nested) {
         walk((old ?? {}) as Entity, (next ?? {}) as Entity, key);
       } else {
         const name = fieldName(key);
         const prefixed =
           group === '' || group === 'attributes' ? name : `${group}${upperFirst(name)}`;
-        const [from, to] = Records.has(key)
-          ? [recordText(old), recordText(next)]
-          : [value(beforeState, before, key, old), value(afterState, after, key, next)];
-        pair(key, prefixed, from, to, group === '' || group === 'attributes' ? key : group);
+        pair(
+          key,
+          prefixed,
+          side(group === '' ? [key] : [group, key], key),
+          original,
+          view,
+          group === '' || group === 'attributes' ? key : group,
+        );
       }
     }
   };

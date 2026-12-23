@@ -126,6 +126,7 @@ describe('manipulierter Stand', () => {
       { loadState: (r) => a.loadStateContent(r.checksum) },
       a.state,
       a.lastRevision(),
+      await a.projectInfo(),
     );
     expect(pages.notice).toBe('missingPrevious');
     // Ohne lesbaren Stand lässt sich die offene Revision nicht verwerfen.

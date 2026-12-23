@@ -25,6 +25,7 @@ import type {
   EcadDocumentApi,
   EcadError,
   EcadResult,
+  RevisionProjectTexts,
   StateChangedEvent,
   Transaction,
   Unsubscribe,
@@ -90,6 +91,7 @@ export class DocumentAdapter {
   #editorDisposers: Unsubscribe[] = [];
   #beforeFlush: (() => void) | null = null;
   readonly #blockedListeners = new Set<(blocked: BlockedEdit) => void>();
+  #projectTexts: () => RevisionProjectTexts | null = () => null;
   /** Folgeschritte der zuletzt an der Sperre gescheiterten Änderung. */
   #followUps: ((result: unknown) => void)[] = [];
 
@@ -207,6 +209,11 @@ export class DocumentAdapter {
     return () => {
       this.#blockedListeners.delete(listener);
     };
+  }
+
+  /** M10: aktuelle Projektangaben (liegen in Main); Rückgängig und Wiederholen vergleichen damit. */
+  setProjectTexts(get: () => RevisionProjectTexts | null): void {
+    this.#projectTexts = get;
   }
 
   /**
@@ -360,6 +367,7 @@ export class DocumentAdapter {
       (blocked) => {
         this.#block(generation, blocked);
       },
+      () => this.#projectTexts(),
     );
     this.#editor = editor;
     this.#queries = bindPageQueries(editor, approximateTextMetrics);

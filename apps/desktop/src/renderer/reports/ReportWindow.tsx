@@ -9,7 +9,6 @@ import {
   type ChangeSet,
   type Command,
   type CsvDialect,
-  type DocumentState,
   type EcadError,
   type EcadRendererApiM9,
   type EcadRendererApiM3,
@@ -28,6 +27,7 @@ import { DefaultCsvDialect } from '../../shared/reportPreferences';
 import {
   hasTargetLanguages,
   nameWithLanguage,
+  outputCode,
   outputDocument,
 } from '../translations/outputDocument';
 import { languageLabel } from '../translations/languages';
@@ -76,13 +76,6 @@ export function hasReportApi(api: EcadRendererApiM3 | EcadDesktopApi): api is Ec
 }
 
 export { hashText };
-
-/** Kürzel der Ausgabesprache; `null`, wenn das Projekt keine Zielsprache hat. */
-function outputCode(state: DocumentState | null, choice: string | null): string | null {
-  if (state === null || !hasTargetLanguages(state)) return null;
-  const { source, targets } = state.settings.languages;
-  return choice !== null && targets.includes(choice) ? choice : source;
-}
 
 /**
  * Berichtsfenster (M5 T11): Bericht wählen, Vorschau blättern, live neu berechnen, PDF/CSV exportieren,

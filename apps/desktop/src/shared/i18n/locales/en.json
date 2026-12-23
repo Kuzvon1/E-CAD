@@ -1543,7 +1543,8 @@
     "revisionAlreadyOpen": "A revision is already being edited.",
     "revisionNotOpen": "The revision is not being edited.",
     "revisionNotChecked": "The revision has not been checked.",
-    "revisionCheckRequired": "The revision must be checked before release."
+    "revisionCheckRequired": "The revision must be checked before release.",
+    "projectTextsChanged": "Undo and redo cannot go further here: revision {{label}} was checked or released with different project details. In the project properties, first restore the name “{{name}}” and the description “{{description}}”."
   },
   "functions": {
     "earth": "Earth",
