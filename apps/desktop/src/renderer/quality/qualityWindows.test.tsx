@@ -8,15 +8,22 @@ import {
   ecadError,
   err,
   ok,
+  reportDefinitionCommandFactories,
   toDocumentSnapshot,
   updatePage,
+  upsertProjectSymbol,
 } from '@ecad/core';
-import { buildEmptySnapshot, createSequentialIdGenerator } from '@ecad/core/test-support';
+import {
+  buildEmptySnapshot,
+  buildGoldenTerminalCableDocument,
+  createSequentialIdGenerator,
+} from '@ecad/core/test-support';
 import type {
   EcadDocumentApi,
   EcadError,
   EcadExchangeApi,
   EcadReportApi,
+  ProjectInfo,
   EcadQualityApi,
   EcadSettingsApi,
   EditorMenuCommand,
@@ -122,14 +129,34 @@ async function setup() {
     const result = adapter.execute(command);
     return result.ok ? null : result.error;
   };
+  /** Projektangaben wie in Main neben dem Dokument; `null` = unbekannt. */
+  const project: { info: ProjectInfo | null; redraw: () => void } = {
+    info: null,
+    redraw: () => undefined,
+  };
+  const setProjectName = (name: string): void => {
+    act(() => {
+      project.info = {
+        projectId: 'p',
+        name,
+        description: '',
+        createdAt: '',
+        modifiedAt: '',
+        createdWithAppVersion: '0',
+      };
+      project.redraw();
+    });
+  };
   /** Abgelegte Stände wie in Main: Schnappschuss ohne Revisionen. */
   const states = new Map<string, ReturnType<typeof toDocumentSnapshot>>();
+  const names = new Map<string, string>();
   const quality = {
     archiveState: vi.fn(() => {
       const current = adapter.state;
       if (current === null) return Promise.resolve(err(ecadError('NO_PROJECT_OPEN')));
       const checksum = String(states.size + 1).repeat(64);
       states.set(checksum, { ...toDocumentSnapshot(current, '', 0), revisions: [] });
+      names.set(checksum, project.info?.name ?? 'Anlage');
       return Promise.resolve(ok({ checksum }));
     }),
     listStates: vi.fn(() =>
@@ -140,7 +167,7 @@ async function setup() {
       return Promise.resolve(
         snapshot === undefined
           ? err(ecadError('VALIDATION_FAILED', { reason: 'stateMissing' }))
-          : ok({ name: 'Anlage', description: '', snapshot }),
+          : ok({ name: names.get(checksum) ?? 'Anlage', description: '', snapshot }),
       );
     }),
     exportRules: vi.fn(() => Promise.resolve(ok(null))),
@@ -161,6 +188,7 @@ async function setup() {
     const [, redraw] = useReducer((n: number) => n + 1, 0);
     // Wie in der App: jede Zustandsänderung zeichnet neu.
     useEffect(() => adapter.subscribe(redraw), []);
+    project.redraw = redraw;
     const state = adapter.state;
     const connectivity = adapter.connectivity;
     if (state === null || connectivity === null) return null;
@@ -200,7 +228,7 @@ async function setup() {
             },
           }}
           source={adapter}
-          projectInfo={null}
+          projectInfo={project.info}
           onJump={(pageId) => {
             jumps.push(pageId);
           }}
@@ -247,7 +275,7 @@ async function setup() {
       send(command);
     });
   };
-  return { adapter, state, open, menu, quality, states, jumps, exporter };
+  return { adapter, state, open, menu, quality, states, jumps, exporter, setProjectName };
 }
 
 function createMotorRule(): void {
@@ -556,5 +584,119 @@ describe('Eigene Regeln für Elektrotechniker', () => {
     expect(byId('dialog-error').textContent).toBe(
       'Regel „Werksregel“ in der Datei: Ein Vergleich passt nicht zum Feld.',
     );
+  });
+});
+
+describe('Review M10: Projektangaben, Verwerfen, Hinweise', () => {
+  /** A freigeben, mit bekanntem Projektnamen. */
+  async function released() {
+    const context = await setup();
+    context.setProjectName('Förderband');
+    context.menu('manageRevisions');
+    click(byId('revision-new'));
+    confirm('revision-start');
+    click(byId('revision-release'));
+    await settle();
+    confirm('release-dialog');
+    await settle();
+    click(within('revision-window', 'dialog-cancel'));
+    const pageId = [...context.state().pages.keys()][0] ?? '';
+    return { ...context, pageId };
+  }
+  const startB = (): void => {
+    click(byId('revision-new'));
+    confirm('revision-start');
+  };
+  const discard = async (): Promise<void> => {
+    click(byId('revision-delete'));
+    confirm('revision-delete-dialog');
+    await settle();
+  };
+
+  it('W2: ein neuer Projektname steht in Seitenliste und Vergleich, ohne Sprung', async () => {
+    const { setProjectName, menu } = await released();
+    setProjectName('Förderband 2');
+    menu('manageRevisions');
+    startB();
+    await settle();
+    click(byId('compare-run'));
+    await settle();
+    const row = byId('compare-change');
+    expect(row.textContent).toContain('Projektangaben');
+    expect(row.textContent).toContain('Name: Förderband → Förderband 2');
+    expect(row.querySelector('button')).toBeNull();
+    click(byId('revision-release'));
+    await settle();
+    expect(all('revision-page').some((r) => r.dataset['change'] === 'derived')).toBe(true);
+  });
+
+  it('W4: verwirft eine Revision mit Änderungen nicht, nach Undo schon', async () => {
+    const { adapter, state, menu, pageId } = await released();
+    menu('manageRevisions');
+    startB();
+    act(() => {
+      adapter.execute(updatePage(pageId, { title: 'Antrieb' }));
+    });
+    await discard();
+    expect(byId('revision-delete-dialog').textContent).toContain(
+      'weicht vom freigegebenen Stand A ab',
+    );
+    expect(state().revisions.size).toBe(2);
+    click(within('revision-delete-dialog', 'dialog-cancel'));
+    act(() => {
+      adapter.editor?.undo();
+    });
+    await discard();
+    expect(state().revisions.size).toBe(1);
+  });
+
+  it('W4: ein geänderter Projektname verhindert das Verwerfen ebenfalls', async () => {
+    const { state, menu, setProjectName } = await released();
+    menu('manageRevisions');
+    startB();
+    setProjectName('Anders');
+    await discard();
+    expect(state().revisions.size).toBe(2);
+  });
+
+  it('W4: fehlt der freigegebene Stand, bleibt die Revision', async () => {
+    const { state, menu, states } = await released();
+    menu('manageRevisions');
+    startB();
+    states.clear();
+    await discard();
+    expect(byId('revision-delete-dialog').textContent).toContain('z. B. nach einem JSON-Import');
+    expect(state().revisions.size).toBe(2);
+  });
+
+  it('W3, N1: die Freigabe nennt Berichtsseiten, Blattzahl und die angelegten Berichte', async () => {
+    const { adapter, menu } = await setup();
+    act(() => {
+      adapter.execute(reportDefinitionCommandFactories.createDefaultDefinitions());
+    });
+    menu('manageRevisions');
+    click(byId('revision-new'));
+    confirm('revision-start');
+    click(byId('revision-release'));
+    await settle();
+    const hint = byId('release-not-listed').textContent;
+    expect(hint).toContain('Blattzahl „x von y“');
+    expect(hint).toContain('Berichte im Projekt:');
+    expect(hint).toContain('Stückliste');
+  });
+
+  it('nennt Projektsymbole im Vergleich „Symbol“', async () => {
+    const { adapter, menu } = await released();
+    menu('manageRevisions');
+    startB();
+    const [symbol] = buildGoldenTerminalCableDocument().projectSymbols;
+    if (symbol === undefined) throw new Error('Symbol erwartet');
+    act(() => {
+      adapter.execute(upsertProjectSymbol(symbol));
+    });
+    await settle();
+    click(byId('compare-run'));
+    await settle();
+    expect(byId('compare-change').firstElementChild?.textContent).toBe('Symbol');
   });
 });

@@ -231,3 +231,82 @@ test('G2: freigeben, ändern mit Rückfrage, wieder freigeben, vergleichen', asy
     await closeApp(app);
   }
 });
+
+test('Review W2 und W4: neuer Projektname zählt als Änderung; Verwerfen nur ohne Abweichung', async () => {
+  test.setTimeout(120_000);
+  const { app, page } = await launchApp();
+  try {
+    await setContentSize(app, 1280, 860);
+    await clickMenu(app, 'file.new');
+    await waitForRender(page);
+    await clickMenu(app, 'tools.manageRevisions');
+    const window = page.getByTestId('revision-window');
+    await window.getByTestId('revision-new').click();
+    await page.getByTestId('revision-start').getByTestId('revision-description').press('Enter');
+    await release(page);
+    await page.getByTestId('release-dialog').getByTestId('sign-name').press('Enter');
+    await expect(page.getByTestId('status-revision')).toHaveText('Revision A: freigegeben');
+    await page.keyboard.press('Escape');
+
+    const rename = async (name: string): Promise<void> => {
+      await clickMenu(app, 'file.projectProperties');
+      await page.getByTestId('project-name').fill(name);
+      await page.getByTestId('project-dialog').getByTestId('dialog-ok').click();
+    };
+
+    // neuer Name am freigegebenen Stand: Rückfrage, danach übernommen und der Dialog geschlossen
+    await rename('Förderband 2');
+    await page.getByTestId('revision-prompt').getByTestId('dialog-ok').click();
+    await expect(page.getByTestId('project-dialog')).toBeHidden();
+    await expect(page.getByTestId('status-project')).toContainText('Förderband 2');
+
+    await clickMenu(app, 'tools.manageRevisions');
+    await window.getByTestId('compare-run').click();
+    const change = window.getByTestId('compare-change');
+    await expect(change).toContainText('Projektangaben');
+    await expect(change).toContainText('Förderband 2');
+    await expect(change.getByTestId('compare-jump')).toHaveCount(0);
+    await release(page);
+    const releaseDialog = page.getByTestId('release-dialog');
+    await expect(releaseDialog.getByTestId('revision-page')).toHaveAttribute(
+      'data-change',
+      'derived',
+    );
+    await expect(releaseDialog.getByTestId('release-not-listed')).toContainText('Blattzahl');
+    await screenshot(page, 'w3-hinweis');
+    await releaseDialog.getByTestId('dialog-cancel').click();
+
+    // Verwerfen: mit abweichendem Namen abgelehnt
+    const discard = page.getByTestId('revision-delete-dialog');
+    await window.getByTestId('revision-delete').click();
+    await discard.getByTestId('dialog-ok').click();
+    await expect(discard.getByTestId('dialog-error')).toContainText(
+      'weicht vom freigegebenen Stand A ab',
+    );
+    await screenshot(page, 'w4-abgelehnt');
+    await discard.getByTestId('dialog-cancel').click();
+    await page.keyboard.press('Escape');
+
+    // Name zurück, dafür eine Änderung am Plan: erst nach Undo lässt sich die Revision löschen
+    await rename('Neues Projekt');
+    await expect(page.getByTestId('project-dialog')).toBeHidden();
+    await startPlacing(page, 'Schützspule');
+    await placeAt(page, [[100, 100]]);
+    await expect(page.getByTestId('status-objects')).toHaveText('Objekte: 1');
+    await clickMenu(app, 'tools.manageRevisions');
+    await window.getByTestId('revision-delete').click();
+    await discard.getByTestId('dialog-ok').click();
+    await expect(discard.getByTestId('dialog-error')).toBeVisible();
+    await discard.getByTestId('dialog-cancel').click();
+    await page.keyboard.press('Escape');
+    await clickMenu(app, 'edit.undo');
+    await expect(page.getByTestId('status-objects')).toHaveText('Objekte: 0');
+    await clickMenu(app, 'tools.manageRevisions');
+    await window.getByTestId('revision-delete').click();
+    await discard.getByTestId('dialog-ok').click();
+    await expect(discard).toBeHidden();
+    await expect(page.getByTestId('status-revision')).toHaveText('Revision A: freigegeben');
+  } finally {
+    await closeApp(app);
+  }
+});

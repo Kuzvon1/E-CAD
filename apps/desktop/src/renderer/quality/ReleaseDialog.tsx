@@ -8,8 +8,10 @@ import type {
   EcadError,
   EcadQualityApi,
   EntityId,
+  ProjectInfo,
   Revision,
 } from '@ecad/core/contracts';
+import { definitionTitle } from '@ecad/reports';
 import { checkProject, messageText } from '../ruleCheck/ruleCheckView';
 import { releasePages, type ReleasePages } from './revisionLogic';
 import { RevisionPageTable } from './RevisionPageTable';
@@ -29,6 +31,7 @@ export interface ReleaseDialogProps {
   readonly source: ReleaseSource;
   readonly api: Pick<EcadQualityApi, 'loadState' | 'archiveState'>;
   readonly userName: string;
+  readonly projectInfo: ProjectInfo | null;
   readonly execute: (command: Command) => EcadError | null;
   readonly describe: (error: EcadError) => string;
   readonly onReleased: (by: string) => void;
@@ -43,7 +46,8 @@ const ShownFindings = 5;
  */
 export function ReleaseDialog(props: ReleaseDialogProps) {
   const { state, connectivity, revision, api, source } = props;
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const { projectInfo } = props;
   const [prepared, setPrepared] = useState<{
     readonly state: DocumentState;
     readonly result: ReleasePages;
@@ -56,7 +60,7 @@ export function ReleaseDialog(props: ReleaseDialogProps) {
     let active = true;
     // Erst zeichnen, dann rechnen.
     const timer = setTimeout(() => {
-      void releasePages(api, state, revision).then((result) => {
+      void releasePages(api, state, revision, projectInfo).then((result) => {
         if (active) setPrepared({ state, result });
       });
     }, 0);
@@ -64,7 +68,7 @@ export function ReleaseDialog(props: ReleaseDialogProps) {
       active = false;
       clearTimeout(timer);
     };
-  }, [api, state, revision]);
+  }, [api, state, revision, projectInfo]);
 
   const errors = useMemo(
     () =>
@@ -75,6 +79,15 @@ export function ReleaseDialog(props: ReleaseDialogProps) {
   );
   const ready = prepared?.state === state ? prepared.result : null;
   const pages = (ready?.pages ?? []).map((p) => ({ ...p, note: notes.get(p.pageId) ?? p.note }));
+
+  /** Angelegte Berichte: Sie stehen nie in der Seitenliste (ADR 0060). */
+  const reportNames = [
+    ...new Set(
+      [...state.reportDefinitions.values()]
+        .sort((a, b) => a.sortIndex - b.sortIndex)
+        .map((d) => definitionTitle(d, i18n.language === 'en' ? 'en' : 'de')),
+    ),
+  ];
 
   const release = async (by: string, on: string): Promise<void> => {
     if (ready === null) return;
@@ -159,6 +172,15 @@ export function ReleaseDialog(props: ReleaseDialogProps) {
           />
         </>
       )}
+      <p className="hint" data-testid="release-not-listed">
+        {t('revision.release.notListed')}
+        {reportNames.length === 0
+          ? null
+          : ` ${t('revision.release.reports', {
+              list: reportNames.join(', '),
+              interpolation: { escapeValue: false },
+            })}`}
+      </p>
       <p className="hint">{t('revision.release.lockHint')}</p>
     </SignDialog>
   );

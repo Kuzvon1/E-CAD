@@ -15,17 +15,25 @@ import {
   type EcadError,
   type EcadQualityApi,
   type EntityId,
+  type ProjectInfo,
+  type ReleasedBaseline,
   type Revision,
   type RevisionChange,
   type RevisionComparison,
   type RevisionPage,
+  type RevisionProjectTexts,
   type Transaction,
 } from '@ecad/core/contracts';
 
 /** Fenster „Revisionen“ und Freigabe: reine Abläufe ohne React. */
 
 export type LoadedState =
-  | { readonly ok: true; readonly state: DocumentState }
+  | {
+      readonly ok: true;
+      readonly state: DocumentState;
+      /** Name und Beschreibung stehen neben dem Dokument, aber im Stand. */
+      readonly project: RevisionProjectTexts;
+    }
   | { readonly ok: false; readonly error: EcadError };
 
 /** Abgelegten Stand laden und als Zustand aufbauen. */
@@ -36,16 +44,29 @@ export async function loadArchivedState(
   const loaded = await api.loadState({ checksum });
   if (!loaded.ok) return loaded;
   const state = createDocumentState(loaded.value.snapshot);
-  return state.ok ? { ok: true, state: state.value } : state;
+  if (!state.ok) return state;
+  const { name, description } = loaded.value;
+  return { ok: true, state: state.value, project: { name, description } };
+}
+
+/** Projektangaben beider Seiten für den Vergleich; ohne die heutigen (`null`) bleiben sie außen vor. */
+export function projectPair(
+  before: RevisionProjectTexts,
+  after: RevisionProjectTexts | null,
+): ReleasedBaseline['project'] | undefined {
+  return after === null
+    ? undefined
+    : { before, after: { name: after.name, description: after.description } };
 }
 
 /** `null`: Die Stände unterscheiden sich so stark, dass core keinen Vergleich bilden kann. */
 export function safeCompare(
   before: DocumentState,
   after: DocumentState,
+  project?: ReleasedBaseline['project'],
 ): RevisionComparison | null {
   try {
-    return compareStates(before, after);
+    return compareStates(before, after, project);
   } catch {
     return null;
   }
@@ -65,6 +86,7 @@ export async function releasePages(
   api: Pick<EcadQualityApi, 'loadState'>,
   state: DocumentState,
   revision: Revision,
+  projectInfo: ProjectInfo | null,
 ): Promise<ReleasePages> {
   const all = (notice: ReleasePages['notice']): ReleasePages => ({
     pages: mergePageNotes(initialRevisionPages(state), revision.pages),
@@ -74,10 +96,32 @@ export async function releasePages(
   if (checksum === null) return all(null);
   const previous = await loadArchivedState(api, checksum);
   if (!previous.ok) return all('missingPrevious');
-  const comparison = safeCompare(previous.state, state);
+  const comparison = safeCompare(previous.state, state, projectPair(previous.project, projectInfo));
   return comparison === null
     ? all('tooLarge')
     : { pages: mergePageNotes(comparison.pages, revision.pages), notice: null };
+}
+
+/**
+ * Zum Verwerfen einer offenen Revision: der Stand der letzten Freigabe (ADR 0060). `released: undefined`,
+ * wenn es keine gibt oder ihr Stand fehlt; der Befehl lehnt dann selbst verständlich ab. `tooLarge`: Der
+ * Vergleich ist nicht möglich, verworfen wird nicht.
+ */
+export async function discardBaseline(
+  api: Pick<EcadQualityApi, 'loadState'>,
+  state: DocumentState,
+  projectInfo: ProjectInfo | null,
+): Promise<{ readonly released?: ReleasedBaseline; readonly tooLarge?: true }> {
+  const checksum = latestReleasedRevision(state)?.stateChecksum ?? null;
+  if (checksum === null) return {};
+  const previous = await loadArchivedState(api, checksum);
+  if (!previous.ok) return {};
+  const project = projectPair(previous.project, projectInfo ?? previous.project) ?? {
+    before: previous.project,
+    after: previous.project,
+  };
+  if (safeCompare(previous.state, state, project) === null) return { tooLarge: true };
+  return { released: { checksum, state: previous.state, project } };
 }
 
 /** Stelle im aktuellen Projekt zu einer Änderung; `null`, wenn es dort nichts mehr zu zeigen gibt. */

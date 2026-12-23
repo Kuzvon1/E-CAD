@@ -328,6 +328,10 @@ export const reportTextCatalog: ReportTextCatalog = {
     'values.revisionSubject.translation': 'Übersetzung',
     'values.revisionSubject.rule': 'Regel',
     'values.revisionSubject.template': 'Vorlage',
+    'values.revisionSubject.symbol': 'Symbol',
+    'values.revisionValue.projectInfo': 'Projektangaben',
+    'warnings.revisionNotListed':
+      'Nicht in der Seitenliste: Berichtsseiten (z. B. Stückliste) und die Blattzahl „x von y“. Bei Bedarf neu drucken.',
     'warnings.revisionComparisonNeedsStands':
       'Für den Vergleich im Fenster Revisionen zwei Stände wählen',
     'values.boolean.true': 'ja',
@@ -648,6 +652,10 @@ export const reportTextCatalog: ReportTextCatalog = {
     'values.revisionSubject.translation': 'Translation',
     'values.revisionSubject.rule': 'Rule',
     'values.revisionSubject.template': 'Template',
+    'values.revisionSubject.symbol': 'Symbol',
+    'values.revisionValue.projectInfo': 'Project details',
+    'warnings.revisionNotListed':
+      'Not in the page list: report pages (e.g. bill of materials) and the sheet count "x of y". Reprint them if needed.',
     'warnings.revisionComparisonNeedsStands': 'Choose two states in the revision window to compare',
     'values.boolean.true': 'yes',
     'values.boolean.false': 'no',

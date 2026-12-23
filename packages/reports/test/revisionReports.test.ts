@@ -237,6 +237,11 @@ const affectedRows = [
   ['6', 'entfernt', `${p(5)} – Reserve`],
 ].map(([n, action, page]) => ['Betroffene Seiten', n, action, page, '', '', '', '', '']);
 
+/** Fester Hinweis am Ende beider Berichte (Review M10 W3, N1). */
+const notListed =
+  'Nicht in der Seitenliste: Berichtsseiten (z. B. Stückliste) und die Blattzahl „x von y“. Bei Bedarf neu drucken.';
+const noteRow = ['', notListed, '', '', '', '', '', '', ''];
+
 const listTable = (): ReportTable =>
   formatReportTable(buildRevisionList(createReportBuildContext(after)), de);
 const comparisonModel = () =>
@@ -258,13 +263,13 @@ describe('Revisionsliste (Abnahme 1)', () => {
       'Freigegeben von',
     ]);
     expect(table.groups.map((g) => g.title)).toEqual(['Revision B', 'Revision A']);
-    expect(cells(table)).toEqual([...listB, ...listA]);
+    expect(cells(table)).toEqual([...listB, ...listA, noteRow]);
   });
 
   it('CSV und XLSX nennen jede Zeile mit Revision', () => {
     const csv = reportTableToCsv(listTable());
-    expect(csv.rows).toEqual([...listB, ...listA]);
-    expect(reportTableToXlsx(listTable()).rows).toHaveLength(listB.length + listA.length);
+    expect(csv.rows).toEqual([...listB, ...listA, noteRow]);
+    expect(reportTableToXlsx(listTable()).rows).toHaveLength(listB.length + listA.length + 1);
   });
 
   it('Seiten: Gruppentitel statt Spalte Revision, alle Texte vorhanden', () => {
@@ -276,6 +281,7 @@ describe('Revisionsliste (Abnahme 1)', () => {
     for (const row of [...listB, ...listA]) {
       for (const cell of row.slice(1)) if (cell !== '') expect(texts).toContain(cell);
     }
+    expect(texts).toContain(`Warnung: ${notListed}`);
     expect(texts).toContain('Revision B');
     expect(texts).toContain('Revision A');
     expectGoldenPages('m10.revision-list.pages.json', pages);
@@ -331,13 +337,15 @@ describe('Revisionsvergleich (Abnahme 1)', () => {
       'Seiten',
       'Aspekt',
     ]);
-    expect(cells(table)).toEqual([...comparisonRows, ...affectedRows]);
+    expect(cells(table)).toEqual([...comparisonRows, ...affectedRows, noteRow]);
   });
 
   it('CSV, XLSX und Seiten', () => {
     const table = formatReportTable(comparisonModel(), de);
-    expect(reportTableToCsv(table).rows).toEqual([...comparisonRows, ...affectedRows]);
-    expect(reportTableToXlsx(table).rows).toHaveLength(comparisonRows.length + affectedRows.length);
+    expect(reportTableToCsv(table).rows).toEqual([...comparisonRows, ...affectedRows, noteRow]);
+    expect(reportTableToXlsx(table).rows).toHaveLength(
+      comparisonRows.length + affectedRows.length + 1,
+    );
     const pages = layoutReportPages(table, layoutContext(undefined, after));
     const texts = pages.flatMap((page) =>
       page.graphics.flatMap((g) => (g.kind === 'text' ? [g.text] : [])),
@@ -345,7 +353,43 @@ describe('Revisionsvergleich (Abnahme 1)', () => {
     for (const row of [...comparisonRows, ...affectedRows]) {
       for (const cell of row.slice(1)) if (cell !== '') expect(texts).toContain(cell);
     }
+    expect(texts).toContain(`Warnung: ${notListed}`);
     expectGoldenPages('m10.revision-comparison.pages.json', pages);
+  });
+
+  it('nennt Projektangaben lesbar und Projektsymbole „Symbol“ (Review M10 W2)', () => {
+    const symbol = must([...after.projectSymbols.values()][0]);
+    const comparison = compareStates(before, before, {
+      before: { name: 'Förderband', description: '' },
+      after: { name: 'Förderband 2', description: '' },
+    });
+    const added = {
+      subject: 'template' as const,
+      subjectId: symbol.id,
+      action: 'added' as const,
+      aspects: ['data' as const],
+      designation: 'Schützspule',
+      fields: [],
+      pageIds: [],
+    };
+    const model = buildRevisionComparison({
+      before,
+      after,
+      beforeLabel: 'A',
+      afterLabel: 'B',
+      comparison: { ...comparison, changes: [...comparison.changes, added] },
+    });
+    const rows = cells(formatReportTable(model, de));
+    expect(rows[0]?.slice(0, 7)).toEqual([
+      'Projekt',
+      '1',
+      'geändert',
+      'Projektangaben',
+      'Name',
+      'Förderband',
+      'Förderband 2',
+    ]);
+    expect(rows.find((r) => r[3] === 'Schützspule')?.[0]).toBe('Symbol');
   });
 
   it('gleiche Stände: keine Zeilen', () => {
