@@ -1,24 +1,27 @@
 import { basename } from 'node:path';
 import { diffSnapshots, ecadError, err, ok } from '@ecad/core';
-import type {
-  ApplyChangesRequest,
-  ApplyChangesResult,
-  DocumentResetEvent,
-  DocumentSnapshot,
-  EcadAsyncResult,
-  EcadError,
-  EcadResult,
-  Logger,
-  MigrationReport,
-  NewProjectRequest,
-  ProjectDocumentSession,
-  ProjectDocumentStore,
-  ProjectInfoPatch,
-  ProjectJsonContent,
-  ProjectSession,
-  ProjectState,
-  SaveOptions,
-  SaveReport,
+import {
+  ProjectJsonDocumentVersion,
+  type ApplyChangesRequest,
+  type ApplyChangesResult,
+  type ArchivedState,
+  type ArchivedStateInfo,
+  type DocumentResetEvent,
+  type DocumentSnapshot,
+  type EcadAsyncResult,
+  type EcadError,
+  type EcadResult,
+  type Logger,
+  type MigrationReport,
+  type NewProjectRequest,
+  type ProjectDocumentSession,
+  type ProjectDocumentStore,
+  type ProjectInfoPatch,
+  type ProjectJsonContent,
+  type ProjectSession,
+  type ProjectState,
+  type SaveOptions,
+  type SaveReport,
 } from '@ecad/core/contracts';
 
 export type UnsavedChoice = 'save' | 'discard' | 'cancel';
@@ -128,6 +131,88 @@ export class ProjectController {
       if (!snapshot.ok) return snapshot;
       const { name, description } = info.value;
       return ok({ name, description, snapshot: { ...snapshot.value, sessionId: '', revision: 0 } });
+    });
+  }
+
+  /**
+   * Stand des offenen Projekts ablegen (ADR 0060): Flush, Schnappschuss ohne Revisionen, packen (Worker),
+   * ablegen. Passt die Sitzung nicht (mehr) zu `expectedRevision`, wird nichts abgelegt (`REVISION_CONFLICT`).
+   * Fehler zeigt der Renderer an.
+   */
+  archiveState(
+    expectedRevision: number,
+    pack: (
+      state: ArchivedState,
+    ) => Promise<EcadResult<{ readonly checksum: string; readonly packed: Uint8Array }>>,
+  ): Promise<EcadResult<ArchivedStateInfo>> {
+    return this.#enqueue(async () => {
+      const session = this.#session;
+      if (session === null) return err(ecadError('NO_PROJECT_OPEN'));
+      await this.#flush();
+      const stale = (): EcadResult<never> | null =>
+        session === this.#session && session.getRevision() === expectedRevision
+          ? null
+          : err(ecadError('REVISION_CONFLICT', undefined, 'revision changed'));
+      const before = stale();
+      if (before !== null) return before;
+      const info = await session.getInfo();
+      if (!info.ok) return info;
+      const loaded = await session.loadDocument();
+      if (!loaded.ok) return loaded;
+      const changed = stale();
+      if (changed !== null) return changed;
+      // Lesen und Übergeben an den Worker sind je ein eigenes Stück (Blockade von Main).
+      await new Promise<void>((resolve) => setImmediate(resolve));
+      const { name, description } = info.value;
+      const snapshot = { ...loaded.value, revisions: [], sessionId: '', revision: 0 };
+      const packed = await pack({
+        documentVersion: ProjectJsonDocumentVersion,
+        content: { name, description, snapshot },
+      });
+      if (!packed.ok) return packed;
+      // Während des Packens darf weitergearbeitet worden sein.
+      const late = stale();
+      if (late !== null) return late;
+      const stored: ArchivedStateInfo = {
+        checksum: packed.value.checksum,
+        documentVersion: ProjectJsonDocumentVersion,
+        byteLength: packed.value.packed.byteLength,
+        createdAt: new Date().toISOString(),
+      };
+      const put = await session.putState(stored, packed.value.packed);
+      if (!put.ok) return put;
+      // Lag derselbe Stand schon in der Datei, gilt dessen Beschreibung.
+      const all = await session.listStates();
+      if (!all.ok) return all;
+      await this.#stateAndNotify();
+      return ok(all.value.find((s) => s.checksum === stored.checksum) ?? stored);
+    });
+  }
+
+  getArchivedState(
+    checksum: string,
+  ): Promise<EcadResult<{ readonly info: ArchivedStateInfo; readonly packed: Uint8Array }>> {
+    return this.#withSession((session) => session.getState(checksum));
+  }
+
+  listArchivedStates(): Promise<EcadResult<readonly ArchivedStateInfo[]>> {
+    return this.#withSession((session) => session.listStates());
+  }
+
+  deleteArchivedStates(checksums: readonly string[]): Promise<EcadResult<null>> {
+    return this.#withSession(async (session) => {
+      const deleted = await session.deleteStates(checksums);
+      if (deleted.ok) await this.#stateAndNotify();
+      return deleted;
+    });
+  }
+
+  #withSession<T>(
+    fn: (session: ProjectDocumentSession) => Promise<EcadResult<T>>,
+  ): Promise<EcadResult<T>> {
+    return this.#enqueue(async () => {
+      const session = this.#session;
+      return session === null ? err(ecadError('NO_PROJECT_OPEN')) : fn(session);
     });
   }
 

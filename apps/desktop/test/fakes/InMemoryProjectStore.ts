@@ -26,7 +26,11 @@ interface DiskFile {
   schemaVersion: number;
   /** Zählt externe Änderungen; Abweichung zur Sitzung → FILE_CHANGED_EXTERNALLY. */
   revision: number;
+  /** Abgelegte Stände. */
+  states: States;
 }
+
+type States = Map<string, { info: ArchivedStateInfo; packed: Uint8Array }>;
 
 export interface InMemoryStoreOptions {
   readonly appVersion?: string;
@@ -62,6 +66,7 @@ export class InMemoryProjectStore implements ProjectDocumentStore {
       info: this.#newInfo({ name }),
       schemaVersion,
       revision: 0,
+      states: new Map(),
     });
   }
 
@@ -102,6 +107,7 @@ export class InMemoryProjectStore implements ProjectDocumentStore {
         ? { fromVersion: file.schemaVersion, toVersion: this.currentSchemaVersion, applied: [] }
         : null;
     const session = this.#createSession({ ...file.info }, filePath, file.revision);
+    for (const [checksum, state] of file.states) session.states.set(checksum, state);
     return Promise.resolve(ok({ session, migration }));
   }
 
@@ -155,6 +161,8 @@ export class InMemorySession implements ProjectDocumentSession {
   #docRevision = 0;
   /** Alle über `applyChanges` angenommenen ChangeSets (für Tests). */
   readonly applied: ChangeSet[] = [];
+  /** Wie `revision_state`; die Prüfung auf freigegebene Revisionen leistet nur `@ecad/db`. */
+  readonly states: States = new Map();
 
   constructor(
     private readonly store: InMemoryProjectStore,
@@ -184,21 +192,42 @@ export class InMemorySession implements ProjectDocumentSession {
     return this.#dirty;
   }
 
-  // M10: T6 (Platzhalter für die Stände)
-  putState(): EcadAsyncResult<null> {
-    return Promise.resolve(err(ecadError('INTERNAL')));
+  putState(info: ArchivedStateInfo, packed: Uint8Array): EcadAsyncResult<null> {
+    return Promise.resolve(
+      this.#guard(() => {
+        if (!this.states.has(info.checksum)) {
+          this.states.set(info.checksum, { info, packed });
+          this.#dirty = true;
+        }
+        return ok(null);
+      }),
+    );
   }
 
-  getState(): EcadAsyncResult<{ info: ArchivedStateInfo; packed: Uint8Array }> {
-    return Promise.resolve(err(ecadError('INTERNAL')));
+  getState(checksum: string): EcadAsyncResult<{ info: ArchivedStateInfo; packed: Uint8Array }> {
+    return Promise.resolve(
+      this.#guard(() => {
+        const state = this.states.get(checksum);
+        return state === undefined
+          ? err(ecadError('VALIDATION_FAILED', { reason: 'stateMissing' }))
+          : ok(state);
+      }),
+    );
   }
 
   listStates(): EcadAsyncResult<readonly ArchivedStateInfo[]> {
-    return Promise.resolve(err(ecadError('INTERNAL')));
+    return Promise.resolve(this.#guard(() => ok([...this.states.values()].map((s) => s.info))));
   }
 
-  deleteStates(): EcadAsyncResult<null> {
-    return Promise.resolve(err(ecadError('INTERNAL')));
+  deleteStates(checksums: readonly string[]): EcadAsyncResult<null> {
+    return Promise.resolve(
+      this.#guard(() => {
+        for (const checksum of checksums) {
+          if (this.states.delete(checksum)) this.#dirty = true;
+        }
+        return ok(null);
+      }),
+    );
   }
 
   getInfo(): EcadAsyncResult<ProjectInfo> {
@@ -300,6 +329,7 @@ export class InMemorySession implements ProjectDocumentSession {
       info: { ...this.#info },
       schemaVersion: this.store.currentSchemaVersion,
       revision: (existing?.revision ?? 0) + (existing === undefined ? 0 : 1),
+      states: new Map(this.states),
     });
     this.#revision = this.store.disk.get(path)?.revision ?? 0;
     this.#filePath = path;

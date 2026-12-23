@@ -1,5 +1,5 @@
 import { dialog, type BrowserWindow, type MessageBoxOptions } from 'electron';
-import type { EcadError } from '@ecad/core/contracts';
+import { RuleFileFormat, type EcadError } from '@ecad/core/contracts';
 import type { ArticleImportDialogs } from './articles/articleImport';
 import type { ArticleLibraryDialogs } from './articles/articleLibraryService';
 import type { DatasheetDialogs } from './articles/openDatasheet';
@@ -10,6 +10,7 @@ import type { ProjectJsonDialogs } from './exchange/projectJsonFiles';
 import type { MainI18n } from './i18n/mainI18n';
 import type { NetlistFileDialogs } from './netlistFiles';
 import type { PlcFileDialogs } from './plc/plcFiles';
+import type { QualityFileDialogs } from './quality/qualityFiles';
 import type { Dialogs, UnsavedChoice } from './project/ProjectController';
 import type { ReportFileDialogs } from './reports/reportFiles';
 import type { SymbolLibraryFileDialogs } from './symbolLibraryFiles';
@@ -34,7 +35,8 @@ export function createElectronDialogs(
   PlcFileDialogs &
   ExportDialogs &
   FileExchangeDialogs &
-  ProjectJsonDialogs {
+  ProjectJsonDialogs &
+  QualityFileDialogs {
   const t = i18n.t;
   const openDialog = async (options: Electron.OpenDialogOptions): Promise<string | null> => {
     const win = getWindow();
@@ -152,6 +154,37 @@ export function createElectronDialogs(
       return openDialog({
         title: t('dialog.exchange.jsonImport.title'),
         properties: ['openDirectory'],
+      });
+    },
+    pickTranslationExportPath(suggestedFileName, format) {
+      return saveDialog({
+        title: t('dialog.quality.translationExport.title'),
+        defaultPath: suggestedFileName,
+        filters: [{ name: t(`dialog.quality.filters.${format}`), extensions: [format] }],
+      });
+    },
+    pickTranslationImportPath() {
+      return openDialog({
+        title: t('dialog.quality.translationImport.title'),
+        properties: ['openFile'],
+        filters: [{ name: t('dialog.quality.filters.translations'), extensions: ['xlsx', 'csv'] }],
+      });
+    },
+    pickRulesExportPath(suggestedFileName) {
+      return saveDialog({
+        title: t('dialog.quality.rulesExport.title'),
+        defaultPath: suggestedFileName,
+        // Volle Endung schon im Dialog, damit die Überschreib-Rückfrage die richtige Datei meint.
+        filters: [
+          { name: t('dialog.quality.filters.rules'), extensions: [RuleFileFormat.fileExtension] },
+        ],
+      });
+    },
+    pickRulesImportPath() {
+      return openDialog({
+        title: t('dialog.quality.rulesImport.title'),
+        properties: ['openFile'],
+        filters: [{ name: t('dialog.quality.filters.rules'), extensions: ['json'] }],
       });
     },
     async confirmUnsaved(projectName): Promise<UnsavedChoice> {

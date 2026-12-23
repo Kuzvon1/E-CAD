@@ -16,7 +16,7 @@ afterEach(() => {
   for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
 });
 
-const defaults = { csvDialect: 'excelDe', articleLibraryPath: null } as const;
+const defaults = { csvDialect: 'excelDe', articleLibraryPath: null, userName: '' } as const;
 
 describe('settingsStore', () => {
   it('Standard ist Deutsch, wenn keine Datei existiert', () => {
@@ -44,6 +44,7 @@ describe('settingsStore', () => {
       language: 'en',
       csvDialect: 'rfc4180',
       articleLibraryPath: null,
+      userName: '',
     });
     const reloaded = createSettingsStore(path, logger());
     expect(reloaded.get().csvDialect).toBe('rfc4180');
@@ -62,6 +63,7 @@ describe('settingsStore', () => {
       language: 'de',
       csvDialect: 'rfc4180',
       articleLibraryPath: null,
+      userName: '',
     });
   });
   it('Stammpfad: speichern, laden, zurücksetzen; relative oder ungültige Pfade → Standard', () => {
@@ -76,5 +78,13 @@ describe('settingsStore', () => {
     expect(createSettingsStore(path, logger()).get().articleLibraryPath).toBeNull();
     writeFileSync(path, '{"language":"de","articleLibraryPath":42}');
     expect(createSettingsStore(path, logger()).get().articleLibraryPath).toBeNull();
+  });
+
+  it('userName wird gespeichert; ein ungültiger Wert fällt auf leer', () => {
+    const path = file();
+    expect(createSettingsStore(path, logger()).setUserName('Anna').userName).toBe('Anna');
+    expect(createSettingsStore(path, logger()).get().userName).toBe('Anna');
+    writeFileSync(path, `{"language":"de","userName":"${'a'.repeat(101)}"}`);
+    expect(createSettingsStore(path, logger()).get().userName).toBe('');
   });
 });

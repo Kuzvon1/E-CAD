@@ -37,6 +37,11 @@ import {
   type PlcIpcRequest,
   type PlcIpcRequestValidators,
   type PlcIpcResponse,
+  QualityIpcInvokeChannels,
+  type QualityIpcInvokeChannel,
+  type QualityIpcRequest,
+  type QualityIpcRequestValidators,
+  type QualityIpcWireResponse,
   type ReportIpcInvokeChannel,
   type ReportIpcRequest,
   type ReportIpcRequestValidators,
@@ -106,6 +111,13 @@ export type ExchangeIpcHandlers = {
   ) => Promise<ExchangeIpcResponse<C>>;
 };
 
+/** Handler der Kanäle für Stände, Regeldatei, Übersetzungen und Name (M10, qualityIpc.ts). */
+export type QualityIpcHandlers = {
+  readonly [C in QualityIpcInvokeChannel]: (
+    request: QualityIpcRequest<C>,
+  ) => Promise<QualityIpcWireResponse<C>>;
+};
+
 export type IpcSendHandlers = {
   readonly [C in IpcSendChannel]: (request: IpcSendMap[C]) => void;
 };
@@ -130,6 +142,7 @@ export interface RegisterIpcOptions<Event> {
   readonly articleHandlers: ArticleIpcHandlers;
   readonly plcHandlers: PlcIpcHandlers;
   readonly exchangeHandlers: ExchangeIpcHandlers;
+  readonly qualityHandlers: QualityIpcHandlers;
   readonly sendHandlers: IpcSendHandlers;
   readonly documentSendHandlers: DocumentIpcSendHandlers;
   readonly validators: IpcRequestValidators;
@@ -140,6 +153,7 @@ export interface RegisterIpcOptions<Event> {
   readonly articleValidators: ArticleIpcRequestValidators;
   readonly plcValidators: PlcIpcRequestValidators;
   readonly exchangeValidators: ExchangeIpcRequestValidators;
+  readonly qualityValidators: QualityIpcRequestValidators;
   readonly sendValidators: IpcSendValidators;
   readonly documentSendValidators: DocumentIpcSendValidators;
   /** Prüft Absender (eigenes Hauptfenster, erwartete Herkunft). */
@@ -226,6 +240,9 @@ export function registerIpc<Event>(options: RegisterIpcOptions<Event>): void {
   }
   for (const channel of Object.values(ExchangeIpcInvokeChannels)) {
     registerInvoke(channel, options.exchangeValidators[channel], options.exchangeHandlers[channel]);
+  }
+  for (const channel of Object.values(QualityIpcInvokeChannels)) {
+    registerInvoke(channel, options.qualityValidators[channel], options.qualityHandlers[channel]);
   }
   for (const channel of Object.values(IpcSendChannels)) {
     registerSend(channel, options.sendValidators[channel], options.sendHandlers[channel]);

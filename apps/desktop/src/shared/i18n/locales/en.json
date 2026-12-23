@@ -213,6 +213,26 @@
         "foreign": "These files are not part of the export and will be kept: {{files}}\nAs long as they are in the folder, it cannot be imported.",
         "confirm": "Overwrite"
       }
+    },
+    "quality": {
+      "translationExport": {
+        "title": "Export translations"
+      },
+      "translationImport": {
+        "title": "Import translations"
+      },
+      "rulesExport": {
+        "title": "Export rule file"
+      },
+      "rulesImport": {
+        "title": "Import rule file"
+      },
+      "filters": {
+        "csv": "CSV file",
+        "xlsx": "Excel workbook",
+        "translations": "Translations (XLSX, CSV)",
+        "rules": "Rule file"
+      }
     }
   },
   "project": {
@@ -1124,7 +1144,21 @@
     "exportWrite": "The file could not be written.",
     "exportWriteWithCount": "A file could not be written. Files already written: {{count}}",
     "labelsTooLarge": "The label list is too large and could not be read back.",
-    "jsonForeignFolder": "The target folder contains other files and is not a JSON project. Nothing was written."
+    "jsonForeignFolder": "The target folder contains other files and is not a JSON project. Nothing was written.",
+    "stateMissing": "The state of this revision is not in the project file.",
+    "stateInvalid": "The stored state is invalid and cannot be read.",
+    "stateInUse": "The state belongs to a released revision and is kept.",
+    "stateCorrupt": "The stored state is damaged.",
+    "stateChecksum": "The stored state is damaged (checksum mismatch).",
+    "stateTooLarge": "The state is too large.",
+    "stateTooNew": "The state comes from a newer program version. Please update ECAD Studio.",
+    "translationsTooLarge": "The translation file is too large and could not be read back.",
+    "ruleFileTooLarge": "The rule file is too large.",
+    "ruleFileUnreadable": "The file is not a readable rule file.",
+    "ruleFileFormat": "The file is not an ECAD Studio rule file.",
+    "ruleFileVersion": "The rule file has an unknown version.",
+    "ruleFileSettings": "The settings in the rule file are invalid.",
+    "ruleFileRules": "The list of custom rules in the rule file is invalid."
   },
   "commandErrors": {
     "aspectMismatch": "The structure node belongs to a different aspect.",
