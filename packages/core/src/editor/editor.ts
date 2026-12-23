@@ -168,6 +168,11 @@ export const createDocumentEditor: DocumentEditorFactory = (
     },
     canUndo: () => activeTx === null && stack.undoSize > 0,
     canRedo: () => activeTx === null && stack.redoSize > 0,
+    peekUndo() {
+      const entry = activeTx === null ? stack.peekUndo() : null;
+      return entry === null ? null : invertChangeSet(entry.changeSet);
+    },
+    peekRedo: () => (activeTx === null ? (stack.peekRedo()?.changeSet ?? null) : null),
     undoLabelKey: () => stack.peekUndo()?.labelKey ?? null,
     redoLabelKey: () => stack.peekRedo()?.labelKey ?? null,
     reset(next) {

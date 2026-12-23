@@ -158,6 +158,12 @@ export interface DocumentEditor {
   redo(): EcadResult<ChangeSet | null>;
   canUndo(): boolean;
   canRedo(): boolean;
+  /**
+   * Das ChangeSet, das `undo()` bzw. `redo()` als Nächstes anwenden würde, ohne etwas zu ändern; `null`, wenn
+   * nichts ansteht oder eine Transaktion offen ist. Für `checkEditAllowed` vor Undo und Redo (M10).
+   */
+  peekUndo(): ChangeSet | null;
+  peekRedo(): ChangeSet | null;
   undoLabelKey(): string | null;
   redoLabelKey(): string | null;
   /** Ersetzt den Zustand vollständig (Laden/Resync), leert Undo/Redo, bricht offene Transaktion ab. */
