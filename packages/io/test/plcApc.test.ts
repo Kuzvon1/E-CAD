@@ -820,6 +820,18 @@ describe('Unterbaugruppen und Adressbereiche (Review M9 W6)', () => {
       0,
     ],
     [
+      'Bereich an der Baugruppe, je ab 0, Kanäle fehlen in der Datei (N16)',
+      { ranges: [inputs(10, 24)], parts: [a({ position: 1 }), b({ position: 2 })] },
+      none,
+      8,
+    ],
+    [
+      'Bereich an der Baugruppe, je ab 0, ohne Länge (N16)',
+      { ranges: [inputs(10, null)], parts: [a({ position: 1 }), b({ position: 2 })] },
+      none,
+      8,
+    ],
+    [
       'Bereich an der Baugruppe, je ab 0, ohne Plätze',
       { ranges: [inputs(10, 8)], parts: [a(), b()] },
       none,

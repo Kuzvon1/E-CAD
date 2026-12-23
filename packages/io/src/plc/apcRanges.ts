@@ -28,6 +28,15 @@ const flatten = (unit: RangeUnit): RangeUnit[] => [unit, ...unit.children.flatMa
 
 const widthOf = (c: RangeChannel): number => c.length ?? (c.type === 'digital' ? 1 : 16);
 
+/** Die Bereiche nennen ihre Länge, und sie sind zusammen genau so lang wie die Kanäle. */
+function fitsExactly(ranges: readonly PlcApcAddress[], channels: readonly RangeChannel[]): boolean {
+  const total = ranges.reduce<number | null>(
+    (sum, r) => (sum === null || r.length === null ? null : sum + r.length),
+    0,
+  );
+  return total === channels.reduce((sum, c) => sum + widthOf(c), 0);
+}
+
 /** Die Zahlen sind genau `from`, `from` + 1, … */
 const isBlock = (numbers: readonly number[], from: number): boolean =>
   [...numbers].sort((a, b) => a - b).every((n, i) => n === from + i);
@@ -64,7 +73,8 @@ function assignable(root: RangeUnit, ioType: PlcApcIoType): readonly PlcApcAddre
   if (ranged.length === 1 && only.unit === root) {
     const channels = wired.flatMap((u) => u.channels);
     if (channels.every((c) => c.number === c.fileNumber)) return all;
-    // Weitergezählt: Jede Unterbaugruppe muss ab 0 zählen und ihr Platz die Reihenfolge festlegen.
+    // Weitergezählt: Jede Unterbaugruppe muss ab 0 zählen und ihr Platz die Reihenfolge festlegen. Fehlen Kanäle
+    // in der Datei, wäre jede folgende Unterbaugruppe verschoben (Review M9 N16); das zeigt nur die Länge.
     const restarts = wired.every((u) =>
       (['digital', 'analog'] as const).every((type) =>
         isBlock(
@@ -73,7 +83,7 @@ function assignable(root: RangeUnit, ioType: PlcApcIoType): readonly PlcApcAddre
         ),
       ),
     );
-    return restarts && orderedByPosition(root, ioType) ? all : null;
+    return restarts && fitsExactly(all, channels) && orderedByPosition(root, ioType) ? all : null;
   }
   // Alle Kanäle und Bereiche in derselben Unterbaugruppe.
   if (wired.length === 1) return ranged.length === 1 && wired[0] === only ? all : null;
@@ -86,13 +96,8 @@ function assignable(root: RangeUnit, ioType: PlcApcIoType): readonly PlcApcAddre
   if (ranged.length !== wired.length) return null;
   let next = 0;
   const exact = inOrder.every(({ ranges, channels }) => {
-    const needed = channels.reduce((sum, c) => sum + widthOf(c), 0);
-    const total = ranges.reduce<number | null>(
-      (sum, r) => (sum === null || r.length === null ? null : sum + r.length),
-      0,
-    );
     const fits =
-      total === needed &&
+      fitsExactly(ranges, channels) &&
       isBlock(
         channels.map((c) => c.number),
         next,

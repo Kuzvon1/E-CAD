@@ -146,3 +146,32 @@ Stand: 2026-12-23, Diff `09fa320..0157c0f`, nur gelesen. Alle Fälle mit den urs
 **Noch nicht geprüft:** die Aufteilung zu langer Zellen im Stücklisten-Export (Worktree `m9-fix-bom`, nicht in main).
 
 **Ergebnis:** W1 bis W5 sind behoben. **Nicht freigegeben**, bis W6 mit Regressionstest behoben ist, die Änderung aus `m9-fix-bom` geprüft ist und `pnpm run ci` sowie E2E auf dem Endstand grün sind.
+
+## Zweite Nachprüfung
+Stand: 2026-12-23, Diff `0157c0f..eaa70bd`, nur gelesen. Eigene Skripte und 13 gezielte Vitest-Dateien (165 Tests grün). Gesamter Vitest-Lauf, Typprüfung, Lint, Build und E2E laufen beim Orchestrator.
+
+| Befund | Stand | Beleg |
+|---|---|---|
+| W6 Unterbaugruppe ohne Adresse | behoben | Beide Fälle (mit und ohne Länge): keine Adresse, `addressUnreadable` je Kanal. |
+| Lange Zellen in Berichten (QA-Befund 1) | behoben | Siehe unten. |
+| N14 leere Exportreste | behoben | Leere `data/` und `pages/` werden angenommen (nachgestellt). Fremde Inhalte lehnt der Test weiter ab. |
+| N15 Meldung beim Artikelimport | behoben | Eigene Texte mit Grenze und Abhilfe; der Test prüft die Anzeige in beiden Sprachen. |
+
+**W6, eigene Suche:** 40 000 zufällige Baugruppen mit ein bis drei Unterbaugruppen und bekannter richtiger Adresse (digitale Eingänge, ohne Adressen am Symbol).
+- Trägt jede Unterbaugruppe ihren eigenen Bereich oder nur ein Teil von ihnen, entsteht keine falsche Adresse.
+- Es bleibt nicht zu viel leer. Bei vollständig beschriebenen Kanälen und Länge in Bit bekommen alle Kanäle die richtige Adresse, wenn der Bereich an der Baugruppe steht und die Unterbaugruppen einen Platz nennen oder durchlaufend zählen, ebenso bei je eigenem Bereich.
+- Leer bleiben, wie in ADR 0057 beschrieben: Längen in Byte, mehrere Unterbaugruppen mit eigenem Bereich ohne Länge, neu ab 0 zählende Unterbaugruppen ohne Platz.
+- Eigene Dateien haben keine Unterbaugruppen; ihre Rundlauftests sind grün.
+
+**Lange Zellen:** Stückliste des Beispielprojekts mit 800 und 3000 zusätzlichen gleichen Geräten, deutsch und englisch.
+- 31 Zeilen werden zu 32 bzw. 35. Alle Kennzeichen stehen in unveränderter Folge in CSV und XLSX (zurückgelesen), keines fehlt oder ist zusätzlich doppelt.
+- Menge (3065,5) und Preis (147 535,86) sind vor und nach der Teilung gleich.
+- Der PDF-Export läuft durch, auf den Berichtsseiten fehlt kein Kennzeichen. Lesbar sind so lange Zellen dort nicht, weil sie auf die Spaltenbreite gestaucht werden. ADR 0053 nennt das; für lange Aufzählungen bleibt Excel oder CSV der Weg. Ein Umbruch in der Zelle wäre eine spätere Verbesserung (STATUS).
+
+**Hinweis (blockiert nicht)**
+- **N16 Teilweise beschriebene Unterbaugruppen mit gemeinsamem Bereich** (io, plc-io; `packages/io/src/plc/apcRanges.ts`, `assignable`). Führt die Datei nicht alle Kanäle auf und steht der Bereich an der Baugruppe, kann noch eine falsche Adresse ohne Hinweis entstehen. Nachgestellt mit Start 100, Länge 24: Unterbaugruppe 1 (16 Eingänge) nennt nur 8 bis 15, Unterbaugruppe 2 (8 Eingänge) nur 0 bis 3. Die zweite erhält E100.0 bis E100.3, richtig wäre E102.0 bis E102.3. Das betrifft nur unvollständige Dateien und nur Kanäle ohne Adresse am Symbol. Bei vorhandenen Kanälen zeigt die Vorschau die geänderte Adresse, bei neu angelegten nicht (`contracts/plcExchange.ts`, `PlcImportItem`).
+  **Vorschlag:** Bei mehreren Unterbaugruppen mit Kanälen den Bereich der Baugruppe nur übernehmen, wenn eine genannte Länge genau der Summe der Kanalbreiten entspricht. Fehlt die Länge, ist der Fall nicht erkennbar; das in ADR 0057 als Grenze nennen.
+
+**Weiter offen, für STATUS.md:** N16, lange Zellen im PDF, Versuche des Anwenders mit einem CAD- und einem SPS-Programm.
+
+**Ergebnis: Freigabe**, unter der Bedingung, dass `pnpm run ci` und E2E auf dem Endstand grün sind.
