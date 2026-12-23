@@ -94,7 +94,7 @@ describe('JSON-Ordner schreiben (ADR 0054)', () => {
   it('überschreibt keinen neueren Stand', async () => {
     const root = join(dir, 'neu');
     mkdirSync(root);
-    writeFileSync(join(root, 'project.json'), header.replace(':9}', ':10}'));
+    writeFileSync(join(root, 'project.json'), header.replace(':9}', ':11}'));
     expect(await planProjectFolder(root, files())).toMatchObject(rejected('jsonTooNew'));
   });
 

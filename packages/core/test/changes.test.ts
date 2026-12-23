@@ -159,6 +159,10 @@ describe('Property-Tests (fester Seed, 1 000 ChangeSets)', () => {
             cabinetRails: [...state.cabinetRails.values()],
             cabinetDucts: [...state.cabinetDucts.values()],
             cabinetPlacements: [...state.cabinetPlacements.values()],
+            customRules: [...state.customRules.values()],
+            ruleExceptions: [...state.ruleExceptions.values()],
+            revisions: [...state.revisions.values()],
+            translations: [...state.translations.values()],
           }),
         );
         for (const pageId of state.pages.keys()) {

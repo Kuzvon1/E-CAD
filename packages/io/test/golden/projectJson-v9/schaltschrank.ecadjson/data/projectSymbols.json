@@ -1,0 +1,1762 @@
+[
+  {
+    "connectionGrid": 400,
+    "definition": {
+      "categoryId": "test",
+      "connections": [
+        {
+          "defaultName": "1",
+          "direction": "up",
+          "id": "c1",
+          "nameLabel": null,
+          "position": { "x": 0, "y": 0 }
+        },
+        {
+          "defaultName": "2",
+          "direction": "down",
+          "id": "c2",
+          "nameLabel": null,
+          "position": { "x": 0, "y": 1200 }
+        },
+        {
+          "defaultName": "3",
+          "direction": "up",
+          "id": "c3",
+          "nameLabel": null,
+          "position": { "x": 800, "y": 0 }
+        },
+        {
+          "defaultName": "4",
+          "direction": "down",
+          "id": "c4",
+          "nameLabel": null,
+          "position": { "x": 800, "y": 1200 }
+        },
+        {
+          "defaultName": "5",
+          "direction": "up",
+          "id": "c5",
+          "nameLabel": null,
+          "position": { "x": 1600, "y": 0 }
+        },
+        {
+          "defaultName": "6",
+          "direction": "down",
+          "id": "c6",
+          "nameLabel": null,
+          "position": { "x": 1600, "y": 1200 }
+        }
+      ],
+      "description": { "de": "", "en": "" },
+      "functionKind": "mainSwitch",
+      "graphics": [
+        {
+          "end": { "x": 0, "y": 400 },
+          "kind": "line",
+          "start": { "x": 0, "y": 0 },
+          "stroke": { "lineType": null, "width": null }
+        },
+        {
+          "end": { "x": 0, "y": 1200 },
+          "kind": "line",
+          "start": { "x": 0, "y": 800 },
+          "stroke": { "lineType": null, "width": null }
+        },
+        {
+          "end": { "x": 800, "y": 400 },
+          "kind": "line",
+          "start": { "x": 800, "y": 0 },
+          "stroke": { "lineType": null, "width": null }
+        },
+        {
+          "end": { "x": 800, "y": 1200 },
+          "kind": "line",
+          "start": { "x": 800, "y": 800 },
+          "stroke": { "lineType": null, "width": null }
+        },
+        {
+          "end": { "x": 1600, "y": 400 },
+          "kind": "line",
+          "start": { "x": 1600, "y": 0 },
+          "stroke": { "lineType": null, "width": null }
+        },
+        {
+          "end": { "x": 1600, "y": 1200 },
+          "kind": "line",
+          "start": { "x": 1600, "y": 800 },
+          "stroke": { "lineType": null, "width": null }
+        },
+        {
+          "filled": false,
+          "height": 400,
+          "kind": "rectangle",
+          "origin": { "x": -200, "y": 400 },
+          "stroke": { "lineType": null, "width": null },
+          "width": 2000
+        }
+      ],
+      "key": "switch.main.3p",
+      "keywords": [],
+      "name": { "de": "Testhauptschalter", "en": "Testhauptschalter" },
+      "representation": "multiLine",
+      "revision": 1,
+      "textSlots": [
+        {
+          "hAlign": "right",
+          "height": 250,
+          "keepUpright": true,
+          "key": "designation",
+          "position": { "x": -600, "y": 400 },
+          "rotation": 0,
+          "source": "device.designation",
+          "vAlign": "middle"
+        }
+      ]
+    },
+    "id": "4a22afca-0000-4000-8000-000000000007",
+    "libraryId": "ecad.test",
+    "libraryVersion": "1.0.0"
+  },
+  {
+    "connectionGrid": 400,
+    "definition": {
+      "categoryId": "test",
+      "connections": [
+        {
+          "defaultName": "1",
+          "direction": "up",
+          "id": "c1",
+          "nameLabel": null,
+          "position": { "x": 0, "y": 0 }
+        },
+        {
+          "defaultName": "2",
+          "direction": "down",
+          "id": "c2",
+          "nameLabel": null,
+          "position": { "x": 0, "y": 1200 }
+        },
+        {
+          "defaultName": "3",
+          "direction": "up",
+          "id": "c3",
+          "nameLabel": null,
+          "position": { "x": 800, "y": 0 }
+        },
+        {
+          "defaultName": "4",
+          "direction": "down",
+          "id": "c4",
+          "nameLabel": null,
+          "position": { "x": 800, "y": 1200 }
+        },
+        {
+          "defaultName": "5",
+          "direction": "up",
+          "id": "c5",
+          "nameLabel": null,
+          "position": { "x": 1600, "y": 0 }
+        },
+        {
+          "defaultName": "6",
+          "direction": "down",
+          "id": "c6",
+          "nameLabel": null,
+          "position": { "x": 1600, "y": 1200 }
+        }
+      ],
+      "description": { "de": "", "en": "" },
+      "functionKind": "fuse",
+      "graphics": [
+        {
+          "end": { "x": 0, "y": 400 },
+          "kind": "line",
+          "start": { "x": 0, "y": 0 },
+          "stroke": { "lineType": null, "width": null }
+        },
+        {
+          "end": { "x": 0, "y": 1200 },
+          "kind": "line",
+          "start": { "x": 0, "y": 800 },
+          "stroke": { "lineType": null, "width": null }
+        },
+        {
+          "end": { "x": 800, "y": 400 },
+          "kind": "line",
+          "start": { "x": 800, "y": 0 },
+          "stroke": { "lineType": null, "width": null }
+        },
+        {
+          "end": { "x": 800, "y": 1200 },
+          "kind": "line",
+          "start": { "x": 800, "y": 800 },
+          "stroke": { "lineType": null, "width": null }
+        },
+        {
+          "end": { "x": 1600, "y": 400 },
+          "kind": "line",
+          "start": { "x": 1600, "y": 0 },
+          "stroke": { "lineType": null, "width": null }
+        },
+        {
+          "end": { "x": 1600, "y": 1200 },
+          "kind": "line",
+          "start": { "x": 1600, "y": 800 },
+          "stroke": { "lineType": null, "width": null }
+        },
+        {
+          "filled": false,
+          "height": 400,
+          "kind": "rectangle",
+          "origin": { "x": -200, "y": 400 },
+          "stroke": { "lineType": null, "width": null },
+          "width": 2000
+        }
+      ],
+      "key": "fuse.3p",
+      "keywords": [],
+      "name": { "de": "Testleitungsschutz", "en": "Testleitungsschutz" },
+      "representation": "multiLine",
+      "revision": 1,
+      "textSlots": [
+        {
+          "hAlign": "right",
+          "height": 250,
+          "keepUpright": true,
+          "key": "designation",
+          "position": { "x": -600, "y": 400 },
+          "rotation": 0,
+          "source": "device.designation",
+          "vAlign": "middle"
+        }
+      ]
+    },
+    "id": "4a22afca-0000-4000-8000-000000000008",
+    "libraryId": "ecad.test",
+    "libraryVersion": "1.0.0"
+  },
+  {
+    "connectionGrid": 400,
+    "definition": {
+      "categoryId": "test",
+      "connections": [
+        {
+          "defaultName": "1",
+          "direction": "up",
+          "id": "c1",
+          "nameLabel": null,
+          "position": { "x": 0, "y": 0 }
+        },
+        {
+          "defaultName": "2",
+          "direction": "down",
+          "id": "c2",
+          "nameLabel": null,
+          "position": { "x": 0, "y": 1200 }
+        },
+        {
+          "defaultName": "3",
+          "direction": "up",
+          "id": "c3",
+          "nameLabel": null,
+          "position": { "x": 800, "y": 0 }
+        },
+        {
+          "defaultName": "4",
+          "direction": "down",
+          "id": "c4",
+          "nameLabel": null,
+          "position": { "x": 800, "y": 1200 }
+        },
+        {
+          "defaultName": "5",
+          "direction": "up",
+          "id": "c5",
+          "nameLabel": null,
+          "position": { "x": 1600, "y": 0 }
+        },
+        {
+          "defaultName": "6",
+          "direction": "down",
+          "id": "c6",
+          "nameLabel": null,
+          "position": { "x": 1600, "y": 1200 }
+        }
+      ],
+      "description": { "de": "", "en": "" },
+      "functionKind": "powerContactNO",
+      "graphics": [
+        {
+          "end": { "x": 0, "y": 400 },
+          "kind": "line",
+          "start": { "x": 0, "y": 0 },
+          "stroke": { "lineType": null, "width": null }
+        },
+        {
+          "end": { "x": 0, "y": 1200 },
+          "kind": "line",
+          "start": { "x": 0, "y": 800 },
+          "stroke": { "lineType": null, "width": null }
+        },
+        {
+          "end": { "x": 800, "y": 400 },
+          "kind": "line",
+          "start": { "x": 800, "y": 0 },
+          "stroke": { "lineType": null, "width": null }
+        },
+        {
+          "end": { "x": 800, "y": 1200 },
+          "kind": "line",
+          "start": { "x": 800, "y": 800 },
+          "stroke": { "lineType": null, "width": null }
+        },
+        {
+          "end": { "x": 1600, "y": 400 },
+          "kind": "line",
+          "start": { "x": 1600, "y": 0 },
+          "stroke": { "lineType": null, "width": null }
+        },
+        {
+          "end": { "x": 1600, "y": 1200 },
+          "kind": "line",
+          "start": { "x": 1600, "y": 800 },
+          "stroke": { "lineType": null, "width": null }
+        },
+        {
+          "filled": false,
+          "height": 400,
+          "kind": "rectangle",
+          "origin": { "x": -200, "y": 400 },
+          "stroke": { "lineType": null, "width": null },
+          "width": 2000
+        }
+      ],
+      "key": "contactor.main.3p",
+      "keywords": [],
+      "name": { "de": "Testhauptkontakte", "en": "Testhauptkontakte" },
+      "representation": "multiLine",
+      "revision": 1,
+      "textSlots": [
+        {
+          "hAlign": "right",
+          "height": 250,
+          "keepUpright": true,
+          "key": "designation",
+          "position": { "x": -600, "y": 400 },
+          "rotation": 0,
+          "source": "device.designation",
+          "vAlign": "middle"
+        }
+      ]
+    },
+    "id": "4a22afca-0000-4000-8000-000000000009",
+    "libraryId": "ecad.test",
+    "libraryVersion": "1.0.0"
+  },
+  {
+    "connectionGrid": 400,
+    "definition": {
+      "categoryId": "test",
+      "connections": [
+        {
+          "defaultName": "1",
+          "direction": "up",
+          "id": "c1",
+          "nameLabel": null,
+          "position": { "x": 0, "y": 0 }
+        },
+        {
+          "defaultName": "2",
+          "direction": "down",
+          "id": "c2",
+          "nameLabel": null,
+          "position": { "x": 0, "y": 1200 }
+        },
+        {
+          "defaultName": "3",
+          "direction": "up",
+          "id": "c3",
+          "nameLabel": null,
+          "position": { "x": 800, "y": 0 }
+        },
+        {
+          "defaultName": "4",
+          "direction": "down",
+          "id": "c4",
+          "nameLabel": null,
+          "position": { "x": 800, "y": 1200 }
+        },
+        {
+          "defaultName": "5",
+          "direction": "up",
+          "id": "c5",
+          "nameLabel": null,
+          "position": { "x": 1600, "y": 0 }
+        },
+        {
+          "defaultName": "6",
+          "direction": "down",
+          "id": "c6",
+          "nameLabel": null,
+          "position": { "x": 1600, "y": 1200 }
+        }
+      ],
+      "description": { "de": "", "en": "" },
+      "functionKind": "overloadRelay",
+      "graphics": [
+        {
+          "end": { "x": 0, "y": 400 },
+          "kind": "line",
+          "start": { "x": 0, "y": 0 },
+          "stroke": { "lineType": null, "width": null }
+        },
+        {
+          "end": { "x": 0, "y": 1200 },
+          "kind": "line",
+          "start": { "x": 0, "y": 800 },
+          "stroke": { "lineType": null, "width": null }
+        },
+        {
+          "end": { "x": 800, "y": 400 },
+          "kind": "line",
+          "start": { "x": 800, "y": 0 },
+          "stroke": { "lineType": null, "width": null }
+        },
+        {
+          "end": { "x": 800, "y": 1200 },
+          "kind": "line",
+          "start": { "x": 800, "y": 800 },
+          "stroke": { "lineType": null, "width": null }
+        },
+        {
+          "end": { "x": 1600, "y": 400 },
+          "kind": "line",
+          "start": { "x": 1600, "y": 0 },
+          "stroke": { "lineType": null, "width": null }
+        },
+        {
+          "end": { "x": 1600, "y": 1200 },
+          "kind": "line",
+          "start": { "x": 1600, "y": 800 },
+          "stroke": { "lineType": null, "width": null }
+        },
+        {
+          "filled": false,
+          "height": 400,
+          "kind": "rectangle",
+          "origin": { "x": -200, "y": 400 },
+          "stroke": { "lineType": null, "width": null },
+          "width": 2000
+        }
+      ],
+      "key": "overload.3p",
+      "keywords": [],
+      "name": { "de": "Testüberlastrelais", "en": "Testüberlastrelais" },
+      "representation": "multiLine",
+      "revision": 1,
+      "textSlots": [
+        {
+          "hAlign": "right",
+          "height": 250,
+          "keepUpright": true,
+          "key": "designation",
+          "position": { "x": -600, "y": 400 },
+          "rotation": 0,
+          "source": "device.designation",
+          "vAlign": "middle"
+        }
+      ]
+    },
+    "id": "4a22afca-0000-4000-8000-00000000000a",
+    "libraryId": "ecad.test",
+    "libraryVersion": "1.0.0"
+  },
+  {
+    "connectionGrid": 400,
+    "definition": {
+      "categoryId": "test",
+      "connections": [
+        {
+          "defaultName": "A1",
+          "direction": "up",
+          "id": "c1",
+          "nameLabel": null,
+          "position": { "x": 0, "y": 0 }
+        },
+        {
+          "defaultName": "A2",
+          "direction": "down",
+          "id": "c2",
+          "nameLabel": null,
+          "position": { "x": 0, "y": 1200 }
+        }
+      ],
+      "description": { "de": "", "en": "" },
+      "functionKind": "contactorCoil",
+      "graphics": [
+        {
+          "end": { "x": 0, "y": 400 },
+          "kind": "line",
+          "start": { "x": 0, "y": 0 },
+          "stroke": { "lineType": null, "width": null }
+        },
+        {
+          "filled": false,
+          "height": 400,
+          "kind": "rectangle",
+          "origin": { "x": -200, "y": 400 },
+          "stroke": { "lineType": null, "width": null },
+          "width": 400
+        },
+        {
+          "end": { "x": 0, "y": 1200 },
+          "kind": "line",
+          "start": { "x": 0, "y": 800 },
+          "stroke": { "lineType": null, "width": null }
+        }
+      ],
+      "key": "coil.contactor",
+      "keywords": [],
+      "name": { "de": "Testschützspule", "en": "Testschützspule" },
+      "representation": "multiLine",
+      "revision": 1,
+      "textSlots": [
+        {
+          "hAlign": "right",
+          "height": 250,
+          "keepUpright": true,
+          "key": "designation",
+          "position": { "x": -600, "y": 400 },
+          "rotation": 0,
+          "source": "device.designation",
+          "vAlign": "middle"
+        }
+      ]
+    },
+    "id": "4a22afca-0000-4000-8000-00000000000b",
+    "libraryId": "ecad.test",
+    "libraryVersion": "1.0.0"
+  },
+  {
+    "connectionGrid": 400,
+    "definition": {
+      "categoryId": "test",
+      "connections": [
+        {
+          "defaultName": "13",
+          "direction": "up",
+          "id": "c1",
+          "nameLabel": null,
+          "position": { "x": 0, "y": 0 }
+        },
+        {
+          "defaultName": "14",
+          "direction": "down",
+          "id": "c2",
+          "nameLabel": null,
+          "position": { "x": 0, "y": 1200 }
+        }
+      ],
+      "description": { "de": "", "en": "" },
+      "functionKind": "contactNO",
+      "graphics": [
+        {
+          "end": { "x": 0, "y": 400 },
+          "kind": "line",
+          "start": { "x": 0, "y": 0 },
+          "stroke": { "lineType": null, "width": null }
+        },
+        {
+          "filled": false,
+          "height": 400,
+          "kind": "rectangle",
+          "origin": { "x": -200, "y": 400 },
+          "stroke": { "lineType": null, "width": null },
+          "width": 400
+        },
+        {
+          "end": { "x": 0, "y": 1200 },
+          "kind": "line",
+          "start": { "x": 0, "y": 800 },
+          "stroke": { "lineType": null, "width": null }
+        }
+      ],
+      "key": "contact.no",
+      "keywords": [],
+      "name": { "de": "Testschließer", "en": "Testschließer" },
+      "representation": "multiLine",
+      "revision": 1,
+      "textSlots": [
+        {
+          "hAlign": "right",
+          "height": 250,
+          "keepUpright": true,
+          "key": "designation",
+          "position": { "x": -600, "y": 400 },
+          "rotation": 0,
+          "source": "device.designation",
+          "vAlign": "middle"
+        }
+      ]
+    },
+    "id": "4a22afca-0000-4000-8000-00000000000c",
+    "libraryId": "ecad.test",
+    "libraryVersion": "1.0.0"
+  },
+  {
+    "connectionGrid": 400,
+    "definition": {
+      "categoryId": "test",
+      "connections": [
+        {
+          "defaultName": "95",
+          "direction": "up",
+          "id": "c1",
+          "nameLabel": null,
+          "position": { "x": 0, "y": 0 }
+        },
+        {
+          "defaultName": "96",
+          "direction": "down",
+          "id": "c2",
+          "nameLabel": null,
+          "position": { "x": 0, "y": 1200 }
+        }
+      ],
+      "description": { "de": "", "en": "" },
+      "functionKind": "thermalContactNC",
+      "graphics": [
+        {
+          "end": { "x": 0, "y": 400 },
+          "kind": "line",
+          "start": { "x": 0, "y": 0 },
+          "stroke": { "lineType": null, "width": null }
+        },
+        {
+          "filled": false,
+          "height": 400,
+          "kind": "rectangle",
+          "origin": { "x": -200, "y": 400 },
+          "stroke": { "lineType": null, "width": null },
+          "width": 400
+        },
+        {
+          "end": { "x": 0, "y": 1200 },
+          "kind": "line",
+          "start": { "x": 0, "y": 800 },
+          "stroke": { "lineType": null, "width": null }
+        }
+      ],
+      "key": "contact.thermal.nc",
+      "keywords": [],
+      "name": { "de": "Testöffner thermisch", "en": "Testöffner thermisch" },
+      "representation": "multiLine",
+      "revision": 1,
+      "textSlots": [
+        {
+          "hAlign": "right",
+          "height": 250,
+          "keepUpright": true,
+          "key": "designation",
+          "position": { "x": -600, "y": 400 },
+          "rotation": 0,
+          "source": "device.designation",
+          "vAlign": "middle"
+        }
+      ]
+    },
+    "id": "4a22afca-0000-4000-8000-00000000000d",
+    "libraryId": "ecad.test",
+    "libraryVersion": "1.0.0"
+  },
+  {
+    "connectionGrid": 400,
+    "definition": {
+      "categoryId": "test",
+      "connections": [
+        {
+          "defaultName": "X1",
+          "direction": "up",
+          "id": "c1",
+          "nameLabel": null,
+          "position": { "x": 0, "y": 0 }
+        },
+        {
+          "defaultName": "X2",
+          "direction": "down",
+          "id": "c2",
+          "nameLabel": null,
+          "position": { "x": 0, "y": 1600 }
+        }
+      ],
+      "description": { "de": "", "en": "" },
+      "functionKind": "lamp",
+      "graphics": [
+        {
+          "end": { "x": 0, "y": 400 },
+          "kind": "line",
+          "start": { "x": 0, "y": 0 },
+          "stroke": { "lineType": null, "width": null }
+        },
+        {
+          "center": { "x": 0, "y": 800 },
+          "filled": false,
+          "kind": "circle",
+          "radius": 400,
+          "stroke": { "lineType": null, "width": null }
+        },
+        {
+          "end": { "x": 0, "y": 1600 },
+          "kind": "line",
+          "start": { "x": 0, "y": 1200 },
+          "stroke": { "lineType": null, "width": null }
+        }
+      ],
+      "key": "lamp",
+      "keywords": [],
+      "name": { "de": "Testleuchte", "en": "Testleuchte" },
+      "representation": "multiLine",
+      "revision": 1,
+      "textSlots": [
+        {
+          "hAlign": "right",
+          "height": 250,
+          "keepUpright": true,
+          "key": "designation",
+          "position": { "x": -600, "y": 400 },
+          "rotation": 0,
+          "source": "device.designation",
+          "vAlign": "middle"
+        }
+      ]
+    },
+    "id": "4a22afca-0000-4000-8000-00000000000e",
+    "libraryId": "ecad.test",
+    "libraryVersion": "1.0.0"
+  },
+  {
+    "connectionGrid": 400,
+    "definition": {
+      "categoryId": "test",
+      "connections": [
+        {
+          "defaultName": "U1",
+          "direction": "up",
+          "id": "c1",
+          "nameLabel": null,
+          "position": { "x": 0, "y": 0 }
+        },
+        {
+          "defaultName": "V1",
+          "direction": "up",
+          "id": "c2",
+          "nameLabel": null,
+          "position": { "x": 800, "y": 0 }
+        },
+        {
+          "defaultName": "W1",
+          "direction": "up",
+          "id": "c3",
+          "nameLabel": null,
+          "position": { "x": 1600, "y": 0 }
+        },
+        {
+          "defaultName": "PE",
+          "direction": "down",
+          "id": "c4",
+          "nameLabel": null,
+          "position": { "x": 800, "y": 2400 }
+        }
+      ],
+      "description": { "de": "", "en": "" },
+      "functionKind": "motor",
+      "graphics": [
+        {
+          "end": { "x": 0, "y": 800 },
+          "kind": "line",
+          "start": { "x": 0, "y": 0 },
+          "stroke": { "lineType": null, "width": null }
+        },
+        {
+          "end": { "x": 800, "y": 400 },
+          "kind": "line",
+          "start": { "x": 800, "y": 0 },
+          "stroke": { "lineType": null, "width": null }
+        },
+        {
+          "end": { "x": 1600, "y": 800 },
+          "kind": "line",
+          "start": { "x": 1600, "y": 0 },
+          "stroke": { "lineType": null, "width": null }
+        },
+        {
+          "center": { "x": 800, "y": 1200 },
+          "filled": false,
+          "kind": "circle",
+          "radius": 800,
+          "stroke": { "lineType": null, "width": null }
+        },
+        {
+          "end": { "x": 800, "y": 2400 },
+          "kind": "line",
+          "start": { "x": 800, "y": 2000 },
+          "stroke": { "lineType": null, "width": null }
+        }
+      ],
+      "key": "motor.3ph.pe",
+      "keywords": [],
+      "name": { "de": "Testmotor", "en": "Testmotor" },
+      "representation": "multiLine",
+      "revision": 1,
+      "textSlots": [
+        {
+          "hAlign": "right",
+          "height": 250,
+          "keepUpright": true,
+          "key": "designation",
+          "position": { "x": -600, "y": 400 },
+          "rotation": 0,
+          "source": "device.designation",
+          "vAlign": "middle"
+        }
+      ]
+    },
+    "id": "4a22afca-0000-4000-8000-00000000000f",
+    "libraryId": "ecad.test",
+    "libraryVersion": "1.0.0"
+  },
+  {
+    "connectionGrid": 400,
+    "definition": {
+      "categoryId": "test",
+      "connections": [
+        {
+          "defaultName": "1",
+          "direction": "up",
+          "id": "c1",
+          "nameLabel": null,
+          "position": { "x": 0, "y": 0 }
+        },
+        {
+          "defaultName": "4",
+          "direction": "down",
+          "id": "c2",
+          "nameLabel": null,
+          "position": { "x": 0, "y": 1200 }
+        },
+        {
+          "defaultName": "3",
+          "direction": "down",
+          "id": "c3",
+          "nameLabel": null,
+          "position": { "x": -1200, "y": 1200 }
+        }
+      ],
+      "description": { "de": "", "en": "" },
+      "functionKind": "proximitySensor",
+      "graphics": [
+        {
+          "end": { "x": 0, "y": 400 },
+          "kind": "line",
+          "start": { "x": 0, "y": 0 },
+          "stroke": { "lineType": null, "width": null }
+        },
+        {
+          "filled": false,
+          "height": 400,
+          "kind": "rectangle",
+          "origin": { "x": -400, "y": 400 },
+          "stroke": { "lineType": null, "width": null },
+          "width": 800
+        },
+        {
+          "end": { "x": 0, "y": 1200 },
+          "kind": "line",
+          "start": { "x": 0, "y": 800 },
+          "stroke": { "lineType": null, "width": null }
+        },
+        {
+          "end": { "x": -400, "y": 800 },
+          "kind": "line",
+          "start": { "x": -1200, "y": 1200 },
+          "stroke": { "lineType": null, "width": null }
+        }
+      ],
+      "key": "prox.ind.3w.no",
+      "keywords": [],
+      "name": { "de": "Testnäherungsschalter", "en": "Testnäherungsschalter" },
+      "representation": "multiLine",
+      "revision": 1,
+      "textSlots": [
+        {
+          "hAlign": "right",
+          "height": 250,
+          "keepUpright": true,
+          "key": "designation",
+          "position": { "x": -600, "y": 400 },
+          "rotation": 0,
+          "source": "device.designation",
+          "vAlign": "middle"
+        }
+      ]
+    },
+    "id": "4a22afca-0000-4000-8000-000000000010",
+    "libraryId": "ecad.test",
+    "libraryVersion": "1.0.0"
+  },
+  {
+    "connectionGrid": 400,
+    "definition": {
+      "categoryId": "test",
+      "connections": [
+        {
+          "defaultName": "21",
+          "direction": "up",
+          "id": "c1",
+          "nameLabel": null,
+          "position": { "x": 0, "y": 0 }
+        },
+        {
+          "defaultName": "22",
+          "direction": "down",
+          "id": "c2",
+          "nameLabel": null,
+          "position": { "x": 0, "y": 1200 }
+        }
+      ],
+      "description": { "de": "", "en": "" },
+      "functionKind": "pushbuttonNC",
+      "graphics": [
+        {
+          "end": { "x": 0, "y": 400 },
+          "kind": "line",
+          "start": { "x": 0, "y": 0 },
+          "stroke": { "lineType": null, "width": null }
+        },
+        {
+          "filled": false,
+          "height": 400,
+          "kind": "rectangle",
+          "origin": { "x": -200, "y": 400 },
+          "stroke": { "lineType": null, "width": null },
+          "width": 400
+        },
+        {
+          "end": { "x": 0, "y": 1200 },
+          "kind": "line",
+          "start": { "x": 0, "y": 800 },
+          "stroke": { "lineType": null, "width": null }
+        }
+      ],
+      "key": "push.nc",
+      "keywords": [],
+      "name": { "de": "Testtaster Öffner", "en": "Testtaster Öffner" },
+      "representation": "multiLine",
+      "revision": 1,
+      "textSlots": [
+        {
+          "hAlign": "right",
+          "height": 250,
+          "keepUpright": true,
+          "key": "designation",
+          "position": { "x": -600, "y": 400 },
+          "rotation": 0,
+          "source": "device.designation",
+          "vAlign": "middle"
+        }
+      ]
+    },
+    "id": "4a22afca-0000-4000-8000-000000000011",
+    "libraryId": "ecad.test",
+    "libraryVersion": "1.0.0"
+  },
+  {
+    "connectionGrid": 400,
+    "definition": {
+      "categoryId": "test",
+      "connections": [
+        {
+          "defaultName": "13",
+          "direction": "up",
+          "id": "c1",
+          "nameLabel": null,
+          "position": { "x": 0, "y": 0 }
+        },
+        {
+          "defaultName": "14",
+          "direction": "down",
+          "id": "c2",
+          "nameLabel": null,
+          "position": { "x": 0, "y": 1200 }
+        }
+      ],
+      "description": { "de": "", "en": "" },
+      "functionKind": "pushbuttonNO",
+      "graphics": [
+        {
+          "end": { "x": 0, "y": 400 },
+          "kind": "line",
+          "start": { "x": 0, "y": 0 },
+          "stroke": { "lineType": null, "width": null }
+        },
+        {
+          "filled": false,
+          "height": 400,
+          "kind": "rectangle",
+          "origin": { "x": -200, "y": 400 },
+          "stroke": { "lineType": null, "width": null },
+          "width": 400
+        },
+        {
+          "end": { "x": 0, "y": 1200 },
+          "kind": "line",
+          "start": { "x": 0, "y": 800 },
+          "stroke": { "lineType": null, "width": null }
+        }
+      ],
+      "key": "push.no",
+      "keywords": [],
+      "name": { "de": "Testtaster Schließer", "en": "Testtaster Schließer" },
+      "representation": "multiLine",
+      "revision": 1,
+      "textSlots": [
+        {
+          "hAlign": "right",
+          "height": 250,
+          "keepUpright": true,
+          "key": "designation",
+          "position": { "x": -600, "y": 400 },
+          "rotation": 0,
+          "source": "device.designation",
+          "vAlign": "middle"
+        }
+      ]
+    },
+    "id": "4a22afca-0000-4000-8000-000000000012",
+    "libraryId": "ecad.test",
+    "libraryVersion": "1.0.0"
+  },
+  {
+    "connectionGrid": 400,
+    "definition": {
+      "categoryId": "test",
+      "connections": [
+        {
+          "defaultName": "1",
+          "direction": "up",
+          "id": "c1",
+          "nameLabel": null,
+          "position": { "x": 0, "y": 0 }
+        },
+        {
+          "defaultName": "2",
+          "direction": "down",
+          "id": "c2",
+          "nameLabel": null,
+          "position": { "x": 0, "y": 800 }
+        }
+      ],
+      "description": { "de": "", "en": "" },
+      "functionKind": "terminal",
+      "graphics": [
+        {
+          "end": { "x": 0, "y": 200 },
+          "kind": "line",
+          "start": { "x": 0, "y": 0 },
+          "stroke": { "lineType": null, "width": null }
+        },
+        {
+          "center": { "x": 0, "y": 400 },
+          "filled": false,
+          "kind": "circle",
+          "radius": 200,
+          "stroke": { "lineType": null, "width": null }
+        },
+        {
+          "end": { "x": 0, "y": 800 },
+          "kind": "line",
+          "start": { "x": 0, "y": 600 },
+          "stroke": { "lineType": null, "width": null }
+        }
+      ],
+      "key": "terminal",
+      "keywords": [],
+      "name": { "de": "Testklemme", "en": "Testklemme" },
+      "representation": "multiLine",
+      "revision": 1,
+      "textSlots": [
+        {
+          "hAlign": "right",
+          "height": 250,
+          "keepUpright": true,
+          "key": "designation",
+          "position": { "x": -600, "y": 400 },
+          "rotation": 0,
+          "source": "device.designation",
+          "vAlign": "middle"
+        },
+        {
+          "hAlign": "left",
+          "height": 250,
+          "keepUpright": true,
+          "key": "entryName",
+          "position": { "x": 300, "y": 400 },
+          "rotation": 0,
+          "source": "strip.entryName",
+          "vAlign": "middle"
+        }
+      ]
+    },
+    "id": "4a22afca-0000-4000-8000-000000000013",
+    "libraryId": "ecad.test",
+    "libraryVersion": "1.0.0"
+  },
+  {
+    "connectionGrid": 400,
+    "definition": {
+      "categoryId": "test",
+      "connections": [
+        {
+          "defaultName": "1",
+          "direction": "up",
+          "id": "c1",
+          "nameLabel": null,
+          "position": { "x": 0, "y": 0 }
+        },
+        {
+          "defaultName": "2",
+          "direction": "down",
+          "id": "c2",
+          "nameLabel": null,
+          "position": { "x": 0, "y": 800 }
+        }
+      ],
+      "description": { "de": "", "en": "" },
+      "functionKind": "terminalN",
+      "graphics": [
+        {
+          "end": { "x": 0, "y": 200 },
+          "kind": "line",
+          "start": { "x": 0, "y": 0 },
+          "stroke": { "lineType": null, "width": null }
+        },
+        {
+          "center": { "x": 0, "y": 400 },
+          "filled": false,
+          "kind": "circle",
+          "radius": 200,
+          "stroke": { "lineType": null, "width": null }
+        },
+        {
+          "end": { "x": 0, "y": 800 },
+          "kind": "line",
+          "start": { "x": 0, "y": 600 },
+          "stroke": { "lineType": null, "width": null }
+        },
+        {
+          "end": { "x": 100, "y": 400 },
+          "kind": "line",
+          "start": { "x": -100, "y": 400 },
+          "stroke": { "lineType": null, "width": null }
+        }
+      ],
+      "key": "terminal.n",
+      "keywords": [],
+      "name": { "de": "Testklemme N", "en": "Testklemme N" },
+      "representation": "multiLine",
+      "revision": 1,
+      "textSlots": [
+        {
+          "hAlign": "right",
+          "height": 250,
+          "keepUpright": true,
+          "key": "designation",
+          "position": { "x": -600, "y": 400 },
+          "rotation": 0,
+          "source": "device.designation",
+          "vAlign": "middle"
+        },
+        {
+          "hAlign": "left",
+          "height": 250,
+          "keepUpright": true,
+          "key": "entryName",
+          "position": { "x": 300, "y": 400 },
+          "rotation": 0,
+          "source": "strip.entryName",
+          "vAlign": "middle"
+        }
+      ]
+    },
+    "id": "4a22afca-0000-4000-8000-000000000014",
+    "libraryId": "ecad.test",
+    "libraryVersion": "1.0.0"
+  },
+  {
+    "connectionGrid": 400,
+    "definition": {
+      "categoryId": "test",
+      "connections": [
+        {
+          "defaultName": "1",
+          "direction": "up",
+          "id": "c1",
+          "nameLabel": null,
+          "position": { "x": 0, "y": 0 }
+        },
+        {
+          "defaultName": "2",
+          "direction": "down",
+          "id": "c2",
+          "nameLabel": null,
+          "position": { "x": 0, "y": 800 }
+        }
+      ],
+      "description": { "de": "", "en": "" },
+      "functionKind": "terminalPE",
+      "graphics": [
+        {
+          "end": { "x": 0, "y": 200 },
+          "kind": "line",
+          "start": { "x": 0, "y": 0 },
+          "stroke": { "lineType": null, "width": null }
+        },
+        {
+          "center": { "x": 0, "y": 400 },
+          "filled": false,
+          "kind": "circle",
+          "radius": 200,
+          "stroke": { "lineType": null, "width": null }
+        },
+        {
+          "end": { "x": 0, "y": 800 },
+          "kind": "line",
+          "start": { "x": 0, "y": 600 },
+          "stroke": { "lineType": null, "width": null }
+        },
+        {
+          "end": { "x": 200, "y": 400 },
+          "kind": "line",
+          "start": { "x": -200, "y": 400 },
+          "stroke": { "lineType": null, "width": null }
+        }
+      ],
+      "key": "terminal.pe",
+      "keywords": [],
+      "name": { "de": "Testklemme PE", "en": "Testklemme PE" },
+      "representation": "multiLine",
+      "revision": 1,
+      "textSlots": [
+        {
+          "hAlign": "right",
+          "height": 250,
+          "keepUpright": true,
+          "key": "designation",
+          "position": { "x": -600, "y": 400 },
+          "rotation": 0,
+          "source": "device.designation",
+          "vAlign": "middle"
+        },
+        {
+          "hAlign": "left",
+          "height": 250,
+          "keepUpright": true,
+          "key": "entryName",
+          "position": { "x": 300, "y": 400 },
+          "rotation": 0,
+          "source": "strip.entryName",
+          "vAlign": "middle"
+        }
+      ]
+    },
+    "id": "4a22afca-0000-4000-8000-000000000015",
+    "libraryId": "ecad.test",
+    "libraryVersion": "1.0.0"
+  },
+  {
+    "connectionGrid": 400,
+    "definition": {
+      "categoryId": "test",
+      "connections": [
+        {
+          "defaultName": "1",
+          "direction": "up",
+          "id": "c1",
+          "nameLabel": null,
+          "position": { "x": 0, "y": 0 }
+        },
+        {
+          "defaultName": "2",
+          "direction": "down",
+          "id": "c2",
+          "nameLabel": null,
+          "position": { "x": 0, "y": 800 }
+        },
+        {
+          "defaultName": "3",
+          "direction": "up",
+          "id": "c3",
+          "nameLabel": null,
+          "position": { "x": 800, "y": 0 }
+        },
+        {
+          "defaultName": "4",
+          "direction": "down",
+          "id": "c4",
+          "nameLabel": null,
+          "position": { "x": 800, "y": 800 }
+        }
+      ],
+      "description": { "de": "", "en": "" },
+      "functionKind": "terminal",
+      "graphics": [
+        {
+          "end": { "x": 0, "y": 200 },
+          "kind": "line",
+          "start": { "x": 0, "y": 0 },
+          "stroke": { "lineType": null, "width": null }
+        },
+        {
+          "center": { "x": 0, "y": 400 },
+          "filled": false,
+          "kind": "circle",
+          "radius": 200,
+          "stroke": { "lineType": null, "width": null }
+        },
+        {
+          "end": { "x": 0, "y": 800 },
+          "kind": "line",
+          "start": { "x": 0, "y": 600 },
+          "stroke": { "lineType": null, "width": null }
+        },
+        {
+          "end": { "x": 800, "y": 200 },
+          "kind": "line",
+          "start": { "x": 800, "y": 0 },
+          "stroke": { "lineType": null, "width": null }
+        },
+        {
+          "center": { "x": 800, "y": 400 },
+          "filled": false,
+          "kind": "circle",
+          "radius": 200,
+          "stroke": { "lineType": null, "width": null }
+        },
+        {
+          "end": { "x": 800, "y": 800 },
+          "kind": "line",
+          "start": { "x": 800, "y": 600 },
+          "stroke": { "lineType": null, "width": null }
+        }
+      ],
+      "key": "terminal.double",
+      "keywords": [],
+      "name": { "de": "Testdoppelstockklemme", "en": "Testdoppelstockklemme" },
+      "representation": "multiLine",
+      "revision": 1,
+      "textSlots": [
+        {
+          "hAlign": "right",
+          "height": 250,
+          "keepUpright": true,
+          "key": "designation",
+          "position": { "x": -600, "y": 400 },
+          "rotation": 0,
+          "source": "device.designation",
+          "vAlign": "middle"
+        },
+        {
+          "hAlign": "left",
+          "height": 250,
+          "keepUpright": true,
+          "key": "entryName",
+          "position": { "x": 1100, "y": 400 },
+          "rotation": 0,
+          "source": "strip.entryName",
+          "vAlign": "middle"
+        }
+      ]
+    },
+    "id": "4a22afca-0000-4000-8000-000000000016",
+    "libraryId": "ecad.test",
+    "libraryVersion": "1.0.0"
+  },
+  {
+    "connectionGrid": 400,
+    "definition": {
+      "categoryId": "test",
+      "connections": [
+        {
+          "defaultName": "1",
+          "direction": "down",
+          "id": "c1",
+          "nameLabel": null,
+          "position": { "x": 0, "y": 1200 }
+        }
+      ],
+      "description": { "de": "", "en": "" },
+      "functionKind": "socketPin",
+      "graphics": [
+        {
+          "end": { "x": 200, "y": 0 },
+          "kind": "line",
+          "start": { "x": -200, "y": 0 },
+          "stroke": { "lineType": null, "width": null }
+        },
+        {
+          "end": { "x": 0, "y": 1200 },
+          "kind": "line",
+          "start": { "x": 0, "y": 0 },
+          "stroke": { "lineType": null, "width": null }
+        }
+      ],
+      "key": "socket.pin",
+      "keywords": [],
+      "name": { "de": "Testbuchse", "en": "Testbuchse" },
+      "representation": "multiLine",
+      "revision": 1,
+      "textSlots": [
+        {
+          "hAlign": "right",
+          "height": 250,
+          "keepUpright": true,
+          "key": "designation",
+          "position": { "x": -600, "y": 400 },
+          "rotation": 0,
+          "source": "device.designation",
+          "vAlign": "middle"
+        },
+        {
+          "hAlign": "left",
+          "height": 250,
+          "keepUpright": true,
+          "key": "entryName",
+          "position": { "x": 300, "y": 400 },
+          "rotation": 0,
+          "source": "strip.entryName",
+          "vAlign": "middle"
+        }
+      ]
+    },
+    "id": "4a22afca-0000-4000-8000-000000000017",
+    "libraryId": "ecad.test",
+    "libraryVersion": "1.0.0"
+  },
+  {
+    "connectionGrid": 400,
+    "definition": {
+      "categoryId": "test",
+      "connections": [
+        {
+          "defaultName": "1",
+          "direction": "up",
+          "id": "c1",
+          "nameLabel": null,
+          "position": { "x": 0, "y": 0 }
+        }
+      ],
+      "description": { "de": "", "en": "" },
+      "functionKind": "plugPin",
+      "graphics": [
+        {
+          "end": { "x": 0, "y": 1200 },
+          "kind": "line",
+          "start": { "x": 0, "y": 0 },
+          "stroke": { "lineType": null, "width": null }
+        },
+        {
+          "end": { "x": 200, "y": 1200 },
+          "kind": "line",
+          "start": { "x": -200, "y": 1200 },
+          "stroke": { "lineType": null, "width": null }
+        }
+      ],
+      "key": "plug.pin",
+      "keywords": [],
+      "name": { "de": "Teststift", "en": "Teststift" },
+      "representation": "multiLine",
+      "revision": 1,
+      "textSlots": [
+        {
+          "hAlign": "right",
+          "height": 250,
+          "keepUpright": true,
+          "key": "designation",
+          "position": { "x": -600, "y": 400 },
+          "rotation": 0,
+          "source": "device.designation",
+          "vAlign": "middle"
+        },
+        {
+          "hAlign": "left",
+          "height": 250,
+          "keepUpright": true,
+          "key": "entryName",
+          "position": { "x": 300, "y": 800 },
+          "rotation": 0,
+          "source": "strip.entryName",
+          "vAlign": "middle"
+        }
+      ]
+    },
+    "id": "4a22afca-0000-4000-8000-000000000018",
+    "libraryId": "ecad.test",
+    "libraryVersion": "1.0.0"
+  },
+  {
+    "connectionGrid": 400,
+    "definition": {
+      "categoryId": "test",
+      "connections": [
+        {
+          "defaultName": "1",
+          "direction": "up",
+          "id": "c1",
+          "nameLabel": null,
+          "position": { "x": 0, "y": 0 }
+        }
+      ],
+      "description": { "de": "", "en": "" },
+      "functionKind": "plcDigitalInput",
+      "graphics": [
+        {
+          "filled": false,
+          "height": 800,
+          "kind": "rectangle",
+          "origin": { "x": -400, "y": 400 },
+          "stroke": { "lineType": null, "width": null },
+          "width": 1200
+        }
+      ],
+      "key": "plc.di",
+      "keywords": [],
+      "name": { "de": "Testdigitaleingang", "en": "Testdigitaleingang" },
+      "representation": "multiLine",
+      "revision": 1,
+      "textSlots": [
+        {
+          "hAlign": "right",
+          "height": 250,
+          "keepUpright": true,
+          "key": "designation",
+          "position": { "x": -600, "y": 800 },
+          "rotation": 0,
+          "source": "device.designation",
+          "vAlign": "middle"
+        }
+      ]
+    },
+    "id": "c0dd5ffc-0000-4000-8000-00000000002b",
+    "libraryId": "ecad.test",
+    "libraryVersion": "1.0.0"
+  },
+  {
+    "connectionGrid": 400,
+    "definition": {
+      "categoryId": "test",
+      "connections": [
+        {
+          "defaultName": "1",
+          "direction": "down",
+          "id": "c1",
+          "nameLabel": null,
+          "position": { "x": 0, "y": 1600 }
+        }
+      ],
+      "description": { "de": "", "en": "" },
+      "functionKind": "plcDigitalOutput",
+      "graphics": [
+        {
+          "filled": false,
+          "height": 800,
+          "kind": "rectangle",
+          "origin": { "x": -400, "y": 400 },
+          "stroke": { "lineType": null, "width": null },
+          "width": 1200
+        }
+      ],
+      "key": "plc.do",
+      "keywords": [],
+      "name": { "de": "Testdigitalausgang", "en": "Testdigitalausgang" },
+      "representation": "multiLine",
+      "revision": 1,
+      "textSlots": [
+        {
+          "hAlign": "right",
+          "height": 250,
+          "keepUpright": true,
+          "key": "designation",
+          "position": { "x": -600, "y": 800 },
+          "rotation": 0,
+          "source": "device.designation",
+          "vAlign": "middle"
+        }
+      ]
+    },
+    "id": "c0dd5ffc-0000-4000-8000-00000000002c",
+    "libraryId": "ecad.test",
+    "libraryVersion": "1.0.0"
+  },
+  {
+    "connectionGrid": 400,
+    "definition": {
+      "categoryId": "test",
+      "connections": [
+        {
+          "defaultName": "+",
+          "direction": "up",
+          "id": "c1",
+          "nameLabel": null,
+          "position": { "x": 0, "y": 0 }
+        },
+        {
+          "defaultName": "-",
+          "direction": "up",
+          "id": "c2",
+          "nameLabel": null,
+          "position": { "x": 400, "y": 0 }
+        }
+      ],
+      "description": { "de": "", "en": "" },
+      "functionKind": "plcAnalogInput",
+      "graphics": [
+        {
+          "filled": false,
+          "height": 800,
+          "kind": "rectangle",
+          "origin": { "x": -400, "y": 400 },
+          "stroke": { "lineType": null, "width": null },
+          "width": 1200
+        }
+      ],
+      "key": "plc.ai.i",
+      "keywords": [],
+      "name": { "de": "Testanalogeingang", "en": "Testanalogeingang" },
+      "representation": "multiLine",
+      "revision": 1,
+      "textSlots": [
+        {
+          "hAlign": "right",
+          "height": 250,
+          "keepUpright": true,
+          "key": "designation",
+          "position": { "x": -600, "y": 800 },
+          "rotation": 0,
+          "source": "device.designation",
+          "vAlign": "middle"
+        }
+      ]
+    },
+    "id": "c0dd5ffc-0000-4000-8000-00000000002d",
+    "libraryId": "ecad.test",
+    "libraryVersion": "1.0.0"
+  },
+  {
+    "connectionGrid": 400,
+    "definition": {
+      "categoryId": "test",
+      "connections": [
+        {
+          "defaultName": "L+",
+          "direction": "up",
+          "id": "c1",
+          "nameLabel": null,
+          "position": { "x": 0, "y": 0 }
+        },
+        {
+          "defaultName": "M",
+          "direction": "up",
+          "id": "c2",
+          "nameLabel": null,
+          "position": { "x": 400, "y": 0 }
+        }
+      ],
+      "description": { "de": "", "en": "" },
+      "functionKind": "plcPowerSupply",
+      "graphics": [
+        {
+          "filled": false,
+          "height": 800,
+          "kind": "rectangle",
+          "origin": { "x": -400, "y": 400 },
+          "stroke": { "lineType": null, "width": null },
+          "width": 1200
+        }
+      ],
+      "key": "plc.supply",
+      "keywords": [],
+      "name": { "de": "Testversorgung", "en": "Testversorgung" },
+      "representation": "multiLine",
+      "revision": 1,
+      "textSlots": [
+        {
+          "hAlign": "right",
+          "height": 250,
+          "keepUpright": true,
+          "key": "designation",
+          "position": { "x": -600, "y": 800 },
+          "rotation": 0,
+          "source": "device.designation",
+          "vAlign": "middle"
+        }
+      ]
+    },
+    "id": "c0dd5ffc-0000-4000-8000-00000000002e",
+    "libraryId": "ecad.test",
+    "libraryVersion": "1.0.0"
+  },
+  {
+    "connectionGrid": 400,
+    "definition": {
+      "categoryId": "test",
+      "connections": [
+        {
+          "defaultName": "1",
+          "direction": "up",
+          "id": "c1",
+          "nameLabel": null,
+          "position": { "x": 0, "y": 0 }
+        },
+        {
+          "defaultName": "2",
+          "direction": "down",
+          "id": "c2",
+          "nameLabel": null,
+          "position": { "x": 0, "y": 2000 }
+        }
+      ],
+      "description": { "de": "", "en": "" },
+      "functionKind": "analogSensor",
+      "graphics": [
+        {
+          "filled": false,
+          "height": 800,
+          "kind": "rectangle",
+          "origin": { "x": -400, "y": 400 },
+          "stroke": { "lineType": null, "width": null },
+          "width": 1200
+        }
+      ],
+      "key": "analog.2w",
+      "keywords": [],
+      "name": { "de": "Testanalogsensor", "en": "Testanalogsensor" },
+      "representation": "multiLine",
+      "revision": 1,
+      "textSlots": [
+        {
+          "hAlign": "right",
+          "height": 250,
+          "keepUpright": true,
+          "key": "designation",
+          "position": { "x": -600, "y": 800 },
+          "rotation": 0,
+          "source": "device.designation",
+          "vAlign": "middle"
+        }
+      ]
+    },
+    "id": "c0dd5ffc-0000-4000-8000-00000000002f",
+    "libraryId": "ecad.test",
+    "libraryVersion": "1.0.0"
+  }
+]

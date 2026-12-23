@@ -1,0 +1,68 @@
+[
+  {
+    "color": "GY",
+    "description": "",
+    "functionKind": "terminal",
+    "id": "4a22afca-0000-4000-8000-000000000029",
+    "levelCount": 1,
+    "name": "Durchgangsklemme 4 mm²",
+    "ratedCrossSection": 4000,
+    "requiresEndPlate": true,
+    "width": null
+  },
+  {
+    "color": "BU",
+    "description": "",
+    "functionKind": "terminalN",
+    "id": "4a22afca-0000-4000-8000-00000000002a",
+    "levelCount": 1,
+    "name": "N-Trennklemme 4 mm²",
+    "ratedCrossSection": 4000,
+    "requiresEndPlate": true,
+    "width": null
+  },
+  {
+    "color": "GNYE",
+    "description": "",
+    "functionKind": "terminalPE",
+    "id": "4a22afca-0000-4000-8000-00000000002b",
+    "levelCount": 1,
+    "name": "Schutzleiterklemme 4 mm²",
+    "ratedCrossSection": 4000,
+    "requiresEndPlate": false,
+    "width": null
+  },
+  {
+    "color": "GY",
+    "description": "",
+    "functionKind": "terminal",
+    "id": "4a22afca-0000-4000-8000-00000000002c",
+    "levelCount": 1,
+    "name": "Durchgangsklemme 2,5 mm²",
+    "ratedCrossSection": 2500,
+    "requiresEndPlate": true,
+    "width": null
+  },
+  {
+    "color": "GNYE",
+    "description": "",
+    "functionKind": "terminalPE",
+    "id": "4a22afca-0000-4000-8000-00000000002d",
+    "levelCount": 1,
+    "name": "Schutzleiterklemme 2,5 mm²",
+    "ratedCrossSection": 2500,
+    "requiresEndPlate": false,
+    "width": null
+  },
+  {
+    "color": "GY",
+    "description": "",
+    "functionKind": "terminal",
+    "id": "4a22afca-0000-4000-8000-00000000002e",
+    "levelCount": 2,
+    "name": "Doppelstockklemme 2,5 mm²",
+    "ratedCrossSection": 2500,
+    "requiresEndPlate": true,
+    "width": null
+  }
+]

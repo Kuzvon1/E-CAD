@@ -1,0 +1,41 @@
+[
+  {
+    "cores": [
+      { "color": "BK", "crossSection": 1500, "designation": "1", "role": "conductor" },
+      { "color": "BK", "crossSection": 1500, "designation": "2", "role": "conductor" },
+      { "color": "BK", "crossSection": 1500, "designation": "3", "role": "conductor" },
+      { "color": "GNYE", "crossSection": 1500, "designation": "GNYE", "role": "protectiveEarth" }
+    ],
+    "description": "",
+    "id": "4a22afca-0000-4000-8000-000000000052",
+    "name": "Motorleitung 4G1,5",
+    "outerDiameter": null,
+    "voltageRating": ""
+  },
+  {
+    "cores": [
+      { "color": "BK", "crossSection": 750, "designation": "1", "role": "conductor" },
+      { "color": "BK", "crossSection": 750, "designation": "2", "role": "conductor" },
+      { "color": "BK", "crossSection": 750, "designation": "3", "role": "conductor" },
+      { "color": "BK", "crossSection": 750, "designation": "4", "role": "conductor" },
+      { "color": null, "crossSection": null, "designation": "SH", "role": "shield" }
+    ],
+    "description": "",
+    "id": "4a22afca-0000-4000-8000-000000000053",
+    "name": "Steuerleitung 4x0,75 geschirmt",
+    "outerDiameter": null,
+    "voltageRating": ""
+  },
+  {
+    "cores": [
+      { "color": "BN", "crossSection": 340, "designation": "BN", "role": "conductor" },
+      { "color": "BU", "crossSection": 340, "designation": "BU", "role": "conductor" },
+      { "color": "BK", "crossSection": 340, "designation": "BK", "role": "conductor" }
+    ],
+    "description": "",
+    "id": "4a22afca-0000-4000-8000-000000000054",
+    "name": "Sensorleitung 3x0,34",
+    "outerDiameter": null,
+    "voltageRating": ""
+  }
+]

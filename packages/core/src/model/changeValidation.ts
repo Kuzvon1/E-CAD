@@ -52,6 +52,13 @@ import {
   checkTerminalStrip,
   checkTerminalType,
 } from './terminalCableValidate';
+import { checkQualityChanges } from './qualityReferences';
+import {
+  checkCustomRule,
+  checkRuleException,
+  checkRevision,
+  checkTranslation,
+} from './qualityValidate';
 import { checkPotential } from './wiringValidate';
 import { checkWireReferences } from './wiringReferences';
 import { wireTargets } from './wiringIndex';
@@ -163,6 +170,18 @@ function checkEntity(kind: EntityKind, value: unknown, field: string): void {
     case 'cabinetPlacement':
       checkCabinetPlacement(value, field);
       break;
+    case 'customRule':
+      checkCustomRule(value, field);
+      break;
+    case 'ruleException':
+      checkRuleException(value, field);
+      break;
+    case 'revision':
+      checkRevision(value, field);
+      break;
+    case 'translation':
+      checkTranslation(value, field);
+      break;
   }
 }
 
@@ -238,6 +257,14 @@ export function getEntity(state: DocumentState, kind: EntityKind, id: string): u
       return state.cabinetDucts.get(id);
     case 'cabinetPlacement':
       return state.cabinetPlacements.get(id);
+    case 'customRule':
+      return state.customRules.get(id);
+    case 'ruleException':
+      return state.ruleExceptions.get(id);
+    case 'revision':
+      return state.revisions.get(id);
+    case 'translation':
+      return state.translations.get(id);
   }
 }
 
@@ -375,6 +402,10 @@ function checkReferences(
     cabinetRail: new Map(),
     cabinetDuct: new Map(),
     cabinetPlacement: new Map(),
+    customRule: new Map(),
+    ruleException: new Map(),
+    revision: new Map(),
+    translation: new Map(),
   };
   changes.forEach((c) => byKind[c.kind].set(c.id, c));
 
@@ -829,6 +860,8 @@ function checkReferences(
     (kind, id) => positions.get(`${kind}\u0000${id}`) ?? -1,
     mark,
   );
+  // Qualität und Zusammenarbeit (M10): Eindeutigkeiten und Revisionsablauf
+  checkQualityChanges(state, byKind, (kind, id) => positions.get(`${kind}\u0000${id}`) ?? -1, mark);
   const lookup = {
     object: (oid: EntityId) => finalOf('pageObject', oid),
     projectSymbol: (sid: EntityId) => finalOf('projectSymbol', sid),

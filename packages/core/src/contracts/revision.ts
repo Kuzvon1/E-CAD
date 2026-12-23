@@ -4,13 +4,12 @@ import type { EcadResult } from './errors';
 import type { ProjectJsonContent } from './projectJson';
 
 /**
- * Revisionen, Austauschstände, Vergleich zweier Stände (M10). Entscheidung:
+ * Revisionen und Vergleich zweier Stände (M10). Entscheidung:
  * docs/adr/0060-revisionen-und-staende.md.
  *
- * - `Revision` und `ExchangeState` sind Entitäten (Undo, JSON-Ordner). Sie verweisen über eine Prüfsumme auf den
- *   Stand.
+ * - `Revision` ist eine Entität (Undo, JSON-Ordner). Sie verweist über eine Prüfsumme auf den Stand.
  * - Der Stand selbst (ganzes Dokument, gepackt) liegt nur in der `.ecad`, nie im `DocumentSnapshot`, nie im
- *   JSON-Ordner. Fehlt er, sind Vergleich und Basis für das Zusammenführen nicht möglich; die Revision bleibt.
+ *   JSON-Ordner. Fehlt er, ist der Vergleich nicht möglich; die Revision bleibt.
  */
 
 // ---------------------------------------------------------------------------
@@ -60,23 +59,6 @@ export interface Revision {
   readonly stateChecksum: string | null;
 }
 
-/** `handover`: Kopie für andere erstellt. `merged`: Stand eines anderen eingearbeitet. */
-export const ExchangeStateKinds = ['handover', 'merged'] as const;
-export type ExchangeStateKind = (typeof ExchangeStateKinds)[number];
-
-/** Gemeinsamer Ausgangsstand für späteres Zusammenführen (ADR 0061). */
-export interface ExchangeState {
-  readonly id: EntityId;
-  readonly kind: ExchangeStateKind;
-  /** Aufsteigend in dieser Datei. */
-  readonly sortIndex: number;
-  /** ISO-8601 UTC. */
-  readonly createdAt: string;
-  readonly createdBy: string;
-  readonly note: string;
-  readonly stateChecksum: string;
-}
-
 export const RevisionLabelSchemes = ['letters', 'numbers'] as const;
 export type RevisionLabelScheme = (typeof RevisionLabelSchemes)[number];
 
@@ -100,7 +82,6 @@ export const RevisionLimits = {
   datePattern: '^\\d{4}-\\d{2}-\\d{2}$',
   checksumPattern: '^[0-9a-f]{64}$',
   maxRevisions: 1_000,
-  maxExchangeStates: 1_000,
 } as const;
 
 /** core: A, B … Z, AA (ohne I und O) bzw. 1, 2 …; überspringt vergebene. */
@@ -127,8 +108,6 @@ export interface RevisionCommandFactories {
   ): Command;
   /** Nur nicht freigegebene. Änderungen am Dokument bleiben. */
   deleteOpenRevision(id: EntityId): Command;
-  addExchangeState(input: Omit<ExchangeState, 'id' | 'sortIndex'>): Command;
-  deleteExchangeStates(ids: readonly EntityId[]): Command;
 }
 
 // ---------------------------------------------------------------------------
@@ -136,7 +115,7 @@ export interface RevisionCommandFactories {
 // ---------------------------------------------------------------------------
 
 /**
- * Inhalt eines Stands: wie im JSON-Ordner, `revisions` und `exchangeStates` leer. Prüfsumme = SHA-256 (hex,
+ * Inhalt eines Stands: wie im JSON-Ordner, `revisions` leer. Prüfsumme = SHA-256 (hex,
  * klein) über UTF-8 von `canonicalJson(ArchivedState)`; gepackt wird mit gzip. Ältere Stände werden beim Lesen
  * mit denselben Schritten umgesetzt wie der JSON-Ordner (`UpgradeProjectContent`); die gespeicherten Bytes und
  * die Prüfsumme bleiben.
@@ -173,8 +152,6 @@ export interface ArchivedStateStore {
   listStates(): Promise<EcadResult<readonly ArchivedStateInfo[]>>;
   /** Lehnt Stände freigegebener Revisionen ab (`stateInUse`). */
   deleteStates(checksums: readonly string[]): Promise<EcadResult<null>>;
-  /** Vollständige Kopie der Arbeitskopie; Sitzung, Dateipfad und dirty bleiben. */
-  saveCopy(filePath: string): Promise<EcadResult<null>>;
 }
 
 // ---------------------------------------------------------------------------
@@ -242,7 +219,7 @@ export interface RevisionComparison {
 
 /**
  * core `compareStates`: über `diffSnapshots`, dazu Querverweistexte beider Stände für `derived`. Rein,
- * deterministisch. `revision`, `exchangeState` und `ruleException` zählen nicht. Gleiche Stände → leer.
+ * deterministisch. `revision` und `ruleException` zählen nicht. Gleiche Stände → leer.
  */
 export type CompareStates = (before: DocumentState, after: DocumentState) => RevisionComparison;
 

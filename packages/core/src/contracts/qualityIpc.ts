@@ -16,11 +16,6 @@ export const QualityIpcInvokeChannels = {
   loadState: 'revision:load-state',
   listStates: 'revision:list-states',
   deleteStates: 'revision:delete-states',
-  saveHandoverCopy: 'exchange:save-copy',
-  mergeOpen: 'merge:open',
-  mergeLoadBase: 'merge:load-base',
-  mergeAdoptStates: 'merge:adopt-states',
-  mergeClose: 'merge:close',
   exportTranslations: 'translation:export',
   importTranslations: 'translation:import',
   exportRules: 'rules:export',
@@ -29,17 +24,6 @@ export const QualityIpcInvokeChannels = {
 } as const;
 export type QualityIpcInvokeChannel =
   (typeof QualityIpcInvokeChannels)[keyof typeof QualityIpcInvokeChannels];
-
-export interface MergeOpenResponse {
-  /** Gültig bis `merge:close`, zum nächsten `merge:open` oder Projektwechsel. */
-  readonly token: string;
-  readonly fileName: string;
-  readonly content: ProjectJsonContent;
-  /** `projectId` stimmt überein; `null` beim JSON-Ordner (enthält keine). `false` → deutliche Rückfrage. */
-  readonly sameProject: boolean | null;
-  /** Stände, die Main laden kann: aus dem offenen Projekt oder aus der gewählten Datei. */
-  readonly availableChecksums: readonly string[];
-}
 
 export interface QualityIpcInvokeMap {
   /**
@@ -56,27 +40,6 @@ export interface QualityIpcInvokeMap {
   };
   'revision:list-states': { request: undefined; response: readonly ArchivedStateInfo[] };
   'revision:delete-states': { request: { readonly checksums: readonly string[] }; response: null };
-  /** Der Austauschstand ist schon im Dokument. Dialog, dann `saveCopy`; nie über die offene Datei. */
-  'exchange:save-copy': { request: { readonly suggestedName: string }; response: null };
-  /** Fremde Datei nur lesen; sie wird nie verändert. Ältere Stände werden in einer Arbeitskopie umgesetzt. */
-  'merge:open': {
-    request: { readonly source: 'file' | 'jsonFolder' };
-    response: MergeOpenResponse;
-  };
-  /** `checksum = null`: Ausgangsstand als Datei wählen. */
-  'merge:load-base': {
-    request: { readonly token: string; readonly checksum: string | null };
-    response: ProjectJsonContent;
-  };
-  /**
-   * Vor dem Befehl: Stand von `theirs` und verlangte Stände seiner Revisionen in das Projekt übernehmen. Liefert
-   * die Prüfsumme für den Austauschstand `merged`. Fehlende Stände stehen in `missing` (Hinweis, kein Abbruch).
-   */
-  'merge:adopt-states': {
-    request: { readonly token: string; readonly checksums: readonly string[] };
-    response: { readonly theirsChecksum: string; readonly missing: readonly string[] };
-  };
-  'merge:close': { request: { readonly token: string }; response: null };
   'translation:export': {
     request: {
       readonly table: TranslationTable;
@@ -126,7 +89,7 @@ export interface EcadRendererApiM10 extends EcadRendererApiM9 {
   readonly quality: EcadQualityApi;
 }
 
-/** Name für Revisionen und Rollen; Selbstauskunft, '' = nicht angegeben. Main schlägt nichts vor. */
+/** Name für „geprüft/freigegeben von“; Selbstauskunft, '' = nicht angegeben. Main schlägt nichts vor. */
 export interface AppSettingsExtensionM10 {
   readonly userName: string;
 }
@@ -156,7 +119,7 @@ export interface QualityWorkerTaskMap {
 /**
  * io `upgradeProjectContent`: rohes JSON (Ordner oder abgelegter Stand) schrittweise auf den aktuellen Stand
  * bringen, vor der Prüfung durch core. Je Migration ab 10 ein Schritt n → n + 1, eingefroren wie die Migration.
- * Ältester Stand: 9 (M9). Schritt 9 → 10: fünf leere Listen, vier Einstellungsgruppen mit Standardwerten.
+ * Ältester Stand: 9 (M9). Schritt 9 → 10: vier leere Listen, drei Einstellungsgruppen mit Standardwerten.
  */
 export type UpgradeProjectContent = (
   documentVersion: number,

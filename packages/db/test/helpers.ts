@@ -5,6 +5,9 @@ import { DatabaseSync } from 'node:sqlite';
 import {
   DefaultCabinetSettings,
   DefaultPlcSettings,
+  DefaultRuleCheckSettings,
+  DefaultRevisionSettings,
+  DefaultLanguageSettings,
   type DocumentSnapshot,
   type LogContext,
   type Logger,
@@ -112,7 +115,7 @@ export function snapshotBeforeSchema8(json: string): DocumentSnapshot {
 export function snapshotBeforeSchema9(old: DocumentSnapshot): DocumentSnapshot {
   const layer = builtinLayers().find((l) => l.builtinKey === 'cabinet');
   if (layer === undefined) throw new Error('layer cabinet');
-  return {
+  return snapshotBeforeSchema10({
     ...old,
     settings: { ...old.settings, cabinet: DefaultCabinetSettings },
     layers: [...old.layers.filter((l) => l.id !== layer.id), layer].sort((a, b) =>
@@ -123,5 +126,22 @@ export function snapshotBeforeSchema9(old: DocumentSnapshot): DocumentSnapshot {
     cabinetRails: [],
     cabinetDucts: [],
     cabinetPlacements: [],
+  });
+}
+
+/** Erwarteter Inhalt eines Stands vor Schema 10 nach dem Öffnen: drei Einstellungsgruppen, leere Listen. */
+export function snapshotBeforeSchema10(old: DocumentSnapshot): DocumentSnapshot {
+  return {
+    ...old,
+    settings: {
+      ...old.settings,
+      ruleCheck: DefaultRuleCheckSettings,
+      revisions: DefaultRevisionSettings,
+      languages: DefaultLanguageSettings,
+    },
+    customRules: [],
+    ruleExceptions: [],
+    revisions: [],
+    translations: [],
   };
 }

@@ -48,6 +48,10 @@ import type {
   CabinetSurface,
 } from '../contracts/cabinet';
 import { buildCabinetIndex, locationKey, type CabinetIndex } from './cabinetIndex';
+import type { CustomRule, RuleException } from '../contracts/ruleConfig';
+import type { Revision } from '../contracts/revision';
+import type { Translation } from '../contracts/translation';
+import { lookupTranslation, revisionIdsBySortIndex } from './qualityIndex';
 
 /** Reihenfolge der Seitenobjekte: Layer.sortOrder, dann z, dann id (Zeichenreihenfolge). */
 export type PageIndex = ReadonlyMap<EntityId, readonly EntityId[]>;
@@ -88,6 +92,10 @@ export interface StateParts {
   readonly cabinetRails: ReadonlyMap<EntityId, CabinetRail>;
   readonly cabinetDucts: ReadonlyMap<EntityId, CabinetDuct>;
   readonly cabinetPlacements: ReadonlyMap<EntityId, CabinetPlacement>;
+  readonly customRules: ReadonlyMap<EntityId, CustomRule>;
+  readonly ruleExceptions: ReadonlyMap<EntityId, RuleException>;
+  readonly revisions: ReadonlyMap<EntityId, Revision>;
+  readonly translations: ReadonlyMap<EntityId, Translation>;
 }
 
 /**
@@ -324,6 +332,12 @@ export function makeState(
     },
     getCabinetViewIds(surfaceId: EntityId): readonly EntityId[] {
       return byPage(`v\u0000${surfaceId}`, cabinet.viewsBySurface.get(surfaceId));
+    },
+    getRevisionIds(): readonly EntityId[] {
+      return revisionIdsBySortIndex(parts.revisions);
+    },
+    findTranslation(scope: Translation['scope'], source: string): Translation | undefined {
+      return lookupTranslation(parts.translations, scope, source);
     },
   };
   indexByState.set(state, index);
@@ -588,6 +602,10 @@ export function createDocumentState(snapshot: DocumentSnapshot): EcadResult<Docu
     cabinetRails: toMap(snapshot.cabinetRails, (x) => x.id),
     cabinetDucts: toMap(snapshot.cabinetDucts, (d) => d.id),
     cabinetPlacements: toMap(snapshot.cabinetPlacements, (p) => p.id),
+    customRules: toMap(snapshot.customRules, (x) => x.id),
+    ruleExceptions: toMap(snapshot.ruleExceptions, (x) => x.id),
+    revisions: toMap(snapshot.revisions, (x) => x.id),
+    translations: toMap(snapshot.translations, (x) => x.id),
   };
   const counts: [number, number][] = [
     [snapshot.properties.length, maps.properties.size],
@@ -620,6 +638,10 @@ export function createDocumentState(snapshot: DocumentSnapshot): EcadResult<Docu
     [snapshot.cabinetRails.length, maps.cabinetRails.size],
     [snapshot.cabinetDucts.length, maps.cabinetDucts.size],
     [snapshot.cabinetPlacements.length, maps.cabinetPlacements.size],
+    [snapshot.customRules.length, maps.customRules.size],
+    [snapshot.ruleExceptions.length, maps.ruleExceptions.size],
+    [snapshot.revisions.length, maps.revisions.size],
+    [snapshot.translations.length, maps.translations.size],
   ];
   if (counts.some(([a, b]) => a !== b)) {
     return err(
@@ -702,5 +724,9 @@ export function toDocumentSnapshot(
     cabinetRails: sortedBy(state.cabinetRails),
     cabinetDucts: sortedBy(state.cabinetDucts),
     cabinetPlacements: sortedBy(state.cabinetPlacements),
+    customRules: sortedBy(state.customRules),
+    ruleExceptions: sortedBy(state.ruleExceptions),
+    revisions: sortedBy(state.revisions),
+    translations: sortedBy(state.translations),
   };
 }

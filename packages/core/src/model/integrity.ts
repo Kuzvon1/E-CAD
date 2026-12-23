@@ -33,6 +33,13 @@ import {
 } from './validate';
 import type { StateParts } from './state';
 import { JunctionLimits, PotentialLimits, WireLimits } from '../contracts/wiring';
+import { checkAllQuality } from './qualityReferences';
+import {
+  checkCustomRule,
+  checkRuleException,
+  checkRevision,
+  checkTranslation,
+} from './qualityValidate';
 import { checkPotential } from './wiringValidate';
 import { checkWireReferences } from './wiringReferences';
 import { wireTargets } from './wiringIndex';
@@ -297,6 +304,12 @@ export function checkSnapshotIntegrity(
     for (const t of parts.reportTemplates.values()) checkReportTemplate(t);
     for (const d of parts.reportDefinitions.values()) checkReportDefinition(d);
     checkAllArticles(parts, articleIndex);
+    // Qualität und Zusammenarbeit (M10)
+    for (const x of parts.customRules.values()) checkCustomRule(x);
+    for (const x of parts.ruleExceptions.values()) checkRuleException(x);
+    for (const x of parts.revisions.values()) checkRevision(x);
+    for (const x of parts.translations.values()) checkTranslation(x);
+    checkAllQuality(parts);
     return ok(undefined);
   } catch (e) {
     if (e instanceof ValidationFailure) return err(invalidChange(e.reason, e.field));

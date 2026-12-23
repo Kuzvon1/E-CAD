@@ -39,6 +39,10 @@ import {
   type ReportTemplate,
   type ReportDefinition,
   normalizeLoadedReportTemplate,
+  type CustomRule,
+  type RuleException,
+  type Revision,
+  type Translation,
 } from '@ecad/core';
 
 /**
@@ -804,6 +808,54 @@ function cabinetSpec(table: string, kind: CabinetKindWithColumns): TableSpec {
   };
 }
 
+// --- Qualität und Zusammenarbeit (ADR 0064) -------------------------------------------------------
+
+const QUALITY_COLUMNS = {
+  customRule: [
+    { column: 'id', field: 'id', type: 'text' },
+    { column: 'name', field: 'name', type: 'text' },
+  ],
+  ruleException: [
+    { column: 'id', field: 'id', type: 'text' },
+    { column: 'key', field: 'key', type: 'text' },
+  ],
+  revision: [
+    { column: 'id', field: 'id', type: 'text' },
+    { column: 'label', field: 'label', type: 'text' },
+    { column: 'sort_index', field: 'sortIndex', type: 'int' },
+    { column: 'state_checksum', field: 'stateChecksum', type: 'text', nullable: true },
+  ],
+  translation: [
+    { column: 'id', field: 'id', type: 'text' },
+    { column: 'scope', field: 'scope', type: 'text' },
+    { column: 'source', field: 'source', type: 'text' },
+  ],
+} as const satisfies Record<string, readonly ColumnMap[]>;
+
+type QualityKind = keyof typeof QUALITY_COLUMNS;
+
+export const rowToCustomRule = (row: Row): CustomRule =>
+  rowToEntity(row, QUALITY_COLUMNS.customRule) as never;
+export const rowToRuleException = (row: Row): RuleException =>
+  rowToEntity(row, QUALITY_COLUMNS.ruleException) as never;
+export const rowToRevision = (row: Row): Revision =>
+  rowToEntity(row, QUALITY_COLUMNS.revision) as never;
+export const rowToTranslation = (row: Row): Translation =>
+  rowToEntity(row, QUALITY_COLUMNS.translation) as never;
+
+export function qualityToParams(kind: QualityKind, entity: object): Params {
+  return entityToParams(entity, QUALITY_COLUMNS[kind]);
+}
+
+function qualitySpec(table: string, kind: QualityKind): TableSpec {
+  return {
+    table,
+    key: 'id',
+    columns: [...QUALITY_COLUMNS[kind].map((c) => c.column), 'data'],
+    orderBy: 'id',
+  };
+}
+
 // --- Tabellen ---------------------------------------------------------------------------------
 
 interface TableSpec {
@@ -950,6 +1002,10 @@ const TABLES = {
     columns: ['id', 'device_id', 'rail_id', 'surface_id', 'data'],
     orderBy: 'id',
   },
+  customRule: qualitySpec('custom_rule', 'customRule'),
+  ruleException: qualitySpec('rule_exception', 'ruleException'),
+  revision: qualitySpec('revision', 'revision'),
+  translation: qualitySpec('translation', 'translation'),
 } as const satisfies Record<string, TableSpec>;
 
 function upsertSql(spec: TableSpec): string {
@@ -1017,10 +1073,22 @@ export function readDocumentRows(
     cabinetRails: all(TABLES.cabinetRail).map(rowToCabinetRail),
     cabinetDucts: all(TABLES.cabinetDuct).map(rowToCabinetDuct),
     cabinetPlacements: all(TABLES.cabinetPlacement).map(rowToCabinetPlacement),
+    customRules: all(TABLES.customRule).map(rowToCustomRule),
+    ruleExceptions: all(TABLES.ruleException).map(rowToRuleException),
+    revisions: all(TABLES.revision).map(rowToRevision),
+    translations: all(TABLES.translation).map(rowToTranslation),
   };
 }
 
 // --- Schreiben --------------------------------------------------------------------------------
+
+interface UniqueColumn {
+  readonly column: string;
+  /** Feld der Entität; Punkt für eine Ebene tiefer. */
+  readonly field: string;
+  /** Spalte vom Typ INTEGER: freier Platzhalter ist dann eine negative Zahl. */
+  readonly integer?: boolean;
+}
 
 /**
  * Nicht verzögerbare eindeutige Indizes (Potenzialname; ab Schema 6 Klemmentyp-/Kabeltypname und das
@@ -1067,7 +1135,28 @@ const UNIQUE_COLUMNS = {
     { column: 'name', field: 'name' },
   ],
   cabinetPlacement: [{ column: 'device_id', field: 'deviceId' }],
-} as const satisfies Record<string, readonly { readonly column: string; readonly field: string }[]>;
+  projectSymbol: [
+    { column: 'library_id', field: 'libraryId' },
+    { column: 'symbol_key', field: 'definition.key' },
+  ],
+  customRule: [{ column: 'name', field: 'name' }],
+  ruleException: [{ column: 'key', field: 'key' }],
+  revision: [
+    { column: 'label', field: 'label' },
+    { column: 'sort_index', field: 'sortIndex', integer: true },
+  ],
+  translation: [
+    { column: 'scope', field: 'scope' },
+    { column: 'source', field: 'source' },
+  ],
+} as const satisfies Record<string, readonly UniqueColumn[]>;
+
+/** Wert eines Felds, auch eine Ebene tiefer (`definition.key`). */
+function fieldValue(entity: unknown, field: string): unknown {
+  return field
+    .split('.')
+    .reduce<unknown>((v, key) => (v as Record<string, unknown> | undefined)?.[key], entity);
+}
 
 /** Vorbereitete Statements zum Schreiben von Änderungen (pro Sitzung einmal). */
 export class ChangeWriter {
@@ -1104,20 +1193,22 @@ export class ChangeWriter {
    * (Tausch zweier Namen in einem ChangeSet ist gültig).
    */
   writeAll(changes: readonly EntityChange[]): void {
+    let placeholder = 0;
     for (const c of changes) {
       const unique = UNIQUE_COLUMNS[c.kind as keyof typeof UNIQUE_COLUMNS] as
-        readonly { readonly column: string; readonly field: string }[] | undefined;
+        readonly UniqueColumn[] | undefined;
       if (unique === undefined || c.before === null) continue;
       const kind = c.kind as keyof typeof UNIQUE_COLUMNS;
       if (c.after === null) this.remove(kind).run(c.id);
       else {
-        const before = c.before as unknown as Record<string, unknown>;
-        const after = c.after as unknown as Record<string, unknown>;
-        if (unique.some((u) => before[u.field] !== after[u.field])) {
+        if (unique.some((u) => fieldValue(c.before, u.field) !== fieldValue(c.after, u.field))) {
           const sets = unique.map((u) => `${u.column} = ?`).join(', ');
           this.db
             .prepare(`UPDATE ${TABLES[kind].table} SET ${sets} WHERE id = ?`)
-            .run(...unique.map(() => `\u0000${c.id}`), c.id);
+            .run(
+              ...unique.map((u) => (u.integer === true ? --placeholder : `\u0000${c.id}`)),
+              c.id,
+            );
         }
       }
     }
@@ -1186,6 +1277,12 @@ export class ChangeWriter {
         break;
       case 'cabinetPlacement':
         this.upsert('cabinetPlacement').run(...cabinetPlacementToParams(change.after));
+        break;
+      case 'customRule':
+      case 'ruleException':
+      case 'revision':
+      case 'translation':
+        this.upsert(change.kind).run(...qualityToParams(change.kind, change.after));
         break;
       default:
         this.upsert(change.kind).run(...terminalCableToParams(change.kind, change.after));

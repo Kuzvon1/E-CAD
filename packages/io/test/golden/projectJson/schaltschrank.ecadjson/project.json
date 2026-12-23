@@ -1,7 +1,7 @@
 {
   "format": "ecad-studio.project-json",
   "formatVersion": 1,
-  "documentVersion": 9,
+  "documentVersion": 10,
   "description": "Beispiel\nzweite Zeile",
   "name": "Schaltschrank S1",
   "properties": [],
@@ -57,8 +57,17 @@
     },
     "designationStyle": "repeatPrefix",
     "gridSize": 400,
+    "languages": {
+      "source": "de",
+      "targets": []
+    },
     "plc": { "addressStyle": "german" },
     "reports": { "orientation": "landscape", "pageFormat": "A3", "templateId": null },
+    "revisions": { "labelScheme": "letters", "requireCheck": false },
+    "ruleCheck": {
+      "minTextHeight": 250,
+      "rules": {}
+    },
     "terminals": { "entryNumbering": "fillGaps", "insertEndBrackets": true, "labelMode": "name" },
     "wires": {
       "defaultColor": null,

@@ -40,6 +40,10 @@ import type { TitleBlockTemplate } from './titleBlock';
 import type { CabinetSettings, CabinetViewObject } from './cabinet';
 import { DefaultCabinetSettings } from './cabinet';
 import type { CabinetSnapshotExtension } from './cabinetModel';
+import type { QualitySettingsExtension, QualitySnapshotExtension } from './qualityModel';
+import { DefaultRuleCheckSettings } from './ruleConfig';
+import { DefaultRevisionSettings } from './revision';
+import { DefaultLanguageSettings } from './translation';
 import {
   CabinetBuiltinLayerIds,
   CabinetBuiltinLayerKeys,
@@ -424,7 +428,7 @@ export const PageObjectLimits = {
 // ---------------------------------------------------------------------------
 
 /** Projektweite Einstellungen (genau ein Datensatz). */
-export interface ProjectSettings {
+export interface ProjectSettings extends QualitySettingsExtension {
   readonly designationStyle: DesignationStyle;
   readonly defaultPageFormat: PageFormatId;
   readonly defaultPageOrientation: PageOrientation;
@@ -468,6 +472,9 @@ export const DefaultProjectSettings: ProjectSettings = {
   articles: DefaultArticleSettings,
   plc: DefaultPlcSettings,
   cabinet: DefaultCabinetSettings,
+  ruleCheck: DefaultRuleCheckSettings,
+  revisions: DefaultRevisionSettings,
+  languages: DefaultLanguageSettings,
 };
 
 /** Rasterweiten, die die UI anbietet (1/100 mm). Andere Werte 10..5000 sind gültig. */
@@ -515,7 +522,8 @@ export interface DocumentSnapshot
     TerminalCableSnapshotExtension,
     ArticleSnapshotExtension,
     PlcSnapshotExtension,
-    CabinetSnapshotExtension {
+    CabinetSnapshotExtension,
+    QualitySnapshotExtension {
   /** Sitzung, aus der der Schnappschuss stammt. */
   readonly sessionId: string;
   /** Revision der Sitzung (zählt angewendete ChangeSets, beginnt bei 0 je Sitzung). */

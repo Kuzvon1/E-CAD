@@ -1,0 +1,156 @@
+[
+  {
+    "clearance": null,
+    "deviceId": "c0dd5ffc-0000-4000-8000-000000000002",
+    "id": "b4a3353b-0000-4000-8000-00000000003b",
+    "mount": {
+      "axisOffset": 0,
+      "offset": 0,
+      "railId": "b4a3353b-0000-4000-8000-000000000033",
+      "type": "rail"
+    }
+  },
+  {
+    "clearance": null,
+    "deviceId": "c0dd5ffc-0000-4000-8000-000000000003",
+    "id": "b4a3353b-0000-4000-8000-00000000003c",
+    "mount": {
+      "axisOffset": 0,
+      "offset": 6000,
+      "railId": "b4a3353b-0000-4000-8000-000000000033",
+      "type": "rail"
+    }
+  },
+  {
+    "clearance": null,
+    "deviceId": "c0dd5ffc-0000-4000-8000-000000000004",
+    "id": "b4a3353b-0000-4000-8000-00000000003d",
+    "mount": {
+      "axisOffset": 0,
+      "offset": 9000,
+      "railId": "b4a3353b-0000-4000-8000-000000000033",
+      "type": "rail"
+    }
+  },
+  {
+    "clearance": null,
+    "deviceId": "c0dd5ffc-0000-4000-8000-000000000005",
+    "id": "b4a3353b-0000-4000-8000-00000000003e",
+    "mount": {
+      "axisOffset": 0,
+      "offset": 12000,
+      "railId": "b4a3353b-0000-4000-8000-000000000033",
+      "type": "rail"
+    }
+  },
+  {
+    "clearance": null,
+    "deviceId": "4a22afca-0000-4000-8000-000000000019",
+    "id": "b4a3353b-0000-4000-8000-00000000003f",
+    "mount": {
+      "axisOffset": 0,
+      "offset": 0,
+      "railId": "b4a3353b-0000-4000-8000-000000000034",
+      "type": "rail"
+    }
+  },
+  {
+    "clearance": null,
+    "deviceId": "4a22afca-0000-4000-8000-00000000001a",
+    "id": "b4a3353b-0000-4000-8000-000000000040",
+    "mount": {
+      "axisOffset": 0,
+      "offset": 6400,
+      "railId": "b4a3353b-0000-4000-8000-000000000034",
+      "type": "rail"
+    }
+  },
+  {
+    "clearance": null,
+    "deviceId": "4a22afca-0000-4000-8000-00000000001b",
+    "id": "b4a3353b-0000-4000-8000-000000000041",
+    "mount": {
+      "axisOffset": 0,
+      "offset": 12800,
+      "railId": "b4a3353b-0000-4000-8000-000000000034",
+      "type": "rail"
+    }
+  },
+  {
+    "clearance": null,
+    "deviceId": "4a22afca-0000-4000-8000-00000000001c",
+    "id": "b4a3353b-0000-4000-8000-000000000042",
+    "mount": {
+      "axisOffset": 0,
+      "offset": 18300,
+      "railId": "b4a3353b-0000-4000-8000-000000000034",
+      "type": "rail"
+    }
+  },
+  {
+    "clearance": null,
+    "deviceId": "c0dd5ffc-0000-4000-8000-000000000009",
+    "id": "b4a3353b-0000-4000-8000-000000000043",
+    "mount": {
+      "axisOffset": 0,
+      "offset": 23800,
+      "railId": "b4a3353b-0000-4000-8000-000000000034",
+      "type": "rail"
+    }
+  },
+  {
+    "clearance": null,
+    "deviceId": "4a22afca-0000-4000-8000-000000000022",
+    "id": "b4a3353b-0000-4000-8000-000000000044",
+    "mount": {
+      "axisOffset": 0,
+      "offset": 0,
+      "railId": "b4a3353b-0000-4000-8000-000000000035",
+      "type": "rail"
+    }
+  },
+  {
+    "clearance": null,
+    "deviceId": "4a22afca-0000-4000-8000-000000000023",
+    "id": "b4a3353b-0000-4000-8000-000000000045",
+    "mount": {
+      "axisOffset": 0,
+      "offset": 6000,
+      "railId": "b4a3353b-0000-4000-8000-000000000035",
+      "type": "rail"
+    }
+  },
+  {
+    "clearance": null,
+    "deviceId": "4a22afca-0000-4000-8000-000000000024",
+    "id": "b4a3353b-0000-4000-8000-000000000046",
+    "mount": {
+      "axisOffset": 0,
+      "offset": 12000,
+      "railId": "b4a3353b-0000-4000-8000-000000000035",
+      "type": "rail"
+    }
+  },
+  {
+    "clearance": null,
+    "deviceId": "4a22afca-0000-4000-8000-00000000001d",
+    "id": "b4a3353b-0000-4000-8000-000000000047",
+    "mount": {
+      "position": { "x": 10000, "y": 10000 },
+      "rotation": 0,
+      "surfaceId": "b4a3353b-0000-4000-8000-000000000032",
+      "type": "surface"
+    }
+  },
+  {
+    "clearance": null,
+    "deviceId": "c0dd5ffc-0000-4000-8000-000000000008",
+    "id": "b4a3353b-0000-4000-8000-000000000048",
+    "mount": {
+      "position": { "x": 16000, "y": 10000 },
+      "rotation": 0,
+      "surfaceId": "b4a3353b-0000-4000-8000-000000000032",
+      "type": "surface"
+    }
+  }
+]

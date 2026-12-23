@@ -1,0 +1,202 @@
+[
+  {
+    "description": "Hauptschalter",
+    "functionNodeId": "4a22afca-0000-4000-8000-000000000001",
+    "id": "4a22afca-0000-4000-8000-000000000019",
+    "locationNodeId": "4a22afca-0000-4000-8000-000000000002",
+    "productCode": "Q1",
+    "properties": {}
+  },
+  {
+    "description": "Leitungsschutz",
+    "functionNodeId": "4a22afca-0000-4000-8000-000000000001",
+    "id": "4a22afca-0000-4000-8000-00000000001a",
+    "locationNodeId": "4a22afca-0000-4000-8000-000000000002",
+    "productCode": "F1",
+    "properties": {}
+  },
+  {
+    "description": "Motorschütz",
+    "functionNodeId": "4a22afca-0000-4000-8000-000000000001",
+    "id": "4a22afca-0000-4000-8000-00000000001b",
+    "locationNodeId": "4a22afca-0000-4000-8000-000000000002",
+    "productCode": "K1",
+    "properties": {}
+  },
+  {
+    "description": "Überlastrelais",
+    "functionNodeId": "4a22afca-0000-4000-8000-000000000001",
+    "id": "4a22afca-0000-4000-8000-00000000001c",
+    "locationNodeId": "4a22afca-0000-4000-8000-000000000002",
+    "productCode": "F2",
+    "properties": {}
+  },
+  {
+    "description": "Teil erkannt",
+    "functionNodeId": "4a22afca-0000-4000-8000-000000000001",
+    "id": "4a22afca-0000-4000-8000-00000000001d",
+    "locationNodeId": "4a22afca-0000-4000-8000-000000000002",
+    "productCode": "P1",
+    "properties": {}
+  },
+  {
+    "description": "Motor",
+    "functionNodeId": "4a22afca-0000-4000-8000-000000000001",
+    "id": "4a22afca-0000-4000-8000-00000000001e",
+    "locationNodeId": "4a22afca-0000-4000-8000-000000000003",
+    "productCode": "M1",
+    "properties": {}
+  },
+  {
+    "description": "Näherungsschalter",
+    "functionNodeId": "4a22afca-0000-4000-8000-000000000001",
+    "id": "4a22afca-0000-4000-8000-00000000001f",
+    "locationNodeId": "4a22afca-0000-4000-8000-000000000003",
+    "productCode": "B1",
+    "properties": {}
+  },
+  {
+    "description": "Taster Aus",
+    "functionNodeId": "4a22afca-0000-4000-8000-000000000001",
+    "id": "4a22afca-0000-4000-8000-000000000020",
+    "locationNodeId": "4a22afca-0000-4000-8000-000000000004",
+    "productCode": "S1",
+    "properties": {}
+  },
+  {
+    "description": "Taster Ein",
+    "functionNodeId": "4a22afca-0000-4000-8000-000000000001",
+    "id": "4a22afca-0000-4000-8000-000000000021",
+    "locationNodeId": "4a22afca-0000-4000-8000-000000000004",
+    "productCode": "S2",
+    "properties": {}
+  },
+  {
+    "description": "Einspeisung",
+    "functionNodeId": "4a22afca-0000-4000-8000-000000000001",
+    "id": "4a22afca-0000-4000-8000-000000000022",
+    "locationNodeId": "4a22afca-0000-4000-8000-000000000002",
+    "productCode": "X1",
+    "properties": {}
+  },
+  {
+    "description": "Motor",
+    "functionNodeId": "4a22afca-0000-4000-8000-000000000001",
+    "id": "4a22afca-0000-4000-8000-000000000023",
+    "locationNodeId": "4a22afca-0000-4000-8000-000000000002",
+    "productCode": "X2",
+    "properties": {}
+  },
+  {
+    "description": "Steuerung 24 V",
+    "functionNodeId": "4a22afca-0000-4000-8000-000000000001",
+    "id": "4a22afca-0000-4000-8000-000000000024",
+    "locationNodeId": "4a22afca-0000-4000-8000-000000000002",
+    "productCode": "X3",
+    "properties": {}
+  },
+  {
+    "description": "Sensor -B1",
+    "functionNodeId": "4a22afca-0000-4000-8000-000000000001",
+    "id": "4a22afca-0000-4000-8000-000000000025",
+    "locationNodeId": "4a22afca-0000-4000-8000-000000000003",
+    "productCode": "X10",
+    "properties": {}
+  },
+  {
+    "description": "Motorleitung",
+    "functionNodeId": "4a22afca-0000-4000-8000-000000000001",
+    "id": "4a22afca-0000-4000-8000-000000000026",
+    "locationNodeId": "4a22afca-0000-4000-8000-000000000002",
+    "productCode": "W1",
+    "properties": {}
+  },
+  {
+    "description": "Steuerleitung",
+    "functionNodeId": "4a22afca-0000-4000-8000-000000000001",
+    "id": "4a22afca-0000-4000-8000-000000000027",
+    "locationNodeId": "4a22afca-0000-4000-8000-000000000002",
+    "productCode": "W2",
+    "properties": {}
+  },
+  {
+    "description": "Sensorleitung",
+    "functionNodeId": "4a22afca-0000-4000-8000-000000000001",
+    "id": "4a22afca-0000-4000-8000-000000000028",
+    "locationNodeId": "4a22afca-0000-4000-8000-000000000002",
+    "productCode": "W3",
+    "properties": {}
+  },
+  {
+    "description": "Zentralbaugruppe",
+    "functionNodeId": "4a22afca-0000-4000-8000-000000000001",
+    "id": "c0dd5ffc-0000-4000-8000-000000000002",
+    "locationNodeId": "4a22afca-0000-4000-8000-000000000002",
+    "productCode": "A1",
+    "properties": {}
+  },
+  {
+    "description": "Digitale Eingänge",
+    "functionNodeId": "4a22afca-0000-4000-8000-000000000001",
+    "id": "c0dd5ffc-0000-4000-8000-000000000003",
+    "locationNodeId": "4a22afca-0000-4000-8000-000000000002",
+    "productCode": "A2",
+    "properties": {}
+  },
+  {
+    "description": "Digitale Ausgänge",
+    "functionNodeId": "4a22afca-0000-4000-8000-000000000001",
+    "id": "c0dd5ffc-0000-4000-8000-000000000004",
+    "locationNodeId": "4a22afca-0000-4000-8000-000000000002",
+    "productCode": "A3",
+    "properties": {}
+  },
+  {
+    "description": "Analoge Eingänge",
+    "functionNodeId": "4a22afca-0000-4000-8000-000000000001",
+    "id": "c0dd5ffc-0000-4000-8000-000000000005",
+    "locationNodeId": "4a22afca-0000-4000-8000-000000000002",
+    "productCode": "A4",
+    "properties": {}
+  },
+  {
+    "description": "Eingänge Antrieb",
+    "functionNodeId": "4a22afca-0000-4000-8000-000000000001",
+    "id": "c0dd5ffc-0000-4000-8000-000000000006",
+    "locationNodeId": "4a22afca-0000-4000-8000-000000000003",
+    "productCode": "A5",
+    "properties": {}
+  },
+  {
+    "description": "Taster Quittieren",
+    "functionNodeId": "4a22afca-0000-4000-8000-000000000001",
+    "id": "c0dd5ffc-0000-4000-8000-000000000007",
+    "locationNodeId": "4a22afca-0000-4000-8000-000000000004",
+    "productCode": "S3",
+    "properties": {}
+  },
+  {
+    "description": "Störung",
+    "functionNodeId": "4a22afca-0000-4000-8000-000000000001",
+    "id": "c0dd5ffc-0000-4000-8000-000000000008",
+    "locationNodeId": "4a22afca-0000-4000-8000-000000000002",
+    "productCode": "P2",
+    "properties": {}
+  },
+  {
+    "description": "Freigabe Folgeband",
+    "functionNodeId": "4a22afca-0000-4000-8000-000000000001",
+    "id": "c0dd5ffc-0000-4000-8000-000000000009",
+    "locationNodeId": "4a22afca-0000-4000-8000-000000000002",
+    "productCode": "K2",
+    "properties": {}
+  },
+  {
+    "description": "Bandlast",
+    "functionNodeId": "4a22afca-0000-4000-8000-000000000001",
+    "id": "c0dd5ffc-0000-4000-8000-00000000000a",
+    "locationNodeId": "4a22afca-0000-4000-8000-000000000003",
+    "productCode": "B2",
+    "properties": {}
+  }
+]

@@ -17,6 +17,7 @@ import { buildGoldenPlcDocument } from './goldenPlc';
 import { buildGoldenTerminalCableDocument } from './goldenTerminalCable';
 import { buildGoldenWiringDocument } from './goldenWiring';
 import { createSequentialIdGenerator } from './ids';
+import { buildQualityChangeSet } from './quality';
 import { generateRandomChangeSet } from './randomChangeSet';
 import { createRng, type Rng } from './rng';
 import { buildEmptySnapshot } from './snapshot';
@@ -85,6 +86,7 @@ export function buildEveryKindDocument(): DocumentSnapshot {
     if (!cs.ok) throw new Error(JSON.stringify(cs.error));
     state = apply(state, cs.value);
   }
+  state = apply(state, buildQualityChangeSet(state, createRng(1), generateId));
   return toDocumentSnapshot(state, 'every-kind', 0);
 }
 
@@ -173,5 +175,8 @@ export function buildRandomProject(seed: number): DocumentSnapshot {
   };
   for (let i = 0; i < steps; i++) tryApply(generateRandomChangeSet(state, rng, generateId));
   for (const change of mutate(state, rng).changes) tryApply({ changes: [change] });
+  // Jedes Projekt trägt alle Arten aus M10 (das Referenzdokument mit allen Arten hat sie schon).
+  if (state.revisions.size === 0)
+    state = apply(state, buildQualityChangeSet(state, rng, generateId));
   return toDocumentSnapshot(state, `random-${String(seed)}`, 0);
 }

@@ -1,0 +1,34 @@
+[
+  {
+    "aspect": "function",
+    "code": "A1",
+    "description": "Förderband",
+    "id": "4a22afca-0000-4000-8000-000000000001",
+    "parentId": null,
+    "sortOrder": 10
+  },
+  {
+    "aspect": "location",
+    "code": "S1",
+    "description": "Schaltschrank",
+    "id": "4a22afca-0000-4000-8000-000000000002",
+    "parentId": null,
+    "sortOrder": 10
+  },
+  {
+    "aspect": "location",
+    "code": "M1",
+    "description": "Antrieb",
+    "id": "4a22afca-0000-4000-8000-000000000003",
+    "parentId": null,
+    "sortOrder": 20
+  },
+  {
+    "aspect": "location",
+    "code": "B1",
+    "description": "Bedienstelle",
+    "id": "4a22afca-0000-4000-8000-000000000004",
+    "parentId": null,
+    "sortOrder": 30
+  }
+]

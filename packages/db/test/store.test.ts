@@ -67,6 +67,7 @@ describe('Abnahme 1-3: neu, speichern, öffnen', () => {
       'cable',
       'cable_core',
       'cable_type',
+      'custom_rule',
       'device',
       'file_meta',
       'layer',
@@ -82,6 +83,9 @@ describe('Abnahme 1-3: neu, speichern, öffnen', () => {
       'project_symbol',
       'report_definition',
       'report_template',
+      'revision',
+      'revision_state',
+      'rule_exception',
       'schema_migrations',
       'strip_entry',
       'structure_node',
@@ -89,6 +93,7 @@ describe('Abnahme 1-3: neu, speichern, öffnen', () => {
       'terminal_strip',
       'terminal_type',
       'title_block_template',
+      'translation',
     ]);
     await s.close();
   });

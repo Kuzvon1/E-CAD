@@ -135,7 +135,7 @@ export function applyChangeSet(state: DocumentState, cs: ChangeSet): EcadResult<
   let projectSymbols: Map<EntityId, ProjectSymbol> | null = null;
   let potentials: Map<EntityId, PotentialDefinition> | null = null;
   let layerOrderChanged = false;
-  /** M5- bis M8-Entitäten: generisch (gleiche Form Map<ID, Entität>), copy-on-write. */
+  /** M5- bis M10-Entitäten: generisch (gleiche Form Map<ID, Entität>), copy-on-write. */
   const TerminalCableStateKeys = {
     terminalType: 'terminalTypes',
     terminalStrip: 'terminalStrips',
@@ -158,6 +158,10 @@ export function applyChangeSet(state: DocumentState, cs: ChangeSet): EcadResult<
     cabinetRail: 'cabinetRails',
     cabinetDuct: 'cabinetDucts',
     cabinetPlacement: 'cabinetPlacements',
+    customRule: 'customRules',
+    ruleException: 'ruleExceptions',
+    revision: 'revisions',
+    translation: 'translations',
   } as const;
   type TerminalCableKind = keyof typeof TerminalCableStateKeys;
   const terminalMaps: Partial<Record<TerminalCableKind, Map<EntityId, unknown>>> = {};
@@ -287,6 +291,10 @@ export function applyChangeSet(state: DocumentState, cs: ChangeSet): EcadResult<
         cabinetRails: terminalPart('cabinetRail'),
         cabinetDucts: terminalPart('cabinetDuct'),
         cabinetPlacements,
+        customRules: terminalPart('customRule'),
+        ruleExceptions: terminalPart('ruleException'),
+        revisions: terminalPart('revision'),
+        translations: terminalPart('translation'),
       },
       index,
       updateModelIndex(getModelIndex(state), cs.changes),
