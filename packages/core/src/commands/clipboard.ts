@@ -18,7 +18,12 @@ import { getOrderedPages } from '../titleblock/pageOrder';
 import { ChangeBuilder } from './builder';
 import { nextAssignmentSortIndex, sameArticleData } from './articleSupport';
 import { ArticleLimits } from '../contracts/articles';
-import { autoProductCode, findDesignationConflict } from './deviceSupport';
+import {
+  autoProductCode,
+  findDesignationConflict,
+  mayBeMain,
+  takeOverMainRole,
+} from './deviceSupport';
 import { failResult, isKeptPlacementKey, roundDeep } from './helpers';
 import { translatePageObject } from './objects';
 import { channelAssignmentsValid, withoutChannels } from './plcSupport';
@@ -674,6 +679,9 @@ function planPaste(
         if (role === 'main' && reused.has(mapped)) {
           if (b.instancesOfDevice(mapped).some((i) => i.role === 'main')) role = 'secondary';
         }
+        const candidate = { id: newId, pageId, symbolId: target.id };
+        if (role === 'main' && !mayBeMain(b, mapped, candidate)) role = 'secondary';
+        if (role === 'secondary' && takeOverMainRole(b, mapped, candidate)) role = 'main';
       } else {
         role = 'secondary';
       }

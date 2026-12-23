@@ -19,6 +19,7 @@ import { canonicalEquals } from '../model/canonical';
 import { getEntity } from '../model/changeValidation';
 import { toDocumentSnapshot } from '../model/state';
 import { naturalCompareDesignation } from '../rules/deviceDesignation';
+import { isElectricalPage } from '../rules/discipline';
 import {
   articleLabel,
   deviceObjectIds,
@@ -108,9 +109,22 @@ const ExistenceAspects: Readonly<Record<EntityKind, readonly RevisionAspect[]>> 
   translation: ['text'],
 };
 
-function existenceAspects(kind: EntityKind, entity: AnyEntity): readonly RevisionAspect[] {
+/** M11 (ADR 0066): Linie, Knoten oder Verbinder auf einer nicht elektrischen Seite. */
+function isNonElectricalLine(state: DocumentState, o: PageObject): boolean {
+  return (
+    (o.kind === 'wire' || o.kind === 'junction' || o.kind === 'continuation') &&
+    !isElectricalPage(state, o.pageId)
+  );
+}
+
+function existenceAspects(
+  state: DocumentState,
+  kind: EntityKind,
+  entity: AnyEntity,
+): readonly RevisionAspect[] {
   if (kind !== 'pageObject') return ExistenceAspects[kind];
   const o = entity as unknown as PageObject;
+  if (isNonElectricalLine(state, o)) return ['layout'];
   if (o.kind === 'text') return ['text'];
   if (o.kind === 'symbol') return o.deviceId === null ? ['layout'] : ['electrical'];
   if (o.kind === 'wire' || o.kind === 'junction') return ['electrical'];
@@ -367,7 +381,14 @@ function addChange(states: States, draft: Draft, change: EntityChange, view: Sta
         : { states: view, before: shownOld, after: shownNext },
     );
     changedKeys = new Set(Object.keys(next).filter((k) => !canonicalEquals(old[k], next[k])));
-    for (const d of diffs) draft.aspects.add(d.aspect);
+    // Linien nicht elektrischer Seiten (vorher und nachher) sind nie „elektrisch“.
+    const lineOnly =
+      change.kind === 'pageObject' &&
+      isNonElectricalLine(before, old as unknown as PageObject) &&
+      isNonElectricalLine(after, next as unknown as PageObject);
+    for (const d of diffs) {
+      draft.aspects.add(lineOnly && d.aspect === 'electrical' ? 'layout' : d.aspect);
+    }
     if (part === undefined) {
       draft.fields.push(
         ...diffs.map((d) => ({
@@ -385,7 +406,7 @@ function addChange(states: States, draft: Draft, change: EntityChange, view: Sta
       draft.fields.push(...partFields(change.kind, part, label, diffs));
     }
   } else {
-    for (const a of existenceAspects(change.kind, entity)) draft.aspects.add(a);
+    for (const a of existenceAspects(state, change.kind, entity)) draft.aspects.add(a);
     if (part !== undefined) {
       const label = partLabel(state, change.kind, entity);
       draft.fields.push({
@@ -449,7 +470,9 @@ export const compareStates: CompareStates = (before, after, project, display) =>
     }
     const draft = draftOf(ref);
     if (ref.subject === 'page' && change.kind === 'pageObject') {
-      for (const a of existenceAspects(change.kind, (change.after ?? change.before) as never)) {
+      const side = change.after === null ? before : after;
+      const object = (change.after ?? change.before) as never;
+      for (const a of existenceAspects(side, change.kind, object)) {
         draft.aspects.add(a);
       }
       draft.drawn.add(ref.id);

@@ -6,6 +6,7 @@ import type { CustomRuleObject } from '../../contracts/ruleConfig';
 import { formatPlcAddress } from '../../plc/address';
 import { structureChainCodes } from '../deviceDesignation';
 import { formatPageDesignation } from '../designation';
+import { isElectricalPage } from '../discipline';
 import { type CheckContext, devicePageIds, objectTarget } from '../check/context';
 
 /**
@@ -135,6 +136,8 @@ function* pages(ctx: CheckContext): Iterable<Subject> {
 
 function* wires(ctx: CheckContext): Iterable<Subject> {
   for (const page of ctx.pages) {
+    // M11: Nur Linien elektrischer Seiten sind Leitungen.
+    if (!isElectricalPage(ctx.state, page.id)) continue;
     for (const w of ctx.objectsOnPage(page.id)) {
       if (w.kind !== 'wire') continue;
       const net = () => ctx.connectivity.netOfObject(w.id);

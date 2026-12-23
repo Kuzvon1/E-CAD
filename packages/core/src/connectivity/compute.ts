@@ -8,6 +8,7 @@ import type {
 } from '../contracts/connectivity';
 import type { EntityId } from '../contracts/document';
 import type { Point } from '../contracts/geometry';
+import { disciplineOfKind } from '../rules/discipline';
 import { getOrderedPages } from '../titleblock/pageOrder';
 import { resolveWireEnd, stateLookup } from '../wiring/anchors';
 import type { NaturalCompare } from './natural';
@@ -521,6 +522,15 @@ export function createConnectivityEngine(initial: DocumentState): ConnectivityEn
             }
             break;
           case 'page':
+            // M11: Ein Wechsel der Fachrichtung schaltet die Auswertung der Seite ab bzw. ein.
+            if (
+              c.before !== null &&
+              c.after !== null &&
+              disciplineOfKind(c.before.kind) !== disciplineOfKind(c.after.kind)
+            ) {
+              graphs.delete(c.id);
+              entries.delete(c.id);
+            }
             if (c.after === null) {
               graphs.delete(c.id);
               entries.delete(c.id);

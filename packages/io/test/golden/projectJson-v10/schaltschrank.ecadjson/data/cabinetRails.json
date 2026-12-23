@@ -1,0 +1,29 @@
+[
+  {
+    "id": "b4a3353b-0000-4000-8000-000000000033",
+    "length": 42000,
+    "name": "TS1",
+    "orientation": "horizontal",
+    "position": { "x": 6000, "y": 10250 },
+    "profileWidth": 3500,
+    "surfaceId": "b4a3353b-0000-4000-8000-000000000031"
+  },
+  {
+    "id": "b4a3353b-0000-4000-8000-000000000034",
+    "length": 42000,
+    "name": "TS2",
+    "orientation": "horizontal",
+    "position": { "x": 6000, "y": 30250 },
+    "profileWidth": 3500,
+    "surfaceId": "b4a3353b-0000-4000-8000-000000000031"
+  },
+  {
+    "id": "b4a3353b-0000-4000-8000-000000000035",
+    "length": 42000,
+    "name": "TS3",
+    "orientation": "horizontal",
+    "position": { "x": 6000, "y": 50250 },
+    "profileWidth": 3500,
+    "surfaceId": "b4a3353b-0000-4000-8000-000000000031"
+  }
+]

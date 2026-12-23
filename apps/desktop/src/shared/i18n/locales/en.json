@@ -1188,6 +1188,9 @@
     "duplicateName": "The rule name {{name}} occurs twice in the file."
   },
   "commandErrors": {
+    "representationNotAllowed": "This symbol is not allowed on this kind of page.",
+    "notOnThisPageKind": "This is not possible on this kind of page.",
+    "pageDisciplineInUse": "The page kind can only be changed this way on a page without symbols, lines and connectors.",
     "aspectMismatch": "The structure node belongs to a different aspect.",
     "builtinIdMismatch": "Built-in elements cannot be replaced.",
     "beforeMismatch": "The state has changed; the change no longer applies.",
@@ -1803,6 +1806,7 @@
         "templateId": "Title block template"
       },
       "wire": {
+        "caption": "Caption",
         "number": "Wire number",
         "numberSource": "Number origin",
         "crossSection": "Cross-section",

@@ -1,0 +1,274 @@
+[
+  {
+    "accessory": "endBracket",
+    "id": "4a22afca-0000-4000-8000-000000000030",
+    "kind": "accessory",
+    "label": "",
+    "sortIndex": 10,
+    "stripId": "4a22afca-0000-4000-8000-00000000002f"
+  },
+  {
+    "description": "",
+    "id": "4a22afca-0000-4000-8000-000000000031",
+    "kind": "terminal",
+    "levelCount": 1,
+    "name": "1",
+    "sortIndex": 20,
+    "stripId": "4a22afca-0000-4000-8000-00000000002f",
+    "terminalTypeId": "4a22afca-0000-4000-8000-000000000029"
+  },
+  {
+    "description": "",
+    "id": "4a22afca-0000-4000-8000-000000000032",
+    "kind": "terminal",
+    "levelCount": 1,
+    "name": "2",
+    "sortIndex": 30,
+    "stripId": "4a22afca-0000-4000-8000-00000000002f",
+    "terminalTypeId": "4a22afca-0000-4000-8000-000000000029"
+  },
+  {
+    "description": "",
+    "id": "4a22afca-0000-4000-8000-000000000033",
+    "kind": "terminal",
+    "levelCount": 1,
+    "name": "3",
+    "sortIndex": 40,
+    "stripId": "4a22afca-0000-4000-8000-00000000002f",
+    "terminalTypeId": "4a22afca-0000-4000-8000-000000000029"
+  },
+  {
+    "description": "",
+    "id": "4a22afca-0000-4000-8000-000000000034",
+    "kind": "terminal",
+    "levelCount": 1,
+    "name": "N",
+    "sortIndex": 50,
+    "stripId": "4a22afca-0000-4000-8000-00000000002f",
+    "terminalTypeId": "4a22afca-0000-4000-8000-00000000002a"
+  },
+  {
+    "description": "",
+    "id": "4a22afca-0000-4000-8000-000000000035",
+    "kind": "terminal",
+    "levelCount": 1,
+    "name": "PE",
+    "sortIndex": 60,
+    "stripId": "4a22afca-0000-4000-8000-00000000002f",
+    "terminalTypeId": "4a22afca-0000-4000-8000-00000000002b"
+  },
+  {
+    "accessory": "endPlate",
+    "id": "4a22afca-0000-4000-8000-000000000036",
+    "kind": "accessory",
+    "label": "",
+    "sortIndex": 70,
+    "stripId": "4a22afca-0000-4000-8000-00000000002f"
+  },
+  {
+    "accessory": "endBracket",
+    "id": "4a22afca-0000-4000-8000-000000000037",
+    "kind": "accessory",
+    "label": "",
+    "sortIndex": 80,
+    "stripId": "4a22afca-0000-4000-8000-00000000002f"
+  },
+  {
+    "accessory": "endBracket",
+    "id": "4a22afca-0000-4000-8000-000000000039",
+    "kind": "accessory",
+    "label": "",
+    "sortIndex": 10,
+    "stripId": "4a22afca-0000-4000-8000-000000000038"
+  },
+  {
+    "description": "",
+    "id": "4a22afca-0000-4000-8000-00000000003a",
+    "kind": "terminal",
+    "levelCount": 1,
+    "name": "1",
+    "sortIndex": 20,
+    "stripId": "4a22afca-0000-4000-8000-000000000038",
+    "terminalTypeId": "4a22afca-0000-4000-8000-00000000002c"
+  },
+  {
+    "description": "",
+    "id": "4a22afca-0000-4000-8000-00000000003b",
+    "kind": "terminal",
+    "levelCount": 1,
+    "name": "2",
+    "sortIndex": 30,
+    "stripId": "4a22afca-0000-4000-8000-000000000038",
+    "terminalTypeId": "4a22afca-0000-4000-8000-00000000002c"
+  },
+  {
+    "description": "",
+    "id": "4a22afca-0000-4000-8000-00000000003c",
+    "kind": "terminal",
+    "levelCount": 1,
+    "name": "3",
+    "sortIndex": 40,
+    "stripId": "4a22afca-0000-4000-8000-000000000038",
+    "terminalTypeId": "4a22afca-0000-4000-8000-00000000002c"
+  },
+  {
+    "description": "",
+    "id": "4a22afca-0000-4000-8000-00000000003d",
+    "kind": "terminal",
+    "levelCount": 1,
+    "name": "4",
+    "sortIndex": 50,
+    "stripId": "4a22afca-0000-4000-8000-000000000038",
+    "terminalTypeId": "4a22afca-0000-4000-8000-00000000002c"
+  },
+  {
+    "description": "",
+    "id": "4a22afca-0000-4000-8000-00000000003e",
+    "kind": "terminal",
+    "levelCount": 1,
+    "name": "PE",
+    "sortIndex": 60,
+    "stripId": "4a22afca-0000-4000-8000-000000000038",
+    "terminalTypeId": "4a22afca-0000-4000-8000-00000000002d"
+  },
+  {
+    "accessory": "endPlate",
+    "id": "4a22afca-0000-4000-8000-00000000003f",
+    "kind": "accessory",
+    "label": "",
+    "sortIndex": 70,
+    "stripId": "4a22afca-0000-4000-8000-000000000038"
+  },
+  {
+    "accessory": "endBracket",
+    "id": "4a22afca-0000-4000-8000-000000000040",
+    "kind": "accessory",
+    "label": "",
+    "sortIndex": 80,
+    "stripId": "4a22afca-0000-4000-8000-000000000038"
+  },
+  {
+    "accessory": "endBracket",
+    "id": "4a22afca-0000-4000-8000-000000000042",
+    "kind": "accessory",
+    "label": "",
+    "sortIndex": 10,
+    "stripId": "4a22afca-0000-4000-8000-000000000041"
+  },
+  {
+    "description": "",
+    "id": "4a22afca-0000-4000-8000-000000000043",
+    "kind": "terminal",
+    "levelCount": 1,
+    "name": "1",
+    "sortIndex": 20,
+    "stripId": "4a22afca-0000-4000-8000-000000000041",
+    "terminalTypeId": "4a22afca-0000-4000-8000-00000000002c"
+  },
+  {
+    "description": "",
+    "id": "4a22afca-0000-4000-8000-000000000044",
+    "kind": "terminal",
+    "levelCount": 1,
+    "name": "2",
+    "sortIndex": 30,
+    "stripId": "4a22afca-0000-4000-8000-000000000041",
+    "terminalTypeId": "4a22afca-0000-4000-8000-00000000002c"
+  },
+  {
+    "description": "",
+    "id": "4a22afca-0000-4000-8000-000000000045",
+    "kind": "terminal",
+    "levelCount": 1,
+    "name": "3",
+    "sortIndex": 40,
+    "stripId": "4a22afca-0000-4000-8000-000000000041",
+    "terminalTypeId": "4a22afca-0000-4000-8000-00000000002c"
+  },
+  {
+    "description": "",
+    "id": "4a22afca-0000-4000-8000-000000000046",
+    "kind": "terminal",
+    "levelCount": 1,
+    "name": "4",
+    "sortIndex": 50,
+    "stripId": "4a22afca-0000-4000-8000-000000000041",
+    "terminalTypeId": "4a22afca-0000-4000-8000-00000000002c"
+  },
+  {
+    "accessory": "partitionPlate",
+    "id": "4a22afca-0000-4000-8000-000000000047",
+    "kind": "accessory",
+    "label": "",
+    "sortIndex": 60,
+    "stripId": "4a22afca-0000-4000-8000-000000000041"
+  },
+  {
+    "description": "",
+    "id": "4a22afca-0000-4000-8000-000000000048",
+    "kind": "terminal",
+    "levelCount": 2,
+    "name": "5",
+    "sortIndex": 70,
+    "stripId": "4a22afca-0000-4000-8000-000000000041",
+    "terminalTypeId": "4a22afca-0000-4000-8000-00000000002e"
+  },
+  {
+    "description": "",
+    "id": "4a22afca-0000-4000-8000-000000000049",
+    "kind": "terminal",
+    "levelCount": 1,
+    "name": "6",
+    "sortIndex": 80,
+    "stripId": "4a22afca-0000-4000-8000-000000000041",
+    "terminalTypeId": "4a22afca-0000-4000-8000-00000000002c"
+  },
+  {
+    "accessory": "endPlate",
+    "id": "4a22afca-0000-4000-8000-00000000004a",
+    "kind": "accessory",
+    "label": "",
+    "sortIndex": 90,
+    "stripId": "4a22afca-0000-4000-8000-000000000041"
+  },
+  {
+    "accessory": "endBracket",
+    "id": "4a22afca-0000-4000-8000-00000000004b",
+    "kind": "accessory",
+    "label": "",
+    "sortIndex": 100,
+    "stripId": "4a22afca-0000-4000-8000-000000000041"
+  },
+  {
+    "description": "",
+    "id": "4a22afca-0000-4000-8000-00000000004d",
+    "kind": "pin",
+    "name": "1",
+    "sortIndex": 10,
+    "stripId": "4a22afca-0000-4000-8000-00000000004c"
+  },
+  {
+    "description": "",
+    "id": "4a22afca-0000-4000-8000-00000000004e",
+    "kind": "pin",
+    "name": "2",
+    "sortIndex": 20,
+    "stripId": "4a22afca-0000-4000-8000-00000000004c"
+  },
+  {
+    "description": "",
+    "id": "4a22afca-0000-4000-8000-00000000004f",
+    "kind": "pin",
+    "name": "3",
+    "sortIndex": 30,
+    "stripId": "4a22afca-0000-4000-8000-00000000004c"
+  },
+  {
+    "description": "",
+    "id": "4a22afca-0000-4000-8000-000000000050",
+    "kind": "pin",
+    "name": "4",
+    "sortIndex": 40,
+    "stripId": "4a22afca-0000-4000-8000-00000000004c"
+  }
+]

@@ -16,6 +16,8 @@ import { DeviceLimits } from '../contracts/device';
 import type { EcadResult } from '../contracts/errors';
 import { err, ok } from '../result';
 import { designationKey } from '../rules/deviceDesignation';
+import { disciplineOfKind } from '../rules/discipline';
+import { checkObjectDiscipline } from './disciplineChecks';
 import { functionRequiresDevice } from './functionKinds';
 import { symbolSourceKey } from './state';
 import { checkProjectSymbol } from './symbolValidate';
@@ -240,6 +242,11 @@ export function checkSnapshotIntegrity(
       if (c > PageObjectLimits.maxObjectsPerPage)
         throw new ValidationFailure('tooMany', 'pageObject');
       perPage.set(o.pageId, c);
+      checkObjectDiscipline(
+        o,
+        disciplineOfKind(parts.pages.get(o.pageId)?.kind ?? 'schematic'),
+        o.kind === 'symbol' ? parts.projectSymbols.get(o.symbolId)?.definition : undefined,
+      );
       if (o.kind === 'symbol') {
         const sym = parts.projectSymbols.get(o.symbolId);
         if (sym === undefined)

@@ -10,6 +10,7 @@ import { WireNumberOverwriteModes } from '../contracts/wiringEditing';
 import { computeConnectivity } from '../connectivity/compute';
 import { ok } from '../result';
 import type { FrameLayout, FrameZone } from '../rules/frameLayout';
+import { isElectricalPage } from '../rules/discipline';
 import { computePageFrameLayout, getPathAt } from '../rules/pagePaths';
 import { formatPageDesignationForNetlist } from '../rules/netlistPage';
 import {
@@ -116,11 +117,14 @@ function checkSettings(s: WireNumberingSettings): EcadResult<void> {
 /** Leitungen im Bereich (dedupliziert) oder Fehler. Gesperrte nur bei ausdrücklicher Nennung ein Fehler. */
 function scopeWires(state: DocumentState, scope: WireNumberingScope): EcadResult<WireObject[]> {
   const out: WireObject[] = [];
+  // M11 (ADR 0066): Linien anderer Fachrichtungen sind keine Leitungen und werden nie nummeriert.
   const all = (): Iterable<WireObject> =>
     [...state.pageObjects.values()].filter((o): o is WireObject => o.kind === 'wire');
   switch (scope.type) {
     case 'project':
-      for (const w of all()) if (!isLayerLocked(state, w.layerId)) out.push(w);
+      for (const w of all()) {
+        if (!isLayerLocked(state, w.layerId) && isElectricalPage(state, w.pageId)) out.push(w);
+      }
       return ok(out);
     case 'pages': {
       const pageIds = new Set(scope.pageIds);
@@ -130,7 +134,13 @@ function scopeWires(state: DocumentState, scope: WireNumberingScope): EcadResult
       for (const id of pageIds) {
         for (const oid of state.getPageObjectIds(id)) {
           const o = state.pageObjects.get(oid);
-          if (o?.kind === 'wire' && !isLayerLocked(state, o.layerId)) out.push(o);
+          if (
+            o?.kind === 'wire' &&
+            !isLayerLocked(state, o.layerId) &&
+            isElectricalPage(state, o.pageId)
+          ) {
+            out.push(o);
+          }
         }
       }
       return ok(out);
@@ -141,7 +151,7 @@ function scopeWires(state: DocumentState, scope: WireNumberingScope): EcadResult
         if (o === undefined) return failResult('unknownObject', { id });
         if (o.kind !== 'wire') return failResult('wrongObjectKind', { id });
         if (isLayerLocked(state, o.layerId)) return failResult('layerLocked', { id });
-        out.push(o);
+        if (isElectricalPage(state, o.pageId)) out.push(o);
       }
       return ok(out);
   }
@@ -185,7 +195,12 @@ export function planWireNumbers(
   // Belegte Nummern: alle Leitungen, die nicht ersetzt werden.
   const used = new Set<string>();
   for (const o of state.pageObjects.values()) {
-    if (o.kind === 'wire' && !eligibleIds.has(o.id) && o.attributes.number !== '') {
+    if (
+      o.kind === 'wire' &&
+      !eligibleIds.has(o.id) &&
+      o.attributes.number !== '' &&
+      isElectricalPage(state, o.pageId)
+    ) {
       used.add(o.attributes.number);
     }
   }
@@ -263,6 +278,7 @@ export function planWireNumbers(
     if (!used.has(potential)) return false;
     for (const o of state.pageObjects.values()) {
       if (o.kind !== 'wire' || eligibleIds.has(o.id) || o.attributes.number !== potential) continue;
+      if (!isElectricalPage(state, o.pageId)) continue;
       if (potentialLabel(model.netOfObject(o.id)) !== potential) return true;
     }
     return false;

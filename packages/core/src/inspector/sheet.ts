@@ -45,6 +45,8 @@ import {
   OverflowText,
 } from '../crossReference/layout';
 import { computeObjectCrossReferences } from '../crossReference/query';
+import { otherRepresentationTargets } from '../crossReference/query';
+import { isElectricalPage } from '../rules/discipline';
 import { designationKeyFromNodes } from './labels';
 import { articleFields } from './articleGroup';
 import type { CableCore } from '../contracts/cables';
@@ -240,6 +242,8 @@ function crossReferenceTargetsField(state: DocumentState, objectId: EntityId): E
   }
   for (const t of refs?.targets ?? []) lines.push(t.text);
   if ((refs?.overflow ?? 0) > 0) lines.push(OverflowText);
+  // M11: Darstellungen anderer Fachrichtungen nennt nur das Eigenschaftenfenster, nicht das Blatt.
+  lines.push(...otherRepresentationTargets(state, objectId));
   return field('crossReference', CrossReferenceKeys.targets, 'multilineText', lines.join('\n'), {
     readOnly: true,
   });
@@ -254,6 +258,20 @@ export function formatCrossSection(value: number): string {
 export const WireColorOptions: readonly string[] = [...WireColorCodes, 'GNYE'];
 
 const NotSet: PropertyOption = { value: '', labelKey: 'inspector.option.notSet' };
+
+/** M11: Linie einer anderen Fachrichtung: Beschriftung und Linienart statt Querschnitt und Farbe. */
+function lineFields(o: WireObject): Entry[] {
+  return [
+    field('wire', 'wire.number', 'text', o.attributes.number, {
+      maxLength: WireLimits.numberMaxLength,
+      labelKey: 'inspector.field.wire.caption',
+    }),
+    field('wire', 'wire.routing', 'enum', o.routing, {
+      options: enumOptions('wireRouting', WireRoutingModes),
+    }),
+    ...strokeFields(o),
+  ];
+}
 
 function wireFields(o: WireObject): Entry[] {
   const cs = o.attributes.crossSection;
@@ -718,6 +736,10 @@ function objectEntries(state: DocumentState, o: PageObject, ctx: PropertySheetCo
       );
       break;
     case 'wire':
+      if (!isElectricalPage(state, o.pageId)) {
+        out.push(...lineFields(o));
+        break;
+      }
       out.push(...wireFields(o));
       // Ader nur anbieten, wenn das Projekt Kabel hat (oder die Leitung schon eine Ader trägt)
       if (state.cables.size > 0 || o.cableCoreId !== undefined) {

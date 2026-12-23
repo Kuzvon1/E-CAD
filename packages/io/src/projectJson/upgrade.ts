@@ -33,6 +33,8 @@ const Steps: Readonly<Record<number, Step>> = {
       languages: { source: 'de', targets: [] },
     }),
   },
+  // M11 (ADR 0070): keine neuen Listen oder Einstellungen, nur neue Werte in vorhandenen Feldern.
+  10: { lists: [], settings: () => ({}) },
 };
 
 const invalid = (reason: string, detail: string) =>

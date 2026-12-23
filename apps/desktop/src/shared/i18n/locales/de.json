@@ -1188,6 +1188,9 @@
     "duplicateName": "Der Regelname {{name}} kommt in der Datei doppelt vor."
   },
   "commandErrors": {
+    "representationNotAllowed": "Dieses Symbol ist auf dieser Seitenart nicht zulässig.",
+    "notOnThisPageKind": "Auf dieser Seitenart ist das nicht möglich.",
+    "pageDisciplineInUse": "Die Seitenart lässt sich so nur auf einer Seite ohne Symbole, Linien und Verbinder ändern.",
     "aspectMismatch": "Der Strukturknoten gehört zu einem anderen Aspekt.",
     "builtinIdMismatch": "Mitgelieferte Elemente können nicht ersetzt werden.",
     "beforeMismatch": "Der Zustand hat sich geändert; die Änderung passt nicht mehr.",
@@ -1803,6 +1806,7 @@
         "templateId": "Schriftfeld-Vorlage"
       },
       "wire": {
+        "caption": "Beschriftung",
         "number": "Leitungsnummer",
         "numberSource": "Herkunft der Nummer",
         "crossSection": "Querschnitt",

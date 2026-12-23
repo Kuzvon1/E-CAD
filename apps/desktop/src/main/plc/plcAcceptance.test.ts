@@ -400,7 +400,7 @@ describe('Projekt aus Schema v7 mit losen SPS-Symbolen', () => {
 
     const opened = must(await store().open(path));
     sessions.push(opened.session);
-    expect(opened.migration).toMatchObject({ fromVersion: 7, toVersion: 10 });
+    expect(opened.migration).toMatchObject({ fromVersion: 7, toVersion: 11 });
     const session = opened.session;
     const before = await stateOfSession(session);
     const plcViews = (s: DocumentState): SymbolInstanceObject[] =>

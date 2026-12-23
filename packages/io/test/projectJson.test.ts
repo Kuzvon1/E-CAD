@@ -104,7 +104,7 @@ describe('JSON-Ordner: Golden und Determinismus (Abnahme 3)', () => {
     }
     const header = text(must(files.find((f) => f.path === 'project.json')));
     expect(header).toMatch(
-      /^\{\n {2}"format": "ecad-studio.project-json",\n {2}"formatVersion": 1,\n {2}"documentVersion": 10,\n {2}"description"/,
+      /^\{\n {2}"format": "ecad-studio.project-json",\n {2}"formatVersion": 1,\n {2}"documentVersion": 11,\n {2}"description"/,
     );
     for (const f of files) {
       const s = text(f);
@@ -250,7 +250,7 @@ describe('JSON-Ordner: Roundtrip und Fehler (Abnahme 4)', () => {
     ['ohne project.json', replace('project.json', () => null), 'jsonNotAProject'],
     ['fremdes Format', json('project.json', (v) => ({ ...v, format: 'x' })), 'jsonNotAProject'],
     ['neueres Format', json('project.json', (v) => ({ ...v, formatVersion: 2 })), 'jsonTooNew'],
-    ['neueres Modell', json('project.json', (v) => ({ ...v, documentVersion: 11 })), 'jsonTooNew'],
+    ['neueres Modell', json('project.json', (v) => ({ ...v, documentVersion: 12 })), 'jsonTooNew'],
     ['älteres Modell', json('project.json', (v) => ({ ...v, documentVersion: 8 })), 'jsonTooOld'],
     [
       'Datei fehlt',
@@ -405,9 +405,9 @@ describe('JSON-Ordner: Stand 9 (M9, ADR 0064)', () => {
     expect(write(read(old()))).toEqual(write(cabinet));
   });
 
-  it('Stand 8 ist zu alt, Stand 11 zu neu', () => {
+  it('Stand 8 ist zu alt, Stand 12 zu neu', () => {
     expect(reason(header({ documentVersion: 8 }))).toBe('jsonTooOld');
-    expect(reason(header({ documentVersion: 11 }))).toBe('jsonTooNew');
+    expect(reason(header({ documentVersion: 12 }))).toBe('jsonTooNew');
   });
 
   it('eine fehlende alte Datei bleibt ein Fehler', () => {
@@ -431,9 +431,30 @@ describe('JSON-Ordner: Stand 9 (M9, ADR 0064)', () => {
     const up = upgradeProjectContent(9, raw);
     expect(up.ok && up.value['translations']).toEqual([]);
     expect(raw).toEqual({ settings: { gridSize: 400 } });
-    const same = upgradeProjectContent(10, raw);
+    const same = upgradeProjectContent(11, raw);
     expect(same.ok && same.value).toBe(raw);
     expect(upgradeProjectContent(8, raw).ok).toBe(false);
     expect(upgradeProjectContent(9, { settings: null }).ok).toBe(false);
+  });
+});
+
+describe('JSON-Ordner: Stand 10 (M10, ADR 0070)', () => {
+  /** Eingefroren: so hat M10 den Beispielschrank exportiert. Wird nie neu geschrieben. */
+  const oldRoot = join(goldenDir, 'projectJson-v10', 'schaltschrank.ecadjson');
+  const old = (): ProjectJsonFile[] =>
+    listFiles(oldRoot).map((path) => ({ path, bytes: readFileSync(join(oldRoot, path)) }));
+
+  it('ist lesbar, und der nächste Export ist der aktuelle Stand', () => {
+    expect(text(must(old().find((f) => f.path === 'project.json')))).toContain(
+      '"documentVersion": 10,',
+    );
+    expect(read(old())).toEqual(cabinet);
+    expect(write(read(old()))).toEqual(write(cabinet));
+  });
+
+  it('der Umsetzschritt 10 → 11 ändert keinen Inhalt', () => {
+    const raw = { settings: { gridSize: 400 }, pages: [] };
+    const up = upgradeProjectContent(10, raw);
+    expect(up.ok && up.value).toEqual(raw);
   });
 });
