@@ -204,7 +204,8 @@ function outsideRanges(
   return (
     ranges.length > 0 &&
     ranges.every((r) => {
-      if (r.length === null) return false;
+      // Länge 0: vorhanden, aber nicht zuordenbar (Leser, Unterbaugruppen) – sagt nichts über das Symbol.
+      if (r.length === null || r.length === 0) return false;
       const from = r.startAddress * 8 + r.bitOffset;
       return start < from || end > from + r.length;
     })
