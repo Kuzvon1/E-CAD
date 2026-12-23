@@ -38,13 +38,13 @@ const Limits = {
 
 class Rejected extends Error {}
 
-const fail = (detail: string): never => {
+export const fail = (detail: string): never => {
   throw new Rejected(detail);
 };
 
 type Obj = Record<string, unknown>;
 
-function object(value: unknown, path: string): Obj {
+export function object(value: unknown, path: string): Obj {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) {
     fail(`${path}: expected object`);
   }
@@ -54,36 +54,36 @@ function object(value: unknown, path: string): Obj {
 }
 
 /** Objekt mit genau den erlaubten Feldern (fehlende prüft der jeweilige Feldprüfer). */
-function strict(value: unknown, path: string, allowed: readonly string[]): Obj {
+export function strict(value: unknown, path: string, allowed: readonly string[]): Obj {
   const result = object(value, path);
   const extra = Object.keys(result).find((key) => !allowed.includes(key));
   if (extra !== undefined) fail(`${path}: unknown field ${extra.slice(0, 40)}`);
   return result;
 }
 
-function array(value: unknown, path: string, max: number, min = 0): readonly unknown[] {
+export function array(value: unknown, path: string, max: number, min = 0): readonly unknown[] {
   if (!Array.isArray(value)) return fail(`${path}: expected array`);
   if (value.length < min || value.length > max) fail(`${path}: invalid length`);
   return value;
 }
 
-function string(value: unknown, path: string, max: number): string {
+export function string(value: unknown, path: string, max: number): string {
   if (typeof value !== 'string' || value.length > max) return fail(`${path}: invalid string`);
   return value;
 }
 
-function integer(value: unknown, path: string, min: number, max: number): number {
+export function integer(value: unknown, path: string, min: number, max: number): number {
   if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < min || value > max) {
     return fail(`${path}: invalid integer`);
   }
   return value;
 }
 
-function oneOf<T extends string>(value: unknown, values: readonly T[], path: string): T {
+export function oneOf<T extends string>(value: unknown, values: readonly T[], path: string): T {
   return values.find((candidate) => candidate === value) ?? fail(`${path}: invalid value`);
 }
 
-function guard<T>(fn: (payload: unknown) => EcadResult<T> | T) {
+export function guard<T>(fn: (payload: unknown) => EcadResult<T> | T) {
   return (payload: unknown): EcadResult<T> => {
     try {
       const result = fn(payload);
@@ -100,14 +100,14 @@ function guard<T>(fn: (payload: unknown) => EcadResult<T> | T) {
 const isResult = <T>(value: unknown): value is EcadResult<T> =>
   typeof value === 'object' && value !== null && 'ok' in value;
 
-const empty = guard<undefined>((payload) => {
+export const empty = guard<undefined>((payload) => {
   if (payload !== undefined) strict(payload, 'request', []);
   return ok(undefined);
 });
 
 const fileNameRe = new RegExp(ExportJobLimits.fileNamePattern, 'u');
 
-const suggestedName = (value: unknown): string => {
+export const suggestedName = (value: unknown): string => {
   const name = string(value, 'suggestedName', 10_000);
   return fileNameRe.test(name) ? name : ExportFallbackName;
 };

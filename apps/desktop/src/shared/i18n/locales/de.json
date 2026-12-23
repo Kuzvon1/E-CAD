@@ -213,6 +213,26 @@
         "foreign": "Diese Dateien gehören nicht zum Export und bleiben liegen: {{files}}\nSolange sie im Ordner liegen, lässt er sich nicht einlesen.",
         "confirm": "Überschreiben"
       }
+    },
+    "quality": {
+      "translationExport": {
+        "title": "Übersetzungen exportieren"
+      },
+      "translationImport": {
+        "title": "Übersetzungen importieren"
+      },
+      "rulesExport": {
+        "title": "Regeldatei exportieren"
+      },
+      "rulesImport": {
+        "title": "Regeldatei importieren"
+      },
+      "filters": {
+        "csv": "CSV-Datei",
+        "xlsx": "Excel-Arbeitsmappe",
+        "translations": "Übersetzungen (XLSX, CSV)",
+        "rules": "Regeldatei"
+      }
     }
   },
   "project": {
@@ -1124,7 +1144,21 @@
     "exportWrite": "Die Datei konnte nicht geschrieben werden.",
     "exportWriteWithCount": "Eine Datei konnte nicht geschrieben werden. Bereits geschriebene Dateien: {{count}}",
     "labelsTooLarge": "Die Beschriftungsliste ist zu groß und ließe sich nicht wieder einlesen.",
-    "jsonForeignFolder": "Der Zielordner enthält fremde Dateien und ist kein JSON-Projekt. Es wurde nichts geschrieben."
+    "jsonForeignFolder": "Der Zielordner enthält fremde Dateien und ist kein JSON-Projekt. Es wurde nichts geschrieben.",
+    "stateMissing": "Der Stand zu dieser Revision ist nicht in der Projektdatei.",
+    "stateInvalid": "Der gespeicherte Stand ist ungültig und kann nicht gelesen werden.",
+    "stateInUse": "Der Stand gehört zu einer freigegebenen Revision und bleibt erhalten.",
+    "stateCorrupt": "Der gespeicherte Stand ist beschädigt.",
+    "stateChecksum": "Der gespeicherte Stand ist beschädigt (Prüfsumme stimmt nicht).",
+    "stateTooLarge": "Der Stand ist zu groß.",
+    "stateTooNew": "Der Stand stammt aus einer neueren Programmversion. Bitte aktualisieren Sie ECAD Studio.",
+    "translationsTooLarge": "Die Übersetzungsdatei ist zu groß und ließe sich nicht wieder einlesen.",
+    "ruleFileTooLarge": "Die Regeldatei ist zu groß.",
+    "ruleFileUnreadable": "Die Datei ist keine lesbare Regeldatei.",
+    "ruleFileFormat": "Die Datei ist keine Regeldatei von ECAD Studio.",
+    "ruleFileVersion": "Die Regeldatei hat eine unbekannte Version.",
+    "ruleFileSettings": "Die Einstellungen in der Regeldatei sind ungültig.",
+    "ruleFileRules": "Die Liste der eigenen Regeln in der Regeldatei ist ungültig."
   },
   "commandErrors": {
     "aspectMismatch": "Der Strukturknoten gehört zu einem anderen Aspekt.",

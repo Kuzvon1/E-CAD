@@ -6,6 +6,7 @@ import type { PlcAmlReadOutcome } from './plcApc';
 import type { PlcReadOutcome } from './plcExchange';
 import type { Language } from './project';
 import type { ProjectJsonContent, ProjectJsonFile } from './projectJson';
+import type { QualityWorkerTaskMap } from './qualityIpc';
 import type { PageDisplayList } from './render';
 import type { TabularWorkbook } from './tabularImport';
 
@@ -16,7 +17,7 @@ import type { TabularWorkbook } from './tabularImport';
  * Der Worker rechnet nur: Er bekommt Bytes und Daten und liefert Bytes und Daten. Dialoge, Pfade, Lesen und
  * Schreiben von Dateien bleiben in Main. Anfragen laufen nacheinander.
  */
-export interface IoWorkerTaskMap {
+export interface IoWorkerTaskMap extends QualityWorkerTaskMap {
   /** Schrift wird einmal je Auftrag übergeben; höchstens ein PDF-Auftrag gleichzeitig. */
   pdfBegin: {
     input: { readonly metadata: PdfMetadata; readonly font: Uint8Array };

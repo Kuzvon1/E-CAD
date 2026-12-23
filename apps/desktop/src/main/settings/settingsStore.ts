@@ -6,6 +6,7 @@ import {
   type CsvDialect,
   type Language,
   type Logger,
+  RevisionLimits,
 } from '@ecad/core/contracts';
 import { isLanguage } from '../../shared/i18n';
 import { DefaultCsvDialect, isCsvDialect } from '../../shared/reportPreferences';
@@ -17,6 +18,8 @@ export interface SettingsStore {
   setCsvDialect(csvDialect: CsvDialect): AppSettings;
   /** Pfad des Artikelstamms; `null` = Standard. Nur Main setzt ihn (Dialog). */
   setArticleLibraryPath(path: string | null): AppSettings;
+  /** Name für „geprüft/freigegeben von“; '' = nicht angegeben. */
+  setUserName(userName: string): AppSettings;
 }
 
 interface StoredSettings {
@@ -24,6 +27,7 @@ interface StoredSettings {
   /** Nur gespeichert, wenn der Anwender ihn gewählt hat (ältere Dateien bleiben gültig). */
   readonly csvDialect?: CsvDialect;
   readonly articleLibraryPath?: string;
+  readonly userName?: string;
 }
 
 /** Liest/schreibt `<userData>/settings.json`. Defekte Dateien fallen auf Standardwerte zurück. */
@@ -50,8 +54,15 @@ export function createSettingsStore(filePath: string, logger: Logger): SettingsS
               filePath,
             });
           }
+          const userName = 'userName' in parsed ? parsed.userName : undefined;
+          const userNameValid =
+            typeof userName === 'string' && userName.length <= RevisionLimits.nameMaxLength;
+          if (userName !== undefined && !userNameValid) {
+            logger.warn('settings file has an invalid userName, using default', { filePath });
+          }
           return {
             language,
+            ...(userNameValid ? { userName } : {}),
             ...(isCsvDialect(dialect) ? { csvDialect: dialect } : {}),
             ...(libraryValid ? { articleLibraryPath: library } : {}),
           };
@@ -80,6 +91,7 @@ export function createSettingsStore(filePath: string, logger: Logger): SettingsS
     language: stored.language,
     csvDialect: stored.csvDialect ?? DefaultCsvDialect,
     articleLibraryPath: stored.articleLibraryPath ?? null,
+    userName: stored.userName ?? '',
   });
 
   return {
@@ -97,6 +109,11 @@ export function createSettingsStore(filePath: string, logger: Logger): SettingsS
     setArticleLibraryPath(path) {
       const { articleLibraryPath: _old, ...rest } = stored;
       stored = path === null ? rest : { ...rest, articleLibraryPath: path };
+      persist();
+      return view();
+    },
+    setUserName(userName) {
+      stored = { ...stored, userName };
       persist();
       return view();
     },

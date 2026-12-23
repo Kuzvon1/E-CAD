@@ -28,6 +28,7 @@ import {
   type DocumentIpcHandlers,
   type ArticleIpcHandlers,
   type ExchangeIpcHandlers,
+  type QualityIpcHandlers,
   type IpcHandlers,
   type PlcIpcHandlers,
   type ReportIpcHandlers,
@@ -35,6 +36,9 @@ import {
   type WiringIpcHandlers,
 } from './ipc/register';
 import { exchangeRequestValidators } from './ipc/exchangeValidators';
+import { qualityRequestValidators } from './ipc/qualityValidators';
+import { createQualityFiles } from './quality/qualityFiles';
+import { createRevisionStates } from './quality/revisionStates';
 import { reportRequestValidators } from './ipc/reportValidators';
 import { plcRequestValidators } from './ipc/plcValidators';
 import { createPlcFiles } from './plc/plcFiles';
@@ -267,6 +271,14 @@ async function start(): Promise<void> {
     logger: logger.child('project-json'),
   });
 
+  const qualityFiles = createQualityFiles({
+    dialogs,
+    io,
+    csvDialect: () => settings.get().csvDialect,
+    logger: logger.child('quality'),
+  });
+  const revisionStates = createRevisionStates({ controller, io });
+
   const changeLanguage = (language: Language) => {
     const updated = settings.setLanguage(language);
     i18n.setLanguage(language);
@@ -347,6 +359,22 @@ async function start(): Promise<void> {
     'project-json:import': () => projectJsonFiles.importFolder(),
   };
 
+  const qualityHandlers: QualityIpcHandlers = {
+    'revision:archive-state': (request) => revisionStates.archive(request.expectedRevision),
+    'revision:load-state': (request) => revisionStates.load(request.checksum),
+    'revision:list-states': () => controller.listArchivedStates(),
+    'revision:delete-states': (request) => controller.deleteArchivedStates(request.checksums),
+    'translation:export': (request) => qualityFiles.exportTranslations(request),
+    'translation:import': () => qualityFiles.importTranslations(),
+    'rules:export': (request) => qualityFiles.exportRules(request),
+    'rules:import': () => qualityFiles.importRules(),
+    'settings:set-user-name': (request) => {
+      const updated = settings.setUserName(request.userName);
+      win?.webContents.send(IpcEventChannels.settingsChanged, updated);
+      return Promise.resolve(ok(updated));
+    },
+  };
+
   const articleHandlers: ArticleIpcHandlers = {
     'article-library:info': () => Promise.resolve(articleLibrary.info()),
     'article-library:search': (request) => Promise.resolve(articleLibrary.search(request)),
@@ -389,6 +417,7 @@ async function start(): Promise<void> {
     articleHandlers,
     plcHandlers,
     exchangeHandlers,
+    qualityHandlers,
     sendHandlers: { 'log:write': createRendererLogForwarder(logger) },
     documentSendHandlers: {
       'editor:menu-state': (state) => {
@@ -409,6 +438,7 @@ async function start(): Promise<void> {
     articleValidators: articleRequestValidators,
     plcValidators: plcRequestValidators,
     exchangeValidators: exchangeRequestValidators,
+    qualityValidators: qualityRequestValidators,
     sendValidators,
     documentSendValidators,
     isTrustedSender: (event) => {

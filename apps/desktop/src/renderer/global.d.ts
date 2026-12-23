@@ -1,9 +1,9 @@
-import type { EcadRendererApiM9 } from '@ecad/core/contracts';
+import type { EcadRendererApiM10 } from '@ecad/core/contracts';
 
 declare global {
   interface Window {
-    /** Vom Preload bereitgestellt (contextBridge), siehe ADR 0004; ab M9 `EcadRendererApiM9`. */
-    readonly ecad: EcadRendererApiM9;
+    /** Vom Preload bereitgestellt (contextBridge), siehe ADR 0004; ab M10 `EcadRendererApiM10`. */
+    readonly ecad: EcadRendererApiM10;
   }
 }
 

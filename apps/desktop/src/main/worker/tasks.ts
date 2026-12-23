@@ -17,13 +17,17 @@ import {
   readPlcAmlAny,
   readPlcCsv,
   readProjectJson,
+  readTranslationFile,
   readXlsxFile,
   writeDxf,
   writeLabelWorkbook,
   writeProjectJson,
+  writeTranslationCsv,
+  writeTranslationXlsx,
   writeXlsx,
 } from '@ecad/io';
 import { displayListToSvg } from '@ecad/render/svg';
+import { packState, unpackState } from './stateArchive';
 import { boundedInflateRaw, reportDeflate, zipDeflateRaw } from './zlib';
 
 /**
@@ -124,6 +128,18 @@ export function createIoTaskHandler(options: IoTaskOptions = {}): IoTaskHandler 
           : readXlsxFile(request.input.bytes, boundedInflateRaw);
       case 'readProjectJson':
         return readProjectJson(request.input.files);
+      case 'packState':
+        return packState(request.input);
+      case 'unpackState':
+        return unpackState(request.input);
+      case 'writeTranslations': {
+        const { table, format, language, dialect } = request.input;
+        return format === 'csv'
+          ? writeTranslationCsv(table, language, dialect)
+          : writeTranslationXlsx(table, language, zipDeflateRaw);
+      }
+      case 'readTranslations':
+        return ok(readTranslationFile(request.input.bytes, boundedInflateRaw));
     }
   };
 
@@ -160,6 +176,10 @@ export function transferableResult(result: IoTaskResult): {
       return { path: file.path, bytes: own(file.bytes) };
     });
     return { result: ok(items) as unknown as IoTaskResult, transfer };
+  }
+  if (typeof value === 'object' && value !== null && 'packed' in value) {
+    const state = value as { readonly checksum: string; readonly packed: Uint8Array };
+    return { result: ok({ checksum: state.checksum, packed: own(state.packed) }), transfer };
   }
   return { result, transfer };
 }

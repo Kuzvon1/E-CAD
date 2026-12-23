@@ -3,6 +3,7 @@ import type { EcadResult } from './errors';
 import type { LogContext, LogLevel } from './logger';
 import type { MigrationReport } from './migration';
 import type { Language, ProjectInfo, ProjectInfoPatch } from './project';
+import type { AppSettingsExtensionM10 } from './qualityIpc';
 
 /**
  * IPC-Contract zwischen Electron-Main und Renderer (über Preload, contextBridge).
@@ -76,7 +77,7 @@ export interface NewProjectRequest {
   readonly name?: string;
 }
 
-export interface AppSettings extends AppSettingsExtensionM6 {
+export interface AppSettings extends AppSettingsExtensionM6, AppSettingsExtensionM10 {
   readonly language: Language;
 }
 

@@ -1,4 +1,5 @@
 import type { EcadResult } from './errors';
+import type { CsvDialect } from './exportFormats';
 import type { EcadRendererApiM9 } from './exchangeIpc';
 import type { AppSettings } from './ipc';
 import type { Language } from './project';
@@ -73,6 +74,19 @@ export type QualityIpcRequest<C extends QualityIpcInvokeChannel> =
 export type QualityIpcResponse<C extends QualityIpcInvokeChannel> = EcadResult<
   QualityIpcInvokeMap[C]['response']
 >;
+/**
+ * Antwort von `revision:load-state` zwischen Worker, Main und Preload: `ProjectJsonContent` als JSON-Text. Ein
+ * Text wird in Main nur kopiert; ein Objektbaum dieser Größe hielte Main beim Empfangen und Weitergeben an.
+ * Der Preload liest ihn, die Renderer-API liefert `ProjectJsonContent`.
+ */
+export interface ArchivedStateWire {
+  readonly contentJson: string;
+}
+
+/** Was Main je Kanal antwortet. */
+export type QualityIpcWireResponse<C extends QualityIpcInvokeChannel> =
+  C extends 'revision:load-state' ? EcadResult<ArchivedStateWire> : QualityIpcResponse<C>;
+
 export type QualityIpcRequestValidators = {
   readonly [C in QualityIpcInvokeChannel]: (payload: unknown) => EcadResult<QualityIpcRequest<C>>;
 };
@@ -103,13 +117,15 @@ export interface QualityWorkerTaskMap {
   /** Prüft Prüfsumme und entpackte Größe, setzt ältere Stände um. */
   unpackState: {
     input: { readonly packed: Uint8Array; readonly checksum: string };
-    output: ProjectJsonContent;
+    output: ArchivedStateWire;
   };
   writeTranslations: {
     input: {
       readonly table: TranslationTable;
       readonly format: 'csv' | 'xlsx';
       readonly language: Language;
+      /** Nur CSV; ohne Angabe `excelDe`. */
+      readonly dialect?: CsvDialect;
     };
     output: Uint8Array;
   };

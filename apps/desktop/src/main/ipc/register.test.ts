@@ -11,6 +11,7 @@ import {
   ReportIpcInvokeChannels,
   PlcIpcInvokeChannels,
   ExchangeIpcInvokeChannels,
+  QualityIpcInvokeChannels,
   type IpcInvokeChannel,
 } from '@ecad/core/contracts';
 import { describe, expect, it, vi } from 'vitest';
@@ -24,6 +25,7 @@ import {
   type ArticleIpcHandlers,
   type PlcIpcHandlers,
   type ExchangeIpcHandlers,
+  type QualityIpcHandlers,
   type SymbolIpcHandlers,
   type WiringIpcHandlers,
 } from './register';
@@ -39,6 +41,7 @@ import { articleRequestValidators } from '../articles/articleValidators';
 import { reportRequestValidators } from './reportValidators';
 import { plcRequestValidators } from './plcValidators';
 import { exchangeRequestValidators } from './exchangeValidators';
+import { qualityRequestValidators } from './qualityValidators';
 
 interface FakeEvent {
   trusted: boolean;
@@ -82,6 +85,9 @@ function setup(trusted = true) {
       vi.fn(() => Promise.resolve(ok(null))),
     ]),
   ) as unknown as ExchangeIpcHandlers;
+  const qualityHandlers = Object.fromEntries(
+    Object.values(QualityIpcInvokeChannels).map((c) => [c, vi.fn(() => Promise.resolve(ok(null)))]),
+  ) as unknown as QualityIpcHandlers;
   const menuState = vi.fn();
   const logWrite = vi.fn();
   const sink = createMemorySink();
@@ -95,6 +101,7 @@ function setup(trusted = true) {
     articleHandlers,
     plcHandlers,
     exchangeHandlers,
+    qualityHandlers,
     sendHandlers: { 'log:write': logWrite },
     documentSendHandlers: { 'editor:menu-state': menuState },
     validators: requestValidators,
@@ -105,6 +112,7 @@ function setup(trusted = true) {
     articleValidators: articleRequestValidators,
     plcValidators: plcRequestValidators,
     exchangeValidators: exchangeRequestValidators,
+    qualityValidators: qualityRequestValidators,
     sendValidators,
     documentSendValidators,
     isTrustedSender: (e) => e.trusted && trusted,
@@ -121,6 +129,7 @@ function setup(trusted = true) {
     articleHandlers,
     plcHandlers,
     exchangeHandlers,
+    qualityHandlers,
     menuState,
     logWrite,
     sink,
@@ -140,6 +149,7 @@ describe('registerIpc', () => {
         ...Object.values(ArticleIpcInvokeChannels),
         ...Object.values(PlcIpcInvokeChannels),
         ...Object.values(ExchangeIpcInvokeChannels),
+        ...Object.values(QualityIpcInvokeChannels),
       ].sort(),
     );
     expect([...send.keys()].sort()).toEqual(
@@ -158,6 +168,20 @@ describe('registerIpc', () => {
         error: { code: 'VALIDATION_FAILED' },
       });
       expect(exchangeHandlers[channel]).not.toHaveBeenCalled();
+    }
+  });
+
+  it('M10-Kanäle lehnen fremde Absender und unbekannte Felder ab', async () => {
+    const { invoke, qualityHandlers } = setup();
+    for (const channel of Object.values(QualityIpcInvokeChannels)) {
+      expect(await invoke.get(channel)?.({ trusted: false }, undefined)).toMatchObject({
+        ok: false,
+      });
+      expect(await invoke.get(channel)?.({ trusted: true }, { path: 'C:/x' })).toMatchObject({
+        ok: false,
+        error: { code: 'VALIDATION_FAILED' },
+      });
+      expect(qualityHandlers[channel]).not.toHaveBeenCalled();
     }
   });
 

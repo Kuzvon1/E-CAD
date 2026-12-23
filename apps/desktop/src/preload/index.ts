@@ -9,6 +9,7 @@ import {
   IpcInvokeChannels,
   IpcSendChannels,
   PlcIpcInvokeChannels,
+  QualityIpcInvokeChannels,
   RendererApiKey,
   ReportIpcInvokeChannels,
   SymbolIpcInvokeChannels,
@@ -22,7 +23,8 @@ import {
   type EcadExchangeApi,
   type EcadNetlistApi,
   type EcadPlcApi,
-  type EcadRendererApiM9,
+  type EcadQualityApi,
+  type EcadRendererApiM10,
   type EcadReportApi,
   type EcadSymbolLibraryApi,
   type EditorMenuCommandEvent,
@@ -30,7 +32,9 @@ import {
   type EcadLogApi,
   type EcadProjectApi,
   type EcadSettingsApi,
+  type ProjectJsonContent,
   type ProjectState,
+  type QualityIpcWireResponse,
   type Unsubscribe,
 } from '@ecad/core/contracts';
 
@@ -151,7 +155,29 @@ const exchange: EcadExchangeApi = {
   importProjectJson: () => ipcRenderer.invoke(ExchangeIpcInvokeChannels.importProjectJson),
 };
 
-const api: EcadRendererApiM9 = Object.freeze({
+const quality: EcadQualityApi = {
+  archiveState: (request) => ipcRenderer.invoke(QualityIpcInvokeChannels.archiveState, request),
+  loadState: async (request) => {
+    const response = (await ipcRenderer.invoke(
+      QualityIpcInvokeChannels.loadState,
+      request,
+    )) as QualityIpcWireResponse<'revision:load-state'>;
+    return response.ok
+      ? { ok: true, value: JSON.parse(response.value.contentJson) as ProjectJsonContent }
+      : response;
+  },
+  listStates: (request) => ipcRenderer.invoke(QualityIpcInvokeChannels.listStates, request),
+  deleteStates: (request) => ipcRenderer.invoke(QualityIpcInvokeChannels.deleteStates, request),
+  exportTranslations: (request) =>
+    ipcRenderer.invoke(QualityIpcInvokeChannels.exportTranslations, request),
+  importTranslations: (request) =>
+    ipcRenderer.invoke(QualityIpcInvokeChannels.importTranslations, request),
+  exportRules: (request) => ipcRenderer.invoke(QualityIpcInvokeChannels.exportRules, request),
+  importRules: (request) => ipcRenderer.invoke(QualityIpcInvokeChannels.importRules, request),
+  setUserName: (request) => ipcRenderer.invoke(QualityIpcInvokeChannels.setUserName, request),
+};
+
+const api: EcadRendererApiM10 = Object.freeze({
   project: Object.freeze(project),
   settings: Object.freeze(settings),
   log: Object.freeze(log),
@@ -163,6 +189,7 @@ const api: EcadRendererApiM9 = Object.freeze({
   reportTemplates: Object.freeze(reportTemplates),
   plc: Object.freeze(plc),
   exchange: Object.freeze(exchange),
+  quality: Object.freeze(quality),
   setCsvDialect: (csvDialect: CsvDialect) =>
     ipcRenderer.invoke(ArticleIpcInvokeChannels.setCsvDialect, { csvDialect }),
 });
