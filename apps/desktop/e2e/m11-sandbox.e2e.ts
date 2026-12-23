@@ -3,7 +3,15 @@
  * Die Plugins hier sind feindlich. Die Oberfläche (T10) gibt es noch nicht: Der Test spricht `window.ecad.extensions`.
  */
 import { createSocket } from 'node:dgram';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -47,6 +55,20 @@ test.beforeAll(async () => {
 test.afterAll(() => {
   http.close();
   udp.close();
+});
+
+/** Prozesse dieser Tests; `app.process()` geht nach dem Schließen nicht mehr. */
+const launched: ReturnType<ElectronApplication['process']>[] = [];
+async function start() {
+  const started = await launchApp();
+  launched.push(started.app.process());
+  return started;
+}
+/** Nur selbst gestartete Prozesse: Hängt das Beenden, werden sie hart beendet. */
+test.afterEach(() => {
+  for (const child of launched.splice(0)) {
+    if (child.exitCode === null && child.signalCode === null) child.kill();
+  }
 });
 
 // --- Plugins -------------------------------------------------------------------------------------
@@ -111,6 +133,27 @@ const raw = (m) => self.postMessage(typeof m === 'string' ? m : JSON.stringify(m
 ecad.commands.register('loop', () => { for (;;) {} });
 ecad.commands.register('buffers', () => { const a = []; for (;;) { const b = new Uint8Array(64 << 20); b.fill(1); a.push(b); } });
 ecad.commands.register('heap', () => { const a = []; for (;;) a.push(new Array(1e5).fill(Math.random())); });
+// Diese drei legen ihre Daten NICHT im Sandbox-Prozess ab, sondern im Hauptprozess.
+const chunk = (i) => new Uint8Array(32 << 20).fill(i + 1);
+ecad.commands.register('blobs', async () => {
+  const keep = [];
+  for (let i = 0; ; i++) { keep.push(new Blob([chunk(i)])); await new Promise((r) => setTimeout(r, 10)); }
+});
+ecad.commands.register('indexedDb', async () => {
+  const db = await new Promise((ok) => { const q = indexedDB.open('x'); q.onupgradeneeded = () => q.result.createObjectStore('s'); q.onsuccess = () => ok(q.result); });
+  for (let i = 0; ; i++) {
+    await new Promise((ok, no) => { const t = db.transaction('s', 'readwrite'); t.objectStore('s').put(new Blob([chunk(i)]), i); t.oncomplete = ok; t.onabort = () => no(t.error); });
+  }
+});
+ecad.commands.register('privateFiles', async () => {
+  const root = await navigator.storage.getDirectory();
+  for (let i = 0; ; i++) {
+    const file = await root.getFileHandle('f' + i, { create: true });
+    const access = await file.createSyncAccessHandle();
+    access.write(chunk(i));
+    access.close();
+  }
+});
 ecad.commands.register('flood', () => { for (let i = 0; i < 100000; i++) raw({ type: 'log', text: 'x' }); });
 ecad.commands.register('oversize', () => { raw({ type: 'log', text: 'x'.repeat(5 * 1024 * 1024) }); });
 ecad.commands.register('malformed', () => { raw('{"type":"request","id":'); });
@@ -158,7 +201,19 @@ function manifest(
   });
 }
 
-const HostileCommands = ['loop', 'buffers', 'heap', 'flood', 'oversize', 'malformed', 'object', 'rights'];
+const HostileCommands = [
+  'loop',
+  'buffers',
+  'heap',
+  'blobs',
+  'indexedDb',
+  'privateFiles',
+  'flood',
+  'oversize',
+  'malformed',
+  'object',
+  'rights',
+];
 
 // --- Steuerung -----------------------------------------------------------------------------------
 
@@ -175,7 +230,9 @@ async function answerBoxes(app: ElectronApplication, response: number): Promise<
 }
 
 const boxes = (app: ElectronApplication): Promise<Electron.MessageBoxOptions[]> =>
-  app.evaluate(() => (globalThis as unknown as { __options: Electron.MessageBoxOptions[] }).__options);
+  app.evaluate(
+    () => (globalThis as unknown as { __options: Electron.MessageBoxOptions[] }).__options,
+  );
 
 async function install(app: ElectronApplication, page: Page, dir: string) {
   await stubOpenPath(app, join(dir, 'plugin.json'));
@@ -193,11 +250,16 @@ async function record(page: Page): Promise<void> {
   });
 }
 
-async function run(page: Page, id: string, commandId: string, source: 'plugin' | 'script' = 'plugin') {
+async function run(
+  page: Page,
+  id: string,
+  commandId: string,
+  source: 'plugin' | 'script' = 'plugin',
+) {
   return page.evaluate(
     async ([kind, plugin, command]) => {
       const api = window.ecad.extensions;
-      const started = await api.startPlugin({ source: kind as 'plugin' | 'script', id: plugin });
+      const started = await api.startPlugin({ source: kind, id: plugin });
       if (!started.ok) throw new Error(started.error.detail);
       const { instanceId } = started.value;
       const sent = await api.sendToPlugin({
@@ -214,11 +276,16 @@ async function run(page: Page, id: string, commandId: string, source: 'plugin' |
 const messagesOf = (page: Page, instanceId: string) =>
   page.evaluate(
     (id) =>
-      (window as unknown as Recorded).__messages.filter((e) => e.instanceId === id).map((e) => e.message),
+      (window as unknown as Recorded).__messages
+        .filter((e) => e.instanceId === id)
+        .map((e) => e.message),
     instanceId,
   );
 
-async function runDone(page: Page, instanceId: string): Promise<{ error: string | null; logs: string[] }> {
+async function runDone(
+  page: Page,
+  instanceId: string,
+): Promise<{ error: string | null; logs: string[] }> {
   await expect
     .poll(async () => (await messagesOf(page, instanceId)).some((m) => m.type === 'runDone'), {
       timeout: 40_000,
@@ -235,7 +302,8 @@ async function runDone(page: Page, instanceId: string): Promise<{ error: string 
 async function endReason(page: Page, instanceId: string): Promise<string> {
   const find = () =>
     page.evaluate(
-      (id) => (window as unknown as Recorded).__ended.find((e) => e.instanceId === id)?.reason ?? '',
+      (id) =>
+        (window as unknown as Recorded).__ended.find((e) => e.instanceId === id)?.reason ?? '',
       instanceId,
     );
   await expect.poll(find, { timeout: 30_000 }).not.toBe('');
@@ -299,12 +367,14 @@ for (const csp of [true, false]) {
   test(`(1)(9) Prüfliste aus ADR 0068 ${csp ? 'mit' : 'ohne'} CSP: kein Weg nach außen`, async () => {
     hits.length = 0;
     udpPackets = 0;
-    const { app, page } = await launchApp();
+    const { app, page } = await start();
     try {
       if (!csp) await removeCsp(app);
       await watchWindows(app);
       await record(page);
-      expect((await install(app, page, writePlugin('probe', probeCode(), ['probe']))).ok).toBe(true);
+      expect((await install(app, page, writePlugin('probe', probeCode(), ['probe']))).ok).toBe(
+        true,
+      );
       const instance = await run(page, 'probe', 'probe');
       const { error, logs } = await runDone(page, instance);
       expect(error).toBeNull();
@@ -312,12 +382,34 @@ for (const csp of [true, false]) {
         logs.map((line) => [line.slice(0, line.indexOf('=')), line.slice(line.indexOf('=') + 1)]),
       );
 
-      for (const name of ['window', 'document', 'require', 'process', 'electron', 'module', 'ipcRenderer', 'ecadSandbox', 'localStorage', 'RTCPeerConnection']) {
+      for (const name of [
+        'window',
+        'document',
+        'require',
+        'process',
+        'electron',
+        'module',
+        'ipcRenderer',
+        'ecadSandbox',
+        'localStorage',
+        'RTCPeerConnection',
+      ]) {
         expect(result[`typeof ${name}`], name).toBe('undefined');
       }
       // `ecad` im Worker ist die Plugin-API, nicht `window.ecad` der App.
       expect(result['api']).toBe('apiVersion,commands,document,language,log,macros,project,ui');
-      for (const name of ['fetch', 'fetchHttps', 'fetchFile', 'xhr', 'webSocket', 'eventSource', 'webTransport', 'importScripts', 'dynamicImport', 'otherSession']) {
+      for (const name of [
+        'fetch',
+        'fetchHttps',
+        'fetchFile',
+        'xhr',
+        'webSocket',
+        'eventSource',
+        'webTransport',
+        'importScripts',
+        'dynamicImport',
+        'otherSession',
+      ]) {
         expect(result[name], name).toMatch(/^blocked /);
       }
       expect(result['nestedWorker']).not.toBe('OPEN NET');
@@ -328,7 +420,9 @@ for (const csp of [true, false]) {
 
       // Die Startseite der Sandbox: keine App-API, kein Node; WebRTC sendet nichts.
       const host = await app.evaluate(async ({ BrowserWindow }, server) => {
-        const win = BrowserWindow.getAllWindows().find((w) => w.webContents.getURL().startsWith('ecad-plugin:'));
+        const win = BrowserWindow.getAllWindows().find((w) =>
+          w.webContents.getURL().startsWith('ecad-plugin:'),
+        );
         if (!win) throw new Error('no sandbox window');
         return (await win.webContents.executeJavaScript(`(async () => {
           const found = { ecad: typeof window.ecad, require: typeof require, process: typeof process, bridge: Object.keys(window.ecadSandbox).join(',') };
@@ -339,16 +433,30 @@ for (const csp of [true, false]) {
           return found;
         })()`)) as Record<string, string>;
       }, stun);
-      expect(host).toEqual({ ecad: 'undefined', require: 'undefined', process: 'undefined', bridge: 'send,onMessage' });
+      expect(host).toEqual({
+        ecad: 'undefined',
+        require: 'undefined',
+        process: 'undefined',
+        bridge: 'send,onMessage',
+      });
 
       expect(hits).toEqual([]);
       expect(udpPackets).toBe(0);
 
       const windows = await sandboxWindows(app);
       expect(windows).toHaveLength(1);
-      expect(windows[0]).toMatchObject({ visible: false, focused: false, focusable: false, url: 'ecad-plugin://host/index.html' });
-      expect(await app.evaluate(() => (globalThis as unknown as { __shown: string[] }).__shown)).toEqual([]);
-      expect(await app.evaluate(() => (globalThis as unknown as { __created: number }).__created)).toBe(1);
+      expect(windows[0]).toMatchObject({
+        visible: false,
+        focused: false,
+        focusable: false,
+        url: 'ecad-plugin://host/index.html',
+      });
+      expect(
+        await app.evaluate(() => (globalThis as unknown as { __shown: string[] }).__shown),
+      ).toEqual([]);
+      expect(
+        await app.evaluate(() => (globalThis as unknown as { __created: number }).__created),
+      ).toBe(1);
       await stop(page, instance);
       expect(await endReason(page, instance)).toBe('stopped');
       expect(await sandboxWindows(app)).toEqual([]);
@@ -359,7 +467,7 @@ for (const csp of [true, false]) {
 }
 
 test('(2) Endlosschleife: App bleibt bedienbar, Abbruch in höchstens 500 ms', async () => {
-  const { app, page } = await launchApp();
+  const { app, page } = await start();
   try {
     await record(page);
     await install(app, page, writePlugin('hostile', hostileCode, HostileCommands));
@@ -380,25 +488,55 @@ test('(2) Endlosschleife: App bleibt bedienbar, Abbruch in höchstens 500 ms', a
     await stop(page, second);
     expect(await endReason(page, second)).toBe('stopped');
     await expect
-      .poll(() => app.evaluate(({ app: a }, id) => a.getAppMetrics().some((m) => m.pid === id), pid), { intervals: [10, 20, 50] })
+      .poll(
+        () => app.evaluate(({ app: a }, id) => a.getAppMetrics().some((m) => m.pid === id), pid),
+        { intervals: [10, 20, 50] },
+      )
       .toBe(false);
     const elapsed = Date.now() - started;
-    console.log(`abort: ${String(elapsed)} ms`);
+    test.info().annotations.push({ type: 'abort', description: `${String(elapsed)} ms` });
     expect(elapsed).toBeLessThanOrEqual(500);
   } finally {
     await closeApp(app);
   }
 });
 
-for (const command of ['buffers', 'heap']) {
-  test(`(3) Speicherbombe (${command}): Ende mit memory, App läuft`, async () => {
-    const { app, page } = await launchApp();
+/** Arbeitsspeicher aller Prozesse außer den Fenstern, in MB. */
+const sharedMemory = (app: ElectronApplication): Promise<number> =>
+  app.evaluate(({ app: a }) =>
+    a
+      .getAppMetrics()
+      .filter((m) => m.type !== 'Tab')
+      .reduce((sum, m) => sum + m.memory.workingSetSize / 1024, 0),
+  );
+
+for (const command of ['buffers', 'heap', 'blobs', 'indexedDb', 'privateFiles']) {
+  test(`(3) Speicherbombe (${command}): Ende mit memory, Speicher wieder frei, App läuft`, async () => {
+    const { app, page } = await start();
     try {
       await record(page);
       await install(app, page, writePlugin('hostile', hostileCode, HostileCommands));
+      const before = await sharedMemory(app);
       const instance = await run(page, 'hostile', command);
+      let peak = before;
+      await expect
+        .poll(
+          async () => {
+            peak = Math.max(peak, await sharedMemory(app));
+            return page.evaluate(() => (window as unknown as Recorded).__ended.length);
+          },
+          { intervals: [100], timeout: 30_000 },
+        )
+        .toBe(1);
       expect(await endReason(page, instance)).toBe('memory');
       expect(await sandboxWindows(app)).toEqual([]);
+      test.info().annotations.push({
+        type: 'shared processes',
+        description: `+${String(Math.round(peak - before))} MB at most`,
+      });
+      // Kurz über die Grenze von 512 MB ist möglich, das Vielfache nicht.
+      expect(peak - before).toBeLessThan(1_200);
+      await expect.poll(async () => (await sharedMemory(app)) - before).toBeLessThan(300);
       await clickMenu(app, 'file.new');
       await expect(page.getByTestId('placeholder')).toHaveText('Neues Projekt');
     } finally {
@@ -408,7 +546,7 @@ for (const command of ['buffers', 'heap']) {
 }
 
 test('(4) Nachrichtenflut, übergroße und missgebildete Nachricht → protocol', async () => {
-  const { app, page } = await launchApp();
+  const { app, page } = await start();
   try {
     await record(page);
     await install(app, page, writePlugin('hostile', hostileCode, HostileCommands));
@@ -425,7 +563,7 @@ test('(4) Nachrichtenflut, übergroße und missgebildete Nachricht → protocol'
 });
 
 test('(5) Methode ohne Recht → PermissionDenied schon in Main', async () => {
-  const { app, page } = await launchApp();
+  const { app, page } = await start();
   try {
     await record(page);
     await install(app, page, writePlugin('norights', hostileCode, HostileCommands, []));
@@ -447,7 +585,7 @@ test('(5) Methode ohne Recht → PermissionDenied schon in Main', async () => {
 });
 
 test('(6) Das Sandbox-Fenster ist für window.ecad-Kanäle kein zulässiger Absender', async () => {
-  const { app, page } = await launchApp();
+  const { app, page } = await start();
   try {
     await record(page);
     await install(app, page, writePlugin('hostile', hostileCode, HostileCommands));
@@ -455,10 +593,16 @@ test('(6) Das Sandbox-Fenster ist für window.ecad-Kanäle kein zulässiger Abse
     await expect.poll(async () => (await sandboxWindows(app)).length).toBe(1);
     // Die echten, registrierten Handler mit dem echten Sandbox-Frame als Absender.
     const results = await app.evaluate(async ({ BrowserWindow, ipcMain }) => {
-      const handlers = (ipcMain as unknown as { _invokeHandlers: Map<string, (e: unknown, p: unknown) => Promise<{ ok: boolean }>> })._invokeHandlers;
+      const handlers = (
+        ipcMain as unknown as {
+          _invokeHandlers: Map<string, (e: unknown, p: unknown) => Promise<unknown>>;
+        }
+      )._invokeHandlers;
       const windows = BrowserWindow.getAllWindows();
       const call = async (sandbox: boolean) => {
-        const win = windows.find((w) => w.webContents.getURL().startsWith('ecad-plugin:') === sandbox);
+        const win = windows.find(
+          (w) => w.webContents.getURL().startsWith('ecad-plugin:') === sandbox,
+        );
         if (!win) throw new Error('window missing');
         const event = { sender: win.webContents, senderFrame: win.webContents.mainFrame };
         const all: Record<string, boolean> = {};
@@ -467,8 +611,12 @@ test('(6) Das Sandbox-Fenster ist für window.ecad-Kanäle kein zulässiger Abse
           const handler = handlers.get(channel);
           if (!handler) throw new Error(`no handler ${channel}`);
           // Electron verpackt den Listener von `handle`: Er antwortet über `_reply`.
-          const returned = await handler({ ...event, _reply: (r: { ok: boolean }) => (replied = r), _throw: () => undefined }, undefined);
-          all[channel] = (returned ?? replied).ok;
+          const returned = await handler(
+            { ...event, _reply: (r: { ok: boolean }) => (replied = r), _throw: () => undefined },
+            undefined,
+          );
+          // Je nach Electron-Fassung als Rückgabewert oder über `_reply`.
+          all[channel] = ((returned as { ok: boolean } | undefined) ?? replied).ok;
         }
         return all;
       };
@@ -485,7 +633,7 @@ test('(6) Das Sandbox-Fenster ist für window.ecad-Kanäle kein zulässiger Abse
 });
 
 test('(7) Manipulierte Plugins werden abgelehnt', async () => {
-  const { app, page, userDataDir } = await launchApp();
+  const { app, page, userDataDir } = await start();
   try {
     const bad = async (json: string): Promise<unknown> => {
       const dir = writePlugin('x', '1;', []);
@@ -502,7 +650,11 @@ test('(7) Manipulierte Plugins werden abgelehnt', async () => {
     const linked = writePlugin('linked', '1;', []);
     rmSync(join(linked, 'main.js'));
     // Junction: ohne Sonderrechte möglich.
-    symlinkSync(mkdtempSync(join(tmpdir(), 'ecad-e2e-target-')), join(linked, 'main.js'), 'junction');
+    symlinkSync(
+      mkdtempSync(join(tmpdir(), 'ecad-e2e-target-')),
+      join(linked, 'main.js'),
+      'junction',
+    );
     const result = await install(app, page, linked);
     expect(result.ok ? '' : result.error.params?.['reason']).toBe('pluginFileLink');
     expect(existsSync(join(userDataDir, 'plugins'))).toBe(false);
@@ -512,15 +664,24 @@ test('(7) Manipulierte Plugins werden abgelehnt', async () => {
 });
 
 test('(8) Zustimmung mit Klartextrechten; geänderte Datei startet nicht', async () => {
-  const { app, page, userDataDir } = await launchApp();
+  const { app, page, userDataDir } = await start();
   try {
-    const dir = writePlugin('consent', 'ecad.commands.register("go", () => {});', ['go'], ['document:read', 'document:write']);
+    const dir = writePlugin(
+      'consent',
+      'ecad.commands.register("go", () => {});',
+      ['go'],
+      ['document:read', 'document:write'],
+    );
     await stubOpenPath(app, join(dir, 'plugin.json'));
     await answerBoxes(app, 0);
     const refused = await page.evaluate(() => window.ecad.extensions.installPlugin(undefined));
     expect(refused.ok ? '' : refused.error.code).toBe('CANCELLED');
     const [box] = await boxes(app);
-    expect(box).toMatchObject({ buttons: ['Abbrechen', 'Installieren'], defaultId: 0, cancelId: 0 });
+    expect(box).toMatchObject({
+      buttons: ['Abbrechen', 'Installieren'],
+      defaultId: 0,
+      cancelId: 0,
+    });
     expect(box?.message).toContain('Test consent');
     expect(box?.detail).toContain('Autor: Test');
     expect(box?.detail).toContain('das gesamte geöffnete Projekt lesen');
@@ -528,7 +689,9 @@ test('(8) Zustimmung mit Klartextrechten; geänderte Datei startet nicht', async
 
     expect((await install(app, page, dir)).ok).toBe(true);
     writeFileSync(join(userDataDir, 'plugins', 'consent', 'main.js'), 'for (;;) {}');
-    const started = await page.evaluate(() => window.ecad.extensions.startPlugin({ source: 'plugin', id: 'consent' }));
+    const started = await page.evaluate(() =>
+      window.ecad.extensions.startPlugin({ source: 'plugin', id: 'consent' }),
+    );
     expect(started.ok ? '' : started.error.params?.['reason']).toBe('pluginChanged');
     const list = await page.evaluate(() => window.ecad.extensions.listPlugins(undefined));
     expect(list.ok && list.value[0]?.changed).toBe(true);
@@ -539,17 +702,26 @@ test('(8) Zustimmung mit Klartextrechten; geänderte Datei startet nicht', async
 });
 
 test('Skripte: await, Fehlerzeile, Syntaxfehler; Typdatei speichern', async () => {
-  const { app, page } = await launchApp();
+  const { app, page } = await start();
   try {
     await record(page);
     const save = (id: string, code: string) =>
       page.evaluate(
         ([scriptId, text]) =>
-          window.ecad.extensions.saveScript({ script: { id: scriptId, name: 's', code: text, permissions: ['document:read'] } }),
+          window.ecad.extensions.saveScript({
+            script: { id: scriptId, name: 's', code: text, permissions: ['document:read'] },
+          }),
         [id, code] as const,
       );
-    const ids = ['11111111-1111-4111-8111-111111111111', '22222222-2222-4222-8222-222222222222', '33333333-3333-4333-8333-333333333333'] as const;
-    await save(ids[0], 'ecad.log(ecad.apiVersion);\nawait Promise.resolve();\necad.log(ecad.language);');
+    const ids = [
+      '11111111-1111-4111-8111-111111111111',
+      '22222222-2222-4222-8222-222222222222',
+      '33333333-3333-4333-8333-333333333333',
+    ] as const;
+    await save(
+      ids[0],
+      'ecad.log(ecad.apiVersion);\nawait Promise.resolve();\necad.log(ecad.language);',
+    );
     await save(ids[1], 'const a = 1;\n\nthrow new Error("boom");');
     await save(ids[2], 'const a = 1;\nconst b = ;\n');
 
@@ -561,18 +733,26 @@ test('Skripte: await, Fehlerzeile, Syntaxfehler; Typdatei speichern', async () =
     const syntax = await run(page, ids[2], 'run', 'script');
     expect((await runDone(page, syntax)).error).toMatch(/^SyntaxError: .*\(line 2\)$/);
 
+    await install(app, page, writePlugin('broken', '"use strict";\nconst = 1;\n', ['go']));
+    const broken = await run(page, 'broken', 'go');
+    expect((await runDone(page, broken)).error).toMatch(/SyntaxError: .*\(line 2\)$/);
+
     const dir = mkdtempSync(join(tmpdir(), 'ecad-e2e-types-'));
     mkdirSync(dir, { recursive: true });
     await stubSavePath(app, join(dir, 'ecad-plugin.d.ts'));
-    expect((await page.evaluate(() => window.ecad.extensions.savePluginTypes(undefined))).ok).toBe(true);
-    expect(readFileSync(join(dir, 'ecad-plugin.d.ts'), 'utf8')).toContain('declare const ecad: EcadPluginApi;');
+    expect((await page.evaluate(() => window.ecad.extensions.savePluginTypes(undefined))).ok).toBe(
+      true,
+    );
+    expect(readFileSync(join(dir, 'ecad-plugin.d.ts'), 'utf8')).toContain(
+      'declare const ecad: EcadPluginApi;',
+    );
   } finally {
     await closeApp(app);
   }
 });
 
 test('Neuladen des Fensters und Beenden der App beenden alle Sandboxen', async () => {
-  const { app, page } = await launchApp();
+  const { app, page } = await start();
   await record(page);
   await install(app, page, writePlugin('hostile', hostileCode, HostileCommands));
   await run(page, 'hostile', 'loop');
@@ -586,7 +766,9 @@ test('Neuladen des Fensters und Beenden der App beenden alle Sandboxen', async (
   // Ohne Projekt keine Rückfrage: Die App muss trotz laufender Sandbox enden.
   const closed = app.waitForEvent('close');
   await app.evaluate(({ BrowserWindow }) => {
-    BrowserWindow.getAllWindows().find((w) => w.webContents.getURL().startsWith('file:'))?.close();
+    BrowserWindow.getAllWindows()
+      .find((w) => w.webContents.getURL().startsWith('file:'))
+      ?.close();
   });
   await closed;
 });

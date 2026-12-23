@@ -2,6 +2,9 @@
  * Laufende Sandboxen (ADR 0068). Alles, was gegen einen Angreifer zählt, liegt hier in Main: Rechte je Methode,
  * Form, Größe, Rate, Zahl offener Aufrufe und Änderungen, Zeit- und Speichergrenzen. Dem Worker wird nichts
  * geglaubt.
+ *
+ * Zwei Speichergrenzen: der Prozess der Sandbox und der Zuwachs der gemeinsamen Prozesse. IndexedDB, privates
+ * Dateisystem und `Blob` legen ihre Daten dort ab (gemessen: über 1 GB), unsichtbar für die erste Grenze.
  */
 import { randomUUID } from 'node:crypto';
 import { ecadError, err, ok } from '@ecad/core';
@@ -46,6 +49,8 @@ export interface SandboxManager {
 
 export interface SandboxManagerDeps {
   readonly createSandbox: CreateSandbox;
+  /** Arbeitsspeicher aller Prozesse außer den Fenstern (Hauptprozess, GPU, Dienste). */
+  readonly sharedMemoryBytes: () => number;
   /** Quelltext der Hülle (`src/plugin-sandbox/hull.js`). */
   readonly hullSource: string;
   readonly emitMessage: (event: ExtensionIpcEventMap['plugin:message']) => void;
@@ -87,6 +92,8 @@ const needsUser = (instance: Instance): boolean =>
 export function createSandboxManager(deps: SandboxManagerDeps): SandboxManager {
   const instances = new Map<string, Instance>();
   let timer: ReturnType<typeof setInterval> | null = null;
+  /** Kleinster Stand seit dem Start der ersten laufenden Sandbox. */
+  let sharedBaseline = 0;
 
   const end = (instance: Instance, reason: PluginEndReason, detail?: string): void => {
     if (!instances.delete(instance.instanceId)) return;
@@ -252,6 +259,19 @@ export function createSandboxManager(deps: SandboxManagerDeps): SandboxManager {
   };
 
   const tick = (): void => {
+    const shared = deps.sharedMemoryBytes();
+    sharedBaseline = Math.min(sharedBaseline, shared);
+    if (shared - sharedBaseline > PluginLimits.maxMemoryBytes) {
+      // Keiner Sandbox zuzuordnen: alle beenden. Ihre Sitzungen geben den Speicher frei.
+      for (const instance of [...instances.values()]) {
+        end(
+          instance,
+          'memory',
+          `shared processes grew by ${String(shared - sharedBaseline)} bytes`,
+        );
+      }
+      return;
+    }
     const now = Date.now();
     for (const instance of [...instances.values()]) check(instance, now);
   };
@@ -260,6 +280,7 @@ export function createSandboxManager(deps: SandboxManagerDeps): SandboxManager {
     start(request) {
       if (instances.size >= PluginLimits.maxInstances) return failed('pluginTooManyRunning');
       const instanceId = randomUUID();
+      if (instances.size === 0) sharedBaseline = deps.sharedMemoryBytes();
       const config = JSON.stringify({
         mode: request.source,
         language: request.language,

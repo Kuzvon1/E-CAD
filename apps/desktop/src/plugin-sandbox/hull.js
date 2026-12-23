@@ -30,7 +30,8 @@
   const errorText = (error) => {
     const isError = error !== null && typeof error === 'object';
     const text = isError ? `${error.name}: ${error.message}` : String(error);
-    const at = isError && typeof error.stack === 'string' ? /main\.js:(\d+):\d+/.exec(error.stack) : null;
+    const at =
+      isError && typeof error.stack === 'string' ? /main\.js:(\d+):\d+/.exec(error.stack) : null;
     const line = at ? Number(at[1]) : isError && error.ecadLine ? error.ecadLine : 0;
     return (line > 0 ? `${text} (line ${line})` : text).slice(0, config.errorMaxLength);
   };
@@ -145,7 +146,8 @@
         } else {
           if (loadError !== null) throw new Error(loadError);
           const command = commands.get(message.commandId);
-          if (command === undefined) throw new Error(`command not registered: ${message.commandId}`);
+          if (command === undefined)
+            throw new Error(`command not registered: ${message.commandId}`);
           await command();
         }
       } finally {

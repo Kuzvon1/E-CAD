@@ -15,8 +15,10 @@ function setup() {
   const fakes = createFakeSandboxes();
   const messages: unknown[] = [];
   const ended: string[] = [];
+  const shared = { bytes: 300_000_000 };
   const manager = createSandboxManager({
     createSandbox: fakes.create,
+    sharedMemoryBytes: () => shared.bytes,
     hullSource: '/* hull */',
     emitMessage: (event) => messages.push(event.message),
     emitEnded: (event) => ended.push(event.reason),
@@ -34,6 +36,7 @@ function setup() {
     });
     if (!result.ok) throw new Error(result.error.detail);
     vi.advanceTimersByTime(1);
+    // eslint-disable-next-line @typescript-eslint/non-nullable-type-assertion-style -- `!` ist ebenso unerwünscht
     const sandbox = fakes.all.at(-1) as FakeSandbox;
     return { id: result.value.instanceId, sandbox };
   };
@@ -44,7 +47,7 @@ function setup() {
     expect(manager.send(instance.id, { type: 'run', runId: 1, commandId: 'go' }).ok).toBe(true);
     return instance;
   };
-  return { manager, messages, ended, start, running, fakes };
+  return { manager, messages, ended, start, running, fakes, shared };
 }
 
 const request = (id: number, method = 'document.query', params: unknown = null) => ({
@@ -180,6 +183,21 @@ describe('Sandbox-Verwaltung: Zeit und Speicher', () => {
     sandbox.memory = PluginLimits.maxMemoryBytes + 1;
     vi.advanceTimersByTime(PluginLimits.memoryPollMs);
     expect(ended).toEqual(['memory']);
+  });
+
+  it('Zuwachs der gemeinsamen Prozesse (Blob, IndexedDB) → alle Sandboxen enden mit memory', () => {
+    const { start, ended, shared } = setup();
+    start();
+    start({ id: 'second' });
+    // Sinkt der Stand, zählt der neue Tiefstand als Ausgangswert.
+    shared.bytes = 200_000_000;
+    vi.advanceTimersByTime(PluginLimits.memoryPollMs);
+    shared.bytes += PluginLimits.maxMemoryBytes;
+    vi.advanceTimersByTime(PluginLimits.memoryPollMs);
+    expect(ended).toEqual([]);
+    shared.bytes += 1;
+    vi.advanceTimersByTime(PluginLimits.memoryPollMs);
+    expect(ended).toEqual(['memory', 'memory']);
   });
 
   it('kein ready → timeout', () => {

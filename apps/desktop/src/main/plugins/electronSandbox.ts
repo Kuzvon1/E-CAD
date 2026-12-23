@@ -24,13 +24,22 @@ export const PluginContentSecurityPolicy = [
   "frame-ancestors 'none'",
 ].join('; ');
 
-const HostPage = '<!doctype html><meta charset="utf-8"><title></title><script src="host.js"></script>';
+const HostPage =
+  '<!doctype html><meta charset="utf-8"><title></title><script src="host.js"></script>';
 
 /** Muss vor `app.whenReady` laufen. Nur die Sandbox-Sitzungen bedienen das Schema. */
 export function registerPluginScheme(): void {
   protocol.registerSchemesAsPrivileged([
     { scheme: PluginScheme, privileges: { standard: true, secure: true } },
   ]);
+}
+
+/** Alle Prozesse außer den Fenstern: Dort liegen Blob- und Speicherdaten eines Workers (ADR 0068). */
+export function sharedProcessMemoryBytes(): number {
+  return app
+    .getAppMetrics()
+    .filter((entry) => entry.type !== 'Tab')
+    .reduce((sum, entry) => sum + entry.memory.workingSetSize * 1024, 0);
 }
 
 export function createElectronSandbox(deps: {

@@ -81,7 +81,12 @@ export function createExtensionHandlers(deps: ExtensionHandlerDeps): ExtensionIp
       return Promise.resolve(ok(null));
     },
     'plugin:save-types': async () => {
-      const path = await pickSaveTarget(deps.pickTypesPath, pathExists, PluginTypesFileName, 'd.ts');
+      const path = await pickSaveTarget(
+        deps.pickTypesPath,
+        pathExists,
+        PluginTypesFileName,
+        'd.ts',
+      );
       if (path === null) return err(ecadError('CANCELLED'));
       try {
         await writeTextAtomic(path, deps.pluginTypes);

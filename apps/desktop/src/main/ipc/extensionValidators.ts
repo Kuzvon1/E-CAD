@@ -13,7 +13,17 @@ import {
 } from '@ecad/core/contracts';
 import { isPluginId } from '../plugins/manifest';
 import { scriptIdPattern } from '../plugins/scriptStore';
-import { array, empty, fail, guard, integer, object, oneOf, strict, string } from './exchangeValidators';
+import {
+  array,
+  empty,
+  fail,
+  guard,
+  integer,
+  object,
+  oneOf,
+  strict,
+  string,
+} from './exchangeValidators';
 
 const pluginId = (value: unknown): string => {
   const id = string(value, 'id', 200);

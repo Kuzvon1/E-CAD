@@ -27,7 +27,9 @@ function check(source: string): string[] {
   const base = host.getSourceFile.bind(host);
   host.getSourceFile = (name, version) => {
     const text = files.get(name);
-    return text === undefined ? base(name, version) : ts.createSourceFile(name, text, version, true);
+    return text === undefined
+      ? base(name, version)
+      : ts.createSourceFile(name, text, version, true);
   };
   const program = ts.createProgram([...files.keys()], options, host);
   return ts

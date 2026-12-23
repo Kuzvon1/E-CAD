@@ -41,7 +41,11 @@ import {
 import { exchangeRequestValidators } from './ipc/exchangeValidators';
 import { qualityRequestValidators } from './ipc/qualityValidators';
 import { extensionRequestValidators } from './ipc/extensionValidators';
-import { createElectronSandbox, registerPluginScheme } from './plugins/electronSandbox';
+import {
+  createElectronSandbox,
+  registerPluginScheme,
+  sharedProcessMemoryBytes,
+} from './plugins/electronSandbox';
 import { createExtensionHandlers } from './plugins/extensionHandlers';
 import { createPluginDialogs } from './plugins/pluginDialogs';
 import { createPluginStore } from './plugins/pluginStore';
@@ -261,6 +265,7 @@ async function start(): Promise<void> {
       logger: logger.child('sandbox'),
     }),
     hullSource,
+    sharedMemoryBytes: sharedProcessMemoryBytes,
     emitMessage: (event) => {
       if (win === null || win.isDestroyed()) return;
       win.webContents.send(ExtensionIpcEventChannels.pluginMessage, event);

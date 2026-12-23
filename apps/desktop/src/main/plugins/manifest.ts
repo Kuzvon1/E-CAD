@@ -62,7 +62,8 @@ function compatibleApiVersion(value: unknown): string {
   const wanted = typeof value === 'string' ? versionPattern.exec(value) : null;
   const present = versionPattern.exec(PluginApiVersion);
   if (wanted === null || present === null) return reject('pluginApiVersion');
-  if (wanted[1] !== present[1] || Number(wanted[2]) > Number(present[2])) reject('pluginApiVersion');
+  if (wanted[1] !== present[1] || Number(wanted[2]) > Number(present[2]))
+    reject('pluginApiVersion');
   return wanted[0];
 }
 
@@ -91,9 +92,7 @@ function commands(value: unknown): PluginManifest['commands'] {
   return list;
 }
 
-export const validatePluginManifest: ValidatePluginManifest = (
-  raw,
-): EcadResult<PluginManifest> => {
+export const validatePluginManifest: ValidatePluginManifest = (raw): EcadResult<PluginManifest> => {
   try {
     const m = record(raw, [
       'formatVersion',

@@ -13,10 +13,7 @@ contextBridge.exposeInMainWorld(
   Object.freeze({
     send(message: unknown): void {
       // Geprüft wird in Main. Das Kürzen hält nur übergroße Zeichenketten aus dem Main-Prozess heraus.
-      ipcRenderer.send(
-        channel,
-        typeof message === 'string' ? message.slice(0, maxLength + 1) : '',
-      );
+      ipcRenderer.send(channel, typeof message === 'string' ? message.slice(0, maxLength + 1) : '');
     },
     onMessage(listener: (message: string) => void): void {
       ipcRenderer.on(channel, (_event, message: string) => {

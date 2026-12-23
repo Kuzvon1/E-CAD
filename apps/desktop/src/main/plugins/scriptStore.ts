@@ -15,8 +15,7 @@ import {
 import { writeTextAtomic } from '../symbolLibraryFiles';
 import { createQueue, readPlainFile } from './files';
 
-export const scriptIdPattern =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+export const scriptIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 /** JSON maskiert Zeichen auf höchstens das Sechsfache. */
 const fileMaxBytes = PluginLimits.codeMaxBytes * 6 + 4_096;

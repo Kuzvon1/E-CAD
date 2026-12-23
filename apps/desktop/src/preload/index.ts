@@ -189,12 +189,14 @@ const extensions: EcadExtensionApi = {
   exportMacro: (request) => ipcRenderer.invoke(ExtensionIpcInvokeChannels.exportMacro, request),
   listPlugins: (request) => ipcRenderer.invoke(ExtensionIpcInvokeChannels.listPlugins, request),
   installPlugin: (request) => ipcRenderer.invoke(ExtensionIpcInvokeChannels.installPlugin, request),
-  setPluginEnabled: (request) => ipcRenderer.invoke(ExtensionIpcInvokeChannels.setPluginEnabled, request),
+  setPluginEnabled: (request) =>
+    ipcRenderer.invoke(ExtensionIpcInvokeChannels.setPluginEnabled, request),
   removePlugin: (request) => ipcRenderer.invoke(ExtensionIpcInvokeChannels.removePlugin, request),
   startPlugin: (request) => ipcRenderer.invoke(ExtensionIpcInvokeChannels.startPlugin, request),
   sendToPlugin: (request) => ipcRenderer.invoke(ExtensionIpcInvokeChannels.sendToPlugin, request),
   stopPlugin: (request) => ipcRenderer.invoke(ExtensionIpcInvokeChannels.stopPlugin, request),
-  savePluginTypes: (request) => ipcRenderer.invoke(ExtensionIpcInvokeChannels.savePluginTypes, request),
+  savePluginTypes: (request) =>
+    ipcRenderer.invoke(ExtensionIpcInvokeChannels.savePluginTypes, request),
   listScripts: (request) => ipcRenderer.invoke(ExtensionIpcInvokeChannels.listScripts, request),
   getScript: (request) => ipcRenderer.invoke(ExtensionIpcInvokeChannels.getScript, request),
   saveScript: (request) => ipcRenderer.invoke(ExtensionIpcInvokeChannels.saveScript, request),

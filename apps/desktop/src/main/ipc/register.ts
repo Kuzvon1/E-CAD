@@ -259,7 +259,11 @@ export function registerIpc<Event>(options: RegisterIpcOptions<Event>): void {
     registerInvoke(channel, options.qualityValidators[channel], options.qualityHandlers[channel]);
   }
   for (const channel of Object.values(ExtensionIpcInvokeChannels)) {
-    registerInvoke(channel, options.extensionValidators[channel], options.extensionHandlers[channel]);
+    registerInvoke(
+      channel,
+      options.extensionValidators[channel],
+      options.extensionHandlers[channel],
+    );
   }
   for (const channel of Object.values(IpcSendChannels)) {
     registerSend(channel, options.sendValidators[channel], options.sendHandlers[channel]);
