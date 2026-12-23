@@ -437,7 +437,8 @@
     "placeCabinetDevices": "Im Schrank platzieren",
     "placeCabinetPlcRack": "SPS-Rack auf Schiene setzen",
     "importDxf": "DXF importieren",
-    "importLabels": "Beschriftungen importieren"
+    "importLabels": "Beschriftungen importieren",
+    "importTranslations": "Übersetzungen importieren"
   },
   "pageKinds": {
     "schematic": "Schaltplan",

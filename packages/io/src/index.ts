@@ -38,7 +38,7 @@ export { readDxf } from './dxf/read';
 // Excel, Beschriftungen und JSON-Ordner (M9, ADR 0053, 0054).
 export { writeXlsx } from './xlsx';
 export { writeLabelWorkbook, readLabelWorkbook } from './labels';
-export { writeProjectJson, readProjectJson } from './projectJson';
+export { writeProjectJson, readProjectJson, upgradeProjectContent } from './projectJson';
 
 // M10 T3: Übersetzungen als CSV und XLSX, ADR 0063.
 export { writeTranslationXlsx, writeTranslationCsv, readTranslationFile } from './translations';

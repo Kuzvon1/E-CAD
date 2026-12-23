@@ -34,6 +34,10 @@ export const TranslatableTextKinds = [
   'project',
   'projectProperty',
   'revision',
+  /** Feste Texte der Schriftfeldvorlagen, nicht die Platzhalterfelder. */
+  'templateText',
+  /** Bauart-Text der SPS-Baugruppe. */
+  'plcModule',
 ] as const;
 export type TranslatableTextKind = (typeof TranslatableTextKinds)[number];
 
@@ -206,12 +210,18 @@ export interface TranslationImportPlan {
 export type PlanTranslationImport = (
   state: DocumentState,
   table: TranslationTable,
+  /** Ohne Angabe gelten Projektname und -beschreibung als nicht vorkommend. */
+  projectInfo?: ProjectInfo,
 ) => TranslationImportPlan;
 
 /** Ein Undo-Schritt. `conflict` und `unusedSource` nur mit ausdrücklich gewähltem `key`. */
 export type CreateTranslationImportCommand = (
   table: TranslationTable,
-  options: { readonly acceptKeys: readonly string[] },
+  options: {
+    readonly acceptKeys: readonly string[];
+    /** Wie bei `PlanTranslationImport`. */
+    readonly projectInfo?: ProjectInfo | undefined;
+  },
 ) => Command;
 
 export const TranslationPerformanceBudget = {

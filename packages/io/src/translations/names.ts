@@ -25,6 +25,8 @@ export const ScopeNames: Readonly<Record<TranslationScope, Readonly<Record<Langu
   project: { de: 'Projekt', en: 'Project' },
   projectProperty: { de: 'Projekteigenschaft', en: 'Project property' },
   revision: { de: 'Revision', en: 'Revision' },
+  templateText: { de: 'Vorlagentext', en: 'Template text' },
+  plcModule: { de: 'SPS-Baugruppe', en: 'PLC module' },
 };
 
 /** Kopf der Quelltextspalte mit der Quellsprache, z. B. `Quelltext (de)`. */

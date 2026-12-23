@@ -20,23 +20,27 @@ import { entry, projectInfo, snapshotWithTexts, stateOf } from './fixture';
 
 /** M10 T3-1 bis 3 und 7: Sammeln und Sprachsicht. */
 
-/** `revision` folgt in Schritt b mit der Entität aus T1. */
-const Kinds = TranslatableTextKinds.filter((k) => k !== 'revision');
+const Kinds = TranslatableTextKinds;
+/** Die Seitennotiz ist ein zweiter Text der Textart `revision`. */
+const Sources = [...Kinds, 'note'];
 
 const normalized = (s: DocumentState): string => canonicalJson(toDocumentSnapshot(s, '', 0));
 const english = (): Translation[] => [
-  ...Kinds.map((k) => entry('all', `Q-${k}`, { en: `E-${k}` })),
+  ...Sources.map((k) => entry('all', `Q-${k}`, { en: `E-${k}` })),
   entry('all', projectInfo.description, { en: 'Line 1\nLine 2' }),
 ];
 const localize = (state: DocumentState, translations: Translation[], language = 'en') =>
   localizeWithDictionary(state, projectInfo, language, { source: 'de', translations });
 
 describe('listTextUsages', () => {
-  it('findet jede Textart genau einmal und das Projekt zweimal', () => {
+  it('findet jede Textart, das Projekt und die Revision', () => {
     const usages = listTextUsages(stateOf(snapshotWithTexts()), projectInfo);
-    expect(usages.map((u) => u.kind).sort()).toEqual([...Kinds, 'project'].sort());
+    // Zweimal: Projekt (Name, Beschreibung), Revision (Anlass, Notiz), Seite (Titel, eingefrorener Titel).
+    expect(usages.map((u) => u.kind).sort()).toEqual(
+      [...Kinds, 'project', 'revision', 'page'].sort(),
+    );
     expect(usages.filter((u) => u.kind !== 'project').map((u) => u.source)).toEqual(
-      expect.arrayContaining(Kinds.filter((k) => k !== 'project').map((k) => `Q-${k}`)),
+      expect.arrayContaining(Sources.filter((k) => k !== 'project').map((k) => `Q-${k}`)),
     );
   });
 
@@ -56,17 +60,13 @@ describe('localizeWithDictionary', () => {
     expect(result.missingCount).toBe(0);
     expect(result.projectInfo.name).toBe('E-project');
     expect(result.projectInfo.description).toBe('Line 1\nLine 2');
-    expect(
-      listTextUsages(result.state)
-        .map((u) => u.source)
-        .sort(),
-    ).toEqual(
-      Kinds.filter((k) => k !== 'project')
+    expect([...new Set(listTextUsages(result.state).map((u) => u.source))].sort()).toEqual(
+      Sources.filter((k) => k !== 'project')
         .map((k) => `E-${k}`)
         .sort(),
     );
     // Kennzeichen, Klemmennamen, Adressen und alles Übrige sind gleich.
-    const restored = Kinds.reduce(
+    const restored = Sources.reduce(
       (json, k) => json.replaceAll(`"E-${k}"`, `"Q-${k}"`),
       normalized(result.state),
     );
@@ -78,7 +78,7 @@ describe('localizeWithDictionary', () => {
     const without = localize(state, []);
     expect(without.state).toBe(state);
     expect(without.projectInfo).toBe(projectInfo);
-    expect(without.missingCount).toBe(Kinds.length + 1);
+    expect(without.missingCount).toBe(Sources.length + 1);
     const otherLanguage = localize(state, english(), 'fr');
     expect(otherLanguage.state).toBe(state);
   });

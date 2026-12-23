@@ -123,6 +123,8 @@ export function planImport(
       }
       if (
         !LanguagePattern.test(language) ||
+        // Längere Quelltexte kann ein Eintrag nicht führen.
+        row.source.length > TranslationLimits.textMaxLength ||
         after.length > maxLength ||
         ForbiddenChars.test(checked)
       ) {

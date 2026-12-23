@@ -1,6 +1,14 @@
 import { deflateRawSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
-import { TabularImportLimits, TranslatableTextKinds } from '@ecad/core';
+import {
+  TabularImportLimits,
+  TranslatableTextKinds,
+  collectTranslationRows,
+  createDocumentEditor,
+  createDocumentState,
+  createTranslationImportCommand,
+} from '@ecad/core';
+import { buildGoldenCabinetDocument, createSequentialIdGenerator } from '@ecad/core/test-support';
 import type { TranslationTable, TranslationTableRow } from '@ecad/core';
 import {
   readTranslationFile,
@@ -209,5 +217,42 @@ describe('Problemcodes', () => {
     expect(read(file('Bereich|Quelltext|en|__proto__\nAlle|__proto__|x|y\n')).targets).toEqual([
       'en',
     ]);
+  });
+});
+
+describe('Import in ein anderes Projekt (XLSX)', () => {
+  const editor = () => {
+    const state = createDocumentState(buildGoldenCabinetDocument());
+    if (!state.ok) throw new Error('state');
+    return createDocumentEditor(state.value, {
+      generateId: createSequentialIdGenerator('translation'),
+    });
+  };
+
+  it('übernimmt die Übersetzung aus der Datei, auch mit Stand beim Export', () => {
+    const info = {
+      projectId: '00000000-0000-4000-9000-000000000001',
+      name: 'Anlage',
+      description: '',
+      createdAt: '',
+      modifiedAt: '',
+      createdWithAppVersion: '',
+    };
+    const rows = collectTranslationRows(editor().getState(), info).map((r) => ({
+      scope: r.scope,
+      source: r.source,
+      texts: { en: `${r.source} en`.slice(0, 60) },
+      exported: null,
+      usageCount: r.usageCount,
+      row: 0,
+    }));
+    const read1 = read(xlsx({ source: 'de', targets: ['en'], rows }));
+    const other = editor();
+    const result = other.execute(
+      createTranslationImportCommand(read1, { acceptKeys: [], projectInfo: info }),
+    );
+    expect(result.ok).toBe(true);
+    expect(other.getState().translations.size).toBe(rows.length);
+    expect(rows.length).toBeGreaterThan(5);
   });
 });

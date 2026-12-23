@@ -437,7 +437,8 @@
     "placeCabinetDevices": "Place in cabinet",
     "placeCabinetPlcRack": "Place PLC rack on rail",
     "importDxf": "Import DXF",
-    "importLabels": "Import labels"
+    "importLabels": "Import labels",
+    "importTranslations": "Import translations"
   },
   "pageKinds": {
     "schematic": "Schematic",
