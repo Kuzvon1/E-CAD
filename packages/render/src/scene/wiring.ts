@@ -18,6 +18,7 @@ import {
   layoutConnector,
   layoutJunction,
   layoutWire,
+  wireLabelsEnabled,
   wireLabelTextInput,
 } from '@ecad/core';
 import { FallbackStroke } from './constants';
@@ -49,9 +50,9 @@ export function wireDisplayColor(color: string | null): Color | null {
     : null;
 }
 
-/** Werden Leitungsnummern gezeichnet (Projekteinstellung und Layer `wireLabels`)? */
-export function wireLabelsShown(ctx: WiringBuildContext): boolean {
-  if (!ctx.state.settings.wires.showWireNumbers) return false;
+/** Werden die Beschriftungen der Leitungen dieser Seite gezeichnet (Projekteinstellung und Layer `wireLabels`)? */
+export function wireLabelsShown(ctx: WiringBuildContext, pageId: EntityId): boolean {
+  if (!wireLabelsEnabled(ctx.state, pageId)) return false;
   return isLayerShown(ctx.layers, BuiltinIds.layers.wireLabels, ctx.purpose);
 }
 
@@ -68,7 +69,7 @@ export function buildWireItem(wire: WireObject, ctx: WiringBuildContext): Displa
     for (const p of layout.points) points.push(r(p.x), r(p.y));
     commands.push({ op: 'polyline', points, closed: false, stroke, fill: null });
   }
-  if (layout.label !== null && wireLabelsShown(ctx)) {
+  if (layout.label !== null && wireLabelsShown(ctx, wire.pageId)) {
     const labelLayer = ctx.layers.get(BuiltinIds.layers.wireLabels);
     commands.push(
       ...textCommands(

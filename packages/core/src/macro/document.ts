@@ -1,7 +1,7 @@
 import type { DocumentSnapshot, Page, PageKind } from '../contracts/document';
 import type { PageDiscipline } from '../contracts/disciplines';
 import type { ClipboardPayload } from '../contracts/editing';
-import { buildEmptySnapshot } from '../test-support/snapshot';
+import { buildEmptySnapshot } from '../model/emptySnapshot';
 
 /**
  * Makroinhalt als kleines Projekt mit einer Seite (ADR 0065): Grundlage der Prüfung fremder Dateien und der

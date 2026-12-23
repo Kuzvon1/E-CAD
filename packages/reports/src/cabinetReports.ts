@@ -1,4 +1,4 @@
-import { getElectricalObjectIds, naturalCompareDesignation, orderedCabinetIds } from '@ecad/core';
+import { naturalCompareDesignation, orderedCabinetIds, unplacedOutsideCircuit } from '@ecad/core';
 import type {
   BuildCabinetDuctList,
   BuildCabinetLabelList,
@@ -37,25 +37,11 @@ interface CabinetScope {
   readonly structure: Structure;
 }
 
-/**
- * Betriebsmittel, das nur auf nicht elektrischen Seiten dargestellt ist und keine elektrische Aufgabe hat
- * (wie core `electricalState` für die Regelprüfung). Es löst keine Warnung „nicht platziert“ aus und bestimmt
- * die gemeinsame Funktion des Schranks nicht mit.
- */
-function isOutsideCircuit(state: CabinetReportBuildContext['state'], deviceId: EntityId): boolean {
-  return (
-    state.getDeviceObjectIds(deviceId).length > 0 &&
-    getElectricalObjectIds(state, deviceId).length === 0 &&
-    state.getPlcModuleByDevice(deviceId) === undefined &&
-    state.getStripByDevice(deviceId) === undefined &&
-    ![...state.busNodes.values()].some((n) => n.deviceId === deviceId)
-  );
-}
-
 function scopesOf(ctx: CabinetReportBuildContext): CabinetScope[] {
   const { state, cabinetLayout: layout } = ctx;
   const devicesOf = (ids: readonly EntityId[]): Device[] =>
     ids.flatMap((id) => state.devices.get(id) ?? []);
+  const outside = unplacedOutsideCircuit(state);
   return orderedCabinetIds(state).flatMap((cabinetId) => {
     const cabinet = state.cabinets.get(cabinetId);
     if (cabinet === undefined) return [];
@@ -70,9 +56,8 @@ function scopesOf(ctx: CabinetReportBuildContext): CabinetScope[] {
           centre(a.box.minX, a.box.maxX) - centre(b.box.minX, b.box.maxX),
       );
     const placed = devicesOf(items.map((item) => item.deviceId));
-    const allUnplaced = devicesOf(layout.unplaced.get(cabinetId) ?? []);
-    const unplaced = allUnplaced.filter((d) => !isOutsideCircuit(state, d.id));
-    const unplacedOutsideCircuit = allUnplaced.filter((d) => isOutsideCircuit(state, d.id));
+    const unplaced = devicesOf(layout.unplaced.get(cabinetId) ?? []);
+    const unplacedOutsideCircuit = devicesOf(outside.get(cabinetId) ?? []);
     const functions = new Set([...placed, ...unplaced].map((d) => d.functionNodeId));
     const [common = null] = functions;
     return [

@@ -117,6 +117,34 @@ describe('Leitungen, Knoten, Verbinder in der Display-Liste (T7)', () => {
     }
   });
 
+  it('ausgeschaltete Leitungsnummern lassen Linienbeschriftungen nicht elektrischer Seiten stehen', () => {
+    const numbered = wiresOf(golden).filter(
+      (w) => w.pageId === page1 && w.attributes.number !== '',
+    );
+    const labels = (kind: 'schematic' | 'singleLine'): string[] => {
+      const snapshot: DocumentSnapshot = {
+        ...golden,
+        settings: {
+          ...golden.settings,
+          wires: { ...golden.settings.wires, showWireNumbers: false },
+        },
+        // Nur Leitungen: Symbole und Verbinder der Vorlage gehören nicht auf jede Seitenart.
+        pages: golden.pages.map((p) => (p.id === page1 ? { ...p, kind } : p)),
+        pageObjects: golden.pageObjects.flatMap((o) => {
+          if (o.pageId !== page1) return [o];
+          if (o.kind !== 'wire') return [];
+          const free = (x: number) => ({ type: 'free' as const, point: { x, y: 2000 } });
+          return [{ ...o, from: free(2000), to: free(8000), vertices: [] }];
+        }),
+      };
+      const list = buildPageDisplayList(page1, sceneContext(stateOf(snapshot)));
+      return numbered.flatMap((w) => texts([itemOf(list.items, w.id)]));
+    };
+    expect(numbered.length).toBeGreaterThan(0);
+    expect(labels('schematic')).toEqual([]);
+    expect(labels('singleLine').length).toBeGreaterThan(0);
+  });
+
   it('Leitung: Linienzug aus layoutWire, Layerstil, Nummer nur wenn sichtbar', () => {
     const list = buildPageDisplayList(page1, sceneContext(state));
     const wiresLayer = must(state.layers.get(BuiltinIds.layers.wires));

@@ -9,6 +9,7 @@ import type { DocumentState } from '../contracts/commands';
 import type { EntityId } from '../contracts/document';
 import type { Box } from '../contracts/geometry';
 import { createNaturalCompare } from '../connectivity/natural';
+import { isOutsideCircuit } from '../rules/discipline';
 import { resolveCabinetDeviceSizes } from './deviceSize';
 import { boxAt, linearPartAxis, linearPartBox, railSpace, rotatedSize } from './geometry';
 import { findCabinetOfLocation } from './membership';
@@ -193,11 +194,15 @@ export function railUsages(
   return out;
 }
 
-/** Devices per cabinet that belong there by location but have no placement at all. */
+/**
+ * Devices per cabinet that belong there by location but have no placement at all. Parts outside the circuit
+ * (`isOutsideCircuit`) are not missing; `outsideCircuit` returns exactly those instead.
+ */
 export function unplacedDevices(
   state: DocumentState,
   cabinetIds: readonly EntityId[],
   isPlaced: (deviceId: EntityId) => boolean,
+  outsideCircuit = false,
 ): ReadonlyMap<EntityId, readonly EntityId[]> {
   const out = new Map<EntityId, EntityId[]>(cabinetIds.map((id) => [id, []]));
   if (out.size === 0) return out;
@@ -210,10 +215,23 @@ export function unplacedDevices(
     }
     const list = cabinetId === null ? undefined : out.get(cabinetId);
     if (list === undefined || isPlaced(device.id)) continue;
-    if (state.getCableByDevice(device.id) === undefined) list.push(device.id);
+    if (state.getCableByDevice(device.id) !== undefined) continue;
+    if (isOutsideCircuit(state, device.id) === outsideCircuit) list.push(device.id);
   }
   const natural = createNaturalCompare();
   const code = (id: EntityId): string => state.devices.get(id)?.productCode ?? '';
   for (const list of out.values()) list.sort((a, b) => natural(code(a), code(b)) || cmp(a, b));
   return out;
+}
+
+/** Unplaced parts outside the circuit per cabinet: no finding, but e.g. the label list still needs them. */
+export function unplacedOutsideCircuit(
+  state: DocumentState,
+): ReadonlyMap<EntityId, readonly EntityId[]> {
+  return unplacedDevices(
+    state,
+    orderedCabinetIds(state),
+    (deviceId) => state.getPlacementByDevice(deviceId) !== undefined,
+    true,
+  );
 }
