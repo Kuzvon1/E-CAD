@@ -102,3 +102,4 @@ export {
   type RevisionComparisonInput,
 } from './revisionReports';
 export { revisionFieldLabel, isKnownRevisionField } from './revisionFieldLabels';
+export { revisionValueText, revisionDesignationText, isKnownRevisionValue } from './revisionValues';
