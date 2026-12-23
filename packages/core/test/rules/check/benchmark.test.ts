@@ -12,11 +12,11 @@ import {
   computeConnectivity,
   createDeviceDesignationFormatter,
   createDocumentState,
-  DefaultRuleCheckSettings,
-  evaluateRulesWith,
+  evaluateRules,
   RuleCheckM10Budget,
   RuleCodes,
   runRuleCheck,
+  toDocumentSnapshot,
 } from '../../../src/index';
 import {
   buildEmptySnapshot,
@@ -197,20 +197,25 @@ describe('Regelprüfung – Benchmark (T4b-5)', () => {
             ],
       message: '{designation}',
     }));
-    const config = { settings: DefaultRuleCheckSettings, customRules: rules, exceptions: [] };
-    const none = { ...config, customRules: [] };
-    expect(evaluateRulesWith(input, config).incompleteRuleIds).toEqual([]);
+    const gen = createSequentialIdGenerator('bench-rules');
+    const withRules = createDocumentState({
+      ...toDocumentSnapshot(state, 'rules', 0),
+      customRules: rules.map((r) => ({ ...r, id: gen() })),
+    });
+    if (!withRules.ok) throw new Error(JSON.stringify(withRules.error));
+    const custom = { ...input, state: withRules.value };
+    expect(evaluateRules(custom).incompleteRuleIds).toEqual([]);
     const base = await bestMedianMsSpaced(
       5,
       () => {
-        evaluateRulesWith(input, none);
+        evaluateRules(input);
       },
       { budget: RuleCheckM10Budget.fullCheckMs, rounds: 20, pauseMs: 200 },
     );
     const ms = await bestMedianMsSpaced(
       5,
       () => {
-        evaluateRulesWith(input, config);
+        evaluateRules(custom);
       },
       { budget: base + RuleCheckM10Budget.customRulesMs, rounds: 40, pauseMs: 500 },
     );

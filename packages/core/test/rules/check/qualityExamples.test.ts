@@ -34,7 +34,7 @@ const examples: readonly (readonly [string, () => DocumentState])[] = [
   ['cabinet', () => stateFrom(buildGoldenCabinetDocument())],
 ];
 
-const newCodes = RuleCodes.slice(RuleCodes.indexOf('device.multipleMain'));
+const newCodes = RuleCodes.slice(RuleCodes.indexOf('device.coilWithoutContacts'));
 
 /** Zählung je neuem Code; `all` schaltet auch die ab Werk ausgeschalteten ein. */
 function findings(state: DocumentState, all: boolean): Record<string, number> {

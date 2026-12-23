@@ -63,7 +63,6 @@ import { checkWireNumberDuplicate } from './wireNumberDuplicate';
 import { checkWireNumberInconsistent } from './wireNumberInconsistent';
 import { checkWireOpenEnd } from './wireOpenEnd';
 import { checkWireOverlap } from './wireOverlap';
-import { checkDeviceMultipleMain } from './deviceMultipleMain';
 import { checkDeviceCoilWithoutContacts } from './deviceCoilWithoutContacts';
 import { checkDeviceMotorWithoutOverload } from './deviceMotorWithoutOverload';
 import { checkPageSymbolOverlap } from './pageSymbolOverlap';
@@ -136,7 +135,6 @@ export const RuleCheckFunctions: Readonly<Record<RuleCode, RuleCheckFunction>> =
   'cabinet.ductOverlap': checkCabinetDuctOverlap,
   'cabinet.plcSlotOrder': checkCabinetPlcSlotOrder,
   'cabinet.ductOverfilled': checkCabinetDuctOverfilled,
-  'device.multipleMain': checkDeviceMultipleMain,
   'device.coilWithoutContacts': checkDeviceCoilWithoutContacts,
   'device.motorWithoutOverload': checkDeviceMotorWithoutOverload,
   'page.symbolOverlap': checkPageSymbolOverlap,
@@ -275,7 +273,7 @@ export function collectRuleMessages(ctx: CheckContext, options: RuleCheckOptions
         messageKey: f.messageKey ?? ruleMessageKey(code),
         params: f.params,
         targets: f.targets,
-        key: ruleMessageKeyOf(code, f.targets),
+        key: f.key ?? ruleMessageKeyOf(code, f.targets),
       });
     }
   }

@@ -5,29 +5,39 @@ import type {
   CustomRuleObject,
   CustomRuleOperator,
   DocumentState,
+  PageObject,
   RuleCheckInput,
+  RuleCheckOptions,
+  RuleCheckSettings,
   RuleException,
 } from '../../../src/index';
 import {
   computeConnectivity,
   createDeviceDesignationFormatter,
+  BuiltinIds,
   createDocumentState,
   CustomRuleFields,
   CustomRuleOperators,
   DefaultRuleCheckSettings,
-  evaluateRulesWith,
+  evaluateRules,
   previewCustomRule,
   RuleConfigLimits,
   ruleExceptionParams,
+  runRuleCheck,
+  toDocumentSnapshot,
   serializeRuleFile,
   validateCustomRule,
   validateRuleFile,
 } from '../../../src/index';
-import { buildGoldenCabinetDocument } from '../../../src/test-support/index';
+import {
+  buildEmptySnapshot,
+  buildGoldenCabinetDocument,
+  createSequentialIdGenerator,
+  testSymbols,
+} from '../../../src/test-support/index';
 import { createCheckContext } from '../../../src/rules/check/context';
 import { evaluateCustomRules } from '../../../src/rules/custom/evaluate';
 import { at, free, pin, Scenario } from './helpers';
-import { testSymbols } from '../../../src/test-support/index';
 
 /** M10 (T2-4 bis 6): eigene Regeln, Ausnahmen, Grenzen, Regeldatei. */
 
@@ -46,6 +56,9 @@ const cabinet = (() => {
   return inputOf(r.value);
 })();
 
+const RuleId = '00000000-0000-4000-8000-00000000a001';
+const OtherRuleId = '00000000-0000-4000-8000-00000000a002';
+
 const cond = (
   field: string,
   operator: CustomRuleOperator,
@@ -58,7 +71,7 @@ const rule = (
   conditions: readonly CustomRuleCondition[],
   extra: Partial<CustomRule> = {},
 ): CustomRule => ({
-  id: 'rule-1',
+  id: RuleId,
   name: 'Regel',
   enabled: true,
   severity: 'warning',
@@ -69,11 +82,31 @@ const rule = (
   ...extra,
 });
 
-const config = (customRules: readonly CustomRule[], exceptions: readonly RuleException[] = []) => ({
-  settings: DefaultRuleCheckSettings,
-  customRules,
-  exceptions,
-});
+const nextId = createSequentialIdGenerator('custom-rules-test');
+
+interface Config {
+  readonly settings?: RuleCheckSettings;
+  readonly customRules?: readonly CustomRule[];
+  readonly exceptions?: readonly RuleException[];
+}
+
+/** Zustand mit echten Entitäten `customRule`/`ruleException` und Einstellungen; das Modell prüft sie. */
+function withEntities(input: RuleCheckInput, config: Config): RuleCheckInput {
+  const snapshot = toDocumentSnapshot(input.state, 'rules', 0);
+  const byId = <T extends { readonly id: string }>(xs: readonly T[]): T[] =>
+    [...xs].sort((a, b) => (a.id < b.id ? -1 : 1));
+  const r = createDocumentState({
+    ...snapshot,
+    settings: { ...snapshot.settings, ruleCheck: config.settings ?? DefaultRuleCheckSettings },
+    customRules: byId(config.customRules ?? []),
+    ruleExceptions: byId(config.exceptions ?? []),
+  });
+  if (!r.ok) throw new Error(JSON.stringify(r.error));
+  return inputOf(r.value);
+}
+
+const evaluate = (input: RuleCheckInput, config: Config, options?: RuleCheckOptions) =>
+  evaluateRules(withEntities(input, config), options);
 
 const count = (r: CustomRule, input = cabinet): number =>
   previewCustomRule(input.state, input, r).count;
@@ -192,7 +225,7 @@ describe('eigene Regeln: Operatoren', () => {
     expect(m?.customRule?.text).toBe('<i>-K1</i> <b>x</b> $& K1');
     expect(m?.params).toEqual({ name: 'Regel', description: '<i>-K1</i> <b>x</b> $& K1' });
     expect(m?.code).toBe('custom.rule');
-    expect(m?.key.startsWith('custom.rule|rule-1|')).toBe(true);
+    expect(m?.key.startsWith(`custom.rule|${RuleId}|`)).toBe(true);
   });
 });
 
@@ -228,6 +261,9 @@ describe('validateCustomRule', () => {
 });
 
 describe('Ausnahmen', () => {
+  const ExceptionId = nextId();
+  const UnusedId = nextId();
+
   const build = (connectionName: string) => {
     const s = new Scenario('exception');
     const page = s.page(1);
@@ -240,11 +276,11 @@ describe('Ausnahmen', () => {
   };
 
   it('gilt für genau einen Befund, verfällt bei geändertem Befund, meldet unbenutzte', () => {
-    const before = evaluateRulesWith(build('14'), config([]));
+    const before = evaluate(build('14'), {});
     const open = before.report.messages.find((m) => m.code === 'connection.open');
     if (open === undefined) throw new Error('kein Befund');
     const exception: RuleException = {
-      id: 'ex-1',
+      id: ExceptionId,
       key: open.key,
       code: open.code,
       params: ruleExceptionParams(open.params),
@@ -252,25 +288,29 @@ describe('Ausnahmen', () => {
       author: 'T',
       createdOn: '2026-12-23',
     };
-    const unused = { ...exception, id: 'ex-2', key: 'connection.open|weg' };
-    const applied = evaluateRulesWith(build('14'), config([], [exception, unused]));
+    const unused = { ...exception, id: UnusedId, key: 'connection.open|weg' };
+    const applied = evaluate(build('14'), { exceptions: [exception, unused] });
     expect(applied.report.messages.map((m) => m.key)).not.toContain(open.key);
     expect(applied.report.counts.warning).toBe(before.report.counts.warning - 1);
     expect(applied.excepted.map((e) => [e.exceptionId, e.message.key])).toEqual([
-      ['ex-1', open.key],
+      [ExceptionId, open.key],
     ]);
-    expect(applied.unusedExceptionIds).toEqual(['ex-2']);
+    expect(applied.unusedExceptionIds).toEqual([UnusedId]);
     expect(applied.changedExceptionIds).toEqual([]);
 
-    const renamed = evaluateRulesWith(build('24'), config([], [exception]));
+    const renamed = evaluate(build('24'), { exceptions: [exception] });
     expect(renamed.report.messages.map((m) => m.key)).toContain(open.key);
-    expect(renamed.changedExceptionIds).toEqual(['ex-1']);
+    expect(renamed.changedExceptionIds).toEqual([ExceptionId]);
     expect(renamed.excepted).toEqual([]);
 
     // Ausgeschaltete Regel: ein fehlender Befund sagt nichts über die Ausnahme.
-    const off = evaluateRulesWith(build('14'), config([], [exception]), {
-      enabled: { 'connection.open': false },
-    });
+    const off = evaluate(
+      build('14'),
+      { exceptions: [exception] },
+      {
+        enabled: { 'connection.open': false },
+      },
+    );
     expect(off.unusedExceptionIds).toEqual([]);
   });
 
@@ -289,16 +329,10 @@ describe('Einstellungen', () => {
       },
     };
     const input = small();
-    const a = evaluateRulesWith(input, { ...config([]), settings });
+    const a = evaluate(input, { settings });
     expect(a.report.messages.some((m) => m.code === 'wire.openEnd')).toBe(false);
     expect(a.report.messages.find((m) => m.code === 'connection.open')?.severity).toBe('error');
-    const b = evaluateRulesWith(
-      input,
-      { ...config([]), settings },
-      {
-        enabled: { 'wire.openEnd': true },
-      },
-    );
+    const b = evaluate(input, { settings }, { enabled: { 'wire.openEnd': true } });
     expect(b.report.messages.some((m) => m.code === 'wire.openEnd')).toBe(true);
   });
 });
@@ -313,8 +347,8 @@ describe('Grenzen', () => {
 
   it('zu viele Treffer je Regel: unvollständig, nie still bestanden', () => {
     const input = many(RuleConfigLimits.maxFindingsPerRule + 1);
-    const r = evaluateRulesWith(input, config([rule('device', [cond('functionText', 'isEmpty')])]));
-    expect(r.incompleteRuleIds).toEqual(['rule-1']);
+    const r = evaluate(input, { customRules: [rule('device', [cond('functionText', 'isEmpty')])] });
+    expect(r.incompleteRuleIds).toEqual([RuleId]);
     expect(r.report.messages.filter((m) => m.code === 'custom.rule')).toHaveLength(
       RuleConfigLimits.maxFindingsPerRule,
     );
@@ -325,18 +359,17 @@ describe('Grenzen', () => {
     const pattern = rule('device', [cond('productCode', 'matches', '*9')]);
     const r = evaluateCustomRules(
       createCheckContext(input, undefined),
-      [pattern, { ...pattern, id: 'rule-2', name: 'b' }],
+      [pattern, { ...pattern, id: OtherRuleId, name: 'b' }],
       undefined,
       1,
     );
-    expect(r.incompleteRuleIds).toEqual(['rule-1', 'rule-2']);
+    expect(r.incompleteRuleIds).toEqual([RuleId, OtherRuleId]);
   });
 
   it('ausgeschaltete Regeln werden nicht ausgewertet', () => {
-    const r = evaluateRulesWith(
-      many(1),
-      config([rule('device', [cond('functionText', 'isEmpty')], { enabled: false })]),
-    );
+    const r = evaluate(many(1), {
+      customRules: [rule('device', [cond('functionText', 'isEmpty')], { enabled: false })],
+    });
     expect(r.report.messages.filter((m) => m.code === 'custom.rule')).toEqual([]);
     expect(r.incompleteRuleIds).toEqual([]);
   });
@@ -359,6 +392,14 @@ describe('Regeldatei', () => {
     expect(r.value.warnings).toEqual([]);
   });
 
+  it('gelesene Regeln erfüllen auch die Prüfung des Modells', () => {
+    const r = validateRuleFile(file);
+    if (!r.ok) throw new Error(JSON.stringify(r.error));
+    const customRules = r.value.file.customRules.map((x) => ({ id: nextId(), ...x }));
+    const result = evaluate(small(), { settings: r.value.file.settings, customRules });
+    expect(result.report.messages.some((m) => m.code === 'custom.rule')).toBe(true);
+  });
+
   it('unbekannte Felder und Codes entfallen mit Warnung', () => {
     const r = validateRuleFile({
       ...file,
@@ -376,5 +417,59 @@ describe('Regeldatei', () => {
     expect(validateRuleFile({ ...file, customRules: [rules[0], rules[0]] }).ok).toBe(false);
     expect(validateRuleFile({ ...file, format: 'x' }).ok).toBe(false);
     expect(validateRuleFile({ ...file, formatVersion: 2 }).ok).toBe(false);
+  });
+});
+
+describe('evaluateRules aus dem Zustand', () => {
+  it('Ausnahme mit unbekanntem Code gilt als unbenutzt', () => {
+    const id = nextId();
+    const r = evaluate(small(), {
+      exceptions: [
+        {
+          id,
+          key: 'future.rule|x',
+          code: 'future.rule' as RuleException['code'],
+          params: '{}',
+          reason: 'r',
+          author: '',
+          createdOn: '2026-12-23',
+        },
+      ],
+    });
+    expect(r.unusedExceptionIds).toEqual([id]);
+  });
+
+  it('minTextHeight kommt aus den Einstellungen, auch bei runRuleCheck', () => {
+    const snapshot = buildEmptySnapshot({ sessionId: 'height' });
+    const base = small();
+    const text: PageObject = {
+      id: nextId(),
+      pageId: toDocumentSnapshot(base.state, 'rules', 0).pages[0]?.id ?? '',
+      layerId: BuiltinIds.layers.text,
+      z: 99,
+      kind: 'text',
+      position: { x: 1000, y: 1000 },
+      content: 'klein',
+      height: 300,
+      rotation: 0,
+      hAlign: 'left',
+      vAlign: 'baseline',
+      font: 'standard',
+      color: null,
+    };
+    const full = toDocumentSnapshot(base.state, 'rules', 0);
+    const make = (minTextHeight: number): RuleCheckInput => {
+      const r = createDocumentState({
+        ...full,
+        settings: { ...snapshot.settings, ruleCheck: { rules: {}, minTextHeight } },
+        pageObjects: [...full.pageObjects, text].sort((a, b) => (a.id < b.id ? -1 : 1)),
+      });
+      if (!r.ok) throw new Error(JSON.stringify(r.error));
+      return inputOf(r.value);
+    };
+    const heights = (input: RuleCheckInput) =>
+      runRuleCheck(input).messages.filter((m) => m.code === 'norm.textHeight').length;
+    expect(heights(make(250))).toBe(0);
+    expect(heights(make(350))).toBe(1);
   });
 });

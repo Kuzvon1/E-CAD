@@ -75,50 +75,6 @@ function textObject(
   });
 }
 
-/**
- * Das Modell lehnt eine zweite Hauptdarstellung heute ab (`duplicateMain`); die Regel wird darum auf einem
- * Zustand geprüft, dessen Rollen nachträglich umgesetzt sind.
- */
-function withMainRoles(
-  state: DocumentState,
-  roles: readonly ('main' | 'secondary')[],
-): DocumentState {
-  const objects = new Map(state.pageObjects);
-  let i = 0;
-  for (const [id, o] of objects) {
-    if (o.kind === 'symbol') objects.set(id, { ...o, role: roles[i++] ?? 'main' });
-  }
-  return Object.create(state, { pageObjects: { value: objects } }) as DocumentState;
-}
-
-describe('device.multipleMain', () => {
-  const build = (keys: readonly string[], roles: readonly ('main' | 'secondary')[] = []) => {
-    const s = new Scenario('multi');
-    const page = s.page(1);
-    const d = s.device('K1');
-    keys.forEach((key, i) => s.symbol(page, symbol(key), d, 4000 + i * 4000, 4000));
-    return withMainRoles(s.state(), roles);
-  };
-
-  it('positiv: zweite Spule mit Rolle Haupt', () => {
-    const m = found(build(['coil.contactor', 'coil.contactor']), 'device.multipleMain');
-    expect(m).toHaveLength(1);
-    expect(m[0]?.severity).toBe('warning');
-    expect(m[0]?.params).toEqual({ device: '-K1', count: 2 });
-    expect(m[0]?.targets[0]?.type).toBe('device');
-  });
-
-  it('negativ: Spule und Nebendarstellung', () => {
-    const state = build(['coil.contactor', 'contact.no'], ['main', 'secondary']);
-    expect(count(state, 'device.multipleMain')).toBe(0);
-  });
-
-  it('Grenzfall: Überlastrelais mit getrennt gezeichnetem Auslöser, mehrere Klemmensymbole', () => {
-    expect(count(build(['overload.3p', 'coil.thermal']), 'device.multipleMain')).toBe(0);
-    expect(count(build(['terminal', 'terminal']), 'device.multipleMain')).toBe(0);
-  });
-});
-
 describe('device.coilWithoutContacts', () => {
   const build = (keys: readonly string[]) => {
     const s = new Scenario('coil');

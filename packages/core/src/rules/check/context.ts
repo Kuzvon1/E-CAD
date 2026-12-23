@@ -12,7 +12,6 @@ import type { ErrorParams } from '../../contracts/errors';
 import type { PlcAssignmentModel } from '../../contracts/plc';
 import type { Point } from '../../contracts/geometry';
 import type { RuleCheckInput, RuleSeverity, RuleTarget } from '../../contracts/ruleCheck';
-import { DefaultRuleCheckSettings } from '../../contracts/ruleConfig';
 import type { WireObject } from '../../contracts/wiring';
 import { computeCabinetLayout } from '../../cabinet/check';
 import { computeConnections } from '../../connections/compute';
@@ -78,6 +77,8 @@ export interface Finding {
    * Zählbereich). Eine ausdrückliche Option `severity` hat Vorrang.
    */
   readonly severity?: RuleSeverity;
+  /** Eigener Schlüssel, wenn Code und Ziel-IDs den Befund nicht eindeutig benennen. */
+  readonly key?: string;
   /** Abweichender Meldungstext (i18n-Schlüssel); fehlt = `ruleCheck.<code>`. */
   readonly messageKey?: string;
   /**
@@ -92,7 +93,6 @@ export type RuleCheckFunction = (ctx: CheckContext) => readonly Finding[];
 export function createCheckContext(
   input: RuleCheckInput,
   pageIds: readonly EntityId[] | undefined,
-  minTextHeight: number = DefaultRuleCheckSettings.minTextHeight,
 ): CheckContext {
   const { state, connectivity } = input;
   const formatDevice: DeviceDesignationFormatter = input.formatDevice;
@@ -122,7 +122,7 @@ export function createCheckContext(
     connectivity,
     pages,
     checkedPages,
-    minTextHeight,
+    minTextHeight: state.settings.ruleCheck.minTextHeight,
     pageIndex: (pageId) => index.get(pageId) ?? Infinity,
     isCheckedPage: (pageId) => filter === null || filter.has(pageId),
     *objectsOnPage(pageId) {

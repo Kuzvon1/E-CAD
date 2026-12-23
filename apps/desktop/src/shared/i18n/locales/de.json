@@ -527,7 +527,6 @@
       "missingDesignation": "Betriebsmittel ohne Kennzeichen ({{device}}).",
       "duplicateConnectionName": "Anschluss {{connection}} kommt an {{device}} {{count}}-mal vor.",
       "secondaryWithoutMain": "{{device}} hat Kontakte ({{count}} Nebendarstellungen), aber keine Hauptdarstellung – keine Querverweise.",
-      "multipleMain": "{{device}} hat {{count}} Hauptdarstellungen.",
       "coilWithoutContacts": "{{device}}: Spule ohne gezeichneten Kontakt.",
       "motorWithoutOverload": "{{device}}: In der gezeichneten Zuleitung liegt kein Motorschutzschalter und kein Überlastrelais."
     },
@@ -585,7 +584,6 @@
         "missingDesignation": "Betriebsmittel mit Darstellung, aber ohne Kennzeichen.",
         "duplicateConnectionName": "Gleiche Anschlussbezeichnung mehrfach an einem Betriebsmittel.",
         "secondaryWithoutMain": "Betriebsmittel mit Kontakten (Nebendarstellungen), aber ohne Hauptdarstellung.",
-        "multipleMain": "Mehrere Hauptdarstellungen.",
         "coilWithoutContacts": "Spule ohne Kontakte.",
         "motorWithoutOverload": "Motor ohne Überlastschutz in der Zuleitung."
       },

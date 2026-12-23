@@ -527,7 +527,6 @@
       "missingDesignation": "Device without designation ({{device}}).",
       "duplicateConnectionName": "Connection {{connection}} occurs {{count}} times on {{device}}.",
       "secondaryWithoutMain": "{{device}} has contacts ({{count}} secondary representations) but no main representation – no cross-references.",
-      "multipleMain": "{{device}} has {{count}} main representations.",
       "coilWithoutContacts": "{{device}}: coil without any drawn contact.",
       "motorWithoutOverload": "{{device}}: no motor protective switch or overload relay in the drawn supply."
     },
@@ -585,7 +584,6 @@
         "missingDesignation": "Device with representation but without designation.",
         "duplicateConnectionName": "Same connection name more than once on a device.",
         "secondaryWithoutMain": "Device with contacts (secondary representations) but no main representation.",
-        "multipleMain": "Multiple main representations.",
         "coilWithoutContacts": "Coil without contacts.",
         "motorWithoutOverload": "Motor without overload protection in its supply."
       },
