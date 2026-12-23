@@ -97,6 +97,18 @@ import { Navigator, type NavSelection } from './panels/Navigator';
 import { PropertyPanel } from './panels/PropertyPanel';
 import { RuleCheckArea } from './ruleCheck/RuleCheckArea';
 import { QualityHost } from './quality/QualityHost';
+import { qualityUi } from './quality/qualityUi';
+import type { TranslationJump } from './translations/navigation';
+import { languageLabel } from './translations/languages';
+import {
+  hasTargetLanguages,
+  nameWithLanguage,
+  outputDocument,
+  outputReportPages,
+} from './translations/outputDocument';
+import { OutputLanguageDialog } from './translations/OutputLanguageDialog';
+import { TranslationsHost } from './translations/TranslationsHost';
+import { StaleErrorsContext } from './ui/staleError';
 import { checkProject, resolveJump } from './ruleCheck/ruleCheckView';
 import { StatusBar } from './panels/StatusBar';
 import { SymbolLibraryPanel, type AssignTarget } from './panels/SymbolLibraryPanel';
@@ -166,6 +178,12 @@ type Dialog =
   | { readonly type: 'potentialChoice' }
   | { readonly type: 'continuation' }
   | { readonly type: 'potentials' }
+  // M10: Sprachwahl vor Exporten ohne eigenen Dialog
+  | {
+      readonly type: 'outputLanguage';
+      readonly title: string;
+      readonly run: (language: string) => void;
+    }
   | { readonly type: 'numbering' }
   // M5 T10: Klemmen und Kabel
   | { readonly type: 'strips'; readonly stripId: EntityId | null }
@@ -672,58 +690,143 @@ export function App({ api }: AppProps) {
     });
   }, [controller]);
 
+  /** M10: Hat das Projekt Zielsprachen, vor dem Export die Sprache wählen. */
+  const withOutputLanguage = useCallback(
+    (title: string, run: (choice: string | null) => void): void => {
+      if (hasTargetLanguages(adapter.state) && contextRef.current.projectInfo !== null) {
+        setDialog({ type: 'outputLanguage', title, run });
+      } else run(null);
+    },
+    [adapter, contextRef],
+  );
+
+  /** M10: Projektstand, Projektdaten und Übersetzer in der Ausgabesprache. */
+  const exportInput = useCallback(
+    (state: DocumentState, choice: string | null) => {
+      const { projectInfo, i18n: current } = contextRef.current;
+      const output = outputDocument(
+        state,
+        projectInfo,
+        choice,
+        current.language === 'en' ? 'en' : 'de',
+      );
+      const fixed = output.code === null ? current : current.getFixedT(output.language);
+      const translate = (key: string): string =>
+        typeof fixed === 'function' ? fixed(key) : fixed.t(key);
+      return { output, translate };
+    },
+    [contextRef],
+  );
+
+  /** Erfolgsmeldung mit Ausgabesprache. */
+  const exportedText = useCallback(
+    (message: string, code: string | null): string =>
+      code === null
+        ? message
+        : tRef.current('translations.output.done', {
+            message,
+            language: languageLabel(code, contextRef.current.i18n.language),
+          }),
+    [contextRef, tRef],
+  );
+
   /** P2: alle Berichtsseiten des Projekts als PDF (Seitensatz, Lesezeichen je Bericht). */
-  const exportReportPagesPdf = useCallback(async (): Promise<void> => {
-    const current = adapter.state;
-    const set = reportPages.ensureFresh().set;
-    if (current === null || set === null || !hasReportApi(api)) {
-      setMessage({ text: tRef.current('reportPages.exportUnavailable'), kind: 'error' });
-      return;
-    }
-    const request = buildReportPagesPdfRequest(
-      {
-        state: current,
-        projectInfo: contextRef.current.projectInfo,
-        language: contextRef.current.i18n.language === 'en' ? 'en' : 'de',
-        translate: (key) => contextRef.current.i18n.t(key),
-      },
-      set,
-      (id) => {
-        const definition = current.reportDefinitions.get(id);
-        return definition === undefined
-          ? id
-          : definitionTitle(definition, (key) => tRef.current(key));
-      },
-      tRef.current('reportPages.pdfTitle'),
-    );
-    if (request === null) {
-      setMessage({ text: tRef.current('reportPages.exportUnavailable'), kind: 'error' });
-      return;
-    }
-    const result = await api.reports.exportPdf(request);
-    if (result.ok) {
-      setMessage({ text: tRef.current('reportPages.exported'), kind: 'info' });
-    } else if (result.error.code !== 'CANCELLED') {
-      showError(result.error);
-    }
-  }, [adapter, api, reportPages, contextRef, tRef, showError]);
-  const exportReportPagesPdfRef = useLatest(exportReportPagesPdf);
+  const writeReportPagesPdf = useCallback(
+    async (choice: string | null): Promise<void> => {
+      const current = adapter.state;
+      const connectivity = adapter.connectivity;
+      const unavailable = (): void => {
+        setMessage({ text: tRef.current('reportPages.exportUnavailable'), kind: 'error' });
+      };
+      if (current === null || connectivity === null || !hasReportApi(api)) {
+        unavailable();
+        return;
+      }
+      const { output, translate } = exportInput(current, choice);
+      const set =
+        output.code === null
+          ? reportPages.ensureFresh().set
+          : outputReportPages(output, connectivity);
+      if (set === null) {
+        unavailable();
+        return;
+      }
+      const request = buildReportPagesPdfRequest(
+        {
+          state: output.state,
+          projectInfo: output.projectInfo,
+          language: output.language,
+          textLanguage: output.textLanguage,
+          translate,
+        },
+        set,
+        (id) => {
+          const definition = output.state.reportDefinitions.get(id);
+          return definition === undefined ? id : definitionTitle(definition, translate);
+        },
+        translate('reportPages.pdfTitle'),
+      );
+      if (request === null) {
+        unavailable();
+        return;
+      }
+      const result = await api.reports.exportPdf({
+        ...request,
+        suggestedName: nameWithLanguage(request.suggestedName, output.code),
+      });
+      if (result.ok) {
+        setMessage({
+          text: exportedText(tRef.current('reportPages.exported'), output.code),
+          kind: 'info',
+        });
+      } else if (result.error.code !== 'CANCELLED') {
+        showError(result.error);
+      }
+    },
+    [adapter, api, reportPages, tRef, showError, exportInput, exportedText],
+  );
+  const exportReportPagesPdfRef = useLatest(() => {
+    withOutputLanguage(tRef.current('reportPages.pdfTitle'), (choice) => {
+      void writeReportPagesPdf(choice);
+    });
+  });
 
   /** M8 T9: Aufbauplan als PDF. */
-  const exportCabinetPlan = useCallback(async (): Promise<void> => {
-    if (!hasReportApi(api)) return;
-    const { projectInfo, i18n: current } = contextRef.current;
-    await exportCabinetPlanPdf({
-      reports: api.reports,
-      state: adapter.state,
-      projectInfo,
-      language: current.language === 'en' ? 'en' : 'de',
-      t: (key) => current.t(key),
-      onMessage: setMessage,
-      onError: showError,
+  const writeCabinetPlan = useCallback(
+    async (choice: string | null): Promise<void> => {
+      const current = adapter.state;
+      if (current === null || !hasReportApi(api)) return;
+      const { output, translate } = exportInput(current, choice);
+      await exportCabinetPlanPdf({
+        reports: {
+          exportPdf: (request) =>
+            api.reports.exportPdf({
+              ...request,
+              suggestedName: nameWithLanguage(request.suggestedName, output.code),
+            }),
+        },
+        state: output.state,
+        projectInfo: output.projectInfo,
+        language: output.language,
+        textLanguage: output.textLanguage,
+        t: translate,
+        onMessage: (message) => {
+          setMessage(
+            message.kind === 'info'
+              ? { ...message, text: exportedText(message.text, output.code) }
+              : message,
+          );
+        },
+        onError: showError,
+      });
+    },
+    [adapter, api, showError, exportInput, exportedText],
+  );
+  const exportCabinetPlanRef = useLatest(() => {
+    withOutputLanguage(tRef.current('reports.cabinetPlan.title'), (choice) => {
+      void writeCabinetPlan(choice);
     });
-  }, [adapter, api, contextRef, showError]);
-  const exportCabinetPlanRef = useLatest(exportCabinetPlan);
+  });
 
   const runRuleCheck = useCallback(
     (code: RuleCode | null = null): void => {
@@ -957,7 +1060,7 @@ export function App({ api }: AppProps) {
           case 'checkProject':
             runRuleCheck();
             break;
-          // M10: `ruleSettings` und `manageRevisions` abonniert QualityHost selbst; Übersetzungen folgen (T9).
+          // M10: QualityHost und TranslationsHost abonnieren diese Befehle selbst.
           case 'ruleSettings':
           case 'manageRevisions':
           case 'manageTranslations':
@@ -984,7 +1087,7 @@ export function App({ api }: AppProps) {
             break;
           // M8 T9: alle Seiten der Art `cabinetLayout` als PDF
           case 'exportCabinetPlanPdf':
-            void exportCabinetPlanRef.current();
+            exportCabinetPlanRef.current();
             break;
           // M7 T8: SPS und Bus
           case 'managePlc':
@@ -1041,7 +1144,7 @@ export function App({ api }: AppProps) {
             }
             break;
           case 'exportReportPagesPdf':
-            void exportReportPagesPdfRef.current();
+            exportReportPagesPdfRef.current();
             break;
           // M6 T10: Fenster der Artikelverwaltung (renderer/articles) abonnieren diese Befehle selbst.
           case 'manageArticleLibrary':
@@ -1246,19 +1349,28 @@ export function App({ api }: AppProps) {
         properties: {},
       }),
     );
-    if (!result.ok) {
-      showError(result.error);
+    const designate = (changeSet: ChangeSet): void => {
+      const created = changeSet.changes.find((c) => c.kind === 'device');
+      if (created === undefined) return;
+      setDialog({
+        type: 'designation',
+        initial: '',
+        onSubmit: (text) => {
+          setDialog(null);
+          applyEdit({ type: 'device', id: created.id }, [
+            { key: 'device.designation', value: text },
+          ]);
+        },
+      });
+    };
+    if (result.ok) {
+      designate(result.value);
       return;
     }
-    const created = result.value.changes.find((c) => c.kind === 'device');
-    if (created === undefined) return;
-    setDialog({
-      type: 'designation',
-      initial: '',
-      onSubmit: (text) => {
-        setDialog(null);
-        applyEdit({ type: 'device', id: created.id }, [{ key: 'device.designation', value: text }]);
-      },
+    showError(result.error);
+    // Wird das Anlegen nach „Neue Revision“ nachgeholt, folgt dieselbe Rückfrage.
+    adapter.afterUnblock((value) => {
+      designate(value as ChangeSet);
     });
   };
   const onRenameDevice = (deviceId: EntityId): void => {
@@ -1571,6 +1683,54 @@ export function App({ api }: AppProps) {
     if (hit.objectId !== null) controller?.revealObject(hit.pageId, hit.objectId);
     else controller?.setPage(hit.pageId);
   };
+  /** M10: Sprung aus dem Übersetzungsmanager zur Fundstelle. */
+  const jumpToTranslation = (jump: TranslationJump): void => {
+    switch (jump.type) {
+      case 'object':
+        controller?.revealObject(jump.pageId, jump.objectId);
+        break;
+      case 'page':
+        controller?.setPage(jump.pageId);
+        break;
+      case 'article':
+        openProjectArticles(jump.articleId);
+        break;
+      case 'potential':
+        setDialog({ type: 'potentials' });
+        break;
+      case 'cableTypes':
+        setDialog({ type: 'cableTypes' });
+        break;
+      case 'terminalTypes':
+        setDialog({ type: 'terminalTypes' });
+        break;
+      case 'terminalStrip':
+        setDialog({ type: 'strips', stripId: jump.stripId });
+        break;
+      case 'plcModule':
+        setDialog({ type: 'plc', focus: { type: 'module', id: jump.moduleId } });
+        break;
+      case 'cabinet': {
+        const surface = [...(state?.cabinetSurfaces.values() ?? [])].find(
+          (s) => s.cabinetId === jump.cabinetId,
+        );
+        setDialog({
+          type: 'cabinet',
+          focus: surface === undefined ? undefined : { surfaceId: surface.id },
+        });
+        break;
+      }
+      case 'reports':
+        setDialog({ type: 'reportDefinitions' });
+        break;
+      case 'projectProperties':
+        setDialog({ type: 'project' });
+        break;
+      case 'revisions':
+        qualityUi.openRevisions();
+        break;
+    }
+  };
   const renderDialog = () => {
     if (dialog === null) return null;
     switch (dialog.type) {
@@ -1596,6 +1756,19 @@ export function App({ api }: AppProps) {
               dialog.resolve(text);
               setDialog(null);
             }}
+          />
+        );
+      case 'outputLanguage':
+        return state === null || projectInfo === null ? null : (
+          <OutputLanguageDialog
+            title={dialog.title}
+            state={state}
+            projectInfo={projectInfo}
+            onSubmit={(choice) => {
+              setDialog(null);
+              dialog.run(choice);
+            }}
+            onClose={closeDialog}
           />
         );
       case 'designation':
@@ -2068,322 +2241,352 @@ export function App({ api }: AppProps) {
   };
 
   const enabled = open && controller !== null;
+  // Meldungen der Freigabesperre, die zum jetzigen Stand nicht mehr passen.
+  const lock = state === null ? undefined : latestRevision(state)?.status;
+  const staleLockErrors = [
+    ...(lock === 'released' ? [] : [t('commandErrors.revisionReleased')]),
+    ...(lock === 'checked' ? [] : [t('commandErrors.revisionChecked')]),
+  ];
+
   return (
-    <div className="app">
-      <Toolbar
-        tool={tool}
-        gridVisible={gridVisible}
-        snapEnabled={snapEnabled}
-        enabled={enabled}
-        projectName={projectName}
-        onTool={(tool) => controller?.setTool(tool)}
-        onToggleGrid={() => controller?.toggleGrid()}
-        onToggleSnap={() => controller?.toggleSnap()}
-        onZoomFit={() => controller?.zoomToFit()}
-        onTemplates={() => {
-          setDialog({ type: 'templates' });
-        }}
-        onProjectProperties={() => {
-          setDialog({ type: 'project' });
-        }}
-      />
-      <div className="main">
-        <div className="left-column">
-          <PanelTabs<LeftTab>
-            testId="left-tabs"
-            active={leftTab}
-            onChange={setLeftTab}
-            tabs={[
-              { id: 'pages', label: t('leftTabs.pages') },
-              { id: 'devices', label: t('leftTabs.devices') },
-              { id: 'library', label: t('leftTabs.library') },
-              { id: 'terminals', label: t('leftTabs.terminals') },
-              { id: 'plc', label: t('leftTabs.plc') },
-            ]}
-            panes={{
-              pages: (
-                <Navigator
-                  state={state}
-                  currentPageId={currentPageId}
-                  onOpenPage={(id) => controller?.setPage(id)}
-                  onNewStructure={(aspect, selection) => {
-                    const parentId =
-                      selection?.type === 'structure' && selection.aspect === aspect
-                        ? selection.id
-                        : null;
-                    setDialog({ type: 'structure', node: null, aspect, parentId });
-                  }}
-                  onNewPage={onNewPage}
-                  onEdit={onEdit}
-                  onDuplicate={(id) => {
-                    run(duplicatePage(id));
-                  }}
-                  onDelete={onDelete}
-                  reports={
-                    <ReportTree
-                      state={state}
-                      set={pageSnapshot.set}
-                      expanded={reportsExpanded}
-                      onToggle={() => {
-                        setReportsExpanded((value) => !value);
-                      }}
-                      onOpenPage={(definitionId, index) => {
-                        setViewer({ definitionId, index });
-                      }}
-                      onManage={() => {
-                        setDialog({ type: 'reportDefinitions' });
-                      }}
-                    />
-                  }
-                />
-              ),
-              devices: (
-                <DeviceNavigator
-                  state={state}
-                  language={i18n.language === 'en' ? 'en' : 'de'}
-                  onReveal={(pageId, objectId) => controller?.revealObject(pageId, objectId)}
-                  onNewDevice={onNewDevice}
-                  onRename={onRenameDevice}
-                  onDelete={onDeleteDevice}
-                  onPlaceRepresentation={onPlaceRepresentation}
-                />
-              ),
-              terminals: (
-                <TerminalCableNavigator
-                  state={state}
-                  language={i18n.language === 'en' ? 'en' : 'de'}
-                  onReveal={(pageId, objectId) => controller?.revealObject(pageId, objectId)}
-                  onOpenStrip={(stripId) => {
-                    setDialog({ type: 'strips', stripId });
-                  }}
-                  onOpenCable={(cableId) => {
-                    setDialog({ type: 'cables', cableId });
-                  }}
-                />
-              ),
-              plc: (
-                <PlcNavigator
-                  state={state}
-                  visible={leftTab === 'plc'}
-                  onReveal={(pageId, objectId) => controller?.revealObject(pageId, objectId)}
-                  onOpen={(focus) => {
-                    setDialog({ type: 'plc', focus });
-                  }}
-                />
-              ),
-              library: (
-                <SymbolLibraryPanel
-                  store={catalogStore}
-                  state={state}
-                  language={i18n.language === 'en' ? 'en' : 'de'}
-                  enabled={enabled}
-                  focusSignal={libraryFocus}
-                  assignTarget={assignTarget}
-                  onClearAssignTarget={() => {
-                    setAssignTarget(null);
-                  }}
-                  onPlace={(source) => {
-                    startPlacement(
-                      source,
-                      assignTarget === null
-                        ? 'auto'
-                        : { type: 'existing', deviceId: assignTarget.deviceId },
-                    );
-                  }}
-                />
-              ),
-            }}
-          />
-        </div>
-        <div className="center-column">
-          <main className="workspace" data-testid="workspace" data-rule-marker={ruleMarker ?? ''}>
-            <EditorSurface
-              adapter={adapter}
-              getContext={getContext}
-              callbacks={callbacks}
-              clipboard={clipboard}
-              onController={setController}
-              onLog={(text, context) => {
-                api.log.write('warn', text, context);
-              }}
-            />
-            {open ? null : <p className="empty-hint">{t('project.none')}</p>}
-          </main>
-          {!searchOpen || state === null ? null : (
-            <SearchPanel
-              state={state}
-              currentPageId={currentPageId}
-              focusSignal={searchFocus}
-              execute={execute}
-              describe={describe}
-              onJump={jumpToHit}
-              onClose={() => {
-                setSearchOpen(false);
-              }}
-            />
-          )}
-          {ruleCheck === null || state === null ? null : (
-            <RuleCheckArea
-              api={api as EcadRendererApiM10}
-              execute={execute}
-              describe={describe}
-              onChanged={refreshRuleCheck}
-              state={state}
-              evaluation={ruleCheck.evaluation}
-              stale={state !== ruleCheck.checked}
-              selectedKey={ruleSelection?.key ?? null}
-              codeFilter={ruleCodeFilter}
-              onSelect={(m) => {
-                if (ruleSelection?.key !== m.key) setRuleSelection({ key: m.key, nextTarget: 0 });
-              }}
-              onJump={jumpToRuleMessage}
-              onRecheck={() => {
-                runRuleCheck();
-              }}
-              onClose={closeRuleCheck}
-            />
-          )}
-        </div>
-        <div className="right-column">
-          <aside className="properties-panel" aria-label={t('inspector.panelTitle')}>
-            <header>
-              <h2>{t('inspector.panelTitle')}</h2>
-            </header>
-            <PropertyPanel state={state} target={propertyTarget} onEdit={applyEdit} />
-          </aside>
-          <LayerPanel
-            state={state}
-            onUpdate={onUpdateLayer}
-            onCreate={onCreateLayer}
-            onDelete={(id) => {
-              run(deleteLayer(id));
-            }}
-          />
-        </div>
-      </div>
-      <StatusBar
-        project={project}
-        controller={controller}
-        revision={state === null ? null : latestRevision(state)}
-        message={message}
-        onOpenEnds={() => {
-          runRuleCheck('wire.openEnd');
-        }}
-        onDismissMessage={() => {
-          setMessage(null);
-        }}
-      />
-      {renderDialog()}
-      {/* M7: SPS-Belegung exportieren/importieren (Menü und Fenster „SPS und Bus“) */}
-      {'plc' in api && state !== null && adapter.connectivity !== null ? (
-        <PlcExchangeDialog
-          kind={plcExchange}
-          api={api as EcadRendererApiM7}
-          state={state}
-          connectivity={adapter.connectivity}
-          projectName={projectName ?? ''}
-          execute={execute}
-          describe={describe}
-          onClose={() => {
-            setPlcExchange(null);
+    <StaleErrorsContext.Provider value={staleLockErrors}>
+      <div className="app">
+        <Toolbar
+          tool={tool}
+          gridVisible={gridVisible}
+          snapEnabled={snapEnabled}
+          enabled={enabled}
+          projectName={projectName}
+          onTool={(tool) => controller?.setTool(tool)}
+          onToggleGrid={() => controller?.toggleGrid()}
+          onToggleSnap={() => controller?.toggleSnap()}
+          onZoomFit={() => controller?.zoomToFit()}
+          onTemplates={() => {
+            setDialog({ type: 'templates' });
+          }}
+          onProjectProperties={() => {
+            setDialog({ type: 'project' });
           }}
         />
-      ) : null}
-      {/* M6 T10: Artikelfenster (abonnieren die Artikel-Menübefehle selbst) */}
-      {'articles' in api ? (
-        <ArticleHost
-          api={api as EcadRendererApiM6}
+        <div className="main">
+          <div className="left-column">
+            <PanelTabs<LeftTab>
+              testId="left-tabs"
+              active={leftTab}
+              onChange={setLeftTab}
+              tabs={[
+                { id: 'pages', label: t('leftTabs.pages') },
+                { id: 'devices', label: t('leftTabs.devices') },
+                { id: 'library', label: t('leftTabs.library') },
+                { id: 'terminals', label: t('leftTabs.terminals') },
+                { id: 'plc', label: t('leftTabs.plc') },
+              ]}
+              panes={{
+                pages: (
+                  <Navigator
+                    state={state}
+                    currentPageId={currentPageId}
+                    onOpenPage={(id) => controller?.setPage(id)}
+                    onNewStructure={(aspect, selection) => {
+                      const parentId =
+                        selection?.type === 'structure' && selection.aspect === aspect
+                          ? selection.id
+                          : null;
+                      setDialog({ type: 'structure', node: null, aspect, parentId });
+                    }}
+                    onNewPage={onNewPage}
+                    onEdit={onEdit}
+                    onDuplicate={(id) => {
+                      run(duplicatePage(id));
+                    }}
+                    onDelete={onDelete}
+                    reports={
+                      <ReportTree
+                        state={state}
+                        set={pageSnapshot.set}
+                        expanded={reportsExpanded}
+                        onToggle={() => {
+                          setReportsExpanded((value) => !value);
+                        }}
+                        onOpenPage={(definitionId, index) => {
+                          setViewer({ definitionId, index });
+                        }}
+                        onManage={() => {
+                          setDialog({ type: 'reportDefinitions' });
+                        }}
+                      />
+                    }
+                  />
+                ),
+                devices: (
+                  <DeviceNavigator
+                    state={state}
+                    language={i18n.language === 'en' ? 'en' : 'de'}
+                    onReveal={(pageId, objectId) => controller?.revealObject(pageId, objectId)}
+                    onNewDevice={onNewDevice}
+                    onRename={onRenameDevice}
+                    onDelete={onDeleteDevice}
+                    onPlaceRepresentation={onPlaceRepresentation}
+                  />
+                ),
+                terminals: (
+                  <TerminalCableNavigator
+                    state={state}
+                    language={i18n.language === 'en' ? 'en' : 'de'}
+                    onReveal={(pageId, objectId) => controller?.revealObject(pageId, objectId)}
+                    onOpenStrip={(stripId) => {
+                      setDialog({ type: 'strips', stripId });
+                    }}
+                    onOpenCable={(cableId) => {
+                      setDialog({ type: 'cables', cableId });
+                    }}
+                  />
+                ),
+                plc: (
+                  <PlcNavigator
+                    state={state}
+                    visible={leftTab === 'plc'}
+                    onReveal={(pageId, objectId) => controller?.revealObject(pageId, objectId)}
+                    onOpen={(focus) => {
+                      setDialog({ type: 'plc', focus });
+                    }}
+                  />
+                ),
+                library: (
+                  <SymbolLibraryPanel
+                    store={catalogStore}
+                    state={state}
+                    language={i18n.language === 'en' ? 'en' : 'de'}
+                    enabled={enabled}
+                    focusSignal={libraryFocus}
+                    assignTarget={assignTarget}
+                    onClearAssignTarget={() => {
+                      setAssignTarget(null);
+                    }}
+                    onPlace={(source) => {
+                      startPlacement(
+                        source,
+                        assignTarget === null
+                          ? 'auto'
+                          : { type: 'existing', deviceId: assignTarget.deviceId },
+                      );
+                    }}
+                  />
+                ),
+              }}
+            />
+          </div>
+          <div className="center-column">
+            <main className="workspace" data-testid="workspace" data-rule-marker={ruleMarker ?? ''}>
+              <EditorSurface
+                adapter={adapter}
+                getContext={getContext}
+                callbacks={callbacks}
+                clipboard={clipboard}
+                onController={setController}
+                onLog={(text, context) => {
+                  api.log.write('warn', text, context);
+                }}
+              />
+              {open ? null : <p className="empty-hint">{t('project.none')}</p>}
+            </main>
+            {!searchOpen || state === null ? null : (
+              <SearchPanel
+                state={state}
+                currentPageId={currentPageId}
+                focusSignal={searchFocus}
+                execute={execute}
+                describe={describe}
+                onJump={jumpToHit}
+                onClose={() => {
+                  setSearchOpen(false);
+                }}
+              />
+            )}
+            {ruleCheck === null || state === null ? null : (
+              <RuleCheckArea
+                api={api as EcadRendererApiM10}
+                execute={execute}
+                describe={describe}
+                onChanged={refreshRuleCheck}
+                state={state}
+                evaluation={ruleCheck.evaluation}
+                stale={state !== ruleCheck.checked}
+                selectedKey={ruleSelection?.key ?? null}
+                codeFilter={ruleCodeFilter}
+                onSelect={(m) => {
+                  if (ruleSelection?.key !== m.key) setRuleSelection({ key: m.key, nextTarget: 0 });
+                }}
+                onJump={jumpToRuleMessage}
+                onRecheck={() => {
+                  runRuleCheck();
+                }}
+                onClose={closeRuleCheck}
+              />
+            )}
+          </div>
+          <div className="right-column">
+            <aside className="properties-panel" aria-label={t('inspector.panelTitle')}>
+              <header>
+                <h2>{t('inspector.panelTitle')}</h2>
+              </header>
+              <PropertyPanel state={state} target={propertyTarget} onEdit={applyEdit} />
+            </aside>
+            <LayerPanel
+              state={state}
+              onUpdate={onUpdateLayer}
+              onCreate={onCreateLayer}
+              onDelete={(id) => {
+                run(deleteLayer(id));
+              }}
+            />
+          </div>
+        </div>
+        <StatusBar
+          project={project}
+          controller={controller}
+          revision={state === null ? null : latestRevision(state)}
+          message={message}
+          onOpenEnds={() => {
+            runRuleCheck('wire.openEnd');
+          }}
+          onDismissMessage={() => {
+            setMessage(null);
+          }}
+        />
+        {renderDialog()}
+        {/* M7: SPS-Belegung exportieren/importieren (Menü und Fenster „SPS und Bus“) */}
+        {'plc' in api && state !== null && adapter.connectivity !== null ? (
+          <PlcExchangeDialog
+            kind={plcExchange}
+            api={api as EcadRendererApiM7}
+            state={state}
+            connectivity={adapter.connectivity}
+            projectName={projectName ?? ''}
+            execute={execute}
+            describe={describe}
+            onClose={() => {
+              setPlcExchange(null);
+            }}
+          />
+        ) : null}
+        {/* M6 T10: Artikelfenster (abonnieren die Artikel-Menübefehle selbst) */}
+        {'articles' in api ? (
+          <ArticleHost
+            api={api as EcadRendererApiM6}
+            adapter={adapter}
+            selectedOwners={() =>
+              ownersFromSelection(adapter.state, controller?.getSelectionIds() ?? [])
+            }
+            onError={showError}
+          />
+        ) : null}
+        {/* M9: Import und Export (abonniert die Menübefehle selbst) */}
+        {'exchange' in api ? (
+          <ExchangeHost
+            api={api as unknown as EcadRendererApiM9}
+            source={adapter}
+            computeReportPages={(output) => {
+              // Ohne Sprachwahl der Dienst der App, sonst die Seiten der Sprachsicht.
+              if (output.code !== null) {
+                const { connectivity } = adapter;
+                return connectivity === null ? null : outputReportPages(output, connectivity);
+              }
+              reportPages.recompute(true);
+              return reportPages.getSnapshot().set;
+            }}
+            getProjectInfo={() => projectInfo}
+            getCurrentPageId={() => currentPageId}
+            execute={execute}
+            describe={describe}
+            onMessage={setMessage}
+          />
+        ) : null}
+        {/* M5 T11: Berichtsfenster (abonniert showReports/exportReportPdf/exportReportCsv selbst) */}
+        <ReportWindow
+          api={api}
           adapter={adapter}
-          selectedOwners={() =>
-            ownersFromSelection(adapter.state, controller?.getSelectionIds() ?? [])
-          }
+          projectInfo={projectInfo}
+          getPageOrder={() => {
+            reportPages.ensureFresh();
+            return reportPages.order;
+          }}
           onError={showError}
         />
-      ) : null}
-      {/* M9: Import und Export (abonniert die Menübefehle selbst) */}
-      {'exchange' in api ? (
-        <ExchangeHost
-          api={api as unknown as EcadRendererApiM9}
-          source={adapter}
-          computeReportPages={() => {
-            reportPages.recompute(true);
-            return reportPages.getSnapshot().set;
-          }}
-          getProjectInfo={() => projectInfo}
-          getCurrentPageId={() => currentPageId}
-          execute={execute}
-          describe={describe}
-          onMessage={setMessage}
-        />
-      ) : null}
-      {/* M5 T11: Berichtsfenster (abonniert showReports/exportReportPdf/exportReportCsv selbst) */}
-      <ReportWindow
-        api={api}
-        adapter={adapter}
-        projectInfo={projectInfo}
-        getPageOrder={() => {
-          reportPages.ensureFresh();
-          return reportPages.order;
-        }}
-        onError={showError}
-      />
-      {viewer === null || state === null ? null : (
-        <ReportPageViewer
-          state={state}
-          projectInfo={projectInfo}
-          language={language}
-          translate={(key) => i18n.t(key)}
-          title={(() => {
-            const definition = state.reportDefinitions.get(viewer.definitionId);
-            return definition === undefined ? '' : definitionTitle(definition, (key) => t(key));
-          })()}
-          definitionId={viewer.definitionId}
-          pages={reportPages.pagesOf(viewer.definitionId)}
-          initialIndex={viewer.index}
-          onLog={(text, context) => {
-            api.log.write('warn', text, context);
-          }}
-          onClose={() => {
-            setViewer(null);
-          }}
-        />
-      )}
-      {contextMenu === null ? null : (
-        <ContextMenu
-          x={contextMenu.x}
-          y={contextMenu.y}
-          items={
-            contextMenu.targets === undefined
-              ? contextItems()
-              : crossReferenceContextItems(contextMenu.targets)
-          }
-          onClose={() => {
-            setContextMenu(null);
-          }}
-        />
-      )}
-      {/* M10: Regelprüfung, Revisionen, Freigabesperre. Zuletzt, damit die Rückfrage oben liegt. */}
-      {'quality' in api ? (
-        <QualityHost
-          api={api as EcadRendererApiM10}
-          source={adapter}
-          projectInfo={projectInfo}
-          state={state}
-          connectivity={adapter.connectivity}
-          projectName={projectName ?? ''}
-          execute={execute}
-          describe={describe}
-          onJump={(pageId, objectId) => {
-            if (objectId === null) controller?.setPage(pageId);
-            else controller?.revealObject(pageId, objectId);
-          }}
-          onUnlocked={() => {
-            setMessage(null);
-            setDialog((current) => (current?.type === 'project' ? null : current));
-          }}
-          onClosed={refreshRuleCheck}
-        />
-      ) : null}
-    </div>
+        {viewer === null || state === null ? null : (
+          <ReportPageViewer
+            state={state}
+            projectInfo={projectInfo}
+            language={language}
+            translate={(key) => i18n.t(key)}
+            title={(() => {
+              const definition = state.reportDefinitions.get(viewer.definitionId);
+              return definition === undefined ? '' : definitionTitle(definition, (key) => t(key));
+            })()}
+            definitionId={viewer.definitionId}
+            pages={reportPages.pagesOf(viewer.definitionId)}
+            initialIndex={viewer.index}
+            onLog={(text, context) => {
+              api.log.write('warn', text, context);
+            }}
+            onClose={() => {
+              setViewer(null);
+            }}
+          />
+        )}
+        {contextMenu === null ? null : (
+          <ContextMenu
+            x={contextMenu.x}
+            y={contextMenu.y}
+            items={
+              contextMenu.targets === undefined
+                ? contextItems()
+                : crossReferenceContextItems(contextMenu.targets)
+            }
+            onClose={() => {
+              setContextMenu(null);
+            }}
+          />
+        )}
+        {/* M10: Übersetzungsmanager und Ansicht in Fremdsprache (abonniert den Menübefehl selbst) */}
+        {'quality' in api ? (
+          <TranslationsHost
+            api={api as EcadRendererApiM10}
+            state={state}
+            projectInfo={projectInfo}
+            projectName={projectName ?? ''}
+            connectivity={adapter.connectivity}
+            execute={execute}
+            describe={describe}
+            onJump={jumpToTranslation}
+            onLog={(text, context) => {
+              api.log.write('warn', text, context);
+            }}
+          />
+        ) : null}
+        {/* M10: Regelprüfung, Revisionen, Freigabesperre. Zuletzt, damit die Rückfrage oben liegt. */}
+        {'quality' in api ? (
+          <QualityHost
+            api={api as EcadRendererApiM10}
+            source={adapter}
+            projectInfo={projectInfo}
+            state={state}
+            connectivity={adapter.connectivity}
+            projectName={projectName ?? ''}
+            execute={execute}
+            describe={describe}
+            onJump={(pageId, objectId) => {
+              if (objectId === null) controller?.setPage(pageId);
+              else controller?.revealObject(pageId, objectId);
+            }}
+            onUnlocked={() => {
+              setMessage(null);
+              setDialog((current) => (current?.type === 'project' ? null : current));
+            }}
+            onClosed={refreshRuleCheck}
+          />
+        ) : null}
+      </div>
+    </StaleErrorsContext.Provider>
   );
 }

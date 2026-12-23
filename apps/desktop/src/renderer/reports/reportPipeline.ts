@@ -59,6 +59,8 @@ export interface ReportInput {
   readonly connectivity: ConnectivityModel;
   readonly projectInfo: ProjectInfo | null;
   readonly language: Language;
+  /** M10: Sprache von Revisionsdatum und -status, nur bei gewählter Ausgabesprache. */
+  readonly textLanguage?: Language | undefined;
   /** Übersetzer der Oberfläche für Vorlagen-Beschriftungen (`TemplateGraphic.labelKey`). */
   readonly translate: (key: string) => string;
   /** M6 (optional): Seitenreihenfolge des Projekts inkl. Berichtsseiten (Blattnummern, Inhaltsverzeichnis). */
@@ -403,7 +405,10 @@ export function buildSchematicPdfRequest(
 }
 
 /** Eingaben für den Export gezeichneter Projektseiten (ohne Verbindungsmodell). */
-export type PageExportInput = Pick<ReportInput, 'state' | 'projectInfo' | 'language' | 'translate'>;
+export type PageExportInput = Pick<
+  ReportInput,
+  'state' | 'projectInfo' | 'language' | 'textLanguage' | 'translate'
+>;
 
 /**
  * M8: Aufbauplan – alle Seiten der Art `cabinetLayout` in Seitenbaum-Reihenfolge; `null`, wenn es keine gibt.
@@ -434,6 +439,7 @@ export function buildPagesPdfRequest(
       projectInfo,
       translate: input.translate,
       language: input.language,
+      textLanguage: input.textLanguage,
       purpose: 'print',
     }),
   );
@@ -458,7 +464,7 @@ export function buildPagesPdfRequest(
  * Blattverzeichnis (vorn, hinten); je Bericht ein Lesezeichen auf der ersten Seite.
  */
 export function buildReportPagesPdfRequest(
-  input: Pick<ReportInput, 'state' | 'projectInfo' | 'language' | 'translate'>,
+  input: PageExportInput,
   set: ReportPageSet,
   titleOf: (definitionId: EntityId) => string,
   documentTitle: string,

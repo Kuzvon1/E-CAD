@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { DocumentState, EcadError, EntityId } from '@ecad/core/contracts';
+import { useCurrentError } from '../ui/staleError';
 import { Modal } from '../ui/Modal';
 
 export interface TemplatesDialogProps {
@@ -20,7 +21,8 @@ export function TemplatesDialog(props: TemplatesDialogProps) {
   const { state } = props;
   const [selected, setSelected] = useState<EntityId | null>(null);
   const [name, setName] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  const [rawError, setError] = useState<string | null>(null);
+  const error = useCurrentError(rawError);
 
   const templates = useMemo(
     () => [...state.titleBlockTemplates.values()].sort((a, b) => a.name.localeCompare(b.name)),

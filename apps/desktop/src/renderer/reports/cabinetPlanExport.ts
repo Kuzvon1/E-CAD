@@ -14,6 +14,8 @@ export interface CabinetPlanExportDeps {
   readonly state: DocumentState | null;
   readonly projectInfo: ProjectInfo | null;
   readonly language: Language;
+  /** M10: Sprache von Revisionsdatum und -status, nur bei gewählter Ausgabesprache. */
+  readonly textLanguage?: Language | undefined;
   readonly t: (key: string) => string;
   /** Rückmeldung für die Statusleiste (Erfolg bzw. „keine Aufbauplanseite“). */
   readonly onMessage: (message: { readonly text: string; readonly kind: 'error' | 'info' }) => void;
@@ -25,7 +27,7 @@ export async function exportCabinetPlanPdf(deps: CabinetPlanExportDeps): Promise
   const { state, projectInfo, language, t } = deps;
   if (state === null) return false;
   const request = buildCabinetPlanPdfRequest(
-    { state, projectInfo, language, translate: t },
+    { state, projectInfo, language, textLanguage: deps.textLanguage, translate: t },
     t('reports.cabinetPlan.title'),
   );
   if (request === null) {

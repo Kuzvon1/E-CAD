@@ -1,5 +1,6 @@
 import { useEffect, useId, useState, type ReactNode, type SyntheticEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useCurrentError } from './staleError';
 
 export interface ModalProps {
   readonly title: string;
@@ -23,6 +24,7 @@ const stack: symbol[] = [];
 export function Modal(props: ModalProps) {
   const { t } = useTranslation();
   const titleId = useId();
+  const error = useCurrentError(props.error);
   const { onClose } = props;
   const [token] = useState(() => Symbol('modal'));
   useEffect(() => {
@@ -62,9 +64,9 @@ export function Modal(props: ModalProps) {
       >
         <h2 id={titleId}>{props.title}</h2>
         <div className="modal-body">{props.children}</div>
-        {props.error !== undefined && props.error !== null ? (
+        {error !== null ? (
           <p className="modal-error" role="alert" data-testid="dialog-error">
-            {props.error}
+            {error}
           </p>
         ) : null}
         <div className="modal-buttons">

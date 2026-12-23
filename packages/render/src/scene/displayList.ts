@@ -93,6 +93,7 @@ export function buildPageDisplayListWith(
         context.projectInfo,
         context.translate,
         context.pageNumbering,
+        context.textLanguage,
       ),
       translate: context.translate,
     });

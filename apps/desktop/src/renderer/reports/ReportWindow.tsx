@@ -9,6 +9,7 @@ import {
   type ChangeSet,
   type Command,
   type CsvDialect,
+  type DocumentState,
   type EcadError,
   type EcadRendererApiM9,
   type EcadRendererApiM3,
@@ -24,6 +25,13 @@ import { displayListToJson } from '@ecad/render';
 import { reportTableToXlsx } from '@ecad/reports';
 import type { EcadDesktopApi } from '../../shared/reportPreferences';
 import { DefaultCsvDialect } from '../../shared/reportPreferences';
+import {
+  hasTargetLanguages,
+  nameWithLanguage,
+  outputDocument,
+} from '../translations/outputDocument';
+import { languageLabel } from '../translations/languages';
+import { OutputLanguageSelect } from '../translations/OutputLanguageSelect';
 import { useLatest } from '../ui/useLatest';
 import { exportCabinetPlanPdf } from './cabinetPlanExport';
 import { hashText } from './hashText';
@@ -69,6 +77,13 @@ export function hasReportApi(api: EcadRendererApiM3 | EcadDesktopApi): api is Ec
 
 export { hashText };
 
+/** Kürzel der Ausgabesprache; `null`, wenn das Projekt keine Zielsprache hat. */
+function outputCode(state: DocumentState | null, choice: string | null): string | null {
+  if (state === null || !hasTargetLanguages(state)) return null;
+  const { source, targets } = state.settings.languages;
+  return choice !== null && targets.includes(choice) ? choice : source;
+}
+
 /**
  * Berichtsfenster (M5 T11): Bericht wählen, Vorschau blättern, live neu berechnen, PDF/CSV exportieren,
  * Berichtseinstellungen des Projekts und CSV-Dialekt der App. Nicht modal, damit Leisten-/Kabelfenster
@@ -83,7 +98,9 @@ export function ReportWindow({
 }: ReportWindowProps) {
   const { t, i18n } = useTranslation();
   const language = i18n.language === 'en' ? ('en' as const) : ('de' as const);
-  const contextRef = useLatest({ projectInfo, language, t, getPageOrder });
+  /** M10: gewählte Ausgabesprache; `null` = Vorgabe (Quellsprache). */
+  const [choice, setChoice] = useState<string | null>(null);
+  const contextRef = useLatest({ projectInfo, language, t, i18n, getPageOrder, choice });
   const onErrorRef = useLatest(onError);
 
   const session = useMemo(
@@ -96,6 +113,24 @@ export function ReportWindow({
           language: contextRef.current.language,
           translate: (key) => contextRef.current.t(key),
           pageOrder: contextRef.current.getPageOrder?.() ?? undefined,
+          outputView: (input) => {
+            const output = outputDocument(
+              input.state,
+              input.projectInfo,
+              contextRef.current.choice,
+              input.language,
+            );
+            if (output.code === null) return input;
+            const fixed = contextRef.current.i18n.getFixedT(output.language);
+            return {
+              ...input,
+              state: output.state,
+              projectInfo: output.projectInfo,
+              language: output.language,
+              textLanguage: output.textLanguage,
+              translate: (key) => fixed(key),
+            };
+          },
         }),
         onError: (cause) => {
           api.log.write('error', 'report computation failed', { cause: String(cause) });
@@ -125,7 +160,7 @@ export function ReportWindow({
   // Sprache oder Projektname geändert → Seiten (Schriftfeld, Texte) neu berechnen.
   useEffect(() => {
     session.recompute();
-  }, [session, language, projectInfo?.name, projectInfo?.description]);
+  }, [session, language, choice, projectInfo?.name, projectInfo?.description]);
 
   const pageCount = preview?.pages.length ?? 0;
   const current = Math.min(pageIndex, Math.max(0, pageCount - 1));
@@ -144,38 +179,53 @@ export function ReportWindow({
       if (input === null || snap.preview === null || !hasReportApi(api)) return;
       setBusy(true);
       setStatus(null);
+      const code = outputCode(session.getSnapshot().state, contextRef.current.choice);
+      const named = <T extends { readonly suggestedName: string }>(request: T): T => ({
+        ...request,
+        suggestedName: nameWithLanguage(request.suggestedName, code),
+      });
       try {
         const result =
           format === 'xlsx'
-            ? await (api as unknown as EcadRendererApiM9).exchange.exportXlsx({
-                sheet: reportTableToXlsx(snap.preview.table),
-                suggestedName: suggestedReportName(
-                  snap.preview.table,
-                  input.projectInfo?.name ?? null,
-                ),
-              })
+            ? await (api as unknown as EcadRendererApiM9).exchange.exportXlsx(
+                named({
+                  sheet: reportTableToXlsx(snap.preview.table),
+                  suggestedName: suggestedReportName(
+                    snap.preview.table,
+                    input.projectInfo?.name ?? null,
+                  ),
+                }),
+              )
             : format === 'schematic'
               ? await api.reports.exportPdf(
-                  buildSchematicPdfRequest(input, contextRef.current.t('reports.schematicTitle')),
+                  named(buildSchematicPdfRequest(input, input.translate('reports.schematicTitle'))),
                 )
               : format === 'pdf'
-                ? await api.reports.exportPdf(buildPdfExportRequest(input, snap.preview))
+                ? await api.reports.exportPdf(named(buildPdfExportRequest(input, snap.preview)))
                 : await api.reports.exportCsv(
-                    buildCsvExportRequest(
-                      input,
-                      { kind: snap.kind, deviceIds: snap.deviceIds },
-                      dialectRef.current,
+                    named(
+                      buildCsvExportRequest(
+                        input,
+                        { kind: snap.kind, deviceIds: snap.deviceIds },
+                        dialectRef.current,
+                      ),
                     ),
                   );
         if (result.ok) {
           setExportSeq((n) => n + 1);
+          const done = contextRef.current.t('reports.exported', {
+            name:
+              format === 'schematic'
+                ? contextRef.current.t('reports.schematicTitle')
+                : contextRef.current.t(`reports.kinds.${snap.kind}`),
+          });
           setStatus(
-            contextRef.current.t('reports.exported', {
-              name:
-                format === 'schematic'
-                  ? contextRef.current.t('reports.schematicTitle')
-                  : contextRef.current.t(`reports.kinds.${snap.kind}`),
-            }),
+            code === null
+              ? done
+              : contextRef.current.t('translations.output.done', {
+                  message: done,
+                  language: languageLabel(code, contextRef.current.i18n.language),
+                }),
           );
         } else if (result.error.code !== 'CANCELLED') {
           onErrorRef.current(result.error);
@@ -235,8 +285,16 @@ export function ReportWindow({
     setBusy(true);
     setStatus(null);
     try {
+      const code = outputCode(session.getSnapshot().state, contextRef.current.choice);
       const written = await exportCabinetPlanPdf({
-        reports: api.reports,
+        reports: {
+          exportPdf: (request) =>
+            api.reports.exportPdf({
+              ...request,
+              suggestedName: nameWithLanguage(request.suggestedName, code),
+            }),
+        },
+        textLanguage: input.textLanguage,
         state: input.state,
         projectInfo: input.projectInfo,
         language: input.language,
@@ -250,7 +308,7 @@ export function ReportWindow({
     } finally {
       setBusy(false);
     }
-  }, [api, session, onErrorRef]);
+  }, [api, session, contextRef, onErrorRef]);
 
   const hasCabinetPlan = useMemo(
     () => state !== null && cabinetPlanPages(state).length > 0,
@@ -431,6 +489,21 @@ export function ReportWindow({
           )}
         </span>
       </div>
+      {state === null || projectInfo === null || !hasTargetLanguages(state) ? null : (
+        <div className="report-window-language">
+          <OutputLanguageSelect
+            state={state}
+            projectInfo={projectInfo}
+            value={outputCode(state, choice) ?? state.settings.languages.source}
+            onChange={(next) => {
+              setPageIndex(0);
+              setFitSignal((n) => n + 1);
+              setStatus(null);
+              setChoice(next);
+            }}
+          />
+        </div>
+      )}
       <div
         className="report-window-page-title"
         data-testid="report-page-title"

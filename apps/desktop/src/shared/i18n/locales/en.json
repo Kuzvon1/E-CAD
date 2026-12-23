@@ -104,7 +104,8 @@
       "createCabinetLayoutPage": "Create cabinet layout page …",
       "exportCabinetPlanPdf": "Export cabinet layout as PDF …",
       "ruleSettings": "Set up design rule check …",
-      "manageRevisions": "Revisions …"
+      "manageRevisions": "Revisions …",
+      "manageTranslations": "Translations …"
     },
     "reports": {
       "label": "Reports",
@@ -3832,7 +3833,19 @@
       "label": "Output language",
       "source": "{{language}} – original texts",
       "missing": "Missing translations: {{total}}. The original text is used there.",
-      "glyphs": "Characters without a font ({{total}}): {{characters}} – they appear as replacement characters."
+      "glyphs": "Characters without a font ({{total}}): {{characters}} – they appear as replacement characters.",
+      "submit": "Continue",
+      "done": "{{message}} Output language: {{language}}.",
+      "projectPdf": "Export project as PDF"
+    },
+    "view": {
+      "open": "View …",
+      "openHint": "View pages in the foreign language (read only)",
+      "title": "View in {{language}}",
+      "back": "Back to editing",
+      "readOnly": "Read only: nothing can be changed here. Editing always happens in the source language.",
+      "page": "Page",
+      "empty": "The project has no pages."
     }
   }
 }

@@ -117,7 +117,7 @@ describe('Schriftfeld mit Änderungsliste', () => {
     );
   });
 
-  it('Berichtsseite: Status in Berichtssprache, keine Seitenzeilen', () => {
+  it('Berichtsseite: Änderungsliste zeigt die Revisionen des Projekts, in Berichtssprache', () => {
     const list = buildReportPageDisplayList(
       {
         reportKind: 'revisionList',
@@ -134,7 +134,10 @@ describe('Schriftfeld mit Änderungsliste', () => {
       },
       { state: state(), projectInfo, language: 'en', translate: (key) => key },
     );
-    expect(texts(list)).toContain('released');
+    // Eine Berichtsseite hat keine eigene Seitenzeile: Anlass der Revision statt Seitennotiz.
+    expect(texts(list)).toEqual(
+      expect.arrayContaining(['released', 'B', '2026-12-23', 'Umbau', 'A. Beispiel']),
+    );
     expect(texts(list)).not.toContain('Notiz');
   });
 });

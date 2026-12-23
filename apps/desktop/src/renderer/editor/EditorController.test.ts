@@ -34,6 +34,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ClipboardStore } from '../clipboard/ClipboardStore';
 import { buildNumberingRequest, previewNumbering, scopeOf } from '../dialogs/numberingLogic';
 import { DocumentAdapter } from '../document/DocumentAdapter';
+import type { BlockedEdit } from '../document/editGuard';
 import { checkProject, resolveJump } from '../ruleCheck/ruleCheckView';
 import {
   EditorController,
@@ -903,6 +904,41 @@ describe('EditorController: Symbole (M2)', () => {
     s.flushFrames();
     expect(s.controller.getStatus().placing).toBe(false);
     expect(symbols(s)).toHaveLength(1);
+  });
+
+  it('an der Freigabesperre nachgeholtes Platzieren meldet das Symbol trotzdem (M10)', async () => {
+    const placed: SymbolPlacedEvent[] = [];
+    const s = await setup({ callbacks: { onSymbolPlaced: (e) => placed.push(e) } });
+    const blocked: BlockedEdit[] = [];
+    s.adapter.onBlocked((b) => blocked.push(b));
+    const open = (label: string): void => {
+      s.adapter.execute(
+        revisionCommands.openRevision({
+          label,
+          description: '',
+          createdBy: '',
+          createdOn: '2026-12-23',
+        }),
+      );
+    };
+    open('A');
+    const id = s.adapter.state?.getRevisionIds()[0] ?? '';
+    s.adapter.execute(
+      revisionCommands.releaseRevision(id, {
+        releasedBy: 'X',
+        releasedOn: '2026-12-23',
+        pages: [],
+        stateChecksum: 'a'.repeat(64),
+      }),
+    );
+    s.controller.startPlacement({ source: librarySource('Schütz'), device: 'auto' });
+    click(s, 8000, 8000);
+    expect(symbols(s)).toHaveLength(0);
+    expect(placed).toHaveLength(0);
+    open('B');
+    expect(blocked[0]?.retry().ok).toBe(true);
+    expect(symbols(s)).toHaveLength(1);
+    expect(placed).toHaveLength(1);
   });
 
   it('Leertaste dreht die Vorschau um 90 Grad, M spiegelt; beides geht in die Instanz ein', async () => {

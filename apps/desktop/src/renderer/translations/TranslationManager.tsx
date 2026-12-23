@@ -34,6 +34,8 @@ export interface TranslationManagerProps {
   readonly describe: (error: EcadError) => string;
   /** Sprung zur Fundstelle; das Fenster ist dann schon geschlossen. */
   readonly onJump: (jump: TranslationJump) => void;
+  /** Ansicht in Fremdsprache (nur zum Lesen) öffnen. */
+  readonly onView: (language: LanguageCode) => void;
   readonly onClose: () => void;
 }
 
@@ -179,6 +181,20 @@ export function TranslationManager(props: TranslationManagerProps) {
             </select>
           ) : null}
           <span className="translation-spacer" />
+          <button
+            type="button"
+            data-testid="translation-view-open"
+            disabled={targets.length === 0}
+            title={t('translations.view.openHint')}
+            onClick={() => {
+              const first = language ?? targets[0];
+              if (first === undefined) return;
+              props.onClose();
+              props.onView(first);
+            }}
+          >
+            {t('translations.view.open')}
+          </button>
           <button
             type="button"
             data-testid="translation-import-open"

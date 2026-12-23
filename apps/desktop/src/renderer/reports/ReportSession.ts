@@ -24,6 +24,8 @@ export interface ReportContext {
   readonly translate: (key: string) => string;
   /** M6: Seitenreihenfolge samt Berichtsseiten (Blattnummern, Inhaltsverzeichnis). */
   readonly pageOrder?: ProjectPageOrder | undefined;
+  /** M10: Sicht in der gewählten Ausgabesprache; nur zum Anzeigen und Ausgeben. */
+  readonly outputView?: ((input: ReportInput) => ReportInput) | undefined;
 }
 
 export interface ReportSessionSnapshot {
@@ -125,7 +127,9 @@ export class ReportSession {
     const state = source.state;
     const connectivity = source.connectivity;
     if (state === null || connectivity === null) return null;
-    return { state, connectivity, ...this.#options.getContext() };
+    const { outputView, ...context } = this.#options.getContext();
+    const input: ReportInput = { state, connectivity, ...context };
+    return outputView === undefined ? input : outputView(input);
   }
 
   /** Sofort neu berechnen (Öffnen, Berichtswahl, Sprache/Projektname geändert). */
@@ -145,7 +149,12 @@ export class ReportSession {
         this.#options.onError?.(cause);
       }
     }
-    this.#set({ ...this.#snapshot, preview, state: input?.state ?? null });
+    // Der bearbeitete Stand, nicht die Sprachsicht: daran erkennt `#schedule` Änderungen.
+    this.#set({
+      ...this.#snapshot,
+      preview,
+      state: input === null ? null : this.#options.source.state,
+    });
   }
 
   #schedule(): void {

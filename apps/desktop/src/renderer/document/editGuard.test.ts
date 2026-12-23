@@ -167,3 +167,21 @@ describe('Bearbeitungsschutz im DocumentAdapter', () => {
     expect(title()).not.toBe('neu');
   });
 });
+
+describe('Folgeschritt nach dem Entsperren', () => {
+  it('läuft erst, wenn die abgelehnte Änderung nachgeholt ist', async () => {
+    const s = await setup();
+    s.release();
+    const results: unknown[] = [];
+    const refused = s.adapter.execute(createPage({ title: 'S2' }));
+    expect(refused.ok).toBe(false);
+    s.adapter.afterUnblock((value) => results.push(value));
+    expect(results).toEqual([]);
+    s.open('B');
+    expect(s.blocked[0]?.retry().ok).toBe(true);
+    expect(results).toEqual([expect.objectContaining({ changes: expect.any(Array) as unknown })]);
+    // Ein zweites Nachholen ruft den Folgeschritt nicht erneut auf.
+    s.blocked[0]?.retry();
+    expect(results).toHaveLength(1);
+  });
+});

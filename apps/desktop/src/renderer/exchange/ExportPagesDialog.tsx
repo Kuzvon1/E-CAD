@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ExportTargets,
@@ -26,6 +26,8 @@ export interface ExportPagesDialogProps {
   readonly input: SheetInput;
   readonly set: ReportPageSet | null;
   readonly currentPageId: EntityId | null;
+  /** M10: Wahl der Ausgabesprache; fehlt, wenn das Projekt keine Zielsprache hat. */
+  readonly languageSelect?: ReactNode;
   readonly onExport: (job: ExportJob) => void;
   readonly onClose: () => void;
 }
@@ -205,6 +207,7 @@ export function ExportPagesDialog(props: ExportPagesDialogProps) {
           ))}
         </fieldset>
       ) : null}
+      {props.languageSelect}
       <p data-testid="export-count">{t('exchange.export.count', { total: count })}</p>
     </Modal>
   );
