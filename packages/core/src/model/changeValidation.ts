@@ -62,6 +62,8 @@ import {
 import { checkPotential } from './wiringValidate';
 import { checkWireReferences } from './wiringReferences';
 import { wireTargets } from './wiringIndex';
+import { disciplineOfKind } from '../rules/discipline';
+import { DisciplineBoundObjectKinds, checkObjectDiscipline } from './disciplineChecks';
 import {
   ValidationFailure,
   checkDevice,
@@ -534,6 +536,28 @@ function checkReferences(
   let layerDelta = 0;
   let propertyDelta = 0;
 
+  /** Fachrichtung einer Instanz bzw. eines Objekts gegen die Seite im Endzustand prüfen. */
+  const checkDiscipline = (object: PageObject): void => {
+    const page = finalOf('page', object.pageId);
+    if (page === undefined) return;
+    checkObjectDiscipline(
+      object,
+      disciplineOfKind(page.kind),
+      object.kind === 'symbol' ? finalOf('projectSymbol', object.symbolId)?.definition : undefined,
+    );
+  };
+  /** Die Fachrichtung ändert sich nur auf einer Seite, die am Ende frei von gebundenen Objekten ist. */
+  const checkDisciplineChange = (pageId: EntityId): void => {
+    const ids = new Set<EntityId>(state.getPageObjectIds(pageId));
+    for (const oc of byKind.pageObject.values()) ids.add(oc.id);
+    for (const oid of ids) {
+      const o = finalOf('pageObject', oid);
+      if (o?.pageId === pageId && DisciplineBoundObjectKinds.has(o.kind)) {
+        throw new ValidationFailure('pageDisciplineInUse', 'page.kind');
+      }
+    }
+  };
+
   changes.forEach((c, i) => {
     mark(i, c.kind);
     switch (c.kind) {
@@ -619,6 +643,12 @@ function checkReferences(
           }
         } else {
           if (
+            c.before !== null &&
+            disciplineOfKind(c.before.kind) !== disciplineOfKind(after.kind)
+          ) {
+            checkDisciplineChange(c.id);
+          }
+          if (
             after.functionNodeId !== null &&
             finalOf('structureNode', after.functionNodeId)?.aspect !== 'function'
           ) {
@@ -692,6 +722,7 @@ function checkReferences(
           ) {
             throw new ValidationFailure('unknownReference', 'pageObject.potentialId');
           }
+          checkDiscipline(after);
         }
         break;
       }
@@ -802,6 +833,12 @@ function checkReferences(
                 consider(ch.after as EntityTypeMap['projectSymbol']);
               }
             }
+          }
+          if (
+            c.before !== null &&
+            c.before.definition.representation !== after.definition.representation
+          ) {
+            for (const inst of symbolInstances(c.id)) checkDiscipline(inst);
           }
           const wasDeviceFree =
             c.before === null || !functionRequiresDevice(c.before.definition.functionKind);

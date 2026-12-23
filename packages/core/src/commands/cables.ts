@@ -20,6 +20,7 @@ import type { WireObject } from '../contracts/wiring';
 import { computeConnectivity } from '../connectivity/compute';
 import { checkCableCore, checkCableType } from '../model/terminalCableValidate';
 import { ok } from '../result';
+import { isElectricalPage } from '../rules/discipline';
 import { planCoreAssignment } from '../rules/cableRules';
 import { CableLetterCodes } from '../rules/stripRules';
 import { wirePoints } from '../wiring/layout';
@@ -73,6 +74,7 @@ function segmentIntersection(a: Point, b: Point, c: Point, d: Point): number | n
 export const findWiresCrossingSegment: FindWiresCrossingSegment = (state, pageId, start, end) => {
   const out: { wireId: EntityId; point: Point; t: number }[] = [];
   if (start.x === end.x && start.y === end.y) return [];
+  if (!isElectricalPage(state, pageId)) return [];
   for (const id of state.getPageObjectIds(pageId)) {
     const w = state.pageObjects.get(id);
     if (w?.kind !== 'wire') continue;
@@ -472,6 +474,7 @@ function lookupWires(b: ChangeBuilder, wireIds: readonly EntityId[]): EcadResult
     if (w === undefined) return failResult('unknownObject', { id });
     if (w.kind !== 'wire') return reject('commandErrors.cables.notAWire', { id });
     if (b.state.layers.get(w.layerId)?.locked === true) return failResult('layerLocked', { id });
+    if (!isElectricalPage(b.state, w.pageId)) return failResult('notOnThisPageKind', { id });
     out.push(w);
   }
   return ok(out);
@@ -528,6 +531,7 @@ export const placeCableDefinition: CableCommandFactories['placeCableDefinition']
     const b = new ChangeBuilder(state);
     const page = state.pages.get(input.pageId);
     if (page === undefined) return failResult('unknownPage', { id: input.pageId });
+    if (!isElectricalPage(state, input.pageId)) return failResult('notOnThisPageKind');
     const layerId = input.layerId ?? BuiltinIds.layers.cables;
     const layer = state.layers.get(layerId);
     if (layer === undefined) return failResult('unknownLayer', { id: layerId });

@@ -26,6 +26,7 @@ import type {
 } from '../contracts/plcExchange';
 import { ChangeBuilder } from '../commands/builder';
 import { err, ok } from '../result';
+import { getElectricalObjectIds } from '../rules/discipline';
 import { formatDesignation, type DesignationNode } from '../rules/designation';
 import { structureChainCodes } from '../rules/deviceDesignation';
 import { plcAddressBits, plcOverlapPairs } from './addressSpace';
@@ -265,7 +266,7 @@ function analyse(
   // --- Baugruppen und Kanäle -------------------------------------------------------------------
   const seenModules = new Set<EntityId>();
   const onlyPlcSymbols = (deviceId: EntityId): boolean =>
-    state.getDeviceObjectIds(deviceId).every((id) => {
+    getElectricalObjectIds(state, deviceId).every((id) => {
       const o = state.pageObjects.get(id);
       if (o?.kind !== 'symbol') return true;
       const kind = b.symbol(o.symbolId)?.definition.functionKind;

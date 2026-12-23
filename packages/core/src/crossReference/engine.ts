@@ -20,6 +20,7 @@ import {
   viewOf,
   withState,
 } from './model';
+import { disciplineOfKind } from '../rules/discipline';
 import type { GroupIndex, GroupRef, ModelData, PageContext } from './model';
 
 const EMPTY: ReadonlySet<EntityId> = new Set();
@@ -27,6 +28,7 @@ const EMPTY: ReadonlySet<EntityId> = new Set();
 function samePageFrame(a: Page, b: Page): boolean {
   return (
     a.number === b.number &&
+    disciplineOfKind(a.kind) === disciplineOfKind(b.kind) &&
     a.functionNodeId === b.functionNodeId &&
     a.locationNodeId === b.locationNodeId &&
     a.templateId === b.templateId &&
@@ -115,8 +117,9 @@ export function createCrossReferenceEngine(initial: DocumentState): CrossReferen
           continue;
         }
         if (c.kind !== 'pageObject') continue;
-        const before = c.before === null ? null : groupOf(c.before);
-        const after = c.after === null ? null : groupOf(c.after);
+        // Seiten, die sich in Fachrichtung ändern oder entfallen, führen oben zur vollen Neuberechnung.
+        const before = c.before === null ? null : groupOf(state, c.before);
+        const after = c.after === null ? null : groupOf(state, c.after);
         if (before !== null) {
           indexRemove(index, before, c.id);
           dirty.set(groupKey(before), before);

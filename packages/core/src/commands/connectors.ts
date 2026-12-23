@@ -15,6 +15,7 @@ import type {
 } from '../contracts/wiring';
 import { ConnectorLimits } from '../contracts/wiring';
 import { ok } from '../result';
+import { isElectricalPage } from '../rules/discipline';
 import { ChangeBuilder } from './builder';
 import { failResult, isLayerLocked, roundDeep } from './helpers';
 import { checkPotentialName } from './potentials';
@@ -68,6 +69,7 @@ export function placePotentialConnector(input: PlacePotentialConnectorInput): Co
     labelKey: 'commands.placePotentialConnector',
     prepare({ state, generateId }) {
       if (!state.pages.has(input.pageId)) return failResult('unknownPage', { id: input.pageId });
+      if (!isElectricalPage(state, input.pageId)) return failResult('notOnThisPageKind');
       const layerId = placementLayer(state, input.layerId ?? BuiltinIds.layers.connectors);
       if (!layerId.ok) return layerId;
       const b = new ChangeBuilder(state);

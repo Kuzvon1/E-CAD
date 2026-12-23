@@ -5,6 +5,7 @@ import type { Point } from '../contracts/geometry';
 import type { StripPinRef } from '../contracts/terminals';
 import type { WireEnd } from '../contracts/wiring';
 import { resolveBridgedConnections, resolvePotentialPaths } from '../rules/connectivityRules';
+import { isElectricalPage } from '../rules/discipline';
 import { transformSymbolPoint } from '../symbols/transform';
 import { stripSideOf } from './strip';
 
@@ -113,6 +114,10 @@ type NodeKind = 'pin' | 'wire' | 'junction' | 'potentialConnector' | 'continuati
 
 /** Berechnet den seitenlokalen Graphen (rein). */
 export function computePageGraph(state: DocumentState, pageId: EntityId): PageGraph {
+  // M11 (ADR 0066): Seiten anderer Fachrichtungen tragen nichts zu den Netzen bei.
+  if (!isElectricalPage(state, pageId)) {
+    return { pageId, components: [], pins: [], edges: [], unconnected: [] };
+  }
   const uf = new UnionFind();
   const index = new Map<string, number>();
   const kinds: NodeKind[] = [];

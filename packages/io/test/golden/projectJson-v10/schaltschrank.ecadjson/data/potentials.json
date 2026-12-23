@@ -1,0 +1,65 @@
+[
+  {
+    "defaultColor": null,
+    "defaultCrossSection": null,
+    "description": "",
+    "id": "4a22afca-0000-4000-8000-000000000064",
+    "name": "L1",
+    "type": "L",
+    "voltage": "400 V AC"
+  },
+  {
+    "defaultColor": null,
+    "defaultCrossSection": null,
+    "description": "",
+    "id": "4a22afca-0000-4000-8000-000000000065",
+    "name": "L2",
+    "type": "L",
+    "voltage": "400 V AC"
+  },
+  {
+    "defaultColor": null,
+    "defaultCrossSection": null,
+    "description": "",
+    "id": "4a22afca-0000-4000-8000-000000000066",
+    "name": "L3",
+    "type": "L",
+    "voltage": "400 V AC"
+  },
+  {
+    "defaultColor": null,
+    "defaultCrossSection": null,
+    "description": "",
+    "id": "4a22afca-0000-4000-8000-000000000067",
+    "name": "N",
+    "type": "N",
+    "voltage": "230 V AC"
+  },
+  {
+    "defaultColor": null,
+    "defaultCrossSection": null,
+    "description": "",
+    "id": "4a22afca-0000-4000-8000-000000000068",
+    "name": "PE",
+    "type": "PE",
+    "voltage": ""
+  },
+  {
+    "defaultColor": null,
+    "defaultCrossSection": null,
+    "description": "",
+    "id": "4a22afca-0000-4000-8000-000000000069",
+    "name": "24V",
+    "type": "DCPlus",
+    "voltage": "24 V DC"
+  },
+  {
+    "defaultColor": null,
+    "defaultCrossSection": null,
+    "description": "",
+    "id": "4a22afca-0000-4000-8000-00000000006a",
+    "name": "0V",
+    "type": "DCMinus",
+    "voltage": "0 V"
+  }
+]

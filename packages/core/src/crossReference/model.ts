@@ -16,6 +16,7 @@ import type { SymbolInstanceObject } from '../contracts/device';
 import type { EntityId, PageObject } from '../contracts/document';
 import type { Point } from '../contracts/geometry';
 import { resolveContactPoles } from '../rules/contactPoles';
+import { getPageDiscipline, isElectricalPage } from '../rules/discipline';
 import { computePagePaths, formatPathReference, getPathAt } from '../rules/pagePaths';
 import { getOrderedPages } from '../titleblock/pageOrder';
 
@@ -145,11 +146,15 @@ export function buildDeviceGroup(
   }
   if (reps.length === 0) return null;
   reps.sort((a, b) => compareLocations(a.location, b.location));
-  const mainIndex = reps.findIndex((r) => r.role === 'main');
-  const main = mainIndex < 0 ? null : (reps[mainIndex] ?? null);
-  const secondaries = reps.filter((_, i) => i !== mainIndex);
+  // M11 (ADR 0066): Gibt es elektrische Darstellungen, zählen nur sie; die übrigen stehen in `others`.
+  const electrical = reps.filter((r) => isElectricalPage(ctx.state, r.location.pageId));
+  const counted = electrical.length > 0 ? electrical : reps;
+  const others = counted.length === reps.length ? [] : reps.filter((r) => !electrical.includes(r));
+  const mainIndex = counted.findIndex((r) => r.role === 'main');
+  const main = mainIndex < 0 ? null : (counted[mainIndex] ?? null);
+  const secondaries = counted.filter((_, i) => i !== mainIndex);
   return {
-    group: { deviceId, main, secondaries },
+    group: { deviceId, main, secondaries, ...(others.length > 0 ? { others } : {}) },
     locations: reps.map((r) => r.location),
   };
 }
@@ -246,6 +251,19 @@ function buildMirror(
   return count === 0 ? null : { main, auxiliary };
 }
 
+/**
+ * Gruppe einer Unterbrechungsstelle: Gleiche Bezeichnungen verweisen nur innerhalb derselben Fachrichtung
+ * aufeinander. Elektrisch bleibt der Schlüssel `continuationKey(name)`.
+ */
+export function continuationGroupKey(
+  state: DocumentState,
+  o: { readonly pageId: EntityId; readonly name: string },
+): string {
+  const discipline = getPageDiscipline(state, o.pageId);
+  const key = continuationKey(o.name);
+  return discipline === 'electrical' ? key : `${discipline}\u0000${key}`;
+}
+
 /** Gruppen eines Modells (Eingang für `displayOf`). */
 export interface GroupMaps {
   readonly devices: ReadonlyMap<EntityId, DeviceCrossReference>;
@@ -293,18 +311,21 @@ export function displayOf(
         }
         return null;
       }
-      if (g.main === null || !settings.showMainOnSecondary) return null;
+      // Eine Darstellung in `others` zeigt auf die Haupt-, sonst auf die erste elektrische Darstellung.
+      const isOther = g.others?.some((r) => r.location.objectId === objectId) === true;
+      const target = g.main ?? (isOther ? (g.secondaries[0] ?? null) : null);
+      if (target === null || !settings.showMainOnSecondary) return null;
       return limited(
         ctx,
         objectId,
         'deviceSecondary',
-        [targetOf(ctx, g.main.location, o.pageId)],
+        [targetOf(ctx, target.location, o.pageId)],
         null,
       );
     }
     case 'continuation': {
       if (settings.continuations === 'off') return null;
-      const list = groups.continuations.get(continuationKey(o.name)) ?? [];
+      const list = groups.continuations.get(continuationGroupKey(ctx.state, o)) ?? [];
       return limited(
         ctx,
         objectId,
@@ -385,12 +406,12 @@ export type GroupRef =
   | { readonly type: 'continuation'; readonly key: string }
   | { readonly type: 'potential'; readonly key: EntityId };
 
-export function groupOf(o: PageObject): GroupRef | null {
+export function groupOf(state: DocumentState, o: PageObject): GroupRef | null {
   switch (o.kind) {
     case 'symbol':
       return o.deviceId === null ? null : { type: 'device', key: o.deviceId };
     case 'continuation':
-      return { type: 'continuation', key: continuationKey(o.name) };
+      return { type: 'continuation', key: continuationGroupKey(state, o) };
     case 'potentialConnector':
       return { type: 'potential', key: o.potentialId };
     default:
@@ -413,14 +434,14 @@ export function indexRemove(index: GroupIndex, g: GroupRef, id: EntityId): void 
 export function buildGroupIndex(state: DocumentState): GroupIndex {
   const index: GroupIndex = { devices: new Map(), continuations: new Map(), potentials: new Map() };
   for (const o of state.pageObjects.values()) {
-    const g = groupOf(o);
+    const g = groupOf(state, o);
     if (g !== null) indexAdd(index, g, o.id);
   }
   return index;
 }
 
-const isContinuation = (key: string) => (o: PageObject) =>
-  o.kind === 'continuation' && continuationKey(o.name) === key;
+const isContinuation = (state: DocumentState, key: string) => (o: PageObject) =>
+  o.kind === 'continuation' && continuationGroupKey(state, o) === key;
 const isPotentialConnector = (key: EntityId) => (o: PageObject) =>
   o.kind === 'potentialConnector' && o.potentialId === key;
 
@@ -454,7 +475,7 @@ export function rebuildGroup(
     const list = buildConnectorGroup(
       ctx,
       index.continuations.get(g.key) ?? [],
-      isContinuation(g.key),
+      isContinuation(ctx.state, g.key),
     );
     if (list.length === 0) data.continuations.delete(g.key);
     else data.continuations.set(g.key, list);
@@ -478,6 +499,7 @@ export function groupMemberIds(data: ModelData, g: GroupRef): EntityId[] {
     const d = data.devices.get(g.key);
     if (d === undefined) return [];
     const ids = d.secondaries.map((r) => r.location.objectId);
+    for (const r of d.others ?? []) ids.push(r.location.objectId);
     if (d.main !== null) ids.push(d.main.location.objectId);
     return ids;
   }

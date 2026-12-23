@@ -4,6 +4,7 @@ import type { DeviceAssignment } from '../contracts/editing';
 import type { EcadResult } from '../contracts/errors';
 import { ok } from '../result';
 import { proposeProductCode } from '../rules/deviceDesignation';
+import { isElectricalPage } from '../rules/discipline';
 import { FunctionDefinitions } from '../rules/functionDefinitions';
 import type { ChangeBuilder } from './builder';
 import { failResult } from './helpers';
@@ -107,4 +108,45 @@ export function buildNewDevice(
     description: assignment.description ?? '',
     properties: {},
   });
+}
+
+// --- Rollen über Fachrichtungen (M11, ADR 0066) ------------------------------------------------
+
+type RoleCandidate = Pick<SymbolInstanceObject, 'id' | 'pageId' | 'symbolId'>;
+
+/** Hauptfunktion auf einer elektrischen Seite. */
+export function isElectricalMainFunction(b: ChangeBuilder, inst: RoleCandidate): boolean {
+  const kind = b.symbol(inst.symbolId)?.definition.functionKind ?? null;
+  return isElectricalPage(b.state, inst.pageId) && isMainFunction(kind);
+}
+
+/**
+ * Darf die Darstellung Hauptdarstellung sein? Eine nicht elektrische nicht, solange das Betriebsmittel eine
+ * elektrische Hauptfunktion hat.
+ */
+export function mayBeMain(b: ChangeBuilder, deviceId: EntityId, inst: RoleCandidate): boolean {
+  if (isElectricalPage(b.state, inst.pageId)) return true;
+  return !b
+    .instancesOfDevice(deviceId)
+    .some((i) => i.id !== inst.id && isElectricalMainFunction(b, i));
+}
+
+/**
+ * Eine elektrische Hauptfunktion übernimmt die Rolle `main` von einer nicht elektrischen Darstellung: Diese
+ * wird `secondary` (gleiches ChangeSet). Liefert, ob die Rolle übergeht.
+ */
+export function takeOverMainRole(
+  b: ChangeBuilder,
+  deviceId: EntityId,
+  inst: RoleCandidate,
+): boolean {
+  if (!isElectricalMainFunction(b, inst)) return false;
+  const holders = b
+    .instancesOfDevice(deviceId)
+    .filter((i) => i.id !== inst.id && i.role === 'main');
+  if (holders.length === 0 || holders.some((i) => isElectricalPage(b.state, i.pageId))) {
+    return false;
+  }
+  for (const i of holders) b.putObject({ ...i, role: 'secondary' });
+  return true;
 }

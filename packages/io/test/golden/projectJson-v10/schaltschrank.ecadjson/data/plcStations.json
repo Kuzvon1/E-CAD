@@ -1,0 +1,14 @@
+[
+  {
+    "controllerId": null,
+    "description": "Steuerung Förderband",
+    "id": "c0dd5ffc-0000-4000-8000-00000000000b",
+    "name": "SPS1"
+  },
+  {
+    "controllerId": "c0dd5ffc-0000-4000-8000-00000000000b",
+    "description": "Dezentrale Station Antrieb",
+    "id": "c0dd5ffc-0000-4000-8000-00000000000c",
+    "name": "Feld1"
+  }
+]
