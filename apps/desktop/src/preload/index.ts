@@ -5,6 +5,8 @@ import {
   DocumentIpcInvokeChannels,
   DocumentIpcSendChannels,
   ExchangeIpcInvokeChannels,
+  ExtensionIpcEventChannels,
+  ExtensionIpcInvokeChannels,
   IpcEventChannels,
   IpcInvokeChannels,
   IpcSendChannels,
@@ -21,10 +23,12 @@ import {
   type DocumentResetEvent,
   type EcadDocumentApi,
   type EcadExchangeApi,
+  type EcadExtensionApi,
+  type ExtensionIpcEventMap,
   type EcadNetlistApi,
   type EcadPlcApi,
   type EcadQualityApi,
-  type EcadRendererApiM10,
+  type EcadRendererApiM11,
   type EcadReportApi,
   type EcadSymbolLibraryApi,
   type EditorMenuCommandEvent,
@@ -176,7 +180,40 @@ const quality: EcadQualityApi = {
   setUserName: (request) => ipcRenderer.invoke(QualityIpcInvokeChannels.setUserName, request),
 };
 
-const api: EcadRendererApiM10 = Object.freeze({
+const extensions: EcadExtensionApi = {
+  listMacros: (request) => ipcRenderer.invoke(ExtensionIpcInvokeChannels.listMacros, request),
+  getMacro: (request) => ipcRenderer.invoke(ExtensionIpcInvokeChannels.getMacro, request),
+  saveMacro: (request) => ipcRenderer.invoke(ExtensionIpcInvokeChannels.saveMacro, request),
+  deleteMacro: (request) => ipcRenderer.invoke(ExtensionIpcInvokeChannels.deleteMacro, request),
+  importMacros: (request) => ipcRenderer.invoke(ExtensionIpcInvokeChannels.importMacros, request),
+  exportMacro: (request) => ipcRenderer.invoke(ExtensionIpcInvokeChannels.exportMacro, request),
+  listPlugins: (request) => ipcRenderer.invoke(ExtensionIpcInvokeChannels.listPlugins, request),
+  installPlugin: (request) => ipcRenderer.invoke(ExtensionIpcInvokeChannels.installPlugin, request),
+  setPluginEnabled: (request) =>
+    ipcRenderer.invoke(ExtensionIpcInvokeChannels.setPluginEnabled, request),
+  removePlugin: (request) => ipcRenderer.invoke(ExtensionIpcInvokeChannels.removePlugin, request),
+  startPlugin: (request) => ipcRenderer.invoke(ExtensionIpcInvokeChannels.startPlugin, request),
+  sendToPlugin: (request) => ipcRenderer.invoke(ExtensionIpcInvokeChannels.sendToPlugin, request),
+  stopPlugin: (request) => ipcRenderer.invoke(ExtensionIpcInvokeChannels.stopPlugin, request),
+  savePluginTypes: (request) =>
+    ipcRenderer.invoke(ExtensionIpcInvokeChannels.savePluginTypes, request),
+  listScripts: (request) => ipcRenderer.invoke(ExtensionIpcInvokeChannels.listScripts, request),
+  getScript: (request) => ipcRenderer.invoke(ExtensionIpcInvokeChannels.getScript, request),
+  saveScript: (request) => ipcRenderer.invoke(ExtensionIpcInvokeChannels.saveScript, request),
+  deleteScript: (request) => ipcRenderer.invoke(ExtensionIpcInvokeChannels.deleteScript, request),
+  onPluginMessage: (listener) =>
+    subscribe<ExtensionIpcEventMap['plugin:message']>(
+      ExtensionIpcEventChannels.pluginMessage,
+      listener,
+    ),
+  onPluginEnded: (listener) =>
+    subscribe<ExtensionIpcEventMap['plugin:ended']>(
+      ExtensionIpcEventChannels.pluginEnded,
+      listener,
+    ),
+};
+
+const api: EcadRendererApiM11 = Object.freeze({
   project: Object.freeze(project),
   settings: Object.freeze(settings),
   log: Object.freeze(log),
@@ -189,6 +226,7 @@ const api: EcadRendererApiM10 = Object.freeze({
   plc: Object.freeze(plc),
   exchange: Object.freeze(exchange),
   quality: Object.freeze(quality),
+  extensions: Object.freeze(extensions),
   setCsvDialect: (csvDialect: CsvDialect) =>
     ipcRenderer.invoke(ArticleIpcInvokeChannels.setCsvDialect, { csvDialect }),
 });

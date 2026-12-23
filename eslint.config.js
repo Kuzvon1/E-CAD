@@ -177,5 +177,13 @@ export default tseslint.config(
       ],
     },
   },
+  // Plugin-Sandbox: die beiden Skripte laufen als Text in Startseite bzw. Web Worker (ADR 0068).
+  {
+    files: ['apps/desktop/src/plugin-sandbox/**/*.js'],
+    languageOptions: {
+      sourceType: 'script',
+      globals: { ...globals.browser, ...globals.worker, ECAD_SANDBOX: 'readonly' },
+    },
+  },
   prettier,
 );

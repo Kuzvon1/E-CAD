@@ -13,6 +13,8 @@ export function hardenSession(
   target: Session,
   devServerUrl: string | undefined,
   logger: Logger,
+  /** Sandbox-Sitzungen (ADR 0068) erlauben nur ihr eigenes Schema. */
+  isAllowed: (url: string) => boolean = (url) => isAllowedRequestUrl(url, devServerUrl),
 ): void {
   target.setPermissionRequestHandler((_contents, permission, callback) => {
     logger.warn('permission request denied', { permission });
@@ -20,7 +22,7 @@ export function hardenSession(
   });
   target.setPermissionCheckHandler(() => false);
   target.webRequest.onBeforeRequest((details, callback) => {
-    const allowed = isAllowedRequestUrl(details.url, devServerUrl);
+    const allowed = isAllowed(details.url);
     if (!allowed) logger.warn('blocked request', { url: details.url });
     callback({ cancel: !allowed });
   });

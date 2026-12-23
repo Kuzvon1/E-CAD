@@ -8,6 +8,11 @@ import {
   type ExchangeIpcRequest,
   type ExchangeIpcRequestValidators,
   type ExchangeIpcResponse,
+  ExtensionIpcInvokeChannels,
+  type ExtensionIpcInvokeChannel,
+  type ExtensionIpcRequest,
+  type ExtensionIpcRequestValidators,
+  type ExtensionIpcResponse,
   IpcInvokeChannels,
   IpcSendChannels,
   ReportIpcInvokeChannels,
@@ -118,6 +123,13 @@ export type QualityIpcHandlers = {
   ) => Promise<QualityIpcWireResponse<C>>;
 };
 
+/** Handler der Kanäle für Makros, Plugins und Skripte (M11, extensionIpc.ts). */
+export type ExtensionIpcHandlers = {
+  readonly [C in ExtensionIpcInvokeChannel]: (
+    request: ExtensionIpcRequest<C>,
+  ) => Promise<ExtensionIpcResponse<C>>;
+};
+
 export type IpcSendHandlers = {
   readonly [C in IpcSendChannel]: (request: IpcSendMap[C]) => void;
 };
@@ -143,6 +155,7 @@ export interface RegisterIpcOptions<Event> {
   readonly plcHandlers: PlcIpcHandlers;
   readonly exchangeHandlers: ExchangeIpcHandlers;
   readonly qualityHandlers: QualityIpcHandlers;
+  readonly extensionHandlers: ExtensionIpcHandlers;
   readonly sendHandlers: IpcSendHandlers;
   readonly documentSendHandlers: DocumentIpcSendHandlers;
   readonly validators: IpcRequestValidators;
@@ -154,6 +167,7 @@ export interface RegisterIpcOptions<Event> {
   readonly plcValidators: PlcIpcRequestValidators;
   readonly exchangeValidators: ExchangeIpcRequestValidators;
   readonly qualityValidators: QualityIpcRequestValidators;
+  readonly extensionValidators: ExtensionIpcRequestValidators;
   readonly sendValidators: IpcSendValidators;
   readonly documentSendValidators: DocumentIpcSendValidators;
   /** Prüft Absender (eigenes Hauptfenster, erwartete Herkunft). */
@@ -243,6 +257,13 @@ export function registerIpc<Event>(options: RegisterIpcOptions<Event>): void {
   }
   for (const channel of Object.values(QualityIpcInvokeChannels)) {
     registerInvoke(channel, options.qualityValidators[channel], options.qualityHandlers[channel]);
+  }
+  for (const channel of Object.values(ExtensionIpcInvokeChannels)) {
+    registerInvoke(
+      channel,
+      options.extensionValidators[channel],
+      options.extensionHandlers[channel],
+    );
   }
   for (const channel of Object.values(IpcSendChannels)) {
     registerSend(channel, options.sendValidators[channel], options.sendHandlers[channel]);

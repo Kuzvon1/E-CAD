@@ -1,0 +1,388 @@
+/**
+ * Laufende Sandboxen (ADR 0068). Alles, was gegen einen Angreifer zählt, liegt hier in Main: Rechte je Methode,
+ * Form, Größe, Rate, Zahl offener Aufrufe und Änderungen, Zeit- und Speichergrenzen. Dem Worker wird nichts
+ * geglaubt.
+ *
+ * Zwei Speichergrenzen: der Prozess der Sandbox und der Zuwachs der gemeinsamen Prozesse. IndexedDB, privates
+ * Dateisystem und `Blob` legen ihre Daten dort ab (gemessen: über 1 GB), unsichtbar für die erste Grenze.
+ */
+import { randomUUID } from 'node:crypto';
+import { ecadError, err, ok } from '@ecad/core';
+import {
+  PluginApiVersion,
+  PluginLimits,
+  PluginMethodPermissions,
+  type EcadResult,
+  type ExtensionIpcEventMap,
+  type Language,
+  type Logger,
+  type PluginEndReason,
+  type PluginErrorName,
+  type PluginHostMessage,
+  type PluginInstance,
+  type PluginMethod,
+  type PluginPermission,
+  type PluginSandboxMessage,
+} from '@ecad/core/contracts';
+import { SandboxTextLimits, validatePluginSandboxMessage } from './sandboxMessage';
+import type { CreateSandbox, SandboxProcess } from './sandboxHost';
+
+export interface SandboxStartRequest {
+  readonly source: 'plugin' | 'script';
+  readonly id: string;
+  /** Von Main aus der Ablage gelesen, nie vom Worker. */
+  readonly permissions: readonly PluginPermission[];
+  /** Befehle laut Manifest; Skripte haben keine (`null`). */
+  readonly commands: readonly string[] | null;
+  readonly code: string;
+  readonly language: Language;
+}
+
+export interface SandboxManager {
+  start(request: SandboxStartRequest): EcadResult<PluginInstance>;
+  send(instanceId: string, message: PluginHostMessage): EcadResult<null>;
+  stop(instanceId: string): void;
+  /** Alle Instanzen eines Plugins oder Skripts (Entfernen, Abschalten, Neuinstallation). */
+  stopSource(source: 'plugin' | 'script', id: string): void;
+  stopAll(): void;
+}
+
+export interface SandboxManagerDeps {
+  readonly createSandbox: CreateSandbox;
+  /** Arbeitsspeicher aller Prozesse außer den Fenstern (Hauptprozess, GPU, Dienste). */
+  readonly sharedMemoryBytes: () => number;
+  /** Quelltext der Hülle (`src/plugin-sandbox/hull.js`). */
+  readonly hullSource: string;
+  readonly emitMessage: (event: ExtensionIpcEventMap['plugin:message']) => void;
+  readonly emitEnded: (event: ExtensionIpcEventMap['plugin:ended']) => void;
+  readonly logger: Logger;
+}
+
+interface Run {
+  readonly runId: number;
+  readonly commandId: string;
+  /** Verbrauchte Laufzeit ohne Wartezeit auf den Anwender. */
+  activeMs: number;
+  edits: number;
+}
+
+interface Instance {
+  readonly instanceId: string;
+  readonly request: SandboxStartRequest;
+  sandbox: SandboxProcess;
+  readonly startedAt: number;
+  ready: boolean;
+  run: Run | null;
+  /** `run` vor `ready` wartet hier. */
+  queued: boolean;
+  readonly pending: Map<number, PluginMethod>;
+  logLines: number;
+  windowStart: number;
+  windowCount: number;
+  lastActivity: number;
+  lastTick: number;
+}
+
+const failed = (reason: string): EcadResult<never> =>
+  err(ecadError('VALIDATION_FAILED', { reason }, reason));
+
+const needsUser = (instance: Instance): boolean =>
+  [...instance.pending.values()].some((method) => method.startsWith('ui.'));
+
+export function createSandboxManager(deps: SandboxManagerDeps): SandboxManager {
+  const instances = new Map<string, Instance>();
+  let timer: ReturnType<typeof setInterval> | null = null;
+  /** Kleinster Stand seit dem Start der ersten laufenden Sandbox. */
+  let sharedBaseline = 0;
+
+  const end = (instance: Instance, reason: PluginEndReason, detail?: string): void => {
+    if (!instances.delete(instance.instanceId)) return;
+    if (instances.size === 0 && timer !== null) {
+      clearInterval(timer);
+      timer = null;
+    }
+    const context = { source: instance.request.source, id: instance.request.id, reason, detail };
+    if (reason === 'finished' || reason === 'stopped') deps.logger.info('sandbox ended', context);
+    else deps.logger.warn('sandbox ended', context);
+    try {
+      instance.sandbox.destroy();
+    } catch (cause) {
+      deps.logger.error('sandbox destroy failed', { cause });
+    }
+    deps.emitEnded({ instanceId: instance.instanceId, reason });
+  };
+
+  const forward = (instance: Instance, message: PluginSandboxMessage): void => {
+    deps.emitMessage({ instanceId: instance.instanceId, message });
+  };
+
+  const post = (instance: Instance, message: PluginHostMessage): void => {
+    instance.sandbox.post(JSON.stringify(message));
+  };
+
+  const refuse = (instance: Instance, id: number, name: PluginErrorName, message: string): void => {
+    post(instance, { type: 'response', id, result: { ok: false, name, message } });
+  };
+
+  const startRun = (instance: Instance): void => {
+    const run = instance.run;
+    if (run === null) return;
+    instance.queued = false;
+    instance.lastActivity = Date.now();
+    post(instance, { type: 'run', runId: run.runId, commandId: run.commandId });
+  };
+
+  /** Nach einem Lauf: Skripte sind fertig, sobald nichts mehr offen ist. */
+  const finishScript = (instance: Instance): void => {
+    if (instance.request.source === 'script' && instance.run === null && !instance.pending.size) {
+      end(instance, 'finished');
+    }
+  };
+
+  const handleRequest = (
+    instance: Instance,
+    message: Extract<PluginSandboxMessage, { type: 'request' }>,
+  ): void => {
+    const { id, method } = message;
+    if (instance.pending.has(id)) {
+      end(instance, 'protocol', 'duplicate request id');
+      return;
+    }
+    const permission = PluginMethodPermissions[method];
+    if (permission !== null && !instance.request.permissions.includes(permission)) {
+      deps.logger.warn('sandbox request without permission', { id: instance.request.id, method });
+      refuse(instance, id, 'PermissionDenied', `${method} requires ${permission}`);
+      return;
+    }
+    // Ohne laufenden Befehl hat der Anwender nichts angestoßen: kein Fenster, keine Änderung.
+    if (instance.run === null) {
+      refuse(instance, id, 'Rejected', 'no command is running');
+      return;
+    }
+    if (instance.pending.size >= PluginLimits.maxPendingRequests) {
+      end(instance, 'protocol', 'too many pending requests');
+      return;
+    }
+    if (method === 'document.edit') {
+      if (instance.run.edits >= PluginLimits.maxEditsPerRun) {
+        refuse(instance, id, 'LimitExceeded', 'too many edits in one run');
+        return;
+      }
+      instance.run.edits += 1;
+    }
+    instance.pending.set(id, method);
+    forward(instance, message);
+  };
+
+  const handle = (instance: Instance, raw: unknown): void => {
+    const now = Date.now();
+    if (now - instance.windowStart >= 1_000) {
+      instance.windowStart = now;
+      instance.windowCount = 0;
+    }
+    instance.windowCount += 1;
+    if (instance.windowCount > PluginLimits.maxMessagesPerSecond) {
+      end(instance, 'protocol', 'message rate exceeded');
+      return;
+    }
+    const checked = validatePluginSandboxMessage(raw);
+    if (!checked.ok) {
+      end(instance, 'protocol', checked.error.detail);
+      return;
+    }
+    const message = checked.value;
+    instance.lastActivity = now;
+    switch (message.type) {
+      case 'ready': {
+        if (instance.ready) {
+          end(instance, 'protocol', 'ready twice');
+          return;
+        }
+        instance.ready = true;
+        const declared = instance.request.commands ?? [];
+        forward(instance, {
+          type: 'ready',
+          commands: message.commands.filter((command) => declared.includes(command)),
+        });
+        if (instance.queued) startRun(instance);
+        return;
+      }
+      case 'request':
+        handleRequest(instance, message);
+        return;
+      case 'runDone':
+        // Ein fremdes oder erfundenes Ende wird nicht weitergereicht.
+        if (instance.run?.runId !== message.runId) {
+          end(instance, 'protocol', 'unknown run');
+          return;
+        }
+        instance.run = null;
+        forward(instance, message);
+        finishScript(instance);
+        return;
+      case 'log':
+        if (instance.logLines >= PluginLimits.maxLogLines) return;
+        instance.logLines += 1;
+        forward(instance, message);
+    }
+  };
+
+  const check = (instance: Instance, now: number): void => {
+    const elapsed = now - instance.lastTick;
+    instance.lastTick = now;
+    const memory = instance.sandbox.memoryBytes();
+    if (memory !== null && memory > PluginLimits.maxMemoryBytes) {
+      end(instance, 'memory', `${String(memory)} bytes`);
+      return;
+    }
+    if (!instance.ready) {
+      if (now - instance.startedAt > PluginLimits.startTimeoutMs) end(instance, 'timeout', 'start');
+      return;
+    }
+    const run = instance.run;
+    if (run === null) {
+      if (instance.pending.size === 0 && now - instance.lastActivity > PluginLimits.idleMs) {
+        end(instance, 'finished', 'idle');
+      }
+      return;
+    }
+    if (needsUser(instance)) return;
+    run.activeMs += elapsed;
+    if (run.activeMs > PluginLimits.runTimeoutMs) {
+      end(instance, 'timeout', 'run');
+    } else if (
+      instance.pending.size === 0 &&
+      now - instance.lastActivity > PluginLimits.silenceTimeoutMs
+    ) {
+      end(instance, 'timeout', 'silence');
+    }
+  };
+
+  const tick = (): void => {
+    const shared = deps.sharedMemoryBytes();
+    sharedBaseline = Math.min(sharedBaseline, shared);
+    if (shared - sharedBaseline > PluginLimits.maxMemoryBytes) {
+      // Keiner Sandbox zuzuordnen: alle beenden. Ihre Sitzungen geben den Speicher frei.
+      for (const instance of [...instances.values()]) {
+        end(
+          instance,
+          'memory',
+          `shared processes grew by ${String(shared - sharedBaseline)} bytes`,
+        );
+      }
+      return;
+    }
+    const now = Date.now();
+    for (const instance of [...instances.values()]) check(instance, now);
+  };
+
+  return {
+    start(request) {
+      if (instances.size >= PluginLimits.maxInstances) return failed('pluginTooManyRunning');
+      const instanceId = randomUUID();
+      if (instances.size === 0) sharedBaseline = deps.sharedMemoryBytes();
+      const config = JSON.stringify({
+        mode: request.source,
+        language: request.language,
+        apiVersion: PluginApiVersion,
+        maxCommands: PluginLimits.maxCommands,
+        maxLogLines: PluginLimits.maxLogLines,
+        maxPendingRequests: PluginLimits.maxPendingRequests,
+        logMaxLength: SandboxTextLimits.log,
+        errorMaxLength: SandboxTextLimits.error,
+      });
+      const now = Date.now();
+      let instance: Instance | null = null;
+      const sandbox = deps.createSandbox(
+        {
+          workerSource: `const ECAD_SANDBOX = ${config};\n${deps.hullSource}`,
+          // Auf derselben Zeile beginnen, damit Fehlerzeilen zum Skript passen.
+          code:
+            request.source === 'script'
+              ? `__ecadScript(async () => {${request.code}\n});`
+              : request.code,
+        },
+        {
+          onMessage: (raw) => {
+            if (instance !== null && instances.has(instanceId)) handle(instance, raw);
+          },
+          onGone: (reason) => {
+            if (instance !== null) end(instance, reason, 'process gone');
+          },
+        },
+      );
+      const created: Instance = {
+        instanceId,
+        request,
+        sandbox,
+        startedAt: now,
+        ready: false,
+        run: null,
+        queued: false,
+        pending: new Map(),
+        logLines: 0,
+        windowStart: now,
+        windowCount: 0,
+        lastActivity: now,
+        lastTick: now,
+      };
+      instance = created;
+      instances.set(instanceId, created);
+      timer ??= setInterval(tick, PluginLimits.memoryPollMs);
+      // Erst nach der IPC-Antwort laden: Kein Ereignis darf vor der `instanceId` beim Renderer ankommen.
+      setImmediate(() => {
+        if (!instances.has(instanceId)) return;
+        sandbox.load().catch((cause: unknown) => {
+          deps.logger.error('sandbox failed to load', { cause });
+          end(created, 'crashed', 'load failed');
+        });
+      });
+      return ok({ instanceId, permissions: request.permissions });
+    },
+
+    send(instanceId, message) {
+      const instance = instances.get(instanceId);
+      if (instance === undefined) return failed('pluginEnded');
+      if (message.type === 'run') {
+        const declared = instance.request.commands;
+        if (declared !== null && !declared.includes(message.commandId)) {
+          return failed('pluginUnknownCommand');
+        }
+        if (instance.run !== null) return failed('pluginBusy');
+        instance.run = {
+          runId: message.runId,
+          commandId: message.commandId,
+          activeMs: 0,
+          edits: 0,
+        };
+        instance.lastTick = Date.now();
+        instance.lastActivity = instance.lastTick;
+        if (instance.ready) startRun(instance);
+        else instance.queued = true;
+        return ok(null);
+      }
+      if (!instance.pending.delete(message.id)) return failed('pluginUnknownRequest');
+      instance.lastActivity = Date.now();
+      post(instance, message);
+      finishScript(instance);
+      return ok(null);
+    },
+
+    stop(instanceId) {
+      const instance = instances.get(instanceId);
+      if (instance !== undefined) end(instance, 'stopped');
+    },
+
+    stopSource(source, id) {
+      for (const instance of [...instances.values()]) {
+        if (instance.request.source === source && instance.request.id === id) {
+          end(instance, 'stopped');
+        }
+      }
+    },
+
+    stopAll() {
+      for (const instance of [...instances.values()]) end(instance, 'stopped');
+    },
+  };
+}

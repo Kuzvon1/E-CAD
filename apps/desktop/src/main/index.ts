@@ -5,6 +5,7 @@ import { app, type BrowserWindow, dialog, ipcMain, Menu, session, shell } from '
 import { ok } from '@ecad/core';
 import {
   DocumentIpcEventChannels,
+  ExtensionIpcEventChannels,
   IoWorkerLimits,
   IpcEventChannels,
   type EditorMenuState,
@@ -22,6 +23,8 @@ import { abortExportsWithRenderer, createExportJobs } from './exchange/exportJob
 import { createFileExchange } from './exchange/fileExchange';
 import { createProjectJsonFiles } from './exchange/projectJsonFiles';
 import { createFatalErrorHandler } from './fatalError';
+import hostSource from '../plugin-sandbox/host.js?raw';
+import hullSource from '../plugin-sandbox/hull.js?raw';
 import { createMainI18n, type MainI18n } from './i18n/mainI18n';
 import {
   registerIpc,
@@ -37,6 +40,18 @@ import {
 } from './ipc/register';
 import { exchangeRequestValidators } from './ipc/exchangeValidators';
 import { qualityRequestValidators } from './ipc/qualityValidators';
+import { extensionRequestValidators } from './ipc/extensionValidators';
+import {
+  createElectronSandbox,
+  registerPluginScheme,
+  sharedProcessMemoryBytes,
+} from './plugins/electronSandbox';
+import { createExtensionHandlers } from './plugins/extensionHandlers';
+import { createPluginDialogs } from './plugins/pluginDialogs';
+import { createPluginStore } from './plugins/pluginStore';
+import pluginTypes from './plugins/ecad-plugin.d.ts.txt?raw';
+import { createSandboxManager } from './plugins/sandboxManager';
+import { createScriptStore } from './plugins/scriptStore';
 import { createQualityFiles } from './quality/qualityFiles';
 import { createRevisionStates } from './quality/revisionStates';
 import { reportRequestValidators } from './ipc/reportValidators';
@@ -118,6 +133,9 @@ app.on('child-process-gone', (_event, details) => {
 app.on('web-contents-created', (_event, contents) => {
   lockDownWebContents(contents, logger);
 });
+
+// Schema der Plugin-Sandbox (ADR 0068); muss vor `ready` angemeldet werden.
+registerPluginScheme();
 
 if (!app.requestSingleInstanceLock()) {
   logger.info('second instance, quitting');
@@ -239,12 +257,50 @@ async function start(): Promise<void> {
     logger: logger.child('report-template'),
   });
 
+  const pluginDialogs = createPluginDialogs(() => win, i18n);
+  const sandboxes = createSandboxManager({
+    createSandbox: createElectronSandbox({
+      preloadPath: join(import.meta.dirname, '../preload/plugin-sandbox.cjs'),
+      hostSource,
+      logger: logger.child('sandbox'),
+    }),
+    hullSource,
+    sharedMemoryBytes: sharedProcessMemoryBytes,
+    emitMessage: (event) => {
+      if (win === null || win.isDestroyed()) return;
+      win.webContents.send(ExtensionIpcEventChannels.pluginMessage, event);
+    },
+    emitEnded: (event) => {
+      if (win === null || win.isDestroyed()) return;
+      win.webContents.send(ExtensionIpcEventChannels.pluginEnded, event);
+    },
+    logger: logger.child('sandbox'),
+  });
+  const extensionHandlers = createExtensionHandlers({
+    plugins: createPluginStore({
+      dir: join(userDataDir, 'plugins'),
+      dialogs: pluginDialogs,
+      logger: logger.child('plugins'),
+    }),
+    scripts: createScriptStore({
+      dir: join(userDataDir, 'scripts'),
+      logger: logger.child('scripts'),
+    }),
+    sandboxes,
+    pluginTypes,
+    pickTypesPath: (name) => pluginDialogs.pickPluginTypesPath(name),
+    language: () => i18n.language,
+    logger: logger.child('extensions'),
+  });
+
   const controller = new ProjectController({
     store,
     dialogs,
     flush: () => flushCoordinator.request(),
     onSessionChanged: (event) => {
       editorState = null;
+      // Ein Plugin gehört zum offenen Projekt: Beim Wechsel endet es.
+      sandboxes.stopAll();
       win?.webContents.send(DocumentIpcEventChannels.documentReset, event);
     },
     logger: logger.child('project'),
@@ -417,6 +473,7 @@ async function start(): Promise<void> {
     plcHandlers,
     exchangeHandlers,
     qualityHandlers,
+    extensionHandlers,
     sendHandlers: { 'log:write': createRendererLogForwarder(logger) },
     documentSendHandlers: {
       'editor:menu-state': (state) => {
@@ -438,6 +495,7 @@ async function start(): Promise<void> {
     plcValidators: plcRequestValidators,
     exchangeValidators: exchangeRequestValidators,
     qualityValidators: qualityRequestValidators,
+    extensionValidators: extensionRequestValidators,
     sendValidators,
     documentSendValidators,
     isTrustedSender: (event) => {
@@ -463,6 +521,13 @@ async function start(): Promise<void> {
     background: !app.isPackaged && process.env['ECAD_E2E_WINDOW'] === 'background',
   });
   abortExportsWithRenderer(win.webContents, exportJobs);
+  // Neuladen oder Absturz des Fensters: Niemand beantwortet mehr die Anfragen der Sandboxen.
+  win.webContents.on('did-start-navigation', (details) => {
+    if (details.isMainFrame && !details.isSameDocument) sandboxes.stopAll();
+  });
+  win.webContents.on('render-process-gone', () => {
+    sandboxes.stopAll();
+  });
   win.on('close', (event) => {
     if (allowQuit) return;
     event.preventDefault();
@@ -470,6 +535,8 @@ async function start(): Promise<void> {
   });
   win.on('closed', () => {
     win = null;
+    // Sonst hielten die unsichtbaren Sandbox-Fenster die App am Leben (`window-all-closed`).
+    sandboxes.stopAll();
     articleLibrary.close();
     void io.dispose();
   });
@@ -484,6 +551,9 @@ async function start(): Promise<void> {
     if (win === null) return;
     if (win.isMinimized()) win.restore();
     win.focus();
+  });
+  app.on('will-quit', () => {
+    sandboxes.stopAll();
   });
   app.on('window-all-closed', () => {
     app.quit();
