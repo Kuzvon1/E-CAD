@@ -20,6 +20,8 @@ import {
   type ComparisonFormat,
 } from './comparisonExport';
 import { loadArchivedState, safeCompare } from './revisionLogic';
+import { hasTargetLanguages, outputDocument } from '../translations/outputDocument';
+import { OutputLanguageSelect } from '../translations/OutputLanguageSelect';
 
 export interface RevisionCompareProps {
   readonly state: DocumentState;
@@ -58,6 +60,9 @@ export function RevisionCompare(props: RevisionCompareProps) {
   const [from, setFrom] = useState<EntityId | null>(null);
   const [to, setTo] = useState<string>(Current);
   const [result, setResult] = useState<Result | null>(null);
+  /** M10: Ausgabesprache des Exports; `null` = Quellsprache. */
+  const [choice, setChoice] = useState<string | null>(null);
+  const projectInfo = props.exportContext?.projectInfo ?? null;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [aspects, setAspects] = useState<ReadonlySet<RevisionAspect>>(new Set(RevisionAspects));
@@ -121,9 +126,20 @@ export function RevisionCompare(props: RevisionCompareProps) {
     if (result === null || props.exportContext === null) return;
     setError(null);
     setNotice(null);
+    const output =
+      projectInfo === null || !hasTargetLanguages(state)
+        ? undefined
+        : outputDocument(state, projectInfo, choice, language);
+    const fixed = output === undefined ? null : i18n.getFixedT(output.language);
     const saved = await exportComparison(
       props.exporter,
-      { ...props.exportContext, ...result, language },
+      {
+        ...props.exportContext,
+        ...result,
+        language,
+        output,
+        ...(fixed === null ? {} : { translate: (key: string) => fixed(key) }),
+      },
       format,
     );
     if (saved.ok) setNotice(t('revision.compare.exported'));
@@ -223,6 +239,14 @@ export function RevisionCompare(props: RevisionCompareProps) {
           <p data-testid="compare-count" data-count={shown.length}>
             {t('revision.compare.count', { total: shown.length })}
           </p>
+          {projectInfo === null || !hasTargetLanguages(state) ? null : (
+            <OutputLanguageSelect
+              state={state}
+              projectInfo={projectInfo}
+              value={choice ?? state.settings.languages.source}
+              onChange={setChoice}
+            />
+          )}
           <div className="quality-inline">
             {t('revision.compare.export')}
             {ComparisonFormats.map((format) => (

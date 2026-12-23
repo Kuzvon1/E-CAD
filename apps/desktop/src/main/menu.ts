@@ -532,6 +532,12 @@ export function buildMenuTemplate(input: MenuInput): MenuItemConstructorOptions[
         enabled: active,
         click: command('manageRevisions'),
       },
+      {
+        id: 'tools.manageTranslations',
+        label: t('menu.tools.manageTranslations'),
+        enabled: active,
+        click: command('manageTranslations'),
+      },
     ],
   };
   // M5: Berichte (Fenster und Export liefert T11; das Menü gehört zur Bearbeitungsoberfläche, T10)

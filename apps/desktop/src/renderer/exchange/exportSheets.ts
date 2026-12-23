@@ -30,6 +30,8 @@ export interface SheetInput {
   readonly state: DocumentState;
   readonly projectInfo: ProjectInfo | null;
   readonly language: Language;
+  /** M10: Sprache von Revisionsdatum und -status, nur bei gewählter Ausgabesprache. */
+  readonly textLanguage?: Language | undefined;
   readonly translate: (key: string) => string;
 }
 
@@ -111,6 +113,7 @@ export function collectProjectSheets(input: SheetInput, set: ReportPageSet | nul
               projectInfo: scene.projectInfo,
               translate,
               language,
+              textLanguage: input.textLanguage,
               purpose: 'print',
               crossReferences,
               pageNumbering: { index: entry.sheet, count: order.entries.length },

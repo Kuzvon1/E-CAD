@@ -104,7 +104,8 @@
       "createCabinetLayoutPage": "Aufbauplan-Seite anlegen …",
       "exportCabinetPlanPdf": "Aufbauplan als PDF exportieren …",
       "ruleSettings": "Regelprüfung einrichten …",
-      "manageRevisions": "Revisionen …"
+      "manageRevisions": "Revisionen …",
+      "manageTranslations": "Übersetzungen …"
     },
     "reports": {
       "label": "Berichte",
@@ -3832,7 +3833,19 @@
       "label": "Ausgabesprache",
       "source": "{{language}} – Originaltexte",
       "missing": "Fehlende Übersetzungen: {{total}}. Dort erscheint der Originaltext.",
-      "glyphs": "Zeichen ohne Schrift ({{total}}): {{characters}} – sie erscheinen als Ersatzzeichen."
+      "glyphs": "Zeichen ohne Schrift ({{total}}): {{characters}} – sie erscheinen als Ersatzzeichen.",
+      "submit": "Weiter",
+      "done": "{{message}} Ausgabesprache: {{language}}.",
+      "projectPdf": "Projekt als PDF exportieren"
+    },
+    "view": {
+      "open": "Ansehen …",
+      "openHint": "Seiten in der Fremdsprache ansehen (nur zum Lesen)",
+      "title": "Ansicht in {{language}}",
+      "back": "Zurück zum Bearbeiten",
+      "readOnly": "Nur zum Lesen: Hier lässt sich nichts ändern. Bearbeitet wird immer in der Quellsprache.",
+      "page": "Seite",
+      "empty": "Das Projekt hat keine Seiten."
     }
   }
 }

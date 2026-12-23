@@ -141,3 +141,43 @@
 .translation-kind {
   color: #52606d;
 }
+.modal[data-testid='language-viewer'] {
+  display: flex;
+  flex-direction: column;
+  width: 94vw;
+  height: 92vh;
+  overflow: hidden;
+}
+.modal[data-testid='language-viewer'] .modal-body {
+  flex: 1;
+  min-height: 0;
+}
+.translation-view-canvas {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.translation-view-canvas > * {
+  flex: 1;
+  min-height: 0;
+}
+.translation-readonly {
+  margin: 0;
+  padding: 4px 8px;
+  border-left: 4px solid #b7791f;
+  background: #fdf3d8;
+}
+.translation-languages label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.translation-usage .hint {
+  margin: 0;
+  padding: 0;
+}
+.translation-missing textarea {
+  border-color: #b7791f;
+  background: #fdf3d8;
+}

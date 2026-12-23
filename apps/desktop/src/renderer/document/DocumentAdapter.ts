@@ -90,6 +90,8 @@ export class DocumentAdapter {
   #editorDisposers: Unsubscribe[] = [];
   #beforeFlush: (() => void) | null = null;
   readonly #blockedListeners = new Set<(blocked: BlockedEdit) => void>();
+  /** Folgeschritte der zuletzt an der Sperre gescheiterten Änderung. */
+  #followUps: ((result: unknown) => void)[] = [];
 
   constructor(options: DocumentAdapterOptions) {
     this.#options = options;
@@ -208,6 +210,14 @@ export class DocumentAdapter {
   }
 
   /**
+   * Unmittelbar nach einer abgelehnten Änderung: `followUp` läuft, falls sie nach dem Entsperren nachgeholt
+   * wird, und bekommt deren Ergebnis (`ChangeSet`). Ohne vorherige Sperre ohne Wirkung.
+   */
+  afterUnblock(followUp: (result: unknown) => void): void {
+    this.#followUps.push(followUp);
+  }
+
+  /**
    * Bearbeitungsschutz für Änderungen an Projektname und -beschreibung (liegen in Main, nicht im Editor).
    * `retry` holt sie nach dem Entsperren nach.
    */
@@ -297,12 +307,18 @@ export class DocumentAdapter {
   // -------------------------------------------------------------------------
 
   #block(generation: number, blocked: BlockedEdit): void {
+    const followUps: ((result: unknown) => void)[] = [];
+    this.#followUps = followUps;
     for (const listener of [...this.#blockedListeners]) {
       listener({
         revision: blocked.revision,
         // Nach einem Projektwechsel oder Neuladen gehört die Änderung nirgends mehr hin.
-        retry: () =>
-          generation === this.#generation ? blocked.retry() : err(ecadError('NO_PROJECT_OPEN')),
+        retry: () => {
+          if (generation !== this.#generation) return err(ecadError('NO_PROJECT_OPEN'));
+          const result = blocked.retry();
+          if (result.ok) for (const followUp of followUps.splice(0)) followUp(result.value);
+          return result;
+        },
       });
     }
   }

@@ -1,4 +1,4 @@
-import type { DocumentState, Page, ProjectInfo, ProjectPageNumbering } from '@ecad/core';
+import type { DocumentState, Language, Page, ProjectInfo, ProjectPageNumbering } from '@ecad/core';
 import { resolveTitleBlockField } from '@ecad/core';
 
 /** Schriftfeld-Feldauflösung einer Seite (Quelle: core `resolveTitleBlockField`). */
@@ -13,6 +13,8 @@ export function createFieldResolver(
   translate: (key: string) => string,
   /** M6: Blatt x von y im Projekt inkl. Berichtsseiten; fehlt → Seitenbaum-Reihenfolge. */
   pageNumbering?: ProjectPageNumbering,
+  /** M10: Sprache von Revisionsdatum und -status; fehlt → Quellsprache des Projekts. */
+  textLanguage?: Language,
 ): FieldResolver {
   return {
     resolve: (source) =>
@@ -21,6 +23,7 @@ export function createFieldResolver(
         page,
         projectInfo,
         pageNumbering,
+        textLanguage,
         // Nicht übersetzte Schlüssel (leer oder unverändert) → Rohwert (wie bisher).
         translate: (key) => {
           const t = translate(key);

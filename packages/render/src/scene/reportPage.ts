@@ -75,7 +75,7 @@ export function createReportFieldResolver(
           return t === '' || t === key ? page.reportKind : t;
         }
         default:
-          return resolveTitleBlockField(source, {
+          return resolveTitleBlockField(projectRevisionSource(source), {
             state: ctx.state,
             page: pseudoPage,
             projectInfo: ctx.projectInfo,
@@ -85,6 +85,15 @@ export function createReportFieldResolver(
       }
     },
   };
+}
+
+/**
+ * Eine Berichtsseite steht in keiner Seitenliste einer Revision. Die Änderungsliste (`page.revision.*`) zeigt
+ * dort deshalb die Revisionen des Projekts, statt leer zu bleiben.
+ */
+function projectRevisionSource(source: string): string {
+  if (source === 'page.revision.label') return 'revision.label';
+  return source.startsWith('page.revision.') ? `project.${source.slice('page.'.length)}` : source;
 }
 
 /**

@@ -13,6 +13,15 @@ import {
   type ProjectInfo,
   type ReportPageSet,
 } from '@ecad/core/contracts';
+import { languageLabel } from '../translations/languages';
+import {
+  hasTargetLanguages,
+  nameWithLanguage,
+  outputDocument,
+  type OutputDocument,
+} from '../translations/outputDocument';
+import { OutputLanguageDialog } from '../translations/OutputLanguageDialog';
+import { OutputLanguageSelect } from '../translations/OutputLanguageSelect';
 import { useLatest } from '../ui/useLatest';
 import { DxfImportDialog } from './DxfImportDialog';
 import { runExportJob, type ExportJob } from './exportJob';
@@ -32,9 +41,9 @@ export interface ExchangeHostProps {
   readonly source: { readonly state: DocumentState | null };
   /**
    * Seitensatz der Berichte, vollständig neu berechnet (nicht der Stand des Leerlaufs). `null`: keine
-   * Definitionen oder Berechnung gescheitert.
+   * Definitionen oder Berechnung gescheitert. `output`: in dessen Sprache.
    */
-  readonly computeReportPages: () => ReportPageSet | null;
+  readonly computeReportPages: (output: OutputDocument) => ReportPageSet | null;
   readonly getProjectInfo: () => ProjectInfo | null;
   readonly getCurrentPageId: () => EntityId | null;
   readonly execute: (command: Command) => EcadError | null;
@@ -49,7 +58,11 @@ type ExchangeDialog =
       readonly type: 'exportPages';
       readonly input: SheetInput;
       readonly set: ReportPageSet | null;
+      /** Beim Öffnen festgehaltener Stand. */
+      readonly state: DocumentState;
+      readonly code: string | null;
     }
+  | { readonly type: 'projectPdf'; readonly state: DocumentState }
   | { readonly type: 'importDxf'; readonly pageId: EntityId | null }
   | { readonly type: 'importLabels' };
 
@@ -78,22 +91,61 @@ export function ExchangeHost(props: ExchangeHostProps) {
     }
   };
 
-  /** Eingaben mit dem jetzigen Stand; spätere Änderungen wirken nicht. */
-  const snapshot = (state: DocumentState): SheetInput => ({
-    state,
-    projectInfo: props.getProjectInfo(),
-    language: i18n.language === 'en' ? 'en' : 'de',
-    translate: (key) => t(key),
-  });
+  const uiLanguage = i18n.language === 'en' ? 'en' : 'de';
 
-  const reportSet = (state: DocumentState): ReportPageSet | null | undefined => {
-    const set = props.computeReportPages();
-    if (set !== null || state.reportDefinitions.size === 0) return set;
+  /** Eingaben mit dem jetzigen Stand in der gewählten Sprache; spätere Änderungen wirken nicht. */
+  const prepare = (state: DocumentState, choice: string | null) => {
+    const output = outputDocument(state, props.getProjectInfo(), choice, uiLanguage);
+    const fixed = output.code === null ? t : i18n.getFixedT(output.language);
+    const input: SheetInput = {
+      state: output.state,
+      projectInfo: output.projectInfo,
+      language: output.language,
+      textLanguage: output.textLanguage,
+      translate: (key) => fixed(key),
+    };
+    return { output, input };
+  };
+
+  const reportSet = (output: OutputDocument): ReportPageSet | null | undefined => {
+    let set: ReportPageSet | null;
+    try {
+      set = props.computeReportPages(output);
+    } catch {
+      set = null;
+    }
+    if (set !== null || output.state.reportDefinitions.size === 0) return set;
     props.onMessage({ text: t('exchange.export.reportsFailed'), kind: 'error' });
     return undefined;
   };
 
-  const run = async (job: ExportJob): Promise<void> => {
+  /** Dateinamen mit Sprachkürzel. */
+  const inLanguage = (job: ExportJob, code: string | null): ExportJob => ({
+    ...job,
+    suggestedName: nameWithLanguage(job.suggestedName, code),
+    sheets: job.sheets.map((s) => ({ ...s, fileName: nameWithLanguage(s.fileName, code) })),
+  });
+
+  const projectPdf = (state: DocumentState, choice: string | null): void => {
+    const { output, input } = prepare(state, choice);
+    const set = reportSet(output);
+    if (set === undefined) return;
+    const job = buildProjectPdfJob(input, set);
+    if (job === null) {
+      setDialog(null);
+      props.onMessage({ text: t('exchange.export.noPages'), kind: 'error' });
+    } else void run(inLanguage(job, output.code), output.code);
+  };
+
+  const openPages = (state: DocumentState, choice: string | null): void => {
+    const { output, input } = prepare(state, choice);
+    const set = reportSet(output);
+    if (set !== undefined) {
+      setDialog({ type: 'exportPages', input, set, state, code: output.code });
+    }
+  };
+
+  const run = async (job: ExportJob, code: string | null = null): Promise<void> => {
     if (busy.current) return;
     busy.current = true;
     cancelled.current = false;
@@ -109,7 +161,15 @@ export function ExchangeHost(props: ExchangeHostProps) {
     busy.current = false;
     setProgress(null);
     if (outcome.status === 'done') {
-      info(t('exchange.export.done', { total: outcome.fileCount }));
+      const done = t('exchange.export.done', { total: outcome.fileCount });
+      info(
+        code === null
+          ? done
+          : t('translations.output.done', {
+              message: done,
+              language: languageLabel(code, i18n.language),
+            }),
+      );
     } else if (outcome.status === 'cancelled') {
       info(
         outcome.writtenCount > 0
@@ -144,20 +204,15 @@ export function ExchangeHost(props: ExchangeHostProps) {
     const { state } = source;
     if (state === null || busy.current) return;
     switch (command) {
-      case 'exportProjectPdf': {
-        const set = reportSet(state);
-        if (set === undefined) return;
-        const job = buildProjectPdfJob(snapshot(state), set);
-        if (job === null) {
-          props.onMessage({ text: t('exchange.export.noPages'), kind: 'error' });
-        } else void run(job);
+      case 'exportProjectPdf':
+        // Mit Zielsprachen erst die Sprache wählen.
+        if (hasTargetLanguages(state) && props.getProjectInfo() !== null) {
+          setDialog({ type: 'projectPdf', state });
+        } else projectPdf(state, null);
         break;
-      }
-      case 'exportPages': {
-        const set = reportSet(state);
-        if (set !== undefined) setDialog({ type: 'exportPages', input: snapshot(state), set });
+      case 'exportPages':
+        openPages(state, null);
         break;
-      }
       case 'importDxf':
         setDialog({ type: 'importDxf', pageId: props.getCurrentPageId() });
         break;
@@ -166,12 +221,12 @@ export function ExchangeHost(props: ExchangeHostProps) {
         break;
       case 'exportLabels':
         void once(async () => {
-          const input = snapshot(state);
-          const name = input.projectInfo?.name.trim() ?? '';
+          // Beschriftungen gehen in die Quelltexte zurück: immer der bearbeitete Stand.
+          const name = props.getProjectInfo()?.name.trim() ?? '';
           const file = t('exchange.labels.fileName');
           const result = await api.exchange.exportLabels({
-            model: buildLabelExchange(state, input.language),
-            language: input.language,
+            model: buildLabelExchange(state, uiLanguage),
+            language: uiLanguage,
             suggestedName: safeName(name === '' ? file : `${file}_${name}`),
           });
           if (result.ok) info(t('exchange.labels.exported'));
@@ -228,16 +283,45 @@ export function ExchangeHost(props: ExchangeHostProps) {
   const { state } = source;
   if (dialog === null || state === null) return null;
   switch (dialog.type) {
-    case 'exportPages':
+    case 'projectPdf': {
+      const projectInfo = props.getProjectInfo();
+      if (projectInfo === null) return null;
+      return (
+        <OutputLanguageDialog
+          title={t('translations.output.projectPdf')}
+          state={dialog.state}
+          projectInfo={projectInfo}
+          onSubmit={(code) => {
+            projectPdf(dialog.state, code);
+          }}
+          onClose={close}
+        />
+      );
+    }
+    case 'exportPages': {
+      const projectInfo = props.getProjectInfo();
       return (
         <ExportPagesDialog
           input={dialog.input}
           set={dialog.set}
           currentPageId={props.getCurrentPageId()}
-          onExport={(job) => void run(job)}
+          languageSelect={
+            dialog.code === null || projectInfo === null ? null : (
+              <OutputLanguageSelect
+                state={dialog.state}
+                projectInfo={projectInfo}
+                value={dialog.code}
+                onChange={(code) => {
+                  openPages(dialog.state, code);
+                }}
+              />
+            )
+          }
+          onExport={(job) => void run(inLanguage(job, dialog.code), dialog.code)}
           onClose={close}
         />
       );
+    }
     case 'importDxf':
       return (
         <DxfImportDialog

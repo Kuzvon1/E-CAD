@@ -2505,6 +2505,9 @@ export class EditorController {
           ? { type: 'new' }
           : { type: 'none' }
         : request.device;
+    const placed = (changeSet: unknown): void => {
+      this.#reportPlaced(changeSet as { readonly changes: readonly EntityChange[] });
+    };
     const result = this.run(
       placeSymbol({
         pageId,
@@ -2517,8 +2520,14 @@ export class EditorController {
         device,
       }),
     );
-    if (!result.ok) return;
-    const created = (result.value as { changes: readonly EntityChange[] }).changes.find(
+    if (result.ok) placed(result.value);
+    // An der Freigabesperre gescheitert: nach dem Nachholen dasselbe Folgefenster.
+    else this.#deps.adapter.afterUnblock(placed);
+  }
+
+  /** Meldet das neu gesetzte Symbol (Rückfrage zum Kennzeichen). */
+  #reportPlaced(changeSet: { readonly changes: readonly EntityChange[] }): void {
+    const created = changeSet.changes.find(
       (c) => c.kind === 'pageObject' && c.before === null && c.after?.kind === 'symbol',
     );
     if (created?.kind !== 'pageObject' || created.after?.kind !== 'symbol') return;

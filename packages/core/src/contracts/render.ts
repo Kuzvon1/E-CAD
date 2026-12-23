@@ -166,6 +166,11 @@ export interface SceneContext {
    * für `page.index`/`page.count`. Fehlt es, gilt wie bisher die Seitenbaum-Reihenfolge ohne Berichte.
    */
   readonly pageNumbering?: ProjectPageNumbering | undefined;
+  /**
+   * M10 (optional): Sprache von Datum und Status der Revisionen im Schriftfeld (Ausgabe in gewählter Sprache).
+   * Fehlt sie, gilt wie bisher die Quellsprache des Projekts.
+   */
+  readonly textLanguage?: Language | undefined;
 }
 
 /** Rein, DOM-frei (packages/render). Gleiche Eingabe → bytegleiches JSON. */

@@ -194,3 +194,14 @@
   color: #52606d;
   min-width: 110px;
 }
+.report-window-language {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 0 8px;
+  font-size: 12px;
+}
+.report-window-language p {
+  margin: 0;
+}
