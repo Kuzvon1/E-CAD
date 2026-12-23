@@ -2,14 +2,19 @@
  * Befehle für den Revisionsablauf (Contract `RevisionCommandFactories`). Eindeutigkeit von Index und Reihenfolge
  * sowie die Form der Felder prüft das Modell beim Anwenden; hier steht der Ablauf.
  */
-import type { ChangeSet } from '../contracts/changes';
+import type { ChangeSet, EntityChangeOf } from '../contracts/changes';
 import type { Command, CommandContext, DocumentState } from '../contracts/commands';
 import type { EntityId } from '../contracts/document';
 import type { EcadResult } from '../contracts/errors';
-import type { Revision, RevisionCommandFactories } from '../contracts/revision';
+import {
+  RevisionLimits,
+  type Revision,
+  type RevisionCommandFactories,
+} from '../contracts/revision';
 import { failResult } from '../commands/helpers';
 import { canonicalEquals } from '../model/canonical';
 import { ok } from '../result';
+import { compareStates } from './compare';
 
 /** Die letzte Revision (höchster `sortIndex`) oder `null`. Nur sie kann noch offen oder geprüft sein. */
 export function latestRevision(state: DocumentState): Revision | null {
@@ -25,6 +30,22 @@ export function latestReleasedRevision(state: DocumentState): Revision | null {
     if (revision?.status === 'released') return revision;
   }
   return null;
+}
+
+/** Zählt nur die Revisionen am Zahlenende neu, direkt nach den übrigen; die Reihenfolge bleibt. */
+function renumberFromEnd(state: DocumentState): EntityChangeOf<'revision'>[] {
+  const limit = Number.MAX_SAFE_INTEGER - RevisionLimits.maxRevisions;
+  const changes: EntityChangeOf<'revision'>[] = [];
+  let next = 0;
+  for (const id of state.getRevisionIds()) {
+    const before = state.revisions.get(id);
+    if (before === undefined) continue;
+    if (before.sortIndex <= limit) next = before.sortIndex + 1;
+    else {
+      changes.push({ kind: 'revision', id, before, after: { ...before, sortIndex: next++ } });
+    }
+  }
+  return changes;
 }
 
 function write(before: Revision | null, after: Revision | null): EcadResult<ChangeSet> {
@@ -57,10 +78,15 @@ export const revisionCommands: RevisionCommandFactories = {
       prepare({ state, generateId }) {
         const last = latestRevision(state);
         if (last !== null && last.status !== 'released') return failResult('revisionAlreadyOpen');
-        return write(null, {
+        // Eine Datei mit ausgereiztem Zähler darf keine neue Revision verhindern: dann neu durchzählen.
+        const renumbered = Number.isSafeInteger((last?.sortIndex ?? 0) + 1)
+          ? []
+          : renumberFromEnd(state);
+        const highest = renumbered.at(-1)?.after?.sortIndex ?? last?.sortIndex ?? -1;
+        const added = write(null, {
           id: generateId(),
           label: input.label,
-          sortIndex: (last?.sortIndex ?? -1) + 1,
+          sortIndex: highest + 1,
           status: 'open',
           description: input.description,
           createdBy: input.createdBy,
@@ -72,6 +98,7 @@ export const revisionCommands: RevisionCommandFactories = {
           pages: [],
           stateChecksum: null,
         });
+        return added.ok ? ok({ changes: [...renumbered, ...added.value.changes] }) : added;
       },
     };
   },
@@ -116,7 +143,18 @@ export const revisionCommands: RevisionCommandFactories = {
       });
     });
   },
-  deleteOpenRevision(id) {
-    return onUnreleased('commands.deleteOpenRevision', id, (revision) => write(revision, null));
+  deleteOpenRevision(id, released) {
+    return onUnreleased('commands.deleteOpenRevision', id, (revision, { state }) => {
+      const predecessor = latestReleasedRevision(state);
+      if (predecessor !== null) {
+        if (released?.checksum !== predecessor.stateChecksum) {
+          return failResult('revisionBaselineMissing', { id });
+        }
+        if (compareStates(released.state, state, released.project).changes.length > 0) {
+          return failResult('revisionHasChanges', { id, label: predecessor.label });
+        }
+      }
+      return write(revision, null);
+    });
   },
 };

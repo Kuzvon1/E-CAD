@@ -167,7 +167,6 @@ const quality: EcadQualityApi = {
       : response;
   },
   listStates: (request) => ipcRenderer.invoke(QualityIpcInvokeChannels.listStates, request),
-  deleteStates: (request) => ipcRenderer.invoke(QualityIpcInvokeChannels.deleteStates, request),
   exportTranslations: (request) =>
     ipcRenderer.invoke(QualityIpcInvokeChannels.exportTranslations, request),
   importTranslations: (request) =>

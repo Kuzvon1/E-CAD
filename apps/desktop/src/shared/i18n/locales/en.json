@@ -1533,6 +1533,8 @@
     "unknownRuleCode": "This rule is unknown.",
     "unknownRuleField": "The selected object type has no such field.",
     "revisionChecked": "The revision has been checked. Return it to editing to make changes.",
+    "revisionHasChanges": "The revision cannot be discarded: the project differs from the released state {{label}}. Undo the changes first or release the revision.",
+    "revisionBaselineMissing": "The revision cannot be discarded: the state of the last release is not available.",
     "revisionReleased": "The revision has been released. Start a new revision to make changes.",
     "unknownCustomRule": "The custom rule no longer exists.",
     "unknownRuleException": "The exception no longer exists.",

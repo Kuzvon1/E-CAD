@@ -199,14 +199,6 @@ export class ProjectController {
     return this.#withSession((session) => session.listStates());
   }
 
-  deleteArchivedStates(checksums: readonly string[]): Promise<EcadResult<null>> {
-    return this.#withSession(async (session) => {
-      const deleted = await session.deleteStates(checksums);
-      if (deleted.ok) await this.#stateAndNotify();
-      return deleted;
-    });
-  }
-
   #withSession<T>(
     fn: (session: ProjectDocumentSession) => Promise<EcadResult<T>>,
   ): Promise<EcadResult<T>> {

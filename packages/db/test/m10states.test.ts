@@ -204,19 +204,14 @@ describe('Stände (M10 Abnahme 4)', () => {
     expect(session.isDirty()).toBe(false);
   });
 
-  it('deleteStates: Stände freigegebener Revisionen bleiben, alle oder keinen', async () => {
+  it('ein beschädigter Stand gleicher Prüfsumme wird beim erneuten Ablegen ersetzt', async () => {
     const session = await create();
-    const used = await pack(session);
-    must(await session.putState(used.info, used.packed));
-    const free = { ...used.info, checksum: 'b'.repeat(64) };
-    must(await session.putState(free, used.packed));
-    await apply(session, release(used.info.checksum));
-    expect(reason(await session.deleteStates([free.checksum, used.info.checksum]))).toBe(
-      'stateInUse',
-    );
-    expect(must(await session.listStates())).toHaveLength(2);
-    must(await session.deleteStates([free.checksum, 'c'.repeat(64)]));
-    expect(must(await session.listStates())).toEqual([used.info]);
+    const good = await pack(session);
+    const broken = new Uint8Array(good.packed.length);
+    must(await session.putState(good.info, broken));
+    must(await session.putState(good.info, good.packed));
+    expect(must(await session.getState(good.info.checksum)).packed).toEqual(good.packed);
+    expect(must(await session.listStates())).toHaveLength(1);
   });
 
   it('die eingefrorene v10-Fixture behält ihren verwiesenen Stand', async () => {

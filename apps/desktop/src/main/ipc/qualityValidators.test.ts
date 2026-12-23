@@ -37,10 +37,6 @@ const cases: Record<keyof typeof v, { valid: unknown; invalid: unknown[] }> = {
     invalid: [undefined, { checksum: 'A'.repeat(64) }, { checksum: `${checksum}0` }],
   },
   'revision:list-states': { valid: undefined, invalid: [null, 1] },
-  'revision:delete-states': {
-    valid: { checksums: [checksum] },
-    invalid: [{ checksums: checksum }, { checksums: ['x'] }, undefined],
-  },
   'translation:export': {
     valid: translation,
     invalid: [
@@ -85,6 +81,11 @@ describe('Validatoren der M10-Kanäle', () => {
         error: { code: 'VALIDATION_FAILED' },
       });
     }
+  });
+
+  it('kein Kanal löscht Stände (Review M10 N9)', () => {
+    expect(Object.values(QualityIpcInvokeChannels)).not.toContain('revision:delete-states');
+    expect(Object.keys(v)).not.toContain('revision:delete-states');
   });
 
   it('Name wird getrimmt, ein unpassender Dateiname ersetzt', () => {
