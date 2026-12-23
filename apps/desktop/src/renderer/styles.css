@@ -51,6 +51,8 @@ button[aria-pressed='true'].row-button {
 }
 .toolbar {
   display: flex;
+  /* schmales Fenster: umbrechen statt das Dokument nach rechts zu verbreitern */
+  flex-wrap: wrap;
   align-items: center;
   gap: 16px;
   padding: 4px 8px;
@@ -59,6 +61,7 @@ button[aria-pressed='true'].row-button {
 }
 .toolbar .tools {
   display: flex;
+  flex-wrap: wrap;
   gap: 4px;
 }
 .project-title {
@@ -102,6 +105,8 @@ button[aria-pressed='true'].row-button {
 }
 .tree {
   flex: 1;
+  /* auch bei sehr niedrigem Fenster bleiben einige Zeilen bedienbar */
+  min-height: 6em;
   overflow: auto;
 }
 .tree ul {
@@ -364,6 +369,8 @@ fieldset {
   width: auto;
   flex: 1;
   border-right: 0;
+  /* Rückfall bei extrem niedrigem Fenster: die Spalte rollt, nie das ganze Dokument */
+  overflow: auto;
 }
 .right-column {
   display: flex;

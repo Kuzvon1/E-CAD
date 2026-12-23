@@ -79,9 +79,22 @@
 }
 
 /* M6 T11: Berichte im Seitenbaum, Definitionsfenster, Vorlagen-Editor, Suchen/Ersetzen */
+/*
+ * Der Berichtsbereich nimmt höchstens die halbe Spalte ein und rollt für sich; der Kopf bleibt stehen.
+ * Die Seitenliste (`.tree`) erhält den Rest.
+ */
 .report-tree {
+  display: flex;
+  flex-direction: column;
+  flex: 0 1 auto;
+  min-height: 0;
+  max-height: 50%;
   border-top: 1px solid #d5dbe1;
   padding: 4px 0;
+}
+.report-tree-body {
+  min-height: 0;
+  overflow: auto;
 }
 .report-tree-header {
   display: flex;
