@@ -27,8 +27,6 @@ export const QualityRuleCategories = ['page', 'norm', 'custom'] as const;
  * Befund bedeutet nicht, dass eine Norm eingehalten ist. Nie `error`.
  */
 export const QualityRuleCodes = [
-  /** (warning) Betriebsmittel mit mehr als einer Hauptdarstellung. */
-  'device.multipleMain',
   /** (info) Schütz- oder Relaisspule ohne einen einzigen Kontakt im Projekt. */
   'device.coilWithoutContacts',
   /** (info) Motor, dessen Zuleitung über Potenzialdurchgänge kein Überlast- oder Motorschutzorgan enthält. */

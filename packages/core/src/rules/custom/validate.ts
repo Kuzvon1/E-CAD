@@ -11,6 +11,7 @@ import {
   type CustomRuleOperator,
   type ValidateCustomRule,
 } from '../../contracts/ruleConfig';
+import { QualityModelLimits } from '../../model/qualityValidate';
 import { ecadError, err, ok } from '../../result';
 
 /** Operatoren, die keinen Wert haben. */
@@ -50,7 +51,7 @@ function condition(object: CustomRuleObject, raw: unknown): CustomRuleCondition 
   const op = operator as CustomRuleOperator;
   if (typeof propertyKey !== 'string' || (field === 'property') !== (propertyKey !== ''))
     return 'propertyKey';
-  if (propertyKey.length > RuleConfigLimits.valueMaxLength) return 'propertyKey';
+  if (propertyKey.length > QualityModelLimits.propertyKeyMaxLength) return 'propertyKey';
   if (typeof value !== 'string' || value.length > RuleConfigLimits.valueMaxLength) return 'value';
   if (ValuelessOperators.has(op) && value !== '') return 'value';
   if (type === 'number' && !ValuelessOperators.has(op) && !numberText.test(value)) return 'value';
