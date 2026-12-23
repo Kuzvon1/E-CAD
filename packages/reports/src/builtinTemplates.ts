@@ -25,6 +25,8 @@ const hiddenByDefault: Readonly<Record<AnyReportKind, readonly string[]>> = {
   cabinetWiringList: [],
   cabinetLabelList: [],
   cabinetDuctList: [],
+  revisionList: [],
+  revisionComparison: [],
 };
 
 /** Je Seite eine Gruppe: Klemmenplan (Leiste), Kabelplan (Kabel), SPS-Belegung (Baugruppe), Schrank (M8). */
@@ -42,6 +44,8 @@ const newPagePerGroup: Readonly<Record<AnyReportKind, boolean>> = {
   cabinetWiringList: true,
   cabinetLabelList: true,
   cabinetDuctList: true,
+  revisionList: false,
+  revisionComparison: false,
 };
 
 function coverSheetLayout(language: Language): CoverSheetLayout {

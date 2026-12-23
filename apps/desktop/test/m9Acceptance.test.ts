@@ -448,6 +448,9 @@ const reportSource: Readonly<Record<AnyReportKind, () => DocumentSnapshot>> = {
   cabinetWiringList: buildGoldenCabinetDocument,
   cabinetLabelList: buildGoldenCabinetDocument,
   cabinetDuctList: buildGoldenCabinetDocument,
+  // M10: T8
+  revisionList: buildGoldenPlcDocument,
+  revisionComparison: buildGoldenPlcDocument,
 };
 
 function reportTable(kind: AnyReportKind) {

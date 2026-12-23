@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ReportKinds, XlsxWriteLimits } from '@ecad/core';
+import { createDocumentState, ReportKinds, XlsxWriteLimits } from '@ecad/core';
 import type {
   AnyReportKind,
   ArticleReportBuildContext,
@@ -18,12 +18,14 @@ import {
   applyReportTemplate,
   buildCoverSheet,
   buildDefinitionTable,
+  buildRevisionComparison,
   formatReportTable,
   getBuiltinReportTemplate,
   reportTableToCsv,
   reportTableToXlsx,
 } from '../src/index';
 import { articleContext, defId } from './articles';
+import { revisionSnapshot, revisionStands } from './revisionFixture';
 
 /** Berichtstabelle → XLSX-Blatt (M9 T4, ADR 0053). */
 
@@ -41,6 +43,8 @@ const source: Readonly<Record<AnyReportKind, () => DocumentSnapshot>> = {
   cabinetWiringList: buildGoldenCabinetDocument,
   cabinetLabelList: buildGoldenCabinetDocument,
   cabinetDuctList: buildGoldenCabinetDocument,
+  revisionList: revisionSnapshot,
+  revisionComparison: revisionSnapshot,
 };
 
 /** Von Hand: Menge, Länge, Geld. Alles andere ist Text. */
@@ -61,6 +65,17 @@ function tableOf(kind: AnyReportKind, decimalSeparator: ',' | '.' = ','): Report
       language: 'de',
       decimalSeparator,
     });
+  }
+  if (kind === 'revisionComparison') {
+    const before = createDocumentState(revisionStands.before);
+    if (!before.ok) throw new Error(before.error.detail);
+    const model = buildRevisionComparison({
+      before: before.value,
+      after: build.state,
+      beforeLabel: 'A',
+      afterLabel: 'B',
+    });
+    return formatReportTable(model, { language: 'de', decimalSeparator });
   }
   const definition: ReportDefinition = {
     id: defId(1),

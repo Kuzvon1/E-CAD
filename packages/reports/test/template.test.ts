@@ -118,6 +118,8 @@ describe('Katalog und Fähigkeiten (T5a)', () => {
       'Verdrahtungsliste|VDL',
       'Beschriftungsliste|BSL',
       'Kanalbelegung|KBL',
+      'Revisionsliste|REV',
+      'Revisionsvergleich|VGL',
     ]);
     expect(allKinds.map((k) => formatTitle(k, 'en')).every((t) => !t.includes('titles.'))).toBe(
       true,
