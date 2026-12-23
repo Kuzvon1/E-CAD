@@ -109,3 +109,63 @@ N2 bis N4, N7 und N9 möglichst noch in M10, sonst in STATUS.md aufnehmen (Orche
 - Längste Blockade von Main beim Ablegen und Laden.
 - Migration v1 bis v9 und „Neu aus Vorlage“ nur gelesen und über die vorhandenen db-Tests, nicht mit eigenen Dateien.
 - Fehlerfälle F1 bis F19 nur ausgeführt, nicht einzeln gelesen. Englische Texte nur überflogen.
+
+## Zweiter Gang
+Stand: 2026-12-23, Diff `b33a37d..98d27cf` (Korrekturen und T9b). Wieder nur gelesen, Verdachtsfälle mit Wegwerftests geprüft. Ausgeführt: 116 Vitest-Dateien (1573 Tests grün, einer übersprungen) aus core, db, render, reports, io und desktop. Nicht ausgeführt: gesamter Vitest-Lauf, Typprüfung, Lint, Build, E2E.
+
+### Nachprüfung
+| Befund | Stand | Beleg |
+|---|---|---|
+| W1 Seitenliste gegen Druckbild | behoben | 1883 gezielte Einzeländerungen an allen 29 geprüften Entitätsarten, je Feld bis zu sechs, in zwei Testprojekten: kein Blatt übersehen, keins zu Unrecht als abgeleitet genannt. „Blatt x von y“ und Revisionsfelder sind ausgenommen, wie in ADR 0060 beschrieben. |
+| W2 Projektname im Vergleich | behoben | Am Code geprüft: Name und Beschreibung beider Stände gehen in Vergleich, Seitenliste und Verwerfen ein. |
+| W3 Berichtsseiten | behoben | Hinweis bei der Freigabe mit den Berichten des Projekts und am Ende beider Revisionsberichte. Zur Beschriftung siehe N13. |
+| W4 Revision löschen | behoben, neuer Umweg | Der Befehl verlangt den freigegebenen Stand und lehnt jede Abweichung ab (am Code und mit den vorhandenen Tests geprüft). Über Undo geht es noch, siehe W8. |
+| W5 Ausnahmen | behoben | 220 Änderungen an Potenzialen, Leitungen, Symbolen, Artikeln und Kanälen: Keine Ausnahme verdeckt einen Befund mit höherer Schwere. Grundlos verfällt nichts: 86 und 174 Ausnahmen überstehen den Rundlauf über JSON mit umgekehrter Schlüssel- und Listenfolge vollständig. |
+| W6 Rechengrenze | behoben | 200 Regeln mit je 10 Bedingungen auf 20 000 Texten zu 2000 Zeichen: höchstens 0,4 s, die betroffenen Regeln gelten als unvollständig. |
+| N1 | behoben | Grenze steht in ADR, Freigabe und Bericht. |
+| N2, N3, N7, N9 | behoben | Am Code geprüft, Tests vorhanden. Kanal und Funktion zum Löschen von Ständen sind weg. |
+| N4 | behoben | Am Code geprüft: Der Dialog bleibt bis zum Ergebnis offen, Fehler werden gezeigt. |
+
+### Neue Befunde: wichtig
+- **W7 Revisionsvergleich in Fremdsprache nennt falsche Werte** (desktop, schematic-editor; `apps/desktop/src/renderer/quality/comparisonExport.ts:80–84`). Die Felder einer Änderung werden nur über ihren Namen zugeordnet. Hat ein Ding mehrere Felder gleichen Namens, etwa drei Klemmen einer Leiste oder zwei Kanäle einer Baugruppe, bekommen alle Zeilen den letzten Wert. Nachgestellt mit Ausgabe in Englisch:
+
+  | Original | Englisch |
+  |---|---|
+  | Klemme 1 → 90, 2 → 91, 3 → 92 | dreimal 3 → 92 |
+  | Kanal 0: `Teil_erkannt` → `T0`, Kanal 1: `Quittieren` → `T1` | zweimal Kanal 1: `Quittieren` → `T1` |
+
+  Es betrifft PDF, CSV und XLSX. Andere Teiländerungen wie Adressen und Aderquerschnitte laufen über dieselbe Zuordnung. Wer nach diesem Bericht umverdrahtet, macht Fehler, und nichts weist darauf hin. Der vorhandene Test ändert je Seite nur ein Feld.
+  **Vorschlag:** Zeilen eindeutig zuordnen, am besten liefert core den Vergleich gleich mit Werten aus den Sprachsichten. Sofortlösung: nur Felder übersetzen, deren Name in beiden Listen genau einmal vorkommt, sonst das Original behalten. Test mit mehreren Klemmen, Kanälen und Adern.
+
+- **W8 Undo hebt die Freigabesperre für Projektname und Beschreibung aus** (desktop, schematic-editor; `apps/desktop/src/renderer/document/editGuard.ts:58–70`). Name und Beschreibung liegen nicht im Undo-Verlauf, das Undo einer Revisionsänderung wird nie geprüft. Nachgestellt am `DocumentAdapter`, das Umbenennen über dieselbe Prüfung wie in der App:
+  - A freigegeben, B begonnen, Projekt umbenannt, Rückgängig: „A, freigegeben“ mit neuem Namen.
+  - Freigabe von A rückgängig, umbenannt, Wiederholen: dasselbe Ergebnis.
+
+  Der Name steht im Schriftfeld jedes Blatts. Es ist der Zustand, den W4 verhindern soll, nur auf anderem Weg und mit einem Tastendruck.
+  **Vorschlag:** Führt Undo oder Redo zu einer freigegebenen Revision, die Projektangaben mit denen bei der Freigabe vergleichen und bei Abweichung ablehnen. Einfacher: den Undo-Verlauf leeren, sobald sich Name oder Beschreibung ändern; dann ist aber auch anderes nicht mehr rückgängig zu machen. Beide Abläufe als Test.
+
+### Übersetzungen und Ausgabesprache
+- **Kein Weg ins Original gefunden** (am Code geprüft). Befehle benutzen immer den bearbeiteten Stand. Beschriftungen gehen absichtlich in der Quellsprache hinaus, weil sie zurückgelesen werden. Die Ansicht in Fremdsprache hat keine Eingaben.
+- **Elektrische Angaben bleiben gleich** (nachgestellt mit vollständig übersetztem Testprojekt). Netze sind identisch. In 14 verglichenen Berichtsarten ändern sich nur Beschreibung, Titel, Kommentar und Anlass; Klemmenplan, Kabelplan, Verbindungsliste und Verdrahtungsliste sind zeichengleich. Das Deckblatt war mit dem Skript nicht prüfbar. Ausnahme ist der Vergleich mit echten Änderungen (W7).
+- **Sprachwahl vorhanden** bei Projekt-PDF, einzelnen Seiten, Berichtsseiten, Aufbauplan, Berichtsfenster und Revisionsvergleich (am Code geprüft). Ohne Zielsprache läuft alles wie bisher.
+- **Freigabesperre** gilt auch hier, der Übersetzungsmanager benutzt denselben Befehlsweg.
+- **Große Tabelle** (nachgestellt, 50 568 Zeilen): Aufbau 0,2 s, Filter 3 ms, nach jeder geänderten Zelle rund 0,2 s. Sprachsicht 0,03 s, Vergleich 0,2 s.
+- **Importvorschau:** kein Befund. Konflikte und unbenutzte Quelltexte sind nicht vorgewählt.
+
+### Hinweise
+- **N13 „Warnung:“ passt nicht zum festen Hinweis** (reports, reports-bom; `packages/reports/src/revisionReports.ts:106`, `layout.ts:313`). Er steht in jedem Revisionsbericht mit Inhalt, auch wenn alles in Ordnung ist. „Warnung“ meint in den übrigen Berichten ein Problem im Projekt. Wer sie hier immer liest, übersieht sie dort, und ein Prüfer fragt nach einem Fehler, den es nicht gibt. Vorschlag: eigene Zeilenart `note` mit „Hinweis:“ (englisch „Note:“). Das blockiert nicht, sollte aber vor der Übergabe geändert sein.
+- **N14 Reste paralleler Arbeit.** Keine Kommentare `// M10: T…` mit offener Aufgabe, keine fehlenden Schlüssel zwischen Deutsch und Englisch, keine ungleichen Platzhalter, keine unbenutzten neuen Texte gefunden (500 neue Schlüssel). Zwei Kleinigkeiten: `customRulePlaceholder.ts` heißt noch Platzhalter, ist aber die endgültige Lösung. `outputCode` in `ReportWindow.tsx` wiederholt die Sprachauswahl aus `outputDocument.ts`.
+
+### Bedingungen für die Freigabe
+1. W7 beheben (schematic-editor), mit Test für mehrere gleichnamige Felder.
+2. W8 beheben (schematic-editor), mit Test für beide Abläufe.
+3. `pnpm run ci` und E2E auf dem Endstand grün.
+
+N13 möglichst mit erledigen (reports-bom), N14 nach Gelegenheit.
+
+**Nicht freigegeben**, bis die Bedingungen 1 bis 3 erfüllt sind. Für W7 und W8 genügt eine kurze Nachprüfung, ein weiterer voller Gang ist nicht nötig.
+
+### Nicht geprüft
+- Aussehen der neuen Fenster, PDF in Fremdsprache als Datei, Bedienung in der laufenden App.
+- Öffnen und Ändern der Übersetzungsdatei in Excel.
+- Blockade von Main beim Ablegen und Laden (wie im ersten Gang).
