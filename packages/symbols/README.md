@@ -61,7 +61,10 @@ allen Gruppen unbelegt (allgemeine Kenntnis, fachlich zu prüfen).
 ## Schaltglieder (M11, Entscheidung des Anwenders)
 
 - Drehpunkt des beweglichen Schaltstücks unten (y 800), feststehendes Schaltstück oben (y 400), Schließer als
-  „\\“. Beim Öffner liegt der Querstrich am feststehenden Schaltstück, das Messer liegt von rechts unten daran.
+  „\\“. Beim Öffner liegt das Messer rechts („/“): Das
+  feste Schaltstück endet in einem kurzen Querstrich nach rechts, den das Messer kreuzt. Der Schütz-Halbkreis
+  zeigt beim Öffner nach rechts, Zeitmarken sitzen auf einer kurzen Wirkverbindung links vom Messer. Die
+  Textplatzhalter blieben stehen; der Querverweis beginnt deshalb rund 0,5 mm neben dem Messer.
 - Kreuz (Leistungsschalter), Halbkreis (Schütz), Trennstrich und Lasttrennkreis sitzen am feststehenden
   Schaltstück; Zeit- und Voreilmarken am Messer.
 - Wechsler, Wahlschalter und `plc.relay.co` sind unverändert: Ihr gemeinsamer Anschluss liegt oben, der

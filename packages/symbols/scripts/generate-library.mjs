@@ -77,7 +77,22 @@ const noPole = (ox) => [
   line(ox, 800, ox, 1200),
   line(ox, 800, ox - 400, 400),
 ];
-const ncPole = (ox) => [...noPole(ox), line(ox - 400, 400, ox, 400)];
+// Öffner: Das Messer liegt rechts vom Drehpunkt nach oben („/“). Das feststehende Schaltstück endet in einem
+// Querstrich nach rechts, den das Messer berührt und überragt. Die Betätigung wirkt von links nach rechts.
+const ncPole = (ox) => [
+  line(ox, 0, ox, 400),
+  line(ox, 800, ox, 1200),
+  line(ox, 800, ox + 250, 300),
+  line(ox, 400, ox + 300, 400),
+];
+// Verlängert die Wirkverbindung eines Öffners über die Polachse hinaus bis an das Messer (x = 100 bei y = 600).
+const ncLink = () => line(100, 600, -50, 600, true);
+// Zeitmarken am Öffner: auf der Wirkverbindung links vom Messer, Wölbung wie beim Schließer (verzögert wird die
+// Bewegung zum Mittelpunkt des Bogens hin).
+const ncDelayMark = (startDeg) => [
+  line(100, 600, -150, 600, true),
+  arc(-150, 600, 200, startDeg, 180),
+];
 // Wechsler: gemeinsamer Anschluss oben, Öffner unten links, Schließer unten rechts.
 const coPole = (ox) => [
   line(ox, 0, ox, 400),
@@ -367,7 +382,7 @@ K(
   'Öffner nacheilend',
   'NC contact, late opening',
   ['nacheilend', 'late'],
-  () => [...ncPole(0), circle(-400, 400, 100)],
+  () => [...ncPole(0), circle(250, 300, 100)],
   pair('21', '22'),
 );
 K(
@@ -385,7 +400,7 @@ K(
   'Öffner anzugverzögert',
   'NC contact, on-delay',
   ['Zeitrelais', 'timer', 'anzugverzögert'],
-  () => [...ncPole(0), onDelayMark(0)],
+  () => [...ncPole(0), ...ncDelayMark(90)],
   pair('55', '56'),
 );
 K(
@@ -403,7 +418,7 @@ K(
   'Öffner abfallverzögert',
   'NC contact, off-delay',
   ['Zeitrelais', 'timer', 'abfallverzögert'],
-  () => [...ncPole(0), offDelayMark(0)],
+  () => [...ncPole(0), ...ncDelayMark(270)],
   pair('65', '66'),
 );
 K(
@@ -439,7 +454,8 @@ K(
   'Leistungsöffner, 1-polig',
   'Power NC contact, 1-pole',
   ['Hauptkontakt', 'Schütz', 'main contact'],
-  () => [...ncPole(0), powerMark(0)],
+  // Schütz-Öffner: Halbkreis am feststehenden Schaltstück nach rechts (Gegenstück zum Schließer).
+  () => [...ncPole(0), arc(0, 300, 100, 270, 180)],
   pair('1', '2'),
 );
 K(
@@ -2641,11 +2657,31 @@ const redrawn = new Set([
 ]);
 // Die Textplatzhalter bleiben an ihrer bisherigen Stelle, obwohl sich die Ausdehnung der Grafik geändert hat.
 const pinnedSlotX = {
-  'contact.power.nc': { right: 350 },
+  'contact.power.nc': { left: -600, right: 350 },
   'contact.power.no': { right: 350 },
   'contactor.main.2p': { right: 1150 },
   'contactor.main.3p': { right: 1950 },
   'contactor.main.4p': { right: 2750 },
+  'contact.nc.late': { left: -700, right: 200 },
+  'contact.nc.offdelay': { left: -600, right: 200 },
+  'contact.nc.ondelay': { left: -600, right: 200 },
+  'contact.nc': { left: -600, right: 200 },
+  'contact.thermal.nc': { left: -600 },
+  'push.estop': { right: 200 },
+  'push.key.nc': { right: 200 },
+  'push.mushroom.nc': { right: 200 },
+  'push.nc': { right: 200 },
+  'flow.switch.nc': { right: 200 },
+  'level.switch.nc': { right: 200 },
+  'photo.3w.nc': { right: 200 },
+  'pressure.switch.nc': { right: 200 },
+  'prox.cap.2w.nc': { right: 200 },
+  'prox.cap.3w.nc': { right: 200 },
+  'prox.ind.2w.nc': { right: 200 },
+  'prox.ind.3w.nc': { right: 200 },
+  'temperature.switch.nc': { right: 200 },
+  'switch.general.nc': { right: 200 },
+  'switch.position.nc': { right: 200 },
   'sl.switch.disconnector': { left: -750 },
   'sl.switch.loadbreak': { left: -750 },
   'breaker.1p': { right: 200 },
@@ -2664,6 +2700,17 @@ const pinnedSlotX = {
 
 function build(spec) {
   const g = spec.g();
+  // Öffner mit Betätigung oder Sensorkopf: Die Wirkverbindung beginnt links vom Schließermesser (x = -200) und
+  // muss beim Öffner bis an sein Messer reichen.
+  const isNcPole = g.some((e) => e.kind === 'line' && e.end.x === 250 && e.end.y === 300);
+  const linked = g.some(
+    (e) =>
+      e.kind === 'line' &&
+      e.start.x === -200 &&
+      e.start.y === 600 &&
+      e.stroke.lineType === 'dashed',
+  );
+  if (isNcPole && linked) g.push(ncLink());
   const c = spec.c;
   const b = bounds(g, c);
   const leftX =

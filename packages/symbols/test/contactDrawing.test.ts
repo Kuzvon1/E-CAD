@@ -82,7 +82,43 @@ describe('Schaltglieder: Drehpunkt unten, feststehendes Schaltstück oben', () =
     for (const pole of resolveContactPoles(def)) {
       if (pole.kind === 'CO') continue;
       const x = def.connections.find((c) => c.id === pole.connectionIds[0])?.position.x ?? NaN;
-      expect(hasLine(def, x, pivot, x - 400, pivot - 400), `${key} bei x=${String(x)}`).toBe(true);
+      const at = `${key} bei x=${String(x)}`;
+      if (pole.kind === 'NC') {
+        // Öffner: Messer vom Drehpunkt nach rechts oben, Querstrich nach rechts am festen Schaltstück. Das
+        // Messer kreuzt ihn (bei x + 200) und überragt ihn.
+        expect(hasLine(def, x, pivot, x + 250, pivot - 500), at).toBe(true);
+        expect(hasLine(def, x, pivot - 400, x + 300, pivot - 400), at).toBe(true);
+      } else expect(hasLine(def, x, pivot, x - 400, pivot - 400), at).toBe(true);
+    }
+  });
+});
+
+describe('Öffner: Wirkverbindung und Querverweis', () => {
+  // Auch die 3-Leiter-Sensoren, die keine Pole haben: erkannt am Messer des Öffners.
+  const nc = builtinLibrary.symbols.filter((s) => hasLine(s, 0, 800, 250, 300));
+  const single = nc.filter((s) => s.key !== 'push.double');
+
+  it('alle Öffner sind erfasst', () => {
+    expect(nc.length).toBe(22);
+  });
+
+  it.each(single.map((s) => [s.key, s] as const))('%s', (key, def) => {
+    // Beginnt links eine Wirkverbindung oder ein Sensorkopf, reicht die Strichlinie bis an das Messer (x = 100).
+    const dashed = def.graphics.flatMap((g) =>
+      g.kind === 'line' && g.stroke.lineType === 'dashed' && g.start.y === 600 ? [g] : [],
+    );
+    if (dashed.length > 0) expect(Math.max(...dashed.map((l) => l.start.x)), key).toBe(100);
+    // Der Querverweistext (2 mm hoch, mittig am Platzhalter) wird von keiner Linie durchkreuzt.
+    const slot = def.textSlots.find((s) => s.source === 'crossReference');
+    if (slot === undefined) return;
+    for (const g of def.graphics) {
+      if (g.kind !== 'line') continue;
+      for (let i = 0; i <= 100; i += 1) {
+        const x = g.start.x + ((g.end.x - g.start.x) * i) / 100;
+        const y = g.start.y + ((g.end.y - g.start.y) * i) / 100;
+        const inside = x >= slot.position.x && Math.abs(y - slot.position.y) <= slot.height / 2;
+        expect(inside, key).toBe(false);
+      }
     }
   });
 });
