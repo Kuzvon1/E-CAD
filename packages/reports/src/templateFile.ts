@@ -2,6 +2,7 @@ import {
   ecadError,
   err,
   ok,
+  parseRevisionLineSource,
   ReportFilterOperators,
   ReportSortDirections,
   ReportTemplateFileFormat,
@@ -69,6 +70,7 @@ function known(r: Rec, allowed: readonly string[], field: string, warnings: stri
 
 function isFieldSource(source: string): source is TitleBlockFieldSource {
   if ((TitleBlockFieldSources as readonly string[]).includes(source)) return true;
+  if (parseRevisionLineSource(source) !== null) return true;
   return /^(?:project\.property|page\.field)\.[^\s.][^\s]{0,99}$/.test(source);
 }
 

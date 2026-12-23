@@ -1,5 +1,6 @@
 import type { Color, EntityId, FontKey, LineType, TextHAlign, TextVAlign } from './document';
 import type { AngleMdeg, Coord, Point } from './geometry';
+import { TitleBlockRevisionSources, type TitleBlockRevisionSource } from './revision';
 
 /**
  * Rahmen- und Schriftfeld-Vorlagen als eigenes, offenes JSON-Format
@@ -29,6 +30,7 @@ export const TitleBlockFormat = {
  * - `structure.function`, `structure.functionDescription`, `structure.location`,
  *   `structure.locationDescription`
  * - `page.field.<key>`: seitenspezifischer Wert aus `Page.fieldValues`
+ * - `revision.*`, `page.revision.*`, `project.revision.*`: Revisionen (revision.ts, ADR 0060)
  * Unbekannte Quelle → leerer Text (Vorlage bleibt ladbar), core meldet eine Warnung.
  */
 export const TitleBlockFieldSources = [
@@ -45,11 +47,15 @@ export const TitleBlockFieldSources = [
   'structure.functionDescription',
   'structure.location',
   'structure.locationDescription',
+  ...TitleBlockRevisionSources,
 ] as const;
 export type TitleBlockFixedFieldSource = (typeof TitleBlockFieldSources)[number];
 /** Feste Quelle oder parametrisierte Quelle `project.property.<key>` / `page.field.<key>`. */
 export type TitleBlockFieldSource =
-  TitleBlockFixedFieldSource | `project.property.${string}` | `page.field.${string}`;
+  | TitleBlockFixedFieldSource
+  | TitleBlockRevisionSource
+  | `project.property.${string}`
+  | `page.field.${string}`;
 
 /** Statische Grafik in Vorlagen (lokale Koordinaten, 1/100 mm, y nach unten). */
 export type TemplateGraphic =

@@ -5,7 +5,7 @@ import type { Point } from '../contracts/geometry';
 import type { RevisionAspect, RevisionFieldChange } from '../contracts/revision';
 import type { PlcAddress, PlcSignalType } from '../contracts/plc';
 import type { WireEnd } from '../contracts/wiring';
-import { canonicalEquals, canonicalJson } from '../model/canonical';
+import { canonicalEquals } from '../model/canonical';
 import { formatPlcAddress } from '../plc/address';
 import { formatCrossSectionNumber } from '../rules/cableRules';
 import { articleLabel, deviceLabel, pageLabel, structureLabel, wireEndLabel } from './describe';
@@ -81,23 +81,29 @@ const KindKeyAspect: Readonly<Record<string, RevisionAspect>> = {
   'potential.defaultColor': 'electrical',
 };
 
-const Coordinates = new Set([
-  'width',
-  'height',
-  'radius',
-  'offset',
-  'gridSize',
-  'length',
-  'textHeight',
-  'depth',
-]);
+/** Wert einer zusammengesetzten Angabe, die sich nicht sinnvoll als Text zeigen lässt (`before` ist dann `null`). */
+export const RevisionChangedValue = '#changed';
+
+/** Maße in 1/100 mm. */
+const Coordinates = new Set(
+  (
+    'width height radius offset axisOffset gridSize length textHeight depth lineWidth outerWidth ' +
+    'outerHeight outerDepth outerDiameter availableDepth profileWidth faceWidth connectionGrid ' +
+    'top right bottom left defaultTextHeight minTextHeight fallbackWidth fallbackHeight ' +
+    'fallbackTerminalWidth fallbackAccessoryWidth collisionTolerance lengthEndAllowance ' +
+    'lengthTransitionAllowance'
+  ).split(' '),
+);
 const Angles = new Set(['rotation', 'startAngle', 'sweepAngle']);
 const Points = new Set(['position', 'start', 'end', 'center', 'origin', 'wireTransition']);
 const CrossSections = new Set(['crossSection', 'defaultCrossSection', 'ratedCrossSection']);
-/** Gruppen, deren innere Felder einzeln genannt werden. */
-const Groups = new Set(['attributes']);
+/**
+ * Gruppen, deren innere Felder einzeln genannt werden (nur wenn der Wert ein Objekt ist). Außer bei
+ * `attributes` steht der Gruppenname vor dem Feld, z. B. `strokeLineType`.
+ */
+const Groups = new Set(['attributes', 'stroke', 'label', 'clearance', 'dimensions', 'mount']);
 /** Freie Schlüssel/Wert-Listen: je Schlüssel eine Zeile `Schlüssel: Wert`. */
-const Records = new Set(['properties', 'fieldValues', 'texts']);
+const Records = new Set(['properties', 'fieldValues', 'texts', 'connectionNames']);
 const MaxValueLength = 200;
 
 const clip = (text: string): string =>
@@ -118,6 +124,12 @@ function referenceLabel(state: DocumentState, key: string, id: string): string {
   }
   if (key === 'articleId') return articleLabel(state, id) || id;
   if (key === 'deviceId' || key === 'controllerId') return deviceLabel(state, id) || id;
+  if (key === 'stripId' || key === 'cableId' || key === 'moduleId') {
+    const owner =
+      state.terminalStrips.get(id) ?? state.cables.get(id) ?? state.plcModules.get(id) ?? null;
+    return owner === null ? id : deviceLabel(state, owner.deviceId) || id;
+  }
+  if (key === 'railId') return state.cabinetRails.get(id)?.name ?? id;
   if (key === 'pageId') {
     const page = state.pages.get(id);
     return page === undefined ? id : pageLabel(state, page);
@@ -145,26 +157,88 @@ function referenceLabel(state: DocumentState, key: string, id: string): string {
   );
 }
 
+const isPlainObject = (value: unknown): value is Entity =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+const Uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Namen hinter Verweisen in Listen und Zuordnungen, ohne Doppelte; `null`, wenn keiner auflösbar ist. */
+function names(ids: readonly unknown[], name: (id: string) => string | undefined): string | null {
+  const found = new Set(ids.flatMap((id) => (typeof id === 'string' ? (name(id) ?? []) : [])));
+  return found.size === 0 ? null : clip([...found].join(', '));
+}
+
+function entryName(state: DocumentState, id: string): string | undefined {
+  const entry = state.stripEntries.get(id);
+  return entry === undefined || entry.kind === 'accessory' ? undefined : entry.name;
+}
+
+/** Kurze lesbare Angabe zu Listen und zusammengesetzten Werten; nie JSON. */
+function compositeText(state: DocumentState, key: string, value: unknown): string | null {
+  if (key === 'entryIds') {
+    return names(value as readonly unknown[], (id) => entryName(state, id));
+  }
+  if (key === 'stripAssignments' || key === 'channelAssignments') {
+    const refs = Object.values(value as Readonly<Record<string, Entity>>);
+    return key === 'stripAssignments'
+      ? names(
+          refs.map((r) => r['entryId']),
+          (id) => entryName(state, id),
+        )
+      : names(
+          refs.map((r) => r['channelId']),
+          (id) => state.plcChannels.get(id)?.name,
+        );
+  }
+  if (key === 'price') {
+    const { amount, currency } = value as { readonly amount: number; readonly currency: string };
+    return `${fixed(amount, 10_000, decimalSeparator(state))} ${currency}`;
+  }
+  if (key === 'accessories') {
+    const items = value as readonly Readonly<Record<string, unknown>>[];
+    return items.length === 0
+      ? null
+      : clip(
+          items
+            .map(
+              (a) =>
+                `${String(a['manufacturer'])} ${String(a['orderNumber'])} (${fixed(Number(a['quantity']), 1_000, decimalSeparator(state))})`,
+            )
+            .join(', '),
+        );
+  }
+  if (Array.isArray(value) && value.every((v) => typeof v !== 'object')) {
+    return value.length === 0 ? null : clip(value.map(String).join(', '));
+  }
+  return RevisionChangedValue;
+}
+
 function formatValue(
   state: DocumentState,
   entity: Entity,
+  kind: EntityKind,
   key: string,
   value: unknown,
 ): string | null {
   if (value === null || value === undefined) return null;
   const separator = decimalSeparator(state);
   if (typeof value === 'string') {
-    return clip(key.endsWith('Id') ? referenceLabel(state, key, value) : value);
+    if (!key.endsWith('Id')) return clip(value);
+    const label = referenceLabel(state, key, value);
+    return Uuid.test(label) ? RevisionChangedValue : clip(label);
   }
   if (typeof value === 'number') {
     if (CrossSections.has(key)) return formatCrossSectionNumber(value, separator);
+    // Kabellängen stehen in mm und werden in m genannt.
+    if (kind === 'cable' && key === 'length') return `${fixed(value, 1_000, separator)} m`;
     if (Coordinates.has(key)) return fixed(value, 100, separator);
     if (Angles.has(key)) return fixed(value, 1_000, separator);
     if (key === 'quantity') return fixed(value, 1_000, separator);
     return String(value);
   }
-  if (Points.has(key)) {
-    const { x, y } = value as Point;
+  if (typeof value === 'boolean') return String(value);
+  if (Points.has(key) || (key === 'offset' && isPlainObject(value))) {
+    const { x, y } = value as unknown as Point;
     return `${fixed(x, 100, separator)}/${fixed(y, 100, separator)}`;
   }
   if (key === 'from' || key === 'to') return wireEndLabel(state, value as WireEnd);
@@ -175,7 +249,7 @@ function formatValue(
       state.settings.plc.addressStyle,
     );
   }
-  return clip(canonicalJson(value));
+  return compositeText(state, key, value);
 }
 
 function recordText(value: unknown): string | null {
@@ -190,6 +264,7 @@ function recordText(value: unknown): string | null {
 }
 
 const fieldName = (key: string): string => (key.endsWith('Id') ? key.slice(0, -2) : key);
+const upperFirst = (text: string): string => `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
 
 export function aspectOf(kind: EntityKind, subKind: string, key: string): RevisionAspect {
   return KindKeyAspect[`${subKind}.${key}`] ?? KindAspect[kind] ?? KeyAspect.get(key) ?? 'data';
@@ -208,40 +283,63 @@ export function diffFields(
 ): FieldDiff[] {
   const [afterState, beforeState] = states;
   const out: FieldDiff[] = [];
-  const add = (key: string, old: string | null, next: string | null): void => {
+  /** Gleicher Text trotz anderem Wert (oder nicht darstellbar): nur „geändert“. */
+  const pair = (
+    key: string,
+    field: string,
+    old: string | null,
+    next: string | null,
+    aspectKey = key,
+  ): void => {
+    const unreadable = old === next || [old, next].includes(RevisionChangedValue);
     out.push({
       key,
-      field: kind === 'settings' ? 'settings' : fieldName(key),
-      aspect: aspectOf(kind, subKind, key),
-      before: old,
-      after: next,
+      field,
+      aspect: aspectOf(kind, subKind, aspectKey),
+      before: unreadable ? null : old,
+      after: unreadable ? RevisionChangedValue : next,
     });
   };
-  const walk = (a: Entity, b: Entity): void => {
+  const value = (state: DocumentState, entity: Entity, key: string, raw: unknown): string | null =>
+    formatValue(state, entity, kind, key, raw);
+
+  /** Einstellungen: je geändertem Blatt ein Feld `settings.<Gruppe>.<Name>`. */
+  const settings = (path: string, key: string, old: unknown, next: unknown): void => {
+    if (canonicalEquals(old ?? null, next ?? null)) return;
+    // `rules` hat freie Schlüssel (Regelcodes) und bleibt ein Feld.
+    if (key !== 'rules' && (isPlainObject(old) || isPlainObject(next))) {
+      const a = (old ?? {}) as Entity;
+      const b = (next ?? {}) as Entity;
+      for (const inner of new Set([...Object.keys(a), ...Object.keys(b)])) {
+        settings(`${path}.${inner}`, inner, a[inner], b[inner]);
+      }
+      return;
+    }
+    pair(key, path, value(beforeState, before, key, old), value(afterState, after, key, next));
+  };
+
+  const walk = (a: Entity, b: Entity, group: string): void => {
     for (const key of new Set([...Object.keys(a), ...Object.keys(b)])) {
-      if (key === 'id') continue;
+      if (key === 'id' && group === '') continue;
       const old = a[key];
       const next = b[key];
       if (canonicalEquals(old ?? null, next ?? null)) continue;
-      if (Groups.has(key)) {
-        walk((old ?? {}) as Entity, (next ?? {}) as Entity);
-      } else if (kind === 'settings') {
-        add(
-          key,
-          clip(`${key}: ${canonicalJson(old ?? null)}`),
-          clip(`${key}: ${canonicalJson(next ?? null)}`),
-        );
-      } else if (Records.has(key)) {
-        add(key, recordText(old), recordText(next));
+      const nested = isPlainObject(old) || isPlainObject(next);
+      if (kind === 'settings') {
+        settings(`settings.${key}`, key, old, next);
+      } else if (group === '' && Groups.has(key) && nested) {
+        walk((old ?? {}) as Entity, (next ?? {}) as Entity, key);
       } else {
-        add(
-          key,
-          formatValue(beforeState, before, key, old),
-          formatValue(afterState, after, key, next),
-        );
+        const name = fieldName(key);
+        const prefixed =
+          group === '' || group === 'attributes' ? name : `${group}${upperFirst(name)}`;
+        const [from, to] = Records.has(key)
+          ? [recordText(old), recordText(next)]
+          : [value(beforeState, before, key, old), value(afterState, after, key, next)];
+        pair(key, prefixed, from, to, group === '' || group === 'attributes' ? key : group);
       }
     }
   };
-  walk(before, after);
+  walk(before, after, '');
   return out;
 }

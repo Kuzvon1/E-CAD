@@ -3,6 +3,7 @@ import {
   type CabinetReportColumnKeys,
   type PlcReportColumnKeys,
   ReportColumnKeys,
+  type RevisionReportColumnKeys,
 } from '@ecad/core';
 import { naturalCompareDesignation } from '@ecad/core';
 import type {
@@ -20,6 +21,9 @@ import type {
   PlcReportKind,
   CoverSheetModel,
   DeviceListModel,
+  RevisionComparisonReportModel,
+  RevisionListModel,
+  RevisionReportKind,
   ReportCellValue,
   ReportModel,
   TableOfContentsModel,
@@ -57,10 +61,14 @@ import {
 import { ReportGroupColumnKeys } from './capabilities';
 import { groupStructureOf } from './structure';
 import { warningGroupKey } from './bom';
+import { formatRevisionComparison, formatRevisionList } from './revisionReports';
 import { reportColumnKeysOf } from './templateTypes';
 
 /** Die drei M5-Berichtsarten (die M6-Arten stehen in `ArticleReportColumnDefaults`). */
-type M5ReportKind = Exclude<ReportKind, ArticleReportKind | PlcReportKind | CabinetReportKind>;
+type M5ReportKind = Exclude<
+  ReportKind,
+  ArticleReportKind | PlcReportKind | CabinetReportKind | RevisionReportKind
+>;
 
 /**
  * Spaltenvorgaben je Bericht: Ausrichtung und Breite (1/100 mm). Die Breiten ohne Gruppenspalte ergeben
@@ -264,6 +272,39 @@ export const ReportHasGroupColumn: Readonly<Record<AnyReportKind, boolean>> = Ob
   Object.entries(ReportGroupColumnKeys).map(([kind, key]) => [kind, key !== null]),
 ) as Record<AnyReportKind, boolean>;
 
+/** Spaltenvorgaben der M10-Berichte (wie oben: ohne Gruppenspalte zusammen 375 mm). */
+export const RevisionReportColumnDefaults: {
+  readonly [K in RevisionReportKind]: Readonly<
+    Record<
+      (typeof RevisionReportColumnKeys)[K][number],
+      { readonly align: TextHAlign; readonly width: number }
+    >
+  >;
+} = {
+  revisionList: {
+    revision: { align: 'left', width: 4_000 },
+    status: { align: 'left', width: 2_800 },
+    date: { align: 'left', width: 2_600 },
+    page: { align: 'left', width: 4_000 },
+    title: { align: 'left', width: 6_500 },
+    change: { align: 'left', width: 3_600 },
+    text: { align: 'left', width: 11_000 },
+    author: { align: 'left', width: 3_500 },
+    releasedBy: { align: 'left', width: 3_500 },
+  },
+  revisionComparison: {
+    subject: { align: 'left', width: 4_000 },
+    position: { align: 'center', width: 1_200 },
+    action: { align: 'left', width: 2_600 },
+    designation: { align: 'left', width: 6_500 },
+    field: { align: 'left', width: 5_000 },
+    before: { align: 'left', width: 6_600 },
+    after: { align: 'left', width: 6_600 },
+    pages: { align: 'left', width: 4_700 },
+    aspect: { align: 'left', width: 4_300 },
+  },
+};
+
 /** Spalten eines Berichts (M5 und M6) in Berichtssprache, Standardreihenfolge. */
 export function reportColumns(kind: AnyReportKind, language: Language): ReportColumn[] {
   const defaults = {
@@ -271,6 +312,7 @@ export function reportColumns(kind: AnyReportKind, language: Language): ReportCo
     ...ArticleReportColumnDefaults,
     ...PlcReportColumnDefaults,
     ...CabinetReportColumnDefaults,
+    ...RevisionReportColumnDefaults,
   }[kind] as Readonly<Record<string, { readonly align: TextHAlign; readonly width: number }>>;
   return reportColumnKeysOf(kind).map((key): ReportColumn => {
     const d = defaults[key];
@@ -501,7 +543,9 @@ export type AnyReportModel =
   | BusNodeListModel
   | CabinetWiringListModel
   | CabinetLabelListModel
-  | CabinetDuctListModel;
+  | CabinetDuctListModel
+  | RevisionListModel
+  | RevisionComparisonReportModel;
 
 /** Einzelpreis: mindestens 2, höchstens 4 Nachkommastellen (nichts geht still verloren). */
 function formatUnitPrice(amount: number, separator: ',' | '.'): string {
@@ -992,11 +1036,23 @@ export const formatReportTable = (
     case 'cabinetDuctList':
       groups = formatCabinetDuctList(model, options);
       break;
+    case 'revisionList':
+      groups = formatRevisionList(model, options.language);
+      break;
+    case 'revisionComparison':
+      groups = formatRevisionComparison(model, options);
+      break;
   }
   return {
     kind: model.kind,
     language: options.language,
-    title: reportText(options.language, `titles.${model.kind}`),
+    title:
+      model.kind === 'revisionComparison'
+        ? reportText(options.language, 'titles.revisionComparisonOf', {
+            before: model.beforeLabel,
+            after: model.afterLabel,
+          })
+        : reportText(options.language, `titles.${model.kind}`),
     columns: reportColumns(model.kind, options.language),
     groups,
   };

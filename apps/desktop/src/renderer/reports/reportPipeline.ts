@@ -151,6 +151,8 @@ export function buildReportModel(input: ReportInput, options: ReportOptions): Re
     case 'cabinetWiringList':
     case 'cabinetLabelList':
     case 'cabinetDuctList':
+    case 'revisionList':
+    case 'revisionComparison': // M10: T8
       // Laufen über `buildDefinitionReportTable` (Vorlage, `buildDefinitionTable`), nicht über Modelle.
       throw new Error(`Berichtsart ${options.kind} hat kein M5-Modell`);
   }

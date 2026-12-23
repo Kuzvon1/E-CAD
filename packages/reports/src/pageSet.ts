@@ -36,6 +36,7 @@ import { buildDeviceList } from './deviceList';
 import { layoutCoverSheet, layoutTemplateTable } from './layout';
 import { buildProjectPageOrder, definitionPrefix, definitionTitle } from './pageOrder';
 import { buildBusNodeList, buildPlcAddressOverview, buildPlcAssignmentList } from './plcReports';
+import { buildRevisionList, revisionComparisonWithoutStates } from './revisionReports';
 import { formatReportTable } from './table';
 import { buildCoverSheet, buildTableOfContents } from './tableOfContents';
 import { buildTerminalPlan } from './terminalPlan';
@@ -105,6 +106,9 @@ export const ReportKindDependencies: ReportKindDependencyMap = {
   cabinetWiringList: cabinetKinds,
   cabinetLabelList: cabinetKinds,
   cabinetDuctList: cabinetKinds,
+  // Nur die Entitäten: Seitentitel sind in der Revision eingefroren.
+  revisionList: ['revision'],
+  revisionComparison: '*',
 };
 
 // ---------------------------------------------------------------------------
@@ -225,6 +229,13 @@ export function buildDefinitionTable(
       break;
     case 'tableOfContents':
       table = formatReportTable(buildTableOfContents(build), fmt);
+      break;
+    case 'revisionList':
+      table = formatReportTable(buildRevisionList(build), fmt);
+      break;
+    case 'revisionComparison':
+      // Braucht zwei Stände (`buildRevisionComparison`), als Definition abgelehnt.
+      table = revisionComparisonWithoutStates(language);
       break;
     case 'coverSheet': {
       const layout =

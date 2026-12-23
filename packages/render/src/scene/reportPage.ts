@@ -79,6 +79,8 @@ export function createReportFieldResolver(
             state: ctx.state,
             page: pseudoPage,
             projectInfo: ctx.projectInfo,
+            translate: ctx.translate,
+            textLanguage: ctx.language,
           });
       }
     },

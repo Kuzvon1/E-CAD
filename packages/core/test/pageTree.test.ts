@@ -172,6 +172,10 @@ describe('resolveTitleBlockField', () => {
       'structure.functionDescription': 'Antrieb',
       'structure.location': '+S1',
       'structure.locationDescription': 'Schrank 1',
+      'revision.label': '',
+      'revision.status': '',
+      'revision.date': '',
+      'page.revision.label': '',
     };
     for (const source of TitleBlockFieldSources) {
       expect(resolveTitleBlockField(source, ctx), source).toBe(expected[source]);
