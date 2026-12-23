@@ -29,3 +29,5 @@ Optionen für das Build-Tooling: electron-vite 6.0 (MIT, Peer `vite ^6 || ^7 || 
 - Wenige Abhängigkeiten, Standard-Struktur, die Fachagents kennen.
 - Der Preload muss bei jeder Contract-Erweiterung mitgezogen werden; der Typ `EcadApi` sorgt dafür, dass Lücken beim Typecheck auffallen.
 - Electron-Fuses, Code-Signierung und Auto-Update folgen mit M12.
+
+Hinweis (M11): Für Plugins gibt es ein zweites, verstecktes Fenster mit denselben Einstellungen, eigener Sitzung und eigenem Preload (ADR 0068). Die Regeln oben und die CSP der App bleiben unverändert.

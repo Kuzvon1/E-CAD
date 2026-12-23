@@ -46,3 +46,5 @@ Anlass: Fachprüfung E1 (`docs/reviews/M2-symbol-fachpruefung.md`). Öffner-Vari
 - Validierung in `symbolValidate.ts`: Wert muss aus `ContactKinds` stammen, sonst `INVALID_SYMBOL_LIBRARY` (`invalidEnum`).
 - Persistenz und Render: `project_symbol.definition` speichert die Definition als kanonisches JSON, das Feld wird unverändert durchgereicht (keine Migration nötig). Render nutzt das Feld nicht.
 - Bibliothek: `*.nc`-Varianten von `prox.*`, `photo.3w`, `pressure/temperature/level/flow.switch` setzen `NC`; zusätzlich tragen `switch.general` (NO), `switch.general.nc` (NC), `switch.key` (NO), `switch.rotary` (NO) und `switch.selector.2pos` (CO) die Kontaktart, die ihre Anschlussnummern zeigen.
+
+Hinweis (M11): Darstellungsarten `fluid` und `process` sowie drei weitere mitgelieferte Bibliotheken: ADR 0066, 0067.

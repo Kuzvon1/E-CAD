@@ -1,6 +1,6 @@
 # Architektur
 
-Stand: M7 abgeschlossen (SPS und Bus), M8 abgeschlossen (Schaltschrankaufbau), M9 abgeschlossen (Import/Export), M10 abgeschlossen (Regelprüfung, Revisionen, Übersetzungen), 2026-12-23. Pläne: `docs/plans/M1.md` … `docs/plans/M10.md`. Entscheidungen im Detail: `docs/adr/`.
+Stand: M7 abgeschlossen (SPS und Bus), M8 abgeschlossen (Schaltschrankaufbau), M9 abgeschlossen (Import/Export), M10 abgeschlossen (Regelprüfung, Revisionen, Übersetzungen), M11 geplant (Makros, Übersichtsplan, Fluidtechnik, Plugins), 2026-12-23. Pläne: `docs/plans/M1.md` … `docs/plans/M11.md`. Entscheidungen im Detail: `docs/adr/`.
 
 ## Schichten
 ```
@@ -30,6 +30,7 @@ Regel: Abhängigkeiten zeigen nur nach unten/zum Kern. `core` kennt weder UI noc
 - Alle Änderungen laufen über `Command`s, die Vorher/Nachher-`ChangeSet`s erzeugen; Undo = Inverse, Persistenz = dieselben ChangeSets (ADR 0009)
 
 ## Persistenz
+- Schema v11 (Migration 11, ADR 0070, geplant M11): keine neuen Tabellen, nur neuer Stand wegen neuer Seiten-, Funktions- und Darstellungsarten. Makros (`<userData>/macros/`), Plugins (`plugins/`) und Skripte (`scripts/`) liegen im Benutzerordner, nie im Projekt.
 - Schema v10 (Migration 10, ADR 0064): Tabellen `custom_rule`, `rule_exception`, `revision`, `translation`; `revision_state` (gepackte Stände, keine Entität); `ProjectSettings.ruleCheck`, `.revisions`, `.languages`. Ab hier gehört zu jeder Migration ein Umsetzschritt für JSON-Ordner und Stände (`upgradeProjectContent`).
 - Schema v9 (Migration 9, ADR 0050, M8): Tabellen `cabinet`, `cabinet_surface`, `cabinet_rail`, `cabinet_duct`, `cabinet_placement`; Spalte `page_object.cabinet_surface_id`; Layer `cabinet`; `ProjectSettings.cabinet`.
 - Schema v8 (Migration 8, ADR 0044): Tabellen `plc_station`, `plc_module`, `plc_channel`, `bus_network`, `bus_node`; `channelAssignments` in `page_object.data`; `ProjectSettings.plc`.
@@ -130,6 +131,20 @@ Freigabe        Renderer ─revision:archive-state─► Main: Flush, loadDocume
 Vergleich       revision:load-state ─► Worker: entpacken, umsetzen ─► Renderer: compareStates ─► Fenster, Bericht
 ```
 
+## Erweiterungen (ab M11, ADR 0065–0070)
+- **Fachrichtung:** Die Seitenart entscheidet, ob eine Seite elektrisch ausgewertet wird (`getPageDiscipline`, einzige Stelle). `singleLine`, `fluid` und `process` gehen nie in Netze, Verbindungen, Kontaktspiegel und Nummerierung ein; `overview` bleibt elektrisch. Wer Seitenobjekte direkt liest, muss danach fragen.
+- Ein Betriebsmittel hat Darstellungen in mehreren Fachrichtungen, aber höchstens eine Hauptdarstellung; eine elektrische geht vor.
+- **Makros:** `ClipboardPayload` mit Platzhaltern und Wertesätzen; `insertMacro` läuft über `planPaste`. Fremde Dateien prüft der Worker.
+- **Plugins und Skripte:** Fremdcode läuft im Web Worker eines versteckten Fensters mit eigener Sitzung, ohne Node, Netz, Dateien und Oberfläche. Lesen über flache Datensätze, Ändern über eine feste Liste von Operationen, die core zu einem Command zusammenfasst.
+- Mitgelieferte Bibliotheken: `ecad.iec60617`, `ecad.fluid`, `ecad.process`, `ecad.building`.
+
+```
+Makro    Bibliothek ─macro:get─► Renderer: Werte, planMacroInsert (Vorschau) ─Command insertMacro─► wie M1
+Plugin   Worker im Sandbox-Fenster ─plugin-sandbox:message─► Main: Absender, Form, Rate, Recht
+         ─plugin:message─► Renderer broker: Recht, Zustand ─► core: Datensätze | ein Command ─► DocumentAdapter.execute ─► wie M1
+         Antwort ─plugin:send─► Main ─► Sandbox;  Abbruch, Zeit, Speicher: Main beendet den Prozess
+```
+
 ## Datenfluss Artikel und Berichtsseiten (ab M6)
 ```
 Renderer: Artikelstamm-Fenster ─article-library:search/get-by-keys─► Main ─► db ArticleLibrarySession (articles.ecadparts)
@@ -227,6 +242,12 @@ Interne Pakete werden als TypeScript-Quelltext konsumiert (`exports` → `src/in
 | `translation.ts` (M10) | Wörterbuch, `LocalizeDocument`, Austausch CSV/XLSX, Importplan |
 | `qualityModel.ts` (M10) | Integrationsliste (4 Entitäten, State-/Snapshot-Erweiterung, 3 Einstellungsgruppen, Befehle, Berichtsspalten, Menübefehle) |
 | `qualityIpc.ts` (M10) | Kanäle `revision:*`, `translation:*`, `rules:*`, Worker-Aufgaben, `UpgradeProjectContent`, `EcadRendererApiM10` |
+| `disciplines.ts` (M11) | Fachrichtung je Seitenart, erlaubte Darstellungen und Invarianten, neue Funktionsarten, Linienarten, Regeln für jede Seite, Querverweis-Zusatz `others` |
+| `macro.ts` (M11) | Makroformat `ecad-studio.macro` v1, Platzhalter, Wertesätze, `CreateMacro`, `ValidateMacroFile`, `PlanMacroInsert`, `InsertMacro`, Bibliotheksliste |
+| `pluginApi.ts` (M11) | Öffentliche Schnittstelle für Plugins und Skripte, Version 1.0.0; ohne Importe, Quelle von `ecad-plugin.d.ts` |
+| `plugin.ts` (M11) | Manifest, Rechte, Grenzen, Sandbox-Protokoll, Auswertung in core |
+| `extensionIpc.ts` (M11) | Kanäle `macro:*`, `plugin:*`, `script:*`, Sandbox-Kanal, Worker-Aufgabe `readMacro`, `EcadRendererApiM11` |
+| `extensionModel.ts` (M11) | Integrationsliste, Menübefehle |
 | `ioWorker.ts` (M9) | Aufgaben, Nachrichten und Client des Main-Workers, Grenzen |
 | `circuitFixture.ts` (M3) | Format der Testschaltungen (`*.schematic.json`), `BuildCircuitDocument` (nur Tests/E2E) |
 | `documentIpc.ts` (M1) | Kanalgruppe `document:*`, `project:new-from-template`, `title-block:import/export`, Events `document:reset`/`document:flush-requested`/`editor:menu-command`, Send `editor:menu-state`, `DocumentIpcRequestValidators`/`DocumentIpcSendValidators`, `EcadRendererApi` |
@@ -321,10 +342,10 @@ Renderer: Berichtsfenster ─(offen, nach Commit entprellt)─► computeConnect
 - Netzberechnung im Worker (wenn Messung in M12 es verlangt)
 - Renderer: entschieden in ADR 0007 (Canvas 2D + Display-Liste)
 - Exakte Textmetrik der gebündelten Schrift in core (statt Näherung) – bei Bedarf M12; Schriftfeldfelder ab M9 mit Breitentabelle in render
-- Dauerhafter Benutzer-Symbolbibliotheksordner, System-Zwischenablage (M11)
+- Dauerhafter Benutzer-Symbolbibliotheksordner (Vorschlag M12), System-Zwischenablage (bei Bedarf): nicht in M11, siehe `docs/plans/M11.md`
 - Seitenweises Nachladen des Dokuments für sehr große Projekte (M12)
 - Mehrbenutzer: zurückgestellt (ADR 0061, 0062)
-- Plugin-Sandbox
+- Plugin-Sandbox: entschieden in ADR 0068; Verhalten im installierten Programm prüfen (M12)
 - db in Worker/Utility-Prozess auslagern (wenn synchrone SQLite-Zugriffe die UI spürbar blockieren)
 - Wiederherstellung verwaister Arbeitskopien nach Absturz, Autosave
 - Installer/Packaging (electron-builder vs. Forge), Code-Signierung, Electron-Fuses (M12)

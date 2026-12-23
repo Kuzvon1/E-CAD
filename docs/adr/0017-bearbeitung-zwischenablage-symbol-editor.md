@@ -18,3 +18,5 @@ M2 umfasst „Kopieren/Einfügen über Seiten, Spiegeln, Drehen“ (P0), „Navi
 - Keine neue IPC außer Bibliotheks-Import/-Export.
 - Zwei Undo-Stapel (Dokument, Symbolentwurf) – der Symbol-Editor ist modal, damit Strg+Z eindeutig ist.
 - Freie Drehwinkel für Grafik und System-Zwischenablage sind bewusst verschoben.
+
+Hinweis (M11): `ClipboardPayload` ist ab M11 Inhalt der Makrodateien und damit Dateiformat, nur additiv zu ändern (ADR 0065). Die System-Zwischenablage bleibt zurückgestellt.

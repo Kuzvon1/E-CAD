@@ -39,3 +39,6 @@ packages/core/test/fixtures/m9/
 
 # M10: handgeschriebene Fixtures (Regeln, Revisionen, Zusammenführen) werden byte-genau verglichen
 packages/core/test/fixtures/m10/
+
+# M11: handgeschriebene Fixtures (Makros, Seiten je Fachrichtung) werden byte-genau verglichen
+packages/core/test/fixtures/m11/

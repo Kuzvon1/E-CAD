@@ -69,3 +69,9 @@ Eine überholte Entscheidung wird nicht gelöscht, sondern durch ein neues ADR m
 | [0062](0062-rollen-als-schutz-vor-versehen.md) | Rollen als Schutz vor Versehen, keine Sicherheitsgrenze | zurückgestellt |
 | [0063](0063-projektwoerterbuch.md) | Mehrsprachige Texte über ein Projektwörterbuch | angenommen (vom Anwender bestätigt) |
 | [0064](0064-persistenz-migration-10.md) | Persistenz Qualität und Zusammenarbeit (Migration 10), Umsetzschritt für JSON | angenommen (vom Anwender bestätigt) |
+| [0065](0065-makros.md) | Makros: Ausschnitt mit Platzhaltern auf Basis der Zwischenablage | angenommen (Dateiformat vom Anwender zu bestätigen) |
+| [0066](0066-fachrichtung-der-seite.md) | Die Seitenart bestimmt die Fachrichtung: Übersichtsplan, Fluidplan, Fließbild | angenommen (Seitenarten vom Anwender zu bestätigen) |
+| [0067](0067-symbolbibliotheken-m11.md) | Symbole für Übersichtsplan, Fluidtechnik, Verfahrenstechnik, Gebäudeautomation | angenommen |
+| [0068](0068-plugin-sandbox.md) | Plugins laufen in einem eigenen, abgeschotteten Prozess | angenommen (durch Versuch belegt) |
+| [0069](0069-plugin-api-und-skripte.md) | Plugin-API: flache Daten, feste Liste von Änderungen, Skripte über denselben Weg | angenommen (Schnittstelle vom Anwender zu bestätigen) |
+| [0070](0070-persistenz-migration-11.md) | Persistenz M11: Migration 11 ohne neue Tabellen | angenommen (vom Anwender zu bestätigen) |

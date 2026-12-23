@@ -36,3 +36,5 @@ UPDATE project_settings SET data = json_set(data, '$.crossReferences', json('{�
 - Druck/PDF (M9) und Berichte (M6) nutzen dasselbe Modell.
 - Die Zahl verfügbarer Kontakte eines Geräts (Kontaktbelegung „frei/belegt“) kennt das Modell erst mit Artikeldaten (M6); M4 zeigt nur gezeichnete Kontakte.
 - Neue Objektarten mit Querverweisen (Klemmen, Kabel in M5, SPS-Kanäle in M7) erweitern `CrossReferenceSourceKinds` additiv.
+
+Hinweis (M11): Darstellungen auf nicht elektrischen Seiten stehen getrennt in `others` und erscheinen weder am elektrischen Symbol noch im Kontaktspiegel (ADR 0066).
