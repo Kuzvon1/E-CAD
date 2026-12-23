@@ -12,6 +12,9 @@ import {
   ok,
   updateLayer,
   wirePoints,
+  addRevisionTitleBlockTemplate,
+  revisionCommands,
+  updatePage,
 } from '@ecad/core';
 import { buildEmptySnapshot, createSequentialIdGenerator } from '@ecad/core/test-support';
 import type {
@@ -1425,5 +1428,39 @@ describe('EditorController: Meldungsfenster der Regelprüfung (M3 T9)', () => {
     if (line === undefined) throw new Error('keine Linie');
     expect(s.controller.revealObject(s.pageId, line.id)).toEqual({ x: 4000, y: 2000 });
     expect(s.controller.revealObject(s.pageId, 'gibt-es-nicht')).toBeNull();
+  });
+});
+
+describe('Änderungsliste im Schriftfeld (M10 T8)', () => {
+  it('zeichnet das Schriftfeld neu, wenn sich eine Revision ändert', async () => {
+    const s = await setup();
+    const added = s.adapter.execute(addRevisionTitleBlockTemplate('Mit Änderungsliste'));
+    const templateId = added.ok ? added.value.changes[0]?.id : undefined;
+    if (templateId === undefined) throw new Error('Vorlage');
+    s.adapter.execute(updatePage(s.pageId, { templateId }));
+    const drawn = (): string => JSON.stringify(s.renderer.lists.at(-1));
+    expect(drawn()).not.toContain('Umbau Antrieb');
+
+    s.adapter.execute(
+      revisionCommands.openRevision({
+        label: 'B',
+        description: 'Umbau Antrieb',
+        createdBy: 'LP',
+        createdOn: '2026-12-23',
+      }),
+    );
+    const id = s.adapter.state?.getRevisionIds()[0] ?? '';
+    // Die Seite nennt die Revision erst mit ihrer Seitenliste.
+    s.adapter.execute(
+      revisionCommands.updateRevision(id, {
+        pages: [{ pageId: s.pageId, designation: '/1', title: 'S1', change: 'changed', note: '' }],
+      }),
+    );
+    expect(drawn()).toContain('Umbau Antrieb');
+
+    s.adapter.execute(revisionCommands.updateRevision(id, { description: 'Neuer Anlass' }));
+    expect(drawn()).toContain('Neuer Anlass');
+    s.adapter.editor?.undo();
+    expect(drawn()).toContain('Umbau Antrieb');
   });
 });

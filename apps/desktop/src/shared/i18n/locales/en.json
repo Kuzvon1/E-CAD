@@ -804,7 +804,11 @@
       "projectNumber": "Project number",
       "drawnBy": "Drawn by",
       "company": "Company",
-      "date": "Date"
+      "date": "Date",
+      "revisionIndex": "Index",
+      "revisionDate": "Date",
+      "revisionChange": "Change",
+      "revisionName": "Name"
     }
   },
   "tools": {
@@ -2243,7 +2247,9 @@
       "busNodeList": "Bus node list",
       "cabinetWiringList": "Wiring list",
       "cabinetLabelList": "Label list",
-      "cabinetDuctList": "Duct fill"
+      "cabinetDuctList": "Duct fill",
+      "revisionList": "Revision list",
+      "revisionComparison": "Revision comparison"
     },
     "filter": "Selection",
     "filterAll": "All",
@@ -3683,7 +3689,9 @@
       "action": "What",
       "details": "Before → after",
       "jump": "Jump to the location",
-      "truncated": "The first {{total}} changes are shown. Please filter by aspect."
+      "truncated": "The first {{total}} changes are shown. Please filter by aspect.",
+      "export": "Export comparison:",
+      "exported": "Exported."
     },
     "settings": {
       "title": "Settings",
@@ -3691,6 +3699,12 @@
       "letters": "Letters (A, B, C)",
       "numbers": "Numbers (1, 2, 3)",
       "requireCheck": "Release only after check"
+    },
+    "template": {
+      "name": "With change list",
+      "apply": "Add change list to title block",
+      "hint": "Creates the title block template with three change lines and uses it on all pages with the standard title block.",
+      "done": "The pages with the standard title block now show the change list."
     }
   }
 }

@@ -2367,6 +2367,7 @@ export function App({ api }: AppProps) {
         <QualityHost
           api={api as EcadRendererApiM10}
           source={adapter}
+          projectInfo={projectInfo}
           state={state}
           connectivity={adapter.connectivity}
           projectName={projectName ?? ''}

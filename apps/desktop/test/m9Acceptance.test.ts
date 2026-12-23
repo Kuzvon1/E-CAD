@@ -56,6 +56,7 @@ import {
   buildCoverSheet,
   buildDefinitionTable,
   buildProjectPageOrder,
+  buildRevisionComparison,
   createReportBuildContext,
   formatReportTable,
   getBuiltinReportTemplate,
@@ -448,10 +449,40 @@ const reportSource: Readonly<Record<AnyReportKind, () => DocumentSnapshot>> = {
   cabinetWiringList: buildGoldenCabinetDocument,
   cabinetLabelList: buildGoldenCabinetDocument,
   cabinetDuctList: buildGoldenCabinetDocument,
-  // M10: T8
-  revisionList: buildGoldenPlcDocument,
+  revisionList: withReleasedRevision,
   revisionComparison: buildGoldenPlcDocument,
 };
+
+/** SPS-Beispiel mit einer freigegebenen Revision, damit die Revisionsliste Zeilen hat. */
+function withReleasedRevision(): DocumentSnapshot {
+  const base = buildGoldenPlcDocument();
+  return {
+    ...base,
+    revisions: [
+      {
+        id: '00000000-0000-4000-8000-0000000000aa',
+        label: 'A',
+        sortIndex: 0,
+        status: 'released',
+        description: 'Erstausgabe',
+        createdBy: 'Prüfer',
+        createdOn: '2026-12-23',
+        checkedBy: '',
+        checkedOn: '',
+        releasedBy: 'Prüfer',
+        releasedOn: '2026-12-23',
+        pages: base.pages.map((p) => ({
+          pageId: p.id,
+          designation: `/${String(p.number)}`,
+          title: p.title,
+          change: 'initial',
+          note: '',
+        })),
+        stateChecksum: 'a'.repeat(64),
+      },
+    ],
+  };
+}
 
 function reportTable(kind: AnyReportKind) {
   const state = stateFrom(reportSource[kind]());
@@ -468,6 +499,18 @@ function reportTable(kind: AnyReportKind) {
       createdWithAppVersion: '0.0.0',
     },
   };
+  if (kind === 'revisionComparison') {
+    const after = stateFrom(withReleasedRevision());
+    return formatReportTable(
+      buildRevisionComparison({
+        before: stateFrom(buildGoldenTerminalCableDocument()),
+        after,
+        beforeLabel: 'A',
+        afterLabel: 'B',
+      }),
+      { language: 'de', decimalSeparator: ',' },
+    );
+  }
   if (kind === 'coverSheet') {
     const layout = getBuiltinReportTemplate('coverSheet', 'de').coverSheet;
     if (layout === null) throw new Error('no cover sheet layout');

@@ -804,7 +804,11 @@
       "projectNumber": "Projektnummer",
       "drawnBy": "Bearbeiter",
       "company": "Firma",
-      "date": "Datum"
+      "date": "Datum",
+      "revisionIndex": "Index",
+      "revisionDate": "Datum",
+      "revisionChange": "Änderung",
+      "revisionName": "Name"
     }
   },
   "tools": {
@@ -2243,7 +2247,9 @@
       "busNodeList": "Busteilnehmer",
       "cabinetWiringList": "Verdrahtungsliste",
       "cabinetLabelList": "Beschriftungsliste",
-      "cabinetDuctList": "Kanalbelegung"
+      "cabinetDuctList": "Kanalbelegung",
+      "revisionList": "Revisionsliste",
+      "revisionComparison": "Revisionsvergleich"
     },
     "filter": "Auswahl",
     "filterAll": "Alle",
@@ -3683,7 +3689,9 @@
       "action": "Was",
       "details": "Vorher → nachher",
       "jump": "Zur Stelle springen",
-      "truncated": "Angezeigt werden die ersten {{total}} Änderungen. Bitte nach Aspekt filtern."
+      "truncated": "Angezeigt werden die ersten {{total}} Änderungen. Bitte nach Aspekt filtern.",
+      "export": "Vergleich exportieren:",
+      "exported": "Exportiert."
     },
     "settings": {
       "title": "Einstellungen",
@@ -3691,6 +3699,12 @@
       "letters": "Buchstaben (A, B, C)",
       "numbers": "Zahlen (1, 2, 3)",
       "requireCheck": "Freigabe erst nach Prüfung"
+    },
+    "template": {
+      "name": "Mit Änderungsliste",
+      "apply": "Änderungsliste ins Schriftfeld",
+      "hint": "Legt die Schriftfeldvorlage mit drei Änderungszeilen an und verwendet sie auf allen Seiten mit dem Standardschriftfeld.",
+      "done": "Die Seiten mit dem Standardschriftfeld haben jetzt die Änderungsliste."
     }
   }
 }

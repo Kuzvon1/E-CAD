@@ -11,11 +11,13 @@ import {
   type EcadQualityApi,
   type EcadSettingsApi,
   type EntityId,
+  type ProjectInfo,
   type Revision,
   type RevisionChange,
   type RevisionLabelScheme,
 } from '@ecad/core/contracts';
 import { CommitInput } from '../terminals/CommitInput';
+import type { ComparisonApi } from './comparisonExport';
 import { Modal } from '../ui/Modal';
 import { ReleaseDialog, type ReleaseSource } from './ReleaseDialog';
 import { RevisionCompare } from './RevisionCompare';
@@ -34,6 +36,11 @@ export interface RevisionWindowProps {
   readonly execute: (command: Command) => EcadError | null;
   readonly describe: (error: EcadError) => string;
   readonly onJump: (change: RevisionChange) => void;
+  /** Vergleich als PDF, CSV, XLSX. */
+  readonly exporter: ComparisonApi;
+  readonly projectInfo: ProjectInfo | null;
+  /** „Änderungsliste ins Schriftfeld“; `null` = erledigt, sonst der Fehler. */
+  readonly onTitleBlock: (name: string) => EcadError | null;
   readonly onClose: () => void;
 }
 
@@ -52,6 +59,7 @@ export function RevisionWindow(props: RevisionWindowProps) {
   const [dialog, setDialog] = useState<'start' | 'check' | 'release' | 'delete' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [templateDone, setTemplateDone] = useState(false);
 
   const revisions = state
     .getRevisionIds()
@@ -272,6 +280,16 @@ export function RevisionWindow(props: RevisionWindowProps) {
           api={api.quality}
           describe={describe}
           onJump={props.onJump}
+          exporter={props.exporter}
+          exportContext={
+            props.connectivity === null
+              ? null
+              : {
+                  connectivity: props.connectivity,
+                  projectInfo: props.projectInfo,
+                  translate: (key) => t(key),
+                }
+          }
         />
 
         <h3>{t('revision.settings.title')}</h3>
@@ -314,6 +332,22 @@ export function RevisionWindow(props: RevisionWindowProps) {
             />
             {t('revision.settings.requireCheck')}
           </label>
+        </div>
+        <div className="quality-inline">
+          <button
+            type="button"
+            data-testid="revision-titleblock"
+            onClick={() => {
+              const failure = props.onTitleBlock(t('revision.template.name'));
+              setError(failure === null ? null : describe(failure));
+              setTemplateDone(failure === null);
+            }}
+          >
+            {t('revision.template.apply')}
+          </button>
+          <span className="hint" data-testid="revision-titleblock-hint" role="status">
+            {t(templateDone ? 'revision.template.done' : 'revision.template.hint')}
+          </span>
         </div>
       </Modal>
 

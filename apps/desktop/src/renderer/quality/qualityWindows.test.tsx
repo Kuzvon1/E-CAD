@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, useReducer } from 'react';
+import { act, useEffect, useReducer } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { I18nextProvider } from 'react-i18next';
 import {
@@ -15,6 +15,8 @@ import { buildEmptySnapshot, createSequentialIdGenerator } from '@ecad/core/test
 import type {
   EcadDocumentApi,
   EcadError,
+  EcadExchangeApi,
+  EcadReportApi,
   EcadQualityApi,
   EcadSettingsApi,
   EditorMenuCommand,
@@ -146,12 +148,19 @@ async function setup() {
     setUserName: vi.fn(() => Promise.resolve(ok({ userName: 'x' }))),
   };
   const settings = {
-    get: () => Promise.resolve(ok({ language: 'de', userName: 'Anwender' })),
+    get: () => Promise.resolve(ok({ language: 'de', userName: 'Anwender', csvDialect: 'excelDe' })),
   } as unknown as EcadSettingsApi;
   let send: (command: EditorMenuCommand) => void = () => undefined;
+  const exporter = {
+    exportPdf: vi.fn<EcadReportApi['exportPdf']>(() => Promise.resolve(ok(null))),
+    exportCsv: vi.fn<EcadReportApi['exportCsv']>(() => Promise.resolve(ok(null))),
+    exportXlsx: vi.fn<EcadExchangeApi['exportXlsx']>(() => Promise.resolve(ok(null))),
+  };
 
   function Harness() {
     const [, redraw] = useReducer((n: number) => n + 1, 0);
+    // Wie in der App: jede Zustandsänderung zeichnet neu.
+    useEffect(() => adapter.subscribe(redraw), []);
     const state = adapter.state;
     const connectivity = adapter.connectivity;
     if (state === null || connectivity === null) return null;
@@ -178,6 +187,8 @@ async function setup() {
         <QualityHost
           api={{
             settings,
+            reports: exporter,
+            exchange: exporter,
             quality: quality as unknown as EcadQualityApi,
             document: {
               onMenuCommand: (listener) => {
@@ -189,6 +200,7 @@ async function setup() {
             },
           }}
           source={adapter}
+          projectInfo={null}
           onJump={(pageId) => {
             jumps.push(pageId);
           }}
@@ -235,7 +247,7 @@ async function setup() {
       send(command);
     });
   };
-  return { adapter, state, open, menu, quality, states, jumps };
+  return { adapter, state, open, menu, quality, states, jumps, exporter };
 }
 
 function createMotorRule(): void {
@@ -411,7 +423,7 @@ describe('Revisionen und Freigabesperre', () => {
   });
 
   it('nennt bei der nächsten Freigabe die geänderte Seite, vergleicht und springt', async () => {
-    const { adapter, state, menu, pageId, jumps } = await releasedA();
+    const { adapter, state, menu, pageId, jumps, exporter } = await releasedA();
     act(() => {
       adapter.execute(updatePage(pageId, { title: 'Antrieb' }));
     });
@@ -437,7 +449,12 @@ describe('Revisionen und Freigabesperre', () => {
     click(byId('compare-run'));
     await settle();
     expect(byId('compare-count').dataset['count']).toBe('1');
-    expect(byId('compare-change').textContent).toContain('S1 → Antrieb');
+    expect(byId('compare-change').textContent).toContain('Titel: S1 → Antrieb');
+    for (const format of ['pdf', 'csv', 'xlsx']) click(byId(`compare-export-${format}`));
+    await settle();
+    expect(exporter.exportPdf.mock.calls[0]?.[0].pages.length).toBeGreaterThan(0);
+    expect(JSON.stringify(exporter.exportCsv.mock.calls[0]?.[0].table)).toContain('Antrieb');
+    expect(exporter.exportXlsx).toHaveBeenCalledTimes(1);
     click(byId('compare-aspect-text'));
     expect(byId('compare-count').dataset['count']).toBe('0');
     click(byId('compare-aspect-text'));
@@ -467,6 +484,20 @@ describe('Revisionen und Freigabesperre', () => {
     expect(byId('revision-states-missing').textContent).toContain('A');
     expect(document.querySelector('[data-testid="compare-run"]')).toBeNull();
     expect(byId('revision-compare-none')).toBeDefined();
+  });
+
+  it('übernimmt die Änderungsliste in alle Seiten mit Standardschriftfeld', async () => {
+    const { state, menu } = await setup();
+    menu('manageRevisions');
+    click(byId('revision-titleblock'));
+    const template = [...state().titleBlockTemplates.values()].find((t) => t.builtinKey === null);
+    expect(template?.name).toBe('Mit Änderungsliste');
+    expect([...state().pages.values()].map((p) => p.templateId)).toEqual([template?.id]);
+    expect(state().settings.defaultTemplateId).toBe(template?.id);
+    click(byId('revision-titleblock'));
+    expect(
+      [...state().titleBlockTemplates.values()].filter((t) => t.builtinKey === null),
+    ).toHaveLength(1);
   });
 
   it('sperrt nach „geprüft“ und geht auf Wunsch zurück in Bearbeitung', async () => {

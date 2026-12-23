@@ -1,19 +1,25 @@
 import {
+  addRevisionTitleBlockTemplate,
   compareStates,
   createDocumentState,
   initialRevisionPages,
   latestReleasedRevision,
   mergePageNotes,
+  updatePage,
+  updateSettings,
 } from '@ecad/core';
-import type {
-  DocumentState,
-  EcadError,
-  EcadQualityApi,
-  EntityId,
-  Revision,
-  RevisionChange,
-  RevisionComparison,
-  RevisionPage,
+import {
+  BuiltinIds,
+  type Command,
+  type DocumentState,
+  type EcadError,
+  type EcadQualityApi,
+  type EntityId,
+  type Revision,
+  type RevisionChange,
+  type RevisionComparison,
+  type RevisionPage,
+  type Transaction,
 } from '@ecad/core/contracts';
 
 /** Fenster „Revisionen“ und Freigabe: reine Abläufe ohne React. */
@@ -89,4 +95,38 @@ export function jumpTarget(
   }
   const pageId = change.pageIds.find((id) => state.pages.has(id));
   return pageId === undefined ? null : { pageId, objectId: null };
+}
+
+/**
+ * „Änderungsliste ins Schriftfeld“: die Vorlage „mit Änderungsliste“ anlegen (oder die gleichnamige nehmen)
+ * und überall dort verwenden, wo bisher das mitgelieferte Standardschriftfeld steht. Die Schritte gehören in
+ * eine Transaktion.
+ */
+export function applyRevisionTemplate(
+  tx: Transaction,
+  state: DocumentState,
+  name: string,
+): EcadError | null {
+  const run = (command: Command): EcadError | null => {
+    const result = tx.execute(command);
+    return result.ok ? null : result.error;
+  };
+  let templateId = [...state.titleBlockTemplates.values()].find(
+    (tpl) => tpl.builtinKey === null && tpl.name === name,
+  )?.id;
+  if (templateId === undefined) {
+    const added = tx.execute(addRevisionTitleBlockTemplate(name));
+    if (!added.ok) return added.error;
+    templateId = added.value.changes.find((c) => c.kind === 'titleBlockTemplate')?.id;
+  }
+  if (templateId === undefined) return null;
+  const standard = BuiltinIds.defaultTitleBlockTemplate;
+  for (const page of state.pages.values()) {
+    if (page.templateId !== standard) continue;
+    const failure = run(updatePage(page.id, { templateId }));
+    if (failure !== null) return failure;
+  }
+  return state.settings.defaultTemplateId === standard
+    ? run(updateSettings({ defaultTemplateId: templateId }))
+    : null;
 }

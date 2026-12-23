@@ -5,14 +5,17 @@ import type {
   DocumentState,
   EcadDocumentApi,
   EcadError,
+  EcadExchangeApi,
   EcadQualityApi,
+  EcadReportApi,
   EcadSettingsApi,
   EntityId,
+  ProjectInfo,
 } from '@ecad/core/contracts';
 import type { DocumentAdapter } from '../document/DocumentAdapter';
 import type { BlockedEdit } from '../document/editGuard';
 import { qualityUi } from './qualityUi';
-import { jumpTarget } from './revisionLogic';
+import { applyRevisionTemplate, jumpTarget } from './revisionLogic';
 import { RevisionPrompt } from './RevisionPrompt';
 import { RevisionWindow } from './RevisionWindow';
 import { RuleSettingsWindow } from './RuleSettingsWindow';
@@ -22,8 +25,14 @@ export interface QualityHostProps {
     readonly quality: EcadQualityApi;
     readonly settings: EcadSettingsApi;
     readonly document: Pick<EcadDocumentApi, 'onMenuCommand'>;
+    readonly reports: Pick<EcadReportApi, 'exportPdf' | 'exportCsv'>;
+    readonly exchange: Pick<EcadExchangeApi, 'exportXlsx'>;
   };
-  readonly source: Pick<DocumentAdapter, 'state' | 'revision' | 'whenIdle' | 'onBlocked'>;
+  readonly source: Pick<
+    DocumentAdapter,
+    'state' | 'revision' | 'whenIdle' | 'onBlocked' | 'beginTransaction'
+  >;
+  readonly projectInfo: ProjectInfo | null;
   readonly state: DocumentState | null;
   readonly connectivity: ConnectivityModel | null;
   readonly projectName: string;
@@ -66,6 +75,18 @@ export function QualityHost(props: QualityHostProps) {
   }, [open]);
 
   if (state === null) return null;
+  const applyTemplate = (name: string): EcadError | null => {
+    const current = source.state ?? state;
+    const begun = source.beginTransaction('commands.addTitleBlockTemplate');
+    if (!begun.ok) return begun.error;
+    const failure = applyRevisionTemplate(begun.value, current, name);
+    if (failure !== null) {
+      begun.value.rollback();
+      return failure;
+    }
+    const committed = begun.value.commit();
+    return committed.ok ? null : committed.error;
+  };
   const close = (): void => {
     qualityUi.close();
     props.onClosed();
@@ -91,6 +112,9 @@ export function QualityHost(props: QualityHostProps) {
           api={api}
           execute={props.execute}
           describe={props.describe}
+          exporter={api}
+          projectInfo={props.projectInfo}
+          onTitleBlock={applyTemplate}
           onJump={(change) => {
             const target = jumpTarget(state, change);
             if (target === null) return;

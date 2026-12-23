@@ -11,6 +11,14 @@ import {
   type RevisionChange,
   type RevisionComparison,
 } from '@ecad/core/contracts';
+import { revisionDesignationText, revisionFieldLabel, revisionValueText } from '@ecad/reports';
+import {
+  ComparisonFormats,
+  exportComparison,
+  type ComparisonApi,
+  type ComparisonExport,
+  type ComparisonFormat,
+} from './comparisonExport';
 import { loadArchivedState, safeCompare } from './revisionLogic';
 
 export interface RevisionCompareProps {
@@ -18,6 +26,11 @@ export interface RevisionCompareProps {
   readonly api: Pick<EcadQualityApi, 'loadState' | 'listStates'>;
   readonly describe: (error: EcadError) => string;
   readonly onJump: (change: RevisionChange) => void;
+  readonly exporter: ComparisonApi;
+  readonly exportContext: Pick<
+    ComparisonExport,
+    'connectivity' | 'projectInfo' | 'translate'
+  > | null;
 }
 
 const Current = 'current';
@@ -25,6 +38,10 @@ const MaxRows = 500;
 
 interface Result {
   readonly comparison: RevisionComparison;
+  readonly before: DocumentState;
+  readonly after: DocumentState;
+  readonly beforeLabel: string;
+  readonly afterLabel: string;
   /** Mit „aktueller Stand“: der verglichene Zustand. */
   readonly against: DocumentState | null;
 }
@@ -32,7 +49,10 @@ interface Result {
 /** Zwei Stände vergleichen: je Änderung alt und neu, Filter nach Aspekt, Sprung zur Stelle. */
 export function RevisionCompare(props: RevisionCompareProps) {
   const { state, api } = props;
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const language = i18n.language === 'en' ? 'en' : 'de';
+  const separator = language === 'de' ? ',' : '.';
+  const [notice, setNotice] = useState<string | null>(null);
   /** Prüfsummen der Stände in der Projektdatei; `null` = noch nicht gelesen. */
   const [stored, setStored] = useState<ReadonlySet<string> | null>(null);
   const [from, setFrom] = useState<EntityId | null>(null);
@@ -74,6 +94,7 @@ export function RevisionCompare(props: RevisionCompareProps) {
     setBusy(true);
     setError(null);
     setResult(null);
+    setNotice(null);
     const before = await stateOf(fromRevision);
     const target = available.find((r) => r.id === to);
     const after = before === null ? null : target === undefined ? state : await stateOf(target);
@@ -82,9 +103,31 @@ export function RevisionCompare(props: RevisionCompareProps) {
       await new Promise((resolve) => setTimeout(resolve, 0));
       const comparison = safeCompare(before, after);
       if (comparison === null) setError(t('revision.compare.tooLarge'));
-      else setResult({ comparison, against: target === undefined ? state : null });
+      else {
+        setResult({
+          comparison,
+          before,
+          after,
+          beforeLabel: fromRevision.label,
+          afterLabel: target?.label ?? t('revision.compare.current'),
+          against: target === undefined ? state : null,
+        });
+      }
     }
     setBusy(false);
+  };
+
+  const save = async (format: ComparisonFormat): Promise<void> => {
+    if (result === null || props.exportContext === null) return;
+    setError(null);
+    setNotice(null);
+    const saved = await exportComparison(
+      props.exporter,
+      { ...props.exportContext, ...result, language },
+      format,
+    );
+    if (saved.ok) setNotice(t('revision.compare.exported'));
+    else if (saved.error.code !== 'CANCELLED') setError(props.describe(saved.error));
   };
 
   const shown =
@@ -180,6 +223,21 @@ export function RevisionCompare(props: RevisionCompareProps) {
           <p data-testid="compare-count" data-count={shown.length}>
             {t('revision.compare.count', { total: shown.length })}
           </p>
+          <div className="quality-inline">
+            {t('revision.compare.export')}
+            {ComparisonFormats.map((format) => (
+              <button
+                key={format}
+                type="button"
+                data-testid={`compare-export-${format}`}
+                disabled={props.exportContext === null}
+                onClick={() => void save(format)}
+              >
+                {format.toUpperCase()}
+              </button>
+            ))}
+            {notice === null ? null : <span role="status">{notice}</span>}
+          </div>
           <div className="quality-scroll">
             <table className="quality-table">
               <thead>
@@ -207,16 +265,17 @@ export function RevisionCompare(props: RevisionCompareProps) {
                           props.onJump(change);
                         }}
                       >
-                        {change.designation || t(`revision.subject.${change.subject}`)}
+                        {revisionDesignationText(language, change.subject, change.designation) ||
+                          t(`revision.subject.${change.subject}`)}
                       </button>
                     </td>
                     <td>{t(`revision.action.${change.action}`)}</td>
                     <td>
                       {change.fields.map((field, index) => (
                         <div key={index}>
-                          {/* T8c: Feldnamen aus reports `revisionFieldLabel` (T7). */}
-                          {t(`revision.fields.${field.field}`, { defaultValue: field.field })}:{' '}
-                          {field.before ?? '–'} → {field.after ?? '–'}
+                          {revisionFieldLabel(language, field.field)}:{' '}
+                          {revisionValueText(language, field.field, field.before, separator)} →{' '}
+                          {revisionValueText(language, field.field, field.after, separator)}
                         </div>
                       ))}
                     </td>

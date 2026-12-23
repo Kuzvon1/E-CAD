@@ -229,11 +229,13 @@ export function ReportTemplateEditor(props: ReportTemplateEditorProps) {
               load(event.target.value as AnyReportKind, '');
             }}
           >
-            {ReportKinds.filter((k) => k !== 'coverSheet').map((k) => (
-              <option key={k} value={k}>
-                {t(`reports.kinds.${k}`)}
-              </option>
-            ))}
+            {ReportKinds.filter((k) => k !== 'coverSheet' && k !== 'revisionComparison').map(
+              (k) => (
+                <option key={k} value={k}>
+                  {t(`reports.kinds.${k}`)}
+                </option>
+              ),
+            )}
           </select>
         </label>
         <label>
