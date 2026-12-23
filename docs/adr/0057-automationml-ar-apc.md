@@ -50,6 +50,11 @@ Das Dokument nennt **keine** CAEX-Version ausdrücklich. Für 2.15 sprechen: Kap
   - es mehrere Bereiche gibt und nicht alle Längen bekannt sind, die Summe nicht genau aufgeht, die Nummern Lücken haben oder ein Bereich einen Kanal zerschneidet.
   Zählt ein Hersteller die Länge in Byte, bleiben Kanäle ohne Symbol deshalb ohne Adresse.
 - **Eingebaute Unterbaugruppen** zählen oft wieder ab 0. Trifft eine Nummer auf eine vergebene, rücken ihre Kanäle gleicher Art hinter die höchste; die Abstände untereinander bleiben.
+- **Bereiche von Unterbaugruppen** (Review M9 W6). `Address` und `Length` sind optional (Tab. 6), und das Dateimodell kennt je Baugruppe nur eine Liste ohne Herkunft. Der Leser übernimmt die Bereiche einer Richtung deshalb nur, wenn die Zuordnung eindeutig bleibt:
+  - ein Bereich an der Baugruppe selbst und keiner darunter: gilt für alle Kanäle. Musste dafür weitergezählt werden, nur wenn jede Unterbaugruppe ab 0 zählt, ihre `PositionNumber` die Reihenfolge festlegt und die Baugruppe nicht zusätzlich eigene Kanäle dieser Richtung hat;
+  - alle Kanäle und Bereiche der Richtung in derselben Unterbaugruppe;
+  - jede Einheit mit Kanälen hat genau ihre eigenen Bereiche: alle Längen bekannt, Summe gleich der Breite ihrer Kanäle, Nummern ein geschlossener Block. Die Bereiche stehen dann in der Folge der Nummern.
+  In allen anderen Fällen steht für die Richtung ein Bereich der Länge 0 im Modell: core ordnet keine Adresse zu und meldet `addressUnreadable` je Kanal. Lesbare Adressen am Symbol gelten weiter. Unterbaugruppen werden in der Folge ihrer `PositionNumber` gelesen, wenn alle eine eigene nennen.
 - **`LogicalAddress` ohne Richtung** (Tab. 19): `0.3`, `W64`. Die genaue Schreibweise legt das Dokument nicht fest. Der Leser versteht sie auch mit Richtung (`I0.3`, `E0.3`, `%IW64`), wie es Dateien nach AR APC 1.0 enthalten.
 
 ### Zentralbaugruppe

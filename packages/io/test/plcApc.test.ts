@@ -597,6 +597,299 @@ describe('feindliche Dateien: Fehlerwert, nie Ausnahme', () => {
 });
 
 // ---------------------------------------------------------------------------
+// Adressbereiche bei Unterbaugruppen (Review M9 W6)
+// ---------------------------------------------------------------------------
+
+/** `[Richtung, Start, Länge]`; Länge `null` = nicht angegeben. */
+type Range = readonly [io: 'Input' | 'Output', start: number, length: number | null];
+interface Part {
+  /** Kanäle `<name><Nummer>`. */
+  readonly name?: string;
+  readonly numbers?: readonly number[];
+  readonly io?: 'Input' | 'Output';
+  readonly analog?: boolean;
+  readonly ranges?: readonly Range[];
+  readonly position?: number;
+  readonly parts?: readonly Part[];
+  /** Adresse am Symbol je Nummer. */
+  readonly symbols?: Readonly<Record<number, string>>;
+}
+
+function moduleFile(module: Part): string {
+  const tags: string[] = [];
+  const links: string[] = [];
+  let id = 0;
+  const content = (part: Part): string => {
+    const ranges = (part.ranges ?? []).map(
+      ([io, start, length], i) =>
+        `<Attribute Name="${String(i + 1)}">${attr('StartAddress', start)}${attr('IoType', io)}` +
+        `${length === null ? '' : attr('Length', length)}</Attribute>`,
+    );
+    const channels = (part.numbers ?? []).map((n) => {
+      const name = `${part.name ?? ''}${String(n)}`;
+      const xml = channel(name, n, {
+        io: part.io ?? 'Input',
+        type: part.analog === true ? 'Analog' : 'Digital',
+        length: part.analog === true ? 16 : 1,
+      });
+      const symbol = part.symbols?.[n];
+      if (symbol !== undefined) {
+        tags.push(tag(`t_${name}`, symbol));
+        links.push(link(/ID="([^"]+)"/.exec(xml)?.[1] ?? '', `t-t_${name}`));
+      }
+      return xml;
+    });
+    const children = (part.parts ?? []).map((child) => {
+      const inner = content(child);
+      return item(
+        `u${String(++id)}`,
+        `u${String(id)}`,
+        attr('BuiltIn', 'true'),
+        child.position === undefined ? '' : attr('PositionNumber', child.position),
+        inner,
+      );
+    });
+    const address =
+      ranges.length === 0 ? '' : `<Attribute Name="Address">${ranges.join('')}</Attribute>`;
+    return `${address}${channels.join('')}${children.join('')}`;
+  };
+  const body = content(module);
+  return file(
+    project(
+      device(
+        'S',
+        item(
+          '-A1',
+          'm',
+          attr('DeviceItemType', 'CPU'),
+          attr('PositionNumber', 1),
+          body,
+          table(...tags),
+        ),
+      ),
+      ...links,
+    ),
+  );
+}
+
+/** Import in ein leeres Projekt: Kanalname → Adresse (`20.1`, Wort `64`, `-` = keine). */
+function addressesOf(module: Part): { addresses: Record<string, string>; unreadable: number } {
+  const state = must(createDocumentState(emptySnapshot));
+  const { model } = readApc(bytesOf(moduleFile(module)));
+  const resolved = must(resolvePlcApc(state, model, assignmentsOf(state)));
+  expect(resolved.notices.map((n) => n.code)).not.toContain('addressMismatch');
+  const channels = resolved.model.stations[0]?.modules[0]?.channels ?? [];
+  return {
+    addresses: Object.fromEntries(
+      channels.map((c) => [
+        c.name,
+        c.address === null
+          ? '-'
+          : c.address.bit === null
+            ? String(c.address.byte)
+            : `${String(c.address.byte)}.${String(c.address.bit)}`,
+      ]),
+    ),
+    unreadable: resolved.notices.find((n) => n.code === 'addressUnreadable')?.count ?? 0,
+  };
+}
+
+const four = [0, 1, 2, 3];
+const next4 = [4, 5, 6, 7];
+/** `a0`…`a3` auf `byte.0`…`byte.3` (bzw. ab `bit`), oder alle ohne Adresse. */
+const at = (name: string, byte: number | null, numbers = four, bit = 0): Record<string, string> =>
+  Object.fromEntries(
+    numbers.map((n, i) => [
+      `${name}${String(n)}`,
+      byte === null ? '-' : `${String(byte)}.${String(bit + i)}`,
+    ]),
+  );
+const a = (extra: Part = {}): Part => ({ name: 'a', numbers: four, ...extra });
+const b = (extra: Part = {}): Part => ({ name: 'b', numbers: four, ...extra });
+const c = (extra: Part = {}): Part => ({ name: 'c', numbers: four, ...extra });
+const inputs = (start: number, length: number | null = 4): Range => ['Input', start, length];
+const none = { ...at('a', null), ...at('b', null) };
+
+describe('Unterbaugruppen und Adressbereiche (Review M9 W6)', () => {
+  it.each<[string, Part, Record<string, string>, number]>([
+    ['nur die zweite, Länge 8', { parts: [a(), b({ ranges: [inputs(20, 8)] })] }, none, 8],
+    ['nur die zweite, Länge 4', { parts: [a(), b({ ranges: [inputs(20)] })] }, none, 8],
+    ['nur die zweite, ohne Länge', { parts: [a(), b({ ranges: [inputs(20, null)] })] }, none, 8],
+    ['nur die erste, Länge 8', { parts: [a({ ranges: [inputs(20, 8)] }), b()] }, none, 8],
+    ['nur die erste, ohne Länge', { parts: [a({ ranges: [inputs(20, null)] }), b()] }, none, 8],
+    [
+      'beide',
+      { parts: [a({ ranges: [inputs(10)] }), b({ ranges: [inputs(20)] })] },
+      { ...at('a', 10), ...at('b', 20) },
+      0,
+    ],
+    [
+      'beide, in der Datei vertauscht',
+      { parts: [b({ ranges: [inputs(20)] }), a({ ranges: [inputs(10)] })] },
+      { ...at('a', 10), ...at('b', 20) },
+      0,
+    ],
+    [
+      'beide, durchlaufende Nummern, in der Datei vertauscht',
+      {
+        parts: [b({ numbers: next4, ranges: [inputs(20)] }), a({ ranges: [inputs(10)] })],
+      },
+      { ...at('a', 10), ...at('b', 20, next4) },
+      0,
+    ],
+    [
+      'beide, eine Länge fehlt',
+      { parts: [a({ ranges: [inputs(10, null)] }), b({ ranges: [inputs(20)] })] },
+      none,
+      8,
+    ],
+    [
+      'beide, Länge in Byte',
+      { parts: [a({ ranges: [inputs(10, 1)] }), b({ ranges: [inputs(20, 1)] })] },
+      none,
+      8,
+    ],
+    ['keine', { parts: [a(), b()] }, none, 0],
+    [
+      'drei, alle',
+      {
+        parts: [
+          a({ ranges: [inputs(10)] }),
+          b({ ranges: [inputs(20)] }),
+          c({ ranges: [inputs(30)] }),
+        ],
+      },
+      { ...at('a', 10), ...at('b', 20), ...at('c', 30) },
+      0,
+    ],
+    [
+      'drei, die mittlere ohne',
+      { parts: [a({ ranges: [inputs(10)] }), b(), c({ ranges: [inputs(30)] })] },
+      { ...none, ...at('c', null) },
+      12,
+    ],
+    [
+      'Richtungen getrennt: Eingänge und Ausgänge je in einer',
+      { parts: [a({ ranges: [inputs(10, 8)] }), b({ io: 'Output' })] },
+      { ...at('a', 10), ...at('b', null) },
+      0,
+    ],
+    [
+      'Richtungen getrennt: nur die Eingänge unklar',
+      {
+        parts: [a(), b({ ranges: [inputs(20)] }), c({ io: 'Output', ranges: [['Output', 4, 4]] })],
+      },
+      { ...none, ...at('c', 4) },
+      8,
+    ],
+    [
+      'verschachtelt, alle',
+      { parts: [a({ ranges: [inputs(10)], parts: [b({ ranges: [inputs(20)] })] })] },
+      { ...at('a', 10), ...at('b', 20) },
+      0,
+    ],
+    ['verschachtelt, innen ohne', { parts: [a({ ranges: [inputs(10)], parts: [b()] })] }, none, 8],
+    [
+      'verschachtelt, außen ohne',
+      { parts: [a({ parts: [b({ ranges: [inputs(20)] })] })] },
+      none,
+      8,
+    ],
+    [
+      'Bereich an der Baugruppe, eine Unterbaugruppe',
+      { ranges: [inputs(10, null)], parts: [a()] },
+      at('a', 10),
+      0,
+    ],
+    [
+      'Bereich an der Baugruppe, durchlaufende Nummern, vertauscht',
+      { ranges: [inputs(10, 8)], parts: [b({ numbers: next4 }), a()] },
+      { ...at('a', 10), ...at('b', 10, next4, 4) },
+      0,
+    ],
+    [
+      'Bereich an der Baugruppe, je ab 0, mit Plätzen',
+      { ranges: [inputs(10, 8)], parts: [a({ position: 1 }), b({ position: 2 })] },
+      { ...at('a', 10), ...at('b', 10, four, 4) },
+      0,
+    ],
+    [
+      'Bereich an der Baugruppe, je ab 0, mit Plätzen, vertauscht',
+      { ranges: [inputs(10, 8)], parts: [b({ position: 2 }), a({ position: 1 })] },
+      { ...at('a', 10), ...at('b', 10, four, 4) },
+      0,
+    ],
+    [
+      'Bereich an der Baugruppe, je ab 0, ohne Plätze',
+      { ranges: [inputs(10, 8)], parts: [a(), b()] },
+      none,
+      8,
+    ],
+    [
+      'Bereich an der Baugruppe, eigene Kanäle und Unterbaugruppe ab 0',
+      { ...a(), ranges: [inputs(10, 8)], parts: [b({ position: 1 })] },
+      none,
+      8,
+    ],
+    [
+      'Bereich an Baugruppe und Unterbaugruppe zugleich',
+      {
+        ranges: [inputs(10, 8)],
+        parts: [a({ position: 1 }), b({ position: 2, ranges: [inputs(20)] })],
+      },
+      none,
+      8,
+    ],
+    [
+      'eigene Kanäle und Unterbaugruppe mit je eigenem Bereich',
+      { ...a(), ranges: [inputs(10)], parts: [b({ ranges: [inputs(20)] })] },
+      { ...at('a', 10), ...at('b', 20) },
+      0,
+    ],
+    [
+      'Bereich an einer Unterbaugruppe ohne Kanäle',
+      { parts: [a(), { ranges: [inputs(20)] }] },
+      at('a', null),
+      4,
+    ],
+    [
+      'analog, beide',
+      {
+        parts: [
+          a({ analog: true, numbers: [0, 1], ranges: [inputs(64, 32)] }),
+          b({ analog: true, numbers: [0, 1], ranges: [inputs(80, 32)] }),
+        ],
+      },
+      { a0: '64', a1: '66', b0: '80', b1: '82' },
+      0,
+    ],
+    [
+      'analog, nur die zweite',
+      {
+        parts: [
+          a({ analog: true, numbers: [0, 1] }),
+          b({ analog: true, numbers: [0, 1], ranges: [inputs(80, 32)] }),
+        ],
+      },
+      { a0: '-', a1: '-', b0: '-', b1: '-' },
+      4,
+    ],
+  ])('%s', (_name, module, addresses, unreadable) => {
+    expect(addressesOf(module)).toEqual({ addresses, unreadable });
+  });
+
+  it('die Adresse am Symbol gilt auch dann, ohne Hinweis auf einen Widerspruch', () => {
+    const module: Part = {
+      parts: [a({ symbols: { 1: 'E30.1' } }), b({ ranges: [inputs(20)], symbols: { 0: 'E20.0' } })],
+    };
+    expect(addressesOf(module)).toEqual({
+      addresses: { ...none, a1: '30.1', b0: '20.0' },
+      unreadable: 6,
+    });
+  });
+});
+
+// ---------------------------------------------------------------------------
 // Projekt → Datei → Projekt
 // ---------------------------------------------------------------------------
 

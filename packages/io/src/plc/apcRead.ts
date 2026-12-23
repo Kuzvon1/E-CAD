@@ -5,7 +5,6 @@
  */
 import type {
   PlcAmlReadOutcome,
-  PlcApcAddress,
   PlcApcChannel,
   PlcApcDevice,
   PlcApcIoType,
@@ -30,6 +29,7 @@ import { attrValue, parseXml } from '../import/xml';
 import { CaexNamespace } from './amlNames';
 import { readPlcAml } from './amlRead';
 import { ApcInterfaces, ApcRoles, role } from './apcNames';
+import { moduleRanges, type RangeUnit } from './apcRanges';
 import { Problems, fileProblem, problemFromError } from './problems';
 
 const MaxElements = 1_000_000;
@@ -158,13 +158,16 @@ interface ChannelDraft {
   readonly type: 'digital' | 'analog';
   readonly ioType: PlcApcIoType;
   number: number;
+  /** Nummer in der Datei, vor dem Weiterzählen bei Unterbaugruppen. */
+  readonly fileNumber: number;
   readonly length: number | null;
   tag: PlcApcTag | null;
 }
 
 interface ModuleDraft {
   readonly module: Omit<PlcApcModule, 'addresses' | 'channels'>;
-  readonly addresses: PlcApcAddress[];
+  /** Die Baugruppe mit ihren Unterbaugruppen, Herkunft von Bereichen und Kanälen. */
+  readonly unit: RangeUnit;
   readonly channels: ChannelDraft[];
   readonly channelNames: Set<string>;
   readonly channelNumbers: Set<string>;
@@ -213,6 +216,8 @@ class Reader {
   private readonly nodes: NodeDraft[] = [];
   private ignored = 0;
   private channelCount = 0;
+  /** Adressbereiche der laufenden Baugruppe samt Unterbaugruppen. */
+  private rangeCount = 0;
   /** Vergebene Baugruppenschlüssel und je Name die nächste freie Nummer. */
   private readonly moduleKeys = new Set<string>();
   private readonly nextKey = new Map<string, number>();
@@ -444,13 +449,14 @@ class Reader {
         ...optional('locationDesignation', 'LocationIdentifier IEC'),
         ...optional('productDesignation', 'ProductDesignation IEC'),
       },
-      addresses: [],
+      unit: { position: null, ranges: [], channels: [], children: [] },
       channels: [],
       channelNames: new Set(),
       channelNumbers: new Set(),
     };
     device.modules.push(draft);
-    this.content(device, draft, element, false, 0);
+    this.rangeCount = 0;
+    this.content(device, draft, element, draft.unit, false, 0);
   }
 
   /** Inhalt einer Baugruppe; Unterbaugruppen zählen zu ihr. */
@@ -458,18 +464,19 @@ class Reader {
     device: DeviceDraft,
     draft: ModuleDraft,
     element: Node,
+    unit: RangeUnit,
     submodule: boolean,
     level: number,
   ): void {
     this.depth(level);
-    this.addresses(draft, element);
+    this.addresses(unit, element);
     // Nummern, die schon vor dieser Unterbaugruppe vergeben waren.
     const shift = submodule ? this.shifts(draft, element) : null;
     for (const i of interfaces(element)) {
       if (interfaceKind(i) !== 'channel') continue;
-      this.channel(draft, element, i, shift);
+      this.channel(draft, unit, element, i, shift);
     }
-    for (const e of elements(element)) {
+    for (const e of this.byPosition(element)) {
       const kind = roleOf(e);
       if (kind === ApcRoles.communicationInterface) {
         this.communication(device, draft, e);
@@ -483,7 +490,14 @@ class Reader {
         } else if (!builtIn) {
           this.ignored++;
         }
-        this.content(device, draft, e, true, level + 1);
+        const child: RangeUnit = {
+          position: this.position(e),
+          ranges: [],
+          channels: [],
+          children: [],
+        };
+        unit.children.push(child);
+        this.content(device, draft, e, child, true, level + 1);
       } else {
         this.ignored++;
       }
@@ -512,11 +526,34 @@ class Reader {
     return out;
   }
 
-  private addresses(draft: ModuleDraft, element: Node): void {
+  /** Platz einer Unterbaugruppe; ein unlesbarer Wert zählt als nicht angegeben. */
+  private position(element: Node): number | null {
+    const text = this.value(this.attributes(element), 'PositionNumber')?.trim() ?? '';
+    return /^\+?\d{1,7}$/.test(text) ? Number(text) : null;
+  }
+
+  /**
+   * Unterelemente nach `PositionNumber`, wenn alle Unterbaugruppen eine eigene nennen, sonst in Dateireihenfolge.
+   * So hängt das Weiterzählen nicht an der Reihenfolge der Datei.
+   */
+  private byPosition(element: Node): Node[] {
+    const children = elements(element);
+    const items = children.filter((c) => roleOf(c) === ApcRoles.deviceItem);
+    const positions = new Map(items.map((c) => [c, this.position(c)]));
+    const distinct = new Set(positions.values());
+    if (distinct.has(null) || distinct.size !== items.length) return children;
+    return [
+      ...children.filter((c) => !positions.has(c)),
+      ...items.sort((a, b) => (positions.get(a) ?? 0) - (positions.get(b) ?? 0)),
+    ];
+  }
+
+  private addresses(unit: RangeUnit, element: Node): void {
     const list = this.attributes(element).get('address');
     if (list === undefined) return;
     const entries = list.children.filter((c) => c.tag === 'Attribute');
-    if (draft.addresses.length + entries.length > PlcApcLimits.maxAddressesPerModule) {
+    this.rangeCount += entries.length;
+    if (this.rangeCount > PlcApcLimits.maxAddressesPerModule) {
       this.invalid(element.name, 'Address');
       return;
     }
@@ -525,7 +562,7 @@ class Reader {
       const start = this.optionalInteger(element.name, a, 'StartAddress');
       // Ein Bereich ohne Anfang sagt nichts aus.
       if (start === null) continue;
-      draft.addresses.push({
+      unit.ranges.push({
         ioType: this.choice(element.name, a, 'IoType', ['input', 'output'], 'input'),
         startAddress: start,
         bitOffset: this.optionalInteger(element.name, a, 'BitOffset') ?? 0,
@@ -536,6 +573,7 @@ class Reader {
 
   private channel(
     draft: ModuleDraft,
+    unit: RangeUnit,
     element: Node,
     node: Node,
     shift: ReadonlyMap<string, number> | null,
@@ -550,6 +588,7 @@ class Reader {
     const length = this.optionalInteger(path, a, 'Length');
     let name = node.name;
     const kind = `${type}|${ioType}`;
+    const fileNumber = number;
     number += shift?.get(kind) ?? 0;
     const key = (n: number): string => `${kind}|${String(n)}`;
     if (draft.channelNumbers.has(key(number))) {
@@ -561,8 +600,9 @@ class Reader {
     }
     draft.channelNumbers.add(key(number));
     draft.channelNames.add(name);
-    const channel: ChannelDraft = { name, type, ioType, number, length, tag: null };
+    const channel: ChannelDraft = { name, type, ioType, number, fileNumber, length, tag: null };
     draft.channels.push(channel);
+    unit.channels.push(channel);
     this.targets.set(node, { kind: 'channel', channel });
   }
 
@@ -692,8 +732,8 @@ class Reader {
       controller: d.controller?.name ?? null,
       modules: d.modules.map((m) => ({
         ...m.module,
-        addresses: m.addresses,
-        channels: m.channels.map((c): PlcApcChannel => ({ ...c })),
+        addresses: moduleRanges(m.unit),
+        channels: m.channels.map(({ fileNumber: _, ...c }): PlcApcChannel => c),
       })),
     }));
     const subnets: PlcApcSubnet[] = this.subnets.map((s) => ({
