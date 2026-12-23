@@ -3129,6 +3129,8 @@ export class EditorController {
       const same =
         prev.pageId === next.pageId &&
         prev.tool === next.tool &&
+        prev.placingMacro === next.placingMacro &&
+        prev.linePreset === next.linePreset &&
         prev.cursor?.x === next.cursor?.x &&
         prev.cursor?.y === next.cursor?.y &&
         prev.zoomPercent === next.zoomPercent &&
