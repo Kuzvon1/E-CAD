@@ -185,6 +185,75 @@
     },
     {
       "end": {
+        "x": 1750,
+        "y": -550
+      },
+      "kind": "line",
+      "start": {
+        "x": 1350,
+        "y": -200
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "closed": true,
+      "filled": true,
+      "kind": "polyline",
+      "points": [
+        {
+          "x": 1750,
+          "y": -550
+        },
+        {
+          "x": 1550,
+          "y": -500
+        },
+        {
+          "x": 1700,
+          "y": -350
+        }
+      ],
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "closed": false,
+      "filled": false,
+      "kind": "polyline",
+      "points": [
+        {
+          "x": 1900,
+          "y": 0
+        },
+        {
+          "x": 1900,
+          "y": 500
+        },
+        {
+          "x": 1100,
+          "y": 500
+        },
+        {
+          "x": 1100,
+          "y": 0
+        },
+        {
+          "x": 1200,
+          "y": 0
+        }
+      ],
+      "stroke": {
+        "lineType": "dashed",
+        "width": null
+      }
+    },
+    {
+      "end": {
         "x": 2600,
         "y": 0
       },
@@ -320,7 +389,7 @@
     "en": "Air preparation unit"
   },
   "representation": "fluid",
-  "revision": 1,
+  "revision": 2,
   "textSlots": [
     {
       "hAlign": "right",

@@ -16,7 +16,7 @@
     "de": "Druckschalter, fluidisch, Fluidplan.",
     "en": "Pressure switch, fluid side, fluid power diagram."
   },
-  "functionKind": "fluidGauge",
+  "functionKind": "pressureSwitch",
   "graphics": [
     {
       "end": {
@@ -141,7 +141,7 @@
     "en": "Pressure switch, fluid side"
   },
   "representation": "fluid",
-  "revision": 1,
+  "revision": 2,
   "textSlots": [
     {
       "hAlign": "right",

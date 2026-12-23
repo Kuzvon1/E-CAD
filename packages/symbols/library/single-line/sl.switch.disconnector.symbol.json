@@ -61,12 +61,12 @@
     {
       "end": {
         "x": -400,
-        "y": 800
+        "y": 400
       },
       "kind": "line",
       "start": {
         "x": 0,
-        "y": 400
+        "y": 800
       },
       "stroke": {
         "lineType": null,
@@ -75,13 +75,13 @@
     },
     {
       "end": {
-        "x": -250,
-        "y": 800
+        "x": 150,
+        "y": 400
       },
       "kind": "line",
       "start": {
-        "x": -550,
-        "y": 800
+        "x": -150,
+        "y": 400
       },
       "stroke": {
         "lineType": null,
@@ -96,7 +96,7 @@
     "en": "Disconnector, single-line"
   },
   "representation": "singleLine",
-  "revision": 1,
+  "revision": 2,
   "textSlots": [
     {
       "hAlign": "right",

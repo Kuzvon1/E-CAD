@@ -69,12 +69,15 @@ const text = (x, y, content, height, o = {}) => ({
 });
 
 // Kontaktpole (Pol bei x = ox, Höhe 1200): oberer Anschluss y=0, unterer y=1200.
+// Das feststehende Schaltstück ist das obere Leitungsende (ox, 400), der Drehpunkt des beweglichen
+// Schaltstücks das untere (ox, 800). Zusatzzeichen sitzen am feststehenden Schaltstück.
+// Wechsler (`coPole`): Der gemeinsame Anschluss liegt oben, dort sitzt deshalb auch der Drehpunkt.
 const noPole = (ox) => [
   line(ox, 0, ox, 400),
   line(ox, 800, ox, 1200),
-  line(ox, 400, ox - 400, 800),
+  line(ox, 800, ox - 400, 400),
 ];
-const ncPole = (ox) => [...noPole(ox), line(ox - 400, 800, ox, 800)];
+const ncPole = (ox) => [...noPole(ox), line(ox - 400, 400, ox, 400)];
 // Wechsler: gemeinsamer Anschluss oben, Öffner unten links, Schließer unten rechts.
 const coPole = (ox) => [
   line(ox, 0, ox, 400),
@@ -86,7 +89,9 @@ const coPole = (ox) => [
 const mid = (ox) => [ox - 200, 600];
 const onDelayMark = (ox) => arc(...mid(ox), 200, 90, 180);
 const offDelayMark = (ox) => arc(...mid(ox), 200, 270, 180);
-const powerMark = (ox) => arc(ox, 400, 150, 270, 180);
+// Schütz: Halbkreis (nach links) am feststehenden Schaltstück, auf der Zuleitung. 2 mm groß, damit er den
+// Anschlussnamen links daneben nicht berührt.
+const powerMark = (ox) => arc(ox, 300, 100, 90, 180);
 
 // Betätigung links vom Schaltmesser: gestrichelte Wirkverbindung ab x0, Ende bei e = x0 - 500.
 function actuator(x0, type, latch = false) {
@@ -145,7 +150,9 @@ function actuator(x0, type, latch = false) {
 }
 
 // Pol mit Trennmarke (Querstrich am Schaltmesser), für Hauptschalter und Lasttrenner (A7).
-const trennPole = (ox) => [...noPole(ox), line(ox - 550, 800, ox - 250, 800)];
+const trennPole = (ox) => [...noPole(ox), line(ox - 150, 400, ox + 150, 400)];
+// Lasttrenner: Trennstrich und Kreis am feststehenden Schaltstück.
+const loadPole = (ox) => [...trennPole(ox), circle(ox, 500, 100)];
 
 // Pole nebeneinander (Abstand 800), Namen 1,2 | 3,4 | ...
 function multiPoles(n, poleFn, height = 1200) {
@@ -177,16 +184,15 @@ const fusePole = (ox) => [rect(ox - 200, 200, 400, 800), line(ox, 0, ox, 1200)];
 // Sicherungstrenner-Pol: Sicherung oben, darunter Trennmesser (Höhe 1600)
 const fuseDiscPole = (ox) => [
   line(ox, 0, ox, 800),
-  rect(ox - 200, 200, 400, 600),
-  line(ox, 800, ox - 400, 1200),
+  rect(ox - 200, 100, 400, 600),
+  line(ox, 1200, ox - 400, 800),
   line(ox, 1200, ox, 1600),
 ];
-// Leistungsschalter-Pol: Schließer mit Kreuz am Drehpunkt
-// Auslösekreuz (3 mm) auf der Blattmitte des Schaltmessers (A9).
+// Leistungsschalter-Pol: Schließer mit Auslösekreuz (2 mm) am feststehenden Schaltstück.
 const breakerPole = (ox) => [
   ...noPole(ox),
-  line(ox - 350, 450, ox - 50, 750),
-  line(ox - 350, 750, ox - 50, 450),
+  line(ox - 100, 300, ox + 100, 500),
+  line(ox - 100, 500, ox + 100, 300),
 ];
 const overloadPole = (ox) => [
   line(ox, 0, ox, 1200),
@@ -352,7 +358,7 @@ K(
   'Schließer voreilend',
   'NO contact, early closing',
   ['voreilend', 'early'],
-  () => [...noPole(0), circle(-400, 800, 100, { filled: true })],
+  () => [...noPole(0), circle(-400, 400, 100, { filled: true })],
   pair('13', '14'),
 );
 K(
@@ -361,7 +367,7 @@ K(
   'Öffner nacheilend',
   'NC contact, late opening',
   ['nacheilend', 'late'],
-  () => [...ncPole(0), circle(-400, 800, 100)],
+  () => [...ncPole(0), circle(-400, 400, 100)],
   pair('21', '22'),
 );
 K(
@@ -561,7 +567,7 @@ SW(
     () => [...m.g, coupling(3), ...actuator(-200, 'hand', true)],
     m.c,
   );
-  const ld = multiPoles(3, trennPole);
+  const ld = multiPoles(3, loadPole);
   SW(
     'switch.loadbreak.3p',
     'loadBreakSwitch',
@@ -2311,6 +2317,7 @@ specs.push(
     text,
     noPole,
     trennPole,
+    loadPole,
     breakerPole,
     powerMark,
     fusePole,
@@ -2549,11 +2556,119 @@ const newInM5 = new Set(['plug.4p', 'socket.4p', 'terminal.triple']);
 // Textplatzhalter, die wegen Anschlussnummern links des Symbols nach links verschoben werden (A5).
 const slotShift = new Set(['photo.rx', 'contact.co', 'contact.co.ondelay', 'contact.co.offdelay']);
 
+// M11: Kontaktsymbole neu gezeichnet (Drehpunkt unten, Zusatzzeichen am feststehenden Schaltstück) und
+// Befunde der Fachprüfung. Jede Zeichnungsänderung erhöht die Revision, damit „Symbole aus Bibliothek
+// aktualisieren“ sie anbietet. Die Kategorie `plc` (hier `plc.relay`) wird in der JSON-Datei gepflegt.
+const redrawn = new Set([
+  'actuator.switch',
+  'breaker.1p',
+  'breaker.2p',
+  'breaker.3p',
+  'breaker.4p',
+  'contact.nc',
+  'contact.nc.late',
+  'contact.nc.offdelay',
+  'contact.nc.ondelay',
+  'contact.no',
+  'contact.no.early',
+  'contact.no.offdelay',
+  'contact.no.ondelay',
+  'contact.power.nc',
+  'contact.power.no',
+  'contact.thermal.nc',
+  'contactor.main.2p',
+  'contactor.main.3p',
+  'contactor.main.4p',
+  'flow.switch.nc',
+  'flow.switch.no',
+  'fuse.disconnector.1p',
+  'fuse.disconnector.3p',
+  'level.switch.nc',
+  'level.switch.no',
+  'logic.quick.exhaust',
+  'ml.actuator.switch',
+  'motor.protector.3p',
+  'photo.3w.nc',
+  'photo.3w.no',
+  'pressure.switch.nc',
+  'pressure.switch.no',
+  'prox.cap.2w.nc',
+  'prox.cap.2w.no',
+  'prox.cap.3w.nc',
+  'prox.cap.3w.no',
+  'prox.ind.2w.nc',
+  'prox.ind.2w.no',
+  'prox.ind.3w.nc',
+  'prox.ind.3w.no',
+  'pump.fixed',
+  'pump.variable',
+  'push.double',
+  'push.estop',
+  'push.key.nc',
+  'push.key.no',
+  'push.mushroom.nc',
+  'push.mushroom.no',
+  'push.nc',
+  'push.no',
+  'rcbo.2p',
+  'rcbo.4p',
+  'rcd.2p',
+  'rcd.4p',
+  'service.unit',
+  'sl.breaker',
+  'sl.breaker.power',
+  'sl.contactor',
+  'sl.motor.protector',
+  'sl.rcbo',
+  'sl.rcd',
+  'sl.switch.disconnector',
+  'sl.switch.loadbreak',
+  'supply',
+  'switch.foot',
+  'switch.general',
+  'switch.general.nc',
+  'switch.key',
+  'switch.loadbreak.3p',
+  'switch.main.1p',
+  'switch.main.3p',
+  'switch.position.nc',
+  'switch.position.no',
+  'switch.pressure',
+  'switch.rotary',
+  'temperature.switch.nc',
+  'temperature.switch.no',
+  'valve.ball',
+]);
+// Die Textplatzhalter bleiben an ihrer bisherigen Stelle, obwohl sich die Ausdehnung der Grafik geändert hat.
+const pinnedSlotX = {
+  'contact.power.nc': { right: 350 },
+  'contact.power.no': { right: 350 },
+  'contactor.main.2p': { right: 1150 },
+  'contactor.main.3p': { right: 1950 },
+  'contactor.main.4p': { right: 2750 },
+  'sl.switch.disconnector': { left: -750 },
+  'sl.switch.loadbreak': { left: -750 },
+  'breaker.1p': { right: 200 },
+  'breaker.2p': { right: 1000 },
+  'breaker.3p': { right: 1800 },
+  'breaker.4p': { right: 2600 },
+  'motor.protector.3p': { right: 1800 },
+  'rcbo.2p': { right: 1000 },
+  'rcbo.4p': { right: 2600 },
+  'rcd.2p': { right: 1000 },
+  'rcd.4p': { right: 2600 },
+  'switch.loadbreak.3p': { right: 1800 },
+  'switch.main.1p': { right: 200 },
+  'switch.main.3p': { right: 1800 },
+};
+
 function build(spec) {
   const g = spec.g();
   const c = spec.c;
   const b = bounds(g, c);
-  const leftX = Math.floor((b.minX - 200) / 50) * 50 - (slotShift.has(spec.key) ? 400 : 0);
+  const leftX =
+    pinnedSlotX[spec.key]?.left ??
+    Math.floor((b.minX - 200) / 50) * 50 - (slotShift.has(spec.key) ? 400 : 0);
   const midY = Math.round((b.minY + b.maxY) / 2 / 50) * 50;
   const slot = (key, source, y) => ({
     key,
@@ -2574,11 +2689,11 @@ function build(spec) {
     fluid: ['Fluidplan', 'fluid power diagram'],
     process: ['Fließbild', 'process diagram'],
   };
-  const xref = !single && hasCrossReferenceSlot(spec);
+  const xref = !single && !spec.representation && hasCrossReferenceSlot(spec);
   const crossReferenceSlot = {
     key: 'crossReference',
     source: 'crossReference',
-    position: P(Math.ceil((b.maxX + 200) / 50) * 50, midY),
+    position: P(pinnedSlotX[spec.key]?.right ?? Math.ceil((b.maxX + 200) / 50) * 50, midY),
     height: 200,
     rotation: 0,
     hAlign: 'left',
@@ -2609,6 +2724,7 @@ function build(spec) {
     key: spec.key,
     revision:
       (revised.has(spec.key) ? 2 : 1) +
+      (redrawn.has(spec.key) ? 1 : 0) +
       (connectivity[spec.key] !== undefined ? 1 : 0) +
       (xref ? 1 : 0) +
       (entry && !single && !newInM5.has(spec.key) ? 1 : 0),

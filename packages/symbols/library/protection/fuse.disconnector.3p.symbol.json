@@ -90,7 +90,7 @@
       "kind": "rectangle",
       "origin": {
         "x": -200,
-        "y": 200
+        "y": 100
       },
       "stroke": {
         "lineType": null,
@@ -101,12 +101,12 @@
     {
       "end": {
         "x": -400,
-        "y": 1200
+        "y": 800
       },
       "kind": "line",
       "start": {
         "x": 0,
-        "y": 800
+        "y": 1200
       },
       "stroke": {
         "lineType": null,
@@ -149,7 +149,7 @@
       "kind": "rectangle",
       "origin": {
         "x": 600,
-        "y": 200
+        "y": 100
       },
       "stroke": {
         "lineType": null,
@@ -160,12 +160,12 @@
     {
       "end": {
         "x": 400,
-        "y": 1200
+        "y": 800
       },
       "kind": "line",
       "start": {
         "x": 800,
-        "y": 800
+        "y": 1200
       },
       "stroke": {
         "lineType": null,
@@ -208,7 +208,7 @@
       "kind": "rectangle",
       "origin": {
         "x": 1400,
-        "y": 200
+        "y": 100
       },
       "stroke": {
         "lineType": null,
@@ -219,12 +219,12 @@
     {
       "end": {
         "x": 1200,
-        "y": 1200
+        "y": 800
       },
       "kind": "line",
       "start": {
         "x": 1600,
-        "y": 800
+        "y": 1200
       },
       "stroke": {
         "lineType": null,
@@ -269,7 +269,7 @@
     "en": "Fuse disconnector, 3-pole"
   },
   "representation": "multiLine",
-  "revision": 2,
+  "revision": 3,
   "textSlots": [
     {
       "hAlign": "right",

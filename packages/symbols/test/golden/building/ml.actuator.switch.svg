@@ -3,7 +3,7 @@
     <line x1="400" y1="0" x2="400" y2="400" stroke-width="25"/>
     <line x1="400" y1="400" x2="400" y2="800" stroke-width="25"/>
     <line x1="400" y1="1200" x2="400" y2="1600" stroke-width="25"/>
-    <line x1="400" y1="800" x2="0" y2="1200" stroke-width="25"/>
+    <line x1="400" y1="1200" x2="0" y2="800" stroke-width="25"/>
     <line x1="400" y1="1600" x2="400" y2="2000" stroke-width="25"/>
     <rect x="-400" y="400" width="1200" height="1200" stroke-width="25"/>
     <line x1="800" y1="800" x2="1200" y2="800" stroke-width="25"/>

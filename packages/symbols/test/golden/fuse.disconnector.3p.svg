@@ -1,16 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-2650 -400 4850 2400" width="48.5mm" height="24mm">
   <g fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round">
     <line x1="0" y1="0" x2="0" y2="800" stroke-width="25"/>
-    <rect x="-200" y="200" width="400" height="600" stroke-width="25"/>
-    <line x1="0" y1="800" x2="-400" y2="1200" stroke-width="25"/>
+    <rect x="-200" y="100" width="400" height="600" stroke-width="25"/>
+    <line x1="0" y1="1200" x2="-400" y2="800" stroke-width="25"/>
     <line x1="0" y1="1200" x2="0" y2="1600" stroke-width="25"/>
     <line x1="800" y1="0" x2="800" y2="800" stroke-width="25"/>
-    <rect x="600" y="200" width="400" height="600" stroke-width="25"/>
-    <line x1="800" y1="800" x2="400" y2="1200" stroke-width="25"/>
+    <rect x="600" y="100" width="400" height="600" stroke-width="25"/>
+    <line x1="800" y1="1200" x2="400" y2="800" stroke-width="25"/>
     <line x1="800" y1="1200" x2="800" y2="1600" stroke-width="25"/>
     <line x1="1600" y1="0" x2="1600" y2="800" stroke-width="25"/>
-    <rect x="1400" y="200" width="400" height="600" stroke-width="25"/>
-    <line x1="1600" y1="800" x2="1200" y2="1200" stroke-width="25"/>
+    <rect x="1400" y="100" width="400" height="600" stroke-width="25"/>
+    <line x1="1600" y1="1200" x2="1200" y2="800" stroke-width="25"/>
     <line x1="1600" y1="1200" x2="1600" y2="1600" stroke-width="25"/>
     <line x1="-200" y1="1000" x2="1400" y2="1000" stroke-width="25" stroke-dasharray="300 150"/>
   </g>

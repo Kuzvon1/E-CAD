@@ -162,7 +162,7 @@
       <line x1="1200" y1="0" x2="1600" y2="0" stroke-width="25"/>
       <polygon points="400,-300 800,0 400,300" stroke-width="25"/>
       <polygon points="1200,-300 800,0 1200,300" stroke-width="25"/>
-      <circle cx="800" cy="0" r="150" stroke-width="25" fill="#000000"/>
+      <circle cx="800" cy="0" r="150" stroke-width="25"/>
     </g>
     <g fill="none" stroke="#cc0000" stroke-width="15">
       <circle cx="0" cy="0" r="60"/>

@@ -122,12 +122,12 @@
     {
       "end": {
         "x": -400,
-        "y": 800
+        "y": 400
       },
       "kind": "line",
       "start": {
         "x": 0,
-        "y": 400
+        "y": 800
       },
       "stroke": {
         "lineType": null,
@@ -136,13 +136,13 @@
     },
     {
       "end": {
-        "x": -50,
-        "y": 750
+        "x": 100,
+        "y": 500
       },
       "kind": "line",
       "start": {
-        "x": -350,
-        "y": 450
+        "x": -100,
+        "y": 300
       },
       "stroke": {
         "lineType": null,
@@ -151,13 +151,13 @@
     },
     {
       "end": {
-        "x": -50,
-        "y": 450
+        "x": 100,
+        "y": 300
       },
       "kind": "line",
       "start": {
-        "x": -350,
-        "y": 750
+        "x": -100,
+        "y": 500
       },
       "stroke": {
         "lineType": null,
@@ -197,12 +197,12 @@
     {
       "end": {
         "x": 400,
-        "y": 800
+        "y": 400
       },
       "kind": "line",
       "start": {
         "x": 800,
-        "y": 400
+        "y": 800
       },
       "stroke": {
         "lineType": null,
@@ -211,13 +211,13 @@
     },
     {
       "end": {
-        "x": 750,
-        "y": 750
+        "x": 900,
+        "y": 500
       },
       "kind": "line",
       "start": {
-        "x": 450,
-        "y": 450
+        "x": 700,
+        "y": 300
       },
       "stroke": {
         "lineType": null,
@@ -226,13 +226,13 @@
     },
     {
       "end": {
-        "x": 750,
-        "y": 450
+        "x": 900,
+        "y": 300
       },
       "kind": "line",
       "start": {
-        "x": 450,
-        "y": 750
+        "x": 700,
+        "y": 500
       },
       "stroke": {
         "lineType": null,
@@ -272,12 +272,12 @@
     {
       "end": {
         "x": 1200,
-        "y": 800
+        "y": 400
       },
       "kind": "line",
       "start": {
         "x": 1600,
-        "y": 400
+        "y": 800
       },
       "stroke": {
         "lineType": null,
@@ -286,13 +286,13 @@
     },
     {
       "end": {
-        "x": 1550,
-        "y": 750
+        "x": 1700,
+        "y": 500
       },
       "kind": "line",
       "start": {
-        "x": 1250,
-        "y": 450
+        "x": 1500,
+        "y": 300
       },
       "stroke": {
         "lineType": null,
@@ -301,13 +301,13 @@
     },
     {
       "end": {
-        "x": 1550,
-        "y": 450
+        "x": 1700,
+        "y": 300
       },
       "kind": "line",
       "start": {
-        "x": 1250,
-        "y": 750
+        "x": 1500,
+        "y": 500
       },
       "stroke": {
         "lineType": null,
@@ -347,12 +347,12 @@
     {
       "end": {
         "x": 2000,
-        "y": 800
+        "y": 400
       },
       "kind": "line",
       "start": {
         "x": 2400,
-        "y": 400
+        "y": 800
       },
       "stroke": {
         "lineType": null,
@@ -361,13 +361,13 @@
     },
     {
       "end": {
-        "x": 2350,
-        "y": 750
+        "x": 2500,
+        "y": 500
       },
       "kind": "line",
       "start": {
-        "x": 2050,
-        "y": 450
+        "x": 2300,
+        "y": 300
       },
       "stroke": {
         "lineType": null,
@@ -376,13 +376,13 @@
     },
     {
       "end": {
-        "x": 2350,
-        "y": 450
+        "x": 2500,
+        "y": 300
       },
       "kind": "line",
       "start": {
-        "x": 2050,
-        "y": 750
+        "x": 2300,
+        "y": 500
       },
       "stroke": {
         "lineType": null,
@@ -440,7 +440,7 @@
     "en": "Miniature circuit breaker, 4-pole"
   },
   "representation": "multiLine",
-  "revision": 3,
+  "revision": 4,
   "textSlots": [
     {
       "hAlign": "right",

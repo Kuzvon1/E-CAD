@@ -273,7 +273,7 @@ export function processSpecs(b) {
     'Kugelhahn',
     'Ball valve',
     ['Hahn'],
-    [...bowtie, circle(800, 0, 150, { filled: true })],
+    [...bowtie, circle(800, 0, 150)],
     inline,
   );
   V(

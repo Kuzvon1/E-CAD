@@ -8,6 +8,9 @@
     <line x1="1300" y1="0" x2="1700" y2="0" stroke-width="25"/>
     <polygon points="1700,0 1550,-100 1550,100" stroke-width="25" fill="#000000"/>
     <polyline points="1500,-300 1400,-400 1600,-500 1400,-600 1500,-700" stroke-width="25"/>
+    <line x1="1350" y1="-200" x2="1750" y2="-550" stroke-width="25"/>
+    <polygon points="1750,-550 1550,-500 1700,-350" stroke-width="25" fill="#000000"/>
+    <polyline points="1900,0 1900,500 1100,500 1100,0 1200,0" stroke-width="25" stroke-dasharray="300 150"/>
     <line x1="1800" y1="0" x2="2600" y2="0" stroke-width="25"/>
     <line x1="2200" y1="0" x2="2200" y2="-300" stroke-width="25"/>
     <circle cx="2200" cy="-600" r="300" stroke-width="25"/>

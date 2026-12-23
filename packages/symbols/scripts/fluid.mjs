@@ -82,7 +82,7 @@ export function fluidSpecs(b) {
     'Hydraulic pump, fixed',
     ['Pumpe'],
     machine([outward(true)]),
-    through('A', 'S', 2000),
+    through('P', 'S', 2000),
   );
   M(
     'pump.variable',
@@ -91,7 +91,7 @@ export function fluidSpecs(b) {
     'Hydraulic pump, variable',
     ['Verstellpumpe'],
     machine([outward(true), ...adjust(-700, 1700, 700, 300)]),
-    through('A', 'S', 2000),
+    through('P', 'S', 2000),
   );
   M(
     'compressor',
@@ -602,7 +602,7 @@ export function fluidSpecs(b) {
   );
   F(
     'logic.quick.exhaust',
-    'fluidCheckValve',
+    'fluidDirectionalValve',
     'Schnellentlüftungsventil',
     'Quick exhaust valve',
     ['Entlüftung', 'quick exhaust'],
@@ -732,6 +732,17 @@ export function fluidSpecs(b) {
         [1400, -600],
         [1500, -700],
       ]),
+      ...adjust(1350, -200, 1750, -550),
+      poly(
+        [
+          [1900, 0],
+          [1900, 500],
+          [1100, 500],
+          [1100, 0],
+          [1200, 0],
+        ],
+        { dashed: true },
+      ),
       line(1800, 0, 2600, 0),
       line(2200, 0, 2200, -300),
       circle(2200, -600, 300),
@@ -801,7 +812,7 @@ export function fluidSpecs(b) {
   );
   G(
     'switch.pressure',
-    'fluidGauge',
+    'pressureSwitch',
     'Druckschalter, fluidisch',
     'Pressure switch, fluid side',
     ['Pressostat', 'Druckwächter'],

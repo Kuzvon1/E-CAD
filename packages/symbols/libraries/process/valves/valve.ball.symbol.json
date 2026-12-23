@@ -109,7 +109,7 @@
         "x": 800,
         "y": 0
       },
-      "filled": true,
+      "filled": false,
       "kind": "circle",
       "radius": 150,
       "stroke": {
@@ -125,7 +125,7 @@
     "en": "Ball valve"
   },
   "representation": "process",
-  "revision": 1,
+  "revision": 2,
   "textSlots": [
     {
       "hAlign": "right",

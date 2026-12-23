@@ -1,13 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 35200 14400" width="352mm" height="144mm">
   <rect x="0" y="0" width="35200" height="14400" fill="#ffffff"/>
   <rect x="0" y="0" width="4400" height="3600" fill="none" stroke="#dddddd" stroke-width="10"/>
-  <g transform="translate(2645 950)">
+  <g transform="translate(2595 950)">
     <g fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round">
       <line x1="0" y1="0" x2="0" y2="400" stroke-width="25"/>
       <line x1="0" y1="800" x2="0" y2="1200" stroke-width="25"/>
-      <line x1="0" y1="400" x2="-400" y2="800" stroke-width="25"/>
-      <line x1="-350" y1="450" x2="-50" y2="750" stroke-width="25"/>
-      <line x1="-350" y1="750" x2="-50" y2="450" stroke-width="25"/>
+      <line x1="0" y1="800" x2="-400" y2="400" stroke-width="25"/>
+      <line x1="-100" y1="300" x2="100" y2="500" stroke-width="25"/>
+      <line x1="-100" y1="500" x2="100" y2="300" stroke-width="25"/>
       <line x1="-200" y1="600" x2="-600" y2="600" stroke-width="25" stroke-dasharray="300 150"/>
       <text x="-650" y="600" font-size="200" font-family="sans-serif" text-anchor="end" dominant-baseline="central" fill="#000000" stroke="none">I&gt;</text>
     </g>
@@ -18,13 +18,13 @@
   </g>
   <text x="2200" y="3350" font-size="180" font-family="sans-serif" text-anchor="middle" dominant-baseline="central" fill="#444444" stroke="none">sl.breaker</text>
   <rect x="4400" y="0" width="4400" height="3600" fill="none" stroke="#dddddd" stroke-width="10"/>
-  <g transform="translate(6725 950)">
+  <g transform="translate(6750 950)">
     <g fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round">
       <line x1="0" y1="0" x2="0" y2="400" stroke-width="25"/>
       <line x1="0" y1="800" x2="0" y2="1200" stroke-width="25"/>
-      <line x1="0" y1="400" x2="-400" y2="800" stroke-width="25"/>
-      <line x1="-150" y1="250" x2="150" y2="550" stroke-width="25"/>
-      <line x1="-150" y1="550" x2="150" y2="250" stroke-width="25"/>
+      <line x1="0" y1="800" x2="-400" y2="400" stroke-width="25"/>
+      <line x1="-100" y1="300" x2="100" y2="500" stroke-width="25"/>
+      <line x1="-100" y1="500" x2="100" y2="300" stroke-width="25"/>
     </g>
     <g fill="none" stroke="#cc0000" stroke-width="15">
       <circle cx="0" cy="0" r="60"/>
@@ -54,12 +54,12 @@
   </g>
   <text x="11000" y="3350" font-size="180" font-family="sans-serif" text-anchor="middle" dominant-baseline="central" fill="#444444" stroke="none">sl.busbar</text>
   <rect x="13200" y="0" width="4400" height="3600" fill="none" stroke="#dddddd" stroke-width="10"/>
-  <g transform="translate(15525 950)">
+  <g transform="translate(15550 950)">
     <g fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round">
       <line x1="0" y1="0" x2="0" y2="400" stroke-width="25"/>
       <line x1="0" y1="800" x2="0" y2="1200" stroke-width="25"/>
-      <line x1="0" y1="400" x2="-400" y2="800" stroke-width="25"/>
-      <path d="M0 250A150 150 0 0 1 0 550" stroke-width="25"/>
+      <line x1="0" y1="800" x2="-400" y2="400" stroke-width="25"/>
+      <path d="M0 400A100 100 0 0 1 0 200" stroke-width="25"/>
     </g>
     <g fill="none" stroke="#cc0000" stroke-width="15">
       <circle cx="0" cy="0" r="60"/>
@@ -168,13 +168,13 @@
   </g>
   <text x="11000" y="6950" font-size="180" font-family="sans-serif" text-anchor="middle" dominant-baseline="central" fill="#444444" stroke="none">sl.motor</text>
   <rect x="13200" y="3600" width="4400" height="3600" fill="none" stroke="#dddddd" stroke-width="10"/>
-  <g transform="translate(15965 4550)">
+  <g transform="translate(15915 4550)">
     <g fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round">
       <line x1="0" y1="0" x2="0" y2="400" stroke-width="25"/>
       <line x1="0" y1="800" x2="0" y2="1200" stroke-width="25"/>
-      <line x1="0" y1="400" x2="-400" y2="800" stroke-width="25"/>
-      <line x1="-350" y1="450" x2="-50" y2="750" stroke-width="25"/>
-      <line x1="-350" y1="750" x2="-50" y2="450" stroke-width="25"/>
+      <line x1="0" y1="800" x2="-400" y2="400" stroke-width="25"/>
+      <line x1="-100" y1="300" x2="100" y2="500" stroke-width="25"/>
+      <line x1="-100" y1="500" x2="100" y2="300" stroke-width="25"/>
       <line x1="-200" y1="600" x2="-600" y2="600" stroke-width="25" stroke-dasharray="300 150"/>
       <text x="-650" y="600" font-size="200" font-family="sans-serif" text-anchor="end" dominant-baseline="central" fill="#000000" stroke="none">ϑ I&gt;</text>
     </g>
@@ -231,13 +231,13 @@
   </g>
   <text x="28600" y="6950" font-size="180" font-family="sans-serif" text-anchor="middle" dominant-baseline="central" fill="#444444" stroke="none">sl.psu</text>
   <rect x="30800" y="3600" width="4400" height="3600" fill="none" stroke="#dddddd" stroke-width="10"/>
-  <g transform="translate(33625 4550)">
+  <g transform="translate(33575 4550)">
     <g fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round">
       <line x1="0" y1="0" x2="0" y2="400" stroke-width="25"/>
       <line x1="0" y1="800" x2="0" y2="1200" stroke-width="25"/>
-      <line x1="0" y1="400" x2="-400" y2="800" stroke-width="25"/>
-      <line x1="-350" y1="450" x2="-50" y2="750" stroke-width="25"/>
-      <line x1="-350" y1="750" x2="-50" y2="450" stroke-width="25"/>
+      <line x1="0" y1="800" x2="-400" y2="400" stroke-width="25"/>
+      <line x1="-100" y1="300" x2="100" y2="500" stroke-width="25"/>
+      <line x1="-100" y1="500" x2="100" y2="300" stroke-width="25"/>
       <line x1="-200" y1="600" x2="-600" y2="600" stroke-width="25" stroke-dasharray="300 150"/>
       <text x="-650" y="600" font-size="200" font-family="sans-serif" text-anchor="end" dominant-baseline="central" fill="#000000" stroke="none">I&gt; IΔ</text>
     </g>
@@ -248,13 +248,13 @@
   </g>
   <text x="33000" y="6950" font-size="180" font-family="sans-serif" text-anchor="middle" dominant-baseline="central" fill="#444444" stroke="none">sl.rcbo</text>
   <rect x="0" y="7200" width="4400" height="3600" fill="none" stroke="#dddddd" stroke-width="10"/>
-  <g transform="translate(2645 8150)">
+  <g transform="translate(2595 8150)">
     <g fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round">
       <line x1="0" y1="0" x2="0" y2="400" stroke-width="25"/>
       <line x1="0" y1="800" x2="0" y2="1200" stroke-width="25"/>
-      <line x1="0" y1="400" x2="-400" y2="800" stroke-width="25"/>
-      <line x1="-350" y1="450" x2="-50" y2="750" stroke-width="25"/>
-      <line x1="-350" y1="750" x2="-50" y2="450" stroke-width="25"/>
+      <line x1="0" y1="800" x2="-400" y2="400" stroke-width="25"/>
+      <line x1="-100" y1="300" x2="100" y2="500" stroke-width="25"/>
+      <line x1="-100" y1="500" x2="100" y2="300" stroke-width="25"/>
       <line x1="-200" y1="600" x2="-600" y2="600" stroke-width="25" stroke-dasharray="300 150"/>
       <text x="-650" y="600" font-size="200" font-family="sans-serif" text-anchor="end" dominant-baseline="central" fill="#000000" stroke="none">IΔ</text>
     </g>
@@ -308,12 +308,12 @@
   </g>
   <text x="15400" y="10550" font-size="180" font-family="sans-serif" text-anchor="middle" dominant-baseline="central" fill="#444444" stroke="none">sl.surge</text>
   <rect x="17600" y="7200" width="4400" height="3600" fill="none" stroke="#dddddd" stroke-width="10"/>
-  <g transform="translate(20075 8150)">
+  <g transform="translate(19925 8150)">
     <g fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round">
       <line x1="0" y1="0" x2="0" y2="400" stroke-width="25"/>
       <line x1="0" y1="800" x2="0" y2="1200" stroke-width="25"/>
-      <line x1="0" y1="400" x2="-400" y2="800" stroke-width="25"/>
-      <line x1="-550" y1="800" x2="-250" y2="800" stroke-width="25"/>
+      <line x1="0" y1="800" x2="-400" y2="400" stroke-width="25"/>
+      <line x1="-150" y1="400" x2="150" y2="400" stroke-width="25"/>
     </g>
     <g fill="none" stroke="#cc0000" stroke-width="15">
       <circle cx="0" cy="0" r="60"/>
@@ -322,13 +322,13 @@
   </g>
   <text x="19800" y="10550" font-size="180" font-family="sans-serif" text-anchor="middle" dominant-baseline="central" fill="#444444" stroke="none">sl.switch.disconnector</text>
   <rect x="22000" y="7200" width="4400" height="3600" fill="none" stroke="#dddddd" stroke-width="10"/>
-  <g transform="translate(24425 8150)">
+  <g transform="translate(24325 8150)">
     <g fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round">
       <line x1="0" y1="0" x2="0" y2="400" stroke-width="25"/>
       <line x1="0" y1="800" x2="0" y2="1200" stroke-width="25"/>
-      <line x1="0" y1="400" x2="-400" y2="800" stroke-width="25"/>
-      <line x1="-550" y1="800" x2="-250" y2="800" stroke-width="25"/>
-      <circle cx="0" cy="700" r="100" stroke-width="25"/>
+      <line x1="0" y1="800" x2="-400" y2="400" stroke-width="25"/>
+      <line x1="-150" y1="400" x2="150" y2="400" stroke-width="25"/>
+      <circle cx="0" cy="500" r="100" stroke-width="25"/>
     </g>
     <g fill="none" stroke="#cc0000" stroke-width="15">
       <circle cx="0" cy="0" r="60"/>
