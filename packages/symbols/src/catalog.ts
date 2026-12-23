@@ -12,7 +12,7 @@ import {
   type SymbolSearchHit,
   type SymbolSearchOptions,
 } from '@ecad/core';
-import { builtinLibrary } from './library';
+import { BuiltinLibraryIds, builtinLibraries } from './libraries';
 
 /** Kleinbuchstaben, ohne Akzente/Umlaut-Punkte, ß → ss: „Schließer“ findet „schliesser“. */
 function normalize(s: string): string {
@@ -72,12 +72,12 @@ function scoreSymbol(
 }
 
 /**
- * Katalog mit der mitgelieferten Bibliothek; weitere (importierte) Bibliotheken kommen über
+ * Katalog mit den mitgelieferten Bibliotheken; weitere (importierte) Bibliotheken kommen über
  * `addLibrary` dazu. Rein im Speicher, kein Dateizugriff.
  */
 export function createSymbolCatalog(): SymbolCatalog {
-  const builtinId = builtinLibrary.libraryId;
-  const libs = new Map<string, SymbolLibraryFile>([[builtinId, builtinLibrary]]);
+  const builtinIds = new Set(BuiltinLibraryIds);
+  const libs = new Map<string, SymbolLibraryFile>(builtinLibraries.map((l) => [l.libraryId, l]));
 
   const descendants = (file: SymbolLibraryFile, categoryId: string): Set<string> => {
     const result = new Set<string>([categoryId]);
@@ -95,7 +95,7 @@ export function createSymbolCatalog(): SymbolCatalog {
   };
 
   return {
-    libraries: () => [...libs.values()].map((f) => info(f, f.libraryId === builtinId)),
+    libraries: () => [...libs.values()].map((f) => info(f, builtinIds.has(f.libraryId))),
     categories: (libraryId): readonly SymbolCategory[] => libs.get(libraryId)?.categories ?? [],
     symbols: (libraryId, categoryId, options) => {
       const file = libs.get(libraryId);
@@ -141,7 +141,7 @@ export function createSymbolCatalog(): SymbolCatalog {
         .map(({ libraryId, key, score }) => ({ libraryId, key, score }));
     },
     addLibrary: (file): EcadResult<SymbolLibraryInfo> => {
-      if (file.libraryId === builtinId) {
+      if (builtinIds.has(file.libraryId)) {
         return err(ecadError('INVALID_SYMBOL_LIBRARY', { reason: 'builtinId' }));
       }
       if (file.libraryId === ProjectSymbolLibraryId) {
@@ -150,6 +150,6 @@ export function createSymbolCatalog(): SymbolCatalog {
       libs.set(file.libraryId, file);
       return ok(info(file, false));
     },
-    removeLibrary: (libraryId) => (libraryId === builtinId ? false : libs.delete(libraryId)),
+    removeLibrary: (libraryId) => (builtinIds.has(libraryId) ? false : libs.delete(libraryId)),
   };
 }

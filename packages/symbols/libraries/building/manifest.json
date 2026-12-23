@@ -1,0 +1,24 @@
+{
+  "libraryId": "ecad.building",
+  "version": "1.0.0",
+  "name": {
+    "de": "ECAD Studio Gebäudeautomation",
+    "en": "ECAD Studio building automation"
+  },
+  "license": "CC0-1.0",
+  "connectionGrid": 400,
+  "categories": [
+    {
+      "id": "single-line",
+      "parentId": null,
+      "name": { "de": "Geräte (einpolig)", "en": "Devices (single-line)" },
+      "sortOrder": 10
+    },
+    {
+      "id": "multi-line",
+      "parentId": null,
+      "name": { "de": "Stromlaufplan (allpolig)", "en": "Circuit diagram (multi-line)" },
+      "sortOrder": 20
+    }
+  ]
+}

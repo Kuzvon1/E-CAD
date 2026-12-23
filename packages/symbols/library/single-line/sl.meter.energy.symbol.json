@@ -1,0 +1,125 @@
+{
+  "categoryId": "single-line",
+  "connections": [
+    {
+      "defaultName": "",
+      "direction": "up",
+      "id": "c1",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "defaultName": "",
+      "direction": "down",
+      "id": "c2",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 1600
+      }
+    }
+  ],
+  "description": {
+    "de": "Zähler, einpolige Darstellung.",
+    "en": "Energy meter, single-line representation."
+  },
+  "functionKind": "counter",
+  "graphics": [
+    {
+      "end": {
+        "x": 0,
+        "y": 400
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 0
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 0,
+        "y": 1600
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 1200
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "filled": false,
+      "height": 800,
+      "kind": "rectangle",
+      "origin": {
+        "x": -600,
+        "y": 400
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      },
+      "width": 1200
+    },
+    {
+      "content": "kWh",
+      "hAlign": "center",
+      "height": 350,
+      "keepUpright": true,
+      "kind": "text",
+      "position": {
+        "x": 0,
+        "y": 800
+      },
+      "rotation": 0,
+      "vAlign": "middle"
+    }
+  ],
+  "key": "sl.meter.energy",
+  "keywords": ["Energiezähler", "Stromzähler", "kWh", "einpolig", "single-line"],
+  "name": {
+    "de": "Zähler, Übersichtsplan",
+    "en": "Energy meter, single-line"
+  },
+  "representation": "singleLine",
+  "revision": 1,
+  "textSlots": [
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "designation",
+      "position": {
+        "x": -800,
+        "y": 800
+      },
+      "rotation": 0,
+      "source": "device.designation",
+      "vAlign": "middle"
+    },
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "description",
+      "position": {
+        "x": -800,
+        "y": 1200
+      },
+      "rotation": 0,
+      "source": "device.description",
+      "vAlign": "middle"
+    }
+  ]
+}

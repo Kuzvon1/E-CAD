@@ -1,0 +1,117 @@
+{
+  "bridgedConnections": [["c1", "c2"]],
+  "categoryId": "single-line",
+  "connections": [
+    {
+      "defaultName": "",
+      "direction": "up",
+      "id": "c1",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "defaultName": "",
+      "direction": "down",
+      "id": "c2",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 800
+      }
+    }
+  ],
+  "description": {
+    "de": "Leiterzahl 4, einpolige Darstellung.",
+    "en": "Conductor count 4, single-line representation."
+  },
+  "functionKind": "graphic",
+  "graphics": [
+    {
+      "end": {
+        "x": 0,
+        "y": 800
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 0
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 250,
+        "y": 150
+      },
+      "kind": "line",
+      "start": {
+        "x": -250,
+        "y": 350
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 250,
+        "y": 250
+      },
+      "kind": "line",
+      "start": {
+        "x": -250,
+        "y": 450
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 250,
+        "y": 350
+      },
+      "kind": "line",
+      "start": {
+        "x": -250,
+        "y": 550
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 250,
+        "y": 450
+      },
+      "kind": "line",
+      "start": {
+        "x": -250,
+        "y": 650
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    }
+  ],
+  "key": "sl.wires.4",
+  "keywords": ["Aderzahl", "Leiter", "conductors", "einpolig", "single-line"],
+  "name": {
+    "de": "Leiterzahl 4, Übersichtsplan",
+    "en": "Conductor count 4, single-line"
+  },
+  "representation": "singleLine",
+  "revision": 1,
+  "textSlots": []
+}

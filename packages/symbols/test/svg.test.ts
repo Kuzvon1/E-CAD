@@ -19,6 +19,9 @@ function compare(name: string, actual: string): void {
   expect(actual, name).toBe(readFileSync(file, 'utf8'));
 }
 
+const bySingleLine = (single: boolean) =>
+  builtinLibrary.symbols.filter((s) => (s.categoryId === 'single-line') === single);
+
 describe('SVG-Golden je Symbol', () => {
   for (const def of builtinLibrary.symbols) {
     it(def.key, () => {
@@ -27,7 +30,12 @@ describe('SVG-Golden je Symbol', () => {
   }
 
   it('Übersicht aller Symbole', () => {
-    compare('catalog.svg', catalogToSvg(builtinLibrary.symbols));
+    // catalog.svg zeigt unverändert die allpoligen Symbole; der Übersichtsplan hat seine eigene Übersicht.
+    compare('catalog.svg', catalogToSvg(bySingleLine(false)));
+  });
+
+  it('Übersicht der einpoligen Symbole', () => {
+    compare('catalog-single-line.svg', catalogToSvg(bySingleLine(true)));
   });
 });
 

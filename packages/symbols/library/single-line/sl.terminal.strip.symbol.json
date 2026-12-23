@@ -1,0 +1,194 @@
+{
+  "categoryId": "single-line",
+  "connections": [
+    {
+      "defaultName": "",
+      "direction": "up",
+      "id": "c1",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "defaultName": "",
+      "direction": "down",
+      "id": "c2",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 800
+      }
+    }
+  ],
+  "description": {
+    "de": "Klemmenleiste, einpolige Darstellung.",
+    "en": "Terminal strip, single-line representation."
+  },
+  "functionKind": "terminal",
+  "graphics": [
+    {
+      "end": {
+        "x": 0,
+        "y": 200
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 0
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "filled": false,
+      "height": 400,
+      "kind": "rectangle",
+      "origin": {
+        "x": -600,
+        "y": 200
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      },
+      "width": 1200
+    },
+    {
+      "end": {
+        "x": -200,
+        "y": 600
+      },
+      "kind": "line",
+      "start": {
+        "x": -200,
+        "y": 200
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 200,
+        "y": 600
+      },
+      "kind": "line",
+      "start": {
+        "x": 200,
+        "y": 200
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "center": {
+        "x": -400,
+        "y": 400
+      },
+      "filled": false,
+      "kind": "circle",
+      "radius": 100,
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "center": {
+        "x": 0,
+        "y": 400
+      },
+      "filled": false,
+      "kind": "circle",
+      "radius": 100,
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "center": {
+        "x": 400,
+        "y": 400
+      },
+      "filled": false,
+      "kind": "circle",
+      "radius": 100,
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 0,
+        "y": 800
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 600
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    }
+  ],
+  "key": "sl.terminal.strip",
+  "keywords": ["Klemmleiste", "Reihenklemmen", "terminal block", "einpolig", "single-line"],
+  "name": {
+    "de": "Klemmenleiste, Übersichtsplan",
+    "en": "Terminal strip, single-line"
+  },
+  "representation": "singleLine",
+  "revision": 1,
+  "textSlots": [
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "designation",
+      "position": {
+        "x": -800,
+        "y": 400
+      },
+      "rotation": 0,
+      "source": "device.designation",
+      "vAlign": "middle"
+    },
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "description",
+      "position": {
+        "x": -800,
+        "y": 800
+      },
+      "rotation": 0,
+      "source": "device.description",
+      "vAlign": "middle"
+    },
+    {
+      "hAlign": "left",
+      "height": 250,
+      "keepUpright": true,
+      "key": "entryName",
+      "position": {
+        "x": 800,
+        "y": 400
+      },
+      "rotation": 0,
+      "source": "strip.entryName",
+      "vAlign": "middle"
+    }
+  ]
+}

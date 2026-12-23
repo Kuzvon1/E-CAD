@@ -32,6 +32,9 @@ const SLOTS: Readonly<Record<string, string>> = {
   'socket.3p': 'P1 c1 | P1 c2 | P1 c3',
   'plug.4p': 'P1 c1 | P1 c2 | P1 c3 | P1 c4',
   'socket.4p': 'P1 c1 | P1 c2 | P1 c3 | P1 c4',
+  // Übersichtsplan (M11): Leiste bzw. Steckdose als Ganzes.
+  'sl.socket': 'P1 c1',
+  'sl.terminal.strip': 'T1 c1+c2',
 };
 
 const stripKinds: ReadonlySet<string> = new Set([

@@ -1,0 +1,85 @@
+{
+  "bridgedConnections": [["c1", "c2"]],
+  "categoryId": "single-line",
+  "connections": [
+    {
+      "defaultName": "",
+      "direction": "up",
+      "id": "c1",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "defaultName": "",
+      "direction": "down",
+      "id": "c2",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 800
+      }
+    }
+  ],
+  "description": {
+    "de": "Leiterzahl n, einpolige Darstellung.",
+    "en": "Conductor count n, single-line representation."
+  },
+  "functionKind": "graphic",
+  "graphics": [
+    {
+      "end": {
+        "x": 0,
+        "y": 800
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 0
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 250,
+        "y": 300
+      },
+      "kind": "line",
+      "start": {
+        "x": -250,
+        "y": 500
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "content": "n",
+      "hAlign": "left",
+      "height": 300,
+      "keepUpright": true,
+      "kind": "text",
+      "position": {
+        "x": 400,
+        "y": 300
+      },
+      "rotation": 0,
+      "vAlign": "middle"
+    }
+  ],
+  "key": "sl.wires.n",
+  "keywords": ["Aderzahl", "Leiter", "conductors", "einpolig", "single-line"],
+  "name": {
+    "de": "Leiterzahl n, Übersichtsplan",
+    "en": "Conductor count n, single-line"
+  },
+  "representation": "singleLine",
+  "revision": 1,
+  "textSlots": []
+}

@@ -1,0 +1,203 @@
+{
+  "categoryId": "multi-line",
+  "connections": [
+    {
+      "defaultName": "L",
+      "direction": "up",
+      "id": "c1",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "defaultName": "N",
+      "direction": "up",
+      "id": "c2",
+      "nameLabel": null,
+      "position": {
+        "x": 800,
+        "y": 0
+      }
+    },
+    {
+      "defaultName": "+",
+      "direction": "down",
+      "id": "c3",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 2000
+      }
+    },
+    {
+      "defaultName": "-",
+      "direction": "down",
+      "id": "c4",
+      "nameLabel": null,
+      "position": {
+        "x": 800,
+        "y": 2000
+      }
+    }
+  ],
+  "description": {
+    "de": "Spannungsversorgung Gebäudebus, allpolige Darstellung.",
+    "en": "Building bus power supply, multi-line representation."
+  },
+  "functionKind": "buildingBusSupply",
+  "graphics": [
+    {
+      "end": {
+        "x": 0,
+        "y": 400
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 0
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 800,
+        "y": 400
+      },
+      "kind": "line",
+      "start": {
+        "x": 800,
+        "y": 0
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 0,
+        "y": 2000
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 1600
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 800,
+        "y": 2000
+      },
+      "kind": "line",
+      "start": {
+        "x": 800,
+        "y": 1600
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "filled": false,
+      "height": 1200,
+      "kind": "rectangle",
+      "origin": {
+        "x": -400,
+        "y": 400
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      },
+      "width": 1600
+    },
+    {
+      "end": {
+        "x": 1200,
+        "y": 400
+      },
+      "kind": "line",
+      "start": {
+        "x": -400,
+        "y": 1600
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "content": "~",
+      "hAlign": "center",
+      "height": 450,
+      "keepUpright": true,
+      "kind": "text",
+      "position": {
+        "x": 100,
+        "y": 750
+      },
+      "rotation": 0,
+      "vAlign": "middle"
+    },
+    {
+      "content": "BUS",
+      "hAlign": "center",
+      "height": 300,
+      "keepUpright": true,
+      "kind": "text",
+      "position": {
+        "x": 700,
+        "y": 1300
+      },
+      "rotation": 0,
+      "vAlign": "middle"
+    }
+  ],
+  "key": "ml.supply",
+  "keywords": ["Gebäudeautomation", "building automation", "Netzteil", "power supply"],
+  "name": {
+    "de": "Spannungsversorgung Gebäudebus",
+    "en": "Building bus power supply"
+  },
+  "representation": "multiLine",
+  "revision": 1,
+  "textSlots": [
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "designation",
+      "position": {
+        "x": -600,
+        "y": 1000
+      },
+      "rotation": 0,
+      "source": "device.designation",
+      "vAlign": "middle"
+    },
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "description",
+      "position": {
+        "x": -600,
+        "y": 1400
+      },
+      "rotation": 0,
+      "source": "device.description",
+      "vAlign": "middle"
+    }
+  ]
+}

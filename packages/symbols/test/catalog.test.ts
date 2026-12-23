@@ -1,6 +1,6 @@
 import type { SymbolDefinition } from '@ecad/core';
 import { describe, expect, it } from 'vitest';
-import { builtinLibrary, createSymbolCatalog } from '../src/index';
+import { BuiltinLibraryIds, builtinLibrary, createSymbolCatalog } from '../src/index';
 
 const id = builtinLibrary.libraryId;
 
@@ -38,7 +38,7 @@ describe('Symbolkatalog', () => {
   });
 
   it('liefert Kategorien und Symbole je Kategorie, sortiert nach Name', () => {
-    expect(catalog.categories(id)).toHaveLength(13);
+    expect(catalog.categories(id)).toHaveLength(14);
     const coils = catalog.symbols(id, 'coils');
     expect(coils.length).toBeGreaterThanOrEqual(12);
     const names = coils.map((s) => s.name.de);
@@ -62,7 +62,7 @@ describe('Symbolkatalog', () => {
     expect(res.ok).toBe(true);
     expect(c.symbols('test.lib', 'a')).toHaveLength(0);
     expect(c.symbols('test.lib', 'a', { recursive: true })).toHaveLength(1);
-    expect(c.libraries().map((l) => l.libraryId)).toEqual([id, 'test.lib']);
+    expect(c.libraries().map((l) => l.libraryId)).toEqual([...BuiltinLibraryIds, 'test.lib']);
     expect(c.removeLibrary('test.lib')).toBe(true);
     expect(c.removeLibrary('test.lib')).toBe(false);
   });

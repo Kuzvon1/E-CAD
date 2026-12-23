@@ -1,0 +1,248 @@
+{
+  "categoryId": "single-line",
+  "connections": [
+    {
+      "defaultName": "",
+      "direction": "up",
+      "id": "c1",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "defaultName": "",
+      "direction": "down",
+      "id": "c2",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 2000
+      }
+    }
+  ],
+  "description": {
+    "de": "Jalousieaktor, einpolige Darstellung.",
+    "en": "Blind actuator, single-line representation."
+  },
+  "functionKind": "buildingBusActuator",
+  "graphics": [
+    {
+      "end": {
+        "x": 0,
+        "y": 400
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 0
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "filled": false,
+      "height": 1200,
+      "kind": "rectangle",
+      "origin": {
+        "x": -600,
+        "y": 400
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      },
+      "width": 1200
+    },
+    {
+      "end": {
+        "x": 0,
+        "y": 2000
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 1600
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 50,
+        "y": 600
+      },
+      "kind": "line",
+      "start": {
+        "x": -450,
+        "y": 600
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 50,
+        "y": 850
+      },
+      "kind": "line",
+      "start": {
+        "x": -450,
+        "y": 850
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 50,
+        "y": 1100
+      },
+      "kind": "line",
+      "start": {
+        "x": -450,
+        "y": 1100
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 50,
+        "y": 1350
+      },
+      "kind": "line",
+      "start": {
+        "x": -450,
+        "y": 1350
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 300,
+        "y": 550
+      },
+      "kind": "line",
+      "start": {
+        "x": 300,
+        "y": 1000
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "closed": false,
+      "filled": false,
+      "kind": "polyline",
+      "points": [
+        {
+          "x": 200,
+          "y": 700
+        },
+        {
+          "x": 300,
+          "y": 550
+        },
+        {
+          "x": 400,
+          "y": 700
+        }
+      ],
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 300,
+        "y": 1450
+      },
+      "kind": "line",
+      "start": {
+        "x": 300,
+        "y": 1000
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "closed": false,
+      "filled": false,
+      "kind": "polyline",
+      "points": [
+        {
+          "x": 200,
+          "y": 1300
+        },
+        {
+          "x": 300,
+          "y": 1450
+        },
+        {
+          "x": 400,
+          "y": 1300
+        }
+      ],
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    }
+  ],
+  "key": "actuator.blind",
+  "keywords": ["Gebäudeautomation", "building automation", "Rollladen", "Sonnenschutz", "shutter"],
+  "name": {
+    "de": "Jalousieaktor, Übersichtsplan",
+    "en": "Blind actuator, single-line"
+  },
+  "representation": "singleLine",
+  "revision": 1,
+  "textSlots": [
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "designation",
+      "position": {
+        "x": -800,
+        "y": 1000
+      },
+      "rotation": 0,
+      "source": "device.designation",
+      "vAlign": "middle"
+    },
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "description",
+      "position": {
+        "x": -800,
+        "y": 1400
+      },
+      "rotation": 0,
+      "source": "device.description",
+      "vAlign": "middle"
+    }
+  ]
+}

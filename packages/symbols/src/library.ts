@@ -15,6 +15,7 @@ import { symbols as protection } from '../library/protection/index';
 import { symbols as pushbuttons } from '../library/pushbuttons/index';
 import { symbols as sensors } from '../library/sensors/index';
 import { symbols as signaling } from '../library/signaling/index';
+import { symbols as singleLine } from '../library/single-line/index';
 import { symbols as switches } from '../library/switches/index';
 import { symbols as terminals } from '../library/terminals/index';
 import { symbols as transformers } from '../library/transformers/index';
@@ -34,6 +35,7 @@ export const builtinSymbolsByCategory: Readonly<Record<string, readonly SymbolDe
   sensors,
   plc,
   passive,
+  'single-line': singleLine,
 };
 
 /** ID der mitgelieferten Bibliothek. */

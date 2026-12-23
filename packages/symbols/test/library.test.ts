@@ -31,6 +31,7 @@ const MIN_PER_CATEGORY: Readonly<Record<string, number>> = {
   sensors: 16,
   plc: 12,
   passive: 10,
+  'single-line': 27,
 };
 
 /**
@@ -52,6 +53,17 @@ const CATEGORY_FUNCTION_CATEGORIES: Readonly<Record<string, readonly FunctionCat
   sensors: ['sensor'],
   plc: ['plc'],
   passive: ['passive'],
+  // Jedes einpolige Symbol trägt die Hauptfunktion seines Betriebsmittels (je Symbol: singleLine.test.ts).
+  'single-line': [
+    'other',
+    'actuator',
+    'manualSwitch',
+    'protection',
+    'machine',
+    'transformer',
+    'terminal',
+    'signaling',
+  ],
 };
 
 describe('mitgelieferte Bibliothek', () => {
@@ -59,11 +71,11 @@ describe('mitgelieferte Bibliothek', () => {
     expect(checkSymbolLibrary(builtinLibrary)).toEqual([]);
   });
 
-  it('hat Kopfdaten und alle 13 Kategorien', () => {
+  it('hat Kopfdaten und alle 14 Kategorien', () => {
     expect(builtinLibrary.libraryId).toBe('ecad.iec60617');
-    expect(builtinLibrary.version).toBe('1.0.0');
+    expect(builtinLibrary.version).toBe('1.1.0');
     expect(builtinLibrary.connectionGrid).toBe(400);
-    expect(builtinLibrary.categories).toHaveLength(13);
+    expect(builtinLibrary.categories).toHaveLength(14);
   });
 
   it('zählt Symbole je Kategorie und gesamt', () => {

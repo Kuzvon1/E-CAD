@@ -1,6 +1,6 @@
 // Erzeugt die JSON-Dateien der mitgelieferten Symbolbibliothek (Kategorien general, contacts, switches,
 // pushbuttons, coils, protection, motors, transformers, terminals, signaling, sensors, plc,
-// passive) und die `index.ts` je Kategorie.
+// passive, single-line) und die `index.ts` je Kategorie.
 // Aufruf: `node packages/symbols/scripts/generate-library.mjs` (die Ausgabe wird hier schon mit
 // Prettier formatiert).
 // Alle Symbole sind eigene Zeichnungen nach der allgemeinen Gestalt der IEC-60617-Schaltzeichen.
@@ -9,6 +9,8 @@ import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as prettier from 'prettier';
+import { buildingSpecs } from './building.mjs';
+import { singleLineSpecs } from './single-line.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', 'library');
 
@@ -2296,6 +2298,25 @@ PA(
   ],
 );
 
+// --- singleLine (M11 T2) ---------------------------------------------------
+specs.push(
+  ...singleLineSpecs({
+    line,
+    poly,
+    rect,
+    circle,
+    arc,
+    text,
+    noPole,
+    trennPole,
+    breakerPole,
+    powerMark,
+    fusePole,
+    overloadPole,
+    surgePole,
+  }),
+);
+
 // ---------------------------------------------------------------------------
 // Zusammenbau
 // ---------------------------------------------------------------------------
@@ -2543,7 +2564,9 @@ function build(spec) {
   });
   // Querverweis rechts neben der Grafik (2 mm Abstand, 0,5-mm-Raster), mittig zur Symbolhöhe,
   // linksbündig; mehrere Ziele stehen untereinander (core `layoutCrossReferences`).
-  const xref = hasCrossReferenceSlot(spec);
+  // Einpolige Symbole zeigen keine Pole; die Lage des Querverweises wählt core selbst.
+  const single = spec.category === 'single-line';
+  const xref = !single && hasCrossReferenceSlot(spec);
   const crossReferenceSlot = {
     key: 'crossReference',
     source: 'crossReference',
@@ -2579,16 +2602,20 @@ function build(spec) {
       (revised.has(spec.key) ? 2 : 1) +
       (connectivity[spec.key] !== undefined ? 1 : 0) +
       (xref ? 1 : 0) +
-      (entry && !newInM5.has(spec.key) ? 1 : 0),
+      (entry && !single && !newInM5.has(spec.key) ? 1 : 0),
     name: { de: spec.de, en: spec.en },
     description: {
-      de: `${spec.de}, allpolige Darstellung.`,
-      en: `${spec.en}, multi-line representation.`,
+      de: single
+        ? `${spec.title.de}, einpolige Darstellung.`
+        : `${spec.de}, allpolige Darstellung.`,
+      en: single
+        ? `${spec.title.en}, single-line representation.`
+        : `${spec.en}, multi-line representation.`,
     },
     categoryId: spec.category,
     functionKind: spec.fn,
     ...(contactKinds[spec.key] !== undefined ? { contactKind: contactKinds[spec.key] } : {}),
-    representation: 'multiLine',
+    representation: single ? 'singleLine' : 'multiLine',
     graphics: g,
     connections: c.map(([name, x, y, dir], i) => ({
       id: `c${i + 1}`,
@@ -2600,6 +2627,7 @@ function build(spec) {
     textSlots,
     keywords: spec.kw,
     ...connectivity[spec.key],
+    ...spec.extra,
   };
 }
 
@@ -2626,31 +2654,41 @@ async function fmt(src, parser) {
   });
 }
 
-const categories = [...new Set(specs.map((s) => s.category))];
-for (const category of categories) {
-  const dir = join(root, category);
-  mkdirSync(dir, { recursive: true });
-  for (const f of readdirSync(dir)) if (f.endsWith('.symbol.json')) rmSync(join(dir, f));
-  const items = specs
-    .filter((s) => s.category === category)
-    .sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
-  const seen = new Set();
-  for (const s of items) {
-    if (seen.has(s.key)) throw new Error(`Doppelter Schlüssel ${s.key}`);
-    seen.add(s.key);
-    const json = JSON.stringify(sortKeys(build(s)), null, 2);
-    writeFileSync(join(dir, `${s.key}.symbol.json`), await fmt(json, 'json'));
-  }
-  const imports = items.map((s, i) => `import s${i} from './${s.key}.symbol.json';`).join('\n');
-  const idx = `import type { SymbolDefinition } from '@ecad/core';
+/** Schreibt die Kategorie-Ordner einer Bibliothek (JSON je Symbol und `index.ts`). */
+async function writeLibrary(root, specs) {
+  for (const category of new Set(specs.map((s) => s.category))) {
+    // Die SPS-Dateien wurden seit M7 (Kanaltexte) außerhalb dieses Skripts ergänzt: nicht überschreiben.
+    if (category === 'plc') continue;
+    const dir = join(root, category);
+    mkdirSync(dir, { recursive: true });
+    for (const f of readdirSync(dir)) if (f.endsWith('.symbol.json')) rmSync(join(dir, f));
+    const items = specs
+      .filter((s) => s.category === category)
+      .sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
+    const seen = new Set();
+    for (const s of items) {
+      if (seen.has(s.key)) throw new Error(`Doppelter Schlüssel ${s.key}`);
+      seen.add(s.key);
+      const json = JSON.stringify(sortKeys(build(s)), null, 2);
+      writeFileSync(join(dir, `${s.key}.symbol.json`), await fmt(json, 'json'));
+    }
+    const imports = items.map((s, i) => `import s${i} from './${s.key}.symbol.json';`).join('\n');
+    const idx = `import type { SymbolDefinition } from '@ecad/core';
 ${imports}
 
 // JSON-Importe haben weite Typen (z. B. direction: string). Form und Werte prüft test/library.test.ts.
 export const symbols = [${items.map((_, i) => `s${i}`).join(', ')}] as unknown as readonly SymbolDefinition[];
 `;
-  writeFileSync(join(dir, 'index.ts'), await fmt(idx, 'typescript'));
+    writeFileSync(join(dir, 'index.ts'), await fmt(idx, 'typescript'));
+  }
+  for (const category of new Set(specs.map((s) => s.category))) {
+    process.stdout.write(`${category} ${specs.filter((s) => s.category === category).length}\n`);
+  }
+  process.stdout.write(`Symbole: ${specs.length}\n`);
 }
-process.stdout.write(`Symbole: ${specs.length}\n`);
-for (const category of categories) {
-  process.stdout.write(`${category} ${specs.filter((s) => s.category === category).length}\n`);
-}
+
+await writeLibrary(root, specs);
+await writeLibrary(
+  join(root, '..', 'libraries', 'building'),
+  buildingSpecs({ line, poly, rect, circle, arc, text, noPole }),
+);

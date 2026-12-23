@@ -1,0 +1,11 @@
+{
+  "libraryId": "ecad.fluid",
+  "version": "1.0.0",
+  "name": {
+    "de": "ECAD Studio Fluidtechnik",
+    "en": "ECAD Studio fluid power"
+  },
+  "license": "CC0-1.0",
+  "connectionGrid": 400,
+  "categories": []
+}

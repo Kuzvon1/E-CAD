@@ -1,0 +1,105 @@
+{
+  "categoryId": "single-line",
+  "connections": [
+    {
+      "defaultName": "",
+      "direction": "down",
+      "id": "c1",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 0
+      }
+    }
+  ],
+  "description": {
+    "de": "Einspeisung, einpolige Darstellung.",
+    "en": "Incoming supply, single-line representation."
+  },
+  "functionKind": "graphic",
+  "graphics": [
+    {
+      "end": {
+        "x": 0,
+        "y": 0
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": -400
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "filled": false,
+      "height": 800,
+      "kind": "rectangle",
+      "origin": {
+        "x": -400,
+        "y": -1200
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      },
+      "width": 800
+    },
+    {
+      "end": {
+        "x": 0,
+        "y": -1200
+      },
+      "kind": "line",
+      "start": {
+        "x": -400,
+        "y": -800
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 400,
+        "y": -1200
+      },
+      "kind": "line",
+      "start": {
+        "x": -400,
+        "y": -400
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 400,
+        "y": -800
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": -400
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    }
+  ],
+  "key": "sl.supply",
+  "keywords": ["Netz", "Netzeinspeisung", "grid", "mains", "einpolig", "single-line"],
+  "name": {
+    "de": "Einspeisung, Übersichtsplan",
+    "en": "Incoming supply, single-line"
+  },
+  "representation": "singleLine",
+  "revision": 1,
+  "textSlots": []
+}

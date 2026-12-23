@@ -1,0 +1,208 @@
+{
+  "categoryId": "multi-line",
+  "connections": [
+    {
+      "defaultName": "1",
+      "direction": "up",
+      "id": "c1",
+      "nameLabel": null,
+      "position": {
+        "x": 400,
+        "y": 0
+      }
+    },
+    {
+      "defaultName": "2",
+      "direction": "down",
+      "id": "c2",
+      "nameLabel": null,
+      "position": {
+        "x": 400,
+        "y": 2000
+      }
+    },
+    {
+      "defaultName": "+",
+      "direction": "right",
+      "id": "c3",
+      "nameLabel": null,
+      "position": {
+        "x": 1200,
+        "y": 800
+      }
+    },
+    {
+      "defaultName": "-",
+      "direction": "right",
+      "id": "c4",
+      "nameLabel": null,
+      "position": {
+        "x": 1200,
+        "y": 1200
+      }
+    }
+  ],
+  "description": {
+    "de": "Schaltaktor, 1 Kanal, allpolige Darstellung.",
+    "en": "Switch actuator, 1 channel, multi-line representation."
+  },
+  "functionKind": "buildingBusActuator",
+  "graphics": [
+    {
+      "end": {
+        "x": 400,
+        "y": 400
+      },
+      "kind": "line",
+      "start": {
+        "x": 400,
+        "y": 0
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 400,
+        "y": 800
+      },
+      "kind": "line",
+      "start": {
+        "x": 400,
+        "y": 400
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 400,
+        "y": 1600
+      },
+      "kind": "line",
+      "start": {
+        "x": 400,
+        "y": 1200
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 0,
+        "y": 1200
+      },
+      "kind": "line",
+      "start": {
+        "x": 400,
+        "y": 800
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 400,
+        "y": 2000
+      },
+      "kind": "line",
+      "start": {
+        "x": 400,
+        "y": 1600
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "filled": false,
+      "height": 1200,
+      "kind": "rectangle",
+      "origin": {
+        "x": -400,
+        "y": 400
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      },
+      "width": 1200
+    },
+    {
+      "end": {
+        "x": 1200,
+        "y": 800
+      },
+      "kind": "line",
+      "start": {
+        "x": 800,
+        "y": 800
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 1200,
+        "y": 1200
+      },
+      "kind": "line",
+      "start": {
+        "x": 800,
+        "y": 1200
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    }
+  ],
+  "key": "ml.actuator.switch",
+  "keywords": ["Gebäudeautomation", "building automation", "Relais", "relay"],
+  "name": {
+    "de": "Schaltaktor, 1 Kanal",
+    "en": "Switch actuator, 1 channel"
+  },
+  "potentialPaths": [["c1", "c2"]],
+  "representation": "multiLine",
+  "revision": 1,
+  "textSlots": [
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "designation",
+      "position": {
+        "x": -600,
+        "y": 1000
+      },
+      "rotation": 0,
+      "source": "device.designation",
+      "vAlign": "middle"
+    },
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "description",
+      "position": {
+        "x": -600,
+        "y": 1400
+      },
+      "rotation": 0,
+      "source": "device.description",
+      "vAlign": "middle"
+    }
+  ]
+}
