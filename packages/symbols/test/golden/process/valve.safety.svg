@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2550 -2150 3750 2550" width="37.5mm" height="25.5mm">
+  <g fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round">
+    <line x1="0" y1="0" x2="0" y2="-400" stroke-width="25"/>
+    <polygon points="-300,-400 300,-400 0,-800" stroke-width="25"/>
+    <polygon points="400,-1100 400,-500 0,-800" stroke-width="25"/>
+    <line x1="400" y1="-800" x2="800" y2="-800" stroke-width="25"/>
+    <polyline points="0,-800 0,-1100 -200,-1200 200,-1350 -200,-1500 200,-1650 0,-1750" stroke-width="25"/>
+  </g>
+  <g fill="none" stroke="#cc0000" stroke-width="15">
+    <circle cx="0" cy="0" r="60"/>
+    <circle cx="800" cy="-800" r="60"/>
+  </g>
+  <g fill="#888888">
+    <text x="-500" y="-850" font-size="250" font-family="sans-serif" text-anchor="end" dominant-baseline="central" fill="#888888" stroke="none">designation</text>
+    <text x="-500" y="-450" font-size="250" font-family="sans-serif" text-anchor="end" dominant-baseline="central" fill="#888888" stroke="none">description</text>
+  </g>
+</svg>

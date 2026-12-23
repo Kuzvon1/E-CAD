@@ -1,0 +1,172 @@
+{
+  "categoryId": "machines",
+  "connections": [
+    {
+      "defaultName": "A",
+      "direction": "up",
+      "id": "c1",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "defaultName": "S",
+      "direction": "down",
+      "id": "c2",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 2000
+      }
+    }
+  ],
+  "description": {
+    "de": "Hydropumpe, verstellbar, Fluidplan.",
+    "en": "Hydraulic pump, variable, fluid power diagram."
+  },
+  "functionKind": "fluidPump",
+  "graphics": [
+    {
+      "end": {
+        "x": 0,
+        "y": 400
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 0
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "center": {
+        "x": 0,
+        "y": 1000
+      },
+      "filled": false,
+      "kind": "circle",
+      "radius": 600,
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 0,
+        "y": 2000
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 1600
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "closed": true,
+      "filled": true,
+      "kind": "polyline",
+      "points": [
+        {
+          "x": 0,
+          "y": 400
+        },
+        {
+          "x": -200,
+          "y": 700
+        },
+        {
+          "x": 200,
+          "y": 700
+        }
+      ],
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 700,
+        "y": 300
+      },
+      "kind": "line",
+      "start": {
+        "x": -700,
+        "y": 1700
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "closed": true,
+      "filled": true,
+      "kind": "polyline",
+      "points": [
+        {
+          "x": 700,
+          "y": 300
+        },
+        {
+          "x": 500,
+          "y": 350
+        },
+        {
+          "x": 650,
+          "y": 500
+        }
+      ],
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    }
+  ],
+  "key": "pump.variable",
+  "keywords": ["Verstellpumpe"],
+  "name": {
+    "de": "Hydropumpe, verstellbar",
+    "en": "Hydraulic pump, variable"
+  },
+  "representation": "fluid",
+  "revision": 1,
+  "textSlots": [
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "designation",
+      "position": {
+        "x": -900,
+        "y": 1000
+      },
+      "rotation": 0,
+      "source": "device.designation",
+      "vAlign": "middle"
+    },
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "description",
+      "position": {
+        "x": -900,
+        "y": 1400
+      },
+      "rotation": 0,
+      "source": "device.description",
+      "vAlign": "middle"
+    }
+  ]
+}

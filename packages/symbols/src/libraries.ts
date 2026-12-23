@@ -9,6 +9,20 @@ import { symbols as buildingMultiLine } from '../libraries/building/multi-line/i
 import { symbols as buildingSingleLine } from '../libraries/building/single-line/index';
 import fluid from '../libraries/fluid/manifest.json';
 import processEngineering from '../libraries/process/manifest.json';
+import { symbols as fluidSources } from '../libraries/fluid/sources/index';
+import { symbols as fluidMachines } from '../libraries/fluid/machines/index';
+import { symbols as fluidCylinders } from '../libraries/fluid/cylinders/index';
+import { symbols as fluidDirectional } from '../libraries/fluid/directional/index';
+import { symbols as fluidPressure } from '../libraries/fluid/pressure/index';
+import { symbols as fluidFlow } from '../libraries/fluid/flow/index';
+import { symbols as fluidConditioning } from '../libraries/fluid/conditioning/index';
+import { symbols as fluidInstruments } from '../libraries/fluid/instruments/index';
+import { symbols as processVessels } from '../libraries/process/vessels/index';
+import { symbols as processExchangers } from '../libraries/process/exchangers/index';
+import { symbols as processMachines } from '../libraries/process/machines/index';
+import { symbols as processValves } from '../libraries/process/valves/index';
+import { symbols as processInstruments } from '../libraries/process/instruments/index';
+import { symbols as processGeneral } from '../libraries/process/general/index';
 import { builtinLibrary } from './library';
 
 type Manifest = Omit<SymbolLibraryFile, 'format' | 'formatVersion' | 'symbols'>;
@@ -22,9 +36,24 @@ function assemble(manifest: Manifest, symbols: readonly SymbolDefinition[]): Sym
   };
 }
 
-// Fluid und Verfahren folgen mit M11 T5.
-export const fluidLibrary = assemble(fluid, []);
-export const processLibrary = assemble(processEngineering, []);
+export const fluidLibrary = assemble(fluid, [
+  ...fluidSources,
+  ...fluidMachines,
+  ...fluidCylinders,
+  ...fluidDirectional,
+  ...fluidPressure,
+  ...fluidFlow,
+  ...fluidConditioning,
+  ...fluidInstruments,
+]);
+export const processLibrary = assemble(processEngineering, [
+  ...processVessels,
+  ...processExchangers,
+  ...processMachines,
+  ...processValves,
+  ...processInstruments,
+  ...processGeneral,
+]);
 export const buildingLibrary = assemble(building, [...buildingSingleLine, ...buildingMultiLine]);
 
 /**

@@ -1,0 +1,134 @@
+{
+  "categoryId": "flow",
+  "connections": [
+    {
+      "defaultName": "2",
+      "direction": "up",
+      "id": "c1",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "defaultName": "1",
+      "direction": "down",
+      "id": "c2",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 1600
+      }
+    }
+  ],
+  "description": {
+    "de": "Rückschlagventil, Fluidplan.",
+    "en": "Check valve, fluid power diagram."
+  },
+  "functionKind": "fluidCheckValve",
+  "graphics": [
+    {
+      "end": {
+        "x": 0,
+        "y": 600
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 0
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "center": {
+        "x": 0,
+        "y": 750
+      },
+      "filled": false,
+      "kind": "circle",
+      "radius": 150,
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "closed": false,
+      "filled": false,
+      "kind": "polyline",
+      "points": [
+        {
+          "x": -250,
+          "y": 750
+        },
+        {
+          "x": 0,
+          "y": 1000
+        },
+        {
+          "x": 250,
+          "y": 750
+        }
+      ],
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 0,
+        "y": 1600
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 1000
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    }
+  ],
+  "key": "check",
+  "keywords": ["Sperrventil", "non-return valve"],
+  "name": {
+    "de": "Rückschlagventil",
+    "en": "Check valve"
+  },
+  "representation": "fluid",
+  "revision": 1,
+  "textSlots": [
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "designation",
+      "position": {
+        "x": -450,
+        "y": 800
+      },
+      "rotation": 0,
+      "source": "device.designation",
+      "vAlign": "middle"
+    },
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "description",
+      "position": {
+        "x": -450,
+        "y": 1200
+      },
+      "rotation": 0,
+      "source": "device.description",
+      "vAlign": "middle"
+    }
+  ]
+}

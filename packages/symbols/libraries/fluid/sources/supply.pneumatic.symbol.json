@@ -1,0 +1,69 @@
+{
+  "categoryId": "sources",
+  "connections": [
+    {
+      "defaultName": "",
+      "direction": "up",
+      "id": "c1",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 0
+      }
+    }
+  ],
+  "description": {
+    "de": "Druckluftquelle, Fluidplan.",
+    "en": "Compressed air supply, fluid power diagram."
+  },
+  "functionKind": "fluidPort",
+  "graphics": [
+    {
+      "end": {
+        "x": 0,
+        "y": 400
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 0
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "closed": true,
+      "filled": false,
+      "kind": "polyline",
+      "points": [
+        {
+          "x": 0,
+          "y": 400
+        },
+        {
+          "x": -200,
+          "y": 700
+        },
+        {
+          "x": 200,
+          "y": 700
+        }
+      ],
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    }
+  ],
+  "key": "supply.pneumatic",
+  "keywords": ["Druckquelle", "pressure source"],
+  "name": {
+    "de": "Druckluftquelle",
+    "en": "Compressed air supply"
+  },
+  "representation": "fluid",
+  "revision": 1,
+  "textSlots": []
+}

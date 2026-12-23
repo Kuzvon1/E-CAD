@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-4150 -400 6850 2400" width="68.5mm" height="24mm">
+  <g fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="-1000" y="400" width="800" height="800" stroke-width="25"/>
+    <line x1="-800" y1="1200" x2="-800" y2="400" stroke-width="25"/>
+    <polyline points="-700,600 -800,400 -900,600" stroke-width="25"/>
+    <line x1="-400" y1="400" x2="-400" y2="1200" stroke-width="25"/>
+    <polyline points="-500,1000 -400,1200 -300,1000" stroke-width="25"/>
+    <rect x="-200" y="400" width="800" height="800" stroke-width="25"/>
+    <line x1="0" y1="1200" x2="0" y2="1050" stroke-width="25"/>
+    <line x1="-100" y1="1050" x2="100" y2="1050" stroke-width="25"/>
+    <line x1="400" y1="1200" x2="400" y2="1050" stroke-width="25"/>
+    <line x1="300" y1="1050" x2="500" y2="1050" stroke-width="25"/>
+    <line x1="0" y1="400" x2="0" y2="550" stroke-width="25"/>
+    <line x1="-100" y1="550" x2="100" y2="550" stroke-width="25"/>
+    <line x1="400" y1="400" x2="400" y2="550" stroke-width="25"/>
+    <line x1="300" y1="550" x2="500" y2="550" stroke-width="25"/>
+    <rect x="600" y="400" width="800" height="800" stroke-width="25"/>
+    <line x1="800" y1="1200" x2="1200" y2="400" stroke-width="25"/>
+    <polyline points="1200,600 1200,400 1050,500" stroke-width="25"/>
+    <line x1="800" y1="400" x2="1200" y2="1200" stroke-width="25"/>
+    <polyline points="1050,1100 1200,1200 1200,1000" stroke-width="25"/>
+    <line x1="0" y1="0" x2="0" y2="400" stroke-width="25"/>
+    <line x1="400" y1="0" x2="400" y2="400" stroke-width="25"/>
+    <line x1="0" y1="1200" x2="0" y2="1600" stroke-width="25"/>
+    <line x1="400" y1="1200" x2="400" y2="1600" stroke-width="25"/>
+    <polyline points="-1000,800 -1100,600 -1200,1000 -1300,600 -1400,1000 -1500,800" stroke-width="25"/>
+    <rect x="-1900" y="600" width="400" height="400" stroke-width="25"/>
+    <line x1="-1600" y1="1000" x2="-1800" y2="600" stroke-width="25"/>
+    <polyline points="1400,800 1500,600 1600,1000 1700,600 1800,1000 1900,800" stroke-width="25"/>
+    <rect x="1900" y="600" width="400" height="400" stroke-width="25"/>
+    <line x1="2000" y1="1000" x2="2200" y2="600" stroke-width="25"/>
+  </g>
+  <g fill="none" stroke="#cc0000" stroke-width="15">
+    <circle cx="0" cy="0" r="60"/>
+    <text x="-100" y="150" font-size="150" font-family="sans-serif" text-anchor="end" dominant-baseline="central" fill="#cc0000" stroke="none">A</text>
+    <circle cx="400" cy="0" r="60"/>
+    <text x="300" y="150" font-size="150" font-family="sans-serif" text-anchor="end" dominant-baseline="central" fill="#cc0000" stroke="none">B</text>
+    <circle cx="0" cy="1600" r="60"/>
+    <text x="-100" y="1450" font-size="150" font-family="sans-serif" text-anchor="end" dominant-baseline="central" fill="#cc0000" stroke="none">P</text>
+    <circle cx="400" cy="1600" r="60"/>
+    <text x="300" y="1450" font-size="150" font-family="sans-serif" text-anchor="end" dominant-baseline="central" fill="#cc0000" stroke="none">T</text>
+  </g>
+  <g fill="#888888">
+    <text x="-2100" y="800" font-size="250" font-family="sans-serif" text-anchor="end" dominant-baseline="central" fill="#888888" stroke="none">designation</text>
+    <text x="-2100" y="1200" font-size="250" font-family="sans-serif" text-anchor="end" dominant-baseline="central" fill="#888888" stroke="none">description</text>
+  </g>
+</svg>

@@ -1,0 +1,137 @@
+{
+  "categoryId": "machines",
+  "connections": [
+    {
+      "defaultName": "",
+      "direction": "left",
+      "id": "c1",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "defaultName": "",
+      "direction": "right",
+      "id": "c2",
+      "nameLabel": null,
+      "position": {
+        "x": 1600,
+        "y": 0
+      }
+    }
+  ],
+  "description": {
+    "de": "Verdrängerpumpe, Fließbild.",
+    "en": "Positive displacement pump, process diagram."
+  },
+  "functionKind": "processMachine",
+  "graphics": [
+    {
+      "end": {
+        "x": 200,
+        "y": 0
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 0
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "center": {
+        "x": 800,
+        "y": 0
+      },
+      "filled": false,
+      "kind": "circle",
+      "radius": 600,
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 1600,
+        "y": 0
+      },
+      "kind": "line",
+      "start": {
+        "x": 1400,
+        "y": 0
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "center": {
+        "x": 800,
+        "y": -200
+      },
+      "filled": false,
+      "kind": "circle",
+      "radius": 200,
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "center": {
+        "x": 800,
+        "y": 200
+      },
+      "filled": false,
+      "kind": "circle",
+      "radius": 200,
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    }
+  ],
+  "key": "pump.displacement",
+  "keywords": ["Zahnradpumpe", "Pumpe", "pump"],
+  "name": {
+    "de": "Verdrängerpumpe",
+    "en": "Positive displacement pump"
+  },
+  "representation": "process",
+  "revision": 1,
+  "textSlots": [
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "designation",
+      "position": {
+        "x": -200,
+        "y": 0
+      },
+      "rotation": 0,
+      "source": "device.designation",
+      "vAlign": "middle"
+    },
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "description",
+      "position": {
+        "x": -200,
+        "y": 400
+      },
+      "rotation": 0,
+      "source": "device.description",
+      "vAlign": "middle"
+    }
+  ]
+}

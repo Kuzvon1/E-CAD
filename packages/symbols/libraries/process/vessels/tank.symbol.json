@@ -1,0 +1,139 @@
+{
+  "categoryId": "vessels",
+  "connections": [
+    {
+      "defaultName": "",
+      "direction": "up",
+      "id": "c1",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "defaultName": "",
+      "direction": "left",
+      "id": "c2",
+      "nameLabel": null,
+      "position": {
+        "x": -1600,
+        "y": 1600
+      }
+    },
+    {
+      "defaultName": "",
+      "direction": "right",
+      "id": "c3",
+      "nameLabel": null,
+      "position": {
+        "x": 1600,
+        "y": 1600
+      }
+    }
+  ],
+  "description": {
+    "de": "Lagertank, Fließbild.",
+    "en": "Storage tank, process diagram."
+  },
+  "functionKind": "processVessel",
+  "graphics": [
+    {
+      "closed": true,
+      "filled": false,
+      "kind": "polyline",
+      "points": [
+        {
+          "x": -1200,
+          "y": 2000
+        },
+        {
+          "x": -1200,
+          "y": 400
+        },
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 1200,
+          "y": 400
+        },
+        {
+          "x": 1200,
+          "y": 2000
+        }
+      ],
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": -1200,
+        "y": 1600
+      },
+      "kind": "line",
+      "start": {
+        "x": -1600,
+        "y": 1600
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 1600,
+        "y": 1600
+      },
+      "kind": "line",
+      "start": {
+        "x": 1200,
+        "y": 1600
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    }
+  ],
+  "key": "tank",
+  "keywords": ["Tank", "Lager"],
+  "name": {
+    "de": "Lagertank",
+    "en": "Storage tank"
+  },
+  "representation": "process",
+  "revision": 1,
+  "textSlots": [
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "designation",
+      "position": {
+        "x": -1800,
+        "y": 1000
+      },
+      "rotation": 0,
+      "source": "device.designation",
+      "vAlign": "middle"
+    },
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "description",
+      "position": {
+        "x": -1800,
+        "y": 1400
+      },
+      "rotation": 0,
+      "source": "device.description",
+      "vAlign": "middle"
+    }
+  ]
+}

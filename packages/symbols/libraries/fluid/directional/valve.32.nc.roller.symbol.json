@@ -1,0 +1,350 @@
+{
+  "categoryId": "directional",
+  "connections": [
+    {
+      "defaultName": "1",
+      "direction": "down",
+      "id": "c1",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 1600
+      }
+    },
+    {
+      "defaultName": "2",
+      "direction": "up",
+      "id": "c2",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "defaultName": "3",
+      "direction": "down",
+      "id": "c3",
+      "nameLabel": null,
+      "position": {
+        "x": 400,
+        "y": 1600
+      }
+    }
+  ],
+  "description": {
+    "de": "3/2-Wegeventil, Sperr-Ruhestellung, Rolle, Fluidplan.",
+    "en": "3/2 valve, normally closed, roller, fluid power diagram."
+  },
+  "functionKind": "fluidDirectionalValve",
+  "graphics": [
+    {
+      "filled": false,
+      "height": 800,
+      "kind": "rectangle",
+      "origin": {
+        "x": -1000,
+        "y": 400
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      },
+      "width": 800
+    },
+    {
+      "end": {
+        "x": -800,
+        "y": 400
+      },
+      "kind": "line",
+      "start": {
+        "x": -800,
+        "y": 1200
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "closed": false,
+      "filled": false,
+      "kind": "polyline",
+      "points": [
+        {
+          "x": -700,
+          "y": 600
+        },
+        {
+          "x": -800,
+          "y": 400
+        },
+        {
+          "x": -900,
+          "y": 600
+        }
+      ],
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": -400,
+        "y": 1050
+      },
+      "kind": "line",
+      "start": {
+        "x": -400,
+        "y": 1200
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": -300,
+        "y": 1050
+      },
+      "kind": "line",
+      "start": {
+        "x": -500,
+        "y": 1050
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "filled": false,
+      "height": 800,
+      "kind": "rectangle",
+      "origin": {
+        "x": -200,
+        "y": 400
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      },
+      "width": 800
+    },
+    {
+      "end": {
+        "x": 400,
+        "y": 1200
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 400
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "closed": false,
+      "filled": false,
+      "kind": "polyline",
+      "points": [
+        {
+          "x": 250,
+          "y": 1100
+        },
+        {
+          "x": 400,
+          "y": 1200
+        },
+        {
+          "x": 400,
+          "y": 1000
+        }
+      ],
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 0,
+        "y": 1050
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 1200
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 100,
+        "y": 1050
+      },
+      "kind": "line",
+      "start": {
+        "x": -100,
+        "y": 1050
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 0,
+        "y": 1600
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 1200
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 0,
+        "y": 400
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 0
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 400,
+        "y": 1600
+      },
+      "kind": "line",
+      "start": {
+        "x": 400,
+        "y": 1200
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": -1300,
+        "y": 800
+      },
+      "kind": "line",
+      "start": {
+        "x": -1000,
+        "y": 800
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "center": {
+        "x": -1450,
+        "y": 800
+      },
+      "filled": false,
+      "kind": "circle",
+      "radius": 150,
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "closed": false,
+      "filled": false,
+      "kind": "polyline",
+      "points": [
+        {
+          "x": 600,
+          "y": 800
+        },
+        {
+          "x": 700,
+          "y": 600
+        },
+        {
+          "x": 800,
+          "y": 1000
+        },
+        {
+          "x": 900,
+          "y": 600
+        },
+        {
+          "x": 1000,
+          "y": 1000
+        },
+        {
+          "x": 1100,
+          "y": 800
+        }
+      ],
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    }
+  ],
+  "key": "valve.32.nc.roller",
+  "keywords": ["Wegeventil", "directional valve", "3/2", "Grenztaster", "limit valve"],
+  "name": {
+    "de": "3/2-Wegeventil, Sperr-Ruhestellung, Rolle",
+    "en": "3/2 valve, normally closed, roller"
+  },
+  "representation": "fluid",
+  "revision": 1,
+  "textSlots": [
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "designation",
+      "position": {
+        "x": -1800,
+        "y": 800
+      },
+      "rotation": 0,
+      "source": "device.designation",
+      "vAlign": "middle"
+    },
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "description",
+      "position": {
+        "x": -1800,
+        "y": 1200
+      },
+      "rotation": 0,
+      "source": "device.description",
+      "vAlign": "middle"
+    }
+  ]
+}

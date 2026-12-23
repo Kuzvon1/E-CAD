@@ -3,7 +3,14 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import type { SymbolDefinition } from '@ecad/core';
-import { buildingLibrary, builtinLibrary, catalogToSvg, symbolToSvg } from '../src/index';
+import {
+  buildingLibrary,
+  builtinLibrary,
+  catalogToSvg,
+  fluidLibrary,
+  processLibrary,
+  symbolToSvg,
+} from '../src/index';
 
 const goldenDir = join(fileURLToPath(new URL('.', import.meta.url)), 'golden');
 const update = process.env['ECAD_UPDATE_GOLDEN'] === '1';
@@ -39,15 +46,19 @@ describe('SVG-Golden je Symbol', () => {
   });
 });
 
-describe('SVG-Golden der Gebäudeautomation', () => {
-  for (const def of buildingLibrary.symbols) {
+describe.each([
+  ['building', buildingLibrary],
+  ['fluid', fluidLibrary],
+  ['process', processLibrary],
+])('SVG-Golden %s', (folder, library) => {
+  for (const def of library.symbols) {
     it(def.key, () => {
-      compare(`building/${def.key}.svg`, symbolToSvg(def));
+      compare(`${folder}/${def.key}.svg`, symbolToSvg(def));
     });
   }
 
   it('Übersicht aller Symbole', () => {
-    compare('building/catalog.svg', catalogToSvg(buildingLibrary.symbols));
+    compare(`${folder}/catalog.svg`, catalogToSvg(library.symbols));
   });
 });
 

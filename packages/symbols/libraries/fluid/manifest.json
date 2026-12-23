@@ -7,5 +7,78 @@
   },
   "license": "CC0-1.0",
   "connectionGrid": 400,
-  "categories": []
+  "categories": [
+    {
+      "id": "sources",
+      "parentId": null,
+      "name": {
+        "de": "Quellen und Anschlüsse",
+        "en": "Sources and ports"
+      },
+      "sortOrder": 10
+    },
+    {
+      "id": "machines",
+      "parentId": null,
+      "name": {
+        "de": "Pumpen, Verdichter, Motoren",
+        "en": "Pumps, compressors, motors"
+      },
+      "sortOrder": 20
+    },
+    {
+      "id": "cylinders",
+      "parentId": null,
+      "name": {
+        "de": "Zylinder und Antriebe",
+        "en": "Cylinders and actuators"
+      },
+      "sortOrder": 30
+    },
+    {
+      "id": "directional",
+      "parentId": null,
+      "name": {
+        "de": "Wegeventile",
+        "en": "Directional valves"
+      },
+      "sortOrder": 40
+    },
+    {
+      "id": "pressure",
+      "parentId": null,
+      "name": {
+        "de": "Druckventile",
+        "en": "Pressure valves"
+      },
+      "sortOrder": 50
+    },
+    {
+      "id": "flow",
+      "parentId": null,
+      "name": {
+        "de": "Strom- und Sperrventile",
+        "en": "Flow and check valves"
+      },
+      "sortOrder": 60
+    },
+    {
+      "id": "conditioning",
+      "parentId": null,
+      "name": {
+        "de": "Speicher und Aufbereitung",
+        "en": "Accumulators and conditioning"
+      },
+      "sortOrder": 70
+    },
+    {
+      "id": "instruments",
+      "parentId": null,
+      "name": {
+        "de": "Messen",
+        "en": "Instruments"
+      },
+      "sortOrder": 80
+    }
+  ]
 }

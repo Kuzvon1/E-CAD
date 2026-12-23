@@ -1,0 +1,173 @@
+{
+  "categoryId": "instruments",
+  "connections": [
+    {
+      "defaultName": "1",
+      "direction": "down",
+      "id": "c1",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 0
+      }
+    }
+  ],
+  "description": {
+    "de": "Druckschalter, fluidisch, Fluidplan.",
+    "en": "Pressure switch, fluid side, fluid power diagram."
+  },
+  "functionKind": "fluidGauge",
+  "graphics": [
+    {
+      "end": {
+        "x": 0,
+        "y": 0
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": -400
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "filled": false,
+      "height": 800,
+      "kind": "rectangle",
+      "origin": {
+        "x": -400,
+        "y": -1200
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      },
+      "width": 800
+    },
+    {
+      "content": "p",
+      "hAlign": "center",
+      "height": 450,
+      "keepUpright": true,
+      "kind": "text",
+      "position": {
+        "x": 0,
+        "y": -800
+      },
+      "rotation": 0,
+      "vAlign": "middle"
+    },
+    {
+      "closed": false,
+      "filled": false,
+      "kind": "polyline",
+      "points": [
+        {
+          "x": 400,
+          "y": -800
+        },
+        {
+          "x": 500,
+          "y": -1000
+        },
+        {
+          "x": 600,
+          "y": -600
+        },
+        {
+          "x": 700,
+          "y": -1000
+        },
+        {
+          "x": 800,
+          "y": -600
+        },
+        {
+          "x": 900,
+          "y": -800
+        }
+      ],
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 900,
+        "y": -1150
+      },
+      "kind": "line",
+      "start": {
+        "x": 450,
+        "y": -500
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "closed": true,
+      "filled": true,
+      "kind": "polyline",
+      "points": [
+        {
+          "x": 900,
+          "y": -1150
+        },
+        {
+          "x": 700,
+          "y": -1100
+        },
+        {
+          "x": 850,
+          "y": -950
+        }
+      ],
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    }
+  ],
+  "key": "switch.pressure",
+  "keywords": ["Pressostat", "Druckwächter"],
+  "name": {
+    "de": "Druckschalter, fluidisch",
+    "en": "Pressure switch, fluid side"
+  },
+  "representation": "fluid",
+  "revision": 1,
+  "textSlots": [
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "designation",
+      "position": {
+        "x": -600,
+        "y": -600
+      },
+      "rotation": 0,
+      "source": "device.designation",
+      "vAlign": "middle"
+    },
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "description",
+      "position": {
+        "x": -600,
+        "y": -200
+      },
+      "rotation": 0,
+      "source": "device.description",
+      "vAlign": "middle"
+    }
+  ]
+}

@@ -10,6 +10,8 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as prettier from 'prettier';
 import { buildingSpecs } from './building.mjs';
+import { fluidSpecs } from './fluid.mjs';
+import { processSpecs } from './process.mjs';
 import { singleLineSpecs } from './single-line.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', 'library');
@@ -2366,6 +2368,7 @@ const noDeviceKinds = new Set([
   'chassis',
   'shield',
   'graphic',
+  'fluidPort',
 ]);
 
 // Kontaktart je Symbol (überschreibt die Funktionstabelle, siehe ADR 0014 Nachtrag): Öffner-Varianten
@@ -2566,6 +2569,11 @@ function build(spec) {
   // linksbündig; mehrere Ziele stehen untereinander (core `layoutCrossReferences`).
   // Einpolige Symbole zeigen keine Pole; die Lage des Querverweises wählt core selbst.
   const single = spec.category === 'single-line';
+  const fluid = spec.representation;
+  const plan = {
+    fluid: ['Fluidplan', 'fluid power diagram'],
+    process: ['Fließbild', 'process diagram'],
+  };
   const xref = !single && hasCrossReferenceSlot(spec);
   const crossReferenceSlot = {
     key: 'crossReference',
@@ -2595,6 +2603,7 @@ function build(spec) {
         slot('description', 'device.description', midY + 400),
         ...(xref ? [crossReferenceSlot] : []),
         ...(entry ? [entryNameSlot] : []),
+        ...(spec.slots ?? []),
       ];
   return {
     key: spec.key,
@@ -2604,18 +2613,23 @@ function build(spec) {
       (xref ? 1 : 0) +
       (entry && !single && !newInM5.has(spec.key) ? 1 : 0),
     name: { de: spec.de, en: spec.en },
-    description: {
-      de: single
-        ? `${spec.title.de}, einpolige Darstellung.`
-        : `${spec.de}, allpolige Darstellung.`,
-      en: single
-        ? `${spec.title.en}, single-line representation.`
-        : `${spec.en}, multi-line representation.`,
-    },
+    description: fluid
+      ? {
+          de: `${spec.de}, ${plan[fluid][0]}.`,
+          en: `${spec.en}, ${plan[fluid][1]}.`,
+        }
+      : {
+          de: single
+            ? `${spec.title.de}, einpolige Darstellung.`
+            : `${spec.de}, allpolige Darstellung.`,
+          en: single
+            ? `${spec.title.en}, single-line representation.`
+            : `${spec.en}, multi-line representation.`,
+        },
     categoryId: spec.category,
     functionKind: spec.fn,
     ...(contactKinds[spec.key] !== undefined ? { contactKind: contactKinds[spec.key] } : {}),
-    representation: single ? 'singleLine' : 'multiLine',
+    representation: spec.representation ?? (single ? 'singleLine' : 'multiLine'),
     graphics: g,
     connections: c.map(([name, x, y, dir], i) => ({
       id: `c${i + 1}`,
@@ -2688,6 +2702,15 @@ export const symbols = [${items.map((_, i) => `s${i}`).join(', ')}] as unknown a
 }
 
 await writeLibrary(root, specs);
+for (const [name, build] of [
+  ['fluid', fluidSpecs],
+  ['process', processSpecs],
+]) {
+  await writeLibrary(
+    join(root, '..', 'libraries', name),
+    build({ line, poly, rect, circle, arc, text }),
+  );
+}
 await writeLibrary(
   join(root, '..', 'libraries', 'building'),
   buildingSpecs({ line, poly, rect, circle, arc, text, noPole }),

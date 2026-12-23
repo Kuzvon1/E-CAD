@@ -1,0 +1,303 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 35200 10800" width="352mm" height="108mm">
+  <rect x="0" y="0" width="35200" height="10800" fill="#ffffff"/>
+  <rect x="0" y="0" width="4400" height="3600" fill="none" stroke="#dddddd" stroke-width="10"/>
+  <g transform="translate(2200 -850)">
+    <g fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round">
+      <polygon points="-600,800 -400,550 -300,450 0,400 300,450 400,550 600,800 600,4000 400,4250 300,4350 0,4400 -300,4350 -400,4250 -600,4000" stroke-width="25"/>
+      <line x1="0" y1="0" x2="0" y2="400" stroke-width="25"/>
+      <line x1="0" y1="4400" x2="0" y2="4800" stroke-width="25"/>
+      <line x1="-1200" y1="2400" x2="-600" y2="2400" stroke-width="25"/>
+      <line x1="600" y1="2400" x2="1200" y2="2400" stroke-width="25"/>
+      <line x1="-600" y1="1200" x2="600" y2="1200" stroke-width="25" stroke-dasharray="300 150"/>
+      <line x1="-600" y1="1800" x2="600" y2="1800" stroke-width="25" stroke-dasharray="300 150"/>
+      <line x1="-600" y1="3000" x2="600" y2="3000" stroke-width="25" stroke-dasharray="300 150"/>
+      <line x1="-600" y1="3600" x2="600" y2="3600" stroke-width="25" stroke-dasharray="300 150"/>
+    </g>
+    <g fill="none" stroke="#cc0000" stroke-width="15">
+      <circle cx="0" cy="0" r="60"/>
+      <circle cx="-1200" cy="2400" r="60"/>
+      <circle cx="1200" cy="2400" r="60"/>
+      <circle cx="0" cy="4800" r="60"/>
+    </g>
+  </g>
+  <text x="2200" y="3350" font-size="180" font-family="sans-serif" text-anchor="middle" dominant-baseline="central" fill="#444444" stroke="none">column</text>
+  <rect x="4400" y="0" width="4400" height="3600" fill="none" stroke="#dddddd" stroke-width="10"/>
+  <g transform="translate(6600 750)">
+    <g fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round">
+      <line x1="0" y1="0" x2="0" y2="400" stroke-width="25"/>
+      <rect x="-600" y="400" width="1200" height="800" stroke-width="25"/>
+      <line x1="-600" y1="1200" x2="600" y2="400" stroke-width="25" stroke-dasharray="300 150"/>
+      <line x1="0" y1="1200" x2="0" y2="1600" stroke-width="25"/>
+    </g>
+    <g fill="none" stroke="#cc0000" stroke-width="15">
+      <circle cx="0" cy="0" r="60"/>
+      <circle cx="0" cy="1600" r="60"/>
+    </g>
+  </g>
+  <text x="6600" y="3350" font-size="180" font-family="sans-serif" text-anchor="middle" dominant-baseline="central" fill="#444444" stroke="none">filter</text>
+  <rect x="8800" y="0" width="4400" height="3600" fill="none" stroke="#dddddd" stroke-width="10"/>
+  <g transform="translate(11000 350)">
+    <g fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round">
+      <line x1="0" y1="0" x2="0" y2="400" stroke-width="25"/>
+      <polygon points="-800,400 800,400 800,1200 200,2000 -200,2000 -800,1200" stroke-width="25"/>
+      <line x1="0" y1="2000" x2="0" y2="2400" stroke-width="25"/>
+    </g>
+    <g fill="none" stroke="#cc0000" stroke-width="15">
+      <circle cx="0" cy="0" r="60"/>
+      <circle cx="0" cy="2400" r="60"/>
+    </g>
+  </g>
+  <text x="11000" y="3350" font-size="180" font-family="sans-serif" text-anchor="middle" dominant-baseline="central" fill="#444444" stroke="none">hopper</text>
+  <rect x="13200" y="0" width="4400" height="3600" fill="none" stroke="#dddddd" stroke-width="10"/>
+  <g transform="translate(15400 550)">
+    <g fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round">
+      <polygon points="-1200,2000 -1200,400 0,0 1200,400 1200,2000" stroke-width="25"/>
+      <line x1="-1600" y1="1600" x2="-1200" y2="1600" stroke-width="25"/>
+      <line x1="1200" y1="1600" x2="1600" y2="1600" stroke-width="25"/>
+    </g>
+    <g fill="none" stroke="#cc0000" stroke-width="15">
+      <circle cx="0" cy="0" r="60"/>
+      <circle cx="-1600" cy="1600" r="60"/>
+      <circle cx="1600" cy="1600" r="60"/>
+    </g>
+  </g>
+  <text x="15400" y="3350" font-size="180" font-family="sans-serif" text-anchor="middle" dominant-baseline="central" fill="#444444" stroke="none">tank</text>
+  <rect x="17600" y="0" width="4400" height="3600" fill="none" stroke="#dddddd" stroke-width="10"/>
+  <g transform="translate(19800 -50)">
+    <g fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round">
+      <polygon points="-800,800 -600,550 -400,450 0,400 400,450 600,550 800,800 800,2400 600,2650 400,2750 0,2800 -400,2750 -600,2650 -800,2400" stroke-width="25"/>
+      <line x1="0" y1="0" x2="0" y2="400" stroke-width="25"/>
+      <line x1="0" y1="2800" x2="0" y2="3200" stroke-width="25"/>
+      <line x1="-1200" y1="1600" x2="-800" y2="1600" stroke-width="25"/>
+      <line x1="800" y1="1600" x2="1200" y2="1600" stroke-width="25"/>
+    </g>
+    <g fill="none" stroke="#cc0000" stroke-width="15">
+      <circle cx="0" cy="0" r="60"/>
+      <circle cx="-1200" cy="1600" r="60"/>
+      <circle cx="1200" cy="1600" r="60"/>
+      <circle cx="0" cy="3200" r="60"/>
+    </g>
+  </g>
+  <text x="19800" y="3350" font-size="180" font-family="sans-serif" text-anchor="middle" dominant-baseline="central" fill="#444444" stroke="none">vessel</text>
+  <rect x="22000" y="0" width="4400" height="3600" fill="none" stroke="#dddddd" stroke-width="10"/>
+  <g transform="translate(24200 550)">
+    <g fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round">
+      <line x1="0" y1="0" x2="0" y2="200" stroke-width="25"/>
+      <circle cx="0" cy="1000" r="800" stroke-width="25"/>
+      <line x1="0" y1="1800" x2="0" y2="2000" stroke-width="25"/>
+      <polyline points="-1200,1200 -500,1200 -500,700 0,1200 500,700 500,1200 1200,1200" stroke-width="25"/>
+    </g>
+    <g fill="none" stroke="#cc0000" stroke-width="15">
+      <circle cx="0" cy="0" r="60"/>
+      <circle cx="-1200" cy="1200" r="60"/>
+      <circle cx="1200" cy="1200" r="60"/>
+      <circle cx="0" cy="2000" r="60"/>
+    </g>
+  </g>
+  <text x="24200" y="3350" font-size="180" font-family="sans-serif" text-anchor="middle" dominant-baseline="central" fill="#444444" stroke="none">heat.exchanger</text>
+  <rect x="26400" y="0" width="4400" height="3600" fill="none" stroke="#dddddd" stroke-width="10"/>
+  <g transform="translate(28600 50)">
+    <g fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round">
+      <line x1="0" y1="0" x2="0" y2="400" stroke-width="25"/>
+      <circle cx="0" cy="800" r="400" stroke-width="25"/>
+      <text x="0" y="800" font-size="400" font-family="sans-serif" text-anchor="middle" dominant-baseline="central" fill="#000000" stroke="none">M</text>
+      <line x1="0" y1="1200" x2="0" y2="2800" stroke-width="25"/>
+      <polygon points="0,2800 -600,2600 -600,3000" stroke-width="25"/>
+      <polygon points="0,2800 600,2600 600,3000" stroke-width="25"/>
+    </g>
+    <g fill="none" stroke="#cc0000" stroke-width="15">
+      <circle cx="0" cy="0" r="60"/>
+    </g>
+  </g>
+  <text x="28600" y="3350" font-size="180" font-family="sans-serif" text-anchor="middle" dominant-baseline="central" fill="#444444" stroke="none">agitator</text>
+  <rect x="30800" y="0" width="4400" height="3600" fill="none" stroke="#dddddd" stroke-width="10"/>
+  <g transform="translate(32200 1550)">
+    <g fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round">
+      <line x1="0" y1="0" x2="200" y2="0" stroke-width="25"/>
+      <circle cx="800" cy="0" r="600" stroke-width="25"/>
+      <line x1="1400" y1="0" x2="1600" y2="0" stroke-width="25"/>
+      <line x1="450" y1="-500" x2="1300" y2="-350" stroke-width="25"/>
+      <line x1="450" y1="500" x2="1300" y2="350" stroke-width="25"/>
+    </g>
+    <g fill="none" stroke="#cc0000" stroke-width="15">
+      <circle cx="0" cy="0" r="60"/>
+      <circle cx="1600" cy="0" r="60"/>
+    </g>
+  </g>
+  <text x="33000" y="3350" font-size="180" font-family="sans-serif" text-anchor="middle" dominant-baseline="central" fill="#444444" stroke="none">compressor</text>
+  <rect x="0" y="3600" width="4400" height="3600" fill="none" stroke="#dddddd" stroke-width="10"/>
+  <g transform="translate(1400 5150)">
+    <g fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round">
+      <line x1="0" y1="0" x2="200" y2="0" stroke-width="25"/>
+      <circle cx="800" cy="0" r="600" stroke-width="25"/>
+      <line x1="1400" y1="0" x2="1600" y2="0" stroke-width="25"/>
+      <line x1="800" y1="-600" x2="1400" y2="0" stroke-width="25"/>
+      <line x1="800" y1="600" x2="1400" y2="0" stroke-width="25"/>
+    </g>
+    <g fill="none" stroke="#cc0000" stroke-width="15">
+      <circle cx="0" cy="0" r="60"/>
+      <circle cx="1600" cy="0" r="60"/>
+    </g>
+  </g>
+  <text x="2200" y="6950" font-size="180" font-family="sans-serif" text-anchor="middle" dominant-baseline="central" fill="#444444" stroke="none">pump.centrifugal</text>
+  <rect x="4400" y="3600" width="4400" height="3600" fill="none" stroke="#dddddd" stroke-width="10"/>
+  <g transform="translate(5800 5150)">
+    <g fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round">
+      <line x1="0" y1="0" x2="200" y2="0" stroke-width="25"/>
+      <circle cx="800" cy="0" r="600" stroke-width="25"/>
+      <line x1="1400" y1="0" x2="1600" y2="0" stroke-width="25"/>
+      <circle cx="800" cy="-200" r="200" stroke-width="25"/>
+      <circle cx="800" cy="200" r="200" stroke-width="25"/>
+    </g>
+    <g fill="none" stroke="#cc0000" stroke-width="15">
+      <circle cx="0" cy="0" r="60"/>
+      <circle cx="1600" cy="0" r="60"/>
+    </g>
+  </g>
+  <text x="6600" y="6950" font-size="180" font-family="sans-serif" text-anchor="middle" dominant-baseline="central" fill="#444444" stroke="none">pump.displacement</text>
+  <rect x="8800" y="3600" width="4400" height="3600" fill="none" stroke="#dddddd" stroke-width="10"/>
+  <g transform="translate(10200 5150)">
+    <g fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round">
+      <line x1="0" y1="0" x2="400" y2="0" stroke-width="25"/>
+      <line x1="1200" y1="0" x2="1600" y2="0" stroke-width="25"/>
+      <polygon points="400,-300 800,0 400,300" stroke-width="25"/>
+      <polygon points="1200,-300 800,0 1200,300" stroke-width="25"/>
+      <circle cx="800" cy="0" r="150" stroke-width="25" fill="#000000"/>
+    </g>
+    <g fill="none" stroke="#cc0000" stroke-width="15">
+      <circle cx="0" cy="0" r="60"/>
+      <circle cx="1600" cy="0" r="60"/>
+    </g>
+  </g>
+  <text x="11000" y="6950" font-size="180" font-family="sans-serif" text-anchor="middle" dominant-baseline="central" fill="#444444" stroke="none">valve.ball</text>
+  <rect x="13200" y="3600" width="4400" height="3600" fill="none" stroke="#dddddd" stroke-width="10"/>
+  <g transform="translate(14600 5150)">
+    <g fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round">
+      <line x1="0" y1="0" x2="400" y2="0" stroke-width="25"/>
+      <line x1="1200" y1="0" x2="1600" y2="0" stroke-width="25"/>
+      <line x1="400" y1="-300" x2="400" y2="300" stroke-width="25"/>
+      <line x1="1200" y1="-300" x2="1200" y2="300" stroke-width="25"/>
+      <line x1="500" y1="300" x2="1100" y2="-300" stroke-width="25"/>
+      <circle cx="800" cy="0" r="100" stroke-width="25" fill="#000000"/>
+    </g>
+    <g fill="none" stroke="#cc0000" stroke-width="15">
+      <circle cx="0" cy="0" r="60"/>
+      <circle cx="1600" cy="0" r="60"/>
+    </g>
+  </g>
+  <text x="15400" y="6950" font-size="180" font-family="sans-serif" text-anchor="middle" dominant-baseline="central" fill="#444444" stroke="none">valve.butterfly</text>
+  <rect x="17600" y="3600" width="4400" height="3600" fill="none" stroke="#dddddd" stroke-width="10"/>
+  <g transform="translate(19000 5200)">
+    <g fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round">
+      <line x1="0" y1="0" x2="400" y2="0" stroke-width="25"/>
+      <line x1="1200" y1="0" x2="1600" y2="0" stroke-width="25"/>
+      <line x1="400" y1="-300" x2="400" y2="300" stroke-width="25"/>
+      <line x1="1200" y1="-300" x2="1200" y2="300" stroke-width="25"/>
+      <line x1="400" y1="-300" x2="1200" y2="300" stroke-width="25"/>
+      <circle cx="400" cy="-300" r="100" stroke-width="25" fill="#000000"/>
+    </g>
+    <g fill="none" stroke="#cc0000" stroke-width="15">
+      <circle cx="0" cy="0" r="60"/>
+      <circle cx="1600" cy="0" r="60"/>
+    </g>
+  </g>
+  <text x="19800" y="6950" font-size="180" font-family="sans-serif" text-anchor="middle" dominant-baseline="central" fill="#444444" stroke="none">valve.check</text>
+  <rect x="22000" y="3600" width="4400" height="3600" fill="none" stroke="#dddddd" stroke-width="10"/>
+  <g transform="translate(23400 5600)">
+    <g fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round">
+      <line x1="0" y1="0" x2="400" y2="0" stroke-width="25"/>
+      <line x1="1200" y1="0" x2="1600" y2="0" stroke-width="25"/>
+      <polygon points="400,-300 800,0 400,300" stroke-width="25"/>
+      <polygon points="1200,-300 800,0 1200,300" stroke-width="25"/>
+      <line x1="800" y1="0" x2="800" y2="-500" stroke-width="25"/>
+      <path d="M500 -500A300 300 0 0 1 1100 -500" stroke-width="25"/>
+      <line x1="500" y1="-500" x2="1100" y2="-500" stroke-width="25"/>
+      <line x1="800" y1="-800" x2="800" y2="-1200" stroke-width="25"/>
+    </g>
+    <g fill="none" stroke="#cc0000" stroke-width="15">
+      <circle cx="0" cy="0" r="60"/>
+      <circle cx="1600" cy="0" r="60"/>
+      <circle cx="800" cy="-1200" r="60"/>
+    </g>
+  </g>
+  <text x="24200" y="6950" font-size="180" font-family="sans-serif" text-anchor="middle" dominant-baseline="central" fill="#444444" stroke="none">valve.control</text>
+  <rect x="26400" y="3600" width="4400" height="3600" fill="none" stroke="#dddddd" stroke-width="10"/>
+  <g transform="translate(27800 5250)">
+    <g fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round">
+      <line x1="0" y1="0" x2="400" y2="0" stroke-width="25"/>
+      <line x1="1200" y1="0" x2="1600" y2="0" stroke-width="25"/>
+      <polygon points="400,-300 800,0 400,300" stroke-width="25"/>
+      <polygon points="1200,-300 800,0 1200,300" stroke-width="25"/>
+      <line x1="800" y1="0" x2="800" y2="-500" stroke-width="25"/>
+      <line x1="600" y1="-500" x2="1000" y2="-500" stroke-width="25"/>
+    </g>
+    <g fill="none" stroke="#cc0000" stroke-width="15">
+      <circle cx="0" cy="0" r="60"/>
+      <circle cx="1600" cy="0" r="60"/>
+    </g>
+  </g>
+  <text x="28600" y="6950" font-size="180" font-family="sans-serif" text-anchor="middle" dominant-baseline="central" fill="#444444" stroke="none">valve.manual</text>
+  <rect x="30800" y="3600" width="4400" height="3600" fill="none" stroke="#dddddd" stroke-width="10"/>
+  <g transform="translate(32750 6025)">
+    <g fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round">
+      <line x1="0" y1="0" x2="0" y2="-400" stroke-width="25"/>
+      <polygon points="-300,-400 300,-400 0,-800" stroke-width="25"/>
+      <polygon points="400,-1100 400,-500 0,-800" stroke-width="25"/>
+      <line x1="400" y1="-800" x2="800" y2="-800" stroke-width="25"/>
+      <polyline points="0,-800 0,-1100 -200,-1200 200,-1350 -200,-1500 200,-1650 0,-1750" stroke-width="25"/>
+    </g>
+    <g fill="none" stroke="#cc0000" stroke-width="15">
+      <circle cx="0" cy="0" r="60"/>
+      <circle cx="800" cy="-800" r="60"/>
+    </g>
+  </g>
+  <text x="33000" y="6950" font-size="180" font-family="sans-serif" text-anchor="middle" dominant-baseline="central" fill="#444444" stroke="none">valve.safety</text>
+  <rect x="0" y="7200" width="4400" height="3600" fill="none" stroke="#dddddd" stroke-width="10"/>
+  <g transform="translate(2200 9550)">
+    <g fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round">
+      <line x1="0" y1="-400" x2="0" y2="0" stroke-width="25"/>
+      <circle cx="0" cy="-1000" r="600" stroke-width="25"/>
+      <line x1="-600" y1="-1000" x2="600" y2="-1000" stroke-width="25"/>
+    </g>
+    <g fill="none" stroke="#cc0000" stroke-width="15">
+      <circle cx="0" cy="0" r="60"/>
+    </g>
+  </g>
+  <text x="2200" y="10550" font-size="180" font-family="sans-serif" text-anchor="middle" dominant-baseline="central" fill="#444444" stroke="none">instrument.control.room</text>
+  <rect x="4400" y="7200" width="4400" height="3600" fill="none" stroke="#dddddd" stroke-width="10"/>
+  <g transform="translate(6600 9550)">
+    <g fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round">
+      <line x1="0" y1="-400" x2="0" y2="0" stroke-width="25"/>
+      <circle cx="0" cy="-1000" r="600" stroke-width="25"/>
+    </g>
+    <g fill="none" stroke="#cc0000" stroke-width="15">
+      <circle cx="0" cy="0" r="60"/>
+    </g>
+  </g>
+  <text x="6600" y="10550" font-size="180" font-family="sans-serif" text-anchor="middle" dominant-baseline="central" fill="#444444" stroke="none">instrument.field</text>
+  <rect x="8800" y="7200" width="4400" height="3600" fill="none" stroke="#dddddd" stroke-width="10"/>
+  <g transform="translate(11000 9550)">
+    <g fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round">
+      <line x1="0" y1="-400" x2="0" y2="0" stroke-width="25"/>
+      <circle cx="0" cy="-1000" r="600" stroke-width="25"/>
+      <line x1="-600" y1="-950" x2="600" y2="-950" stroke-width="25"/>
+      <line x1="-600" y1="-1050" x2="600" y2="-1050" stroke-width="25"/>
+    </g>
+    <g fill="none" stroke="#cc0000" stroke-width="15">
+      <circle cx="0" cy="0" r="60"/>
+    </g>
+  </g>
+  <text x="11000" y="10550" font-size="180" font-family="sans-serif" text-anchor="middle" dominant-baseline="central" fill="#444444" stroke="none">instrument.panel</text>
+  <rect x="13200" y="7200" width="4400" height="3600" fill="none" stroke="#dddddd" stroke-width="10"/>
+  <g transform="translate(14800 8750)">
+    <g fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round">
+      <line x1="0" y1="0" x2="1200" y2="0" stroke-width="25"/>
+      <polygon points="1000,0 500,-200 500,200" stroke-width="25" fill="#000000"/>
+    </g>
+    <g fill="none" stroke="#cc0000" stroke-width="15">
+      <circle cx="0" cy="0" r="60"/>
+      <circle cx="1200" cy="0" r="60"/>
+    </g>
+  </g>
+  <text x="15400" y="10550" font-size="180" font-family="sans-serif" text-anchor="middle" dominant-baseline="central" fill="#444444" stroke="none">arrow.flow</text>
+</svg>
