@@ -1171,7 +1171,6 @@
     "jsonForeignFolder": "The target folder contains other files and is not a JSON project. Nothing was written.",
     "stateMissing": "The state of this revision is not in the project file.",
     "stateInvalid": "The stored state is invalid and cannot be read.",
-    "stateInUse": "The state belongs to a released revision and is kept.",
     "stateCorrupt": "The stored state is damaged.",
     "stateChecksum": "The stored state is damaged (checksum mismatch).",
     "stateTooLarge": "The state is too large.",
@@ -1534,8 +1533,8 @@
     "unknownRuleCode": "This rule is unknown.",
     "unknownRuleField": "The selected object type has no such field.",
     "revisionChecked": "The revision has been checked. Return it to editing to make changes.",
-    "revisionHasChanges": "The revision cannot be discarded: the project differs from the released state {{label}}. Undo the changes first or release the revision.",
-    "revisionBaselineMissing": "The revision cannot be discarded: the state of the last release is not available.",
+    "revisionHasChanges": "The revision cannot be deleted: the project differs from the released state {{label}}. First take back the changes with \"Undo\", or keep the revision.",
+    "revisionBaselineMissing": "The revision cannot be deleted: the state of the last release is missing from the project file (e.g. after a JSON import). Differences cannot be checked. Please keep the revision.",
     "revisionReleased": "The revision has been released. Start a new revision to make changes.",
     "unknownCustomRule": "The custom rule no longer exists.",
     "unknownRuleException": "The exception no longer exists.",
@@ -3610,7 +3609,8 @@
       "graphic": "Graphic",
       "translation": "Translation",
       "rule": "Rule",
-      "template": "Template"
+      "template": "Template",
+      "symbol": "Symbol"
     },
     "label": "Index",
     "statusTitle": "Status",
@@ -3668,13 +3668,14 @@
       "lockHint": "After release the project is locked until a new revision is started. The state is stored in the project file.",
       "changed": "The project changed in the meantime. Please release again.",
       "missingPrevious": "The stored state of the previous revision is missing. All pages are therefore listed.",
-      "tooLarge": "The differences are too large for a comparison. All pages are therefore listed."
+      "tooLarge": "The differences are too large for a comparison. All pages are therefore listed.",
+      "notListed": "Report pages (e.g. bill of materials) and the sheet count \"x of y\" are not in the page list and have to be reprinted if needed.",
+      "reports": "Reports in the project: {{list}}"
     },
     "delete": {
       "title": "Delete revision {{label}}",
       "confirm": "Delete",
-      "text": "The revision is deleted. The changes to the project are kept.",
-      "warning": "The project then counts as the released state of the previous revision again, although it may differ from it."
+      "text": "The revision is deleted. This is only possible while the project, its name and description still match the last released state."
     },
     "compare": {
       "title": "Compare states",

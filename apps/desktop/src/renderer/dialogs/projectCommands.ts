@@ -5,8 +5,9 @@ import {
   setCabinetSettings,
   setProjectProperty,
   updateSettings,
+  ecadError,
 } from '@ecad/core';
-import type { Command, DocumentState } from '@ecad/core/contracts';
+import type { Command, DocumentState, EcadError } from '@ecad/core/contracts';
 import type { ProjectDialogResult } from './ProjectDialog';
 
 /**
@@ -35,4 +36,22 @@ export function projectCommands(state: DocumentState, result: ProjectDialogResul
     commands.push(setCabinetSettings(result.cabinet));
   }
   return commands;
+}
+
+/**
+ * Nachholen der Projekteigenschaften nach dem Entsperren (M10, Review N4): das Ergebnis abwarten und einen
+ * Fehler melden, statt den Anwender im Glauben zu lassen, alles sei übernommen.
+ */
+export function retrySubmit(
+  submit: () => Promise<EcadError | null>,
+  onError: (error: EcadError) => void,
+): void {
+  void submit().then(
+    (failure) => {
+      if (failure !== null) onError(failure);
+    },
+    () => {
+      onError(ecadError('INTERNAL'));
+    },
+  );
 }

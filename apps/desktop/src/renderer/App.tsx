@@ -71,7 +71,7 @@ import { AskDialog, DesignationDialog, PasteDialog } from './dialogs/DeviceDialo
 import { NumberingDialog } from './dialogs/NumberingDialog';
 import { PageDialog } from './dialogs/PageDialog';
 import { ProjectDialog, type ProjectDialogResult } from './dialogs/ProjectDialog';
-import { projectCommands } from './dialogs/projectCommands';
+import { projectCommands, retrySubmit } from './dialogs/projectCommands';
 import { ConfirmDialog, TextPrompt } from './dialogs/SmallDialogs';
 import {
   ContinuationDialog,
@@ -1619,11 +1619,16 @@ export function App({ api }: AppProps) {
     );
   };
 
+  const projectRetry = useRef(false);
   const submitProject = async (result: ProjectDialogResult): Promise<EcadError | null> => {
     if (state === null || projectInfo === null) return null;
     if (result.name !== projectInfo.name || result.description !== projectInfo.description) {
       // M10: Name und Beschreibung stehen im Schriftfeld und sind wie das Dokument geschützt.
-      const allowed = adapter.checkProjectInfoChange(() => void submitProject(result));
+      const allowed = adapter.checkProjectInfoChange(() => {
+        // Der Dialog bleibt offen, bis das Nachholen wirklich gelungen ist.
+        projectRetry.current = true;
+        retrySubmit(() => submitProject(result), showError);
+      });
       if (!allowed.ok) return allowed.error;
       const updated = await api.project.updateInfo({
         name: result.name,
@@ -2581,7 +2586,9 @@ export function App({ api }: AppProps) {
             }}
             onUnlocked={() => {
               setMessage(null);
-              setDialog((current) => (current?.type === 'project' ? null : current));
+              // Läuft das Nachholen der Projekteigenschaften, schließt es seinen Dialog selbst.
+              if (projectRetry.current) projectRetry.current = false;
+              else setDialog((current) => (current?.type === 'project' ? null : current));
             }}
             onClosed={refreshRuleCheck}
           />

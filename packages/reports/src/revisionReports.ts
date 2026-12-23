@@ -86,10 +86,29 @@ export function buildRevisionComparison(
     afterLabel: input.afterLabel,
     comparison,
     pageDesignations,
+    symbolIds: comparison.changes
+      .filter(
+        (c) =>
+          c.subject === 'template' &&
+          (input.after.projectSymbols.has(c.subjectId) ||
+            input.before.projectSymbols.has(c.subjectId)),
+      )
+      .map((c) => c.subjectId),
   };
 }
 
 const dataRow = (cells: readonly string[]): ReportRow => ({ kind: 'data', cells, values: cells });
+
+/**
+ * Fester Hinweis am Ende beider Revisionsberichte: was die Seitenliste nie nennt (ADR 0060). Text in der
+ * ersten Spalte nach der Gruppenspalte, wie bei Warnzeilen.
+ */
+const notListedRow = (language: Language): ReportRow => ({
+  kind: 'warning',
+  cells: Array.from({ length: 9 }, (_, i) =>
+    i === 1 ? reportText(language, 'warnings.revisionNotListed') : '',
+  ),
+});
 
 /** Je Revision eine Gruppe: Kopfzeile mit Anlass, darunter ihre Seiten mit Notiz. */
 export function formatRevisionList(model: RevisionListModel, language: Language): ReportGroup[] {
@@ -132,7 +151,18 @@ export function formatRevisionList(model: RevisionListModel, language: Language)
       ),
     );
   }
-  return [...groups.values()];
+  const out = [...groups.values()];
+  out.at(-1)?.rows.push(notListedRow(language));
+  return out;
+}
+
+function subjectText(
+  model: RevisionComparisonReportModel,
+  change: RevisionChange,
+  language: Language,
+): string {
+  const kind = model.symbolIds?.includes(change.subjectId) === true ? 'symbol' : change.subject;
+  return reportText(language, `values.revisionSubject.${kind}`);
 }
 
 function changeRows(
@@ -141,14 +171,19 @@ function changeRows(
   model: RevisionComparisonReportModel,
   { language, decimalSeparator }: ReportFormatOptions,
 ): ReportRow[] {
-  const designation = revisionDesignationText(language, change.subject, change.designation);
+  const designation = revisionDesignationText(
+    language,
+    change.subject,
+    change.designation,
+    change.subjectId,
+  );
   const pages = joinList(change.pageIds.map((id) => model.pageDesignations[id] ?? ''));
   const aspects = joinList(
     change.aspects.map((a) => reportText(language, `values.revisionAspect.${a}`)),
   );
   const row = (field: string, before: string, after: string): ReportRow => {
     const cells = [
-      reportText(language, `values.revisionSubject.${change.subject}`),
+      subjectText(model, change, language),
       String(position),
       reportText(language, `values.revisionAction.${change.action}`),
       designation,
@@ -182,7 +217,7 @@ export function formatRevisionComparison(
   const { language } = options;
   const groups = new Map<string, ReportRow[]>();
   model.comparison.changes.forEach((change, i) => {
-    const key = reportText(language, `values.revisionSubject.${change.subject}`);
+    const key = subjectText(model, change, language);
     const rows = groups.get(key) ?? [];
     rows.push(...changeRows(change, i + 1, model, options));
     groups.set(key, rows);
@@ -207,7 +242,9 @@ export function formatRevisionComparison(
       }),
     );
   }
-  return [...groups].map(([key, rows]) => ({ key, title: key, rows }));
+  const out = [...groups].map(([key, rows]) => ({ key, title: key, rows }));
+  out.at(-1)?.rows.push(notListedRow(language));
+  return out;
 }
 
 /** Sichtbarer Hinweis, wenn der Vergleich ohne Stände angefordert wird (Seitensatz-Pfad). */

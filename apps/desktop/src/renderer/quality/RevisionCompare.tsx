@@ -19,7 +19,13 @@ import {
   type ComparisonExport,
   type ComparisonFormat,
 } from './comparisonExport';
-import { loadArchivedState, safeCompare } from './revisionLogic';
+import {
+  jumpTarget,
+  loadArchivedState,
+  projectPair,
+  safeCompare,
+  type LoadedState,
+} from './revisionLogic';
 import { hasTargetLanguages, outputDocument } from '../translations/outputDocument';
 import { OutputLanguageSelect } from '../translations/OutputLanguageSelect';
 
@@ -87,9 +93,9 @@ export function RevisionCompare(props: RevisionCompareProps) {
   const missing = stored === null ? [] : released.filter((r) => !available.includes(r));
   const fromRevision = available.find((r) => r.id === from) ?? available.at(-1);
 
-  const stateOf = async (revision: Revision): Promise<DocumentState | null> => {
+  const stateOf = async (revision: Revision): Promise<(LoadedState & { ok: true }) | null> => {
     const loaded = await loadArchivedState(api, revision.stateChecksum ?? '');
-    if (loaded.ok) return loaded.state;
+    if (loaded.ok) return loaded;
     setError(props.describe(loaded.error));
     return null;
   };
@@ -100,13 +106,24 @@ export function RevisionCompare(props: RevisionCompareProps) {
     setError(null);
     setResult(null);
     setNotice(null);
-    const before = await stateOf(fromRevision);
+    const older = await stateOf(fromRevision);
     const target = available.find((r) => r.id === to);
-    const after = before === null ? null : target === undefined ? state : await stateOf(target);
+    const newer = older === null || target === undefined ? null : await stateOf(target);
+    const before = older?.state ?? null;
+    const after = older === null ? null : target === undefined ? state : (newer?.state ?? null);
     if (before !== null && after !== null) {
       // Die Anzeige „Berechne …“ soll vor der Rechnung erscheinen.
       await new Promise((resolve) => setTimeout(resolve, 0));
-      const comparison = safeCompare(before, after);
+      const comparison = safeCompare(
+        before,
+        after,
+        older === null
+          ? undefined
+          : projectPair(
+              older.project,
+              target === undefined ? projectInfo : (newer?.project ?? null),
+            ),
+      );
       if (comparison === null) setError(t('revision.compare.tooLarge'));
       else {
         setResult({
@@ -145,6 +162,18 @@ export function RevisionCompare(props: RevisionCompareProps) {
     if (saved.ok) setNotice(t('revision.compare.exported'));
     else if (saved.error.code !== 'CANCELLED') setError(props.describe(saved.error));
   };
+
+  /** Projektsymbole zählt core zu den Vorlagen; der Anwender nennt sie Symbol. */
+  const subjectKind = (change: RevisionChange): string =>
+    result !== null &&
+    change.subject === 'template' &&
+    (result.after.projectSymbols.has(change.subjectId) ||
+      result.before.projectSymbols.has(change.subjectId))
+      ? 'symbol'
+      : change.subject;
+  const nameOf = (change: RevisionChange): string =>
+    revisionDesignationText(language, change.subject, change.designation, change.subjectId) ||
+    t(`revision.subject.${subjectKind(change)}`);
 
   const shown =
     result?.comparison.changes.filter((c) => c.aspects.some((a) => aspects.has(a))) ?? [];
@@ -279,19 +308,23 @@ export function RevisionCompare(props: RevisionCompareProps) {
                     data-testid="compare-change"
                     data-subject={change.subject}
                   >
-                    <td>{t(`revision.subject.${change.subject}`)}</td>
+                    <td>{t(`revision.subject.${subjectKind(change)}`)}</td>
                     <td>
-                      <button
-                        type="button"
-                        data-testid="compare-jump"
-                        title={t('revision.compare.jump')}
-                        onClick={() => {
-                          props.onJump(change);
-                        }}
-                      >
-                        {revisionDesignationText(language, change.subject, change.designation) ||
-                          t(`revision.subject.${change.subject}`)}
-                      </button>
+                      {jumpTarget(state, change) === null ? (
+                        // Ohne Stelle im Projekt (Projektangaben, Gelöschtes) gibt es keinen Sprung.
+                        <span data-testid="compare-name">{nameOf(change)}</span>
+                      ) : (
+                        <button
+                          type="button"
+                          data-testid="compare-jump"
+                          title={t('revision.compare.jump')}
+                          onClick={() => {
+                            props.onJump(change);
+                          }}
+                        >
+                          {nameOf(change)}
+                        </button>
+                      )}
                     </td>
                     <td>{t(`revision.action.${change.action}`)}</td>
                     <td>

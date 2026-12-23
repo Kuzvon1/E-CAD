@@ -71,7 +71,6 @@ export const ReasonKeys: Readonly<Record<string, string>> = {
   // M10: Stände, Regeldatei, Übersetzungen
   stateMissing: 'errorReasons.stateMissing',
   stateInvalid: 'errorReasons.stateInvalid',
-  stateInUse: 'errorReasons.stateInUse',
   stateCorrupt: 'errorReasons.stateCorrupt',
   stateChecksum: 'errorReasons.stateChecksum',
   stateTooLarge: 'errorReasons.stateTooLarge',

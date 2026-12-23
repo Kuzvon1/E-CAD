@@ -199,6 +199,8 @@ export type ReportModel = TerminalPlanModel | CablePlanModel | ConnectionListMod
 export interface RevisionComparisonReportModel extends RevisionComparisonModel {
   /** Seiten-ID → Kennzeichnung (neuerer Stand, sonst der ältere). */
   readonly pageDesignations: Readonly<Record<EntityId, string>>;
+  /** Einträge der Art `template`, die Projektsymbole sind; sie heißen im Bericht „Symbol“. */
+  readonly symbolIds?: readonly EntityId[] | undefined;
 }
 
 export interface ReportBuildContext {

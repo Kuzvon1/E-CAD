@@ -515,8 +515,11 @@ export function revisionDesignationText(
   language: Language,
   subject: string,
   designation: string,
+  subjectId?: string,
 ): string {
   if (subject !== 'project') return designation;
+  // Name und Beschreibung des Projekts (core `compareStates`).
+  if (subjectId === 'projectInfo') return reportText(language, 'values.revisionValue.projectInfo');
   if (designation === '') return reportText(language, 'values.revisionValue.settings');
   return lookup(language, 'layer', designation) ?? designation;
 }

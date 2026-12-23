@@ -253,12 +253,11 @@ describe('Texte für Stände, Regeldatei und Übersetzungen (M10 T8)', () => {
       ),
     ),
     'stateMissing',
-    'stateInUse',
     'stateTooNew',
   ];
 
   it.each(['de', 'en'] as const)('%s: jeder Grund ergibt einen eigenen Text', (language) => {
-    expect(reasons.length).toBeGreaterThanOrEqual(15);
+    expect(reasons.length).toBeGreaterThanOrEqual(14);
     const i18n = createI18n(language);
     const missing = reasons.filter((reason) => {
       const text = describeError(

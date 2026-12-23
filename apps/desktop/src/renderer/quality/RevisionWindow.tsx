@@ -17,6 +17,7 @@ import {
   type RevisionLabelScheme,
 } from '@ecad/core/contracts';
 import { CommitInput } from '../terminals/CommitInput';
+import { DiscardDialog } from './DiscardDialog';
 import type { ComparisonApi } from './comparisonExport';
 import { Modal } from '../ui/Modal';
 import { ReleaseDialog, type ReleaseSource } from './ReleaseDialog';
@@ -83,7 +84,7 @@ export function RevisionWindow(props: RevisionWindowProps) {
   const determinePages = async (revision: Revision): Promise<void> => {
     setBusy(true);
     setError(null);
-    const result = await releasePages(api.quality, state, revision);
+    const result = await releasePages(api.quality, state, revision, props.projectInfo);
     setBusy(false);
     run(revisionCommands.updateRevision(revision.id, { pages: result.pages }));
     if (result.notice !== null) setError(t(`revision.release.${result.notice}`));
@@ -390,6 +391,7 @@ export function RevisionWindow(props: RevisionWindowProps) {
           source={props.source}
           api={api.quality}
           userName={userName}
+          projectInfo={props.projectInfo}
           execute={props.execute}
           describe={describe}
           onClose={close}
@@ -401,22 +403,19 @@ export function RevisionWindow(props: RevisionWindowProps) {
         />
       ) : null}
       {dialog === 'delete' && open !== null ? (
-        <Modal
-          title={t('revision.delete.title', { label: open.label })}
-          testId="revision-delete-dialog"
+        <DiscardDialog
+          revision={open}
+          state={state}
+          projectInfo={props.projectInfo}
+          api={api.quality}
+          execute={props.execute}
+          describe={describe}
           onClose={close}
-          onSubmit={() => {
-            run(revisionCommands.deleteOpenRevision(open.id));
+          onDiscarded={() => {
             setSelected(null);
             close();
           }}
-          submitLabel={t('revision.delete.confirm')}
-        >
-          <p>{t('revision.delete.text')}</p>
-          {revisions.length > 1 ? (
-            <p className="hint error">{t('revision.delete.warning')}</p>
-          ) : null}
-        </Modal>
+        />
       ) : null}
     </>
   );

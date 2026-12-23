@@ -188,6 +188,31 @@ describe('W5: Ausnahmen verdecken keinen geänderten Befund', () => {
       customRules: [{ ...other, severity: 'error' }],
     });
   });
+
+  it('eigene Regel: die Ausnahme übersteht Speichern und Öffnen (andere Schlüsselreihenfolge)', () => {
+    const s = new Scenario('review-order');
+    s.page(1);
+    s.device('K1');
+    const state = s.state();
+    const rule: CustomRule = {
+      id: nextId(),
+      name: 'Regel',
+      enabled: true,
+      severity: 'info',
+      object: 'device',
+      combine: 'all',
+      conditions: [{ field: 'functionText', propertyKey: '', operator: 'isEmpty', value: '' }],
+      message: 'Bitte prüfen',
+    };
+    const exception = except(state, 'custom.rule', { customRules: [rule] });
+    // wie nach dem Laden aus der Datei: Schlüssel alphabetisch
+    const loaded: CustomRule = {
+      ...rule,
+      conditions: [{ field: 'functionText', operator: 'isEmpty', propertyKey: '', value: '' }],
+    };
+    const result = evaluate(state, { customRules: [loaded], exceptions: [exception] });
+    expect(result.excepted.map((e) => e.exceptionId)).toEqual([exception.id]);
+  });
 });
 
 describe('W6: Rechengrenze eigener Regeln', () => {

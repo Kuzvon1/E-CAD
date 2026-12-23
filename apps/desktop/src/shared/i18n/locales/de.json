@@ -1171,7 +1171,6 @@
     "jsonForeignFolder": "Der Zielordner enthält fremde Dateien und ist kein JSON-Projekt. Es wurde nichts geschrieben.",
     "stateMissing": "Der Stand zu dieser Revision ist nicht in der Projektdatei.",
     "stateInvalid": "Der gespeicherte Stand ist ungültig und kann nicht gelesen werden.",
-    "stateInUse": "Der Stand gehört zu einer freigegebenen Revision und bleibt erhalten.",
     "stateCorrupt": "Der gespeicherte Stand ist beschädigt.",
     "stateChecksum": "Der gespeicherte Stand ist beschädigt (Prüfsumme stimmt nicht).",
     "stateTooLarge": "Der Stand ist zu groß.",
@@ -1534,8 +1533,8 @@
     "unknownRuleCode": "Diese Regel ist unbekannt.",
     "unknownRuleField": "Dieses Feld gibt es bei der gewählten Objektart nicht.",
     "revisionChecked": "Die Revision ist geprüft. Zum Ändern zurück in Bearbeitung nehmen.",
-    "revisionHasChanges": "Die Revision lässt sich nicht verwerfen: Das Projekt weicht vom freigegebenen Stand {{label}} ab. Die Änderungen zuerst mit „Rückgängig“ zurücknehmen oder die Revision freigeben.",
-    "revisionBaselineMissing": "Die Revision lässt sich nicht verwerfen: Der Stand der letzten Freigabe liegt nicht vor.",
+    "revisionHasChanges": "Die Revision lässt sich nicht löschen: Das Projekt weicht vom freigegebenen Stand {{label}} ab. Erst die Änderungen mit „Rückgängig“ zurücknehmen oder die Revision behalten.",
+    "revisionBaselineMissing": "Die Revision lässt sich nicht löschen: Der Stand der letzten Freigabe fehlt in der Projektdatei (z. B. nach einem JSON-Import). Ob etwas abweicht, lässt sich nicht prüfen. Bitte die Revision behalten.",
     "revisionReleased": "Die Revision ist freigegeben. Zum Ändern eine neue Revision beginnen.",
     "unknownCustomRule": "Die eigene Regel gibt es nicht mehr.",
     "unknownRuleException": "Die Ausnahme gibt es nicht mehr.",
@@ -3610,7 +3609,8 @@
       "graphic": "Grafik",
       "translation": "Übersetzung",
       "rule": "Regel",
-      "template": "Vorlage"
+      "template": "Vorlage",
+      "symbol": "Symbol"
     },
     "label": "Index",
     "statusTitle": "Status",
@@ -3668,13 +3668,14 @@
       "lockHint": "Nach der Freigabe ist das Projekt gesperrt, bis eine neue Revision beginnt. Der Stand wird in der Projektdatei gespeichert.",
       "changed": "Das Projekt hat sich währenddessen geändert. Bitte erneut freigeben.",
       "missingPrevious": "Der Stand der vorherigen Revision fehlt. Deshalb werden alle Seiten genannt.",
-      "tooLarge": "Die Unterschiede sind zu groß für einen Vergleich. Deshalb werden alle Seiten genannt."
+      "tooLarge": "Die Unterschiede sind zu groß für einen Vergleich. Deshalb werden alle Seiten genannt.",
+      "notListed": "Berichtsseiten (z. B. Stückliste) und die Blattzahl „x von y“ stehen nicht in der Seitenliste und müssen bei Bedarf neu gedruckt werden.",
+      "reports": "Berichte im Projekt: {{list}}"
     },
     "delete": {
       "title": "Revision {{label}} löschen",
       "confirm": "Löschen",
-      "text": "Die Revision wird gelöscht. Die Änderungen am Projekt bleiben erhalten.",
-      "warning": "Das Projekt gilt dann wieder als freigegebener Stand der vorherigen Revision, obwohl es davon abweichen kann."
+      "text": "Die Revision wird gelöscht. Das geht nur, wenn Projekt, Name und Beschreibung noch dem letzten freigegebenen Stand entsprechen."
     },
     "compare": {
       "title": "Stände vergleichen",

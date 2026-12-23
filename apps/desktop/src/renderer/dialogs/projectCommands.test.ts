@@ -1,7 +1,8 @@
+import type { EcadError } from '@ecad/core/contracts';
 import { describe, expect, it } from 'vitest';
-import { createDocumentState } from '@ecad/core';
+import { createDocumentState, ecadError } from '@ecad/core';
 import { buildGoldenCabinet } from '@ecad/core/test-support';
-import { projectCommands } from './projectCommands';
+import { projectCommands, retrySubmit } from './projectCommands';
 
 /** Kopie mit Feldern in alphabetischer Reihenfolge, wie nach dem Laden aus der Datei. */
 const sorted = <T>(value: T): T =>
@@ -41,5 +42,21 @@ describe('Projektdialog (Review M8 N3)', () => {
       cabinet: { ...cabinet, ductMaxFillPercent: 41 },
     });
     expect(commands.map((c) => c.labelKey)).toEqual(['commands.setCabinetSettings']);
+  });
+});
+
+describe('Nachholen der Projekteigenschaften (Review M10 N4)', () => {
+  const run = async (submit: () => Promise<EcadError | null>): Promise<EcadError[]> => {
+    const shown: EcadError[] = [];
+    retrySubmit(submit, (error) => shown.push(error));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    return shown;
+  };
+
+  it('meldet den Fehler des nachgeholten Speicherns', async () => {
+    const error = ecadError('SAVE_FAILED');
+    expect(await run(() => Promise.resolve(error))).toEqual([error]);
+    expect(await run(() => Promise.reject(new Error('x')))).toMatchObject([{ code: 'INTERNAL' }]);
+    expect(await run(() => Promise.resolve(null))).toEqual([]);
   });
 });
