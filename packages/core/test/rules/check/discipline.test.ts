@@ -20,8 +20,9 @@ import {
   RulesOnEveryPage,
   runRuleCheck,
 } from '../../../src/index';
-import { testSymbols } from '../../../src/test-support/index';
+import { buildGoldenArticle, testSymbols } from '../../../src/test-support/index';
 import { otherSymbols } from '../../discipline/helpers';
+import { def } from '../../helpers';
 import { createCheckContext } from '../../../src/rules/check/context';
 import { check, free, messagesOf, Scenario } from './helpers';
 
@@ -84,7 +85,7 @@ describe('Regeln je Fachrichtung', () => {
     '%s: nur Regeln aus RulesOnEveryPage melden',
     (kind) => {
       const messages = check(faulty(kind), {
-        enabled: { ...everyRule, 'article.deviceWithoutArticle': true },
+        enabled: { ...everyRule, 'article.deviceWithoutArticle': false },
       }).messages;
       const codes = [...new Set(messages.map((m) => m.code))].sort();
       const expected: RuleCode[] = [
@@ -167,8 +168,8 @@ describe('Regeln je Fachrichtung', () => {
     ]);
   });
 
-  it('Betriebsmittel nur im Fluidplan: keine Artikel- und Buchstabenmeldung; elektrisch weiter', () => {
-    const s = new Scenario('t6-article');
+  it('Betriebsmittel nur im Fluidplan: keine Buchstabenmeldung; elektrisch weiter', () => {
+    const s = new Scenario('t6-letter');
     main(s, pageOfKind(s, 1, 'fluid'), otherSymbols.fluid, 'ZZ1', 4_000, 4_000);
     const electrical = main(
       s,
@@ -178,13 +179,53 @@ describe('Regeln je Fachrichtung', () => {
       4_000,
       4_000,
     );
-    const state = s.state();
-    for (const code of ['article.deviceWithoutArticle', 'norm.letterCode'] as const) {
-      const found = messagesOf(state, code);
-      expect(found.map((m) => m.targets[0])).toEqual([
-        { type: 'device', deviceId: electrical.deviceId },
-      ]);
+    expect(messagesOf(s.state(), 'norm.letterCode').map((m) => m.targets[0])).toEqual([
+      { type: 'device', deviceId: electrical.deviceId },
+    ]);
+  });
+
+  it.each([
+    ['fluid', otherSymbols.fluid],
+    ['singleLine', otherSymbols.single],
+  ] as const)('Gerät nur auf %s: die Artikelregeln melden wie elektrisch', (kind, definition) => {
+    const s = new Scenario(`t6-article-${kind}`);
+    const page = pageOfKind(s, 1, kind);
+    const bare = main(s, page, definition, 'ZZ1', 4_000, 4_000);
+    const withArticle = main(s, page, definition, 'ZZ2', 8_000, 8_000);
+    const golden = buildGoldenArticle().snapshot;
+    const [template, second] = golden.articles;
+    const [first] = golden.articleAssignments;
+    if (template === undefined || second === undefined || first === undefined) {
+      throw new Error('golden');
     }
+    const deviceId = def(withArticle.deviceId ?? undefined);
+    const used = {
+      ...template,
+      accessories: [{ manufacturer: template.manufacturer, orderNumber: 'FEHLT', quantity: 1 }],
+    };
+    const unused = { ...template, id: second.id, orderNumber: 'UNBENUTZT' };
+    const assignment = {
+      ...first,
+      articleId: used.id,
+      target: { kind: 'device' as const, id: deviceId },
+    };
+    const state = {
+      ...s.state(),
+      articles: new Map([used, unused].map((a) => [a.id, a])),
+      articleAssignments: new Map([[assignment.id, assignment]]),
+      getAssignmentIds: (target: { id: string }) =>
+        target.id === withArticle.deviceId ? [assignment.id] : [],
+      getArticleAssignmentIds: (id: string) => (id === used.id ? [assignment.id] : []),
+    };
+    expect(messagesOf(state, 'article.deviceWithoutArticle').map((m) => m.targets[0])).toEqual([
+      { type: 'device', deviceId: bare.deviceId },
+    ]);
+    expect(messagesOf(state, 'article.accessoryMissing').map((m) => m.targets[0])).toEqual([
+      { type: 'device', deviceId: withArticle.deviceId },
+    ]);
+    expect(messagesOf(state, 'article.unusedProjectArticle').map((m) => m.targets[0])).toEqual([
+      { type: 'article', articleId: unused.id },
+    ]);
   });
 
   it('ohne andere Fachrichtung ist die elektrische Sicht der Kontext selbst', () => {

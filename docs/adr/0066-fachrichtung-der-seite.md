@@ -21,6 +21,7 @@ Ein einpoliger Übersichtsplan zeigt dieselben Betriebsmittel wie der Stromlaufp
 - **Hauptdarstellung:** höchstens eine, wie bisher. Liegt sie auf einer nicht elektrischen Seite und kommt eine elektrische Hauptfunktion dazu, geht die Rolle an diese über. So kann man mit dem Übersichtsplan beginnen.
 - **Querverweis:** Das Symbol im Übersichtsplan zeigt auf die elektrische Hauptdarstellung. Umgekehrt nennen Navigator und Eigenschaftenfenster den Übersichtsplan; am elektrischen Symbol und im Kontaktspiegel erscheint er nicht. Unterbrechungsstellen verweisen nur innerhalb derselben Fachrichtung.
 - **Anzahl der Leiter** im Übersichtsplan zeigen eigene Zeichen auf der Linie (Schrägstriche), keine neue Eigenschaft.
+- **Artikelregeln** (`article.*`) sehen alle Fachrichtungen (Nachtrag T6): Auch ein Gerät, das nur im Fluid-, Fließbild- oder Übersichtsplan steht, kommt in die Stückliste und braucht einen Artikel.
 
 ## Folgen
 - Übersichtsplan und Stromlaufplan werden nicht gegeneinander geprüft: Eine Linie von `-Q1` nach `-M1` im Übersichtsplan sagt nichts über die Verdrahtung.

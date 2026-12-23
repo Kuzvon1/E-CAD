@@ -150,7 +150,7 @@ nennt für das Drosselrückschlagventil RN (ADR 0067 zitiert die ältere Fassung
   hat nur einen Anschluss und damit keinen Kontaktpol; Netze entstehen auf Fluidseiten nicht.
 - H1 und H2 (Drehpunkt und Zusatzzeichen im Bestand) liegen beim Anwender.
 - Regeln (ADR 0066): Alle Regeln außerhalb `RulesOnEveryPage` sehen nur elektrische Seiten und Darstellungen.
-  Folge: Ein Betriebsmittel, das nur im Fluidplan, Fließbild oder Übersichtsplan vorkommt, bekommt auch keine
-  Artikelhinweise, obwohl es in der Stückliste steht (außer es hat Leiste, Kabel, SPS-Baugruppe, Busteilnehmer
-  oder Aufbauplatz). Eigene Regeln sehen wie nach T1 nur bei der Objektart Leitung ausschließlich elektrische
+  Die Artikelregeln (`article.*`) gehören dazu: Auch ein Gerät nur im Fluid- oder Übersichtsplan braucht einen
+  Artikel.
+  Eigene Regeln sehen wie nach T1 nur bei der Objektart Leitung ausschließlich elektrische
   Seiten.

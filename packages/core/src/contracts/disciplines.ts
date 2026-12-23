@@ -83,6 +83,12 @@ export const RulesOnEveryPage = [
   'page.titleMissing',
   'page.translationMissing',
   'norm.textHeight',
+  // Ein Gerät nur im Fluid- oder Übersichtsplan steht ebenso in der Stückliste.
+  'article.deviceWithoutArticle',
+  'article.accessoryMissing',
+  'article.cableLengthMissing',
+  'article.endPlateWithoutArticle',
+  'article.unusedProjectArticle',
 ] as const satisfies readonly RuleCode[];
 
 /**
