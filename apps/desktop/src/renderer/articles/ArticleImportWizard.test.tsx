@@ -7,6 +7,7 @@ import type {
   ArticleImportOpenResponse,
   ArticleImportRequest,
   EcadRendererApiM6,
+  EcadResult,
   TabularCell,
 } from '@ecad/core/contracts';
 import { proposeArticleImportMapping } from '@ecad/io';
@@ -50,7 +51,10 @@ const click = (el: Element | null) =>
     await Promise.resolve();
   });
 
-async function mount(openResult: 'ok' | 'cancel' = 'ok') {
+async function mount(
+  openResult: 'ok' | 'cancel' | EcadResult<ArticleImportOpenResponse> = 'ok',
+  language: 'de' | 'en' = 'de',
+) {
   const importPreview = vi.fn((r: ArticleImportRequest) =>
     Promise.resolve(
       ok({
@@ -71,7 +75,13 @@ async function mount(openResult: 'ok' | 'cancel' = 'ok') {
   const api = {
     articles: {
       importOpen: vi.fn(() =>
-        Promise.resolve(openResult === 'ok' ? ok(opened) : err(ecadError('CANCELLED'))),
+        Promise.resolve(
+          openResult === 'ok'
+            ? ok(opened)
+            : openResult === 'cancel'
+              ? err(ecadError('CANCELLED'))
+              : openResult,
+        ),
       ),
       importPreview,
       importApply,
@@ -85,7 +95,7 @@ async function mount(openResult: 'ok' | 'cancel' = 'ok') {
   root = r;
   await act(() => {
     r.render(
-      <I18nextProvider i18n={createI18n('de')}>
+      <I18nextProvider i18n={createI18n(language)}>
         <ArticleImportWizard api={api} onError={vi.fn()} onClose={onClose} />
       </I18nextProvider>,
     );
@@ -134,6 +144,16 @@ describe('ArticleImportWizard', () => {
     expect(q('article-import-preview')).toBeNull();
     await click(q('dialog-ok'));
     expect(m.importApply).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['de', /zu viele Zellen.*höchstens 2000000.*teilen Sie die Datei/],
+    ['en', /too many cells.*at most 2000000.*split the file/],
+  ] as const)('N15 (%s): zu viele Zellen werden mit Abhilfe gemeldet', async (language, text) => {
+    const params = { reason: 'importTooManyCells', limit: 2_000_000 };
+    await mount(err(ecadError('VALIDATION_FAILED', params)), language);
+    await click(q('dialog-ok'));
+    expect(q('dialog-error')?.textContent).toMatch(text);
   });
 
   it('Abbruch im Dateidialog bleibt im ersten Schritt; Schließen verwirft den offenen Import', async () => {

@@ -70,6 +70,24 @@ const invalid = (reason: string, detail: string): EcadResult<never> =>
 
 type SourceFormat = 'csv' | 'xlsx';
 
+/**
+ * Gründe des Tabellenlesers, gegen die der Anwender etwas tun kann → Text unter `commandErrors`. Eigene
+ * Schlüssel, weil `errorReasons` dieselben Gründe für den Export ohne Abhilfe beschreibt.
+ */
+const ReadReasons = new Map<unknown, string>([
+  ['tooManyCells', 'importTooManyCells'],
+  ['tooManyRows', 'importTooManyRows'],
+  ['tooManyColumns', 'importTooManyColumns'],
+  ['tooManySheets', 'importTooManySheets'],
+  ['noVisibleSheets', 'importNoVisibleSheets'],
+  ['unterminatedQuote', 'importUnterminatedQuote'],
+  ['utf16', 'importUtf16'],
+  ['fileTooLarge', 'importTooLarge'],
+  ['tooManySharedStrings', 'importContentTooLarge'],
+  ['entryTooLarge', 'importContentTooLarge'],
+  ['totalTooLarge', 'importContentTooLarge'],
+]);
+
 function formatOf(path: string): SourceFormat | 'xls' | null {
   switch (extname(path).toLowerCase()) {
     case '.csv':
@@ -161,9 +179,9 @@ export function createArticleImport(deps: ArticleImportDeps): ArticleImport {
       if (!workbook.ok) {
         // Absturz, Zeit- oder Speichergrenze des Workers ist kein Fehler der Datei.
         if (workbook.error.code === 'INTERNAL') return workbook;
-        return err(
-          ecadError(workbook.error.code, { reason: 'importUnreadable' }, workbook.error.detail),
-        );
+        const { code, params, detail } = workbook.error;
+        const reason = ReadReasons.get(params?.['reason']) ?? 'importUnreadable';
+        return err(ecadError(code, { ...params, reason }, detail));
       }
       const first = workbook.value.sheets[0];
       if (first === undefined) return invalid('importEmpty', 'no sheets');

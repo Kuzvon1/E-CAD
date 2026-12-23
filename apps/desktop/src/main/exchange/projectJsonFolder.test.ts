@@ -203,11 +203,24 @@ describe('JSON-Ordner schreiben (ADR 0054)', () => {
         rejected('jsonForeignFolder'),
       );
     }
-    const onlyEmpty = join(dir, 'leere-Ordner');
-    mkdirSync(join(onlyEmpty, 'data'), { recursive: true });
-    expect(await planProjectFolder(onlyEmpty, files())).toMatchObject(
-      rejected('jsonForeignFolder'),
-    );
+  });
+
+  it('N14: leere Ordner data/ und pages/ sperren den erneuten Export nicht', async () => {
+    for (const [name, folders] of [
+      ['beide', ['data', 'pages']],
+      ['nur-data', ['data']],
+    ] as const) {
+      const root = join(dir, name);
+      for (const folder of folders) mkdirSync(join(root, folder), { recursive: true });
+      expect((await exportTo(root, files('a'))).ok, name).toBe(true);
+      expect(list(root)).toEqual(['data', 'pages', 'project.json']);
+    }
+    // Ein leerer Ordner anderen Namens ist fremd.
+    const other = join(dir, 'fremd-leer');
+    mkdirSync(join(other, 'data'), { recursive: true });
+    mkdirSync(join(other, 'andere'));
+    expect(await planProjectFolder(other, files('a'))).toMatchObject(rejected('jsonForeignFolder'));
+    expect(list(other)).toEqual(['andere', 'data']);
   });
 
   it('folgt keiner Verknüpfung', async () => {
