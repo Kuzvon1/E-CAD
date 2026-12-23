@@ -1,7 +1,7 @@
 import type { DocumentState } from '../../contracts/commands';
 import type { Device } from '../../contracts/device';
 import type { EntityId, PageObject } from '../../contracts/document';
-import { getElectricalObjectIds, isElectricalPage } from '../discipline';
+import { getElectricalObjectIds, isElectricalPage, isOutsideCircuit } from '../discipline';
 
 /**
  * Zustand, wie ihn die elektrischen Regeln sehen (M11, ADR 0066): ohne Seitenobjekte nicht elektrischer
@@ -21,23 +21,9 @@ export function electricalState(state: DocumentState): DocumentState {
     if (!hidden.has(o.pageId)) pageObjects.set(o.id, o);
   }
 
-  const held = new Set<EntityId>();
-  for (const p of state.cabinetPlacements.values()) held.add(p.deviceId);
-  for (const m of state.plcModules.values()) held.add(m.deviceId);
-  for (const n of state.busNodes.values()) held.add(n.deviceId);
-
   const devices = new Map<EntityId, Device>();
   for (const d of state.devices.values()) {
-    const shown = state.getDeviceObjectIds(d.id);
-    if (
-      shown.length === 0 ||
-      getElectricalObjectIds(state, d.id).length > 0 ||
-      held.has(d.id) ||
-      state.getStripByDevice(d.id) !== undefined ||
-      state.getCableByDevice(d.id) !== undefined
-    ) {
-      devices.set(d.id, d);
-    }
+    if (!isOutsideCircuit(state, d.id)) devices.set(d.id, d);
   }
 
   const deviceObjects = new Map<EntityId, readonly EntityId[]>();

@@ -6,6 +6,7 @@
  * Nicht enthalten: „Blatt x von y“ (sonst stünde nach jeder neuen Seite jedes Blatt in der Liste, ADR 0060) und
  * die Felder der Revisionen (sie ändern sich mit der Freigabe selbst).
  */
+import { wireLabelsEnabled } from '../rules/discipline';
 import type { DocumentState } from '../contracts/commands';
 import type { CrossReferenceModel } from '../contracts/crossReference';
 import type { DeviceDesignationFormatter } from '../contracts/device';
@@ -144,7 +145,7 @@ export function createPageDrawing(
         const layout = layoutWire(state, o, metrics);
         const labels = BuiltinIds.layers.wireLabels;
         const label =
-          layout.label !== null && state.settings.wires.showWireNumbers && shown(labels)
+          layout.label !== null && wireLabelsEnabled(state, o.pageId) && shown(labels)
             ? [layout.label, color(labels)]
             : null;
         const line = layout.points.length < 2 ? null : [layout.points, stroke(o.layerId, o.stroke)];

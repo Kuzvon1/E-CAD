@@ -19,7 +19,7 @@ import { canonicalEquals } from '../model/canonical';
 import { getEntity } from '../model/changeValidation';
 import { toDocumentSnapshot } from '../model/state';
 import { naturalCompareDesignation } from '../rules/deviceDesignation';
-import { isElectricalPage } from '../rules/discipline';
+import { getElectricalObjectIds, isElectricalPage } from '../rules/discipline';
 import {
   articleLabel,
   deviceObjectIds,
@@ -109,12 +109,17 @@ const ExistenceAspects: Readonly<Record<EntityKind, readonly RevisionAspect[]>> 
   translation: ['text'],
 };
 
-/** M11 (ADR 0066): Linie, Knoten oder Verbinder auf einer nicht elektrischen Seite. */
-function isNonElectricalLine(state: DocumentState, o: PageObject): boolean {
-  return (
-    (o.kind === 'wire' || o.kind === 'junction' || o.kind === 'continuation') &&
-    !isElectricalPage(state, o.pageId)
-  );
+/**
+ * M11 (ADR 0066): Objekt einer nicht elektrischen Seite ohne elektrische Bedeutung: Linie, Knoten, Verbinder
+ * sowie ein Symbol, dessen Betriebsmittel nirgends elektrisch dargestellt ist. Änderungen am Betriebsmittel
+ * selbst sind davon nicht betroffen.
+ */
+function isWithoutElectricalMeaning(state: DocumentState, o: PageObject): boolean {
+  if (isElectricalPage(state, o.pageId)) return false;
+  if (o.kind === 'symbol') {
+    return o.deviceId === null || getElectricalObjectIds(state, o.deviceId).length === 0;
+  }
+  return o.kind === 'wire' || o.kind === 'junction' || o.kind === 'continuation';
 }
 
 function existenceAspects(
@@ -124,7 +129,7 @@ function existenceAspects(
 ): readonly RevisionAspect[] {
   if (kind !== 'pageObject') return ExistenceAspects[kind];
   const o = entity as unknown as PageObject;
-  if (isNonElectricalLine(state, o)) return ['layout'];
+  if (isWithoutElectricalMeaning(state, o)) return ['layout'];
   if (o.kind === 'text') return ['text'];
   if (o.kind === 'symbol') return o.deviceId === null ? ['layout'] : ['electrical'];
   if (o.kind === 'wire' || o.kind === 'junction') return ['electrical'];
@@ -381,13 +386,13 @@ function addChange(states: States, draft: Draft, change: EntityChange, view: Sta
         : { states: view, before: shownOld, after: shownNext },
     );
     changedKeys = new Set(Object.keys(next).filter((k) => !canonicalEquals(old[k], next[k])));
-    // Linien nicht elektrischer Seiten (vorher und nachher) sind nie „elektrisch“.
-    const lineOnly =
+    // Ohne elektrische Bedeutung (vorher und nachher) ist eine Änderung nie „elektrisch“.
+    const drawingOnly =
       change.kind === 'pageObject' &&
-      isNonElectricalLine(before, old as unknown as PageObject) &&
-      isNonElectricalLine(after, next as unknown as PageObject);
+      isWithoutElectricalMeaning(before, old as unknown as PageObject) &&
+      isWithoutElectricalMeaning(after, next as unknown as PageObject);
     for (const d of diffs) {
-      draft.aspects.add(lineOnly && d.aspect === 'electrical' ? 'layout' : d.aspect);
+      draft.aspects.add(drawingOnly && d.aspect === 'electrical' ? 'layout' : d.aspect);
     }
     if (part === undefined) {
       draft.fields.push(
