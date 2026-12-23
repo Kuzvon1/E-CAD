@@ -60,8 +60,23 @@
     },
     {
       "end": {
-        "x": -400,
+        "x": 250,
+        "y": 300
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
         "y": 800
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 300,
+        "y": 400
       },
       "kind": "line",
       "start": {
@@ -75,22 +90,22 @@
     },
     {
       "end": {
-        "x": 0,
-        "y": 800
+        "x": -150,
+        "y": 600
       },
       "kind": "line",
       "start": {
-        "x": -400,
-        "y": 800
+        "x": 100,
+        "y": 600
       },
       "stroke": {
-        "lineType": null,
+        "lineType": "dashed",
         "width": null
       }
     },
     {
       "center": {
-        "x": -200,
+        "x": -150,
         "y": 600
       },
       "kind": "arc",
@@ -110,7 +125,7 @@
     "en": "NC contact, on-delay"
   },
   "representation": "multiLine",
-  "revision": 2,
+  "revision": 3,
   "textSlots": [
     {
       "hAlign": "right",

@@ -136,7 +136,6 @@ export const reportTextCatalog: ReportTextCatalog = {
     'values.pageKind.overview': 'Übersicht',
     // M8: T6
     'values.pageKind.cabinetLayout': 'Schaltschrankaufbau',
-    // M11: T11
     'values.pageKind.singleLine': 'Übersichtsplan (einpolig)',
     'values.pageKind.fluid': 'Fluidplan',
     'values.pageKind.process': 'Fließbild',
@@ -466,7 +465,6 @@ export const reportTextCatalog: ReportTextCatalog = {
     'values.pageKind.overview': 'Overview',
     // M8: T6
     'values.pageKind.cabinetLayout': 'Cabinet layout',
-    // M11: T11
     'values.pageKind.singleLine': 'Single-line diagram',
     'values.pageKind.fluid': 'Fluid power diagram',
     'values.pageKind.process': 'Process flow diagram',

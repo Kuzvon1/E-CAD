@@ -61,12 +61,12 @@
     {
       "end": {
         "x": -400,
-        "y": 800
+        "y": 400
       },
       "kind": "line",
       "start": {
         "x": 0,
-        "y": 400
+        "y": 800
       },
       "stroke": {
         "lineType": null,
@@ -75,13 +75,13 @@
     },
     {
       "end": {
-        "x": -50,
-        "y": 750
+        "x": 100,
+        "y": 500
       },
       "kind": "line",
       "start": {
-        "x": -350,
-        "y": 450
+        "x": -100,
+        "y": 300
       },
       "stroke": {
         "lineType": null,
@@ -90,13 +90,13 @@
     },
     {
       "end": {
-        "x": -50,
-        "y": 450
+        "x": 100,
+        "y": 300
       },
       "kind": "line",
       "start": {
-        "x": -350,
-        "y": 750
+        "x": -100,
+        "y": 500
       },
       "stroke": {
         "lineType": null,
@@ -139,7 +139,7 @@
     "en": "RCBO, single-line"
   },
   "representation": "singleLine",
-  "revision": 1,
+  "revision": 2,
   "textSlots": [
     {
       "hAlign": "right",

@@ -71,13 +71,13 @@
     },
     {
       "end": {
-        "x": -400,
-        "y": 800
+        "x": 250,
+        "y": 300
       },
       "kind": "line",
       "start": {
         "x": 0,
-        "y": 400
+        "y": 800
       },
       "stroke": {
         "lineType": null,
@@ -86,13 +86,13 @@
     },
     {
       "end": {
-        "x": 0,
-        "y": 800
+        "x": 300,
+        "y": 400
       },
       "kind": "line",
       "start": {
-        "x": -400,
-        "y": 800
+        "x": 0,
+        "y": 400
       },
       "stroke": {
         "lineType": null,
@@ -168,6 +168,21 @@
         "lineType": null,
         "width": null
       }
+    },
+    {
+      "end": {
+        "x": -50,
+        "y": 600
+      },
+      "kind": "line",
+      "start": {
+        "x": 100,
+        "y": 600
+      },
+      "stroke": {
+        "lineType": "dashed",
+        "width": null
+      }
     }
   ],
   "key": "photo.3w.nc",
@@ -177,7 +192,7 @@
     "en": "Photoelectric sensor, 3-wire, NC"
   },
   "representation": "multiLine",
-  "revision": 2,
+  "revision": 3,
   "textSlots": [
     {
       "hAlign": "right",

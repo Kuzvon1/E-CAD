@@ -180,6 +180,36 @@ describe('Kontaktpole je Symbol (resolveContactPoles)', () => {
   });
 });
 
+/**
+ * Kreuz, Trennstrich und Lasttrennkreis sitzen seit dem Umzeichnen am feststehenden Schaltstück und reichen
+ * rechts über den Pol hinaus. Die Platzhalter blieben an ihrer Stelle (bestehende Pläne); ihr Abstand zur
+ * Grafik ist dort kleiner als sonst: 1 mm beim Kreuz, 0,5 mm beim Trennstrich. Der Schützhalbkreis ist
+ * schmaler geworden, sein Abstand deshalb größer (2,5 mm).
+ */
+const gaps = (keys: string, gap: number): [string, number][] =>
+  keys.split(' ').map((key) => [key, gap]);
+const PINNED_GAP = new Map([
+  // Öffner: Messer und Querstrich liegen rechts, ihre Spitze ragt oberhalb der Textzeile über den Platzhalter
+  // hinaus (test/contactDrawing.test.ts prüft, dass keine Linie den Text kreuzt).
+  ...gaps(
+    'contact.nc contact.nc.offdelay contact.nc.ondelay switch.general.nc switch.position.nc',
+    -100,
+  ),
+  ...gaps('push.estop push.key.nc push.mushroom.nc push.nc', -100),
+  ...gaps(
+    'flow.switch.nc level.switch.nc photo.3w.nc pressure.switch.nc temperature.switch.nc',
+    -100,
+  ),
+  ...gaps('prox.cap.2w.nc prox.cap.3w.nc prox.ind.2w.nc prox.ind.3w.nc', -100),
+  ...gaps('contact.nc.late', -150),
+  ...gaps('contact.power.nc', 50),
+  ...gaps('breaker.1p breaker.2p breaker.3p breaker.4p motor.protector.3p', 100),
+  ...gaps('rcbo.2p rcbo.4p rcd.2p rcd.4p', 100),
+  ...gaps('switch.loadbreak.3p switch.main.1p switch.main.3p', 50),
+  ...gaps('contact.power.no', 250),
+  ...gaps('contactor.main.2p contactor.main.3p contactor.main.4p', 250),
+]);
+
 describe('Querverweis-Platzhalter', () => {
   it('jedes Symbol mit Kontaktart und die Spulen, Leuchten und Schalter ohne Kontaktart haben ihn', () => {
     const expected = all
@@ -207,12 +237,16 @@ describe('Querverweis-Platzhalter', () => {
         true,
       ]);
       const b = symbolBounds(def);
-      expect(slot.position.x - b.maxX, def.key).toBeGreaterThanOrEqual(
-        CrossReferenceLayoutConstants.textGap,
-      );
-      expect(slot.position.x - b.maxX, def.key).toBeLessThan(
-        CrossReferenceLayoutConstants.textGap + 50,
-      );
+      const pinned = PINNED_GAP.get(def.key);
+      if (pinned !== undefined) expect(slot.position.x - b.maxX, def.key).toBe(pinned);
+      else {
+        expect(slot.position.x - b.maxX, def.key).toBeGreaterThanOrEqual(
+          CrossReferenceLayoutConstants.textGap,
+        );
+        expect(slot.position.x - b.maxX, def.key).toBeLessThan(
+          CrossReferenceLayoutConstants.textGap + 50,
+        );
+      }
       expect(slot.position.y, def.key).toBeGreaterThanOrEqual(b.minY);
       expect(slot.position.y, def.key).toBeLessThanOrEqual(b.maxY);
       expect(slot.position.x % 50 === 0 && slot.position.y % 50 === 0, def.key).toBe(true);

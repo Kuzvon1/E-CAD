@@ -88,26 +88,26 @@
       }
     },
     {
-      "content": "BUS",
-      "hAlign": "center",
-      "height": 250,
-      "keepUpright": true,
-      "kind": "text",
-      "position": {
-        "x": -200,
-        "y": 750
-      },
-      "rotation": 0,
-      "vAlign": "middle"
-    },
-    {
       "content": "~",
       "hAlign": "center",
       "height": 400,
       "keepUpright": true,
       "kind": "text",
       "position": {
-        "x": 250,
+        "x": -250,
+        "y": 750
+      },
+      "rotation": 0,
+      "vAlign": "middle"
+    },
+    {
+      "content": "BUS",
+      "hAlign": "center",
+      "height": 250,
+      "keepUpright": true,
+      "kind": "text",
+      "position": {
+        "x": 200,
         "y": 1300
       },
       "rotation": 0,
@@ -121,7 +121,7 @@
     "en": "Building bus power supply, single-line"
   },
   "representation": "singleLine",
-  "revision": 1,
+  "revision": 2,
   "textSlots": [
     {
       "hAlign": "right",

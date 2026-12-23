@@ -1,4 +1,4 @@
-import { naturalCompareDesignation, orderedCabinetIds } from '@ecad/core';
+import { getElectricalObjectIds, naturalCompareDesignation, orderedCabinetIds } from '@ecad/core';
 import type {
   BuildCabinetDuctList,
   BuildCabinetLabelList,
@@ -31,8 +31,25 @@ interface CabinetScope {
   readonly placed: readonly Device[];
   /** Gehören nach dem Ort hinein, haben aber keine Platzierung. */
   readonly unplaced: readonly Device[];
+  /** Wie `unplaced`, aber nur im Fluidplan, Fließbild oder Übersichtsplan dargestellt: kein Hinweis. */
+  readonly unplacedOutsideCircuit: readonly Device[];
   /** Ort des Schranks und gemeinsame Funktion aller Betriebsmittel (sonst `null`). */
   readonly structure: Structure;
+}
+
+/**
+ * Betriebsmittel, das nur auf nicht elektrischen Seiten dargestellt ist und keine elektrische Aufgabe hat
+ * (wie core `electricalState` für die Regelprüfung). Es löst keine Warnung „nicht platziert“ aus und bestimmt
+ * die gemeinsame Funktion des Schranks nicht mit.
+ */
+function isOutsideCircuit(state: CabinetReportBuildContext['state'], deviceId: EntityId): boolean {
+  return (
+    state.getDeviceObjectIds(deviceId).length > 0 &&
+    getElectricalObjectIds(state, deviceId).length === 0 &&
+    state.getPlcModuleByDevice(deviceId) === undefined &&
+    state.getStripByDevice(deviceId) === undefined &&
+    ![...state.busNodes.values()].some((n) => n.deviceId === deviceId)
+  );
 }
 
 function scopesOf(ctx: CabinetReportBuildContext): CabinetScope[] {
@@ -53,7 +70,9 @@ function scopesOf(ctx: CabinetReportBuildContext): CabinetScope[] {
           centre(a.box.minX, a.box.maxX) - centre(b.box.minX, b.box.maxX),
       );
     const placed = devicesOf(items.map((item) => item.deviceId));
-    const unplaced = devicesOf(layout.unplaced.get(cabinetId) ?? []);
+    const allUnplaced = devicesOf(layout.unplaced.get(cabinetId) ?? []);
+    const unplaced = allUnplaced.filter((d) => !isOutsideCircuit(state, d.id));
+    const unplacedOutsideCircuit = allUnplaced.filter((d) => isOutsideCircuit(state, d.id));
     const functions = new Set([...placed, ...unplaced].map((d) => d.functionNodeId));
     const [common = null] = functions;
     return [
@@ -61,6 +80,7 @@ function scopesOf(ctx: CabinetReportBuildContext): CabinetScope[] {
         cabinet,
         placed,
         unplaced,
+        unplacedOutsideCircuit,
         structure: {
           functionNodeId: functions.size === 1 ? common : null,
           locationNodeId: cabinet.locationNodeId,
@@ -213,7 +233,8 @@ export const buildCabinetLabelList: BuildCabinetLabelList = (
 ): CabinetLabelListModel => {
   const r = createReportResolver(ctx);
   const cabinets = scopesOf(ctx).map((scope) => {
-    const devices = [...scope.placed, ...scope.unplaced];
+    // Auch Teile nur aus Fluidplan oder Übersichtsplan brauchen ein Schild.
+    const devices = [...scope.placed, ...scope.unplaced, ...scope.unplacedOutsideCircuit];
     const deviceRows = devices.map((device): CabinetLabelRow => ({
       kind: 'device',
       text: r.deviceText(device, scope.structure),

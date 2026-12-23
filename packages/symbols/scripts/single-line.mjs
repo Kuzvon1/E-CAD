@@ -6,7 +6,8 @@
 /** @param {Record<string, Function>} b Zeichenbausteine aus dem Generator */
 export function singleLineSpecs(b) {
   const { line, poly, rect, circle, arc, text } = b;
-  const { noPole, trennPole, breakerPole, powerMark, fusePole, overloadPole, surgePole } = b;
+  const { noPole, trennPole, loadPole, breakerPole, powerMark, fusePole, overloadPole, surgePole } =
+    b;
 
   const specs = [];
   const add = (key, fn, de, en, kw, g, c, extra) => {
@@ -81,7 +82,7 @@ export function singleLineSpecs(b) {
     'Leistungsschalter',
     'Power circuit breaker',
     ['ACB', 'MCCB', 'Kompaktleistungsschalter', 'circuit breaker'],
-    [...noPole(0), line(-150, 250, 150, 550), line(-150, 550, 150, 250)],
+    breakerPole(0),
     through(1200),
   );
   add(
@@ -135,7 +136,7 @@ export function singleLineSpecs(b) {
     'Lasttrennschalter',
     'Load break switch',
     ['Lasttrenner', 'switch disconnector'],
-    [...trennPole(0), circle(0, 700, 100)],
+    loadPole(0),
     through(1200),
   );
   add(

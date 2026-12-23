@@ -61,13 +61,13 @@
     },
     {
       "end": {
-        "x": -400,
-        "y": 800
+        "x": 250,
+        "y": 300
       },
       "kind": "line",
       "start": {
         "x": 0,
-        "y": 400
+        "y": 800
       },
       "stroke": {
         "lineType": null,
@@ -76,13 +76,13 @@
     },
     {
       "end": {
-        "x": 0,
-        "y": 800
+        "x": 300,
+        "y": 400
       },
       "kind": "line",
       "start": {
-        "x": -400,
-        "y": 800
+        "x": 0,
+        "y": 400
       },
       "stroke": {
         "lineType": null,
@@ -143,6 +143,21 @@
       },
       "rotation": 0,
       "vAlign": "middle"
+    },
+    {
+      "end": {
+        "x": -50,
+        "y": 600
+      },
+      "kind": "line",
+      "start": {
+        "x": 100,
+        "y": 600
+      },
+      "stroke": {
+        "lineType": "dashed",
+        "width": null
+      }
     }
   ],
   "key": "prox.cap.2w.nc",
@@ -160,7 +175,7 @@
   },
   "potentialPaths": [["c1", "c2"]],
   "representation": "multiLine",
-  "revision": 3,
+  "revision": 4,
   "textSlots": [
     {
       "hAlign": "right",

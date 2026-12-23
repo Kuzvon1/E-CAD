@@ -96,12 +96,12 @@
     {
       "end": {
         "x": 0,
-        "y": 1200
+        "y": 800
       },
       "kind": "line",
       "start": {
         "x": 400,
-        "y": 800
+        "y": 1200
       },
       "stroke": {
         "lineType": null,
@@ -176,7 +176,7 @@
   },
   "potentialPaths": [["c1", "c2"]],
   "representation": "multiLine",
-  "revision": 1,
+  "revision": 2,
   "textSlots": [
     {
       "hAlign": "right",

@@ -81,12 +81,12 @@
     {
       "end": {
         "x": -400,
-        "y": 800
+        "y": 400
       },
       "kind": "line",
       "start": {
         "x": 0,
-        "y": 400
+        "y": 800
       },
       "stroke": {
         "lineType": null,
@@ -96,11 +96,11 @@
     {
       "center": {
         "x": 0,
-        "y": 400
+        "y": 300
       },
       "kind": "arc",
-      "radius": 150,
-      "startAngle": 270000,
+      "radius": 100,
+      "startAngle": 90000,
       "stroke": {
         "lineType": null,
         "width": null
@@ -140,12 +140,12 @@
     {
       "end": {
         "x": 400,
-        "y": 800
+        "y": 400
       },
       "kind": "line",
       "start": {
         "x": 800,
-        "y": 400
+        "y": 800
       },
       "stroke": {
         "lineType": null,
@@ -155,11 +155,11 @@
     {
       "center": {
         "x": 800,
-        "y": 400
+        "y": 300
       },
       "kind": "arc",
-      "radius": 150,
-      "startAngle": 270000,
+      "radius": 100,
+      "startAngle": 90000,
       "stroke": {
         "lineType": null,
         "width": null
@@ -189,7 +189,7 @@
     "en": "Contactor main contacts, 2-pole"
   },
   "representation": "multiLine",
-  "revision": 2,
+  "revision": 3,
   "textSlots": [
     {
       "hAlign": "right",

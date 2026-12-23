@@ -1,17 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2650 -400 4800 2000" width="48mm" height="20mm">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2650 -400 4750 2000" width="47.5mm" height="20mm">
   <g fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round">
     <line x1="0" y1="0" x2="0" y2="400" stroke-width="25"/>
     <line x1="0" y1="800" x2="0" y2="1200" stroke-width="25"/>
-    <line x1="0" y1="400" x2="-400" y2="800" stroke-width="25"/>
-    <path d="M0 250A150 150 0 0 1 0 550" stroke-width="25"/>
+    <line x1="0" y1="800" x2="-400" y2="400" stroke-width="25"/>
+    <path d="M0 400A100 100 0 0 1 0 200" stroke-width="25"/>
     <line x1="800" y1="0" x2="800" y2="400" stroke-width="25"/>
     <line x1="800" y1="800" x2="800" y2="1200" stroke-width="25"/>
-    <line x1="800" y1="400" x2="400" y2="800" stroke-width="25"/>
-    <path d="M800 250A150 150 0 0 1 800 550" stroke-width="25"/>
+    <line x1="800" y1="800" x2="400" y2="400" stroke-width="25"/>
+    <path d="M800 400A100 100 0 0 1 800 200" stroke-width="25"/>
     <line x1="1600" y1="0" x2="1600" y2="400" stroke-width="25"/>
     <line x1="1600" y1="800" x2="1600" y2="1200" stroke-width="25"/>
-    <line x1="1600" y1="400" x2="1200" y2="800" stroke-width="25"/>
-    <path d="M1600 250A150 150 0 0 1 1600 550" stroke-width="25"/>
+    <line x1="1600" y1="800" x2="1200" y2="400" stroke-width="25"/>
+    <path d="M1600 400A100 100 0 0 1 1600 200" stroke-width="25"/>
     <line x1="-200" y1="600" x2="1400" y2="600" stroke-width="25" stroke-dasharray="300 150"/>
   </g>
   <g fill="none" stroke="#cc0000" stroke-width="15">

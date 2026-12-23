@@ -55,7 +55,7 @@ export function buildingSpecs(b) {
     'Spannungsversorgung Gebäudebus',
     'Building bus power supply',
     ['Netzteil', 'power supply'],
-    [line(-600, 1600, 600, 400), text(-200, 750, 'BUS', 250), text(250, 1300, '~', 400)],
+    [line(-600, 1600, 600, 400), text(-250, 750, '~', 400), text(200, 1300, 'BUS', 250)],
     true,
   );
   single(
@@ -165,7 +165,7 @@ export function buildingSpecs(b) {
     'Schaltaktor',
     'Switch actuator',
     ['Relais', 'relay'],
-    [line(0, 500, 0, 800), line(0, 800, -300, 1150), line(0, 1200, 0, 1500)],
+    [line(0, 500, 0, 800), line(0, 1200, -300, 850), line(0, 1200, 0, 1500)],
     true,
   );
   single(
