@@ -44,3 +44,10 @@ IndexedDB und das private Dateisystem des Browsers sind im Worker erreichbar, li
 - Der Wächter kann kurz über die Grenze laufen; auf Rechnern mit wenig Speicher kann es für einen Augenblick eng werden.
 - Eine Lücke in Chromium selbst wäre eine Lücke hier. Electron aktuell zu halten gehört zur Auslieferung (M12).
 - Im installierten Programm ist das Verhalten nicht geprüft (M12).
+
+## Nachtrag M11 T3 (2026-12-23): Speicher im Hauptprozess
+
+IndexedDB, das private Dateisystem und `Blob` legen ihre Daten nicht im Sandbox-Prozess, sondern im Hauptprozess ab. Der Wächter je Sandbox sieht sie nicht (im Versuch 1,5 GB über `Blob`). Eine Quota über das DevTools-Protokoll wirkte nicht, eine `sandbox`-CSP sperrt `Blob` nicht.
+
+- Main misst zusätzlich den Speicher aller Prozesse außer den Fenstern. Wächst er seit dem Start der ersten Sandbox um mehr als 512 MB, enden alle Sandboxen mit `memory` (gemessen: Spitze +524 bis +564 MB).
+- Folge: Braucht der Hauptprozess selbst viel Speicher, etwa bei einem großen Export, kann eine laufende Sandbox zu Unrecht enden. Das Projekt ist davon nicht betroffen, der Anwender startet den Befehl neu.
