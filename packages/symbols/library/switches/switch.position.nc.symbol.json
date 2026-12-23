@@ -60,8 +60,8 @@
     },
     {
       "end": {
-        "x": -400,
-        "y": 400
+        "x": 250,
+        "y": 300
       },
       "kind": "line",
       "start": {
@@ -75,12 +75,12 @@
     },
     {
       "end": {
-        "x": 0,
+        "x": 300,
         "y": 400
       },
       "kind": "line",
       "start": {
-        "x": -400,
+        "x": 0,
         "y": 400
       },
       "stroke": {
@@ -123,6 +123,21 @@
       ],
       "stroke": {
         "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": -50,
+        "y": 600
+      },
+      "kind": "line",
+      "start": {
+        "x": 100,
+        "y": 600
+      },
+      "stroke": {
+        "lineType": "dashed",
         "width": null
       }
     }

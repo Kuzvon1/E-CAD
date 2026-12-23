@@ -162,7 +162,7 @@ Damit entfällt für die betroffenen Symbole die Vorgabe „Bestandssymbole byte
 
 | Nr | Stand |
 | -- | ----- |
-| H1 | behoben: Drehpunkt unten, feststehendes Schaltstück oben, Schließer als „\\“. Beim Öffner liegt der Querstrich oben, das Messer links (senkrecht gespiegelte bisherige Form). |
+| H1 | behoben: Drehpunkt unten, feststehendes Schaltstück oben, Schließer als „\\“. Öffner siehe unten. |
 | H1, Ausnahme | **offen:** Wechsler (`contact.co*`), `push.co`, `switch.selector.2pos`/`3pos`, `plc.relay.co` sind unverändert. Der gemeinsame Anschluss liegt oben, ein Drehpunkt unten ginge nur mit verschobenen Anschlüssen. |
 | H2 | behoben: Kreuz, Halbkreis und Trennstrich am feststehenden Schaltstück, `switch.loadbreak.3p` mit Kreis. |
 | F1, F2, F3 | behoben, bezogen auf die neue Lage (feststehendes Schaltstück bei y 400). Kreuz und Halbkreis sind 2 mm groß, damit sie die Anschlussnamen nicht berühren. |
@@ -173,3 +173,21 @@ Damit entfällt für die betroffenen Symbole die Vorgabe „Bestandssymbole byte
 
 Geänderte Symbole tragen eine um 1 erhöhte Revision. Projekte behalten ihre Kopien, bis „Symbole aus Bibliothek
 aktualisieren“ ausgeführt wird. Die übrigen Hinweise (H3 bis H5, H7 bis H13) sind nicht bearbeitet.
+
+### Öffner (Nachtrag)
+
+Alle 22 Öffner (einschließlich Zeit-, Taster-, Not-Halt-, Sensor-, Thermo- und Schütz-Öffner sowie der Öffner in
+`push.double`): Drehpunkt unten, Messer nach rechts oben, am festen Schaltstück oben ein kurzer Querstrich nach
+rechts, den das Messer kreuzt. Die Wirkverbindung reicht von links bis an das Messer. Voreil-/Nacheilmarke sitzt
+an der Messerspitze, Zeitmarken auf einer kurzen Wirkverbindung links vom Messer, der Schütz-Halbkreis zeigt nach
+rechts.
+
+Quellen (abgerufen 2026-12-24, gemeinfreie Zeichnungen, Sekundärquelle, kein Normtext; nur zur Prüfung der Lage
+gelesen, nicht nachgezeichnet):
+
+- https://commons.wikimedia.org/wiki/File:Symbol_opener-switch.svg (Drehpunkt unten, Messer nach rechts oben,
+  Querstrich nach rechts)
+- https://commons.wikimedia.org/wiki/File:Symbol_Opener_(contactor).svg (dazu Halbkreis nach rechts)
+
+Die Lage der Zeitmarken und der Voreil-/Nacheilmarken am Öffner ist damit nicht belegt. Die Verzögerungsrichtung
+folgt der bisherigen Zuordnung beim Schließer.

@@ -1553,12 +1553,12 @@
               {
                 "end": {
                   "x": -400,
-                  "y": 800
+                  "y": 400
                 },
                 "kind": "line",
                 "start": {
                   "x": 0,
-                  "y": 400
+                  "y": 800
                 },
                 "stroke": {
                   "lineType": null,
@@ -1567,13 +1567,13 @@
               },
               {
                 "end": {
-                  "x": -50,
-                  "y": 750
+                  "x": 100,
+                  "y": 500
                 },
                 "kind": "line",
                 "start": {
-                  "x": -350,
-                  "y": 450
+                  "x": -100,
+                  "y": 300
                 },
                 "stroke": {
                   "lineType": null,
@@ -1582,13 +1582,13 @@
               },
               {
                 "end": {
-                  "x": -50,
-                  "y": 450
+                  "x": 100,
+                  "y": 300
                 },
                 "kind": "line",
                 "start": {
-                  "x": -350,
-                  "y": 750
+                  "x": -100,
+                  "y": 500
                 },
                 "stroke": {
                   "lineType": null,
@@ -1628,12 +1628,12 @@
               {
                 "end": {
                   "x": 400,
-                  "y": 800
+                  "y": 400
                 },
                 "kind": "line",
                 "start": {
                   "x": 800,
-                  "y": 400
+                  "y": 800
                 },
                 "stroke": {
                   "lineType": null,
@@ -1642,13 +1642,13 @@
               },
               {
                 "end": {
-                  "x": 750,
-                  "y": 750
+                  "x": 900,
+                  "y": 500
                 },
                 "kind": "line",
                 "start": {
-                  "x": 450,
-                  "y": 450
+                  "x": 700,
+                  "y": 300
                 },
                 "stroke": {
                   "lineType": null,
@@ -1657,13 +1657,13 @@
               },
               {
                 "end": {
-                  "x": 750,
-                  "y": 450
+                  "x": 900,
+                  "y": 300
                 },
                 "kind": "line",
                 "start": {
-                  "x": 450,
-                  "y": 750
+                  "x": 700,
+                  "y": 500
                 },
                 "stroke": {
                   "lineType": null,
@@ -1703,12 +1703,12 @@
               {
                 "end": {
                   "x": 1200,
-                  "y": 800
+                  "y": 400
                 },
                 "kind": "line",
                 "start": {
                   "x": 1600,
-                  "y": 400
+                  "y": 800
                 },
                 "stroke": {
                   "lineType": null,
@@ -1717,13 +1717,13 @@
               },
               {
                 "end": {
-                  "x": 1550,
-                  "y": 750
+                  "x": 1700,
+                  "y": 500
                 },
                 "kind": "line",
                 "start": {
-                  "x": 1250,
-                  "y": 450
+                  "x": 1500,
+                  "y": 300
                 },
                 "stroke": {
                   "lineType": null,
@@ -1732,13 +1732,13 @@
               },
               {
                 "end": {
-                  "x": 1550,
-                  "y": 450
+                  "x": 1700,
+                  "y": 300
                 },
                 "kind": "line",
                 "start": {
-                  "x": 1250,
-                  "y": 750
+                  "x": 1500,
+                  "y": 500
                 },
                 "stroke": {
                   "lineType": null,
@@ -1800,7 +1800,7 @@
               "en": "Motor protective switch, 3-pole"
             },
             "representation": "multiLine",
-            "revision": 3,
+            "revision": 4,
             "textSlots": [
               {
                 "hAlign": "right",
@@ -1845,7 +1845,7 @@
           },
           "id": "ea215a36-0000-4000-8000-000000000002",
           "libraryId": "ecad.iec60617",
-          "libraryVersion": "1.1.0"
+          "libraryVersion": "1.2.0"
         },
         {
           "connectionGrid": 400,
@@ -1912,12 +1912,12 @@
               {
                 "end": {
                   "x": -400,
-                  "y": 800
+                  "y": 400
                 },
                 "kind": "line",
                 "start": {
                   "x": 0,
-                  "y": 400
+                  "y": 800
                 },
                 "stroke": {
                   "lineType": null,
@@ -1936,7 +1936,7 @@
               "en": "NO contact"
             },
             "representation": "multiLine",
-            "revision": 2,
+            "revision": 3,
             "textSlots": [
               {
                 "hAlign": "right",
@@ -1981,7 +1981,7 @@
           },
           "id": "ea215a36-0000-4000-8000-000000000005",
           "libraryId": "ecad.iec60617",
-          "libraryVersion": "1.1.0"
+          "libraryVersion": "1.2.0"
         },
         {
           "connectionGrid": 400,
@@ -2088,12 +2088,12 @@
               {
                 "end": {
                   "x": -400,
-                  "y": 800
+                  "y": 400
                 },
                 "kind": "line",
                 "start": {
                   "x": 0,
-                  "y": 400
+                  "y": 800
                 },
                 "stroke": {
                   "lineType": null,
@@ -2103,11 +2103,11 @@
               {
                 "center": {
                   "x": 0,
-                  "y": 400
+                  "y": 300
                 },
                 "kind": "arc",
-                "radius": 150,
-                "startAngle": 270000,
+                "radius": 100,
+                "startAngle": 90000,
                 "stroke": {
                   "lineType": null,
                   "width": null
@@ -2147,12 +2147,12 @@
               {
                 "end": {
                   "x": 400,
-                  "y": 800
+                  "y": 400
                 },
                 "kind": "line",
                 "start": {
                   "x": 800,
-                  "y": 400
+                  "y": 800
                 },
                 "stroke": {
                   "lineType": null,
@@ -2162,11 +2162,11 @@
               {
                 "center": {
                   "x": 800,
-                  "y": 400
+                  "y": 300
                 },
                 "kind": "arc",
-                "radius": 150,
-                "startAngle": 270000,
+                "radius": 100,
+                "startAngle": 90000,
                 "stroke": {
                   "lineType": null,
                   "width": null
@@ -2206,12 +2206,12 @@
               {
                 "end": {
                   "x": 1200,
-                  "y": 800
+                  "y": 400
                 },
                 "kind": "line",
                 "start": {
                   "x": 1600,
-                  "y": 400
+                  "y": 800
                 },
                 "stroke": {
                   "lineType": null,
@@ -2221,11 +2221,11 @@
               {
                 "center": {
                   "x": 1600,
-                  "y": 400
+                  "y": 300
                 },
                 "kind": "arc",
-                "radius": 150,
-                "startAngle": 270000,
+                "radius": 100,
+                "startAngle": 90000,
                 "stroke": {
                   "lineType": null,
                   "width": null
@@ -2260,7 +2260,7 @@
               "en": "Contactor main contacts, 3-pole"
             },
             "representation": "multiLine",
-            "revision": 2,
+            "revision": 3,
             "textSlots": [
               {
                 "hAlign": "right",
@@ -2305,7 +2305,7 @@
           },
           "id": "ea215a36-0000-4000-8000-000000000008",
           "libraryId": "ecad.iec60617",
-          "libraryVersion": "1.1.0"
+          "libraryVersion": "1.2.0"
         },
         {
           "connectionGrid": 400,
@@ -2440,7 +2440,7 @@
           },
           "id": "ea215a36-0000-4000-8000-00000000000a",
           "libraryId": "ecad.iec60617",
-          "libraryVersion": "1.1.0"
+          "libraryVersion": "1.2.0"
         },
         {
           "connectionGrid": 400,
@@ -2698,7 +2698,7 @@
           },
           "id": "ea215a36-0000-4000-8000-00000000000c",
           "libraryId": "ecad.iec60617",
-          "libraryVersion": "1.1.0"
+          "libraryVersion": "1.2.0"
         },
         {
           "connectionGrid": 400,
@@ -2764,13 +2764,13 @@
               },
               {
                 "end": {
-                  "x": -400,
-                  "y": 800
+                  "x": 250,
+                  "y": 300
                 },
                 "kind": "line",
                 "start": {
                   "x": 0,
-                  "y": 400
+                  "y": 800
                 },
                 "stroke": {
                   "lineType": null,
@@ -2779,13 +2779,13 @@
               },
               {
                 "end": {
-                  "x": 0,
-                  "y": 800
+                  "x": 300,
+                  "y": 400
                 },
                 "kind": "line",
                 "start": {
-                  "x": -400,
-                  "y": 800
+                  "x": 0,
+                  "y": 400
                 },
                 "stroke": {
                   "lineType": null,
@@ -2804,7 +2804,7 @@
               "en": "NC contact"
             },
             "representation": "multiLine",
-            "revision": 2,
+            "revision": 3,
             "textSlots": [
               {
                 "hAlign": "right",
@@ -2849,7 +2849,7 @@
           },
           "id": "ea215a36-0000-4000-8000-00000000000f",
           "libraryId": "ecad.iec60617",
-          "libraryVersion": "1.1.0"
+          "libraryVersion": "1.2.0"
         },
         {
           "connectionGrid": 400,
@@ -3031,7 +3031,7 @@
           },
           "id": "ea215a36-0000-4000-8000-000000000011",
           "libraryId": "ecad.iec60617",
-          "libraryVersion": "1.1.0"
+          "libraryVersion": "1.2.0"
         },
         {
           "connectionGrid": 400,
@@ -3180,7 +3180,7 @@
           },
           "id": "ea215a36-0000-4000-8000-000000000014",
           "libraryId": "ecad.iec60617",
-          "libraryVersion": "1.1.0"
+          "libraryVersion": "1.2.0"
         },
         {
           "connectionGrid": 400,
@@ -3314,7 +3314,7 @@
           },
           "id": "ea215a36-0000-4000-8000-000000000017",
           "libraryId": "ecad.iec60617",
-          "libraryVersion": "1.1.0"
+          "libraryVersion": "1.2.0"
         },
         {
           "connectionGrid": 400,
@@ -3508,7 +3508,7 @@
           },
           "id": "ea215a36-0000-4000-8000-000000000022",
           "libraryId": "ecad.iec60617",
-          "libraryVersion": "1.1.0"
+          "libraryVersion": "1.2.0"
         }
       ],
       "sourceProjectId": "",
