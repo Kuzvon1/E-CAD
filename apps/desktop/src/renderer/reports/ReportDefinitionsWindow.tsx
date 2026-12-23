@@ -219,7 +219,8 @@ export function ReportDefinitionsWindow(props: ReportDefinitionsWindowProps) {
               setNewKind(event.target.value as AnyReportKind);
             }}
           >
-            {ReportKinds.map((kind) => (
+            {/* Der Vergleich braucht zwei Stände: nur im Fenster „Revisionen“. */}
+            {ReportKinds.filter((kind) => kind !== 'revisionComparison').map((kind) => (
               <option key={kind} value={kind}>
                 {t(`reports.kinds.${kind}`)}
               </option>

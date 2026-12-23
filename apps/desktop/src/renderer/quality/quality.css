@@ -54,3 +54,38 @@
   padding: 0 8px;
   font-size: 12px;
 }
+.quality-grow {
+  flex: 1;
+}
+.quality-grow input {
+  flex: 1;
+  min-width: 0;
+}
+.quality-table input {
+  box-sizing: border-box;
+  width: 100%;
+}
+/* Die Rückfrage zur Freigabesperre liegt über jedem Fenster, auch über später geöffneten. */
+.modal-backdrop:has([data-testid='revision-prompt']) {
+  z-index: 1000;
+}
+.quality-choices {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  max-height: 90px;
+  overflow: auto;
+  margin: 0;
+  font-size: 12px;
+}
+.quality-placeholders {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.quality-placeholders button {
+  font-size: 12px;
+  padding: 1px 6px;
+}

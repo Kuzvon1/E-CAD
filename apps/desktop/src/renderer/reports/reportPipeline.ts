@@ -152,7 +152,7 @@ export function buildReportModel(input: ReportInput, options: ReportOptions): Re
     case 'cabinetLabelList':
     case 'cabinetDuctList':
     case 'revisionList':
-    case 'revisionComparison': // M10: T8
+    case 'revisionComparison':
       // Laufen über `buildDefinitionReportTable` (Vorlage, `buildDefinitionTable`), nicht über Modelle.
       throw new Error(`Berichtsart ${options.kind} hat kein M5-Modell`);
   }
@@ -300,7 +300,9 @@ export function reportBookmarks(
   const continuous =
     table.kind === 'connectionList' ||
     table.kind === 'plcAddressOverview' ||
-    table.kind === 'busNodeList';
+    table.kind === 'busNodeList' ||
+    table.kind === 'revisionList' ||
+    table.kind === 'revisionComparison';
   if (continuous || table.groups.length <= 1) {
     const title = continuous ? '' : (table.groups[0]?.title ?? '');
     return [{ title: title === '' ? table.title : title, pageIndex: 0 }];

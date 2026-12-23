@@ -103,7 +103,8 @@
       "manageCabinets": "Cabinet layout …",
       "createCabinetLayoutPage": "Create cabinet layout page …",
       "exportCabinetPlanPdf": "Export cabinet layout as PDF …",
-      "ruleSettings": "Set up design rule check …"
+      "ruleSettings": "Set up design rule check …",
+      "manageRevisions": "Revisions …"
     },
     "reports": {
       "label": "Reports",
@@ -273,7 +274,8 @@
     "openEnds": "Open ends: {{count}}",
     "openEndsHint": "Click: show open wire ends in the message window",
     "crossReferenceHint": "Cross-reference {{target}} – double-click to jump",
-    "cableLine": "Cable line: {{crossed}} wires crossed, {{assignable}} assignable"
+    "cableLine": "Cable line: {{crossed}} wires crossed, {{assignable}} assignable",
+    "revision": "Revision {{label}}: {{status}}"
   },
   "errors": {
     "CANCELLED": "The operation was cancelled.",
@@ -802,7 +804,11 @@
       "projectNumber": "Project number",
       "drawnBy": "Drawn by",
       "company": "Company",
-      "date": "Date"
+      "date": "Date",
+      "revisionIndex": "Index",
+      "revisionDate": "Date",
+      "revisionChange": "Change",
+      "revisionName": "Name"
     }
   },
   "tools": {
@@ -2241,7 +2247,9 @@
       "busNodeList": "Bus node list",
       "cabinetWiringList": "Wiring list",
       "cabinetLabelList": "Label list",
-      "cabinetDuctList": "Duct fill"
+      "cabinetDuctList": "Duct fill",
+      "revisionList": "Revision list",
+      "revisionComparison": "Revision comparison"
     },
     "filter": "Selection",
     "filterAll": "All",
@@ -3385,7 +3393,8 @@
     "json": {
       "exported": "JSON folder “{{name}}”: {{written}} written, {{unchanged}} unchanged, {{removed}} removed.",
       "imported": "JSON folder opened as a new, unsaved project.",
-      "builtinDiffers": "The JSON folder cannot be opened: a built-in template (for example a title block) differs from the version of this program. Built-in templates must not be changed. Please restore the original file content or use a copy of the template."
+      "builtinDiffers": "The JSON folder cannot be opened: a built-in template (for example a title block) differs from the version of this program. Built-in templates must not be changed. Please restore the original file content or use a copy of the template.",
+      "statesNotIncluded": "The stored revision states are not in the folder; only the project file contains them."
     }
   },
   "quality": {
@@ -3439,7 +3448,9 @@
       "settings": "The rule settings are replaced by those of the file. No own rule is deleted.",
       "warnings": "Notes on the file:",
       "unknownField": "Unknown field skipped: {{name}}",
-      "unknownRule": "Unknown rule skipped: {{name}}"
+      "unknownRule": "Unknown rule skipped: {{name}}",
+      "ruleError": "Rule \"{{name}}\" in the file: {{text}}",
+      "unnamedRuleError": "A rule without a name in the file: {{text}}"
     },
     "ruleForm": {
       "new": "New rule",
@@ -3458,7 +3469,6 @@
       "removeCondition": "Remove condition",
       "patternHelp": "Pattern: * any characters, ? one character, # one digit, @ one letter.",
       "message": "Message text",
-      "placeholders": "Placeholders: {{list}}",
       "previewIncomplete": "Preview: please fill in the conditions completely.",
       "previewCount": "Matches in the project: {{total}}",
       "errors": {
@@ -3478,7 +3488,8 @@
         "message": "Please enter a message text.",
         "placeholder": "The message text contains an unknown placeholder.",
         "id": "The rule is incomplete."
-      }
+      },
+      "insert": "Insert:"
     },
     "objects": {
       "device": "Device",
@@ -3554,6 +3565,146 @@
       "lessThan": "is less than",
       "isTrue": "yes",
       "isFalse": "no"
+    }
+  },
+  "revision": {
+    "status": {
+      "open": "in progress",
+      "checked": "checked",
+      "released": "released"
+    },
+    "pageChange": {
+      "initial": "initial issue",
+      "added": "new",
+      "changed": "changed",
+      "derived": "derived",
+      "removed": "removed"
+    },
+    "action": {
+      "added": "added",
+      "removed": "removed",
+      "changed": "changed"
+    },
+    "aspect": {
+      "electrical": "electrical",
+      "parts": "parts",
+      "text": "text",
+      "layout": "layout",
+      "data": "data"
+    },
+    "subject": {
+      "project": "Project",
+      "structure": "Structure",
+      "page": "Page",
+      "device": "Device",
+      "wire": "Wire",
+      "terminalStrip": "Terminal strip",
+      "cable": "Cable",
+      "plc": "PLC",
+      "cabinet": "Cabinet",
+      "potential": "Potential",
+      "article": "Article",
+      "graphic": "Graphic",
+      "translation": "Translation",
+      "rule": "Rule",
+      "template": "Template"
+    },
+    "label": "Index",
+    "statusTitle": "Status",
+    "description": "Reason",
+    "name": "Name",
+    "date": "Date",
+    "createdBy": "Created",
+    "checkedBy": "Checked",
+    "releasedBy": "Released",
+    "createdByUnnamed": "no name",
+    "checkedByUnnamed": "no name",
+    "releasedByUnnamed": "no name",
+    "named": "Revision {{label}}",
+    "page": "Page",
+    "pageTitle": "Title",
+    "change": "Change",
+    "note": "Change text",
+    "computing": "Calculating …",
+    "window": {
+      "title": "Revisions",
+      "none": "No revision yet. The first release stores the state of the project.",
+      "new": "Start new revision …",
+      "check": "Mark as checked …",
+      "reopen": "Back to editing",
+      "release": "Release …",
+      "delete": "Delete …",
+      "checkFirst": "The revision must be checked before release.",
+      "determine": "Determine changed pages",
+      "noPages": "The page list is determined at release at the latest."
+    },
+    "start": {
+      "title": "Start new revision",
+      "confirm": "Start"
+    },
+    "prompt": {
+      "title": "Start a new revision?",
+      "yes": "Yes, start",
+      "no": "No",
+      "released": "Revision {{label}} is released. Start a new revision to make changes. Your change is carried out afterwards.",
+      "checkedTitle": "Withdraw the check?",
+      "checked": "Revision {{label}} is checked. Go back to editing to make changes. It has to be checked again afterwards.",
+      "reopen": "Back to editing"
+    },
+    "check": {
+      "title": "Mark revision {{label}} as checked",
+      "confirm": "Checked",
+      "hint": "The project is then locked until the check is withdrawn or the revision is released."
+    },
+    "release": {
+      "title": "Release revision {{label}}",
+      "confirm": "Release",
+      "errors": "Open errors of the design rule check: {{total}}",
+      "noErrors": "The design rule check reports no errors.",
+      "pages": "Affected pages: {{total}}",
+      "lockHint": "After release the project is locked until a new revision is started. The state is stored in the project file.",
+      "changed": "The project changed in the meantime. Please release again.",
+      "missingPrevious": "The stored state of the previous revision is missing. All pages are therefore listed.",
+      "tooLarge": "The differences are too large for a comparison. All pages are therefore listed."
+    },
+    "delete": {
+      "title": "Delete revision {{label}}",
+      "confirm": "Delete",
+      "text": "The revision is deleted. The changes to the project are kept.",
+      "warning": "The project then counts as the released state of the previous revision again, although it may differ from it."
+    },
+    "compare": {
+      "title": "Compare states",
+      "from": "From",
+      "to": "To",
+      "current": "current state",
+      "run": "Compare",
+      "none": "No stored state to compare yet. It is created at release.",
+      "missing": "The stored state of these revisions is missing (e.g. after a JSON import), they cannot be compared: {{list}}",
+      "tooLarge": "The differences are too large for a comparison.",
+      "stale": "The project was changed after the comparison.",
+      "count": "Changes: {{total}}",
+      "subject": "Kind",
+      "designation": "Designation",
+      "action": "What",
+      "details": "Before → after",
+      "jump": "Jump to the location",
+      "truncated": "The first {{total}} changes are shown. Please filter by aspect.",
+      "export": "Export comparison:",
+      "exported": "Exported."
+    },
+    "settings": {
+      "title": "Settings",
+      "scheme": "Count the index with",
+      "letters": "Letters (A, B, C)",
+      "numbers": "Numbers (1, 2, 3)",
+      "requireCheck": "Release only after check"
+    },
+    "template": {
+      "name": "With change list",
+      "apply": "Add change list to title block",
+      "hint": "Creates the title block template with three change lines and uses it on all pages with the standard title block.",
+      "done": "The pages with the standard title block now show the change list."
     }
   },
   "translations": {

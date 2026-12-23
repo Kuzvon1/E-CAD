@@ -526,6 +526,12 @@ export function buildMenuTemplate(input: MenuInput): MenuItemConstructorOptions[
         enabled: active,
         click: command('ruleSettings'),
       },
+      {
+        id: 'tools.manageRevisions',
+        label: t('menu.tools.manageRevisions'),
+        enabled: active,
+        click: command('manageRevisions'),
+      },
     ],
   };
   // M5: Berichte (Fenster und Export liefert T11; das Menü gehört zur Bearbeitungsoberfläche, T10)

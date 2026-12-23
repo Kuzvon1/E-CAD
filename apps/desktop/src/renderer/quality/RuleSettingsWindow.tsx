@@ -55,7 +55,7 @@ interface ImportPreview {
 /** Fenster „Regelprüfung einrichten“: Regeln schalten, eigene Regeln, Ausnahmen, Regeldatei. */
 export function RuleSettingsWindow(props: RuleSettingsWindowProps) {
   const { state, describe } = props;
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [search, setSearch] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -115,7 +115,18 @@ export function RuleSettingsWindow(props: RuleSettingsWindowProps) {
     setNotice(null);
     const result = await props.api.importRules(undefined);
     if (result.ok) setPreview(result.value);
-    else if (result.error.code !== 'CANCELLED') setError(describe(result.error));
+    else if (result.error.code !== 'CANCELLED') setError(fileError(result.error));
+  };
+
+  /** Fehler in einer einzelnen Regel der Datei: Name und Grund nennen. */
+  const fileError = (failure: EcadError): string => {
+    const reason = failure.params?.['reason'];
+    const name = failure.params?.['name'];
+    const known = `quality.ruleForm.errors.${String(reason)}`;
+    if (typeof reason !== 'string' || !i18n.exists(known)) return describe(failure);
+    return typeof name === 'string' && name !== ''
+      ? t('quality.import.ruleError', { name, text: t(known) })
+      : t('quality.import.unnamedRuleError', { text: t(known) });
   };
 
   const saveRule = (rule: CustomRule): string | null => {

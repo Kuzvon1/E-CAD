@@ -1,12 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { previewCustomRule } from '@ecad/core';
 import {
   CustomRuleFields,
-  PageFormats,
-  PageKinds,
-  PlcSignalTypes,
-  PotentialTypes,
   RuleConfigLimits,
   RuleSeverities,
   type ConnectivityModel,
@@ -23,12 +19,13 @@ import { Field, Modal } from '../ui/Modal';
 import {
   checkDraft,
   fieldType,
+  fixedValues,
   formatDecimal,
   needsValue,
   newCondition,
   newDraft,
   normalizeCondition,
-  operatorsOf,
+  offeredOperators,
   type RuleDraft,
 } from './ruleSettingsLogic';
 
@@ -43,17 +40,6 @@ export interface CustomRuleDialogProps {
 }
 
 const Objects = Object.keys(CustomRuleFields) as CustomRuleObject[];
-
-/** Feste Werte, die im Modell englisch gespeichert sind (Vorschläge im Wertfeld). */
-function suggestions(object: CustomRuleObject, field: string): readonly string[] {
-  if (object === 'page' && field === 'kind') return PageKinds;
-  if (object === 'page' && field === 'format') return Object.keys(PageFormats);
-  if ((object === 'potential' && field === 'type') || field === 'potentialType') {
-    return PotentialTypes;
-  }
-  if (field === 'signalType') return PlcSignalTypes;
-  return [];
-}
 
 /** Formular für eine eigene Regel mit Vorschau der Treffer (ADR 0059). */
 export function CustomRuleDialog(props: CustomRuleDialogProps) {
@@ -103,6 +89,18 @@ export function CustomRuleDialog(props: CustomRuleDialogProps) {
       return;
     }
     setError(props.onSave(checked.rule));
+  };
+  const message = useRef<HTMLInputElement>(null);
+  /** Platzhalter an der Schreibmarke einfügen; gespeichert wird der interne Name. */
+  const insert = (text: string): void => {
+    const input = message.current;
+    const start = input?.selectionStart ?? draft.message.length;
+    const end = input?.selectionEnd ?? start;
+    patch({ message: `${draft.message.slice(0, start)}${text}${draft.message.slice(end)}` });
+    requestAnimationFrame(() => {
+      input?.focus();
+      input?.setSelectionRange(start + text.length, start + text.length);
+    });
   };
   const placeholders = [
     ...new Set(['designation', ...Object.keys(CustomRuleFields[draft.object])]),
@@ -178,7 +176,18 @@ export function CustomRuleDialog(props: CustomRuleDialogProps) {
       {draft.conditions.map((condition, index) => {
         const number = String(index + 1);
         const label = (key: string): string => `${t(key)} ${number}`;
-        const options = suggestions(draft.object, condition.field);
+        const fixed = fixedValues(draft.object, condition.field);
+        const valueName = (value: string): string =>
+          fixed === null || fixed.labelPrefix === null ? value : t(`${fixed.labelPrefix}.${value}`);
+        /** Gespeicherter Wert, den das Programm nicht (mehr) kennt, bleibt sichtbar und wählbar. */
+        const choices = (selected: readonly string[]): readonly string[] => [
+          ...(fixed?.values ?? []),
+          ...selected.filter((v) => v !== '' && fixed?.values.includes(v) !== true),
+        ];
+        const chosen = condition.value
+          .split(';')
+          .map((v) => v.trim())
+          .filter((v) => v !== '');
         return (
           <div key={index} className="quality-condition" data-testid="custom-rule-condition">
             <select
@@ -214,32 +223,63 @@ export function CustomRuleDialog(props: CustomRuleDialogProps) {
                 patchCondition(index, { operator: e.target.value as CustomRuleOperator });
               }}
             >
-              {operatorsOf(draft.object, condition.field).map((operator) => (
-                <option key={operator} value={operator}>
-                  {t(`quality.operators.${operator}`)}
-                </option>
-              ))}
+              {offeredOperators(draft.object, condition.field, condition.operator).map(
+                (operator) => (
+                  <option key={operator} value={operator}>
+                    {t(`quality.operators.${operator}`)}
+                  </option>
+                ),
+              )}
             </select>
-            {needsValue(condition.operator) ? (
+            {!needsValue(condition.operator) ? null : fixed === null ||
+              !['equals', 'notEquals', 'oneOf'].includes(condition.operator) ? (
               <input
                 data-testid="condition-value"
                 aria-label={label('quality.ruleForm.value')}
                 placeholder={t('quality.ruleForm.value')}
                 value={condition.value}
                 maxLength={RuleConfigLimits.valueMaxLength}
-                list={options.length > 0 ? `condition-values-${number}` : undefined}
                 onChange={(e) => {
                   patchCondition(index, { value: e.target.value });
                 }}
               />
-            ) : null}
-            {options.length > 0 ? (
-              <datalist id={`condition-values-${number}`}>
-                {options.map((o) => (
-                  <option key={o} value={o} />
+            ) : condition.operator === 'oneOf' ? (
+              <fieldset className="quality-choices" data-testid="condition-choices">
+                <legend>{label('quality.ruleForm.value')}</legend>
+                {choices(chosen).map((value) => (
+                  <label key={value} className="quality-inline">
+                    <input
+                      type="checkbox"
+                      value={value}
+                      checked={chosen.includes(value)}
+                      onChange={(e) => {
+                        const next = e.target.checked
+                          ? [...chosen, value]
+                          : chosen.filter((v) => v !== value);
+                        patchCondition(index, { value: next.join(';') });
+                      }}
+                    />
+                    {valueName(value)}
+                  </label>
                 ))}
-              </datalist>
-            ) : null}
+              </fieldset>
+            ) : (
+              <select
+                data-testid="condition-value"
+                aria-label={label('quality.ruleForm.value')}
+                value={condition.value}
+                onChange={(e) => {
+                  patchCondition(index, { value: e.target.value });
+                }}
+              >
+                {condition.value === '' ? <option value="">–</option> : null}
+                {choices([condition.value]).map((value) => (
+                  <option key={value} value={value}>
+                    {valueName(value)}
+                  </option>
+                ))}
+              </select>
+            )}
             <button
               type="button"
               data-testid="condition-remove"
@@ -273,6 +313,7 @@ export function CustomRuleDialog(props: CustomRuleDialogProps) {
 
       <Field label={t('quality.ruleForm.message')}>
         <input
+          ref={message}
           data-testid="custom-rule-message"
           value={draft.message}
           maxLength={RuleConfigLimits.messageMaxLength}
@@ -281,12 +322,22 @@ export function CustomRuleDialog(props: CustomRuleDialogProps) {
           }}
         />
       </Field>
-      <p className="hint">
-        {t('quality.ruleForm.placeholders', {
-          list: placeholders.map((p) => `{${p}}`).join(' '),
-          interpolation: { escapeValue: false },
-        })}
-      </p>
+      <div className="quality-placeholders" role="group" aria-label={t('quality.ruleForm.insert')}>
+        <span className="hint">{t('quality.ruleForm.insert')}</span>
+        {placeholders.map((name) => (
+          <button
+            key={name}
+            type="button"
+            data-testid="rule-placeholder"
+            data-field={name}
+            onClick={() => {
+              insert(`{${name}}`);
+            }}
+          >
+            {t(`quality.fields.${name}`)}
+          </button>
+        ))}
+      </div>
 
       <div className="quality-preview" data-testid="custom-rule-preview" role="status">
         {preview === null ? (

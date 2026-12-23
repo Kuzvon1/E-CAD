@@ -315,7 +315,7 @@ export function ReportWindow({
               session.setKind(event.target.value as ReportKind);
             }}
           >
-            {ReportKinds.map((k) => (
+            {ReportKinds.filter((k) => k !== 'revisionComparison').map((k) => (
               <option key={k} value={k}>
                 {t(`reports.kinds.${k}`)}
               </option>
