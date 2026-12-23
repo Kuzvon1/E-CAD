@@ -11,6 +11,7 @@ import type {
 import type { ProjectSymbol } from '../contracts/symbol';
 import { ok } from '../result';
 import { FunctionDefinitions } from '../rules/functionDefinitions';
+import { isElectricalPage } from '../rules/discipline';
 import { getOrderedPages } from '../titleblock/pageOrder';
 import { ChangeBuilder } from './builder';
 import { WireDraft, reconcileWires } from './wireSupport';
@@ -21,6 +22,8 @@ import {
   findDesignationConflict,
   instanceFunction,
   isMainFunction,
+  mayBeMain,
+  takeOverMainRole,
 } from './deviceSupport';
 import { failResult, isKeptPlacementKey, roundDeep } from './helpers';
 import { removeModuleContents, withoutChannels } from './plcSupport';
@@ -96,15 +99,20 @@ export function placeSymbol(input: PlaceSymbolInput): Command {
         deviceId = created.value.id;
       }
 
+      const id = generateId();
       let role: DeviceRole = 'secondary';
       if (deviceId !== null) {
+        const candidate = { id, pageId: input.pageId, symbolId: symbol.id };
         const hasMain = b.instancesOfDevice(deviceId).some((i) => i.role === 'main');
-        role = input.role ?? (fd.isMainFunction && !hasMain ? 'main' : 'secondary');
+        const allowed = mayBeMain(b, deviceId, candidate);
+        if (input.role === 'main' && !allowed) return failResult('roleNotAllowed');
+        if (input.role === undefined && takeOverMainRole(b, deviceId, candidate)) role = 'main';
+        else role = input.role ?? (fd.isMainFunction && !hasMain && allowed ? 'main' : 'secondary');
         if (role === 'main') demoteOtherMains(b, deviceId, null);
       }
 
       const instance: SymbolInstanceObject = roundDeep({
-        id: generateId(),
+        id,
         pageId: input.pageId,
         layerId,
         z: b.topZ(input.pageId, layerId) + 1,
@@ -265,13 +273,20 @@ export function assignDevice(
       let hasMain = b
         .instancesOfDevice(targetId)
         .some((i) => i.role === 'main' && !moving.has(i.id));
-      for (const i of instances) {
+      // Elektrische Darstellungen zuerst: Sie haben bei der Hauptdarstellung Vorrang.
+      const electricalFirst = [...instances].sort(
+        (p, q) =>
+          Number(isElectricalPage(state, q.pageId)) - Number(isElectricalPage(state, p.pageId)),
+      );
+      for (const i of electricalFirst) {
         if (i.deviceId === targetId) {
           if (i.role === 'main') hasMain = true;
           continue;
         }
         const wantsMain = i.role === 'main' || isMainFunction(instanceFunction(b, i));
-        const role: DeviceRole = wantsMain && !hasMain ? 'main' : 'secondary';
+        let role: DeviceRole =
+          wantsMain && !hasMain && mayBeMain(b, targetId, i) ? 'main' : 'secondary';
+        if (role === 'secondary' && takeOverMainRole(b, targetId, i)) role = 'main';
         if (role === 'main') hasMain = true;
         // Leisten- und Kanalzuordnung gelten nur für das Betriebsmittel der Leiste bzw. Baugruppe
         b.putObject(withoutChannels(withoutAssignments({ ...i, deviceId: targetId, role })));
@@ -292,6 +307,7 @@ export function setMainSymbol(objectId: EntityId): Command {
       if (i.deviceId === null) return failResult('noDevice', { id: objectId });
       if (lockedLayer(b, i.layerId)) return failResult('layerLocked', { id: objectId });
       if (i.channelAssignments !== undefined) return failResult('roleNotAllowed', { id: objectId });
+      if (!mayBeMain(b, i.deviceId, i)) return failResult('roleNotAllowed', { id: objectId });
       demoteOtherMains(b, i.deviceId, i.id);
       b.putObject({ ...i, role: 'main' });
       return ok(b.build());
@@ -337,6 +353,7 @@ export function updateSymbolInstance(objectId: EntityId, patch: SymbolInstancePa
       if (patch.role === 'main') {
         if (assigned !== undefined) return failResult('roleNotAllowed', { id: objectId });
         if (i.deviceId === null) return failResult('noDevice', { id: objectId });
+        if (!mayBeMain(b, i.deviceId, i)) return failResult('roleNotAllowed', { id: objectId });
         demoteOtherMains(b, i.deviceId, i.id);
       }
       b.putObject(roundDeep({ ...i, ...patch, id: i.id }));
@@ -367,7 +384,9 @@ export function renumberDevices(deviceIds: readonly EntityId[]): Command {
         const d = b.device(id);
         if (d === undefined) return failResult('unknownDevice', { id });
         const reps = b.instancesOfDevice(id);
-        const rep = reps.find((i) => i.role === 'main') ?? reps[0];
+        // M11: elektrische Darstellungen vor denen anderer Fachrichtungen
+        const electrical = reps.filter((i) => isElectricalPage(state, i.pageId));
+        const rep = reps.find((i) => i.role === 'main') ?? electrical[0] ?? reps[0];
         if (rep === undefined) continue;
         const kind = instanceFunction(b, rep);
         if (kind === null) continue;

@@ -7,5 +7,60 @@
   },
   "license": "CC0-1.0",
   "connectionGrid": 400,
-  "categories": []
+  "categories": [
+    {
+      "id": "vessels",
+      "parentId": null,
+      "name": {
+        "de": "Behälter und Apparate",
+        "en": "Vessels and apparatus"
+      },
+      "sortOrder": 10
+    },
+    {
+      "id": "exchangers",
+      "parentId": null,
+      "name": {
+        "de": "Wärmetauscher",
+        "en": "Heat exchangers"
+      },
+      "sortOrder": 20
+    },
+    {
+      "id": "machines",
+      "parentId": null,
+      "name": {
+        "de": "Maschinen",
+        "en": "Machines"
+      },
+      "sortOrder": 30
+    },
+    {
+      "id": "valves",
+      "parentId": null,
+      "name": {
+        "de": "Armaturen",
+        "en": "Valves"
+      },
+      "sortOrder": 40
+    },
+    {
+      "id": "instruments",
+      "parentId": null,
+      "name": {
+        "de": "Messstellen",
+        "en": "Instrumentation"
+      },
+      "sortOrder": 50
+    },
+    {
+      "id": "general",
+      "parentId": null,
+      "name": {
+        "de": "Allgemein",
+        "en": "General"
+      },
+      "sortOrder": 60
+    }
+  ]
 }

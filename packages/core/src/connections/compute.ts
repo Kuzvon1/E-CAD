@@ -12,6 +12,7 @@ import type { CrossSection, WireColor, WireEnd, WireObject } from '../contracts/
 import { compareStrings, createNaturalCompare } from '../connectivity/natural';
 import type { NaturalCompare } from '../connectivity/natural';
 import { createFirstRepresentation, stripPinKey } from '../connectivity/strip';
+import { isElectricalPage } from '../rules/discipline';
 import { getOrderedPages } from '../titleblock/pageOrder';
 import { createEndpointKeyer } from './endpointKey';
 
@@ -137,6 +138,8 @@ export const computeConnections: ComputeConnections = (state, connectivity) => {
   const wires: WireObject[] = [];
   const continuationCount = new Map<string, number>();
   for (const p of pages) {
+    // M11 (ADR 0066): Linien anderer Fachrichtungen sind keine Verbindungen.
+    if (!isElectricalPage(state, p.id)) continue;
     for (const id of state.getPageObjectIds(p.id)) {
       const o = state.pageObjects.get(id);
       if (o?.kind === 'wire') wires.push(o);

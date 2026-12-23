@@ -1,0 +1,149 @@
+{
+  "categoryId": "flow",
+  "connections": [
+    {
+      "defaultName": "2",
+      "direction": "up",
+      "id": "c1",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "defaultName": "1",
+      "direction": "down",
+      "id": "c2",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 1600
+      }
+    }
+  ],
+  "description": {
+    "de": "Drosselventil, einstellbar, Fluidplan.",
+    "en": "Throttle valve, adjustable, fluid power diagram."
+  },
+  "functionKind": "fluidFlowValve",
+  "graphics": [
+    {
+      "end": {
+        "x": 0,
+        "y": 1600
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 0
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "center": {
+        "x": -400,
+        "y": 800
+      },
+      "kind": "arc",
+      "radius": 300,
+      "startAngle": 320000,
+      "stroke": {
+        "lineType": null,
+        "width": null
+      },
+      "sweepAngle": 80000
+    },
+    {
+      "center": {
+        "x": 400,
+        "y": 800
+      },
+      "kind": "arc",
+      "radius": 300,
+      "startAngle": 140000,
+      "stroke": {
+        "lineType": null,
+        "width": null
+      },
+      "sweepAngle": 80000
+    },
+    {
+      "end": {
+        "x": 500,
+        "y": 400
+      },
+      "kind": "line",
+      "start": {
+        "x": -500,
+        "y": 1200
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "closed": true,
+      "filled": true,
+      "kind": "polyline",
+      "points": [
+        {
+          "x": 500,
+          "y": 400
+        },
+        {
+          "x": 300,
+          "y": 450
+        },
+        {
+          "x": 450,
+          "y": 600
+        }
+      ],
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    }
+  ],
+  "key": "flow.throttle",
+  "keywords": ["Drossel", "throttle"],
+  "name": {
+    "de": "Drosselventil, einstellbar",
+    "en": "Throttle valve, adjustable"
+  },
+  "representation": "fluid",
+  "revision": 1,
+  "textSlots": [
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "designation",
+      "position": {
+        "x": -900,
+        "y": 800
+      },
+      "rotation": 0,
+      "source": "device.designation",
+      "vAlign": "middle"
+    },
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "description",
+      "position": {
+        "x": -900,
+        "y": 1200
+      },
+      "rotation": 0,
+      "source": "device.description",
+      "vAlign": "middle"
+    }
+  ]
+}

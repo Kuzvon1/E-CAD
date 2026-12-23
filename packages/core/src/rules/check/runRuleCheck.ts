@@ -8,6 +8,8 @@ import type {
   RunRuleCheck,
 } from '../../contracts/ruleCheck';
 import { RuleCodes, RuleSeverities } from '../../contracts/ruleCheck';
+import { RulesOnEveryPage } from '../../contracts/disciplines';
+import { getElectricalObjectIds } from '../discipline';
 import { RuleDefinitions } from '../ruleDefinitions';
 import { checkArticleAccessoryMissing } from './articleAccessoryMissing';
 import { checkArticleCableLengthMissing } from './articleCableLengthMissing';
@@ -196,7 +198,10 @@ function sortPage(ctx: CheckContext, target: RuleTarget | undefined): number {
     case 'object':
       return ctx.pageIndex(target.pageId);
     case 'device': {
-      const first = ctx.state.getDeviceObjectIds(target.deviceId)[0];
+      // Elektrische Darstellungen zuerst: Zusätzliche Fluid- oder Übersichtsseiten ändern die Folge nicht.
+      const first =
+        getElectricalObjectIds(ctx.state, target.deviceId)[0] ??
+        ctx.state.getDeviceObjectIds(target.deviceId)[0];
       const o = first === undefined ? undefined : ctx.state.pageObjects.get(first);
       return o === undefined ? Infinity : ctx.pageIndex(o.pageId);
     }
@@ -254,18 +259,24 @@ export const runRuleCheck: RunRuleCheck = (input, options = {}) => {
   return buildRuleReport(ctx, collectRuleMessages(ctx, options));
 };
 
+const onEveryPage: ReadonlySet<RuleCode> = new Set(RulesOnEveryPage);
+
 /** Meldungen aller aktiven Regeln, unsortiert. */
 export function collectRuleMessages(ctx: CheckContext, options: RuleCheckOptions): RuleMessage[] {
   const filter = options.pageIds === undefined ? null : new Set(options.pageIds);
   const messages: RuleMessage[] = [];
-  const targetFacts = createTargetFacts(ctx);
+  const allFacts = createTargetFacts(ctx);
+  let electricalFacts: typeof allFacts | undefined;
   for (const code of RuleCodes) {
     const definition = RuleDefinitions[code];
     if (!(options.enabled?.[code] ?? definition.enabledByDefault)) continue;
     const option = options.severity?.[code];
     // Nur eine vom Standard abweichende Schwere übersteuert die befundspezifische (ADR 0022 Nachtrag).
     const forced = option === definition.defaultSeverity ? undefined : option;
-    for (const f of RuleCheckFunctions[code](ctx)) {
+    // M11 (ADR 0066): Nur die Regeln aus `RulesOnEveryPage` sehen alle Fachrichtungen.
+    const scope = onEveryPage.has(code) ? ctx : ctx.electrical();
+    const targetFacts = scope === ctx ? allFacts : (electricalFacts ??= createTargetFacts(scope));
+    for (const f of RuleCheckFunctions[code](scope)) {
       if (f.targets.length === 0) continue;
       if (filter !== null && f.pageIds !== undefined && !f.pageIds.some((p) => filter.has(p)))
         continue;

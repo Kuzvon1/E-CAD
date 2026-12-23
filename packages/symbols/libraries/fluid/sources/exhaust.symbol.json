@@ -1,0 +1,69 @@
+{
+  "categoryId": "sources",
+  "connections": [
+    {
+      "defaultName": "",
+      "direction": "up",
+      "id": "c1",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 0
+      }
+    }
+  ],
+  "description": {
+    "de": "Entlüftung, Fluidplan.",
+    "en": "Exhaust, fluid power diagram."
+  },
+  "functionKind": "fluidPort",
+  "graphics": [
+    {
+      "end": {
+        "x": 0,
+        "y": 200
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 0
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "closed": true,
+      "filled": false,
+      "kind": "polyline",
+      "points": [
+        {
+          "x": -200,
+          "y": 200
+        },
+        {
+          "x": 200,
+          "y": 200
+        },
+        {
+          "x": 0,
+          "y": 500
+        }
+      ],
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    }
+  ],
+  "key": "exhaust",
+  "keywords": ["Abluft", "vent"],
+  "name": {
+    "de": "Entlüftung",
+    "en": "Exhaust"
+  },
+  "representation": "fluid",
+  "revision": 1,
+  "textSlots": []
+}

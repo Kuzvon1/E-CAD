@@ -1,0 +1,160 @@
+{
+  "categoryId": "machines",
+  "connections": [
+    {
+      "defaultName": "",
+      "direction": "up",
+      "id": "c1",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 0
+      }
+    }
+  ],
+  "description": {
+    "de": "Rührwerk, Fließbild.",
+    "en": "Agitator, process diagram."
+  },
+  "functionKind": "processMachine",
+  "graphics": [
+    {
+      "end": {
+        "x": 0,
+        "y": 400
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 0
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "center": {
+        "x": 0,
+        "y": 800
+      },
+      "filled": false,
+      "kind": "circle",
+      "radius": 400,
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "content": "M",
+      "hAlign": "center",
+      "height": 400,
+      "keepUpright": true,
+      "kind": "text",
+      "position": {
+        "x": 0,
+        "y": 800
+      },
+      "rotation": 0,
+      "vAlign": "middle"
+    },
+    {
+      "end": {
+        "x": 0,
+        "y": 2800
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 1200
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "closed": true,
+      "filled": false,
+      "kind": "polyline",
+      "points": [
+        {
+          "x": 0,
+          "y": 2800
+        },
+        {
+          "x": -600,
+          "y": 2600
+        },
+        {
+          "x": -600,
+          "y": 3000
+        }
+      ],
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "closed": true,
+      "filled": false,
+      "kind": "polyline",
+      "points": [
+        {
+          "x": 0,
+          "y": 2800
+        },
+        {
+          "x": 600,
+          "y": 2600
+        },
+        {
+          "x": 600,
+          "y": 3000
+        }
+      ],
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    }
+  ],
+  "key": "agitator",
+  "keywords": ["Rührer", "Mischer", "stirrer"],
+  "name": {
+    "de": "Rührwerk",
+    "en": "Agitator"
+  },
+  "representation": "process",
+  "revision": 1,
+  "textSlots": [
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "designation",
+      "position": {
+        "x": -800,
+        "y": 1500
+      },
+      "rotation": 0,
+      "source": "device.designation",
+      "vAlign": "middle"
+    },
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "description",
+      "position": {
+        "x": -800,
+        "y": 1900
+      },
+      "rotation": 0,
+      "source": "device.description",
+      "vAlign": "middle"
+    }
+  ]
+}

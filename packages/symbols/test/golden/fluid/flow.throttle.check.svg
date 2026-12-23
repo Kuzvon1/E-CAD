@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2950 -400 4550 2400" width="45.5mm" height="24mm">
+  <g fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round">
+    <line x1="0" y1="0" x2="0" y2="1600" stroke-width="25"/>
+    <path d="M-170.19 607.16A300 300 0 0 1 -170.19 992.84" stroke-width="25"/>
+    <path d="M170.19 992.84A300 300 0 0 1 170.19 607.16" stroke-width="25"/>
+    <line x1="-350" y1="1100" x2="350" y2="500" stroke-width="25"/>
+    <polygon points="350,500 150,550 300,700" stroke-width="25" fill="#000000"/>
+    <polyline points="0,200 800,200 800,600" stroke-width="25"/>
+    <circle cx="800" cy="750" r="150" stroke-width="25"/>
+    <polyline points="550,750 800,1000 1050,750" stroke-width="25"/>
+    <polyline points="800,1000 800,1400 0,1400" stroke-width="25"/>
+    <rect x="-500" y="400" width="1700" height="800" stroke-width="25" stroke-dasharray="300 150"/>
+  </g>
+  <g fill="none" stroke="#cc0000" stroke-width="15">
+    <circle cx="0" cy="0" r="60"/>
+    <text x="-100" y="150" font-size="150" font-family="sans-serif" text-anchor="end" dominant-baseline="central" fill="#cc0000" stroke="none">2</text>
+    <circle cx="0" cy="1600" r="60"/>
+    <text x="-100" y="1450" font-size="150" font-family="sans-serif" text-anchor="end" dominant-baseline="central" fill="#cc0000" stroke="none">1</text>
+  </g>
+  <g fill="#888888">
+    <text x="-900" y="800" font-size="250" font-family="sans-serif" text-anchor="end" dominant-baseline="central" fill="#888888" stroke="none">designation</text>
+    <text x="-900" y="1200" font-size="250" font-family="sans-serif" text-anchor="end" dominant-baseline="central" fill="#888888" stroke="none">description</text>
+  </g>
+</svg>

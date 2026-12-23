@@ -8,13 +8,55 @@ Lizenz: Code Apache-2.0; die Symboldaten unter `library/` stehen unter CC0 1.0 (
 ## Mitgelieferte Bibliotheken (M11, ADR 0067)
 
 `builtinLibraries` (`src/libraries.ts`): `ecad.iec60617` (`library/`) sowie `ecad.fluid`, `ecad.process` und
-`ecad.building` (`libraries/<name>/`). Fluid und Verfahren sind noch leer (T5).
+`ecad.building` (`libraries/<name>/`). `ecad.fluid` und `ecad.process` (M11 T5): siehe unten.
 
 `ecad.building` (M11 T2): 15 Geräte einpolig (`single-line`) und 5 allpolig für den Stromlaufplan (`multi-line`,
 Schlüssel `ml.*`), Funktionsarten `buildingBus*` (Tabelle in `test/building.test.ts`). Der Busanschluss `+`/`-` liegt
 rechts, die Gerätetexte links. Schalt-, Dimm- und Jalousieaktor tragen eigene `potentialPaths` vom Eingang zum
 Ausgang (Schaltweg wie bei einem Kontakt, ADR 0019); Kontakte im Sinn der Querverweise sind sie nicht.
 Golden-Dateien: `test/golden/building/`, Übersicht `catalog.svg` darin.
+
+## Fluidtechnik und Verfahrenstechnik (M11 T5)
+
+`ecad.fluid` (56 Symbole, `representation: fluid`) aus `scripts/fluid.mjs` und `scripts/fluid-valves.mjs`,
+`ecad.process` (20, `representation: process`) aus `scripts/process.mjs`. Golden-Dateien:
+`test/golden/fluid/` und `test/golden/process/`, Übersicht je `catalog.svg`.
+
+- Wegeventile: Felder 8 mm hoch, 8 mm breit, bei 5 Anschlüssen 12 mm (sonst lägen die äußeren Anschlüsse im
+  4-mm-Abstand auf den Feldkanten; Abweichung von ADR 0067). Die Leitungen enden am Ruhefeld (rechts bei zwei,
+  Mitte bei drei Stellungen). 2/2, 3/2, 5/2, 5/3 tragen Zahlen (1 bis 5, Steueranschlüsse 14 und 12), 4/2 und
+  4/3 Buchstaben (P, T, A, B). `test/fluidValves.test.ts` liest Durchgänge, Sperren und Betätigungen aus der
+  Zeichnung.
+- Magnetventile tragen `fluidDirectionalValve`; die Spule ist `solenoidValveCoil` im Stromlaufplan.
+- Messstellen: Die Buchstaben (PI, TIC) stehen im Platzhalter `technicalData`
+  (`device.property.technicalData`), nicht im Kennzeichen.
+
+### Quellen und Belegstand
+
+Alle Zeichnungen sind eigene. Die Normen (ISO 1219-1, ISO 10628-2, IEC 62424) sind kostenpflichtig und lagen nicht
+vor; Herstellerunterlagen wurden nicht als Vorlage benutzt. „belegt“ heißt: eine der genannten öffentlichen Seiten
+(abgerufen 2026-12-23) stützt die Aussage. Die **Gestalt** der Zeichen ließ sich dort nirgends nachlesen und ist in
+allen Gruppen unbelegt (allgemeine Kenntnis, fachlich zu prüfen).
+
+| Gruppe | belegt | unbelegt | Quelle |
+|---|---|---|---|
+| Quellen, Tank, Entlüftung | – | Gestalt, offene/gefüllte Dreiecke | – |
+| Pumpen, Verdichter, Motoren | Bauteile als Schaltzeichen geführt | Gestalt, Anschlussnamen | [W1] |
+| Zylinder, Schwenkantrieb | einfach-/doppeltwirkend, Federrückhub, Dämpfung als Varianten | Gestalt | [W1], [W3] |
+| Wegeventile | Anschlusszahlen 1, 2/4, 3/5, 12/14 und Buchstaben P, A, B, T; Bezeichnung n/m; Betätigungsarten Muskelkraft, Rolle, Feder, Magnet, Druck | Gestalt, Zuordnung der Durchgänge je Stellung, Ruhestellung am rechten bzw. mittleren Feld, Bezeichnung der Mittelstellungen | [W1], [W2], [W3] |
+| Druckventile | Druckbegrenzung, Druckregel- und Folgeventil als Schaltzeichen | Gestalt, Anschlussnamen | [W1] |
+| Strom- und Sperrventile | Funktion von Wechsel-, Zweidruck-, Schnellentlüftungs- und Rückschlagventil | Gestalt, Anschlussnamen | [W1], [W3] |
+| Speicher, Aufbereitung | Filter, Abscheider, Öler, Kühler, Schalldämpfer, Wartungseinheit (Filter, Abscheider, Druckminderer, Manometer, Öler) als Schaltzeichen | Gestalt | [W1] |
+| Messen | Manometer, Volumenstrommessung als Schaltzeichen | Gestalt, Druckschalter | [W1] |
+| Behälter, Wärmetauscher, Maschinen, Armaturen | Gruppen der Norm und Bauformen (Kreiselpumpe, Behälter) | Gestalt | [W4] |
+| Messstellen | Kreis ohne Linie = vor Ort, eine Linie = Hauptwarte, Doppellinie = örtliche Schalttafel (US-Praxis, Sekundärquelle) | Übertragung auf die europäische Darstellung, Gestalt im Übrigen | [W5] |
+| Fließrichtungspfeil | – | Gestalt | – |
+
+- [W1] https://de.wikipedia.org/wiki/Liste_der_Schaltzeichen_(Fluidtechnik)
+- [W2] https://de.wikipedia.org/wiki/Wegeventil
+- [W3] https://en.wikipedia.org/wiki/Pneumatic_circuit
+- [W4] https://de.wikipedia.org/wiki/R%26I-Flie%C3%9Fschema
+- [W5] https://chenected.aiche.org/2010/09/pid-part-3-symbology-primer
 
 ## Aufbau
 

@@ -1,0 +1,705 @@
+{
+  "categoryId": "directional",
+  "connections": [
+    {
+      "defaultName": "1",
+      "direction": "down",
+      "id": "c1",
+      "nameLabel": null,
+      "position": {
+        "x": 400,
+        "y": 1600
+      }
+    },
+    {
+      "defaultName": "2",
+      "direction": "up",
+      "id": "c2",
+      "nameLabel": null,
+      "position": {
+        "x": 800,
+        "y": 0
+      }
+    },
+    {
+      "defaultName": "3",
+      "direction": "down",
+      "id": "c3",
+      "nameLabel": null,
+      "position": {
+        "x": 800,
+        "y": 1600
+      }
+    },
+    {
+      "defaultName": "4",
+      "direction": "up",
+      "id": "c4",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "defaultName": "5",
+      "direction": "down",
+      "id": "c5",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 1600
+      }
+    }
+  ],
+  "description": {
+    "de": "5/3-Wegeventil, Sperrmittelstellung, Magnet, Fluidplan.",
+    "en": "5/3 valve, closed centre, solenoid, fluid power diagram."
+  },
+  "functionKind": "fluidDirectionalValve",
+  "graphics": [
+    {
+      "filled": false,
+      "height": 800,
+      "kind": "rectangle",
+      "origin": {
+        "x": -1400,
+        "y": 400
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      },
+      "width": 1200
+    },
+    {
+      "end": {
+        "x": -1200,
+        "y": 400
+      },
+      "kind": "line",
+      "start": {
+        "x": -800,
+        "y": 1200
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "closed": false,
+      "filled": false,
+      "kind": "polyline",
+      "points": [
+        {
+          "x": -1050,
+          "y": 500
+        },
+        {
+          "x": -1200,
+          "y": 400
+        },
+        {
+          "x": -1200,
+          "y": 600
+        }
+      ],
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": -400,
+        "y": 1200
+      },
+      "kind": "line",
+      "start": {
+        "x": -400,
+        "y": 400
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "closed": false,
+      "filled": false,
+      "kind": "polyline",
+      "points": [
+        {
+          "x": -500,
+          "y": 1000
+        },
+        {
+          "x": -400,
+          "y": 1200
+        },
+        {
+          "x": -300,
+          "y": 1000
+        }
+      ],
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": -1200,
+        "y": 1050
+      },
+      "kind": "line",
+      "start": {
+        "x": -1200,
+        "y": 1200
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": -1100,
+        "y": 1050
+      },
+      "kind": "line",
+      "start": {
+        "x": -1300,
+        "y": 1050
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "filled": false,
+      "height": 800,
+      "kind": "rectangle",
+      "origin": {
+        "x": -200,
+        "y": 400
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      },
+      "width": 1200
+    },
+    {
+      "end": {
+        "x": 400,
+        "y": 1050
+      },
+      "kind": "line",
+      "start": {
+        "x": 400,
+        "y": 1200
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 500,
+        "y": 1050
+      },
+      "kind": "line",
+      "start": {
+        "x": 300,
+        "y": 1050
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 800,
+        "y": 550
+      },
+      "kind": "line",
+      "start": {
+        "x": 800,
+        "y": 400
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 900,
+        "y": 550
+      },
+      "kind": "line",
+      "start": {
+        "x": 700,
+        "y": 550
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 800,
+        "y": 1050
+      },
+      "kind": "line",
+      "start": {
+        "x": 800,
+        "y": 1200
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 900,
+        "y": 1050
+      },
+      "kind": "line",
+      "start": {
+        "x": 700,
+        "y": 1050
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 0,
+        "y": 550
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 400
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 100,
+        "y": 550
+      },
+      "kind": "line",
+      "start": {
+        "x": -100,
+        "y": 550
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 0,
+        "y": 1050
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 1200
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 100,
+        "y": 1050
+      },
+      "kind": "line",
+      "start": {
+        "x": -100,
+        "y": 1050
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "filled": false,
+      "height": 800,
+      "kind": "rectangle",
+      "origin": {
+        "x": 1000,
+        "y": 400
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      },
+      "width": 1200
+    },
+    {
+      "end": {
+        "x": 2000,
+        "y": 400
+      },
+      "kind": "line",
+      "start": {
+        "x": 1600,
+        "y": 1200
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "closed": false,
+      "filled": false,
+      "kind": "polyline",
+      "points": [
+        {
+          "x": 2000,
+          "y": 600
+        },
+        {
+          "x": 2000,
+          "y": 400
+        },
+        {
+          "x": 1850,
+          "y": 500
+        }
+      ],
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 1200,
+        "y": 1200
+      },
+      "kind": "line",
+      "start": {
+        "x": 1200,
+        "y": 400
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "closed": false,
+      "filled": false,
+      "kind": "polyline",
+      "points": [
+        {
+          "x": 1100,
+          "y": 1000
+        },
+        {
+          "x": 1200,
+          "y": 1200
+        },
+        {
+          "x": 1300,
+          "y": 1000
+        }
+      ],
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 2000,
+        "y": 1050
+      },
+      "kind": "line",
+      "start": {
+        "x": 2000,
+        "y": 1200
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 2100,
+        "y": 1050
+      },
+      "kind": "line",
+      "start": {
+        "x": 1900,
+        "y": 1050
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 400,
+        "y": 1600
+      },
+      "kind": "line",
+      "start": {
+        "x": 400,
+        "y": 1200
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 800,
+        "y": 400
+      },
+      "kind": "line",
+      "start": {
+        "x": 800,
+        "y": 0
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 800,
+        "y": 1600
+      },
+      "kind": "line",
+      "start": {
+        "x": 800,
+        "y": 1200
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 0,
+        "y": 400
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 0
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 0,
+        "y": 1600
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 1200
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "closed": false,
+      "filled": false,
+      "kind": "polyline",
+      "points": [
+        {
+          "x": -1400,
+          "y": 800
+        },
+        {
+          "x": -1500,
+          "y": 600
+        },
+        {
+          "x": -1600,
+          "y": 1000
+        },
+        {
+          "x": -1700,
+          "y": 600
+        },
+        {
+          "x": -1800,
+          "y": 1000
+        },
+        {
+          "x": -1900,
+          "y": 800
+        }
+      ],
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "filled": false,
+      "height": 400,
+      "kind": "rectangle",
+      "origin": {
+        "x": -2300,
+        "y": 600
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      },
+      "width": 400
+    },
+    {
+      "end": {
+        "x": -2200,
+        "y": 600
+      },
+      "kind": "line",
+      "start": {
+        "x": -2000,
+        "y": 1000
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "closed": false,
+      "filled": false,
+      "kind": "polyline",
+      "points": [
+        {
+          "x": 2200,
+          "y": 800
+        },
+        {
+          "x": 2300,
+          "y": 600
+        },
+        {
+          "x": 2400,
+          "y": 1000
+        },
+        {
+          "x": 2500,
+          "y": 600
+        },
+        {
+          "x": 2600,
+          "y": 1000
+        },
+        {
+          "x": 2700,
+          "y": 800
+        }
+      ],
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "filled": false,
+      "height": 400,
+      "kind": "rectangle",
+      "origin": {
+        "x": 2700,
+        "y": 600
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      },
+      "width": 400
+    },
+    {
+      "end": {
+        "x": 3000,
+        "y": 600
+      },
+      "kind": "line",
+      "start": {
+        "x": 2800,
+        "y": 1000
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    }
+  ],
+  "key": "valve.53.closed",
+  "keywords": ["Wegeventil", "directional valve", "5/3", "Magnetventil"],
+  "name": {
+    "de": "5/3-Wegeventil, Sperrmittelstellung, Magnet",
+    "en": "5/3 valve, closed centre, solenoid"
+  },
+  "representation": "fluid",
+  "revision": 1,
+  "textSlots": [
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "designation",
+      "position": {
+        "x": -2500,
+        "y": 800
+      },
+      "rotation": 0,
+      "source": "device.designation",
+      "vAlign": "middle"
+    },
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "description",
+      "position": {
+        "x": -2500,
+        "y": 1200
+      },
+      "rotation": 0,
+      "source": "device.description",
+      "vAlign": "middle"
+    }
+  ]
+}

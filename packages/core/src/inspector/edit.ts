@@ -13,6 +13,8 @@ import type {
 } from '../contracts/inspector';
 import { ChangeBuilder } from '../commands/builder';
 import { findDesignationConflict } from '../commands/deviceSupport';
+import { mayBeMain } from '../commands/deviceSupport';
+import { isElectricalPage } from '../rules/discipline';
 import { failResult, isLayerLocked, roundDeep } from '../commands/helpers';
 import { updatePage } from '../commands/pages';
 import { err, ok } from '../result';
@@ -213,6 +215,7 @@ function objectEdit(
       if (value === 'main') {
         if (o.deviceId === null) return failResult('noDevice', { id: o.id });
         if (o.channelAssignments !== undefined) return failResult('roleNotAllowed', { id: o.id });
+        if (!mayBeMain(b, o.deviceId, o)) return failResult('roleNotAllowed', { id: o.id });
         for (const i of b.instancesOfDevice(o.deviceId)) {
           if (i.id !== o.id && i.role === 'main') b.putObject({ ...i, role: 'secondary' });
         }
@@ -281,7 +284,7 @@ function wiringEdit(
       });
     }
     case 'wire.crossSection': {
-      if (o.kind !== 'wire') return na();
+      if (o.kind !== 'wire' || !isElectricalPage(b.state, o.pageId)) return na();
       if (value === null || value === '') {
         return ok({ ...o, attributes: { ...o.attributes, crossSection: null } });
       }
@@ -293,13 +296,13 @@ function wiringEdit(
       return ok({ ...o, attributes: { ...o.attributes, crossSection: n } });
     }
     case 'wire.color': {
-      if (o.kind !== 'wire') return na();
+      if (o.kind !== 'wire' || !isElectricalPage(b.state, o.pageId)) return na();
       const color = value === null || value === '' ? null : str(value).trim().toUpperCase();
       if (color !== null && !isValidWireColor(color)) return failResult('invalidColor');
       return ok({ ...o, attributes: { ...o.attributes, color } });
     }
     case 'wire.cableCoreId': {
-      if (o.kind !== 'wire') return na();
+      if (o.kind !== 'wire' || !isElectricalPage(b.state, o.pageId)) return na();
       if (value === null || value === '') return ok(withoutCore(o));
       const id = str(value);
       if (b.get('cableCore', id) === undefined) {

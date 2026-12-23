@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2550 -400 3250 1775" width="32.5mm" height="17.75mm">
+  <g fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round">
+    <line x1="0" y1="0" x2="0" y2="300" stroke-width="25"/>
+    <rect x="-300" y="300" width="600" height="600" stroke-width="25"/>
+    <line x1="-300" y1="500" x2="300" y2="500" stroke-width="25" stroke-dasharray="300 150"/>
+    <line x1="-300" y1="700" x2="300" y2="700" stroke-width="25" stroke-dasharray="300 150"/>
+  </g>
+  <g fill="none" stroke="#cc0000" stroke-width="15">
+    <circle cx="0" cy="0" r="60"/>
+    <text x="-100" y="150" font-size="150" font-family="sans-serif" text-anchor="end" dominant-baseline="central" fill="#cc0000" stroke="none">1</text>
+  </g>
+  <g fill="#888888">
+    <text x="-500" y="450" font-size="250" font-family="sans-serif" text-anchor="end" dominant-baseline="central" fill="#888888" stroke="none">designation</text>
+    <text x="-500" y="850" font-size="250" font-family="sans-serif" text-anchor="end" dominant-baseline="central" fill="#888888" stroke="none">description</text>
+  </g>
+</svg>

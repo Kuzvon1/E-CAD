@@ -1,0 +1,863 @@
+{
+  "objects": [
+    {
+      "direction": "down",
+      "id": "4a22afca-0000-4000-8000-00000000006b",
+      "kind": "potentialConnector",
+      "label": null,
+      "layerId": "00000000-0000-4000-8000-000000000110",
+      "pageId": "4a22afca-0000-4000-8000-000000000005",
+      "position": { "x": 3200, "y": 2000 },
+      "potentialId": "4a22afca-0000-4000-8000-000000000064",
+      "z": 0
+    },
+    {
+      "direction": "down",
+      "id": "4a22afca-0000-4000-8000-00000000006c",
+      "kind": "potentialConnector",
+      "label": null,
+      "layerId": "00000000-0000-4000-8000-000000000110",
+      "pageId": "4a22afca-0000-4000-8000-000000000005",
+      "position": { "x": 4000, "y": 2000 },
+      "potentialId": "4a22afca-0000-4000-8000-000000000065",
+      "z": 1
+    },
+    {
+      "direction": "down",
+      "id": "4a22afca-0000-4000-8000-00000000006d",
+      "kind": "potentialConnector",
+      "label": null,
+      "layerId": "00000000-0000-4000-8000-000000000110",
+      "pageId": "4a22afca-0000-4000-8000-000000000005",
+      "position": { "x": 4800, "y": 2000 },
+      "potentialId": "4a22afca-0000-4000-8000-000000000066",
+      "z": 2
+    },
+    {
+      "direction": "down",
+      "id": "4a22afca-0000-4000-8000-00000000006e",
+      "kind": "potentialConnector",
+      "label": null,
+      "layerId": "00000000-0000-4000-8000-000000000110",
+      "pageId": "4a22afca-0000-4000-8000-000000000005",
+      "position": { "x": 9200, "y": 2000 },
+      "potentialId": "4a22afca-0000-4000-8000-000000000067",
+      "z": 3
+    },
+    {
+      "direction": "down",
+      "id": "4a22afca-0000-4000-8000-00000000006f",
+      "kind": "potentialConnector",
+      "label": null,
+      "layerId": "00000000-0000-4000-8000-000000000110",
+      "pageId": "4a22afca-0000-4000-8000-000000000005",
+      "position": { "x": 10000, "y": 2000 },
+      "potentialId": "4a22afca-0000-4000-8000-000000000068",
+      "z": 4
+    },
+    {
+      "connectionNames": {},
+      "deviceId": "4a22afca-0000-4000-8000-000000000022",
+      "id": "4a22afca-0000-4000-8000-000000000070",
+      "kind": "symbol",
+      "layerId": "00000000-0000-4000-8000-000000000105",
+      "mirrored": false,
+      "pageId": "4a22afca-0000-4000-8000-000000000005",
+      "position": { "x": 3200, "y": 2800 },
+      "role": "secondary",
+      "rotation": 0,
+      "stripAssignments": {
+        "c1": { "entryId": "4a22afca-0000-4000-8000-000000000031", "level": 1 },
+        "c2": { "entryId": "4a22afca-0000-4000-8000-000000000031", "level": 1 }
+      },
+      "symbolId": "4a22afca-0000-4000-8000-000000000013",
+      "textPlacements": {},
+      "z": 5
+    },
+    {
+      "connectionNames": {},
+      "deviceId": "4a22afca-0000-4000-8000-000000000022",
+      "id": "4a22afca-0000-4000-8000-000000000071",
+      "kind": "symbol",
+      "layerId": "00000000-0000-4000-8000-000000000105",
+      "mirrored": false,
+      "pageId": "4a22afca-0000-4000-8000-000000000005",
+      "position": { "x": 4000, "y": 2800 },
+      "role": "secondary",
+      "rotation": 0,
+      "stripAssignments": {
+        "c1": { "entryId": "4a22afca-0000-4000-8000-000000000032", "level": 1 },
+        "c2": { "entryId": "4a22afca-0000-4000-8000-000000000032", "level": 1 }
+      },
+      "symbolId": "4a22afca-0000-4000-8000-000000000013",
+      "textPlacements": {},
+      "z": 6
+    },
+    {
+      "connectionNames": {},
+      "deviceId": "4a22afca-0000-4000-8000-000000000022",
+      "id": "4a22afca-0000-4000-8000-000000000072",
+      "kind": "symbol",
+      "layerId": "00000000-0000-4000-8000-000000000105",
+      "mirrored": false,
+      "pageId": "4a22afca-0000-4000-8000-000000000005",
+      "position": { "x": 4800, "y": 2800 },
+      "role": "secondary",
+      "rotation": 0,
+      "stripAssignments": {
+        "c1": { "entryId": "4a22afca-0000-4000-8000-000000000033", "level": 1 },
+        "c2": { "entryId": "4a22afca-0000-4000-8000-000000000033", "level": 1 }
+      },
+      "symbolId": "4a22afca-0000-4000-8000-000000000013",
+      "textPlacements": {},
+      "z": 7
+    },
+    {
+      "connectionNames": {},
+      "deviceId": "4a22afca-0000-4000-8000-000000000022",
+      "id": "4a22afca-0000-4000-8000-000000000073",
+      "kind": "symbol",
+      "layerId": "00000000-0000-4000-8000-000000000105",
+      "mirrored": false,
+      "pageId": "4a22afca-0000-4000-8000-000000000005",
+      "position": { "x": 9200, "y": 2800 },
+      "role": "secondary",
+      "rotation": 0,
+      "stripAssignments": {
+        "c1": { "entryId": "4a22afca-0000-4000-8000-000000000034", "level": 1 },
+        "c2": { "entryId": "4a22afca-0000-4000-8000-000000000034", "level": 1 }
+      },
+      "symbolId": "4a22afca-0000-4000-8000-000000000014",
+      "textPlacements": {},
+      "z": 8
+    },
+    {
+      "connectionNames": {},
+      "deviceId": "4a22afca-0000-4000-8000-000000000022",
+      "id": "4a22afca-0000-4000-8000-000000000074",
+      "kind": "symbol",
+      "layerId": "00000000-0000-4000-8000-000000000105",
+      "mirrored": false,
+      "pageId": "4a22afca-0000-4000-8000-000000000005",
+      "position": { "x": 10000, "y": 2800 },
+      "role": "secondary",
+      "rotation": 0,
+      "stripAssignments": {
+        "c1": { "entryId": "4a22afca-0000-4000-8000-000000000035", "level": 1 },
+        "c2": { "entryId": "4a22afca-0000-4000-8000-000000000035", "level": 1 }
+      },
+      "symbolId": "4a22afca-0000-4000-8000-000000000015",
+      "textPlacements": {},
+      "z": 9
+    },
+    {
+      "connectionNames": {},
+      "deviceId": "4a22afca-0000-4000-8000-000000000019",
+      "id": "4a22afca-0000-4000-8000-000000000075",
+      "kind": "symbol",
+      "layerId": "00000000-0000-4000-8000-000000000105",
+      "mirrored": false,
+      "pageId": "4a22afca-0000-4000-8000-000000000005",
+      "position": { "x": 3200, "y": 4800 },
+      "role": "main",
+      "rotation": 0,
+      "symbolId": "4a22afca-0000-4000-8000-000000000007",
+      "textPlacements": {},
+      "z": 10
+    },
+    {
+      "connectionNames": {},
+      "deviceId": "4a22afca-0000-4000-8000-00000000001a",
+      "id": "4a22afca-0000-4000-8000-000000000076",
+      "kind": "symbol",
+      "layerId": "00000000-0000-4000-8000-000000000105",
+      "mirrored": false,
+      "pageId": "4a22afca-0000-4000-8000-000000000005",
+      "position": { "x": 3200, "y": 7200 },
+      "role": "main",
+      "rotation": 0,
+      "symbolId": "4a22afca-0000-4000-8000-000000000008",
+      "textPlacements": {},
+      "z": 11
+    },
+    {
+      "connectionNames": {},
+      "deviceId": "4a22afca-0000-4000-8000-00000000001b",
+      "id": "4a22afca-0000-4000-8000-000000000077",
+      "kind": "symbol",
+      "layerId": "00000000-0000-4000-8000-000000000105",
+      "mirrored": false,
+      "pageId": "4a22afca-0000-4000-8000-000000000005",
+      "position": { "x": 3200, "y": 9600 },
+      "role": "secondary",
+      "rotation": 0,
+      "symbolId": "4a22afca-0000-4000-8000-000000000009",
+      "textPlacements": {},
+      "z": 12
+    },
+    {
+      "connectionNames": {},
+      "deviceId": "4a22afca-0000-4000-8000-00000000001c",
+      "id": "4a22afca-0000-4000-8000-000000000078",
+      "kind": "symbol",
+      "layerId": "00000000-0000-4000-8000-000000000105",
+      "mirrored": false,
+      "pageId": "4a22afca-0000-4000-8000-000000000005",
+      "position": { "x": 3200, "y": 12000 },
+      "role": "main",
+      "rotation": 0,
+      "symbolId": "4a22afca-0000-4000-8000-00000000000a",
+      "textPlacements": {},
+      "z": 13
+    },
+    {
+      "connectionNames": {},
+      "deviceId": "4a22afca-0000-4000-8000-000000000023",
+      "id": "4a22afca-0000-4000-8000-000000000079",
+      "kind": "symbol",
+      "layerId": "00000000-0000-4000-8000-000000000105",
+      "mirrored": false,
+      "pageId": "4a22afca-0000-4000-8000-000000000005",
+      "position": { "x": 3200, "y": 14400 },
+      "role": "secondary",
+      "rotation": 0,
+      "stripAssignments": {
+        "c1": { "entryId": "4a22afca-0000-4000-8000-00000000003a", "level": 1 },
+        "c2": { "entryId": "4a22afca-0000-4000-8000-00000000003a", "level": 1 }
+      },
+      "symbolId": "4a22afca-0000-4000-8000-000000000013",
+      "textPlacements": {},
+      "z": 14
+    },
+    {
+      "connectionNames": {},
+      "deviceId": "4a22afca-0000-4000-8000-000000000023",
+      "id": "4a22afca-0000-4000-8000-00000000007a",
+      "kind": "symbol",
+      "layerId": "00000000-0000-4000-8000-000000000105",
+      "mirrored": false,
+      "pageId": "4a22afca-0000-4000-8000-000000000005",
+      "position": { "x": 4000, "y": 14400 },
+      "role": "secondary",
+      "rotation": 0,
+      "stripAssignments": {
+        "c1": { "entryId": "4a22afca-0000-4000-8000-00000000003b", "level": 1 },
+        "c2": { "entryId": "4a22afca-0000-4000-8000-00000000003b", "level": 1 }
+      },
+      "symbolId": "4a22afca-0000-4000-8000-000000000013",
+      "textPlacements": {},
+      "z": 15
+    },
+    {
+      "connectionNames": {},
+      "deviceId": "4a22afca-0000-4000-8000-000000000023",
+      "id": "4a22afca-0000-4000-8000-00000000007b",
+      "kind": "symbol",
+      "layerId": "00000000-0000-4000-8000-000000000105",
+      "mirrored": false,
+      "pageId": "4a22afca-0000-4000-8000-000000000005",
+      "position": { "x": 4800, "y": 14400 },
+      "role": "secondary",
+      "rotation": 0,
+      "stripAssignments": {
+        "c1": { "entryId": "4a22afca-0000-4000-8000-00000000003c", "level": 1 },
+        "c2": { "entryId": "4a22afca-0000-4000-8000-00000000003c", "level": 1 }
+      },
+      "symbolId": "4a22afca-0000-4000-8000-000000000013",
+      "textPlacements": {},
+      "z": 16
+    },
+    {
+      "connectionNames": {},
+      "deviceId": "4a22afca-0000-4000-8000-000000000023",
+      "id": "4a22afca-0000-4000-8000-00000000007c",
+      "kind": "symbol",
+      "layerId": "00000000-0000-4000-8000-000000000105",
+      "mirrored": false,
+      "pageId": "4a22afca-0000-4000-8000-000000000005",
+      "position": { "x": 10000, "y": 14400 },
+      "role": "secondary",
+      "rotation": 0,
+      "stripAssignments": {
+        "c1": { "entryId": "4a22afca-0000-4000-8000-00000000003e", "level": 1 },
+        "c2": { "entryId": "4a22afca-0000-4000-8000-00000000003e", "level": 1 }
+      },
+      "symbolId": "4a22afca-0000-4000-8000-000000000015",
+      "textPlacements": {},
+      "z": 17
+    },
+    {
+      "connectionNames": {},
+      "deviceId": "4a22afca-0000-4000-8000-00000000001e",
+      "id": "4a22afca-0000-4000-8000-00000000007d",
+      "kind": "symbol",
+      "layerId": "00000000-0000-4000-8000-000000000105",
+      "mirrored": false,
+      "pageId": "4a22afca-0000-4000-8000-000000000005",
+      "position": { "x": 3200, "y": 18400 },
+      "role": "main",
+      "rotation": 0,
+      "symbolId": "4a22afca-0000-4000-8000-00000000000f",
+      "textPlacements": {},
+      "z": 18
+    },
+    {
+      "attributes": { "color": "BK", "crossSection": 2500, "number": "", "numberSource": "none" },
+      "from": { "objectId": "4a22afca-0000-4000-8000-00000000006b", "type": "connector" },
+      "id": "4a22afca-0000-4000-8000-00000000007e",
+      "kind": "wire",
+      "label": null,
+      "layerId": "00000000-0000-4000-8000-000000000108",
+      "pageId": "4a22afca-0000-4000-8000-000000000005",
+      "routing": "manual",
+      "stroke": { "color": null, "lineType": null, "width": null },
+      "to": {
+        "connectionId": "c1",
+        "objectId": "4a22afca-0000-4000-8000-000000000070",
+        "type": "connection"
+      },
+      "vertices": [],
+      "z": 19
+    },
+    {
+      "attributes": { "color": "BK", "crossSection": 2500, "number": "", "numberSource": "none" },
+      "from": { "objectId": "4a22afca-0000-4000-8000-00000000006c", "type": "connector" },
+      "id": "4a22afca-0000-4000-8000-00000000007f",
+      "kind": "wire",
+      "label": null,
+      "layerId": "00000000-0000-4000-8000-000000000108",
+      "pageId": "4a22afca-0000-4000-8000-000000000005",
+      "routing": "manual",
+      "stroke": { "color": null, "lineType": null, "width": null },
+      "to": {
+        "connectionId": "c1",
+        "objectId": "4a22afca-0000-4000-8000-000000000071",
+        "type": "connection"
+      },
+      "vertices": [],
+      "z": 20
+    },
+    {
+      "attributes": { "color": "BK", "crossSection": 2500, "number": "", "numberSource": "none" },
+      "from": { "objectId": "4a22afca-0000-4000-8000-00000000006d", "type": "connector" },
+      "id": "4a22afca-0000-4000-8000-000000000080",
+      "kind": "wire",
+      "label": null,
+      "layerId": "00000000-0000-4000-8000-000000000108",
+      "pageId": "4a22afca-0000-4000-8000-000000000005",
+      "routing": "manual",
+      "stroke": { "color": null, "lineType": null, "width": null },
+      "to": {
+        "connectionId": "c1",
+        "objectId": "4a22afca-0000-4000-8000-000000000072",
+        "type": "connection"
+      },
+      "vertices": [],
+      "z": 21
+    },
+    {
+      "attributes": { "color": "BK", "crossSection": 2500, "number": "", "numberSource": "none" },
+      "from": { "objectId": "4a22afca-0000-4000-8000-00000000006e", "type": "connector" },
+      "id": "4a22afca-0000-4000-8000-000000000081",
+      "kind": "wire",
+      "label": null,
+      "layerId": "00000000-0000-4000-8000-000000000108",
+      "pageId": "4a22afca-0000-4000-8000-000000000005",
+      "routing": "manual",
+      "stroke": { "color": null, "lineType": null, "width": null },
+      "to": {
+        "connectionId": "c1",
+        "objectId": "4a22afca-0000-4000-8000-000000000073",
+        "type": "connection"
+      },
+      "vertices": [],
+      "z": 22
+    },
+    {
+      "attributes": { "color": "GNYE", "crossSection": 2500, "number": "", "numberSource": "none" },
+      "from": { "objectId": "4a22afca-0000-4000-8000-00000000006f", "type": "connector" },
+      "id": "4a22afca-0000-4000-8000-000000000082",
+      "kind": "wire",
+      "label": null,
+      "layerId": "00000000-0000-4000-8000-000000000108",
+      "pageId": "4a22afca-0000-4000-8000-000000000005",
+      "routing": "manual",
+      "stroke": { "color": null, "lineType": null, "width": null },
+      "to": {
+        "connectionId": "c1",
+        "objectId": "4a22afca-0000-4000-8000-000000000074",
+        "type": "connection"
+      },
+      "vertices": [],
+      "z": 23
+    },
+    {
+      "attributes": { "color": "BK", "crossSection": 2500, "number": "", "numberSource": "none" },
+      "from": {
+        "connectionId": "c2",
+        "objectId": "4a22afca-0000-4000-8000-000000000070",
+        "type": "connection"
+      },
+      "id": "4a22afca-0000-4000-8000-000000000083",
+      "kind": "wire",
+      "label": null,
+      "layerId": "00000000-0000-4000-8000-000000000108",
+      "pageId": "4a22afca-0000-4000-8000-000000000005",
+      "routing": "manual",
+      "stroke": { "color": null, "lineType": null, "width": null },
+      "to": {
+        "connectionId": "c1",
+        "objectId": "4a22afca-0000-4000-8000-000000000075",
+        "type": "connection"
+      },
+      "vertices": [],
+      "z": 24
+    },
+    {
+      "attributes": { "color": "BK", "crossSection": 2500, "number": "", "numberSource": "none" },
+      "from": {
+        "connectionId": "c2",
+        "objectId": "4a22afca-0000-4000-8000-000000000071",
+        "type": "connection"
+      },
+      "id": "4a22afca-0000-4000-8000-000000000084",
+      "kind": "wire",
+      "label": null,
+      "layerId": "00000000-0000-4000-8000-000000000108",
+      "pageId": "4a22afca-0000-4000-8000-000000000005",
+      "routing": "manual",
+      "stroke": { "color": null, "lineType": null, "width": null },
+      "to": {
+        "connectionId": "c3",
+        "objectId": "4a22afca-0000-4000-8000-000000000075",
+        "type": "connection"
+      },
+      "vertices": [],
+      "z": 25
+    },
+    {
+      "attributes": { "color": "BK", "crossSection": 2500, "number": "", "numberSource": "none" },
+      "from": {
+        "connectionId": "c2",
+        "objectId": "4a22afca-0000-4000-8000-000000000072",
+        "type": "connection"
+      },
+      "id": "4a22afca-0000-4000-8000-000000000085",
+      "kind": "wire",
+      "label": null,
+      "layerId": "00000000-0000-4000-8000-000000000108",
+      "pageId": "4a22afca-0000-4000-8000-000000000005",
+      "routing": "manual",
+      "stroke": { "color": null, "lineType": null, "width": null },
+      "to": {
+        "connectionId": "c5",
+        "objectId": "4a22afca-0000-4000-8000-000000000075",
+        "type": "connection"
+      },
+      "vertices": [],
+      "z": 26
+    },
+    {
+      "attributes": { "color": "BK", "crossSection": 2500, "number": "", "numberSource": "none" },
+      "from": {
+        "connectionId": "c2",
+        "objectId": "4a22afca-0000-4000-8000-000000000075",
+        "type": "connection"
+      },
+      "id": "4a22afca-0000-4000-8000-000000000086",
+      "kind": "wire",
+      "label": null,
+      "layerId": "00000000-0000-4000-8000-000000000108",
+      "pageId": "4a22afca-0000-4000-8000-000000000005",
+      "routing": "manual",
+      "stroke": { "color": null, "lineType": null, "width": null },
+      "to": {
+        "connectionId": "c1",
+        "objectId": "4a22afca-0000-4000-8000-000000000076",
+        "type": "connection"
+      },
+      "vertices": [],
+      "z": 27
+    },
+    {
+      "attributes": { "color": "BK", "crossSection": 2500, "number": "", "numberSource": "none" },
+      "from": {
+        "connectionId": "c4",
+        "objectId": "4a22afca-0000-4000-8000-000000000075",
+        "type": "connection"
+      },
+      "id": "4a22afca-0000-4000-8000-000000000087",
+      "kind": "wire",
+      "label": null,
+      "layerId": "00000000-0000-4000-8000-000000000108",
+      "pageId": "4a22afca-0000-4000-8000-000000000005",
+      "routing": "manual",
+      "stroke": { "color": null, "lineType": null, "width": null },
+      "to": {
+        "connectionId": "c3",
+        "objectId": "4a22afca-0000-4000-8000-000000000076",
+        "type": "connection"
+      },
+      "vertices": [],
+      "z": 28
+    },
+    {
+      "attributes": { "color": "BK", "crossSection": 2500, "number": "", "numberSource": "none" },
+      "from": {
+        "connectionId": "c6",
+        "objectId": "4a22afca-0000-4000-8000-000000000075",
+        "type": "connection"
+      },
+      "id": "4a22afca-0000-4000-8000-000000000088",
+      "kind": "wire",
+      "label": null,
+      "layerId": "00000000-0000-4000-8000-000000000108",
+      "pageId": "4a22afca-0000-4000-8000-000000000005",
+      "routing": "manual",
+      "stroke": { "color": null, "lineType": null, "width": null },
+      "to": {
+        "connectionId": "c5",
+        "objectId": "4a22afca-0000-4000-8000-000000000076",
+        "type": "connection"
+      },
+      "vertices": [],
+      "z": 29
+    },
+    {
+      "attributes": { "color": "BK", "crossSection": 2500, "number": "", "numberSource": "none" },
+      "from": {
+        "connectionId": "c2",
+        "objectId": "4a22afca-0000-4000-8000-000000000076",
+        "type": "connection"
+      },
+      "id": "4a22afca-0000-4000-8000-000000000089",
+      "kind": "wire",
+      "label": null,
+      "layerId": "00000000-0000-4000-8000-000000000108",
+      "pageId": "4a22afca-0000-4000-8000-000000000005",
+      "routing": "manual",
+      "stroke": { "color": null, "lineType": null, "width": null },
+      "to": {
+        "connectionId": "c1",
+        "objectId": "4a22afca-0000-4000-8000-000000000077",
+        "type": "connection"
+      },
+      "vertices": [],
+      "z": 30
+    },
+    {
+      "attributes": { "color": "BK", "crossSection": 2500, "number": "", "numberSource": "none" },
+      "from": {
+        "connectionId": "c4",
+        "objectId": "4a22afca-0000-4000-8000-000000000076",
+        "type": "connection"
+      },
+      "id": "4a22afca-0000-4000-8000-00000000008a",
+      "kind": "wire",
+      "label": null,
+      "layerId": "00000000-0000-4000-8000-000000000108",
+      "pageId": "4a22afca-0000-4000-8000-000000000005",
+      "routing": "manual",
+      "stroke": { "color": null, "lineType": null, "width": null },
+      "to": {
+        "connectionId": "c3",
+        "objectId": "4a22afca-0000-4000-8000-000000000077",
+        "type": "connection"
+      },
+      "vertices": [],
+      "z": 31
+    },
+    {
+      "attributes": { "color": "BK", "crossSection": 2500, "number": "", "numberSource": "none" },
+      "from": {
+        "connectionId": "c6",
+        "objectId": "4a22afca-0000-4000-8000-000000000076",
+        "type": "connection"
+      },
+      "id": "4a22afca-0000-4000-8000-00000000008b",
+      "kind": "wire",
+      "label": null,
+      "layerId": "00000000-0000-4000-8000-000000000108",
+      "pageId": "4a22afca-0000-4000-8000-000000000005",
+      "routing": "manual",
+      "stroke": { "color": null, "lineType": null, "width": null },
+      "to": {
+        "connectionId": "c5",
+        "objectId": "4a22afca-0000-4000-8000-000000000077",
+        "type": "connection"
+      },
+      "vertices": [],
+      "z": 32
+    },
+    {
+      "attributes": { "color": "BK", "crossSection": 2500, "number": "", "numberSource": "none" },
+      "from": {
+        "connectionId": "c2",
+        "objectId": "4a22afca-0000-4000-8000-000000000077",
+        "type": "connection"
+      },
+      "id": "4a22afca-0000-4000-8000-00000000008c",
+      "kind": "wire",
+      "label": null,
+      "layerId": "00000000-0000-4000-8000-000000000108",
+      "pageId": "4a22afca-0000-4000-8000-000000000005",
+      "routing": "manual",
+      "stroke": { "color": null, "lineType": null, "width": null },
+      "to": {
+        "connectionId": "c1",
+        "objectId": "4a22afca-0000-4000-8000-000000000078",
+        "type": "connection"
+      },
+      "vertices": [],
+      "z": 33
+    },
+    {
+      "attributes": { "color": "BK", "crossSection": 2500, "number": "", "numberSource": "none" },
+      "from": {
+        "connectionId": "c4",
+        "objectId": "4a22afca-0000-4000-8000-000000000077",
+        "type": "connection"
+      },
+      "id": "4a22afca-0000-4000-8000-00000000008d",
+      "kind": "wire",
+      "label": null,
+      "layerId": "00000000-0000-4000-8000-000000000108",
+      "pageId": "4a22afca-0000-4000-8000-000000000005",
+      "routing": "manual",
+      "stroke": { "color": null, "lineType": null, "width": null },
+      "to": {
+        "connectionId": "c3",
+        "objectId": "4a22afca-0000-4000-8000-000000000078",
+        "type": "connection"
+      },
+      "vertices": [],
+      "z": 34
+    },
+    {
+      "attributes": { "color": "BK", "crossSection": 2500, "number": "", "numberSource": "none" },
+      "from": {
+        "connectionId": "c6",
+        "objectId": "4a22afca-0000-4000-8000-000000000077",
+        "type": "connection"
+      },
+      "id": "4a22afca-0000-4000-8000-00000000008e",
+      "kind": "wire",
+      "label": null,
+      "layerId": "00000000-0000-4000-8000-000000000108",
+      "pageId": "4a22afca-0000-4000-8000-000000000005",
+      "routing": "manual",
+      "stroke": { "color": null, "lineType": null, "width": null },
+      "to": {
+        "connectionId": "c5",
+        "objectId": "4a22afca-0000-4000-8000-000000000078",
+        "type": "connection"
+      },
+      "vertices": [],
+      "z": 35
+    },
+    {
+      "attributes": { "color": "BK", "crossSection": 2500, "number": "", "numberSource": "none" },
+      "from": {
+        "connectionId": "c2",
+        "objectId": "4a22afca-0000-4000-8000-000000000078",
+        "type": "connection"
+      },
+      "id": "4a22afca-0000-4000-8000-00000000008f",
+      "kind": "wire",
+      "label": null,
+      "layerId": "00000000-0000-4000-8000-000000000108",
+      "pageId": "4a22afca-0000-4000-8000-000000000005",
+      "routing": "manual",
+      "stroke": { "color": null, "lineType": null, "width": null },
+      "to": {
+        "connectionId": "c1",
+        "objectId": "4a22afca-0000-4000-8000-000000000079",
+        "type": "connection"
+      },
+      "vertices": [],
+      "z": 36
+    },
+    {
+      "attributes": { "color": "BK", "crossSection": 2500, "number": "", "numberSource": "none" },
+      "from": {
+        "connectionId": "c4",
+        "objectId": "4a22afca-0000-4000-8000-000000000078",
+        "type": "connection"
+      },
+      "id": "4a22afca-0000-4000-8000-000000000090",
+      "kind": "wire",
+      "label": null,
+      "layerId": "00000000-0000-4000-8000-000000000108",
+      "pageId": "4a22afca-0000-4000-8000-000000000005",
+      "routing": "manual",
+      "stroke": { "color": null, "lineType": null, "width": null },
+      "to": {
+        "connectionId": "c1",
+        "objectId": "4a22afca-0000-4000-8000-00000000007a",
+        "type": "connection"
+      },
+      "vertices": [],
+      "z": 37
+    },
+    {
+      "attributes": { "color": "BK", "crossSection": 2500, "number": "", "numberSource": "none" },
+      "from": {
+        "connectionId": "c6",
+        "objectId": "4a22afca-0000-4000-8000-000000000078",
+        "type": "connection"
+      },
+      "id": "4a22afca-0000-4000-8000-000000000091",
+      "kind": "wire",
+      "label": null,
+      "layerId": "00000000-0000-4000-8000-000000000108",
+      "pageId": "4a22afca-0000-4000-8000-000000000005",
+      "routing": "manual",
+      "stroke": { "color": null, "lineType": null, "width": null },
+      "to": {
+        "connectionId": "c1",
+        "objectId": "4a22afca-0000-4000-8000-00000000007b",
+        "type": "connection"
+      },
+      "vertices": [],
+      "z": 38
+    },
+    {
+      "attributes": { "color": "GNYE", "crossSection": 2500, "number": "", "numberSource": "none" },
+      "from": {
+        "connectionId": "c2",
+        "objectId": "4a22afca-0000-4000-8000-000000000074",
+        "type": "connection"
+      },
+      "id": "4a22afca-0000-4000-8000-000000000092",
+      "kind": "wire",
+      "label": null,
+      "layerId": "00000000-0000-4000-8000-000000000108",
+      "pageId": "4a22afca-0000-4000-8000-000000000005",
+      "routing": "manual",
+      "stroke": { "color": null, "lineType": null, "width": null },
+      "to": {
+        "connectionId": "c1",
+        "objectId": "4a22afca-0000-4000-8000-00000000007c",
+        "type": "connection"
+      },
+      "vertices": [],
+      "z": 39
+    },
+    {
+      "attributes": { "color": null, "crossSection": null, "number": "", "numberSource": "none" },
+      "cableCoreId": "4a22afca-0000-4000-8000-000000000056",
+      "from": {
+        "connectionId": "c2",
+        "objectId": "4a22afca-0000-4000-8000-000000000079",
+        "type": "connection"
+      },
+      "id": "4a22afca-0000-4000-8000-000000000093",
+      "kind": "wire",
+      "label": null,
+      "layerId": "00000000-0000-4000-8000-000000000108",
+      "pageId": "4a22afca-0000-4000-8000-000000000005",
+      "routing": "manual",
+      "stroke": { "color": null, "lineType": null, "width": null },
+      "to": {
+        "connectionId": "c1",
+        "objectId": "4a22afca-0000-4000-8000-00000000007d",
+        "type": "connection"
+      },
+      "vertices": [],
+      "z": 40
+    },
+    {
+      "attributes": { "color": null, "crossSection": null, "number": "", "numberSource": "none" },
+      "cableCoreId": "4a22afca-0000-4000-8000-000000000057",
+      "from": {
+        "connectionId": "c2",
+        "objectId": "4a22afca-0000-4000-8000-00000000007a",
+        "type": "connection"
+      },
+      "id": "4a22afca-0000-4000-8000-000000000094",
+      "kind": "wire",
+      "label": null,
+      "layerId": "00000000-0000-4000-8000-000000000108",
+      "pageId": "4a22afca-0000-4000-8000-000000000005",
+      "routing": "manual",
+      "stroke": { "color": null, "lineType": null, "width": null },
+      "to": {
+        "connectionId": "c2",
+        "objectId": "4a22afca-0000-4000-8000-00000000007d",
+        "type": "connection"
+      },
+      "vertices": [],
+      "z": 41
+    },
+    {
+      "attributes": { "color": null, "crossSection": null, "number": "", "numberSource": "none" },
+      "cableCoreId": "4a22afca-0000-4000-8000-000000000058",
+      "from": {
+        "connectionId": "c2",
+        "objectId": "4a22afca-0000-4000-8000-00000000007b",
+        "type": "connection"
+      },
+      "id": "4a22afca-0000-4000-8000-000000000095",
+      "kind": "wire",
+      "label": null,
+      "layerId": "00000000-0000-4000-8000-000000000108",
+      "pageId": "4a22afca-0000-4000-8000-000000000005",
+      "routing": "manual",
+      "stroke": { "color": null, "lineType": null, "width": null },
+      "to": {
+        "connectionId": "c3",
+        "objectId": "4a22afca-0000-4000-8000-00000000007d",
+        "type": "connection"
+      },
+      "vertices": [],
+      "z": 42
+    },
+    {
+      "attributes": { "color": null, "crossSection": null, "number": "", "numberSource": "none" },
+      "cableCoreId": "4a22afca-0000-4000-8000-000000000059",
+      "from": {
+        "connectionId": "c2",
+        "objectId": "4a22afca-0000-4000-8000-00000000007c",
+        "type": "connection"
+      },
+      "id": "4a22afca-0000-4000-8000-000000000096",
+      "kind": "wire",
+      "label": null,
+      "layerId": "00000000-0000-4000-8000-000000000108",
+      "pageId": "4a22afca-0000-4000-8000-000000000005",
+      "routing": "manual",
+      "stroke": { "color": null, "lineType": null, "width": null },
+      "to": {
+        "connectionId": "c4",
+        "objectId": "4a22afca-0000-4000-8000-00000000007d",
+        "type": "connection"
+      },
+      "vertices": [],
+      "z": 43
+    },
+    {
+      "deviceId": "4a22afca-0000-4000-8000-000000000026",
+      "end": { "x": 9600, "y": 16800 },
+      "id": "4a22afca-0000-4000-8000-000000000097",
+      "kind": "cableDefinition",
+      "label": null,
+      "layerId": "00000000-0000-4000-8000-000000000112",
+      "pageId": "4a22afca-0000-4000-8000-000000000005",
+      "start": { "x": 2400, "y": 16800 },
+      "z": 44
+    }
+  ],
+  "page": {
+    "fieldValues": {},
+    "format": "A3",
+    "functionNodeId": "4a22afca-0000-4000-8000-000000000001",
+    "gridSize": null,
+    "id": "4a22afca-0000-4000-8000-000000000005",
+    "kind": "schematic",
+    "locationNodeId": "4a22afca-0000-4000-8000-000000000002",
+    "number": 1,
+    "orientation": "landscape",
+    "templateId": "00000000-0000-4000-8000-000000000201",
+    "title": "Hauptstrom"
+  }
+}

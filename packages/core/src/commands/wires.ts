@@ -15,6 +15,7 @@ import type {
 import { DefaultWireAttributes, JunctionLimits, WireLimits } from '../contracts/wiring';
 import { applyChangeSet } from '../model/changes';
 import { ok } from '../result';
+import { isElectricalPage } from '../rules/discipline';
 import { simplifyRoute } from '../routing/simplify';
 import { anchorKindMatches, resolveWireEnd, sameWireEnd } from '../wiring/anchors';
 import { viewWirePoints } from '../wiring/routeRequest';
@@ -276,8 +277,9 @@ function drawOne(ctx: DrawContext, input: DrawWireInput): EcadResult<WireObject>
     attributes: withNumberSource(
       {
         ...DefaultWireAttributes,
-        crossSection: settings.defaultCrossSection,
-        color: settings.defaultColor,
+        // Querschnitt und Farbe haben nur elektrische Leitungen (M11).
+        crossSection: isElectricalPage(state, input.pageId) ? settings.defaultCrossSection : null,
+        color: isElectricalPage(state, input.pageId) ? settings.defaultColor : null,
       },
       input.attributes,
     ),

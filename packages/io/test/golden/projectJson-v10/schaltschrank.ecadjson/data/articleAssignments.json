@@ -1,0 +1,282 @@
+[
+  {
+    "articleId": "b4a3353b-0000-4000-8000-000000000001",
+    "id": "b4a3353b-0000-4000-8000-000000000014",
+    "owner": { "id": "c0dd5ffc-0000-4000-8000-000000000002", "kind": "device" },
+    "purpose": "part",
+    "quantity": 1000,
+    "quantityMode": "fixed",
+    "sortIndex": 10,
+    "variant": ""
+  },
+  {
+    "articleId": "b4a3353b-0000-4000-8000-000000000002",
+    "id": "b4a3353b-0000-4000-8000-000000000015",
+    "owner": { "id": "c0dd5ffc-0000-4000-8000-000000000003", "kind": "device" },
+    "purpose": "part",
+    "quantity": 1000,
+    "quantityMode": "fixed",
+    "sortIndex": 10,
+    "variant": ""
+  },
+  {
+    "articleId": "b4a3353b-0000-4000-8000-000000000003",
+    "id": "b4a3353b-0000-4000-8000-000000000016",
+    "owner": { "id": "c0dd5ffc-0000-4000-8000-000000000004", "kind": "device" },
+    "purpose": "part",
+    "quantity": 1000,
+    "quantityMode": "fixed",
+    "sortIndex": 10,
+    "variant": ""
+  },
+  {
+    "articleId": "b4a3353b-0000-4000-8000-000000000004",
+    "id": "b4a3353b-0000-4000-8000-000000000017",
+    "owner": { "id": "c0dd5ffc-0000-4000-8000-000000000005", "kind": "device" },
+    "purpose": "part",
+    "quantity": 1000,
+    "quantityMode": "fixed",
+    "sortIndex": 10,
+    "variant": ""
+  },
+  {
+    "articleId": "b4a3353b-0000-4000-8000-000000000005",
+    "id": "b4a3353b-0000-4000-8000-000000000018",
+    "owner": { "id": "4a22afca-0000-4000-8000-000000000019", "kind": "device" },
+    "purpose": "part",
+    "quantity": 1000,
+    "quantityMode": "fixed",
+    "sortIndex": 10,
+    "variant": ""
+  },
+  {
+    "articleId": "b4a3353b-0000-4000-8000-000000000006",
+    "id": "b4a3353b-0000-4000-8000-000000000019",
+    "owner": { "id": "4a22afca-0000-4000-8000-00000000001a", "kind": "device" },
+    "purpose": "part",
+    "quantity": 1000,
+    "quantityMode": "fixed",
+    "sortIndex": 10,
+    "variant": ""
+  },
+  {
+    "articleId": "b4a3353b-0000-4000-8000-000000000007",
+    "id": "b4a3353b-0000-4000-8000-00000000001a",
+    "owner": { "id": "4a22afca-0000-4000-8000-00000000001b", "kind": "device" },
+    "purpose": "part",
+    "quantity": 1000,
+    "quantityMode": "fixed",
+    "sortIndex": 10,
+    "variant": ""
+  },
+  {
+    "articleId": "b4a3353b-0000-4000-8000-000000000007",
+    "id": "b4a3353b-0000-4000-8000-00000000001b",
+    "owner": { "id": "c0dd5ffc-0000-4000-8000-000000000009", "kind": "device" },
+    "purpose": "part",
+    "quantity": 1000,
+    "quantityMode": "fixed",
+    "sortIndex": 10,
+    "variant": ""
+  },
+  {
+    "articleId": "b4a3353b-0000-4000-8000-000000000008",
+    "id": "b4a3353b-0000-4000-8000-00000000001c",
+    "owner": { "id": "4a22afca-0000-4000-8000-00000000001c", "kind": "device" },
+    "purpose": "part",
+    "quantity": 1000,
+    "quantityMode": "fixed",
+    "sortIndex": 10,
+    "variant": ""
+  },
+  {
+    "articleId": "b4a3353b-0000-4000-8000-000000000009",
+    "id": "b4a3353b-0000-4000-8000-00000000001d",
+    "owner": { "id": "4a22afca-0000-4000-8000-00000000001d", "kind": "device" },
+    "purpose": "part",
+    "quantity": 1000,
+    "quantityMode": "fixed",
+    "sortIndex": 10,
+    "variant": ""
+  },
+  {
+    "articleId": "b4a3353b-0000-4000-8000-000000000009",
+    "id": "b4a3353b-0000-4000-8000-00000000001e",
+    "owner": { "id": "c0dd5ffc-0000-4000-8000-000000000008", "kind": "device" },
+    "purpose": "part",
+    "quantity": 1000,
+    "quantityMode": "fixed",
+    "sortIndex": 10,
+    "variant": ""
+  },
+  {
+    "articleId": "b4a3353b-0000-4000-8000-00000000000a",
+    "id": "b4a3353b-0000-4000-8000-00000000001f",
+    "owner": { "id": "4a22afca-0000-4000-8000-000000000029", "kind": "terminalType" },
+    "purpose": "part",
+    "quantity": 1000,
+    "quantityMode": "fixed",
+    "sortIndex": 10,
+    "variant": ""
+  },
+  {
+    "articleId": "b4a3353b-0000-4000-8000-000000000010",
+    "id": "b4a3353b-0000-4000-8000-000000000020",
+    "owner": { "id": "4a22afca-0000-4000-8000-000000000029", "kind": "terminalType" },
+    "purpose": "endPlate",
+    "quantity": 1000,
+    "quantityMode": "fixed",
+    "sortIndex": 20,
+    "variant": ""
+  },
+  {
+    "articleId": "b4a3353b-0000-4000-8000-00000000000b",
+    "id": "b4a3353b-0000-4000-8000-000000000021",
+    "owner": { "id": "4a22afca-0000-4000-8000-00000000002a", "kind": "terminalType" },
+    "purpose": "part",
+    "quantity": 1000,
+    "quantityMode": "fixed",
+    "sortIndex": 10,
+    "variant": ""
+  },
+  {
+    "articleId": "b4a3353b-0000-4000-8000-00000000000c",
+    "id": "b4a3353b-0000-4000-8000-000000000022",
+    "owner": { "id": "4a22afca-0000-4000-8000-00000000002b", "kind": "terminalType" },
+    "purpose": "part",
+    "quantity": 1000,
+    "quantityMode": "fixed",
+    "sortIndex": 10,
+    "variant": ""
+  },
+  {
+    "articleId": "b4a3353b-0000-4000-8000-000000000010",
+    "id": "b4a3353b-0000-4000-8000-000000000023",
+    "owner": { "id": "4a22afca-0000-4000-8000-00000000002b", "kind": "terminalType" },
+    "purpose": "endPlate",
+    "quantity": 1000,
+    "quantityMode": "fixed",
+    "sortIndex": 20,
+    "variant": ""
+  },
+  {
+    "articleId": "b4a3353b-0000-4000-8000-00000000000d",
+    "id": "b4a3353b-0000-4000-8000-000000000024",
+    "owner": { "id": "4a22afca-0000-4000-8000-00000000002c", "kind": "terminalType" },
+    "purpose": "part",
+    "quantity": 1000,
+    "quantityMode": "fixed",
+    "sortIndex": 10,
+    "variant": ""
+  },
+  {
+    "articleId": "b4a3353b-0000-4000-8000-000000000011",
+    "id": "b4a3353b-0000-4000-8000-000000000025",
+    "owner": { "id": "4a22afca-0000-4000-8000-00000000002c", "kind": "terminalType" },
+    "purpose": "endPlate",
+    "quantity": 1000,
+    "quantityMode": "fixed",
+    "sortIndex": 20,
+    "variant": ""
+  },
+  {
+    "articleId": "b4a3353b-0000-4000-8000-00000000000e",
+    "id": "b4a3353b-0000-4000-8000-000000000026",
+    "owner": { "id": "4a22afca-0000-4000-8000-00000000002d", "kind": "terminalType" },
+    "purpose": "part",
+    "quantity": 1000,
+    "quantityMode": "fixed",
+    "sortIndex": 10,
+    "variant": ""
+  },
+  {
+    "articleId": "b4a3353b-0000-4000-8000-000000000011",
+    "id": "b4a3353b-0000-4000-8000-000000000027",
+    "owner": { "id": "4a22afca-0000-4000-8000-00000000002d", "kind": "terminalType" },
+    "purpose": "endPlate",
+    "quantity": 1000,
+    "quantityMode": "fixed",
+    "sortIndex": 20,
+    "variant": ""
+  },
+  {
+    "articleId": "b4a3353b-0000-4000-8000-00000000000f",
+    "id": "b4a3353b-0000-4000-8000-000000000028",
+    "owner": { "id": "4a22afca-0000-4000-8000-00000000002e", "kind": "terminalType" },
+    "purpose": "part",
+    "quantity": 1000,
+    "quantityMode": "fixed",
+    "sortIndex": 10,
+    "variant": ""
+  },
+  {
+    "articleId": "b4a3353b-0000-4000-8000-000000000013",
+    "id": "b4a3353b-0000-4000-8000-000000000029",
+    "owner": { "id": "4a22afca-0000-4000-8000-000000000030", "kind": "stripEntry" },
+    "purpose": "part",
+    "quantity": 1000,
+    "quantityMode": "fixed",
+    "sortIndex": 10,
+    "variant": ""
+  },
+  {
+    "articleId": "b4a3353b-0000-4000-8000-000000000013",
+    "id": "b4a3353b-0000-4000-8000-00000000002a",
+    "owner": { "id": "4a22afca-0000-4000-8000-000000000037", "kind": "stripEntry" },
+    "purpose": "part",
+    "quantity": 1000,
+    "quantityMode": "fixed",
+    "sortIndex": 10,
+    "variant": ""
+  },
+  {
+    "articleId": "b4a3353b-0000-4000-8000-000000000013",
+    "id": "b4a3353b-0000-4000-8000-00000000002b",
+    "owner": { "id": "4a22afca-0000-4000-8000-000000000039", "kind": "stripEntry" },
+    "purpose": "part",
+    "quantity": 1000,
+    "quantityMode": "fixed",
+    "sortIndex": 10,
+    "variant": ""
+  },
+  {
+    "articleId": "b4a3353b-0000-4000-8000-000000000013",
+    "id": "b4a3353b-0000-4000-8000-00000000002c",
+    "owner": { "id": "4a22afca-0000-4000-8000-000000000040", "kind": "stripEntry" },
+    "purpose": "part",
+    "quantity": 1000,
+    "quantityMode": "fixed",
+    "sortIndex": 10,
+    "variant": ""
+  },
+  {
+    "articleId": "b4a3353b-0000-4000-8000-000000000013",
+    "id": "b4a3353b-0000-4000-8000-00000000002d",
+    "owner": { "id": "4a22afca-0000-4000-8000-000000000042", "kind": "stripEntry" },
+    "purpose": "part",
+    "quantity": 1000,
+    "quantityMode": "fixed",
+    "sortIndex": 10,
+    "variant": ""
+  },
+  {
+    "articleId": "b4a3353b-0000-4000-8000-000000000012",
+    "id": "b4a3353b-0000-4000-8000-00000000002e",
+    "owner": { "id": "4a22afca-0000-4000-8000-000000000047", "kind": "stripEntry" },
+    "purpose": "part",
+    "quantity": 1000,
+    "quantityMode": "fixed",
+    "sortIndex": 10,
+    "variant": ""
+  },
+  {
+    "articleId": "b4a3353b-0000-4000-8000-000000000013",
+    "id": "b4a3353b-0000-4000-8000-00000000002f",
+    "owner": { "id": "4a22afca-0000-4000-8000-00000000004b", "kind": "stripEntry" },
+    "purpose": "part",
+    "quantity": 1000,
+    "quantityMode": "fixed",
+    "sortIndex": 10,
+    "variant": ""
+  }
+]

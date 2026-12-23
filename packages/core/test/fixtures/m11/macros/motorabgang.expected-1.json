@@ -1,0 +1,23 @@
+{
+  "comment": "Von Hand aus der Schaltung: Motorabgang einmal in ein leeres Projekt mit SPS-Baugruppe -A1 eingefügt (Ausgang ohne Zielbaugruppe, deshalb eigenes Gerät -A2). Je Netz: Anschlüsse und Verbinder.",
+  "nets": [
+    { "pins": ["-Q1:1"], "links": ["potential L1"] },
+    { "pins": ["-Q1:3"], "links": ["potential L2"] },
+    { "pins": ["-Q1:5"], "links": ["potential L3"] },
+    { "pins": ["-Q1:2", "-K1:1"], "links": [] },
+    { "pins": ["-Q1:4", "-K1:3"], "links": [] },
+    { "pins": ["-Q1:6", "-K1:5"], "links": [] },
+    { "pins": ["-F1:1", "-K1:2"], "links": [] },
+    { "pins": ["-F1:3", "-K1:4"], "links": [] },
+    { "pins": ["-F1:5", "-K1:6"], "links": [] },
+    { "pins": ["-F1:2", "-M1:U1", "-X1:1"], "links": [] },
+    { "pins": ["-F1:4", "-M1:V1", "-X1:2"], "links": [] },
+    { "pins": ["-F1:6", "-M1:W1", "-X1:3"], "links": [] },
+    { "pins": ["-M1:PE", "-X1:4"], "links": ["potential PE"] },
+    { "pins": ["-A2:1", "-F1:95"], "links": [] },
+    { "pins": ["-F1:96", "-K1:A1"], "links": [] },
+    { "pins": ["-K1:A2"], "links": ["potential N"] },
+    { "pins": ["-K1:13"], "links": ["continuation 24V"] },
+    { "pins": ["-K1:14", "-X1:5", "-X1:6"], "links": ["continuation RM", "continuation RM"] }
+  ]
+}

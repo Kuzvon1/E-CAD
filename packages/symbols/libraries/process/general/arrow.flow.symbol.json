@@ -1,0 +1,79 @@
+{
+  "categoryId": "general",
+  "connections": [
+    {
+      "defaultName": "",
+      "direction": "left",
+      "id": "c1",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "defaultName": "",
+      "direction": "right",
+      "id": "c2",
+      "nameLabel": null,
+      "position": {
+        "x": 1200,
+        "y": 0
+      }
+    }
+  ],
+  "description": {
+    "de": "Fließrichtung, Fließbild.",
+    "en": "Flow direction, process diagram."
+  },
+  "functionKind": "graphic",
+  "graphics": [
+    {
+      "end": {
+        "x": 1200,
+        "y": 0
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 0
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "closed": true,
+      "filled": true,
+      "kind": "polyline",
+      "points": [
+        {
+          "x": 1000,
+          "y": 0
+        },
+        {
+          "x": 500,
+          "y": -200
+        },
+        {
+          "x": 500,
+          "y": 200
+        }
+      ],
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    }
+  ],
+  "key": "arrow.flow",
+  "keywords": ["Pfeil", "arrow"],
+  "name": {
+    "de": "Fließrichtung",
+    "en": "Flow direction"
+  },
+  "representation": "process",
+  "revision": 1,
+  "textSlots": []
+}
