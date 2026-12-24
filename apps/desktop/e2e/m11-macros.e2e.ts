@@ -145,8 +145,9 @@ test('M11 G1: Motorabgang als Makro speichern, nach Neustart zweimal einfügen',
     await dialog.getByTestId('macro-value-set').selectOption('4 kW');
     await expect(dialog.getByTestId('macro-value-querschnitt')).toHaveValue('2,5');
     const plan = dialog.getByTestId('macro-plan');
-    await expect(plan).toContainText('-Q1 wird -Q1');
-    await expect(plan).toContainText('-W1 wird -W1');
+    // Gleiches Kennzeichen steht nur einmal da; -A1 ist im Zielprojekt schon die SPS-Baugruppe.
+    await expect(plan.getByRole('listitem').filter({ hasText: '-Q1' })).toHaveText('-Q1');
+    await expect(plan).toContainText('-A1 wird -A2');
     await shot(page, 'g1-einfuegen');
     await dialog.getByTestId('dialog-ok').click();
 

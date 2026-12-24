@@ -535,10 +535,14 @@ function PlanList({ plan }: { readonly plan: MacroInsertPlan }) {
   const { t } = useTranslation();
   const devices = plan.devices.map((d) => ({
     key: d.sourceDeviceId,
-    text: t(`macros.plan.${d.action}`, {
-      source: `-${d.sourceCode}`,
-      designation: d.designation,
-    }),
+    // Bleibt das Kennzeichen, steht es nur einmal da.
+    text:
+      d.action === 'new' && d.designation === `-${d.sourceCode}`
+        ? d.designation
+        : t(`macros.plan.${d.action}`, {
+            source: `-${d.sourceCode}`,
+            designation: d.designation,
+          }),
   }));
   const links = [
     ...plan.continuations

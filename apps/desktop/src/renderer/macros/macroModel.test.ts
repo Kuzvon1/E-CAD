@@ -1,11 +1,14 @@
 import {
   buildMacroPreview,
+  createDocumentEditor,
   createDocumentState,
+  createPage,
   findMacroPageProblem,
   planMacroInsert,
   validateMacroFile,
 } from '@ecad/core';
 import type { DocumentState, EntityId } from '@ecad/core/contracts';
+import { buildEmptySnapshot, createSequentialIdGenerator } from '@ecad/core/test-support';
 import { describe, expect, it } from 'vitest';
 import {
   buildMacro,
@@ -98,6 +101,27 @@ describe('Makro aus der Auswahl', () => {
     );
     expect(questions).toHaveLength(1);
     expect(questions[0]?.rows).toHaveLength(potentials.length);
+  });
+
+  it('behält im Projekt ohne -A1 das Kennzeichen -A1', () => {
+    const macro = draft.value.macro;
+    const empty = createDocumentState(buildEmptySnapshot());
+    if (!empty.ok) throw new Error('state');
+    const editor = createDocumentEditor(empty.value, {
+      generateId: createSequentialIdGenerator('empty'),
+      now: () => 0,
+    });
+    expect(editor.execute(createPage({ title: 'Leer', kind: 'schematic' })).ok).toBe(true);
+    const target = editor.getState();
+    const plan = planMacroInsert(target, macro, {
+      targetPageId: target.pages.keys().next().value ?? '',
+      position: macro.content.anchor,
+      values: {},
+    });
+    if (!plan.ok) throw new Error(JSON.stringify(plan.error));
+    const designations = plan.value.devices.map((d) => d.designation);
+    expect(designations).toContain('-A1');
+    expect(designations).not.toContain('-A2');
   });
 
   it('bildet gültige, eindeutige Schlüssel', () => {
