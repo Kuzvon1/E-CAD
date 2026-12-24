@@ -150,7 +150,7 @@
       "key": "designation",
       "position": {
         "x": -1000,
-        "y": 800
+        "y": 1100
       },
       "rotation": 0,
       "source": "device.designation",
@@ -163,7 +163,7 @@
       "key": "description",
       "position": {
         "x": -1000,
-        "y": 1200
+        "y": 1500
       },
       "rotation": 0,
       "source": "device.description",

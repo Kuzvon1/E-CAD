@@ -1834,7 +1834,7 @@
                 "keepUpright": true,
                 "key": "crossReference",
                 "position": {
-                  "x": 1800,
+                  "x": 1900,
                   "y": 600
                 },
                 "rotation": 0,
@@ -2294,7 +2294,7 @@
                 "keepUpright": true,
                 "key": "crossReference",
                 "position": {
-                  "x": 1950,
+                  "x": 1900,
                   "y": 600
                 },
                 "rotation": 0,
@@ -2838,7 +2838,7 @@
                 "keepUpright": true,
                 "key": "crossReference",
                 "position": {
-                  "x": 200,
+                  "x": 500,
                   "y": 600
                 },
                 "rotation": 0,

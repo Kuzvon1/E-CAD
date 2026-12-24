@@ -184,26 +184,26 @@
   "revision": 1,
   "textSlots": [
     {
-      "hAlign": "right",
+      "hAlign": "center",
       "height": 250,
       "keepUpright": true,
       "key": "designation",
       "position": {
-        "x": -200,
-        "y": -450
+        "x": 800,
+        "y": 600
       },
       "rotation": 0,
       "source": "device.designation",
       "vAlign": "middle"
     },
     {
-      "hAlign": "right",
+      "hAlign": "center",
       "height": 250,
       "keepUpright": true,
       "key": "description",
       "position": {
-        "x": -200,
-        "y": -50
+        "x": 800,
+        "y": 950
       },
       "rotation": 0,
       "source": "device.description",
