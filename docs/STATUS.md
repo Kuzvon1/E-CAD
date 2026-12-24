@@ -3,16 +3,21 @@
 Stand: 2026-12-23 – M10 abgeschlossen, Reviewer-Freigabe erteilt (format, typecheck, lint, 5372 Vitest, build und 89 E2E grün).
 
 ## Aktueller Meilenstein
-M11 – Erweiterungen (in Arbeit, pausiert am 2026-12-23 auf Wunsch des Anwenders). Jeder Meilenstein läuft in einer frischen Orchestrator-Sitzung mit eigenem Thread (Anwender, 2026-12-19). Wo Opus verwendet wird (architect, reviewer, Orchestrator), ab M7 Opus 5.6 (Anwender, 2026-12-21).
+M11 – Erweiterungen (in Arbeit, pausiert am 2026-12-24 auf Wunsch des Anwenders). Jeder Meilenstein läuft in einer frischen Orchestrator-Sitzung mit eigenem Thread (Anwender, 2026-12-19). Wo Opus verwendet wird (architect, reviewer, Orchestrator), ab M7 Opus 5.6 (Anwender, 2026-12-21).
 
 ## Nächster Schritt
-1. Plan `docs/plans/M11.md`, ADR 0065–0070 und Contracts liegen auf main (56e3534). Die vier Entscheidungen am Ende des Plans hat der Anwender bestätigt.
-2. Welle 1 fortsetzen. Zwischenstände, ungeprüft, je als WIP-Commit in `.claude/worktrees/m11-<t>`:
-   - T1 (`m11-t1`): Teil 1, Integration der Contracts, fast vollständig; danach nach main mergen, dann Teil 2 (Migration 11, Netze, Querverweise).
-   - T2 (`m11-t2`): Katalog und Übersichtsplansymbole gezeichnet; offen: Überlastrelais (Linie läuft durch das Zeichen ϑ), Gebäudeautomation, Schritt b nach T1 Teil 1.
-   - T3 (`m11-t3`): Sandbox, Ablage und E2E angelegt; offen: ob der Speicherwächter IndexedDB und das private Dateisystem im Worker erfasst (Messdatei `e2e/zz-tmp-storage.e2e.ts` danach entfernen), Abnahme.
-3. Danach Wellen 2 bis 5 laut Plan. Gemeinsame Regeln für die Agents: `tmp/m11/AGENT-REGELN.md` (nicht in Git).
-4. Rückmeldung des Anwenders zu DXF (CAD-Programm) und AR APC (SPS-Programm) einholen; Beispieldateien in `tmp/m9-beispiele/` (nicht in Git).
+Plan: `docs/plans/M11.md`, ADR 0065–0070. Regeln und Übergaben für die Agents: `tmp/m11/AGENT-REGELN.md`, `tmp/m11/UEBERGABEN.md` (nicht in Git).
+
+1. **Fertig und auf main:** T1 bis T9 und T11, also Seitenarten im Modell mit Migration 11, vier Symbolbibliotheken, Makros samt Bibliothek und Oberfläche, Regeln je Fachrichtung, Plugin-Sandbox und Plugin-Auswertung im Kern, Berichte. Dazu die Korrektur der Kontaktsymbole.
+2. **T10 fortsetzen** (`.claude/worktrees/m11-t8`, Branch `m11-t8`, WIP-Commit, ungeprüft): Vermittler begonnen; es fehlen Fenster „Erweiterungen“ und „Skripte“, Beispiel-Plugin, E2E G3 und G4. Zu klären: Warum wird beim Einfügen eines Makros in ein leeres Projekt aus `-A1` ein `-A2`? Vorher main in den Branch holen.
+3. **T12 QA beginnen** (`.claude/worktrees/m11-t12`, noch ohne Änderungen): Teil a (Unverfälschtheit, Makros, Migration, Symbole aktualisieren, Budgets), nach T10 Teil b (Plugins, offene Oberflächenpunkte, voller E2E-Lauf). Punkte unter „T12“ in den Übergaben.
+4. Danach T13 Review mit Schwerpunkt Sandbox und Rechte, Befunde beheben, `pnpm run ci`, G1 und G3 in der gebauten App vorführen, FEATURES, STATUS, ROADMAP abschließen, Worktrees `m11-*` aufräumen.
+5. Rückmeldung des Anwenders zu DXF (CAD-Programm) und AR APC (SPS-Programm) einholen; Beispieldateien in `tmp/m9-beispiele/` (nicht in Git).
+
+Hinweise für den Abschluss:
+- Der Leistungstest `m3-check` reißt derzeit den Bildabstand (62 statt 50 ms), mit dem Stand von M10 genauso; die Zeichenzeit ist gleich (17 ms). Auf ruhigem Rechner wiederholen.
+- `articleLibraryPerf` reißt im Gesamtlauf öfter knapp sein Zeitbudget und ist allein meist grün.
+- Dem Anwender noch sagen: Wechsler behalten den gemeinsamen Anschluss oben (Korrektur ginge nur mit verschobenen Anschlüssen); Gestalt der Fluid- und Verfahrenssymbole ist nicht öffentlich belegt und braucht seine Durchsicht.
 
 ## Was M10 liefert
 - **Regelprüfung** (ADR 0058, 0059): 20 neue Regeln, darunter 9 `norm.*` (Farben PE/N, geschalteter Schutzleiter, Schutzleiterklemme …) als Warnung oder Hinweis. Einstellungen je Regel, eigene Regeln per Formular mit Treffervorschau, Regeldatei `*.ecadrules.json`, Ausnahmen je Befund mit Begründung; wird der Befund gefährlicher, erscheint er wieder.
