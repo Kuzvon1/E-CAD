@@ -107,7 +107,9 @@
       "exportCabinetPlanPdf": "Export cabinet layout as PDF …",
       "ruleSettings": "Set up design rule check …",
       "manageRevisions": "Revisions …",
-      "manageTranslations": "Translations …"
+      "manageTranslations": "Translations …",
+      "managePlugins": "Extensions …",
+      "manageScripts": "Scripts …"
     },
     "reports": {
       "label": "Reports",
@@ -1209,7 +1211,35 @@
     "macroDuplicateId": "The macro exists twice in the folder.",
     "macroSkipped": "skipped",
     "macroWrite": "The macro could not be saved.",
-    "macroDelete": "The macro could not be deleted."
+    "macroDelete": "The macro could not be deleted.",
+    "pluginManifest": "The file plugin.json is faulty.",
+    "pluginManifestFields": "plugin.json has a missing or unknown entry.",
+    "pluginManifestText": "A text in plugin.json is invalid or too long.",
+    "pluginFormatVersion": "The plugin has an unknown format.",
+    "pluginId": "The plugin id is invalid.",
+    "pluginVersion": "The plugin version is invalid.",
+    "pluginApiVersion": "The plugin needs a newer version of the program.",
+    "pluginPermission": "The plugin asks for an unknown permission.",
+    "pluginCommands": "The plugin commands are invalid.",
+    "pluginNotManifest": "Please choose the plugin.json of the plugin.",
+    "pluginFileMissing": "A plugin file is missing (main.js).",
+    "pluginFileLink": "A plugin file is a link and is not read.",
+    "pluginFileTooLarge": "A plugin file is too large.",
+    "pluginFileEncoding": "A plugin file is not saved as UTF-8.",
+    "pluginFileUnreadable": "A plugin file cannot be read.",
+    "pluginTooMany": "Too many plugins are installed.",
+    "pluginUnknown": "The plugin is not installed.",
+    "pluginDisabled": "The plugin is switched off.",
+    "pluginChanged": "The plugin files were changed. Please install it again.",
+    "pluginTooManyRunning": "Too many commands are running. Please cancel one first.",
+    "pluginEnded": "The command has already ended.",
+    "pluginUnknownCommand": "The plugin does not have this command.",
+    "pluginBusy": "The command is already running.",
+    "pluginUnknownRequest": "The answer is no longer expected.",
+    "pluginArgument": "A value is invalid.",
+    "pluginLimit": "A limit was exceeded.",
+    "scriptUnknown": "The script no longer exists.",
+    "scriptTooMany": "Too many scripts are saved."
   },
   "commandErrors": {
     "macroEmpty": "The selection contains nothing a macro can be made from.",
@@ -4022,6 +4052,94 @@
       "renamed": "“{{name}}” is now “{{inserted}}”",
       "potential": "Potential {{name}} connects to the existing one",
       "articles": "An article exists in the project with different data; the project data is kept."
+    }
+  },
+  "plugins": {
+    "window": {
+      "title": "Extensions",
+      "intro": "Plugins are small add-ons written by others. They run isolated, without access to your files or the internet. Only install what you know.",
+      "install": "Install plugin …",
+      "types": "Save type file …",
+      "typesHint": "For authors of own plugins",
+      "empty": "No plugin installed yet.",
+      "off": "switched off",
+      "changed": "changed – install again",
+      "meta": "Version {{version}} · {{author}}",
+      "rights": "May:",
+      "disable": "Switch off",
+      "enable": "Switch on",
+      "remove": "Remove",
+      "confirmRemove": "Really remove?"
+    },
+    "permissions": {
+      "read": "read the project",
+      "write": "change the project",
+      "none": "only show windows"
+    },
+    "output": {
+      "title": "Output",
+      "running": "“{{name}}” is running …",
+      "stop": "Cancel",
+      "done": "{{name}}: done.",
+      "line": "(line {{line}})",
+      "csv": "Save as CSV …"
+    },
+    "prompt": {
+      "title": "Extension “{{name}}”"
+    },
+    "ended": {
+      "stopped": "cancelled.",
+      "finished": "finished.",
+      "crashed": "crashed and was ended.",
+      "memory": "needed too much memory and was ended.",
+      "timeout": "did not answer for too long and was ended.",
+      "protocol": "broke the rules and was ended."
+    },
+    "errors": {
+      "PermissionDenied": "The permission is missing. To change the project tick “May change the project” and run again.",
+      "InvalidArgument": "A value is invalid.",
+      "Rejected": "The program rejects the change.",
+      "Locked": "The revision is checked or released. Nothing was changed.",
+      "Busy": "You are drawing. Press Esc first and run again.",
+      "Conflict": "The project was changed in between. Please run again.",
+      "NoProject": "No project is open.",
+      "LimitExceeded": "Too much at once.",
+      "SyntaxError": "Typo in the script (check brackets, commas, quotes).",
+      "ReferenceError": "The script uses a name that does not exist.",
+      "TypeError": "The script accesses something that does not exist.",
+      "Error": "Error in the script."
+    }
+  },
+  "scripts": {
+    "title": "Scripts",
+    "intro": "A script does recurring work. Easiest: choose an example and press “Run”.",
+    "example": "Load example",
+    "chooseExample": "– choose example –",
+    "saved": "My scripts",
+    "new": "New script",
+    "name": "Name",
+    "code": "Script text",
+    "mayRead": "May read the project",
+    "mayWrite": "May change the project",
+    "run": "Run",
+    "save": "Save",
+    "delete": "Delete",
+    "confirmDelete": "Really delete?",
+    "unnamed": "Unnamed script",
+    "unsaved": "The script is not saved. Click again to discard the changes.",
+    "examples": {
+      "deviceList": {
+        "name": "List devices",
+        "hint": "Shows all devices as a table. Reads only."
+      },
+      "motorTexts": {
+        "name": "Label motors",
+        "hint": "Changes the project: tick “May change the project” before running."
+      },
+      "motorFeeders": {
+        "name": "Motor feeders from a list",
+        "hint": "Inserts macros. Changes the project: tick “May change the project” before running."
+      }
     }
   }
 }

@@ -966,6 +966,22 @@ export class EditorController {
     else this.#deps.adapter.afterUnblock(placed);
   }
 
+  /** M11: Der Anwender zeichnet gerade (Werkzeug, Vorschau am Cursor, Ziehen); Plugins ändern dann nichts. */
+  get busy(): boolean {
+    return (
+      (this.#tool !== 'select' && this.#tool !== 'net') ||
+      !['idle', 'pan', 'box'].includes(this.#interaction.type) ||
+      this.#placement !== null ||
+      this.#paste !== null ||
+      this.#macro !== null ||
+      this.#cabinetView !== null ||
+      this.#connector !== null ||
+      this.#cableLine !== null ||
+      this.#wire !== null ||
+      this.#promptOpen
+    );
+  }
+
   /** M11: Linienarten der aktuellen Seite (leer auf elektrischen Seiten). */
   get linePresets(): readonly LinePreset[] {
     const discipline = this.discipline;
