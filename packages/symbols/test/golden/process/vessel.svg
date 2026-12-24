@@ -13,7 +13,7 @@
     <circle cx="0" cy="3200" r="60"/>
   </g>
   <g fill="#888888">
-    <text x="-1400" y="1600" font-size="250" font-family="sans-serif" text-anchor="end" dominant-baseline="central" fill="#888888" stroke="none">designation</text>
-    <text x="-1400" y="2000" font-size="250" font-family="sans-serif" text-anchor="end" dominant-baseline="central" fill="#888888" stroke="none">description</text>
+    <text x="-1400" y="1900" font-size="250" font-family="sans-serif" text-anchor="end" dominant-baseline="central" fill="#888888" stroke="none">designation</text>
+    <text x="-1400" y="2300" font-size="250" font-family="sans-serif" text-anchor="end" dominant-baseline="central" fill="#888888" stroke="none">description</text>
   </g>
 </svg>

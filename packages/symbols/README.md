@@ -63,8 +63,7 @@ allen Gruppen unbelegt (allgemeine Kenntnis, fachlich zu prüfen).
 - Drehpunkt des beweglichen Schaltstücks unten (y 800), feststehendes Schaltstück oben (y 400), Schließer als
   „\\“. Beim Öffner liegt das Messer rechts („/“): Das
   feste Schaltstück endet in einem kurzen Querstrich nach rechts, den das Messer kreuzt. Der Schütz-Halbkreis
-  zeigt beim Öffner nach rechts, Zeitmarken sitzen auf einer kurzen Wirkverbindung links vom Messer. Die
-  Textplatzhalter blieben stehen; der Querverweis beginnt deshalb rund 0,5 mm neben dem Messer.
+  zeigt beim Öffner nach rechts, Zeitmarken sitzen auf einer kurzen Wirkverbindung links vom Messer.
 - Kreuz (Leistungsschalter), Halbkreis (Schütz), Trennstrich und Lasttrennkreis sitzen am feststehenden
   Schaltstück; Zeit- und Voreilmarken am Messer.
 - Wechsler, Wahlschalter und `plc.relay.co` sind unverändert: Ihr gemeinsamer Anschluss liegt oben, der
@@ -72,6 +71,16 @@ allen Gruppen unbelegt (allgemeine Kenntnis, fachlich zu prüfen).
 - Sicherungstrenner: Die Sicherung sitzt über der Trennstelle, der Drehpunkt bei y 1200.
 - `test/contactDrawing.test.ts` hält Anschlüsse, Durchgänge, Brücken, Kontaktart und Textplatzhalter gegen den
   Stand davor (`test/fixtures/before-contact-redraw.json`).
+
+## Textlagen (M11)
+
+- Der Querverweis steht bei allen Schaltgliedern 2 mm neben der Grafik.
+- Neue Symbole (Übersichtsplan, Gebäudeautomation, Fluid, Verfahren): `scripts/text-placement.mjs` legt
+  Kennzeichen, Beschreibung und Anschlussnamen so, dass sie weder auf der geraden Verlängerung eines Anschlusses
+  noch auf der Zeichnung liegen (üblich links, bei Symbolen in waagerechten Leitungen mittig darüber oder
+  darunter). `test/textPlacement.test.ts` prüft das in Grundlage, ohne Drehung.
+- Bestandssymbole sind nicht angepasst: Bei einigen berühren Anschlussnamen die Zeichnung (Spulen, Sicherungen,
+  Klemmen), bei `photo.rx` liegt das Kennzeichen auf der linken Leitung.
 
 ## Aufbau
 

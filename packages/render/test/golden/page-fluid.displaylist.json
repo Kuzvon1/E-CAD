@@ -1757,10 +1757,10 @@
       },
       "layerId": "00000000-0000-4000-8000-000000000105",
       "bounds": {
-        "minX": 3600,
+        "minX": 4340,
         "minY": 12287,
         "maxX": 8060,
-        "maxY": 13813
+        "maxY": 14288
       },
       "commands": [
         {
@@ -1976,9 +1976,9 @@
         },
         {
           "op": "rect",
-          "x": 4400,
+          "x": 4550,
           "y": 12300,
-          "width": 3600,
+          "width": 3300,
           "height": 1500,
           "stroke": {
             "color": "#000000",
@@ -1989,12 +1989,12 @@
         },
         {
           "op": "text",
-          "x": 4200,
-          "y": 13175,
+          "x": 6200,
+          "y": 14225,
           "text": "-AZ1",
           "height": 250,
           "rotation": 0,
-          "hAlign": "right",
+          "hAlign": "center",
           "vAlign": "baseline",
           "font": "standard",
           "color": "#000000",
@@ -2003,7 +2003,7 @@
         {
           "op": "text",
           "x": 4400,
-          "y": 13100,
+          "y": 13500,
           "text": "1",
           "height": 200,
           "rotation": 0,
@@ -2016,7 +2016,7 @@
         {
           "op": "text",
           "x": 8000,
-          "y": 13100,
+          "y": 13500,
           "text": "2",
           "height": 200,
           "rotation": 0,
@@ -2482,7 +2482,7 @@
         {
           "op": "text",
           "x": 19800,
-          "y": 8925,
+          "y": 9225,
           "text": "-QM2",
           "height": 250,
           "rotation": 0,

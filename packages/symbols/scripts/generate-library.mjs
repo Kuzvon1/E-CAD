@@ -12,6 +12,7 @@ import * as prettier from 'prettier';
 import { buildingSpecs } from './building.mjs';
 import { fluidSpecs } from './fluid.mjs';
 import { processSpecs } from './process.mjs';
+import { placeDeviceTexts, placeNames } from './text-placement.mjs';
 import { singleLineSpecs } from './single-line.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', 'library');
@@ -2655,47 +2656,15 @@ const redrawn = new Set([
   'temperature.switch.no',
   'valve.ball',
 ]);
-// Die Textplatzhalter bleiben an ihrer bisherigen Stelle, obwohl sich die Ausdehnung der Grafik geändert hat.
+// Kennzeichen und Beschreibung bleiben an ihrer bisherigen Stelle, obwohl sich die Ausdehnung der Grafik
+// geändert hat.
 const pinnedSlotX = {
-  'contact.power.nc': { left: -600, right: 350 },
-  'contact.power.no': { right: 350 },
-  'contactor.main.2p': { right: 1150 },
-  'contactor.main.3p': { right: 1950 },
-  'contactor.main.4p': { right: 2750 },
-  'contact.nc.late': { left: -700, right: 200 },
-  'contact.nc.offdelay': { left: -600, right: 200 },
-  'contact.nc.ondelay': { left: -600, right: 200 },
-  'contact.nc': { left: -600, right: 200 },
+  'contact.power.nc': { left: -600 },
+  'contact.nc.late': { left: -700 },
+  'contact.nc.offdelay': { left: -600 },
+  'contact.nc.ondelay': { left: -600 },
+  'contact.nc': { left: -600 },
   'contact.thermal.nc': { left: -600 },
-  'push.estop': { right: 200 },
-  'push.key.nc': { right: 200 },
-  'push.mushroom.nc': { right: 200 },
-  'push.nc': { right: 200 },
-  'flow.switch.nc': { right: 200 },
-  'level.switch.nc': { right: 200 },
-  'photo.3w.nc': { right: 200 },
-  'pressure.switch.nc': { right: 200 },
-  'prox.cap.2w.nc': { right: 200 },
-  'prox.cap.3w.nc': { right: 200 },
-  'prox.ind.2w.nc': { right: 200 },
-  'prox.ind.3w.nc': { right: 200 },
-  'temperature.switch.nc': { right: 200 },
-  'switch.general.nc': { right: 200 },
-  'switch.position.nc': { right: 200 },
-  'sl.switch.disconnector': { left: -750 },
-  'sl.switch.loadbreak': { left: -750 },
-  'breaker.1p': { right: 200 },
-  'breaker.2p': { right: 1000 },
-  'breaker.3p': { right: 1800 },
-  'breaker.4p': { right: 2600 },
-  'motor.protector.3p': { right: 1800 },
-  'rcbo.2p': { right: 1000 },
-  'rcbo.4p': { right: 2600 },
-  'rcd.2p': { right: 1000 },
-  'rcd.4p': { right: 2600 },
-  'switch.loadbreak.3p': { right: 1800 },
-  'switch.main.1p': { right: 200 },
-  'switch.main.3p': { right: 1800 },
 };
 
 function build(spec) {
@@ -2740,7 +2709,7 @@ function build(spec) {
   const crossReferenceSlot = {
     key: 'crossReference',
     source: 'crossReference',
-    position: P(pinnedSlotX[spec.key]?.right ?? Math.ceil((b.maxX + 200) / 50) * 50, midY),
+    position: P(Math.ceil((b.maxX + 200) / 50) * 50, midY),
     height: 200,
     rotation: 0,
     hAlign: 'left',
@@ -2767,6 +2736,14 @@ function build(spec) {
         ...(entry ? [entryNameSlot] : []),
         ...(spec.slots ?? []),
       ];
+  // Neue Symbole (M11): Texte weichen Leitungen und Zeichnung aus.
+  const added = ['single-line', 'multi-line'].includes(spec.category) || !!spec.representation;
+  const labels = added ? placeNames(g, c, spec.namesBelow) : [];
+  if (added && textSlots.length > 0) {
+    const at = placeDeviceTexts(g, c, labels, b, leftX, midY);
+    for (const [i, position] of [at.first, at.second].entries())
+      textSlots[i] = { ...textSlots[i], position: P(...position), hAlign: at.hAlign };
+  }
   return {
     key: spec.key,
     revision:
@@ -2799,7 +2776,7 @@ function build(spec) {
       defaultName: name,
       position: P(x, y),
       direction: dir,
-      nameLabel: null,
+      nameLabel: labels[i] ?? null,
     })),
     textSlots,
     keywords: spec.kw,

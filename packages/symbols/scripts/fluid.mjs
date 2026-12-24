@@ -7,7 +7,21 @@ export function fluidSpecs(b) {
   const { line, poly, rect, circle, arc, text } = b;
   const specs = [];
   const add = (category, key, fn, de, en, kw, g, c, extra) => {
-    specs.push({ category, key, fn, de, en, kw, g: () => g, c, extra, representation: 'fluid' });
+    // Die Wartungseinheit liegt in einer waagerechten Leitung, die oft gleich am Anschluss nach oben abknickt.
+    const namesBelow = key === 'service.unit';
+    specs.push({
+      category,
+      key,
+      fn,
+      de,
+      en,
+      kw,
+      g: () => g,
+      c,
+      extra,
+      namesBelow,
+      representation: 'fluid',
+    });
   };
   const tri = (a, bb, cc, filled = false) => poly([a, bb, cc], { closed: true, filled });
   /** Pfeil mit gefüllter Spitze nach rechts oben (verstellbar). */
@@ -750,7 +764,7 @@ export function fluidSpecs(b) {
       diamond(3000, 0, 400),
       line(3000, -400, 3000, 0),
       line(3400, 0, 3600, 0),
-      rect(0, -900, 3600, 1500, { dashed: true }),
+      rect(150, -900, 3300, 1500, { dashed: true }),
     ],
     [
       ['1', 0, 0, 'left'],

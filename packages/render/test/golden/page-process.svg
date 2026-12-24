@@ -69,8 +69,8 @@
     <polygon points="5200,6800 5200,5200 6400,4800 7600,5200 7600,6800" fill="none" stroke="#000000" stroke-width="25" stroke-linejoin="round"/>
     <line x1="4800" y1="6400" x2="5200" y2="6400" stroke="#000000" stroke-width="25"/>
     <line x1="7600" y1="6400" x2="8000" y2="6400" stroke="#000000" stroke-width="25"/>
-    <text transform="translate(4600 5925)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="347.222" text-anchor="end" fill="#000000">-B1</text>
-    <text transform="translate(4600 6325)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="347.222" text-anchor="end" fill="#000000">Vorlage</text>
+    <text transform="translate(6400 7225)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="347.222" text-anchor="middle" fill="#000000">-B1</text>
+    <text transform="translate(6400 7575)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="347.222" text-anchor="middle" fill="#000000">Vorlage</text>
   </g>
   <g data-object="50b85af9-0000-4000-8000-00000000006d">
     <line x1="10400" y1="10400" x2="10600" y2="10400" stroke="#000000" stroke-width="25"/>
@@ -78,8 +78,8 @@
     <line x1="11800" y1="10400" x2="12000" y2="10400" stroke="#000000" stroke-width="25"/>
     <line x1="11200" y1="9800" x2="11800" y2="10400" stroke="#000000" stroke-width="25"/>
     <line x1="11200" y1="11000" x2="11800" y2="10400" stroke="#000000" stroke-width="25"/>
-    <text transform="translate(10200 10525)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="347.222" text-anchor="end" fill="#000000">-GP1</text>
-    <text transform="translate(10200 10925)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="347.222" text-anchor="end" fill="#000000">Umwälzpumpe</text>
+    <text transform="translate(11200 11425)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="347.222" text-anchor="middle" fill="#000000">-GP1</text>
+    <text transform="translate(11200 11775)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="347.222" text-anchor="middle" fill="#000000">Umwälzpumpe</text>
   </g>
   <g data-object="50b85af9-0000-4000-8000-000000000070">
     <line x1="14000" y1="10400" x2="14400" y2="10400" stroke="#000000" stroke-width="25"/>
@@ -88,7 +88,7 @@
     <polygon points="15200,10100 14800,10400 15200,10700" fill="none" stroke="#000000" stroke-width="25" stroke-linejoin="round"/>
     <line x1="14800" y1="10400" x2="14800" y2="9900" stroke="#000000" stroke-width="25"/>
     <line x1="14600" y1="9900" x2="15000" y2="9900" stroke="#000000" stroke-width="25"/>
-    <text transform="translate(13800 10425)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="347.222" text-anchor="end" fill="#000000">-QM3</text>
+    <text transform="translate(14800 11125)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="347.222" text-anchor="middle" fill="#000000">-QM3</text>
   </g>
   <g data-object="50b85af9-0000-4000-8000-000000000073">
     <line x1="17600" y1="10400" x2="18000" y2="10400" stroke="#000000" stroke-width="25"/>
@@ -99,8 +99,8 @@
     <path d="M18100 9900A300 300 0 0 1 18700 9900" fill="none" stroke="#000000" stroke-width="25"/>
     <line x1="18100" y1="9900" x2="18700" y2="9900" stroke="#000000" stroke-width="25"/>
     <line x1="18400" y1="9600" x2="18400" y2="9200" stroke="#000000" stroke-width="25"/>
-    <text transform="translate(17400 10075)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="347.222" text-anchor="end" fill="#000000">-QM4</text>
-    <text transform="translate(17400 10475)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="347.222" text-anchor="end" fill="#000000">Regelventil</text>
+    <text transform="translate(18400 11125)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="347.222" text-anchor="middle" fill="#000000">-QM4</text>
+    <text transform="translate(18400 11475)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="347.222" text-anchor="middle" fill="#000000">Regelventil</text>
   </g>
   <g data-object="50b85af9-0000-4000-8000-000000000075">
     <line x1="20800" y1="10400" x2="22000" y2="10400" stroke="#000000" stroke-width="25"/>
@@ -112,8 +112,8 @@
     <line x1="24800" y1="7600" x2="24800" y2="8000" stroke="#000000" stroke-width="25"/>
     <line x1="23600" y1="6400" x2="24000" y2="6400" stroke="#000000" stroke-width="25"/>
     <line x1="25600" y1="6400" x2="26000" y2="6400" stroke="#000000" stroke-width="25"/>
-    <text transform="translate(23400 6525)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="347.222" text-anchor="end" fill="#000000">-B2</text>
-    <text transform="translate(23400 6925)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="347.222" text-anchor="end" fill="#000000">Behälter</text>
+    <text transform="translate(23400 6825)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="347.222" text-anchor="end" fill="#000000">-B2</text>
+    <text transform="translate(23400 7225)" font-family="'ECAD Standard', 'Noto Sans', sans-serif" font-size="347.222" text-anchor="end" fill="#000000">Behälter</text>
   </g>
   <g data-object="50b85af9-0000-4000-8000-000000000080">
     <line x1="18400" y1="6800" x2="18400" y2="7200" stroke="#000000" stroke-width="25"/>
