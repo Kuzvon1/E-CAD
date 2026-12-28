@@ -1,7 +1,6 @@
 /** Verbindet den `PluginRunner` mit der Oberfläche der App (M11). */
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import {
-  CsvDialectDefinitions,
   type CsvDialect,
   type DocumentState,
   type EcadError,
@@ -17,6 +16,7 @@ import { getElectricalObjectIds } from '@ecad/core';
 import type { DocumentAdapter } from '../document/DocumentAdapter';
 import type { EditorController } from '../editor/EditorController';
 import { useLatest } from '../ui/useLatest';
+import { pluginCsvTable } from './pluginCsv';
 import { createPluginRunner, type PluginRunnerState, type PluginStart } from './runner';
 
 export interface PluginsUiOptions {
@@ -139,8 +139,8 @@ export function usePlugins(options: PluginsUiOptions): PluginsUi | null {
     const settings = await api.settings.get();
     const dialect: CsvDialect = settings.ok ? settings.value.csvDialect : 'excelDe';
     const result = await api.reports.exportCsv({
-      table: { header: table.columns, rows: table.rows.map((r) => r.cells) },
-      dialect: dialect in CsvDialectDefinitions ? dialect : 'excelDe',
+      table: pluginCsvTable(table, dialect),
+      dialect,
       suggestedName: latest.current.projectInfo?.name ?? '',
     });
     if (!result.ok && result.error.code !== 'CANCELLED') latest.current.showError(result.error);

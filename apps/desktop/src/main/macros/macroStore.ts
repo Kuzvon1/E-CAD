@@ -24,7 +24,8 @@ export interface MacroStore {
   list(): Promise<EcadResult<MacroLibraryListing>>;
   get(id: string): Promise<EcadResult<Macro>>;
   /** Anlegen oder ersetzen (gleiche ID). Der Inhalt wird erneut geprüft. */
-  save(macro: Macro): Promise<EcadResult<null>>;
+  /** `trashPrevious`: die ersetzte Fassung zuerst in den Papierkorb legen statt sie zu überschreiben. */
+  save(macro: Macro, options?: { readonly trashPrevious?: boolean }): Promise<EcadResult<null>>;
   remove(id: string): Promise<EcadResult<null>>;
 }
 
@@ -251,7 +252,7 @@ export function createMacroStore(deps: MacroStoreDeps): MacroStore {
         return read.ok && read.value.id !== id ? failed('macroUnknown') : read;
       }),
 
-    save: (macro) =>
+    save: (macro, options) =>
       guarded(async () => {
         const bytes = serializeMacro(macro);
         if (bytes === null) return failed('macroTooLarge');
@@ -267,6 +268,16 @@ export function createMacroStore(deps: MacroStoreDeps): MacroStore {
         }
         if (present === undefined && cache.size >= MacroLimits.maxLibraryFiles) {
           return failed('macroTooMany');
+        }
+        if (options?.trashPrevious === true && present !== undefined) {
+          try {
+            // Schlägt der Papierkorb fehl, bleibt die alte Fassung unverändert.
+            await deps.trash(join(dir, present));
+            cache.delete(present);
+          } catch (cause) {
+            logger.warn('macro replace failed', { cause });
+            return err(ecadError('SAVE_FAILED', { reason: 'macroDelete' }, 'trash failed'));
+          }
         }
         try {
           await mkdir(dir, { recursive: true });

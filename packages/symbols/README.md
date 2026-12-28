@@ -3,7 +3,8 @@
 Symbolbibliothek `ecad.iec60617` (selbst gezeichnet, JSON-Format, SVG wird daraus erzeugt) mit Katalog,
 SVG-Ausgabe und Strukturprüfung. Format: `packages/core/src/contracts/symbol.ts`, Entscheidung: ADR 0014.
 
-Lizenz: Code Apache-2.0; die Symboldaten unter `library/` stehen unter CC0 1.0 (`library/LICENSE`).
+Lizenz: Code Apache-2.0; die Symboldaten unter `library/` (`library/LICENSE`) und `libraries/`
+(`libraries/LICENSE`) stehen unter CC0 1.0.
 
 ## Mitgelieferte Bibliotheken (M11, ADR 0067)
 
