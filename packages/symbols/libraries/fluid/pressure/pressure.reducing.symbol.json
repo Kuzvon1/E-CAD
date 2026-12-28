@@ -15,7 +15,14 @@
       "defaultName": "A",
       "direction": "down",
       "id": "c2",
-      "nameLabel": null,
+      "nameLabel": {
+        "hAlign": "left",
+        "offset": {
+          "x": 100,
+          "y": -100
+        },
+        "vAlign": "bottom"
+      },
       "position": {
         "x": 0,
         "y": 1600

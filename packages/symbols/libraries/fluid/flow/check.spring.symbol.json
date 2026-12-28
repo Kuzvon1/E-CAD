@@ -5,7 +5,14 @@
       "defaultName": "2",
       "direction": "up",
       "id": "c1",
-      "nameLabel": null,
+      "nameLabel": {
+        "hAlign": "left",
+        "offset": {
+          "x": 100,
+          "y": 100
+        },
+        "vAlign": "top"
+      },
       "position": {
         "x": 0,
         "y": 0

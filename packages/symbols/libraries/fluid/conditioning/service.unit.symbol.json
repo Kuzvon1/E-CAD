@@ -5,7 +5,14 @@
       "defaultName": "1",
       "direction": "left",
       "id": "c1",
-      "nameLabel": null,
+      "nameLabel": {
+        "hAlign": "center",
+        "offset": {
+          "x": 0,
+          "y": 100
+        },
+        "vAlign": "top"
+      },
       "position": {
         "x": 0,
         "y": 0
@@ -15,7 +22,14 @@
       "defaultName": "2",
       "direction": "right",
       "id": "c2",
-      "nameLabel": null,
+      "nameLabel": {
+        "hAlign": "center",
+        "offset": {
+          "x": 0,
+          "y": 100
+        },
+        "vAlign": "top"
+      },
       "position": {
         "x": 3600,
         "y": 0
@@ -372,14 +386,14 @@
       "height": 1500,
       "kind": "rectangle",
       "origin": {
-        "x": 0,
+        "x": 150,
         "y": -900
       },
       "stroke": {
         "lineType": "dashed",
         "width": null
       },
-      "width": 3600
+      "width": 3300
     }
   ],
   "key": "service.unit",
@@ -392,26 +406,26 @@
   "revision": 2,
   "textSlots": [
     {
-      "hAlign": "right",
+      "hAlign": "center",
       "height": 250,
       "keepUpright": true,
       "key": "designation",
       "position": {
-        "x": -200,
-        "y": -150
+        "x": 1800,
+        "y": 900
       },
       "rotation": 0,
       "source": "device.designation",
       "vAlign": "middle"
     },
     {
-      "hAlign": "right",
+      "hAlign": "center",
       "height": 250,
       "keepUpright": true,
       "key": "description",
       "position": {
-        "x": -200,
-        "y": 250
+        "x": 1800,
+        "y": 1250
       },
       "rotation": 0,
       "source": "device.description",

@@ -252,7 +252,7 @@
       "key": "designation",
       "position": {
         "x": -1400,
-        "y": 2400
+        "y": 2700
       },
       "rotation": 0,
       "source": "device.designation",
@@ -265,7 +265,7 @@
       "key": "description",
       "position": {
         "x": -1400,
-        "y": 2800
+        "y": 3100
       },
       "rotation": 0,
       "source": "device.description",

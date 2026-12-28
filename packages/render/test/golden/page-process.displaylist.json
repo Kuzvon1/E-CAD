@@ -796,10 +796,10 @@
       },
       "layerId": "00000000-0000-4000-8000-000000000105",
       "bounds": {
-        "minX": 3550,
+        "minX": 4787,
         "minY": 4787,
         "maxX": 8013,
-        "maxY": 6813
+        "maxY": 7638
       },
       "commands": [
         {
@@ -839,12 +839,12 @@
         },
         {
           "op": "text",
-          "x": 4600,
-          "y": 5925,
+          "x": 6400,
+          "y": 7225,
           "text": "-B1",
           "height": 250,
           "rotation": 0,
-          "hAlign": "right",
+          "hAlign": "center",
           "vAlign": "baseline",
           "font": "standard",
           "color": "#000000",
@@ -852,12 +852,12 @@
         },
         {
           "op": "text",
-          "x": 4600,
-          "y": 6325,
+          "x": 6400,
+          "y": 7575,
           "text": "Vorlage",
           "height": 250,
           "rotation": 0,
-          "hAlign": "right",
+          "hAlign": "center",
           "vAlign": "baseline",
           "font": "standard",
           "color": "#000000",
@@ -872,10 +872,10 @@
       },
       "layerId": "00000000-0000-4000-8000-000000000105",
       "bounds": {
-        "minX": 8550,
+        "minX": 10375,
         "minY": 9787,
-        "maxX": 12013,
-        "maxY": 11013
+        "maxX": 12025,
+        "maxY": 11838
       },
       "commands": [
         {
@@ -940,12 +940,12 @@
         },
         {
           "op": "text",
-          "x": 10200,
-          "y": 10525,
+          "x": 11200,
+          "y": 11425,
           "text": "-GP1",
           "height": 250,
           "rotation": 0,
-          "hAlign": "right",
+          "hAlign": "center",
           "vAlign": "baseline",
           "font": "standard",
           "color": "#000000",
@@ -953,12 +953,12 @@
         },
         {
           "op": "text",
-          "x": 10200,
-          "y": 10925,
+          "x": 11200,
+          "y": 11775,
           "text": "Umwälzpumpe",
           "height": 250,
           "rotation": 0,
-          "hAlign": "right",
+          "hAlign": "center",
           "vAlign": "baseline",
           "font": "standard",
           "color": "#000000",
@@ -973,10 +973,10 @@
       },
       "layerId": "00000000-0000-4000-8000-000000000105",
       "bounds": {
-        "minX": 13200,
+        "minX": 13987,
         "minY": 9887,
         "maxX": 15613,
-        "maxY": 10713
+        "maxY": 11188
       },
       "commands": [
         {
@@ -1051,12 +1051,12 @@
         },
         {
           "op": "text",
-          "x": 13800,
-          "y": 10425,
+          "x": 14800,
+          "y": 11125,
           "text": "-QM3",
           "height": 250,
           "rotation": 0,
-          "hAlign": "right",
+          "hAlign": "center",
           "vAlign": "baseline",
           "font": "standard",
           "color": "#000000",
@@ -1071,10 +1071,10 @@
       },
       "layerId": "00000000-0000-4000-8000-000000000105",
       "bounds": {
-        "minX": 15750,
+        "minX": 17575,
         "minY": 9187,
-        "maxX": 19213,
-        "maxY": 10713
+        "maxX": 19225,
+        "maxY": 11538
       },
       "commands": [
         {
@@ -1174,12 +1174,12 @@
         },
         {
           "op": "text",
-          "x": 17400,
-          "y": 10075,
+          "x": 18400,
+          "y": 11125,
           "text": "-QM4",
           "height": 250,
           "rotation": 0,
-          "hAlign": "right",
+          "hAlign": "center",
           "vAlign": "baseline",
           "font": "standard",
           "color": "#000000",
@@ -1187,12 +1187,12 @@
         },
         {
           "op": "text",
-          "x": 17400,
-          "y": 10475,
+          "x": 18400,
+          "y": 11475,
           "text": "Regelventil",
           "height": 250,
           "rotation": 0,
-          "hAlign": "right",
+          "hAlign": "center",
           "vAlign": "baseline",
           "font": "standard",
           "color": "#000000",
@@ -1317,7 +1317,7 @@
         {
           "op": "text",
           "x": 23400,
-          "y": 6525,
+          "y": 6825,
           "text": "-B2",
           "height": 250,
           "rotation": 0,
@@ -1330,7 +1330,7 @@
         {
           "op": "text",
           "x": 23400,
-          "y": 6925,
+          "y": 7225,
           "text": "Behälter",
           "height": 250,
           "rotation": 0,

@@ -20,7 +20,9 @@ interface Frozen {
 
 /**
  * Stand aller mitgelieferten Symbole vor dem Umzeichnen der Kontakte (M11, `main` becc3ce). Elektrische
- * Bedeutung, Anschlüsse und Textplatzhalter dürfen sich dadurch nicht ändern.
+ * Bedeutung, Anschlüsse und die Textplatzhalter der Bestandssymbole dürfen sich dadurch nicht ändern.
+ * Ausnahmen: Der Querverweis rückt wieder 2 mm neben die Grafik, und die Textlagen der mit M11 neuen Symbole
+ * prüft `textPlacement.test.ts`.
  */
 const before = JSON.parse(
   readFileSync(new URL('./fixtures/before-contact-redraw.json', import.meta.url), 'utf8'),
@@ -42,6 +44,8 @@ describe('Umzeichnen ändert nur die Grafik', () => {
     const connections = old.connections.map((c) =>
       id.startsWith('ecad.fluid/pump.') && c[1] === 'A' ? [c[0], 'P', ...c.slice(2)] : c,
     );
+    // Neu mit M11: Übersichtsplan und die drei neuen Bibliotheken.
+    const added = !id.startsWith('ecad.iec60617/') || def.categoryId === 'single-line';
     expect(
       def.connections.map((c) => [
         c.id,
@@ -49,15 +53,18 @@ describe('Umzeichnen ändert nur die Grafik', () => {
         c.position.x,
         c.position.y,
         c.direction,
-        c.nameLabel,
+        added ? null : c.nameLabel,
       ]),
-    ).toEqual(connections);
+    ).toEqual(connections.map((c) => (added ? [...c.slice(0, 5), null] : c)));
     expect(resolvePotentialPaths(def)).toEqual(old.potentialPaths);
     expect(resolveBridgedConnections(def)).toEqual(old.bridgedConnections);
     expect(resolveContactKind(def)).toBe(
       id === 'ecad.fluid/switch.pressure' ? 'NO' : old.contactKind,
     );
-    expect(def.textSlots).toEqual(old.textSlots);
+    // Lage des Querverweises ausgenommen (contactPoles.test.ts prüft den Abstand).
+    const fixed = (slots: SymbolDefinition['textSlots']) =>
+      slots.map((t) => (t.source === 'crossReference' ? { ...t, position: null } : t));
+    if (!added) expect(fixed(def.textSlots)).toEqual(fixed(old.textSlots as never));
     expect([old.revision, old.revision + 1]).toContain(def.revision);
   });
 });
