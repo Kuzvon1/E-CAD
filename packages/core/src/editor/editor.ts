@@ -13,7 +13,12 @@ import type {
 import { UndoDefaults } from '../contracts/commands';
 import type { EcadResult } from '../contracts/errors';
 import type { Unsubscribe } from '../contracts/ipc';
-import { applyChangeSet, composeChangeSets, invertChangeSet } from '../model/changes';
+import {
+  applyChangeSet,
+  composeChangeSets,
+  invertChangeSet,
+  materializeState,
+} from '../model/changes';
 import { invalidChange } from '../model/validate';
 import { err, ok } from '../result';
 import { createUndoStack } from './undoStack';
@@ -53,12 +58,13 @@ export const createDocumentEditor: DocumentEditorFactory = (
   function runCommand(
     command: Command,
     base: DocumentState,
+    patch = false,
   ): EcadResult<{ cs: ChangeSet; next: DocumentState }> {
     const prepared = command.prepare({ state: base, generateId: options.generateId });
     if (!prepared.ok) return prepared;
     const cs = prepared.value;
     if (cs.changes.length === 0) return ok({ cs, next: base });
-    const applied = applyChangeSet(base, cs);
+    const applied = applyChangeSet(base, cs, { patch });
     if (!applied.ok) return applied;
     return ok({ cs, next: applied.value });
   }
@@ -72,7 +78,7 @@ export const createDocumentEditor: DocumentEditorFactory = (
     }
     execute(command: Command): EcadResult<ChangeSet> {
       if (!this.open) return err(invalidChange('transactionClosed', undefined));
-      const r = runCommand(command, state);
+      const r = runCommand(command, state, true);
       if (!r.ok) return r;
       if (r.value.cs.changes.length === 0) return ok(r.value.cs);
       state = r.value.next;
@@ -85,6 +91,7 @@ export const createDocumentEditor: DocumentEditorFactory = (
       this.open = false;
       activeTx = null;
       mergeBarrier = true;
+      state = materializeState(state);
       const cs = this.composed;
       if (cs.changes.length === 0) return ok(cs);
       stack.push({ labelKey: this.labelKey, changeSet: cs, mergeKey: null, timestamp: now() });

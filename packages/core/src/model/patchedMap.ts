@@ -88,6 +88,10 @@ class PatchedMap<K, V> extends Map<K, V> {
   }
 }
 
+export function isPatched(map: ReadonlyMap<unknown, unknown>): boolean {
+  return map instanceof PatchedMap;
+}
+
 /**
  * Sicht auf `source` mit ersetzten Werten, oder `null`, wenn kopiert werden soll (kleine Tabelle, Einfügen,
  * Löschen, zu viele Ersetzungen).

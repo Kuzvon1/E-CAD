@@ -27,7 +27,7 @@ import {
   updateModelIndex,
   type PageIndex,
 } from './state';
-import { patchExisting } from './patchedMap';
+import { isPatched, patchExisting } from './patchedMap';
 import { updateWiringIndex } from './wiringIndex';
 import { updateTerminalCableIndex } from './terminalCableIndex';
 import { getArticleIndex, getTerminalCableIndex, getPlcIndex } from './state';
@@ -108,12 +108,42 @@ function mismatch(index: number, c: EntityChange): EcadResult<never> {
 }
 
 /**
+ * Stand mit echter Seitenobjekt-Tabelle: Nach einer Transaktion mit `patch` arbeiten Prüfung, Berichte und
+ * Export wieder auf einer gewöhnlichen `Map`. Ohne Ersetzungen derselbe Zustand.
+ */
+export function materializeState(state: DocumentState): DocumentState {
+  if (!isPatched(state.pageObjects)) return state;
+  return makeState(
+    { ...state, pageObjects: new Map(state.pageObjects) },
+    getPageIndex(state),
+    getModelIndex(state),
+    getWiringIndex(state),
+    getTerminalCableIndex(state),
+    getArticleIndex(state),
+    getPlcIndex(state),
+    getCabinetIndex(state),
+  );
+}
+
+export interface ApplyOptions {
+  /**
+   * Nur für Zwischenschritte einer Transaktion (Ziehen): ersetzte Seitenobjekte großer Projekte merken statt
+   * alle zu kopieren. Den Stand vor dem Abschluss mit `materializeState` wieder zu einer echten Kopie machen.
+   */
+  readonly patch?: boolean;
+}
+
+/**
  * Wendet ein ChangeSet auf einen Zustand an und liefert einen NEUEN Zustand (Strukturteilung:
  * unveränderte Entitäten und unberührte Maps bleiben referenzgleich). Prüft zuerst `before` gegen den
  * aktuellen Zustand (kanonisch), dann `validateChangeSet(cs, state)`. Fehler ändern nichts.
  * Ein leeres ChangeSet liefert denselben Zustand zurück. Sonst steigt `revision` um 1.
  */
-export function applyChangeSet(state: DocumentState, cs: ChangeSet): EcadResult<DocumentState> {
+export function applyChangeSet(
+  state: DocumentState,
+  cs: ChangeSet,
+  options: ApplyOptions = {},
+): EcadResult<DocumentState> {
   if (cs.changes.length === 0) return ok(state);
 
   for (let i = 0; i < cs.changes.length; i++) {
@@ -178,7 +208,9 @@ export function applyChangeSet(state: DocumentState, cs: ChangeSet): EcadResult<
     if (c.kind === 'pageObject') objectChanges.set(c.id, c.after);
   }
   const patchedObjects =
-    objectChanges.size === 0 ? null : patchExisting(state.pageObjects, objectChanges);
+    options.patch !== true || objectChanges.size === 0
+      ? null
+      : patchExisting(state.pageObjects, objectChanges);
 
   for (const c of cs.changes) {
     switch (c.kind) {
