@@ -10,8 +10,8 @@ import {
 import { runPerfScenario } from './perfGesture';
 
 /**
- * M2-Leistung: 2000 Symbolinstanzen, 300 Frames Pan + Zoom. Harte Grenze auf die Zeichenzeit (M3 T9),
- * Bildabstände nur Annotation; volle Darstellung ohne LOD nur Messung.
+ * M2-Leistung: 2000 Symbolinstanzen, 300 Frames Pan + Zoom. Harte Grenzen auf Zeichenzeit (M3 T9) und
+ * Bildabstand (M12 T2); volle Darstellung ohne LOD nur Messung.
  */
 test('fps: 2000 Symbolinstanzen, Zeichenzeit mit LOD (harte Grenze), volle Darstellung (nur Messung)', async () => {
   const file = process.env['ECAD_PERF_SYMBOLS_FILE'];

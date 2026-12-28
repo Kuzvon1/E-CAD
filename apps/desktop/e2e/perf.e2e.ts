@@ -10,8 +10,8 @@ import {
 import { runPerfScenario } from './perfGesture';
 
 /**
- * M1-Leistung: 10 000 Objekte, 300 Frames Pan + Zoom. Harte Grenze auf die Zeichenzeit (M3 T9),
- * Bildabstände nur Annotation; volle Darstellung ohne LOD nur Messung.
+ * M1-Leistung: 10 000 Objekte, 300 Frames Pan + Zoom. Harte Grenzen auf Zeichenzeit (M3 T9) und
+ * Bildabstand (M12 T2); volle Darstellung ohne LOD nur Messung.
  */
 test('fps: 10 000 Objekte, Zeichenzeit mit LOD (harte Grenze), volle Darstellung (nur Messung)', async () => {
   const file = process.env['ECAD_PERF_FILE'];
