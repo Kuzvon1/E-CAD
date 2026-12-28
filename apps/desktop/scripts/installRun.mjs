@@ -221,7 +221,7 @@ async function doubleClick(temp, work, env) {
   app.on('exit', () => (exited = true));
   try {
     await until(
-      () => windowTitle(app.pid).includes('Selbsttest'),
+      () => windowTitle(app.pid).includes('Doppelklick Test'),
       60_000,
       'Projekt im Fenstertitel',
     );
