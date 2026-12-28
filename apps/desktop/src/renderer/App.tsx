@@ -2704,7 +2704,8 @@ export function App({ api }: AppProps) {
               <PropertyPanel state={settled} target={propertyTarget} onEdit={applyEdit} />
             </aside>
             <LayerPanel
-              state={listState}
+              // nicht zeitversetzt: die Häkchen sind gesteuerte Felder
+              state={settled}
               onUpdate={nav.updateLayer}
               onCreate={nav.createLayer}
               onDelete={nav.deleteLayer}
