@@ -13,7 +13,13 @@ import {
   type PluginTable,
   type Unsubscribe,
 } from '@ecad/core/contracts';
-import { createPluginBroker, createRevisionCounter, type PluginBrokerHost } from './broker';
+import {
+  createPluginBroker,
+  createRevisionCounter,
+  type PluginBrokerHost,
+  type PluginResponse,
+} from './broker';
+import { createResponseGate } from './responseBudget';
 
 export interface PluginRun {
   readonly instanceId: string;
@@ -78,6 +84,8 @@ interface Active {
   readonly generation: number;
   pending: number;
   done: boolean;
+  /** „Abbrechen“ gedrückt: Wartende Anfragen werden sofort verworfen. */
+  cancelled: boolean;
 }
 
 const RunId = 1;
@@ -168,21 +176,30 @@ export function createPluginRunner(api: EcadExtensionApi, host: PluginRunnerHost
         return;
       case 'request': {
         run.pending += 1;
-        const broker = brokerFor(instanceId, run.start.name);
-        const result = await broker.handle(
-          { name: run.start.name, permissions: run.permissions },
-          message.method,
-          message.params,
-        );
-        run.pending -= 1;
-        // Abgebrochen, während der Anwender ein Fenster offen hatte: nichts mehr senden.
-        if (active.has(instanceId)) {
+        const respond = async (): Promise<number | null> => {
+          // Abgebrochen, während die Anfrage wartete: gar nicht erst rechnen.
+          if (run.cancelled || !active.has(instanceId)) return null;
+          const broker = brokerFor(instanceId, run.start.name);
+          const answer = await broker.handle(
+            { name: run.start.name, permissions: run.permissions },
+            message.method,
+            message.params,
+          );
+          // Abgebrochen, während der Anwender ein Fenster offen hatte: nichts mehr senden.
+          if (run.cancelled || !active.has(instanceId)) return null;
+          const size = answer.ok ? (answer.size ?? 0) : answer.message.length;
+          const result: PluginResponse = answer.ok ? { ok: true, value: answer.value } : answer;
           await api.sendToPlugin({
             instanceId,
             message: { type: 'response', id: message.id, result },
           });
-          finishPlugin(instanceId);
-        }
+          return size;
+        };
+        // Fenster warten auf den Anwender und halten niemanden auf; alles andere kommt der Reihe nach.
+        if (message.method.startsWith('ui.')) await respond();
+        else await gate.run(respond);
+        run.pending -= 1;
+        finishPlugin(instanceId);
         return;
       }
       case 'ready':
@@ -191,6 +208,8 @@ export function createPluginRunner(api: EcadExtensionApi, host: PluginRunnerHost
   };
 
   const revisionOf = createRevisionCounter();
+  /** Ein Vorrat für alle Instanzen: Vier Plugins sollen nicht das Vierfache bekommen. */
+  const gate = createResponseGate();
   /** Vermittler je Anfrage: Seine Fenster gehören zu dieser Instanz und stehen unter ihrem Namen. */
   const brokerFor = (instanceId: string, name: string) =>
     createPluginBroker(
@@ -248,6 +267,7 @@ export function createPluginRunner(api: EcadExtensionApi, host: PluginRunnerHost
         generation: host.getGeneration(),
         pending: 0,
         done: false,
+        cancelled: false,
       });
       set({
         runs: [
@@ -272,6 +292,8 @@ export function createPluginRunner(api: EcadExtensionApi, host: PluginRunnerHost
       return null;
     },
     stop(instanceId) {
+      const run = active.get(instanceId);
+      if (run !== undefined) run.cancelled = true;
       void api.stopPlugin({ instanceId });
     },
     answer(promptId, values) {
