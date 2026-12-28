@@ -10,6 +10,7 @@ import {
   clickMenu,
   clickPage,
   closeApp,
+  displayListOfFile,
   launchApp,
   menuItem,
   pagePoint,
@@ -161,6 +162,18 @@ test('Handbuch-Einstieg: Selbsthaltung Schritt für Schritt', async () => {
     await assign.getByRole('button', { name: 'Zuordnen', exact: true }).click();
     await expect(assign).toHaveCount(0);
 
+    // 4 b. Kontaktspiegel als Liste
+    await expectLabel(app, 'file.projectProperties', 'Datei › Projekteigenschaften …');
+    const mirror = /`Darstellung an der Spule`\s+den Eintrag `([^`]+)`/.exec(step(4))?.[1] ?? '';
+    const reference = /Verweis, zum Beispiel `([^`]+)`/.exec(step(4))?.[1] ?? '';
+    expect([mirror, reference]).not.toContain('');
+    await clickMenu(app, 'file.projectProperties');
+    const select = page.getByTestId('project-xref-contactMirror');
+    await expect(page.getByLabel('Darstellung an der Spule')).toBeVisible();
+    await select.selectOption({ label: mirror });
+    await page.getByTestId('dialog-ok').click();
+    await expect(select).toHaveCount(0);
+
     // 5. Leitungen
     await expectLabel(app, 'insert.wire', 'Einfügen › Leitung');
     for (const [index, [from, to]] of wires().entries()) {
@@ -186,6 +199,7 @@ test('Handbuch-Einstieg: Selbsthaltung Schritt für Schritt', async () => {
     // Seitentitel erst nach der Prüfung (Text nach Schritt 6); zunächst speichern und das Modell ansehen.
     await clickMenu(app, 'file.save');
     await expect(page.getByTestId('status-dirty')).toHaveCount(0);
+    expect(await displayListOfFile(file), 'Verweis an der Spule').toContain(reference);
     const state = await stateOfFile(file);
     const devices = [...state.devices.values()].map((d) => d.productCode).sort();
     const expected = [

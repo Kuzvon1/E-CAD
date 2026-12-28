@@ -163,7 +163,7 @@ function move(page: Page, from: { x: number; y: number }, dx: number) {
   );
 }
 
-/** Prüfsumme je Teil des Dokuments (Schlüssel sortiert), ohne Sitzungskennung. */
+/** Prüfsumme je Teil des Dokuments (Schlüssel sortiert), ohne Sitzungskennung und Sitzungszähler. */
 function fingerprint(page: Page): Promise<Record<string, string>> {
   return page.evaluate(async () => {
     const result = await window.ecad.document.getSnapshot();
@@ -185,7 +185,8 @@ function fingerprint(page: Page): Promise<Record<string, string>> {
     };
     const out: Record<string, string> = {};
     for (const [key, value] of Object.entries(result.value)) {
-      if (key === 'sessionId') continue;
+      // Sitzungskennung und Änderungszähler der Sitzung beginnen nach der Wiederherstellung neu.
+      if (key === 'sessionId' || key === 'revision') continue;
       const bytes = new TextEncoder().encode(JSON.stringify(canonical(value)));
       const digest = await crypto.subtle.digest('SHA-256', bytes);
       const length = Array.isArray(value) ? `${String(value.length)}:` : '';
@@ -255,6 +256,22 @@ test(`Lasttest ${String(Pages)} Seiten`, async () => {
     }
     await page.getByTestId('zoom-fit').click();
     await waitForRender(page);
+
+    // --- Ein einzelnes Objekt verschieben (Messwert) ---
+    {
+      const point = await grabPoint(page);
+      await page.getByTestId('tool-select').click();
+      await page.mouse.click(point.x, point.y);
+      await page.waitForTimeout(1000);
+      const releases: number[] = [];
+      for (let i = 0; i < 10; i += 1) {
+        const delta = i % 2 === 0 ? 12 : -12;
+        const x = point.x + (i % 2 === 0 ? 0 : 24);
+        releases.push((await move(page, { x, y: point.y }, delta)).release);
+      }
+      record('Einzelnes Objekt: Loslassen (ms)', distribution(releases));
+      await longest(page);
+    }
 
     // --- 50-mal verschieben ---
     await clickMenu(app, 'edit.selectAll');
@@ -401,7 +418,7 @@ test(`Lasttest ${String(Pages)} Seiten`, async () => {
     await waitForRender(page);
     await clickMenu(app, 'edit.selectAll');
     await page.waitForTimeout(1500);
-    await page.keyboard.press('Delete');
+    await clickMenu(app, 'edit.delete');
     const prompt = page.getByTestId('revision-prompt');
     await expect(prompt).toBeVisible(long);
     await prompt.getByTestId('revision-description').fill('nach Freigabe');

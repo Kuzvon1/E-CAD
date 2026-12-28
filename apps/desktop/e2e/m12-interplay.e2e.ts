@@ -185,8 +185,15 @@ test('Zwischenbild: Undo und Redo eines Makros während des Verschiebens', async
     await clickMenu(app, 'insert.macro');
     const library = page.getByTestId('macro-library');
     await library.locator('[data-testid=macro-item][data-name="Zwischenbild"]').click();
-    await library.getByTestId('dialog-ok').click();
-    await clickPage(page, 220, 60);
+    await expect(library.getByTestId('macro-preview')).toBeVisible();
+    await library.getByTestId('dialog-ok').click(); // „Weiter“
+    await expect(library.getByTestId('macro-plan')).toBeVisible();
+    await library.getByTestId('dialog-ok').click(); // „Platzieren“
+    await expect(library).toBeHidden();
+    await expect(page.getByTestId('status-macro')).toBeVisible();
+    const target = await pagePoint(page, 220, 60);
+    await page.mouse.move(target.x, target.y);
+    await page.mouse.click(target.x, target.y);
     await page.keyboard.press('Escape');
     await expect(page.getByTestId('status-objects')).toHaveText('Objekte: 6');
 
@@ -318,10 +325,9 @@ test('Handbuchfenster offen: Hauptfenster schließen beendet das Programm', asyn
   expect(app.windows()).toHaveLength(2);
   // „Verwerfen“: genau eine Rückfrage, dann endet der Prozess samt Handbuchfenster.
   await answer(app, 1);
-  const gone = new Promise((done) => app.process().once('exit', done));
+  const child = app.process();
   await closeMain();
-  await expect.poll(async () => app.process().exitCode, { timeout: 20_000 }).not.toBeNull();
-  await gone.catch(() => undefined);
+  await expect.poll(() => child.exitCode, { timeout: 20_000 }).toBe(0);
 });
 
 test('Diagnosepaket nach Fehlern: Einträge da, keine Namen und Pfade', async () => {
@@ -333,8 +339,8 @@ test('Diagnosepaket nach Fehlern: Einträge da, keine Namen und Pfade', async ()
   try {
     await stubOpenPath(app, broken);
     await stubMessageBox(app, 0);
-    await clickMenu(app, 'file.open');
-    await expect(page.getByTestId('message')).toBeVisible();
+    const failed = await page.evaluate(() => window.ecad.project.open().then((r) => r.ok));
+    expect(failed).toBe(false);
     await stubSavePath(app, target);
     const opened = app.waitForEvent('window');
     await clickMenu(app, 'help.diagnostics');

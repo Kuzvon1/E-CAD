@@ -1,7 +1,9 @@
 import {
+  articleCommandFactories,
   assignCabinetMaterial,
   createDocumentEditor,
   resolveArticleUsages,
+  toDocumentSnapshot,
   type Article,
   type ArticleReportBuildContext,
   type BillOfMaterialsModel,
@@ -10,6 +12,7 @@ import {
   type DocumentState,
 } from '@ecad/core';
 import { buildGoldenCabinet } from '@ecad/core/test-support';
+import { readProjectJson, writeProjectJson } from '@ecad/io';
 import { describe, expect, it } from 'vitest';
 import expected from '../../core/test/fixtures/m12/schrank-material.expected.json';
 import {
@@ -211,5 +214,42 @@ describe('Stückliste mit Schienen und Kanälen (M12)', () => {
     for (const grouping of ['none', 'location'] as const) {
       expect(JSON.stringify(bom(state, grouping))).toBe(JSON.stringify(bom(bare, grouping)));
     }
+  });
+
+  it('Projektvariante und JSON-Export mit Import ändern das Material nicht (M12 T10)', () => {
+    const base = stateWith(['meter', 'piece'], true);
+    const editor = createDocumentEditor(base, {
+      generateId: () => '13131313-0000-4000-8000-000000000001',
+    });
+    const before = bom(base);
+    const set = editor.execute(
+      articleCommandFactories.setArticleSettings({ activeVariant: 'USA' }),
+    );
+    if (!set.ok) throw new Error(JSON.stringify(set.error));
+    const variant = editor.getState();
+    const lines = (model: BillOfMaterialsModel) =>
+      material(model).map((l) => [l.orderNumber, l.quantity, l.totalPrice]);
+    const variantBom = buildBillOfMaterials(
+      { ...context(variant), usages: resolveArticleUsages(variant, { variant: 'USA' }) },
+      { grouping: 'location', includeAccessories: true },
+    );
+    expect(lines(variantBom)).toEqual(lines(before));
+    expect(lines(before).length).toBeGreaterThan(0);
+
+    const written = writeProjectJson({
+      name: 'Material',
+      description: '',
+      snapshot: toDocumentSnapshot(variant, 'x', 0),
+    });
+    if (!written.ok) throw new Error(JSON.stringify(written.error));
+    const read = readProjectJson(written.value);
+    if (!read.ok) throw new Error(JSON.stringify(read.error));
+    const imported = stateOf(read.value.snapshot);
+    expect(imported.settings.articles.activeVariant).toBe('USA');
+    const importedBom = buildBillOfMaterials(
+      { ...context(imported), usages: resolveArticleUsages(imported, { variant: 'USA' }) },
+      { grouping: 'location', includeAccessories: true },
+    );
+    expect(importedBom).toEqual(variantBom);
   });
 });

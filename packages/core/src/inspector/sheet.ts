@@ -609,6 +609,15 @@ function ownerFields(state: DocumentState, d: Device): Entry[] {
  * Aderreihenfolge; Beschriftung `-W1: 1 (BK)`.
  */
 function coreOptions(state: DocumentState): PropertyOption[] {
+  let options = coreOptionsCache.get(state);
+  if (options === undefined) coreOptionsCache.set(state, (options = buildCoreOptions(state)));
+  return options;
+}
+
+/** Je Zustand einmal: Bei Mehrfachauswahl fragt jede Leitung nach derselben Liste aller Adern. */
+const coreOptionsCache = new WeakMap<DocumentState, PropertyOption[]>();
+
+function buildCoreOptions(state: DocumentState): PropertyOption[] {
   const cables = [...state.cables.values()]
     .map((c) => {
       const d = state.devices.get(c.deviceId);
