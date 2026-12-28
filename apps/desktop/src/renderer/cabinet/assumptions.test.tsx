@@ -81,7 +81,7 @@ const marked = (element: Element | null): boolean =>
   element?.querySelector('[data-testid=assumption-mark]') !== null && element !== null;
 
 describe('Zeichen „Annahme“', () => {
-  const surfaceId = ids.surfaces.plate ?? '';
+  const surfaceId = ids.surfaces.plate;
 
   it.each(['clearance', 'ductOverfilled', 'sizeMissing'])('steht am Befund %s', (code) => {
     const findings = [...render({ surfaceId }).querySelectorAll(`[data-code=${code}]`)];
