@@ -98,8 +98,10 @@ export const createMacro: CreateMacro = (state, objectIds, data) => {
     if (cut) notices.push({ code: 'wireCut', objectId: o.id });
   }
 
+  // Die Fachrichtung steht am Makro selbst.
+  const { discipline: _source, ...payload } = copy;
   const content: ClipboardPayload = {
-    ...copy,
+    ...payload,
     objects: copy.objects.map(withoutProjectBinding),
     devices: uniqueCodes(copy.devices),
   };

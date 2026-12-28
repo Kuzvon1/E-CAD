@@ -10,6 +10,7 @@ import {
   queryPluginRecords,
   validatePluginParams,
 } from '@ecad/core';
+import { builtinLibraries } from '@ecad/symbols';
 import {
   PluginLimits,
   PluginMethodPermissions,
@@ -216,7 +217,7 @@ export function createPluginBroker(
     if (expectedRevision !== null && expectedRevision !== revisionOf(state)) {
       return failure('Conflict', 'the document has changed');
     }
-    const edit = createPluginEditCommand({ label, operations, macros });
+    const edit = createPluginEditCommand({ label, operations, macros, builtinLibraries });
     const result = host.execute(
       refuseWhenLocked({
         labelKey: pluginLabel(caller.name, label),

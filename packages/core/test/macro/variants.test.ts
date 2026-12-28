@@ -119,6 +119,7 @@ describe('Steuerteil an ein vorhandenes Schütz', () => {
       targetPageId: pageId,
       position: { x: 20_000, y: 4000 },
       values: {},
+      builtinLibraries: [],
       deviceTargets: { [source]: target },
     };
     const plan = must(planMacroInsert(editor.getState(), macro, options));
@@ -377,14 +378,24 @@ describe('Fachrichtungen', () => {
         const targetPageId = pageOf(editor, `ja ${target}`, target as 'schematic');
         must(
           editor.execute(
-            insertMacro(macro, { targetPageId, position: { x: 4000, y: 4000 }, values: {} }),
+            insertMacro(macro, {
+              targetPageId,
+              position: { x: 4000, y: 4000 },
+              values: {},
+              builtinLibraries: [],
+            }),
           ),
         );
       }
       const before = canon(editor.getState());
       for (const target of not) {
         const targetPageId = pageOf(editor, `nein ${target}`, target as 'schematic');
-        const options = { targetPageId, position: { x: 4000, y: 4000 }, values: {} };
+        const options = {
+          targetPageId,
+          position: { x: 4000, y: 4000 },
+          values: {},
+          builtinLibraries: [],
+        };
         const state = editor.getState();
         expect(['representationNotAllowed', 'notOnThisPageKind']).toContain(
           reasonOf(planMacroInsert(state, macro, options)),
@@ -411,7 +422,12 @@ describe('Fachrichtungen', () => {
       }),
     );
     const fluid = pageOf(editor, 'F', 'fluid' as 'schematic');
-    const options = { targetPageId: fluid, position: { x: 4000, y: 4000 }, values: {} };
+    const options = {
+      targetPageId: fluid,
+      position: { x: 4000, y: 4000 },
+      values: {},
+      builtinLibraries: [],
+    };
     expect(must(planMacroInsert(editor.getState(), macro, options)).continuations).toEqual([
       { name: 'P', insertedName: 'P', action: 'new' },
     ]);
@@ -483,6 +499,7 @@ describe('Vorschau und Budgets', () => {
       targetPageId: def(pages[0]).id,
       position: { x: 4000, y: 4000 },
       values: {},
+      builtinLibraries: [],
     };
     const command = insertMacro(macro, options);
     const generateId = createSequentialIdGenerator('budget');

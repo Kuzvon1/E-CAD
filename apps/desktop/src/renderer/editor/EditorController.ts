@@ -31,6 +31,7 @@ import {
   wirePoints,
   type BoundPageQueries,
 } from '@ecad/core';
+import { builtinLibraries } from '@ecad/symbols';
 import {
   buildAffectedItems,
   buildObjectItems,
@@ -959,6 +960,7 @@ export class EditorController {
         values,
         deviceTargets,
         plcTargets,
+        builtinLibraries,
       }),
     );
     if (result.ok) placed(result.value);
@@ -2812,6 +2814,7 @@ export class EditorController {
         position,
         designation: mode,
         projectId,
+        builtinLibraries,
       }),
     );
     if (!result.ok) return;

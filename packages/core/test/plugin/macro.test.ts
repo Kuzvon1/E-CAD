@@ -27,6 +27,7 @@ const edit = (operations: object[]) =>
     label: 'Motorabgänge',
     operations: must(validatePluginOperations(operations)),
     macros,
+    builtinLibraries: [],
   });
 
 const run = (target: Target, operations: object[]) =>

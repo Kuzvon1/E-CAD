@@ -11,6 +11,7 @@ import {
   type InsertMacroOptions,
   type Macro,
 } from '../../src/index';
+import { builtinLibraries } from '../../../symbols/src/index';
 import { def, must } from '../helpers';
 import fixtureText from '../fixtures/m11/macros/motorabgang.ecadmacro.json?raw';
 import { newEditor, pageOf } from './motorFeeder';
@@ -74,6 +75,7 @@ export function optionsFor(
     targetPageId: target.pageId,
     position: { x: macro.content.anchor.x + column * 20_000, y: macro.content.anchor.y },
     values: {},
+    builtinLibraries,
     ...extra,
   };
 }
