@@ -1,6 +1,6 @@
 # Architektur
 
-Stand: M7 abgeschlossen (SPS und Bus), M8 abgeschlossen (Schaltschrankaufbau), M9 abgeschlossen (Import/Export), M10 abgeschlossen (Regelprüfung, Revisionen, Übersetzungen), M11 geplant (Makros, Übersichtsplan, Fluidtechnik, Plugins), 2026-12-23. Pläne: `docs/plans/M1.md` … `docs/plans/M11.md`. Entscheidungen im Detail: `docs/adr/`.
+Stand: M7 abgeschlossen (SPS und Bus), M8 abgeschlossen (Schaltschrankaufbau), M9 abgeschlossen (Import/Export), M10 abgeschlossen (Regelprüfung, Revisionen, Übersetzungen), M11 abgeschlossen (Makros, Übersichtsplan, Fluidtechnik, Plugins), 2026-12-28. Pläne: `docs/plans/M1.md` … `docs/plans/M11.md`. Entscheidungen im Detail: `docs/adr/`.
 
 ## Schichten
 ```
@@ -30,7 +30,7 @@ Regel: Abhängigkeiten zeigen nur nach unten/zum Kern. `core` kennt weder UI noc
 - Alle Änderungen laufen über `Command`s, die Vorher/Nachher-`ChangeSet`s erzeugen; Undo = Inverse, Persistenz = dieselben ChangeSets (ADR 0009)
 
 ## Persistenz
-- Schema v11 (Migration 11, ADR 0070, geplant M11): keine neuen Tabellen, nur neuer Stand wegen neuer Seiten-, Funktions- und Darstellungsarten. Makros (`<userData>/macros/`), Plugins (`plugins/`) und Skripte (`scripts/`) liegen im Benutzerordner, nie im Projekt.
+- Schema v11 (Migration 11, ADR 0070, M11): keine neuen Tabellen, nur neuer Stand wegen neuer Seiten-, Funktions- und Darstellungsarten. Makros (`<userData>/macros/`), Plugins (`plugins/`) und Skripte (`scripts/`) liegen im Benutzerordner, nie im Projekt.
 - Schema v10 (Migration 10, ADR 0064): Tabellen `custom_rule`, `rule_exception`, `revision`, `translation`; `revision_state` (gepackte Stände, keine Entität); `ProjectSettings.ruleCheck`, `.revisions`, `.languages`. Ab hier gehört zu jeder Migration ein Umsetzschritt für JSON-Ordner und Stände (`upgradeProjectContent`).
 - Schema v9 (Migration 9, ADR 0050, M8): Tabellen `cabinet`, `cabinet_surface`, `cabinet_rail`, `cabinet_duct`, `cabinet_placement`; Spalte `page_object.cabinet_surface_id`; Layer `cabinet`; `ProjectSettings.cabinet`.
 - Schema v8 (Migration 8, ADR 0044): Tabellen `plc_station`, `plc_module`, `plc_channel`, `bus_network`, `bus_node`; `channelAssignments` in `page_object.data`; `ProjectSettings.plc`.

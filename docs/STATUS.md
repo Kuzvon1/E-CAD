@@ -1,23 +1,25 @@
 # Status
 
-Stand: 2026-12-23 – M10 abgeschlossen, Reviewer-Freigabe erteilt (format, typecheck, lint, 5372 Vitest, build und 89 E2E grün).
+Stand: 2026-12-28 – M11 abgeschlossen, Reviewer-Freigabe erteilt (format, typecheck, lint und build grün; 6694 Vitest und 130 E2E, davon drei erst im Einzellauf grün).
 
 ## Aktueller Meilenstein
-M11 – Erweiterungen (in Arbeit, pausiert am 2026-12-24 auf Wunsch des Anwenders). Jeder Meilenstein läuft in einer frischen Orchestrator-Sitzung mit eigenem Thread (Anwender, 2026-12-19). Wo Opus verwendet wird (architect, reviewer, Orchestrator), ab M7 Opus 5.6 (Anwender, 2026-12-21).
+M12 – Politur und Auslieferung (nicht begonnen). Jeder Meilenstein läuft in einer frischen Orchestrator-Sitzung mit eigenem Thread (Anwender, 2026-12-19). Wo Opus verwendet wird (architect, reviewer, Orchestrator), ab M7 Opus 5.6 (Anwender, 2026-12-21).
 
 ## Nächster Schritt
-Plan: `docs/plans/M11.md`, ADR 0065–0070. Regeln und Übergaben für die Agents: `tmp/m11/AGENT-REGELN.md`, `tmp/m11/UEBERGABEN.md` (nicht in Git).
+1. Neue Orchestrator-Sitzung liest CLAUDE.md, ROADMAP, FEATURES, ARCHITECTURE, STATUS und die ADRs (neu: 0065–0070).
+2. architect plant M12. Vorgemerkt: Plugins, Makro-Worker und Sandbox im installierten Programm prüfen, Prüfliste `m11-sandbox` bei jedem Electron-Wechsel laufen lassen, Blockade von Main beim Freigeben (M10 N16), Ordner für eigene Symbolbibliotheken, Anzeige abweichender Symbole aus Projektdateien (ADR 0014).
+3. Durchsicht des Anwenders einholen: Fluid- und Verfahrenssymbole, Wechsler, außerdem weiter DXF (CAD-Programm) und AR APC (SPS-Programm), Beispieldateien in `tmp/m9-beispiele/` (nicht in Git).
 
-1. **Fertig und auf main:** T1 bis T9 und T11, also Seitenarten im Modell mit Migration 11, vier Symbolbibliotheken, Makros samt Bibliothek und Oberfläche, Regeln je Fachrichtung, Plugin-Sandbox und Plugin-Auswertung im Kern, Berichte. Dazu die Korrektur der Kontaktsymbole.
-2. **T10 fortsetzen** (`.claude/worktrees/m11-t8`, Branch `m11-t8`, WIP-Commit, ungeprüft): Vermittler begonnen; es fehlen Fenster „Erweiterungen“ und „Skripte“, Beispiel-Plugin, E2E G3 und G4. Zu klären: Warum wird beim Einfügen eines Makros in ein leeres Projekt aus `-A1` ein `-A2`? Vorher main in den Branch holen.
-3. **T12 QA beginnen** (`.claude/worktrees/m11-t12`, noch ohne Änderungen): Teil a (Unverfälschtheit, Makros, Migration, Symbole aktualisieren, Budgets), nach T10 Teil b (Plugins, offene Oberflächenpunkte, voller E2E-Lauf). Punkte unter „T12“ in den Übergaben.
-4. Danach T13 Review mit Schwerpunkt Sandbox und Rechte, Befunde beheben, `pnpm run ci`, G1 und G3 in der gebauten App vorführen, FEATURES, STATUS, ROADMAP abschließen, Worktrees `m11-*` aufräumen.
-5. Rückmeldung des Anwenders zu DXF (CAD-Programm) und AR APC (SPS-Programm) einholen; Beispieldateien in `tmp/m9-beispiele/` (nicht in Git).
-
-Hinweise für den Abschluss:
-- Der Leistungstest `m3-check` reißt derzeit den Bildabstand (62 statt 50 ms), mit dem Stand von M10 genauso; die Zeichenzeit ist gleich (17 ms). Auf ruhigem Rechner wiederholen.
-- `articleLibraryPerf` reißt im Gesamtlauf öfter knapp sein Zeitbudget und ist allein meist grün.
-- Dem Anwender noch sagen: Wechsler behalten den gemeinsamen Anschluss oben (Korrektur ginge nur mit verschobenen Anschlüssen); Gestalt der Fluid- und Verfahrenssymbole ist nicht öffentlich belegt und braucht seine Durchsicht.
+## Was M11 liefert
+- **Makros** (ADR 0065): Auswahl als Makro speichern, mit abzufragenden Werten und Wertesätzen; Makrobibliothek mit Ordnern, Import und Export (`*.ecadmacro.json`); Einfügen mit Vorschau am Cursor, neuen Kennzeichen, Adern, Klemmen, SPS-Kanälen und Artikeln, je Einfügen ein Undo. Teile lassen sich an vorhandene Geräte hängen. „Das entsteht“ nennt vorher neue Kennzeichen und Verbindungen.
+- **Seitenarten** (ADR 0066): Übersichtsplan (einpolig), Fluidplan und Fließbild. Dieselben Betriebsmittel, Querverweise zur Hauptdarstellung, aber nie Teil von Netzliste, Verbindungen, Kontaktspiegel und Verdrahtung. Linienarten je Seitenart, eigene Prüfregeln.
+- **Symbole** (ADR 0067): 305 in vier Bibliotheken, neu 31 für den Übersichtsplan, 20 Gebäudeautomation, 56 Fluidtechnik, 20 Verfahrenstechnik. Fachprüfung in `docs/reviews/M11-symbol-fachpruefung.md`.
+- **Kontaktsymbole korrigiert** (Anwender, 2026-12-23): Drehpunkt unten, Zusatzzeichen am festen Kontakt, Öffner rechts. Anschlüsse und Durchgänge unverändert; bestehende Projekte über „Symbole aus Bibliothek aktualisieren“.
+- **Plugins und Skripte** (ADR 0068, 0069): abgeschottet ohne Dateien, Netz und Oberfläche, Rechte mit Zustimmung, Grenzen für Zeit, Speicher und Datenmenge, abbrechbar. Schnittstelle 1.0 mit Typdatei. Beispiel-Plugin mit Anleitung in `examples/plugins/funktionstexte/`, drei Beispielskripte im Programm.
+- **Persistenz** (ADR 0070): Dateistand 11 ohne neue Tabellen; v1 bis v10, JSON-Ordner und Revisionsstände bleiben lesbar. Keine neuen Abhängigkeiten.
+- Abnahme ROADMAP: (a) Makro mit Auto-BMK – `core/test/macro` (Netzlisten von Hand), E2E `m11-macros` G1; (b) Plugin-Beispiel lauffähig – E2E `m11-plugins` G3, Skripte G4. Dazu E2E G2 (Seitenarten), `m11-sandbox`, `m11-hostile`, `m11-gaps`, `core/test/acceptance/m11`.
+- Tests: 6694 Vitest-Tests (dazu 3 übersprungen), 130 Playwright-E2E-Tests (2026-12-28). Im Gesamtlauf rissen zwei Zeitbudgets (`articleLibraryPerf`, `compare` mit 500 Seiten) und der Bildvergleich `m4-xref` G2; allein wiederholt waren alle drei grün (G2 dreimal). Die fünf Leistungsspecs liefen allein und grün.
+- Leistung: Netze mit 76 500 Objekten 114 → 117 ms, Verbindungen 184 → 193 ms, Querverweise 54 → 50 ms gegenüber M10; Makro mit 47 Objekten 15 ms, das hundertste auf derselben Seite 66 ms; Makroliste mit 1 000 Dateien nach Programmstart 0,7 s; Sandbox startet in 0,1 s und braucht 99 MB; während der Angriffstests antwortet das Programm in höchstens 178 ms.
 
 ## Was M10 liefert
 - **Regelprüfung** (ADR 0058, 0059): 20 neue Regeln, darunter 9 `norm.*` (Farben PE/N, geschalteter Schutzleiter, Schutzleiterklemme …) als Warnung oder Hinweis. Einstellungen je Regel, eigene Regeln per Formular mit Treffervorschau, Regeldatei `*.ecadrules.json`, Ausnahmen je Befund mit Begründung; wird der Befund gefährlicher, erscheint er wieder.
@@ -250,6 +252,17 @@ Hinweise für den Abschluss:
 - Kennbuchstaben gegen die Norm gegenprüfen (nicht blockierend): Die Zweibuchstaben-Codes der Schutzgeräte wurden vom Reviewer korrigiert (Überspannung FA, Fehlerstrom FB, Überstrom FC); LS-Schalter einbuchstabig Q, zweibuchstabig FC, Motorschutzschalter QA – uneinheitlich, aber vertretbar. Außerdem Zeitmarken und Vor-/Nacheilmarken der Kontakte (Fachprüfung H4–H6) und die Form des Lasttrennschalters (A7).
 
 ## Offene Punkte (nicht blockierend)
+### Aus M11 (Review `docs/reviews/M11-review.md`)
+- Gestalt der Fluid- und Verfahrenssymbole ist öffentlich nicht belegt; Durchsicht durch den Anwender (Mittelstellungen der Ventile, Druck- und Logikventile, Messstellen).
+- Wechsler (`contact.co*`, `push.co`, Wahlschalter, `plc.relay.co`) behalten den gemeinsamen Anschluss oben; die Form nach Norm ginge nur mit verschobenen Anschlüssen.
+- FI-Schalter trägt das Leistungsschalterkreuz (Fachprüfung H3); Kennbuchstabe GB an `powerSupply` und `plcPowerSupply` sowie TC am Frequenzumrichter gegenprüfen; weitere Hinweise H4 bis H13.
+- Bei Bestandssymbolen (Spulen, Sicherungen, Klemmen, Überlastrelais, Motoren mit PE) berühren Anschlussnamen die Zeichnung.
+- Plugins und Skripte sind im installierten Programm nicht geprüft (M12). WebGL ist nur durch Hülle und CSP gesperrt, nicht im Grafikprozess (ADR 0068).
+- Seitenart „Übersicht“ zählt wie bisher zur Netzliste, auch einpolig gezeichnete Linien dort.
+- Vorhandene Makros lassen sich nicht umbenennen oder bearbeiten, nur neu speichern. Direkt nach dem Import von 1 000 Makros dauert die Liste 1,5 bis 2,5 s; mit 5 000 Betriebsmitteln in einem Makro steht der Einfügedialog je Eingabe rund 1,4 s (N4).
+- Abgleich mitgelieferter Symbole gilt nicht für selbst importierte Bibliotheken (N13) und nicht für Projektdateien (ADR 0014 Nachtrag).
+- Im Skriptfenster läuft ein Skript zur Zeit; Kommentare der Beispielskripte sind nur deutsch.
+- Leistungstest `m3-check`: Bildabstand schwankt auf dem Entwicklungsrechner zwischen 48,6 und 62 ms (Grenze 50 ms), mit dem Stand von M10 genauso; Zeichenzeit unverändert 17 ms.
 ### Aus M10 (Review `docs/reviews/M10-review.md`)
 - N16: Beim Freigeben steht das Programm bei 500 Seiten rund 0,8 s (Ziel 100 ms verfehlt): `loadDocument` liest in einem Zug, dazu Übergabe an den Worker 0,3 s. Test `m10qaMainBlocking` (nur mit `ECAD_QA_PERF=1`). Lösung in M12.
 - Berichtsseiten (z. B. Stückliste) und „Blatt x von y“ stehen nicht in der Seitenliste einer Revision; Dialog und Bericht weisen darauf hin.

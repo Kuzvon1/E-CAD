@@ -72,7 +72,7 @@ Jeder Meilenstein hat Abnahmekriterien. Fertig heißt: alle Kriterien erfüllt, 
 - Übersetzungsmanager (mehrsprachige Texte, Export/Import)
 - **Abnahme:** Revisionsbericht stimmt, Regelprüfung meldet 20+ definierte Fehlerfälle korrekt
 
-## M11 – Erweiterungen
+## M11 – Erweiterungen ✅ (2026-12-28)
 - Makros und Fensterschablonen (wiederverwendbare Schaltungsteile mit Platzhaltern)
 - Einzeiler/Übersichtsplan, Gebäudeautomation (KNX-Symbole)
 - Fluidtechnik (Pneumatik/Hydraulik, ISO 1219), P&ID-Grundlage

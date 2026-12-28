@@ -122,8 +122,10 @@ Hinweis M10: Mehrbenutzer und Rollen braucht der Anwender vorerst nicht (2026-12
 ## Erweiterungen
 | Feature | Prio | MS | Status |
 |---|---|---|---|
-| Makros und Fensterschablonen | P1 | M11 | ☐ |
-| Einzeiler/Übersichtsplan | P2 | M11 | ☐ |
-| Fluidtechnik (ISO 1219), P&ID | P3 | M11 | ☐ |
-| Gebäudeautomation (KNX) | P3 | M11 | ☐ |
-| Plugin-API und Skripting | P2 | M11 | ☐ |
+| Makros und Fensterschablonen | P1 | M11 | ☑ |
+| Einzeiler/Übersichtsplan | P2 | M11 | ☑ |
+| Fluidtechnik (ISO 1219), P&ID | P3 | M11 | ☑ |
+| Gebäudeautomation (KNX) | P3 | M11 | ☑ |
+| Plugin-API und Skripting | P2 | M11 | ☑ |
+
+Hinweis M11: Übersichtsplan, Fluidplan und Fließbild zählen nie zur Verdrahtung (ADR 0066). P&ID heißt Zeichnen mit Betriebsmitteln, ohne Berechnung und Messstellenlisten. Die Gestalt der Fluid- und Verfahrenssymbole ist öffentlich nicht belegt und braucht eine fachliche Durchsicht. Plugins haben keinen Zugriff auf Dateien und Internet.
