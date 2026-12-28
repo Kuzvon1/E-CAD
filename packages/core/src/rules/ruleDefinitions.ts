@@ -73,6 +73,12 @@ export const RuleDefinitions: RuleDefinitionTable = Object.freeze({
   'article.cableLengthMissing': def('article.cableLengthMissing', 'article', 'info'),
   'article.endPlateWithoutArticle': def('article.endPlateWithoutArticle', 'article', 'info'),
   'article.unusedProjectArticle': def('article.unusedProjectArticle', 'article', 'info'),
+  'article.cabinetMaterialWithoutArticle': def(
+    'article.cabinetMaterialWithoutArticle',
+    'article',
+    'info',
+  ),
+  'article.cabinetMaterialAmbiguous': def('article.cabinetMaterialAmbiguous', 'article', 'warning'),
   'plc.duplicateAddress': def('plc.duplicateAddress', 'plc', 'error'),
   'plc.channelUsedTwice': def('plc.channelUsedTwice', 'plc', 'warning'),
   'plc.typeMismatch': def('plc.typeMismatch', 'plc', 'warning'),

@@ -9,6 +9,16 @@ import type {
 import { ArticleLimits } from '../contracts/articles';
 import type { EntityId } from '../contracts/document';
 import { ProjectSettingsId } from '../contracts/document';
+import {
+  CabinetMaterialPropertyKey,
+  type AssignCabinetMaterial,
+} from '../contracts/cabinetMaterial';
+import {
+  cabinetMaterialProfileOf,
+  formatCabinetMaterialProfile,
+  usedCabinetMaterialArticles,
+  parseCabinetMaterialProfile,
+} from '../cabinet/material';
 import { ok } from '../result';
 import { ChangeBuilder } from './builder';
 import {
@@ -16,6 +26,7 @@ import {
   checkAssignmentFields,
   nextAssignmentSortIndex,
   ownerExists,
+  keepCabinetMaterial,
   sameArticleData,
 } from './articleSupport';
 import { failResult } from './helpers';
@@ -24,6 +35,9 @@ import { failResult } from './helpers';
  * Artikelbefehle (Contract `ArticleCommandFactories`, ADR 0035). Fehler → `INVALID_DOCUMENT_CHANGE` mit
  * `params.reason`; die Oberfläche übersetzt `commandErrors.articles.<reason>`.
  */
+
+const withoutId = <T extends { readonly id: EntityId }>({ id: _id, ...rest }: T): Omit<T, 'id'> =>
+  rest;
 
 /** Projektartikel für die Daten anlegen oder (bei `update`) überschreiben; liefert die ID. */
 function upsertArticle(
@@ -35,10 +49,11 @@ function upsertArticle(
   const existing = b.findArticleByKey(data);
   if (existing === undefined) {
     const id = generateId();
-    b.putArticle({ ...data, id });
+    b.putArticle({ ...keepCabinetMaterial(data, undefined), id });
     return id;
   }
-  if (update && !sameArticleData(existing, data)) b.putArticle({ ...data, id: existing.id });
+  const next = keepCabinetMaterial(data, existing);
+  if (update && !sameArticleData(existing, next)) b.putArticle({ ...next, id: existing.id });
   return existing.id;
 }
 
@@ -217,7 +232,7 @@ const updateProjectArticle: ArticleCommandFactories['updateProjectArticle'] = (
     if (!r.ok) return r;
     const clash = b.findArticleByKey(r.value);
     if (clash !== undefined && clash.id !== articleId) return failResult('keyInUse');
-    b.putArticle({ ...r.value, id: articleId });
+    b.putArticle({ ...keepCabinetMaterial(r.value, current), id: articleId });
     return ok(b.build());
   },
 });
@@ -229,8 +244,9 @@ const deleteProjectArticles: ArticleCommandFactories['deleteProjectArticles'] = 
     if (ids === undefined) {
       // Alle unbenutzten; Zubehör verwendeter Artikel bleibt (sonst Warnung `accessoryMissing`)
       const used = new Set<string>();
+      const material = usedCabinetMaterialArticles(state);
       for (const a of b.allArticles()) {
-        if (b.assignmentsOfArticle(a.id).length === 0) continue;
+        if (b.assignmentsOfArticle(a.id).length === 0 && !material.has(a.id)) continue;
         used.add(a.id);
         for (const acc of a.accessories) {
           const t = b.findArticleByKey({
@@ -243,9 +259,12 @@ const deleteProjectArticles: ArticleCommandFactories['deleteProjectArticles'] = 
       for (const a of b.allArticles()) if (!used.has(a.id)) b.removeArticle(a.id);
       return ok(b.build());
     }
+    const material = usedCabinetMaterialArticles(state);
     for (const id of new Set(ids)) {
       if (b.article(id) === undefined) return failResult('unknownArticle', { id });
-      if (b.assignmentsOfArticle(id).length > 0) return failResult('articleInUse', { id });
+      if (b.assignmentsOfArticle(id).length > 0 || material.has(id)) {
+        return failResult('articleInUse', { id });
+      }
       b.removeArticle(id);
     }
     return ok(b.build());
@@ -279,6 +298,43 @@ const setArticleSettings: ArticleCommandFactories['setArticleSettings'] = (patch
   },
 });
 
+/**
+ * Zuordnung eines Schienen- oder Kanalprofils (ADR 0078): Merkmal am gewählten Projektartikel setzen und an
+ * allen anderen Projektartikeln desselben Profils entfernen. Ein Artikel gilt für höchstens ein Profil.
+ */
+export const assignCabinetMaterial: AssignCabinetMaterial = ({ profile, articleId }) => ({
+  // Die Zuordnung ändert das Merkmal an Projektartikeln, der Undo-Text ist derselbe.
+  labelKey: 'commands.updateProjectArticle',
+  prepare({ state }) {
+    const b = new ChangeBuilder(state);
+    const code = formatCabinetMaterialProfile(profile);
+    if (parseCabinetMaterialProfile(code) === null) {
+      return failResult('invalidArticle', { field: CabinetMaterialPropertyKey });
+    }
+    if (articleId !== null && b.article(articleId) === undefined) {
+      return failResult('unknownArticle', { id: articleId });
+    }
+    for (const article of b.allArticles()) {
+      const current = cabinetMaterialProfileOf(article);
+      const marked = current !== null && formatCabinetMaterialProfile(current) === code;
+      if (article.id === articleId) {
+        if (article.properties[CabinetMaterialPropertyKey] === code) continue;
+        const next = {
+          ...article,
+          properties: { ...article.properties, [CabinetMaterialPropertyKey]: code },
+        };
+        const checked = checkArticleInput(withoutId(next));
+        if (!checked.ok) return checked;
+        b.putArticle(next);
+      } else if (marked) {
+        const { [CabinetMaterialPropertyKey]: _mark, ...properties } = article.properties;
+        b.putArticle({ ...article, properties });
+      }
+    }
+    return ok(b.build());
+  },
+});
+
 export const articleCommandFactories: ArticleCommandFactories = {
   assignArticle,
   updateAssignment,
@@ -290,7 +346,6 @@ export const articleCommandFactories: ArticleCommandFactories = {
   deleteProjectArticles,
   setArticleSettings,
 };
-
 export {
   assignArticle,
   updateAssignment,

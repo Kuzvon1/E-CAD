@@ -1,4 +1,9 @@
-import { computeLineTotal, naturalCompareDesignation, resolveArticleUsages } from '@ecad/core';
+import {
+  computeCabinetMaterial,
+  computeLineTotal,
+  naturalCompareDesignation,
+  resolveArticleUsages,
+} from '@ecad/core';
 import type {
   Article,
   ArticleReportBuildContext,
@@ -15,12 +20,16 @@ import type {
   ReportWarning,
 } from '@ecad/core';
 import { createReportResolver, NoStructure, type Structure } from './resolve';
+import { drain, type Steps } from './steps';
 
 /**
  * Stückliste (`BuildBillOfMaterials`, ADR 0035): rein und deterministisch aus `ctx.usages`.
  * - Eine Zeile je Artikel und Gruppe, Menge = Summe aller Verwendungen der Gruppe (Ganzzahl 1/1000).
  * - Gesamtpreis je Zeile = `computeLineTotal(Menge, Einzelpreis)`; Summen je Gruppe und gesamt als exakte
  *   Ganzzahlsummen je Währung (BigInt), Anzeige-Rundung erst im Bericht.
+ * - Hutschienen und Kabelkanäle (ADR 0078): Profile mit Projektartikel zählen nach `computeCabinetMaterial`
+ *   mit (ohne Verschnitt), gruppiert nach dem Ort des Schranks, ohne Betriebsmittel; ihr Zubehör wie sonst.
+ *   Profile ohne Artikel fehlen (Regelprüfung). Ein Filter nach Betriebsmitteln schließt sie aus.
  * - Sortierung je Gruppe nach Hersteller, Bestellnummer (natürlich, codepunktbasiert); Gruppen nach
  *   Schlüssel natürlich ('' zuerst).
  * - Spalte „Betriebsmittel“: Kennzeichen der verwendenden Betriebsmittel; bei `none` und Gruppierung nach
@@ -88,10 +97,10 @@ function warningOf(w: ArticleUsageWarning, groupKey: string | null): BomReportWa
   return { messageKey: `warnings.${w.code}`, params: w.params, groupKey };
 }
 
-export const buildBillOfMaterials: BuildBillOfMaterials = (
+export function* billOfMaterialsSteps(
   ctx: ArticleReportBuildContext,
   options: BomOptions,
-): BillOfMaterialsModel => {
+): Steps<BillOfMaterialsModel> {
   const { state } = ctx;
   const resolver = createReportResolver(ctx);
   const usageModel =
@@ -101,29 +110,29 @@ export const buildBillOfMaterials: BuildBillOfMaterials = (
   const only = options.filter?.deviceIds === undefined ? null : new Set(options.filter.deviceIds);
   const grouping = options.grouping;
 
-  const groupOf = (device: Device, article: Article): { key: string; node: Device } => {
+  const groupKeyOf = (node: Structure, article: Article): string => {
     switch (grouping) {
       case 'none':
-        return { key: '', node: device };
+        return '';
       case 'location':
-        return { key: resolver.locationText(device.locationNodeId), node: device };
+        return resolver.locationText(node.locationNodeId);
       case 'function':
-        return { key: resolver.functionText(device.functionNodeId), node: device };
+        return resolver.functionText(node.functionNodeId);
       case 'manufacturer':
-        return { key: article.manufacturer, node: device };
+        return article.manufacturer;
       case 'category':
-        return { key: article.category, node: device };
+        return article.category;
     }
   };
 
   const builders = new Map<string, GroupBuilder>();
-  const ensure = (key: string, device: Device | undefined): GroupBuilder => {
+  const ensure = (key: string, node: Structure): GroupBuilder => {
     let b = builders.get(key);
     if (b === undefined) {
       b = {
         key,
-        functionNodeId: grouping === 'function' ? (device?.functionNodeId ?? null) : null,
-        locationNodeId: grouping === 'location' ? (device?.locationNodeId ?? null) : null,
+        functionNodeId: grouping === 'function' ? node.functionNodeId : null,
+        locationNodeId: grouping === 'location' ? node.locationNodeId : null,
         lines: new Map(),
       };
       builders.set(key, b);
@@ -131,11 +140,30 @@ export const buildBillOfMaterials: BuildBillOfMaterials = (
     return b;
   };
   // Auch ohne Verwendungen gibt es bei `none` die eine Gruppe (Warnzeilen brauchen einen Platz).
-  if (grouping === 'none') ensure('', undefined);
+  if (grouping === 'none') ensure('', NoStructure);
+  const count = (
+    builder: GroupBuilder,
+    articleId: EntityId,
+    quantity: number,
+    accessory: boolean,
+  ): Accumulator => {
+    let acc = builder.lines.get(articleId);
+    if (acc === undefined) {
+      acc = { quantity: 0n, accessory: false, deviceIds: new Set() };
+      builder.lines.set(articleId, acc);
+    }
+    acc.quantity += BigInt(quantity);
+    acc.accessory ||= accessory;
+    return acc;
+  };
 
   const deviceById = state.devices;
   const included: ArticleUsage[] = [];
-  for (const u of usageModel.usages) {
+  // Die Artikelauflösung läuft beim ersten Zugriff: davor und danach ein Schritt.
+  yield;
+  const allUsages = usageModel.usages;
+  yield;
+  for (const u of allUsages) {
     if (u.origin === 'accessory' && !options.includeAccessories) continue;
     if (only !== null && !only.has(u.deviceId)) continue;
     included.push(u);
@@ -145,17 +173,40 @@ export const buildBillOfMaterials: BuildBillOfMaterials = (
     const article = state.articles.get(u.articleId);
     const device = deviceById.get(u.deviceId);
     if (article === undefined || device === undefined) continue;
-    const { key } = groupOf(device, article);
-    const builder = ensure(key, device);
+    const key = groupKeyOf(device, article);
     groupOfDevice.set(device.id, key);
-    let acc = builder.lines.get(u.articleId);
-    if (acc === undefined) {
-      acc = { quantity: 0n, accessory: false, deviceIds: new Set() };
-      builder.lines.set(u.articleId, acc);
+    const builder = ensure(key, device);
+    count(builder, u.articleId, u.quantity, u.origin === 'accessory').deviceIds.add(u.deviceId);
+  }
+
+  const materialWarnings: BomReportWarning[] = [];
+  const materials = only === null ? computeCabinetMaterial(state) : [];
+  for (const material of materials) {
+    const article =
+      material.articleId === null ? undefined : state.articles.get(material.articleId);
+    if (article === undefined) continue;
+    const node: Structure = { functionNodeId: null, locationNodeId: material.locationNodeId };
+    const add = (target: Article, quantity: number, accessory: boolean): string => {
+      const key = groupKeyOf(node, target);
+      count(ensure(key, node), target.id, quantity, accessory);
+      return key;
+    };
+    const groupKey = add(article, material.quantity, false);
+    if (!options.includeAccessories) continue;
+    for (const ref of article.accessories) {
+      const manufacturer = ref.manufacturer === '' ? article.manufacturer : ref.manufacturer;
+      const target = state.findArticleByKey({ manufacturer, orderNumber: ref.orderNumber });
+      if (target === undefined) {
+        materialWarnings.push({
+          messageKey: 'warnings.accessoryMissing',
+          params: { article: article.orderNumber, accessory: ref.orderNumber },
+          groupKey: grouping === 'manufacturer' || grouping === 'category' ? null : groupKey,
+        });
+        continue;
+      }
+      // Menge je Einheit wie beim Zubehör der Betriebsmittel (1/1000, halb auf).
+      add(target, Number((BigInt(material.quantity) * BigInt(ref.quantity) + 500n) / 1000n), true);
     }
-    acc.quantity += BigInt(u.quantity);
-    acc.accessory ||= u.origin === 'accessory';
-    acc.deviceIds.add(u.deviceId);
   }
 
   const designationCache = new Map<string, string>();
@@ -169,6 +220,7 @@ export const buildBillOfMaterials: BuildBillOfMaterials = (
     return text;
   };
 
+  yield;
   const overall = new Map<string, bigint>();
   const overflow: BomReportWarning[] = [];
   const tooLarge =
@@ -262,6 +314,15 @@ export const buildBillOfMaterials: BuildBillOfMaterials = (
     }
     warnings.push(warningOf(w, groupKey));
   }
+  // Dasselbe fehlende Zubehör (mehrere Schränke) nur einmal je Gruppe.
+  const reported = new Set<string>();
+  for (const w of materialWarnings) {
+    const key = JSON.stringify([w.params, w.groupKey]);
+    if (!reported.has(key)) {
+      reported.add(key);
+      warnings.push(w);
+    }
+  }
   if (overall.size > 1) {
     warnings.push({ messageKey: 'warnings.mixedCurrencies', params: {}, groupKey: null });
   }
@@ -277,6 +338,9 @@ export const buildBillOfMaterials: BuildBillOfMaterials = (
     totals,
     warnings,
   };
-};
+}
+
+export const buildBillOfMaterials: BuildBillOfMaterials = (ctx, options) =>
+  drain(billOfMaterialsSteps(ctx, options));
 
 export { NoStructure };

@@ -1,0 +1,21 @@
+{
+  "hand": [
+    "Schrank S1 aus M8 (buildGoldenCabinet), Ort +S1.",
+    "Schienen 35 mm: TS1, TS2, TS3 je 420 mm = 3 Stück, 1260 mm.",
+    "Kanäle 40 x 60 mm: KK1 700 mm, KK2 bis KK5 je 460 mm = 5 Stück, 700 + 4 x 460 = 2540 mm.",
+    "Preise: Schiene 4,50 EUR je m, Kanal 12,00 EUR je Stück. Beträge in 1/10000 EUR, Mengen in 1/1000."
+  ],
+  "usages": [
+    { "profile": "rail:3500", "pieces": 3, "totalLength": 126000, "quantity": 1260 },
+    { "profile": "duct:4000x6000", "pieces": 5, "totalLength": 254000, "quantity": 5000 }
+  ],
+  "bom": [
+    { "orderNumber": "M12-SCHIENE", "unit": "meter", "quantity": 1260, "totalPrice": 56700 },
+    { "orderNumber": "M12-KANAL", "unit": "piece", "quantity": 5000, "totalPrice": 600000 }
+  ],
+  "materialTotal": 656700,
+  "swappedUnits": [
+    { "orderNumber": "M12-SCHIENE", "quantity": 3000, "totalPrice": 135000 },
+    { "orderNumber": "M12-KANAL", "quantity": 2540, "totalPrice": 304800 }
+  ]
+}

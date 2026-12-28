@@ -13,3 +13,4 @@ export * from './viewDimensions';
 export * from './viewLayout';
 export * from './hitTest';
 export * from './issueParams';
+export * from './material';

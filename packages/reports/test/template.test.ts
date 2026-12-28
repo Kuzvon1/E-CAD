@@ -471,10 +471,11 @@ describe('Golden: Stückliste mit Vorlage, CSV und Seitenmodell (T5a)', () => {
       page?.graphics.filter(
         (g): g is Extract<ReportGraphic, { kind: 'text' }> => g.kind === 'text',
       ) ?? [];
-    expect(texts.filter((t) => t.text === 'Summe EUR')).toHaveLength(2);
-    expect(texts.filter((t) => t.text === 'Summe USD')).toHaveLength(1);
-    expect(texts.filter((t) => t.text === 'Gesamt EUR')).toHaveLength(1);
-    expect(texts.filter((t) => t.text === 'Gesamt USD')).toHaveLength(1);
+    // Die Positionsspalte ist schmal: die Beschriftung der Summen wird umbrochen (ADR 0077).
+    expect(texts.filter((t) => t.text === 'Summe')).toHaveLength(3);
+    expect(texts.filter((t) => t.text === 'Gesamt')).toHaveLength(2);
+    expect(texts.filter((t) => t.text === 'EUR')).toHaveLength(3);
+    expect(texts.filter((t) => t.text === 'USD')).toHaveLength(2);
     expect(texts.every((t) => t.rotation === ReportTextRotations.horizontal)).toBe(true);
     // Doppellinie: je Summenzeile zwei waagerechte Linien im Abstand sumLineGap
     const ys = (page?.graphics ?? [])

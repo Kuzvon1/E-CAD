@@ -274,6 +274,11 @@ export const reportTextCatalog: ReportTextCatalog = {
     'page.continued': '{title} (Fortsetzung)',
     'page.warningPrefix': 'Warnung: {text}',
     'page.notePrefix': 'Hinweis: {text}',
+    // M12: Fußzeilen zu Annahmen (Kanalbelegung, Verdrahtungsliste)
+    'assumptions.ductFill':
+      'Annahme: Der Füllgrad beruht auf den Leitungsdurchmessern und der Füllgrenze aus den Projekteinstellungen.',
+    'assumptions.wireLength':
+      'Annahme: Leitungslängen sind aus dem Aufbau geschätzt, ohne Gewähr für den Zuschnitt.',
 
     // M10: Revisionsberichte
     'titles.revisionList': 'Revisionsliste',
@@ -602,6 +607,11 @@ export const reportTextCatalog: ReportTextCatalog = {
     'page.continued': '{title} (continued)',
     'page.warningPrefix': 'Warning: {text}',
     'page.notePrefix': 'Note: {text}',
+    // M12: footers on assumptions (duct fill list, wiring list)
+    'assumptions.ductFill':
+      'Assumption: the fill level is based on the wire diameters and the limit from the project settings.',
+    'assumptions.wireLength':
+      'Assumption: wire lengths are estimated from the layout, not suitable as cutting lengths.',
 
     // M10: Revisionsberichte
     'titles.revisionList': 'Revision list',
