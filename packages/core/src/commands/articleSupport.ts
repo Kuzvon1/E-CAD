@@ -3,6 +3,7 @@ import { ArticleLimits } from '../contracts/articles';
 import type { EntityId } from '../contracts/document';
 import type { EcadResult } from '../contracts/errors';
 import { validateArticleData } from '../articles/validateArticle';
+import { CabinetMaterialPropertyKey } from '../contracts/cabinetMaterial';
 import { canonicalEquals } from '../model/canonical';
 import { ok } from '../result';
 import type { ChangeBuilder } from './builder';
@@ -83,6 +84,23 @@ export function copyOwnerAssignments(
     b.putAssignment({ ...a, id: generateId(), owner: to, sortIndex: index });
     index += 10;
   }
+}
+
+/**
+ * Merkmal der Schienen und Kanäle (ADR 0078): Es setzt nur `assignCabinetMaterial`. Neue Daten (Eingabe,
+ * Abgleich mit dem Stamm) übernehmen das Merkmal des vorhandenen Projektartikels und bringen keines mit.
+ */
+export function keepCabinetMaterial(
+  data: ArticleData,
+  existing: ArticleData | undefined,
+): ArticleData {
+  const mark = existing?.properties[CabinetMaterialPropertyKey];
+  if (mark === data.properties[CabinetMaterialPropertyKey]) return data;
+  const { [CabinetMaterialPropertyKey]: _incoming, ...rest } = data.properties;
+  return {
+    ...data,
+    properties: mark === undefined ? rest : { ...rest, [CabinetMaterialPropertyKey]: mark },
+  };
 }
 
 /** Gleiche fachliche Daten (ohne ID)? */

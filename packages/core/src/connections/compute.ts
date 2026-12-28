@@ -126,8 +126,14 @@ function endpointIdentity(e: ConnectionEndpoint): string {
   }
 }
 
-/** Contract `ComputeConnections`. */
-export const computeConnections: ComputeConnections = (state, connectivity) => {
+/**
+ * `computeConnections` in Schritten (ADR 0076): gibt zwischen Seiten, Komponenten und Brücken die Kontrolle
+ * ab, damit die Berichtsberechnung die Oberfläche nicht anhält. Ergebnis wie am Stück.
+ */
+export function* computeConnectionsSteps(
+  state: DocumentState,
+  connectivity: ConnectivityModel,
+): Generator<undefined, DerivedConnectionModel, undefined> {
   const nat = createNaturalCompare();
   const keyOf = createEndpointKeyer(state);
   const pages = getOrderedPages(state);
@@ -138,6 +144,7 @@ export const computeConnections: ComputeConnections = (state, connectivity) => {
   const wires: WireObject[] = [];
   const continuationCount = new Map<string, number>();
   for (const p of pages) {
+    yield;
     // M11 (ADR 0066): Linien anderer Fachrichtungen sind keine Verbindungen.
     if (!isElectricalPage(state, p.id)) continue;
     for (const id of state.getPageObjectIds(p.id)) {
@@ -198,6 +205,7 @@ export const computeConnections: ComputeConnections = (state, connectivity) => {
     endInfo(w, w.from, 0),
     endInfo(w, w.to, 1),
   ]);
+  yield;
   const uf = new UnionFind(wires.length);
   const firstOfPass = new Map<string, number>();
   ends.forEach((pair, i) => {
@@ -238,6 +246,7 @@ export const computeConnections: ComputeConnections = (state, connectivity) => {
   };
 
   for (const members of components.values()) {
+    yield;
     // 2. Graph der Komponente.
     const vertexOf = new Map<string, number>();
     const vertices: Vertex[] = [];
@@ -411,6 +420,7 @@ export const computeConnections: ComputeConnections = (state, connectivity) => {
   for (const bridge of [...state.terminalBridges.values()].sort((a, b) =>
     compareStrings(a.id, b.id),
   )) {
+    yield;
     const strip = state.terminalStrips.get(bridge.stripId);
     if (strip === undefined) continue;
     const positions = new Map<EntityId, number>();
@@ -472,6 +482,7 @@ export const computeConnections: ComputeConnections = (state, connectivity) => {
   // Sortierung: Leitungsverbindungen nach (Seite der ersten Leitung, von, nach), dann Brücken.
   const firstRank = (d: Draft): number =>
     d.wires[0] === undefined ? Number.MAX_SAFE_INTEGER : (pageRank.get(d.wires[0].pageId) ?? 0);
+  yield;
   drafts.sort((a, b) => {
     if (a.bridgeSort === null || b.bridgeSort === null) {
       if (a.bridgeSort !== null) return 1;
@@ -491,6 +502,7 @@ export const computeConnections: ComputeConnections = (state, connectivity) => {
     );
   });
 
+  yield;
   // Attribute und Adern.
   const coreConflicts: { connectionIndex: number; coreIds: EntityId[] }[] = [];
   const connections: DerivedConnection[] = drafts.map((d, index) => {
@@ -536,6 +548,15 @@ export const computeConnections: ComputeConnections = (state, connectivity) => {
     meshWireIds,
     danglingComponents,
   );
+}
+
+/** Contract `ComputeConnections`. */
+export const computeConnections: ComputeConnections = (state, connectivity) => {
+  const steps = computeConnectionsSteps(state, connectivity);
+  for (;;) {
+    const next = steps.next();
+    if (next.done === true) return next.value;
+  }
 };
 
 function createModel(

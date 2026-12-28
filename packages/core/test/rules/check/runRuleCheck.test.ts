@@ -40,7 +40,7 @@ const noXref = {
 describe('runRuleCheck – Ablauf', () => {
   it('eine Prüffunktion je Code, Tabelle vollständig', () => {
     expect(Object.keys(RuleCheckFunctions).sort()).toEqual([...RuleCodes].sort());
-    expect(RuleCodes).toHaveLength(69);
+    expect(RuleCodes).toHaveLength(71);
     for (const code of RuleCodes) expect(RuleDefinitions[code].code).toBe(code);
   });
 

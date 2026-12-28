@@ -17,6 +17,7 @@ import {
   structureOfDevice,
   type ReportResolver,
 } from './resolve';
+import { drain, type Steps } from './steps';
 import type { ReportGroupStructure } from './structure';
 
 /** Leiste im Modell mit angehängter Struktur (siehe `ReportGroupStructure`). */
@@ -153,10 +154,10 @@ function buildStrip(
  * Brückenkennung je (Klemme, Ebene), Pfadreferenz der ersten Darstellung. Warnzeilen: doppeltes
  * Kennzeichen, leere Leiste, Klemme ohne Typ.
  */
-export const buildTerminalPlan: BuildTerminalPlan = (
+export function* terminalPlanSteps(
   ctx: ReportBuildContext,
   filter?: ReportFilter,
-): TerminalPlanModel => {
+): Steps<TerminalPlanModel> {
   const r = createReportResolver(ctx);
   const only = filter?.deviceIds === undefined ? null : new Set(filter.deviceIds);
   const listed = listStripDevices(ctx.state).map(({ strip, device }) => ({
@@ -169,8 +170,12 @@ export const buildTerminalPlan: BuildTerminalPlan = (
   const strips: TerminalPlanStrip[] = [];
   for (const l of listed) {
     if (only !== null && !only.has(l.device.id)) continue;
+    yield;
     const s = buildStrip(r, ctx, l.strip.id, l.designation, (count.get(l.designation) ?? 0) > 1);
     if (s !== null) strips.push(s);
   }
   return { kind: 'terminalPlan', strips };
-};
+}
+
+export const buildTerminalPlan: BuildTerminalPlan = (ctx, filter) =>
+  drain(terminalPlanSteps(ctx, filter));

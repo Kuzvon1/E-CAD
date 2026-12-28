@@ -1,5 +1,6 @@
 import { approximateTextMetrics, resolveArticleUsages } from '@ecad/core';
 import { createReportBuildContext, extendBuildContext, lazyArticleUsages } from '@ecad/reports';
+import type { Steps } from '@ecad/reports';
 import type {
   ArticleUsageModel,
   ConnectivityModel,
@@ -64,6 +65,22 @@ export const ReportPagesIdleDelayMs = 2000;
 const SlowComputeMs = 100;
 const SlowDebounceMs = 1000;
 const IdleTimeoutMs = 5000;
+/**
+ * Rechenzeit je Stück (ADR 0076): danach gibt die Berechnung die Kontrolle ab. Ein Stück dauert höchstens
+ * diese Zeit plus den längsten einzelnen Schritt.
+ */
+export const ReportPagesSliceMs = 16;
+
+/** Laufende Berechnung in Stücken. */
+interface Job {
+  readonly steps: Steps<ReportPageSet>;
+  readonly generation: number;
+  /** Änderungen, die diese Berechnung abdeckt; nach einem Abbruch wieder offen. */
+  readonly kinds: ReadonlySet<EntityKind>;
+  readonly full: boolean;
+  ms: number;
+  timer: unknown;
+}
 
 /** Reine Zeichenobjekte: kein Bericht wertet sie aus. */
 const GraphicObjectKinds: ReadonlySet<string> = new Set([
@@ -126,6 +143,10 @@ const AlwaysKinds: readonly EntityKind[] = [
  * nur „veraltet“ und wird nach einer Ruhezeit im Leerlauf, beim Öffnen einer Ansicht oder auf Anforderung
  * (`ensureFresh`, Export) nachgerechnet. Die Blattzählung folgt Seiten- und Strukturänderungen sofort mit
  * den bisherigen Seitenzahlen der Berichte. Framework-frei.
+ *
+ * Im Hintergrund entsteht der Seitensatz in Stücken (ADR 0076): Eine Änderung, die ihn betrifft, bricht die
+ * Berechnung ab; bis zum Ende bleibt das bisherige Ergebnis sichtbar. `ensureFresh` und `recompute` liefern
+ * das fertige Ergebnis sofort und führen dafür eine laufende Berechnung am Stück zu Ende.
  */
 export class ReportPageService {
   readonly #options: ReportPageServiceOptions;
@@ -140,6 +161,7 @@ export class ReportPageService {
   /** Zuletzt gesehener Zustand (auch wenn noch nicht gerechnet). */
   #seen: DocumentState | null = null;
   #stale = false;
+  #job: Job | null = null;
   readonly #demand = new Set<string>();
   #lastDurationMs = 0;
   #usages: ArticleUsageModel | null = null;
@@ -173,6 +195,7 @@ export class ReportPageService {
 
   dispose(): void {
     for (const off of this.#disposers.splice(0)) off();
+    this.#abort();
     this.#cancel();
     this.#listeners.clear();
   }
@@ -191,14 +214,17 @@ export class ReportPageService {
     return this.#stale;
   }
 
-  /** Eine Berichtsansicht wurde geöffnet oder geschlossen; Öffnen rechnet einen veralteten Stand nach. */
+  /**
+   * Eine Berichtsansicht wurde geöffnet oder geschlossen; Öffnen rechnet einen veralteten Stand in Stücken
+   * nach.
+   */
   setDemand(key: string, active: boolean): void {
     if (!active) {
       this.#demand.delete(key);
       return;
     }
     this.#demand.add(key);
-    this.ensureFresh();
+    if (this.#stale && this.#job === null) this.refresh();
   }
 
   /** Veralteten Seitensatz jetzt nachrechnen (Export, Berichtsfenster). Nicht während des Renderns. */
@@ -225,9 +251,36 @@ export class ReportPageService {
     return this.#snapshot.set?.pages.get(definitionId) ?? [];
   }
 
-  /** Sofort neu berechnen (Öffnen, Sprache/Projektname geändert). */
+  /** Sofort und am Stück neu berechnen (Export, Sprache/Projektname geändert). */
   recompute(forceFull = false): void {
     this.#cancel();
+    const { source } = this.#options;
+    const running = this.#job;
+    if (
+      running !== null &&
+      !forceFull &&
+      running.generation === source.generation &&
+      source.state === this.#seen
+    ) {
+      this.#clearJobTimer(running);
+      this.#run(running, Number.POSITIVE_INFINITY);
+      return;
+    }
+    this.#abort();
+    const job = this.#begin(forceFull);
+    if (job !== null) this.#run(job, Number.POSITIVE_INFINITY);
+  }
+
+  /** Neu berechnen in Stücken; das bisherige Ergebnis bleibt bis zum Ende bestehen. */
+  refresh(forceFull = false): void {
+    this.#cancel();
+    this.#abort();
+    const job = this.#begin(forceFull);
+    if (job !== null) this.#run(job, ReportPagesSliceMs);
+  }
+
+  /** Neue Berechnung vorbereiten; `null`, wenn es nichts zu rechnen gibt. */
+  #begin(forceFull: boolean): Job | null {
     const { source } = this.#options;
     const state = source.state;
     const backend = this.#backend;
@@ -249,7 +302,7 @@ export class ReportPageService {
       if (this.#snapshot.set !== null || this.#snapshot.state !== state) {
         this.#set({ set: null, state, revision: this.#snapshot.revision + 1 });
       }
-      return;
+      return null;
     }
     const full =
       forceFull ||
@@ -258,23 +311,28 @@ export class ReportPageService {
       this.#snapshot.set === null;
     const changedKinds = new Set(this.#pending);
     this.#pending.clear();
-    this.#stale = false;
+    this.#fullRebuild = false;
+    this.#stale = true;
     this.#seen = state;
     if (this.#generation !== source.generation) this.#usages = null;
     const context = this.#options.getContext();
-    const now = this.#options.now ?? (() => performance.now());
-    const started = now();
-    try {
+    const previous =
+      full || this.#snapshot.set === null ? undefined : { set: this.#snapshot.set, changedKinds };
+    const buildSteps = backend.buildReportPageSetSteps;
+    const usagesOf = (variant: string): ArticleUsageModel => {
+      if (this.#usages?.variant === variant) return this.#usages;
+      const resolved = resolveArticleUsages(state, variant === '' ? {} : { variant });
+      // Nach einer Änderung darf ein alter Stand nicht zwischengespeichert bleiben.
+      if (source.state === state) this.#usages = resolved;
+      return resolved;
+    };
+    function* steps(): Steps<ReportPageSet> {
+      if (state === null || connectivity === null || build === null) throw new Error('unreachable');
       const reportBuild = createReportBuildContext(state, connectivity);
       const variant = state.settings.articles.activeVariant;
-      const usages = lazyArticleUsages(state, variant, () => {
-        if (this.#usages?.variant !== variant) {
-          this.#usages = resolveArticleUsages(state, variant === '' ? {} : { variant });
-        }
-        return this.#usages;
-      });
+      const usages = lazyArticleUsages(state, variant, () => usagesOf(variant));
       const projectInfo: ProjectInfo = context.projectInfo ?? emptyProjectInfo;
-      const set = build(
+      const args = [
         state,
         {
           build: extendBuildContext(reportBuild, { usages, projectInfo }),
@@ -282,26 +340,89 @@ export class ReportPageService {
           language: context.language,
           decimalSeparator: pageDecimalSeparator(context.language),
         },
-        full || this.#snapshot.set === null ? undefined : { set: this.#snapshot.set, changedKinds },
-      );
-      this.#fullRebuild = false;
-      this.#generation = source.generation;
-      this.#lastDurationMs = now() - started;
-      this.#setNumbering(set.order);
-      this.#set({ set, state, revision: this.#snapshot.revision + 1 });
+        previous,
+      ] as const;
+      return buildSteps === undefined ? build(...args) : yield* buildSteps(...args);
+    }
+    const job: Job = {
+      steps: steps(),
+      generation: source.generation,
+      kinds: changedKinds,
+      full,
+      ms: 0,
+      timer: null,
+    };
+    this.#job = job;
+    return job;
+  }
+
+  /** Stücke rechnen, bis `budgetMs` verbraucht sind; der Rest folgt in einem eigenen Task. */
+  #run(job: Job, budgetMs: number): void {
+    const now = this.#options.now ?? (() => performance.now());
+    const started = now();
+    try {
+      let next = job.steps.next();
+      while (
+        next.done !== true &&
+        (budgetMs === Number.POSITIVE_INFINITY || now() - started < budgetMs)
+      ) {
+        next = job.steps.next();
+      }
+      job.ms += now() - started;
+      if (next.done !== true) {
+        const set = this.#options.setTimer ?? ((cb: () => void, ms: number) => setTimeout(cb, ms));
+        job.timer = set(() => {
+          job.timer = null;
+          if (this.#job === job) this.#run(job, ReportPagesSliceMs);
+        }, 0);
+        return;
+      }
+      this.#job = null;
+      this.#stale = false;
+      this.#generation = job.generation;
+      this.#lastDurationMs = job.ms;
+      this.#setNumbering(next.value.order);
+      this.#set({ set: next.value, state: this.#seen, revision: this.#snapshot.revision + 1 });
     } catch (cause) {
+      this.#job = null;
+      this.#stale = false;
       this.#options.onError?.(cause);
       this.#fullRebuild = true;
       this.#usages = null;
       this.#setNumbering(null);
-      this.#set({ set: null, state, revision: this.#snapshot.revision + 1 });
+      this.#set({ set: null, state: this.#seen, revision: this.#snapshot.revision + 1 });
     }
+  }
+
+  /** Laufende Berechnung verwerfen; ihre Änderungen gelten wieder als offen. */
+  #abort(): void {
+    const job = this.#job;
+    if (job === null) return;
+    this.#job = null;
+    this.#clearJobTimer(job);
+    for (const kind of job.kinds) this.#pending.add(kind);
+    if (job.full) this.#fullRebuild = true;
+  }
+
+  #clearJobTimer(job: Job): void {
+    if (job.timer === null) return;
+    this.#clearTimeout(job.timer);
+    job.timer = null;
+  }
+
+  #clearTimeout(handle: unknown): void {
+    const clear =
+      this.#options.clearTimer ??
+      ((h: unknown) => {
+        clearTimeout(h as ReturnType<typeof setTimeout>);
+      });
+    clear(handle);
   }
 
   /** Hängt eine Definition von den bisher gesammelten Änderungen ab? Ohne Tabelle: ja. */
   #affected(state: DocumentState): boolean {
     const deps = this.#backend.dependencies;
-    if (this.#fullRebuild || this.#snapshot.set === null) return true;
+    if (this.#fullRebuild || (this.#snapshot.set === null && this.#job === null)) return true;
     if (this.#pending.size === 0) return false;
     if (deps === null) return true;
     for (const kind of AlwaysKinds) if (this.#pending.has(kind)) return true;
@@ -320,6 +441,7 @@ export class ReportPageService {
     this.#seen = state;
     if (state === null || state.reportDefinitions.size === 0) {
       // Keine Berichte: nichts zu berechnen, nur Zustand nachführen.
+      this.#abort();
       this.recompute();
       return;
     }
@@ -329,6 +451,7 @@ export class ReportPageService {
       this.#snapshot = { ...this.#snapshot, state };
       return;
     }
+    this.#abort();
     this.#stale = true;
     this.#renumber(state);
     this.#arm();
@@ -350,13 +473,13 @@ export class ReportPageService {
     this.#timer = set(() => {
       this.#timer = null;
       if (urgent || this.#demand.size > 0) {
-        this.recompute();
+        this.refresh();
         return;
       }
       const requestIdle = this.#options.requestIdle ?? defaultRequestIdle;
       this.#cancelIdle = requestIdle(() => {
         this.#cancelIdle = null;
-        this.recompute();
+        this.refresh();
       });
     }, delay);
   }
@@ -384,12 +507,7 @@ export class ReportPageService {
     this.#cancelIdle?.();
     this.#cancelIdle = null;
     if (this.#timer === null) return;
-    const clear =
-      this.#options.clearTimer ??
-      ((h: unknown) => {
-        clearTimeout(h as ReturnType<typeof setTimeout>);
-      });
-    clear(this.#timer);
+    this.#clearTimeout(this.#timer);
     this.#timer = null;
   }
 

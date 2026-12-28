@@ -1,9 +1,10 @@
-import { BomGroupings } from '@ecad/core';
+import { BomGroupings, computeConnectionsSteps } from '@ecad/core';
 import type {
   AnyReportKind,
   ArticleReportBuildContext,
   BomGrouping,
   BomOptions,
+  DerivedConnectionModel,
   BuildReportPageSet,
   BuildReportPages,
   CoverSheetLayout,
@@ -22,24 +23,25 @@ import type {
   ReportTemplateColumn,
 } from '@ecad/core';
 import { applyReportTemplate } from './applyTemplate';
-import { buildBillOfMaterials } from './bom';
+import { billOfMaterialsSteps } from './bom';
 import {
   buildCabinetDuctList,
   buildCabinetLabelList,
   buildCabinetWiringList,
 } from './cabinetReports';
-import { buildCablePlan } from './cablePlan';
+import { cablePlanSteps } from './cablePlan';
 import { getBuiltinReportTemplate } from './builtinTemplates';
-import { buildConnectionList } from './connectionList';
+import { connectionListSteps } from './connectionList';
 import { extendBuildContext, withCabinetModels, withPlcAssignments } from './context';
-import { buildDeviceList } from './deviceList';
-import { layoutCoverSheet, layoutTemplateTable } from './layout';
+import { deviceListSteps } from './deviceList';
+import { layoutCoverSheet, layoutTemplateTableSteps } from './layout';
 import { buildProjectPageOrder, definitionPrefix, definitionTitle } from './pageOrder';
 import { buildBusNodeList, buildPlcAddressOverview, buildPlcAssignmentList } from './plcReports';
 import { buildRevisionList, revisionComparisonWithoutStates } from './revisionReports';
 import { formatReportTable } from './table';
+import { drain, type Steps } from './steps';
 import { buildCoverSheet, buildTableOfContents } from './tableOfContents';
-import { buildTerminalPlan } from './terminalPlan';
+import { terminalPlanSteps } from './terminalPlan';
 
 /**
  * Berichtsseiten (ADR 0036): Definition → Modell → Tabelle → `applyReportTemplate` → Seitenlayout.
@@ -93,6 +95,11 @@ export const ReportKindDependencies: ReportKindDependencyMap = {
     'cableType',
     'article',
     'articleAssignment',
+    // M12 (ADR 0078): Schienen und Kanäle mit Artikel.
+    'cabinet',
+    'cabinetSurface',
+    'cabinetRail',
+    'cabinetDuct',
   ],
   deviceList: [...structural, 'article', 'articleAssignment'],
   // Zeilen aus der Blattreihenfolge (Seitenzahlen anderer Berichte vergleicht `buildReportPageSet`),
@@ -182,6 +189,18 @@ export function buildDefinitionTable(
   decimalSeparator: ',' | '.',
   templateOverride?: ReportTemplateBody,
 ): DefinitionTable {
+  return drain(
+    definitionTableSteps(definition, build, language, decimalSeparator, templateOverride),
+  );
+}
+
+function* definitionTableSteps(
+  definition: ReportDefinition,
+  build: ArticleReportBuildContext,
+  language: Language,
+  decimalSeparator: ',' | '.',
+  templateOverride?: ReportTemplateBody,
+): Steps<DefinitionTable> {
   const template =
     templateOverride ?? resolveDefinitionTemplate(definition, { state: build.state, language });
   const fmt: ReportFormatOptions = { language, decimalSeparator };
@@ -189,15 +208,22 @@ export function buildDefinitionTable(
   const kind: AnyReportKind = definition.reportKind;
   let table: ReportTable;
   let effective = template;
+  // Die Modelle geben selbst ab; zwischen Modell, Tabelle und Vorlage folgt je ein weiterer Schritt.
+  const format = function* (model: Parameters<typeof formatReportTable>[0]): Steps<ReportTable> {
+    yield;
+    const formatted = formatReportTable(model, fmt);
+    yield;
+    return formatted;
+  };
   switch (kind) {
     case 'terminalPlan':
-      table = formatReportTable(buildTerminalPlan(build, filter), fmt);
+      table = yield* format(yield* terminalPlanSteps(build, filter));
       break;
     case 'cablePlan':
-      table = formatReportTable(buildCablePlan(build, filter), fmt);
+      table = yield* format(yield* cablePlanSteps(build, filter));
       break;
     case 'connectionList':
-      table = formatReportTable(buildConnectionList(build), fmt);
+      table = yield* format(yield* connectionListSteps(build));
       break;
     case 'plcAssignmentList':
       table = formatReportTable(buildPlcAssignmentList(withPlcAssignments(build), filter), fmt);
@@ -218,14 +244,13 @@ export function buildDefinitionTable(
       table = formatReportTable(buildCabinetDuctList(withCabinetModels(build)), fmt);
       break;
     case 'billOfMaterials':
-      table = formatReportTable(
-        buildBillOfMaterials(build, { ...bomOptionsOfTemplate(template), filter }),
-        fmt,
+      table = yield* format(
+        yield* billOfMaterialsSteps(build, { ...bomOptionsOfTemplate(template), filter }),
       );
       effective = prepareBomTemplate(template);
       break;
     case 'deviceList':
-      table = formatReportTable(buildDeviceList(build, filter), fmt);
+      table = yield* format(yield* deviceListSteps(build, filter));
       break;
     case 'tableOfContents':
       table = formatReportTable(buildTableOfContents(build), fmt);
@@ -243,7 +268,9 @@ export function buildDefinitionTable(
       return { table: null, template, cover: layout };
     }
   }
+  yield;
   const out = applyReportTemplate(table, effective, { decimalSeparator });
+  yield;
   return {
     table: definition.title === '' ? out : { ...out, title: definition.title },
     template: effective,
@@ -264,13 +291,13 @@ function layoutSettings(definition: ReportDefinition, base: ReportSettings): Rep
 }
 
 /** Seiten einer Definition ohne `pageNumbering` (das setzt der Aufrufer aus der Blattreihenfolge). */
-function buildRawPages(
+function* rawPagesSteps(
   definition: ReportDefinition,
   ctx: ReportPageSetContext,
-): readonly ReportPageLayout[] {
+): Steps<readonly ReportPageLayout[]> {
   const { language } = ctx;
   const layout = { ...ctx.layout, settings: layoutSettings(definition, ctx.layout.settings) };
-  const built = buildDefinitionTable(definition, ctx.build, language, ctx.decimalSeparator);
+  const built = yield* definitionTableSteps(definition, ctx.build, language, ctx.decimalSeparator);
   const prefix = definitionPrefix(definition, language);
   const pages =
     built.table === null
@@ -284,7 +311,7 @@ function buildRawPages(
             designationPrefix: prefix,
           },
         )
-      : layoutTemplateTable(built.table, layout, {
+      : yield* layoutTemplateTableSteps(built.table, layout, {
           newPagePerGroup: built.template.newPagePerGroup,
         });
   return pages.map((p) => ({
@@ -316,7 +343,7 @@ function numbered(
  * aus `ctx.build.pageOrder`, soweit die Seite dort vorkommt).
  */
 export const buildReportPages: BuildReportPages = (definition, ctx) =>
-  numbered(definition, buildRawPages(definition, ctx), ctx.build.pageOrder);
+  numbered(definition, drain(rawPagesSteps(definition, ctx)), ctx.build.pageOrder);
 
 // ---------------------------------------------------------------------------
 // Seitensatz
@@ -352,6 +379,33 @@ export function buildReportPageSet(
   ctx: Parameters<BuildReportPageSet>[1],
   previous?: Parameters<BuildReportPageSet>[2],
 ): ReportPageSetResult {
+  return drain(buildReportPageSetSteps(state, ctx, previous));
+}
+
+/** Nur, um einen verzögerten Wert jetzt zu berechnen. */
+const computed = (_value: object): void => undefined;
+
+/** Berichtsarten, die die Punkt-zu-Punkt-Verbindungen lesen. */
+const ConnectionKinds: ReadonlySet<AnyReportKind> = new Set<AnyReportKind>([
+  'terminalPlan',
+  'cablePlan',
+  'connectionList',
+  'cabinetWiringList',
+  'cabinetDuctList',
+  'cabinetLabelList',
+]);
+const CabinetKinds: ReadonlySet<AnyReportKind> = new Set<AnyReportKind>([
+  'cabinetWiringList',
+  'cabinetDuctList',
+  'cabinetLabelList',
+]);
+
+/** `buildReportPageSet` in Schritten (ADR 0076), mit demselben Ergebnis. */
+export function* buildReportPageSetSteps(
+  state: Parameters<BuildReportPageSet>[0],
+  ctx: Parameters<BuildReportPageSet>[1],
+  previous?: Parameters<BuildReportPageSet>[2],
+): Steps<ReportPageSetResult> {
   const { language } = ctx;
   const ids = [...state.getReportDefinitionIds('front'), ...state.getReportDefinitionIds('back')];
   const definitions = ids.flatMap((id) => {
@@ -375,7 +429,30 @@ export function buildReportPageSet(
   const reused = new Set<EntityId>();
   const placeholderOrder = buildProjectPageOrder(state, new Map(), language);
   // Belegung, Aufbau und Verdrahtung höchstens einmal je Seitensatz berechnen (verzögert).
-  const base = withCabinetModels(withPlcAssignments(ctx.build));
+  // Verbindungen vorab in Schritten, aber nur, wenn eine Definition sie braucht.
+  let connections: DerivedConnectionModel | undefined;
+  const source = ctx.build;
+  const lazyConnections = extendBuildContext(source, {
+    get connections(): DerivedConnectionModel {
+      return (connections ??= source.connections);
+    },
+  });
+  const base = withCabinetModels(withPlcAssignments(lazyConnections));
+  function* prepare(kind: AnyReportKind): Steps<void> {
+    if (!ConnectionKinds.has(kind)) return;
+    if (connections === undefined) {
+      const { connectivity } = source;
+      yield;
+      connections = yield* computeConnectionsSteps(source.state, connectivity);
+    }
+    if (!CabinetKinds.has(kind)) return;
+    yield;
+    // Der erste Zugriff berechnet Aufbau bzw. Verdrahtung.
+    computed(base.cabinetLayout);
+    yield;
+    computed(base.cabinetWiring);
+    yield;
+  }
   const buildCtx = (order: ArticleReportBuildContext['pageOrder']): ReportPageSetContext => ({
     ...ctx,
     build: extendBuildContext(base, { pageOrder: order }),
@@ -404,8 +481,10 @@ export function buildReportPageSet(
       raw.set(def.id, old);
       reused.add(def.id);
     } else {
-      raw.set(def.id, buildRawPages(def, buildCtx(placeholderOrder)));
+      yield* prepare(def.reportKind);
+      raw.set(def.id, yield* rawPagesSteps(def, buildCtx(placeholderOrder)));
     }
+    yield;
   }
 
   // Titel der Berichtsseiten aus den berechneten Seiten in die Blattreihenfolge übernehmen.
@@ -448,7 +527,7 @@ export function buildReportPageSet(
     tocRuns++;
     stable = true;
     for (const def of tocDefs) {
-      const pages = buildRawPages(def, buildCtx(order));
+      const pages = yield* rawPagesSteps(def, buildCtx(order));
       raw.set(def.id, pages);
       if (pages.length !== counts.get(def.id)) {
         counts.set(def.id, pages.length);
@@ -458,7 +537,9 @@ export function buildReportPageSet(
     if (!stable) order = withTitles(buildProjectPageOrder(state, counts, language));
   }
   // Nach dem letzten Lauf noch nicht stabil (N10): Inhalt mit der endgültigen Reihenfolge bauen.
-  if (!stable) for (const def of tocDefs) raw.set(def.id, buildRawPages(def, buildCtx(order)));
+  if (!stable) {
+    for (const def of tocDefs) raw.set(def.id, yield* rawPagesSteps(def, buildCtx(order)));
+  }
 
   const pages = new Map<EntityId, readonly ReportPageLayout[]>();
   for (const def of definitions) pages.set(def.id, numbered(def, raw.get(def.id) ?? [], order));

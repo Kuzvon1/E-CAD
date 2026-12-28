@@ -2,7 +2,16 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { availableParallelism, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Worker } from 'node:worker_threads';
-import { app, type BrowserWindow, dialog, ipcMain, Menu, session, shell } from 'electron';
+import {
+  app,
+  type BrowserWindow,
+  crashReporter,
+  dialog,
+  ipcMain,
+  Menu,
+  session,
+  shell,
+} from 'electron';
 import { ok } from '@ecad/core';
 import {
   DocumentIpcEventChannels,
@@ -19,7 +28,16 @@ import { articleRequestValidators } from './articles/articleValidators';
 import { openDatasheet } from './articles/openDatasheet';
 import { createReportTemplateFiles } from './articles/reportTemplateFiles';
 import { createComposition } from './composition';
+import { pruneCrashDumps } from './crash/crashDumps';
+import { createRendererCrashHandler } from './crash/rendererCrash';
+import { createDeliveryDialogs } from './deliveryDialogs';
 import { createElectronDialogs } from './dialogs';
+import { createHelpActions } from './help/helpActions';
+import { createManualWindow } from './help/manualWindow';
+import { deliveryRequestValidators } from './ipc/deliveryValidators';
+import { acceptProjectPath, createOpenQueue, projectPathFromArgv } from './open/openArgs';
+import { offerRecovery } from './recovery/recoveryFlow';
+import { removeOldSelfTestDirs, SelfTestDirPrefix } from './selfTest/cleanup';
 import { abortExportsWithRenderer, createExportJobs } from './exchange/exportJob';
 import { createFileExchange } from './exchange/fileExchange';
 import { createProjectJsonFiles } from './exchange/projectJsonFiles';
@@ -97,7 +115,7 @@ import ioWorkerPath from './worker/ioWorker?modulePath';
 const selfTestTarget = parseSelfTestTarget(process.argv, process.cwd());
 const userDataOverride = process.env['ECAD_USER_DATA_DIR'];
 if (selfTestTarget !== null) {
-  app.setPath('userData', mkdtempSync(join(tmpdir(), 'ecad-self-test-')));
+  app.setPath('userData', mkdtempSync(join(tmpdir(), SelfTestDirPrefix)));
 } else if (!app.isPackaged && userDataOverride !== undefined && userDataOverride !== '') {
   // Testpfad nur in Entwicklung/E2E (nicht paketiert), damit eine installierte App nicht umgelenkt werden kann.
   app.setPath('userData', userDataOverride);
@@ -136,6 +154,21 @@ process.on(
     },
   }),
 );
+// Absturzabbilder bleiben lokal, nichts wird versendet (ADR 0074). Nicht im Selbsttest: Der Hilfsprozess hielte
+// dessen Ordner offen.
+const crashDumpDir = join(userDataDir, 'Crashpad');
+if (selfTestTarget === null) {
+  app.setPath('crashDumps', crashDumpDir);
+  // Nur E2E (nicht paketiert): Adresse eines Testservers, der nie angesprochen werden darf. Playwright schaltet die
+  // Absturzabbilder ab; dafür wieder an.
+  const probeUrl = app.isPackaged ? undefined : process.env['ECAD_E2E_CRASH_URL'];
+  if (probeUrl !== undefined) app.commandLine.removeSwitch('disable-breakpad');
+  crashReporter.start({
+    uploadToServer: false,
+    ...(probeUrl === undefined ? {} : { submitURL: probeUrl }),
+  });
+}
+
 // Bewusst nur protokolliert, kein Abbruch: Ein vergessenes Promise (z. B. in einem IPC-Handler oder
 // Autosave) soll die Sitzung samt ungespeicherter Arbeitskopie nicht beenden; der Fehler bleibt im Log
 // für die Diagnose. Synchrone uncaughtException werden getrennt behandelt.
@@ -156,16 +189,40 @@ app.on('web-contents-created', (_event, contents) => {
 registerSchemes();
 disableUnusedGraphics();
 
+// Projektdateien aus Aufrufzeile, zweiter Instanz und `open-file`; sie warten, bis die Oberfläche bereit ist.
+const openQueue = createOpenQueue((cause) => {
+  logger.error('could not open requested project', { cause });
+});
+/** Holt das Hauptfenster nach vorn; bis `start` es erzeugt hat, ohne Wirkung. */
+let focusMainWindow = (): void => undefined;
+
 if (selfTestTarget === null && !app.requestSingleInstanceLock()) {
   logger.info('second instance, quitting');
   app.quit();
 } else {
+  if (selfTestTarget === null) {
+    openQueue.add(projectPathFromArgv(process.argv, process.cwd()));
+    app.on('second-instance', (_event, argv, workingDirectory) => {
+      focusMainWindow();
+      openQueue.add(projectPathFromArgv(argv, workingDirectory));
+    });
+    app.on('will-finish-launching', () => {
+      app.on('open-file', (event, path) => {
+        event.preventDefault();
+        openQueue.add(acceptProjectPath(path, process.cwd()));
+      });
+    });
+  }
   void start();
 }
 
 async function start(): Promise<void> {
   await app.whenReady();
   logger.info('app starting', { version: app.getVersion(), userDataDir, isDev });
+  if (selfTestTarget === null) {
+    pruneCrashDumps(crashDumpDir, logger);
+    removeOldSelfTestDirs(tmpdir(), logger);
+  }
 
   const appFiles = listAppFiles(join(import.meta.dirname, '../renderer'));
   const preloadPath = join(import.meta.dirname, '../preload/index.cjs');
@@ -197,7 +254,21 @@ async function start(): Promise<void> {
       hasProject: lastState.status === 'open',
       editorState,
       isDev,
+      uiZoom: settings.get().uiZoom,
       actions: {
+        openManual: () => {
+          manual.open(null);
+        },
+        openLogs: () => void help.openLogs(),
+        saveDiagnostics: () => void help.saveDiagnostics(),
+        showLicenses: () => void help.showLicenses(),
+        showAbout: () => void help.showAbout(),
+        setUiZoom: (level) => {
+          const updated = settings.setUiZoom(level);
+          applyZoom();
+          refreshMenu();
+          win?.webContents.send(IpcEventChannels.settingsChanged, updated);
+        },
         newProject: () => void controller.newProject(),
         newFromTemplate: () => void controller.newFromTemplate(),
         editorCommand: (command) => {
@@ -211,6 +282,9 @@ async function start(): Promise<void> {
         setLanguage: (language) => void changeLanguage(language),
       },
     });
+  };
+  const applyZoom = (): void => {
+    win?.webContents.setZoomFactor(settings.get().uiZoom / 100);
   };
   const refreshTitle = (): void => {
     win?.setTitle(formatWindowTitle(lastState, i18n.t('app.title')));
@@ -511,8 +585,41 @@ async function start(): Promise<void> {
     },
   };
 
+  // E2E im Hintergrund (Nebenmonitor, ohne Fokus); in der paketierten App wirkungslos.
+  const background = !app.isPackaged && process.env['ECAD_E2E_WINDOW'] === 'background';
+  const deliveryDialogs = createDeliveryDialogs(() => win, i18n);
+  const manual = createManualWindow({
+    available: appFiles.has('/manual.html'),
+    showMissing: () =>
+      deliveryDialogs.showMessage(
+        i18n.t('delivery.manual.title'),
+        i18n.t('delivery.manual.missing'),
+      ),
+    title: () => i18n.t('delivery.manual.title'),
+    background,
+    logger: logger.child('manual'),
+  });
+  const help = createHelpActions({
+    getWindow: () => win,
+    i18n,
+    dialogs: deliveryDialogs,
+    getSnapshot: () => controller.getSnapshot(),
+    logDir: join(userDataDir, 'logs'),
+    crashDumpDir,
+    licenseDir: join(import.meta.dirname, '../renderer/licenses'),
+    background,
+    logger: logger.child('help'),
+  });
+
   registerIpc({
     ipcMain,
+    deliveryHandlers: {
+      'help:open-manual': (request) => {
+        manual.open(request.topic);
+        return Promise.resolve(ok(null));
+      },
+    },
+    deliveryValidators: deliveryRequestValidators,
     handlers,
     documentHandlers,
     symbolHandlers,
@@ -566,8 +673,7 @@ async function start(): Promise<void> {
     target: { devServerUrl },
     title: i18n.t('app.title'),
     logger,
-    // E2E im Hintergrund (Nebenmonitor, ohne Fokus); in der paketierten App wirkungslos.
-    background: !app.isPackaged && process.env['ECAD_E2E_WINDOW'] === 'background',
+    background,
     hidden: selfTestTarget !== null,
   });
   abortExportsWithRenderer(win.webContents, exportJobs);
@@ -575,9 +681,27 @@ async function start(): Promise<void> {
   win.webContents.on('did-start-navigation', (details) => {
     if (details.isMainFrame && !details.isSameDocument) sandboxes.stopAll();
   });
-  win.webContents.on('render-process-gone', () => {
-    sandboxes.stopAll();
+  const handleRendererCrash = createRendererCrashHandler({
+    dialogs: deliveryDialogs,
+    reload: () => {
+      editorState = null;
+      refreshMenu();
+      win?.webContents.reload();
+    },
+    // Ohne Schließen: Die Arbeitskopie bleibt liegen und wird beim nächsten Start angeboten.
+    exit: () => {
+      app.exit(0);
+    },
+    logger,
   });
+  win.webContents.on('render-process-gone', (_event, details) => {
+    sandboxes.stopAll();
+    if (selfTestTarget !== null || allowQuit) return;
+    pruneCrashDumps(crashDumpDir, logger);
+    handleRendererCrash(details.reason);
+  });
+  // Chromium merkt sich den Zoom je Herkunft; die Einstellung gilt nach jedem Laden.
+  win.webContents.on('did-finish-load', applyZoom);
   win.on('close', (event) => {
     if (allowQuit) return;
     event.preventDefault();
@@ -587,6 +711,7 @@ async function start(): Promise<void> {
     win = null;
     // Sonst hielten die unsichtbaren Sandbox-Fenster die App am Leben (`window-all-closed`).
     sandboxes.stopAll();
+    manual.close();
     articleLibrary.close();
     void io.dispose();
     for (const reader of macroReaders) void reader.dispose();
@@ -598,17 +723,47 @@ async function start(): Promise<void> {
     event.preventDefault();
     void guardedQuit();
   });
-  app.on('second-instance', () => {
+  focusMainWindow = () => {
     if (win === null) return;
     if (win.isMinimized()) win.restore();
     win.focus();
-  });
+  };
   app.on('will-quit', () => {
     sandboxes.stopAll();
   });
   app.on('window-all-closed', () => {
     app.quit();
   });
+
+  if (selfTestTarget === null) {
+    // Nur E2E (nicht paketiert): erst weitermachen, wenn der Test die nativen Dialoge ersetzt hat.
+    const gate =
+      !app.isPackaged && process.env['ECAD_E2E_STARTUP_GATE'] === '1'
+        ? new Promise<void>((resolve) => {
+            (globalThis as { ecadStartupContinue?: () => void }).ecadStartupContinue = resolve;
+          })
+        : Promise.resolve();
+    win.webContents.once('did-finish-load', () => {
+      logger.info('gpu status', { ...app.getGPUFeatureStatus() });
+      // Erst die Wiederherstellung (ADR 0073), dann das Öffnen aus der Aufrufzeile.
+      void gate
+        .then(() =>
+          offerRecovery({
+            store,
+            recover: (sessionId) => controller.recover(sessionId),
+            dialogs: deliveryDialogs,
+            workDir: join(userDataDir, 'working'),
+            logger: logger.child('recovery'),
+          }),
+        )
+        .catch((cause: unknown) => {
+          logger.error('recovery offer failed', { cause });
+        })
+        .finally(() => {
+          openQueue.start((path) => controller.openPath(path));
+        });
+    });
+  }
 
   if (selfTestTarget !== null) {
     const report = await runSelfTest(

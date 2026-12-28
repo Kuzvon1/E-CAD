@@ -8,6 +8,7 @@ import type {
 } from '@ecad/core';
 import { coreLabel } from './cablePlan';
 import { connectionText, createReportResolver, NoStructure, type Structure } from './resolve';
+import { drain, type Steps } from './steps';
 
 /**
  * Verbindungsliste (`BuildConnectionList`, ADR 0030/0032) in der Reihenfolge von
@@ -15,9 +16,7 @@ import { connectionText, createReportResolver, NoStructure, type Structure } fro
  * Verbindung (erste Seite der Pfadleitungen bzw. der Klemmendarstellungen), Kabel/Ader aus der Ader.
  * Warnzeilen: Aderkonflikt, offenes Ende, kreisschließende Leitung, Stichleitung ohne Ziel.
  */
-export const buildConnectionList: BuildConnectionList = (
-  ctx: ReportBuildContext,
-): ConnectionListModel => {
+export function* connectionListSteps(ctx: ReportBuildContext): Steps<ConnectionListModel> {
   const { state, connections } = ctx;
   const r = createReportResolver(ctx);
   const structureOfPage = (pageId: EntityId | undefined): Structure => {
@@ -29,6 +28,7 @@ export const buildConnectionList: BuildConnectionList = (
   const rows: ConnectionListRow[] = [];
   const warnings: ReportWarning[] = [];
   for (const c of connections.connections) {
+    yield;
     const rel = structureOfPage(c.pageIds[0]);
     const owner = r.coreOwner(c.cableCoreId);
     const from = r.endpointText(c.from, rel);
@@ -80,4 +80,6 @@ export const buildConnectionList: BuildConnectionList = (
     });
   }
   return { kind: 'connectionList', rows, warnings };
-};
+}
+
+export const buildConnectionList: BuildConnectionList = (ctx) => drain(connectionListSteps(ctx));

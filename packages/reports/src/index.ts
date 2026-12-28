@@ -87,10 +87,12 @@ export {
   buildDefinitionTable,
   buildReportPages,
   buildReportPageSet,
+  buildReportPageSetSteps,
   type DefinitionTable,
   type ReportPageSetResult,
 } from './pageSet';
 export { CoverSheetConstants, layoutCoverSheet } from './layout';
+export { drain, type Steps } from './steps';
 export { type AnyReportModel } from './table';
 // M9 T4: Lesezeichenbaum des Projekt-PDF, Berichtstabelle → XLSX-Blatt
 export { buildProjectBookmarks } from './bookmarks';

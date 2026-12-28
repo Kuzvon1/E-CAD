@@ -8,11 +8,13 @@ import type {
   DeviceListModel,
   DeviceListRow,
   EntityId,
+  ReportFilter,
   ReportWarning,
 } from '@ecad/core';
 import type { BomReportWarning } from './bom';
 import { formatScaled } from './format';
 import { createReportResolver, structureOfDevice } from './resolve';
+import { drain, type Steps } from './steps';
 
 /**
  * Betriebsmittelliste (`BuildDeviceList`): alle Betriebsmittel (auch Leisten und Kabel) nach vollständigem
@@ -22,16 +24,20 @@ import { createReportResolver, structureOfDevice } from './resolve';
  * zur Struktur des Betriebsmittels. Warnungen (mit Gruppe des ersten betroffenen Betriebsmittels):
  * doppeltes Kennzeichen, Betriebsmittel ohne Kennzeichen.
  */
-export const buildDeviceList: BuildDeviceList = (
+export function* deviceListSteps(
   ctx: ArticleReportBuildContext,
-  filter,
-): DeviceListModel => {
+  filter?: ReportFilter,
+): Steps<DeviceListModel> {
   const { state } = ctx;
   const r = createReportResolver(ctx);
   const only = filter?.deviceIds === undefined ? null : new Set(filter.deviceIds);
 
   const usagesOf = new Map<EntityId, ArticleUsage[]>();
-  for (const u of ctx.usages.usages) {
+  // Die Artikelauflösung läuft beim ersten Zugriff: davor und danach ein Schritt.
+  yield;
+  const allUsages = ctx.usages.usages;
+  yield;
+  for (const u of allUsages) {
     if (u.origin === 'accessory' || u.stripEntryId !== null || u.bridgeId !== null) continue;
     const list = usagesOf.get(u.deviceId);
     if (list === undefined) usagesOf.set(u.deviceId, [u]);
@@ -47,6 +53,7 @@ export const buildDeviceList: BuildDeviceList = (
   const rows: DeviceListRow[] = [];
   for (const device of state.devices.values()) {
     if (only !== null && !only.has(device.id)) continue;
+    yield;
     const rel = structureOfDevice(device);
     const quantities = new Map<EntityId, bigint>();
     for (const u of usagesOf.get(device.id) ?? []) {
@@ -78,6 +85,7 @@ export const buildDeviceList: BuildDeviceList = (
       remark: device.properties['remark'] ?? '',
     });
   }
+  yield;
   rows.sort(
     (a, b) =>
       naturalCompareDesignation(a.designation, b.designation) ||
@@ -113,4 +121,7 @@ export const buildDeviceList: BuildDeviceList = (
     }
   }
   return { kind: 'deviceList', rows, warnings };
-};
+}
+
+export const buildDeviceList: BuildDeviceList = (ctx, filter) =>
+  drain(deviceListSteps(ctx, filter));

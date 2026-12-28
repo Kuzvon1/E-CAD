@@ -1,6 +1,7 @@
 import { ok } from '@ecad/core';
 import {
   ArticleIpcInvokeChannels,
+  DeliveryIpcInvokeChannels,
   DocumentIpcInvokeChannels,
   DocumentIpcSendChannels,
   IpcInvokeChannels,
@@ -30,7 +31,9 @@ import {
   type ExtensionIpcHandlers,
   type SymbolIpcHandlers,
   type WiringIpcHandlers,
+  type DeliveryIpcHandlers,
 } from './register';
+import { deliveryRequestValidators } from './deliveryValidators';
 import {
   documentRequestValidators,
   documentSendValidators,
@@ -97,6 +100,9 @@ function setup(trusted = true) {
       vi.fn(() => Promise.resolve(ok(null))),
     ]),
   ) as unknown as ExtensionIpcHandlers;
+  const deliveryHandlers: DeliveryIpcHandlers = {
+    'help:open-manual': vi.fn(() => Promise.resolve(ok(null))),
+  };
   const menuState = vi.fn();
   const logWrite = vi.fn();
   const sink = createMemorySink();
@@ -112,6 +118,8 @@ function setup(trusted = true) {
     exchangeHandlers,
     qualityHandlers,
     extensionHandlers,
+    deliveryHandlers,
+    deliveryValidators: deliveryRequestValidators,
     sendHandlers: { 'log:write': logWrite },
     documentSendHandlers: { 'editor:menu-state': menuState },
     extensionValidators: extensionRequestValidators,
@@ -163,6 +171,7 @@ describe('registerIpc', () => {
         ...Object.values(ExchangeIpcInvokeChannels),
         ...Object.values(QualityIpcInvokeChannels),
         ...Object.values(ExtensionIpcInvokeChannels),
+        ...Object.values(DeliveryIpcInvokeChannels),
       ].sort(),
     );
     expect([...send.keys()].sort()).toEqual(

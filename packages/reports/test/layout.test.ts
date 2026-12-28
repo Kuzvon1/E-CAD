@@ -132,10 +132,10 @@ describe('layoutReportPages – Golden Seitenmodell (synthetische Tabellen)', ()
     expect(texts(pages[3] ?? last).some((t) => t.text === 'Warnung: Leiste ohne Einträge')).toBe(
       true,
     );
-    // Lange Bemerkung gestaucht, nicht gekürzt
-    const long = texts(pages[0] ?? last).find((t) => t.text.startsWith('Sehr lange Bemerkung'));
-    expect(long?.text.endsWith('darf nie abgeschnitten werden')).toBe(true);
-    expect(long?.maxWidth).not.toBeNull();
+    // Lange Bemerkung umbrochen (Stauchfaktor unter 3/4), nicht gekürzt
+    const all = texts(pages[0] ?? last).map((t) => t.text);
+    const from = all.findIndex((t) => t.startsWith('Sehr lange Bemerkung'));
+    expect(all.slice(from, from + 6).join(' ')).toContain('darf nie abgeschnitten werden');
     // Kurze Texte frei
     expect(texts(pages[0] ?? last).find((t) => t.text === '-W1')?.maxWidth).toBeNull();
   });

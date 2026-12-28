@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { CabinetMaterialRuleCodes } from '../../src/contracts/cabinetMaterial';
 import { CabinetRuleCodes } from '../../src/contracts/cabinetModel';
 import { PlcRuleCodes } from '../../src/contracts/plcModel';
 import { QualityRuleCategories, QualityRuleCodes } from '../../src/contracts/ruleConfig';
@@ -7,7 +8,7 @@ import { RuleDefinitions } from '../../src/index';
 
 describe('RuleDefinitions', () => {
   it('ist vollständig über alle RuleCodes', () => {
-    expect(RuleCodes).toHaveLength(69);
+    expect(RuleCodes).toHaveLength(71);
     expect(Object.keys(RuleDefinitions).sort()).toEqual([...RuleCodes].sort());
     for (const code of RuleCodes) {
       const d = RuleDefinitions[code];
@@ -54,6 +55,7 @@ describe('RuleDefinitions', () => {
     expect(infos.sort()).toEqual(
       [
         'article.cableLengthMissing',
+        'article.cabinetMaterialWithoutArticle',
         'article.deviceWithoutArticle',
         'article.endPlateWithoutArticle',
         'article.unusedProjectArticle',
@@ -86,8 +88,13 @@ describe('RuleDefinitions', () => {
 
   it('M5–M8: Kategorien terminal/cable/article/plc/cabinet am Ende von RuleCategories, Codes am Ende von RuleCodes', () => {
     // M10 h�ngt seine Codes hinten an.
-    const m9Codes = RuleCodes.slice(0, -QualityRuleCodes.length);
-    expect(RuleCodes.slice(-QualityRuleCodes.length)).toEqual([...QualityRuleCodes]);
+    // M12 hängt `CabinetMaterialRuleCodes` noch dahinter.
+    expect(RuleCodes.slice(-CabinetMaterialRuleCodes.length)).toEqual([
+      ...CabinetMaterialRuleCodes,
+    ]);
+    const m10Codes = RuleCodes.slice(0, -CabinetMaterialRuleCodes.length);
+    const m9Codes = m10Codes.slice(0, -QualityRuleCodes.length);
+    expect(m10Codes.slice(-QualityRuleCodes.length)).toEqual([...QualityRuleCodes]);
     expect(RuleCategories.slice(-3)).toEqual([...QualityRuleCategories]);
     expect(RuleCategories.slice(-8, -3)).toEqual([
       'terminal',

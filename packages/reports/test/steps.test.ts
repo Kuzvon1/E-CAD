@@ -1,0 +1,89 @@
+import {
+  computeConnectivity,
+  computeConnections,
+  computeConnectionsSteps,
+  resolveArticleUsages,
+  type DocumentSnapshot,
+  type DocumentState,
+  type ReportPageSetContext,
+} from '@ecad/core';
+import {
+  buildGoldenArticleDocument,
+  buildGoldenCabinet,
+  buildGoldenPlcDocument,
+  buildGoldenTerminalCable,
+} from '@ecad/core/test-support';
+import { describe, expect, it } from 'vitest';
+import {
+  buildReportPageSet,
+  buildReportPageSetSteps,
+  createReportBuildContext,
+} from '../src/index';
+import { defaultDefinitions, projectInfo, withDefinitions } from './articles';
+import { stateOf } from './foerderband';
+import { layoutContext } from './helpers';
+
+/** M12 T5 Abnahme 3 (ADR 0076): in Stücken gerechnet = am Stück gerechnet. */
+const contextOf = (state: DocumentState): ReportPageSetContext => ({
+  build: {
+    ...createReportBuildContext(state),
+    usages: resolveArticleUsages(state),
+    projectInfo,
+  } as unknown as ReportPageSetContext['build'],
+  layout: layoutContext(undefined, state),
+  language: 'de',
+  decimalSeparator: ',',
+});
+
+const cabinetDefinitions = () => {
+  const [base] = defaultDefinitions();
+  if (base === undefined) throw new Error('keine Definition');
+  return (['cabinetWiringList', 'cabinetLabelList', 'cabinetDuctList'] as const).map(
+    (reportKind, i) => ({
+      ...base,
+      id: `00000000-0000-4000-8000-00000000c00${String(i)}`,
+      reportKind,
+      section: 'back' as const,
+      sortIndex: 20 + i,
+    }),
+  );
+};
+
+const projects: readonly (readonly [string, () => DocumentSnapshot])[] = [
+  ['Artikel', () => withDefinitions(buildGoldenArticleDocument())],
+  ['Klemmen und Kabel', () => withDefinitions(buildGoldenTerminalCable().snapshot)],
+  ['SPS', () => withDefinitions(buildGoldenPlcDocument())],
+  [
+    'Schrank',
+    () =>
+      withDefinitions(buildGoldenCabinet().snapshot, [
+        ...defaultDefinitions(),
+        ...cabinetDefinitions(),
+      ]),
+  ],
+];
+
+describe('Berichtsseiten in Schritten', () => {
+  it.each(projects)('%s: gleiches Ergebnis wie am Stück', (_name, snapshot) => {
+    const state = stateOf(snapshot());
+    const whole = buildReportPageSet(state, contextOf(state));
+    const steps = buildReportPageSetSteps(state, contextOf(state));
+    let count = 0;
+    let next = steps.next();
+    for (; next.done !== true; next = steps.next()) count++;
+    expect(count).toBeGreaterThan(10);
+    expect([...next.value.pages]).toEqual([...whole.pages]);
+    expect(next.value.order).toEqual(whole.order);
+  });
+
+  it('Verbindungen in Schritten wie am Stück', () => {
+    const state = stateOf(buildGoldenTerminalCable().snapshot);
+    const connectivity = computeConnectivity(state);
+    const steps = computeConnectionsSteps(state, connectivity);
+    let next = steps.next();
+    while (next.done !== true) next = steps.next();
+    const whole = computeConnections(state, connectivity);
+    expect(next.value.connections).toEqual(whole.connections);
+    expect(next.value.meshWireIds).toEqual(whole.meshWireIds);
+  });
+});

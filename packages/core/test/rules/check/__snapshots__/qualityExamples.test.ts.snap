@@ -6,6 +6,7 @@ exports[`neue Regeln an den Beispielprojekten > mit Standardeinstellungen 1`] = 
     "info norm.neutralConductorColor": 1,
   },
   "cabinet": {
+    "info article.cabinetMaterialWithoutArticle": 2,
     "info device.coilWithoutContacts": 1,
     "info norm.neutralConductorColor": 1,
   },

@@ -1,4 +1,5 @@
 import type { ArticleData, ArticleLibraryDiff, DiffProjectArticles } from '../contracts/articles';
+import { CabinetMaterialPropertyKey } from '../contracts/cabinetMaterial';
 import { canonicalEquals } from '../model/canonical';
 import { ArticleDataKeys, articleKeyString } from './validateArticle';
 
@@ -17,7 +18,15 @@ export const diffProjectArticles: DiffProjectArticles = (state, library) => {
       out.push({ articleId: article.id, key, status: 'missing', changedFields: [] });
       continue;
     }
-    const changedFields = ArticleDataKeys.filter((k) => !canonicalEquals(article[k], lib[k]));
+    // Das Merkmal der Schienen und Kanäle gehört zum Projekt, nicht zum Stamm (ADR 0078).
+    const master = (data: ArticleData, k: (typeof ArticleDataKeys)[number]): unknown => {
+      if (k !== 'properties') return data[k];
+      const { [CabinetMaterialPropertyKey]: _mark, ...rest } = data.properties;
+      return rest;
+    };
+    const changedFields = ArticleDataKeys.filter(
+      (k) => !canonicalEquals(master(article, k), master(lib, k)),
+    );
     out.push({
       articleId: article.id,
       key,

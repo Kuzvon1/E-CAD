@@ -11,6 +11,7 @@ import type { Command, ConnectivityModel, DocumentState } from '@ecad/core/contr
 import { buildGoldenArticleDocument } from '@ecad/core/test-support';
 import { describe, expect, it } from 'vitest';
 import { replicate } from '../../../../../packages/reports/test/replicate';
+import { buildReportPageSetSteps } from '@ecad/reports';
 import { reportBackend } from './reportBackend';
 import { ReportPageService } from './ReportPageService';
 
@@ -72,6 +73,10 @@ function setup() {
               builds++;
               return build(...args);
             },
+      buildReportPageSetSteps: (...args) => {
+        builds++;
+        return buildReportPageSetSteps(...args);
+      },
     },
     onError: (cause) => {
       throw cause;
@@ -85,6 +90,17 @@ function setup() {
       (h as { cleared: boolean }).cleared = true;
     },
   });
+  /** Eingeplante Rückrufe ausführen, auch die Folgestücke; liefert die Dauer jedes Stücks. */
+  const runTimers = (): number[] => {
+    const slices: number[] = [];
+    for (let t = timers.shift(); t !== undefined; t = timers.shift()) {
+      if (t.cleared) continue;
+      const t0 = performance.now();
+      t.cb();
+      slices.push(performance.now() - t0);
+    }
+    return slices;
+  };
   service.start();
   service.setDemand('tree', true);
 
@@ -94,11 +110,11 @@ function setup() {
     serviceMs = 0;
     run(command);
     timed(() => {
-      for (const t of timers.splice(0)) if (!t.cleared) t.cb();
+      runTimers();
     })();
     return { ms: serviceMs, builds: builds - before };
   };
-  return { editor, service, commit };
+  return { editor, service, commit, runTimers };
 }
 
 describe('Berichtsseiten – Zeit je Commit (W3)', () => {
@@ -144,5 +160,29 @@ describe('Berichtsseiten – Zeit je Commit (W3)', () => {
         `Symbol verschieben (mit Neuberechnung) ${symbolMs.toFixed(1)} ms`,
     );
     expect(textMs).toBeLessThan(symbolMs / 10);
+  }, 120_000);
+});
+
+describe('Berichtsseiten in Stücken (M12, ADR 0076)', () => {
+  it('kein Stück über 50 ms bei 500 Seiten mit Artikeln und Klemmen', () => {
+    let longest = Number.POSITIVE_INFINITY;
+    let count = 0;
+    // Bester von drei Läufen: Pausen der Speicherbereinigung und fremde Last zählen nicht.
+    for (let run = 0; run < 3 && longest > 50; run++) {
+      const { service, runTimers } = setup();
+      const t0 = performance.now();
+      service.refresh(true);
+      const first = performance.now() - t0;
+      const before = service.getSnapshot();
+      const slices = [first, ...runTimers()];
+      // Bis zum Ende blieb das bisherige Ergebnis stehen, dann steht das neue.
+      expect(service.getSnapshot().revision).toBe(before.revision + 1);
+      expect(service.stale).toBe(false);
+      count = slices.length;
+      longest = Math.min(longest, Math.max(...slices));
+    }
+    console.log(`Stücke: ${String(count)}, längstes ${longest.toFixed(1)} ms`);
+    expect(count).toBeGreaterThan(5);
+    expect(longest).toBeLessThanOrEqual(50);
   }, 120_000);
 });

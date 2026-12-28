@@ -6,10 +6,12 @@ import {
   buildProjectPageOrder,
   buildReportPages,
   buildReportPageSet,
+  buildReportPageSetSteps,
   buildTableOfContents,
   getBuiltinReportTemplate,
   ReportKindDependencies,
 } from '@ecad/reports';
+import type { Steps } from '@ecad/reports';
 import type {
   AnyReportKind,
   ArticleReportBuildContext,
@@ -35,6 +37,10 @@ import type {
 export interface ReportBackend {
   isAvailable(): boolean;
   readonly buildReportPageSet: BuildReportPageSet | null;
+  /** `buildReportPageSet` in Schritten (ADR 0076); fehlt es, wird am Stück gerechnet. */
+  readonly buildReportPageSetSteps?:
+    | ((...args: Parameters<BuildReportPageSet>) => Steps<ReturnType<BuildReportPageSet>>)
+    | undefined;
   readonly buildReportPages: BuildReportPages | null;
   readonly buildProjectPageOrder: BuildProjectPageOrder | null;
   readonly dependencies: ReportKindDependencyMap | null;
@@ -47,6 +53,7 @@ export interface ReportBackend {
 export const reportBackend: ReportBackend = {
   isAvailable: () => true,
   buildReportPageSet,
+  buildReportPageSetSteps,
   buildReportPages,
   buildProjectPageOrder: (state, counts) => buildProjectPageOrder(state, counts),
   dependencies: ReportKindDependencies,
