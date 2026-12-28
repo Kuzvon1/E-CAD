@@ -17,6 +17,7 @@ import {
   type OpenedDocumentProject,
   type ProjectInfo,
   type ProjectInfoPatch,
+  type RecoverableProject,
   type SaveOptions,
   type SaveReport,
 } from '@ecad/core/contracts';
@@ -121,6 +122,19 @@ export class InMemoryProjectStore implements ProjectDocumentStore {
     return this.createNew(input);
   }
 
+  /** Der Fake hat keine Arbeitskopien: nichts wiederherzustellen. */
+  listRecoverable(): EcadAsyncResult<readonly RecoverableProject[]> {
+    return Promise.resolve(ok([]));
+  }
+
+  recover(): EcadAsyncResult<ProjectDocumentSession> {
+    return Promise.resolve(err(ecadError('FILE_NOT_FOUND')));
+  }
+
+  discardRecoverable(): EcadAsyncResult<null> {
+    return Promise.resolve(err(ecadError('FILE_NOT_FOUND')));
+  }
+
   #newInfo(input: { name: string; description?: string }): ProjectInfo {
     const time = this.#now().toISOString();
     this.#counter += 1;
@@ -186,6 +200,13 @@ export class InMemorySession implements ProjectDocumentSession {
 
   getSchemaVersion(): number {
     return this.store.currentSchemaVersion;
+  }
+
+  /** Ohne Datei: Der Pfad ist nur eine Kennung; wer ihn liest, braucht den echten Store. */
+  withWorkCopy<T>(read: (workCopyPath: string) => EcadAsyncResult<T>): EcadAsyncResult<T> {
+    return this.#closed
+      ? Promise.resolve(err(ecadError('NO_PROJECT_OPEN')))
+      : read(`memory:${this.sessionId}`);
   }
 
   isDirty(): boolean {

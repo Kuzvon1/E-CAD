@@ -4,7 +4,6 @@ import {
   ProjectJsonDocumentVersion,
   type ApplyChangesRequest,
   type ApplyChangesResult,
-  type ArchivedState,
   type ArchivedStateInfo,
   type DocumentResetEvent,
   type DocumentSnapshot,
@@ -14,6 +13,7 @@ import {
   type Logger,
   type MigrationReport,
   type NewProjectRequest,
+  type PackStateInput,
   type ProjectDocumentSession,
   type ProjectDocumentStore,
   type ProjectInfoPatch,
@@ -135,14 +135,15 @@ export class ProjectController {
   }
 
   /**
-   * Stand des offenen Projekts ablegen (ADR 0060): Flush, Schnappschuss ohne Revisionen, packen (Worker),
-   * ablegen. Passt die Sitzung nicht (mehr) zu `expectedRevision`, wird nichts abgelegt (`REVISION_CONFLICT`).
+   * Stand des offenen Projekts ablegen (ADR 0060, 0076): Flush, der Worker liest die Arbeitskopie und packt,
+   * ablegen. Währenddessen hält die Sitzung Änderungen an. Passt die Sitzung nicht (mehr) zu
+   * `expectedRevision`, wird nichts abgelegt (`REVISION_CONFLICT`).
    * Fehler zeigt der Renderer an.
    */
   archiveState(
     expectedRevision: number,
     pack: (
-      state: ArchivedState,
+      input: PackStateInput,
     ) => Promise<EcadResult<{ readonly checksum: string; readonly packed: Uint8Array }>>,
   ): Promise<EcadResult<ArchivedStateInfo>> {
     return this.#enqueue(async () => {
@@ -155,22 +156,13 @@ export class ProjectController {
           : err(ecadError('REVISION_CONFLICT', undefined, 'revision changed'));
       const before = stale();
       if (before !== null) return before;
-      const info = await session.getInfo();
-      if (!info.ok) return info;
-      const loaded = await session.loadDocument();
-      if (!loaded.ok) return loaded;
-      const changed = stale();
-      if (changed !== null) return changed;
-      // Lesen und Übergeben an den Worker sind je ein eigenes Stück (Blockade von Main).
-      await new Promise<void>((resolve) => setImmediate(resolve));
-      const { name, description } = info.value;
-      const snapshot = { ...loaded.value, revisions: [], sessionId: '', revision: 0 };
-      const packed = await pack({
-        documentVersion: ProjectJsonDocumentVersion,
-        content: { name, description, snapshot },
-      });
+      const packed = await session.withWorkCopy((workCopyPath) =>
+        pack({ workCopyPath, documentVersion: ProjectJsonDocumentVersion }),
+      );
       if (!packed.ok) return packed;
-      // Während des Packens darf weitergearbeitet worden sein.
+      // Während des Packens eingetroffene Änderungen stehen hinter dem Lesen an: erst abwarten, dann prüfen.
+      const settled = await session.getInfo();
+      if (!settled.ok) return settled;
       const late = stale();
       if (late !== null) return late;
       const stored: ArchivedStateInfo = {

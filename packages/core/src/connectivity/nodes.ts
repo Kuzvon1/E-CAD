@@ -118,9 +118,17 @@ export function assignOccurrences(
       else g.push(d);
     }
   }
+  return numberOccurrences(groups.values(), pageRank);
+}
+
+/** Nummeriert je Gruppe mehrfacher Entwürfe; die Listen werden dabei sortiert. */
+export function numberOccurrences(
+  groups: Iterable<NodeDraft[]>,
+  pageRank: ReadonlyMap<EntityId, number>,
+): Map<string, number> {
   const out = new Map<string, number>();
   const rank = (d: NodeDraft): number => pageRank.get(d.pin.pageId) ?? 0;
-  for (const list of groups.values()) {
+  for (const list of groups) {
     list.sort(
       (a, b) =>
         rank(a) - rank(b) ||

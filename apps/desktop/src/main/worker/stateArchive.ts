@@ -22,6 +22,7 @@ import {
   type ProjectJsonContent,
   type QualityWorkerTaskMap,
 } from '@ecad/core/contracts';
+import { readWorkCopyContent } from '@ecad/db';
 import { upgradeProjectContent } from '@ecad/io';
 
 export interface StateArchiveLimits {
@@ -34,7 +35,17 @@ const failed = (reason: string, detail: string): EcadResult<never> =>
 
 const sha256 = (bytes: Uint8Array): string => createHash('sha256').update(bytes).digest('hex');
 
+/** Stand aus der Arbeitskopie lesen und packen (ADR 0076). */
 export function packState(
+  input: QualityWorkerTaskMap['packState']['input'],
+  limits: StateArchiveLimits = ArchivedStateLimits,
+): EcadResult<QualityWorkerTaskMap['packState']['output']> {
+  const content = readWorkCopyContent(input.workCopyPath);
+  if (!content.ok) return content;
+  return packContent({ documentVersion: input.documentVersion, content: content.value }, limits);
+}
+
+export function packContent(
   state: ArchivedState,
   limits: StateArchiveLimits = ArchivedStateLimits,
 ): EcadResult<QualityWorkerTaskMap['packState']['output']> {

@@ -9,7 +9,7 @@ import {
 import { buildEveryKindDocument } from '@ecad/core/test-support';
 import { describe, expect, it } from 'vitest';
 import { createInlineIoClient } from '../../../test/fakes/inlineIoClient';
-import { packState, unpackState } from './stateArchive';
+import { packContent, unpackState } from './stateArchive';
 
 const snapshot = { ...buildEveryKindDocument(), revisions: [], sessionId: '', revision: 0 };
 const state: ArchivedState = {
@@ -26,7 +26,7 @@ function content(input: Parameters<typeof unpackState>[0]): unknown {
 }
 
 function packed(value: ArchivedState = state) {
-  const result = packState(value);
+  const result = packContent(value);
   if (!result.ok) throw new Error(result.error.detail);
   return result.value;
 }
@@ -47,7 +47,7 @@ const rejected = (reason: string) => ({
 describe('Revisionsstand packen und entpacken (ADR 0060)', () => {
   it('Prüfsumme über canonicalJson, Ergebnis gleich dem Inhalt', async () => {
     const io = createInlineIoClient();
-    const result = await io.run('packState', state);
+    const result = packContent(state);
     if (!result.ok) throw new Error(result.error.detail);
     expect(result.value.checksum).toBe(
       createHash('sha256').update(canonicalJson(state)).digest('hex'),
@@ -73,7 +73,7 @@ describe('Revisionsstand packen und entpacken (ADR 0060)', () => {
     expect(unpackState(good, { ...limits, maxPackedBytes: 10 })).toMatchObject(
       rejected('stateTooLarge'),
     );
-    expect(packState(state, { ...limits, maxUnpackedBytes: 100 })).toMatchObject(
+    expect(packContent(state, { ...limits, maxUnpackedBytes: 100 })).toMatchObject(
       rejected('stateTooLarge'),
     );
   });

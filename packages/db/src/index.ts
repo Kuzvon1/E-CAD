@@ -1,9 +1,10 @@
-import type { ProjectDocumentStoreFactory, ProjectStoreFactory } from '@ecad/core';
+import type { ProjectDocumentStoreFactory } from '@ecad/core';
 import { migrations } from './migrations/index';
 import { createStore, type StoreInternals } from './store';
 
 export { migrations, CURRENT_SCHEMA_VERSION } from './migrations/index';
 export { createArticleLibraryStore } from './articleLibrary/index';
+export { readWorkCopyContent } from './documentReader';
 
 /** Persistenz-Contract (`ProjectStoreFactory`) mit der echten Migrationsliste. */
 export const createProjectStore: ProjectDocumentStoreFactory = (options) =>
@@ -14,9 +15,9 @@ export const createProjectStore: ProjectDocumentStoreFactory = (options) =>
  * Nicht von der App verwenden.
  */
 export const createProjectStoreForTesting = (
-  options: Parameters<ProjectStoreFactory>[0],
+  options: Parameters<ProjectDocumentStoreFactory>[0],
   internals: StoreInternals,
-): ReturnType<ProjectStoreFactory> => createStore(options, internals);
+): ReturnType<ProjectDocumentStoreFactory> => createStore(options, internals);
 
 export type { StoreInternals } from './store';
 export type { DbFs, FsStat } from './fsFacade';

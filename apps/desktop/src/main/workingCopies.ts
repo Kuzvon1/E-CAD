@@ -13,10 +13,17 @@ export interface OrphanCleanupOptions {
   readonly maxAgeMs?: number;
 }
 
-/** Sitzungs-ID eines Eintrags: Präfix bis zum ersten Punkt (`<id>.sqlite`, `<id>.sqlite-wal`, `<id>.sqlite.src*`). */
+/** Sitzungs-ID eines Eintrags: Präfix bis zum ersten Punkt (`<id>.sqlite`, `<id>.sqlite-wal`, `<id>.sqlite.src*`,
+ * `<id>.session.json`). */
 function sessionIdOf(entry: string): string {
   const dot = entry.indexOf('.');
   return dot > 0 ? entry.slice(0, dot) : entry;
+}
+
+/** Löschreihenfolge innerhalb einer Sitzung. */
+function rank(entry: string): number {
+  if (entry.endsWith('.sqlite')) return 0;
+  return entry.includes('.session.json') ? 2 : 1;
 }
 
 /**
@@ -58,9 +65,15 @@ export function cleanupOrphanedWorkingCopies(options: OrphanCleanupOptions): num
     }
     for (const { id, entries, ageMs } of sessions) {
       if (ageMs <= maxAgeMs) continue;
-      for (const entry of entries) {
-        rmSync(join(workDir, entry), { recursive: true, force: true });
-        removed += 1;
+      // Arbeitskopie zuerst, Begleitdatei zuletzt: Scheitert die Kopie, bleibt die Sitzung vollständig.
+      try {
+        for (const entry of [...entries].sort((a, b) => rank(a) - rank(b))) {
+          rmSync(join(workDir, entry), { recursive: true, force: true });
+          removed += 1;
+        }
+      } catch (cause) {
+        logger.warn('could not remove orphaned working copy', { session: id, cause });
+        continue;
       }
       logger.info('removed expired orphaned working copy', {
         session: id,

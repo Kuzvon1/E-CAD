@@ -23,6 +23,7 @@ import {
   generateRandomChangeSet,
   type Rng,
 } from '../../src/test-support/index';
+import { replicate } from '../../../reports/test/replicate';
 import { netlistOf } from './circuitHelpers';
 
 /**
@@ -234,4 +235,98 @@ describe('Verbindungsmodell mit Leisten – Property-Test (T4-2)', () => {
     expect(applied).toBeGreaterThanOrEqual(500);
     expect(stripApplied).toBeGreaterThanOrEqual(150);
   });
+});
+
+/**
+ * M12 T1 Abnahme 6: eine einzige, lange lebende Engine (der Zwischenspeicher der Leistenknoten überdauert alle
+ * Schritte) mit Änderungen an Leisten, Brücken, Zuordnungen, Kennzeichen der Leisten, Seitenreihenfolge und
+ * Rücknahmen.
+ */
+function remoteChangeSet(state: DocumentState, rng: Rng, undo: readonly ChangeSet[]): ChangeSet {
+  const pages = byId(state.pages.values());
+  const strips = byId(state.terminalStrips.values());
+  const changes: EntityChange[] = [];
+  const last = undo.at(-1);
+  switch (rng.int(0, 2)) {
+    case 0: {
+      // Rücknahme des letzten Schritts
+      return {
+        changes: [...(last?.changes ?? [])]
+          .reverse()
+          .map((c) => ({ ...c, before: c.after, after: c.before }) as EntityChange),
+      };
+    }
+    case 1: {
+      if (strips.length === 0) break;
+      const device = state.devices.get(rng.pick(strips).deviceId);
+      if (device !== undefined) {
+        const after = { ...device, productCode: `X${String(rng.int(100, 999))}` };
+        changes.push({ kind: 'device', id: device.id, before: device, after });
+      }
+      break;
+    }
+    default: {
+      if (pages.length === 0) break;
+      const page = rng.pick(pages);
+      const after = { ...page, number: rng.int(100, 999) };
+      changes.push({ kind: 'page', id: page.id, before: page, after });
+    }
+  }
+  return { changes };
+}
+
+describe('Verbindungsmodell mit Leisten – eine lange lebende Engine (M12)', () => {
+  it('Engine = vollständige Berechnung nach jedem von 600 Schritten', () => {
+    const rng = createRng(20_261_228);
+    // Zwei Kopien: Potenzialnetze reichen dann über mehrere Seiten.
+    const r = createDocumentState(replicate(buildGoldenTerminalCableDocument(), 2));
+    if (!r.ok) throw new Error(JSON.stringify(r.error));
+    // Leisten sortieren vor allen anderen Betriebsmitteln: Netznamen kommen dann von Leistenknoten, und ein
+    // veralteter Zwischenspeicher fällt auf.
+    const renamed = byId(r.value.terminalStrips.values()).map((strip, i): EntityChange => {
+      const device = r.value.devices.get(strip.deviceId);
+      if (device === undefined) throw new Error('Gerät fehlt');
+      const after = { ...device, productCode: `A0${String(i)}` };
+      return { kind: 'device', id: device.id, before: device, after };
+    });
+    const prepared = applyChangeSet(r.value, { changes: renamed });
+    if (!prepared.ok) throw new Error(JSON.stringify(prepared.error));
+    const start = prepared.value;
+    let state = start;
+    const engine = createConnectivityEngine(state);
+    let previous = engine.get();
+    let previousDump = dump(previous);
+    const gen = createSequentialIdGenerator('strip-long');
+    const undo: ChangeSet[] = [];
+    let applied = 0;
+    for (let step = 0; applied < 600 && step < 3000; step++) {
+      // Gelegentlich von vorn, damit die Zufallsschritte das Projekt nicht leer räumen.
+      if (applied % 60 === 59) {
+        state = start;
+        undo.length = 0;
+        engine.update(state, null);
+      }
+      const roll = rng.int(0, 9);
+      const cs =
+        roll < 5
+          ? (stripChangeSet(state, rng, gen, step) ?? generateRandomChangeSet(state, rng, gen))
+          : roll < 8
+            ? generateRandomChangeSet(state, rng, gen)
+            : remoteChangeSet(state, rng, undo);
+      if (cs.changes.length === 0) continue;
+      const next = applyChangeSet(state, cs);
+      if (!next.ok) continue;
+      state = next.value;
+      undo.push(cs);
+      engine.update(state, cs);
+      applied++;
+      const model = engine.get();
+      expect(dump(model), `Schritt ${String(step)}`).toBe(dump(computeConnectivity(state)));
+      // Frühere Ergebnisse teilen Netzobjekte, werden aber nie verändert.
+      expect(dump(previous)).toBe(previousDump);
+      previous = model;
+      previousDump = dump(model);
+    }
+    expect(applied).toBeGreaterThanOrEqual(600);
+  }, 60_000);
 });
