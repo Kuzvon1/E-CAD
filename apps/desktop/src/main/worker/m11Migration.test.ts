@@ -100,7 +100,6 @@ describe('M11 Gesamtabnahme: ältere Projekte', () => {
           sessionId: session.sessionId,
           baseRevision: session.getRevision(),
           changeSet: addPage(before),
-          label: { key: 'commands.createPage' },
         }),
       );
       const edited = value(await session.loadDocument());
@@ -187,7 +186,6 @@ describe('M11 Gesamtabnahme: ältere Projekte', () => {
           sessionId: session.sessionId,
           baseRevision: session.getRevision(),
           changeSet,
-          label: { key: 'commands.createPage' },
         }),
       );
     }

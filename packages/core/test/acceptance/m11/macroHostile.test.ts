@@ -24,6 +24,8 @@ import { buildFeeder } from '../../macro/motorFeeder';
 
 type Json = unknown;
 
+const clone = (value: Json): Json => JSON.parse(JSON.stringify(value ?? null)) as Json;
+
 /** Alle Stellen (Behälter, Schlüssel) eines JSON-Baums. */
 function slots(value: Json, out: [Record<string, Json>, string][] = []) {
   if (value !== null && typeof value === 'object') {
@@ -43,7 +45,7 @@ function mutate(rng: Rng, file: Json): void {
     const other = rng.pick(all);
     switch (rng.int(0, 5)) {
       case 0:
-        delete record[key];
+        Reflect.deleteProperty(record, key);
         break;
       case 1:
         record[key] = rng.pick<Json>([
@@ -65,17 +67,17 @@ function mutate(rng: Rng, file: Json): void {
         break;
       case 2:
         // Wert einer anderen Stelle: fremde IDs, falsche Typen am falschen Ort
-        record[key] = structuredClone(other[0][other[1]]);
+        record[key] = clone(other[0][other[1]]);
         break;
       case 3:
         if (Array.isArray(record[key])) {
           const list = record[key] as Json[];
-          if (list.length > 0) list.push(structuredClone(rng.pick(list)));
+          if (list.length > 0) list.push(clone(rng.pick(list)));
         } else record[key] = String(record[key]);
         break;
       case 4:
         if (Array.isArray(record[key])) (record[key] as Json[]).reverse();
-        else if (typeof record[key] === 'number') record[key] = (record[key] as number) * -1000;
+        else if (typeof record[key] === 'number') record[key] = -1000 * record[key];
         break;
       default:
         record[rng.pick(['constructor', 'toString', 'hasOwnProperty', 'extra'])] = 1;

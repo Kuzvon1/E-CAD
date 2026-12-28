@@ -47,7 +47,7 @@ function place(
   pageId: EntityId,
   key: string,
   position: Point,
-  deviceId: EntityId | string,
+  deviceId: string,
 ): SymbolInstanceObject {
   const { library, definition } = librarySymbol(key);
   const state = editor.getState();
