@@ -107,6 +107,7 @@ import { parseSelfTestTarget, runSelfTest } from './selfTest/report';
 import { createSymbolLibraryFiles } from './symbolLibraryFiles';
 import { createTitleBlockFiles } from './titleBlockFiles';
 import { createMainWindow, hardenSession, lockDownWebContents } from './window';
+import { cleanupOrphanedWorkingCopies, createRecoveryOffers, sessionIdsIn } from './workingCopies';
 import { createIoWorkerClient } from './worker/client';
 import ioWorkerPath from './worker/ioWorker?modulePath';
 
@@ -235,8 +236,11 @@ async function start(): Promise<void> {
   const settings = createSettingsStore(join(userDataDir, 'settings.json'), logger);
   const i18n = createMainI18n(settings.get().language);
   mainI18n = i18n;
+  const workDir = join(userDataDir, 'working');
+  // Vor dem ersten Anlegen merken: Nur diese Sitzungen darf das Aufräumen anfassen.
+  const earlierSessions = sessionIdsIn(workDir);
   const { store, articleStore } = createComposition({
-    workDir: join(userDataDir, 'working'),
+    workDir,
     appVersion: app.getVersion(),
     logger,
   });
@@ -752,10 +756,20 @@ async function start(): Promise<void> {
             store,
             recover: (sessionId) => controller.recover(sessionId),
             dialogs: deliveryDialogs,
-            workDir: join(userDataDir, 'working'),
+            offers: createRecoveryOffers({ workDir, logger: logger.child('recovery') }),
+            workDir,
             logger: logger.child('recovery'),
           }),
         )
+        // Aufgeräumt wird erst nach dem Angebot (ADR 0073, Nachtrag).
+        .then((recoverable) => {
+          cleanupOrphanedWorkingCopies({
+            workDir,
+            logger: logger.child('db'),
+            candidates: earlierSessions,
+            recoverable,
+          });
+        })
         .catch((cause: unknown) => {
           logger.error('recovery offer failed', { cause });
         })

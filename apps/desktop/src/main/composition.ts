@@ -1,6 +1,5 @@
 import type { ArticleLibraryStore, Logger, ProjectDocumentStore } from '@ecad/core/contracts';
 import { createArticleLibraryStore, createProjectStore } from '@ecad/db';
-import { cleanupOrphanedWorkingCopies } from './workingCopies';
 
 export interface Composition {
   readonly store: ProjectDocumentStore;
@@ -21,7 +20,6 @@ export interface CompositionOptions {
  * Der In-Memory-Fake (`test/fakes`) wird nur in Tests verwendet.
  */
 export function createComposition(options: CompositionOptions): Composition {
-  cleanupOrphanedWorkingCopies({ workDir: options.workDir, logger: options.logger.child('db') });
   const store = createProjectStore({
     workDir: options.workDir,
     appVersion: options.appVersion,

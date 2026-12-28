@@ -36,3 +36,5 @@ Ablauf:
 - Das Dirty-Flag lebt in der Sitzung (db), damit alle Schreibwege es zwangsläufig setzen; die UI liest es nur.
 
 Hinweis (M12): Wiederherstellung und Begleitdatei der Arbeitskopie: ADR 0073.
+
+Nachtrag (M12 T4): Die 14-Tage-Frist gilt für wiederherstellbare Kopien erst ab dem ersten „Später“; Aufräumen nach dem Angebot (ADR 0073, Nachtrag).

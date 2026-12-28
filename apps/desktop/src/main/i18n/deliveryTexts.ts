@@ -7,7 +7,7 @@ export const deliveryTexts = {
         message: 'Für „{{name}}“ gibt es nicht gespeicherte Änderungen ({{index}} von {{total}}).',
         unnamed: 'ein nicht lesbares Projekt',
         detail:
-          'ECAD Studio wurde nicht ordnungsgemäß beendet.\nDatei: {{file}}\nLetzte Änderung: {{time}}\n\nDie Datei wird nicht verändert, solange Sie nicht selbst speichern. „Später“ lässt den Stand bis zu 14 Tage liegen.',
+          'ECAD Studio wurde nicht ordnungsgemäß beendet.\nDatei: {{file}}\nLetzte Änderung: {{time}}\n\nDie Datei wird nicht verändert, solange Sie nicht selbst speichern. „Später“ hebt den Stand bis zum {{until}} auf.',
         noFile: 'noch nie gespeichert oder unbekannt',
         recover: 'Wiederherstellen',
         later: 'Später',
@@ -63,7 +63,7 @@ export const deliveryTexts = {
         message: 'There are unsaved changes for “{{name}}” ({{index}} of {{total}}).',
         unnamed: 'an unreadable project',
         detail:
-          'ECAD Studio did not shut down properly.\nFile: {{file}}\nLast change: {{time}}\n\nThe file is not modified until you save it yourself. “Later” keeps this state for up to 14 days.',
+          'ECAD Studio did not shut down properly.\nFile: {{file}}\nLast change: {{time}}\n\nThe file is not modified until you save it yourself. “Later” keeps this state until {{until}}.',
         noFile: 'never saved or unknown',
         recover: 'Recover',
         later: 'Later',

@@ -4,7 +4,7 @@
  * wird kopiert, wie ihn ein Absturz hinterlässt (ohne offene Dateigriffe).
  */
 import { mkdtempSync, rmSync } from 'node:fs';
-import { cp, readFile, readdir } from 'node:fs/promises';
+import { cp, readFile, readdir, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { EcadResult, ProjectState } from '@ecad/core/contracts';
@@ -12,6 +12,7 @@ import { createProjectStore } from '@ecad/db';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createLogger, createMemorySink } from '../logging/logger';
 import { ProjectController, type Dialogs } from '../project/ProjectController';
+import { cleanupOrphanedWorkingCopies, createRecoveryOffers, sessionIdsIn } from '../workingCopies';
 import { offerRecovery, type RecoveryChoice, type RecoveryDialogs } from './recoveryFlow';
 
 const logger = createLogger({ sink: createMemorySink(), minLevel: 'error', scope: 'test' });
@@ -63,6 +64,9 @@ async function crashed() {
     vi.mocked(dialogs.confirmUnsaved).mockResolvedValue('discard');
     return controller.requestQuit();
   });
+  const clock = { now: Date.now() };
+  const offers = createRecoveryOffers({ workDir, logger, now: () => clock.now });
+  /** Ein Programmstart: Angebot, danach Aufräumen. */
   const run = (choices: readonly RecoveryChoice[], confirm = false) => {
     const queue = [...choices];
     const recovery: RecoveryDialogs = {
@@ -74,16 +78,27 @@ async function crashed() {
     };
     return {
       recovery,
-      done: offerRecovery({
-        store,
-        recover: (id) => controller.recover(id),
-        dialogs: recovery,
-        workDir,
-        logger,
-      }),
+      done: (async () => {
+        const candidates = sessionIdsIn(workDir);
+        const recoverable = await offerRecovery({
+          store,
+          recover: (id) => controller.recover(id),
+          dialogs: recovery,
+          offers,
+          workDir,
+          logger,
+        });
+        cleanupOrphanedWorkingCopies({
+          workDir,
+          logger,
+          candidates,
+          recoverable,
+          now: () => clock.now,
+        });
+      })(),
     };
   };
-  return { file, workDir, store, controller, dialogs, states, run };
+  return { file, workDir, store, controller, dialogs, states, run, clock, offers };
 }
 
 describe('offerRecovery', () => {
@@ -93,7 +108,10 @@ describe('offerRecovery', () => {
     const { recovery, done } = t.run(['later']);
     await done;
     expect(recovery.confirmRecover).toHaveBeenCalledTimes(1);
-    expect(await readdir(t.workDir)).toEqual(before);
+    // Dazu kommt nur der Vermerk des Angebots.
+    const after = await readdir(t.workDir);
+    expect(after.filter((name) => !name.endsWith('.offered.json'))).toEqual(before);
+    expect(after).toHaveLength(before.length + 1);
     expect(value(await t.store.listRecoverable())).toHaveLength(1);
     expect(value(await t.controller.getState()).status).toBe('none');
   });
@@ -149,6 +167,7 @@ describe('offerRecovery', () => {
           ok: false,
           error: { code: 'FILE_CORRUPT', messageKey: 'errors.FILE_CORRUPT' },
         }),
+      offers: t.offers,
       dialogs: {
         confirmRecover: () => Promise.resolve('recover'),
         confirmDiscard: () => Promise.resolve(false),
@@ -162,5 +181,67 @@ describe('offerRecovery', () => {
       t.workDir,
     );
     expect(value(await t.store.listRecoverable())).toHaveLength(1);
+  });
+});
+
+const Day = 86_400_000;
+
+describe('Aufräumen nach dem Angebot', () => {
+  it('nie angeboten: auch nach dem Urlaub noch da und angeboten; 14 Tage nach „Später“ entfernt', async () => {
+    const t = await crashed();
+    t.clock.now += 40 * Day;
+    const first = t.run(['later']);
+    await first.done;
+    expect(first.recovery.confirmRecover).toHaveBeenCalledWith(
+      expect.anything(),
+      { index: 1, total: 1 },
+      t.clock.now + 14 * Day,
+    );
+    expect(value(await t.store.listRecoverable())).toHaveLength(1);
+
+    // Innerhalb der Frist wird wieder angeboten; ein weiteres „Später“ verschiebt sie nicht.
+    const until = t.clock.now + 14 * Day;
+    t.clock.now += 13 * Day;
+    const second = t.run(['later']);
+    await second.done;
+    expect(second.recovery.confirmRecover).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.anything(),
+      until,
+    );
+    expect(value(await t.store.listRecoverable())).toHaveLength(1);
+
+    t.clock.now = until + 1;
+    const third = t.run([]);
+    await third.done;
+    expect(third.recovery.confirmRecover).not.toHaveBeenCalled();
+    expect(value(await t.store.listRecoverable())).toHaveLength(0);
+    expect(await readdir(t.workDir)).toEqual([]);
+  });
+
+  it('ohne Antwort (Abbruch beim Angebot) bleibt die Kopie beliebig alt', async () => {
+    const t = await crashed();
+    t.clock.now += 400 * Day;
+    cleanupOrphanedWorkingCopies({
+      workDir: t.workDir,
+      logger,
+      recoverable: new Set(value(await t.store.listRecoverable()).map((p) => p.sessionId)),
+      now: () => t.clock.now,
+    });
+    expect(value(await t.store.listRecoverable())).toHaveLength(1);
+  });
+
+  it('unlesbare Begleitdatei: erst angeboten, dann nach der Frist entfernt', async () => {
+    const t = await crashed();
+    const descriptor = (await readdir(t.workDir)).find((n) => n.endsWith('.session.json'));
+    await writeFile(join(t.workDir, descriptor ?? ''), 'kaputt');
+    t.clock.now += 40 * Day;
+    const first = t.run(['later']);
+    await first.done;
+    expect(first.recovery.confirmRecover).toHaveBeenCalledTimes(1);
+    expect(value(await t.store.listRecoverable())).toHaveLength(1);
+    t.clock.now += 15 * Day;
+    await t.run([]).done;
+    expect(value(await t.store.listRecoverable())).toHaveLength(0);
   });
 });
