@@ -13,6 +13,8 @@
   "scripts": {
     "dev": "pnpm --filter @ecad/desktop run dev",
     "build": "pnpm -r --if-present run build",
+    "dist": "pnpm --filter @ecad/desktop run dist",
+    "dist:e2e": "pnpm --filter @ecad/desktop run dist:e2e",
     "typecheck": "tsc -p tsconfig.json && pnpm -r --if-present run typecheck",
     "lint": "eslint . --max-warnings=0",
     "lint:fix": "eslint . --fix",

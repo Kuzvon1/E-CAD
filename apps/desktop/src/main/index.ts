@@ -1,7 +1,7 @@
-import { availableParallelism } from 'node:os';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { availableParallelism, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Worker } from 'node:worker_threads';
-import { pathToFileURL } from 'node:url';
 import { app, type BrowserWindow, dialog, ipcMain, Menu, session, shell } from 'electron';
 import { ok } from '@ecad/core';
 import {
@@ -45,7 +45,6 @@ import { extensionRequestValidators } from './ipc/extensionValidators';
 import {
   createElectronSandbox,
   disableUnusedGraphics,
-  registerPluginScheme,
   sharedProcessMemoryBytes,
 } from './plugins/electronSandbox';
 import { createExtensionHandlers } from './plugins/extensionHandlers';
@@ -82,6 +81,11 @@ import { ProjectController } from './project/ProjectController';
 import { createBundledFontLoader, createReportFiles } from './reports/reportFiles';
 import { formatWindowTitle } from './project/windowTitle';
 import { createSettingsStore } from './settings/settingsStore';
+import { createAppProtocolHandler, listAppFiles } from './protocol/appProtocol';
+import { AppScheme } from './protocol/appUrls';
+import { registerSchemes } from './protocol/schemes';
+import { createSelfTestProbes } from './selfTest/probes';
+import { parseSelfTestTarget, runSelfTest } from './selfTest/report';
 import { createSymbolLibraryFiles } from './symbolLibraryFiles';
 import { createTitleBlockFiles } from './titleBlockFiles';
 import { createMainWindow, hardenSession, lockDownWebContents } from './window';
@@ -89,10 +93,17 @@ import { createIoWorkerClient } from './worker/client';
 import ioWorkerPath from './worker/ioWorker?modulePath';
 
 // --- Pfade und Logging (vor `ready`) ----------------------------------------------------------
+// Selbsttest (ADR 0074): unsichtbar, eigenes temporäres Benutzerverzeichnis, neben einer laufenden App.
+const selfTestTarget = parseSelfTestTarget(process.argv, process.cwd());
 const userDataOverride = process.env['ECAD_USER_DATA_DIR'];
-// Testpfad nur in Entwicklung/E2E (nicht paketiert), damit eine installierte App nicht umgelenkt werden kann.
-if (!app.isPackaged && userDataOverride !== undefined && userDataOverride !== '') {
+if (selfTestTarget !== null) {
+  app.setPath('userData', mkdtempSync(join(tmpdir(), 'ecad-self-test-')));
+} else if (!app.isPackaged && userDataOverride !== undefined && userDataOverride !== '') {
+  // Testpfad nur in Entwicklung/E2E (nicht paketiert), damit eine installierte App nicht umgelenkt werden kann.
   app.setPath('userData', userDataOverride);
+} else {
+  // Fest und unabhängig vom Produkt- oder Paketnamen (ADR 0071).
+  app.setPath('userData', join(app.getPath('appData'), 'ECAD Studio'));
 }
 const userDataDir = app.getPath('userData');
 const devServerUrl = app.isPackaged ? undefined : process.env['ELECTRON_RENDERER_URL'];
@@ -112,6 +123,7 @@ process.on(
   createFatalErrorHandler({
     logger,
     showError: () => {
+      if (selfTestTarget !== null) return;
       const i18n = mainI18n ?? createMainI18n('de');
       dialog.showErrorBox(
         i18n.t('dialog.crash.title'),
@@ -140,11 +152,11 @@ app.on('web-contents-created', (_event, contents) => {
   lockDownWebContents(contents, logger);
 });
 
-// Schema der Plugin-Sandbox (ADR 0068); muss vor `ready` angemeldet werden.
-registerPluginScheme();
+// Schemata der Oberfläche (ADR 0072) und der Plugin-Sandbox (ADR 0068); einmal, vor `ready`.
+registerSchemes();
 disableUnusedGraphics();
 
-if (!app.requestSingleInstanceLock()) {
+if (selfTestTarget === null && !app.requestSingleInstanceLock()) {
   logger.info('second instance, quitting');
   app.quit();
 } else {
@@ -155,11 +167,13 @@ async function start(): Promise<void> {
   await app.whenReady();
   logger.info('app starting', { version: app.getVersion(), userDataDir, isDev });
 
-  const indexHtmlPath = join(import.meta.dirname, '../renderer/index.html');
+  const appFiles = listAppFiles(join(import.meta.dirname, '../renderer'));
   const preloadPath = join(import.meta.dirname, '../preload/index.cjs');
-  const trust = { devServerUrl, rendererFileUrl: pathToFileURL(indexHtmlPath).href };
+  const trust = { devServerUrl };
 
   hardenSession(session.defaultSession, devServerUrl, logger);
+  // Nur die Standardsitzung bedient `app://`, die Sandbox-Sitzungen nicht.
+  session.defaultSession.protocol.handle(AppScheme, createAppProtocolHandler(appFiles));
 
   const settings = createSettingsStore(join(userDataDir, 'settings.json'), logger);
   const i18n = createMainI18n(settings.get().language);
@@ -278,12 +292,13 @@ async function start(): Promise<void> {
   });
 
   const pluginDialogs = createPluginDialogs(() => win, i18n);
+  const createSandbox = createElectronSandbox({
+    preloadPath: join(import.meta.dirname, '../preload/plugin-sandbox.cjs'),
+    hostSource,
+    logger: logger.child('sandbox'),
+  });
   const sandboxes = createSandboxManager({
-    createSandbox: createElectronSandbox({
-      preloadPath: join(import.meta.dirname, '../preload/plugin-sandbox.cjs'),
-      hostSource,
-      logger: logger.child('sandbox'),
-    }),
+    createSandbox,
     hullSource,
     sharedMemoryBytes: sharedProcessMemoryBytes,
     emitMessage: (event) => {
@@ -548,11 +563,12 @@ async function start(): Promise<void> {
 
   win = createMainWindow({
     preloadPath,
-    target: { devServerUrl, indexHtmlPath },
+    target: { devServerUrl },
     title: i18n.t('app.title'),
     logger,
     // E2E im Hintergrund (Nebenmonitor, ohne Fokus); in der paketierten App wirkungslos.
     background: !app.isPackaged && process.env['ECAD_E2E_WINDOW'] === 'background',
+    hidden: selfTestTarget !== null,
   });
   abortExportsWithRenderer(win.webContents, exportJobs);
   // Neuladen oder Absturz des Fensters: Niemand beantwortet mehr die Anfragen der Sandboxen.
@@ -593,4 +609,41 @@ async function start(): Promise<void> {
   app.on('window-all-closed', () => {
     app.quit();
   });
+
+  if (selfTestTarget !== null) {
+    const report = await runSelfTest(
+      createSelfTestProbes({
+        packaged: app.isPackaged,
+        execPath: process.execPath,
+        workDir: userDataDir,
+        window: win,
+        session: session.defaultSession,
+        files: appFiles,
+        store,
+        io,
+        loadFont,
+        translate: (key) => i18n.t(key),
+        createSandbox,
+        hullSource,
+        logger: logger.child('self-test'),
+      }),
+      app.getVersion(),
+    );
+    let code = report.ok ? 0 : 1;
+    try {
+      writeFileSync(selfTestTarget, `${JSON.stringify(report, null, 2)}\n`);
+    } catch (cause) {
+      logger.error('self test report not written', { cause });
+      code = 1;
+    }
+    allowQuit = true;
+    await io.dispose();
+    try {
+      // Was Chromium noch offen hält, bleibt im Temp-Ordner liegen.
+      rmSync(userDataDir, { recursive: true, force: true });
+    } catch {
+      // Kein Fehler des Selbsttests.
+    }
+    app.exit(code);
+  }
 }

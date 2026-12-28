@@ -1,6 +1,6 @@
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { _electron as electron, type ElectronApplication, type Page } from '@playwright/test';
 import type { DocumentState } from '@ecad/core/contracts';
 
@@ -10,7 +10,10 @@ export interface Launched {
   readonly userDataDir: string;
 }
 
-/** Startet den Produktions-Build mit eigenem, temporärem userData-Verzeichnis. */
+/**
+ * Startet den Produktions-Build mit eigenem, temporärem userData-Verzeichnis. Mit `ECAD_E2E_EXE=<Pfad>` statt dessen
+ * die Testfassung des Pakets (`pnpm dist:e2e`, ADR 0071).
+ */
 export async function launchApp(userDataDir?: string): Promise<Launched> {
   const dir = userDataDir ?? mkdtempSync(join(tmpdir(), 'ecad-e2e-'));
   const env: Record<string, string> = {};
@@ -23,7 +26,12 @@ export async function launchApp(userDataDir?: string): Promise<Launched> {
   // Fenster ohne Fokus auf dem Nebenmonitor, damit der Anwender am selben PC weiterarbeiten kann.
   // `ECAD_E2E_WINDOW=foreground` schaltet das ab.
   env['ECAD_E2E_WINDOW'] ??= 'background';
-  const app = await electron.launch({ args: [process.cwd()], env });
+  const exe = process.env['ECAD_E2E_EXE'];
+  const app = await electron.launch(
+    exe === undefined || exe === ''
+      ? { args: [process.cwd()], env }
+      : { executablePath: resolve(exe), args: [], env },
+  );
   const page = await app.firstWindow();
   await page.waitForLoadState('domcontentloaded');
   return { app, page, userDataDir: dir };
