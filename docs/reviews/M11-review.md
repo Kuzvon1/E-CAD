@@ -152,3 +152,25 @@ Ausgeführt: gesamter Vitest-Lauf (6685 grün, 3 übersprungen), `pnpm typecheck
 1. W5, W6 und W7 behoben, je mit Test. Alle drei liegen im selben Paket.
 2. N11 und N12 im selben Zug, beide klein.
 3. Danach genügt eine Nachprüfung dieser Punkte, kein weiterer voller Gang.
+
+# Nachprüfung
+
+Stand: 2026-12-28, Diff `085e0ae..ab1057b`, nur W5, W6, W7, N11 und N12. Wegwerftests sind nicht Teil des Commits.
+
+Ausgeführt: gesamter Vitest-Lauf (6691 grün, 3 übersprungen), `pnpm typecheck`, `pnpm lint`, `format:check` und Build grün, 38 E2E-Tests zu Plugins, Sandbox, feindlichen Skripten und Oberflächenlücken einschließlich `perf-plugin-flood` grün, dazu eigene Versuche in der gebauten App.
+
+## Ergebnis
+**Freigegeben.** W5, W6, W7, N11 und N12 sind behoben. Neu gefunden habe ich drei Hinweise. N14 sollte noch vor dem Abschluss mit hinein: Dort geht weiterhin ungespeicherter Text verloren, allerdings nur auf einem engen Weg.
+
+| Befund | Stand | Gegenprobe |
+|---|---|---|
+| W5 | behoben | Drei und vier Instanzen zugleich, je 30 Abfragen in Schleife (Texte, Verbindungen, Betriebsmittel), Projekt mit 18 000 langen Texten: App-Fenster höchstens 86 ms, Main höchstens 60 ms, alle vier abgebrochen in 0,3 s. Vorher 3 s und 34 s mit einer Instanz. Vier ehrliche Abfragen zu 20 000 Datensätzen: 1,1 s |
+| W6 | behoben | Seitendialog, Projekteigenschaften, Artikelstamm, Schaltschrankaufbau und Symboleditor offen: jedes Mal `Busy`, nichts geändert. Bei offenem Skriptfenster ändert das Skript wie gewünscht |
+| W7 | behoben, Rest siehe N14 | Text bleibt nach der Tabelle, in einem zweiten Projekt und nach dem Neustart, mit dem Vermerk „nicht gespeichert“. Drei Entwürfe zu je 1,9 MB überstehen den Neustart |
+| N11 | behoben | `tsc -p tsconfig.json` im Projekt und in einem fremden Ordner ohne Fehler, Ergebnis nach Formatierung gleich `main.js` |
+| N12 | behoben | 350 Seiten und 350 Makros ergeben je 200 Einträge. Anzahl `2.5`, `0.2`, `-3`, leer und `99` ergibt 3, 1, 1, 1 und 20 |
+
+## Hinweise
+- **N14 Beispiel wählen verwirft einen Entwurf** (`ScriptsWindow.tsx`, `loadExample`; ausgeführt). Beispiel speichern, ändern, zu einem anderen Skript wechseln, dasselbe Beispiel noch einmal wählen: Die gespeicherte Fassung erscheint, der geänderte Text ist ohne Rückfrage weg. Früher fragte das Fenster nach. Gibt es zu dem Skript einen Entwurf, sollte ein neues Skript angelegt oder der Entwurf gezeigt werden, wie es `open` schon tut.
+- **N15 Ein belastendes Plugin hält andere auf** (`responseBudget.ts`, `run`; ausgeführt). Alle Anfragen teilen sich eine Reihe. Neben drei Angreifern bekam ein kleines Skript in 60 s keine Antwort, nach deren Abbruch lief es in 1 s. Die Oberfläche bleibt frei, und es geht nichts verloren. Reihum je Instanz wäre gerechter.
+- **N16 Entwurf ohne Datei lässt sich nicht löschen** (`ScriptsWindow.tsx`, `remove`; ausgeführt). Fehlt die Skriptdatei auf dem Datenträger, meldet „Löschen“ „Das Skript gibt es nicht mehr“, und der Eintrag bleibt. Speichern und dann Löschen hilft. Ist der lokale Speicher voll, gilt ein Entwurf ohne Hinweis nur bis zum Beenden (gelesen).
