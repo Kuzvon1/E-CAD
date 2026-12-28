@@ -251,7 +251,6 @@ test.describe('Paket', () => {
       expect(open.report?.checks.filter((c) => !c.ok).map((c) => c.check)).toEqual([
         'packaged',
         'fuses',
-        'licenses',
       ]);
       expect(existsSync(marker)).toBe(false);
       expect(existsSync(userData)).toBe(hadUserData);

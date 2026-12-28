@@ -797,7 +797,7 @@ test('Neuladen des Fensters und Beenden der App beenden alle Sandboxen', async (
   const closed = app.waitForEvent('close');
   await app.evaluate(({ BrowserWindow }) => {
     BrowserWindow.getAllWindows()
-      .find((w) => w.webContents.getURL().startsWith('file:'))
+      .find((w) => w.webContents.getURL().startsWith('app:'))
       ?.close();
   });
   await closed;
