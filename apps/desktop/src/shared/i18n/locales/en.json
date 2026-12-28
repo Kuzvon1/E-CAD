@@ -526,7 +526,8 @@
     "markRevisionChecked": "Check revision",
     "returnRevisionToOpen": "Withdraw check",
     "releaseRevision": "Release revision",
-    "deleteOpenRevision": "Discard revision"
+    "deleteOpenRevision": "Discard revision",
+    "assignCabinetMaterial": "Assign rail or duct article"
   },
   "pageKinds": {
     "schematic": "Schematic",
@@ -1143,7 +1144,9 @@
           "lengthTransitionAllowance": "Allowance per surface change (mm)",
           "lengthReservePercent": "Length reserve (%)",
           "potentialWiring": "Potentials in the wiring list"
-        }
+        },
+        "changed": "changed",
+        "reset": "Reset to starting values"
       }
     },
     "templates": {
@@ -2142,7 +2145,10 @@
     "noProjectSymbols": "The project has no custom symbols to export yet. Symbols from libraries are not exported.",
     "mixedGrids": "The custom symbols use different connection grids and cannot be exported together.",
     "upToDate": "All project symbols are up to date.",
-    "updated": "{{count}} project symbol(s) updated."
+    "updated": "{{count}} project symbol(s) updated.",
+    "otherVersion": "different version in project",
+    "otherVersionHint": "The project holds a different version under this key. Placing uses the project version.",
+    "otherVersionPlaced": "Note: the project holds a different version of this symbol; it is used."
   },
   "devices": {
     "unnamed": "(no designation)",
@@ -3398,7 +3404,32 @@
     },
     "fillAtLeast": "at least",
     "fillUnknown": "{{number}} without diameter",
-    "fillUnrouted": "Wires without route (device not placed), not included in the fill: {{number}}"
+    "fillUnrouted": "Wires without route (device not placed), not included in the fill: {{number}}",
+    "assumption": {
+      "mark": "Assumption",
+      "hint": "Assumed value, not taken from a standard or a manufacturer",
+      "setting": "Change it under “File › Project properties …”, section Cabinet.",
+      "chapter": "Manual: limits and assumptions"
+    },
+    "material": {
+      "title": "Material: rails and ducts",
+      "profile": "Profile",
+      "pieces": "Pieces",
+      "length": "Total length",
+      "rail": "DIN rail {{width}} mm",
+      "duct": "Duct {{width}} × {{depth}} mm",
+      "articleFor": "Article for {{profile}}",
+      "noArticle": "– no article –",
+      "fromLibrary": "From article library …",
+      "listed": "Bill of materials: {{quantity}}",
+      "notListed": "Not in the bill of materials without an article.",
+      "withoutWaste": "Quantities without offcuts. The assignment applies to all parts of this size in the project.",
+      "dialogTitle": "Article for {{profile}}",
+      "search": "Search the article library",
+      "results": "Matches in the article library",
+      "noHits": "No articles found.",
+      "assign": "Assign"
+    }
   },
   "exchange": {
     "export": {
@@ -4238,7 +4269,11 @@
       "showLibrary": "Show symbol library",
       "pan": "Pan the view (while dragging)",
       "selectNext": "Select next object",
-      "selectPrevious": "Select previous object"
+      "selectPrevious": "Select previous object",
+      "placeMove": "Move the placement preview by one grid step",
+      "placeMoveFast": "Move the placement preview by five grid steps",
+      "placeConfirm": "Place the preview",
+      "placeCancel": "End placing"
     }
   },
   "areas": {

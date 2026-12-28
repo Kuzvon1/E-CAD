@@ -81,4 +81,9 @@ export const Shortcuts: readonly Shortcut[] = [
   /** Neu in M12: Objekte der Seite ohne Maus erreichen. Nicht Tab, damit der Fokus die Fläche verlassen kann. */
   canvas('edit', 'selectNext', 'N'),
   canvas('edit', 'selectPrevious', 'Shift+N'),
+  /** Neu in M12: Absetzen ohne Maus (Symbol, Makro, Eingefügtes, Schrankansicht hängt an der Vorschau). */
+  canvas('insert', 'placeMove', 'Left', 'Right', 'Up', 'Down'),
+  canvas('insert', 'placeMoveFast', 'Shift+Left', 'Shift+Right', 'Shift+Up', 'Shift+Down'),
+  canvas('insert', 'placeConfirm', 'Return'),
+  canvas('insert', 'placeCancel', 'Escape'),
 ];

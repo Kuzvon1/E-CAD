@@ -33,6 +33,7 @@ import {
 } from '@ecad/core/contracts';
 import { openAssignArticle, openProjectArticles } from '../articles/articlesUi';
 import { CommitInput } from '../terminals/CommitInput';
+import { AssumptionMark } from './assumptions';
 import { Field } from '../ui/Modal';
 import { deviceLabel, ductFill, formatMm, nextRail, parseMm } from './cabinetLogic';
 import { freeLocations } from './NewCabinetDialog';
@@ -409,7 +410,10 @@ export function CabinetProperties(props: CabinetPropertiesProps) {
           ) : null}
         </div>
         <fieldset>
-          <legend>{t('cabinet.clearance')}</legend>
+          <legend>
+            {t('cabinet.clearance')}
+            {placement.clearance === null ? <AssumptionMark /> : null}
+          </legend>
           <div className="cabinet-grid2">
             {(['top', 'bottom', 'left', 'right'] as const).map((key) => (
               <div key={key}>
@@ -443,7 +447,10 @@ export function CabinetProperties(props: CabinetPropertiesProps) {
           })}
         </p>
         {item.size.missing.length === 0 ? null : (
-          <p className="cabinet-warning">{t('cabinet.sizeMissing')}</p>
+          <p className="cabinet-warning">
+            {t('cabinet.sizeMissing')}
+            <AssumptionMark />
+          </p>
         )}
         <div className="row">
           <button
@@ -488,7 +495,10 @@ function DuctFill(props: CabinetPropertiesProps & { readonly ductIds: readonly E
           <tr>
             <th>{t('cabinet.duct')}</th>
             <th>{t('cabinet.wires')}</th>
-            <th>{t('cabinet.fill')}</th>
+            <th>
+              {t('cabinet.fill')}
+              <AssumptionMark />
+            </th>
           </tr>
         </thead>
         <tbody>

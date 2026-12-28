@@ -1,7 +1,11 @@
 import { useTranslation } from 'react-i18next';
-import { CabinetPotentialWirings, type CabinetPotentialWiring } from '@ecad/core/contracts';
+import {
+  CabinetPotentialWirings,
+  DefaultCabinetSettings,
+  type CabinetPotentialWiring,
+} from '@ecad/core/contracts';
 import { Field } from '../ui/Modal';
-import type { CabinetSettingsDraft } from './cabinetSettingsLogic';
+import { cabinetDraftOf, type CabinetSettingsDraft } from './cabinetSettingsLogic';
 
 const NumberKeys = [
   'fallbackWidth',
@@ -26,7 +30,15 @@ export interface CabinetSettingsFieldsetProps {
 
 /** Projekteinstellungen „Schaltschrank“ (M8): Ersatzmaße, Abstände, Füllgrad, Längen, Durchmesser. */
 export function CabinetSettingsFieldset({ value, onChange }: CabinetSettingsFieldsetProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const start = cabinetDraftOf(DefaultCabinetSettings, i18n.language);
+  const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
+  const changed = (key: keyof CabinetSettingsDraft) =>
+    same(value[key], start[key]) ? null : (
+      <em className="changed-value" data-testid={`project-cabinet-changed-${key}`}>
+        {t('dialogs.project.cabinet.changed')}
+      </em>
+    );
   const row = (index: number, patch: { crossSection?: string; diameter?: string }): void => {
     onChange({
       ...value,
@@ -40,6 +52,7 @@ export function CabinetSettingsFieldset({ value, onChange }: CabinetSettingsFiel
       <div className="grid2">
         {NumberKeys.map((key) => (
           <Field key={key} label={t(`dialogs.project.cabinet.label.${key}`)}>
+            {changed(key)}
             <input
               data-testid={`project-cabinet-${key}`}
               inputMode="decimal"
@@ -51,6 +64,7 @@ export function CabinetSettingsFieldset({ value, onChange }: CabinetSettingsFiel
           </Field>
         ))}
         <Field label={t('dialogs.project.cabinet.label.potentialWiring')}>
+          {changed('potentialWiring')}
           <select
             data-testid="project-cabinet-potentialWiring"
             value={value.potentialWiring}
@@ -68,7 +82,7 @@ export function CabinetSettingsFieldset({ value, onChange }: CabinetSettingsFiel
       </div>
       <details>
         <summary data-testid="project-cabinet-diameters">
-          {t('dialogs.project.cabinet.diameters')}
+          {t('dialogs.project.cabinet.diameters')} {changed('wireDiameters')}
         </summary>
         {value.wireDiameters.map((w, i) => (
           <div className="row" key={i}>
@@ -118,6 +132,16 @@ export function CabinetSettingsFieldset({ value, onChange }: CabinetSettingsFiel
           {t('dialogs.project.cabinet.addRow')}
         </button>
       </details>
+      <button
+        type="button"
+        data-testid="project-cabinet-reset"
+        disabled={same(value, start)}
+        onClick={() => {
+          onChange(start);
+        }}
+      >
+        {t('dialogs.project.cabinet.reset')}
+      </button>
     </fieldset>
   );
 }

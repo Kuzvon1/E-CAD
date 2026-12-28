@@ -22,6 +22,7 @@ import {
 import type { CatalogStore } from '../symbols/CatalogStore';
 import { setDraggedSymbol } from '../symbols/dragState';
 import { offeredOnPage } from '../symbols/offeredOnPage';
+import { projectHasOtherVersion } from '../symbols/projectVariant';
 import { SymbolPreviewSvg } from '../symbols/SymbolPreviewSvg';
 
 export interface AssignTarget {
@@ -318,6 +319,11 @@ export const SymbolLibraryPanel = memo(function SymbolLibraryPanel(props: Symbol
               <span className="library-symbol-text">
                 <span className="library-symbol-name">{entry.definition.name[language]}</span>
                 <span className="badge">{t(`functions.${entry.definition.functionKind}`)}</span>
+                {projectHasOtherVersion(state, entry.source) ? (
+                  <span className="badge newer" data-testid="library-other-version">
+                    {t('symbolLibrary.otherVersion')}
+                  </span>
+                ) : null}
                 {entry.newerAvailable ? (
                   <span className="badge newer" data-testid="library-newer">
                     {t('symbolLibrary.newerRevision')}
@@ -342,6 +348,11 @@ export const SymbolLibraryPanel = memo(function SymbolLibraryPanel(props: Symbol
             <div className="library-detail-text">
               <strong>{selected.definition.name[language]}</strong>
               <span>{selected.definition.description[language]}</span>
+              {projectHasOtherVersion(state, selected.source) ? (
+                <p className="hint" data-testid="library-other-version-hint">
+                  {t('symbolLibrary.otherVersionHint')}
+                </p>
+              ) : null}
               <button
                 type="button"
                 className="primary"

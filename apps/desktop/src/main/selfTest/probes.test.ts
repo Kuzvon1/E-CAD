@@ -11,9 +11,9 @@ function manualProbe(files: readonly string[], found: { headings: number; length
 }
 
 describe('Selbsttest: manual', () => {
-  it('ist in Ordnung, solange die Seite nicht im Paket liegt', async () => {
+  it('scheitert, wenn die Seite nicht im Paket liegt', async () => {
     const { probe, loadURL } = manualProbe([], { headings: 0, length: 0 });
-    await expect(probe()).resolves.toContain('nicht enthalten');
+    await expect(probe()).rejects.toThrow('fehlt im Paket');
     expect(loadURL).not.toHaveBeenCalled();
   });
 

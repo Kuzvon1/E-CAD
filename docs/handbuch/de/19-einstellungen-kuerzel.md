@@ -71,5 +71,9 @@ In Listen und Bäumen wechseln die Pfeiltasten die Zeile, `Eingabe` öffnet.
 | `Umschalt+←` `Umschalt+→` `Umschalt+↑` `Umschalt+↓` | Auswahl um fünf Schritte verschieben |
 | `I` | Symbolbibliothek zeigen |
 | `Leertaste` | gedrückt halten und ziehen: Ausschnitt verschieben |
+| `←` `→` `↑` `↓` | beim Absetzen (Symbol, Makro, Eingefügtes, Schrankansicht): Vorschau um einen Rasterschritt bewegen |
+| `Umschalt+←` `Umschalt+→` `Umschalt+↑` `Umschalt+↓` | beim Absetzen: Vorschau um fünf Schritte bewegen |
+| `Eingabe` | beim Absetzen: Vorschau absetzen |
+| `Esc` | beim Absetzen: Absetzen beenden |
 | `N` | nächstes Objekt wählen |
 | `Umschalt+N` | voriges Objekt wählen |

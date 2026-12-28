@@ -30,8 +30,6 @@ Jede Änderung wird sofort in eine Arbeitskopie geschrieben; die Projektdatei ä
 
 Stürzt nur das Fenster ab, wählen Sie `Neu laden` oder `Beenden`.
 
-![Die Wiederherstellung nach einem Absturz](../bilder/stoerung-wiederherstellung.png)
-
 ## Fehler melden
 
 - `Hilfe › Protokollordner öffnen` zeigt die Protokolle.

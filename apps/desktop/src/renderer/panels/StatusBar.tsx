@@ -56,9 +56,12 @@ export function StatusBar({
           <span data-testid="status-file">
             {t('status.file')}: {project.fileName ?? t('project.notYetSaved')}
           </span>
-          <span data-testid="status-state">
-            {project.isDirty ? t('status.modified') : t('status.saved')}
-          </span>
+          {/* Nie gespeichert und unverändert: „Noch nicht gespeichert“ steht schon davor. */}
+          {project.fileName === null && !project.isDirty ? null : (
+            <span data-testid="status-state">
+              {project.isDirty ? t('status.modified') : t('status.saved')}
+            </span>
+          )}
           {revision === null || revision === undefined ? null : (
             <span data-testid="status-revision" data-status={revision.status}>
               {t('status.revision', {

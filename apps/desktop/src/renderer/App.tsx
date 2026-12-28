@@ -125,6 +125,7 @@ import { StatusBar } from './panels/StatusBar';
 import { SymbolLibraryPanel, type AssignTarget } from './panels/SymbolLibraryPanel';
 import { Toolbar } from './panels/Toolbar';
 import { CatalogStore } from './symbols/CatalogStore';
+import { projectHasOtherVersion } from './symbols/projectVariant';
 import { ContextMenu, type ContextMenuItem } from './ui/ContextMenu';
 import { PanelTabs } from './ui/PanelTabs';
 import { useLatest } from './ui/useLatest';
@@ -570,6 +571,10 @@ export function App({ api }: AppProps) {
   const startPlacement = useCallback(
     (source: SymbolSource, device: DeviceAssignment | 'auto' = 'auto') => {
       if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+      // M12 (ADR 0014): das Projekt setzt seine eigene Fassung.
+      if (projectHasOtherVersion(adapter.state, source)) {
+        setMessage({ text: tRef.current('symbolLibrary.otherVersionPlaced'), kind: 'info' });
+      }
       // M7: SPS-Symbole erst einer Baugruppe und einem Kanal zuordnen
       const question =
         adapter.state === null || (controller?.pageId ?? null) === null
@@ -586,7 +591,7 @@ export function App({ api }: AppProps) {
       }
       controller?.startPlacement({ source, device });
     },
-    [adapter, controller],
+    [adapter, controller, tRef],
   );
 
   const importLibrary = useCallback(async () => {
@@ -2230,6 +2235,7 @@ export function App({ api }: AppProps) {
             api={api}
             initialFocus={dialog.focus}
             execute={executeResult}
+            runSteps={runSteps}
             describe={describe}
             undo={() => controller?.undo()}
             redo={() => controller?.redo()}
@@ -2268,6 +2274,11 @@ export function App({ api }: AppProps) {
             definition={definition}
             language={language}
             mode="place"
+            note={
+              projectHasOtherVersion(state, dialog.source)
+                ? t('symbolLibrary.otherVersionHint')
+                : undefined
+            }
             initialModuleId={dialog.moduleId}
             newDevice={newDevice}
             transaction={plcTransaction}

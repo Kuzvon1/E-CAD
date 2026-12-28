@@ -184,6 +184,11 @@ test.describe('Paket', () => {
     });
   });
 
+  test('Electrons Vorgabeprogramm liegt nicht im Paket', () => {
+    expect(existsSync(join(Delivery, 'resources/default_app.asar'))).toBe(false);
+    expect(existsSync(Asar)).toBe(true);
+  });
+
   test('Lizenzen liegen bei', () => {
     const paths = asarEntries(Asar);
     const third = paths.find((e) => e.path === 'out/renderer/licenses/THIRD-PARTY.txt');

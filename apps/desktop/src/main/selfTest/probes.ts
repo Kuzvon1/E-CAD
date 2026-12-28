@@ -213,9 +213,9 @@ export function createSelfTestProbes(deps: SelfTestDeps): SelfTestProbes {
         if (!sent.ok) reject(new Error(sent.error.code));
       }),
 
-    // Liegt die Seite im Paket, muss sie sich aufbauen. Fehlen darf sie nur, solange es sie noch nicht gibt.
+    // Die Seite gehört ins Paket und muss sich aufbauen.
     manual: async () => {
-      if (!deps.files.has('/manual.html')) return 'in diesem Stand noch nicht enthalten';
+      expect(deps.files.has('/manual.html'), 'Handbuchseite fehlt im Paket');
       await deps.window.loadURL(ManualUrl);
       const found = await page<{ headings: number; length: number }>(`new Promise((resolve) => {
         const until = Date.now() + 10000;

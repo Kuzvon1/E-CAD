@@ -40,7 +40,6 @@ const PendingImages: readonly string[] = [
   'makros-bibliothek',
   'seitenart-fluid',
   'erweiterungen',
-  'stoerung-wiederherstellung',
 ];
 
 /** Zeilen aus FEATURES.md ohne Anwendersicht. */
