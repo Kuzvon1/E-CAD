@@ -22,6 +22,7 @@ import type {
   TitleBlockDefinition,
 } from '@ecad/core';
 import { reportText } from './catalog';
+import { fitColumns, isValueText } from './columnFit';
 import { ReportGroupColumnKeys } from './capabilities';
 import { continuationMarker, splitLongRows } from './split';
 import { drain, type Steps } from './steps';
@@ -50,6 +51,7 @@ export const ReportPageConstants = {
   sumLineGap: 60,
   wrapStepNumerator: 8,
   wrapStepDenominator: 5,
+  footerOffset: 250,
 } as const;
 
 /** Zeichenbereich der Tabelle in Seitenkoordinaten (1/100 mm). */
@@ -228,7 +230,9 @@ function createWrapper(table: ReportTable, g: PageGeometry): Wrapper {
   const cellsOf = (textOf: (column: number) => string, height: number): Cells =>
     g.visible.map((col, v) => {
       const text = textOf(col);
-      return text === '' ? [] : wrap(text, columnWidth(g.bounds, v), height);
+      if (text === '') return [];
+      // Werte werden nie getrennt, sondern wie bisher gestaucht.
+      return isValueText(text) ? [text] : wrap(text, columnWidth(g.bounds, v), height);
     });
   const header = cellsOf((col) => table.columns[col]?.header ?? '', L.headerTextHeight);
   return {
@@ -639,6 +643,32 @@ function drawPage(page: PlannedPage, table: ReportTable, g: PageGeometry): Repor
   return [...graphics, ...texts];
 }
 
+/** Berichte, die auf Annahmen beruhen, und ihr Text dazu. */
+const Footers: Partial<Record<ReportTable['kind'], string>> = {
+  cabinetWiringList: 'assumptions.wireLength',
+  cabinetDuctList: 'assumptions.ductFill',
+};
+
+/**
+ * Fußzeile zu den Annahmen (nur Ansicht und PDF, nicht in CSV/XLSX). Sie steht im Randabstand unter der
+ * Tabelle, die Seitenaufteilung bleibt darum gleich.
+ */
+function footerGraphics(table: ReportTable, g: PageGeometry): ReportGraphic[] {
+  const key = Footers[table.kind];
+  if (key === undefined) return [];
+  const text = reportText(table.language, key);
+  return [
+    textGraphic(
+      g.area.x + L.cellPadding,
+      g.area.bottom + ReportPageConstants.footerOffset,
+      text,
+      L.textHeight,
+      'left',
+      fitTextWidth(g.metrics, text, g.area.width - 2 * L.cellPadding, L.textHeight),
+    ),
+  ];
+}
+
 function emptyPageGraphics(table: ReportTable, g: PageGeometry): ReportGraphic[] {
   const text = reportText(table.language, 'page.empty');
   const pad = L.cellPadding;
@@ -714,11 +744,19 @@ export function* layoutTemplateTableSteps(
     template.definition,
   );
   const visible = table.columns.map((c, i) => (c.key === groupKey ? -1 : i)).filter((i) => i >= 0);
-  const bounds = distributeColumns(
-    visible.map((i) => table.columns[i]?.width ?? 0),
-    area.x,
-    area.width,
-  );
+  const bounds = yield* fitColumns({
+    table,
+    visible,
+    bounds: distributeColumns(
+      visible.map((i) => table.columns[i]?.width ?? 0),
+      area.x,
+      area.width,
+    ),
+    metrics: ctx.metrics,
+    textHeight: L.textHeight,
+    padding: L.cellPadding,
+    isTextRow,
+  });
   const geometry: PageGeometry = {
     area,
     bounds,
@@ -749,7 +787,7 @@ export function* layoutTemplateTableSteps(
         title: p.title,
         functionNodeId: p.functionNodeId,
         locationNodeId: p.locationNodeId,
-        graphics: drawPage(p, table, geometry),
+        graphics: [...drawPage(p, table, geometry), ...footerGraphics(table, geometry)],
       });
     }
   }
