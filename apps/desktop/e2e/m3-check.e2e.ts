@@ -74,6 +74,8 @@ test('G6: Motorstarter prüfen, Kurzschluss L1–N als einziger Fehler, Sprung, 
     //    wire.overlap), eine Führung über weitere Verbinder ergäbe wire.crossesAnchor. So bleibt der
     //    Kurzschluss der einzige Fehler und es gibt keine Warnung.
     await clickMenu(app, 'insert.wire');
+    // Der Menübefehl kommt per IPC an: erst klicken, wenn das Werkzeug gewählt ist.
+    await expect(page.getByTestId('tool-wire')).toHaveAttribute('aria-pressed', 'true');
     await hover(page, 20, 44);
     await expect(page.getByTestId('status-snap-kind')).toHaveAttribute('data-snap-kind', /./);
     await clickPage(page, 20, 44);
@@ -120,12 +122,17 @@ test('G6: Motorstarter prüfen, Kurzschluss L1–N als einziger Fehler, Sprung, 
     await page.getByTestId('rule-close').click();
     await waitForRender(page);
     await clickMenu(app, 'insert.wire');
+    // Der Menübefehl kommt per IPC an: erst klicken, wenn das Werkzeug gewählt ist.
+    await expect(page.getByTestId('tool-wire')).toHaveAttribute('aria-pressed', 'true');
     await clickPage(page, 240, 120);
     const end = await pagePoint(page, 280, 120);
     await page.mouse.dblclick(end.x, end.y);
     await page.keyboard.press('Escape');
     await page.keyboard.press('Escape');
     await expect(page.getByTestId('status-open-ends')).toHaveText('Offene Enden: 2');
+    // Der Zeiger verlässt die Zeichenfläche: erst danach steht die Statuszeile still.
+    await page.getByTestId('status-open-ends').hover();
+    await expect(page.getByTestId('status-cursor')).toContainText('–');
     await page.getByTestId('status-open-ends').click();
     await expect(page.getByTestId('rule-check-panel')).toBeVisible();
     await expect(page.getByTestId('rule-filter-code')).toHaveValue('wire.openEnd');

@@ -20,7 +20,20 @@ export function useProjectState(api: EcadApi): ProjectState {
   return state;
 }
 
-/** Ruft `onChange` bei jeder Einstellungsänderung aus Main auf. */
+/**
+ * Ruft `onChange` bei jeder Einstellungsänderung aus Main auf und einmal mit dem Stand beim Anmelden: Eine
+ * Änderung zwischen dem Start des Fensters und der Anmeldung (Sprache im Menü) ginge sonst verloren.
+ */
 export function useSettingsChanged(api: EcadApi, onChange: (settings: AppSettings) => void): void {
-  useEffect(() => api.settings.onChanged(onChange), [api, onChange]);
+  useEffect(() => {
+    let active = true;
+    const unsubscribe = api.settings.onChanged(onChange);
+    void api.settings.get().then((result) => {
+      if (active && result.ok) onChange(result.value);
+    });
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, [api, onChange]);
 }
