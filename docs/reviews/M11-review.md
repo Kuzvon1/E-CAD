@@ -86,3 +86,69 @@ Ausgeführt: gesamter Vitest-Lauf (6609 grün, 3 übersprungen), `pnpm typecheck
 1. K1 behoben, mit E2E-Test großer gültiger Nachrichten.
 2. W1 bis W4 behoben oder vom Anwender ausdrücklich verschoben. W3 und W4 gehören mit K1 in einen Zug.
 3. Zweiter Gang für T10: Vermittler (Rechte, `Busy`, `Conflict`, Antwortgröße), Darstellung fremder Texte, Beispiel-Plugin.
+
+# Zweiter Gang
+
+Stand: 2026-12-28, Diff `db00275..626bb37` (T10, T12 Teil b und alle Korrekturen). Wegwerftests sind nicht Teil des Commits.
+
+Ausgeführt: gesamter Vitest-Lauf (6685 grün, 3 übersprungen), `pnpm typecheck`, `pnpm lint` und `format:check` grün, Build, eigene Angriffe in der gebauten App, alle vorhandenen E2E-Tests (127 von 128 grün). Rot ist nur `m3-check` „Leistung“: Bildabstand 55,5 ms statt 50 ms, die Zeichenzeit liegt innerhalb der Grenze. Laut UEBERGABEN.md reißt dieser Wächter auf dem Rechner auch mit dem Stand von M10.
+
+## Ergebnis
+**Noch nicht freigegeben.** Der kritische Befund K1 ist in der gemeldeten Form behoben, W1 bis W4 auch. Drei wichtige Befunde sind offen: Ein Plugin mit Leserecht hält die Oberfläche über große Antworten an (W5), Änderungen gehen bei offenem Dialog still verloren (W6), das Skriptfenster verwirft ungespeicherten Text (W7).
+
+## Nachprüfung
+
+| Befund | Stand | Gegenprobe |
+|---|---|---|
+| K1 | behoben für Nachrichten aus der Sandbox, Rest siehe W5 | Derselbe Angriff: Ende mit `protocol`, ein kleiner Aufruf an Main höchstens 17 ms. Vier Instanzen zugleich mit gültigen Tabellen knapp unter den Grenzen: höchstens 30 ms, Abbruch aller vier in 32 ms |
+| W1 | behoben | Alle 25 Paare aus Stromlaufplan, Übersicht, Übersichtsplan, Fluidplan und Fließbild, je Linie, Unterbrechungsstelle und Text: Nur Gleichbedeutendes geht, Text immer. Duplizieren bleibt überall möglich |
+| W2 | behoben | Gefälschte Funktionsart: wird eigenes Projektsymbol mit Hinweis, der Schließer aus der Bibliothek bleibt ein Schließer. Nur gefälschte Zeichnung: Es gilt die Katalogfassung |
+| W3 | behoben | Protokollzeilen verlängern den Leerlauf nicht mehr. Endlosschleife hinter offener Meldung endet nach 12 s (nachgestellte Uhr) |
+| W4 | behoben, Grenze siehe unten | `OffscreenCanvas`, `createImageBitmap` und `navigator.gpu` fehlen. Weitere Worker aus `worker.js`, `main.js` und einem Blob sind gesperrt |
+| N1, N2, N3, N6, N8, N9, N10 | behoben | gelesen, Tests vorhanden |
+| N5 | behoben | gelesen; einpolige Symbole nur noch auf „Übersicht“ und im Übersichtsplan im Angebot |
+| N7 | behoben | drei Läufe mit je 1 500 Zeilen kommen vollständig an |
+| N4 | offen | zwei Pläne je Eingabe wie bisher, hinnehmbar |
+
+## Wichtig
+
+- **W5 Große Antworten halten Oberfläche und Main an** (desktop, schematic-editor; `renderer/plugins/runner.ts:169`, `broker.ts:121`, `sandboxManager.ts` `send`). Die neuen Vorräte messen nur, was aus der Sandbox kommt. Eine Abfrage ist rund 100 Byte groß, die Antwort darf 32 MB haben. Das App-Fenster berechnet sie, misst sie über JSON, Main wandelt sie noch einmal um. 32 Abfragen dürfen gleichzeitig offen sein, nachgeschoben wird sofort.
+  **Ausgeführt:** Skript nur mit Leserecht, das `document.query('text')` 30-fach in Schleife ruft, Projekt mit 18 000 Texten zu 700 Zeichen.
+
+  | Messung | in Ruhe | während des Skripts |
+  |---|---|---|
+  | Reaktion des App-Fensters | 5 ms | 2,9 s im Median, 3,2 s höchstens |
+  | kleiner Aufruf an Main | 1 ms | 2,9 s |
+  | „Abbrechen“ bis zum Ende | sofort | 34 s |
+
+  Keine Grenze greift, erst nach 10 Minuten die Laufzeit. Das Beispiel ist groß, aber kein böser Wille nötig: Ein ungeschicktes Skript in einem großen Projekt genügt. Anders als bei K1 braucht es das Leserecht, und der Abbruch wirkt am Ende.
+  **Vorschlag:** Abfragen je Instanz nacheinander bearbeiten und dazwischen das Fenster atmen lassen. Antwortgröße und Rechenzeit auf denselben Vorrat anrechnen, bei Erschöpfung die nächste Abfrage verzögern statt abbrechen, damit ehrliche Plugins weiterlaufen. „Abbrechen“ im App-Fenster sofort merken und wartende Anfragen verwerfen. Den Fall als E2E-Test.
+
+- **W6 Offene Dialoge überschreiben Änderungen eines Plugins** (desktop, schematic-editor; `EditorController.ts:972`, `usePlugins.ts:81`). `Busy` kennt nur Werkzeuge und Vorschauen der Zeichenfläche, keine Dialoge.
+  **Ausgeführt:** Skript läuft, der Anwender öffnet die Seiteneigenschaften, das Skript setzt den Seitentitel und meldet Erfolg. Der Anwender klickt ohne Änderung auf OK: Der alte Titel steht wieder da, ohne Hinweis. Der Seitendialog schreibt alle Felder mit dem Stand vom Öffnen zurück. Andere bearbeitende Dialoge habe ich nicht einzeln geprüft.
+  **Vorschlag:** `isBusy` auch bei jedem offenen Dialog außer den Fenstern „Skripte“ und „Erweiterungen“ und den eigenen Fenstern des Plugins. Test mit dem Fall oben.
+
+- **W7 Eine Tabelle schließt das Skriptfenster samt ungespeichertem Text** (desktop, schematic-editor; `App.tsx:699`). `onTable` schließt den Dialog, ohne nach Änderungen zu fragen. „Schließen“ von Hand fragt.
+  **Ausgeführt:** Skript gestartet, während es lief weitergeschrieben, dann zeigte es seine Tabelle. Beim nächsten Öffnen stand der alte Text da. Die Tabelle einer anderen laufenden Erweiterung löst dasselbe aus.
+  **Vorschlag:** Bei ungespeichertem Text offen lassen und auf die Tabelle hinweisen, oder den Entwurf über das Schließen hinweg behalten.
+
+## Hinweise
+- **N11 Übersetzungsbefehl der Anleitung meldet einen Fehler** (`examples/plugins/funktionstexte/ANLEITUNG.md`; ausgeführt mit dem TypeScript des Projekts). `--module none` ist dort abgekündigt: TS5107, Rückgabewert 2. `main.js` entsteht trotzdem und stimmt bis auf Anführungszeichen und Einrückung überein. Im Projektordner selbst bricht der Befehl ganz ab (TS5112). Menüwege, Knöpfe und Verhalten der Anleitung stimmen sonst mit dem Programm überein.
+- **N12 Beispielskript „Motorabgänge“** (`renderer/plugins/examples.ts`; gelesen). Mit mehr als 200 Schaltplanseiten oder Makros wird das Formular abgelehnt (`maxChoices`), eine Kommazahl als Anzahl bricht mit `RangeError` ab. Auswahl kürzen und Anzahl runden.
+- **N13 Selbst importierte Bibliotheken** (`commands/builtinSymbols.ts:51`; gelesen). Der Schutz aus W2 gilt nur für mitgelieferte Bibliotheken. Bei einer selbst importierten Bibliothek kann ein Makro weiterhin eine abweichende Fassung mitbringen. Hinnehmbar, im Plan nennen wäre besser.
+
+## T10: geprüft und in Ordnung
+- **Vermittler:** Rechte in Main und noch einmal im Fenster, `params` nur über die Prüfung im Kern, `Conflict` unmittelbar vor der Änderung nach dem Laden der Makros. Zu große Antwort ergibt `LimitExceeded`. Eine gesperrte Revision wird im Befehl selbst abgelehnt, daher ohne Rückfrage. Nach Abbruch oder Projektwechsel fasst eine laufende Anfrage nichts mehr an.
+- **Fremde Texte:** nur als Text ausgegeben, Meldungen und Formulare immer unter dem Namen der Erweiterung. Beschriftungen für „Rückgängig“ gelten nie als Schlüssel, `&` ist maskiert.
+- **CSV:** Formelschutz in jedem Dialekt, nicht doppelt.
+- **Fenster:** Jede Meldung hat einen Knopf zum Beenden, höchstens vier laufen zugleich.
+- **Gewöhnliches Einfügen und Duplizieren:** Motorabgang mit „behalten“, „neu nummerieren“ und dupliziert ausgeführt, keine neuen Projektsymbole, keine Ablehnung innerhalb derselben Fachrichtung. Einen neuen Fehler durch W1 oder W2 habe ich nicht gefunden.
+
+## Bewusst offene Punkte
+- **(a) Abweichendes Symbol unter mitgelieferter ID aus `.ecad` oder JSON-Ordner: hinnehmbar.** Ich teile die Einschätzung. Ein Projekt muss seinen eigenen Stand zeigen, und beim Öffnen umzuschreiben, wäre schlimmer. Zwei Folgen gehören aber in ADR 0014: Wer in einem solchen Projekt das Symbol aus der Bibliothek platziert, bekommt die Fassung des Projekts. Fügt er ein einwandfreies Makro ein, gilt ebenfalls die Fassung des Projekts, ohne Hinweis (ausgeführt). Für M12 empfohlen: Die Prüfung aus W2 gibt es schon, sie könnte im Symbolbrowser und bei „Symbole aus Bibliothek aktualisieren“ abweichende Bedeutung nennen. Kein Hindernis für M11.
+- **(b) WebGL nur durch Hülle und CSP gesperrt: hinnehmbar.** Die Hülle kommt von Main und läuft vor dem Fremdcode, Gelöschtes kommt nicht zurück, und einen weiteren Worker lässt die CSP nicht zu (ausgeführt). Es bleibt eine Sperre im selben Prozess. Neue Schnittstellen in Chromium können sie umgehen, deshalb die Prüfliste bei jedem Electron-Wechsel laufen lassen und um die Namen aus der Hülle ergänzen. Das gehört in den Ablauf von M12.
+
+## Bedingungen für die Freigabe
+1. W5, W6 und W7 behoben, je mit Test. Alle drei liegen im selben Paket.
+2. N11 und N12 im selben Zug, beide klein.
+3. Danach genügt eine Nachprüfung dieser Punkte, kein weiterer voller Gang.
