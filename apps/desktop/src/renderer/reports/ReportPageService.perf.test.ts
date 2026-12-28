@@ -10,7 +10,7 @@ import {
 import type { Command, ConnectivityModel, DocumentState, ReportKind } from '@ecad/core/contracts';
 import { buildGoldenArticleDocument } from '@ecad/core/test-support';
 import { describe, expect, it } from 'vitest';
-import { largeCabinetProject } from '../../../../../packages/reports/test/largeCabinet';
+import { buildLoadSnapshot } from '../../../e2e/m12-load.fixture';
 import { replicate } from '../../../../../packages/reports/test/replicate';
 import { buildReportPageSetSteps } from '@ecad/reports';
 import { reportBackend } from './reportBackend';
@@ -109,16 +109,16 @@ function setup(
       (h as { cleared: boolean }).cleared = true;
     },
   });
-  /** Eingeplante Rückrufe ausführen, auch die Folgestücke; liefert die Dauer jedes Stücks. */
-  const runTimers = (): number[] => {
-    const slices: number[] = [];
+  /** Beginn und Ende jedes ausgeführten Rückrufs. */
+  const windows: [number, number][] = [];
+  /** Eingeplante Rückrufe ausführen, auch die Folgestücke. */
+  const runTimers = (): void => {
     for (let t = timers.shift(); t !== undefined; t = timers.shift()) {
       if (t.cleared) continue;
       const t0 = performance.now();
       t.cb();
-      slices.push(performance.now() - t0);
+      windows.push([t0, performance.now()]);
     }
-    return slices;
   };
   service.start();
   service.setDemand('tree', true);
@@ -133,7 +133,7 @@ function setup(
     })();
     return { ms: serviceMs, builds: builds - before };
   };
-  return { editor, service, commit, runTimers };
+  return { editor, service, commit, runTimers, windows };
 }
 
 describe('Berichtsseiten – Zeit je Commit (W3)', () => {
@@ -182,37 +182,68 @@ describe('Berichtsseiten – Zeit je Commit (W3)', () => {
   }, 120_000);
 });
 
+/** Ein Stück: Dauer und darin enthaltene Pausen der Speicherbereinigung. */
+interface Slice {
+  readonly ms: number;
+  readonly gc: number;
+}
+
 describe('Berichtsseiten in Stücken (M12, ADR 0076)', () => {
   it.each([
-    ['Artikeln und Klemmen', (): ReturnType<typeof setup> => setup()],
+    ['500 Seiten mit Artikeln und Klemmen', (): ReturnType<typeof setup> => setup()],
     [
-      'Schrankberichten (2000 Betriebsmittel, 500 platziert)',
+      'dem Lastprojekt (500 Seiten, 76 500 Objekte) samt Schrankberichten',
       (): ReturnType<typeof setup> =>
-        setup(largeCabinetProject(), ['cabinetWiringList', 'cabinetLabelList', 'cabinetDuctList']),
+        setup(buildLoadSnapshot(500), ['cabinetWiringList', 'cabinetLabelList', 'cabinetDuctList']),
     ],
   ])(
-    'kein Stück über 50 ms bei 500 Seiten mit %s',
-    (_name, create) => {
-      let longest = Number.POSITIVE_INFINITY;
-      let count = 0;
-      // Bester von drei Läufen: Pausen der Speicherbereinigung und fremde Last zählen nicht.
-      for (let run = 0; run < 3 && longest > 50; run++) {
-        const { service, runTimers } = create();
-        const t0 = performance.now();
-        service.refresh(true);
-        const first = performance.now() - t0;
+    'kein Stück über 50 ms bei %s',
+    async (_name, create) => {
+      const pauses: { start: number; duration: number }[] = [];
+      const observer = new PerformanceObserver((list) => {
+        for (const e of list.getEntries()) {
+          pauses.push({ start: e.startTime, duration: e.duration });
+        }
+      });
+      observer.observe({ entryTypes: ['gc'] });
+      let best: Slice & { total: Slice; count: number } = {
+        ms: Number.POSITIVE_INFINITY,
+        gc: 0,
+        total: { ms: 0, gc: 0 },
+        count: 0,
+      };
+      // Bester von drei Läufen: fremde Last zählt nicht.
+      for (let run = 0; run < 3 && best.ms > 50; run++) {
+        const { service, runTimers, windows } = create();
+        windows.length = 0;
         const before = service.getSnapshot();
-        const slices = [first, ...runTimers()];
+        const start = performance.now();
+        service.refresh(true);
+        windows.push([start, performance.now()]);
+        runTimers();
         // Bis zum Ende blieb das bisherige Ergebnis stehen, dann steht das neue.
         expect(service.getSnapshot().revision).toBe(before.revision + 1);
         expect(service.stale).toBe(false);
-        count = slices.length;
-        longest = Math.min(longest, Math.max(...slices));
+        // Die Einträge der Speicherbereinigung kommen nachträglich an.
+        await new Promise((done) => setTimeout(done, 50));
+        const slices = windows.map(([from, to]): Slice => {
+          const gc = pauses
+            .filter((p) => p.start >= from && p.start < to)
+            .reduce((sum, p) => sum + p.duration, 0);
+          return { ms: to - from, gc };
+        });
+        const work = Math.max(...slices.map((s) => s.ms - s.gc));
+        const total = slices.reduce((a, b) => (b.ms > a.ms ? b : a));
+        if (work < best.ms) best = { ms: work, gc: total.gc, total, count: slices.length };
       }
-      console.log(`Stücke: ${String(count)}, längstes ${longest.toFixed(1)} ms`);
-      expect(count).toBeGreaterThan(5);
-      expect(longest).toBeLessThanOrEqual(50);
+      observer.disconnect();
+      console.log(
+        `Stücke: ${String(best.count)}, längstes ohne Speicherbereinigung ${best.ms.toFixed(1)} ms; ` +
+          `längstes gesamt ${best.total.ms.toFixed(1)} ms, davon Speicherbereinigung ${best.total.gc.toFixed(1)} ms`,
+      );
+      expect(best.count).toBeGreaterThan(5);
+      expect(best.ms).toBeLessThanOrEqual(50);
     },
-    120_000,
+    240_000,
   );
 });

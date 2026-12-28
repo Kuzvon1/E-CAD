@@ -1,4 +1,5 @@
 import {
+  approximateTextMetrics,
   computeConnectivity,
   computeConnections,
   computeConnectionsSteps,
@@ -6,6 +7,7 @@ import {
   type DocumentSnapshot,
   type DocumentState,
   type ReportPageSetContext,
+  type ReportTable,
 } from '@ecad/core';
 import {
   buildGoldenArticleDocument,
@@ -18,7 +20,13 @@ import {
   buildReportPageSet,
   buildReportPageSetSteps,
   createReportBuildContext,
+  drain,
+  getBuiltinReportTemplate,
+  reportColumns,
 } from '../src/index';
+import { applyReportTemplate, applyReportTemplateSteps } from '../src/applyTemplate';
+import { sortSteps } from '../src/steps';
+import { wrapText } from '../src/wrap';
 import { defaultDefinitions, projectInfo, withDefinitions } from './articles';
 import { stateOf } from './foerderband';
 import { layoutContext } from './helpers';
@@ -74,6 +82,51 @@ describe('Berichtsseiten in Schritten', () => {
     expect(count).toBeGreaterThan(10);
     expect([...next.value.pages]).toEqual([...whole.pages]);
     expect(next.value.order).toEqual(whole.order);
+  });
+
+  it('Sortieren in Schritten ist stabil und gleicht Array.sort', () => {
+    // Viele Gleichstände über mehrere Teilstücke hinweg.
+    const items = Array.from({ length: 4567 }, (_, i) => ({ key: (i * 7919) % 97, order: i }));
+    const byKey = (a: { key: number }, b: { key: number }): number => a.key - b.key;
+    expect(drain(sortSteps(items, byKey))).toEqual([...items].sort(byKey));
+    expect(drain(sortSteps([], byKey))).toEqual([]);
+  });
+
+  it('Vorlage mit Sortierung, Filter und Summen in Schritten wie am Stück', () => {
+    const table: ReportTable = {
+      kind: 'billOfMaterials',
+      language: 'de',
+      title: 'Stückliste',
+      columns: reportColumns('billOfMaterials', 'de'),
+      groups: ['a', 'b'].map((key) => ({
+        key,
+        title: key,
+        rows: Array.from({ length: 2500 }, (_, i) => {
+          const cells = reportColumns('billOfMaterials', 'de').map((c) =>
+            c.key === 'manufacturer' ? `H${String(i % 13)}` : c.key === 'quantity' ? '1' : '',
+          );
+          return { kind: 'data' as const, cells, values: cells.map((c) => (c === '1' ? 1000 : c)) };
+        }),
+      })),
+    };
+    const template = {
+      ...getBuiltinReportTemplate('billOfMaterials', 'de'),
+      sort: [{ column: 'manufacturer', direction: 'desc' as const }],
+      sums: ['quantity'],
+    };
+    const steps = applyReportTemplateSteps(table, template);
+    let count = 0;
+    let next = steps.next();
+    for (; next.done !== true; next = steps.next()) count++;
+    expect(count).toBeGreaterThan(20);
+    expect(next.value).toEqual(applyReportTemplate(table, template));
+    expect(next.value.groups[0]?.rows[0]?.cells).toContain('H12');
+  });
+
+  it('sehr lange Zelle: Umbruch bleibt schnell und verliert nichts', () => {
+    const text = Array.from({ length: 4000 }, (_, i) => `-K${String(i)}`).join(', ');
+    const lines = wrapText(approximateTextMetrics, text, 6000, 250);
+    expect(lines.join(' ')).toBe(text);
   });
 
   it('Verbindungen in Schritten wie am Stück', () => {
