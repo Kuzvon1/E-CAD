@@ -14,7 +14,9 @@ import {
   createDocumentEditor,
   createDocumentState,
   createPage,
+  insertMacro,
   toDocumentSnapshot,
+  validateMacroFile,
   type ChangeSet,
   type DocumentSnapshot,
   type DocumentState,
@@ -24,6 +26,7 @@ import {
 } from '@ecad/core';
 import { createProjectStore } from '@ecad/db';
 import { readProjectJson, writeProjectJson } from '@ecad/io';
+import { readMacro } from '../macros/readMacro';
 import { unpackState } from './stateArchive';
 
 const fixtures = resolve(import.meta.dirname, '../../../../../packages/db/test/fixtures');
@@ -153,5 +156,46 @@ describe('M11 Gesamtabnahme: ältere Projekte', () => {
     const after = compareStates(before, editor.getState());
     expect(after.changes).toHaveLength(1);
     expect(after.pages).toHaveLength(1);
+  });
+
+  it('Makro in ein migriertes Projekt zweimal einfügen, speichern, wieder öffnen', async () => {
+    const path = join(root, 'p.ecad');
+    await copyFile(join(fixtures, 'schema-v10.ecad'), path);
+    const { session } = await open(path);
+    const bytes = await readFile(
+      resolve(fixtures, '../../../core/test/fixtures/m11/macros/motorabgang.ecadmacro.json'),
+    );
+    const { macro } = value(readMacro({ bytes, unknownFields: 'reject' }, validateMacroFile));
+    let n = 0;
+    const editor = createDocumentEditor(stateOf(value(await session.loadDocument())), {
+      generateId: () => `00000000-0000-4000-8000-9${String(++n).padStart(11, '0')}`,
+      now: () => 0,
+    });
+    const changeSets = [
+      value(editor.execute(createPage({ title: 'Ziel', kind: 'schematic', number: 4711 }))),
+    ];
+    const targetPageId = changeSets[0]?.changes[0]?.id ?? '';
+    for (const x of [0, 20_000]) {
+      const position = { x: macro.content.anchor.x + x, y: macro.content.anchor.y };
+      changeSets.push(
+        value(editor.execute(insertMacro(macro, { targetPageId, position, values: {} }))),
+      );
+    }
+    for (const changeSet of changeSets) {
+      value(
+        await session.applyChanges({
+          sessionId: session.sessionId,
+          baseRevision: session.getRevision(),
+          changeSet,
+          label: { key: 'commands.createPage' },
+        }),
+      );
+    }
+    value(await session.save());
+    await session.close();
+    sessions.length = 0;
+    const again = await open(path);
+    const reopened = value(await again.session.loadDocument());
+    expect(content(reopened)).toBe(content(toDocumentSnapshot(editor.getState(), '', 0)));
   });
 });
