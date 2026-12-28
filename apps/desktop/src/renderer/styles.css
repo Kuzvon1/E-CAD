@@ -1277,3 +1277,9 @@ button[aria-pressed='true'].row-button {
 .library-symbol-name {
   overflow-wrap: anywhere;
 }
+
+/* Die Zeigerlage ändert ihre Länge (auch beim Verlassen der Fläche): Knöpfe dahinter springen sonst. */
+.statusbar [data-testid='status-cursor'] {
+  min-width: 25ch;
+  font-variant-numeric: tabular-nums;
+}
