@@ -69,7 +69,7 @@ const IdleTimeoutMs = 5000;
  * Rechenzeit je Stück (ADR 0076): danach gibt die Berechnung die Kontrolle ab. Ein Stück dauert höchstens
  * diese Zeit plus den längsten einzelnen Schritt.
  */
-export const ReportPagesSliceMs = 16;
+export const ReportPagesSliceMs = 12;
 
 /** Laufende Berechnung in Stücken. */
 interface Job {

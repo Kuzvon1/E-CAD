@@ -7,9 +7,10 @@ import {
   reportDefinitionCommandFactories,
   updateObjects,
 } from '@ecad/core';
-import type { Command, ConnectivityModel, DocumentState } from '@ecad/core/contracts';
+import type { Command, ConnectivityModel, DocumentState, ReportKind } from '@ecad/core/contracts';
 import { buildGoldenArticleDocument } from '@ecad/core/test-support';
 import { describe, expect, it } from 'vitest';
+import { largeCabinetProject } from '../../../../../packages/reports/test/largeCabinet';
 import { replicate } from '../../../../../packages/reports/test/replicate';
 import { buildReportPageSetSteps } from '@ecad/reports';
 import { reportBackend } from './reportBackend';
@@ -21,8 +22,11 @@ declare const console: { log(message: string): void };
  * M6 Review W3: Zeit je Commit im Aktualisierungsdienst (500 Projektseiten, Standardberichte,
  * Berichtsbereich offen). Bester von mehreren Läufen.
  */
-function setup() {
-  const initial = createDocumentState(replicate(buildGoldenArticleDocument(), 250));
+function setup(
+  snapshot = replicate(buildGoldenArticleDocument(), 250),
+  extra: readonly ReportKind[] = [],
+) {
+  const initial = createDocumentState(snapshot);
   if (!initial.ok) throw new Error('state');
   let counter = 0;
   const editor = createDocumentEditor(initial.value, {
@@ -33,6 +37,21 @@ function setup() {
     if (!r.ok) throw new Error(JSON.stringify(r.error));
   };
   run(reportDefinitionCommandFactories.createDefaultDefinitions());
+  for (const reportKind of extra) {
+    run(
+      reportDefinitionCommandFactories.createDefinition({
+        reportKind,
+        section: 'back',
+        title: '',
+        templateId: null,
+        filter: {},
+        pageFormat: null,
+        orientation: null,
+        frameTemplateId: null,
+        designationPrefix: '',
+      }),
+    );
+  }
 
   let builds = 0;
   let serviceMs = 0;
@@ -164,25 +183,36 @@ describe('Berichtsseiten – Zeit je Commit (W3)', () => {
 });
 
 describe('Berichtsseiten in Stücken (M12, ADR 0076)', () => {
-  it('kein Stück über 50 ms bei 500 Seiten mit Artikeln und Klemmen', () => {
-    let longest = Number.POSITIVE_INFINITY;
-    let count = 0;
-    // Bester von drei Läufen: Pausen der Speicherbereinigung und fremde Last zählen nicht.
-    for (let run = 0; run < 3 && longest > 50; run++) {
-      const { service, runTimers } = setup();
-      const t0 = performance.now();
-      service.refresh(true);
-      const first = performance.now() - t0;
-      const before = service.getSnapshot();
-      const slices = [first, ...runTimers()];
-      // Bis zum Ende blieb das bisherige Ergebnis stehen, dann steht das neue.
-      expect(service.getSnapshot().revision).toBe(before.revision + 1);
-      expect(service.stale).toBe(false);
-      count = slices.length;
-      longest = Math.min(longest, Math.max(...slices));
-    }
-    console.log(`Stücke: ${String(count)}, längstes ${longest.toFixed(1)} ms`);
-    expect(count).toBeGreaterThan(5);
-    expect(longest).toBeLessThanOrEqual(50);
-  }, 120_000);
+  it.each([
+    ['Artikeln und Klemmen', (): ReturnType<typeof setup> => setup()],
+    [
+      'Schrankberichten (2000 Betriebsmittel, 500 platziert)',
+      (): ReturnType<typeof setup> =>
+        setup(largeCabinetProject(), ['cabinetWiringList', 'cabinetLabelList', 'cabinetDuctList']),
+    ],
+  ])(
+    'kein Stück über 50 ms bei 500 Seiten mit %s',
+    (_name, create) => {
+      let longest = Number.POSITIVE_INFINITY;
+      let count = 0;
+      // Bester von drei Läufen: Pausen der Speicherbereinigung und fremde Last zählen nicht.
+      for (let run = 0; run < 3 && longest > 50; run++) {
+        const { service, runTimers } = create();
+        const t0 = performance.now();
+        service.refresh(true);
+        const first = performance.now() - t0;
+        const before = service.getSnapshot();
+        const slices = [first, ...runTimers()];
+        // Bis zum Ende blieb das bisherige Ergebnis stehen, dann steht das neue.
+        expect(service.getSnapshot().revision).toBe(before.revision + 1);
+        expect(service.stale).toBe(false);
+        count = slices.length;
+        longest = Math.min(longest, Math.max(...slices));
+      }
+      console.log(`Stücke: ${String(count)}, längstes ${longest.toFixed(1)} ms`);
+      expect(count).toBeGreaterThan(5);
+      expect(longest).toBeLessThanOrEqual(50);
+    },
+    120_000,
+  );
 });

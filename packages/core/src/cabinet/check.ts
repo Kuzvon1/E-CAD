@@ -154,12 +154,12 @@ function sitsOn(item: Part, other: Part): boolean {
 }
 
 /** `limited`: parts whose partner count bounds a pair; `null` = all parts (the preview passes the moved ones). */
-function checkPairs(
+function* checkPairs(
   ctx: Context,
   surfaceId: EntityId,
   parts: readonly Part[],
   limited: ReadonlySet<string> | null,
-): void {
+): Generator<undefined, void, undefined> {
   const sorted = [...parts].sort(
     (a, b) =>
       a.box.minX - b.box.minX || a.box.minY - b.box.minY || cmp(partKey(a.ref), partKey(b.ref)),
@@ -182,6 +182,7 @@ function checkPairs(
   };
 
   for (let i = 0; i < sorted.length; i++) {
+    yield;
     const a = sorted[i];
     if (a === undefined) continue;
     for (let j = i + 1; j < sorted.length; j++) {
@@ -393,15 +394,24 @@ function sortIssues(state: DocumentState, issues: CabinetIssue[]): void {
  * Layout and findings of some cabinets for a set of placements. `isPlaced` answers for the same set.
  * `limited` restricts the partner limit to these parts (preview), see `checkPairs`.
  */
-function layoutFor(
+function drain(steps: Generator<undefined, CabinetLayoutModel, undefined>): CabinetLayoutModel {
+  for (;;) {
+    const next = steps.next();
+    if (next.done === true) return next.value;
+  }
+}
+
+function* layoutSteps(
   state: DocumentState,
   cabinetIds: readonly EntityId[],
   placements: Iterable<CabinetPlacement>,
   isPlaced: (deviceId: EntityId) => boolean,
   limited: ReadonlySet<string> | null = null,
-): CabinetLayoutModel {
+): Generator<undefined, CabinetLayoutModel, undefined> {
   const geometry = buildCabinetGeometry(state, cabinetIds, placements);
+  yield;
   const unplaced = unplacedDevices(state, cabinetIds, isPlaced);
+  yield;
   const issues: CabinetIssue[] = [];
   for (const cabinet of geometry) {
     const ctx: Context = {
@@ -413,14 +423,16 @@ function layoutFor(
     for (const surface of cabinet.surfaces) {
       const parts = surfaceParts(state, surface);
       checkSingleParts(ctx, surface, parts);
-      checkPairs(ctx, surface.surface.id, parts, limited);
+      yield* checkPairs(ctx, surface.surface.id, parts, limited);
     }
     checkSlotOrder(ctx, cabinet);
     for (const deviceId of unplaced.get(cabinet.cabinetId) ?? []) {
       addIssue(ctx, 'notPlaced', 'info', null, [], [deviceId]);
     }
   }
+  yield;
   sortIssues(state, issues);
+  yield;
   const items = geometry.flatMap((c) => c.surfaces.flatMap((s) => s.items));
   return {
     revision: state.revision,
@@ -432,13 +444,20 @@ function layoutFor(
   };
 }
 
-export const computeCabinetLayout: ComputeCabinetLayout = (state) =>
-  layoutFor(
+/** `computeCabinetLayout` in steps (ADR 0076), with the same result. */
+export function computeCabinetLayoutSteps(
+  state: DocumentState,
+): Generator<undefined, CabinetLayoutModel, undefined> {
+  return layoutSteps(
     state,
     orderedCabinetIds(state),
     state.cabinetPlacements.values(),
     (deviceId) => state.getPlacementByDevice(deviceId) !== undefined,
   );
+}
+
+export const computeCabinetLayout: ComputeCabinetLayout = (state) =>
+  drain(computeCabinetLayoutSteps(state));
 
 type MountTarget = Exclude<CabinetPlacementTarget, { readonly type: 'notMounted' }>;
 
@@ -556,12 +575,14 @@ export const checkCabinetPlacement: CheckCabinetPlacement = (state, deviceIds, t
     ...planned,
   ];
   // New placements are not in the state; their clearance is the project default anyway.
-  const model = layoutFor(
-    state,
-    [cabinetId],
-    placements,
-    (id) => moved.has(id) || state.getPlacementByDevice(id) !== undefined,
-    new Set(planned.map((p) => partKey({ type: 'placement', id: p.id }))),
+  const model = drain(
+    layoutSteps(
+      state,
+      [cabinetId],
+      placements,
+      (id) => moved.has(id) || state.getPlacementByDevice(id) !== undefined,
+      new Set(planned.map((p) => partKey({ type: 'placement', id: p.id }))),
+    ),
   );
   return {
     items: model.items.filter((i) => moved.has(i.deviceId)),

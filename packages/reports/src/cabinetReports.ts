@@ -18,6 +18,7 @@ import type {
   ReportWarning,
 } from '@ecad/core';
 import { createReportResolver, type ReportResolver, type Structure } from './resolve';
+import { drain, type Steps } from './steps';
 
 /**
  * Berichtsmodelle M8 (ADR 0049): Verdrahtungsliste, Beschriftungsliste, Kanalbelegung, je Schrank eine
@@ -136,19 +137,22 @@ export interface CabinetWiringRowWithSurface extends CabinetWiringRow {
   readonly surface: string;
 }
 
-export const buildCabinetWiringList: BuildCabinetWiringList = (
+export function* cabinetWiringListSteps(
   ctx: CabinetReportBuildContext,
-): CabinetWiringListModel => {
+): Steps<CabinetWiringListModel> {
   const r = createReportResolver(ctx);
-  const cabinets = scopesOf(ctx).map((scope) => {
+  const cabinets: CabinetReportGroup<CabinetWiringRowWithSurface>[] = [];
+  for (const scope of scopesOf(ctx)) {
     const warnings = notPlacedWarnings(r, scope);
     const wires = ctx.cabinetWiring.cabinets.get(scope.cabinet.id)?.wires ?? [];
-    const rows = wires.map((wire): CabinetWiringRowWithSurface => {
+    const rows: CabinetWiringRowWithSurface[] = [];
+    for (const wire of wires) {
+      yield;
       const from = r.endpointText(wire.from, scope.structure);
       if (wire.to.type === 'open') {
         warnings.push({ messageKey: 'warnings.cabinetOpenEnd', params: { from } });
       }
-      return {
+      rows.push({
         kind: wire.kind,
         from,
         to: r.endpointText(wire.to, scope.structure),
@@ -163,12 +167,15 @@ export const buildCabinetWiringList: BuildCabinetWiringList = (
         potential:
           wire.potentialId === null ? '' : (ctx.state.potentials.get(wire.potentialId)?.name ?? ''),
         surface: crossedSurface(ctx, r, wire),
-      };
-    });
-    return group(scope, rows, warnings);
-  });
+      });
+    }
+    cabinets.push(group(scope, rows, warnings));
+  }
   return { kind: 'cabinetWiringList', cabinets: nonEmpty(cabinets) };
-};
+}
+
+export const buildCabinetWiringList: BuildCabinetWiringList = (ctx) =>
+  drain(cabinetWiringListSteps(ctx));
 
 function placeText(ctx: CabinetReportBuildContext, deviceId: EntityId): string {
   const item = ctx.cabinetLayout.itemByDevice.get(deviceId);
@@ -213,11 +220,13 @@ function wireLabels(ctx: CabinetReportBuildContext, cabinetId: EntityId): Cabine
     .map(([text, quantity]) => ({ kind: 'wire', text, description: '', place: '', quantity }));
 }
 
-export const buildCabinetLabelList: BuildCabinetLabelList = (
+export function* cabinetLabelListSteps(
   ctx: CabinetReportBuildContext,
-): CabinetLabelListModel => {
+): Steps<CabinetLabelListModel> {
   const r = createReportResolver(ctx);
-  const cabinets = scopesOf(ctx).map((scope) => {
+  const cabinets: CabinetReportGroup<CabinetLabelRow>[] = [];
+  for (const scope of scopesOf(ctx)) {
+    yield;
     // Auch Teile nur aus Fluidplan oder Übersichtsplan brauchen ein Schild.
     const devices = [...scope.placed, ...scope.unplaced, ...scope.unplacedOutsideCircuit];
     const deviceRows = devices.map((device): CabinetLabelRow => ({
@@ -227,15 +236,20 @@ export const buildCabinetLabelList: BuildCabinetLabelList = (
       place: placeText(ctx, device.id),
       quantity: 1,
     }));
-    const rows = [
-      ...deviceRows,
-      ...devices.flatMap((device) => terminalLabels(ctx, r, scope, device)),
-      ...wireLabels(ctx, scope.cabinet.id),
-    ];
-    return group(scope, rows, notPlacedWarnings(r, scope));
-  });
+    const terminals: CabinetLabelRow[] = [];
+    for (const device of devices) {
+      yield;
+      terminals.push(...terminalLabels(ctx, r, scope, device));
+    }
+    yield;
+    const rows = [...deviceRows, ...terminals, ...wireLabels(ctx, scope.cabinet.id)];
+    cabinets.push(group(scope, rows, notPlacedWarnings(r, scope)));
+  }
   return { kind: 'cabinetLabelList', cabinets: nonEmpty(cabinets) };
-};
+}
+
+export const buildCabinetLabelList: BuildCabinetLabelList = (ctx) =>
+  drain(cabinetLabelListSteps(ctx));
 
 export const buildCabinetDuctList: BuildCabinetDuctList = (
   ctx: CabinetReportBuildContext,
