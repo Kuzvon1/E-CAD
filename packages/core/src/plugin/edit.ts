@@ -18,8 +18,10 @@ import type { CreatePluginEditCommand } from '../contracts/plugin';
 import type { PluginOperation } from '../contracts/pluginApi';
 import type { ChangeSet } from '../contracts/changes';
 import type { Macro } from '../contracts/macro';
+import type { SymbolLibraryFile } from '../contracts/symbol';
 import type { WireAttributes, WireObject } from '../contracts/wiring';
 import { insertMacro } from '../macro/insert';
+import { isElectricalPage } from '../rules/discipline';
 import { applyChangeSet, composeChangeSets } from '../model/changes';
 import { ok } from '../result';
 
@@ -128,6 +130,11 @@ function createDraft(
     const o = object(op.id);
     if (!o.ok) return o;
     if (o.value.kind !== 'wire') return failResult('wrongObjectKind', { id: o.value.id });
+    // Wie im Eigenschaftenfenster: Linien nicht elektrischer Seiten haben keinen Querschnitt und keine Aderfarbe.
+    const electricalOnly = (op.crossSection ?? null) !== null || (op.color ?? null) !== null;
+    if (electricalOnly && !isElectricalPage(b.state, o.value.pageId)) {
+      return failResult('notOnThisPageKind', { id: o.value.id });
+    }
     const attributes: WireAttributes = {
       ...o.value.attributes,
       ...(op.number === undefined
@@ -254,6 +261,7 @@ function macroCommand(
   op: Operation<'insertMacro'>,
   pageId: EntityId,
   macros: ReadonlyMap<string, Macro>,
+  builtinLibraries: readonly SymbolLibraryFile[],
 ): EcadResult<Command> {
   const macro = macros.get(op.macroId);
   if (macro === undefined) return failResult('unknownReference', { id: op.macroId });
@@ -268,6 +276,7 @@ function macroCommand(
       targetPageId: pageId,
       position: op.position,
       values: { ...preset, ...op.values },
+      builtinLibraries,
     }),
   );
 }
@@ -275,6 +284,7 @@ function macroCommand(
 function prepareEdit(
   operations: readonly PluginOperation[],
   macros: ReadonlyMap<string, Macro>,
+  builtinLibraries: readonly SymbolLibraryFile[],
   { state, generateId }: CommandContext,
 ): EcadResult<{ changes: ChangeSet; created: ReadonlyMap<string, EntityId> }> {
   const created = new Map<string, EntityId>();
@@ -303,7 +313,7 @@ function prepareEdit(
     }
     const pageId = resolveRef(created, op.pageId);
     if (!pageId.ok) return pageId;
-    const command = macroCommand(op, pageId.value, macros);
+    const command = macroCommand(op, pageId.value, macros, builtinLibraries);
     if (!command.ok) return command;
     const prepared = command.value.prepare({ state: current, generateId });
     return prepared.ok ? take(prepared.value) : prepared;
@@ -324,14 +334,19 @@ function prepareEdit(
   });
 }
 
-export const createPluginEditCommand: CreatePluginEditCommand = ({ label, operations, macros }) => {
+export const createPluginEditCommand: CreatePluginEditCommand = ({
+  label,
+  operations,
+  macros,
+  builtinLibraries,
+}) => {
   let created: Readonly<Record<string, string>> = {};
   const command: Command = {
     // Freier Text statt i18n-Schlüssel.
     labelKey: label,
     prepare(context) {
       created = {};
-      const result = prepareEdit(operations, macros, context);
+      const result = prepareEdit(operations, macros, builtinLibraries, context);
       if (!result.ok) return result;
       created = Object.fromEntries(result.value.created);
       return ok(result.value.changes);

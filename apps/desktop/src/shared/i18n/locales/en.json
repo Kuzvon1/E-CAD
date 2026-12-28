@@ -1244,6 +1244,7 @@
   "commandErrors": {
     "macroEmpty": "The selection contains nothing a macro can be made from.",
     "macroSeveralPages": "A macro may only contain objects of one page.",
+    "macroDuplicateTarget": "This device is already the target of another one from the macro.",
     "macroTargetNotAllowed": "This device cannot be chosen as a target.",
     "representationNotAllowed": "This symbol is not allowed on this kind of page.",
     "notOnThisPageKind": "This is not possible on this kind of page.",
@@ -4051,7 +4052,12 @@
       "joins": "“{{name}}” connects to the existing diagram",
       "renamed": "“{{name}}” is now “{{inserted}}”",
       "potential": "Potential {{name}} connects to the existing one",
-      "articles": "An article exists in the project with different data; the project data is kept."
+      "articles": "An article exists in the project with different data; the project data is kept.",
+      "typeConflict": "Caution: potential {{name}} exists in the project as {{existing}} and in the macro as {{inserted}}. Both would be connected.",
+      "ownSymbol": {
+        "differs": "The symbol “{{name}}” differs from the bundled library and is added as a project symbol of its own.",
+        "unknown": "The symbol “{{name}}” does not exist in the bundled library; it is added as a project symbol of its own."
+      }
     }
   },
   "plugins": {

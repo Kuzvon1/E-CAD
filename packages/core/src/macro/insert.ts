@@ -1,6 +1,6 @@
 import type { Command, DocumentState } from '../contracts/commands';
-import { AllowedRepresentations, type PageDiscipline } from '../contracts/disciplines';
-import type { SymbolInstanceObject } from '../contracts/device';
+import type { PageDiscipline } from '../contracts/disciplines';
+import type { FunctionKind, SymbolInstanceObject } from '../contracts/device';
 import type { EntityId } from '../contracts/document';
 import type { ClipboardPayload } from '../contracts/editing';
 import type { EcadResult } from '../contracts/errors';
@@ -14,7 +14,10 @@ import { PlcPlacementIssueLevels, type PlcChannel, type PlcModule } from '../con
 import { ConnectorLimits } from '../contracts/wiring';
 import { ChangeBuilder } from '../commands/builder';
 import { findClipboardArticleConflicts, planPaste, type PasteReport } from '../commands/clipboard';
+import { reconcileBuiltinSymbols } from '../commands/builtinSymbols';
 import { failResult } from '../commands/helpers';
+import { findObjectPageProblem, type PageProblem } from '../commands/pageProblem';
+import { FunctionDefinitions } from '../rules/functionDefinitions';
 import { channelAssignmentsValid, channelConnectionNames } from '../commands/plcSupport';
 import { reject } from '../commands/stripSupport';
 import { validateChangeSet } from '../model/changeValidation';
@@ -30,41 +33,38 @@ import { applyValues, resolveValues } from './placeholders';
  * gewöhnliche Einfügeweg `planPaste` mit Zusätzen. Plan und Befehl sind derselbe Code auf einem Entwurf.
  */
 
-/** Seiten, deren Linien dasselbe bedeuten. */
-const WireMeaning: Readonly<Record<PageDiscipline, string>> = {
-  electrical: 'electrical',
-  singleLine: 'singleLine',
-  fluid: 'flow',
-  process: 'flow',
-};
-
 /**
- * Passt das Makro auf eine Seite dieser Fachrichtung? `null` = ja, sonst der Ablehnungsgrund. Neben den
- * Invarianten der Zielseite gilt: Linien wechseln ihre Bedeutung nicht (aus einer Übersichtslinie würde sonst
- * unbemerkt eine Leitung).
+ * Passt das Makro auf eine Seite dieser Fachrichtung? `null` = ja, sonst der Ablehnungsgrund (dieselbe Prüfung
+ * wie beim gewöhnlichen Einfügen).
  */
-export function findMacroPageProblem(
-  macro: Macro,
-  target: PageDiscipline,
-): 'representationNotAllowed' | 'notOnThisPageKind' | null {
+export function findMacroPageProblem(macro: Macro, target: PageDiscipline): PageProblem | null {
   const symbols = new Map(macro.content.projectSymbols.map((s) => [s.id, s.definition] as const));
   for (const o of macro.content.objects) {
-    if (o.kind === 'symbol') {
-      const representation = symbols.get(o.symbolId)?.representation;
-      if (
-        representation !== undefined &&
-        !AllowedRepresentations[target].includes(representation)
-      ) {
-        return 'representationNotAllowed';
-      }
-      if (target !== 'electrical' && o.stripAssignments !== undefined) return 'notOnThisPageKind';
-    } else if (o.kind === 'potentialConnector' || o.kind === 'cableDefinition') {
-      if (target !== 'electrical') return 'notOnThisPageKind';
-    } else if (o.kind === 'wire' && WireMeaning[macro.discipline] !== WireMeaning[target]) {
-      return 'notOnThisPageKind';
-    }
+    const representation =
+      o.kind === 'symbol' ? symbols.get(o.symbolId)?.representation : undefined;
+    const problem = findObjectPageProblem(o, representation, macro.discipline, target);
+    if (problem !== null) return problem;
   }
   return null;
+}
+
+/** Kontakte, die an Betriebsmitteln jeder Art vorkommen (Hilfskontakte), und das neutrale Feld. */
+const fitsAnyDevice = (kind: FunctionKind): boolean =>
+  kind === 'blackBox' ||
+  (FunctionDefinitions[kind].category === 'contact' &&
+    kind !== 'powerContactNO' &&
+    kind !== 'thermalContactNC');
+
+/** Kennbuchstaben der Funktionen, die die Art eines Betriebsmittels festlegen. */
+function deviceFamilies(kinds: readonly (FunctionKind | undefined)[]): Set<string> {
+  const out = new Set<string>();
+  for (const kind of kinds) {
+    if (kind === undefined || fitsAnyDevice(kind)) continue;
+    out.add(FunctionDefinitions[kind].letterCodes.singleLetter);
+    // Die Ventilspule im Stromlaufplan gehört an das Ventil des Fluidplans.
+    if (kind === 'solenoidValveCoil') out.add('Q');
+  }
+  return out;
 }
 
 /** Nächster freier Name `<Stamm>.<n>` innerhalb der Längengrenze. */
@@ -139,6 +139,58 @@ function plcSourceDevices(content: ClipboardPayload): Set<EntityId> {
   return out;
 }
 
+/**
+ * Darf das Betriebsmittel `source` des Makros an das vorhandene `target` gehängt werden? Eine Regel für Befehl und
+ * Dialog. Leisten gehen nur an eine Leiste gleicher Art; Kabel werden immer neu angelegt, SPS-Baugruppen über
+ * `plcTargets` gewählt. Sonst müssen die Funktionen zueinander passen: Legen beide Seiten eine Art fest
+ * (Kennbuchstabe der Funktion, nicht des Kennzeichens), müssen sie sich überschneiden.
+ */
+function targetCheck(
+  b: ChangeBuilder,
+  content: ClipboardPayload,
+  source: EntityId,
+): (target: EntityId) => boolean {
+  const kind = content.terminalStrips?.find((s) => s.deviceId === source)?.kind;
+  const owned =
+    content.cables?.some((c) => c.deviceId === source) === true ||
+    plcSourceDevices(content).has(source);
+  const symbols = new Map(content.projectSymbols.map((s) => [s.id, s.definition] as const));
+  const own =
+    kind === undefined
+      ? deviceFamilies(
+          content.objects.map((o) =>
+            o.kind === 'symbol' && o.deviceId === source
+              ? symbols.get(o.symbolId)?.functionKind
+              : undefined,
+          ),
+        )
+      : new Set<string>();
+  return (target) => {
+    if (
+      owned ||
+      b.cableOfDevice(target) !== undefined ||
+      b.moduleOfDevice(target) !== undefined ||
+      b.stripOfDevice(target)?.kind !== kind
+    ) {
+      return false;
+    }
+    const there = deviceFamilies(
+      b.instancesOfDevice(target).map((i) => b.symbol(i.symbolId)?.definition.functionKind),
+    );
+    return own.size === 0 || there.size === 0 || [...own].some((letter) => there.has(letter));
+  };
+}
+
+/** Vorhandene Betriebsmittel, an die sich `sourceDeviceId` des Makros hängen lässt (für den Dialog). */
+export function findMacroTargets(
+  state: DocumentState,
+  macro: Macro,
+  sourceDeviceId: EntityId,
+): readonly EntityId[] {
+  const fits = targetCheck(new ChangeBuilder(state), macro.content, sourceDeviceId);
+  return [...state.devices.keys()].filter(fits);
+}
+
 /** Ziele prüfen und zu „Betriebsmittel des Makros → vorhandenes“ zusammenführen. */
 function resolveTargets(
   b: ChangeBuilder,
@@ -146,22 +198,18 @@ function resolveTargets(
   options: InsertMacroOptions,
 ): EcadResult<Map<EntityId, EntityId>> {
   const devices = new Set(content.devices.map((d) => d.id));
-  const strips = new Map((content.terminalStrips ?? []).map((s) => [s.deviceId, s.kind] as const));
-  const cables = new Set((content.cables ?? []).map((c) => c.deviceId));
   const plc = plcSourceDevices(content);
   const out = new Map<EntityId, EntityId>();
+  const taken = new Set<EntityId>();
   for (const [source, target] of Object.entries(options.deviceTargets ?? {})) {
     if (!devices.has(source) || b.device(target) === undefined) {
       return failResult('unknownDevice', { id: target });
     }
-    const kind = strips.get(source);
-    const fits =
-      !cables.has(source) &&
-      !plc.has(source) &&
-      b.cableOfDevice(target) === undefined &&
-      b.moduleOfDevice(target) === undefined &&
-      b.stripOfDevice(target)?.kind === kind;
-    if (!fits) return failResult('macroTargetNotAllowed', { id: target });
+    if (taken.has(target)) return failResult('macroDuplicateTarget', { id: target });
+    taken.add(target);
+    if (!targetCheck(b, content, source)(target)) {
+      return failResult('macroTargetNotAllowed', { id: target });
+    }
     out.set(source, target);
   }
   for (const [source, moduleId] of Object.entries(options.plcTargets ?? {})) {
@@ -313,11 +361,12 @@ function draftMacro(
   if (problem !== null) return failResult(problem);
   const values = resolveValues(macro, options.values);
   if (!values.ok) return err(values.error);
-  const { content, continuations } = planContinuations(
+  const reconciled = reconcileBuiltinSymbols(
     state,
     applyValues(macro, values.values),
-    discipline,
+    options.builtinLibraries,
   );
+  const { content, continuations } = planContinuations(state, reconciled.content, discipline);
   const targets = resolveTargets(b, content, options);
   if (!targets.ok) return targets;
 
@@ -342,20 +391,29 @@ function draftMacro(
   const valid = validateChangeSet(b.build(), state);
   if (!valid.ok) return valid;
 
-  const potentialNames = new Set<string>();
-  const byId = new Map((content.potentials ?? []).map((p) => [p.id, p.name] as const));
-  for (const o of content.objects) {
-    if (o.kind !== 'potentialConnector') continue;
-    potentialNames.add(byId.get(o.potentialId) ?? '');
-  }
+  const used = new Set(
+    content.objects.flatMap((o) => (o.kind === 'potentialConnector' ? [o.potentialId] : [])),
+  );
+  const potentials = new Map(
+    (content.potentials ?? []).filter((p) => used.has(p.id)).map((p) => [p.name, p.type] as const),
+  );
   const assignedArticles = new Set((content.articleAssignments ?? []).map((a) => a.articleId));
   return ok({
     devices: describeDevices(b, content, options, report.value),
     continuations,
-    potentials: [...potentialNames].sort().map((name) => ({
-      name,
-      action: state.findPotentialByName(name) === undefined ? 'new' : 'existing',
-    })),
+    potentials: [...potentials.keys()].sort().map((name) => {
+      const existing = state.findPotentialByName(name);
+      const inserted = potentials.get(name);
+      if (existing === undefined) return { name, action: 'new' as const };
+      return inserted === undefined || inserted === existing.type
+        ? { name, action: 'existing' as const }
+        : {
+            name,
+            action: 'existing' as const,
+            typeConflict: { inserted, existing: existing.type },
+          };
+    }),
+    ownSymbols: reconciled.ownSymbols,
     articleConflicts: findClipboardArticleConflicts(state, {
       ...content,
       articles: (content.articles ?? []).filter((a) => assignedArticles.has(a.id)),

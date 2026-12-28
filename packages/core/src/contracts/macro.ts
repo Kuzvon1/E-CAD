@@ -4,6 +4,8 @@ import type { DocumentSnapshot, EntityId } from './document';
 import type { ClipboardPayload } from './editing';
 import type { EcadResult } from './errors';
 import type { Point, Size } from './geometry';
+import type { LocalizedText, SymbolLibraryFile } from './symbol';
+import type { PotentialType } from './wiring';
 
 /**
  * Makros (Fensterschablonen): wiederverwendbarer Ausschnitt EINER Seite mit Platzhaltern (M11).
@@ -150,6 +152,20 @@ export interface InsertMacroOptions {
    * nächsten freien Kanäle passender Art. Ohne Eintrag bleiben sie lose.
    */
   readonly plcTargets?: Readonly<Record<EntityId, EntityId>> | undefined;
+  /**
+   * Mitgelieferte Bibliotheken. Trägt ein Symbol des Makros deren ID, aber eine andere Bedeutung (Anschlüsse,
+   * Durchgänge, Brücken, Funktions- oder Kontaktart, Darstellung), oder kennt die Bibliothek den Schlüssel
+   * nicht, wird es ein eigenes Projektsymbol; sonst gilt die Fassung der Bibliothek bzw. des Projekts.
+   */
+  readonly builtinLibraries: readonly SymbolLibraryFile[];
+}
+
+/** Symbol, das sich als mitgeliefert ausgibt und als eigenes Projektsymbol hineinkommt. */
+export interface OwnSymbolNotice {
+  readonly libraryId: string;
+  readonly key: string;
+  readonly name: LocalizedText;
+  readonly reason: 'differs' | 'unknown';
 }
 
 /**
@@ -174,7 +190,13 @@ export interface MacroInsertPlan {
     readonly insertedName: string;
     readonly action: 'new' | 'renamed' | 'joins';
   }[];
-  readonly potentials: readonly { readonly name: string; readonly action: 'new' | 'existing' }[];
+  /** `typeConflict`: Das vorhandene Potenzial gleichen Namens ist von anderer Art. */
+  readonly potentials: readonly {
+    readonly name: string;
+    readonly action: 'new' | 'existing';
+    readonly typeConflict?: { readonly inserted: PotentialType; readonly existing: PotentialType };
+  }[];
+  readonly ownSymbols: readonly OwnSymbolNotice[];
   /** Artikel, die im Projekt mit anderen Daten vorhanden sind; die Projektkopie bleibt. */
   readonly articleConflicts: readonly EntityId[];
 }

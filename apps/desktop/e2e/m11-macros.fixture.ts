@@ -126,6 +126,7 @@ export async function createSourceProject(
       targetPageId: pageId ?? '',
       position: macro.content.anchor,
       values,
+      builtinLibraries: [],
     }),
   );
   const large = (macro.content.articles ?? []).find((a) => a.orderNumber === 'MS-4');

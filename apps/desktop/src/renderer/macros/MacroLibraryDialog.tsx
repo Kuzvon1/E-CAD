@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { createStateDesignationFormatter, findMacroPageProblem, planMacroInsert } from '@ecad/core';
+import { builtinLibraries } from '@ecad/symbols';
 import type {
   DocumentState,
   EcadError,
@@ -18,6 +19,7 @@ import type {
 import { formatCrossSection, parseCrossSection, WireColorChoices } from '../panels/wireValues';
 import { Field, Modal } from '../ui/Modal';
 import { MacroPreviewSvg } from './MacroPreviewSvg';
+import { targetChoices } from './macroModel';
 import { drawMacro, type MacroDrawing } from './macroPreview';
 import './macros.css';
 
@@ -158,6 +160,7 @@ export function MacroLibraryDialog(props: MacroLibraryDialogProps) {
               Object.entries(deviceTargets).filter(([, v]) => v !== ''),
             ),
             plcTargets: Object.fromEntries(Object.entries(plcTargets).filter(([, v]) => v !== '')),
+            builtinLibraries,
           },
     [current, values, props.pageId, deviceTargets, plcTargets],
   );
@@ -179,13 +182,6 @@ export function MacroLibraryDialog(props: MacroLibraryDialogProps) {
   const sources: MacroInsertPlan['devices'] = basePlan?.ok === true ? basePlan.value.devices : [];
 
   const format = useMemo(() => createStateDesignationFormatter(state), [state]);
-  const targetChoices = (code: string): { id: string; label: string }[] => {
-    const letters = code.replace(/[0-9]+.*$/, '');
-    return [...state.devices.values()]
-      .filter((d) => d.productCode.replace(/[0-9]+.*$/, '') === letters)
-      .map((d) => ({ id: d.id, label: format(d) }))
-      .sort((a, b) => a.label.localeCompare(b.label, language, { numeric: true }));
-  };
   const moduleChoices = [...state.plcModules.values()].map((m) => {
     const device = state.devices.get(m.deviceId);
     return { id: m.id, label: device === undefined ? m.id : format(device) };
@@ -373,7 +369,9 @@ export function MacroLibraryDialog(props: MacroLibraryDialogProps) {
               .filter((d) => d.kind === 'device' || d.kind === 'plcModule')
               .map((d) => {
                 const plc = d.kind === 'plcModule';
-                const choices = plc ? moduleChoices : targetChoices(d.sourceCode);
+                const choices = plc
+                  ? moduleChoices
+                  : targetChoices(state, current, d.sourceDeviceId, language);
                 if (choices.length === 0) return null;
                 const map = plc ? plcTargets : deviceTargets;
                 const setMap = plc ? setPlcTargets : setDeviceTargets;
@@ -408,7 +406,7 @@ export function MacroLibraryDialog(props: MacroLibraryDialogProps) {
           </div>
           <div>
             <MacroPreviewSvg drawing={drawing} label={t('macros.preview')} />
-            {plan?.ok === true ? <PlanList plan={plan.value} /> : null}
+            {plan?.ok === true ? <PlanList plan={plan.value} language={language} /> : null}
           </div>
         </div>
       </Modal>
@@ -531,8 +529,33 @@ export function MacroLibraryDialog(props: MacroLibraryDialogProps) {
 }
 
 /** Liste „das entsteht beim Platzieren“. */
-function PlanList({ plan }: { readonly plan: MacroInsertPlan }) {
+export function PlanList({
+  plan,
+  language,
+}: {
+  readonly plan: MacroInsertPlan;
+  readonly language: Language;
+}) {
   const { t } = useTranslation();
+  // Gleicher Name, andere Art (z. B. N im Projekt als PE): steht über allem anderen.
+  const warnings = plan.potentials.flatMap((p) =>
+    p.typeConflict === undefined
+      ? []
+      : [
+          {
+            key: p.name,
+            text: t('macros.plan.typeConflict', {
+              name: p.name,
+              existing: t(`potentials.type.${p.typeConflict.existing}`),
+              inserted: t(`potentials.type.${p.typeConflict.inserted}`),
+            }),
+          },
+        ],
+  );
+  const symbols = plan.ownSymbols.map((s) => ({
+    key: `s:${s.libraryId}:${s.key}`,
+    text: t(`macros.plan.ownSymbol.${s.reason}`, { name: s.name[language] }),
+  }));
   const devices = plan.devices.map((d) => ({
     key: d.sourceDeviceId,
     // Bleibt das Kennzeichen, steht es nur einmal da.
@@ -561,8 +584,13 @@ function PlanList({ plan }: { readonly plan: MacroInsertPlan }) {
   return (
     <div data-testid="macro-plan">
       <strong>{t('macros.plan.title')}</strong>
+      {warnings.map((line) => (
+        <p key={line.key} className="macro-bad" role="alert" data-testid="macro-plan-warning">
+          {line.text}
+        </p>
+      ))}
       <ul className="macro-plan">
-        {[...devices, ...links].map((line) => (
+        {[...devices, ...links, ...symbols].map((line) => (
           <li key={line.key}>{line.text}</li>
         ))}
       </ul>

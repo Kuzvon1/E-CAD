@@ -28,6 +28,10 @@ import { failResult, isKeptPlacementKey, roundDeep } from './helpers';
 import { translatePageObject } from './objects';
 import { channelAssignmentsValid, withoutChannels } from './plcSupport';
 import { WireDraft, reconcileWires } from './wireSupport';
+import { PageDisciplineKinds, type PageDiscipline } from '../contracts/disciplines';
+import { getPageDiscipline } from '../rules/discipline';
+import { reconcileBuiltinSymbols } from './builtinSymbols';
+import { findObjectPageProblem } from './pageProblem';
 import type { Cable, CableCore, CableDefinitionObject, CableType } from '../contracts/cables';
 import type {
   StripAssignments,
@@ -195,7 +199,9 @@ export function copyToClipboard(
   }
   const grid = Math.max(state.settings.gridSize, 1);
   const snap = (v: number): number => Math.round(v / grid) * grid + 0;
+  const discipline = sourceDiscipline(state, objects);
   return {
+    ...(discipline === undefined ? {} : { discipline }),
     format: ClipboardFormat.id,
     formatVersion: ClipboardFormat.version,
     sourceProjectId: projectId,
@@ -207,6 +213,18 @@ export function copyToClipboard(
     ...tcPayload,
     ...articlePayload(state, devices, tcPayload),
   };
+}
+
+/** Fachrichtung der Linien und Verbinder (ohne sie: aller Objekte); `undefined` = verschiedene. */
+function sourceDiscipline(
+  state: DocumentState,
+  objects: readonly PageObject[],
+): PageDiscipline | undefined {
+  const lines = objects.filter((o) => o.kind === 'wire' || o.kind === 'continuation');
+  const found = new Set(
+    (lines.length > 0 ? lines : objects).map((o) => getPageDiscipline(state, o.pageId)),
+  );
+  return found.size === 1 ? [...found][0] : undefined;
 }
 
 /**
@@ -439,6 +457,23 @@ export function planPaste(
   }
   if (payload.objects.length > ClipboardLimits.maxObjects) return failResult('tooManyObjects');
   const state = b.state;
+  // Makros prüfen vorher selbst (ihre Nutzlast nennt keine Fachrichtung).
+  const from = payload.discipline;
+  if (from !== undefined) {
+    if (!PageDisciplineKinds.includes(from)) return failResult('invalidClipboard');
+    const representations = new Map(
+      payload.projectSymbols.map((s) => [s.id, s.definition.representation] as const),
+    );
+    for (const o of payload.objects) {
+      const problem = findObjectPageProblem(
+        o,
+        o.kind === 'symbol' ? representations.get(o.symbolId) : undefined,
+        from,
+        getPageDiscipline(state, plan.targetPageOf(o)),
+      );
+      if (problem !== null) return failResult(problem);
+    }
+  }
   const dx = Math.round(plan.delta.x);
   const dy = Math.round(plan.delta.y);
   const ranks = new Map(getOrderedPages(state).map((p, i) => [p.id, i] as const));
@@ -1068,10 +1103,14 @@ export function pasteObjects(payload: ClipboardPayload, options: PasteOptions): 
         return failResult('unknownPage', { id: options.targetPageId });
       }
       const b = new ChangeBuilder(state);
+      const checked =
+        options.builtinLibraries === undefined
+          ? payload
+          : reconcileBuiltinSymbols(state, payload, options.builtinLibraries).content;
       const r = planPaste(
         b,
         {
-          payload,
+          payload: checked,
           targetPageOf: () => options.targetPageId,
           delta: {
             x: Math.round(options.position.x) - payload.anchor.x,

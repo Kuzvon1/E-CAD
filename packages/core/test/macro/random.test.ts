@@ -83,6 +83,7 @@ describe('Zufallsausschnitte', () => {
         targetPageId,
         position: { x: 4000 + 400 * rng.int(0, 20), y: 4000 + 400 * rng.int(0, 20) },
         values: {},
+        builtinLibraries: [],
       };
       const editor = createDocumentEditor(target, {
         generateId: createSequentialIdGenerator(`insert-${String(seed)}`),
