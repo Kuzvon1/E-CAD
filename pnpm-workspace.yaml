@@ -5,3 +5,7 @@ packages:
 # Electron exakt gepinnt (ADR 0004); Version ist jünger als die Mindest-Alterspolitik von pnpm
 minimumReleaseAgeExclude:
   - electron@45.8.2
+
+# Installationsskript nur fuer Squirrel (nicht benutzt, ADR 0071): nicht ausfuehren.
+allowBuilds:
+  electron-winstaller: false

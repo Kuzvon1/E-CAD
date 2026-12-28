@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Programmsymbol, selbst gezeichnet: Schließer und Spule auf einem Zeichenblatt. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <rect x="8" y="8" width="240" height="240" rx="40" fill="#14467a"/>
+  <rect x="44" y="36" width="168" height="184" rx="10" fill="#ffffff"/>
+  <g fill="none" stroke="#14467a" stroke-width="14" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M128 56 V88 M128 120 V144 M128 180 V200"/>
+    <path d="M98 88 L128 124"/>
+    <rect x="96" y="144" width="64" height="36"/>
+  </g>
+  <circle cx="128" cy="56" r="11" fill="#e8892b"/>
+  <circle cx="128" cy="200" r="11" fill="#e8892b"/>
+</svg>

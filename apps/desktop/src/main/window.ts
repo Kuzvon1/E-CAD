@@ -1,11 +1,11 @@
 import { BrowserWindow, screen, type Session } from 'electron';
 import type { Logger } from '@ecad/core/contracts';
 import { isAllowedRequestUrl } from './ipc/trust';
+import { AppIndexUrl } from './protocol/appUrls';
 
 export interface RendererTarget {
+  /** Nur in der Entwicklung; sonst lädt die Oberfläche über `app://` (ADR 0072). */
   readonly devServerUrl?: string | undefined;
-  /** Pfad der gebauten index.html. */
-  readonly indexHtmlPath: string;
 }
 
 /** Sitzungsweite Sperren: Berechtigungen verweigern, Netzwerkzugriffe außerhalb der App blockieren. */
@@ -57,6 +57,8 @@ export interface CreateWindowOptions {
    * Anwender am selben PC nicht stören.
    */
   readonly background?: boolean;
+  /** Selbsttest (ADR 0074): das Fenster wird nie gezeigt. */
+  readonly hidden?: boolean;
 }
 
 /** Arbeitsbereich eines Nebenmonitors (nicht der Hauptmonitor) oder `null`, wenn es keinen gibt. */
@@ -95,17 +97,14 @@ export function createMainWindow(options: CreateWindowOptions): BrowserWindow {
     event.preventDefault();
   });
   win.once('ready-to-show', () => {
+    if (options.hidden === true) return;
     if (options.background === true) {
       win.showInactive();
       return;
     }
     win.show();
   });
-  const load =
-    options.target.devServerUrl === undefined
-      ? win.loadFile(options.target.indexHtmlPath)
-      : win.loadURL(options.target.devServerUrl);
-  load.catch((cause: unknown) => {
+  win.loadURL(options.target.devServerUrl ?? AppIndexUrl).catch((cause: unknown) => {
     options.logger.error('renderer failed to load', { cause });
   });
   return win;

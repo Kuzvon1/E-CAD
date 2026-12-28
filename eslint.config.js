@@ -17,6 +17,8 @@ export default tseslint.config(
     ignores: [
       '**/node_modules/**',
       '.claude/**',
+      // Hilfsdateien, Messprofile und der Cache von electron-builder.
+      'tmp/**',
       '**/dist/**',
       '**/out/**',
       '**/build/**',

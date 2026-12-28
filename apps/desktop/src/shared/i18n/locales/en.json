@@ -37,7 +37,12 @@
       "grid": "Grid",
       "snap": "Snap",
       "wireColors": "Wires in core colour",
-      "highlightNet": "Highlight net"
+      "highlightNet": "Highlight net",
+      "uiZoomIn": "Enlarge interface",
+      "uiZoomOut": "Shrink interface",
+      "uiZoomReset": "Reset interface size",
+      "nextArea": "Next area",
+      "previousArea": "Previous area"
     },
     "language": {
       "de": "Deutsch",
@@ -120,6 +125,15 @@
       "manageTemplates": "Report templates …",
       "createDefaults": "Create standard reports",
       "exportPagesPdf": "Export report pages as PDF …"
+    },
+    "help": {
+      "label": "Help",
+      "manual": "Manual",
+      "shortcuts": "Keyboard shortcuts …",
+      "openLogs": "Open log folder",
+      "diagnostics": "Save diagnostics package …",
+      "licenses": "Licenses …",
+      "about": "About ECAD Studio …"
     }
   },
   "dialog": {
@@ -596,7 +610,9 @@
       "accessoryMissing": "{{device}}: accessories missing from the project articles ({{count}}): {{name}}.",
       "cableLengthMissing": "Cable {{device}} has no length – the quantity of its length-based article is 0.",
       "endPlateWithoutArticle": "Terminal strip {{device}}: {{count}} end plate(s) without an article.",
-      "unusedProjectArticle": "Project article {{name}} is not used anywhere."
+      "unusedProjectArticle": "Project article {{name}} is not used anywhere.",
+      "cabinetMaterialWithoutArticle": "{{name}}: no article is assigned to profile {{code}}; it is missing from the parts list.",
+      "cabinetMaterialAmbiguous": "Several project articles apply to profile {{code}}: {{name}}."
     },
     "description": {
       "connection": {
@@ -653,7 +669,9 @@
         "accessoryMissing": "Accessory of a used article is missing from the project articles.",
         "cableLengthMissing": "Cable with a length-based article but without a length.",
         "endPlateWithoutArticle": "End plate without its own article and without one inherited from the terminal type.",
-        "unusedProjectArticle": "Project article without any assignment."
+        "unusedProjectArticle": "Project article without any assignment.",
+        "cabinetMaterialWithoutArticle": "Rail or cable duct in the cabinet without an article.",
+        "cabinetMaterialAmbiguous": "Several project articles for the same rail or duct profile."
       },
       "plc": {
         "duplicateAddress": "Duplicate I/O address",

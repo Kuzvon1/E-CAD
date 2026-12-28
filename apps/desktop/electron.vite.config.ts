@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'electron-vite';
 import type { Plugin } from 'vite';
+import { thirdPartyLicenses } from './scripts/thirdParty';
 
 /** Workspace-Pakete sind TypeScript-Quelltext und müssen ins Bundle (nicht extern). */
 const workspacePackages = ['@ecad/core', '@ecad/db', '@ecad/io', '@ecad/render', '@ecad/reports'];
@@ -83,12 +84,14 @@ function bundleFontForMain(): Plugin {
 
 export default defineConfig({
   main: {
-    plugins: [bundleFontForMain()],
+    plugins: [bundleFontForMain(), thirdPartyLicenses('main')],
     build: {
-      externalizeDeps: { exclude: workspacePackages },
+      // Das Paket hat keine `node_modules`: auch i18next kommt ins Bundle (ADR 0071).
+      externalizeDeps: { exclude: [...workspacePackages, 'i18next'] },
     },
   },
   preload: {
+    plugins: [thirdPartyLicenses('preload')],
     build: {
       // Sandbox-Preload kann keine Node-Module nachladen: alles ins Bundle, nur `electron` bleibt extern.
       externalizeDeps: false,
@@ -103,6 +106,11 @@ export default defineConfig({
     },
   },
   renderer: {
-    plugins: [react(), devContentSecurityPolicy(), bundleLicenses()],
+    plugins: [
+      react(),
+      devContentSecurityPolicy(),
+      bundleLicenses(),
+      thirdPartyLicenses('renderer'),
+    ],
   },
 });

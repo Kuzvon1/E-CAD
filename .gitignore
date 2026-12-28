@@ -39,3 +39,5 @@ Thumbs.db
 
 # Agent-Worktrees
 .claude/worktrees/
+# Ausnahme: Symbole und Ressourcen des Pakets (ADR 0071) sind Quelltext, keine Ausgabe.
+!apps/desktop/build/

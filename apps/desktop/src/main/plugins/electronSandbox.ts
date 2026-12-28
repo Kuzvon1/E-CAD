@@ -4,7 +4,7 @@
  * gelten unverändert.
  */
 import { randomUUID } from 'node:crypto';
-import { app, BrowserWindow, ipcMain, protocol, session, type Session } from 'electron';
+import { app, BrowserWindow, ipcMain, session, type Session } from 'electron';
 import { PluginSandboxChannel, type Logger } from '@ecad/core/contracts';
 import { hardenSession } from '../window';
 import type { CreateSandbox } from './sandboxHost';
@@ -44,13 +44,6 @@ export function disableUnusedGraphics(): void {
 
 const HostPage =
   '<!doctype html><meta charset="utf-8"><title></title><script src="host.js"></script>';
-
-/** Muss vor `app.whenReady` laufen. Nur die Sandbox-Sitzungen bedienen das Schema. */
-export function registerPluginScheme(): void {
-  protocol.registerSchemesAsPrivileged([
-    { scheme: PluginScheme, privileges: { standard: true, secure: true } },
-  ]);
-}
 
 /** Alle Prozesse außer den Fenstern: Dort liegen Blob- und Speicherdaten eines Workers (ADR 0068). */
 export function sharedProcessMemoryBytes(): number {
