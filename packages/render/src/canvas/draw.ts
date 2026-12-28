@@ -10,7 +10,7 @@ import type {
 } from '@ecad/core';
 import { isCrossReferenceItem } from '../scene/crossReference';
 import type { Context2DLike } from './context';
-import { BundlePainter, CommandPainter, applyCameraTransform, boxesIntersect } from './painter';
+import { CommandPainter, applyCameraTransform, boxesIntersect } from './painter';
 
 export const GridMinSpacingPx = 8;
 
@@ -22,8 +22,8 @@ export interface SceneDrawParams {
   readonly grid: { readonly size: number; readonly color: string } | null;
   /** Interaktions-LOD (nur Bildschirm-Backend, nie die Display-Liste). */
   readonly lod?: { readonly textBars: boolean; readonly solidLines: boolean } | undefined;
-  /** Gebündelt zeichnen (ADR 0075): nur für das Zwischenbild während einer Geste. */
-  readonly bundle?: boolean | undefined;
+  /** Textbalken gebündelt zeichnen (ADR 0075): nur für das Zwischenbild während einer Geste. */
+  readonly bundleBars?: boolean | undefined;
 }
 
 export interface SceneDrawResult {
@@ -77,12 +77,12 @@ export function drawScene(
     viewport.height * viewport.devicePixelRatio,
   );
   applyCameraTransform(ctx, camera, viewport);
-  const Painter = params.bundle === true ? BundlePainter : CommandPainter;
-  const painter = new Painter(ctx, {
+  const painter = new CommandPainter(ctx, {
     camera,
     viewport,
     textBars: params.lod?.textBars,
     solidLines: params.lod?.solidLines,
+    bundleBars: params.bundleBars,
   });
   let drawn = 0;
   let culled = 0;
@@ -119,7 +119,7 @@ export function drawScene(
     for (const c of item.commands) painter.draw(c);
     drawn++;
   }
-  painter.flush();
+  painter.finish();
   if (!gridDone) drawGrid(ctx, params, sheet);
   return {
     drawnItems: drawn,

@@ -49,6 +49,11 @@ function defaultEnvironment(): RendererEnvironment {
 export const LodMinItems = 2000;
 /** Ab dieser Anzahl Textbefehle werden Texte während der Interaktion als Balken gezeichnet. */
 export const LodMinTextCommands = 200;
+/**
+ * Pixeldichte des Zwischenbilds im Verhältnis zum Gerät. Die Software-Rasterung ist pixelgebunden:
+ * in voller Dichte hält das Nachzeichnen großer Seiten das Fenster mehrere Bilder lang an.
+ */
+export const LodPixelDensity = 0.5;
 /** Rand des Zwischenbilds je Seite, als Anteil der Ausschnittsbreite bzw. -höhe (ADR 0075). */
 export const CacheMargin = 0.25;
 /** Weicht die Vergrößerung stärker ab als um diesen Faktor, wird das Zwischenbild nachgezeichnet. */
@@ -183,12 +188,12 @@ export function createPageRenderer(
     layers,
     grid: viewOptions.gridVisible ? { size: gridSize, color: '#9aa0a6' } : null,
   });
-  /** Zeichnet das Zwischenbild neu: Ausschnitt plus Rand, gebündelt und vereinfacht. */
+  /** Zeichnet das Zwischenbild neu: Ausschnitt plus Rand, vereinfacht und mit gebündelten Textbalken. */
   function redrawCache(content: PageDisplayList): CacheImage | null {
     cacheCanvas ??= env.createCanvas();
     cacheCtx ??= cacheCanvas.getContext('2d');
     if (!cacheCtx) return null;
-    const dpr = viewport.devicePixelRatio;
+    const dpr = viewport.devicePixelRatio * LodPixelDensity;
     const w = Math.round(viewport.width * dpr * (1 + 2 * CacheMargin));
     const h = Math.round(viewport.height * dpr * (1 + 2 * CacheMargin));
     if (cacheCanvas.width !== w) cacheCanvas.width = w;
@@ -200,16 +205,23 @@ export function createPageRenderer(
       {
         ...sceneParams(camera, vp),
         lod: { textBars: hasManyTexts(), solidLines: true },
-        bundle: true,
+        bundleBars: true,
       },
     );
     stats = { ...stats, drawnItems: res.drawnItems, culledItems: res.culledItems };
     return { camera, viewport: vp, drawnAt: env.now() };
   }
   /** Lage des Zwischenbilds auf der Szene in Gerätepixeln bei der aktuellen Kamera. */
-  function placeCache(image: CacheImage): { x: number; y: number; k: number; covers: boolean } {
+  function placeCache(image: CacheImage): {
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+    zoom: number;
+    covers: boolean;
+  } {
     const dpr = viewport.devicePixelRatio;
-    const k = camera.scale / image.camera.scale;
+    const zoom = camera.scale / image.camera.scale;
     const origin = pageToScreen(
       camera,
       viewport,
@@ -217,12 +229,14 @@ export function createPageRenderer(
     );
     const x = origin.x * dpr;
     const y = origin.y * dpr;
+    const width = image.viewport.width * dpr * zoom;
+    const height = image.viewport.height * dpr * zoom;
     const covers =
       x <= 0.5 &&
       y <= 0.5 &&
-      x + image.viewport.width * dpr * k >= sceneCanvas.width - 0.5 &&
-      y + image.viewport.height * dpr * k >= sceneCanvas.height - 0.5;
-    return { x, y, k, covers };
+      x + width >= sceneCanvas.width - 0.5 &&
+      y + height >= sceneCanvas.height - 0.5;
+    return { x, y, width, height, zoom, covers };
   }
   /**
    * Bild während der Geste: Zwischenbild verschoben und skaliert. Nachgezeichnet wird sofort, wenn es
@@ -235,7 +249,7 @@ export function createPageRenderer(
     if (
       !image ||
       !place?.covers ||
-      ((place.k > CacheMaxZoom || place.k < 1 / CacheMaxZoom) &&
+      ((place.zoom > CacheMaxZoom || place.zoom < 1 / CacheMaxZoom) &&
         env.now() - image.drawnAt >= CacheRedrawIntervalMs)
     ) {
       image = cache = redrawCache(content);
@@ -249,8 +263,8 @@ export function createPageRenderer(
       cacheCanvas as unknown as CanvasImageSource,
       place.x,
       place.y,
-      cacheCanvas.width * place.k,
-      cacheCanvas.height * place.k,
+      place.width,
+      place.height,
     );
   }
   function render(): void {

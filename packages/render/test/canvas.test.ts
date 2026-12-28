@@ -295,7 +295,7 @@ describe('PageRenderer', () => {
       expect(moves.some((a) => a[0] === 35 && a[1] === 5)).toBe(false);
     });
 
-    it('Zwischenbild nur ab 2000 Items; Canvasgröße bleibt, Zwischenbild je Seite ein Viertel größer', () => {
+    it('Zwischenbild nur ab 2000 Items; halbe Pixeldichte, je Seite ein Viertel größer, Canvasgröße bleibt', () => {
       const small = setup();
       small.renderer.setViewport({ width: 400, height: 300, devicePixelRatio: 2 });
       small.renderer.setDisplayList(listOf(big(10)));
@@ -312,7 +312,7 @@ describe('PageRenderer', () => {
       renderer.setInteracting(true);
       flush();
       expect([scene.width, scene.height]).toEqual([800, 600]);
-      expect([caches[0]?.width, caches[0]?.height]).toEqual([1200, 900]);
+      expect([caches[0]?.width, caches[0]?.height]).toEqual([600, 450]);
       expect(cacheCalls('setLineDash').every((c) => (c.args[0] as number[]).length === 0)).toBe(
         true,
       );
@@ -431,7 +431,7 @@ describe('PageRenderer', () => {
         flush();
       }
       expect(caches).toHaveLength(1);
-      expect(caches[0]?.width).toBe(600);
+      expect(caches[0]?.width).toBe(300);
       renderer.dispose();
       expect(caches[0]?.width).toBe(0);
     });

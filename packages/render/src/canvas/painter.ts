@@ -19,6 +19,12 @@ export interface PaintOptions {
   readonly textBars?: boolean | undefined;
   /** Interaktions-LOD: Strichlinien durchgezogen. */
   readonly solidLines?: boolean | undefined;
+  /**
+   * Textbalken sammeln und erst bei `finish()` je Farbe in einem Füllpfad zeichnen (ADR 0075, nur
+   * Zwischenbild): kein `save`/`restore` je Text, und Texte unterbrechen die Strichstapel nicht. Balken
+   * liegen dann über allem.
+   */
+  readonly bundleBars?: boolean | undefined;
   /** Druckausgabe: auch kleinste Texte als Schrift, nie als Balken. */
   readonly exactText?: boolean | undefined;
 }
@@ -82,6 +88,29 @@ function tracePath(ctx: Context2DLike, c: DrawCommand): void {
   }
 }
 
+/** Textbalken als Viereck in Seitenkoordinaten (ohne `save`/`translate`/`restore`). */
+function traceBar(ctx: Context2DLike, c: TextCommand): void {
+  const w = approximateTextMetrics.measureLine(c.text, c.height, c.font);
+  const left = c.hAlign === 'left' ? 0 : c.hAlign === 'center' ? -w / 2 : -w;
+  // immer gleicher Umlaufsinn, sonst löschen sich überlappende Balken im Füllpfad aus
+  const x0 = Math.min(left * c.scaleX, (left + w) * c.scaleX);
+  const x1 = Math.max(left * c.scaleX, (left + w) * c.scaleX);
+  const y0 = -c.height * 0.75;
+  const y1 = -c.height * 0.25;
+  if (c.rotation === 0) {
+    ctx.rect(c.x + x0, c.y + y0, x1 - x0, y1 - y0);
+    return;
+  }
+  const a = (c.rotation * Math.PI) / 180_000;
+  const cos = Math.cos(a);
+  const sin = Math.sin(a);
+  ctx.moveTo(c.x + x0 * cos - y0 * sin, c.y + x0 * sin + y0 * cos);
+  ctx.lineTo(c.x + x1 * cos - y0 * sin, c.y + x1 * sin + y0 * cos);
+  ctx.lineTo(c.x + x1 * cos - y1 * sin, c.y + x1 * sin + y1 * cos);
+  ctx.lineTo(c.x + x0 * cos - y1 * sin, c.y + x0 * sin + y1 * cos);
+  ctx.closePath();
+}
+
 /**
  * Zeichnet Befehle mit Batching: aufeinanderfolgende reine Strichbefehle gleichen Stils landen in
  * einem Pfad (ein `stroke()`). Gefüllte Formen und Text unterbrechen den Stapel (Reihenfolge bleibt).
@@ -93,6 +122,7 @@ export class CommandPainter {
   fillCalls = 0;
   textCalls = 0;
   barCalls = 0;
+  private readonly bars = new Map<string, TextCommand[]>();
   private readonly minWidth: number;
 
   constructor(
@@ -123,6 +153,20 @@ export class CommandPainter {
     }
   }
 
+  /** Abschluss: offenen Strichstapel und die gesammelten Textbalken zeichnen. */
+  finish(): void {
+    this.flush();
+    const ctx = this.ctx;
+    for (const [color, group] of this.bars) {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      for (const c of group) traceBar(ctx, c);
+      ctx.fill();
+      this.barCalls += group.length;
+    }
+    this.bars.clear();
+  }
+
   private begin(s: ResolvedStroke): void {
     const color = this.colorFor(s.color);
     const lineType = this.opts.solidLines === true ? 'solid' : s.lineType;
@@ -144,6 +188,13 @@ export class CommandPainter {
   draw(c: DrawCommand): void {
     const ctx = this.ctx;
     if (c.op === 'text') {
+      if (this.opts.bundleBars === true && isTextBar(c, this.opts)) {
+        const color = this.colorFor(c.color);
+        const group = this.bars.get(color);
+        if (group) group.push(c);
+        else this.bars.set(color, [c]);
+        return;
+      }
       this.flush();
       this.drawText(c);
       return;
@@ -185,136 +236,6 @@ export class CommandPainter {
       this.textCalls++;
     }
     ctx.restore();
-  }
-}
-
-/** Höchstens so viele Teilpfade je Pfad im gebündelten Zeichnen (ADR 0075: wenige große Pfade). */
-export const BundleSegmentsPerPath = 4000;
-
-/**
- * Gebündeltes Zeichnen für das Nachzeichnen während einer Zoom-/Pan-Geste (ADR 0075): sammelt alles
- * und zeichnet bei `flush()` erst die Füllungen je Farbe, dann die Striche je Stil, dann alle Textbalken
- * je Farbe in einem Füllpfad, zuletzt die übrigen Texte. Die Zeichenreihenfolge verschiedener Farben
- * weicht damit ab; das Bild steht nur kurz. Nie für das volle Bild, den Export oder das Overlay.
- */
-export class BundlePainter {
-  private readonly fills = new Map<string, DrawCommand[]>();
-  private readonly strokes = new Map<
-    string,
-    { stroke: ResolvedStroke; color: string; commands: DrawCommand[] }
-  >();
-  private readonly bars = new Map<string, TextCommand[]>();
-  private texts: TextCommand[] = [];
-  private readonly painter: CommandPainter;
-
-  constructor(
-    private readonly ctx: Context2DLike,
-    private readonly opts: PaintOptions,
-  ) {
-    this.painter = new CommandPainter(ctx, opts);
-  }
-
-  get strokeCalls(): number {
-    return this.painter.strokeCalls;
-  }
-  get fillCalls(): number {
-    return this.painter.fillCalls;
-  }
-  get textCalls(): number {
-    return this.painter.textCalls;
-  }
-  get barCalls(): number {
-    return this.painter.barCalls;
-  }
-
-  draw(c: DrawCommand): void {
-    if (c.op === 'text') {
-      if (!isTextBar(c, this.opts)) this.texts.push(c);
-      else {
-        const group = this.bars.get(c.color);
-        if (group) group.push(c);
-        else this.bars.set(c.color, [c]);
-      }
-      return;
-    }
-    const fill = c.op === 'line' || c.op === 'arc' ? null : c.fill;
-    if (fill !== null) {
-      const group = this.fills.get(fill);
-      if (group) group.push(c);
-      else this.fills.set(fill, [c]);
-    }
-    const stroke = c.stroke;
-    if (stroke !== null) {
-      const key = strokeKey(stroke, stroke.color, 'solid');
-      const group = this.strokes.get(key);
-      if (group) group.commands.push(c);
-      else this.strokes.set(key, { stroke, color: stroke.color, commands: [c] });
-    }
-  }
-
-  flush(): void {
-    const ctx = this.ctx;
-    for (const [color, commands] of this.fills) {
-      ctx.fillStyle = color;
-      ctx.beginPath();
-      for (const c of commands) tracePath(ctx, c);
-      ctx.fill();
-      this.painter.fillCalls++;
-    }
-    for (const { stroke, color, commands } of this.strokes.values()) {
-      ctx.strokeStyle = color;
-      ctx.lineWidth = Math.max(
-        stroke.width,
-        1 / (this.opts.camera.scale * this.opts.viewport.devicePixelRatio),
-      );
-      ctx.setLineDash([]);
-      for (let start = 0; start < commands.length; start += BundleSegmentsPerPath) {
-        ctx.beginPath();
-        const end = Math.min(commands.length, start + BundleSegmentsPerPath);
-        for (let i = start; i < end; i++) {
-          const c = commands[i];
-          if (c !== undefined) tracePath(ctx, c);
-        }
-        ctx.stroke();
-        this.painter.strokeCalls++;
-      }
-    }
-    for (const [color, group] of this.bars) {
-      ctx.fillStyle = color;
-      ctx.beginPath();
-      for (const c of group) this.traceBar(c);
-      ctx.fill();
-      this.painter.barCalls += group.length;
-    }
-    for (const c of this.texts) this.painter.draw(c);
-    this.fills.clear();
-    this.strokes.clear();
-    this.bars.clear();
-    this.texts = [];
-  }
-
-  /** Textbalken als Viereck in Seitenkoordinaten (ohne `save`/`translate`/`restore`). */
-  private traceBar(c: TextCommand): void {
-    const ctx = this.ctx;
-    const w = approximateTextMetrics.measureLine(c.text, c.height, c.font);
-    const left = c.hAlign === 'left' ? 0 : c.hAlign === 'center' ? -w / 2 : -w;
-    // immer gleicher Umlaufsinn, sonst löschen sich überlappende Balken im Füllpfad aus
-    const x0 = Math.min(left * c.scaleX, (left + w) * c.scaleX);
-    const x1 = Math.max(left * c.scaleX, (left + w) * c.scaleX);
-    const y0 = -c.height * 0.75;
-    const y1 = -c.height * 0.25;
-    if (c.rotation === 0) {
-      ctx.rect(c.x + x0, c.y + y0, x1 - x0, y1 - y0);
-      return;
-    }
-    const a = (c.rotation * Math.PI) / 180_000;
-    const cos = Math.cos(a);
-    const sin = Math.sin(a);
-    ctx.moveTo(c.x + x0 * cos - y0 * sin, c.y + x0 * sin + y0 * cos);
-    ctx.lineTo(c.x + x1 * cos - y0 * sin, c.y + x1 * sin + y0 * cos);
-    ctx.lineTo(c.x + x1 * cos - y1 * sin, c.y + x1 * sin + y1 * cos);
-    ctx.lineTo(c.x + x0 * cos - y1 * sin, c.y + x0 * sin + y1 * cos);
-    ctx.closePath();
   }
 }
 
