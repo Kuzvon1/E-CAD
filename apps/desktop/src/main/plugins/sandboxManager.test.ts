@@ -420,3 +420,29 @@ describe('Sandbox-Verwaltung: Review M11 N7, N8', () => {
     expect(fakes.all).toHaveLength(1);
   });
 });
+
+describe('Sandbox-Verwaltung: Antworten (Review M11 W5)', () => {
+  const big = 'x'.repeat(30 * 1024 * 1024);
+  const answer = (id: number) => ({
+    type: 'response' as const,
+    id,
+    result: { ok: true as const, value: big },
+  });
+
+  it('stellt bei leerem Vorrat später zu, statt abzulehnen; Abbruch verwirft Wartendes', () => {
+    const { running, manager, ended } = setup(() => 0);
+    const { id, sandbox } = running();
+    for (let i = 1; i <= 5; i++) sandbox.emit(request(i));
+    const posted = () => sandbox.posted.length;
+    const before = posted();
+    for (let i = 1; i <= 4; i++) expect(manager.send(id, answer(i)).ok).toBe(true);
+    expect(posted() - before).toBe(3);
+    vi.advanceTimersByTime(2_500);
+    expect(posted() - before).toBe(4);
+    expect(manager.send(id, answer(5)).ok).toBe(true);
+    manager.stop(id);
+    vi.advanceTimersByTime(10_000);
+    expect(posted() - before).toBe(4);
+    expect(ended).toEqual(['stopped']);
+  });
+});

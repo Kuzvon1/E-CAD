@@ -68,3 +68,11 @@ IndexedDB, das private Dateisystem und `Blob` legen ihre Daten nicht im Sandbox-
 - Das ist für WebGL eine Sperre durch von Main gelieferten Code plus CSP, keine Sperre im Grafikprozess. Geräteberechtigungen lehnt die Sitzung ab.
 
 **Übrige Schnittstellen im Worker, bewertet:** `SharedArrayBuffer`, `SharedWorker`, `RTCPeerConnection` gibt es dort nicht. Netz-APIs sind gesperrt (Prüfliste), Benachrichtigungen ohne Erlaubnis, `BroadcastChannel` reicht nicht über die eigene Sitzung hinaus. IndexedDB, privates Dateisystem und `Blob` bleiben, begrenzt durch den Speicherwächter.
+
+## Nachtrag Review M11 W5 (2026-12-28): Antworten
+
+Eine Anfrage ist rund 100 Byte groß, ihre Antwort kann 32 MB haben. Die Vorräte für Nachrichten aus der Sandbox sahen das nicht: Ein Skript mit Leserecht hielt das App-Fenster sekundenlang an, „Abbrechen“ wirkte erst nach 34 s.
+
+- **App-Fenster** (`renderer/plugins/responseBudget.ts`): Alle Anfragen außer `ui.*` laufen über alle Instanzen nacheinander. Nach jeder bekommt das Fenster mindestens so viel Zeit, wie sie gedauert hat. Ein Vorrat an Bytes (64 MB, 8 MB je Sekunde) und Rechenzeit (1,5 s, 250 ms je Sekunde) wird VOR dem Berechnen geprüft. Ist er leer, wartet die Anfrage; abgelehnt wird nichts. „Abbrechen“ verwirft Wartende sofort.
+- **Main** (`sandboxManager.ts`): zweite, großzügigere Schranke (96 MB, 12 MB je Sekunde). Ist sie leer, wird die Antwort später zugestellt.
+- Gemessen (22 500 Texte zu 700 Zeichen, 30 Abfragen zugleich in Schleife): Reaktion des App-Fensters vorher 3,6 s, nachher höchstens 90 ms; „Abbrechen“ vorher 28 s, nachher 45 ms. Vier erlaubte Abfragen über je 20 000 Datensätze nacheinander: vorher 0,7 s, nachher 1,0 s. Wächter: `e2e/perf-plugin-flood.e2e.ts`.

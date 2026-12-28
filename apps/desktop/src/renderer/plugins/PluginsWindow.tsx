@@ -43,6 +43,7 @@ export function PluginsWindow(props: PluginsWindowProps) {
     <Modal
       title={t('plugins.window.title')}
       testId="plugins-window"
+      pluginPassive
       wide
       onClose={props.onClose}
       error={error}

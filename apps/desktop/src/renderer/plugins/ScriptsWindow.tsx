@@ -10,6 +10,7 @@ import {
 import { Field, Modal } from '../ui/Modal';
 import { ScriptExamples } from './examples';
 import { PluginOutputList } from './PluginOutput';
+import { loadDrafts, rememberScript, type ScriptDraft } from './scriptDrafts';
 import type { PluginRunnerState } from './runner';
 import './plugins.css';
 
@@ -18,14 +19,24 @@ export interface ScriptsWindowProps {
   readonly describe: (error: EcadError) => string;
   readonly canRun: boolean;
   readonly runner: PluginRunnerState;
-  /** Zuletzt ausgeführtes Skript: beim Öffnen wieder zeigen. */
-  readonly initialId: string | null;
   readonly onRun: (script: UserScript) => Promise<EcadError | null>;
   readonly onStop: (instanceId: string) => void;
   readonly onClose: () => void;
 }
 
 type ScriptInfo = Omit<UserScript, 'code'>;
+
+/** Gibt es etwas, das beim Verwerfen verloren ginge? Ein unverändertes Beispiel zählt nicht. */
+function isDirty({ script, base }: ScriptDraft): boolean {
+  if (base === null) {
+    return script.code !== '' && !ScriptExamples.some((e) => e.code === script.code);
+  }
+  return (
+    base.code !== script.code ||
+    base.name !== script.name ||
+    base.permissions.join() !== script.permissions.join()
+  );
+}
 
 const newScript = (): UserScript => ({
   id: crypto.randomUUID(),
@@ -39,28 +50,32 @@ export function ScriptsWindow(props: ScriptsWindowProps) {
   const { api, describe } = props;
   const { t } = useTranslation();
   const [list, setList] = useState<readonly ScriptInfo[]>([]);
-  const [script, setScript] = useState<UserScript>(newScript);
-  const [saved, setSaved] = useState<UserScript | null>(null);
+  // Beim Öffnen das zuletzt gezeigte Skript, mit dem nicht gespeicherten Stand.
+  const [current, setCurrent] = useState<ScriptDraft>(() => {
+    const { drafts, lastId } = loadDrafts();
+    return (lastId === null ? undefined : drafts[lastId]) ?? { script: newScript(), base: null };
+  });
   const [hint, setHint] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  /** Aktion, die ungespeicherte Änderungen verwerfen würde; ein zweiter Klick führt sie aus. */
-  const [discard, setDiscard] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const { script, base } = current;
+  const setScript = (update: (s: UserScript) => UserScript): void => {
+    setCurrent((c) => ({ ...c, script: update(c.script) }));
+  };
 
-  const dirty =
-    saved === null
-      ? script.code !== '' && !ScriptExamples.some((e) => e.code === script.code)
-      : saved.code !== script.code || saved.name !== script.name;
+  const dirty = isDirty(current);
 
-  const { initialId } = props;
+  // Jede Änderung sofort merken: Das Fenster kann jederzeit verschwinden. Das leere Fenster beim Öffnen
+  // zählt nicht, sonst wäre vergessen, was zuletzt gezeigt wurde.
   useEffect(() => {
-    if (initialId === null) return;
-    void api.getScript({ id: initialId }).then((result) => {
-      if (!result.ok) return;
-      setScript(result.value);
-      setSaved(result.value);
-    });
-  }, [api, initialId]);
+    if (current.base !== null || current.script.code !== '') rememberScript(current, dirty);
+  }, [current, dirty]);
+  /** Entwürfe einschließlich des gerade gezeigten. */
+  const drafts: Readonly<Record<string, ScriptDraft>> = Object.fromEntries(
+    Object.entries({ ...loadDrafts().drafts, [script.id]: current }).filter(
+      ([id]) => dirty || id !== script.id,
+    ),
+  );
 
   const reload = useCallback(async (): Promise<void> => {
     const result = await api.listScripts(undefined);
@@ -72,34 +87,36 @@ export function ScriptsWindow(props: ScriptsWindowProps) {
     void reload();
   }, [reload]);
 
-  /** `true`, wenn die Aktion weiterlaufen darf. */
-  const mayDiscard = (action: string): boolean => {
-    if (!dirty || discard === action) {
-      setDiscard(null);
-      return true;
-    }
-    setDiscard(action);
-    return false;
-  };
+  // Gespeichert, aber ohne Entwurf zuletzt gezeigt: aus der Ablage holen.
+  useEffect(() => {
+    const { drafts, lastId } = loadDrafts();
+    if (lastId === null || drafts[lastId] !== undefined) return;
+    void api.getScript({ id: lastId }).then((result) => {
+      if (result.ok) setCurrent({ script: result.value, base: result.value });
+    });
+  }, [api]);
 
-  const show = (next: UserScript, stored: UserScript | null, note: string | null): void => {
-    setScript(next);
-    setSaved(stored);
+  const show = (next: ScriptDraft, note: string | null): void => {
+    setCurrent(next);
     setHint(note);
     setError(null);
     setConfirmDelete(false);
   };
 
   const open = async (id: string): Promise<void> => {
-    if (!mayDiscard(`open:${id}`)) return;
+    const draft = drafts[id];
+    if (draft !== undefined) {
+      show(draft, null);
+      return;
+    }
     const result = await api.getScript({ id });
-    if (result.ok) show(result.value, result.value, null);
+    if (result.ok) show({ script: result.value, base: result.value }, null);
     else setError(describe(result.error));
   };
 
   const loadExample = async (key: string): Promise<void> => {
     const example = ScriptExamples.find((e) => e.key === key);
-    if (example === undefined || !mayDiscard(`example:${key}`)) return;
+    if (example === undefined) return;
     const name = t(`scripts.examples.${example.key}.name`);
     const note = t(`scripts.examples.${example.key}.hint`);
     // Schon unverändert gespeichert: dieses öffnen, statt ein zweites anzulegen.
@@ -107,11 +124,11 @@ export function ScriptsWindow(props: ScriptsWindowProps) {
     if (same !== undefined) {
       const stored = await api.getScript({ id: same.id });
       if (stored.ok && stored.value.code === example.code) {
-        show(stored.value, stored.value, note);
+        show({ script: stored.value, base: stored.value }, note);
         return;
       }
     }
-    show({ ...newScript(), name, code: example.code }, null, note);
+    show({ script: { ...newScript(), name, code: example.code }, base: null }, note);
   };
 
   const save = async (): Promise<boolean> => {
@@ -125,9 +142,7 @@ export function ScriptsWindow(props: ScriptsWindowProps) {
       setError(describe(result.error));
       return false;
     }
-    setScript(stored);
-    setSaved(stored);
-    setDiscard(null);
+    setCurrent({ script: stored, base: stored });
     await reload();
     return true;
   };
@@ -146,12 +161,14 @@ export function ScriptsWindow(props: ScriptsWindowProps) {
       setConfirmDelete(true);
       return;
     }
-    const result = await api.deleteScript({ id: script.id });
-    if (!result.ok) {
+    // Ein nie gespeichertes Skript gibt es nur als Entwurf.
+    const result = base === null ? null : await api.deleteScript({ id: script.id });
+    if (result?.ok === false) {
       setError(describe(result.error));
       return;
     }
-    show(newScript(), null, null);
+    rememberScript({ script, base: script }, false);
+    show({ script: newScript(), base: null }, null);
     await reload();
   };
 
@@ -164,7 +181,10 @@ export function ScriptsWindow(props: ScriptsWindowProps) {
     }));
   };
 
-  // Rechte zählen beim Speichern mit; nur geänderter Text und Name gelten als „nicht gespeichert“.
+  const unsaved = Object.values(drafts)
+    .filter((d) => !list.some((s) => s.id === d.script.id))
+    .map((d) => d.script);
+  const entries = [...list, ...unsaved];
   const running = props.runner.runs.filter((r) => r.source === 'script' && r.running);
   const names = new Set([script.name.trim(), t('scripts.unnamed')]);
   const output = props.runner.output.filter((o) => names.has(o.name));
@@ -173,11 +193,10 @@ export function ScriptsWindow(props: ScriptsWindowProps) {
     <Modal
       title={t('scripts.title')}
       testId="scripts-window"
+      pluginPassive
       wide
-      onClose={() => {
-        if (mayDiscard('close')) props.onClose();
-      }}
-      error={discard === null ? error : t('scripts.unsaved')}
+      onClose={props.onClose}
+      error={error}
     >
       <p className="hint">{t('scripts.intro')}</p>
       <div className="script-window">
@@ -201,7 +220,7 @@ export function ScriptsWindow(props: ScriptsWindowProps) {
           </Field>
           <span className="plugin-meta">{t('scripts.saved')}</span>
           <ul className="script-list" data-testid="script-list">
-            {list.map((s) => (
+            {entries.map((s) => (
               <li key={s.id}>
                 <button
                   type="button"
@@ -209,7 +228,10 @@ export function ScriptsWindow(props: ScriptsWindowProps) {
                   data-testid="script-item"
                   onClick={() => void open(s.id)}
                 >
-                  {s.name}
+                  {s.name === '' ? t('scripts.unnamed') : s.name}
+                  {drafts[s.id] === undefined ? null : (
+                    <span className="badge">{t('scripts.unsavedMark')}</span>
+                  )}
                 </button>
               </li>
             ))}
@@ -218,7 +240,7 @@ export function ScriptsWindow(props: ScriptsWindowProps) {
             type="button"
             data-testid="script-new"
             onClick={() => {
-              if (mayDiscard('new')) show(newScript(), null, null);
+              show({ script: newScript(), base: null }, null);
             }}
           >
             {t('scripts.new')}

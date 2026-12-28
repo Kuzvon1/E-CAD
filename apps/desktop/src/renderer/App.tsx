@@ -2375,7 +2375,6 @@ export function App({ api }: AppProps) {
             describe={describe}
             canRun={state !== null}
             runner={plugins.state}
-            initialId={plugins.lastScriptId}
             onRun={(script) => plugins.runScript(script)}
             onStop={plugins.stop}
             onClose={closeDialog}

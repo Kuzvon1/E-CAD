@@ -4111,7 +4111,7 @@
       "InvalidArgument": "A value is invalid.",
       "Rejected": "The program rejects the change.",
       "Locked": "The revision is checked or released. Nothing was changed.",
-      "Busy": "You are drawing. Press Esc first and run again.",
+      "Busy": "A window for editing is open or you are drawing. Close it or press Esc and run again.",
       "Conflict": "The project was changed in between. Please run again.",
       "NoProject": "No project is open.",
       "LimitExceeded": "Too much at once.",
@@ -4137,7 +4137,6 @@
     "delete": "Delete",
     "confirmDelete": "Really delete?",
     "unnamed": "Unnamed script",
-    "unsaved": "The script is not saved. Click again to discard the changes.",
     "examples": {
       "deviceList": {
         "name": "List devices",
@@ -4151,6 +4150,7 @@
         "name": "Motor feeders from a list",
         "hint": "Inserts macros. Changes the project: tick “May change the project” before running."
       }
-    }
+    },
+    "unsavedMark": "not saved"
   }
 }

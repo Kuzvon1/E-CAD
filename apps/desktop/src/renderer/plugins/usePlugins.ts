@@ -15,6 +15,7 @@ import {
 import { getElectricalObjectIds } from '@ecad/core';
 import type { DocumentAdapter } from '../document/DocumentAdapter';
 import type { EditorController } from '../editor/EditorController';
+import { isEditingDialogOpen } from '../ui/editingDialog';
 import { useLatest } from '../ui/useLatest';
 import { pluginCsvTable } from './pluginCsv';
 import { createPluginRunner, type PluginRunnerState, type PluginStart } from './runner';
@@ -34,7 +35,6 @@ export interface PluginsUi {
   readonly api: EcadExtensionApi;
   readonly state: PluginRunnerState;
   readonly panelOpen: boolean;
-  readonly lastScriptId: string | null;
   readonly run: (start: PluginStart) => void;
   readonly runScript: (script: UserScript) => Promise<EcadError | null>;
   readonly stop: (instanceId: string) => void;
@@ -66,7 +66,6 @@ export function usePlugins(options: PluginsUiOptions): PluginsUi | null {
   const api = 'extensions' in options.api ? (options.api as EcadRendererApiM11) : null;
   const latest = useLatest(options);
   const [panelOpen, setPanelOpen] = useState(false);
-  const [lastScriptId, setLastScriptId] = useState<string | null>(null);
 
   const extensions = api?.extensions ?? null;
   const runner = useMemo(
@@ -78,7 +77,7 @@ export function usePlugins(options: PluginsUiOptions): PluginsUi | null {
             getGeneration: () => adapter.generation,
             execute: (command) => adapter.execute(command),
             getProject: () => latest.current.projectInfo,
-            isBusy: () => latest.current.controller?.busy ?? false,
+            isBusy: () => (latest.current.controller?.busy ?? false) || isEditingDialogOpen(),
             getSelection: () => latest.current.controller?.getSelectionIds() ?? [],
             listMacros: async () => {
               const result = await extensions.listMacros(undefined);
@@ -150,14 +149,12 @@ export function usePlugins(options: PluginsUiOptions): PluginsUi | null {
     api: api.extensions,
     state,
     panelOpen,
-    lastScriptId,
     run: (request) => {
       void start(request).then((failure) => {
         if (failure !== null) latest.current.showError(failure);
       });
     },
     runScript: (script) => {
-      setLastScriptId(script.id);
       return start({ source: 'script', id: script.id, name: script.name });
     },
     stop: (instanceId) => {

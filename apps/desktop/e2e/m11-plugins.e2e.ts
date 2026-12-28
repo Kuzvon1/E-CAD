@@ -293,3 +293,85 @@ test('M11 G4: Skripte mit Beispielen, Rechten, Abbruch und freigegebener Revisio
     await closeApp(app);
   }
 });
+
+test('Review M11 W6 und W7: offener Dialog heißt „beschäftigt“, Skripttext geht nie verloren', async () => {
+  test.setTimeout(150_000);
+  const file = await createSourceProject(mkdtempSync(join(tmpdir(), 'ecad-m11w-')));
+  const first = await launchApp();
+  const draft = '// eine Stunde Arbeit';
+  try {
+    const { app, page } = first;
+    await setContentSize(app, 1400, 950);
+    await openProject(app, page, file);
+    const scripts = page.getByTestId('scripts-window');
+    const openScripts = async (): Promise<void> => {
+      await clickMenu(app, 'tools.manageScripts');
+      await expect(scripts).toBeVisible();
+    };
+
+    // W6: Das Skript ändert, während die Seiteneigenschaften offen sind
+    await openScripts();
+    await scripts.getByTestId('script-name').fill('Später');
+    await scripts.getByTestId('script-code').fill(
+      `const p = (await ecad.document.query('page')).records[0];
+await new Promise((r) => setTimeout(r, 2500));
+try {
+  await ecad.document.edit('Titel', [{ type: 'updatePage', id: p.id, title: 'VOM SKRIPT' }]);
+  ecad.log('geändert');
+} catch (e) {
+  ecad.log('abgelehnt ' + e.name);
+}`,
+    );
+    await scripts.getByTestId('script-write').check();
+    await scripts.getByTestId('script-run').click();
+    await scripts.getByTestId('dialog-cancel').click();
+    await page.getByTestId('nav-page').first().click();
+    await page.getByTestId('nav-edit').click();
+    await expect(page.getByTestId('page-dialog')).toBeVisible();
+    await expect(page.getByTestId('plugin-output')).toContainText('abgelehnt Busy');
+    await page.getByTestId('page-dialog').getByTestId('dialog-ok').click();
+    const state = await save(app, page, file);
+    expect([...state.pages.values()].map((p) => p.title)).toEqual(['Motorabgang']);
+
+    // W7: Eine Tabelle schließt das Fenster, während weitergeschrieben wurde
+    await openScripts();
+    await scripts.getByTestId('script-new').click();
+    await scripts.getByTestId('script-name').fill('Tabelle');
+    await scripts.getByTestId('script-code').fill(
+      `await new Promise((r) => setTimeout(r, 2000));
+await ecad.ui.showTable({ title: 't', columns: ['a'], rows: [] });`,
+    );
+    await scripts.getByTestId('script-run').click();
+    await scripts.getByTestId('script-code').fill(draft);
+    await expect(scripts).toHaveCount(0);
+    await openScripts();
+    await expect(scripts.getByTestId('script-code')).toHaveValue(draft);
+
+    // Wechsel zu einem anderen Skript und zurück, dann „Schließen“
+    await scripts.getByTestId('script-item').filter({ hasText: 'Später' }).click();
+    await expect(scripts.getByTestId('script-code')).toHaveValue(/VOM SKRIPT/);
+    await scripts.getByTestId('script-item').filter({ hasText: 'Tabelle' }).click();
+    await expect(scripts.getByTestId('script-code')).toHaveValue(draft);
+    await scripts.getByTestId('script-new').click();
+    await scripts.getByTestId('script-code').fill('// noch nie gespeichert');
+    await scripts.getByTestId('dialog-cancel').click();
+    await expect(scripts).toHaveCount(0);
+  } finally {
+    await closeApp(first.app);
+  }
+
+  // Auch nach einem Neustart ist nichts weg
+  const second = await launchApp(first.userDataDir);
+  try {
+    const { app, page } = second;
+    await openProject(app, page, file);
+    await clickMenu(app, 'tools.manageScripts');
+    const scripts = page.getByTestId('scripts-window');
+    await expect(scripts.getByTestId('script-code')).toHaveValue('// noch nie gespeichert');
+    await scripts.getByTestId('script-item').filter({ hasText: 'Tabelle' }).click();
+    await expect(scripts.getByTestId('script-code')).toHaveValue(draft);
+    await shot(page, 'w7-nicht-gespeichert');
+  } finally {
+    await closeApp(second.app);
+  }
+});

@@ -45,6 +45,15 @@ export const SandboxBudgets = {
   /** Vorrat an Rechenzeit in Main für diese Instanz und Nachfüllung je Sekunde. */
   mainMs: 300,
   mainMsPerSecond: 100,
+  /**
+   * Antworten an die Sandbox: Vorrat und Nachfüllung an Bytes und an Rechenzeit in Main. Ist er leer, wird
+   * die Antwort SPÄTER zugestellt, nichts abgelehnt. Großzügiger als die Grenze im App-Fenster, die zuerst
+   * greift.
+   */
+  responseBytes: 96 * 1024 * 1024,
+  responseBytesPerSecond: 12 * 1024 * 1024,
+  responseMs: 2_000,
+  responseMsPerSecond: 400,
   /** Abgelehnte Anfragen (Recht, Zustand, Grenze) je Instanz. */
   refusals: 100,
   /** Offene Meldungen und Formulare halten die Zeitgrenzen je Lauf höchstens so lange an. */
@@ -113,6 +122,11 @@ interface Instance {
   bytesLeft: number;
   mainMsLeft: number;
   refilledAt: number;
+  responseBytesLeft: number;
+  responseMsLeft: number;
+  responseRefilledAt: number;
+  /** Antworten, die noch auf ihre Zustellung warten. */
+  delayed: number;
   refusals: number;
   /** Letzte Nachricht bzw. Antwort (Grenze „Stille“). */
   lastActivity: number;
@@ -180,7 +194,12 @@ export function createSandboxManager(deps: SandboxManagerDeps): SandboxManager {
 
   /** Nach einem Lauf: Skripte sind fertig, sobald nichts mehr offen ist. */
   const finishScript = (instance: Instance): void => {
-    if (instance.request.source === 'script' && instance.run === null && !instance.pending.size) {
+    if (
+      instance.request.source === 'script' &&
+      instance.run === null &&
+      !instance.pending.size &&
+      instance.delayed === 0
+    ) {
       end(instance, 'finished');
     }
   };
@@ -356,6 +375,43 @@ export function createSandboxManager(deps: SandboxManagerDeps): SandboxManager {
     }
   };
 
+  /** Stellt eine Antwort zu, bei leerem Vorrat entsprechend später. */
+  const deliver = (instance: Instance, json: string, started: number): void => {
+    const now = Date.now();
+    const seconds = Math.max(0, now - instance.responseRefilledAt) / 1_000;
+    instance.responseRefilledAt = now;
+    instance.responseBytesLeft = Math.min(
+      SandboxBudgets.responseBytes,
+      instance.responseBytesLeft + seconds * SandboxBudgets.responseBytesPerSecond,
+    );
+    instance.responseMsLeft = Math.min(
+      SandboxBudgets.responseMs,
+      instance.responseMsLeft + seconds * SandboxBudgets.responseMsPerSecond,
+    );
+    instance.responseBytesLeft -= json.length;
+    instance.responseMsLeft -= (deps.clock?.() ?? performance.now()) - started;
+    const wait = Math.max(
+      -instance.responseBytesLeft / SandboxBudgets.responseBytesPerSecond,
+      -instance.responseMsLeft / SandboxBudgets.responseMsPerSecond,
+    );
+    if (wait <= 0 && instance.delayed === 0) {
+      instance.sandbox.post(json);
+      return;
+    }
+    instance.delayed += 1;
+    setTimeout(
+      () => {
+        instance.delayed -= 1;
+        // Inzwischen beendet oder abgebrochen: verfällt.
+        if (!instances.has(instance.instanceId)) return;
+        instance.lastActivity = Date.now();
+        instance.sandbox.post(json);
+        finishScript(instance);
+      },
+      Math.ceil(Math.max(0, wait) * 1_000),
+    );
+  };
+
   const tick = (): void => {
     const shared = deps.sharedMemoryBytes();
     sharedBaseline = Math.min(sharedBaseline, shared);
@@ -428,6 +484,10 @@ export function createSandboxManager(deps: SandboxManagerDeps): SandboxManager {
         bytesLeft: SandboxBudgets.bytes,
         mainMsLeft: SandboxBudgets.mainMs,
         refilledAt: now,
+        responseBytesLeft: SandboxBudgets.responseBytes,
+        responseMsLeft: SandboxBudgets.responseMs,
+        responseRefilledAt: now,
+        delayed: 0,
         refusals: 0,
         lastActivity: now,
         idleSince: now,
@@ -477,6 +537,7 @@ export function createSandboxManager(deps: SandboxManagerDeps): SandboxManager {
       if (!instance.pending.delete(message.id)) return failed('pluginUnknownRequest');
       instance.lastActivity = Date.now();
       // Einmal serialisiert: Größe prüfen und genau diesen Text senden.
+      const started = deps.clock?.() ?? performance.now();
       const json = JSON.stringify(message);
       if (
         json.length > PluginLimits.maxResponseBytes ||
@@ -484,7 +545,7 @@ export function createSandboxManager(deps: SandboxManagerDeps): SandboxManager {
       ) {
         refuse(instance, message.id, 'LimitExceeded', 'response too large');
       } else {
-        instance.sandbox.post(json);
+        deliver(instance, json, started);
       }
       finishScript(instance);
       return ok(null);

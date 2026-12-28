@@ -15,6 +15,8 @@ export interface ModalProps {
   readonly error?: string | null;
   readonly children: ReactNode;
   readonly wide?: boolean;
+  /** Fenster, das beim Bestätigen nichts am Dokument ändert und Plugins nicht blockiert (M11). */
+  readonly pluginPassive?: boolean;
 }
 
 /** Offene Dialoge in Öffnungsreihenfolge: Escape schließt nur den obersten. */
@@ -60,6 +62,7 @@ export function Modal(props: ModalProps) {
         aria-modal="true"
         aria-labelledby={titleId}
         data-testid={props.testId}
+        data-plugin-passive={props.pluginPassive === true ? '' : undefined}
         onSubmit={submit}
       >
         <h2 id={titleId}>{props.title}</h2>

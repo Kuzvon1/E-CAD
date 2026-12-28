@@ -61,7 +61,7 @@ export interface PluginBrokerHost {
 }
 
 export type PluginResponse =
-  | { readonly ok: true; readonly value: unknown }
+  | { readonly ok: true; readonly value: unknown; readonly size?: number }
   | { readonly ok: false; readonly name: PluginErrorName; readonly message: string };
 
 /** Stand des Dokuments für `expectedRevision`: Jeder neue Zustand bekommt eine höhere Zahl. */
@@ -119,10 +119,15 @@ export function createPluginBroker(
   };
 
   const answer = (value: unknown): PluginResponse => {
-    const size = new TextEncoder().encode(JSON.stringify(value ?? null)).length;
+    const json = JSON.stringify(value ?? null);
+    // Ein Zeichen braucht höchstens drei Bytes: Nur knapp an der Grenze wird wirklich gezählt.
+    const size =
+      json.length * 3 <= PluginLimits.maxResponseBytes
+        ? json.length
+        : new TextEncoder().encode(json).length;
     return size > PluginLimits.maxResponseBytes
       ? failure('LimitExceeded', 'response too large; use offset and limit')
-      : { ok: true, value: value ?? null };
+      : { ok: true, value: value ?? null, size };
   };
 
   async function handle(
