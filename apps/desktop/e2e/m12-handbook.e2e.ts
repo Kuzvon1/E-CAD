@@ -67,7 +67,7 @@ function potentials(): Potential[] {
 const symbols = (): { search: string; at: Point; designation: string }[] =>
   step(3)
     .split('\n')
-    .filter((line) => /^\| `/.test(line))
+    .filter((line) => line.startsWith('| `'))
     .map((line) => {
       const cells = line.split('|').map((c) => c.trim());
       return {

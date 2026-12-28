@@ -82,7 +82,7 @@ test('Wiederherstellung, Doppelklick und freigegebene Revision', async () => {
   const other = join(root, 'Andere.ecad');
   const first = await launchApp();
   const { userDataDir } = first;
-  let saved: string[] = [];
+  let saved: string[];
   {
     const { app, page } = first;
     await stubSavePath(app, other);
@@ -158,8 +158,7 @@ test('Wiederherstellung, Doppelklick und freigegebene Revision', async () => {
 
 test('Zwischenbild: Undo und Redo eines Makros während des Verschiebens', async () => {
   test.setTimeout(180_000);
-  const { app, page, userDataDir } = await launchApp();
-  void userDataDir;
+  const { app, page } = await launchApp();
   try {
     await setContentSize(app, 1600, 1000);
     await clickMenu(app, 'file.new');

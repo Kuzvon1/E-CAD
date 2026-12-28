@@ -217,8 +217,8 @@ test(`Lasttest ${String(Pages)} Seiten`, async () => {
   const { app, page, userDataDir } = first;
   let killed = false;
   let expected: Record<string, string>;
-  let revisionLabel = '';
-  let saved = '';
+  let revisionLabel: string;
+  let saved: string;
   try {
     await setContentSize(app, 1600, 1000);
     await observeLongTasks(page);

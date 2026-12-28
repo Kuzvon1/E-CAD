@@ -272,10 +272,30 @@ test('Arbeitskopien werden nach Schließen entfernt, verwaiste beim Start protok
     writeFileSync(file, 'x');
     utimesSync(file, oldTime, oldTime);
   }
+  // Beide Kopien sind laut Begleitdatei sauber: Ungespeicherte Stände bietet das Programm erst zur
+  // Wiederherstellung an und räumt sie nicht nach dieser Frist weg (ADR 0073, e2e/m12-recovery).
+  for (const id of [youngId, oldId]) {
+    const file = join(working, `${id}.session.json`);
+    writeFileSync(
+      file,
+      JSON.stringify({
+        formatVersion: 1,
+        sessionId: id,
+        filePath: null,
+        knownStat: null,
+        dirty: false,
+        pendingBackup: null,
+      }),
+    );
+    utimesSync(file, oldTime, oldTime);
+  }
   const second = await launchApp(first.userDataDir);
   try {
     await expect(second.page.getByTestId('placeholder')).toHaveText('Kein Projekt geöffnet');
-    expect(readdirSync(working).sort()).toEqual([`${youngId}.sqlite`, `${youngId}.sqlite-wal`]);
+    // Aufgeräumt wird nach dem Angebot, also nach dem Laden der Oberfläche.
+    await expect
+      .poll(() => readdirSync(working).sort())
+      .toEqual([`${youngId}.session.json`, `${youngId}.sqlite`, `${youngId}.sqlite-wal`]);
   } finally {
     await second.app.close();
   }
