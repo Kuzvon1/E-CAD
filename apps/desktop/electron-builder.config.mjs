@@ -45,6 +45,9 @@ export default {
     oneClick: true,
     perMachine: false,
     deleteAppDataOnUninstall: false,
+    // Kein Aktualisierer (ADR 0079): keine Blockkarte und kein Hilfsprogramm, das Adminrechte anfordern kann.
+    differentialPackage: false,
+    packElevateHelper: false,
   },
   // Nur Konfiguration: hier weder gebaut noch geprüft (ADR 0071).
   linux: { target: ['AppImage'], icon: 'build/icon.png', category: 'Engineering' },
