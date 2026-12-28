@@ -6,6 +6,8 @@ export interface ExportProgressDialogProps {
   readonly done: number;
   readonly total: number;
   readonly cancelling: boolean;
+  /** Noch vor dem Auftrag: die Berichtsseiten werden gerechnet. */
+  readonly preparing?: boolean | undefined;
   readonly onCancel: () => void;
 }
 
@@ -19,11 +21,17 @@ export function ExportProgressDialog(props: ExportProgressDialogProps) {
       onClose={props.onCancel}
       cancelLabel={t('dialogs.cancel')}
     >
-      <progress max={Math.max(1, props.total)} value={props.done} />
+      {/* Ohne Wert: Dauer unbekannt. */}
+      <progress
+        max={Math.max(1, props.total)}
+        value={props.preparing === true ? undefined : props.done}
+      />
       <p data-testid="export-progress-text" aria-live="polite">
         {props.cancelling
           ? t('exchange.progress.cancelling')
-          : t('exchange.progress.pages', { done: props.done, total: props.total })}
+          : props.preparing === true
+            ? t('exchange.progress.preparing')
+            : t('exchange.progress.pages', { done: props.done, total: props.total })}
       </p>
     </Modal>
   );

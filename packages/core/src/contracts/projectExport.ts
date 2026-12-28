@@ -23,7 +23,8 @@ export const PngResolutions = [96, 150, 300, 600] as const;
 export type PngResolution = (typeof PngResolutions)[number];
 
 export const ExportJobLimits = {
-  maxPages: 2_000,
+  /** Gemessen mit 20 000 Blättern: rund 56 MB PDF, Main je `append` unter 100 ms (M12). */
+  maxPages: 20_000,
   maxPagesPerAppend: 20,
   /** Je `append`; je Seite gilt zusätzlich `PdfLimits.maxCommandsPerPage`. */
   maxCommandsPerAppend: 500_000,

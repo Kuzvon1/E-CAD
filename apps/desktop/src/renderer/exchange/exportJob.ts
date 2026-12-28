@@ -56,6 +56,17 @@ export async function runExportJob(
 ): Promise<ExportOutcome> {
   const { isCancelled, onProgress, pause = nextTask } = options;
   const total = job.sheets.length;
+  // Vor Dialog und Arbeit: Main wiese den Auftrag nur als „ungültig“ ab.
+  if (total > ExportJobLimits.maxPages) {
+    return {
+      status: 'error',
+      error: ecadError('VALIDATION_FAILED', {
+        reason: 'exportTooManyPages',
+        count: total,
+        limit: ExportJobLimits.maxPages,
+      }),
+    };
+  }
   const begun = await api.exportBegin({
     target: job.target,
     pageCount: total,
