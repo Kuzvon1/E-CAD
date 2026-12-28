@@ -1660,7 +1660,10 @@
     "revisionNotOpen": "The revision is not being edited.",
     "revisionNotChecked": "The revision has not been checked.",
     "revisionCheckRequired": "The revision must be checked before release.",
-    "projectTextsChanged": "Undo and redo cannot go further here: revision {{label}} was checked or released with different project details. In the project properties, first restore the name “{{name}}” and the description “{{description}}”."
+    "projectTextsChanged": "Undo and redo cannot go further here: revision {{label}} was checked or released with different project details. In the project properties, first restore the name “{{name}}” and the description “{{description}}”.",
+    "exportTooManyPages": "The export has {{count}} sheets, at most {{limit}} are possible. Export a selection of pages (File › Export › Pages as DXF/image, format PDF) or individual reports.",
+    "exportTooManyRows": "The table has {{count}} rows, Excel export allows at most {{limit}}. Narrow the report or export it as CSV.",
+    "exportTooManyCells": "The table has {{count}} cells, Excel export allows at most {{limit}}. Narrow the report or export it as CSV."
   },
   "functions": {
     "earth": "Earth",
@@ -3464,7 +3467,8 @@
     "progress": {
       "title": "Exporting",
       "pages": "Page {{done}} of {{total}}",
-      "cancelling": "Cancelling …"
+      "cancelling": "Cancelling …",
+      "preparing": "Computing report pages …"
     },
     "dxf": {
       "title": "Import DXF",

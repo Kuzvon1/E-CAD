@@ -1660,7 +1660,10 @@
     "revisionNotOpen": "Die Revision ist nicht in Bearbeitung.",
     "revisionNotChecked": "Die Revision ist nicht geprüft.",
     "revisionCheckRequired": "Vor der Freigabe muss die Revision geprüft sein.",
-    "projectTextsChanged": "Rückgängig und Wiederholen gehen hier nicht weiter: Revision {{label}} wurde mit anderen Projektangaben geprüft oder freigegeben. Stellen Sie in den Projekteigenschaften zuerst den Namen „{{name}}“ und die Beschreibung „{{description}}“ wieder her."
+    "projectTextsChanged": "Rückgängig und Wiederholen gehen hier nicht weiter: Revision {{label}} wurde mit anderen Projektangaben geprüft oder freigegeben. Stellen Sie in den Projekteigenschaften zuerst den Namen „{{name}}“ und die Beschreibung „{{description}}“ wieder her.",
+    "exportTooManyPages": "Der Export hat {{count}} Blätter, möglich sind höchstens {{limit}}. Exportieren Sie eine Seitenauswahl (Datei › Exportieren › Seiten als DXF/Bild, Format PDF) oder einzelne Berichte.",
+    "exportTooManyRows": "Die Tabelle hat {{count}} Zeilen, für Excel sind höchstens {{limit}} möglich. Schränken Sie den Bericht ein oder exportieren Sie ihn als CSV.",
+    "exportTooManyCells": "Die Tabelle hat {{count}} Zellen, für Excel sind höchstens {{limit}} möglich. Schränken Sie den Bericht ein oder exportieren Sie ihn als CSV."
   },
   "functions": {
     "earth": "Erde",
@@ -3464,7 +3467,8 @@
     "progress": {
       "title": "Export läuft",
       "pages": "Seite {{done}} von {{total}}",
-      "cancelling": "Wird abgebrochen …"
+      "cancelling": "Wird abgebrochen …",
+      "preparing": "Berichtsseiten werden berechnet …"
     },
     "dxf": {
       "title": "DXF importieren",

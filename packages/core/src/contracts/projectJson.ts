@@ -123,7 +123,7 @@ export const ProjectJsonLimits = {
 
 /**
  * core `diffSnapshots`: ChangeSet, das `before` in `after` überführt (rein, sortiert nach Entitätsart und ID).
- * Grundlage des Imports: neues Projekt → Unterschied → `applyChanges`. Mehr als `ChangeSetLimits.maxChanges`
+ * Grundlage des Imports: neues Projekt → Unterschied → `applyChanges`, die Seitenobjekte dabei in Stücken. Mehr als `ChangeSetLimits.maxChanges`
  * Änderungen → `VALIDATION_FAILED` mit `params.reason` `jsonTooLarge`.
  */
 export type DiffSnapshots = (
