@@ -81,7 +81,10 @@ async function writeProject(file: string, dir: string, target: DocumentSnapshot)
  * `m11/macros/motorabgang` mit ihren Vorgabewerten in ein leeres Projekt eingefügt, also mit echten
  * Texten statt Marken.
  */
-export async function createSourceProject(dir: string): Promise<string> {
+export async function createSourceProject(
+  dir: string,
+  values: Readonly<Record<string, string>> = {},
+): Promise<string> {
   const {
     articleCommandFactories,
     createDocumentEditor,
@@ -118,7 +121,7 @@ export async function createSourceProject(dir: string): Promise<string> {
     insertMacro(macro, {
       targetPageId: pageId ?? '',
       position: macro.content.anchor,
-      values: {},
+      values,
     }),
   );
   const large = (macro.content.articles ?? []).find((a) => a.orderNumber === 'MS-4');

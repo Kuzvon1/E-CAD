@@ -153,6 +153,11 @@ import { assignableObject, placementQuestion, symbolDefinitionOf } from './plc/p
 import { CreateMacroDialog } from './macros/CreateMacroDialog';
 import { MacroLibraryDialog, type MacroPlacementChoice } from './macros/MacroLibraryDialog';
 import { drawMacro } from './macros/macroPreview';
+import { PluginPanel } from './plugins/PluginPanel';
+import { PluginPrompts } from './plugins/PluginPrompts';
+import { PluginsWindow } from './plugins/PluginsWindow';
+import { ScriptsWindow } from './plugins/ScriptsWindow';
+import { usePlugins } from './plugins/usePlugins';
 import { TerminalCableNavigator } from './terminals/TerminalCableNavigator';
 import { TerminalStripWindow } from './terminals/TerminalStripWindow';
 import {
@@ -179,6 +184,9 @@ type Dialog =
   // M11: Makros
   | { readonly type: 'createMacro'; readonly objectIds: readonly EntityId[] }
   | { readonly type: 'macroLibrary' }
+  // M11: Erweiterungen und Skripte
+  | { readonly type: 'plugins' }
+  | { readonly type: 'scripts' }
   | { readonly type: 'symbolEditor' }
   | { readonly type: 'templates' }
   // M6 T11: Berichte
@@ -680,6 +688,21 @@ export function App({ api }: AppProps) {
     }
   }, [api, adapter, contextRef, tRef, showError]);
 
+  // --- M11: Erweiterungen und Skripte ----------------------------------------------------
+  const plugins = usePlugins({
+    api,
+    adapter,
+    controller,
+    projectInfo,
+    describe,
+    showError,
+    onTable: () => {
+      setDialog((current) =>
+        current?.type === 'plugins' || current?.type === 'scripts' ? null : current,
+      );
+    },
+  });
+
   // --- Regelprüfung (Meldungsfenster) ----------------------------------------------------
   /**
    * Menü „Querverweis folgen“: ein Ziel → Sprung; mehrere → Auswahlliste mit den Zieltexten über der
@@ -1099,11 +1122,17 @@ export function App({ api }: AppProps) {
             }
             break;
           }
-          case 'insertMacro':
+          case 'manageMacros':
             if (adapter.state !== null && controller !== null && controller.pageId !== null) {
               controller.cancel();
               setDialog({ type: 'macroLibrary' });
             }
+            break;
+          case 'managePlugins':
+            if (adapter.state !== null) setDialog({ type: 'plugins' });
+            break;
+          case 'manageScripts':
+            if (adapter.state !== null) setDialog({ type: 'scripts' });
             break;
           // M8 T8: Schaltschrankaufbau
           case 'manageCabinets':
@@ -2321,6 +2350,37 @@ export function App({ api }: AppProps) {
             onPlace={startMacro}
           />
         );
+      case 'plugins':
+        return plugins === null ? null : (
+          <PluginsWindow
+            api={plugins.api}
+            describe={describe}
+            canRun={state !== null}
+            onRun={(plugin, commandId) => {
+              setDialog(null);
+              plugins.run({
+                source: 'plugin',
+                id: plugin.manifest.id,
+                name: plugin.manifest.name,
+                commandId,
+              });
+            }}
+            onClose={closeDialog}
+          />
+        );
+      case 'scripts':
+        return plugins === null ? null : (
+          <ScriptsWindow
+            api={plugins.api}
+            describe={describe}
+            canRun={state !== null}
+            runner={plugins.state}
+            initialId={plugins.lastScriptId}
+            onRun={(script) => plugins.runScript(script)}
+            onStop={plugins.stop}
+            onClose={closeDialog}
+          />
+        );
       case 'templates':
         if (state === null) return null;
         return (
@@ -2525,6 +2585,15 @@ export function App({ api }: AppProps) {
                 }}
               />
             )}
+            {plugins?.panelOpen !== true ? null : (
+              <PluginPanel
+                state={plugins.state}
+                onStop={plugins.stop}
+                onClose={plugins.closePanel}
+                onJump={plugins.jump}
+                onSaveCsv={plugins.saveCsv}
+              />
+            )}
             {ruleCheck === null || state === null ? null : (
               <RuleCheckArea
                 api={api as EcadRendererApiM10}
@@ -2577,6 +2646,13 @@ export function App({ api }: AppProps) {
           }}
         />
         {renderDialog()}
+        {plugins === null ? null : (
+          <PluginPrompts
+            prompts={plugins.state.prompts}
+            onAnswer={plugins.answer}
+            onStop={plugins.stop}
+          />
+        )}
         {/* M7: SPS-Belegung exportieren/importieren (Menü und Fenster „SPS und Bus“) */}
         {'plc' in api && state !== null && adapter.connectivity !== null ? (
           <PlcExchangeDialog

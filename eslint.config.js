@@ -156,6 +156,11 @@ export default tseslint.config(
   },
   // React-Regeln für alle TSX-Dateien
   {
+    files: ['examples/**/*.js'],
+    // Plugins kennen nur das globale Objekt `ecad` (ADR 0069).
+    languageOptions: { globals: { ecad: 'readonly' } },
+  },
+  {
     files: ['apps/**/*.tsx'],
     ...reactHooks.configs.flat.recommended,
   },

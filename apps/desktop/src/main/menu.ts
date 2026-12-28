@@ -1,5 +1,6 @@
 import type { EditorMenuCommand, EditorMenuState, Language } from '@ecad/core/contracts';
 import { SupportedLanguages } from '@ecad/core/contracts';
+import { PluginLabelMarker } from '../shared/pluginLabel';
 import type { Menu as ElectronMenu, MenuItemConstructorOptions } from 'electron';
 
 export interface MenuActions {
@@ -158,8 +159,14 @@ export function buildMenuTemplate(input: MenuInput): MenuItemConstructorOptions[
   const command = (id: EditorMenuCommand) => () => {
     actions.editorCommand(id);
   };
-  const stepLabel = (base: string, labelKey: string | null): string =>
-    labelKey === null ? t(base) : t(`${base}With`, { label: t(labelKey) });
+  const stepLabel = (base: string, labelKey: string | null): string => {
+    if (labelKey === null) return t(base);
+    // M11: freier Text eines Plugins bleibt, wie er ist (nie als Schlüssel lesen); `&` ist im Menü Sonderzeichen.
+    const label = labelKey.startsWith(PluginLabelMarker)
+      ? labelKey.slice(PluginLabelMarker.length).replaceAll('&', '&&')
+      : t(labelKey);
+    return t(`${base}With`, { label });
+  };
   const edit: MenuItemConstructorOptions = {
     id: 'edit',
     label: t('menu.edit.label'),
@@ -334,7 +341,7 @@ export function buildMenuTemplate(input: MenuInput): MenuItemConstructorOptions[
         label: t('menu.insert.macro'),
         accelerator: 'CmdOrCtrl+M',
         enabled: active,
-        click: command('insertMacro'),
+        click: command('manageMacros'),
       },
       { type: 'separator' },
       {
@@ -377,6 +384,19 @@ export function buildMenuTemplate(input: MenuInput): MenuItemConstructorOptions[
     id: 'tools',
     label: t('menu.tools.label'),
     submenu: [
+      {
+        id: 'tools.managePlugins',
+        label: t('menu.tools.managePlugins'),
+        enabled: active,
+        click: command('managePlugins'),
+      },
+      {
+        id: 'tools.manageScripts',
+        label: t('menu.tools.manageScripts'),
+        enabled: active,
+        click: command('manageScripts'),
+      },
+      { type: 'separator' },
       {
         id: 'tools.symbolEditor',
         label: t('menu.tools.symbolEditor'),

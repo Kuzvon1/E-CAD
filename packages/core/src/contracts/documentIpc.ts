@@ -10,6 +10,7 @@ import { ExchangeMenuCommands } from './exchangeIpc';
 import { QualityMenuCommands } from './qualityModel';
 import { TerminalCableMenuCommands } from './terminalCableModel';
 
+import { ExtensionMenuCommands } from './extensionModel';
 /**
  * IPC-Erweiterung M1: Dokumentmodell (docs/adr/0013-datenfluss-dokument-main-renderer.md).
  *
@@ -112,9 +113,8 @@ export const EditorMenuCommands = [
   ...ExchangeMenuCommands,
   // M10 (docs/plans/M10.md, T8; Integration nach qualityModel.ts)
   ...QualityMenuCommands,
-  // M11: Makros
-  'createMacro',
-  'insertMacro',
+  // M11: Makros, Erweiterungen, Skripte
+  ...ExtensionMenuCommands,
 ] as const;
 export type EditorMenuCommand = (typeof EditorMenuCommands)[number];
 

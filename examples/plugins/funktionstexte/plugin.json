@@ -1,0 +1,14 @@
+{
+  "formatVersion": 1,
+  "id": "beispiel.funktionstexte",
+  "version": "1.0.0",
+  "apiVersion": "1.0.0",
+  "name": "Funktionstexte (Beispiel)",
+  "description": "Listet Betriebsmittel ohne Funktionstext und trägt Texte nach einem Muster ein.",
+  "author": "ECAD Studio",
+  "permissions": ["document:read", "document:write"],
+  "commands": [
+    { "id": "list", "title": "Betriebsmittel ohne Funktionstext" },
+    { "id": "fill", "title": "Funktionstexte eintragen …" }
+  ]
+}

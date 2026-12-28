@@ -1,6 +1,10 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { buildDeviceTree, createStateDesignationFormatter } from '@ecad/core';
+import {
+  buildDeviceTree,
+  createStateDesignationFormatter,
+  getElectricalObjectIds,
+} from '@ecad/core';
 import type { DeviceTreeNode, DocumentState, EntityId } from '@ecad/core/contracts';
 import { openAssignArticle } from '../articles/articlesUi';
 import { pageLabelMap } from '../flows/pageLabels';
@@ -39,6 +43,17 @@ export function DeviceNavigator(props: DeviceNavigatorProps) {
     });
   }, [state, grouping, filter, language]);
 
+  /** Ziel von Doppelklick und „Öffnen“: die Hauptdarstellung, sonst eine elektrische, sonst die erste. */
+  const primary = (node: Extract<DeviceTreeNode, { type: 'device' }>) => {
+    const reps = node.representations;
+    const electrical = state === null ? [] : getElectricalObjectIds(state, node.deviceId);
+    return (
+      reps.find((r) => r.role === 'main') ??
+      reps.find((r) => electrical.includes(r.objectId)) ??
+      reps[0]
+    );
+  };
+
   const renderNode = (node: DeviceTreeNode, depth: number, key: string) => {
     const indent = { paddingLeft: `${String(8 + depth * 14)}px` };
     if (node.type === 'structure') {
@@ -53,7 +68,7 @@ export function DeviceNavigator(props: DeviceNavigatorProps) {
         </li>
       );
     }
-    const first = node.representations[0];
+    const first = primary(node);
     return (
       <li key={node.deviceId}>
         <button
@@ -132,8 +147,9 @@ export function DeviceNavigator(props: DeviceNavigatorProps) {
           const find = (nodes: readonly DeviceTreeNode[]): void => {
             for (const n of nodes) {
               if (n.type === 'structure') find(n.children);
-              else if (n.deviceId === deviceId && n.representations[0] !== undefined) {
-                props.onReveal(n.representations[0].pageId, n.representations[0].objectId);
+              else if (n.deviceId === deviceId) {
+                const rep = primary(n);
+                if (rep !== undefined) props.onReveal(rep.pageId, rep.objectId);
               }
             }
           };

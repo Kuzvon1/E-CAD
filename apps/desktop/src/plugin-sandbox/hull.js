@@ -57,11 +57,16 @@
     }
   };
 
-  const request = (method, params) =>
-    new Promise((resolve, reject) => {
-      waiting.push({ method, params: params ?? null, resolve, reject });
+  // Die Zeile des Aufrufs steht nur jetzt im Stapel, nicht mehr beim Eintreffen der Antwort.
+  const callerLine = () => Number(/main\.js:(\d+):\d+/.exec(new Error().stack)?.[1] ?? 0);
+
+  const request = (method, params) => {
+    const line = callerLine();
+    return new Promise((resolve, reject) => {
+      waiting.push({ method, params: params ?? null, line, resolve, reject });
       flush();
     });
+  };
 
   const api = freeze({
     apiVersion: config.apiVersion,
@@ -173,6 +178,7 @@
       } else {
         const error = new Error(message.result.message);
         error.name = message.result.name;
+        error.ecadLine = entry.line;
         entry.reject(error);
       }
       flush();

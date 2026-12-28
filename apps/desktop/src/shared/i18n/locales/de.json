@@ -107,7 +107,9 @@
       "exportCabinetPlanPdf": "Aufbauplan als PDF exportieren …",
       "ruleSettings": "Regelprüfung einrichten …",
       "manageRevisions": "Revisionen …",
-      "manageTranslations": "Übersetzungen …"
+      "manageTranslations": "Übersetzungen …",
+      "managePlugins": "Erweiterungen …",
+      "manageScripts": "Skripte …"
     },
     "reports": {
       "label": "Berichte",
@@ -1209,7 +1211,35 @@
     "macroDuplicateId": "Das Makro ist doppelt im Ordner vorhanden.",
     "macroSkipped": "übersprungen",
     "macroWrite": "Das Makro konnte nicht gespeichert werden.",
-    "macroDelete": "Das Makro konnte nicht gelöscht werden."
+    "macroDelete": "Das Makro konnte nicht gelöscht werden.",
+    "pluginManifest": "Die Datei plugin.json ist fehlerhaft.",
+    "pluginManifestFields": "In plugin.json fehlt ein Eintrag oder es steht ein unbekannter darin.",
+    "pluginManifestText": "Ein Text in plugin.json ist ungültig oder zu lang.",
+    "pluginFormatVersion": "Das Plugin hat ein unbekanntes Format.",
+    "pluginId": "Die Kennung des Plugins ist ungültig.",
+    "pluginVersion": "Die Versionsangabe des Plugins ist ungültig.",
+    "pluginApiVersion": "Das Plugin braucht eine neuere Programmversion.",
+    "pluginPermission": "Das Plugin verlangt ein unbekanntes Recht.",
+    "pluginCommands": "Die Befehle des Plugins sind ungültig.",
+    "pluginNotManifest": "Bitte die Datei plugin.json des Plugins wählen.",
+    "pluginFileMissing": "Eine Datei des Plugins fehlt (main.js).",
+    "pluginFileLink": "Eine Datei des Plugins ist eine Verknüpfung und wird nicht gelesen.",
+    "pluginFileTooLarge": "Eine Datei des Plugins ist zu groß.",
+    "pluginFileEncoding": "Eine Datei des Plugins ist nicht als UTF-8 gespeichert.",
+    "pluginFileUnreadable": "Eine Datei des Plugins kann nicht gelesen werden.",
+    "pluginTooMany": "Es sind zu viele Plugins installiert.",
+    "pluginUnknown": "Das Plugin ist nicht installiert.",
+    "pluginDisabled": "Das Plugin ist ausgeschaltet.",
+    "pluginChanged": "Die Dateien des Plugins wurden verändert. Bitte neu installieren.",
+    "pluginTooManyRunning": "Es laufen schon zu viele Befehle. Bitte erst einen abbrechen.",
+    "pluginEnded": "Der Befehl ist schon beendet.",
+    "pluginUnknownCommand": "Diesen Befehl hat das Plugin nicht.",
+    "pluginBusy": "Der Befehl läuft schon.",
+    "pluginUnknownRequest": "Die Antwort wird nicht mehr erwartet.",
+    "pluginArgument": "Eine Angabe ist ungültig.",
+    "pluginLimit": "Eine Grenze wurde überschritten.",
+    "scriptUnknown": "Das Skript gibt es nicht mehr.",
+    "scriptTooMany": "Es sind zu viele Skripte gespeichert."
   },
   "commandErrors": {
     "macroEmpty": "Die Auswahl enthält nichts, woraus ein Makro entstehen kann.",
@@ -4022,6 +4052,99 @@
       "renamed": "„{{name}}“ heißt jetzt „{{inserted}}“",
       "potential": "Potenzial {{name}} verbindet sich mit dem vorhandenen",
       "articles": "Ein Artikel ist im Projekt mit anderen Daten vorhanden; die Daten des Projekts bleiben."
+    }
+  },
+  "plugins": {
+    "window": {
+      "title": "Erweiterungen",
+      "intro": "Plugins sind kleine Zusatzprogramme anderer. Sie laufen abgeschottet, ohne Zugriff auf Ihre Dateien und das Internet. Installieren Sie nur, was Sie kennen.",
+      "install": "Plugin installieren …",
+      "types": "Typdatei speichern …",
+      "typesHint": "Für Entwickler eigener Plugins",
+      "empty": "Noch kein Plugin installiert.",
+      "off": "ausgeschaltet",
+      "changed": "geändert – neu installieren",
+      "meta": "Version {{version}} · {{author}}",
+      "rights": "Darf:",
+      "disable": "Ausschalten",
+      "enable": "Einschalten",
+      "remove": "Entfernen",
+      "confirmRemove": "Wirklich entfernen?"
+    },
+    "permissions": {
+      "read": "das Projekt lesen",
+      "write": "das Projekt ändern",
+      "none": "nur Fenster anzeigen"
+    },
+    "output": {
+      "title": "Ausgabe",
+      "running": "„{{name}}“ läuft …",
+      "stop": "Abbrechen",
+      "done": "{{name}}: fertig.",
+      "line": "(Zeile {{line}})",
+      "csv": "Als CSV speichern …"
+    },
+    "prompt": {
+      "plugin": "Erweiterung „{{name}}“",
+      "script": "Skript „{{name}}“",
+      "stop": {
+        "plugin": "Erweiterung beenden",
+        "script": "Skript beenden"
+      }
+    },
+    "ended": {
+      "stopped": "abgebrochen.",
+      "finished": "beendet.",
+      "crashed": "ist abgestürzt und wurde beendet.",
+      "memory": "brauchte zu viel Speicher und wurde beendet.",
+      "timeout": "hat zu lange nicht geantwortet und wurde beendet.",
+      "protocol": "hat sich nicht an die Regeln gehalten und wurde beendet."
+    },
+    "errors": {
+      "PermissionDenied": "Dafür fehlt das Recht. Zum Ändern den Haken bei „Darf das Projekt ändern“ setzen und noch einmal ausführen.",
+      "InvalidArgument": "Eine Angabe ist ungültig.",
+      "Rejected": "Das Programm lehnt die Änderung ab.",
+      "Locked": "Die Revision ist geprüft oder freigegeben. Es wurde nichts geändert.",
+      "Busy": "Sie zeichnen gerade. Bitte zuerst mit Esc beenden und noch einmal ausführen.",
+      "Conflict": "Das Projekt wurde zwischendurch geändert. Bitte noch einmal ausführen.",
+      "NoProject": "Es ist kein Projekt geöffnet.",
+      "LimitExceeded": "Zu viel auf einmal.",
+      "SyntaxError": "Tippfehler im Skript (Klammer, Komma oder Anführungszeichen prüfen).",
+      "ReferenceError": "Das Skript verwendet einen Namen, den es nicht gibt.",
+      "TypeError": "Das Skript greift auf etwas zu, das es nicht gibt.",
+      "Error": "Fehler im Skript."
+    }
+  },
+  "scripts": {
+    "title": "Skripte",
+    "intro": "Ein Skript erledigt wiederkehrende Arbeiten. Am einfachsten: ein Beispiel wählen und „Ausführen“ drücken.",
+    "example": "Beispiel laden",
+    "chooseExample": "– Beispiel wählen –",
+    "saved": "Meine Skripte",
+    "new": "Neues Skript",
+    "name": "Name",
+    "code": "Skripttext",
+    "mayRead": "Darf das Projekt lesen",
+    "mayWrite": "Darf das Projekt ändern",
+    "run": "Ausführen",
+    "save": "Speichern",
+    "delete": "Löschen",
+    "confirmDelete": "Wirklich löschen?",
+    "unnamed": "Unbenanntes Skript",
+    "unsaved": "Das Skript ist nicht gespeichert. Noch einmal klicken verwirft die Änderungen.",
+    "examples": {
+      "deviceList": {
+        "name": "Betriebsmittel auflisten",
+        "hint": "Zeigt alle Betriebsmittel als Tabelle. Liest nur."
+      },
+      "motorTexts": {
+        "name": "Motoren beschriften",
+        "hint": "Ändert das Projekt: vor dem Ausführen den Haken „Darf das Projekt ändern“ setzen."
+      },
+      "motorFeeders": {
+        "name": "Motorabgänge aus einer Liste",
+        "hint": "Fügt Makros ein. Ändert das Projekt: vor dem Ausführen den Haken „Darf das Projekt ändern“ setzen."
+      }
     }
   }
 }
