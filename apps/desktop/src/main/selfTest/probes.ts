@@ -17,11 +17,15 @@ import type {
 import { buildPageDisplayList } from '@ecad/render';
 import { createSandboxManager } from '../plugins/sandboxManager';
 import type { CreateSandbox } from '../plugins/sandboxHost';
-import { AppIndexUrl } from '../protocol/appUrls';
+import { AppHost, AppIndexUrl, AppScheme } from '../protocol/appUrls';
 import type { AppFileList } from '../protocol/appProtocol';
 import type { MainIoClient } from '../worker/client';
 import { ExpectedFuses, readFuseWire, wrongFuses } from './fuses';
 import type { SelfTestProbes } from './report';
+
+const ManualUrl = `${AppScheme}://${AppHost}/manual.html`;
+/** Weniger Text ist keine aufgebaute Handbuchseite. */
+const MinManualLength = 500;
 
 export interface SelfTestDeps {
   readonly packaged: boolean;
@@ -209,11 +213,27 @@ export function createSelfTestProbes(deps: SelfTestDeps): SelfTestProbes {
         if (!sent.ok) reject(new Error(sent.error.code));
       }),
 
-    // Die Seite kommt mit T7; bis dahin ist ihr Fehlen kein Mangel.
-    manual: () =>
-      Promise.resolve(
-        deps.files.has('/manual.html') ? 'enthalten' : 'in diesem Stand noch nicht enthalten',
-      ),
+    // Liegt die Seite im Paket, muss sie sich aufbauen. Fehlen darf sie nur, solange es sie noch nicht gibt.
+    manual: async () => {
+      if (!deps.files.has('/manual.html')) return 'in diesem Stand noch nicht enthalten';
+      await deps.window.loadURL(ManualUrl);
+      const found = await page<{ headings: number; length: number }>(`new Promise((resolve) => {
+        const until = Date.now() + 10000;
+        const look = () => {
+          const headings = document.querySelectorAll('h1, h2').length;
+          const length = document.body ? document.body.innerText.trim().length : 0;
+          if ((headings > 0 && length >= ${String(MinManualLength)}) || Date.now() > until) {
+            resolve({ headings, length });
+          } else setTimeout(look, 100);
+        };
+        look();
+      })`);
+      expect(
+        found.headings > 0 && found.length >= MinManualLength,
+        `Handbuch ohne Inhalt: ${String(found.headings)} Überschriften, ${String(found.length)} Zeichen`,
+      );
+      return `${String(found.headings)} Überschriften, ${String(found.length)} Zeichen`;
+    },
 
     licenses: () => {
       const own = ['LICENSE', 'NOTICE', 'NotoSans-OFL', 'THIRD-PARTY'].map((name) => {

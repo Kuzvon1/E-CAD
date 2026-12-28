@@ -184,9 +184,11 @@ describe('Sonderzeichen im PDF (T12)', () => {
     expect(stripX3).toBeDefined();
     const pdf = await exportPdf(input, 'terminalPlan');
     expect(pdf.pages).toBe(pdf.preview.pages.length);
-    for (const t of [entryName, remark, typeName, potential, 'Bemerkung']) {
+    for (const t of [entryName, typeName, potential, 'Bemerkung']) {
       expect(pdf.texts, t).toContain(t);
     }
+    // Die lange Bemerkung wird umbrochen (ADR 0077); ihre Zeilen folgen direkt aufeinander.
+    expect(pdf.texts.join(' ')).toContain(remark);
     expect(pdf.texts).toContain('Klemmenplan =A1+S1-X3');
     expect(pdf.glyphs).not.toContain('0000');
   });

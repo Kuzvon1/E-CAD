@@ -1,5 +1,6 @@
 import type { CabinetDuct, CabinetSurface } from '../contracts/cabinet';
 import type {
+  CabinetDuctFill,
   CabinetItem,
   CabinetWire,
   CabinetWireKind,
@@ -101,11 +102,11 @@ function drawnRow({ end, potential, potentialId, connection }: Anchor): Potentia
  * Proposed wires of one potential (`anchors` in mounting order). Every drawn connection is listed in the
  * connection indices of one of the rows, and no drawn wire number gets lost.
  */
-function chainRows(
+function* chainRows(
   potentialId: EntityId,
   anchors: readonly Anchor[],
   groups: NodeGroups,
-): PotentialRow[] {
+): Generator<undefined, PotentialRow[], undefined> {
   const { links, singles, merged } = buildPotentialChain(
     anchors,
     (a) => a.end.node,
@@ -141,6 +142,7 @@ function chainRows(
 
   const numbers = new Set(rows.map((row) => row.attributes.number));
   for (const anchor of anchors) {
+    yield;
     let row = rowOf.get(anchor);
     // Not a representative: find the group it was merged into.
     for (const [representative, others] of merged) {
@@ -153,6 +155,7 @@ function chainRows(
   }
   // A number counts as lost if no row shows it; representatives may be among the losers, too.
   for (const anchor of anchors) {
+    yield;
     const { number, index } = anchor.connection;
     if (number === '' || numbers.has(number)) continue;
     const row = rows.find((r) => r.connectionIndices.includes(index));
@@ -360,11 +363,15 @@ function createRouter(
   };
 }
 
-export const computeCabinetWiring: ComputeCabinetWiring = (
-  state,
-  connections,
-  layout,
-): CabinetWiringModel => {
+/**
+ * `computeCabinetWiring` in steps (ADR 0076): yields between connections, wires and ducts so that the report
+ * calculation does not block the window. Same result as in one go.
+ */
+export function* computeCabinetWiringSteps(
+  state: Parameters<ComputeCabinetWiring>[0],
+  connections: Parameters<ComputeCabinetWiring>[1],
+  layout: Parameters<ComputeCabinetWiring>[2],
+): Generator<undefined, CabinetWiringModel, undefined> {
   const settings = state.settings.cabinet;
   const natural = createNaturalCompare();
 
@@ -391,7 +398,9 @@ export const computeCabinetWiring: ComputeCabinetWiring = (
     });
   }
 
+  yield;
   const endOf = createEnds(state, layout, surfaceRank);
+  yield;
   const wayBetween = createRouter(surfaces, (id) => ductsBySurface.get(id) ?? []);
   const compareEnds = (a: End, b: End): number =>
     a.rank - b.rank || a.y - b.y || a.x - b.x || natural(a.text, b.text);
@@ -456,6 +465,7 @@ export const computeCabinetWiring: ComputeCabinetWiring = (
   // Drawn connections; pins at potential connectors are collected for the chains.
   const groups = new NodeGroups();
   for (const connection of connections.connections) {
+    yield;
     const a = endOf(connection.from);
     const b = endOf(connection.to);
     if (a.cabinetId === null && b.cabinetId === null) continue;
@@ -499,9 +509,10 @@ export const computeCabinetWiring: ComputeCabinetWiring = (
       const type = state.potentials.get(potentialId)?.type;
       const rows =
         chain && type !== 'PE' && type !== 'PEN'
-          ? chainRows(potentialId, anchors, groups)
+          ? yield* chainRows(potentialId, anchors, groups)
           : anchors.map(drawnRow);
       for (const row of rows) {
+        yield;
         add(
           cabinetId,
           row.kind,
@@ -521,24 +532,28 @@ export const computeCabinetWiring: ComputeCabinetWiring = (
     NonNullable<ReturnType<CabinetWiringModel['cabinets']['get']>>
   >();
   for (const [cabinetId, cabinet] of work) {
+    yield;
     cabinet.wires.sort(
       (a, b) =>
         compareEnds(a.from, b.from) ||
         compareEnds(a.to, b.to) ||
         (a.wire.connectionIndices[0] ?? 0) - (b.wire.connectionIndices[0] ?? 0),
     );
-    const ducts = state
-      .getCabinetSurfaceIds(cabinetId)
-      .flatMap((surfaceId) => ductsBySurface.get(surfaceId) ?? [])
-      .map((duct) =>
-        computeDuctFill({
-          ductId: duct.id,
-          faceWidth: duct.faceWidth,
-          depth: duct.depth,
-          limitPercent: duct.maxFillPercent ?? settings.ductMaxFillPercent,
-          occupancies: cabinet.occupancies.get(duct.id) ?? [],
-        }),
-      );
+    const ducts: CabinetDuctFill[] = [];
+    for (const surfaceId of state.getCabinetSurfaceIds(cabinetId)) {
+      for (const duct of ductsBySurface.get(surfaceId) ?? []) {
+        yield;
+        ducts.push(
+          computeDuctFill({
+            ductId: duct.id,
+            faceWidth: duct.faceWidth,
+            depth: duct.depth,
+            limitPercent: duct.maxFillPercent ?? settings.ductMaxFillPercent,
+            occupancies: cabinet.occupancies.get(duct.id) ?? [],
+          }),
+        );
+      }
+    }
     const wires = cabinet.wires.map((w) => w.wire);
     const unroutedWireCount = wires.filter(
       (w) => w.lengthStatus === 'notPlaced' && (w.kind === 'wire' || w.kind === 'potentialLink'),
@@ -547,4 +562,12 @@ export const computeCabinetWiring: ComputeCabinetWiring = (
   }
 
   return { revision: layout.revision, cabinets };
+}
+
+export const computeCabinetWiring: ComputeCabinetWiring = (state, connections, layout) => {
+  const steps = computeCabinetWiringSteps(state, connections, layout);
+  for (;;) {
+    const next = steps.next();
+    if (next.done === true) return next.value;
+  }
 };

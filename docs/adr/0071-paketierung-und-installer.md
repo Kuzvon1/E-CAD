@@ -18,7 +18,7 @@ Zielplattform ist Windows. Es gibt kein Zertifikat zum Signieren und keine Verö
 - **electron-builder**, exakt gepinnt, nur Entwicklungsabhängigkeit. Konfiguration in `apps/desktop/electron-builder.config.mjs`.
 - **Keine `node_modules` im Paket.** Einzige externe Abhängigkeit von Main ist heute `i18next`; sie kommt ins Bundle. In das Archiv kommen nur `out/**` und eine kleine `package.json`. Damit spielen die Verknüpfungen von pnpm keine Rolle.
 - **Electron aus dem Projekt** (`electronDist`), kein zweiter Download. Hilfsprogramme (NSIS) lädt electron-builder beim ersten Bau; `ELECTRON_BUILDER_CACHE` zeigt nach `tmp/`.
-- **NSIS, ein Klick, je Benutzer** (`oneClick: true`, `perMachine: false`), Ziel `%LOCALAPPDATA%\Programs\ECAD Studio`. Keine Adminrechte. Benutzerdaten bleiben beim Deinstallieren (`deleteAppDataOnUninstall: false`).
+- **NSIS, ein Klick, je Benutzer** (`oneClick: true`, `perMachine: false`), Ziel `%LOCALAPPDATA%\Programs\ecad-studio`. Keine Adminrechte. Benutzerdaten bleiben beim Deinstallieren (`deleteAppDataOnUninstall: false`).
 - **Kennungen, fest ab der ersten Weitergabe:** App-ID `ecadstudio.desktop`, eigene feste NSIS-GUID, Benutzerordner `%APPDATA%\ECAD Studio` (in Main gesetzt, unabhängig vom Produktnamen), ProgID `ECADStudio.Project` für `.ecad`.
 - **Version 0.12.0.** Dies ist der erste installierbare Stand; die Prüfung auf einem zweiten PC und die Durchsicht der Fluid- und Verfahrenssymbole stehen aus. 1.0.0 folgt danach. Die Nummer steht nur in `apps/desktop/package.json`.
 - **Fuses:** `runAsNode`, `enableNodeOptionsEnvironmentVariable`, `enableNodeCliInspectArguments`, `grantFileProtocolExtraPrivileges` aus; `enableEmbeddedAsarIntegrityValidation`, `onlyLoadAppFromAsar` an. `cookieEncryption` und `loadBrowserProcessSpecificV8Snapshot` bleiben aus: Es gibt keine Cookies, und der Snapshot kostet Startzeit. `wasmTrapHandlers` bleibt an.
@@ -30,8 +30,8 @@ Zielplattform ist Windows. Es gibt kein Zertifikat zum Signieren und keine Verö
 Laut Vorlagen von app-builder-lib 26.18.0, alles unter dem angemeldeten Benutzer:
 | Ort | Inhalt | Deinstallation |
 |---|---|---|
-| `%LOCALAPPDATA%\Programs\ECAD Studio` | Programm | entfernt |
-| `%LOCALAPPDATA%\<name>-updater\installer.exe` | Kopie des Installers | **bleibt**, eigenes Makro entfernt sie |
+| `%LOCALAPPDATA%\Programs\ecad-studio` | Programm | entfernt |
+| `%LOCALAPPDATA%\ecad-studio-updater\installer.exe` | Kopie des Installers | **bleibt**, eigenes Makro entfernt sie |
 | Startmenü und Desktop | je eine Verknüpfung | entfernt |
 | `HKCU\Software\<GUID>` | Ort, Name der Verknüpfung | entfernt |
 | `HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\<GUID>` | Eintrag unter „Apps“ | entfernt |
@@ -45,3 +45,5 @@ Windows selbst merkt sich gestartete Programme und gewählte Standard-Apps an we
 - Ohne Signatur zeigt Windows beim Start eines heruntergeladenen Installers „Der Computer wurde durch Windows geschützt“ (SmartScreen). Weiter geht es über „Weitere Informationen“ → „Trotzdem ausführen“. Ist „Smart App Control“ aktiv, kann Windows den Start ganz verweigern.
 - Die asar-Prüfsumme schützt vor beschädigten Dateien. Gegen jemanden mit Schreibrecht im Programmordner hilft sie ohne Signatur nicht.
 - Wechselt die GUID, liegen alte und neue Fassung nebeneinander.
+
+Nachtrag (M12 T9): Bei `oneClick` heißt der Programmordner `ecad-studio` (aus dem Paketnamen), nicht `ECAD Studio`. Das bleibt so, weil der Anwender den Ordner nicht sieht und eine Änderung nur mit eigenen Vorlagen ginge.

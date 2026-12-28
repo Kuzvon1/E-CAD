@@ -1,9 +1,16 @@
-import { BomGroupings, computeConnectionsSteps } from '@ecad/core';
+import {
+  BomGroupings,
+  computeCabinetLayoutSteps,
+  computeCabinetWiringSteps,
+  computeConnectionsSteps,
+} from '@ecad/core';
 import type {
   AnyReportKind,
   ArticleReportBuildContext,
   BomGrouping,
   BomOptions,
+  CabinetLayoutModel,
+  CabinetWiringModel,
   DerivedConnectionModel,
   BuildReportPageSet,
   BuildReportPages,
@@ -26,8 +33,8 @@ import { applyReportTemplate } from './applyTemplate';
 import { billOfMaterialsSteps } from './bom';
 import {
   buildCabinetDuctList,
-  buildCabinetLabelList,
-  buildCabinetWiringList,
+  cabinetLabelListSteps,
+  cabinetWiringListSteps,
 } from './cabinetReports';
 import { cablePlanSteps } from './cablePlan';
 import { getBuiltinReportTemplate } from './builtinTemplates';
@@ -235,10 +242,10 @@ function* definitionTableSteps(
       table = formatReportTable(buildBusNodeList(withPlcAssignments(build)), fmt);
       break;
     case 'cabinetWiringList':
-      table = formatReportTable(buildCabinetWiringList(withCabinetModels(build)), fmt);
+      table = yield* format(yield* cabinetWiringListSteps(withCabinetModels(build)));
       break;
     case 'cabinetLabelList':
-      table = formatReportTable(buildCabinetLabelList(withCabinetModels(build)), fmt);
+      table = yield* format(yield* cabinetLabelListSteps(withCabinetModels(build)));
       break;
     case 'cabinetDuctList':
       table = formatReportTable(buildCabinetDuctList(withCabinetModels(build)), fmt);
@@ -382,9 +389,6 @@ export function buildReportPageSet(
   return drain(buildReportPageSetSteps(state, ctx, previous));
 }
 
-/** Nur, um einen verzögerten Wert jetzt zu berechnen. */
-const computed = (_value: object): void => undefined;
-
 /** Berichtsarten, die die Punkt-zu-Punkt-Verbindungen lesen. */
 const ConnectionKinds: ReadonlySet<AnyReportKind> = new Set<AnyReportKind>([
   'terminalPlan',
@@ -437,7 +441,18 @@ export function* buildReportPageSetSteps(
       return (connections ??= source.connections);
     },
   });
-  const base = withCabinetModels(withPlcAssignments(lazyConnections));
+  // Ebenso die Verdrahtung: in Schritten gerechnet und dann hier abgelegt.
+  const withModels = withCabinetModels(withPlcAssignments(lazyConnections));
+  let wiring: CabinetWiringModel | undefined;
+  let cabinetLayout: CabinetLayoutModel | undefined;
+  const base = extendBuildContext(withModels, {
+    get cabinetLayout(): CabinetLayoutModel {
+      return (cabinetLayout ??= withModels.cabinetLayout);
+    },
+    get cabinetWiring(): CabinetWiringModel {
+      return (wiring ??= withModels.cabinetWiring);
+    },
+  });
   function* prepare(kind: AnyReportKind): Steps<void> {
     if (!ConnectionKinds.has(kind)) return;
     if (connections === undefined) {
@@ -447,10 +462,10 @@ export function* buildReportPageSetSteps(
     }
     if (!CabinetKinds.has(kind)) return;
     yield;
-    // Der erste Zugriff berechnet Aufbau bzw. Verdrahtung.
-    computed(base.cabinetLayout);
+    if (wiring !== undefined) return;
+    cabinetLayout ??= yield* computeCabinetLayoutSteps(source.state);
     yield;
-    computed(base.cabinetWiring);
+    wiring = yield* computeCabinetWiringSteps(source.state, base.connections, cabinetLayout);
     yield;
   }
   const buildCtx = (order: ArticleReportBuildContext['pageOrder']): ReportPageSetContext => ({
