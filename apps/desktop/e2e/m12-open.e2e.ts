@@ -149,12 +149,16 @@ test('Menü Hilfe und Zoom der Oberfläche', async () => {
     await licenses.getByRole('button', { name: 'Schließen' }).click();
     await closed;
 
-    // Ohne Handbuchseite (liefert T7) sagt das Programm das, statt ein leeres Fenster zu zeigen.
-    await stubMessageBox(app, 0);
+    // Die Handbuchseite öffnet in einem eigenen Fenster; ihr Inhalt wird in m12-manual geprüft.
+    const manualOpened = app.waitForEvent('window');
     await page.evaluate(() => window.ecad.help.openManual({ topic: null }));
+    const manual = await manualOpened;
+    await expect(manual.getByRole('heading', { level: 1 })).toBeVisible();
+    await manual.close();
+    await stubMessageBox(app, 0);
     await clickMenu(app, 'help.about');
-    await expect.poll(async () => (await shownBoxes(app)).length).toBe(2);
-    expect((await shownBoxes(app))[1]).toContain('ECAD Studio 0.');
+    await expect.poll(async () => (await shownBoxes(app)).length).toBe(1);
+    expect((await shownBoxes(app))[0]).toContain('ECAD Studio 0.');
 
     await clickMenu(app, 'view.uiZoomIn');
     await expect.poll(zoom).toBeCloseTo(1.1);

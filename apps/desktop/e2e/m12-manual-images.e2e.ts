@@ -1,0 +1,480 @@
+/**
+ * Bildskript des Handbuchs (M12 T7), gestartet von `scripts/manualImages.mjs`; ohne `ECAD_MANUAL_IMAGES` übersprungen.
+ * Jedes Bild entsteht für sich aus einem eigenen Programmstart. Bildschirmfotos zeigen nur den Fensterinhalt bzw.
+ * einen Teil davon, also keine Titelleiste; die Beispieldaten sind frei erfunden.
+ */
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { expect, test, type ElectronApplication, type Locator, type Page } from '@playwright/test';
+import type { ChangeSet, DocumentSnapshot, EntityChange } from '@ecad/core/contracts';
+import { buildXlsxFile } from '../test/xlsxFile';
+import {
+  clickMenu,
+  clickPage,
+  closeApp,
+  launchApp,
+  pagePoint,
+  setContentSize,
+  startPlacing,
+  stubOpenPath,
+  stubSavePath,
+  waitForRender,
+} from './helpers';
+import { createArticleFixture } from './m6-reports.fixture';
+import { createCabinetFixture } from './m8-cabinet.fixture';
+import { createDrawingFixture } from './m9-exchange.fixture';
+import { createSourceProject } from './m11-macros.fixture';
+
+test.skip(process.env['ECAD_MANUAL_IMAGES'] !== '1', 'nur über scripts/manualImages.mjs');
+test.describe.configure({ timeout: 180_000 });
+
+const root = join(process.cwd(), '..', '..');
+const outDir = join(root, 'docs', 'handbuch', 'bilder');
+mkdirSync(outDir, { recursive: true });
+
+interface Scene {
+  readonly app: ElectronApplication;
+  readonly page: Page;
+  readonly dir: string;
+}
+
+function scene(name: string, run: (s: Scene) => Promise<void>): void {
+  test(name, async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'ecad-bild-'));
+    const { app, page } = await launchApp();
+    try {
+      await setContentSize(app, 1280, 800);
+      await run({ app, page, dir });
+    } finally {
+      await closeApp(app);
+    }
+  });
+}
+
+/** Ganzes Fenster, ein Element oder ein Ausschnitt. */
+async function save(
+  page: Page,
+  name: string,
+  part?: Locator | { x: number; y: number; width: number; height: number },
+): Promise<void> {
+  const options = {
+    path: join(outDir, `${name}.png`),
+    scale: 'css',
+    animations: 'disabled',
+    caret: 'hide',
+  } as const;
+  await page.mouse.move(0, 0);
+  if (part === undefined) await page.screenshot(options);
+  else if ('screenshot' in part) await part.screenshot(options);
+  else await page.screenshot({ ...options, clip: part });
+}
+
+/** Ausschnitt in Blattkoordinaten (mm). */
+async function sheet(
+  page: Page,
+  from: readonly [number, number],
+  to: readonly [number, number],
+): Promise<{ x: number; y: number; width: number; height: number }> {
+  const a = await pagePoint(page, from[0], from[1]);
+  const b = await pagePoint(page, to[0], to[1]);
+  return { x: a.x, y: a.y, width: b.x - a.x, height: b.y - a.y };
+}
+
+async function open(s: Scene, file: string): Promise<void> {
+  await stubOpenPath(s.app, file);
+  await clickMenu(s.app, 'file.open');
+  await waitForRender(s.page);
+}
+
+/** Projektdatei aus einem Stand der Testdaten. */
+async function projectFile(dir: string, name: string, target: DocumentSnapshot): Promise<string> {
+  const { createProjectStore } = await import('@ecad/db');
+  const silent = {
+    debug: () => undefined,
+    info: () => undefined,
+    warn: () => undefined,
+    error: () => undefined,
+    child: () => silent,
+  };
+  const store = createProjectStore({
+    workDir: join(dir, 'working'),
+    appVersion: '0.0.0',
+    logger: silent,
+  });
+  const created = await store.createNew({ name });
+  if (!created.ok) throw new Error(`createNew failed: ${created.error.code}`);
+  const session = created.value;
+  const base = await session.loadDocument();
+  if (!base.ok) throw new Error('loadDocument failed');
+  const changeSet = insertAll(base.value, target);
+  const applied = await session.applyChanges({
+    sessionId: session.sessionId,
+    baseRevision: session.getRevision(),
+    changeSet,
+  });
+  if (!applied.ok) throw new Error(`applyChanges failed: ${applied.error.code}`);
+  const file = join(dir, `${name}.ecad`);
+  const saved = await session.saveAs(file);
+  if (!saved.ok) throw new Error('saveAs failed');
+  await session.close();
+  return file;
+}
+
+const Kinds = [
+  ['structureNode', 'structureNodes'],
+  ['page', 'pages'],
+  ['projectSymbol', 'projectSymbols'],
+  ['device', 'devices'],
+  ['potential', 'potentials'],
+  ['terminalType', 'terminalTypes'],
+  ['terminalStrip', 'terminalStrips'],
+  ['stripEntry', 'stripEntries'],
+  ['terminalBridge', 'terminalBridges'],
+  ['cableType', 'cableTypes'],
+  ['cable', 'cables'],
+  ['cableCore', 'cableCores'],
+  ['pageObject', 'pageObjects'],
+] as const;
+
+/** Fügt den Teststand ein; die Seite des neuen Projekts entfällt. */
+function insertAll(base: DocumentSnapshot, target: DocumentSnapshot): ChangeSet {
+  const changes: EntityChange[] = [];
+  for (const [kind, key] of Kinds) {
+    const existing = new Set((base[key] as readonly { id: string }[]).map((e) => e.id));
+    for (const entity of target[key] as readonly { id: string }[]) {
+      if (!existing.has(entity.id)) {
+        changes.push({ kind, id: entity.id, before: null, after: entity } as EntityChange);
+      }
+    }
+  }
+  const targetPages = new Set(target.pages.map((p) => p.id));
+  for (const p of base.pages) {
+    if (!targetPages.has(p.id)) changes.push({ kind: 'page', id: p.id, before: p, after: null });
+  }
+  return { changes };
+}
+
+/** Beispiel „Selbsthaltung“ genau nach `docs/handbuch/de/01-einstieg.md`. */
+async function buildExample(s: Scene, stopAtPotential = false): Promise<void> {
+  const { app, page } = s;
+  await clickMenu(app, 'file.new');
+  await waitForRender(page);
+  await stubSavePath(app, join(s.dir, 'Beispiel.ecad'));
+  await clickMenu(app, 'file.saveAs');
+  await expect(page.getByTestId('status-file')).toContainText('Beispiel.ecad');
+  for (const [preset, x, y, turns] of [
+    ['24V (Gleichspannung +)', 100, 40, 0],
+    ['0V (Gleichspannung −)', 100, 200, 2],
+  ] as const) {
+    await clickMenu(app, 'insert.potentialConnector');
+    const choice = page.getByTestId('potential-choice');
+    const value = await choice.locator('option', { hasText: preset }).getAttribute('value');
+    await choice.selectOption(value ?? '');
+    if (stopAtPotential) return;
+    await page.getByTestId('dialog-ok').click();
+    const point = await pagePoint(page, x, y);
+    await page.mouse.move(point.x, point.y);
+    for (let i = 0; i < turns; i++) await page.keyboard.press('Space');
+    await page.mouse.click(point.x, point.y);
+    await page.keyboard.press('Escape');
+  }
+  for (const [name, x, y] of [
+    ['Sicherung, 1-polig', 100, 60],
+    ['Drucktaster, Öffner', 100, 92],
+    ['Drucktaster, Schließer', 100, 120],
+    ['Schützspule', 100, 160],
+    ['Schließer', 124, 120],
+  ] as const) {
+    await startPlacing(page, name);
+    const point = await pagePoint(page, x, y);
+    await page.mouse.move(point.x, point.y);
+    await page.mouse.click(point.x, point.y);
+    await page.keyboard.press('Escape');
+  }
+  await page.getByTestId('tool-select').click();
+  await clickPage(page, 124, 126);
+  const designation = page.getByTestId('prop-device.designation');
+  await designation.fill('-K1');
+  await designation.press('Enter');
+  await page.getByTestId('assign-dialog').getByTestId('dialog-ok').click();
+  for (const [from, to] of [
+    [
+      [100, 40],
+      [100, 60],
+    ],
+    [
+      [100, 72],
+      [100, 92],
+    ],
+    [
+      [100, 104],
+      [100, 120],
+    ],
+    [
+      [100, 132],
+      [100, 160],
+    ],
+    [
+      [100, 172],
+      [100, 200],
+    ],
+    [
+      [100, 112],
+      [124, 120],
+    ],
+    [
+      [124, 132],
+      [100, 148],
+    ],
+  ] as const) {
+    await clickMenu(app, 'insert.wire');
+    for (const [x, y] of [from, to]) {
+      const point = await pagePoint(page, x, y);
+      await page.mouse.move(point.x, point.y);
+      await page.mouse.click(point.x, point.y);
+    }
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
+  }
+  await page.getByTestId('tab-pages').click();
+  await page.getByTestId('tool-select').click();
+  await clickPage(page, 300, 250);
+}
+
+scene('einstieg-potenzial', async (s) => {
+  await buildExample(s, true);
+  await save(s.page, 'einstieg-potenzial', s.page.getByTestId('potential-choice-dialog'));
+  await s.page.keyboard.press('Escape');
+});
+
+scene('einstieg', async (s) => {
+  await buildExample(s);
+  await save(s.page, 'einstieg-oberflaeche');
+  await save(s.page, 'einstieg-selbsthaltung', await sheet(s.page, [84, 30], [190, 210]));
+  await save(s.page, 'querverweise-kontaktspiegel', await sheet(s.page, [88, 108], [150, 200]));
+  await clickPage(s.page, 100, 46);
+  await clickMenu(s.app, 'view.highlightNet');
+  await clickPage(s.page, 100, 50);
+  await save(s.page, 'leitungen-netz', await sheet(s.page, [60, 30], [230, 210]));
+  await s.page.keyboard.press('Escape');
+  await clickMenu(s.app, 'tools.checkProject');
+  const panel = s.page.getByTestId('rule-check-panel');
+  await expect(panel).toBeVisible();
+  await save(s.page, 'einstieg-pruefung', panel);
+});
+
+scene('pruefung-meldungen', async (s) => {
+  await buildExample(s);
+  // Kurzschluss 24V gegen 0V und ein offenes Ende: Fehler, Warnung und Hinweise.
+  await clickMenu(s.app, 'insert.wire');
+  await clickPage(s.page, 100, 50);
+  await clickPage(s.page, 100, 190);
+  await s.page.keyboard.press('Escape');
+  await s.page.keyboard.press('Escape');
+  await clickMenu(s.app, 'insert.wire');
+  await clickPage(s.page, 200, 60);
+  const end = await pagePoint(s.page, 240, 60);
+  await s.page.mouse.move(end.x, end.y, { steps: 4 });
+  await s.page.mouse.dblclick(end.x, end.y);
+  await s.page.keyboard.press('Escape');
+  await clickMenu(s.app, 'tools.checkProject');
+  const panel = s.page.getByTestId('rule-check-panel');
+  await expect(panel).toBeVisible();
+  await save(s.page, 'pruefung-meldungen', panel);
+});
+
+scene('projekt-seitenbaum', async (s) => {
+  await open(s, await createSourceProject(s.dir));
+  await s.page.getByTestId('tab-pages').click();
+  await save(s.page, 'projekt-seitenbaum', s.page.getByTestId('left-tabs').locator('..'));
+});
+
+scene('zeichnen-grafik', async (s) => {
+  await open(s, await createDrawingFixture(s.dir));
+  await save(s.page, 'zeichnen-grafik', await sheet(s.page, [0, 0], [240, 120]));
+});
+
+scene('symbole-bibliothek', async (s) => {
+  await clickMenu(s.app, 'file.new');
+  await waitForRender(s.page);
+  await s.page.getByTestId('tab-library').click();
+  await s.page.getByTestId('library-search').fill('Schütz');
+  await s.page.getByTestId('library-symbol').first().click();
+  await save(s.page, 'symbole-bibliothek');
+});
+
+scene('klemmen-leiste', async (s) => {
+  const { buildGoldenTerminalCableDocument } = await import('@ecad/core/test-support');
+  await open(s, await projectFile(s.dir, 'Foerderband', buildGoldenTerminalCableDocument()));
+  await clickMenu(s.app, 'tools.manageTerminalStrips');
+  const window = s.page.getByTestId('strip-window');
+  await expect(window).toBeVisible();
+  await save(s.page, 'klemmen-leiste', window);
+});
+
+scene('artikel-import', async (s) => {
+  const file = join(s.dir, 'artikel.xlsx');
+  const header = ['Hersteller', 'Bestellnummer', 'Typ', 'Bezeichnung', 'Preis'];
+  const rows = [
+    ['Beispiel AG', 'S-100', 'Typ S1', 'Schütz 24 V DC', '12,50'],
+    ['Beispiel AG', 'S-101', 'Typ S2', 'Schütz 230 V AC', '14,00'],
+    ['Beispiel AG', 'T-200', 'Typ T', 'Taster grün', '5,40'],
+    ['Beispiel AG', 'L-300', 'Typ L', 'Meldeleuchte', '7,90'],
+    ['Beispiel AG', 'R-400', 'Typ R', 'Relais 1 Wechsler', '8,10'],
+  ];
+  writeFileSync(file, buildXlsxFile([{ name: 'Artikel', rows: [header, ...rows] }]));
+  await clickMenu(s.app, 'file.new');
+  await waitForRender(s.page);
+  await clickMenu(s.app, 'tools.manageArticleLibrary');
+  await s.page.getByTestId('article-import').click();
+  await stubOpenPath(s.app, file);
+  await s.page.getByTestId('dialog-ok').click();
+  await expect(s.page.getByTestId('article-import-file')).toContainText('artikel.xlsx');
+  await expect(s.page.getByTestId('article-import-summary')).toBeVisible();
+  await save(s.page, 'artikel-import', s.page.getByTestId('article-import-wizard'));
+});
+
+scene('berichte-fenster', async (s) => {
+  const fixture = await createArticleFixture(s.dir);
+  await open(s, fixture.file);
+  await clickMenu(s.app, 'reports.createDefaults');
+  await clickMenu(s.app, 'reports.show');
+  const window = s.page.getByTestId('report-window');
+  await expect(window).toBeVisible();
+  await window.getByTestId('report-kind').selectOption('deviceList');
+  await expect(window.getByTestId('report-page-title')).toHaveAttribute('data-page-count', /[1-9]/);
+  await save(s.page, 'berichte-fenster', window);
+});
+
+scene('sps-fenster', async (s) => {
+  await clickMenu(s.app, 'file.new');
+  await waitForRender(s.page);
+  await clickMenu(s.app, 'tools.managePlc');
+  await s.page.getByTestId('plc-module-new').click();
+  await s.page.getByTestId('plc-new-module').getByTestId('dialog-ok').click();
+  const tags = s.page.getByTestId('plc-channel-tag');
+  for (const [i, tag] of ['S1_Ein', 'S2_Aus', 'B1_Teil_da', 'F1_Motorschutz'].entries()) {
+    await tags.nth(i).fill(tag);
+    await tags.nth(i).press('Enter');
+  }
+  await save(s.page, 'sps-fenster', s.page.getByTestId('plc-window'));
+});
+
+scene('schrank-aufbau', async (s) => {
+  const file = await createCabinetFixture(s.dir, false);
+  await open(s, file);
+  await clickMenu(s.app, 'tools.manageCabinets');
+  const window = s.page.getByTestId('cabinet-window');
+  await expect(window).toBeVisible();
+  await window.getByTestId('cabinet-fit').click();
+  await save(s.page, 'schrank-aufbau', window);
+});
+
+scene('import-dxf', async (s) => {
+  const file = await createDrawingFixture(s.dir);
+  const dxf = join(s.dir, 'seite.dxf');
+  await open(s, file);
+  await clickMenu(s.app, 'file.export.pages');
+  await s.page.getByTestId('export-format-dxf').check();
+  await stubSavePath(s.app, dxf);
+  await s.page.getByTestId('export-pages').getByTestId('dialog-ok').click();
+  await expect(s.page.getByTestId('export-pages')).toHaveCount(0);
+  await expect.poll(async () => (await import('node:fs')).existsSync(dxf)).toBe(true);
+  await stubOpenPath(s.app, dxf);
+  await clickMenu(s.app, 'file.import.dxf');
+  await s.page.getByTestId('dxf-choose').click();
+  await expect(s.page.getByTestId('dxf-preview')).toBeVisible();
+  await save(s.page, 'import-dxf', s.page.getByTestId('dxf-import'));
+});
+
+scene('revisionen-fenster', async (s) => {
+  await buildExample(s);
+  await clickMenu(s.app, 'tools.manageRevisions');
+  const window = s.page.getByTestId('revision-window');
+  await window.getByTestId('revision-new').click();
+  const start = s.page.getByTestId('revision-start');
+  await start.getByTestId('revision-author').fill('Muster');
+  await start.getByTestId('revision-description').fill('Erstausgabe');
+  await start.getByTestId('revision-description').press('Enter');
+  await window.getByTestId('revision-release').click();
+  const release = s.page.getByTestId('release-dialog');
+  await expect(release.getByTestId('revision-page').first()).toBeVisible();
+  await release.getByTestId('sign-name').press('Enter');
+  await expect(release).toBeHidden();
+  await save(s.page, 'revisionen-fenster', window);
+});
+
+scene('uebersetzungen', async (s) => {
+  await open(s, await createSourceProject(s.dir));
+  await clickMenu(s.app, 'tools.manageTranslations');
+  const window = s.page.getByTestId('translation-window');
+  await window.getByTestId('translation-add-language').selectOption('en');
+  await window.getByTestId('translation-add').click();
+  await expect(window.getByTestId('translation-target')).toContainText('(en)');
+  const inputs = window.locator('tbody input, tbody textarea');
+  for (const [i, text] of ['Motor starter', 'Conveyor drive'].entries()) {
+    if ((await inputs.count()) <= i) break;
+    await inputs.nth(i).fill(text);
+    await inputs.nth(i).press('Tab');
+  }
+  await save(s.page, 'uebersetzungen', window);
+});
+
+scene('makros-bibliothek', async (s) => {
+  await open(s, await createSourceProject(s.dir));
+  await clickMenu(s.app, 'edit.selectAll');
+  await clickMenu(s.app, 'edit.createMacro');
+  const create = s.page.getByTestId('macro-create');
+  await create.getByTestId('macro-name').fill('Motorabgang Direktstart');
+  await create.getByTestId('macro-category').fill('Antriebe');
+  await create.getByTestId('dialog-ok').click();
+  await expect(create).toBeHidden();
+  await clickMenu(s.app, 'insert.macro');
+  const library = s.page.getByTestId('macro-library');
+  await library.locator('[data-testid=macro-item]').first().click();
+  await expect(library.getByTestId('macro-preview')).toBeVisible();
+  await save(s.page, 'makros-bibliothek', library);
+});
+
+scene('seitenart-fluid', async (s) => {
+  await clickMenu(s.app, 'file.new');
+  await waitForRender(s.page);
+  await s.page.getByTestId('tab-pages').click();
+  await s.page.getByTestId('nav-new-page').click();
+  await s.page.getByTestId('nav-page').last().click();
+  await s.page.getByTestId('nav-edit').click();
+  await s.page.getByTestId('page-kind').selectOption('fluid');
+  await s.page.getByTestId('page-title').fill('Pneumatik');
+  await s.page.getByTestId('page-dialog').getByTestId('dialog-ok').click();
+  await s.page.getByTestId('nav-page').last().dblclick();
+  await waitForRender(s.page);
+  for (const [key, y] of [
+    ['cylinder.double', 60],
+    ['valve.52.solenoid', 140],
+  ] as const) {
+    await s.page.getByTestId('tab-library').click();
+    await s.page.locator(`[data-testid=library-symbol][data-symbol-key="${key}"]`).dblclick();
+    await clickPage(s.page, 100, y);
+    await s.page.keyboard.press('Escape');
+  }
+  await clickMenu(s.app, 'insert.wire');
+  await clickPage(s.page, 60, 100);
+  const stop = await pagePoint(s.page, 160, 100);
+  await s.page.mouse.move(stop.x, stop.y, { steps: 4 });
+  await s.page.mouse.dblclick(stop.x, stop.y);
+  await s.page.keyboard.press('Escape');
+  await s.page.keyboard.press('Escape');
+  await save(s.page, 'seitenart-fluid', await sheet(s.page, [40, 40], [200, 180]));
+});
+
+scene('erweiterungen', async (s) => {
+  await clickMenu(s.app, 'file.new');
+  await waitForRender(s.page);
+  await clickMenu(s.app, 'tools.managePlugins');
+  const window = s.page.getByTestId('plugins-window');
+  await stubOpenPath(s.app, join(root, 'examples', 'plugins', 'funktionstexte', 'plugin.json'));
+  await window.getByTestId('plugin-install').click();
+  await expect(window.getByTestId('plugin-item')).toHaveCount(1);
+  await save(s.page, 'erweiterungen', window);
+});

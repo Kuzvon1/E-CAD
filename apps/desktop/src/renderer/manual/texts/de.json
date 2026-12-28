@@ -1,0 +1,13 @@
+{
+  "title": "ECAD Studio – Handbuch",
+  "contents": "Inhalt",
+  "search": "Handbuch durchsuchen",
+  "results": "{{count}} Treffer",
+  "noResults": "Keine Treffer.",
+  "print": "Kapitel drucken",
+  "back": "Zurück",
+  "forward": "Vor",
+  "language": "Sprache",
+  "germanOnly": "Dieses Kapitel gibt es nur auf Deutsch.",
+  "missingImage": "Bild: {{alt}}"
+}
