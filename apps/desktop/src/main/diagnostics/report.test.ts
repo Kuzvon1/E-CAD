@@ -36,6 +36,7 @@ describe('Diagnosepaket', () => {
       scope: 'main',
     });
     const error = new Error(`Hagebutte kaputt\n    at Stachelbeertext (C:\\Quittenpfad\\x.js:1:2)`);
+    error.stack = `Error: ${error.message}\n    at open (C:\\Quittenpfad\\out\\main\\index.js:1:2)`;
     Object.assign(error, { code: 'Zitronenanlage' });
     logger.error('open failed', {
       filePath: 'C:\\Users\\Mirabellenbenutzer\\Quittenpfad\\Zitronenanlage.ecad',
@@ -85,19 +86,35 @@ describe('Diagnosepaket', () => {
     expect(report.project).toEqual({ pages: 0, objects: expect.any(Number) as number, devices: 0 });
   });
 
-  it('Stapel nur mit Funktionsname, Zeile und Spalte', () => {
+  it('Stapel nur mit Funktionsname, Zeile und Spalte, nur aus eigenen Bündeln', () => {
     const stack = [
-      'Error: at geheim (x:9:9)',
+      'Error: at geheim (C:\\a\\out\\main\\x.js:9:9)',
       '    at ProjectController.open (file:///C:/Quittenpfad/out/main/index.js:10:5)',
       '    at async Promise.all (index 0)',
-      '    at C:\\Quittenpfad\\index.js:3:4',
-      '    at eval Zitronen Anlage (a.js:1:1)',
+      '    at C:\\Program Files (x86)\\E\\resources\\app.asar\\out\\main\\chunks\\a-1.js:3:4',
+      '    at eval Zitronen Anlage (/q/out/preload/index.cjs:1:1)',
+      '    at Fremd.ding (C:\\Quittenpfad\\plugin.js:1:1)',
+      '    at node:internal/process:1:1',
     ].join('\n');
-    expect(stackFrames(stack, 'at geheim (x:9:9)')).toEqual([
+    expect(stackFrames(stack, 'at geheim (C:\\a\\out\\main\\x.js:9:9)')).toEqual([
       'ProjectController.open:10:5',
       '<anonymous>:3:4',
       '<anonymous>:1:1',
     ]);
+  });
+
+  it('nachträglich geänderte Meldung: keine Rahmen (Review M12 N5)', () => {
+    const error = new Error('Liste\n    at Kunde.Mueller (Halle Nord:7:7)');
+    const stack = String(error.stack);
+    error.message = 'anders';
+    expect(stackFrames(stack, error.message)).toEqual([]);
+    expect(stackFrames(stack, '')).toEqual([]);
+    // Auch eine neue Meldung, die nur ein Teil der alten ist, trennt nicht sicher.
+    expect(stackFrames(stack, 'Liste')).not.toContain('Kunde.Mueller:7:7');
+    const own = 'Error: Liste\n    at Kunde.Mueller (C:\\x\\out\\main\\i.js:7:7)\nEnde';
+    for (const changed of ['anders', '', 'ist', 'Lis']) {
+      expect(stackFrames(own, changed), changed).toEqual([]);
+    }
   });
 
   it('verwirft kaputte Zeilen und begrenzt die Zahl', () => {
