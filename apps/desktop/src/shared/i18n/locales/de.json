@@ -37,7 +37,12 @@
       "grid": "Raster",
       "snap": "Fang",
       "wireColors": "Leitungen in Aderfarbe",
-      "highlightNet": "Netz hervorheben"
+      "highlightNet": "Netz hervorheben",
+      "uiZoomIn": "Oberfläche vergrößern",
+      "uiZoomOut": "Oberfläche verkleinern",
+      "uiZoomReset": "Oberfläche in Originalgröße",
+      "nextArea": "Nächster Bereich",
+      "previousArea": "Vorheriger Bereich"
     },
     "language": {
       "de": "Deutsch",
@@ -120,6 +125,15 @@
       "manageTemplates": "Berichtsvorlagen …",
       "createDefaults": "Standardberichte anlegen",
       "exportPagesPdf": "Berichtsseiten als PDF exportieren …"
+    },
+    "help": {
+      "label": "Hilfe",
+      "manual": "Handbuch",
+      "shortcuts": "Tastenkürzel …",
+      "openLogs": "Protokollordner öffnen",
+      "diagnostics": "Diagnosepaket speichern …",
+      "licenses": "Lizenzen …",
+      "about": "Über ECAD Studio …"
     }
   },
   "dialog": {
@@ -596,7 +610,9 @@
       "accessoryMissing": "{{device}}: Zubehör fehlt unter den Projektartikeln ({{count}}): {{name}}.",
       "cableLengthMissing": "Kabel {{device}} hat keine Länge – die Menge des Artikels nach Kabellänge ist 0.",
       "endPlateWithoutArticle": "Klemmenleiste {{device}}: {{count}} Endplatte(n) ohne Artikel.",
-      "unusedProjectArticle": "Projektartikel {{name}} wird nirgends verwendet."
+      "unusedProjectArticle": "Projektartikel {{name}} wird nirgends verwendet.",
+      "cabinetMaterialWithoutArticle": "{{name}}: Für das Profil {{code}} ist kein Artikel zugeordnet; es fehlt in der Stückliste.",
+      "cabinetMaterialAmbiguous": "Mehrere Projektartikel gelten für das Profil {{code}}: {{name}}."
     },
     "description": {
       "connection": {
@@ -653,7 +669,9 @@
         "accessoryMissing": "Zubehör eines verwendeten Artikels fehlt unter den Projektartikeln.",
         "cableLengthMissing": "Kabel mit Artikel nach Kabellänge, aber ohne Länge.",
         "endPlateWithoutArticle": "Endplatte ohne eigenen und ohne vom Klemmentyp geerbten Artikel.",
-        "unusedProjectArticle": "Projektartikel ohne Zuordnung."
+        "unusedProjectArticle": "Projektartikel ohne Zuordnung.",
+        "cabinetMaterialWithoutArticle": "Schiene oder Kabelkanal im Schrank ohne Artikel.",
+        "cabinetMaterialAmbiguous": "Mehrere Projektartikel für dasselbe Schienen- oder Kanalprofil."
       },
       "plc": {
         "duplicateAddress": "Doppelte E/A-Adresse",
