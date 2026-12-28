@@ -339,8 +339,8 @@ test(`Lasttest ${String(Pages)} Seiten`, async () => {
     await page.getByTestId('zoom-fit').click();
     await clickMenu(app, 'edit.selectAll');
     await page.waitForTimeout(1500);
-    await longest(page);
     const again_ = await grabPoint(page);
+    await longest(page); // der Testweg (getSnapshot) zählt nicht
     await move(page, again_, 12);
     record('Verschieben mit Berichten: längste Aufgabe (ms)', await longest(page));
     await page.waitForTimeout(20_000);

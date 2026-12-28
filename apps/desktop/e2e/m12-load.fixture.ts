@@ -112,18 +112,28 @@ export async function writeLoadProject(root: string, pages: number): Promise<Loa
   if (!created.ok) throw new Error(created.error.code);
   const session = created.value;
   try {
-    const empty = await session.loadDocument();
-    if (!empty.ok) throw new Error(empty.error.code);
     const target = buildLoadSnapshot(pages);
-    const changeSet = diffSnapshots(empty.value, target);
-    if (!changeSet.ok) throw new Error(JSON.stringify(changeSet.error));
-    const applied = await session.applyChanges({
-      sessionId: session.sessionId,
-      baseRevision: empty.value.revision,
-      changeSet: changeSet.value,
-    });
-    if (!applied.ok) {
-      throw new Error(`${applied.error.code} ${JSON.stringify(applied.error.params)}`);
+    // `diffSnapshots` ist auf 200 000 Änderungen begrenzt; bei 1 000 Seiten in zwei Schritten.
+    const half = new Set(
+      target.pages.slice(0, Math.ceil(target.pages.length / 2)).map((p) => p.id),
+    );
+    const stages =
+      target.pageObjects.length > 100_000
+        ? [{ ...target, pageObjects: target.pageObjects.filter((o) => half.has(o.pageId)) }, target]
+        : [target];
+    for (const stage of stages) {
+      const current = await session.loadDocument();
+      if (!current.ok) throw new Error(current.error.code);
+      const changeSet = diffSnapshots(current.value, stage);
+      if (!changeSet.ok) throw new Error(JSON.stringify(changeSet.error));
+      const applied = await session.applyChanges({
+        sessionId: session.sessionId,
+        baseRevision: current.value.revision,
+        changeSet: changeSet.value,
+      });
+      if (!applied.ok) {
+        throw new Error(`${applied.error.code} ${JSON.stringify(applied.error.params)}`);
+      }
     }
     const file = join(root, `last-${String(pages)}.ecad`);
     const saved = await session.saveAs(file);
