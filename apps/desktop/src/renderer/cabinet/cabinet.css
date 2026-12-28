@@ -79,7 +79,7 @@
 .cabinet-tree-out button {
   width: auto;
   font-size: 12px;
-  border: 1px solid #b7c0c9;
+  border: 1px solid #77828e;
 }
 .cabinet-middle {
   flex: 1;
@@ -94,7 +94,7 @@
   min-height: 0;
   overflow: hidden;
   background: #cfd6de;
-  border: 1px solid #b7c0c9;
+  border: 1px solid #77828e;
   touch-action: none;
 }
 .cabinet-canvas.drawing {
@@ -115,7 +115,7 @@
 }
 .cabinet-selected {
   fill: rgba(47, 111, 209, 0.15);
-  stroke: #2f6fd1;
+  stroke: #1f5fbf;
   stroke-width: 2.5;
 }
 .cabinet-marker.error {
@@ -125,7 +125,7 @@
 }
 .cabinet-marker.warning {
   fill: rgba(247, 180, 0, 0.18);
-  stroke: #c98a00;
+  stroke: #a87400;
   stroke-width: 1.5;
   stroke-dasharray: 5 3;
 }
@@ -143,7 +143,7 @@
 }
 .cabinet-ghost.warning {
   fill: rgba(247, 180, 0, 0.2);
-  stroke: #c98a00;
+  stroke: #a87400;
 }
 .cabinet-ghost.error {
   fill: rgba(217, 45, 32, 0.2);
@@ -151,7 +151,7 @@
 }
 .cabinet-draft {
   fill: rgba(47, 111, 209, 0.12);
-  stroke: #2f6fd1;
+  stroke: #1f5fbf;
   stroke-dasharray: 4 3;
 }
 .cabinet-status {
@@ -164,7 +164,7 @@
   font-weight: 600;
 }
 .cabinet-status.warning {
-  color: #8a6100;
+  color: #835c00;
   font-weight: 600;
 }
 .cabinet-side {
@@ -206,8 +206,8 @@
   width: auto;
 }
 .cabinet-props button.primary {
-  background: #2f6fd1;
-  border-color: #2f6fd1;
+  background: #1f5fbf;
+  border-color: #1f5fbf;
   color: #ffffff;
 }
 .cabinet-grid2,
@@ -228,7 +228,7 @@
   grid-template-columns: 1fr 1fr 1fr 1fr;
 }
 .cabinet-warning {
-  color: #8a6100;
+  color: #835c00;
   font-size: 12px;
 }
 .cabinet-fill {
@@ -258,7 +258,7 @@
   width: 100%;
   text-align: left;
   border: 0;
-  border-left: 3px solid #b7c0c9;
+  border-left: 3px solid #77828e;
   border-radius: 0;
   background: transparent;
   font-size: 12px;
@@ -268,5 +268,5 @@
   border-left-color: #d92d20;
 }
 .cabinet-findings button.warning {
-  border-left-color: #c98a00;
+  border-left-color: #a87400;
 }

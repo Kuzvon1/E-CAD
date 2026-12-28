@@ -26,7 +26,7 @@ textarea {
 }
 button {
   padding: 3px 10px;
-  border: 1px solid #b7c0c9;
+  border: 1px solid #77828e;
   border-radius: 3px;
   background: #f5f7f9;
   color: inherit;
@@ -42,7 +42,7 @@ button:disabled {
 button.active,
 button[aria-pressed='true'].row-button {
   background: #d6e6fb;
-  border-color: #5b94e0;
+  border-color: #3b78c9;
 }
 .app {
   display: flex;
@@ -128,7 +128,7 @@ button[aria-pressed='true'].row-button {
   text-overflow: ellipsis;
 }
 .tree-row.group {
-  color: #7b8794;
+  color: #52606d;
   font-style: italic;
 }
 .tree-row.selected {
@@ -160,7 +160,7 @@ button[aria-pressed='true'].row-button {
   width: 26px;
   height: 22px;
   padding: 0;
-  border: 1px solid #b7c0c9;
+  border: 1px solid #77828e;
 }
 .layer-name {
   flex: 1;
@@ -228,7 +228,7 @@ button[aria-pressed='true'].row-button {
   color: #b42318;
 }
 .hint {
-  color: #7b8794;
+  color: #52606d;
   font-size: 12px;
   margin: 4px 8px;
 }
@@ -283,12 +283,12 @@ button[aria-pressed='true'].row-button {
   margin-top: 12px;
 }
 .modal-buttons .primary {
-  background: #2f6fd1;
-  border-color: #2f6fd1;
+  background: #1f5fbf;
+  border-color: #1f5fbf;
   color: #ffffff;
 }
 .modal-buttons .primary:hover:not(:disabled) {
-  background: #2760b5;
+  background: #1a4f9e;
 }
 .field {
   display: flex;
@@ -301,7 +301,7 @@ button[aria-pressed='true'].row-button {
 .field select,
 .field textarea {
   padding: 3px 6px;
-  border: 1px solid #b7c0c9;
+  border: 1px solid #77828e;
   border-radius: 3px;
   color: #1f2933;
 }
@@ -319,7 +319,7 @@ button[aria-pressed='true'].row-button {
   flex: 1;
   min-width: 0;
   padding: 3px 6px;
-  border: 1px solid #b7c0c9;
+  border: 1px solid #77828e;
   border-radius: 3px;
 }
 .row.buttons {
@@ -426,7 +426,7 @@ fieldset {
 .tab-bar .tab.active {
   background: #fff;
   font-weight: 600;
-  border-bottom: 2px solid #2f6fdb;
+  border-bottom: 2px solid #1f5fbf;
 }
 .tab-body {
   flex: 1;
@@ -553,7 +553,7 @@ fieldset {
   padding: 4px 0;
   min-width: 180px;
   background: #fff;
-  border: 1px solid #b6c0ca;
+  border: 1px solid #77828e;
   box-shadow: 0 4px 12px rgb(0 0 0 / 20%);
 }
 .context-menu li.separator {
@@ -649,7 +649,7 @@ fieldset {
   position: relative;
   flex: 1;
   min-width: 0;
-  border: 1px solid #b7c0c9;
+  border: 1px solid #77828e;
 }
 .draft-canvas {
   display: block;
@@ -707,7 +707,7 @@ fieldset {
   color: #b42318;
 }
 .se-ok {
-  color: #1a7f37;
+  color: #166c2f;
 }
 .se-confirm {
   display: flex;
@@ -746,7 +746,7 @@ fieldset {
 }
 .se-list-item.selected {
   background: #d6e6fb;
-  border-color: #5b94e0;
+  border-color: #3b78c9;
 }
 
 /* --- M3 T8 (nachgezogen): Potenzialtabelle, Warnung in der Statusleiste, Fehlerhinweis -- */
@@ -779,7 +779,7 @@ fieldset {
   border: 0;
   border-radius: 3px;
   background: #fff4e0;
-  color: #9a5b00;
+  color: #8a5200;
   font-size: 12px;
   font-weight: 600;
 }
@@ -807,7 +807,7 @@ fieldset {
   flex: 0 0 auto;
   height: 210px;
   min-height: 0;
-  border-top: 1px solid #b7c0c9;
+  border-top: 1px solid #77828e;
   background: #f7f9fb;
 }
 .rule-panel-header {
@@ -831,7 +831,7 @@ fieldset {
   width: 180px;
 }
 .rule-panel-header .warning {
-  color: #9a5b00;
+  color: #8a5200;
   font-size: 12px;
   font-weight: 600;
 }
@@ -844,7 +844,7 @@ fieldset {
   font-size: 12px;
 }
 .rule-count[aria-pressed='false'] {
-  opacity: 0.5;
+  border-style: dashed;
   text-decoration: line-through;
 }
 .rule-count.error[aria-pressed='true'] {
@@ -852,11 +852,11 @@ fieldset {
   color: #b42318;
 }
 .rule-count.warning[aria-pressed='true'] {
-  border-color: #e0a100;
-  color: #9a5b00;
+  border-color: #a87400;
+  color: #8a5200;
 }
 .rule-count.info[aria-pressed='true'] {
-  border-color: #5b94e0;
+  border-color: #3b78c9;
   color: #1f5fbf;
 }
 .rule-list {
@@ -876,7 +876,7 @@ fieldset {
   color: #b42318;
 }
 .rule-group-title.warning {
-  color: #9a5b00;
+  color: #8a5200;
 }
 .rule-group-title.info {
   color: #1f5fbf;
@@ -895,10 +895,6 @@ fieldset {
 .rule-row.selected {
   background: #d6e6fb;
 }
-.rule-row:focus-visible {
-  outline: 2px solid #2f6fdb;
-  outline-offset: -2px;
-}
 .rule-severity {
   flex: none;
   width: 10px;
@@ -909,10 +905,10 @@ fieldset {
   background: #d93025;
 }
 .rule-severity.warning {
-  background: #e0a100;
+  background: #a87400;
 }
 .rule-severity.info {
-  background: #5b94e0;
+  background: #3b78c9;
 }
 .rule-text {
   flex: 1;
@@ -950,7 +946,7 @@ fieldset {
   flex: 1;
 }
 .plc-tabs button[aria-selected='true'] {
-  border-bottom-color: #2f6fd1;
+  border-bottom-color: #1f5fbf;
   font-weight: 700;
 }
 .split-window.plc-split {
@@ -1062,7 +1058,7 @@ fieldset {
   padding: 0;
   margin-right: 6px;
   background: transparent;
-  color: #2f6fd1;
+  color: #1f5fbf;
   text-decoration: underline;
   white-space: nowrap;
 }
@@ -1111,7 +1107,7 @@ fieldset {
   color: #92400e;
 }
 .plc-issue.warn {
-  color: #7b8794;
+  color: #52606d;
 }
 .plc-symbol-name {
   margin: 0;
@@ -1177,8 +1173,93 @@ fieldset {
   display: inline-block;
   margin-right: 6px;
   padding: 0 4px;
-  border: 1px solid #7b8794;
+  border: 1px solid #52606d;
   border-radius: 3px;
   font: inherit;
   font-size: 12px;
+}
+
+/* --- M12 T6: Fokusrahmen, Zustände nicht nur über Farbe, Zoom, Bewegung ------------------ */
+:focus-visible {
+  outline: 2px solid #1f5fbf;
+  outline-offset: 1px;
+}
+.tree-row:focus-visible,
+.rule-row:focus-visible,
+.surface:focus-visible,
+[data-area]:focus-visible,
+.tab-bar .tab:focus-visible,
+.context-menu button:focus-visible,
+.library-symbol:focus-visible {
+  outline-offset: -2px;
+}
+/* Die Zeichenflächen liegen über dem Rahmen ihres Behälters. */
+.surface:focus-visible::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 2px solid #1f5fbf;
+  pointer-events: none;
+}
+.tree-row.selected,
+.rule-row.selected,
+.layer-row.selected,
+.library-symbol.selected {
+  box-shadow: inset 3px 0 0 #1f5fbf;
+}
+button.active,
+button[aria-pressed='true'].row-button {
+  box-shadow: inset 0 -3px 0 #1f5fbf;
+}
+/* Schwere der Meldung auch an der Form erkennbar. */
+.rule-severity.error {
+  border-radius: 0;
+}
+.rule-severity.warning {
+  border-radius: 0;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+/* Zoom 200 % bei 1280 × 800 entspricht 640 × 400: schmalere Spalten, alles bleibt durch Rollen erreichbar. */
+@media (max-width: 900px) {
+  .left-column {
+    width: 180px;
+  }
+  .right-column {
+    width: 160px;
+  }
+  .toolbar,
+  .toolbar .tools {
+    gap: 2px;
+  }
+}
+@media (max-height: 520px) {
+  .toolbar {
+    max-height: 30vh;
+    overflow: auto;
+  }
+  .statusbar {
+    max-height: 18vh;
+    overflow: auto;
+  }
+  .right-column {
+    overflow: auto;
+  }
+  .right-column .layers,
+  .properties-panel {
+    flex: none;
+    max-height: none;
+  }
+  .rule-panel {
+    height: 45vh;
+    overflow: auto;
+  }
 }
