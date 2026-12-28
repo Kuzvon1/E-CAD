@@ -1,5 +1,6 @@
-import { useEffect, useId, useState, type ReactNode, type SyntheticEvent } from 'react';
+import { useEffect, useId, useRef, type ReactNode, type SyntheticEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useDialogFocus } from './dialogFocus';
 import { useCurrentError } from './staleError';
 
 export interface ModalProps {
@@ -19,25 +20,17 @@ export interface ModalProps {
   readonly pluginPassive?: boolean;
 }
 
-/** Offene Dialoge in Öffnungsreihenfolge: Escape schließt nur den obersten. */
-const stack: symbol[] = [];
-
-/** Einfacher modaler Dialog (Escape schließt, Enter bestätigt). */
+/** Einfacher modaler Dialog (Escape schließt, Enter bestätigt, Fokus bleibt darin und geht zurück). */
 export function Modal(props: ModalProps) {
   const { t } = useTranslation();
   const titleId = useId();
   const error = useCurrentError(props.error);
   const { onClose } = props;
-  const [token] = useState(() => Symbol('modal'));
-  useEffect(() => {
-    stack.push(token);
-    return () => {
-      stack.splice(stack.indexOf(token), 1);
-    };
-  }, [token]);
+  const ref = useRef<HTMLFormElement>(null);
+  const focus = useDialogFocus(ref);
   useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape' && stack.at(-1) === token) {
+      if (event.key === 'Escape' && focus.isTop()) {
         // Ein Feld mit angefangener Eingabe setzt sich selbst zurück; erst das nächste Esc schließt.
         const target = event.target;
         if (target instanceof Element && target.hasAttribute('data-escape-local')) return;
@@ -49,7 +42,7 @@ export function Modal(props: ModalProps) {
     return () => {
       window.removeEventListener('keydown', onKey, true);
     };
-  }, [onClose, token]);
+  }, [onClose, focus]);
   const submit = (event: SyntheticEvent): void => {
     event.preventDefault();
     props.onSubmit?.();
@@ -57,6 +50,8 @@ export function Modal(props: ModalProps) {
   return (
     <div className="modal-backdrop">
       <form
+        ref={ref}
+        tabIndex={-1}
         className={props.wide === true ? 'modal wide' : 'modal'}
         role="dialog"
         aria-modal="true"

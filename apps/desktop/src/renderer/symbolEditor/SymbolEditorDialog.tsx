@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useDialogFocus } from '../ui/dialogFocus';
 import { useTranslation } from 'react-i18next';
 import {
   FunctionKinds,
@@ -154,6 +155,8 @@ export function SymbolEditorDialog(props: SymbolEditorDialogProps) {
   const [libraryId, setLibraryId] = useState(() => store.catalog.libraries()[0]?.libraryId ?? '');
 
   const editor = session?.editor ?? null;
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(dialogRef, 'container');
 
   useEffect(() => {
     if (editor === null) return;
@@ -450,7 +453,7 @@ export function SymbolEditorDialog(props: SymbolEditorDialogProps) {
       (s) => s.libraryId === ProjectSymbolLibraryId,
     );
     return (
-      <div className="symbol-editor-backdrop">
+      <div className="symbol-editor-backdrop" ref={dialogRef} tabIndex={-1}>
         <div
           className="symbol-editor start"
           role="dialog"
@@ -611,7 +614,7 @@ export function SymbolEditorDialog(props: SymbolEditorDialogProps) {
   const toolLabel = (id: DraftTool): string => t(`symbolEditor.tool.${id}`);
 
   return (
-    <div className="symbol-editor-backdrop">
+    <div className="symbol-editor-backdrop" ref={dialogRef} tabIndex={-1}>
       <div
         className="symbol-editor"
         role="dialog"

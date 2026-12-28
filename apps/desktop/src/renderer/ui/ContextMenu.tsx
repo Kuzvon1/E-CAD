@@ -1,4 +1,5 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { nextIndex } from './roving';
 
 export interface ContextMenuItem {
   readonly id: string;
@@ -18,9 +19,24 @@ export interface ContextMenuProps {
   readonly testId?: string;
 }
 
-/** Einfaches Kontextmenü: schließt bei Klick daneben, Esc und Fokusverlust. */
+/**
+ * Einfaches Kontextmenü: schließt bei Klick daneben, Esc, Tab und Fokusverlust; Pfeiltasten, Pos1 und Ende
+ * wählen den Eintrag, danach geht der Fokus an den Auslöser zurück.
+ */
 export function ContextMenu({ x, y, items, onClose, testId }: ContextMenuProps) {
   const ref = useRef<HTMLUListElement>(null);
+  const [previous] = useState(() => document.activeElement);
+  useEffect(() => {
+    ref.current?.querySelector<HTMLButtonElement>('button:not([disabled])')?.focus();
+    return () => {
+      // Lag der Fokus im Menü, ist er mit ihm verschwunden.
+      queueMicrotask(() => {
+        const active = document.activeElement;
+        if (active !== null && active !== document.body) return;
+        if (previous instanceof HTMLElement && previous.isConnected) previous.focus();
+      });
+    };
+  }, [previous]);
   useEffect(() => {
     const onPointer = (event: PointerEvent): void => {
       if (
@@ -33,9 +49,20 @@ export function ContextMenu({ x, y, items, onClose, testId }: ContextMenuProps) 
       onClose();
     };
     const onKey = (event: KeyboardEvent): void => {
+      const enabled = [
+        ...(ref.current?.querySelectorAll<HTMLButtonElement>('button:not([disabled])') ?? []),
+      ];
+      const index = enabled.indexOf(document.activeElement as HTMLButtonElement);
+      const next = nextIndex(event.key, index, enabled.length, 'vertical');
       if (event.key === 'Escape') {
         event.stopPropagation();
         onClose();
+      } else if (event.key === 'Tab') {
+        onClose();
+      } else if (next !== null) {
+        event.preventDefault();
+        event.stopPropagation();
+        enabled[next]?.focus();
       }
     };
     window.addEventListener('pointerdown', onPointer, true);
@@ -63,9 +90,12 @@ export function ContextMenu({ x, y, items, onClose, testId }: ContextMenuProps) 
           <button
             type="button"
             role="menuitem"
+            tabIndex={-1}
             data-testid={`context-item-${item.id}`}
             disabled={item.disabled === true}
             onClick={() => {
+              // Vor der Aktion zurück, damit ein Folgedialog den Auslöser kennt.
+              if (previous instanceof HTMLElement && previous.isConnected) previous.focus();
               onClose();
               item.onSelect();
             }}
