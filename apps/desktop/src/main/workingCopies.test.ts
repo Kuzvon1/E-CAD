@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { LogContext, Logger } from '@ecad/core/contracts';
 import { describe, expect, it } from 'vitest';
-import { cleanupOrphanedWorkingCopies } from './workingCopies';
+import { cleanupOrphanedWorkingCopies, createRecoveryOffers } from './workingCopies';
 
 const DAY = 86_400_000;
 
@@ -105,5 +105,57 @@ describe('cleanupOrphanedWorkingCopies', () => {
     const { logger } = memoryLogger();
     expect(cleanupOrphanedWorkingCopies({ workDir: dir, logger, now: () => now })).toBe(1);
     expect(existsSync(sub)).toBe(false);
+  });
+});
+
+describe('wiederherstellbare Arbeitskopien (ADR 0073, Nachtrag)', () => {
+  const setup = () => {
+    const dir = mkdtempSync(join(tmpdir(), 'ecad-wc-'));
+    const clock = { now: Date.now() };
+    const { logger } = memoryLogger();
+    const offers = createRecoveryOffers({ workDir: dir, logger, now: () => clock.now });
+    const clean = (recoverable: ReadonlySet<string> | null, candidates?: ReadonlySet<string>) =>
+      cleanupOrphanedWorkingCopies({
+        workDir: dir,
+        logger,
+        now: () => clock.now,
+        recoverable,
+        ...(candidates === undefined ? {} : { candidates }),
+      });
+    return { dir, clock, offers, clean };
+  };
+
+  it('nie angeboten: bleibt; saubere Kopie verfällt nach 14 Tagen', () => {
+    const t = setup();
+    const dirty = makeEntry(t.dir, 'aaaa.sqlite', 90 * DAY, t.clock.now);
+    const saved = makeEntry(t.dir, 'bbbb.sqlite', 15 * DAY, t.clock.now);
+    expect(t.clean(new Set(['aaaa']))).toBe(1);
+    expect(existsSync(dirty)).toBe(true);
+    expect(existsSync(saved)).toBe(false);
+  });
+
+  it('14 Tage nach dem ersten „Später“ entfernt, samt Vermerk', () => {
+    const t = setup();
+    const copy = makeEntry(t.dir, 'aaaa.sqlite', 90 * DAY, t.clock.now);
+    t.offers.noteLater('aaaa');
+    t.clock.now += 14 * DAY;
+    t.offers.noteLater('aaaa');
+    expect(t.offers.isExpired('aaaa')).toBe(false);
+    expect(t.clean(new Set(['aaaa']))).toBe(0);
+    t.clock.now += 1;
+    expect(t.offers.isExpired('aaaa')).toBe(true);
+    expect(t.clean(new Set(['aaaa']))).toBe(2);
+    expect(existsSync(copy)).toBe(false);
+  });
+
+  it('unbekannte Liste: keine Kopie löschen; nur Sitzungen vom Start anfassen', () => {
+    const t = setup();
+    const copy = makeEntry(t.dir, 'aaaa.sqlite', 90 * DAY, t.clock.now);
+    const other = makeEntry(t.dir, 'bbbb.sqlite', 90 * DAY, t.clock.now);
+    makeEntry(t.dir, 'cccc.offered.json', 0, t.clock.now);
+    expect(t.clean(null)).toBe(1);
+    expect(existsSync(copy)).toBe(true);
+    expect(t.clean(new Set(), new Set(['aaaa']))).toBe(1);
+    expect(existsSync(other)).toBe(true);
   });
 });

@@ -36,7 +36,7 @@ export function createDeliveryDialogs(
   };
   return {
     showMessage,
-    async confirmRecover(project, position) {
+    async confirmRecover(project, position, keepUntil) {
       const response = await box({
         type: 'question',
         title: t('delivery.recovery.title'),
@@ -47,6 +47,7 @@ export function createDeliveryDialogs(
         detail: t('delivery.recovery.detail', {
           file: project.filePath ?? t('delivery.recovery.noFile'),
           time: new Date(project.lastModified).toLocaleString(i18n.language),
+          until: new Date(keepUntil).toLocaleDateString(i18n.language),
         }),
         buttons: [
           t('delivery.recovery.recover'),

@@ -17,3 +17,11 @@ Jede bestätigte Änderung steht in der Arbeitskopie (ADR 0003, 0013). Nach eine
 ## Folgen
 - Verloren geht höchstens die letzte noch nicht bestätigte Änderung. Rückgängig-Schritte sind nach der Wiederherstellung weg.
 - Verhalten bei Stromausfall ist nicht geprüft; `packages/db` setzt `synchronous` nicht, es gilt die Vorgabe von SQLite.
+
+## Nachtrag (M12 T4): Aufräumen nach dem Angebot
+- Die 14-Tage-Frist aus ADR 0003 lief beim Start vor dem Angebot; nach dem Urlaub war ein nie gesehener Stand weg. Aufgeräumt wird jetzt erst nach dem Angebot.
+- Wiederherstellbare Kopien (ungespeicherte Änderungen oder unlesbare Begleitdatei) bleiben, bis „Verwerfen“ gewählt wird oder seit dem ersten „Später“ 14 Tage vergangen sind. Danach werden sie nicht mehr angeboten und entfernt; der Dialog nennt das Datum vorher. Ein späteres „Später“ verlängert nicht, sonst verfiele nie etwas.
+- Der Vermerk liegt in `<sessionId>.offered.json`, nicht in der Begleitdatei: Er muss auch gelten, wenn diese unlesbar ist, ohne sie zu überschreiben.
+- Saubere Kopien und Reste ohne Arbeitskopie behalten die bisherige Frist. Ist die Liste der wiederherstellbaren Kopien nicht lesbar, wird keine Kopie gelöscht.
+- Der Ordner wächst nicht unbegrenzt: Jede wiederherstellbare Kopie wird beim Start angeboten und bekommt mit der ersten Antwort ihre Frist. Ohne Antwort bleibt sie.
+
