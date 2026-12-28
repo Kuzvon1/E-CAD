@@ -1,7 +1,8 @@
 import type { DocumentState } from '../contracts/commands';
 import type { EntityChange } from '../contracts/changes';
-import type { Net, PinRef } from '../contracts/connectivity';
-import type { EntityId, PageObject } from '../contracts/document';
+import type { Net, NetNameSource, PinRef } from '../contracts/connectivity';
+import type { EntityId, Page, PageObject } from '../contracts/document';
+import { getOrderedPages } from '../titleblock/pageOrder';
 import type { NodeDraft } from './nodes';
 import type { LocalComponent, PageGraph } from './pageGraph';
 
@@ -17,15 +18,26 @@ interface Stamped<T> {
   readonly value: T;
 }
 
-/** Was eines Netzes nur an seinen Komponenten und der Seitenreihenfolge hängt, samt letztem Ergebnis. */
-export interface MergedLists {
-  net: Net | null;
-  readonly pageIds: readonly EntityId[];
+/** Netz des letzten Ergebnisses, gemerkt an der ersten seiner Komponenten. */
+export interface NetRecord {
   readonly comps: readonly LocalComponent[];
+  readonly pageIds: readonly EntityId[];
   readonly pins: readonly PinRef[];
   readonly wireIds: readonly EntityId[];
   readonly junctionIds: readonly EntityId[];
   readonly connectorIds: readonly EntityId[];
+  /** Aufruf und Leistenstand, zu denen Name und erster Knoten berechnet wurden. */
+  run: number;
+  stripStamp: number;
+  potentials: DocumentState['potentials'];
+  name: string;
+  nameSource: NetNameSource;
+  firstNode: NodeDraft | undefined;
+  /** Name und erster Knoten hängen nur an den Entwürfen der Komponenten. */
+  reusable: boolean;
+  net: Net | null;
+  /** Position im letzten Ergebnis: Vorsortierung, damit das Sortieren fast nichts mehr tut. */
+  position: number;
 }
 
 export class StripCache {
@@ -39,7 +51,13 @@ export class StripCache {
     Stamped<{ readonly drafts: readonly NodeDraft[]; readonly first: NodeDraft | undefined }>
   >();
 
-  private valid(stamp: number, comp: LocalComponent): boolean {
+  /** Marke für „jetzt berechnet“, siehe `valid`. */
+  now(): number {
+    return this.clock;
+  }
+
+  /** True, wenn sich seit `stamp` nichts an den Leisteneinträgen der Komponente geändert hat. */
+  valid(stamp: number, comp: LocalComponent): boolean {
     if (stamp < this.clearedAt) return false;
     if (this.changedAt.size === 0) return true;
     for (const p of comp.pins) {
@@ -196,11 +214,46 @@ export class DuplicateTracker {
 export class AssembleCache {
   readonly strips = new StripCache();
   readonly duplicates = new DuplicateTracker();
-  /**
-   * Zusammengeführte Listen eines Netzes, am ersten seiner Komponenten. Die Komponenten stehen in
-   * Seitenreihenfolge: Eine neue Reihenfolge macht den Eintrag damit von selbst ungültig.
-   */
-  readonly lists = new WeakMap<LocalComponent, MergedLists>();
-  /** Netzposition im letzten Ergebnis: Vorsortierung, damit das Sortieren fast nichts mehr tut. */
-  readonly order = new WeakMap<LocalComponent, number>();
+  readonly records = new WeakMap<LocalComponent, NetRecord>();
+  /** Zähler der globalen Schritte und je Seite der letzte, in dem sich ihre Entwürfe geändert haben. */
+  run = 0;
+  private readonly pageRuns = new Map<EntityId, readonly [readonly NodeDraft[], number]>();
+  private ordered: {
+    readonly pages: DocumentState['pages'];
+    readonly nodes: DocumentState['structureNodes'];
+    readonly list: readonly Page[];
+    readonly rank: ReadonlyMap<EntityId, number>;
+  } | null = null;
+
+  /** Seitenfolge und Ränge; sie hängen nur an Seiten und Strukturknoten. */
+  pageOrder(state: DocumentState): {
+    readonly list: readonly Page[];
+    readonly rank: ReadonlyMap<EntityId, number>;
+  } {
+    if (this.ordered?.pages !== state.pages || this.ordered.nodes !== state.structureNodes) {
+      const list = getOrderedPages(state);
+      const rank = new Map(list.map((p, i) => [p.id, i]));
+      this.ordered = { pages: state.pages, nodes: state.structureNodes, list, rank };
+    }
+    return this.ordered;
+  }
+
+  /** Beginnt einen globalen Schritt und merkt, welche Seiten neu beschrieben wurden. */
+  begin(entries: readonly { readonly graph: PageGraph; readonly drafts: readonly NodeDraft[] }[]) {
+    this.run++;
+    for (const { graph, drafts } of entries) {
+      if (this.pageRuns.get(graph.pageId)?.[0] !== drafts) {
+        this.pageRuns.set(graph.pageId, [drafts, this.run]);
+      }
+    }
+  }
+
+  /** True, wenn seit `run` keine Komponente neu beschrieben wurde und ihre Leistenknoten gelten. */
+  unchanged(record: NetRecord, comps: readonly LocalComponent[]): boolean {
+    for (const c of comps) {
+      if ((this.pageRuns.get(c.pageId)?.[1] ?? Infinity) > record.run) return false;
+      if (c.hasStrip && !this.strips.valid(record.stripStamp, c)) return false;
+    }
+    return true;
+  }
 }
