@@ -118,11 +118,11 @@ function refusal(place: Place, state: State, installDir: string, startedAt: stri
   const byId = (id: string) => state.places.find((entry) => entry.id === id);
   switch (place.id) {
     case 'installKey':
-      return lower(place.values?.InstallLocation) === lower(installDir)
+      return lower(place.values?.['InstallLocation']) === lower(installDir)
         ? null
         : 'InstallLocation zeigt nicht auf den Zielordner des Laufs';
     case 'uninstallKey':
-      return lower(place.values?.UninstallString).includes(`${lower(installDir)}\\`)
+      return lower(place.values?.['UninstallString']).includes(`${lower(installDir)}\\`)
         ? null
         : 'UninstallString zeigt nicht auf den Zielordner des Laufs';
     case 'progId':
@@ -200,9 +200,12 @@ export function installDeviations(state: State, installDir: string, version: str
   }
   const exe = `${installDir}\\${ExeName}`;
   const uninstall = byId('uninstallKey')?.values ?? {};
-  need(lower(byId('installKey')?.values?.InstallLocation) === lower(installDir), 'InstallLocation');
-  need(uninstall.DisplayVersion === version, `DisplayVersion ${uninstall.DisplayVersion}`);
-  need(uninstall.Publisher === 'ECAD Studio', `Publisher ${uninstall.Publisher}`);
+  need(
+    lower(byId('installKey')?.values?.['InstallLocation']) === lower(installDir),
+    'InstallLocation',
+  );
+  need(uninstall['DisplayVersion'] === version, `DisplayVersion ${uninstall['DisplayVersion']}`);
+  need(uninstall['Publisher'] === 'ECAD Studio', `Publisher ${uninstall['Publisher']}`);
   const command = byId('progIdCommand')?.values?.[''];
   need(lower(command) === lower(`"${exe}" "%1"`), `Öffnen-Befehl: ${command}`);
   need(byId('ext')?.values?.[''] === ProgId, '.ecad zeigt nicht auf die ProgID');
