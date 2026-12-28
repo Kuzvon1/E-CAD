@@ -6,15 +6,24 @@ import type {
   NetNameSource,
   PinRef,
 } from '../contracts/connectivity';
+import type { Device } from '../contracts/device';
 import type { EntityId } from '../contracts/document';
 import type { Point } from '../contracts/geometry';
 import { disciplineOfKind } from '../rules/discipline';
 import { getOrderedPages } from '../titleblock/pageOrder';
 import { resolveWireEnd, stateLookup } from '../wiring/anchors';
+import { AssembleCache, type MergedLists } from './engineCache';
 import type { NaturalCompare } from './natural';
 import { compareStrings, createNaturalCompare } from './natural';
+import type { StripCache } from './engineCache';
 import type { NodeDraft } from './nodes';
-import { assignOccurrences, createDraftCompare, DesignationMemo, draftPins } from './nodes';
+import {
+  assignOccurrences,
+  createDraftCompare,
+  DesignationMemo,
+  draftPins,
+  numberOccurrences,
+} from './nodes';
 import type { LocalComponent, PageGraph } from './pageGraph';
 import { computePageGraph } from './pageGraph';
 import {
@@ -62,11 +71,20 @@ class IndexUnionFind {
 const comparePins = (a: PinRef, b: PinRef): number =>
   compareStrings(a.objectId, b.objectId) || compareStrings(a.connectionId, b.connectionId);
 
+/** Die meisten Netze haben keine Potenziale und Namen: Mengen erst beim ersten Eintrag anlegen. */
+const NONE: ReadonlySet<never> = new Set();
+
+function added<T>(set: ReadonlySet<T>, value: T): ReadonlySet<T> {
+  const own = set === NONE ? new Set<T>() : (set as Set<T>);
+  own.add(value);
+  return own;
+}
+
 interface BuildingNet {
   readonly comps: LocalComponent[];
-  readonly potentialIds: Set<EntityId>;
-  readonly continuationNames: Set<string>;
-  readonly reached: Set<EntityId>;
+  potentialIds: ReadonlySet<EntityId>;
+  continuationNames: ReadonlySet<string>;
+  reached: ReadonlySet<EntityId>;
   wired: boolean;
   name: string;
   nameSource: NetNameSource;
@@ -136,39 +154,34 @@ function createStripDrafts(
   state: DocumentState,
   memo: DesignationMemo,
   pageRank: ReadonlyMap<EntityId, number>,
+  cache: StripCache,
 ): (d: NodeDraft) => NodeDraft {
   const firstRep = createFirstRepresentation(state, pageRank);
-  const cache = new Map<string, NodeDraft | null>();
   return (d) => {
     const ref = d.pin.strip;
     if (ref === null) return d;
     const key = stripNodeKey(ref, d.pin.stripSide);
-    let out = cache.get(key);
-    if (out === undefined) {
+    const out = cache.node(ref.entryId, key, () => {
       const label = stripEntryLabel(state, ref);
       const rep = firstRep(ref, d.pin.stripSide);
       const page = rep === undefined ? undefined : state.pages.get(rep.object.pageId);
-      if (label === null || rep === undefined || page === undefined) {
-        out = null;
-      } else {
-        const entry = state.stripEntries.get(ref.entryId);
-        const strip = entry === undefined ? undefined : state.terminalStrips.get(entry.stripId);
-        const device = strip === undefined ? undefined : state.devices.get(strip.deviceId);
-        out = {
-          pin: {
-            ...d.pin,
-            key: `S\n${key}`,
-            pageId: page.id,
-            connection: label,
-            symbol: rep.symbolKey,
-          },
-          device: device === undefined ? d.device : memo.device(device),
-          page: memo.page(state, page),
-          dupKey: null,
-        };
-      }
-      cache.set(key, out);
-    }
+      if (label === null || rep === undefined || page === undefined) return null;
+      const entry = state.stripEntries.get(ref.entryId);
+      const strip = entry === undefined ? undefined : state.terminalStrips.get(entry.stripId);
+      const device = strip === undefined ? undefined : state.devices.get(strip.deviceId);
+      return {
+        pin: {
+          ...d.pin,
+          key: `S\n${key}`,
+          pageId: page.id,
+          connection: label,
+          symbol: rep.symbolKey,
+        },
+        device: device === undefined ? d.device : memo.device(device),
+        page: memo.page(state, page),
+        dupKey: null,
+      };
+    });
     return out ?? d;
   };
 }
@@ -179,7 +192,10 @@ function assemble(
   entryOf: PageEntrySource,
   memo: DesignationMemo,
   nat: NaturalCompare,
+  cache: AssembleCache | null = null,
 ): ConnectivityModel {
+  // Ohne Engine gilt der Speicher nur für diesen Aufruf.
+  const strips = (cache ?? new AssembleCache()).strips;
   const pages = getOrderedPages(state);
   const pageRank = new Map<EntityId, number>();
   pages.forEach((p, i) => pageRank.set(p.id, i));
@@ -206,39 +222,48 @@ function assemble(
     for (const p of c.potentialIds) join(`P\n${p}`, i);
     for (const n of c.continuationNames) join(`C\n${n}`, i);
     if (c.hasStrip) {
-      for (const p of c.pins) {
-        const key = p.strip === null ? null : stripJoin(p.strip, p.stripSide);
-        if (key !== null) join(key, i);
-      }
+      const keys = strips.joinKeys(c, () => {
+        const out: string[] = [];
+        for (const p of c.pins) {
+          const key = p.strip === null ? null : stripJoin(p.strip, p.stripSide);
+          if (key !== null) out.push(key);
+        }
+        return out;
+      });
+      for (const key of keys) join(key, i);
     }
   });
 
   // 2. Netze.
-  const netOfRoot = new Map<number, BuildingNet>();
+  const netOfRoot: (BuildingNet | undefined)[] = new Array<BuildingNet | undefined>(comps.length);
   const netOfComp: BuildingNet[] = new Array<BuildingNet>(comps.length);
   const building: BuildingNet[] = [];
   comps.forEach((c, i) => {
     const root = uf.find(i);
-    let n = netOfRoot.get(root);
+    let n = netOfRoot[root];
     if (n === undefined) {
       n = {
         comps: [],
-        potentialIds: new Set(),
-        continuationNames: new Set(),
-        reached: new Set(),
+        potentialIds: NONE,
+        continuationNames: NONE,
+        reached: NONE,
         wired: false,
         name: '',
         nameSource: 'derived',
         firstNode: undefined,
       };
-      netOfRoot.set(root, n);
+      netOfRoot[root] = n;
       building.push(n);
     }
     netOfComp[i] = n;
     n.comps.push(c);
     if (c.wired) n.wired = true;
-    for (const id of c.potentialIds) if (state.potentials.has(id)) n.potentialIds.add(id);
-    for (const name of c.continuationNames) n.continuationNames.add(name);
+    for (const id of c.potentialIds) {
+      if (state.potentials.has(id)) n.potentialIds = added(n.potentialIds, id);
+    }
+    for (const name of c.continuationNames) {
+      n.continuationNames = added(n.continuationNames, name);
+    }
   });
 
   // Netze nur aus unverdrahteten Leistenanschlüssen entfallen (Anschlüsse bleiben offen); Leistenanschlüsse
@@ -271,7 +296,7 @@ function assemble(
   });
   const queue: BuildingNet[] = [];
   for (const n of building) {
-    for (const p of n.potentialIds) n.reached.add(p);
+    for (const p of n.potentialIds) n.reached = added(n.reached, p);
     if (n.reached.size > 0) queue.push(n);
   }
   for (let n = queue.pop(); n !== undefined; n = queue.pop()) {
@@ -281,7 +306,7 @@ function assemble(
       let grown = false;
       for (const p of n.reached) {
         if (!t.reached.has(p)) {
-          t.reached.add(p);
+          t.reached = added(t.reached, p);
           grown = true;
         }
       }
@@ -290,32 +315,34 @@ function assemble(
   }
 
   // 4. Namen (kleinster Knoten nach Netzlisten-Ordnung, projektweite `occurrence`).
-  const occurrences = assignOccurrences(
-    entries.map((e) => e.drafts),
-    pageRank,
-  );
+  const occurrences =
+    cache === null
+      ? assignOccurrences(
+          entries.map((e) => e.drafts),
+          pageRank,
+        )
+      : numberOccurrences(cache.duplicates.update(entries), pageRank);
   const compareDrafts = createDraftCompare(nat, occurrences);
-  const effective = createStripDrafts(state, memo, pageRank);
+  const effective = createStripDrafts(state, memo, pageRank, strips);
   const firstOfComponent = (c: LocalComponent): NodeDraft | undefined => {
     const drafts = draftsOfPage.get(c.pageId) ?? [];
-    if (c.hasStrip) {
-      // Leistenknoten hängen von Einträgen und Darstellungen auf anderen Seiten ab: nicht zwischenspeichern.
+    const search = (): NodeDraft | undefined => {
       let first: NodeDraft | undefined;
       for (const p of c.pins) {
         const raw = drafts[p.index];
-        const d = raw === undefined ? undefined : effective(raw);
+        const d = raw === undefined || !c.hasStrip ? raw : effective(raw);
         if (d !== undefined && (first === undefined || compareDrafts(d, first) < 0)) first = d;
       }
       return first;
-    }
+    };
+    // Mit mehrfachen Anschlüssen hängt die Ordnung an `occurrence`: dann nicht merken.
+    if (occurrences.size > 0 && c.pins.some((p) => occurrences.has(p.key))) return search();
+    // Leistenknoten hängen von Einträgen und Darstellungen auf anderen Seiten ab (eigener Speicher).
+    if (c.hasStrip) return strips.first(c, drafts, search);
     const known = firstDraftCache.get(c);
-    if (occurrences.size === 0 && known?.drafts === drafts) return known.first;
-    let first: NodeDraft | undefined;
-    for (const p of c.pins) {
-      const d = drafts[p.index];
-      if (d !== undefined && (first === undefined || compareDrafts(d, first) < 0)) first = d;
-    }
-    if (occurrences.size === 0) firstDraftCache.set(c, { drafts, first });
+    if (known?.drafts === drafts) return known.first;
+    const first = search();
+    firstDraftCache.set(c, { drafts, first });
     return first;
   };
   const potentialName = (id: EntityId): string => state.potentials.get(id)?.name ?? '';
@@ -353,6 +380,15 @@ function assemble(
     n.comps
       .flatMap((c) => [c.wireIds[0] ?? '\uffff', c.connectorIds[0] ?? '\uffff'])
       .sort(compareStrings)[0] ?? '';
+  if (cache !== null) {
+    const previous = (n: BuildingNet): number => {
+      const first = n.comps[0];
+      return (first === undefined ? undefined : cache.order.get(first)) ?? Number.MAX_SAFE_INTEGER;
+    };
+    const ranked = building.map((n) => ({ n, rank: previous(n) }));
+    ranked.sort((a, b) => a.rank - b.rank);
+    ranked.forEach(({ n }, i) => (building[i] = n));
+  }
   building.sort((a, b) => {
     const byName = nat(a.name, b.name);
     if (byName !== 0) return byName;
@@ -368,29 +404,66 @@ function assemble(
   });
 
   // 5. Ergebnis.
-  const nets: Net[] = building.map((n, index) => {
-    const direct = [...n.potentialIds].sort(byPotentialName);
-    const propagated =
-      n.reached.size === direct.length
-        ? []
-        : [...n.reached].filter((p) => !n.potentialIds.has(p)).sort(byPotentialName);
+  const lists = (n: BuildingNet): MergedLists => {
+    const first = n.comps[0];
+    const known = first === undefined ? undefined : cache?.lists.get(first);
+    if (known?.comps.length === n.comps.length && known.comps.every((c, i) => c === n.comps[i])) {
+      return known;
+    }
     const pageIds: EntityId[] = [];
     for (const c of n.comps) if (!pageIds.includes(c.pageId)) pageIds.push(c.pageId);
     if (pageIds.length > 1) {
       pageIds.sort((a, b) => (pageRank.get(a) ?? 0) - (pageRank.get(b) ?? 0));
     }
-    return {
-      index,
-      name: n.name,
-      nameSource: n.nameSource,
+    const merged: MergedLists = {
+      net: null,
+      pageIds,
+      comps: n.comps,
       pins: mergedList(n.comps, (c) => c.pinRefs, comparePins),
       wireIds: mergedList(n.comps, (c) => c.wireIds, compareStrings),
       junctionIds: mergedList(n.comps, (c) => c.junctionIds, compareStrings),
       connectorIds: mergedList(n.comps, (c) => c.connectorIds, compareStrings),
+    };
+    if (first !== undefined) cache?.lists.set(first, merged);
+    return merged;
+  };
+  const nets: Net[] = building.map((n, index) => {
+    const merged = lists(n);
+    const head = n.comps[0];
+    if (head !== undefined) cache?.order.set(head, index);
+    // Netze ohne Potenzial (fast alle) sind meist unverändert: dasselbe Objekt weitergeben.
+    const last = merged.net;
+    if (
+      last !== null &&
+      n.reached === NONE &&
+      last.propagatedPotentialIds.length === 0 &&
+      last.potentialIds.length === 0 &&
+      last.index === index &&
+      last.name === n.name &&
+      last.nameSource === n.nameSource
+    ) {
+      return last;
+    }
+    const direct = n.potentialIds === NONE ? [] : [...n.potentialIds].sort(byPotentialName);
+    const propagated =
+      n.reached.size === direct.length
+        ? []
+        : [...n.reached].filter((p) => !n.potentialIds.has(p)).sort(byPotentialName);
+    const { pins, wireIds, junctionIds, connectorIds, pageIds } = merged;
+    const net: Net = {
+      index,
+      name: n.name,
+      nameSource: n.nameSource,
+      pins,
+      wireIds,
+      junctionIds,
+      connectorIds,
       potentialIds: direct,
       propagatedPotentialIds: propagated,
       pageIds,
     };
+    merged.net = net;
+    return net;
   });
   // Seiten in Seitenbaum-Reihenfolge, je Seite bereits nach (Objekt-ID, Anschluss-ID) sortiert.
   const unconnected: PinRef[] = [];
@@ -468,8 +541,14 @@ export function createConnectivityEngine(initial: DocumentState): ConnectivityEn
   const graphs = new Map<EntityId, PageGraph>();
   const entries = new Map<
     EntityId,
-    PageEntry & { readonly devices: unknown; readonly page: unknown; readonly generation: number }
+    PageEntry & {
+      devices: DocumentState['devices'];
+      readonly used: readonly (readonly [EntityId, Device | undefined])[];
+      readonly page: unknown;
+      readonly generation: number;
+    }
   >();
+  const cache = new AssembleCache();
   const memo = new DesignationMemo();
   const nat = createNaturalCompare(NATURAL_CACHE_LIMIT);
   let result: ConnectivityModel | null = null;
@@ -482,17 +561,20 @@ export function createConnectivityEngine(initial: DocumentState): ConnectivityEn
     }
     const page = state.pages.get(pageId);
     const known = entries.get(pageId);
-    if (
-      known?.graph === graph &&
-      known.devices === state.devices &&
-      known.page === page &&
-      known.generation === memo.generation
-    ) {
-      return known;
+    if (known?.graph === graph && known.page === page && known.generation === memo.generation) {
+      // Nur Änderungen an Betriebsmitteln dieser Seite verlangen neue Entwürfe.
+      if (known.devices === state.devices) return known;
+      if (known.used.every(([id, device]) => state.devices.get(id) === device)) {
+        known.devices = state.devices;
+        return known;
+      }
     }
+    const ids = new Set<EntityId>();
+    for (const p of graph.pins) if (p.deviceId !== null) ids.add(p.deviceId);
     const e = {
       ...pageEntry(state, graph, memo),
       devices: state.devices,
+      used: [...ids].map((id) => [id, state.devices.get(id)] as const),
       page,
       generation: memo.generation,
     };
@@ -502,6 +584,8 @@ export function createConnectivityEngine(initial: DocumentState): ConnectivityEn
 
   return {
     update(next, delta) {
+      if (delta === null) cache.strips.clear();
+      else for (const c of delta.changes) cache.strips.invalidate(c, state, next);
       state = next;
       result = null;
       if (delta === null) {
@@ -546,7 +630,7 @@ export function createConnectivityEngine(initial: DocumentState): ConnectivityEn
         for (const pageId of graphs.keys()) if (!state.pages.has(pageId)) graphs.delete(pageId);
         for (const pageId of entries.keys()) if (!state.pages.has(pageId)) entries.delete(pageId);
         memo.bind(state);
-        result = assemble(state, entryOf, memo, nat);
+        result = assemble(state, entryOf, memo, nat, cache);
       }
       return result;
     },
