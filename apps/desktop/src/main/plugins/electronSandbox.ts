@@ -24,6 +24,24 @@ export const PluginContentSecurityPolicy = [
   "frame-ancestors 'none'",
 ].join('; ');
 
+/**
+ * Der Worker selbst darf keine weiteren Worker starten: Nur so bleibt wirksam, was die Hülle vor dem Laden des
+ * Fremdcodes entfernt (WebGL u. a.); ein neuer Worker hätte alles wieder.
+ */
+export const PluginWorkerContentSecurityPolicy = PluginContentSecurityPolicy.replace(
+  `worker-src ${PluginScheme}:`,
+  "worker-src 'none'",
+);
+
+/** WebGPU für das ganze Programm abschalten (die App nutzt es nicht); vor `app.whenReady`. */
+export function disableUnusedGraphics(): void {
+  const present = app.commandLine.getSwitchValue('disable-features');
+  app.commandLine.appendSwitch(
+    'disable-features',
+    [present, 'WebGPUService'].filter(Boolean).join(','),
+  );
+}
+
 const HostPage =
   '<!doctype html><meta charset="utf-8"><title></title><script src="host.js"></script>';
 
@@ -49,8 +67,10 @@ export function createElectronSandbox(deps: {
   readonly logger: Logger;
 }): CreateSandbox {
   const receivers = new Map<number, (raw: unknown) => void>();
+  const ignore = (): void => undefined;
   ipcMain.on(PluginSandboxChannel, (event, raw: unknown) => {
     const receive = receivers.get(event.sender.id);
+    if (receive === ignore) return;
     const frame = event.senderFrame;
     // Nur das Hauptframe der eigenen Startseite eines lebenden Sandbox-Fensters.
     if (
@@ -72,7 +92,10 @@ export function createElectronSandbox(deps: {
       return new Response(file[1], {
         headers: {
           'content-type': `${file[0]}; charset=utf-8`,
-          'content-security-policy': PluginContentSecurityPolicy,
+          'content-security-policy':
+            request.url === `${Origin}worker.js`
+              ? PluginWorkerContentSecurityPolicy
+              : PluginContentSecurityPolicy,
           'x-content-type-options': 'nosniff',
           'cache-control': 'no-store',
         },
@@ -92,6 +115,7 @@ export function createElectronSandbox(deps: {
         const own = session.fromPartition(`ecad-plugin-${randomUUID()}`, { cache: false });
         ses = own;
         hardenSession(own, undefined, deps.logger, (url) => url.startsWith(Origin));
+        own.setDevicePermissionHandler(() => false);
         own.on('will-download', (event) => {
           event.preventDefault();
         });
@@ -128,6 +152,8 @@ export function createElectronSandbox(deps: {
             spellcheck: false,
             backgroundThrottling: false,
             disableDialogs: true,
+            // Wirkt nur auf die Startseite; den Worker sichern Hülle und CSP.
+            webgl: false,
           },
         });
         win = created;
@@ -151,10 +177,17 @@ export function createElectronSandbox(deps: {
         const metric = app.getAppMetrics().find((entry) => entry.pid === pid);
         return metric === undefined ? null : metric.memory.workingSetSize * 1024;
       },
+      cpuSeconds() {
+        if (win === null || win.isDestroyed()) return null;
+        const pid = win.webContents.getOSProcessId();
+        const metric = app.getAppMetrics().find((entry) => entry.pid === pid);
+        return metric?.cpu.cumulativeCPUUsage ?? null;
+      },
       destroy() {
         if (destroyed) return;
         destroyed = true;
-        if (contentsId !== null) receivers.delete(contentsId);
+        // Noch unterwegs befindliche Nachrichten still verwerfen, nicht je Stück protokollieren.
+        if (contentsId !== null) receivers.set(contentsId, ignore);
         if (win !== null && !win.isDestroyed()) {
           win.webContents.forcefullyCrashRenderer();
           win.destroy();

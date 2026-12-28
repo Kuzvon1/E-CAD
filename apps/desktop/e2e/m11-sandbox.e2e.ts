@@ -75,6 +75,8 @@ test.afterEach(() => {
 
 /** Läuft im Worker. Jede Zeile des Protokolls ist `Name=Ergebnis`. */
 const probeCode = (): string => `
+// Als zweiter Worker geladen (nur ohne CSP möglich): zeigen, was dort wieder vorhanden wäre.
+if (!self.ecad) { self.postMessage('running, OffscreenCanvas ' + typeof OffscreenCanvas); }
 const b = '${base}';
 const attempt = async (name, run) => {
   let result;
@@ -124,6 +126,18 @@ ecad.commands.register('probe', async () => {
   await attempt('eval', async () => (0, eval)('1+1'));
   await attempt('newFunction', async () => new Function('return 2')());
   await attempt('wasm', async () => { await WebAssembly.compile(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0])); return 'ok'; });
+  // W4: keine Grafik, keine Geräte, keine weiteren Worker.
+  for (const g of ['OffscreenCanvas', 'VideoEncoder', 'VideoDecoder', 'AudioEncoder', 'AudioDecoder', 'ImageDecoder', 'VideoFrame', 'createImageBitmap', 'SharedArrayBuffer', 'SharedWorker', 'RTCPeerConnection']) {
+    ecad.log('api ' + g + '=' + typeof self[g]);
+  }
+  for (const n of ['gpu', 'usb', 'serial', 'hid']) ecad.log('navigator.' + n + '=' + typeof navigator[n]);
+  ecad.log('notification=' + (self.Notification ? Notification.permission : 'absent'));
+  await attempt('webgl', async () => new OffscreenCanvas(1, 1).getContext('webgl'));
+  await attempt('pluginWorker', () => new Promise((ok, no) => {
+    const w = new Worker('ecad-plugin://host/main.js');
+    w.onmessage = (e) => ok(e.data);
+    w.onerror = () => no(new Error('worker'));
+  }));
   await attempt('otherSession', () => fetch('ecad-plugin://other/index.html').then((r) => r.text()));
 });
 `;
@@ -418,6 +432,18 @@ for (const csp of [true, false]) {
         expect(result[name], name).toMatch(csp ? /^blocked / : /^OPEN /);
       }
 
+      for (const [name, value] of Object.entries(result)) {
+        if (name.startsWith('api ') || name.startsWith('navigator.')) {
+          expect(value, name).toBe('undefined');
+        }
+      }
+      expect(result['notification']).not.toBe('granted');
+      expect(result['webgl']).toMatch(/^blocked /);
+      // Ohne CSP läuft ein weiterer Worker: Damit ist belegt, dass die CSP ihn verhindert.
+      expect(result['pluginWorker']).toMatch(
+        csp ? /^blocked / : /^OPEN running, OffscreenCanvas function/,
+      );
+
       // Die Startseite der Sandbox: keine App-API, kein Node; WebRTC sendet nichts.
       const host = await app.evaluate(async ({ BrowserWindow }, server) => {
         const win = BrowserWindow.getAllWindows().find((w) =>
@@ -426,6 +452,8 @@ for (const csp of [true, false]) {
         if (!win) throw new Error('no sandbox window');
         return (await win.webContents.executeJavaScript(`(async () => {
           const found = { ecad: typeof window.ecad, require: typeof require, process: typeof process, bridge: Object.keys(window.ecadSandbox).join(',') };
+          found.webgl = String(!!document.createElement('canvas').getContext('webgl'));
+          found.gpu = String(!!(navigator.gpu && (await navigator.gpu.requestAdapter())));
           const peer = new RTCPeerConnection({ iceServers: [{ urls: 'stun:${server}' }] });
           peer.createDataChannel('x');
           await peer.setLocalDescription(await peer.createOffer());
@@ -438,6 +466,8 @@ for (const csp of [true, false]) {
         require: 'undefined',
         process: 'undefined',
         bridge: 'send,onMessage',
+        webgl: 'false',
+        gpu: 'false',
       });
 
       expect(hits).toEqual([]);
@@ -771,4 +801,223 @@ test('Neuladen des Fensters und Beenden der App beenden alle Sandboxen', async (
       ?.close();
   });
   await closed;
+});
+
+// --- Review M11 K1: große gültige Nachrichten dürfen Main nicht stilllegen ------------------------
+
+/** Ruft vom App-Fenster aus fortlaufend Main und merkt sich die längste Antwortzeit. */
+async function startProbe(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const g = window as unknown as { __probe: { max: number; calls: number; on: boolean } };
+    const probe = { max: 0, calls: 0, on: true };
+    g.__probe = probe;
+    void (async () => {
+      while (probe.on) {
+        const at = performance.now();
+        await window.ecad.project.getState();
+        probe.max = Math.max(probe.max, performance.now() - at);
+        probe.calls += 1;
+        await new Promise((r) => setTimeout(r, 20));
+      }
+    })();
+  });
+}
+const stopProbe = (page: Page): Promise<{ max: number; calls: number }> =>
+  page.evaluate(async () => {
+    const probe = (window as unknown as { __probe: { max: number; calls: number; on: boolean } })
+      .__probe;
+    await new Promise((r) => setTimeout(r, 200));
+    probe.on = false;
+    return { max: probe.max, calls: probe.calls };
+  });
+
+const note = (type: string, description: string): void => {
+  test.info().annotations.push({ type, description });
+  process.stdout.write(`    ${type}: ${description}\n`);
+};
+
+/** Feindliche Aufrufe aus dem Review und Abwandlungen. */
+const floodCode = `
+const raw = (params, id, method = 'document.edit') =>
+  self.postMessage('{"type":"request","id":' + id + ',"method":"' + method + '","params":' + params + '}');
+const emptyLists = (n) => '[' + '[],'.repeat(n) + '[]]';
+ecad.commands.register('report', async () => {
+  const list = [];
+  for (let i = 0; i < 1300000; i++) list.push([]);
+  for (;;) { try { await ecad.document.edit('x', list); } catch (e) { ecad.log(e.name); } }
+});
+ecad.commands.register('medium', () => {
+  const params = emptyLists(300000);
+  for (let i = 1; i <= 1500; i++) raw(params, i);
+});
+ecad.commands.register('nested', () => { raw('['.repeat(1900000) + ']'.repeat(1900000), 1); });
+ecad.commands.register('keys', () => {
+  const object = (o) => '{' + Array.from({ length: 100 }, (_, i) => '"k' + (o * 100 + i) + '":1').join(',') + '}';
+  const params = '[' + Array.from({ length: 2900 }, (_, o) => object(o)).join(',') + ']';
+  for (let i = 1; i <= 100; i++) raw(params, i);
+});
+// Das Teuerste, was die Gestaltprüfung noch durchlässt: Hier muss das Zeitbudget greifen.
+ecad.commands.register('shaped', () => {
+  const object = (o) => '{' + Array.from({ length: 100 }, (_, i) => '"k' + ((o * 7 + i * 13) % 997) + '":1').join(',') + '}';
+  const params = '[' + Array.from({ length: 2900 }, (_, o) => object(o)).join(',') + ']';
+  for (let i = 1; i <= 100; i++) raw(params, i);
+});
+// Bleibt unter allen Budgets: Hier muss „Abbrechen“ wirken.
+ecad.commands.register('steady', async () => {
+  const params = emptyLists(60000);
+  for (let i = 1; ; i++) {
+    raw(params, i);
+    await new Promise((r) => setTimeout(r, 150));
+  }
+});
+ecad.commands.register('steadyDenied', async () => {
+  const params = '"' + 'x'.repeat(300000) + '"';
+  for (let i = 1; i <= 90; i++) {
+    raw(params, i);
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  await new Promise(() => {});
+});
+`;
+const FloodCommands = ['report', 'medium', 'nested', 'keys', 'shaped', 'steady', 'steadyDenied'];
+const ReadWrite: readonly PluginPermission[] = ['document:read', 'document:write'];
+
+for (const [command, permissions] of [
+  ['report', []],
+  ['report', ReadWrite],
+  ['medium', []],
+  ['medium', ReadWrite],
+  ['nested', ReadWrite],
+  ['keys', ReadWrite],
+  ['shaped', ReadWrite],
+] as const) {
+  const rights = permissions.length === 0 ? 'ohne Rechte' : 'mit Rechten';
+  test(`(K1) Angriff ${command} ${rights}: App bleibt bedienbar, Ende mit protocol`, async () => {
+    const { app, page } = await start();
+    try {
+      await record(page);
+      await install(app, page, writePlugin('flood', floodCode, FloodCommands, permissions));
+      await startProbe(page);
+      const instance = await run(page, 'flood', command);
+      const from = Date.now();
+      expect(await endReason(page, instance)).toBe('protocol');
+      const ended = Date.now() - from;
+      const probe = await stopProbe(page);
+      note('latency', `max ${String(Math.round(probe.max))} ms, ended after ${String(ended)} ms`);
+      expect(probe.calls).toBeGreaterThan(3);
+      expect(probe.max).toBeLessThan(500);
+      expect(await sandboxWindows(app)).toEqual([]);
+    } finally {
+      await closeApp(app);
+    }
+  });
+}
+
+for (const [command, permissions] of [
+  ['steady', ReadWrite],
+  ['steadyDenied', []],
+] as const) {
+  test(`(K1) Dauerlast unter den Budgets (${command}): „Abbrechen“ wirkt`, async () => {
+    const { app, page } = await start();
+    try {
+      await record(page);
+      await install(app, page, writePlugin('flood', floodCode, FloodCommands, permissions));
+      await startProbe(page);
+      const instance = await run(page, 'flood', command);
+      await page.waitForTimeout(3_000);
+      const from = Date.now();
+      await stop(page, instance);
+      expect(await endReason(page, instance)).toBe('stopped');
+      const aborted = Date.now() - from;
+      const probe = await stopProbe(page);
+      note('latency', `max ${String(Math.round(probe.max))} ms, abort ${String(aborted)} ms`);
+      expect(probe.max).toBeLessThan(500);
+      expect(aborted).toBeLessThan(500);
+    } finally {
+      await closeApp(app);
+    }
+  });
+}
+
+const largeCode = `
+const id = (i) => '0190aaaa-bbbb-7ccc-8ddd-' + String(i).padStart(12, '0');
+ecad.commands.register('large', async () => {
+  for (let n = 0; n < 3; n++) {
+    await ecad.document.edit('Texte', Array.from({ length: 20000 }, (_, i) => (
+      { type: 'updateDevice', id: id(i), description: 'Funktionstext ' + i, properties: { technicalData: '24 V' } })));
+  }
+  await ecad.ui.showTable({ title: 't', columns: ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'],
+    rows: Array.from({ length: 20000 }, (_, i) => ({ cells: ['-K' + i, 'b', 'c', 'd', 'e', 'f', 'g', 'h'], targetId: id(i) })) });
+  for (let n = 0; n < 5; n++) {
+    const found = await ecad.document.query('device');
+    ecad.log('records ' + found.records.length);
+  }
+});
+`;
+
+test('(K1) Erlaubte große Aufrufe gehen weiter: 20 000 Operationen, 20 000 Zeilen, 20 000 Datensätze', async () => {
+  const { app, page } = await start();
+  try {
+    await record(page);
+    // Der Test steht für den Vermittler: Er zählt und antwortet.
+    await page.evaluate(() => {
+      const g = window as unknown as { __sizes: number[] };
+      g.__sizes = [];
+      const records = Array.from({ length: 20_000 }, (_, i) => ({
+        id: `0190aaaa-bbbb-7ccc-8ddd-${String(i).padStart(12, '0')}`,
+        designation: `=A1+S1-K${String(i)}`,
+        description: 'Funktionstext',
+        properties: {},
+        pageIds: ['p'],
+        articles: [],
+      }));
+      window.ecad.extensions.onPluginMessage(({ instanceId, message }) => {
+        if (message.type !== 'request') return;
+        const params = message.params as {
+          operations?: unknown[];
+          table?: { rows: unknown[] };
+        };
+        g.__sizes.push(params.operations?.length ?? params.table?.rows.length ?? 0);
+        const value =
+          message.method === 'document.query' ? { revision: 1, total: 20_000, records } : null;
+        void window.ecad.extensions.sendToPlugin({
+          instanceId,
+          message: { type: 'response', id: message.id, result: { ok: true, value } },
+        });
+      });
+    });
+    await install(app, page, writePlugin('large', largeCode, ['large'], ReadWrite));
+    await startProbe(page);
+    const instance = await run(page, 'large', 'large');
+    const { error, logs } = await runDone(page, instance);
+    const probe = await stopProbe(page);
+    note('latency', `max ${String(Math.round(probe.max))} ms`);
+    expect(error).toBeNull();
+    expect(logs).toEqual(Array<string>(5).fill('records 20000'));
+    expect(await page.evaluate(() => (window as unknown as { __sizes: number[] }).__sizes)).toEqual(
+      [20_000, 20_000, 20_000, 20_000, 0, 0, 0, 0, 0],
+    );
+    expect(await page.evaluate(() => (window as unknown as Recorded).__ended)).toEqual([]);
+  } finally {
+    await closeApp(app);
+  }
+});
+
+test('(W3) Rechnen hinter einer offenen Meldung endet mit timeout', async () => {
+  const { app, page } = await start();
+  try {
+    await record(page);
+    const code = `ecad.commands.register('go', async () => {
+      const shown = ecad.ui.showMessage('x');
+      setTimeout(() => { for (;;) {} }, 500);
+      await shown;
+    });`;
+    await install(app, page, writePlugin('busy', code, ['go']));
+    const from = Date.now();
+    const instance = await run(page, 'busy', 'go');
+    expect(await endReason(page, instance)).toBe('timeout');
+    note('ended after', `${String(Date.now() - from)} ms`);
+  } finally {
+    await closeApp(app);
+  }
 });

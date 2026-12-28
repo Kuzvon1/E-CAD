@@ -2,7 +2,7 @@ import { PluginLimits, type PluginPermission } from '@ecad/core/contracts';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createFakeSandboxes, type FakeSandbox } from '../../../test/fakes/fakeSandbox';
 import { createLogger, createMemorySink } from '../logging/logger';
-import { createSandboxManager, type SandboxStartRequest } from './sandboxManager';
+import { createSandboxManager, SandboxBudgets, type SandboxStartRequest } from './sandboxManager';
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -11,7 +11,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-function setup() {
+function setup(clock?: () => number) {
   const fakes = createFakeSandboxes();
   const messages: unknown[] = [];
   const ended: string[] = [];
@@ -19,6 +19,7 @@ function setup() {
   const manager = createSandboxManager({
     createSandbox: fakes.create,
     sharedMemoryBytes: () => shared.bytes,
+    ...(clock === undefined ? {} : { clock }),
     hullSource: '/* hull */',
     emitMessage: (event) => messages.push(event.message),
     emitEnded: (event) => ended.push(event.reason),
@@ -264,5 +265,158 @@ describe('Sandbox-Verwaltung: Zeit und Speicher', () => {
     manager.stopAll();
     expect(ended).toEqual(['crashed', 'stopped', 'stopped', 'stopped']);
     expect(vi.getTimerCount()).toBe(0);
+  });
+});
+
+describe('Sandbox-Verwaltung: Budgets (Review M11 K1)', () => {
+  const big = (method: string, id = 1): string =>
+    `{"type":"request","id":${String(id)},"method":"${method}","params":"${'x'.repeat(3_000_000)}"}`;
+
+  it('ohne Recht wird abgelehnt, ohne die Parameter zu parsen', () => {
+    const { running, ended } = setup();
+    const { sandbox } = running({ permissions: [] });
+    // Kein gültiges JSON hinter dem Kopf: Wäre geparst worden, endete die Instanz.
+    sandbox.emit('{"type":"request","id":7,"method":"document.edit","params":[[[[');
+    expect(sandbox.posted.at(-1)).toMatchObject({
+      id: 7,
+      result: { ok: false, name: 'PermissionDenied' },
+    });
+    expect(ended).toEqual([]);
+  });
+
+  it('viele abgelehnte Anfragen beenden die Instanz', () => {
+    const { running, ended } = setup();
+    const { sandbox } = running({ permissions: [] });
+    for (let i = 1; i <= SandboxBudgets.refusals; i++) sandbox.emit(request(i));
+    expect(ended).toEqual([]);
+    sandbox.emit(request(SandboxBudgets.refusals + 1));
+    expect(ended).toEqual(['protocol']);
+  });
+
+  it('Bytes je Zeit: Dauerfeuer großer Nachrichten endet, gemächliche Folge nicht', () => {
+    const fast = setup(() => 0);
+    const a = fast.running({ permissions: [] });
+    let sent = 0;
+    while (fast.ended.length === 0 && sent < 100) a.sandbox.emit(big('document.edit', ++sent));
+    expect(fast.ended).toEqual(['protocol']);
+    expect(sent).toBe(Math.floor(SandboxBudgets.bytes / big('document.edit').length) + 1);
+
+    const slow = setup(() => 0);
+    const b = slow.running({ permissions: [] });
+    for (let i = 1; i <= 30; i++) {
+      b.sandbox.emit(big('document.edit', i));
+      vi.advanceTimersByTime(1_000);
+    }
+    expect(slow.ended).toEqual([]);
+  });
+
+  it('Rechenzeit in Main: Vorrat aufgebraucht → protocol; er füllt sich nach', () => {
+    let now = 0;
+    let cost = 0;
+    let calls = 0;
+    // Zwei Ablesungen je Nachricht: davor und danach.
+    const { running, ended } = setup(() => (calls++ % 2 === 0 ? now : (now += cost)));
+    const { sandbox } = running();
+    cost = 150;
+    sandbox.emit({ type: 'log', text: 'a' });
+    sandbox.emit({ type: 'log', text: 'a' });
+    vi.advanceTimersByTime(3_000);
+    sandbox.emit({ type: 'log', text: 'a' });
+    sandbox.emit({ type: 'log', text: 'a' });
+    expect(ended).toEqual([]);
+    sandbox.emit({ type: 'log', text: 'a' });
+    expect(ended).toEqual(['protocol']);
+  });
+
+  it('zu große Antwort: die Sandbox bekommt LimitExceeded', () => {
+    const { running, manager } = setup();
+    const { id, sandbox } = running();
+    sandbox.emit(request(1));
+    const value = 'x'.repeat(PluginLimits.maxResponseBytes);
+    expect(manager.send(id, { type: 'response', id: 1, result: { ok: true, value } }).ok).toBe(
+      true,
+    );
+    expect(sandbox.posted.at(-1)).toMatchObject({ result: { ok: false, name: 'LimitExceeded' } });
+  });
+});
+
+describe('Sandbox-Verwaltung: Zeitgrenzen (Review M11 W3)', () => {
+  it('Protokollzeilen nach dem Befehl verlängern den Leerlauf nicht', () => {
+    const { running, ended } = setup();
+    const { sandbox } = running();
+    sandbox.emit({ type: 'runDone', runId: 1, error: null });
+    for (let t = 0; t < PluginLimits.idleMs && ended.length === 0; t += 10_000) {
+      sandbox.emit({ type: 'log', text: 'noch da' });
+      vi.advanceTimersByTime(10_000);
+    }
+    vi.advanceTimersByTime(200);
+    expect(ended).toEqual(['finished']);
+  });
+
+  it('ein lange offenes Formular wird nicht bestraft, endlos offen bleibt es nicht', () => {
+    const { running, ended } = setup();
+    const { sandbox } = running();
+    sandbox.emit(request(1, 'ui.askForm'));
+    vi.advanceTimersByTime(SandboxBudgets.userWaitMs - 1_000);
+    expect(ended).toEqual([]);
+    vi.advanceTimersByTime(2_000);
+    expect(ended).toEqual(['timeout']);
+  });
+
+  it('Rechnen hinter einer offenen Meldung → timeout', () => {
+    const { running, ended } = setup();
+    const { sandbox } = running();
+    sandbox.emit(request(1, 'ui.showMessage'));
+    for (let i = 0; i < SandboxBudgets.waitingCpuSeconds * 10; i++) {
+      sandbox.cpu += 0.1;
+      vi.advanceTimersByTime(PluginLimits.memoryPollMs);
+    }
+    expect(ended).toEqual([]);
+    sandbox.cpu += 1;
+    vi.advanceTimersByTime(PluginLimits.memoryPollMs);
+    expect(ended).toEqual(['timeout']);
+  });
+});
+
+describe('Sandbox-Verwaltung: Review M11 N7, N8', () => {
+  it('die Protokollgrenze gilt je Befehl', () => {
+    const { running, manager, messages } = setup(() => 0);
+    const { id, sandbox } = running();
+    const log = () => {
+      for (let i = 0; i < 1_500; i++) sandbox.emit({ type: 'log', text: 'x' });
+    };
+    log();
+    sandbox.emit({ type: 'runDone', runId: 1, error: null });
+    vi.advanceTimersByTime(1_000);
+    manager.send(id, { type: 'run', runId: 2, commandId: 'go' });
+    log();
+    expect(messages.filter((m) => (m as { type: string }).type === 'log')).toHaveLength(3_000);
+  });
+
+  it('wurde während des Ladens beendet oder entfernt, startet nichts', () => {
+    const { manager, fakes } = setup();
+    const start = (mark: number) =>
+      manager.start(
+        {
+          source: 'plugin',
+          id: 'demo',
+          permissions: [],
+          commands: [],
+          code: '',
+          language: 'de',
+        },
+        mark,
+      ).ok;
+    let mark = manager.mark();
+    manager.stopSource('plugin', 'demo');
+    expect(start(mark)).toBe(false);
+    mark = manager.mark();
+    manager.stopAll();
+    expect(start(mark)).toBe(false);
+    mark = manager.mark();
+    manager.stopSource('plugin', 'other');
+    expect(start(mark)).toBe(true);
+    manager.stopAll();
+    expect(fakes.all).toHaveLength(1);
   });
 });

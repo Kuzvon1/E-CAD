@@ -5,6 +5,7 @@ import type { CreateSandbox, SandboxEvents, SandboxSpec } from '../../src/main/p
 export class FakeSandbox {
   readonly posted: PluginHostMessage[] = [];
   memory = 0;
+  cpu = 0;
   loaded = false;
   destroyed = false;
 
@@ -38,6 +39,7 @@ export function createFakeSandboxes(): {
           sandbox.posted.push(JSON.parse(message) as PluginHostMessage);
         },
         memoryBytes: () => sandbox.memory,
+        cpuSeconds: () => sandbox.cpu,
         destroy: () => {
           sandbox.destroyed = true;
         },

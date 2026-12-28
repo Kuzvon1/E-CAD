@@ -43,29 +43,37 @@ export function createExtensionHandlers(deps: ExtensionHandlerDeps): ExtensionIp
       return plugins.remove(id);
     },
     'plugin:start': async ({ source, id }) => {
+      // Wird während des Ladens entfernt, abgeschaltet oder das Projekt gewechselt, startet nichts.
+      const mark = sandboxes.mark();
       if (source === 'plugin') {
         const loaded = await plugins.load(id);
         if (!loaded.ok) return loaded;
-        return sandboxes.start({
-          source,
-          id,
-          permissions: loaded.value.permissions,
-          commands: loaded.value.manifest.commands.map((command) => command.id),
-          code: loaded.value.code,
-          language: deps.language(),
-        });
+        return sandboxes.start(
+          {
+            source,
+            id,
+            permissions: loaded.value.permissions,
+            commands: loaded.value.manifest.commands.map((command) => command.id),
+            code: loaded.value.code,
+            language: deps.language(),
+          },
+          mark,
+        );
       }
       // Skripte laufen mit dem GESPEICHERTEN Inhalt.
       const script = await scripts.get(id);
       if (!script.ok) return script;
-      return sandboxes.start({
-        source,
-        id,
-        permissions: script.value.permissions,
-        commands: null,
-        code: script.value.code,
-        language: deps.language(),
-      });
+      return sandboxes.start(
+        {
+          source,
+          id,
+          permissions: script.value.permissions,
+          commands: null,
+          code: script.value.code,
+          language: deps.language(),
+        },
+        mark,
+      );
     },
     'plugin:send': ({ instanceId, message }) =>
       Promise.resolve(sandboxes.send(instanceId, message)),
