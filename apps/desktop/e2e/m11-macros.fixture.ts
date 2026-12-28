@@ -53,7 +53,7 @@ function insertAll(base: DocumentSnapshot, target: DocumentSnapshot): ChangeSet 
   return { changes };
 }
 
-async function writeProject(file: string, dir: string, target: DocumentSnapshot): Promise<void> {
+export async function writeProject(file: string, dir: string, target: DocumentSnapshot): Promise<void> {
   const { createProjectStore } = await import('@ecad/db');
   const store = createProjectStore({
     workDir: join(dir, 'working'),
