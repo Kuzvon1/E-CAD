@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   DisciplineLibraryIds,
@@ -64,7 +72,7 @@ function preferred(discipline: PageDiscipline): {
 }
 
 /** Bibliotheksbrowser: Bibliotheken, Kategorien, Suche, Vorschau; Doppelklick startet das Platzieren. */
-export function SymbolLibraryPanel(props: SymbolLibraryPanelProps) {
+export const SymbolLibraryPanel = memo(function SymbolLibraryPanel(props: SymbolLibraryPanelProps) {
   const { t } = useTranslation();
   const { store, state, language } = props;
   const version = useSyncExternalStore(store.subscribe, store.getVersion);
@@ -351,4 +359,4 @@ export function SymbolLibraryPanel(props: SymbolLibraryPanelProps) {
       </div>
     </div>
   );
-}
+});

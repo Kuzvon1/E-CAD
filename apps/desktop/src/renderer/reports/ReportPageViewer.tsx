@@ -12,6 +12,7 @@ import { buildReportPageDisplayList, displayListToJson } from '@ecad/render';
 import { ReportPreviewCanvas } from './ReportPreviewCanvas';
 import { hashText } from './hashText';
 import { reportSceneContext } from './reportPipeline';
+import { useRegionFocus } from '../ui/useRegionFocus';
 import './reports.css';
 
 export interface ReportPageViewerProps {
@@ -53,6 +54,7 @@ export function ReportPageViewer(props: ReportPageViewerProps) {
     [layout, props.state, props.projectInfo, props.language, props.translate],
   );
   const hash = useMemo(() => (page === null ? '' : hashText(displayListToJson(page))), [page]);
+  const closeRef = useRegionFocus(true);
   const goTo = (next: number): void => {
     setIndex(next);
     setFitSignal((n) => n + 1);
@@ -77,7 +79,12 @@ export function ReportPageViewer(props: ReportPageViewerProps) {
     >
       <header className="report-window-header">
         <h2>{props.title}</h2>
-        <button type="button" data-testid="report-page-view-close" onClick={props.onClose}>
+        <button
+          type="button"
+          data-testid="report-page-view-close"
+          ref={closeRef}
+          onClick={props.onClose}
+        >
           {t('reports.close')}
         </button>
       </header>

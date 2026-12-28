@@ -79,6 +79,8 @@ export class DocumentAdapter {
   readonly #crossReferenceListeners = new Set<(event: CrossReferenceFlushEvent) => void>();
   #sessionId: string | null = null;
   #revision = 0;
+  /** M12: Stand außerhalb offener Transaktionen (Listen und Berichtsbaum hängen daran). */
+  #settled: DocumentState | null = null;
   /** Zählt Ersetzungen des Modells; verspätete Antworten/ChangeSets alter Generationen werden verworfen. */
   #generation = 0;
   #loadToken = 0;
@@ -167,8 +169,47 @@ export class DocumentAdapter {
     return this.#editor?.getState() ?? null;
   }
 
+  /**
+   * Zustand ohne die Zwischenschritte einer offenen Transaktion (Ziehen): Während einer Transaktion bleibt er auf
+   * dem Stand davor, danach ist er wieder `state` (M12, ADR 0076).
+   */
+  get settledState(): DocumentState | null {
+    return this.#settled;
+  }
+
   get generation(): number {
     return this.#generation;
+  }
+
+  /**
+   * Sicht ohne die Zwischenschritte einer Transaktion für Ableitungen über das ganze Projekt (Berichtsseiten):
+   * Abonnenten hören nur von neuem `settledState`, `connectivity` wird nur dafür berechnet.
+   */
+  get settledSource() {
+    const settled = (): DocumentState | null => this.settledState;
+    const connectivity = (): ConnectivityModel | null => this.connectivity;
+    const generation = (): number => this.generation;
+    return {
+      subscribe: (listener: () => void): Unsubscribe => {
+        let seen = settled();
+        return this.subscribe(() => {
+          if (settled() === seen) return;
+          seen = settled();
+          listener();
+        });
+      },
+      onStateDelta: (listener: (event: StateChangedEvent) => void): Unsubscribe =>
+        this.onStateDelta(listener),
+      get state(): DocumentState | null {
+        return settled();
+      },
+      get connectivity(): ConnectivityModel | null {
+        return connectivity();
+      },
+      get generation(): number {
+        return generation();
+      },
+    };
   }
 
   get revision(): number {
@@ -343,6 +384,7 @@ export class DocumentAdapter {
     this.#crossReferencePending = null;
     this.#crossReferenceLast = null;
     this.#editor = null;
+    this.#settled = null;
   }
 
   #clear(): void {
@@ -370,6 +412,7 @@ export class DocumentAdapter {
       () => this.#projectTexts(),
     );
     this.#editor = editor;
+    this.#settled = state;
     this.#queries = bindPageQueries(editor, approximateTextMetrics);
     const connectivity = createConnectivityEngine(state);
     this.#connectivity = connectivity;
@@ -383,8 +426,13 @@ export class DocumentAdapter {
       editor.onCommitted((event) => {
         if (event.origin === 'transaction') this.#flushCrossReferences(editor.getState(), true);
         this.#enqueue(event.changeSet);
+        if (event.origin === 'transaction') {
+          this.#settled = editor.getState();
+          this.#notify();
+        }
       }),
       editor.onStateChanged((event) => {
+        if (event.origin !== 'transaction') this.#settled = event.state;
         connectivity.update(event.state, event.origin === 'reset' ? null : event.delta);
         this.#updateCrossReferences(event.state, event.delta, event.origin);
         for (const listener of [...this.#deltaListeners]) listener(event);

@@ -25,7 +25,7 @@ export interface ToolbarProps {
 export function Toolbar(props: ToolbarProps) {
   const { t } = useTranslation();
   return (
-    <header className="toolbar" data-testid="toolbar">
+    <header className="toolbar" data-testid="toolbar" data-area="toolbar">
       <div className="tools" role="toolbar" aria-label={t('tools.label')}>
         {ToolKinds.map((kind) => (
           <button

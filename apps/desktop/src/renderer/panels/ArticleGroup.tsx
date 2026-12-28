@@ -6,6 +6,8 @@ import type { ArticleOwnerRef, DocumentState, EntityId } from '@ecad/core/contra
 import { openAssignArticle, openProjectArticles } from '../articles/articlesUi';
 import { formatScaled } from '../articles/articleForm';
 import { ContextMenu } from '../ui/ContextMenu';
+import { useToggleSet } from '../ui/useToggleSet';
+import { VirtualTree, type TreeRow } from '../ui/VirtualTree';
 
 export interface ArticleGroupProps {
   readonly state: DocumentState;
@@ -38,6 +40,7 @@ export function ArticleGroup({ state, onReveal }: ArticleGroupProps) {
         : [],
     [state, open],
   );
+  const [closed, toggle] = useToggleSet();
   const reveal = (deviceId: EntityId): void => {
     for (const id of state.getDeviceObjectIds(deviceId)) {
       const object = state.pageObjects.get(id);
@@ -47,6 +50,81 @@ export function ArticleGroup({ state, onReveal }: ArticleGroupProps) {
       }
     }
   };
+
+  const rows: TreeRow[] = [];
+  for (const article of tree) {
+    const expandable = article.usages.length > 0;
+    const expanded = expandable && !closed.has(article.articleId);
+    const openArticle = (): void => {
+      openProjectArticles(article.articleId);
+    };
+    rows.push({
+      id: article.articleId,
+      level: 1,
+      group: article.articleId,
+      text: `${article.manufacturer} ${article.orderNumber}`,
+      ...(expandable ? { expanded } : {}),
+      onToggle: () => {
+        toggle(article.articleId);
+      },
+      onActivate: openArticle,
+      render: (item) => (
+        <button
+          {...item}
+          type="button"
+          className="tree-row device"
+          data-testid="navigator-article"
+          data-order-number={article.orderNumber}
+          onDoubleClick={openArticle}
+        >
+          <span className="designation">
+            {article.manufacturer} {article.orderNumber}
+          </span>
+          <span className="page-title"> {formatScaled(article.totalQuantity, 3, separator)}</span>
+          {article.unused ? <span className="badge">{t('articles.navigator.unused')}</span> : null}
+        </button>
+      ),
+    });
+    if (!expanded) continue;
+    for (const usage of article.usages) {
+      const show = (): void => {
+        reveal(usage.deviceId);
+      };
+      rows.push({
+        id: [
+          article.articleId,
+          usage.assignmentId,
+          usage.deviceId,
+          usage.stripEntryId ?? '',
+          usage.bridgeId ?? '',
+        ].join('|'),
+        level: 2,
+        group: article.articleId,
+        text: usage.label,
+        onActivate: show,
+        render: (item) => (
+          <button
+            {...item}
+            type="button"
+            className="tree-row representation"
+            data-testid="navigator-article-usage"
+            data-label={usage.label}
+            onDoubleClick={show}
+            onContextMenu={(event) => {
+              event.preventDefault();
+              setMenu({ x: event.clientX, y: event.clientY, owner: usageOwner(usage) });
+            }}
+          >
+            <span className="page-title">
+              {usage.label}
+              {usage.entryName === '' ? '' : `:${usage.entryName}`} (
+              {formatScaled(usage.quantity, 3, separator)})
+            </span>
+          </button>
+        ),
+      });
+    }
+  }
 
   return (
     <div className="article-group" data-testid="article-group">
@@ -62,66 +140,11 @@ export function ArticleGroup({ state, onReveal }: ArticleGroupProps) {
         {open ? '▾' : '▸'} {t('articles.navigator.title')}
       </button>
       {!open ? null : (
-        <ul className="tree">
-          {tree.length === 0 ? <li className="hint">{t('articles.navigator.empty')}</li> : null}
-          {tree.map((article) => (
-            <li key={article.articleId}>
-              <button
-                type="button"
-                className="tree-row device"
-                data-testid="navigator-article"
-                data-order-number={article.orderNumber}
-                onDoubleClick={() => {
-                  openProjectArticles(article.articleId);
-                }}
-              >
-                <span className="designation">
-                  {article.manufacturer} {article.orderNumber}
-                </span>
-                <span className="page-title">
-                  {' '}
-                  {formatScaled(article.totalQuantity, 3, separator)}
-                </span>
-                {article.unused ? (
-                  <span className="badge">{t('articles.navigator.unused')}</span>
-                ) : null}
-              </button>
-              <ul>
-                {article.usages.map((usage) => (
-                  <li
-                    key={[
-                      usage.assignmentId,
-                      usage.deviceId,
-                      usage.stripEntryId ?? '',
-                      usage.bridgeId ?? '',
-                    ].join('|')}
-                  >
-                    <button
-                      type="button"
-                      className="tree-row representation"
-                      style={{ paddingLeft: '22px' }}
-                      data-testid="navigator-article-usage"
-                      data-label={usage.label}
-                      onDoubleClick={() => {
-                        reveal(usage.deviceId);
-                      }}
-                      onContextMenu={(event) => {
-                        event.preventDefault();
-                        setMenu({ x: event.clientX, y: event.clientY, owner: usageOwner(usage) });
-                      }}
-                    >
-                      <span className="page-title">
-                        {usage.label}
-                        {usage.entryName === '' ? '' : `:${usage.entryName}`} (
-                        {formatScaled(usage.quantity, 3, separator)})
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </li>
-          ))}
-        </ul>
+        <VirtualTree
+          rows={rows}
+          label={t('articles.navigator.title')}
+          empty={<p className="hint">{t('articles.navigator.empty')}</p>}
+        />
       )}
       {menu === null ? null : (
         <ContextMenu

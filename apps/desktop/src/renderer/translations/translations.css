@@ -32,7 +32,7 @@
   align-items: center;
   gap: 4px;
   padding: 0 2px 0 8px;
-  border: 1px solid #b7c0c9;
+  border: 1px solid #77828e;
   border-radius: 10px;
   background: #f1f3f5;
 }
@@ -180,4 +180,16 @@
 .translation-missing textarea {
   border-color: #b7791f;
   background: #fdf3d8;
+}
+/* M12: bei Zoom 200 % rollt das ganze Fenster, die Tabelle behält Platz für Kopf und Zeile. */
+@media (max-height: 520px) {
+  .modal[data-testid='translation-window'] {
+    overflow: auto;
+  }
+  .translation-grid {
+    min-height: 160px;
+  }
+  .modal[data-testid='translation-window'] .modal-body {
+    flex: none;
+  }
 }

@@ -19,6 +19,7 @@ import {
   type RuleFilter,
   type RuleRow,
 } from '../ruleCheck/ruleCheckView';
+import { VirtualTree, type TreeRow } from '../ui/VirtualTree';
 import { exceptionNote } from '../quality/RuleSettingsWindow';
 
 export interface RuleCheckPanelProps {
@@ -92,9 +93,165 @@ export function RuleCheckPanel(props: RuleCheckPanelProps) {
     setSeverities(next);
   };
 
+  const listRows: TreeRow[] = [];
+  const title = (group: string, className: string, content: string): void => {
+    listRows.push({
+      id: `title-${group}`,
+      level: 1,
+      text: '',
+      group,
+      focusable: false,
+      render: () => <div className={className}>{content}</div>,
+    });
+  };
+  for (const group of groups) {
+    title(
+      group.severity,
+      `rule-group-title ${group.severity}`,
+      `${t(`ruleCheck.panel.severity.${group.severity}`)} (${String(group.rows.length)})`,
+    );
+    for (const row of group.rows) {
+      const jump = (): void => {
+        props.onJump(row.message);
+      };
+      const selectedRow = props.selectedKey === row.message.key;
+      listRows.push({
+        id: `${row.message.key}#${String(row.index)}`,
+        level: 1,
+        text: row.text,
+        group: group.severity,
+        selected: selectedRow,
+        onActivate: jump,
+        render: (item) => (
+          <div
+            {...item}
+            className={selectedRow ? 'rule-row selected' : 'rule-row'}
+            data-testid="rule-message"
+            data-code={row.message.code}
+            data-severity={row.message.severity}
+            title={t(`ruleCheck.description.${row.message.code}`)}
+            onClick={() => {
+              props.onSelect(row.message);
+            }}
+            onFocus={() => {
+              item.onFocus?.();
+              props.onSelect(row.message);
+            }}
+            onDoubleClick={jump}
+          >
+            <span className={`rule-severity ${row.message.severity}`} aria-hidden="true" />
+            <span className="rule-text">{row.text}</span>
+            {changed.has(row.message.key) ? (
+              <span className="warning" data-testid="rule-exception-changed">
+                {t('ruleCheck.panel.changedException')}
+              </span>
+            ) : null}
+            <span className="rule-location">{row.location}</span>
+          </div>
+        ),
+      });
+    }
+  }
+  if (evaluation.excepted.length > 0) {
+    title(
+      'excepted',
+      'rule-group-title',
+      `${t('ruleCheck.panel.excepted')} (${String(evaluation.excepted.length)})`,
+    );
+    for (const { message, exceptionId } of evaluation.excepted) {
+      const exception = state?.ruleExceptions.get(exceptionId);
+      const text = messageText(translate, message);
+      const jump = (): void => {
+        props.onJump(message);
+      };
+      listRows.push({
+        id: exceptionId,
+        level: 1,
+        text,
+        group: 'excepted',
+        selected: props.selectedKey === message.key,
+        onActivate: jump,
+        render: (item) => (
+          <div
+            {...item}
+            className="rule-row"
+            data-testid="rule-excepted"
+            data-code={message.code}
+            onDoubleClick={jump}
+          >
+            <span className="rule-text">{text}</span>
+            <span className="hint">
+              {exception === undefined ? '' : exceptionNote(translate, exception)}
+            </span>
+            <span className="rule-location">
+              {state === null ? '' : locationOf(state, message, labels)}
+            </span>
+            <button
+              type="button"
+              data-testid="rule-exception-remove"
+              disabled={exception === undefined}
+              onClick={() => {
+                props.onRemoveException(exceptionId);
+              }}
+            >
+              {t('quality.exceptions.remove')}
+            </button>
+          </div>
+        ),
+      });
+    }
+  }
+  if (unused.length > 0) {
+    title(
+      'unused',
+      'rule-group-title',
+      `${t('ruleCheck.panel.unused')} (${String(unused.length)})`,
+    );
+    for (const exception of unused) {
+      const text = t(`ruleCheck.description.${exception.code}`, { defaultValue: exception.code });
+      listRows.push({
+        id: `unused-${exception.id}`,
+        level: 1,
+        text,
+        group: 'unused',
+        render: (item) => (
+          <div {...item} className="rule-row" data-testid="rule-unused">
+            <span className="rule-text">{text}</span>
+            <span className="hint">{exceptionNote(translate, exception)}</span>
+            <button
+              type="button"
+              onClick={() => {
+                props.onRemoveException(exception.id);
+              }}
+            >
+              {t('quality.exceptions.remove')}
+            </button>
+          </div>
+        ),
+      });
+    }
+  }
+
+  const status =
+    report.messages.length === 0 ? (
+      <p className="hint" data-testid="rule-empty">
+        {t(
+          evaluation.excepted.length > 0 || evaluation.incompleteRuleIds.length > 0
+            ? 'ruleCheck.panel.noneOpen'
+            : 'ruleCheck.panel.none',
+        )}
+      </p>
+    ) : groups.length === 0 ? (
+      <p className="hint" data-testid="rule-filtered-empty">
+        {t('ruleCheck.panel.filteredNone')}
+      </p>
+    ) : null;
+
   return (
     <section
       className="rule-panel"
+      data-area="messages"
+      tabIndex={-1}
       data-testid="rule-check-panel"
       aria-label={t('ruleCheck.panel.title')}
     >
@@ -193,145 +350,17 @@ export function RuleCheckPanel(props: RuleCheckPanelProps) {
           })}
         </p>
       )}
-      <div className="rule-list" role="listbox" aria-label={t('ruleCheck.panel.title')}>
-        {report.messages.length === 0 ? (
-          <p className="hint" data-testid="rule-empty">
-            {t(
-              evaluation.excepted.length > 0 || evaluation.incompleteRuleIds.length > 0
-                ? 'ruleCheck.panel.noneOpen'
-                : 'ruleCheck.panel.none',
-            )}
-          </p>
-        ) : groups.length === 0 ? (
-          <p className="hint" data-testid="rule-filtered-empty">
-            {t('ruleCheck.panel.filteredNone')}
-          </p>
-        ) : (
-          groups.map((group) => (
-            <div
-              key={group.severity}
-              className="rule-group"
-              data-testid={`rule-group-${group.severity}`}
-            >
-              <div className={`rule-group-title ${group.severity}`}>
-                {t(`ruleCheck.panel.severity.${group.severity}`)} ({group.rows.length})
-              </div>
-              {group.rows.map((row) => (
-                <div
-                  key={`${row.message.key}#${String(row.index)}`}
-                  role="option"
-                  tabIndex={0}
-                  aria-selected={props.selectedKey === row.message.key}
-                  className={
-                    props.selectedKey === row.message.key ? 'rule-row selected' : 'rule-row'
-                  }
-                  data-testid="rule-message"
-                  data-code={row.message.code}
-                  data-severity={row.message.severity}
-                  title={t(`ruleCheck.description.${row.message.code}`)}
-                  onClick={() => {
-                    props.onSelect(row.message);
-                  }}
-                  onFocus={() => {
-                    props.onSelect(row.message);
-                  }}
-                  onDoubleClick={() => {
-                    props.onJump(row.message);
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      e.preventDefault();
-                      props.onJump(row.message);
-                    }
-                  }}
-                >
-                  <span className={`rule-severity ${row.message.severity}`} aria-hidden="true" />
-                  <span className="rule-text">{row.text}</span>
-                  {changed.has(row.message.key) ? (
-                    <span className="warning" data-testid="rule-exception-changed">
-                      {t('ruleCheck.panel.changedException')}
-                    </span>
-                  ) : null}
-                  <span className="rule-location">{row.location}</span>
-                </div>
-              ))}
-            </div>
-          ))
-        )}
-        {evaluation.excepted.length === 0 ? null : (
-          <div className="rule-group" data-testid="rule-group-excepted">
-            <div className="rule-group-title">
-              {t('ruleCheck.panel.excepted')} ({evaluation.excepted.length})
-            </div>
-            {evaluation.excepted.map(({ message, exceptionId }) => {
-              const exception = state?.ruleExceptions.get(exceptionId);
-              return (
-                <div
-                  key={exceptionId}
-                  role="option"
-                  tabIndex={0}
-                  aria-selected={props.selectedKey === message.key}
-                  className="rule-row"
-                  data-testid="rule-excepted"
-                  data-code={message.code}
-                  onDoubleClick={() => {
-                    props.onJump(message);
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' && e.target === e.currentTarget) {
-                      e.preventDefault();
-                      props.onJump(message);
-                    }
-                  }}
-                >
-                  <span className="rule-text">{messageText(translate, message)}</span>
-                  <span className="hint">
-                    {exception === undefined ? '' : exceptionNote(translate, exception)}
-                  </span>
-                  <span className="rule-location">
-                    {state === null ? '' : locationOf(state, message, labels)}
-                  </span>
-                  <button
-                    type="button"
-                    data-testid="rule-exception-remove"
-                    disabled={exception === undefined}
-                    onClick={() => {
-                      props.onRemoveException(exceptionId);
-                    }}
-                  >
-                    {t('quality.exceptions.remove')}
-                  </button>
-                </div>
-              );
-            })}
-          </div>
-        )}
-        {unused.length === 0 ? null : (
-          <div className="rule-group" data-testid="rule-group-unused">
-            <div className="rule-group-title">
-              {t('ruleCheck.panel.unused')} ({unused.length})
-            </div>
-            {unused.map((exception) => (
-              <div key={exception.id} className="rule-row" data-testid="rule-unused">
-                <span className="rule-text">
-                  {t(`ruleCheck.description.${exception.code}`, {
-                    defaultValue: exception.code,
-                  })}
-                </span>
-                <span className="hint">{exceptionNote(translate, exception)}</span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    props.onRemoveException(exception.id);
-                  }}
-                >
-                  {t('quality.exceptions.remove')}
-                </button>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
+      {status}
+      <VirtualTree
+        rows={listRows}
+        kind="listbox"
+        className="rule-list"
+        label={t('ruleCheck.panel.title')}
+        groupProps={(group) => ({
+          'data-testid': `rule-group-${group}`,
+          className: 'rule-group',
+        })}
+      />
     </section>
   );
 }

@@ -3,6 +3,7 @@ import {
   assignedWireIds,
   copyToClipboard,
   createObjects,
+  createStateDesignationFormatter,
   createSymbolLayoutResolver,
   updateWires,
   deleteObjects,
@@ -60,6 +61,8 @@ import {
   type JunctionStyle,
   type Language,
   type OverlayState,
+  type PageObject,
+  type PageObjectKind,
   type PotentialAssignment,
   type SnapKind,
   RoutingPerformanceBudget,
@@ -187,6 +190,19 @@ function channelUsage(
 export const ScaleAt100Percent = 96 / 25.4 / 100;
 
 /** Pixelabstände für Treffer, Fang und Ziehschwelle. */
+/** Bezeichnung eines Objekts für die Ansage der Statuszeile. */
+function announcedName(state: DocumentState, object: PageObject): string {
+  if (object.kind === 'symbol') {
+    const device = object.deviceId === null ? undefined : state.devices.get(object.deviceId);
+    return device === undefined
+      ? ''
+      : createStateDesignationFormatter(state)(device, { mode: 'full' });
+  }
+  if (object.kind === 'text') return object.content.slice(0, 40);
+  if (object.kind === 'wire') return object.attributes.number;
+  return '';
+}
+
 const HitTolerancePx = 6;
 /** M4: Trefferradius der Querverweis-Klickbereiche (kleiner: Zeilen des Kontaktspiegels liegen eng). */
 const CrossReferenceTolerancePx = 2;
@@ -198,6 +214,14 @@ const GripSizePx = 8;
 const SlowRouteRetryMs = 100;
 /** Dauer der Sprungmarkierung nach „Querverweis folgen“ bzw. Zurück/Vor (M4). */
 export const JumpMarkerMs = 1_000;
+
+export interface SelectionAnnouncement {
+  readonly kind: PageObjectKind;
+  /** Kennzeichen, Text oder Nummer; '' ohne Bezeichnung. */
+  readonly name: string;
+  readonly index: number;
+  readonly count: number;
+}
 
 export interface EditorStatus {
   readonly pageId: EntityId | null;
@@ -220,6 +244,8 @@ export interface EditorStatus {
   readonly pasting: boolean;
   /** M2: zählt jede Änderung der Auswahl (für Eigenschaftenfenster und Menüzustand). */
   readonly selectionRevision: number;
+  /** M12: per Tastatur gewähltes Objekt (N, Umschalt+N) für die Ansage der Statuszeile, sonst `null`. */
+  readonly announcement: SelectionAnnouncement | null;
   /** M3: Ansicht „Leitungen in Aderfarbe“. */
   readonly wireColors: boolean;
   /** M3: hervorgehobenes Netz (Name) bzw. `null`. */
@@ -468,6 +494,9 @@ export class EditorController {
   readonly #readyListeners = new Set<() => void>();
   #selectionRev = 0;
   #placement: ActivePlacement | null = null;
+  /** M12: Lage des Anhängsels beim Absetzen per Tastatur (Seitenkoordinaten). */
+  #keyGhost: Vec2 | null = null;
+  #announce: (SelectionAnnouncement & { readonly revision: number }) | null = null;
   #macro: { readonly placement: MacroPlacement; position: Vec2 | null } | null = null;
   /** M11: gewählte Linienart je Fachrichtung (Schlüssel aus `LinePresets`). */
   readonly #linePresets = new Map<PageDiscipline, string>();
@@ -663,6 +692,7 @@ export class EditorController {
     this.#points = [];
     this.#box = null;
     this.#placement = null;
+    this.#keyGhost = null;
     this.#macro = null;
     this.#paste = null;
     this.#cabinetView = null;
@@ -1606,6 +1636,7 @@ export class EditorController {
   }
 
   pointerMove(event: { x: number; y: number }): void {
+    this.#keyGhost = null;
     const px = { x: event.x, y: event.y };
     const interaction = this.#interaction;
     if (interaction.type === 'pan') {
@@ -1621,21 +1652,11 @@ export class EditorController {
     const page = this.#deps.renderer.screenToPage(px);
     this.#cursor = px;
     if (this.#macro !== null) {
-      this.#macro.position = this.#gridPoint(page);
-      this.#cursorPage = this.#macro.position;
-      this.#pushOverlay();
-      this.#touchStatus();
+      this.#moveGhost(page);
       return;
     }
     if (this.#placement !== null || this.#paste !== null || this.#cabinetView !== null) {
-      if (this.#placement !== null) this.#updatePlacementGhost(page);
-      else if (this.#paste !== null) this.#updatePasteGhost(page);
-      else if (this.#cabinetView !== null) {
-        this.#cabinetView.position = this.#gridPoint(page);
-        this.#cursorPage = this.#cabinetView.position;
-      }
-      this.#pushOverlay();
-      this.#touchStatus();
+      this.#moveGhost(page);
       return;
     }
     if (
@@ -1790,7 +1811,13 @@ export class EditorController {
   /** Tastatur. Rückgabe `true` = Ereignis verbraucht (preventDefault). */
   keyDown(event: { key: string; shift: boolean; ctrl: boolean; repeat?: boolean }): boolean {
     if (this.#promptOpen) return false;
+    const ghost = this.#ghostKey(event.key, event.shift);
+    if (ghost !== null) return ghost;
     switch (event.key) {
+      case 'n':
+      case 'N':
+        if (event.ctrl) return false;
+        return this.selectAdjacent(event.shift ? -1 : 1);
       case 'Escape':
         if (this.#cableLine !== null && this.#interaction.type === 'idle') {
           if (this.#cableLine.start === null) this.setTool('select');
@@ -1884,6 +1911,107 @@ export class EditorController {
 
   keyUp(event: { key: string }): void {
     if (event.key === ' ') this.#spaceDown = false;
+  }
+
+  // --- M12: ohne Maus -----------------------------------------------------------------------
+
+  /** Wählt das nächste bzw. vorige Objekt der Seite (Lesefolge) und holt es ins Bild. */
+  selectAdjacent(direction: 1 | -1): boolean {
+    const state = this.#state();
+    const queries = this.#queries();
+    if (state === null || queries === null || this.#pageId === null) return false;
+    const all = { minX: -1e9, minY: -1e9, maxX: 1e9, maxY: 1e9 };
+    const entries = queries
+      .selectInBox(this.#pageId, all, 'intersect')
+      .flatMap((id) => {
+        const object = state.pageObjects.get(id);
+        return object === undefined ? [] : [{ object, box: queries.getBounds(object) }];
+      })
+      .sort(
+        (a, b) =>
+          a.box.minY - b.box.minY ||
+          a.box.minX - b.box.minX ||
+          (a.object.id < b.object.id ? -1 : 1),
+      );
+    if (entries.length === 0) return false;
+    const current =
+      this.#selected.size === 1
+        ? entries.findIndex((entry) => this.#selected.has(entry.object.id))
+        : -1;
+    const index =
+      current < 0
+        ? direction === 1
+          ? 0
+          : entries.length - 1
+        : (current + direction + entries.length) % entries.length;
+    const entry = entries[index];
+    if (entry === undefined) return false;
+    this.#setSelected(new Set([entry.object.id]));
+    const center = {
+      x: (entry.box.minX + entry.box.maxX) / 2,
+      y: (entry.box.minY + entry.box.maxY) / 2,
+    };
+    const camera = this.#deps.renderer.getCamera();
+    const margin = 24;
+    if (
+      Math.abs(center.x - camera.center.x) * camera.scale > this.#viewport.width / 2 - margin ||
+      Math.abs(center.y - camera.center.y) * camera.scale > this.#viewport.height / 2 - margin
+    ) {
+      this.#fitMode = false;
+      this.#deps.renderer.setCamera({ center, scale: camera.scale });
+    }
+    this.#announce = {
+      kind: entry.object.kind,
+      name: announcedName(state, entry.object),
+      index: index + 1,
+      count: entries.length,
+      revision: this.#selectionRev,
+    };
+    this.#pushOverlay();
+    this.#touchStatus();
+    return true;
+  }
+
+  /** Vorschau unter dem Zeiger bzw. an der Tastaturlage nachführen. */
+  #moveGhost(page: Vec2): void {
+    if (this.#macro !== null) {
+      this.#macro.position = this.#gridPoint(page);
+      this.#cursorPage = this.#macro.position;
+    } else if (this.#placement !== null) this.#updatePlacementGhost(page);
+    else if (this.#paste !== null) this.#updatePasteGhost(page);
+    else if (this.#cabinetView !== null) {
+      this.#cabinetView.position = this.#gridPoint(page);
+      this.#cursorPage = this.#cabinetView.position;
+    }
+    this.#pushOverlay();
+    this.#touchStatus();
+  }
+
+  /**
+   * Absetzen ohne Maus: Pfeiltasten bewegen die Vorschau im Raster (mit Umschalt fünffach), Eingabe setzt sie ab.
+   * `null`: Taste nicht zuständig.
+   */
+  #ghostKey(key: string, shift: boolean): boolean | null {
+    const active =
+      this.#placement !== null ||
+      this.#macro !== null ||
+      this.#paste !== null ||
+      this.#cabinetView !== null;
+    if (!active) return null;
+    const dx = key === 'ArrowLeft' ? -1 : key === 'ArrowRight' ? 1 : 0;
+    const dy = key === 'ArrowUp' ? -1 : key === 'ArrowDown' ? 1 : 0;
+    if (dx === 0 && dy === 0 && key !== 'Enter') return null;
+    const step = this.#gridSize() * (shift ? 5 : 1);
+    const from = this.#keyGhost ?? this.#gridPoint(this.#deps.renderer.getCamera().center);
+    const to = { x: from.x + dx * step, y: from.y + dy * step };
+    this.#keyGhost = to;
+    this.#moveGhost(to);
+    if (key !== 'Enter') return true;
+    if (this.#macro !== null) this.#placeMacroAtGhost(to);
+    else if (this.#placement !== null) this.#placeAtGhost();
+    else if (this.#paste !== null) void this.#pasteAtGhost();
+    else this.#placeCabinetViewAt(to);
+    return true;
   }
 
   // --- intern: Modell und Anzeige ---------------------------------------------------------
@@ -3101,6 +3229,7 @@ export class EditorController {
       linePreset: this.#linePreset(),
       pasting: this.#paste !== null,
       selectionRevision: this.#selectionRev,
+      announcement: this.#announce?.revision === this.#selectionRev ? this.#announce : null,
       wireColors: this.#wireColors,
       ...this.#netStatus(),
       wireDrawing: this.#wire !== null,
@@ -3161,6 +3290,7 @@ export class EditorController {
         prev.placing === next.placing &&
         prev.pasting === next.pasting &&
         prev.selectionRevision === next.selectionRevision &&
+        prev.announcement === next.announcement &&
         prev.wireColors === next.wireColors &&
         prev.netName === next.netName &&
         prev.netPotentials.join('|') === next.netPotentials.join('|') &&

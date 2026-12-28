@@ -214,6 +214,7 @@ export function ReportDefinitionsWindow(props: ReportDefinitionsWindowProps) {
         <div className="row">
           <select
             data-testid="definition-new-kind"
+            aria-label={t('reportDefinitions.kind')}
             value={newKind}
             onChange={(event) => {
               setNewKind(event.target.value as AnyReportKind);
@@ -228,6 +229,7 @@ export function ReportDefinitionsWindow(props: ReportDefinitionsWindowProps) {
           </select>
           <select
             data-testid="definition-new-section"
+            aria-label={t('reportDefinitions.sectionLabel')}
             value={newSection}
             onChange={(event) => {
               setNewSection(event.target.value as ReportSection);

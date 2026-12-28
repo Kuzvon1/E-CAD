@@ -294,7 +294,25 @@
     "openEndsHint": "Click: show open wire ends in the message window",
     "crossReferenceHint": "Cross-reference {{target}} – double-click to jump",
     "cableLine": "Cable line: {{crossed}} wires crossed, {{assignable}} assignable",
-    "revision": "Revision {{label}}: {{status}}"
+    "revision": "Revision {{label}}: {{status}}",
+    "selected": "Selected: {{kind}} {{name}} ({{index}} of {{count}})",
+    "objectKind": {
+      "line": "Line",
+      "polyline": "Polyline",
+      "rectangle": "Rectangle",
+      "circle": "Circle",
+      "arc": "Arc",
+      "text": "Text",
+      "dimension": "Dimension",
+      "symbol": "Symbol",
+      "wire": "Wire",
+      "junction": "Junction",
+      "potentialConnector": "Potential point",
+      "continuation": "Interruption point",
+      "cableDefinition": "Cable definition line",
+      "cabinetView": "Cabinet view"
+    },
+    "keyboardPlace": "Arrow keys move, Enter places, Esc ends"
   },
   "errors": {
     "CANCELLED": "The operation was cancelled.",
@@ -2798,7 +2816,8 @@
     "switchSection": "Move to the other section",
     "delete": "Delete",
     "add": "Add report",
-    "addButton": "Add"
+    "addButton": "Add",
+    "sectionLabel": "Section"
   },
   "reportTemplates": {
     "windowTitle": "Report templates",
@@ -4170,5 +4189,46 @@
       }
     },
     "unsavedMark": "not saved"
+  },
+  "shortcuts": {
+    "title": "Keyboard shortcuts",
+    "groups": {
+      "file": "File",
+      "edit": "Edit",
+      "insert": "Insert",
+      "view": "View",
+      "tools": "Tools",
+      "help": "Help"
+    },
+    "keys": {
+      "CmdOrCtrl": "Ctrl",
+      "Shift": "Shift",
+      "Alt": "Alt",
+      "Return": "Enter",
+      "Delete": "Del",
+      "Escape": "Esc",
+      "Space": "Space",
+      "Left": "Left arrow",
+      "Right": "Right arrow",
+      "Up": "Up arrow",
+      "Down": "Down arrow",
+      "Plus": "Plus"
+    },
+    "canvas": {
+      "cancel": "Cancel or clear selection",
+      "finishPolyline": "Finish polyline",
+      "rotate": "Rotate",
+      "mirrorHorizontal": "Mirror horizontally",
+      "mirrorVertical": "Mirror vertically",
+      "nudge": "Move selection or preview by one grid step",
+      "nudgeFast": "Move selection or preview by five grid steps",
+      "showLibrary": "Show symbol library",
+      "pan": "Pan the view (while dragging)",
+      "selectNext": "Select next object",
+      "selectPrevious": "Select previous object"
+    }
+  },
+  "areas": {
+    "canvas": "Drawing area"
   }
 }

@@ -33,6 +33,7 @@ import {
 import { languageLabel } from '../translations/languages';
 import { OutputLanguageSelect } from '../translations/OutputLanguageSelect';
 import { useLatest } from '../ui/useLatest';
+import { useRegionFocus } from '../ui/useRegionFocus';
 import { exportCabinetPlanPdf } from './cabinetPlanExport';
 import { hashText } from './hashText';
 import { ReportPreviewCanvas } from './ReportPreviewCanvas';
@@ -308,6 +309,7 @@ export function ReportWindow({
     [state],
   );
   const hash = useMemo(() => (page === null ? '' : hashText(displayListToJson(page))), [page]);
+  const closeRef = useRegionFocus(open);
 
   if (!open) return null;
 
@@ -350,7 +352,7 @@ export function ReportWindow({
     >
       <header className="report-window-header">
         <h2>{t('reports.title')}</h2>
-        <button type="button" data-testid="report-close" onClick={close}>
+        <button type="button" data-testid="report-close" ref={closeRef} onClick={close}>
           {t('reports.close')}
         </button>
       </header>

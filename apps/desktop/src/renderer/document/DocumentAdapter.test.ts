@@ -180,6 +180,32 @@ describe('DocumentAdapter', () => {
     expect(t.api.applyChanges).toHaveBeenCalledTimes(1);
   });
 
+  it('M12: settledState und settledSource bleiben während einer Transaktion stehen', async () => {
+    const { adapter } = setup();
+    adapter.start();
+    await tick();
+    const before = adapter.state;
+    const source = adapter.settledSource;
+    const listener = vi.fn();
+    source.subscribe(listener);
+    const tx = adapter.beginTransaction('commands.createPage');
+    if (!tx.ok) throw new Error(tx.error.code);
+    tx.value.execute(createPage({ title: 'A', kind: 'schematic' }));
+    expect(adapter.state).not.toBe(before);
+    expect(adapter.settledState).toBe(before);
+    expect(source.state).toBe(before);
+    expect(listener).not.toHaveBeenCalled();
+    tx.value.commit();
+    expect(adapter.settledState).toBe(adapter.state);
+    expect(listener).toHaveBeenCalledTimes(1);
+    const second = adapter.beginTransaction('commands.createPage');
+    if (!second.ok) throw new Error(second.error.code);
+    second.value.execute(createPage({ title: 'B', kind: 'schematic' }));
+    second.value.rollback();
+    expect(adapter.settledState).toBe(adapter.state);
+    expect(adapter.state?.pages.size).toBe(1 + (before?.pages.size ?? 0));
+  });
+
   it('Befehle ohne Projekt liefern NO_PROJECT_OPEN', () => {
     const t = setup();
     const r = t.adapter.execute(createObjects([]));

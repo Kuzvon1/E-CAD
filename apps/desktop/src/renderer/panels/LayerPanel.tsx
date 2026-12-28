@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { memo, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { DocumentState, EntityId, Layer } from '@ecad/core/contracts';
 
@@ -12,7 +12,12 @@ export interface LayerPanelProps {
 /** Stabiler Schlüssel für Testkennungen: mitgelieferter Schlüssel oder ID. */
 export const layerKey = (layer: Layer): string => layer.builtinKey ?? layer.id;
 
-export function LayerPanel({ state, onUpdate, onCreate, onDelete }: LayerPanelProps) {
+export const LayerPanel = memo(function LayerPanel({
+  state,
+  onUpdate,
+  onCreate,
+  onDelete,
+}: LayerPanelProps) {
   const { t } = useTranslation();
   const [selected, setSelected] = useState<EntityId | null>(null);
   const layers = useMemo(
@@ -22,7 +27,13 @@ export function LayerPanel({ state, onUpdate, onCreate, onDelete }: LayerPanelPr
   );
   const current = layers.find((l) => l.id === selected) ?? null;
   return (
-    <aside className="layers" data-testid="layer-panel" aria-label={t('layerPanel.title')}>
+    <aside
+      className="layers"
+      data-area="layers"
+      tabIndex={-1}
+      data-testid="layer-panel"
+      aria-label={t('layerPanel.title')}
+    >
       <header>
         <h2>{t('layerPanel.title')}</h2>
       </header>
@@ -108,4 +119,4 @@ export function LayerPanel({ state, onUpdate, onCreate, onDelete }: LayerPanelPr
       </div>
     </aside>
   );
-}
+});

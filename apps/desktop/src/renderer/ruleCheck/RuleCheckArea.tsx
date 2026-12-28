@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { addRuleExceptions, deleteRuleExceptions, ruleExceptionParams } from '@ecad/core';
 import type {
@@ -31,7 +31,7 @@ export function today(now = new Date()): string {
 }
 
 /** Meldungsfenster samt „Ausnehmen …“. */
-export function RuleCheckArea(props: RuleCheckAreaProps) {
+export const RuleCheckArea = memo(function RuleCheckArea(props: RuleCheckAreaProps) {
   const { t } = useTranslation();
   const [target, setTarget] = useState<RuleMessage | null>(null);
   const [userName, setUserName] = useState('');
@@ -100,4 +100,4 @@ export function RuleCheckArea(props: RuleCheckAreaProps) {
       )}
     </>
   );
-}
+});
