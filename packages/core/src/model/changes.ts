@@ -27,6 +27,7 @@ import {
   updateModelIndex,
   type PageIndex,
 } from './state';
+import { patchExisting } from './patchedMap';
 import { updateWiringIndex } from './wiringIndex';
 import { updateTerminalCableIndex } from './terminalCableIndex';
 import { getArticleIndex, getTerminalCableIndex, getPlcIndex } from './state';
@@ -171,6 +172,14 @@ export function applyChangeSet(state: DocumentState, cs: ChangeSet): EcadResult<
     source: ReadonlyMap<string, unknown>,
   ): Mutable<K> => (current ?? new Map(source)) as Mutable<K>;
 
+  // Große Projekte beim Verschieben: nur die ersetzten Seitenobjekte merken statt alle zu kopieren.
+  const objectChanges = new Map<EntityId, PageObject | null>();
+  for (const c of cs.changes) {
+    if (c.kind === 'pageObject') objectChanges.set(c.id, c.after);
+  }
+  const patchedObjects =
+    objectChanges.size === 0 ? null : patchExisting(state.pageObjects, objectChanges);
+
   for (const c of cs.changes) {
     switch (c.kind) {
       case 'settings':
@@ -205,6 +214,7 @@ export function applyChangeSet(state: DocumentState, cs: ChangeSet): EcadResult<
         else pages.set(c.id, c.after);
         break;
       case 'pageObject':
+        if (patchedObjects !== null) break;
         objects = edit<'pageObject'>(objects, state.pageObjects);
         if (c.after === null) objects.delete(c.id);
         else objects.set(c.id, c.after);
@@ -249,11 +259,11 @@ export function applyChangeSet(state: DocumentState, cs: ChangeSet): EcadResult<
   const cabinetPlacements = terminalPart('cabinetPlacement');
 
   const newLayers = layers ?? state.layers;
-  const newObjects = objects ?? state.pageObjects;
+  const newObjects = patchedObjects ?? objects ?? state.pageObjects;
   const oldIndex = getPageIndex(state);
   let index: PageIndex;
   if (layerOrderChanged) index = buildPageIndex(newLayers, newObjects);
-  else if (objects === null) index = oldIndex;
+  else if (newObjects === state.pageObjects) index = oldIndex;
   else index = updatePageIndex(oldIndex, newLayers, newObjects, cs.changes);
 
   return ok(
