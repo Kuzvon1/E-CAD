@@ -1,6 +1,6 @@
 # Architektur
 
-Stand: M7 abgeschlossen (SPS und Bus), M8 abgeschlossen (Schaltschrankaufbau), M9 abgeschlossen (Import/Export), M10 abgeschlossen (Regelprüfung, Revisionen, Übersetzungen), M11 abgeschlossen (Makros, Übersichtsplan, Fluidtechnik, Plugins), 2026-12-28. Pläne: `docs/plans/M1.md` … `docs/plans/M11.md`. Entscheidungen im Detail: `docs/adr/`.
+Stand: M7 abgeschlossen (SPS und Bus), M8 abgeschlossen (Schaltschrankaufbau), M9 abgeschlossen (Import/Export), M10 abgeschlossen (Regelprüfung, Revisionen, Übersetzungen), M11 abgeschlossen (Makros, Übersichtsplan, Fluidtechnik, Plugins), M12 geplant (Politur, Auslieferung), 2026-12-28. Pläne: `docs/plans/M1.md` … `docs/plans/M12.md`. Entscheidungen im Detail: `docs/adr/`.
 
 ## Schichten
 ```
@@ -248,6 +248,9 @@ Interne Pakete werden als TypeScript-Quelltext konsumiert (`exports` → `src/in
 | `plugin.ts` (M11) | Manifest, Rechte, Grenzen, Sandbox-Protokoll, Auswertung in core |
 | `extensionIpc.ts` (M11) | Kanäle `macro:*`, `plugin:*`, `script:*`, Sandbox-Kanal, Worker-Aufgabe `readMacro`, `EcadRendererApiM11` |
 | `extensionModel.ts` (M11) | Integrationsliste, Menübefehle |
+| `shortcuts.ts` (M12) | Tabelle aller Tastenkürzel, Quelle für Menü, Zeichenfläche, Übersicht, Handbuch |
+| `cabinetMaterial.ts` (M12) | Schienen und Kanäle in der Stückliste: Merkmal am Projektartikel, Bedarf je Profil, zwei Regelcodes |
+| `delivery.ts` (M12) | Integrationsliste, Wiederherstellung, Stand im Worker packen, Diagnosepaket, Selbsttest, Zoom, `help:open-manual`, `EcadRendererApiM12` |
 | `ioWorker.ts` (M9) | Aufgaben, Nachrichten und Client des Main-Workers, Grenzen |
 | `circuitFixture.ts` (M3) | Format der Testschaltungen (`*.schematic.json`), `BuildCircuitDocument` (nur Tests/E2E) |
 | `documentIpc.ts` (M1) | Kanalgruppe `document:*`, `project:new-from-template`, `title-block:import/export`, Events `document:reset`/`document:flush-requested`/`editor:menu-command`, Send `editor:menu-state`, `DocumentIpcRequestValidators`/`DocumentIpcSendValidators`, `EcadRendererApi` |
@@ -335,17 +338,30 @@ Renderer: Berichtsfenster ─(offen, nach Commit entprellt)─► computeConnect
           Export CSV ─report:export-csv (CsvTable, Dialekt)─► Main: io validate + serializeCsv ─► Dialog
 ```
 
+## Auslieferung (geplant mit M12, ADR 0071–0080)
+```
+pnpm dist      out/ ─► app.asar ─► electron-builder ─► ECAD Studio.exe (Fuses gesperrt) ─► Setup.exe (NSIS, je Benutzer)
+pnpm dist:e2e        dasselbe app.asar ─► electron.exe (für Playwright)
+Start          Schemata app + ecad-plugin anmelden ─► crashReporter (ohne Versand) ─► Wiederherstellung? ─► Datei aus der Aufrufzeile?
+Oberfläche     app://ecad/index.html (IPC)   app://ecad/manual.html (ohne Preload)
+Selbsttest     ECAD Studio.exe --self-test=<Datei> ─► Ergebnis als JSON, Rückgabewert 0/1
+```
+- Arbeitskopie `<id>.sqlite` mit Begleitdatei `<id>.session.json`; nur Main bietet die Wiederherstellung an.
+- Freigabe: Der Worker liest die Arbeitskopie selbst, Main liest das Dokument dafür nicht mehr.
+- Zoomen und Verschieben zeigen während der Geste ein fertiges Bild; danach das volle Bild aus der Display-Liste.
+- Bäume und lange Listen hängen nur sichtbare Zeilen ein.
+
 ## Offene Entscheidungen (ADR nötig)
 - Verbindungsreihenfolge an Knoten: Standard in ADR 0030 (Kette in Tiefensuche); Potenziale im Schrank als vorgeschlagene Kette (ADR 0049), von Hand festgelegte Folge bei Bedarf. Querverweis-Anzeige an Unterbrechungsstellen: entschieden in ADR 0026
 - Berichtsseiten im Seitenbaum, Berichtsvorlagen: entschieden in ADR 0036; Seitenüberschreibung intern/extern je Klemme (bei Bedarf)
 - Pfadeinteilung je Seite unabhängig vom Rahmen (ADR 0025, nur bei Bedarf); Kontaktbelegung frei/belegt mit Artikeldaten (nach M6, braucht Kontaktbestückung am Artikel)
-- Netzberechnung im Worker (wenn Messung in M12 es verlangt)
+- Netzberechnung im Worker: nein, rund 15 ms je Änderung bei 500 Seiten (ADR 0076)
 - Renderer: entschieden in ADR 0007 (Canvas 2D + Display-Liste)
-- Exakte Textmetrik der gebündelten Schrift in core (statt Näherung) – bei Bedarf M12; Schriftfeldfelder ab M9 mit Breitentabelle in render
-- Dauerhafter Benutzer-Symbolbibliotheksordner (Vorschlag M12), System-Zwischenablage (bei Bedarf): nicht in M11, siehe `docs/plans/M11.md`
-- Seitenweises Nachladen des Dokuments für sehr große Projekte (M12)
+- Exakte Textmetrik der gebündelten Schrift in core (statt Näherung) – bei Bedarf; Schriftfeldfelder ab M9 mit Breitentabelle in render
+- Dauerhafter Benutzer-Symbolbibliotheksordner, System-Zwischenablage: bei Bedarf, nicht in M12 (`docs/plans/M12.md`, Abgrenzung)
+- Seitenweises Nachladen: nicht nötig bis 500 Seiten (ADR 0076)
 - Mehrbenutzer: zurückgestellt (ADR 0061, 0062)
-- Plugin-Sandbox: entschieden in ADR 0068; Verhalten im installierten Programm prüfen (M12)
+- Plugin-Sandbox: entschieden in ADR 0068; läuft aus einem asar (Versuch M12), gesperrte Fuses noch zu prüfen (T3)
 - db in Worker/Utility-Prozess auslagern (wenn synchrone SQLite-Zugriffe die UI spürbar blockieren)
-- Wiederherstellung verwaister Arbeitskopien nach Absturz, Autosave
-- Installer/Packaging (electron-builder vs. Forge), Code-Signierung, Electron-Fuses (M12)
+- Wiederherstellung nach Absturz: entschieden in ADR 0073
+- Paketierung und Fuses: entschieden in ADR 0071; Code-Signatur offen (kein Zertifikat); Aktualisierung: Konzept in ADR 0079

@@ -24,3 +24,5 @@ Beim ersten Auflisten der Makrobibliothek prüft Main jede Datei vollständig. S
 
 - Zurück kommt nur die Zusammenfassung (`summarizeMacro`), nicht das ganze Makro.
 - Gemessen mit 1 000 Makros zu je 100 kB nach Programmstart: 0,66 bis 1,07 s statt 1,7 bis 2,4 s. Direkt nach dem Schreiben so vieler Dateien dauert es 1,5 bis 2,5 s, das Ziel von 1,5 s gilt deshalb für den ersten Aufruf nach dem Programmstart.
+
+Hinweis (M12): Für das Ablegen eines Stands liest der Worker die Arbeitskopie selbst (ADR 0076).

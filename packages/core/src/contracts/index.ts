@@ -78,3 +78,6 @@ export * from './pluginApi';
 export * from './plugin';
 export * from './extensionModel';
 export * from './extensionIpc';
+export * from './shortcuts';
+export * from './cabinetMaterial';
+export * from './delivery';

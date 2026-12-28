@@ -26,3 +26,5 @@ Fragen: Wie ist ein Bericht aufgebaut? Sind Berichte Seiten im Projekt (wie in v
 - `packages/reports` hängt nur von core ab; render bekommt `buildReportPageDisplayList`; io bekommt PDF/CSV.
 - Keine Migration für Berichte in M5 außer den Einstellungen (in Migration 6).
 - M6 ergänzt Berichtsarten (Stückliste usw.) als weitere `ReportKind`s und Berichtsseiten; M9 nutzt denselben PDF-Writer für Schaltplanseiten und Lesezeichenbaum.
+
+Hinweis (M12): „Nie umbrechen“ gilt nicht mehr für stark gestauchte Zellen (ADR 0077).

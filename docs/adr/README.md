@@ -75,3 +75,13 @@ Eine überholte Entscheidung wird nicht gelöscht, sondern durch ein neues ADR m
 | [0068](0068-plugin-sandbox.md) | Plugins laufen in einem eigenen, abgeschotteten Prozess | angenommen (durch Versuch belegt) |
 | [0069](0069-plugin-api-und-skripte.md) | Plugin-API: flache Daten, feste Liste von Änderungen, Skripte über denselben Weg | angenommen (Schnittstelle vom Anwender zu bestätigen) |
 | [0070](0070-persistenz-migration-11.md) | Persistenz M11: Migration 11 ohne neue Tabellen | angenommen (vom Anwender zu bestätigen) |
+| [0071](0071-paketierung-und-installer.md) | Paketierung mit electron-builder, Installer je Benutzer, Fuses, Kennungen | angenommen (Kennung und Version vom Anwender zu bestätigen) |
+| [0072](0072-app-protokoll.md) | Oberfläche über `app://` statt `file://` | angenommen |
+| [0073](0073-wiederherstellung.md) | Wiederherstellung nach einem Absturz | angenommen |
+| [0074](0074-absturzprotokoll-diagnose-selbsttest.md) | Absturzprotokoll, Diagnosepaket und Selbsttest, alles lokal | angenommen |
+| [0075](0075-zeichenleistung-bild-zwischenspeicher.md) | Zoomen und Verschieben aus einem Bild-Zwischenspeicher | angenommen (durch Messung belegt) |
+| [0076](0076-grosse-projekte.md) | Große Projekte: sichtbare Zeilen, Berichte in Stücken, Stand im Worker | angenommen |
+| [0077](0077-umbruch-in-berichtszellen.md) | Umbruch in Berichtszellen | angenommen |
+| [0078](0078-schienen-und-kanaele-in-der-stueckliste.md) | Hutschienen und Kabelkanäle in der Stückliste, ohne neues Format | angenommen |
+| [0079](0079-auto-update-konzept.md) | Aktualisierung von Hand, Konzept für später | angenommen (nicht umgesetzt) |
+| [0080](0080-bedienhilfen-tasten-handbuch.md) | Bedienhilfen, feste Tastenkürzel, Handbuch im Programm | angenommen |

@@ -34,3 +34,5 @@ Ablauf:
 - **Nachtrag M0-Review:** Begleitdateien (`-wal`, `-shm`, `-journal`) neben einer `.ecad` werden beim Öffnen und Speichern definiert behandelt; das Öffnen legt nie Dateien neben der Quelle an (Details in packages/db).
 - Keine Dateisperre in M0: zwei Instanzen können dieselbe Datei öffnen. Die Prüfung auf externe Änderung verhindert stilles Überschreiben. Echte Mehrbenutzer-Regeln kommen in M10.
 - Das Dirty-Flag lebt in der Sitzung (db), damit alle Schreibwege es zwangsläufig setzen; die UI liest es nur.
+
+Hinweis (M12): Wiederherstellung und Begleitdatei der Arbeitskopie: ADR 0073.
