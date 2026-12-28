@@ -297,7 +297,9 @@ test('alle Dialoge: Name, Fokus darin, Tab festgehalten, Esc gibt zurück; alles
     await clickMenu(app, 'reports.show');
     await expect(page.getByTestId('report-window')).toBeVisible();
     missing.push(...(await unnamed(page)).map((m) => `Berichtsfenster ${m}`));
-    await page.getByTestId('report-close').click();
+    // Esc schließt und gibt den Fokus zurück.
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('report-window')).toHaveCount(0);
     await clickMenu(app, 'tools.findReplace');
     missing.push(...(await unnamed(page)).map((m) => `Suchen ${m}`));
     await page.getByTestId('search-close').click();
