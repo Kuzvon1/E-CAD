@@ -86,6 +86,10 @@ import { checkNormMixedVoltageInCable } from './normMixedVoltageInCable';
 import { checkNormLetterCode } from './normLetterCode';
 import { checkNormTextHeight } from './normTextHeight';
 import { checkCustomRule } from './customRuleCheck';
+import {
+  checkArticleCabinetMaterialAmbiguous,
+  checkArticleCabinetMaterialWithoutArticle,
+} from './articleCabinetMaterial';
 
 /** Eine Prüffunktion je Code (vollständig, der Typ erzwingt es). */
 export const RuleCheckFunctions: Readonly<Record<RuleCode, RuleCheckFunction>> = Object.freeze({
@@ -118,6 +122,8 @@ export const RuleCheckFunctions: Readonly<Record<RuleCode, RuleCheckFunction>> =
   'article.cableLengthMissing': checkArticleCableLengthMissing,
   'article.endPlateWithoutArticle': checkArticleEndPlateWithoutArticle,
   'article.unusedProjectArticle': checkArticleUnusedProjectArticle,
+  'article.cabinetMaterialWithoutArticle': checkArticleCabinetMaterialWithoutArticle,
+  'article.cabinetMaterialAmbiguous': checkArticleCabinetMaterialAmbiguous,
   'plc.duplicateAddress': checkPlcDuplicateAddress,
   'plc.channelUsedTwice': checkPlcChannelUsedTwice,
   'plc.typeMismatch': checkPlcTypeMismatch,

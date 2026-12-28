@@ -1,6 +1,7 @@
 import type { DocumentState } from './commands';
 import type { ConnectivityModel } from './connectivity';
 import { ArticleRuleCategories, ArticleRuleCodes } from './articleModel';
+import { CabinetMaterialRuleCodes } from './cabinetMaterial';
 import { CabinetRuleCategories, CabinetRuleCodes, type CabinetRuleTarget } from './cabinetModel';
 import { CrossReferenceRuleCodes } from './crossReferenceModel';
 import type { DeviceDesignationFormatter } from './device';
@@ -117,6 +118,8 @@ export const RuleCodes = [
   ...CabinetRuleCodes,
   /** M10 (ADR 0058/0059, `ruleConfig.ts`): Seiten-, Norm- und eigene Regeln, Schwere je Code dort beschrieben. */
   ...QualityRuleCodes,
+  /** M12 (ADR 0078, `cabinetMaterial.ts`): `article.cabinetMaterial*`, Schwere je Code dort beschrieben. */
+  ...CabinetMaterialRuleCodes,
 ] as const;
 export type RuleCode = (typeof RuleCodes)[number];
 
