@@ -148,7 +148,16 @@ describe('M11 Gesamtabnahme: Einfügen in ein belegtes Projekt mit =/+ und Umlau
     const target = targetProject(8);
     const { editor } = target;
     const node = (aspect: 'function' | 'location', code: string) => {
-      must(editor.execute(createStructureNode({ aspect, code, parentId: null, description: 'Förderer – Übergabe ß' })));
+      must(
+        editor.execute(
+          createStructureNode({
+            aspect,
+            code,
+            parentId: null,
+            description: 'Förderer – Übergabe ß',
+          }),
+        ),
+      );
       return def([...editor.getState().structureNodes.values()].find((n) => n.code === code)).id;
     };
     const fn = node('function', 'FOERDER');
