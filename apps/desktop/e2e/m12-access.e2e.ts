@@ -58,7 +58,9 @@ test('nur mit Tastatur: Projekt, Seite, Symbol, Kennzeichen, Prüfen, Speichern'
     await expect(page.getByTestId('nav-page')).toHaveCount(2);
     // Seitenbaum mit Pfeiltasten: zweite Seite öffnen.
     const inTree = () =>
-      page.evaluate(() => document.activeElement?.closest('[data-testid=page-tree]') != null);
+      page.evaluate(
+        () => document.activeElement?.closest('[data-testid=page-tree]') instanceof Element,
+      );
     for (let i = 0; i < 20 && !(await inTree()); i += 1) await page.keyboard.press('Tab');
     await page.keyboard.press('End');
     await page.keyboard.press('Enter');
@@ -166,7 +168,7 @@ function clipped(page: Page, scope: string): Promise<string[]> {
         getComputedStyle(button).textOverflow !== 'ellipsis';
       if (!inside || !free || cut) {
         out.push(
-          `${button.getAttribute('data-testid') ?? button.textContent ?? ''} inside=${String(inside)} free=${String(free)} cut=${String(cut)}`,
+          `${button.getAttribute('data-testid') ?? button.textContent} inside=${String(inside)} free=${String(free)} cut=${String(cut)}`,
         );
       }
     }
@@ -317,7 +319,7 @@ test('Zoom 200 % bei 1280 × 800: kein Knopf abgeschnitten', async () => {
   try {
     await projectWithSymbol(app, page);
     await setContentSize(app, 1280, 800);
-    for (let i = 0; i < UiZoomLevels.length; i += 1) await clickMenu(app, 'view.uiZoomIn');
+    for (const level of UiZoomLevels) if (level > 80) await clickMenu(app, 'view.uiZoomIn');
     await expect.poll(() => page.evaluate(() => window.innerWidth)).toBeLessThanOrEqual(641);
     const cut: string[] = [];
     await clickMenu(app, 'tools.checkProject');
