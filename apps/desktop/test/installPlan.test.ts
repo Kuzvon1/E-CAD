@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   blockers,
   cleanupPlan,
+  markerName,
   places,
   recordEntries,
   runCleanup,
@@ -187,6 +188,50 @@ describe('Nachgestellter Ablauf', () => {
     const result = await runCleanup(listed, installDir, pc.io);
     expect(pc.done).toEqual({ uninstalled: false, removed: [], journalGone: false });
     expect(result.refused).toBe(true);
+  });
+
+  it('--cleanup erkennt eine rasche Neuinstallation an der fehlenden Marke, trotz alter Zeitstempel', async () => {
+    const marked: Journal = { ...listed, marked: true };
+    const kept = machine({ ...own, installDir: { created: inRun, entries: [markerName(marked)] } });
+    await runCleanup(marked, installDir, kept.io);
+    expect(kept.done.uninstalled).toBe(true);
+
+    const replaced = machine({
+      ...own,
+      installDir: { created: inRun, entries: ['ECAD Studio.exe'] },
+    });
+    const result = await runCleanup(marked, installDir, replaced.io);
+    expect(replaced.done).toEqual({ uninstalled: false, removed: [], journalGone: false });
+    expect(result.refused).toBe(true);
+  });
+
+  it('scheitert das Deinstallieren, entfernt es nur nachweislich Eigenes und behält die Liste', async () => {
+    const pc = machine({ ...own, ext: { values: { '': 'Fremd.Datei' } } });
+    const io: CleanupIo = {
+      ...pc.io,
+      uninstall: () => Promise.reject(new Error('Zeitüberschreitung')),
+    };
+    const result = await runCleanup(listed, installDir, io);
+    expect(pc.done.removed).not.toContain('ext');
+    expect(pc.done.removed).not.toContain('userData');
+    expect(pc.done.journalGone).toBe(false);
+    expect(ids(result.left)).toEqual(['ext']);
+  });
+
+  it('lässt sich ein Eintrag nicht löschen, bleibt die Liste und der nächste Lauf holt ihn', async () => {
+    const pc = machine({ installDir: { created: inRun }, userData: { created: inRun } });
+    const io: CleanupIo = {
+      ...pc.io,
+      remove: () => {
+        throw new Error('EBUSY');
+      },
+    };
+    const result = await runCleanup(listed, installDir, io, window);
+    expect(ids(result.left)).toEqual(['installDir', 'userData']);
+    expect(pc.done.journalGone).toBe(false);
+    await runCleanup(listed, installDir, pc.io);
+    expect(pc.done).toEqual({ uninstalled: false, removed: ['installDir'], journalGone: true });
+    expect(Object.keys(pc.found)).toEqual(['userData']);
   });
 
   it('entfernt die Liste auch, wenn nur der Temp-Ordner gesperrt ist', async () => {

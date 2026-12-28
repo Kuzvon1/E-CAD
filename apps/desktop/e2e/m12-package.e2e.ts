@@ -202,8 +202,7 @@ test.describe('Paket', () => {
     const mail = /[A-Za-z0-9._%+-]+@[A-Za-z][A-Za-z0-9-]*\.[A-Za-z]{2,}/;
     const found: string[] = [];
     for (const { path, content } of entries) {
-      // `NOTICE` nennt den Rechteinhaber; ihre Änderung ist Sache des Anwenders (Plan M12, Entscheidung 2).
-      if (path.endsWith('.ttf') || path.endsWith('/NOTICE.txt')) continue;
+      if (path.endsWith('.ttf')) continue;
       const text = content.toString('utf8');
       const lower = text.toLowerCase();
       for (const trace of traces) {
@@ -214,6 +213,10 @@ test.describe('Paket', () => {
       if (address !== null) found.push(`${path}: ${address[0]}`);
     }
     expect(found).toEqual([]);
+
+    // Kein Personenname als Rechteinhaber, auch auf einem anderen Rechner als dem des Anwenders.
+    const notice = entries.find((entry) => entry.path.endsWith('/NOTICE.txt'));
+    expect(notice?.content.toString('utf8')).toMatch(/^Copyright \d{4} ECAD Studio\r?$/m);
 
     const manifest = entries.find((entry) => entry.path === 'package.json');
     expect(JSON.parse(manifest?.content.toString('utf8') ?? '{}')).toMatchObject({

@@ -29,6 +29,11 @@ export interface Journal {
   readonly entries: readonly string[];
   /** Bis hierher kann der Lauf selbst etwas angelegt haben (ISO). */
   readonly activeUntil: string;
+  /**
+   * Der Lauf hat seine Markendatei in den Zielordner gelegt. Eine spätere Installation entfernt den Ordner samt
+   * Marke; der Zeitstempel allein reicht nicht (NTFS übernimmt ihn bei rascher Neuanlage).
+   */
+  readonly marked?: boolean;
 }
 /** Nachweis aus demselben Lauf, dass er die Benutzerdaten angelegt hat (Zeitfenster in ms). */
 export interface OwnUserData {
@@ -132,6 +137,9 @@ const NeverCreated = [
   'machineProgId',
 ];
 
+export const markerName = (journal: Journal): string =>
+  `install-run-${String(Date.parse(journal.startedAt))}.marker`;
+
 /**
  * Liegt eine Installation vor, die nicht zum Lauf gehört? Geprüft werden Zielordner, Orte, die der Lauf nie anlegt,
  * und der Zeitpunkt: Was nach dem letzten Schritt des Laufs entstand, stammt nicht von ihm.
@@ -155,6 +163,12 @@ export function foreignInstall(journal: Journal, state: State, installDir: strin
       ((place.id === 'desktopLink' || place.id === 'startLink') && elsewhere(place.target))
     ) {
       found.push(`${name}: zeigt nicht auf den Zielordner des Laufs`);
+    } else if (
+      place.id === 'installDir' &&
+      journal.marked === true &&
+      !(place.entries ?? []).includes(markerName(journal))
+    ) {
+      found.push(`${name}: die Marke dieses Laufs fehlt`);
     } else if (NeverCreated.includes(place.id)) {
       found.push(`${name}: diesen Ort legt der Lauf nicht an`);
     } else if (
@@ -303,7 +317,8 @@ export async function runCleanup(
     io.removeWork();
   });
   const after = occupied(io.look());
-  const left = after.filter((place) => place.id !== 'userData');
+  const planned = plan.remove.some((place) => place.id === 'userData');
+  const left = after.filter((place) => place.id !== 'userData' || planned);
   for (const place of after) {
     if (place.id === 'userData') {
       io.say(`Benutzerordner bleibt, bitte selbst prüfen: ${place.path}`);

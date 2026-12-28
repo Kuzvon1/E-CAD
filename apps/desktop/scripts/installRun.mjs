@@ -32,6 +32,7 @@ import {
   describePlace,
   ExeName,
   installDeviations,
+  markerName,
   places,
   ProgId,
   recordEntries,
@@ -99,10 +100,19 @@ function record() {
   writeJournal(recordEntries(readJournal(), state));
   return state;
 }
-/** Vor jedem schreibenden Schritt: bis wann der Lauf etwas anlegen kann. */
-function arm() {
+/**
+ * Vor jedem schreibenden Schritt: bis wann der Lauf etwas anlegen kann. `replaces`: Der Schritt entfernt den
+ * Zielordner, die Marke gilt bis zum nächsten `mark()` nicht.
+ */
+function arm({ replaces = false } = {}) {
   const activeUntil = new Date(Date.now() + 10 * 60_000).toISOString();
-  writeJournal({ ...readJournal(), activeUntil });
+  const journal = readJournal();
+  writeJournal({ ...journal, activeUntil, marked: replaces ? false : journal.marked });
+}
+function mark() {
+  const journal = readJournal();
+  writeFileSync(join(installDir, markerName(journal)), '');
+  writeJournal({ ...journal, marked: true });
 }
 
 /** Umgebung wie auf einem PC ohne Entwicklungswerkzeuge. */
@@ -266,9 +276,10 @@ async function run() {
     );
     print(before);
     step('2 Stille Installation');
-    arm();
+    arm({ replaces: true });
     runSetup();
     check(record());
+    mark();
 
     step('3 Selbsttest der installierten Fassung');
     const result = join(work, 'selbsttest.json');
@@ -299,14 +310,15 @@ async function run() {
     const marker = join(userDataDir, 'install-run-marker.txt');
     const keeps = ownUserData !== undefined;
     if (keeps) writeFileSync(marker, 'bleibt\n');
-    arm();
+    arm({ replaces: true });
     runSetup();
     check(record());
+    mark();
     if (keeps && !existsSync(marker)) throw new Error('Benutzerdaten nach Neuinstallation weg');
     say(keeps ? '  Benutzerdaten erhalten' : '  Benutzerdaten nicht geprüft (kein Ordner)');
 
     step('6 Deinstallieren');
-    arm();
+    arm({ replaces: true });
     await uninstall();
     const after = look();
     const left = after.places.filter((place) => place.present && place.blocking);
@@ -318,7 +330,11 @@ async function run() {
   } catch (cause) {
     say(`\nERGEBNIS: ABGEBROCHEN – ${cause.message}`);
     process.exitCode = 1;
-    record();
+    try {
+      record();
+    } catch (failed) {
+      say(`Liste nicht ergänzt: ${failed.message}`);
+    }
   } finally {
     step('Aufräumen');
     await cleanup(work, ownUserData);

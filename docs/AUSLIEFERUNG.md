@@ -52,7 +52,7 @@ node apps/desktop/scripts/installRun.mjs --run       # installiert, prüft, dein
 node apps/desktop/scripts/installRun.mjs --cleanup   # nur nach einem abgebrochenen Lauf
 ```
 
-`--run` schreibt in Startmenü, Desktop, HKCU, `%LOCALAPPDATA%` und `%APPDATA%\ECAD Studio` und öffnet kurz ein sichtbares Fenster (`--without-window` lässt diesen Schritt weg). Er beginnt nur, wenn keiner dieser Orte schon belegt ist, und löscht nur, was er selbst angelegt hat. Während des Laufs ECAD Studio nicht starten, auch nicht aus dem Quelltext. Das Protokoll liegt in `tmp/m12/install-run/protokoll.txt`.
+`--run` schreibt in Startmenü, Desktop, HKCU, `%LOCALAPPDATA%` und `%APPDATA%\ECAD Studio` und öffnet kurz ein sichtbares Fenster (`--without-window` lässt diesen Schritt weg). Er beginnt nur, wenn keiner dieser Orte schon belegt ist, und löscht nur, was er selbst angelegt hat. `--cleanup` löscht `%APPDATA%\ECAD Studio` nie, sondern meldet den Ordner nur; liegt inzwischen eine andere Installation vor, ändert es gar nichts. Während des Laufs ECAD Studio nicht starten, auch nicht aus dem Quelltext. Das Protokoll liegt in `tmp/m12/install-run/protokoll.txt`.
 
 Der Lauf zeigt nicht: fehlende Systembibliotheken, SmartScreen, Virenscanner, andere Benutzer, andere Windows-Fassungen. Dafür ist die Prüfanleitung da.
 
