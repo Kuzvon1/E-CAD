@@ -279,6 +279,13 @@ const EDITABLE_COMMANDS: Partial<Record<EditorMenuCommand, string>> = {
   paste: 'paste',
 };
 
+/** Ab so vielen Objekten im Projekt kündigt die Regelprüfung sich an. */
+const SlowCheckObjects = 10_000;
+/** Lässt dem Fenster Zeit, die Ankündigung zu zeichnen. */
+const PaintDelayMs = 50;
+/** Ab so vielen gewählten Objekten folgt das Eigenschaftenfenster zeitversetzt. */
+const LargeSelection = 20;
+
 function isTextInputFocused(): boolean {
   const active = document.activeElement;
   return (
@@ -890,8 +897,8 @@ export function App({ api }: AppProps) {
     });
   });
 
-  const runRuleCheck = useCallback(
-    (code: RuleCode | null = null): void => {
+  const checkNow = useCallback(
+    (code: RuleCode | null): void => {
       const docState = adapter.state;
       // immer aktuelles Verbindungsmodell des Adapters, nicht neu berechnen
       const connectivity = adapter.connectivity;
@@ -902,6 +909,34 @@ export function App({ api }: AppProps) {
       controller?.setRuleMarker(null);
     },
     [adapter, controller],
+  );
+
+  const checkPending = useRef<number | null>(null);
+  useEffect(
+    () => () => {
+      window.clearTimeout(checkPending.current ?? undefined);
+    },
+    [],
+  );
+  /**
+   * Bei großen Projekten hält die Prüfung das Fenster spürbar an: erst „Prüfung läuft“ zeichnen, dann
+   * rechnen.
+   */
+  const runRuleCheck = useCallback(
+    (code: RuleCode | null = null): void => {
+      if ((adapter.state?.pageObjects.size ?? 0) <= SlowCheckObjects) {
+        checkNow(code);
+        return;
+      }
+      const text = tRef.current('ruleCheck.running');
+      setMessage({ text, kind: 'info' });
+      window.clearTimeout(checkPending.current ?? undefined);
+      checkPending.current = window.setTimeout(() => {
+        checkNow(code);
+        setMessage((current) => (current?.text === text ? null : current));
+      }, PaintDelayMs);
+    },
+    [adapter, checkNow, tRef],
   );
 
   /** Nach Ausnahmen oder Einstellungen: Ergebnis auffrischen, Filter und Auswahl behalten. */
@@ -2712,7 +2747,16 @@ export function App({ api }: AppProps) {
               <header>
                 <h2>{t('inspector.panelTitle')}</h2>
               </header>
-              <PropertyPanel state={settled} target={propertyTarget} onEdit={applyEdit} />
+              <PropertyPanel
+                state={
+                  // Große Auswahl: das Blatt entsteht in einer eigenen Aufgabe nach dem Loslassen.
+                  propertyTarget?.type === 'objects' && propertyTarget.ids.length > LargeSelection
+                    ? listState
+                    : settled
+                }
+                target={propertyTarget}
+                onEdit={applyEdit}
+              />
             </aside>
             <LayerPanel
               // nicht zeitversetzt: die Häkchen sind gesteuerte Felder
