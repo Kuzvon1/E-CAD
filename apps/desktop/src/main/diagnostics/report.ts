@@ -29,13 +29,33 @@ const record = (value: unknown): Record<string, unknown> =>
     ? (value as Record<string, unknown>)
     : {};
 
-/** Stapelzeilen ohne Dateien; die Fehlermeldung selbst wird vorher abgetrennt. */
+/** Kopf eines Stapels vor der Meldung: nur Fehlername, ggf. mit Code. */
+const StackHead = /^[A-Za-z_$][\w$]*(?: \[[\w$]+\])?: $/;
+/** Kopf ohne Meldung. */
+const BareHead = /^[A-Za-z_$][\w$]*(?: \[[\w$]+\])?:?$/;
+/** Nur Zeilen aus den eigenen Bündeldateien (`out/main`, `out/preload`, auch im Archiv). */
+const OwnFrame =
+  /^\s+at (?:([^()]+?) \()?.*[\\/]out[\\/](?:main|preload)[\\/](?:chunks[\\/])?[\w.-]+\.c?js:(\d+):(\d+)\)?$/;
+
+/**
+ * Stapel hinter der Meldung, oder `null`, wenn sie sich nicht sicher abtrennen lässt (etwa nachträglich
+ * geändert): Dann könnte der alte Text als Stapelzeile gelten.
+ */
+function framePart(stack: string, message: string): string | null {
+  if (message === '') {
+    return BareHead.test(stack.split('\n', 1)[0] ?? '') ? stack : null;
+  }
+  const at = stack.indexOf(message);
+  if (at < 0 || !StackHead.test(stack.slice(0, at))) return null;
+  const rest = stack.slice(at + message.length);
+  return rest === '' || rest.startsWith('\n') ? rest : null;
+}
+
+/** Nur Funktionsname, Zeile und Spalte; die Fehlermeldung selbst wird vorher abgetrennt. */
 export function stackFrames(stack: string, message: string): string[] {
-  const at = message === '' ? -1 : stack.indexOf(message);
-  const body = at < 0 ? stack : stack.slice(at + message.length);
   const frames: string[] = [];
-  for (const line of body.split('\n')) {
-    const match = /^\s+at (?:(.+) \()?[^()]*?:(\d+):(\d+)\)?$/.exec(line.trimEnd());
+  for (const line of framePart(stack, message)?.split('\n') ?? []) {
+    const match = OwnFrame.exec(line.trimEnd());
     if (match === null) continue;
     const [, name, row = '', column = ''] = match;
     const safeName = name !== undefined && FunctionName.test(name) ? name : '<anonymous>';
