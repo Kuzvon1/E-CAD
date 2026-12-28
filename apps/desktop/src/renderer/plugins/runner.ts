@@ -199,7 +199,7 @@ export function createPluginRunner(api: EcadExtensionApi, host: PluginRunnerHost
         };
         // Fenster warten auf den Anwender und halten niemanden auf; alles andere kommt der Reihe nach.
         if (message.method.startsWith('ui.')) await respond();
-        else await gate.run(respond);
+        else await gate.run(instanceId, respond);
         run.pending -= 1;
         finishPlugin(instanceId);
         return;

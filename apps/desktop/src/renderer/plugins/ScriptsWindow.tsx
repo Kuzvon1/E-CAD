@@ -119,8 +119,15 @@ export function ScriptsWindow(props: ScriptsWindowProps) {
     if (example === undefined) return;
     const name = t(`scripts.examples.${example.key}.name`);
     const note = t(`scripts.examples.${example.key}.hint`);
+    const named = list.filter((s) => s.name === name);
+    // Gibt es dazu nicht gespeicherten Text, wird er gezeigt, nie überschrieben.
+    const draft = named.map((s) => drafts[s.id]).find((d) => d !== undefined);
+    if (draft !== undefined) {
+      show(draft, note);
+      return;
+    }
     // Schon unverändert gespeichert: dieses öffnen, statt ein zweites anzulegen.
-    const same = list.find((s) => s.name === name);
+    const [same] = named;
     if (same !== undefined) {
       const stored = await api.getScript({ id: same.id });
       if (stored.ok && stored.value.code === example.code) {
@@ -163,7 +170,8 @@ export function ScriptsWindow(props: ScriptsWindowProps) {
     }
     // Ein nie gespeichertes Skript gibt es nur als Entwurf.
     const result = base === null ? null : await api.deleteScript({ id: script.id });
-    if (result?.ok === false) {
+    // Fehlt die Datei schon, bleibt nur der Entwurf zu entfernen.
+    if (result?.ok === false && result.error.params?.['reason'] !== 'scriptUnknown') {
       setError(describe(result.error));
       return;
     }

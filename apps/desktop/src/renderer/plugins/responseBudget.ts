@@ -1,7 +1,7 @@
 /**
  * Vorrat für Antworten an Plugins (ADR 0068, Nachtrag W5). Eine Anfrage ist winzig, ihre Antwort kann 32 MB
  * haben: Ohne Grenze hielte ein Plugin mit Leserecht die Oberfläche an. Abfragen aller Instanzen laufen
- * deshalb nacheinander, nach jeder bekommt das Fenster Zeit, und ist der Vorrat an Bytes oder Rechenzeit
+ * deshalb nacheinander und reihum je Instanz (sonst hungerte ein Angreifer die übrigen aus), nach jeder bekommt das Fenster Zeit, und ist der Vorrat an Bytes oder Rechenzeit
  * aufgebraucht, WARTET die nächste, statt abgelehnt zu werden – ehrliche Plugins laufen weiter.
  */
 export const ResponseBudget = {
@@ -17,10 +17,10 @@ export const ResponseBudget = {
 
 export interface ResponseGate {
   /**
-   * Führt `work` aus, wenn es an der Reihe ist und der Vorrat reicht. `work` liefert die Größe seiner
-   * Antwort, oder `null`, wenn es nichts mehr zu tun gab (abgebrochen).
+   * Führt `work` aus, wenn `key` (die Instanz) an der Reihe ist und der Vorrat reicht. `work` liefert die
+   * Größe seiner Antwort, oder `null`, wenn es nichts mehr zu tun gab (abgebrochen).
    */
-  run(work: () => Promise<number | null>): Promise<void>;
+  run(key: string, work: () => Promise<number | null>): Promise<void>;
 }
 
 export interface GateClock {
@@ -40,7 +40,9 @@ export function createResponseGate(clock: GateClock = realClock): ResponseGate {
   let bytes: number = ResponseBudget.bytes;
   let workMs: number = ResponseBudget.workMs;
   let refilledAt = clock.now();
-  let turn: Promise<void> = Promise.resolve();
+  /** Wartende je Instanz; die Reihenfolge der Schlüssel ist die Reihe, vorne ist als Nächstes dran. */
+  const queues = new Map<string, (() => Promise<void>)[]>();
+  let working = false;
 
   const refill = (): void => {
     const now = clock.now();
@@ -69,11 +71,27 @@ export function createResponseGate(clock: GateClock = realClock): ResponseGate {
     await clock.sleep(Math.max(ResponseBudget.pauseMs, took));
   };
 
+  const drain = async (): Promise<void> => {
+    working = true;
+    for (let first = queues.entries().next(); !first.done; first = queues.entries().next()) {
+      const [key, jobs] = first.value;
+      await jobs.shift()?.();
+      // Erst danach hinten anstellen: Wer währenddessen dazukam, ist vorher dran.
+      queues.delete(key);
+      if (jobs.length > 0) queues.set(key, jobs);
+    }
+    working = false;
+  };
+
   return {
-    run(work) {
-      const next = turn.then(() => step(work));
-      turn = next.catch(() => undefined);
-      return next;
+    run(key, work) {
+      return new Promise((resolve, reject) => {
+        const job = () => step(work).then(resolve, reject);
+        const waiting = queues.get(key);
+        if (waiting === undefined) queues.set(key, [job]);
+        else waiting.push(job);
+        if (!working) void drain();
+      });
     },
   };
 }
