@@ -2,7 +2,7 @@
  * M12 T3: `app://` (ADR 0072) und das Paket (ADR 0071, 0074). Die Paketprüfungen brauchen `pnpm dist:e2e` und werden
  * ohne `release/` übersprungen. Die übrigen laufen gegen den Build und, mit `ECAD_E2E_EXE`, gegen die Testfassung.
  */
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
   cpSync,
@@ -16,6 +16,7 @@ import {
 import { createRequire } from 'node:module';
 import { homedir, tmpdir, userInfo } from 'node:os';
 import { join, resolve } from 'node:path';
+import type { Readable, Writable } from 'node:stream';
 import { expect, test } from '@playwright/test';
 import type * as Fuses from '@electron/fuses';
 import { SelfTestChecks, type SelfTestReport } from '@ecad/core/contracts';
@@ -65,6 +66,7 @@ test.describe('app://', () => {
       });
       expect(answers.index.status).toBe(200);
       expect(answers.index.csp).toContain("frame-ancestors 'none'");
+      expect(answers.index.csp).toContain("form-action 'none'");
       expect(answers.index.csp).toContain("default-src 'self'");
       expect(answers.index.sniff).toBe('nosniff');
       for (const key of ['unknown', 'up', 'encodedUp', 'slash', 'backslash'] as const) {
@@ -144,8 +146,44 @@ function selfTest(
   return { code: run.status, report, output: `${run.stdout}${run.stderr}` };
 }
 
+const PackageMissing = !existsSync(Exe) || !existsSync(TestAsar);
+
+// Ohne Paket scheitert `pnpm e2e` nicht, sagt aber in der Testliste, dass nichts davon geprüft ist.
+if (PackageMissing) {
+  test('ACHTUNG: Paketprüfungen NICHT gelaufen, release/ fehlt (`pnpm dist:e2e`)', () => {
+    process.stdout.write(
+      '\n*** ACHTUNG: Paket, Fuses, Archiv und Selbsttest sind NICHT geprüft. ' +
+        'Erst `pnpm --filter @ecad/desktop dist:e2e`, dann m12-package. ***\n\n',
+    );
+  });
+}
+
+/** Fragt die DevTools über `--remote-debugging-pipe` (Deskriptor 3 hinein, 4 heraus) nach ihrer Fassung. */
+function answersOnPipe(exe: string, temp: string): Promise<boolean> {
+  const env = Object.fromEntries(
+    Object.entries(process.env).filter(([key]) => key !== 'ELECTRON_RUN_AS_NODE'),
+  );
+  const run = spawn(exe, [`--self-test=${join(temp, 'pipe.json')}`, '--remote-debugging-pipe'], {
+    env: { ...env, TEMP: temp, TMP: temp },
+    stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'],
+  });
+  let answer = '';
+  (run.stdio[4] as Readable).on('data', (chunk: Buffer) => (answer += chunk.toString('utf8')));
+  const command = run.stdio[3] as Writable;
+  command.on('error', () => undefined);
+  command.write('{"id":1,"method":"Browser.getVersion"}\0');
+  const limit = setTimeout(() => run.kill(), 60_000);
+  return new Promise((done, failed) => {
+    run.on('error', failed);
+    run.on('close', () => {
+      clearTimeout(limit);
+      done(answer.includes('"id":1'));
+    });
+  });
+}
+
 test.describe('Paket', () => {
-  test.skip(!existsSync(Exe) || !existsSync(TestAsar), 'erst `pnpm dist:e2e` bauen');
+  test.skip(PackageMissing, 'NICHT GEPRÜFT: erst `pnpm dist:e2e` bauen');
 
   test('beide Ausgaben haben dasselbe Archiv', () => {
     expect(sha256(TestAsar)).toBe(sha256(Asar));
@@ -259,6 +297,25 @@ test.describe('Paket', () => {
       ]);
       expect(existsSync(marker)).toBe(false);
       expect(existsSync(userData)).toBe(hadUserData);
+    } finally {
+      rmSync(temp, { recursive: true, force: true, maxRetries: 5 });
+    }
+  });
+
+  test('die Auslieferung lässt sich nicht per Remote-Debugging steuern', async () => {
+    const temp = mkdtempSync(join(tmpdir(), 'ecad-pkg-'));
+    try {
+      // Nur mit Selbsttest, damit nie ein Fenster erscheint.
+      const port = selfTest(Exe, temp, {}, ['--remote-debugging-port=0']);
+      expect(port.output).not.toContain('DevTools listening');
+      expect(port.code).toBe(0);
+      expect(await answersOnPipe(Exe, temp)).toBe(false);
+      // Gegenprobe: Die Testfassung behält beides, sonst könnte Playwright sie nicht steuern.
+      const open = join(Release, 'e2e/electron.exe');
+      expect(selfTest(open, temp, {}, ['--remote-debugging-port=0']).output).toContain(
+        'DevTools listening',
+      );
+      expect(await answersOnPipe(open, temp)).toBe(true);
     } finally {
       rmSync(temp, { recursive: true, force: true, maxRetries: 5 });
     }

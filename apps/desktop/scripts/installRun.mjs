@@ -9,7 +9,8 @@
  *
  * `--run` schreibt in Startmenü, Desktop, HKCU und `%LOCALAPPDATA%`: nur mit ausdrücklichem Auftrag starten.
  * Belegt irgendein Ort schon etwas, endet der Lauf, bevor er schreibt. Gelöscht wird nur, was in der eigenen Liste
- * neuer Einträge (`tmp/m12/install-run/journal.json`) steht.
+ * neuer Einträge (`tmp/m12/install-run/journal.json`) steht. `--cleanup` löscht den Benutzerordner nie und verweigert
+ * alles, wenn eine Installation vorliegt, die nicht zum abgebrochenen Lauf gehört.
  */
 import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -28,7 +29,6 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import {
   blockers,
-  cleanupPlan,
   describePlace,
   ExeName,
   installDeviations,
@@ -36,6 +36,7 @@ import {
   ProgId,
   recordEntries,
   RemovableIds,
+  runCleanup,
   UninstallerName,
 } from './installPlan.ts';
 import {
@@ -93,10 +94,15 @@ const readJournal = () => JSON.parse(readFileSync(journalFile, 'utf8'));
 const writeJournal = (journal) => {
   writeFileSync(journalFile, `${JSON.stringify(journal, null, 2)}\n`);
 };
-function record(options) {
+function record() {
   const state = look();
-  writeJournal(recordEntries(readJournal(), state, options));
+  writeJournal(recordEntries(readJournal(), state));
   return state;
+}
+/** Vor jedem schreibenden Schritt: bis wann der Lauf etwas anlegen kann. */
+function arm() {
+  const activeUntil = new Date(Date.now() + 10 * 60_000).toISOString();
+  writeJournal({ ...readJournal(), activeUntil });
 }
 
 /** Umgebung wie auf einem PC ohne Entwicklungswerkzeuge. */
@@ -157,38 +163,33 @@ async function uninstall() {
   await sleep(2000);
 }
 
-/** Entfernt die eigenen Einträge; meldet, was bleibt. */
-async function cleanup(work) {
-  let state = look();
-  const journal = readJournal();
-  const own = byId(state, 'installKey').values?.InstallLocation?.toLowerCase();
-  if (own === installDir.toLowerCase() && existsSync(join(installDir, UninstallerName))) {
-    try {
-      await uninstall();
-    } catch (cause) {
-      say(`Aufräumen: ${cause.message}`);
-    }
-    state = look();
-  }
-  const { remove, refused } = cleanupPlan(journal, state, installDir);
-  for (const place of remove) {
-    say(`Entfernt (Rest): ${describePlace(place)}`);
-    try {
-      if (place.kind === 'key') removeRegistry(place, ProgId);
-      else if (place.kind === 'lnk') unlinkSync(place.path);
-      else rmSync(place.path, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 });
-    } catch (cause) {
-      say(`  misslungen: ${cause.message}`);
-    }
-  }
-  for (const line of refused) say(`NICHT entfernt: ${line}`);
-  if (work !== null) rmSync(work, { recursive: true, force: true, maxRetries: 10 });
-  const left = look().places.filter((place) => place.present && place.blocking);
-  if (left.length === 0) {
-    rmSync(journalFile);
-    say('Aufgeräumt: kein Ort mehr belegt.');
-  } else {
-    for (const place of left) say(`ÜBRIG: ${describePlace(place)}`);
+/** Entfernt die eigenen Einträge; meldet, was bleibt. `userData` nur im Lauf, der sie angelegt hat. */
+async function cleanup(work, userData) {
+  const { left, refused } = await runCleanup(
+    readJournal(),
+    installDir,
+    {
+      look,
+      say,
+      uninstall,
+      hasUninstaller: () => existsSync(join(installDir, UninstallerName)),
+      remove: (place) => {
+        if (place.kind === 'key') removeRegistry(place, ProgId);
+        else if (place.kind === 'lnk') unlinkSync(place.path);
+        else rmSync(place.path, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 });
+      },
+      removeWork: () => {
+        if (work !== null) rmSync(work, { recursive: true, force: true, maxRetries: 10 });
+      },
+      removeJournal: () => {
+        rmSync(journalFile);
+      },
+    },
+    userData,
+  );
+  if (left.length === 0 && !refused) say('Aufgeräumt: nichts aus dem Lauf übrig.');
+  else {
+    say(`Liste bleibt: ${journalFile}`);
     process.exitCode = 1;
   }
 }
@@ -250,7 +251,11 @@ async function run() {
   mkdirSync(runDir, { recursive: true });
   logging = true;
   writeFileSync(logFile, '');
-  writeJournal({ installDir, startedAt: new Date().toISOString(), entries: [] });
+  const startedAt = new Date().toISOString();
+  writeJournal({ installDir, startedAt, activeUntil: startedAt, entries: [] });
+  const userDataDir = join(folders.appData, 'ECAD Studio');
+  /** Gesetzt nur, wenn der Ordner nachweislich durch den Start in Schritt 4 entstand. */
+  let ownUserData;
   const work = mkdtempSync(join(tmpdir(), 'ecad-install-run-'));
   const temp = join(work, 'temp');
   mkdirSync(temp);
@@ -261,6 +266,7 @@ async function run() {
     );
     print(before);
     step('2 Stille Installation');
+    arm();
     runSetup();
     check(record());
 
@@ -278,23 +284,29 @@ async function run() {
     step('4 Doppelklick auf eine .ecad-Datei');
     if (withoutWindow) say('  ausgelassen (--without-window)');
     else {
+      arm();
+      const existed = existsSync(userDataDir);
+      const from = Date.now();
       try {
         await doubleClick(temp, work, env);
       } finally {
-        record({ userData: true });
+        if (!existed && existsSync(userDataDir)) ownUserData = { from, to: Date.now() };
+        record();
       }
     }
 
     step('5 Darüberinstallieren');
-    const marker = join(folders.appData, 'ECAD Studio', 'install-run-marker.txt');
-    const keeps = readJournal().entries.includes('userData');
+    const marker = join(userDataDir, 'install-run-marker.txt');
+    const keeps = ownUserData !== undefined;
     if (keeps) writeFileSync(marker, 'bleibt\n');
+    arm();
     runSetup();
     check(record());
     if (keeps && !existsSync(marker)) throw new Error('Benutzerdaten nach Neuinstallation weg');
     say(keeps ? '  Benutzerdaten erhalten' : '  Benutzerdaten nicht geprüft (kein Ordner)');
 
     step('6 Deinstallieren');
+    arm();
     await uninstall();
     const after = look();
     const left = after.places.filter((place) => place.present && place.blocking);
@@ -309,7 +321,7 @@ async function run() {
     record();
   } finally {
     step('Aufräumen');
-    await cleanup(work);
+    await cleanup(work, ownUserData);
   }
 }
 
@@ -340,5 +352,5 @@ if (mode === undefined) {
   say('Keine Liste eines früheren Laufs: nichts zu tun.');
 } else {
   logging = true;
-  await cleanup(null);
+  await cleanup(null, undefined);
 }

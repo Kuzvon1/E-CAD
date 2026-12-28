@@ -5,6 +5,8 @@ import {
   cleanupPlan,
   places,
   recordEntries,
+  runCleanup,
+  type CleanupIo,
   type Journal,
   type Place,
   type State,
@@ -23,7 +25,12 @@ const spec = places(
   installDir,
 );
 const startedAt = '2026-12-28T10:00:00.000Z';
-const journal: Journal = { installDir, startedAt, entries: [] };
+const activeUntil = '2026-12-28T10:10:00.000Z';
+const journal: Journal = { installDir, startedAt, activeUntil, entries: [] };
+const inRun = '2026-12-28T10:05:00.000Z';
+const later = '2026-12-29T09:00:00.000Z';
+const window = { from: Date.parse(inRun) - 1000, to: Date.parse(inRun) + 1000 };
+const record = (found: State): Journal => recordEntries(journal, found, new Date(activeUntil));
 
 function state(found: Record<string, Partial<Place>>, processes: string[] = []): State {
   return {
@@ -38,9 +45,9 @@ const own: Record<string, Partial<Place>> = {
   progId: {},
   progIdCommand: { values: { '': `"${installDir}\\ECAD Studio.exe" "%1"` } },
   ext: { values: { '': 'ECADStudio.Project' } },
-  installDir: {},
-  updaterDir: { entries: ['installer.exe'] },
-  userData: { created: '2026-12-28T10:05:00.000Z' },
+  installDir: { created: inRun },
+  updaterDir: { entries: ['installer.exe'], created: inRun },
+  userData: { created: inRun },
   desktopLink: { target: `${installDir}\\ECAD Studio.exe` },
   startLink: { target: `${installDir}\\ECAD Studio.exe` },
 };
@@ -63,39 +70,134 @@ describe('Aufräumen', () => {
     expect(plan.refused.length).toBeGreaterThan(0);
   });
 
-  it('löscht die eigenen Einträge; Benutzerdaten nur, wenn ausdrücklich aufgenommen', () => {
+  it('löscht die eigenen Einträge; Benutzerdaten nur mit Nachweis aus demselben Lauf', () => {
     const all = state(own);
-    const without = cleanupPlan(recordEntries(journal, all), all, installDir);
+    const without = cleanupPlan(record(all), all, installDir);
     expect(ids(without.remove)).not.toContain('userData');
-    const plan = cleanupPlan(recordEntries(journal, all, { userData: true }), all, installDir);
+    expect(record(all).entries).not.toContain('userData');
+    const plan = cleanupPlan(record(all), all, installDir, window);
     expect(ids(plan.remove)).toEqual(
       Object.keys(own)
         .filter((id) => id !== 'progIdCommand')
         .sort(),
     );
     expect(plan.refused).toEqual([]);
+    const older = state({ ...own, userData: { created: startedAt } });
+    expect(ids(cleanupPlan(record(older), older, installDir, window).remove)).not.toContain(
+      'userData',
+    );
   });
 
-  it('weigert sich, wenn ein Eintrag inzwischen woandershin zeigt', () => {
-    const listed = recordEntries(journal, state(own), { userData: true });
-    const foreign = state({
-      installKey: { values: { InstallLocation: 'C:\\echt' } },
-      uninstallKey: { values: { UninstallString: '"C:\\echt\\u.exe"' } },
-      progId: {},
-      progIdCommand: { values: { '': '"C:\\echt\\ECAD Studio.exe" "%1"' } },
+  it('weigert sich ganz, wenn ein Eintrag woandershin zeigt', () => {
+    const listed = record(state(own));
+    const changes: Record<string, Partial<Place>>[] = [
+      { installKey: { values: { InstallLocation: 'C:\\echt' } } },
+      { uninstallKey: { values: { UninstallString: '"C:\\echt\\u.exe"' } } },
+      { progIdCommand: { values: { '': '"C:\\echt\\ECAD Studio.exe" "%1"' } } },
+      { desktopLink: { target: 'C:\\echt\\ECAD Studio.exe' } },
+      { startLink: { target: `${installDir}-zwei\\ECAD Studio.exe` } },
+      { programsDefault: {} },
+      { installDir: { created: later } },
+      { updaterDir: { entries: ['installer.exe'], created: later } },
+    ];
+    for (const change of changes) {
+      const plan = cleanupPlan(listed, state({ ...own, ...change }), installDir, window);
+      expect(plan.remove, Object.keys(change)[0]).toEqual([]);
+    }
+  });
+
+  it('lässt fremde Dateien und eine fremde .ecad-Zuordnung stehen', () => {
+    const changed = state({
+      ...own,
       ext: { values: { '': 'Fremd.Datei' } },
-      updaterDir: { entries: ['installer.exe', 'fremd.txt'] },
-      userData: { created: '2025-01-01T00:00:00.000Z' },
-      desktopLink: { target: 'C:\\echt\\ECAD Studio.exe' },
-      startLink: { target: `${installDir}-zwei\\ECAD Studio.exe` },
+      updaterDir: { entries: ['installer.exe', 'fremd.txt'], created: inRun },
     });
-    const plan = cleanupPlan(listed, foreign, installDir);
-    expect(plan.remove).toEqual([]);
-    expect(plan.refused).toHaveLength(8);
+    const plan = cleanupPlan(record(changed), changed, installDir);
+    expect(ids(plan.remove)).not.toContain('ext');
+    expect(ids(plan.remove)).not.toContain('updaterDir');
   });
 
   it('nimmt keine Liste eines anderen Zielordners', () => {
-    const listed = recordEntries(journal, state(own));
-    expect(cleanupPlan(listed, state(own), 'C:\\anders').remove).toEqual([]);
+    expect(cleanupPlan(record(state(own)), state(own), 'C:\\anders').remove).toEqual([]);
+  });
+});
+
+describe('Nachgestellter Ablauf', () => {
+  /** Ein Rechner im Speicher: Deinstallieren und Löschen wirken auf `found`. */
+  function machine(
+    initial: Record<string, Partial<Place>>,
+    options: { workLocked?: boolean } = {},
+  ) {
+    const found = { ...initial };
+    const done = { uninstalled: false, removed: [] as string[], journalGone: false };
+    const io: CleanupIo = {
+      look: () => state(found),
+      hasUninstaller: () => true,
+      uninstall: () => {
+        done.uninstalled = true;
+        for (const id of Object.keys(found)) {
+          if (id !== 'userData') Reflect.deleteProperty(found, id);
+        }
+        return Promise.resolve();
+      },
+      remove: (place) => {
+        done.removed.push(place.id);
+        Reflect.deleteProperty(found, place.id);
+      },
+      removeWork: () => {
+        if (options.workLocked === true) throw new Error('EBUSY');
+      },
+      removeJournal: () => {
+        done.journalGone = true;
+      },
+      say: () => undefined,
+    };
+    return { io, done, found };
+  }
+  // Abbruch nach Schritt 4: Die Liste steht, der Lauf hat nicht aufgeräumt.
+  const listed = record(state(own));
+
+  it('--cleanup deinstalliert den abgebrochenen Lauf und meldet den Benutzerordner nur', async () => {
+    const pc = machine(own);
+    const result = await runCleanup(listed, installDir, pc.io);
+    expect(pc.done).toEqual({ uninstalled: true, removed: [], journalGone: true });
+    expect(Object.keys(pc.found)).toEqual(['userData']);
+    expect(result).toEqual({ left: [], refused: false });
+  });
+
+  it.each([
+    [
+      'nach richtiger Installation in den üblichen Ordner',
+      {
+        ...own,
+        installKey: { values: { InstallLocation: 'C:\\u\\Local\\Programs\\ecad-studio' } },
+        programsDefault: {},
+      },
+    ],
+    [
+      'nach richtiger Installation in denselben Ordner',
+      {
+        ...own,
+        installDir: { created: later },
+        desktopLink: { target: `${installDir}\\ECAD Studio.exe`, created: later },
+      },
+    ],
+  ])('--cleanup rührt %s nichts an', async (_name, found) => {
+    const pc = machine(found);
+    const result = await runCleanup(listed, installDir, pc.io);
+    expect(pc.done).toEqual({ uninstalled: false, removed: [], journalGone: false });
+    expect(result.refused).toBe(true);
+  });
+
+  it('entfernt die Liste auch, wenn nur der Temp-Ordner gesperrt ist', async () => {
+    const pc = machine(own, { workLocked: true });
+    await runCleanup(listed, installDir, pc.io, window);
+    expect(pc.done).toEqual({ uninstalled: true, removed: ['userData'], journalGone: true });
+  });
+
+  it('ohne Nachweis bleibt der Benutzerordner auch im Lauf selbst', async () => {
+    const pc = machine({ userData: { created: inRun } });
+    await runCleanup(listed, installDir, pc.io);
+    expect(pc.done.removed).toEqual([]);
   });
 });

@@ -13,15 +13,18 @@
   Push $0
   Push $1
 
-  ReadRegStr $0 SHELL_CONTEXT "Software\Classes\.ecad" ""
-  ${If} $0 == "ECADStudio.Project"
-    DeleteRegValue SHELL_CONTEXT "Software\Classes\.ecad" ""
-  ${EndIf}
-  DeleteRegValue SHELL_CONTEXT "Software\Classes\.ecad\OpenWithProgids" "ECADStudio.Project"
+  ; Not while installing over an existing version (--updated): if that aborts, the old version keeps its association.
+  ${IfNot} ${isUpdated}
+    ReadRegStr $0 SHELL_CONTEXT "Software\Classes\.ecad" ""
+    ${If} $0 == "ECADStudio.Project"
+      DeleteRegValue SHELL_CONTEXT "Software\Classes\.ecad" ""
+    ${EndIf}
+    DeleteRegValue SHELL_CONTEXT "Software\Classes\.ecad\OpenWithProgids" "ECADStudio.Project"
 
-  ; Remove the two keys only if nothing of anyone else is left. NSIS /ifempty would ignore values.
-  !insertmacro ecadDeleteKeyIfEmpty "Software\Classes\.ecad\OpenWithProgids"
-  !insertmacro ecadDeleteKeyIfEmpty "Software\Classes\.ecad"
+    ; Remove the two keys only if nothing of anyone else is left. NSIS /ifempty would ignore values.
+    !insertmacro ecadDeleteKeyIfEmpty "Software\Classes\.ecad\OpenWithProgids"
+    !insertmacro ecadDeleteKeyIfEmpty "Software\Classes\.ecad"
+  ${EndIf}
 
   Delete "$LOCALAPPDATA\${APP_INSTALLER_STORE_FILE}"
   ; Not recursive: the directory stays if something else is in it.

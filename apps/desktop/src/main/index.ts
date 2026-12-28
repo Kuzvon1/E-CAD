@@ -190,6 +190,11 @@ app.on('web-contents-created', (_event, contents) => {
 // Schemata der Oberfläche (ADR 0072) und der Plugin-Sandbox (ADR 0068); einmal, vor `ready`.
 registerSchemes();
 disableUnusedGraphics();
+// Die Auslieferung lässt sich nicht fernsteuern (M12 N1). Die Testfassung ist nicht paketiert und behält beides.
+if (app.isPackaged) {
+  app.commandLine.removeSwitch('remote-debugging-port');
+  app.commandLine.removeSwitch('remote-debugging-pipe');
+}
 if (isBackgroundRun()) {
   keepHiddenWindowsRunning();
   cancelNativeDialogs(logger);
