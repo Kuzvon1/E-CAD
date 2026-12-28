@@ -167,6 +167,9 @@
 .plugin-table tr.jump:focus {
   background: #d6e6fb;
 }
+.modal[data-testid='plugin-form'] .field input[type='checkbox'] {
+  align-self: flex-start;
+}
 .plugin-text {
   margin: 0;
   max-height: 50vh;

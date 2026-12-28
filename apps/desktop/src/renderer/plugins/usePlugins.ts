@@ -58,6 +58,7 @@ export function usePlugins(options: PluginsUiOptions): PluginsUi | null {
         ? null
         : createPluginRunner(extensions, {
             getState: () => adapter.state,
+            getGeneration: () => adapter.generation,
             execute: (command) => adapter.execute(command),
             getProject: () => latest.current.projectInfo,
             isBusy: () => latest.current.controller?.busy ?? false,

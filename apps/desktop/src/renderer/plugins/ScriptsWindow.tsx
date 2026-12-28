@@ -97,18 +97,21 @@ export function ScriptsWindow(props: ScriptsWindowProps) {
     else setError(describe(result.error));
   };
 
-  const loadExample = (key: string): void => {
+  const loadExample = async (key: string): Promise<void> => {
     const example = ScriptExamples.find((e) => e.key === key);
     if (example === undefined || !mayDiscard(`example:${key}`)) return;
-    show(
-      {
-        ...newScript(),
-        name: t(`scripts.examples.${example.key}.name`),
-        code: example.code,
-      },
-      null,
-      t(`scripts.examples.${example.key}.hint`),
-    );
+    const name = t(`scripts.examples.${example.key}.name`);
+    const note = t(`scripts.examples.${example.key}.hint`);
+    // Schon unverändert gespeichert: dieses öffnen, statt ein zweites anzulegen.
+    const same = list.find((s) => s.name === name);
+    if (same !== undefined) {
+      const stored = await api.getScript({ id: same.id });
+      if (stored.ok && stored.value.code === example.code) {
+        show(stored.value, stored.value, note);
+        return;
+      }
+    }
+    show({ ...newScript(), name, code: example.code }, null, note);
   };
 
   const save = async (): Promise<boolean> => {
@@ -185,7 +188,7 @@ export function ScriptsWindow(props: ScriptsWindowProps) {
               autoFocus
               value=""
               onChange={(e) => {
-                loadExample(e.target.value);
+                void loadExample(e.target.value);
               }}
             >
               <option value="">{t('scripts.chooseExample')}</option>

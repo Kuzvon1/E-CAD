@@ -106,7 +106,6 @@ export function createPluginBroker(
   /** Gemeinsam für alle Instanzen, damit dieselbe Zahl denselben Stand meint. */
   revisionOf: (state: DocumentState) => number = createRevisionCounter(),
 ) {
-
   const errorResponse = (error: EcadError): PluginResponse => {
     const operation = error.params?.['operation'];
     const field = error.params?.['field'];

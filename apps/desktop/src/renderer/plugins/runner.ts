@@ -32,7 +32,12 @@ export type PluginOutput = { readonly id: number; readonly name: string } & (
   | { readonly kind: 'done' }
 );
 
-export type PluginPrompt = { readonly id: number; readonly instanceId: string; name: string } & (
+export type PluginPrompt = {
+  readonly id: number;
+  readonly instanceId: string;
+  readonly name: string;
+  readonly source: 'plugin' | 'script';
+} & (
   | { readonly kind: 'message'; readonly text: string }
   | {
       readonly kind: 'form';
@@ -61,11 +66,16 @@ export interface PluginStart {
   readonly commandId?: string;
 }
 
-export type PluginRunnerHost = Omit<PluginBrokerHost, 'showMessage' | 'showTable' | 'askForm'>;
+export type PluginRunnerHost = Omit<PluginBrokerHost, 'showMessage' | 'showTable' | 'askForm'> & {
+  /** Wechselt, wenn das Dokument ersetzt wird (anderes Projekt, neu geladen). */
+  getGeneration(): number;
+};
 
 interface Active {
   readonly start: PluginStart;
   readonly permissions: readonly PluginPermission[];
+  /** Dokument beim Start: Nur dieses darf der Befehl sehen und ändern. */
+  readonly generation: number;
   pending: number;
   done: boolean;
 }
@@ -117,7 +127,8 @@ export function createPluginRunner(api: EcadExtensionApi, host: PluginRunnerHost
     const id = nextId++;
     return new Promise((resolve) => {
       answers.set(id, resolve);
-      set({ prompts: [...state.prompts, { ...value, id, instanceId, name: run.start.name }] });
+      const { name, source } = run.start;
+      set({ prompts: [...state.prompts, { ...value, id, instanceId, name, source }] });
     });
   };
 
@@ -185,6 +196,9 @@ export function createPluginRunner(api: EcadExtensionApi, host: PluginRunnerHost
     createPluginBroker(
       {
         ...host,
+        // Abgebrochen oder anderes Projekt, während eine Anfrage noch läuft: nichts mehr anfassen.
+        getState: () =>
+          active.get(instanceId)?.generation === host.getGeneration() ? host.getState() : null,
         showMessage: async (text) => {
           await prompt(instanceId, { kind: 'message', text });
         },
@@ -228,7 +242,13 @@ export function createPluginRunner(api: EcadExtensionApi, host: PluginRunnerHost
       const started = await api.startPlugin({ source: request.source, id: request.id });
       if (!started.ok) return started.error;
       const { instanceId, permissions } = started.value;
-      active.set(instanceId, { start: request, permissions, pending: 0, done: false });
+      active.set(instanceId, {
+        start: request,
+        permissions,
+        generation: host.getGeneration(),
+        pending: 0,
+        done: false,
+      });
       set({
         runs: [
           ...state.runs,

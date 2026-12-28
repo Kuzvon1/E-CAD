@@ -82,7 +82,9 @@ export function PluginsWindow(props: PluginsWindowProps) {
               <header>
                 <strong className="plugin-name">{manifest.name}</strong>
                 {p.enabled ? null : <span className="badge">{t('plugins.window.off')}</span>}
-                {p.changed ? <span className="badge newer">{t('plugins.window.changed')}</span> : null}
+                {p.changed ? (
+                  <span className="badge newer">{t('plugins.window.changed')}</span>
+                ) : null}
               </header>
               <p className="plugin-meta">
                 {t('plugins.window.meta', {

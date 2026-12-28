@@ -7,22 +7,26 @@ import './plugins.css';
 export interface PluginPromptsProps {
   readonly prompts: readonly PluginPrompt[];
   readonly onAnswer: (promptId: number, values: Readonly<Record<string, string>> | null) => void;
+  /** Befehl beenden: Ein Plugin darf den Anwender nicht mit Fenstern festhalten. */
+  readonly onStop: (instanceId: string) => void;
 }
 
 /** Meldungen und Formulare von Plugins: immer unter dem Namen des Plugins, alles reiner Text. */
-export function PluginPrompts({ prompts, onAnswer }: PluginPromptsProps) {
+export function PluginPrompts({ prompts, onAnswer, onStop }: PluginPromptsProps) {
   const first = prompts[0];
   return first === undefined ? null : (
-    <Prompt key={first.id} prompt={first} onAnswer={onAnswer} />
+    <Prompt key={first.id} prompt={first} onAnswer={onAnswer} onStop={onStop} />
   );
 }
 
 function Prompt({
   prompt,
   onAnswer,
+  onStop,
 }: {
   readonly prompt: PluginPrompt;
   readonly onAnswer: PluginPromptsProps['onAnswer'];
+  readonly onStop: PluginPromptsProps['onStop'];
 }) {
   const { t } = useTranslation();
   const [values, setValues] = useState<Record<string, string>>(() =>
@@ -36,7 +40,18 @@ function Prompt({
         )
       : {},
   );
-  const title = t('plugins.prompt.title', { name: prompt.name.slice(0, 80) });
+  const title = t(`plugins.prompt.${prompt.source}`, { name: prompt.name.slice(0, 80) });
+  const stop = (
+    <button
+      type="button"
+      data-testid="plugin-prompt-stop"
+      onClick={() => {
+        onStop(prompt.instanceId);
+      }}
+    >
+      {t(`plugins.prompt.stop.${prompt.source}`)}
+    </button>
+  );
   if (prompt.kind === 'message') {
     return (
       <Modal
@@ -47,6 +62,7 @@ function Prompt({
         }}
       >
         <p className="plugin-text">{prompt.text}</p>
+        <div className="plugin-row">{stop}</div>
       </Modal>
     );
   }
@@ -107,6 +123,7 @@ function Prompt({
           )}
         </Field>
       ))}
+      <div className="plugin-row">{stop}</div>
     </Modal>
   );
 }

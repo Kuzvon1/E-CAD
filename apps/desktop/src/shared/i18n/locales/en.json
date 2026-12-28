@@ -4085,7 +4085,12 @@
       "csv": "Save as CSV …"
     },
     "prompt": {
-      "title": "Extension “{{name}}”"
+      "plugin": "Extension “{{name}}”",
+      "script": "Script “{{name}}”",
+      "stop": {
+        "plugin": "End extension",
+        "script": "End script"
+      }
     },
     "ended": {
       "stopped": "cancelled.",

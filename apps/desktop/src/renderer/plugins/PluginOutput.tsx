@@ -9,7 +9,11 @@ export function parseScriptError(text: string): {
   readonly line: number | null;
 } {
   const lineMatch = / \(line (\d+)\)$/.exec(text);
-  const body = lineMatch === null ? text : text.slice(0, lineMatch.index);
+  const body = (lineMatch === null ? text : text.slice(0, lineMatch.index)).replace(
+    // Technischer Vorspann eines Übersetzungsfehlers, für den Anwender ohne Wert.
+    "Failed to execute 'importScripts' on 'WorkerGlobalScope': ",
+    '',
+  );
   const nameMatch = /^([A-Za-z]{1,40}): ([\s\S]*)$/.exec(body);
   return {
     name: nameMatch?.[1] ?? '',

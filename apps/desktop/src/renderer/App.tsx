@@ -2647,7 +2647,11 @@ export function App({ api }: AppProps) {
         />
         {renderDialog()}
         {plugins === null ? null : (
-          <PluginPrompts prompts={plugins.state.prompts} onAnswer={plugins.answer} />
+          <PluginPrompts
+            prompts={plugins.state.prompts}
+            onAnswer={plugins.answer}
+            onStop={plugins.stop}
+          />
         )}
         {/* M7: SPS-Belegung exportieren/importieren (Menü und Fenster „SPS und Bus“) */}
         {'plc' in api && state !== null && adapter.connectivity !== null ? (
