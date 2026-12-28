@@ -3,6 +3,7 @@
  * wird umgebrochen: nach `, ` und `; `, sonst am Leerzeichen, notfalls hart.
  */
 import type { TextMetricsProvider } from '@ecad/core';
+import { bindsValue } from './columnFit';
 
 /** Größte gemessene Breite, die mit der Stauchreserve `budget` nicht unter den Faktor 3/4 fällt. */
 const fitsBudget = (width: number, budget: number): boolean => width * 3 <= budget * 4;
@@ -54,8 +55,16 @@ export function wrapText(
     // Die Leerstelle direkt hinter der letzten passenden Stelle zählt mit, sie entfällt ja.
     let list = -1;
     let space = -1;
+    // Leerstelle zwischen Zahl und Einheit: nur, wenn es keine andere gibt.
+    let bound = -1;
     for (let i = Math.min(max, left - 1); i > 0; i--) {
       if (chars[start + i] !== ' ') continue;
+      const around = (from: number, to: number): string =>
+        chars.slice(Math.max(0, from), to).join('');
+      if (bindsValue(around(start + i - 8, start + i), around(start + i + 1, start + i + 9))) {
+        if (bound < 0) bound = i;
+        continue;
+      }
       if (space < 0) space = i;
       const before = chars[start + i - 1];
       if (before === ',' || before === ';') {
@@ -63,7 +72,7 @@ export function wrapText(
         break;
       }
     }
-    const at = list >= 0 ? list : space;
+    const at = list >= 0 ? list : space >= 0 ? space : bound;
     lines.push(chars.slice(start, start + (at >= 0 ? at : max)).join(''));
     start += at >= 0 ? at + 1 : max;
   }

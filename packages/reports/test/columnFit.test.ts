@@ -18,7 +18,9 @@ import {
   reportTableToXlsx,
   reportText,
 } from '../src/index';
+import { isValueText } from '../src/columnFit';
 import { layoutTemplateTable } from '../src/layout';
+import { wrapText } from '../src/wrap';
 import { stateOf } from './foerderband';
 import { layoutContext } from './helpers';
 
@@ -121,5 +123,45 @@ describe('Fußzeilen zu den Annahmen', () => {
     }
     expect(JSON.stringify(reportTableToCsv(table))).not.toContain('Annahme');
     expect(JSON.stringify(reportTableToXlsx(table))).not.toContain('Annahme');
+  });
+});
+
+describe('Wert mit Einheit (ADR 0077, Nachtrag)', () => {
+  it.each([
+    '1,5 mm²',
+    '12,5 kg',
+    '3 Stück',
+    '1 234,56',
+    '2025-12-28',
+    '40 × 60 mm',
+    '1,5–2,5 mm²',
+    '230 V',
+    '-25 °C',
+  ])('%s bleibt auch in schmalster Spalte eine Zeile', (value) => {
+    expect(isValueText(value)).toBe(true);
+    const texts = textsOf(layoutReportPages(bom({ position: value }), layoutContext(a4)));
+    expect(texts.filter((t) => t.text === value)).toHaveLength(1);
+  });
+
+  it.each(['-K1', 'BWS-HALT-3', '3 x BWS-LED-24', 'Motor 3', '4x0,75 geschirmt'])(
+    '%s ist kein Wert',
+    (text) => {
+      expect(isValueText(text)).toBe(false);
+    },
+  );
+
+  it('im laufenden Text bleibt die Einheit bei der Zahl', () => {
+    const text = 'Leitung mit Querschnitt 1,5 mm² und 12,5 kg Gewicht, Länge 1 234,56 m';
+    for (let budget = 700; budget <= 4000; budget += 50) {
+      const lines = wrapText(approximateTextMetrics, text, budget, 250);
+      for (const unit of ['1,5 mm²', '12,5 kg', '1 234,56']) {
+        // Sobald die Gruppe selbst in eine Zeile passt, steht sie in einer.
+        if (approximateTextMetrics.measureLine(unit, 250, 'standard') * 3 > budget * 4) continue;
+        expect(
+          lines.some((l) => l.includes(unit)),
+          `${unit} bei ${String(budget)}`,
+        ).toBe(true);
+      }
+    }
   });
 });
