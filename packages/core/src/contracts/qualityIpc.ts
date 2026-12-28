@@ -1,10 +1,11 @@
 import type { EcadResult } from './errors';
 import type { CsvDialect } from './exportFormats';
 import type { EcadRendererApiM9 } from './exchangeIpc';
+import type { PackStateInput } from './delivery';
 import type { AppSettings } from './ipc';
 import type { Language } from './project';
 import type { ProjectJsonContent, ProjectJsonFile } from './projectJson';
-import type { ArchivedState, ArchivedStateInfo } from './revision';
+import type { ArchivedStateInfo } from './revision';
 import type { RuleFile } from './ruleConfig';
 import type { TranslationReadOutcome, TranslationTable } from './translation';
 
@@ -109,7 +110,7 @@ export interface AppSettingsExtensionM10 {
 /** Neue Aufgaben des Workers (Form wie `IoWorkerTaskMap`). */
 export interface QualityWorkerTaskMap {
   packState: {
-    input: ArchivedState;
+    input: PackStateInput;
     output: { readonly checksum: string; readonly packed: Uint8Array };
   };
   /** Prüft Prüfsumme und entpackte Größe, setzt ältere Stände um. */

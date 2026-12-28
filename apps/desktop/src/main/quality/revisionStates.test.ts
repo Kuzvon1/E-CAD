@@ -14,6 +14,7 @@ import { InMemoryProjectStore } from '../../../test/fakes/InMemoryProjectStore';
 import { createInlineIoClient } from '../../../test/fakes/inlineIoClient';
 import { createLogger, createMemorySink } from '../logging/logger';
 import { ProjectController, type Dialogs } from '../project/ProjectController';
+import { packContent } from '../worker/stateArchive';
 import { createRevisionStates } from './revisionStates';
 
 const logger = createLogger({ sink: createMemorySink(), minLevel: 'debug', scope: 'q' });
@@ -98,25 +99,31 @@ describe('Stände ablegen und laden', () => {
     expect(await states.archive(revision + 1)).toMatchObject(conflict);
     expect(await states.archive(revision - 1)).toMatchObject(conflict);
 
+    const snapshot = value(await controller.getSnapshot());
+    const [page] = snapshot.pages;
+    if (page === undefined) throw new Error('no page');
     const run = io.run.bind(io);
+    let change: ReturnType<typeof controller.applyChanges> | undefined;
+    let applied = false;
     vi.spyOn(io, 'run').mockImplementationOnce(async (task, input) => {
-      const snapshot = value(await controller.getSnapshot());
-      const [page] = snapshot.pages;
-      if (page === undefined) throw new Error('no page');
-      value(
-        await controller.applyChanges({
-          sessionId: snapshot.sessionId,
-          baseRevision: snapshot.revision,
-          changeSet: {
-            changes: [
-              { kind: 'page', id: page.id, before: page, after: { ...page, title: 'Neu' } },
-            ],
-          },
-        }),
-      );
+      // Die Änderung trifft während des Packens ein; die Sitzung hält sie bis zum Ende an.
+      change = controller.applyChanges({
+        sessionId: snapshot.sessionId,
+        baseRevision: snapshot.revision,
+        changeSet: {
+          changes: [{ kind: 'page', id: page.id, before: page, after: { ...page, title: 'Neu' } }],
+        },
+      });
+      void change.then(() => {
+        applied = true;
+      });
+      await new Promise((done) => setTimeout(done, 20));
+      expect(applied).toBe(false);
       return run(task, input);
     });
     expect(await states.archive(revision)).toMatchObject(conflict);
+    // Nie ein gemischter Stand und nie eine verlorene Änderung.
+    expect(await change).toMatchObject({ ok: true });
     expect(value(await controller.listArchivedStates())).toEqual([]);
     await controller.requestQuit();
   });
@@ -130,8 +137,18 @@ describe('Stände ablegen und laden', () => {
   });
 
   it('der Speicher-Fake bildet die Stände nach', async () => {
-    const { controller, states } = setup(new InMemoryProjectStore({ currentSchemaVersion: 10 }));
+    const { controller, states, io } = setup(
+      new InMemoryProjectStore({ currentSchemaVersion: 10 }),
+    );
     value(await controller.newProject({ name: 'F' }));
+    // Der Fake hat keine Arbeitskopie zum Lesen: Packen wie im Worker, aber aus vorgegebenem Inhalt.
+    vi.spyOn(io, 'run').mockImplementationOnce(async () => {
+      const content = value(await load());
+      return packContent({
+        documentVersion: ProjectJsonDocumentVersion,
+        content: { ...content, name: 'F' },
+      });
+    });
     const info = value(await states.archive(0));
     expect(parse(value(await states.load(info.checksum))).name).toBe('F');
     value(await controller.save());
