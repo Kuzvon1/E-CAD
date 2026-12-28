@@ -1,3 +1,4 @@
+import type { PageDiscipline } from './disciplines';
 import type { Article, ArticleAssignment } from './articles';
 import type { Cable, CableCore, CableType } from './cables';
 import type { StripEntry, TerminalBridge, TerminalStrip, TerminalType } from './terminals';
@@ -11,6 +12,7 @@ import type {
   SymbolDefinition,
   SymbolGraphic,
   SymbolPlacement,
+  SymbolLibraryFile,
 } from './symbol';
 import type { PotentialDefinition } from './wiring';
 
@@ -205,6 +207,12 @@ export interface ClipboardPayload {
    */
   readonly articles?: readonly Article[];
   readonly articleAssignments?: readonly ArticleAssignment[];
+  /**
+   * M11 (optional): Fachrichtung der Seiten, von denen die Linien und Unterbrechungsstellen stammen. Fehlt, wenn
+   * sie aus verschiedenen kommen, und in Makros (dort steht sie am Makro). Ohne Angabe prüft das Einfügen die
+   * Bedeutung der Linien nicht.
+   */
+  readonly discipline?: PageDiscipline;
 }
 
 /**
@@ -225,6 +233,11 @@ export interface PasteOptions {
   readonly designation: PasteDesignationMode;
   /** Aktuelles Projekt (für den Vergleich mit `sourceProjectId`). */
   readonly projectId: string;
+  /**
+   * M11: mitgelieferte Bibliotheken. Fremde Symbole unter ihrer ID mit anderer Bedeutung werden eigene
+   * Projektsymbole (contracts/macro.ts `OwnSymbolNotice`).
+   */
+  readonly builtinLibraries?: readonly SymbolLibraryFile[] | undefined;
 }
 
 export interface DuplicateOptions {

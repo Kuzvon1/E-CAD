@@ -140,7 +140,7 @@ export function scene(): Scene {
 /** Wie der Vermittler: erst prüfen, dann der Command. */
 export function pluginEdit(raw: unknown, label = 'Plugin') {
   const operations: readonly PluginOperation[] = must(validatePluginOperations(raw));
-  return createPluginEditCommand({ label, operations, macros: new Map() });
+  return createPluginEditCommand({ label, operations, macros: new Map(), builtinLibraries: [] });
 }
 
 export const stateOf = (scene: Scene): DocumentState => scene.editor.getState();

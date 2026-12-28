@@ -1,3 +1,4 @@
+import type { SymbolLibraryFile } from './symbol';
 import type { Command, DocumentState } from './commands';
 import type { EntityId } from './document';
 import type { EcadResult } from './errors';
@@ -145,6 +146,8 @@ export type CreatePluginEditCommand = (input: {
   readonly label: string;
   readonly operations: readonly PluginOperation[];
   readonly macros: ReadonlyMap<string, Macro>;
+  /** Für `insertMacro` (contracts/macro.ts `InsertMacroOptions.builtinLibraries`). */
+  readonly builtinLibraries: readonly SymbolLibraryFile[];
 }) => { readonly command: Command; created(): PluginEditResult['created'] };
 
 /** Dienste, die der Renderer dem Vermittler (`renderer/plugins/broker.ts`) gibt. */

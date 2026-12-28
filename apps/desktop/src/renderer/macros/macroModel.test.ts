@@ -4,11 +4,13 @@ import {
   createDocumentState,
   createPage,
   findMacroPageProblem,
+  placeSymbol,
   planMacroInsert,
   validateMacroFile,
 } from '@ecad/core';
 import type { DocumentState, EntityId } from '@ecad/core/contracts';
 import { buildEmptySnapshot, createSequentialIdGenerator } from '@ecad/core/test-support';
+import { builtinLibraries, builtinLibrary } from '@ecad/symbols';
 import { describe, expect, it } from 'vitest';
 import {
   buildMacro,
@@ -18,6 +20,7 @@ import {
   draftContent,
   placeholderKey,
   questionKey,
+  targetChoices,
   type ChosenCandidate,
 } from './macroModel';
 import fixture from '../../../../../packages/core/test/fixtures/m11/macros/motorabgang.ecadmacro.json';
@@ -90,6 +93,7 @@ describe('Makro aus der Auswahl', () => {
       targetPageId: pageId,
       position: macro.content.anchor,
       values: macro.valueSets[0]?.values ?? {},
+      builtinLibraries: [],
     });
     expect(plan.ok).toBe(true);
   });
@@ -117,6 +121,7 @@ describe('Makro aus der Auswahl', () => {
       targetPageId: target.pages.keys().next().value ?? '',
       position: macro.content.anchor,
       values: {},
+      builtinLibraries: [],
     });
     if (!plan.ok) throw new Error(JSON.stringify(plan.error));
     const designations = plan.value.devices.map((d) => d.designation);
@@ -129,5 +134,67 @@ describe('Makro aus der Auswahl', () => {
     expect(placeholderKey('Öl', new Set(['oel']))).toBe('oel2');
     expect(placeholderKey('123', new Set())).toBe('wert');
     expect(cleanCategory(' / ')).toBe('');
+  });
+});
+
+describe('Ziele im Einfügedialog (Review M11 N2)', () => {
+  const checked = validateMacroFile(fixture, { unknownFields: 'reject' });
+  if (!checked.ok) throw new Error('fixture');
+  const macro = checked.value.file.macro;
+
+  /** Schütze -Q3 und -K7 (nur Hauptkontakte) und der Motor -M5. */
+  function project(): { state: DocumentState; pageId: EntityId; id: (code: string) => EntityId } {
+    const empty = createDocumentState(buildEmptySnapshot());
+    if (!empty.ok) throw new Error('state');
+    const editor = createDocumentEditor(empty.value, {
+      generateId: createSequentialIdGenerator('targets'),
+      now: () => 0,
+    });
+    const run = (command: Parameters<typeof editor.execute>[0]): void => {
+      const result = editor.execute(command);
+      if (!result.ok) throw new Error(JSON.stringify(result.error));
+    };
+    run(createPage({ title: 'Ziel' }));
+    const pageId = [...editor.getState().pages.keys()][0] ?? '';
+    [
+      ['contactor.main.3p', 'Q3'],
+      ['motor.3ph.pe', 'M5'],
+      ['contactor.main.3p', 'K7'],
+    ].forEach(([key, productCode], i) => {
+      const definition = builtinLibrary.symbols.find((s) => s.key === key);
+      if (definition === undefined) throw new Error(key);
+      run(
+        placeSymbol({
+          pageId,
+          source: {
+            type: 'library',
+            libraryId: builtinLibrary.libraryId,
+            libraryVersion: builtinLibrary.version,
+            connectionGrid: builtinLibrary.connectionGrid,
+            definition,
+          },
+          placement: { position: { x: 4000 + i * 8000, y: 4000 }, rotation: 0, mirrored: false },
+          device: { type: 'new', productCode: productCode ?? '' },
+        }),
+      );
+    });
+    const state = editor.getState();
+    const id = (code: string): EntityId =>
+      [...state.devices.values()].find((d) => d.productCode === code)?.id ?? '';
+    return { state, pageId, id };
+  }
+
+  it('bietet zu -K1 auch -Q3 an, gleiche Kennbuchstaben zuerst, keinen Motor', () => {
+    const { state, pageId, id } = project();
+    const k1 = macro.content.devices.find((d) => d.productCode === 'K1')?.id ?? '';
+    expect(targetChoices(state, macro, k1, 'de').map((c) => c.label)).toEqual(['-K7', '-Q3']);
+    const plan = planMacroInsert(state, macro, {
+      targetPageId: pageId,
+      position: macro.content.anchor,
+      values: {},
+      deviceTargets: { [k1]: id('Q3') },
+      builtinLibraries,
+    });
+    expect(plan.ok).toBe(true);
   });
 });

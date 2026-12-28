@@ -2,7 +2,14 @@
  * Logik der Makro-Dialoge ohne React: aus der Auswahl die Werte sammeln, die man beim Einfügen abfragen kann,
  * und daraus Platzhalter, Marken und Wertesätze bauen (ADR 0065).
  */
-import { createMacro, err, ok, validateMacroFile } from '@ecad/core';
+import {
+  createMacro,
+  createStateDesignationFormatter,
+  err,
+  findMacroTargets,
+  ok,
+  validateMacroFile,
+} from '@ecad/core';
 import {
   MacroFormat,
   MacroLimits,
@@ -10,6 +17,7 @@ import {
   type DocumentState,
   type EcadResult,
   type EntityId,
+  type Language,
   type Macro,
   type MacroBinding,
   type MacroNotice,
@@ -359,4 +367,34 @@ export function buildMacro(
   // Die Platzhalter sind erst mit den Marken benutzt.
   const notices = created.value.notices.filter((n) => n.code !== 'placeholderUnused');
   return ok({ macro, notices });
+}
+
+/**
+ * Vorhandene Betriebsmittel, an die sich `sourceDeviceId` hängen lässt (Regel des Kerns: nach Funktion). Geräte mit
+ * demselben Kennbuchstaben wie im Makro stehen oben.
+ */
+export function targetChoices(
+  state: DocumentState,
+  macro: Macro,
+  sourceDeviceId: EntityId,
+  language: Language,
+): { readonly id: EntityId; readonly label: string }[] {
+  const letters = (code: string): string => code.replace(/[0-9]+.*$/, '');
+  const own = letters(
+    macro.content.devices.find((d) => d.id === sourceDeviceId)?.productCode ?? '',
+  );
+  const format = createStateDesignationFormatter(state);
+  return findMacroTargets(state, macro, sourceDeviceId)
+    .flatMap((id) => {
+      const device = state.devices.get(id);
+      return device === undefined
+        ? []
+        : [{ id, label: format(device), same: letters(device.productCode) === own }];
+    })
+    .sort(
+      (a, b) =>
+        Number(b.same) - Number(a.same) ||
+        a.label.localeCompare(b.label, language, { numeric: true }),
+    )
+    .map(({ id, label }) => ({ id, label }));
 }

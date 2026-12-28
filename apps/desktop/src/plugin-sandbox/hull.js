@@ -95,6 +95,30 @@
     log,
   });
 
+  /*
+   * Schnittstellen, die kein Plugin braucht, aber Grafik- oder Gerätezugriff geben (ADR 0068, Nachtrag). Wirksam,
+   * weil die CSP des Workers keinen weiteren Worker zulässt, in dem sie wieder da wären.
+   */
+  const remove = (target, name) => {
+    for (let owner = target; owner !== null; owner = Object.getPrototypeOf(owner)) {
+      // Liefert `false` statt zu werfen, wenn etwas nicht löschbar ist (die Prüfliste merkt das).
+      Reflect.deleteProperty(owner, name);
+    }
+  };
+  for (const name of [
+    'OffscreenCanvas',
+    'VideoEncoder',
+    'VideoDecoder',
+    'AudioEncoder',
+    'AudioDecoder',
+    'ImageDecoder',
+    'VideoFrame',
+    'createImageBitmap',
+  ]) {
+    remove(self, name);
+  }
+  for (const name of ['gpu', 'usb', 'serial', 'hid']) remove(self.navigator, name);
+
   Object.defineProperty(self, 'ecad', { value: api, enumerable: true });
   // Main verpackt Skripte in diesen Aufruf, damit `await` auf oberster Ebene geht.
   Object.defineProperty(self, '__ecadScript', {

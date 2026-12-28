@@ -18,6 +18,8 @@ export interface SandboxProcess {
   post(message: string): void;
   /** Arbeitsspeicher des Sandbox-Prozesses oder `null`, solange es ihn nicht gibt. */
   memoryBytes(): number | null;
+  /** Verbrauchte Prozessorzeit des Sandbox-Prozesses seit seinem Start oder `null`. */
+  cpuSeconds(): number | null;
   /** Beendet den Prozess sofort, auch in einer Endlosschleife. */
   destroy(): void;
 }

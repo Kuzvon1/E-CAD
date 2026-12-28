@@ -177,7 +177,11 @@ describe('M11 Gesamtabnahme: ältere Projekte', () => {
     for (const x of [0, 20_000]) {
       const position = { x: macro.content.anchor.x + x, y: macro.content.anchor.y };
       changeSets.push(
-        value(editor.execute(insertMacro(macro, { targetPageId, position, values: {} }))),
+        value(
+          editor.execute(
+            insertMacro(macro, { targetPageId, position, values: {}, builtinLibraries: [] }),
+          ),
+        ),
       );
     }
     for (const changeSet of changeSets) {

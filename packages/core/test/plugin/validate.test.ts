@@ -309,6 +309,7 @@ describe('Zufällige und missgebildete Eingaben', () => {
         label: 'x',
         operations: checked.value,
         macros: new Map(),
+        builtinLibraries: [],
       });
       if (s.editor.execute(command).ok) {
         executed++;

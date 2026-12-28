@@ -5,8 +5,12 @@
  *
  * Zwei Speichergrenzen: der Prozess der Sandbox und der Zuwachs der gemeinsamen Prozesse. IndexedDB, privates
  * Dateisystem und `Blob` legen ihre Daten dort ab (gemessen: über 1 GB), unsichtbar für die erste Grenze.
+ *
+ * Main ist EIN Thread für Fenster, Menü, Speichern und „Abbrechen“. Deshalb hat jede Instanz ein Budget für Bytes
+ * und für hier verbrauchte Rechenzeit, und Rechte werden am Kopf der Nachricht geprüft, ohne sie zu parsen.
  */
 import { randomUUID } from 'node:crypto';
+import { performance } from 'node:perf_hooks';
 import { ecadError, err, ok } from '@ecad/core';
 import {
   PluginApiVersion,
@@ -24,8 +28,30 @@ import {
   type PluginPermission,
   type PluginSandboxMessage,
 } from '@ecad/core/contracts';
-import { SandboxTextLimits, validatePluginSandboxMessage } from './sandboxMessage';
+import {
+  checkMessageSize,
+  peekRequest,
+  SandboxTextLimits,
+  validatePluginSandboxMessage,
+  type RequestHead,
+} from './sandboxMessage';
 import type { CreateSandbox, SandboxProcess } from './sandboxHost';
+
+/** Grenzen in Main, die der Contract `PluginLimits` nicht nennt (ADR 0068, Nachtrag). */
+export const SandboxBudgets = {
+  /** Vorrat an Bytes aus der Sandbox und Nachfüllung je Sekunde. */
+  bytes: 24 * 1024 * 1024,
+  bytesPerSecond: 4 * 1024 * 1024,
+  /** Vorrat an Rechenzeit in Main für diese Instanz und Nachfüllung je Sekunde. */
+  mainMs: 300,
+  mainMsPerSecond: 100,
+  /** Abgelehnte Anfragen (Recht, Zustand, Grenze) je Instanz. */
+  refusals: 100,
+  /** Offene Meldungen und Formulare halten die Zeitgrenzen je Lauf höchstens so lange an. */
+  userWaitMs: 30 * 60_000,
+  /** So viel Prozessorzeit darf die Sandbox verbrauchen, während sie auf den Anwender wartet. */
+  waitingCpuSeconds: 10,
+} as const;
 
 export interface SandboxStartRequest {
   readonly source: 'plugin' | 'script';
@@ -39,7 +65,9 @@ export interface SandboxStartRequest {
 }
 
 export interface SandboxManager {
-  start(request: SandboxStartRequest): EcadResult<PluginInstance>;
+  /** Marke VOR dem Laden von Code und Rechten; `start` lehnt ab, wenn danach beendet oder entfernt wurde. */
+  mark(): number;
+  start(request: SandboxStartRequest, mark?: number): EcadResult<PluginInstance>;
   send(instanceId: string, message: PluginHostMessage): EcadResult<null>;
   stop(instanceId: string): void;
   /** Alle Instanzen eines Plugins oder Skripts (Entfernen, Abschalten, Neuinstallation). */
@@ -56,6 +84,8 @@ export interface SandboxManagerDeps {
   readonly emitMessage: (event: ExtensionIpcEventMap['plugin:message']) => void;
   readonly emitEnded: (event: ExtensionIpcEventMap['plugin:ended']) => void;
   readonly logger: Logger;
+  /** Uhr für die Rechenzeit in Main (ms); in Tests ersetzbar. */
+  readonly clock?: () => number;
 }
 
 interface Run {
@@ -76,10 +106,22 @@ interface Instance {
   /** `run` vor `ready` wartet hier. */
   queued: boolean;
   readonly pending: Map<number, PluginMethod>;
+  /** Protokollzeilen des laufenden bzw. letzten Befehls. */
   logLines: number;
   windowStart: number;
   windowCount: number;
+  bytesLeft: number;
+  mainMsLeft: number;
+  refilledAt: number;
+  refusals: number;
+  /** Letzte Nachricht bzw. Antwort (Grenze „Stille“). */
   lastActivity: number;
+  /** Seit dem Ende des letzten Befehls (Leerlauf), sonst seit `ready`. */
+  idleSince: number;
+  /** Warten auf den Anwender seit Beginn des letzten Befehls, und Prozessorzeit währenddessen. */
+  userWaitMs: number;
+  waitingCpu: number;
+  lastCpu: number | null;
   lastTick: number;
 }
 
@@ -92,6 +134,10 @@ const needsUser = (instance: Instance): boolean =>
 export function createSandboxManager(deps: SandboxManagerDeps): SandboxManager {
   const instances = new Map<string, Instance>();
   let timer: ReturnType<typeof setInterval> | null = null;
+  /** Zählt Beenden-Aufrufe, damit ein gleichzeitig laufender Start sie bemerkt. */
+  let stops = 0;
+  let allStoppedAt = 0;
+  const stoppedAt = new Map<string, number>();
   /** Kleinster Stand seit dem Start der ersten laufenden Sandbox. */
   let sharedBaseline = 0;
 
@@ -139,39 +185,103 @@ export function createSandboxManager(deps: SandboxManagerDeps): SandboxManager {
     }
   };
 
-  const handleRequest = (
-    instance: Instance,
-    message: Extract<PluginSandboxMessage, { type: 'request' }>,
-  ): void => {
-    const { id, method } = message;
+  /**
+   * Alles, was über eine Anfrage ohne ihre `params` zu entscheiden ist: VOR dem Parsen. `true` = erledigt
+   * (abgelehnt oder Instanz beendet).
+   */
+  const settleWithoutParams = (instance: Instance, { id, method }: RequestHead): boolean => {
+    const refused = (name: PluginErrorName, message: string): true => {
+      instance.refusals += 1;
+      if (instance.refusals > SandboxBudgets.refusals) {
+        end(instance, 'protocol', 'too many refused requests');
+      } else {
+        refuse(instance, id, name, message);
+      }
+      return true;
+    };
     if (instance.pending.has(id)) {
       end(instance, 'protocol', 'duplicate request id');
-      return;
+      return true;
     }
     const permission = PluginMethodPermissions[method];
     if (permission !== null && !instance.request.permissions.includes(permission)) {
-      deps.logger.warn('sandbox request without permission', { id: instance.request.id, method });
-      refuse(instance, id, 'PermissionDenied', `${method} requires ${permission}`);
-      return;
+      if (instance.refusals === 0) {
+        deps.logger.warn('sandbox request without permission', { id: instance.request.id, method });
+      }
+      return refused('PermissionDenied', `${method} requires ${permission}`);
     }
     // Ohne laufenden Befehl hat der Anwender nichts angestoßen: kein Fenster, keine Änderung.
-    if (instance.run === null) {
-      refuse(instance, id, 'Rejected', 'no command is running');
-      return;
-    }
+    if (instance.run === null) return refused('Rejected', 'no command is running');
     if (instance.pending.size >= PluginLimits.maxPendingRequests) {
       end(instance, 'protocol', 'too many pending requests');
-      return;
+      return true;
     }
-    if (method === 'document.edit') {
-      if (instance.run.edits >= PluginLimits.maxEditsPerRun) {
-        refuse(instance, id, 'LimitExceeded', 'too many edits in one run');
+    if (method === 'document.edit' && instance.run.edits >= PluginLimits.maxEditsPerRun) {
+      return refused('LimitExceeded', 'too many edits in one run');
+    }
+    return false;
+  };
+
+  const dispatch = (instance: Instance, raw: unknown): void => {
+    const head = typeof raw === 'string' ? peekRequest(raw) : null;
+    if (typeof raw === 'string') {
+      instance.bytesLeft -= raw.length;
+      const problem = instance.bytesLeft < 0 ? 'too many bytes' : checkMessageSize(raw, head);
+      if (problem !== null) {
+        end(instance, 'protocol', problem);
         return;
       }
-      instance.run.edits += 1;
+      if (head !== null && settleWithoutParams(instance, head)) {
+        instance.lastActivity = Date.now();
+        return;
+      }
     }
-    instance.pending.set(id, method);
-    forward(instance, message);
+    const checked = validatePluginSandboxMessage(raw);
+    if (!checked.ok) {
+      end(instance, 'protocol', checked.error.detail);
+      return;
+    }
+    const message = checked.value;
+    instance.lastActivity = Date.now();
+    switch (message.type) {
+      case 'ready': {
+        if (instance.ready) {
+          end(instance, 'protocol', 'ready twice');
+          return;
+        }
+        instance.ready = true;
+        instance.idleSince = instance.lastActivity;
+        const declared = instance.request.commands ?? [];
+        forward(instance, {
+          type: 'ready',
+          commands: message.commands.filter((command) => declared.includes(command)),
+        });
+        if (instance.queued) startRun(instance);
+        return;
+      }
+      case 'request':
+        // Ohne den festen Kopf (kleine Nachricht) erst jetzt entschieden.
+        if (head === null && settleWithoutParams(instance, message)) return;
+        if (message.method === 'document.edit' && instance.run !== null) instance.run.edits += 1;
+        instance.pending.set(message.id, message.method);
+        forward(instance, message);
+        return;
+      case 'runDone':
+        // Ein fremdes oder erfundenes Ende wird nicht weitergereicht.
+        if (instance.run?.runId !== message.runId) {
+          end(instance, 'protocol', 'unknown run');
+          return;
+        }
+        instance.run = null;
+        instance.idleSince = instance.lastActivity;
+        forward(instance, message);
+        finishScript(instance);
+        return;
+      case 'log':
+        if (instance.logLines >= PluginLimits.maxLogLines) return;
+        instance.logLines += 1;
+        forward(instance, message);
+    }
   };
 
   const handle = (instance: Instance, raw: unknown): void => {
@@ -185,46 +295,21 @@ export function createSandboxManager(deps: SandboxManagerDeps): SandboxManager {
       end(instance, 'protocol', 'message rate exceeded');
       return;
     }
-    const checked = validatePluginSandboxMessage(raw);
-    if (!checked.ok) {
-      end(instance, 'protocol', checked.error.detail);
-      return;
-    }
-    const message = checked.value;
-    instance.lastActivity = now;
-    switch (message.type) {
-      case 'ready': {
-        if (instance.ready) {
-          end(instance, 'protocol', 'ready twice');
-          return;
-        }
-        instance.ready = true;
-        const declared = instance.request.commands ?? [];
-        forward(instance, {
-          type: 'ready',
-          commands: message.commands.filter((command) => declared.includes(command)),
-        });
-        if (instance.queued) startRun(instance);
-        return;
-      }
-      case 'request':
-        handleRequest(instance, message);
-        return;
-      case 'runDone':
-        // Ein fremdes oder erfundenes Ende wird nicht weitergereicht.
-        if (instance.run?.runId !== message.runId) {
-          end(instance, 'protocol', 'unknown run');
-          return;
-        }
-        instance.run = null;
-        forward(instance, message);
-        finishScript(instance);
-        return;
-      case 'log':
-        if (instance.logLines >= PluginLimits.maxLogLines) return;
-        instance.logLines += 1;
-        forward(instance, message);
-    }
+    const seconds = Math.max(0, now - instance.refilledAt) / 1_000;
+    instance.refilledAt = now;
+    instance.bytesLeft = Math.min(
+      SandboxBudgets.bytes,
+      instance.bytesLeft + seconds * SandboxBudgets.bytesPerSecond,
+    );
+    instance.mainMsLeft = Math.min(
+      SandboxBudgets.mainMs,
+      instance.mainMsLeft + seconds * SandboxBudgets.mainMsPerSecond,
+    );
+    // Prüfen UND Weiterreichen (Serialisieren für das App-Fenster) zählen.
+    const started = deps.clock?.() ?? performance.now();
+    dispatch(instance, raw);
+    instance.mainMsLeft -= (deps.clock?.() ?? performance.now()) - started;
+    if (instance.mainMsLeft < 0) end(instance, 'protocol', 'too much processing time in main');
   };
 
   const check = (instance: Instance, now: number): void => {
@@ -235,18 +320,31 @@ export function createSandboxManager(deps: SandboxManagerDeps): SandboxManager {
       end(instance, 'memory', `${String(memory)} bytes`);
       return;
     }
+    const cpu = instance.sandbox.cpuSeconds();
+    const cpuUsed =
+      cpu === null || instance.lastCpu === null ? 0 : Math.max(0, cpu - instance.lastCpu);
+    instance.lastCpu = cpu;
     if (!instance.ready) {
       if (now - instance.startedAt > PluginLimits.startTimeoutMs) end(instance, 'timeout', 'start');
       return;
     }
-    const run = instance.run;
-    if (run === null) {
-      if (instance.pending.size === 0 && now - instance.lastActivity > PluginLimits.idleMs) {
-        end(instance, 'finished', 'idle');
+    // Eine offene Meldung hält die Zeitgrenzen an, aber weder endlos noch für Rechenarbeit dahinter.
+    if (needsUser(instance)) {
+      instance.userWaitMs += elapsed;
+      instance.waitingCpu += cpuUsed;
+      if (instance.waitingCpu > SandboxBudgets.waitingCpuSeconds) {
+        end(instance, 'timeout', 'busy while waiting for the user');
+      } else if (instance.userWaitMs > SandboxBudgets.userWaitMs) {
+        end(instance, 'timeout', 'waiting for the user');
       }
       return;
     }
-    if (needsUser(instance)) return;
+    const run = instance.run;
+    if (run === null) {
+      // Ab dem Ende des letzten Befehls: Protokollzeilen oder abgelehnte Anfragen verlängern nichts.
+      if (now - instance.idleSince > PluginLimits.idleMs) end(instance, 'finished', 'idle');
+      return;
+    }
     run.activeMs += elapsed;
     if (run.activeMs > PluginLimits.runTimeoutMs) {
       end(instance, 'timeout', 'run');
@@ -277,7 +375,11 @@ export function createSandboxManager(deps: SandboxManagerDeps): SandboxManager {
   };
 
   return {
-    start(request) {
+    mark: () => stops,
+
+    start(request, mark = stops) {
+      const key = `${request.source}:${request.id}`;
+      if (allStoppedAt > mark || (stoppedAt.get(key) ?? 0) > mark) return failed('pluginEnded');
       if (instances.size >= PluginLimits.maxInstances) return failed('pluginTooManyRunning');
       const instanceId = randomUUID();
       if (instances.size === 0) sharedBaseline = deps.sharedMemoryBytes();
@@ -323,7 +425,15 @@ export function createSandboxManager(deps: SandboxManagerDeps): SandboxManager {
         logLines: 0,
         windowStart: now,
         windowCount: 0,
+        bytesLeft: SandboxBudgets.bytes,
+        mainMsLeft: SandboxBudgets.mainMs,
+        refilledAt: now,
+        refusals: 0,
         lastActivity: now,
+        idleSince: now,
+        userWaitMs: 0,
+        waitingCpu: 0,
+        lastCpu: null,
         lastTick: now,
       };
       instance = created;
@@ -357,13 +467,25 @@ export function createSandboxManager(deps: SandboxManagerDeps): SandboxManager {
         };
         instance.lastTick = Date.now();
         instance.lastActivity = instance.lastTick;
+        instance.userWaitMs = 0;
+        instance.waitingCpu = 0;
+        instance.logLines = 0;
         if (instance.ready) startRun(instance);
         else instance.queued = true;
         return ok(null);
       }
       if (!instance.pending.delete(message.id)) return failed('pluginUnknownRequest');
       instance.lastActivity = Date.now();
-      post(instance, message);
+      // Einmal serialisiert: Größe prüfen und genau diesen Text senden.
+      const json = JSON.stringify(message);
+      if (
+        json.length > PluginLimits.maxResponseBytes ||
+        Buffer.byteLength(json, 'utf8') > PluginLimits.maxResponseBytes
+      ) {
+        refuse(instance, message.id, 'LimitExceeded', 'response too large');
+      } else {
+        instance.sandbox.post(json);
+      }
       finishScript(instance);
       return ok(null);
     },
@@ -374,6 +496,7 @@ export function createSandboxManager(deps: SandboxManagerDeps): SandboxManager {
     },
 
     stopSource(source, id) {
+      stoppedAt.set(`${source}:${id}`, ++stops);
       for (const instance of [...instances.values()]) {
         if (instance.request.source === source && instance.request.id === id) {
           end(instance, 'stopped');
@@ -382,6 +505,7 @@ export function createSandboxManager(deps: SandboxManagerDeps): SandboxManager {
     },
 
     stopAll() {
+      allStoppedAt = ++stops;
       for (const instance of [...instances.values()]) end(instance, 'stopped');
     },
   };

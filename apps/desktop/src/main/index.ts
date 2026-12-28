@@ -44,6 +44,7 @@ import { qualityRequestValidators } from './ipc/qualityValidators';
 import { extensionRequestValidators } from './ipc/extensionValidators';
 import {
   createElectronSandbox,
+  disableUnusedGraphics,
   registerPluginScheme,
   sharedProcessMemoryBytes,
 } from './plugins/electronSandbox';
@@ -141,6 +142,7 @@ app.on('web-contents-created', (_event, contents) => {
 
 // Schema der Plugin-Sandbox (ADR 0068); muss vor `ready` angemeldet werden.
 registerPluginScheme();
+disableUnusedGraphics();
 
 if (!app.requestSingleInstanceLock()) {
   logger.info('second instance, quitting');

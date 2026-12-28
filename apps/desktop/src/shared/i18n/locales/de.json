@@ -1244,6 +1244,7 @@
   "commandErrors": {
     "macroEmpty": "Die Auswahl enthält nichts, woraus ein Makro entstehen kann.",
     "macroSeveralPages": "Ein Makro darf nur Objekte einer Seite enthalten.",
+    "macroDuplicateTarget": "Dieses Betriebsmittel ist schon Ziel eines anderen aus dem Makro.",
     "macroTargetNotAllowed": "Dieses Betriebsmittel kann nicht als Ziel gewählt werden.",
     "representationNotAllowed": "Dieses Symbol ist auf dieser Seitenart nicht zulässig.",
     "notOnThisPageKind": "Auf dieser Seitenart ist das nicht möglich.",
@@ -4051,7 +4052,12 @@
       "joins": "„{{name}}“ verbindet sich mit dem vorhandenen Plan",
       "renamed": "„{{name}}“ heißt jetzt „{{inserted}}“",
       "potential": "Potenzial {{name}} verbindet sich mit dem vorhandenen",
-      "articles": "Ein Artikel ist im Projekt mit anderen Daten vorhanden; die Daten des Projekts bleiben."
+      "articles": "Ein Artikel ist im Projekt mit anderen Daten vorhanden; die Daten des Projekts bleiben.",
+      "typeConflict": "Achtung: Das Potenzial {{name}} ist im Projekt als {{existing}} angelegt, im Makro als {{inserted}}. Beides würde verbunden.",
+      "ownSymbol": {
+        "differs": "Das Symbol „{{name}}“ weicht von der mitgelieferten Bibliothek ab und kommt als eigenes Projektsymbol dazu.",
+        "unknown": "Das Symbol „{{name}}“ gibt es in der mitgelieferten Bibliothek nicht; es kommt als eigenes Projektsymbol dazu."
+      }
     }
   },
   "plugins": {
