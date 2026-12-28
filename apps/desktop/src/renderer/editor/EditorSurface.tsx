@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useLatest } from '../ui/useLatest';
 import { createPageRenderer } from '@ecad/render';
 import type { RenderStats } from '@ecad/core/contracts';
@@ -39,6 +40,7 @@ export function EditorSurface(props: EditorSurfaceProps) {
   const propsRef = useLatest(props);
   const [viewControl, setViewControl] = useState<EditorController | null>(null);
   const { adapter } = props;
+  const { t } = useTranslation();
 
   useEffect(() => {
     const host = hostRef.current;
@@ -173,7 +175,8 @@ export function EditorSurface(props: EditorSurfaceProps) {
     // --- Tastatur ---
     const modalOpen = (): boolean => document.querySelector('[role="dialog"]') !== null;
     const onKeyDown = (event: KeyboardEvent): void => {
-      if (isEditable(event.target) || modalOpen()) return;
+      // Listen, Reiter und Menüs haben die Taste schon verbraucht.
+      if (event.defaultPrevented || isEditable(event.target) || modalOpen()) return;
       if (event.ctrlKey || event.metaKey || event.altKey) return;
       if (event.target instanceof HTMLButtonElement && event.key === ' ') {
         // Leertaste ist Pan-Modifikator, nicht „Button auslösen“.
@@ -261,7 +264,15 @@ export function EditorSurface(props: EditorSurfaceProps) {
   }, [adapter, propsRef]);
 
   return (
-    <div className="surface" ref={hostRef} data-testid="surface">
+    <div
+      className="surface"
+      ref={hostRef}
+      data-testid="surface"
+      data-area="canvas"
+      role="application"
+      aria-label={t('areas.canvas')}
+      tabIndex={0}
+    >
       <canvas ref={sceneRef} className="scene-canvas" data-testid="scene-canvas" />
       <canvas ref={overlayRef} className="overlay-canvas" data-testid="overlay-canvas" />
       {viewControl === null ? null : (

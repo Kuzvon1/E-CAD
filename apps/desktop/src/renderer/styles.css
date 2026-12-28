@@ -1155,3 +1155,30 @@ fieldset {
 .article-group .tree {
   max-height: 14em;
 }
+
+/* --- M12 T6: Übersicht „Tastenkürzel“ -------------------------------------------------- */
+.shortcut-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.shortcut-table caption {
+  padding: 8px 0 2px;
+  font-weight: 700;
+  text-align: left;
+}
+.shortcut-table th,
+.shortcut-table td {
+  padding: 2px 4px;
+  border-bottom: 1px solid #d5dbe1;
+  text-align: left;
+  font-weight: 400;
+}
+.shortcut-table kbd {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 0 4px;
+  border: 1px solid #7b8794;
+  border-radius: 3px;
+  font: inherit;
+  font-size: 12px;
+}

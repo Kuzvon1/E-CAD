@@ -23,7 +23,7 @@ if (typeof document !== 'undefined') {
 
 const Focusable = 'button, [href], input, select, textarea, [tabindex], [contenteditable="true"]';
 
-function tabbable(root: HTMLElement): HTMLElement[] {
+export function tabbable(root: HTMLElement): HTMLElement[] {
   return [...root.querySelectorAll<HTMLElement>(Focusable)].filter(
     (element) =>
       element.tabIndex >= 0 &&

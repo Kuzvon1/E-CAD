@@ -250,6 +250,8 @@ export function RuleCheckPanel(props: RuleCheckPanelProps) {
   return (
     <section
       className="rule-panel"
+      data-area="messages"
+      tabIndex={-1}
       data-testid="rule-check-panel"
       aria-label={t('ruleCheck.panel.title')}
     >

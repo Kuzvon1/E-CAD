@@ -294,7 +294,25 @@
     "openEndsHint": "Klicken: offene Leitungsenden im Meldungsfenster anzeigen",
     "crossReferenceHint": "Querverweis {{target}} – Doppelklick springt",
     "cableLine": "Kabellinie: {{crossed}} Leitungen gekreuzt, {{assignable}} zuordenbar",
-    "revision": "Revision {{label}}: {{status}}"
+    "revision": "Revision {{label}}: {{status}}",
+    "selected": "Ausgewählt: {{kind}} {{name}} ({{index}} von {{count}})",
+    "objectKind": {
+      "line": "Linie",
+      "polyline": "Polylinie",
+      "rectangle": "Rechteck",
+      "circle": "Kreis",
+      "arc": "Bogen",
+      "text": "Text",
+      "dimension": "Bemaßung",
+      "symbol": "Symbol",
+      "wire": "Leitung",
+      "junction": "Verbindungspunkt",
+      "potentialConnector": "Potenzialpunkt",
+      "continuation": "Unterbrechungsstelle",
+      "cableDefinition": "Kabeldefinitionslinie",
+      "cabinetView": "Schrankansicht"
+    },
+    "keyboardPlace": "Pfeiltasten verschieben, Eingabe setzt ab, Esc beendet"
   },
   "errors": {
     "CANCELLED": "Der Vorgang wurde abgebrochen.",
@@ -4170,5 +4188,46 @@
       }
     },
     "unsavedMark": "nicht gespeichert"
+  },
+  "shortcuts": {
+    "title": "Tastenkürzel",
+    "groups": {
+      "file": "Datei",
+      "edit": "Bearbeiten",
+      "insert": "Einfügen",
+      "view": "Ansicht",
+      "tools": "Extras",
+      "help": "Hilfe"
+    },
+    "keys": {
+      "CmdOrCtrl": "Strg",
+      "Shift": "Umschalt",
+      "Alt": "Alt",
+      "Return": "Eingabe",
+      "Delete": "Entf",
+      "Escape": "Esc",
+      "Space": "Leertaste",
+      "Left": "Pfeil links",
+      "Right": "Pfeil rechts",
+      "Up": "Pfeil auf",
+      "Down": "Pfeil ab",
+      "Plus": "Plus"
+    },
+    "canvas": {
+      "cancel": "Abbrechen bzw. Auswahl aufheben",
+      "finishPolyline": "Polylinie beenden",
+      "rotate": "Drehen",
+      "mirrorHorizontal": "Waagerecht spiegeln",
+      "mirrorVertical": "Senkrecht spiegeln",
+      "nudge": "Auswahl bzw. Vorschau um einen Rasterschritt verschieben",
+      "nudgeFast": "Auswahl bzw. Vorschau um fünf Rasterschritte verschieben",
+      "showLibrary": "Symbolbibliothek zeigen",
+      "pan": "Verschieben der Ansicht (mit Ziehen)",
+      "selectNext": "Nächstes Objekt wählen",
+      "selectPrevious": "Voriges Objekt wählen"
+    }
+  },
+  "areas": {
+    "canvas": "Zeichenfläche"
   }
 }

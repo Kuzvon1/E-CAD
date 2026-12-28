@@ -129,6 +129,8 @@ import { ContextMenu, type ContextMenuItem } from './ui/ContextMenu';
 import { PanelTabs } from './ui/PanelTabs';
 import { useLatest } from './ui/useLatest';
 import { useStableHandlers } from './ui/useStableHandlers';
+import { focusArea } from './ui/areas';
+import { ShortcutsDialog } from './panels/ShortcutsDialog';
 import { useProjectState, useSettingsChanged } from './useProjectState';
 import { ArticleHost } from './articles/ArticleHost';
 import { ExchangeHost } from './exchange/ExchangeHost';
@@ -294,6 +296,7 @@ export function App({ api }: AppProps) {
   /** M7: SPS-Austausch; liegt über dem Fenster „SPS und Bus“ und lässt es offen. */
   const [plcExchange, setPlcExchange] = useState<PlcExchangeKind | null>(null);
   const [message, setMessage] = useState<Message | null>(null);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [leftTab, setLeftTab] = useState<LeftTab>('pages');
   const [libraryFocus, setLibraryFocus] = useState(0);
   const [assignTarget, setAssignTarget] = useState<AssignTarget | null>(null);
@@ -444,7 +447,7 @@ export function App({ api }: AppProps) {
     controller?.refresh();
   }, [controller, projectInfo?.name, projectInfo?.description, i18n.language]);
   useEffect(() => {
-    reportPages.recompute(true);
+    reportPages.refresh(true);
   }, [reportPages, projectInfo?.name, projectInfo?.description, i18n.language]);
   // Blattnummern können sich durch Berichtsseiten ändern: Seite neu zeichnen.
   useEffect(() => {
@@ -969,6 +972,18 @@ export function App({ api }: AppProps) {
   useEffect(
     () =>
       api.document.onMenuCommand(({ command }) => {
+        // M12: wirkt auch über einem Dialog, ohne ihn zu ersetzen.
+        if (command === 'showShortcuts') {
+          setShortcutsOpen(true);
+          return;
+        }
+        if (command === 'nextArea' || command === 'previousArea') {
+          // Im Dialog bleibt der Fokus festgehalten.
+          if (document.querySelector('[role="dialog"]') === null) {
+            focusArea(command === 'nextArea' ? 1 : -1);
+          }
+          return;
+        }
         if (isTextInputFocused()) {
           const native = EDITABLE_COMMANDS[command];
           if (native !== undefined) {
@@ -2541,7 +2556,7 @@ export function App({ api }: AppProps) {
           onLinePreset={(key) => controller?.setLinePreset(key)}
         />
         <div className="main">
-          <div className="left-column">
+          <div className="left-column" data-area="navigator">
             <PanelTabs<LeftTab>
               testId="left-tabs"
               active={leftTab}
@@ -2671,7 +2686,12 @@ export function App({ api }: AppProps) {
             )}
           </div>
           <div className="right-column">
-            <aside className="properties-panel" aria-label={t('inspector.panelTitle')}>
+            <aside
+              className="properties-panel"
+              data-area="properties"
+              tabIndex={-1}
+              aria-label={t('inspector.panelTitle')}
+            >
               <header>
                 <h2>{t('inspector.panelTitle')}</h2>
               </header>
@@ -2698,6 +2718,13 @@ export function App({ api }: AppProps) {
           }}
         />
         {renderDialog()}
+        {!shortcutsOpen ? null : (
+          <ShortcutsDialog
+            onClose={() => {
+              setShortcutsOpen(false);
+            }}
+          />
+        )}
         {plugins === null ? null : (
           <PluginPrompts
             prompts={plugins.state.prompts}

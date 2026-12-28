@@ -27,7 +27,13 @@ export const LayerPanel = memo(function LayerPanel({
   );
   const current = layers.find((l) => l.id === selected) ?? null;
   return (
-    <aside className="layers" data-testid="layer-panel" aria-label={t('layerPanel.title')}>
+    <aside
+      className="layers"
+      data-area="layers"
+      tabIndex={-1}
+      data-testid="layer-panel"
+      aria-label={t('layerPanel.title')}
+    >
       <header>
         <h2>{t('layerPanel.title')}</h2>
       </header>
