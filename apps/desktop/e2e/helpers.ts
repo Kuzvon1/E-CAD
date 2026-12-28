@@ -23,7 +23,7 @@ export async function launchApp(userDataDir?: string): Promise<Launched> {
   delete env['ELECTRON_RUN_AS_NODE'];
   delete env['ELECTRON_RENDERER_URL'];
   env['ECAD_USER_DATA_DIR'] = dir;
-  // Fenster ohne Fokus auf dem Nebenmonitor, damit der Anwender am selben PC weiterarbeiten kann.
+  // Fenster unsichtbar und ohne Fokus, damit der Anwender am selben PC weiterarbeiten kann.
   // `ECAD_E2E_WINDOW=foreground` schaltet das ab.
   env['ECAD_E2E_WINDOW'] ??= 'background';
   const exe = process.env['ECAD_E2E_EXE'];

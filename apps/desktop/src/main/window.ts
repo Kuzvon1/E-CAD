@@ -1,7 +1,8 @@
-import { BrowserWindow, screen, type Session } from 'electron';
+import { BrowserWindow, type Session } from 'electron';
 import type { Logger } from '@ecad/core/contracts';
 import { isAllowedRequestUrl } from './ipc/trust';
 import { AppIndexUrl } from './protocol/appUrls';
+import { showUnseen } from './testWindow';
 
 export interface RendererTarget {
   /** Nur in der Entwicklung; sonst lädt die Oberfläche über `app://` (ADR 0072). */
@@ -53,27 +54,15 @@ export interface CreateWindowOptions {
   readonly logger: Logger;
   /**
    * Nur für E2E (nicht paketiert, Umgebungsvariable `ECAD_E2E_WINDOW=background`): Fenster ohne Fokus
-   * zeigen (`showInactive`) und, falls vorhanden, auf einen Nebenmonitor legen, damit Testläufe den
-   * Anwender am selben PC nicht stören.
+   * und unsichtbar (`testWindow.ts`), damit Testläufe den Anwender am selben PC nicht stören.
    */
   readonly background?: boolean;
   /** Selbsttest (ADR 0074): das Fenster wird nie gezeigt. */
   readonly hidden?: boolean;
 }
 
-/** Arbeitsbereich eines Nebenmonitors (nicht der Hauptmonitor) oder `null`, wenn es keinen gibt. */
-function secondaryWorkArea(): Electron.Rectangle | null {
-  const primary = screen.getPrimaryDisplay();
-  const other = screen.getAllDisplays().find((d) => d.id !== primary.id);
-  return other === undefined ? null : other.workArea;
-}
-
 export function createMainWindow(options: CreateWindowOptions): BrowserWindow {
-  // Lage nur beim Erzeugen setzen (nicht in `ready-to-show`), damit spätere Größenänderungen der
-  // E2E-Tests (`setContentSize`) nicht überschrieben werden.
-  const area = options.background === true ? secondaryWorkArea() : null;
   const win = new BrowserWindow({
-    ...(area === null ? {} : { x: area.x + 10, y: area.y + 10 }),
     width: 1280,
     height: 800,
     minWidth: 800,
@@ -99,7 +88,7 @@ export function createMainWindow(options: CreateWindowOptions): BrowserWindow {
   win.once('ready-to-show', () => {
     if (options.hidden === true) return;
     if (options.background === true) {
-      win.showInactive();
+      showUnseen(win);
       return;
     }
     win.show();

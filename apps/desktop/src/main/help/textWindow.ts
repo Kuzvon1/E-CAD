@@ -3,6 +3,7 @@
  * als Textknoten gesetzt, nie als HTML; die Knopfwahl kommt als Ergebnis des Skripts zurück, ohne IPC.
  */
 import { BrowserWindow } from 'electron';
+import { showUnseen } from '../testWindow';
 
 export interface TextWindowRequest {
   readonly title: string;
@@ -78,7 +79,7 @@ export async function showTextWindow(
   });
   try {
     await win.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(Page)}`);
-    if (options.background) win.showInactive();
+    if (options.background) showUnseen(win);
     else win.show();
     const chosen = win.webContents.executeJavaScript(script(request)) as Promise<string | null>;
     return await Promise.race([chosen.catch(() => null), closed]);
