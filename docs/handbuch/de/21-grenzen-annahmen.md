@@ -1,0 +1,59 @@
+---
+menu:
+features:
+---
+# Grenzen und Annahmen
+
+## Startwerte des Schaltschranks
+
+Diese Werte sind **Annahmen, keine Norm- oder Herstellerwerte**. Passen Sie sie an Ihre Leitungen und Kanäle an: `Datei › Projekteigenschaften …`, Abschnitt Schaltschrank. Den Füllgrad gibt es auch je Kanal, den Mindestabstand je platziertem Gerät.
+
+| Wert | Startwert |
+| --- | --- |
+| Zulässiger Füllgrad eines Kanals | 40 % |
+| Mindestabstand oben und unten | 10 mm |
+| Mindestabstand links und rechts | 0 mm |
+| Zuschlag je Leitungsende | 100 mm |
+| Zuschlag je Flächenwechsel | 500 mm |
+| Längenreserve | 10 % |
+| Ersatzmaß Bauteil (Breite × Höhe) | 45 × 80 mm |
+| Ersatzbreite Klemme | 6 mm |
+| Ersatzbreite Zubehör | 2 mm |
+| Berührungstoleranz | 0,1 mm |
+
+Außendurchmesser der Einzeladern (für den Füllgrad):
+
+| Querschnitt mm² | Durchmesser mm |
+| --- | --- |
+| 0,25 | 1,6 |
+| 0,34 | 1,8 |
+| 0,5 | 2,3 |
+| 0,75 | 2,5 |
+| 1 | 2,7 |
+| 1,5 | 3,2 |
+| 2,5 | 3,8 |
+| 4 | 4,4 |
+| 6 | 5,0 |
+| 10 | 6,5 |
+| 16 | 7,6 |
+| 25 | 9,5 |
+| 35 | 11,0 |
+
+Leitungslängen sind **geschätzt**, die wirkliche Lage der Anschlüsse ist nicht bekannt.
+
+## Prüfungen und Normen
+
+Die Regelprüfung gibt Hinweise, keinen Nachweis der Normeinhaltung. Kennbuchstaben und Symbole sind eigene Zeichnungen in Anlehnung an die üblichen Systematiken. Die Fluid- und Verfahrenssymbole sind öffentlich nicht belegt und brauchen eine fachliche Durchsicht.
+
+## Was das Programm nicht kann
+
+- Keine gleichzeitige Arbeit mehrerer Personen und keine Benutzerrechte.
+- DXF-Import liefert keine Leitungen.
+- Importierte Symbolbibliotheken gelten nur bis zum Beenden.
+- Kein Verschnitt und keine Zuschnittliste für Schienen und Kanäle; je Profil ein Fabrikat pro Projekt.
+- Kabel zählen nicht in den Kanalfüllgrad.
+- Kein 3D-Schaltschrank.
+- Tastenkürzel lassen sich nicht ändern.
+- Keine automatische Aktualisierung und kein signierter Installer.
+- Kein geprüfter Austausch mit fremden CAD- oder SPS-Programmen.
+- Keine geprüfte Fassung für Linux und macOS.

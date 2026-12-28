@@ -1,0 +1,34 @@
+---
+menu: insert.terminal, insert.cableDefinition, edit.assignCableCores, tools.manageTerminalStrips, tools.manageTerminalTypes, tools.manageCables, tools.manageCableTypes
+features:
+  - Klemmenleisten, Brücken, Zubehör
+  - Steckverbinder mit Pins
+  - Kabelverwaltung (Adern, Schirm)
+  - Klemmenplan, Kabelplan, Verbindungsliste
+---
+# Klemmen, Stecker, Kabel
+
+## Klemmentypen und Leisten
+
+1. `Extras › Klemmentypen …`: mit `Aus Vorlage anlegen` oder selbst. Funktionen sind Durchgangs-, Trenn-, Schutzleiter-, N-Trenn- und Sicherungsklemme, auch mit mehreren Ebenen.
+2. `Einfügen › Klemme/Stecker …`: Leiste wählen oder neue anlegen, Typ wählen, `Platzieren`, dann auf das Blatt klicken.
+3. `Extras › Klemmenleisten und Stecker …`: Reihenfolge ändern, Klemmen und Pins einfügen, umnummerieren, sortieren, Zubehör (Abschlussplatte, Endwinkel, Trennplatte, Distanzstück, Gruppenschild) und Brücken anlegen. Eine Brücke braucht mindestens zwei Klemmen auf derselben Ebene.
+
+![Das Fenster der Klemmenleisten](../bilder/klemmen-leiste.png)
+
+Mehrstockklemmen werden je Ebene mit Punkt geschrieben, zum Beispiel `-X3:5.1`.
+
+## Kabel
+
+1. `Extras › Kabeltypen …` legt den Aufbau (Adern, Farben, Schirm) fest.
+2. `Extras › Kabel …` legt Kabel an und zeigt Adern und Ziele.
+3. `Einfügen › Kabeldefinitionslinie …`: Kabel wählen, Start- und Endpunkt quer über die Leitungen klicken. Die gekreuzten Leitungen erhalten freie Adern.
+4. Einzeln: Leitungen wählen, `Bearbeiten › Adern zuordnen …`.
+
+Die Zuordnung geschieht nach Reihenfolge oder nach Farbe. Links im Reiter `Klemmen/Kabel` finden Sie alle Leisten und Kabel.
+
+## Pläne
+
+Klemmenplan, Kabelplan und Verbindungsliste sind Berichte, siehe [Berichte](09-berichte.md).
+
+Typische Fehler: Eine Leitung kreuzt das Kabel, bekommt aber keine Ader. Dann hat der Kabeltyp zu wenige freie Adern.
