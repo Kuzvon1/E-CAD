@@ -252,6 +252,24 @@ function xlsxColumn(value: unknown): XlsxColumn {
   };
 }
 
+/** Meldung mit Zahl statt „Eingabe ungültig“, wenn eine Tabelle für Excel zu groß ist. */
+function xlsxTooLarge(value: unknown): EcadResult<never> | null {
+  const rows = (value as { sheet?: { rows?: unknown } } | null)?.sheet?.rows;
+  if (!Array.isArray(rows)) return null;
+  const limit = XlsxWriteLimits.maxRows - 1;
+  if (rows.length > limit) {
+    const params = { reason: 'exportTooManyRows', count: rows.length, limit };
+    return err(ecadError('VALIDATION_FAILED', params, 'too many rows'));
+  }
+  const cells = (rows as unknown[]).reduce<number>(
+    (sum, row) => sum + (Array.isArray(row) ? row.length : 0),
+    0,
+  );
+  if (cells <= XlsxWriteLimits.maxCells) return null;
+  const params = { reason: 'exportTooManyCells', count: cells, limit: XlsxWriteLimits.maxCells };
+  return err(ecadError('VALIDATION_FAILED', params, 'too many cells'));
+}
+
 function xlsxSheet(value: unknown): XlsxSheet {
   const o = strict(value, 'sheet', ['name', 'columns', 'rows']);
   const columns = array(o['columns'], 'sheet.columns', XlsxWriteLimits.maxColumns, 1);
@@ -271,6 +289,8 @@ function xlsxSheet(value: unknown): XlsxSheet {
 }
 
 const exportXlsx = guard<ExchangeIpcRequest<'report:export-xlsx'>>((payload) => {
+  const tooLarge = xlsxTooLarge(payload);
+  if (tooLarge !== null) return tooLarge;
   const o = strict(payload, 'request', ['sheet', 'suggestedName']);
   return { sheet: xlsxSheet(o['sheet']), suggestedName: suggestedName(o['suggestedName']) };
 });

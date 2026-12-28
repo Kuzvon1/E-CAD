@@ -122,3 +122,28 @@ describe('Validatoren der Austausch-Kanäle', () => {
     ).toMatchObject({ ok: true, value: { suggestedName: 'export' } });
   });
 });
+
+describe('Excel-Grenzen', () => {
+  const check = (rows: unknown) =>
+    exchangeRequestValidators['report:export-xlsx']({
+      sheet: { ...sheet, rows },
+      suggestedName: 'S',
+    });
+
+  it('nennt bei zu vielen Zeilen Zahl und Grenze', () => {
+    const rows = Array.from({ length: 100_000 }, () => [null]);
+    expect(check(rows)).toMatchObject({
+      ok: false,
+      error: { params: { reason: 'exportTooManyRows', count: 100_000, limit: 99_999 } },
+    });
+    expect(check(rows.slice(1)).ok).toBe(true);
+  });
+
+  it('ebenso bei zu vielen Zellen', () => {
+    const rows = Array.from({ length: 50_001 }, () => Array.from({ length: 20 }, () => null));
+    expect(check(rows)).toMatchObject({
+      ok: false,
+      error: { params: { reason: 'exportTooManyCells', count: 1_000_020, limit: 1_000_000 } },
+    });
+  });
+});

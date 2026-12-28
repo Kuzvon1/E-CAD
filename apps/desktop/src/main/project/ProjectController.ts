@@ -9,6 +9,7 @@ import {
   type DocumentSnapshot,
   type EcadAsyncResult,
   type EcadError,
+  type EntityChange,
   type EcadResult,
   type Logger,
   type MigrationReport,
@@ -55,6 +56,30 @@ export interface ProjectControllerDeps {
   readonly flush?: () => Promise<void>;
   /** Neue oder geschlossene Sitzung (`null`): Renderer lädt den Schnappschuss neu (`document:reset`). */
   readonly onSessionChanged?: (event: DocumentResetEvent) => void;
+}
+
+/** So viele Seitenobjekte schreibt der Import je Änderungssatz. */
+export const ImportChunkObjects = 10_000;
+
+/** Anlege-Änderungen der Seitenobjekte, Seite für Seite, damit Zusammengehöriges beisammen bleibt. */
+function objectChunks(target: DocumentSnapshot): EntityChange[][] {
+  const byPage = new Map<string, EntityChange[]>();
+  for (const object of target.pageObjects) {
+    let list = byPage.get(object.pageId);
+    if (list === undefined) byPage.set(object.pageId, (list = []));
+    list.push({ kind: 'pageObject', id: object.id, before: null, after: object });
+  }
+  const chunks: EntityChange[][] = [];
+  let current: EntityChange[] = [];
+  for (const list of byPage.values()) {
+    if (current.length > 0 && current.length + list.length > ImportChunkObjects) {
+      chunks.push(current);
+      current = [];
+    }
+    for (const change of list) current.push(change);
+  }
+  chunks.push(current);
+  return chunks;
 }
 
 const cancelled = (): EcadResult<never> => err(ecadError('CANCELLED'));
@@ -240,15 +265,22 @@ export class ProjectController {
   ): Promise<EcadResult<true>> {
     const empty = await session.loadDocument();
     if (!empty.ok) return empty;
-    const changeSet = diffSnapshots(empty.value, target);
-    if (!changeSet.ok) return changeSet;
-    if (changeSet.value.changes.length === 0) return ok(true);
-    const applied = await session.applyChanges({
-      sessionId: session.sessionId,
-      baseRevision: session.getRevision(),
-      changeSet: changeSet.value,
-    });
-    return applied.ok ? ok(true) : applied;
+    // Erst alles außer den Seitenobjekten, dann diese in Stücken: ein großes Projekt überschritte sonst
+    // `ChangeSetLimits.maxChanges` und ließe sich nicht wieder importieren.
+    const rest = diffSnapshots(empty.value, { ...target, pageObjects: [] });
+    if (!rest.ok) return rest;
+    for (const changes of [rest.value.changes, ...objectChunks(target)]) {
+      if (changes.length === 0) continue;
+      const applied = await session.applyChanges({
+        sessionId: session.sessionId,
+        baseRevision: session.getRevision(),
+        changeSet: { changes },
+      });
+      if (!applied.ok) return applied;
+      // Fenster und Menü zwischen den Stücken bedienen.
+      await new Promise((resolve) => setImmediate(resolve));
+    }
+    return ok(true);
   }
 
   /** Schnappschuss der Arbeitskopie für den Renderer (`document:get-snapshot`). */

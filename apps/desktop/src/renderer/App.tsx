@@ -135,6 +135,8 @@ import { ShortcutsDialog } from './panels/ShortcutsDialog';
 import { useProjectState, useSettingsChanged } from './useProjectState';
 import { ArticleHost } from './articles/ArticleHost';
 import { ExchangeHost } from './exchange/ExchangeHost';
+import { freshReportPages } from './exchange/freshReportPages';
+import { withPiecewisePdf } from './exchange/piecewisePdf';
 import { articleConflictNotice } from './articles/clipboardNotice';
 import { openProjectArticles } from './articles/articlesUi';
 import { ownersFromSelection } from './articles/ownersFromSelection';
@@ -289,7 +291,9 @@ function isTextInputFocused(): boolean {
 }
 
 /** Arbeitsfenster: Werkzeugleiste, Seitenbaum, Zeichenfläche, Layer-Panel, Statusleiste, Dialoge. */
-export function App({ api }: AppProps) {
+export function App({ api: windowApi }: AppProps) {
+  // Große Berichts-PDFs gehen in Stücken an Main.
+  const api = useMemo(() => withPiecewisePdf(windowApi), [windowApi]);
   const { t, i18n } = useTranslation();
   const project = useProjectState(api);
   const [controller, setController] = useState<EditorController | null>(null);
@@ -2787,8 +2791,8 @@ export function App({ api }: AppProps) {
                 const { connectivity } = adapter;
                 return connectivity === null ? null : outputReportPages(output, connectivity);
               }
-              reportPages.recompute(true);
-              return reportPages.getSnapshot().set;
+              // In Stücken, damit das Fenster bei vielen Blättern nicht steht.
+              return freshReportPages(reportPages);
             }}
             getProjectInfo={() => projectInfo}
             getCurrentPageId={() => currentPageId}

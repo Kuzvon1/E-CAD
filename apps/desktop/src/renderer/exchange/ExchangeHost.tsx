@@ -43,7 +43,9 @@ export interface ExchangeHostProps {
    * Seitensatz der Berichte, vollständig neu berechnet (nicht der Stand des Leerlaufs). `null`: keine
    * Definitionen oder Berechnung gescheitert. `output`: in dessen Sprache.
    */
-  readonly computeReportPages: (output: OutputDocument) => ReportPageSet | null;
+  readonly computeReportPages: (
+    output: OutputDocument,
+  ) => ReportPageSet | null | Promise<ReportPageSet | null>;
   readonly getProjectInfo: () => ProjectInfo | null;
   readonly getCurrentPageId: () => EntityId | null;
   readonly execute: (command: Command) => EcadError | null;
@@ -70,6 +72,7 @@ interface Progress {
   readonly done: number;
   readonly total: number;
   readonly cancelling: boolean;
+  readonly preparing?: boolean;
 }
 
 /** Menübefehle „Exportieren“ und „Importieren“ (M9) samt Dialogen. */
@@ -107,12 +110,31 @@ export function ExchangeHost(props: ExchangeHostProps) {
     return { output, input };
   };
 
-  const reportSet = (output: OutputDocument): ReportPageSet | null | undefined => {
+  /** Als Funktion: „Abbrechen“ setzt den Wert, während gewartet wird. */
+  const wasCancelled = (): boolean => cancelled.current;
+
+  /** `undefined`: gescheitert oder abgebrochen; dann wird nichts exportiert. */
+  const reportSet = async (output: OutputDocument): Promise<ReportPageSet | null | undefined> => {
     let set: ReportPageSet | null;
+    cancelled.current = false;
+    busy.current = true;
     try {
-      set = props.computeReportPages(output);
+      const computed = props.computeReportPages(output);
+      if (computed instanceof Promise) {
+        // Der Dialog sperrt Änderungen, solange der Stand zu den Berichtsseiten passen muss.
+        setDialog(null);
+        setProgress({ done: 0, total: 0, cancelling: false, preparing: true });
+        set = await computed;
+        setProgress(null);
+      } else set = computed;
     } catch {
+      setProgress(null);
       set = null;
+    }
+    busy.current = false;
+    if (wasCancelled()) {
+      info(t('exchange.export.cancelled'));
+      return undefined;
     }
     if (set !== null || output.state.reportDefinitions.size === 0) return set;
     props.onMessage({ text: t('exchange.export.reportsFailed'), kind: 'error' });
@@ -126,9 +148,10 @@ export function ExchangeHost(props: ExchangeHostProps) {
     sheets: job.sheets.map((s) => ({ ...s, fileName: nameWithLanguage(s.fileName, code) })),
   });
 
-  const projectPdf = (state: DocumentState, choice: string | null): void => {
+  const projectPdf = async (state: DocumentState, choice: string | null): Promise<void> => {
+    if (busy.current) return;
     const { output, input } = prepare(state, choice);
-    const set = reportSet(output);
+    const set = await reportSet(output);
     if (set === undefined) return;
     const job = buildProjectPdfJob(input, set);
     if (job === null) {
@@ -137,9 +160,10 @@ export function ExchangeHost(props: ExchangeHostProps) {
     } else void run(inLanguage(job, output.code), output.code);
   };
 
-  const openPages = (state: DocumentState, choice: string | null): void => {
+  const openPages = async (state: DocumentState, choice: string | null): Promise<void> => {
+    if (busy.current) return;
     const { output, input } = prepare(state, choice);
-    const set = reportSet(output);
+    const set = await reportSet(output);
     if (set !== undefined) {
       setDialog({ type: 'exportPages', input, set, state, code: output.code });
     }
@@ -208,10 +232,10 @@ export function ExchangeHost(props: ExchangeHostProps) {
         // Mit Zielsprachen erst die Sprache wählen.
         if (hasTargetLanguages(state) && props.getProjectInfo() !== null) {
           setDialog({ type: 'projectPdf', state });
-        } else projectPdf(state, null);
+        } else void projectPdf(state, null);
         break;
       case 'exportPages':
-        openPages(state, null);
+        void openPages(state, null);
         break;
       case 'importDxf':
         setDialog({ type: 'importDxf', pageId: props.getCurrentPageId() });
@@ -292,7 +316,7 @@ export function ExchangeHost(props: ExchangeHostProps) {
           state={dialog.state}
           projectInfo={projectInfo}
           onSubmit={(code) => {
-            projectPdf(dialog.state, code);
+            void projectPdf(dialog.state, code);
           }}
           onClose={close}
         />
@@ -312,7 +336,7 @@ export function ExchangeHost(props: ExchangeHostProps) {
                 projectInfo={projectInfo}
                 value={dialog.code}
                 onChange={(code) => {
-                  openPages(dialog.state, code);
+                  void openPages(dialog.state, code);
                 }}
               />
             )

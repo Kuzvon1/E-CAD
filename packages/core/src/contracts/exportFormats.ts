@@ -124,7 +124,7 @@ export interface PdfDocumentInput {
 export type WritePdf = (input: PdfDocumentInput) => EcadResult<Uint8Array>;
 
 export const PdfLimits = {
-  maxPages: 2_000,
+  maxPages: 20_000,
   maxCommandsPerPage: 500_000,
   maxFontBytes: 20 * 1024 * 1024,
   maxBytes: 512 * 1024 * 1024,
