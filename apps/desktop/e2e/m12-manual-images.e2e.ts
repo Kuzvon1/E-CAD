@@ -293,13 +293,20 @@ scene('pruefung-meldungen', async (s) => {
 });
 
 scene('projekt-seitenbaum', async (s) => {
-  await open(s, await createSourceProject(s.dir));
+  const { buildGoldenTerminalCableDocument } = await import('@ecad/core/test-support');
+  await open(s, await projectFile(s.dir, 'Foerderband', buildGoldenTerminalCableDocument()));
   await s.page.getByTestId('tab-pages').click();
   await save(s.page, 'projekt-seitenbaum', s.page.getByTestId('left-tabs').locator('..'));
 });
 
 scene('zeichnen-grafik', async (s) => {
   await open(s, await createDrawingFixture(s.dir));
+  // Bemaßung der oberen Linie (20…120 mm bei y = 20 mm).
+  await s.page.getByTestId('tool-dimension').click();
+  await clickPage(s.page, 20, 20);
+  await clickPage(s.page, 120, 20);
+  await clickPage(s.page, 70, 10);
+  await s.page.keyboard.press('Escape');
   await save(s.page, 'zeichnen-grafik', await sheet(s.page, [0, 0], [240, 130]));
 });
 
