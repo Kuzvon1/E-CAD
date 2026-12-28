@@ -93,6 +93,7 @@ import { createConsoleSink, createFileSink } from './logging/fileLogger';
 import { combineSinks, createLogger, resolveLogLevel } from './logging/logger';
 import { createRendererLogForwarder } from './logging/rendererLog';
 import { applyMenu } from './menu';
+import { cancelNativeDialogs, isBackgroundRun, keepHiddenWindowsRunning } from './testWindow';
 import { createNetlistFiles } from './netlistFiles';
 import { FlushCoordinator } from './project/flushCoordinator';
 import { ProjectController } from './project/ProjectController';
@@ -189,6 +190,10 @@ app.on('web-contents-created', (_event, contents) => {
 // Schemata der Oberfläche (ADR 0072) und der Plugin-Sandbox (ADR 0068); einmal, vor `ready`.
 registerSchemes();
 disableUnusedGraphics();
+if (isBackgroundRun()) {
+  keepHiddenWindowsRunning();
+  cancelNativeDialogs(logger);
+}
 
 // Projektdateien aus Aufrufzeile, zweiter Instanz und `open-file`; sie warten, bis die Oberfläche bereit ist.
 const openQueue = createOpenQueue((cause) => {
@@ -589,8 +594,8 @@ async function start(): Promise<void> {
     },
   };
 
-  // E2E im Hintergrund (Nebenmonitor, ohne Fokus); in der paketierten App wirkungslos.
-  const background = !app.isPackaged && process.env['ECAD_E2E_WINDOW'] === 'background';
+  // E2E im Hintergrund (unsichtbar, ohne Fokus); in der paketierten App wirkungslos.
+  const background = isBackgroundRun();
   const deliveryDialogs = createDeliveryDialogs(() => win, i18n);
   const manual = createManualWindow({
     available: appFiles.has('/manual.html'),
@@ -728,7 +733,7 @@ async function start(): Promise<void> {
     void guardedQuit();
   });
   focusMainWindow = () => {
-    if (win === null) return;
+    if (win === null || background) return;
     if (win.isMinimized()) win.restore();
     win.focus();
   };
