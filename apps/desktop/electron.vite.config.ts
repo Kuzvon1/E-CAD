@@ -114,7 +114,10 @@ export default defineConfig({
     ],
     build: {
       // Zweite Seite: das Handbuchfenster (ADR 0080).
-      rolldownOptions: { input: ['src/renderer/index.html', 'src/renderer/manual.html'] },
+      // Benannt: das Skript der Hauptseite heißt weiter `index-…`.
+      rolldownOptions: {
+        input: { index: 'src/renderer/index.html', manual: 'src/renderer/manual.html' },
+      },
     },
   },
 });
