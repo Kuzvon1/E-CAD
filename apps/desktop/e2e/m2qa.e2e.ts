@@ -433,6 +433,8 @@ test('Symbole aus Bibliothek aktualisieren: neuere Revision wird ins Projekt üb
     await clickMenu(app, 'edit.undo');
     // Undo ist asynchron: erst der wieder erscheinende Hinweis zeigt, dass der alte Stand zurück ist
     await expect(page.getByTestId('library-newer')).toHaveCount(1);
+    // Vor dem Speichern muss „geändert“ angekommen sein, sonst liest der Test die Datei vor dem Schreiben.
+    await expect(page.getByTestId('status-dirty')).toBeVisible();
     await clickMenu(app, 'file.save');
     await expect(page.getByTestId('status-dirty')).toHaveCount(0);
     expect(readProjectSymbolRevision(file).revision).toBe(1);

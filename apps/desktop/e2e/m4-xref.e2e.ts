@@ -424,7 +424,8 @@ test('G2: Unterbrechungsstellen, Einstellungen Liste/aus, Layer crossReferences 
     await page.getByTestId('layer-visible-crossReferences').check();
     await page.mouse.move(5, 5);
     await waitForRender(page);
-    expect(await canvasPixels(page)).toBe(shown);
+    // Das volle Bild folgt auf das schnelle Zwischenbild; verlangt bleibt Gleichheit Pixel für Pixel.
+    await expect.poll(async () => (await canvasPixels(page)) === shown).toBe(true);
   } finally {
     await closeApp(app);
   }
