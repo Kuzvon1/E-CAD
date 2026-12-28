@@ -16,7 +16,12 @@ afterEach(() => {
   for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
 });
 
-const defaults = { csvDialect: 'excelDe', articleLibraryPath: null, userName: '' } as const;
+const defaults = {
+  uiZoom: 100,
+  csvDialect: 'excelDe',
+  articleLibraryPath: null,
+  userName: '',
+} as const;
 
 describe('settingsStore', () => {
   it('Standard ist Deutsch, wenn keine Datei existiert', () => {
@@ -36,6 +41,18 @@ describe('settingsStore', () => {
     writeFileSync(path, '{"language":"fr"}');
     expect(createSettingsStore(path, logger()).get().language).toBe('de');
   });
+  it('Zoom der Oberfläche: Standard 100, gespeichert, ungültiger Wert → 100', () => {
+    const path = file();
+    expect(createSettingsStore(path, logger()).get().uiZoom).toBe(100);
+    createSettingsStore(path, logger()).setUiZoom(150);
+    expect(createSettingsStore(path, logger()).get().uiZoom).toBe(150);
+    writeFileSync(path, JSON.stringify({ language: 'en', uiZoom: 33 }));
+    expect(createSettingsStore(path, logger()).get()).toMatchObject({
+      language: 'en',
+      uiZoom: 100,
+    });
+  });
+
   it('CSV-Dialekt: Standard excelDe, Teil von AppSettings, unbekannter Wert → Standard', () => {
     const path = file();
     const store = createSettingsStore(path, logger());
@@ -45,6 +62,7 @@ describe('settingsStore', () => {
       csvDialect: 'rfc4180',
       articleLibraryPath: null,
       userName: '',
+      uiZoom: 100,
     });
     const reloaded = createSettingsStore(path, logger());
     expect(reloaded.get().csvDialect).toBe('rfc4180');
@@ -64,6 +82,7 @@ describe('settingsStore', () => {
       csvDialect: 'rfc4180',
       articleLibraryPath: null,
       userName: '',
+      uiZoom: 100,
     });
   });
   it('Stammpfad: speichern, laden, zurücksetzen; relative oder ungültige Pfade → Standard', () => {

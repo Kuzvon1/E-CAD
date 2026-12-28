@@ -1,5 +1,10 @@
 import type { EditorMenuCommand, EditorMenuState, Language } from '@ecad/core/contracts';
-import { SupportedLanguages } from '@ecad/core/contracts';
+import {
+  Shortcuts,
+  SupportedLanguages,
+  UiZoomLevels,
+  type UiZoomLevel,
+} from '@ecad/core/contracts';
 import { PluginLabelMarker } from '../shared/pluginLabel';
 import type { Menu as ElectronMenu, MenuItemConstructorOptions } from 'electron';
 
@@ -14,6 +19,12 @@ export interface MenuActions {
   setLanguage(language: Language): void;
   /** Bearbeiten-/Ansicht-Befehle, die der Renderer ausführt (Undo lebt dort, ADR 0013). */
   editorCommand(command: EditorMenuCommand): void;
+  openManual(): void;
+  openLogs(): void;
+  saveDiagnostics(): void;
+  showLicenses(): void;
+  showAbout(): void;
+  setUiZoom(level: UiZoomLevel): void;
 }
 
 export interface MenuInput {
@@ -25,6 +36,14 @@ export interface MenuInput {
   readonly actions: MenuActions;
   readonly isDev: boolean;
   readonly platform?: NodeJS.Platform;
+  readonly uiZoom?: UiZoomLevel;
+}
+
+/** Kürzel kommen nur aus der Tabelle (`shortcuts.ts`, ADR 0080). */
+function accelerator(id: string): string {
+  const key = Shortcuts.find((entry) => entry.scope === 'menu' && entry.id === id)?.keys[0];
+  if (key === undefined) throw new Error(`no shortcut for ${id}`);
+  return key;
 }
 
 /** Baut die Menüvorlage (rein, ohne Electron-Laufzeit). Menü-IDs werden von E2E-Tests genutzt. */
@@ -38,7 +57,7 @@ export function buildMenuTemplate(input: MenuInput): MenuItemConstructorOptions[
       {
         id: 'file.new',
         label: t('menu.file.new'),
-        accelerator: 'CmdOrCtrl+N',
+        accelerator: accelerator('file.new'),
         click: () => {
           actions.newProject();
         },
@@ -46,7 +65,7 @@ export function buildMenuTemplate(input: MenuInput): MenuItemConstructorOptions[
       {
         id: 'file.open',
         label: t('menu.file.open'),
-        accelerator: 'CmdOrCtrl+O',
+        accelerator: accelerator('file.open'),
         click: () => {
           actions.open();
         },
@@ -62,7 +81,7 @@ export function buildMenuTemplate(input: MenuInput): MenuItemConstructorOptions[
       {
         id: 'file.save',
         label: t('menu.file.save'),
-        accelerator: 'CmdOrCtrl+S',
+        accelerator: accelerator('file.save'),
         enabled: input.hasProject,
         click: () => {
           actions.save();
@@ -71,7 +90,7 @@ export function buildMenuTemplate(input: MenuInput): MenuItemConstructorOptions[
       {
         id: 'file.saveAs',
         label: t('menu.file.saveAs'),
-        accelerator: 'CmdOrCtrl+Shift+S',
+        accelerator: accelerator('file.saveAs'),
         enabled: input.hasProject,
         click: () => {
           actions.saveAs();
@@ -80,7 +99,7 @@ export function buildMenuTemplate(input: MenuInput): MenuItemConstructorOptions[
       {
         id: 'file.close',
         label: t('menu.file.close'),
-        accelerator: 'CmdOrCtrl+W',
+        accelerator: accelerator('file.close'),
         enabled: input.hasProject,
         click: () => {
           actions.closeProject();
@@ -138,10 +157,14 @@ export function buildMenuTemplate(input: MenuInput): MenuItemConstructorOptions[
       {
         id: 'file.quit',
         label: t('menu.file.quit'),
-        ...(platform === 'win32' ? {} : { accelerator: 'CmdOrCtrl+Q' }),
-        click: () => {
-          actions.quit();
-        },
+        // Außerhalb von Windows bringt die Rolle das übliche Kürzel mit; Beenden fragt über `before-quit` nach.
+        ...(platform === 'win32'
+          ? {
+              click: () => {
+                actions.quit();
+              },
+            }
+          : { role: 'quit' as const }),
       },
     ],
   };
@@ -174,21 +197,21 @@ export function buildMenuTemplate(input: MenuInput): MenuItemConstructorOptions[
       {
         id: 'edit.undo',
         label: stepLabel('menu.edit.undo', state?.undoLabelKey ?? null),
-        accelerator: 'CmdOrCtrl+Z',
+        accelerator: accelerator('edit.undo'),
         enabled: active && state?.canUndo === true,
         click: command('undo'),
       },
       {
         id: 'edit.redo',
         label: stepLabel('menu.edit.redo', state?.redoLabelKey ?? null),
-        accelerator: 'CmdOrCtrl+Y',
+        accelerator: accelerator('edit.redo'),
         enabled: active && state?.canRedo === true,
         click: command('redo'),
       },
       {
         id: 'edit.redoAlt',
         label: t('menu.edit.redo'),
-        accelerator: 'CmdOrCtrl+Shift+Z',
+        accelerator: accelerator('edit.redoAlt'),
         visible: false,
         acceleratorWorksWhenHidden: true,
         enabled: active && state?.canRedo === true,
@@ -198,28 +221,28 @@ export function buildMenuTemplate(input: MenuInput): MenuItemConstructorOptions[
       {
         id: 'edit.cut',
         label: t('menu.edit.cut'),
-        accelerator: 'CmdOrCtrl+X',
+        accelerator: accelerator('edit.cut'),
         enabled: active && state?.hasSelection === true,
         click: command('cut'),
       },
       {
         id: 'edit.copy',
         label: t('menu.edit.copy'),
-        accelerator: 'CmdOrCtrl+C',
+        accelerator: accelerator('edit.copy'),
         enabled: active && state?.hasSelection === true,
         click: command('copy'),
       },
       {
         id: 'edit.paste',
         label: t('menu.edit.paste'),
-        accelerator: 'CmdOrCtrl+V',
+        accelerator: accelerator('edit.paste'),
         enabled: active && state?.canPaste === true,
         click: command('paste'),
       },
       {
         id: 'edit.duplicate',
         label: t('menu.edit.duplicate'),
-        accelerator: 'CmdOrCtrl+D',
+        accelerator: accelerator('edit.duplicate'),
         enabled: active && state?.hasSelection === true,
         click: command('duplicate'),
       },
@@ -232,14 +255,14 @@ export function buildMenuTemplate(input: MenuInput): MenuItemConstructorOptions[
       {
         id: 'edit.delete',
         label: t('menu.edit.delete'),
-        accelerator: 'Delete',
+        accelerator: accelerator('edit.delete'),
         enabled: active && state?.hasSelection === true,
         click: command('delete'),
       },
       {
         id: 'edit.selectAll',
         label: t('menu.edit.selectAll'),
-        accelerator: 'CmdOrCtrl+A',
+        accelerator: accelerator('edit.selectAll'),
         enabled: active,
         click: command('selectAll'),
       },
@@ -247,7 +270,7 @@ export function buildMenuTemplate(input: MenuInput): MenuItemConstructorOptions[
       {
         id: 'edit.rotate',
         label: t('menu.edit.rotate'),
-        accelerator: 'CmdOrCtrl+R',
+        accelerator: accelerator('edit.rotate'),
         enabled: active && state?.canTransform === true,
         click: command('rotate'),
       },
@@ -267,7 +290,7 @@ export function buildMenuTemplate(input: MenuInput): MenuItemConstructorOptions[
       {
         id: 'edit.properties',
         label: t('menu.edit.properties'),
-        accelerator: 'Alt+Return',
+        accelerator: accelerator('edit.properties'),
         enabled: active && state?.hasSelection === true,
         click: command('properties'),
       },
@@ -305,14 +328,14 @@ export function buildMenuTemplate(input: MenuInput): MenuItemConstructorOptions[
       {
         id: 'edit.navigateBack',
         label: t('menu.edit.navigateBack'),
-        accelerator: 'Alt+Left',
+        accelerator: accelerator('edit.navigateBack'),
         enabled: active && state?.canNavigateBack === true,
         click: command('navigateBack'),
       },
       {
         id: 'edit.navigateForward',
         label: t('menu.edit.navigateForward'),
-        accelerator: 'Alt+Right',
+        accelerator: accelerator('edit.navigateForward'),
         enabled: active && state?.canNavigateForward === true,
         click: command('navigateForward'),
       },
@@ -332,14 +355,14 @@ export function buildMenuTemplate(input: MenuInput): MenuItemConstructorOptions[
       {
         id: 'insert.symbol',
         label: t('menu.insert.symbol'),
-        accelerator: 'CmdOrCtrl+I',
+        accelerator: accelerator('insert.symbol'),
         enabled: active,
         click: command('placeSymbol'),
       },
       {
         id: 'insert.macro',
         label: t('menu.insert.macro'),
-        accelerator: 'CmdOrCtrl+M',
+        accelerator: accelerator('insert.macro'),
         enabled: active,
         click: command('manageMacros'),
       },
@@ -348,7 +371,7 @@ export function buildMenuTemplate(input: MenuInput): MenuItemConstructorOptions[
         // Einzeltasten fängt die Zeichenfläche selbst ab (sonst griffen sie auch in Eingabefeldern).
         id: 'insert.wire',
         label: t('menu.insert.wire'),
-        accelerator: 'L',
+        accelerator: accelerator('insert.wire'),
         registerAccelerator: false,
         enabled: active,
         click: command('drawWire'),
@@ -542,7 +565,7 @@ export function buildMenuTemplate(input: MenuInput): MenuItemConstructorOptions[
       {
         id: 'tools.findReplace',
         label: t('menu.tools.findReplace'),
-        accelerator: 'CmdOrCtrl+Shift+F',
+        accelerator: accelerator('tools.findReplace'),
         enabled: active,
         click: command('findReplace'),
       },
@@ -550,6 +573,7 @@ export function buildMenuTemplate(input: MenuInput): MenuItemConstructorOptions[
       {
         id: 'tools.checkProject',
         label: t('menu.tools.checkProject'),
+        accelerator: accelerator('tools.checkProject'),
         enabled: active,
         click: command('checkProject'),
       },
@@ -624,25 +648,27 @@ export function buildMenuTemplate(input: MenuInput): MenuItemConstructorOptions[
       },
     ],
   };
+  const zoom = input.uiZoom ?? 100;
+  const zoomIndex = UiZoomLevels.indexOf(zoom);
   const viewSubmenu: MenuItemConstructorOptions[] = [
     {
       id: 'view.zoomFit',
       label: t('menu.view.zoomFit'),
-      accelerator: 'CmdOrCtrl+0',
+      accelerator: accelerator('view.zoomFit'),
       enabled: active,
       click: command('zoomToFit'),
     },
     {
       id: 'view.zoomIn',
       label: t('menu.view.zoomIn'),
-      accelerator: 'CmdOrCtrl+Plus',
+      accelerator: accelerator('view.zoomIn'),
       enabled: active,
       click: command('zoomIn'),
     },
     {
       id: 'view.zoomOut',
       label: t('menu.view.zoomOut'),
-      accelerator: 'CmdOrCtrl+-',
+      accelerator: accelerator('view.zoomOut'),
       enabled: active,
       click: command('zoomOut'),
     },
@@ -652,7 +678,7 @@ export function buildMenuTemplate(input: MenuInput): MenuItemConstructorOptions[
       label: t('menu.view.grid'),
       type: 'checkbox',
       checked: state?.gridVisible ?? true,
-      accelerator: 'F7',
+      accelerator: accelerator('view.grid'),
       enabled: active,
       click: command('toggleGrid'),
     },
@@ -661,7 +687,7 @@ export function buildMenuTemplate(input: MenuInput): MenuItemConstructorOptions[
       label: t('menu.view.snap'),
       type: 'checkbox',
       checked: state?.snapEnabled ?? true,
-      accelerator: 'F9',
+      accelerator: accelerator('view.snap'),
       enabled: active,
       click: command('toggleSnap'),
     },
@@ -681,6 +707,44 @@ export function buildMenuTemplate(input: MenuInput): MenuItemConstructorOptions[
       click: command('highlightNet'),
     },
     { type: 'separator' },
+    {
+      id: 'view.nextArea',
+      label: t('menu.view.nextArea'),
+      accelerator: accelerator('view.nextArea'),
+      click: command('nextArea'),
+    },
+    {
+      id: 'view.previousArea',
+      label: t('menu.view.previousArea'),
+      accelerator: accelerator('view.previousArea'),
+      click: command('previousArea'),
+    },
+    { type: 'separator' },
+    {
+      id: 'view.uiZoomIn',
+      label: t('menu.view.uiZoomIn'),
+      enabled: zoomIndex < UiZoomLevels.length - 1,
+      click: () => {
+        actions.setUiZoom(UiZoomLevels[zoomIndex + 1] ?? zoom);
+      },
+    },
+    {
+      id: 'view.uiZoomOut',
+      label: t('menu.view.uiZoomOut'),
+      enabled: zoomIndex > 0,
+      click: () => {
+        actions.setUiZoom(UiZoomLevels[zoomIndex - 1] ?? zoom);
+      },
+    },
+    {
+      id: 'view.uiZoomReset',
+      label: t('menu.view.uiZoomReset'),
+      enabled: zoom !== 100,
+      click: () => {
+        actions.setUiZoom(100);
+      },
+    },
+    { type: 'separator' },
     { id: 'view.language', label: t('menu.view.language'), submenu: languageItems },
   ];
   if (input.isDev) {
@@ -689,6 +753,45 @@ export function buildMenuTemplate(input: MenuInput): MenuItemConstructorOptions[
       { id: 'view.devtools', label: t('menu.view.toggleDevTools'), role: 'toggleDevTools' },
     );
   }
+  const action = (id: string, run: () => void): MenuItemConstructorOptions => ({
+    id,
+    label: t(`menu.${id}`),
+    click: () => {
+      run();
+    },
+  });
+  const help: MenuItemConstructorOptions = {
+    id: 'help',
+    label: t('menu.help.label'),
+    submenu: [
+      {
+        ...action('help.manual', () => {
+          actions.openManual();
+        }),
+        accelerator: accelerator('help.manual'),
+      },
+      {
+        id: 'help.shortcuts',
+        label: t('menu.help.shortcuts'),
+        accelerator: accelerator('help.shortcuts'),
+        click: command('showShortcuts'),
+      },
+      { type: 'separator' },
+      action('help.openLogs', () => {
+        actions.openLogs();
+      }),
+      action('help.diagnostics', () => {
+        actions.saveDiagnostics();
+      }),
+      { type: 'separator' },
+      action('help.licenses', () => {
+        actions.showLicenses();
+      }),
+      action('help.about', () => {
+        actions.showAbout();
+      }),
+    ],
+  };
   return [
     file,
     edit,
@@ -696,6 +799,7 @@ export function buildMenuTemplate(input: MenuInput): MenuItemConstructorOptions[
     tools,
     reports,
     { id: 'view', label: t('menu.view.label'), submenu: viewSubmenu },
+    help,
   ];
 }
 

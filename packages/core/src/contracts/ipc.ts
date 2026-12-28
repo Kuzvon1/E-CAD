@@ -4,6 +4,7 @@ import type { LogContext, LogLevel } from './logger';
 import type { MigrationReport } from './migration';
 import type { Language, ProjectInfo, ProjectInfoPatch } from './project';
 import type { AppSettingsExtensionM10 } from './qualityIpc';
+import type { AppSettingsExtensionM12 } from './delivery';
 
 /**
  * IPC-Contract zwischen Electron-Main und Renderer (über Preload, contextBridge).
@@ -77,7 +78,8 @@ export interface NewProjectRequest {
   readonly name?: string;
 }
 
-export interface AppSettings extends AppSettingsExtensionM6, AppSettingsExtensionM10 {
+export interface AppSettings
+  extends AppSettingsExtensionM6, AppSettingsExtensionM10, AppSettingsExtensionM12 {
   readonly language: Language;
 }
 

@@ -1,6 +1,7 @@
 import { contextBridge, ipcRenderer } from 'electron';
 import {
   ArticleIpcInvokeChannels,
+  DeliveryIpcInvokeChannels,
   DocumentIpcEventChannels,
   DocumentIpcInvokeChannels,
   DocumentIpcSendChannels,
@@ -28,7 +29,8 @@ import {
   type EcadNetlistApi,
   type EcadPlcApi,
   type EcadQualityApi,
-  type EcadRendererApiM11,
+  type EcadHelpApi,
+  type EcadRendererApiM12,
   type EcadReportApi,
   type EcadSymbolLibraryApi,
   type EditorMenuCommandEvent,
@@ -213,7 +215,11 @@ const extensions: EcadExtensionApi = {
     ),
 };
 
-const api: EcadRendererApiM11 = Object.freeze({
+const help: EcadHelpApi = {
+  openManual: (request) => ipcRenderer.invoke(DeliveryIpcInvokeChannels.openManual, request),
+};
+
+const api: EcadRendererApiM12 = Object.freeze({
   project: Object.freeze(project),
   settings: Object.freeze(settings),
   log: Object.freeze(log),
@@ -227,6 +233,7 @@ const api: EcadRendererApiM11 = Object.freeze({
   exchange: Object.freeze(exchange),
   quality: Object.freeze(quality),
   extensions: Object.freeze(extensions),
+  help: Object.freeze(help),
   setCsvDialect: (csvDialect: CsvDialect) =>
     ipcRenderer.invoke(ArticleIpcInvokeChannels.setCsvDialect, { csvDialect }),
 });

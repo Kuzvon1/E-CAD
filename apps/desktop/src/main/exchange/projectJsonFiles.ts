@@ -9,6 +9,7 @@ import {
 import type { ProjectController } from '../project/ProjectController';
 import type { MainIoClient } from '../worker/client';
 import { applyProjectFolder, planProjectFolder, readProjectFolder } from './projectJsonFolder';
+import { safeFileName } from '../fileNames';
 
 export interface ProjectJsonDialogs {
   /** Ordner, in dem `<Name>.ecadjson` entsteht, oder ein vorhandener `.ecadjson`-Ordner als Ziel. */
@@ -34,14 +35,8 @@ export interface ProjectJsonFiles {
   importFolder(): Promise<EcadResult<null>>;
 }
 
-const folderName = (name: string): string => {
-  const cleaned = name
-    // eslint-disable-next-line no-control-regex -- Steuerzeichen sind in Dateinamen ungültig
-    .replace(/[<>:"/\\|?*\u0000-\u001f]/g, '_')
-    .trim()
-    .slice(0, 100);
-  return `${cleaned.length > 0 ? cleaned : 'project'}.${ProjectJsonFormat.directoryExtension}`;
-};
+const folderName = (name: string): string =>
+  `${safeFileName(name.slice(0, 100), 'project')}.${ProjectJsonFormat.directoryExtension}`;
 
 const directorySuffix = `.${ProjectJsonFormat.directoryExtension}`;
 
