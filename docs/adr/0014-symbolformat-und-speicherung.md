@@ -48,3 +48,9 @@ Anlass: Fachprüfung E1 (`docs/reviews/M2-symbol-fachpruefung.md`). Öffner-Vari
 - Bibliothek: `*.nc`-Varianten von `prox.*`, `photo.3w`, `pressure/temperature/level/flow.switch` setzen `NC`; zusätzlich tragen `switch.general` (NO), `switch.general.nc` (NC), `switch.key` (NO), `switch.rotary` (NO) und `switch.selector.2pos` (CO) die Kontaktart, die ihre Anschlussnummern zeigen.
 
 Hinweis (M11): Darstellungsarten `fluid` und `process` sowie drei weitere mitgelieferte Bibliotheken: ADR 0066, 0067.
+
+## Nachtrag M11 (Review, 2026-12-28): abweichende Symbole aus Projektdateien
+
+Makros und die Zwischenablage gleichen Symbole mitgelieferter Bibliotheken mit dem Katalog ab. Das Öffnen einer `.ecad`-Datei und der JSON-Import tun das nicht: Eine Projektdatei zeigt immer ihren eigenen Stand, und ältere Bibliotheksfassungen weichen berechtigt ab.
+
+Folge: Bringt eine Projektdatei unter einer mitgelieferten ID eine andere Fassung mit, benutzen auch das Platzieren aus der Bibliothek und ein eingefügtes Makro in diesem Projekt diese Fassung, ohne Hinweis. Eine Anzeige dafür ist für M12 vorgesehen.
