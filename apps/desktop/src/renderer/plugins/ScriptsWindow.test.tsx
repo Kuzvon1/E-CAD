@@ -42,8 +42,8 @@ async function open(api: Partial<EcadExtensionApi>) {
     );
   });
   await settle();
-  const get = <T extends Element>(id: string): T => {
-    const found = host.querySelector<T>(`[data-testid=${id}]`);
+  const get = (id: string): HTMLElement => {
+    const found = host.querySelector<HTMLElement>(`[data-testid=${id}]`);
     if (found === null) throw new Error(id);
     return found;
   };
@@ -89,8 +89,10 @@ describe('Skriptfenster', () => {
       listScripts: list,
       getScript: () => Promise.resolve(ok(stored)),
     });
-    const code = () => t.get<HTMLTextAreaElement>('script-code');
-    await t.click(t.items()[0] as HTMLButtonElement);
+    const code = () => t.get('script-code') as HTMLTextAreaElement;
+    const [first] = t.items();
+    if (first === undefined) throw new Error('item');
+    await t.click(first);
     await t.change(code(), '// geändert');
     await t.click(t.get('script-new'));
     await t.change(t.get('script-example'), example.key);
