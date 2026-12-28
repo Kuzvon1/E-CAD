@@ -3,14 +3,17 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import {
   CsvDialectDefinitions,
   type CsvDialect,
+  type DocumentState,
   type EcadError,
   type EcadExtensionApi,
   type EcadRendererApiM3,
   type EcadRendererApiM11,
+  type PageObject,
   type ProjectInfo,
   type PluginTable,
   type UserScript,
 } from '@ecad/core/contracts';
+import { getElectricalObjectIds } from '@ecad/core';
 import type { DocumentAdapter } from '../document/DocumentAdapter';
 import type { EditorController } from '../editor/EditorController';
 import { useLatest } from '../ui/useLatest';
@@ -39,6 +42,20 @@ export interface PluginsUi {
   readonly closePanel: () => void;
   readonly jump: (targetId: string) => void;
   readonly saveCsv: (table: PluginTable) => void;
+}
+
+/** Ziel eines Sprungs zu einem Betriebsmittel: Hauptdarstellung, sonst eine elektrische, sonst die erste. */
+export function deviceJumpTarget(state: DocumentState, deviceId: string): PageObject | undefined {
+  const objects = state.getDeviceObjectIds(deviceId).flatMap((id) => {
+    const object = state.pageObjects.get(id);
+    return object === undefined ? [] : [object];
+  });
+  const electrical = new Set(getElectricalObjectIds(state, deviceId));
+  return (
+    objects.find((o) => o.kind === 'symbol' && o.role === 'main') ??
+    objects.find((o) => electrical.has(o.id)) ??
+    objects[0]
+  );
 }
 
 const emptyState: PluginRunnerState = { runs: [], output: [], prompts: [], table: null };
@@ -111,8 +128,7 @@ export function usePlugins(options: PluginsUiOptions): PluginsUi | null {
       controller.setPage(targetId);
       return;
     }
-    const [first] = document.getDeviceObjectIds(targetId);
-    const shown = first === undefined ? undefined : document.pageObjects.get(first);
+    const shown = deviceJumpTarget(document, targetId);
     if (shown !== undefined) {
       controller.revealObject(shown.pageId, shown.id, undefined, { marker: true });
     }
