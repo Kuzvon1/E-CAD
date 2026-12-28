@@ -24,6 +24,7 @@ function fakeApi(initial: ProjectState) {
       },
     },
     settings: {
+      get: () => Promise.resolve(err(ecadError('INTERNAL'))),
       onChanged: (l: (s: AppSettings) => void) => {
         settingsListener = l;
         return () => {
