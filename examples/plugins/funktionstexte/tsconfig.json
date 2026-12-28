@@ -3,7 +3,8 @@
     "target": "es2022",
     "lib": ["es2022"],
     "types": [],
-    "strict": true
+    "strict": true,
+    "noPropertyAccessFromIndexSignature": true
   },
   "files": ["main.ts", "ecad-plugin.d.ts"]
 }

@@ -399,14 +399,17 @@ export function createSandboxManager(deps: SandboxManagerDeps): SandboxManager {
       return;
     }
     instance.delayed += 1;
-    setTimeout(() => {
-      instance.delayed -= 1;
-      // Inzwischen beendet oder abgebrochen: verfällt.
-      if (!instances.has(instance.instanceId)) return;
-      instance.lastActivity = Date.now();
-      instance.sandbox.post(json);
-      finishScript(instance);
-    }, Math.ceil(Math.max(0, wait) * 1_000));
+    setTimeout(
+      () => {
+        instance.delayed -= 1;
+        // Inzwischen beendet oder abgebrochen: verfällt.
+        if (!instances.has(instance.instanceId)) return;
+        instance.lastActivity = Date.now();
+        instance.sandbox.post(json);
+        finishScript(instance);
+      },
+      Math.ceil(Math.max(0, wait) * 1_000),
+    );
   };
 
   const tick = (): void => {
