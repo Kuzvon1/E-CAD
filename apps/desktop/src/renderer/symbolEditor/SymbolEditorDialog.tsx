@@ -156,7 +156,7 @@ export function SymbolEditorDialog(props: SymbolEditorDialogProps) {
 
   const editor = session?.editor ?? null;
   const dialogRef = useRef<HTMLDivElement>(null);
-  useDialogFocus(dialogRef, 'container');
+  useDialogFocus(dialogRef);
 
   useEffect(() => {
     if (editor === null) return;

@@ -41,14 +41,11 @@ export interface DialogFocus {
 }
 
 /**
- * Fokus eines modalen Dialogs (ADR 0080): hinein (erstes Eingabefeld, sonst der Dialog selbst), mit Tab und
+ * Fokus eines modalen Dialogs (ADR 0080): hinein (ohne `autoFocus` auf den Dialog selbst, damit Tasten des
+ * Fensters nicht in einem Feld landen), mit Tab und
  * Umschalt+Tab darin festhalten, beim Schließen an den Auslöser zurück. `ref` braucht `tabIndex={-1}`.
  */
-export function useDialogFocus(
-  ref: RefObject<HTMLElement | null>,
-  /** `container`: zuerst der Dialog selbst (Fenster, in denen Esc ein Feld nur verlässt). */
-  initial: 'field' | 'container' = 'field',
-): DialogFocus {
+export function useDialogFocus(ref: RefObject<HTMLElement | null>): DialogFocus {
   const [token] = useState(() => Symbol('dialog'));
   // Beim ersten Rendern gemerkt: danach setzt `autoFocus` den Fokus bereits in den Dialog.
   const [previous] = useState(() =>
@@ -97,11 +94,7 @@ export function useDialogFocus(
   useEffect(() => {
     const root = ref.current;
     if (root === null || stack.at(-1) !== token || root.contains(document.activeElement)) return;
-    const field =
-      initial === 'field'
-        ? tabbable(root).find((element) => element.matches('input, select, textarea'))
-        : undefined;
-    (field ?? root).focus({ preventScroll: true });
+    root.focus({ preventScroll: true });
   });
 
   return focus;
