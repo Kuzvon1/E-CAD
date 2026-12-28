@@ -1,4 +1,17 @@
 {
+  "manualWindow": {
+    "title": "ECAD Studio – Manual",
+    "contents": "Contents",
+    "search": "Search the manual",
+    "results": "{{count}} matches",
+    "noResults": "No matches.",
+    "print": "Print chapter",
+    "back": "Back",
+    "forward": "Forward",
+    "language": "Language",
+    "germanOnly": "This chapter is available in German only.",
+    "missingImage": "Picture: {{alt}}"
+  },
   "app": {
     "title": "ECAD Studio"
   },

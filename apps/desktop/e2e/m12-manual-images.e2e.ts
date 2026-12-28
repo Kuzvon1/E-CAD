@@ -17,6 +17,7 @@ import {
   pagePoint,
   setContentSize,
   startPlacing,
+  stubMessageBox,
   stubOpenPath,
   stubSavePath,
   waitForRender,
@@ -292,7 +293,7 @@ scene('projekt-seitenbaum', async (s) => {
 
 scene('zeichnen-grafik', async (s) => {
   await open(s, await createDrawingFixture(s.dir));
-  await save(s.page, 'zeichnen-grafik', await sheet(s.page, [0, 0], [240, 120]));
+  await save(s.page, 'zeichnen-grafik', await sheet(s.page, [0, 0], [240, 130]));
 });
 
 scene('symbole-bibliothek', async (s) => {
@@ -473,6 +474,7 @@ scene('erweiterungen', async (s) => {
   await waitForRender(s.page);
   await clickMenu(s.app, 'tools.managePlugins');
   const window = s.page.getByTestId('plugins-window');
+  await stubMessageBox(s.app, 1);
   await stubOpenPath(s.app, join(root, 'examples', 'plugins', 'funktionstexte', 'plugin.json'));
   await window.getByTestId('plugin-install').click();
   await expect(window.getByTestId('plugin-item')).toHaveCount(1);

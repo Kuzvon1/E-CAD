@@ -152,7 +152,7 @@ export function ManualView({ book, images, language, onLanguage }: ManualViewPro
   }, []);
 
   useEffect(() => {
-    document.title = t('title');
+    document.title = t('manualWindow.title');
     document.documentElement.lang = language;
   }, [t, language]);
 
@@ -164,17 +164,17 @@ export function ManualView({ book, images, language, onLanguage }: ManualViewPro
   }, [chapter, anchor, searching, hash]);
 
   const inline = (nodes: readonly Inline[]): ReactNode =>
-    renderInline(nodes, chapter, images, (alt) => t('missingImage', { alt }));
+    renderInline(nodes, chapter, images, (alt) => t('manualWindow.missingImage', { alt }));
 
   return (
     <div className="manual">
-      <nav aria-label={t('contents')}>
+      <nav aria-label={t('manualWindow.contents')}>
         <input
           ref={searchField}
           type="search"
           data-testid="manual-search"
-          aria-label={t('search')}
-          placeholder={t('search')}
+          aria-label={t('manualWindow.search')}
+          placeholder={t('manualWindow.search')}
           value={query}
           onChange={(e) => {
             setQuery(e.target.value);
@@ -187,7 +187,7 @@ export function ManualView({ book, images, language, onLanguage }: ManualViewPro
               window.history.back();
             }}
           >
-            {t('back')}
+            {t('manualWindow.back')}
           </button>
           <button
             type="button"
@@ -195,7 +195,7 @@ export function ManualView({ book, images, language, onLanguage }: ManualViewPro
               window.history.forward();
             }}
           >
-            {t('forward')}
+            {t('manualWindow.forward')}
           </button>
           <button
             type="button"
@@ -204,11 +204,11 @@ export function ManualView({ book, images, language, onLanguage }: ManualViewPro
               window.print();
             }}
           >
-            {t('print')}
+            {t('manualWindow.print')}
           </button>
         </div>
         <label>
-          {t('language')}
+          {t('manualWindow.language')}
           <select
             data-testid="manual-language"
             value={language}
@@ -248,7 +248,9 @@ export function ManualView({ book, images, language, onLanguage }: ManualViewPro
         {searching ? (
           <section data-testid="manual-results">
             <p role="status">
-              {hits.length === 0 ? t('noResults') : t('results', { count: hits.length })}
+              {hits.length === 0
+                ? t('manualWindow.noResults')
+                : t('manualWindow.results', { count: hits.length })}
             </p>
             <ul>
               {hits.map((hit) => (
@@ -270,7 +272,7 @@ export function ManualView({ book, images, language, onLanguage }: ManualViewPro
         <article data-testid="manual-chapter" data-chapter={chapter.id} hidden={searching}>
           {chapter.language !== language ? (
             <p className="note" lang={language}>
-              {t('germanOnly')}
+              {t('manualWindow.germanOnly')}
             </p>
           ) : null}
           <div lang={chapter.language}>

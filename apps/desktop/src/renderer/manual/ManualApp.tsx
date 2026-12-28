@@ -1,24 +1,9 @@
 import { useEffect, useState } from 'react';
 import { I18nextProvider } from 'react-i18next';
-import { createInstance } from 'i18next';
-import type { Language } from '@ecad/core/contracts';
+import { createRendererI18n } from '../i18n';
 import type { Book } from './book';
 import { ManualLanguageKey, readLanguage } from './language';
 import { ManualView } from './ManualView';
-import de from './texts/de.json';
-import en from './texts/en.json';
-
-export function createManualI18n(language: Language) {
-  const instance = createInstance();
-  void instance.init({
-    lng: language,
-    fallbackLng: 'de',
-    resources: { de: { translation: de }, en: { translation: en } },
-    interpolation: { escapeValue: false },
-    initAsync: false,
-  });
-  return instance;
-}
 
 export function ManualApp({
   book,
@@ -28,7 +13,7 @@ export function ManualApp({
   readonly images: ReadonlyMap<string, string>;
 }) {
   const [language, setLanguage] = useState(readLanguage);
-  const [i18n] = useState(() => createManualI18n(language));
+  const [i18n] = useState(() => createRendererI18n(language));
 
   useEffect(() => {
     void i18n.changeLanguage(language);
