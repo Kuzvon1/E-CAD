@@ -1,5 +1,6 @@
 import { dialog, type BrowserWindow, type MessageBoxOptions } from 'electron';
 import { RuleFileFormat, type EcadError } from '@ecad/core/contracts';
+import { safeSuggestedPath } from './fileNames';
 import type { ArticleImportDialogs } from './articles/articleImport';
 import type { ArticleLibraryDialogs } from './articles/articleLibraryService';
 import type { DatasheetDialogs } from './articles/openDatasheet';
@@ -46,7 +47,11 @@ export function createElectronDialogs(
         : await dialog.showOpenDialog(win, options);
     return result.canceled ? null : (result.filePaths[0] ?? null);
   };
-  const saveDialog = async (options: Electron.SaveDialogOptions): Promise<string | null> => {
+  const saveDialog = async (request: Electron.SaveDialogOptions): Promise<string | null> => {
+    const options =
+      request.defaultPath === undefined
+        ? request
+        : { ...request, defaultPath: safeSuggestedPath(request.defaultPath) };
     const win = getWindow();
     const result =
       win === null
@@ -230,18 +235,12 @@ export function createElectronDialogs(
           : await dialog.showOpenDialog(win, options);
       return result.canceled ? null : (result.filePaths[0] ?? null);
     },
-    async pickSavePath(suggestedFileName) {
-      const options = {
+    pickSavePath(suggestedFileName) {
+      return saveDialog({
         title: t('dialog.saveAs.title'),
         defaultPath: suggestedFileName,
         filters: [{ name: t('dialog.filter.ecad'), extensions: ['ecad'] }],
-      };
-      const win = getWindow();
-      const result =
-        win === null
-          ? await dialog.showSaveDialog(options)
-          : await dialog.showSaveDialog(win, options);
-      return result.canceled ? null : result.filePath;
+      });
     },
     pickTemplatePath() {
       return openDialog({

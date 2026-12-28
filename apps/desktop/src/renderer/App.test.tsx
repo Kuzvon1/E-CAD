@@ -120,6 +120,7 @@ describe('App', () => {
         csvDialect: 'excelDe',
         articleLibraryPath: null,
         userName: '',
+        uiZoom: 100, // M12: T4
       });
       return Promise.resolve();
     });

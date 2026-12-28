@@ -1,6 +1,8 @@
 /* eslint-disable @typescript-eslint/unbound-method -- vi.fn()-Mocks */
 import {
   ArticleMenuCommands,
+  DeliveryMenuCommands,
+  Shortcuts,
   EditorMenuCommands,
   ExchangeMenuCommands,
   ExtensionMenuCommands,
@@ -24,6 +26,12 @@ function actions(): MenuActions {
     quit: vi.fn(),
     setLanguage: vi.fn(),
     editorCommand: vi.fn(),
+    openManual: vi.fn(),
+    openLogs: vi.fn(),
+    saveDiagnostics: vi.fn(),
+    showLicenses: vi.fn(),
+    showAbout: vi.fn(),
+    setUiZoom: vi.fn(),
   };
 }
 
@@ -557,5 +565,65 @@ describe('Import und Export (M9)', () => {
       expect(find(tpl, id)).toMatchObject({ enabled: false });
     }
     expect(find(tpl, 'file.import.json')).toMatchObject({ enabled: true });
+  });
+});
+
+describe('M12: Kürzel, Hilfe, Zoom', () => {
+  const template = (uiZoom: 80 | 100 | 200, platform: NodeJS.Platform, a = actions()) =>
+    buildMenuTemplate({
+      t: createMainI18n('de').t,
+      language: 'de',
+      hasProject: true,
+      actions: a,
+      isDev: false,
+      platform,
+      uiZoom,
+    });
+  interface Item {
+    id?: string;
+    accelerator?: string;
+    submenu?: Item[];
+  }
+  const all = (items: Item[]): Item[] =>
+    items.flatMap((item) => [item, ...all(item.submenu ?? [])]);
+
+  it.each(['win32', 'linux', 'darwin'] as const)(
+    'jedes Menükürzel stammt aus der Tabelle und jeder Eintrag der Tabelle hat es (%s)',
+    (platform) => {
+      const used = all(template(100, platform) as Item[])
+        .filter((item) => item.accelerator !== undefined)
+        .map((item) => [item.id, item.accelerator]);
+      const table = Shortcuts.filter((entry) => entry.scope === 'menu').map((entry) => [
+        entry.id,
+        entry.keys[0],
+      ]);
+      expect(used.sort()).toEqual(table.sort());
+    },
+  );
+
+  it('Menü „Hilfe“ ruft Main und den Renderer', () => {
+    const a = actions();
+    const tpl = template(100, 'win32', a);
+    const ids = ['manual', 'shortcuts', 'openLogs', 'diagnostics', 'licenses', 'about'];
+    for (const id of ids) find(tpl, `help.${id}`)?.click?.();
+    for (const id of ['nextArea', 'previousArea']) find(tpl, `view.${id}`)?.click?.();
+    for (const run of [a.openManual, a.openLogs, a.saveDiagnostics, a.showLicenses, a.showAbout]) {
+      expect(run).toHaveBeenCalledTimes(1);
+    }
+    expect(vi.mocked(a.editorCommand).mock.calls.map(([c]) => c)).toEqual([
+      ...DeliveryMenuCommands,
+    ]);
+    expect(find(tpl, 'help')?.label).toBe('Hilfe');
+  });
+
+  it('Zoom der Oberfläche in Stufen, an den Enden gesperrt', () => {
+    const a = actions();
+    for (const id of ['uiZoomIn', 'uiZoomOut', 'uiZoomReset']) {
+      find(template(100, 'win32', a), `view.${id}`)?.click?.();
+    }
+    expect(vi.mocked(a.setUiZoom).mock.calls).toEqual([[110], [90], [100]]);
+    expect(find(template(200, 'win32'), 'view.uiZoomIn')?.enabled).toBe(false);
+    expect(find(template(80, 'win32'), 'view.uiZoomOut')?.enabled).toBe(false);
+    expect(find(template(100, 'win32'), 'view.uiZoomReset')?.enabled).toBe(false);
   });
 });

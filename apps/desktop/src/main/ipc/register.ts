@@ -1,6 +1,10 @@
 import { ecadError, err } from '@ecad/core';
 import {
   ArticleIpcInvokeChannels,
+  DeliveryIpcInvokeChannels,
+  type DeliveryIpcInvokeChannel,
+  type DeliveryIpcInvokeMap,
+  type DeliveryIpcRequestValidators,
   DocumentIpcInvokeChannels,
   DocumentIpcSendChannels,
   ExchangeIpcInvokeChannels,
@@ -19,6 +23,7 @@ import {
   SymbolIpcInvokeChannels,
   WiringIpcInvokeChannels,
   type ArticleIpcInvokeChannel,
+  type EcadResult,
   type ArticleIpcRequest,
   type ArticleIpcRequestValidators,
   type ArticleIpcResponse,
@@ -130,6 +135,13 @@ export type ExtensionIpcHandlers = {
   ) => Promise<ExtensionIpcResponse<C>>;
 };
 
+/** Handler der Kanäle aus delivery.ts (M12). */
+export type DeliveryIpcHandlers = {
+  readonly [C in DeliveryIpcInvokeChannel]: (
+    request: DeliveryIpcInvokeMap[C]['request'],
+  ) => Promise<EcadResult<DeliveryIpcInvokeMap[C]['response']>>;
+};
+
 export type IpcSendHandlers = {
   readonly [C in IpcSendChannel]: (request: IpcSendMap[C]) => void;
 };
@@ -156,6 +168,7 @@ export interface RegisterIpcOptions<Event> {
   readonly exchangeHandlers: ExchangeIpcHandlers;
   readonly qualityHandlers: QualityIpcHandlers;
   readonly extensionHandlers: ExtensionIpcHandlers;
+  readonly deliveryHandlers: DeliveryIpcHandlers;
   readonly sendHandlers: IpcSendHandlers;
   readonly documentSendHandlers: DocumentIpcSendHandlers;
   readonly validators: IpcRequestValidators;
@@ -168,6 +181,7 @@ export interface RegisterIpcOptions<Event> {
   readonly exchangeValidators: ExchangeIpcRequestValidators;
   readonly qualityValidators: QualityIpcRequestValidators;
   readonly extensionValidators: ExtensionIpcRequestValidators;
+  readonly deliveryValidators: DeliveryIpcRequestValidators;
   readonly sendValidators: IpcSendValidators;
   readonly documentSendValidators: DocumentIpcSendValidators;
   /** Prüft Absender (eigenes Hauptfenster, erwartete Herkunft). */
@@ -264,6 +278,9 @@ export function registerIpc<Event>(options: RegisterIpcOptions<Event>): void {
       options.extensionValidators[channel],
       options.extensionHandlers[channel],
     );
+  }
+  for (const channel of Object.values(DeliveryIpcInvokeChannels)) {
+    registerInvoke(channel, options.deliveryValidators[channel], options.deliveryHandlers[channel]);
   }
   for (const channel of Object.values(IpcSendChannels)) {
     registerSend(channel, options.sendValidators[channel], options.sendHandlers[channel]);

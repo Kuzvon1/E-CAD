@@ -1,4 +1,4 @@
-import { basename } from 'node:path';
+import { basename, resolve } from 'node:path';
 import { diffSnapshots, ecadError, err, ok } from '@ecad/core';
 import {
   ProjectJsonDocumentVersion,
@@ -23,6 +23,7 @@ import {
   type SaveOptions,
   type SaveReport,
 } from '@ecad/core/contracts';
+import { safeFileName } from '../fileNames';
 
 export type UnsavedChoice = 'save' | 'discard' | 'cancel';
 
@@ -58,11 +59,13 @@ export interface ProjectControllerDeps {
 
 const cancelled = (): EcadResult<never> => err(ecadError('CANCELLED'));
 
-/** Zeichen, die in Dateinamen unter Windows nicht vorkommen dürfen. */
-function toFileName(name: string): string {
-  // eslint-disable-next-line no-control-regex -- Steuerzeichen sind in Dateinamen ungültig
-  const cleaned = name.replace(/[<>:"/\\|?*\u0000-\u001f]/g, '_').trim();
-  return `${cleaned.length > 0 ? cleaned : 'project'}.ecad`;
+const toFileName = (name: string): string => `${safeFileName(name, 'project')}.ecad`;
+
+/** Gleiche Datei? Unter Windows ohne Unterscheidung der Schreibweise. */
+function samePath(a: string, b: string): boolean {
+  const normal = (path: string) =>
+    process.platform === 'win32' ? resolve(path).toLowerCase() : resolve(path);
+  return normal(a) === normal(b);
 }
 
 /**
@@ -283,11 +286,41 @@ export class ProjectController {
       if (!guard.ok) return guard;
       const path = await this.#deps.dialogs.pickOpenPath();
       if (path === null) return cancelled();
-      const opened = await this.#deps.store.open(path);
-      if (!opened.ok) return opened;
-      await this.#replaceSession(opened.value.session, opened.value.migration);
+      return this.#openCore(path);
+    });
+  }
+
+  /**
+   * Öffnen aus Aufrufzeile, zweiter Instanz oder `open-file`: derselbe Weg wie „Öffnen“. Ist die Datei schon offen
+   * (auch eben wiederhergestellt), bleibt sie, wie sie ist.
+   */
+  openPath(path: string): Promise<EcadResult<ProjectState>> {
+    return this.#action(async () => {
+      const current = this.#session?.getFilePath();
+      if (typeof current === 'string' && samePath(current, path)) return this.#buildState();
+      const guard = await this.#ensureSaved();
+      if (!guard.ok) return guard;
+      return this.#openCore(path);
+    });
+  }
+
+  /** Verwaiste Arbeitskopie als Projekt übernehmen (ADR 0073). Den Fehler zeigt der Aufrufer. */
+  recover(sessionId: string): Promise<EcadResult<ProjectState>> {
+    return this.#enqueue(async () => {
+      const guard = await this.#ensureSaved();
+      if (!guard.ok) return guard;
+      const recovered = await this.#deps.store.recover(sessionId);
+      if (!recovered.ok) return recovered;
+      await this.#replaceSession(recovered.value, null);
       return this.#stateAndNotify();
     });
+  }
+
+  async #openCore(path: string): Promise<EcadResult<ProjectState>> {
+    const opened = await this.#deps.store.open(path);
+    if (!opened.ok) return opened;
+    await this.#replaceSession(opened.value.session, opened.value.migration);
+    return this.#stateAndNotify();
   }
 
   save(): Promise<EcadResult<ProjectState>> {

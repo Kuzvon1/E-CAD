@@ -7,6 +7,8 @@ import {
   type Language,
   type Logger,
   RevisionLimits,
+  UiZoomLevels,
+  type UiZoomLevel,
 } from '@ecad/core/contracts';
 import { isLanguage } from '../../shared/i18n';
 import { DefaultCsvDialect, isCsvDialect } from '../../shared/reportPreferences';
@@ -20,6 +22,8 @@ export interface SettingsStore {
   setArticleLibraryPath(path: string | null): AppSettings;
   /** Name für „geprüft/freigegeben von“; '' = nicht angegeben. */
   setUserName(userName: string): AppSettings;
+  /** Zoom der Oberfläche in Prozent (M12). */
+  setUiZoom(uiZoom: UiZoomLevel): AppSettings;
 }
 
 interface StoredSettings {
@@ -28,6 +32,7 @@ interface StoredSettings {
   readonly csvDialect?: CsvDialect;
   readonly articleLibraryPath?: string;
   readonly userName?: string;
+  readonly uiZoom?: UiZoomLevel;
 }
 
 /** Liest/schreibt `<userData>/settings.json`. Defekte Dateien fallen auf Standardwerte zurück. */
@@ -60,8 +65,14 @@ export function createSettingsStore(filePath: string, logger: Logger): SettingsS
           if (userName !== undefined && !userNameValid) {
             logger.warn('settings file has an invalid userName, using default', { filePath });
           }
+          const zoom = 'uiZoom' in parsed ? parsed.uiZoom : undefined;
+          const uiZoom = UiZoomLevels.find((level) => level === zoom);
+          if (zoom !== undefined && uiZoom === undefined) {
+            logger.warn('settings file has an invalid uiZoom, using default', { filePath });
+          }
           return {
             language,
+            ...(uiZoom === undefined ? {} : { uiZoom }),
             ...(userNameValid ? { userName } : {}),
             ...(isCsvDialect(dialect) ? { csvDialect: dialect } : {}),
             ...(libraryValid ? { articleLibraryPath: library } : {}),
@@ -92,6 +103,7 @@ export function createSettingsStore(filePath: string, logger: Logger): SettingsS
     csvDialect: stored.csvDialect ?? DefaultCsvDialect,
     articleLibraryPath: stored.articleLibraryPath ?? null,
     userName: stored.userName ?? '',
+    uiZoom: stored.uiZoom ?? 100,
   });
 
   return {
@@ -109,6 +121,11 @@ export function createSettingsStore(filePath: string, logger: Logger): SettingsS
     setArticleLibraryPath(path) {
       const { articleLibraryPath: _old, ...rest } = stored;
       stored = path === null ? rest : { ...rest, articleLibraryPath: path };
+      persist();
+      return view();
+    },
+    setUiZoom(uiZoom) {
+      stored = { ...stored, uiZoom };
       persist();
       return view();
     },
