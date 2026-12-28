@@ -3,7 +3,7 @@ menu:
 features:
   - Einzeiler/Übersichtsplan
   - Fluidtechnik (ISO 1219), P&ID
-  - Gebäudeautomation (KNX)
+  - Gebäudeautomation
 ---
 # Weitere Seitenarten
 
@@ -13,7 +13,7 @@ Wählen Sie die Seitenart in den Seiteneigenschaften. Die Symbolliste zeigt dann
 - **Fluidplan:** Pneumatik und Hydraulik mit Arbeits-, Steuer- und Leckleitung.
 - **Fließbild:** Verfahrensschema mit Haupt-, Neben- und Signalleitung.
 - **Übersicht:** Linien sind elektrische Leitungen und zählen zur Netzliste.
-- **Gebäudeautomation:** eigene Symbolbibliothek für Busgeräte (KNX-Prinzip).
+- **Gebäudeautomation:** eigene Symbolbibliothek für Busgeräte an einer gemeinsamen Zweidraht-Busleitung.
 
 Übersichtsplan, Fluidplan und Fließbild **zählen nie zur Verdrahtung**: Sie ändern weder Netzliste noch Verbindungsliste. Beim Fließbild wird nur gezeichnet; es gibt keine Berechnung und keine Messstellenliste.
 

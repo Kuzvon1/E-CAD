@@ -25,6 +25,11 @@ const DeveloperFeatures: readonly string[] = [
   'Monorepo, TS strict, Lint, Tests, lokales CI (`pnpm run ci`)',
 ];
 
+/** Zeilen aus FEATURES.md, die das Handbuch ohne den Markennamen nennt (es liegt im Produkt). */
+const FeatureNames: Readonly<Record<string, string>> = {
+  'Gebäudeautomation (KNX)': 'Gebäudeautomation',
+};
+
 interface Chapter {
   readonly file: string;
   readonly menu: readonly string[];
@@ -80,7 +85,8 @@ function finishedFeatures(): readonly string[] {
     .split('\n')
     .map((line) => line.split('|').map((cell) => cell.trim()))
     .filter((cells) => cells[4] === '☑')
-    .map((cells) => cells[1] ?? '');
+    .map((cells) => cells[1] ?? '')
+    .map((name) => FeatureNames[name] ?? name);
 }
 
 const KeyNames: Readonly<Record<Language, Readonly<Record<string, string>>>> = {

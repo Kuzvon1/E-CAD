@@ -72,7 +72,7 @@ In diesem kleinen Beispiel läge der Kontaktspiegel auf der Leitung unter der Sp
 
 ### 5. Leitungen ziehen
 
-Wählen Sie `Einfügen › Leitung` (Taste `L`). Ein Anschluss wird beim Nähern gefangen; unten steht dann „Fangpunkt: Anschluss“. Klicken Sie nacheinander auf die beiden Enden und drücken Sie nach jeder Leitung `Esc`.
+Wählen Sie `Einfügen › Leitung` (Taste `L`). Ein Anschluss wird beim Nähern gefangen; unten steht dann „Fangpunkt: Anschluss“, an einem Potenzialverbinder „Fangpunkt: Knoten“. Klicken Sie nacheinander auf die beiden Enden und drücken Sie nach jeder Leitung `Esc`.
 
 1. Von 24V (100, 40) zum oberen Anschluss der Sicherung (100, 60).
 2. Vom unteren Anschluss der Sicherung (100, 72) zum oberen des Aus-Tasters (100, 92).
@@ -88,7 +88,7 @@ Die Führung der Leitungen mit rechten Winkeln übernimmt das Programm.
 
 Typische Fehler:
 
-- Die Leitung endet daneben und hat ein offenes Ende. Löschen Sie sie (`Entf`) und zeichnen Sie neu, mit „Fangpunkt: Anschluss“ unten in der Statuszeile.
+- Die Leitung endet daneben und hat ein offenes Ende. Löschen Sie sie (`Entf`) und zeichnen Sie neu, mit „Fangpunkt: Anschluss“ (am Potenzialverbinder „Fangpunkt: Knoten“) unten in der Statuszeile.
 - Zwei Leitungen kreuzen sich nur. Ohne Knoten sind sie nicht verbunden.
 - Etwas ist falsch gelaufen: `Strg+Z` nimmt den letzten Schritt zurück. Beenden Sie zuerst das Leitungswerkzeug mit `Esc`, sonst wird zusätzlich der vorige Befehl zurückgenommen.
 
@@ -102,7 +102,7 @@ Den Seitentitel tragen Sie rechts unter `Titel` ein, wenn kein Objekt gewählt i
 
 ### 7. Listen und PDF
 
-1. Wählen Sie `Berichte › Standardberichte anlegen`. Links unter `BERICHTE` erscheinen unter anderem Deckblatt, Inhaltsverzeichnis, Betriebsmittelliste, Stückliste, Klemmenplan, Kabelplan und Verbindungsliste. Ein Klick öffnet die berechnete Seite.
+1. Wählen Sie `Berichte › Standardberichte anlegen`. Öffnen Sie links den Reiter `Seiten`: Unten unter `BERICHTE` erscheinen unter anderem Deckblatt, Inhaltsverzeichnis, Betriebsmittelliste, Stückliste, Klemmenplan, Kabelplan und Verbindungsliste. Ein Klick öffnet die berechnete Seite.
 2. Wählen Sie `Datei › Exportieren › Projekt als PDF …` und geben Sie einen Dateinamen an. Unten erscheint „Export fertig.“
 3. Speichern Sie mit `Strg+S`.
 

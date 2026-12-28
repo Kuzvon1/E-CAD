@@ -12,15 +12,47 @@ import {
 } from './model';
 import type { GroupIndex, ModelData, PageContext } from './model';
 
-const contexts = new WeakMap<DocumentState, PageContext>();
+/**
+ * Zwischenstand je Zustand: Eine Mehrfachauswahl fragt viele Objekte desselben Zustands ab. Seitenkontext,
+ * Index der Verbinder (ein Durchlauf über alle Objekte) und berechnete Gruppen entstehen nur einmal.
+ */
+interface StateQueries {
+  readonly ctx: PageContext;
+  connectors: GroupIndex | null;
+  readonly data: ModelData;
+  readonly built: Set<string>;
+}
 
-function contextOf(state: DocumentState): PageContext {
-  let ctx = contexts.get(state);
-  if (ctx === undefined) {
-    ctx = createPageContext(state);
-    contexts.set(state, ctx);
+const cache = new WeakMap<DocumentState, StateQueries>();
+
+function queriesOf(state: DocumentState): StateQueries {
+  let queries = cache.get(state);
+  if (queries === undefined) {
+    queries = {
+      ctx: createPageContext(state),
+      connectors: null,
+      data: {
+        devices: new Map(),
+        continuations: new Map(),
+        potentialConnectors: new Map(),
+        locations: new Map(),
+        refs: new Map(),
+      },
+      built: new Set(),
+    };
+    cache.set(state, queries);
   }
-  return ctx;
+  return queries;
+}
+
+/** Unterbrechungsstellen und Potenzialverbinder aller Seiten. */
+function connectorIndex(state: DocumentState): GroupIndex {
+  const index: GroupIndex = { devices: new Map(), continuations: new Map(), potentials: new Map() };
+  for (const object of state.pageObjects.values()) {
+    const g = groupOf(state, object);
+    if (g !== null && g.type !== 'device') indexAdd(index, g, object.id);
+  }
+  return index;
 }
 
 /**
@@ -35,25 +67,22 @@ export function computeObjectCrossReferences(
   if (o === undefined) return null;
   const g = groupOf(state, o);
   if (g === null) return null;
-  const ctx = contextOf(state);
-  const index: GroupIndex = { devices: new Map(), continuations: new Map(), potentials: new Map() };
-  if (g.type === 'device') {
-    for (const id of state.getDeviceObjectIds(g.key)) indexAdd(index, g, id);
-  } else {
-    for (const other of state.pageObjects.values()) {
-      const og = groupOf(state, other);
-      if (og?.type === g.type && og.key === g.key) indexAdd(index, og, other.id);
+  const queries = queriesOf(state);
+  const key = `${g.type}\u0000${g.key}`;
+  if (!queries.built.has(key)) {
+    let index: GroupIndex;
+    if (g.type === 'device') {
+      index = { devices: new Map(), continuations: new Map(), potentials: new Map() };
+      for (const id of state.getDeviceObjectIds(g.key)) indexAdd(index, g, id);
+    } else {
+      index = queries.connectors ??= connectorIndex(state);
     }
+    rebuildGroup(queries.ctx, queries.data, index, g);
+    queries.built.add(key);
   }
-  const data: ModelData = {
-    devices: new Map(),
-    continuations: new Map(),
-    potentialConnectors: new Map(),
-    locations: new Map(),
-    refs: new Map(),
-  };
-  rebuildGroup(ctx, data, index, g);
-  return data.locations.has(objectId) ? displayOf(ctx, data, objectId) : null;
+  return queries.data.locations.has(objectId)
+    ? displayOf(queries.ctx, queries.data, objectId)
+    : null;
 }
 
 /**
@@ -64,7 +93,7 @@ export function computeObjectCrossReferences(
 export function otherRepresentationTargets(state: DocumentState, objectId: EntityId): string[] {
   const o = state.pageObjects.get(objectId);
   if (o?.kind !== 'symbol' || o.deviceId === null) return [];
-  const ctx = contextOf(state);
+  const { ctx } = queriesOf(state);
   const group = buildDeviceGroup(ctx, o.deviceId, state.getDeviceObjectIds(o.deviceId))?.group;
   if (group?.others === undefined) return [];
   if ((group.main ?? group.secondaries[0])?.location.objectId !== objectId) return [];
