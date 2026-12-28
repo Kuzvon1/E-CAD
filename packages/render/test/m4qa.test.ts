@@ -86,6 +86,7 @@ function manualEnv(): RendererEnvironment & { flush(): void } {
     cancelFrame: () => {
       cb = null;
     },
+    createCanvas: fakeCanvas,
     now: () => 0,
     flush() {
       const c = cb;

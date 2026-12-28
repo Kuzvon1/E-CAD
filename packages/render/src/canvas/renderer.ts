@@ -27,6 +27,8 @@ export interface RendererEnvironment {
   readonly requestFrame: (callback: () => void) => number;
   readonly cancelFrame: (handle: number) => void;
   readonly now: () => number;
+  /** Unsichtbare Zeichenfläche für das Zwischenbild (ADR 0075). */
+  readonly createCanvas: () => CanvasLike;
 }
 
 function defaultEnvironment(): RendererEnvironment {
@@ -39,15 +41,32 @@ function defaultEnvironment(): RendererEnvironment {
       globalThis.cancelAnimationFrame(h);
     },
     now: () => globalThis.performance.now(),
+    createCanvas: () => globalThis.document.createElement('canvas'),
   };
 }
 
-/** Ab dieser Anzahl Display-Items vereinfacht `setInteracting(true)` die Darstellung. */
+/** Ab dieser Anzahl Display-Items nutzt `setInteracting(true)` das Zwischenbild. */
 export const LodMinItems = 2000;
 /** Ab dieser Anzahl Textbefehle werden Texte während der Interaktion als Balken gezeichnet. */
 export const LodMinTextCommands = 200;
-/** Faktor auf das Gerätepixelverhältnis während der Interaktion (Software-Rasterung ist pixelgebunden). */
+/**
+ * Pixeldichte des Zwischenbilds im Verhältnis zum Gerät. Die Software-Rasterung ist pixelgebunden:
+ * in voller Dichte hält das Nachzeichnen großer Seiten das Fenster mehrere Bilder lang an.
+ */
 export const LodPixelDensity = 0.5;
+/** Rand des Zwischenbilds je Seite, als Anteil der Ausschnittsbreite bzw. -höhe (ADR 0075). */
+export const CacheMargin = 0.25;
+/** Weicht die Vergrößerung stärker ab als um diesen Faktor, wird das Zwischenbild nachgezeichnet. */
+export const CacheMaxZoom = 2;
+/** Mindestabstand zweier Nachzeichnungen wegen abweichender Vergrößerung. */
+export const CacheRedrawIntervalMs = 150;
+
+/** Das Zwischenbild: was es zeigt. */
+interface CacheImage {
+  readonly camera: Camera;
+  readonly viewport: Viewport;
+  readonly drawnAt: number;
+}
 
 const EmptyOverlay: OverlayState = {
   selectedIds: new Set(),
@@ -91,6 +110,11 @@ export function createPageRenderer(
   const indexOf = new Map<string, number>();
   let interacting = false;
   let lodActive = false;
+  /** Zwischenbild der Geste; die Zeichenfläche wird einmal angelegt und wiederverwendet. */
+  let cacheCanvas: CanvasLike | null = null;
+  let cacheCtx: Context2DLike | null = null;
+  /** `null`, sobald Inhalt, Layer, Raster, Größe oder Pixeldichte geändert sind. */
+  let cache: CacheImage | null = null;
   let lodTextBars: boolean | undefined;
   let layers = new Map<EntityId, Layer>();
   let camera: Camera = { center: { x: 0, y: 0 }, scale: 0.05 };
@@ -119,12 +143,8 @@ export function createPageRenderer(
     lodTextBars ??= countTexts(items) >= LodMinTextCommands;
     return lodTextBars;
   };
-  const effectiveViewport = (): Viewport =>
-    lodActive
-      ? { ...viewport, devicePixelRatio: viewport.devicePixelRatio * LodPixelDensity }
-      : viewport;
   const applySize = (): void => {
-    const vp = effectiveViewport();
+    const vp = viewport;
     const w = Math.max(1, Math.round(vp.width * vp.devicePixelRatio));
     const h = Math.max(1, Math.round(vp.height * vp.devicePixelRatio));
     for (const c of [sceneCanvas, overlayCanvas]) {
@@ -141,7 +161,11 @@ export function createPageRenderer(
     const next = interacting && items.length >= LodMinItems;
     if (next === lodActive) return;
     lodActive = next;
-    applySize();
+    markScene();
+  };
+  /** Inhalt geändert: Zwischenbild verwerfen und neu zeichnen. */
+  const invalidate = (): void => {
+    cache = null;
     markScene();
   };
   const markScene = (): void => {
@@ -157,30 +181,102 @@ export function createPageRenderer(
     if (disposed || frame !== null) return;
     frame = env.requestFrame(render);
   }
+  const sceneParams = (cam: Camera, vp: Viewport): Parameters<typeof drawScene>[2] => ({
+    camera: cam,
+    viewport: vp,
+    visible: cameraVisibleBox(cam, vp),
+    layers,
+    grid: viewOptions.gridVisible ? { size: gridSize, color: '#9aa0a6' } : null,
+  });
+  /** Zeichnet das Zwischenbild neu: Ausschnitt plus Rand, vereinfacht und mit gebündelten Textbalken. */
+  function redrawCache(content: PageDisplayList): CacheImage | null {
+    cacheCanvas ??= env.createCanvas();
+    cacheCtx ??= cacheCanvas.getContext('2d');
+    if (!cacheCtx) return null;
+    const dpr = viewport.devicePixelRatio * LodPixelDensity;
+    const w = Math.round(viewport.width * dpr * (1 + 2 * CacheMargin));
+    const h = Math.round(viewport.height * dpr * (1 + 2 * CacheMargin));
+    if (cacheCanvas.width !== w) cacheCanvas.width = w;
+    if (cacheCanvas.height !== h) cacheCanvas.height = h;
+    const vp: Viewport = { width: w / dpr, height: h / dpr, devicePixelRatio: dpr };
+    const res = drawScene(
+      cacheCtx,
+      { ...content, items },
+      {
+        ...sceneParams(camera, vp),
+        lod: { textBars: hasManyTexts(), solidLines: true },
+        bundleBars: true,
+      },
+    );
+    stats = { ...stats, drawnItems: res.drawnItems, culledItems: res.culledItems };
+    return { camera, viewport: vp, drawnAt: env.now() };
+  }
+  /** Lage des Zwischenbilds auf der Szene in Gerätepixeln bei der aktuellen Kamera. */
+  function placeCache(image: CacheImage): {
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+    zoom: number;
+    covers: boolean;
+  } {
+    const dpr = viewport.devicePixelRatio;
+    const zoom = camera.scale / image.camera.scale;
+    const origin = pageToScreen(
+      camera,
+      viewport,
+      screenToPage(image.camera, image.viewport, { x: 0, y: 0 }),
+    );
+    const x = origin.x * dpr;
+    const y = origin.y * dpr;
+    const width = image.viewport.width * dpr * zoom;
+    const height = image.viewport.height * dpr * zoom;
+    const covers =
+      x <= 0.5 &&
+      y <= 0.5 &&
+      x + width >= sceneCanvas.width - 0.5 &&
+      y + height >= sceneCanvas.height - 0.5;
+    return { x, y, width, height, zoom, covers };
+  }
+  /**
+   * Bild während der Geste: Zwischenbild verschoben und skaliert. Nachgezeichnet wird sofort, wenn es
+   * fehlt oder den Ausschnitt nicht mehr deckt (nie ein leerer Rand), bei zu großer Abweichung der
+   * Vergrößerung höchstens alle `CacheRedrawIntervalMs`.
+   */
+  function composite(content: PageDisplayList): void {
+    let image = cache;
+    let place = image ? placeCache(image) : null;
+    if (
+      !image ||
+      !place?.covers ||
+      ((place.zoom > CacheMaxZoom || place.zoom < 1 / CacheMaxZoom) &&
+        env.now() - image.drawnAt >= CacheRedrawIntervalMs)
+    ) {
+      image = cache = redrawCache(content);
+      if (!image) return;
+      place = placeCache(image);
+    }
+    if (!cacheCanvas) return;
+    sceneCtx.setTransform(1, 0, 0, 1, 0, 0);
+    sceneCtx.clearRect(0, 0, sceneCanvas.width, sceneCanvas.height);
+    sceneCtx.drawImage(
+      cacheCanvas as unknown as CanvasImageSource,
+      place.x,
+      place.y,
+      place.width,
+      place.height,
+    );
+  }
   function render(): void {
     frame = null;
     if (disposed) return;
     const t0 = env.now();
-    const vp = effectiveViewport();
-    const visible = cameraVisibleBox(camera, vp);
-    let drawn = stats.drawnItems;
-    let culled = stats.culledItems;
+    const visible = cameraVisibleBox(camera, viewport);
     if (sceneDirty) {
-      if (list) {
-        const res = drawScene(
-          sceneCtx,
-          { ...list, items },
-          {
-            camera,
-            viewport: vp,
-            visible,
-            layers,
-            grid: viewOptions.gridVisible ? { size: gridSize, color: '#9aa0a6' } : null,
-            lod: lodActive ? { textBars: hasManyTexts(), solidLines: true } : undefined,
-          },
-        );
-        drawn = res.drawnItems;
-        culled = res.culledItems;
+      if (list && lodActive) composite(list);
+      else if (list) {
+        const res = drawScene(sceneCtx, { ...list, items }, sceneParams(camera, viewport));
+        stats = { ...stats, drawnItems: res.drawnItems, culledItems: res.culledItems };
       } else {
         sceneCtx.setTransform(1, 0, 0, 1, 0, 0);
         sceneCtx.clearRect(0, 0, sceneCanvas.width, sceneCanvas.height);
@@ -188,7 +284,7 @@ export function createPageRenderer(
       sceneDirty = false;
     }
     if (overlayDirty) {
-      drawOverlay(overlayCtx, overlay, byObject, { camera, viewport: vp, visible });
+      drawOverlay(overlayCtx, overlay, byObject, { camera, viewport, visible });
       overlayDirty = false;
     }
     const ms = env.now() - t0;
@@ -197,8 +293,8 @@ export function createPageRenderer(
     stats = {
       lastFrameMs: ms,
       averageFrameMs: frameTimes.reduce((a, b) => a + b, 0) / frameTimes.length,
-      drawnItems: drawn,
-      culledItems: culled,
+      drawnItems: stats.drawnItems,
+      culledItems: stats.culledItems,
     };
   }
 
@@ -209,7 +305,7 @@ export function createPageRenderer(
       lodTextBars = undefined;
       reindex();
       syncLod();
-      markScene();
+      invalidate();
     },
     updateItems(changed, removedObjectIds): void {
       // Schlüssel: Objekt-ID entfernt alle Items des Objekts, `crossReferenceItemId` nur das Querverweis-Item.
@@ -254,7 +350,7 @@ export function createPageRenderer(
       }
       lodTextBars = undefined;
       syncLod();
-      markScene();
+      invalidate();
     },
     setInteracting(on): void {
       if (interacting === on) return;
@@ -263,7 +359,7 @@ export function createPageRenderer(
     },
     setLayers(next): void {
       layers = new Map(next.map((l) => [l.id, l]));
-      markScene();
+      invalidate();
     },
     setCamera(next): void {
       camera = next;
@@ -273,12 +369,12 @@ export function createPageRenderer(
     setViewport(next): void {
       viewport = next;
       applySize();
-      markScene();
+      invalidate();
     },
     setViewOptions(options, size): void {
       viewOptions = options;
       gridSize = size;
-      markScene();
+      invalidate();
     },
     setOverlay(next): void {
       overlay = next;
@@ -295,12 +391,14 @@ export function createPageRenderer(
       );
       markScene();
     },
-    requestRender: markScene,
+    requestRender: invalidate,
     getStats: () => stats,
     dispose(): void {
       disposed = true;
       if (frame !== null) env.cancelFrame(frame);
       frame = null;
+      cache = null;
+      if (cacheCanvas) cacheCanvas.width = cacheCanvas.height = 0;
     },
   };
 }

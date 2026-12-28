@@ -141,6 +141,9 @@ export class RecordingContext implements Context2DLike {
   setLineDash(s: number[]): void {
     this.rec('setLineDash', [s]);
   }
+  drawImage(image: unknown, x: number, y: number, w: number, h: number): void {
+    this.rec('drawImage', [image, x, y, w, h]);
+  }
   count(name: string): number {
     return this.calls.filter((c) => c.name === name).length;
   }
