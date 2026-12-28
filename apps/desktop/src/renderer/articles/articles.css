@@ -12,7 +12,7 @@
   flex: 1;
   min-width: 160px;
   padding: 3px 6px;
-  border: 1px solid #b7c0c9;
+  border: 1px solid #77828e;
   border-radius: 3px;
 }
 .articles-table-wrap {
@@ -54,7 +54,7 @@
   color: #52606d;
 }
 .articles-status.warn {
-  color: #b54708;
+  color: #a04006;
 }
 .articles-status.bad {
   color: #b42318;

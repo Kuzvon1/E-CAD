@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import {
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   addTitleBlockTemplate,
@@ -120,6 +128,9 @@ import { CatalogStore } from './symbols/CatalogStore';
 import { ContextMenu, type ContextMenuItem } from './ui/ContextMenu';
 import { PanelTabs } from './ui/PanelTabs';
 import { useLatest } from './ui/useLatest';
+import { useStableHandlers } from './ui/useStableHandlers';
+import { focusArea, focusCanvas } from './ui/areas';
+import { ShortcutsDialog } from './panels/ShortcutsDialog';
 import { useProjectState, useSettingsChanged } from './useProjectState';
 import { ArticleHost } from './articles/ArticleHost';
 import { ExchangeHost } from './exchange/ExchangeHost';
@@ -285,6 +296,7 @@ export function App({ api }: AppProps) {
   /** M7: SPS-Austausch; liegt über dem Fenster „SPS und Bus“ und lässt es offen. */
   const [plcExchange, setPlcExchange] = useState<PlcExchangeKind | null>(null);
   const [message, setMessage] = useState<Message | null>(null);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [leftTab, setLeftTab] = useState<LeftTab>('pages');
   const [libraryFocus, setLibraryFocus] = useState(0);
   const [assignTarget, setAssignTarget] = useState<AssignTarget | null>(null);
@@ -360,6 +372,15 @@ export function App({ api }: AppProps) {
   }, [adapter]);
 
   const state = useSyncExternalStore(adapter.subscribe, () => adapter.state);
+  // M12: Listen, Berichtsbaum und Nebenfenster folgen nicht jedem Zwischenschritt einer Transaktion.
+  const settled = useSyncExternalStore(adapter.subscribe, () => adapter.settledState);
+  /** Für die Listen: eine eigene Aufgabe nach dem Loslassen, damit keine Aufgabe das Fenster lange anhält. */
+  const listState = useDeferredValue(settled);
+  // Netze für die Nebenfenster: nicht bei jedem Schritt des Ziehens neu berechnen.
+  const connectivity = useMemo(
+    () => (settled === null ? null : adapter.connectivity),
+    [adapter, settled],
+  );
 
   const onSettings = useCallback(
     (settings: AppSettings) => {
@@ -384,7 +405,7 @@ export function App({ api }: AppProps) {
     () =>
       // eslint-disable-next-line react-hooks/refs -- die Rückrufe laufen erst nach dem Rendern
       new ReportPageService({
-        source: adapter,
+        source: adapter.settledSource,
         getContext: () => ({
           projectInfo: contextRef.current.projectInfo,
           language: contextRef.current.i18n.language === 'en' ? 'en' : 'de',
@@ -426,7 +447,7 @@ export function App({ api }: AppProps) {
     controller?.refresh();
   }, [controller, projectInfo?.name, projectInfo?.description, i18n.language]);
   useEffect(() => {
-    reportPages.recompute(true);
+    reportPages.refresh(true);
   }, [reportPages, projectInfo?.name, projectInfo?.description, i18n.language]);
   // Blattnummern können sich durch Berichtsseiten ändern: Seite neu zeichnen.
   useEffect(() => {
@@ -951,6 +972,18 @@ export function App({ api }: AppProps) {
   useEffect(
     () =>
       api.document.onMenuCommand(({ command }) => {
+        // M12: wirkt auch über einem Dialog, ohne ihn zu ersetzen.
+        if (command === 'showShortcuts') {
+          setShortcutsOpen(true);
+          return;
+        }
+        if (command === 'nextArea' || command === 'previousArea') {
+          // Im Dialog bleibt der Fokus festgehalten.
+          if (document.querySelector('[role="dialog"]') === null) {
+            focusArea(command === 'nextArea' ? 1 : -1);
+          }
+          return;
+        }
         if (isTextInputFocused()) {
           const native = EDITABLE_COMMANDS[command];
           if (native !== undefined) {
@@ -2417,6 +2450,86 @@ export function App({ api }: AppProps) {
   };
 
   const enabled = open && controller !== null;
+  // M12: gleichbleibende Rückrufe und Elemente, damit die Listen beim Ziehen nicht neu rendern.
+  const nav = useStableHandlers({
+    openPage: (id: EntityId) => {
+      controller?.setPage(id);
+      focusCanvas();
+    },
+    newStructure: (aspect: StructureAspect, selection: NavSelection) => {
+      const parentId =
+        selection?.type === 'structure' && selection.aspect === aspect ? selection.id : null;
+      setDialog({ type: 'structure', node: null, aspect, parentId });
+    },
+    newPage: onNewPage,
+    edit: onEdit,
+    duplicate: (id: EntityId) => {
+      run(duplicatePage(id));
+    },
+    remove: onDelete,
+    toggleReports: () => {
+      setReportsExpanded((value) => !value);
+    },
+    openReportPage: (definitionId: EntityId, index: number) => {
+      setViewer({ definitionId, index });
+    },
+    manageReports: () => {
+      setDialog({ type: 'reportDefinitions' });
+    },
+    reveal: (pageId: EntityId, objectId: EntityId) => {
+      controller?.revealObject(pageId, objectId);
+      focusCanvas();
+    },
+    newDevice: onNewDevice,
+    renameDevice: onRenameDevice,
+    deleteDevice: onDeleteDevice,
+    placeRepresentation: onPlaceRepresentation,
+    openStrip: (stripId: EntityId) => {
+      setDialog({ type: 'strips', stripId });
+    },
+    openCable: (cableId: EntityId) => {
+      setDialog({ type: 'cables', cableId });
+    },
+    openPlc: (focus?: PlcWindowFocus) => {
+      setDialog({ type: 'plc', focus });
+    },
+    clearAssignTarget: () => {
+      setAssignTarget(null);
+    },
+    placeSymbol: (source: SymbolSource) => {
+      startPlacement(
+        source,
+        assignTarget === null ? 'auto' : { type: 'existing', deviceId: assignTarget.deviceId },
+      );
+    },
+    updateLayer: onUpdateLayer,
+    createLayer: onCreateLayer,
+    deleteLayer: (id: EntityId) => {
+      run(deleteLayer(id));
+    },
+    selectRule: (m: RuleMessage) => {
+      if (ruleSelection?.key !== m.key) setRuleSelection({ key: m.key, nextTarget: 0 });
+    },
+    jumpToRule: jumpToRuleMessage,
+    recheck: () => {
+      runRuleCheck();
+    },
+  });
+  const reportSet = pageSnapshot.set;
+  const reportTree = useMemo(
+    () => (
+      <ReportTree
+        state={listState}
+        set={reportSet}
+        expanded={reportsExpanded}
+        onToggle={nav.toggleReports}
+        onOpenPage={nav.openReportPage}
+        onManage={nav.manageReports}
+      />
+    ),
+    [listState, reportSet, reportsExpanded, nav],
+  );
+
   // Meldungen der Freigabesperre, die zum jetzigen Stand nicht mehr passen.
   const lock = state === null ? undefined : latestRevision(state)?.status;
   const staleLockErrors = [
@@ -2449,7 +2562,7 @@ export function App({ api }: AppProps) {
           onLinePreset={(key) => controller?.setLinePreset(key)}
         />
         <div className="main">
-          <div className="left-column">
+          <div className="left-column" data-area="navigator">
             <PanelTabs<LeftTab>
               testId="left-tabs"
               active={leftTab}
@@ -2464,99 +2577,61 @@ export function App({ api }: AppProps) {
               panes={{
                 pages: (
                   <Navigator
-                    state={state}
+                    state={listState}
                     currentPageId={currentPageId}
-                    onOpenPage={(id) => controller?.setPage(id)}
-                    onNewStructure={(aspect, selection) => {
-                      const parentId =
-                        selection?.type === 'structure' && selection.aspect === aspect
-                          ? selection.id
-                          : null;
-                      setDialog({ type: 'structure', node: null, aspect, parentId });
-                    }}
-                    onNewPage={onNewPage}
-                    onEdit={onEdit}
-                    onDuplicate={(id) => {
-                      run(duplicatePage(id));
-                    }}
-                    onDelete={onDelete}
-                    reports={
-                      <ReportTree
-                        state={state}
-                        set={pageSnapshot.set}
-                        expanded={reportsExpanded}
-                        onToggle={() => {
-                          setReportsExpanded((value) => !value);
-                        }}
-                        onOpenPage={(definitionId, index) => {
-                          setViewer({ definitionId, index });
-                        }}
-                        onManage={() => {
-                          setDialog({ type: 'reportDefinitions' });
-                        }}
-                      />
-                    }
+                    onOpenPage={nav.openPage}
+                    onNewStructure={nav.newStructure}
+                    onNewPage={nav.newPage}
+                    onEdit={nav.edit}
+                    onDuplicate={nav.duplicate}
+                    onDelete={nav.remove}
+                    reports={reportTree}
                   />
                 ),
                 devices: (
                   <DeviceNavigator
-                    state={state}
+                    state={listState}
                     language={i18n.language === 'en' ? 'en' : 'de'}
-                    onReveal={(pageId, objectId) => controller?.revealObject(pageId, objectId)}
-                    onNewDevice={onNewDevice}
-                    onRename={onRenameDevice}
-                    onDelete={onDeleteDevice}
-                    onPlaceRepresentation={onPlaceRepresentation}
+                    onReveal={nav.reveal}
+                    onNewDevice={nav.newDevice}
+                    onRename={nav.renameDevice}
+                    onDelete={nav.deleteDevice}
+                    onPlaceRepresentation={nav.placeRepresentation}
                   />
                 ),
                 terminals: (
                   <TerminalCableNavigator
-                    state={state}
+                    state={listState}
                     language={i18n.language === 'en' ? 'en' : 'de'}
-                    onReveal={(pageId, objectId) => controller?.revealObject(pageId, objectId)}
-                    onOpenStrip={(stripId) => {
-                      setDialog({ type: 'strips', stripId });
-                    }}
-                    onOpenCable={(cableId) => {
-                      setDialog({ type: 'cables', cableId });
-                    }}
+                    onReveal={nav.reveal}
+                    onOpenStrip={nav.openStrip}
+                    onOpenCable={nav.openCable}
                   />
                 ),
                 plc: (
                   <PlcNavigator
-                    state={state}
+                    state={listState}
                     visible={leftTab === 'plc'}
-                    onReveal={(pageId, objectId) => controller?.revealObject(pageId, objectId)}
-                    onOpen={(focus) => {
-                      setDialog({ type: 'plc', focus });
-                    }}
+                    onReveal={nav.reveal}
+                    onOpen={nav.openPlc}
                   />
                 ),
                 library: (
                   <SymbolLibraryPanel
                     store={catalogStore}
-                    state={state}
+                    state={listState}
                     language={i18n.language === 'en' ? 'en' : 'de'}
                     enabled={enabled}
                     discipline={discipline}
                     pageKind={
                       currentPageId === null
                         ? null
-                        : (state?.pages.get(currentPageId)?.kind ?? null)
+                        : (listState?.pages.get(currentPageId)?.kind ?? null)
                     }
                     focusSignal={libraryFocus}
                     assignTarget={assignTarget}
-                    onClearAssignTarget={() => {
-                      setAssignTarget(null);
-                    }}
-                    onPlace={(source) => {
-                      startPlacement(
-                        source,
-                        assignTarget === null
-                          ? 'auto'
-                          : { type: 'existing', deviceId: assignTarget.deviceId },
-                      );
-                    }}
+                    onClearAssignTarget={nav.clearAssignTarget}
+                    onPlace={nav.placeSymbol}
                   />
                 ),
               }}
@@ -2598,42 +2673,42 @@ export function App({ api }: AppProps) {
                 onSaveCsv={plugins.saveCsv}
               />
             )}
-            {ruleCheck === null || state === null ? null : (
+            {ruleCheck === null || listState === null ? null : (
               <RuleCheckArea
                 api={api as EcadRendererApiM10}
                 execute={execute}
                 describe={describe}
                 onChanged={refreshRuleCheck}
-                state={state}
+                state={listState}
                 evaluation={ruleCheck.evaluation}
                 stale={state !== ruleCheck.checked}
                 selectedKey={ruleSelection?.key ?? null}
                 codeFilter={ruleCodeFilter}
-                onSelect={(m) => {
-                  if (ruleSelection?.key !== m.key) setRuleSelection({ key: m.key, nextTarget: 0 });
-                }}
-                onJump={jumpToRuleMessage}
-                onRecheck={() => {
-                  runRuleCheck();
-                }}
+                onSelect={nav.selectRule}
+                onJump={nav.jumpToRule}
+                onRecheck={nav.recheck}
                 onClose={closeRuleCheck}
               />
             )}
           </div>
           <div className="right-column">
-            <aside className="properties-panel" aria-label={t('inspector.panelTitle')}>
+            <aside
+              className="properties-panel"
+              data-area="properties"
+              tabIndex={-1}
+              aria-label={t('inspector.panelTitle')}
+            >
               <header>
                 <h2>{t('inspector.panelTitle')}</h2>
               </header>
-              <PropertyPanel state={state} target={propertyTarget} onEdit={applyEdit} />
+              <PropertyPanel state={settled} target={propertyTarget} onEdit={applyEdit} />
             </aside>
             <LayerPanel
-              state={state}
-              onUpdate={onUpdateLayer}
-              onCreate={onCreateLayer}
-              onDelete={(id) => {
-                run(deleteLayer(id));
-              }}
+              // nicht zeitversetzt: die Häkchen sind gesteuerte Felder
+              state={settled}
+              onUpdate={nav.updateLayer}
+              onCreate={nav.createLayer}
+              onDelete={nav.deleteLayer}
             />
           </div>
         </div>
@@ -2650,6 +2725,13 @@ export function App({ api }: AppProps) {
           }}
         />
         {renderDialog()}
+        {!shortcutsOpen ? null : (
+          <ShortcutsDialog
+            onClose={() => {
+              setShortcutsOpen(false);
+            }}
+          />
+        )}
         {plugins === null ? null : (
           <PluginPrompts
             prompts={plugins.state.prompts}
@@ -2658,12 +2740,12 @@ export function App({ api }: AppProps) {
           />
         )}
         {/* M7: SPS-Belegung exportieren/importieren (Menü und Fenster „SPS und Bus“) */}
-        {'plc' in api && state !== null && adapter.connectivity !== null ? (
+        {'plc' in api && settled !== null && connectivity !== null ? (
           <PlcExchangeDialog
             kind={plcExchange}
             api={api as EcadRendererApiM7}
-            state={state}
-            connectivity={adapter.connectivity}
+            state={settled}
+            connectivity={connectivity}
             projectName={projectName ?? ''}
             execute={execute}
             describe={describe}
@@ -2715,14 +2797,14 @@ export function App({ api }: AppProps) {
           }}
           onError={showError}
         />
-        {viewer === null || state === null ? null : (
+        {viewer === null || settled === null ? null : (
           <ReportPageViewer
-            state={state}
+            state={settled}
             projectInfo={projectInfo}
             language={language}
             translate={(key) => i18n.t(key)}
             title={(() => {
-              const definition = state.reportDefinitions.get(viewer.definitionId);
+              const definition = settled.reportDefinitions.get(viewer.definitionId);
               return definition === undefined ? '' : definitionTitle(definition, (key) => t(key));
             })()}
             definitionId={viewer.definitionId}
@@ -2754,10 +2836,10 @@ export function App({ api }: AppProps) {
         {'quality' in api ? (
           <TranslationsHost
             api={api as EcadRendererApiM10}
-            state={state}
+            state={settled}
             projectInfo={projectInfo}
             projectName={projectName ?? ''}
-            connectivity={adapter.connectivity}
+            connectivity={connectivity}
             execute={execute}
             describe={describe}
             onJump={jumpToTranslation}
@@ -2772,8 +2854,8 @@ export function App({ api }: AppProps) {
             api={api as EcadRendererApiM10}
             source={adapter}
             projectInfo={projectInfo}
-            state={state}
-            connectivity={adapter.connectivity}
+            state={settled}
+            connectivity={connectivity}
             projectName={projectName ?? ''}
             execute={execute}
             describe={describe}

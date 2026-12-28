@@ -41,7 +41,7 @@ export function StatusBar({
   const open = project.status === 'open';
   const projectName = open ? project.info.name : null;
   return (
-    <footer className="statusbar" data-testid="statusbar">
+    <footer className="statusbar" data-testid="statusbar" data-area="status" tabIndex={-1}>
       <span data-testid="status-project">
         {t('status.project')}: {projectName ?? '–'}
         {open && project.isDirty ? (
@@ -140,6 +140,9 @@ export function StatusBar({
                   {t(status.notice.key, { count: status.notice.count ?? 0 })}
                 </span>
               )}
+              {status.placing || status.pasting || status.placingMacro !== null ? (
+                <span data-testid="status-keyboard-place">{t('status.keyboardPlace')}</span>
+              ) : null}
               {status.placingMacro === null ? null : (
                 <span data-testid="status-macro">
                   {t('macros.placing', { name: status.placingMacro })}
@@ -154,6 +157,16 @@ export function StatusBar({
           )}
         </>
       ) : null}
+      <span className="announce" aria-live="polite" data-testid="status-announce">
+        {status?.announcement === null || status?.announcement === undefined
+          ? ''
+          : t('status.selected', {
+              kind: t(`status.objectKind.${status.announcement.kind}`),
+              name: status.announcement.name,
+              index: status.announcement.index,
+              count: status.announcement.count,
+            })}
+      </span>
       {message === null ? null : (
         <button
           type="button"
