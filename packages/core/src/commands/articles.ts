@@ -303,8 +303,7 @@ const setArticleSettings: ArticleCommandFactories['setArticleSettings'] = (patch
  * allen anderen Projektartikeln desselben Profils entfernen. Ein Artikel gilt für höchstens ein Profil.
  */
 export const assignCabinetMaterial: AssignCabinetMaterial = ({ profile, articleId }) => ({
-  // Die Zuordnung ändert das Merkmal an Projektartikeln, der Undo-Text ist derselbe.
-  labelKey: 'commands.updateProjectArticle',
+  labelKey: 'commands.assignCabinetMaterial',
   prepare({ state }) {
     const b = new ChangeBuilder(state);
     const code = formatCabinetMaterialProfile(profile);

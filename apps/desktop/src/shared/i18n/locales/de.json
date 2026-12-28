@@ -1,4 +1,17 @@
 {
+  "manualWindow": {
+    "title": "ECAD Studio – Handbuch",
+    "contents": "Inhalt",
+    "search": "Handbuch durchsuchen",
+    "results": "{{count}} Treffer",
+    "noResults": "Keine Treffer.",
+    "print": "Kapitel drucken",
+    "back": "Zurück",
+    "forward": "Vor",
+    "language": "Sprache",
+    "germanOnly": "Dieses Kapitel gibt es nur auf Deutsch.",
+    "missingImage": "Bild: {{alt}}"
+  },
   "app": {
     "title": "ECAD Studio"
   },
@@ -513,7 +526,8 @@
     "markRevisionChecked": "Revision prüfen",
     "returnRevisionToOpen": "Prüfung zurücknehmen",
     "releaseRevision": "Revision freigeben",
-    "deleteOpenRevision": "Revision verwerfen"
+    "deleteOpenRevision": "Revision verwerfen",
+    "assignCabinetMaterial": "Schienen- oder Kanalartikel zuweisen"
   },
   "pageKinds": {
     "schematic": "Schaltplan",
@@ -1130,7 +1144,9 @@
           "lengthTransitionAllowance": "Zuschlag Flächenwechsel (mm)",
           "lengthReservePercent": "Längenreserve (%)",
           "potentialWiring": "Potenziale in der Verdrahtungsliste"
-        }
+        },
+        "changed": "geändert",
+        "reset": "Auf Startwerte zurück"
       }
     },
     "templates": {
@@ -2129,7 +2145,10 @@
     "noProjectSymbols": "Das Projekt enthält noch keine eigenen Symbole zum Exportieren. Symbole aus Bibliotheken werden nicht exportiert.",
     "mixedGrids": "Die eigenen Symbole nutzen unterschiedliche Anschlussraster und können nicht gemeinsam exportiert werden.",
     "upToDate": "Alle Projektsymbole sind aktuell.",
-    "updated": "{{count}} Projektsymbol(e) aktualisiert."
+    "updated": "{{count}} Projektsymbol(e) aktualisiert.",
+    "otherVersion": "andere Fassung im Projekt",
+    "otherVersionHint": "Das Projekt führt unter diesem Schlüssel eine andere Fassung. Beim Platzieren wird die des Projekts verwendet.",
+    "otherVersionPlaced": "Hinweis: Das Projekt führt eine andere Fassung dieses Symbols; sie wird verwendet."
   },
   "devices": {
     "unnamed": "(ohne Kennzeichen)",
@@ -3385,7 +3404,32 @@
     },
     "fillAtLeast": "mindestens",
     "fillUnknown": "{{number}} ohne Durchmesser",
-    "fillUnrouted": "Leitungen ohne Weg (Gerät nicht platziert), nicht im Füllgrad: {{number}}"
+    "fillUnrouted": "Leitungen ohne Weg (Gerät nicht platziert), nicht im Füllgrad: {{number}}",
+    "assumption": {
+      "mark": "Annahme",
+      "hint": "Angenommener Wert, keine Norm- oder Herstellerangabe",
+      "setting": "Einstellbar unter „Datei › Projekteigenschaften …“, Abschnitt Schaltschrank.",
+      "chapter": "Im Handbuch: Grenzen und Annahmen"
+    },
+    "material": {
+      "title": "Material: Schienen und Kanäle",
+      "profile": "Profil",
+      "pieces": "Stück",
+      "length": "Gesamtlänge",
+      "rail": "Hutschiene {{width}} mm",
+      "duct": "Kanal {{width}} × {{depth}} mm",
+      "articleFor": "Artikel für {{profile}}",
+      "noArticle": "– kein Artikel –",
+      "fromLibrary": "Aus Artikelstamm …",
+      "listed": "Stückliste: {{quantity}}",
+      "notListed": "Ohne Artikel nicht in der Stückliste.",
+      "withoutWaste": "Mengen ohne Verschnitt. Die Zuweisung gilt für alle Teile dieser Maße im Projekt.",
+      "dialogTitle": "Artikel für {{profile}}",
+      "search": "Artikelstamm durchsuchen",
+      "results": "Treffer im Artikelstamm",
+      "noHits": "Keine Artikel gefunden.",
+      "assign": "Zuweisen"
+    }
   },
   "exchange": {
     "export": {
@@ -4225,7 +4269,11 @@
       "showLibrary": "Symbolbibliothek zeigen",
       "pan": "Verschieben der Ansicht (mit Ziehen)",
       "selectNext": "Nächstes Objekt wählen",
-      "selectPrevious": "Voriges Objekt wählen"
+      "selectPrevious": "Voriges Objekt wählen",
+      "placeMove": "Vorschau beim Absetzen um einen Rasterschritt bewegen",
+      "placeMoveFast": "Vorschau beim Absetzen um fünf Rasterschritte bewegen",
+      "placeConfirm": "Vorschau absetzen",
+      "placeCancel": "Absetzen beenden"
     }
   },
   "areas": {

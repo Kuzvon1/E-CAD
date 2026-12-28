@@ -113,6 +113,14 @@ describe('App', () => {
       return Promise.resolve();
     });
     expect(container?.querySelector('[data-testid=status-dirty]')).toBeNull();
+    // Nie gespeichert und unverändert: nicht „Gespeichert“ neben „Noch nicht gespeichert“.
+    expect(container?.querySelector('[data-testid=status-state]')).toBeNull();
+
+    await act(() => {
+      const saved = openState(false);
+      emitState(saved.status === 'open' ? { ...saved, fileName: 'anlage.ecad' } : saved);
+      return Promise.resolve();
+    });
 
     await act(() => {
       emitSettings({

@@ -2,7 +2,7 @@
  * Paketierung (ADR 0071). Aufruf über `pnpm dist` (scripts/dist.mjs); das Skript legt vorher `release/app` an, aus
  * dem das Archiv entsteht: nur `out/**` und eine kleine `package.json`, keine `node_modules`.
  */
-import { readFileSync } from 'node:fs';
+import { readFileSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 
@@ -35,6 +35,10 @@ export default {
     onlyLoadAppFromAsar: true,
     loadBrowserProcessSpecificV8Snapshot: false,
     grantFileProtocolExtraPrivileges: false,
+  },
+  // Electrons Vorgabeprogramm hat im Paket nichts zu suchen (gilt für Ordner und Installer).
+  afterPack: ({ appOutDir }) => {
+    rmSync(join(appOutDir, 'resources/default_app.asar'), { force: true });
   },
   fileAssociations: [
     { ext: 'ecad', name: 'ECADStudio.Project', description: 'ECAD Studio Projekt', role: 'Editor' },

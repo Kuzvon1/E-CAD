@@ -39,6 +39,8 @@ export interface PlcSymbolDialogProps {
   readonly onConfirm: (plc: PlcPlacement) => EcadError | null;
   /** `place`: ohne Zuordnung platzieren; `assign`: Zuordnung lösen (fehlt, wenn keine da ist). */
   readonly onWithout?: (() => void) | undefined;
+  /** Hinweis über den Feldern, z. B. eine andere Symbolfassung im Projekt (M12). */
+  readonly note?: string | undefined;
   readonly onClose: () => void;
 }
 
@@ -100,6 +102,11 @@ export function PlcSymbolDialog(props: PlcSymbolDialogProps) {
         error={error}
       >
         <p className="plc-symbol-name">{definition.name[props.language]}</p>
+        {props.note === undefined ? null : (
+          <p className="hint" data-testid="plc-symbol-note">
+            {props.note}
+          </p>
+        )}
         {modules.length === 0 ? (
           <p data-testid="plc-no-module">{t('plc.place.noModule')}</p>
         ) : (

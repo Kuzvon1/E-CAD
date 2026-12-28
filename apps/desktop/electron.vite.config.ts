@@ -112,5 +112,12 @@ export default defineConfig({
       bundleLicenses(),
       thirdPartyLicenses('renderer'),
     ],
+    build: {
+      // Zweite Seite: das Handbuchfenster (ADR 0080).
+      // Benannt: das Skript der Hauptseite heißt weiter `index-…`.
+      rolldownOptions: {
+        input: { index: 'src/renderer/index.html', manual: 'src/renderer/manual.html' },
+      },
+    },
   },
 });

@@ -49,6 +49,10 @@ On the drawing area:
 | `M` `Shift+M` | Mirror |
 | `←` `→` `↑` `↓` | Move selection |
 | `Shift+←` `Shift+→` `Shift+↑` `Shift+↓` | Move selection faster |
+| `←` `→` `↑` `↓` | While placing: move the preview by one grid step |
+| `Shift+←` `Shift+→` `Shift+↑` `Shift+↓` | While placing: move the preview by five steps |
+| `Enter` | While placing: place the preview |
+| `Esc` | While placing: end placing |
 | `I` | Show symbol library |
 | `Space` | Hold and drag to pan |
 | `N` `Shift+N` | Select next or previous object |

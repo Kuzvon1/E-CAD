@@ -1,0 +1,165 @@
+/* Handbuchfenster (ADR 0080). Kontrast mindestens 4,5:1 für Text. */
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  font:
+    15px/1.55 'Segoe UI',
+    system-ui,
+    sans-serif;
+  color: #1c2127;
+  background: #fff;
+}
+
+.manual {
+  display: grid;
+  grid-template-columns: 17rem minmax(0, 1fr);
+  height: 100%;
+}
+
+.manual nav {
+  overflow: auto;
+  padding: 0.75rem;
+  border-right: 1px solid #c5ccd3;
+  background: #f3f5f7;
+}
+
+.manual nav input[type='search'] {
+  box-sizing: border-box;
+  width: 100%;
+  font: inherit;
+  padding: 0.25rem 0.5rem;
+}
+
+.manual nav ul {
+  list-style: none;
+  margin: 0.5rem 0 0;
+  padding: 0;
+}
+
+.manual nav ul ul {
+  margin: 0 0 0.25rem 0.9rem;
+}
+
+.manual nav li {
+  margin: 0.15rem 0;
+}
+
+.manual nav a[aria-current='page'] {
+  font-weight: 600;
+}
+
+.manual-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0.5rem 0;
+}
+
+.manual button,
+.manual select {
+  font: inherit;
+}
+
+.manual label {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.manual main {
+  overflow: auto;
+  padding: 1rem 2rem 4rem;
+}
+
+.manual article,
+.manual section {
+  max-width: 48rem;
+}
+
+.manual a {
+  color: #0b57a4;
+}
+
+.manual :focus-visible {
+  outline: 2px solid #0b57a4;
+  outline-offset: 1px;
+}
+
+.manual img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border: 1px solid #c5ccd3;
+}
+
+.manual table {
+  border-collapse: collapse;
+}
+
+.manual th,
+.manual td {
+  border: 1px solid #c5ccd3;
+  padding: 0.25rem 0.6rem;
+  text-align: left;
+  vertical-align: top;
+}
+
+.manual code {
+  font-family: Consolas, monospace;
+  background: #eef1f4;
+  padding: 0 0.2em;
+}
+
+.manual pre {
+  overflow: auto;
+  background: #eef1f4;
+  padding: 0.6rem;
+}
+
+.manual .note,
+.manual .missing-image {
+  color: #4a5561;
+  font-style: italic;
+}
+
+@media print {
+  html,
+  body,
+  #root,
+  .manual,
+  .manual main {
+    display: block;
+    height: auto;
+    overflow: visible;
+  }
+
+  .manual nav,
+  .manual section {
+    display: none;
+  }
+
+  /* Gedruckt wird immer das Kapitel, auch während einer Suche. */
+  .manual article[hidden] {
+    display: block;
+  }
+
+  .manual main {
+    padding: 0;
+  }
+
+  .manual img,
+  .manual tr {
+    break-inside: avoid;
+  }
+
+  .manual h1,
+  .manual h2,
+  .manual h3 {
+    break-after: avoid;
+  }
+}

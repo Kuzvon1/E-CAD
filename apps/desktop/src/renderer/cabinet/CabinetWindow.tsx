@@ -28,6 +28,8 @@ import type {
   Point,
 } from '@ecad/core/contracts';
 import { Modal } from '../ui/Modal';
+import { AssumptionMark, AssumptionNote, isAssumedIssue } from './assumptions';
+import { CabinetMaterial, type CabinetMaterialProps } from './CabinetMaterial';
 import { trackPointer } from '../ui/trackPointer';
 import { CabinetCanvas, type CabinetCanvasHandle } from './CabinetCanvas';
 import { CabinetProperties } from './CabinetProperties';
@@ -62,6 +64,8 @@ export interface CabinetWindowProps {
   readonly api: EcadRendererApiM3;
   readonly initialFocus?: CabinetWindowFocus | undefined;
   readonly execute: (command: Command) => EcadResult<ChangeSet>;
+  /** Mehrere Schritte als ein Undo-Schritt (M12: Artikel übernehmen und zuweisen). */
+  readonly runSteps: CabinetMaterialProps['runSteps'];
   readonly describe: (error: EcadError) => string;
   readonly undo: () => void;
   readonly redo: () => void;
@@ -697,6 +701,17 @@ export function CabinetWindow(props: CabinetWindowProps) {
                   onSelect={select}
                 />
               )}
+              {surfaceId === null ? null : (
+                <CabinetMaterial
+                  state={state}
+                  cabinetId={state.cabinetSurfaces.get(surfaceId)?.cabinetId ?? null}
+                  api={api}
+                  run={run}
+                  runSteps={props.runSteps}
+                  describe={describe}
+                  onError={setError}
+                />
+              )}
             </div>
             <div className="cabinet-findings">
               <h3>{t('cabinet.findings', { number: findings.length })}</h3>
@@ -717,10 +732,12 @@ export function CabinetWindow(props: CabinetWindowProps) {
                       }}
                     >
                       {t(`cabinet.severity.${f.severity}`)}: {f.text}
+                      {isAssumedIssue(f.code) ? <AssumptionMark /> : null}
                     </button>
                   </li>
                 ))}
               </ul>
+              <AssumptionNote api={api} />
             </div>
           </div>
         </div>

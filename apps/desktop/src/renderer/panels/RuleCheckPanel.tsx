@@ -9,6 +9,7 @@ import {
   type RuleMessage,
   type RuleSeverity,
 } from '@ecad/core/contracts';
+import { AssumptionMark, isAssumedIssue } from '../cabinet/assumptions';
 import { pageLabelMap } from '../flows/pageLabels';
 import {
   codesOf,
@@ -140,7 +141,10 @@ export function RuleCheckPanel(props: RuleCheckPanelProps) {
             onDoubleClick={jump}
           >
             <span className={`rule-severity ${row.message.severity}`} aria-hidden="true" />
-            <span className="rule-text">{row.text}</span>
+            <span className="rule-text">
+              {row.text}
+              {isAssumedIssue(row.message.code) ? <AssumptionMark /> : null}
+            </span>
             {changed.has(row.message.key) ? (
               <span className="warning" data-testid="rule-exception-changed">
                 {t('ruleCheck.panel.changedException')}
