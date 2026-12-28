@@ -1,4 +1,8 @@
-import { createDeviceDesignationFormatter, evaluateRules } from '@ecad/core';
+import {
+  createDeviceDesignationFormatter,
+  evaluateRules,
+  getElectricalObjectIds,
+} from '@ecad/core';
 import {
   RuleCodes,
   RuleSeverities,
@@ -179,7 +183,11 @@ function objectOf(state: DocumentState, target: RuleTarget): RuleJump | null {
       };
     }
     case 'device': {
-      for (const id of state.getDeviceObjectIds(target.deviceId)) {
+      // M11: erst eine elektrische Darstellung (wie die Regelprüfung), sonst die erste.
+      for (const id of [
+        ...getElectricalObjectIds(state, target.deviceId),
+        ...state.getDeviceObjectIds(target.deviceId),
+      ]) {
         const o = state.pageObjects.get(id);
         if (o !== undefined && state.pages.has(o.pageId)) {
           return { type: 'object', pageId: o.pageId, objectId: o.id, highlightNet: false };
