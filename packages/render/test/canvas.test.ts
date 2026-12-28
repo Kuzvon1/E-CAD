@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import type { DisplayItem, DrawCommand, PageDisplayList, ResolvedStroke } from '@ecad/core';
+import type {
+  DisplayItem,
+  DrawCommand,
+  PageDisplayList,
+  PageRenderer,
+  ResolvedStroke,
+} from '@ecad/core';
 import { LineTypePatterns } from '@ecad/core';
 import { buildGoldenDocument } from '@ecad/core/test-support';
 import {
@@ -165,10 +171,16 @@ describe('PageRenderer', () => {
     };
     const frames: (() => void)[] = [];
     let t = 0;
+    const caches: (typeof scene)[] = [];
     const renderer = createPageRenderer(scene, overlay, {
       requestFrame: (cb) => frames.push(cb),
       cancelFrame: () => undefined,
       now: () => (t += 1),
+      createCanvas: () => {
+        const canvas = { ...scene, ctx: new RecordingContext() };
+        caches.push(canvas);
+        return canvas;
+      },
     });
     const flush = (): void => {
       const f = frames.splice(0);
@@ -176,7 +188,11 @@ describe('PageRenderer', () => {
         cb();
       });
     };
-    return { scene, overlay, renderer, frames, flush };
+    const cacheCalls = (name: string) => caches[0]?.ctx.calls.filter((c) => c.name === name) ?? [];
+    const advance = (ms: number): void => {
+      t += ms;
+    };
+    return { scene, overlay, renderer, frames, flush, caches, cacheCalls, advance };
   }
 
   it('höchstens ein Frame je Animationsframe, nur bei Änderung', () => {
@@ -279,35 +295,149 @@ describe('PageRenderer', () => {
       expect(moves.some((a) => a[0] === 35 && a[1] === 5)).toBe(false);
     });
 
-    it('vereinfacht nur ab 2000 Items: halbe Pixeldichte, durchgezogene Linien', () => {
+    it('Zwischenbild nur ab 2000 Items; Canvasgröße bleibt, Zwischenbild je Seite ein Viertel größer', () => {
       const small = setup();
       small.renderer.setViewport({ width: 400, height: 300, devicePixelRatio: 2 });
       small.renderer.setDisplayList(listOf(big(10)));
       small.renderer.setInteracting(true);
-      expect(small.scene.width).toBe(800);
+      small.flush();
+      expect(small.caches).toHaveLength(0);
 
-      const { renderer, flush, scene } = setup();
+      const { renderer, flush, scene, caches, cacheCalls } = setup();
       renderer.setViewport({ width: 400, height: 300, devicePixelRatio: 2 });
       renderer.setCamera(camera);
       renderer.setDisplayList(listOf(big(2500)));
+      flush();
+      scene.ctx.calls.length = 0;
       renderer.setInteracting(true);
-      expect(scene.width).toBe(400);
       flush();
-      expect(
-        scene.ctx.calls
-          .filter((c) => c.name === 'setLineDash')
-          .every((c) => (c.args[0] as number[]).length === 0),
-      ).toBe(true);
+      expect([scene.width, scene.height]).toEqual([800, 600]);
+      expect([caches[0]?.width, caches[0]?.height]).toEqual([1200, 900]);
+      expect(cacheCalls('setLineDash').every((c) => (c.args[0] as number[]).length === 0)).toBe(
+        true,
+      );
+      expect(scene.ctx.calls.find((c) => c.name === 'drawImage')?.args.slice(1)).toEqual([
+        -200, -150, 1200, 900,
+      ]);
+      expect(scene.ctx.count('stroke')).toBe(0);
       renderer.setInteracting(false);
-      expect(scene.width).toBe(800);
+      scene.ctx.calls.length = 0;
       flush();
+      expect(scene.ctx.count('drawImage')).toBe(0);
       expect(scene.ctx.calls.filter((c) => c.name === 'setLineDash').at(-1)?.args[0]).not.toEqual(
         [],
       );
     });
 
-    it('Texte werden ab 200 Textbefehlen als Balken gezeichnet, danach wieder als Text', () => {
-      const { renderer, flush, scene } = setup();
+    it('Verschieben nutzt das Zwischenbild; nachgezeichnet wird, sobald ein Rand leer bliebe', () => {
+      const { renderer, flush, scene, cacheCalls } = setup();
+      renderer.setViewport({ width: 1000, height: 800, devicePixelRatio: 1 });
+      renderer.setCamera(camera);
+      renderer.setDisplayList(listOf(big(2500)));
+      renderer.setInteracting(true);
+      flush();
+      // drei Bildschirmbreiten in Schritten von 50 px: das Bild deckt in jedem Frame den Ausschnitt
+      for (let i = 1; i <= 60; i++) {
+        renderer.setCamera({
+          ...camera,
+          center: { x: camera.center.x + (i * 50) / camera.scale, y: camera.center.y },
+        });
+        scene.ctx.calls.length = 0;
+        flush();
+        const [, x, y, w, h] = scene.ctx.calls.find((c) => c.name === 'drawImage')
+          ?.args as number[];
+        expect(x).toBeLessThanOrEqual(0.5);
+        expect(y).toBeLessThanOrEqual(0.5);
+        expect((x ?? 0) + (w ?? 0)).toBeGreaterThanOrEqual(999.5);
+        expect((y ?? 0) + (h ?? 0)).toBeGreaterThanOrEqual(799.5);
+      }
+      // Rand 250 px: nur jeder sechste Schritt zeichnet nach
+      expect(cacheCalls('clearRect').length).toBeLessThanOrEqual(12);
+    });
+
+    it('starkes Hineinzoomen zeichnet höchstens alle 150 ms nach', () => {
+      const { renderer, flush, cacheCalls, advance } = setup();
+      renderer.setViewport({ width: 1000, height: 800, devicePixelRatio: 1 });
+      renderer.setCamera(camera);
+      renderer.setDisplayList(listOf(big(2500)));
+      renderer.setInteracting(true);
+      flush();
+      const zoom = (factor: number): void => {
+        renderer.setCamera({ ...camera, scale: camera.scale * factor });
+        flush();
+      };
+      zoom(1.9);
+      expect(cacheCalls('clearRect')).toHaveLength(1);
+      zoom(3);
+      expect(cacheCalls('clearRect')).toHaveLength(1); // noch keine 150 ms
+      advance(150);
+      zoom(3.1);
+      expect(cacheCalls('clearRect')).toHaveLength(2);
+    });
+
+    it.each([
+      [
+        'updateItems',
+        (r: PageRenderer) => {
+          r.updateItems([lineItem(5, 8888)], []);
+        },
+      ],
+      [
+        'setDisplayList',
+        (r: PageRenderer) => {
+          r.setDisplayList(listOf(big(2500)));
+        },
+      ],
+      [
+        'setLayers',
+        (r: PageRenderer) => {
+          r.setLayers([]);
+        },
+      ],
+      [
+        'Raster',
+        (r: PageRenderer) => {
+          r.setViewOptions({ gridVisible: true, snapEnabled: true, snapRadiusPx: 10 }, 800);
+        },
+      ],
+      [
+        'Pixeldichte',
+        (r: PageRenderer) => {
+          r.setViewport({ width: 1000, height: 800, devicePixelRatio: 1.5 });
+        },
+      ],
+    ])('%s verwirft das Zwischenbild: im nächsten Frame neu gezeichnet', (_name, change) => {
+      const { renderer, flush, cacheCalls } = setup();
+      renderer.setViewport({ width: 1000, height: 800, devicePixelRatio: 1 });
+      renderer.setCamera(camera);
+      renderer.setDisplayList(listOf(big(2500)));
+      renderer.setInteracting(true);
+      flush();
+      expect(cacheCalls('clearRect')).toHaveLength(1);
+      change(renderer);
+      flush();
+      expect(cacheCalls('clearRect')).toHaveLength(2);
+    });
+
+    it('50 Seitenwechsel: eine einzige Zwischenfläche, nach dispose freigegeben', () => {
+      const { renderer, flush, caches } = setup();
+      renderer.setViewport({ width: 400, height: 300, devicePixelRatio: 1 });
+      renderer.setCamera(camera);
+      for (let i = 0; i < 50; i++) {
+        renderer.setDisplayList(listOf(big(2500)));
+        renderer.setInteracting(true);
+        flush();
+        renderer.setInteracting(false);
+        flush();
+      }
+      expect(caches).toHaveLength(1);
+      expect(caches[0]?.width).toBe(600);
+      renderer.dispose();
+      expect(caches[0]?.width).toBe(0);
+    });
+
+    it('Texte werden ab 200 Textbefehlen als Balken gezeichnet (ein Füllpfad), danach wieder als Text', () => {
+      const { renderer, flush, scene, cacheCalls } = setup();
       renderer.setViewport({ width: 1000, height: 800, devicePixelRatio: 1 });
       renderer.setCamera(camera);
       renderer.setDisplayList(
@@ -317,8 +447,10 @@ describe('PageRenderer', () => {
       expect(scene.ctx.count('fillText')).toBe(200);
       renderer.setInteracting(true);
       flush();
-      expect(scene.ctx.count('fillText')).toBe(200);
-      expect(scene.ctx.count('fillRect')).toBe(200);
+      expect(cacheCalls('fillText')).toHaveLength(0);
+      expect(cacheCalls('rect')).toHaveLength(200);
+      expect(cacheCalls('fill')).toHaveLength(1);
+      expect(cacheCalls('save')).toHaveLength(0);
       renderer.setInteracting(false);
       flush();
       expect(scene.ctx.count('fillText')).toBe(400);

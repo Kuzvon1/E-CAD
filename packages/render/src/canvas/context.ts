@@ -29,6 +29,8 @@ export interface Context2DLike {
   fill(): void;
   fillText(text: string, x: number, y: number): void;
   setLineDash(segments: number[]): void;
+  /** Fertiges Bild verschoben und skaliert ausgeben (Zwischenspeicher, ADR 0075). */
+  drawImage(image: CanvasImageSource, x: number, y: number, width: number, height: number): void;
 }
 
 /** Minimale Canvas-Schnittstelle (HTMLCanvasElement erfüllt sie). */
