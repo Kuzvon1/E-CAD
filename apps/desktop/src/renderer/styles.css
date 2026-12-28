@@ -1236,6 +1236,16 @@ button[aria-pressed='true'].row-button {
   .right-column {
     width: 160px;
   }
+  .left-column .navigator,
+  .device-navigator,
+  .library {
+    overflow: auto;
+  }
+  .left-column .tree,
+  .library-symbols {
+    flex: 1 0 auto;
+    max-height: 40vh;
+  }
   .toolbar,
   .toolbar .tools {
     gap: 2px;
@@ -1262,4 +1272,8 @@ button[aria-pressed='true'].row-button {
     height: 45vh;
     overflow: auto;
   }
+}
+
+.library-symbol-name {
+  overflow-wrap: anywhere;
 }

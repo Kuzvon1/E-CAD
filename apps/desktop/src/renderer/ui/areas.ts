@@ -21,3 +21,8 @@ export function focusArea(direction: 1 | -1): void {
   const target = area.tabIndex >= 0 ? area : (tabbable(area)[0] ?? area);
   target.focus();
 }
+
+/** Nach dem Öffnen aus einer Liste: die Tasten gelten wieder der Zeichenfläche. */
+export function focusCanvas(): void {
+  document.querySelector<HTMLElement>('[data-area="canvas"]')?.focus({ preventScroll: true });
+}

@@ -129,7 +129,7 @@ import { ContextMenu, type ContextMenuItem } from './ui/ContextMenu';
 import { PanelTabs } from './ui/PanelTabs';
 import { useLatest } from './ui/useLatest';
 import { useStableHandlers } from './ui/useStableHandlers';
-import { focusArea } from './ui/areas';
+import { focusArea, focusCanvas } from './ui/areas';
 import { ShortcutsDialog } from './panels/ShortcutsDialog';
 import { useProjectState, useSettingsChanged } from './useProjectState';
 import { ArticleHost } from './articles/ArticleHost';
@@ -2452,7 +2452,10 @@ export function App({ api }: AppProps) {
   const enabled = open && controller !== null;
   // M12: gleichbleibende Rückrufe und Elemente, damit die Listen beim Ziehen nicht neu rendern.
   const nav = useStableHandlers({
-    openPage: (id: EntityId) => controller?.setPage(id),
+    openPage: (id: EntityId) => {
+      controller?.setPage(id);
+      focusCanvas();
+    },
     newStructure: (aspect: StructureAspect, selection: NavSelection) => {
       const parentId =
         selection?.type === 'structure' && selection.aspect === aspect ? selection.id : null;
@@ -2473,7 +2476,10 @@ export function App({ api }: AppProps) {
     manageReports: () => {
       setDialog({ type: 'reportDefinitions' });
     },
-    reveal: (pageId: EntityId, objectId: EntityId) => controller?.revealObject(pageId, objectId),
+    reveal: (pageId: EntityId, objectId: EntityId) => {
+      controller?.revealObject(pageId, objectId);
+      focusCanvas();
+    },
     newDevice: onNewDevice,
     renameDevice: onRenameDevice,
     deleteDevice: onDeleteDevice,

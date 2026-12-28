@@ -181,3 +181,15 @@
   border-color: #b7791f;
   background: #fdf3d8;
 }
+/* M12: bei Zoom 200 % rollt das ganze Fenster, die Tabelle behält Platz für Kopf und Zeile. */
+@media (max-height: 520px) {
+  .modal[data-testid='translation-window'] {
+    overflow: auto;
+  }
+  .translation-grid {
+    min-height: 160px;
+  }
+  .modal[data-testid='translation-window'] .modal-body {
+    flex: none;
+  }
+}

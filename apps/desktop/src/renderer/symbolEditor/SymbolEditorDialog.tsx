@@ -453,9 +453,11 @@ export function SymbolEditorDialog(props: SymbolEditorDialogProps) {
       (s) => s.libraryId === ProjectSymbolLibraryId,
     );
     return (
-      <div className="symbol-editor-backdrop" ref={dialogRef} tabIndex={-1}>
+      <div className="symbol-editor-backdrop">
         <div
           className="symbol-editor start"
+          ref={dialogRef}
+          tabIndex={-1}
           role="dialog"
           aria-modal="true"
           aria-label={title}
@@ -614,9 +616,11 @@ export function SymbolEditorDialog(props: SymbolEditorDialogProps) {
   const toolLabel = (id: DraftTool): string => t(`symbolEditor.tool.${id}`);
 
   return (
-    <div className="symbol-editor-backdrop" ref={dialogRef} tabIndex={-1}>
+    <div className="symbol-editor-backdrop">
       <div
         className="symbol-editor"
+        ref={dialogRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-label={title}

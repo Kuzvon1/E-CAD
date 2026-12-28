@@ -2816,7 +2816,8 @@
     "switchSection": "Move to the other section",
     "delete": "Delete",
     "add": "Add report",
-    "addButton": "Add"
+    "addButton": "Add",
+    "sectionLabel": "Section"
   },
   "reportTemplates": {
     "windowTitle": "Report templates",

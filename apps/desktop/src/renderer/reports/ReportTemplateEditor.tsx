@@ -292,6 +292,7 @@ export function ReportTemplateEditor(props: ReportTemplateEditorProps) {
                   <input
                     type="checkbox"
                     data-testid="template-column-visible"
+                    aria-label={`${t('reportTemplates.visible')}: ${columnLabel(column.key)}`}
                     checked={column.visible}
                     onChange={(event) => {
                       set(setColumnVisible(draft, column.key, event.target.checked));
@@ -302,6 +303,7 @@ export function ReportTemplateEditor(props: ReportTemplateEditorProps) {
                 <td>
                   <input
                     data-testid="template-column-header"
+                    aria-label={`${t('reportTemplates.header')}: ${columnLabel(column.key)}`}
                     value={column.header}
                     maxLength={ReportTemplateLimits.headerMaxLength}
                     onChange={(event) => {
@@ -312,6 +314,7 @@ export function ReportTemplateEditor(props: ReportTemplateEditorProps) {
                 <td>
                   <input
                     data-testid="template-column-width"
+                    aria-label={`${t('reportTemplates.width')}: ${columnLabel(column.key)}`}
                     size={5}
                     defaultValue={widthToMm(column.width)}
                     onBlur={(event) => {
@@ -383,6 +386,7 @@ export function ReportTemplateEditor(props: ReportTemplateEditorProps) {
         ))}
         <select
           data-testid="template-sort-add"
+          aria-label={t('reportTemplates.addSort')}
           value=""
           disabled={
             sortChoices.length === 0 || draft.sort.length >= ReportTemplateLimits.maxSortKeys
@@ -404,6 +408,7 @@ export function ReportTemplateEditor(props: ReportTemplateEditorProps) {
         <legend>{t('reportTemplates.groupTitle')}</legend>
         <select
           data-testid="template-group"
+          aria-label={t('reportTemplates.groupTitle')}
           value={groupingOf(draft) ?? ''}
           onChange={(event) => {
             set(setGroupBy(draft, event.target.value === '' ? null : event.target.value));

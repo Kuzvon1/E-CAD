@@ -2816,7 +2816,8 @@
     "switchSection": "In den anderen Abschnitt verschieben",
     "delete": "Löschen",
     "add": "Bericht hinzufügen",
-    "addButton": "Hinzufügen"
+    "addButton": "Hinzufügen",
+    "sectionLabel": "Abschnitt"
   },
   "reportTemplates": {
     "windowTitle": "Berichtsvorlagen",

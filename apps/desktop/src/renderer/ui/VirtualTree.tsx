@@ -1,4 +1,5 @@
 import {
+  Fragment,
   useLayoutEffect,
   useRef,
   useState,
@@ -298,11 +299,7 @@ export function VirtualTree(props: VirtualTreeProps) {
     previous = index;
     parts.push({
       group: row.group,
-      node: (
-        <div key={row.id} role="presentation" className="tree-item">
-          {row.render(item(index, row))}
-        </div>
-      ),
+      node: <Fragment key={row.id}>{row.render(item(index, row))}</Fragment>,
     });
   }
   spacer(rows.length);
