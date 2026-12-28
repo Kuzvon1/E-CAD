@@ -14,7 +14,7 @@ import type {
 import type { BomReportWarning } from './bom';
 import { formatScaled } from './format';
 import { createReportResolver, structureOfDevice } from './resolve';
-import { drain, type Steps } from './steps';
+import { drain, sortSteps, type Steps } from './steps';
 
 /**
  * Betriebsmittelliste (`BuildDeviceList`): alle Betriebsmittel (auch Leisten und Kabel) nach vollständigem
@@ -33,8 +33,8 @@ export function* deviceListSteps(
   const only = filter?.deviceIds === undefined ? null : new Set(filter.deviceIds);
 
   const usagesOf = new Map<EntityId, ArticleUsage[]>();
-  // Die Artikelauflösung läuft beim ersten Zugriff: davor und danach ein Schritt.
-  yield;
+  // Die Artikelauflösung läuft beim ersten Zugriff am Stück: davor und danach ein Schritt.
+  yield 'pause';
   const allUsages = ctx.usages.usages;
   yield;
   for (const u of allUsages) {
@@ -85,8 +85,8 @@ export function* deviceListSteps(
       remark: device.properties['remark'] ?? '',
     });
   }
-  yield;
-  rows.sort(
+  const sorted = yield* sortSteps(
+    rows,
     (a, b) =>
       naturalCompareDesignation(a.designation, b.designation) ||
       (a.deviceId < b.deviceId ? -1 : a.deviceId > b.deviceId ? 1 : 0),
@@ -94,12 +94,12 @@ export function* deviceListSteps(
 
   const warnings: ReportWarning[] = [];
   const count = new Map<string, number>();
-  for (const row of rows) {
+  for (const row of sorted) {
     if (row.designation !== '') count.set(row.designation, (count.get(row.designation) ?? 0) + 1);
   }
   const reported = new Set<string>();
   let missing = false;
-  for (const row of rows) {
+  for (const row of sorted) {
     if (row.designation === '') {
       if (!missing) {
         missing = true;
@@ -120,7 +120,7 @@ export function* deviceListSteps(
       warnings.push(w);
     }
   }
-  return { kind: 'deviceList', rows, warnings };
+  return { kind: 'deviceList', rows: sorted, warnings };
 }
 
 export const buildDeviceList: BuildDeviceList = (ctx, filter) =>

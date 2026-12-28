@@ -6,11 +6,31 @@ import type { ReportTable, TextMetricsProvider } from '@ecad/core';
 import { reportValueKindOf } from './capabilities';
 import type { Steps } from './steps';
 
-/** Zahl, Betrag, Menge oder Maß, auch mit Vorzeichen, Währung, Prozent oder `40 × 60`. */
-const ValuePattern =
-  /^[+\-−]?\d+(?:[.,]\d+)*(?:\s?[×x]\s?\d+(?:[.,]\d+)*)*(?:\s?(?:%|mm|m|[A-Z]{3}))?$/;
+/** Zahl mit Dezimalzeichen und Tausendergruppen (auch durch Leerzeichen). */
+const Figure = String.raw`[+\-−±]?\d+(?:[ \u00a0\u202f]\d{3}(?!\d))*(?:[.,]\d+)*`;
+/** Einheit hinter einer Zahl: ein kurzes Wort wie `mm²`, `kg`, `Stück`, `EUR`, `°C`, `l/min`, `%`. */
+const Unit = String.raw`(?:%|[°µΩ]?[A-Za-zÄÖÜäöü]{1,6}[²³.]?(?:\/[A-Za-z]{1,4}[²³]?)?|[°Ω"'])`;
+/** Zahl, Betrag, Menge, Maß (`40 × 60 mm`, `1,5–2,5 mm²`) oder Datum. */
+const ValuePattern = new RegExp(
+  String.raw`^(?:\d{4}-\d{2}-\d{2}|${Figure}(?:\s?[×x–]\s?${Figure})*(?:\s?${Unit})?)$`,
+);
 
 export const isValueText = (text: string): boolean => ValuePattern.test(text);
+
+const UnitAhead = new RegExp(
+  String.raw`^(?:%|mm[²³2]?|cm|m[²³]?|km|kg|g|t|mA|kA|A|mV|kV|V|kW|MW|W|kVA|VA|kHz|Hz|°C|Nm|bar|l\/min|ms|s|min|h|Stk\.?|Stück|pol\.?|[kM]?Ω|[µn]F|EUR|CHF|USD|GBP)(?![A-Za-zÄÖÜäöü0-9])`,
+);
+
+/**
+ * Darf an der Leerstelle zwischen `before` und `after` nicht umbrochen werden? Zahl und Einheit,
+ * Tausendergruppen und Maße mit `×` gehören zusammen.
+ */
+export function bindsValue(before: string, after: string): boolean {
+  const figure = /\d$/.test(before);
+  if (figure && (UnitAhead.test(after) || /^\d{3}(?!\d)/.test(after))) return true;
+  if (figure && /^[×x]\s*\d/.test(after)) return true;
+  return /\d\s?[×x]$/.test(before) && /^\d/.test(after);
+}
 
 /** Wort, das wie ein Kennzeichen beginnt (`=A1+S1-K1`, `-X1:5,`). */
 const DesignationPattern = /^[=+-][^\s]*[A-Za-z0-9]/;

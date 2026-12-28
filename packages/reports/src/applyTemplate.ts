@@ -12,6 +12,7 @@ import { reportValueKindOf, ReportValueScales, type ReportValueKind } from './ca
 import { reportText } from './catalog';
 import { formatMoney, formatScaledBig } from './format';
 import type { ReportGroup, ReportRow, ReportTable } from '@ecad/core';
+import { drain, sortSteps, type Steps } from './steps';
 
 export interface ApplyReportTemplateOptions {
   /** Dezimaltrennzeichen der Summenzellen; fehlt es, gilt es nach Sprache (de `,`, en `.`). */
@@ -123,17 +124,17 @@ function compareSortCells(a: SortCell, b: SortCell): number {
   return naturalCompareDesignation(a.text, b.text);
 }
 
-function sortRows(
+function* sortRows(
   rows: readonly ReportRow[],
   keys: readonly { readonly index: number; readonly descending: boolean }[],
-): ReportRow[] {
+): Steps<ReportRow[]> {
   if (keys.length === 0) return [...rows];
   const decorated = rows.map((row, order) => ({
     row,
     order,
     cells: keys.map((k) => sortCell(cellOf(row, k.index))),
   }));
-  decorated.sort((x, y) => {
+  const sorted = yield* sortSteps(decorated, (x, y) => {
     for (let i = 0; i < keys.length; i++) {
       const a = x.cells[i];
       const b = y.cells[i];
@@ -146,7 +147,7 @@ function sortRows(
     }
     return x.order - y.order;
   });
-  return decorated.map((d) => d.row);
+  return sorted.map((d) => d.row);
 }
 
 // ---------------------------------------------------------------------------
@@ -197,6 +198,9 @@ function mergeSums(into: SumState, from: SumState): void {
   }
 }
 
+/** Zeilen je Schritt. */
+const RowsPerStep = 200;
+
 // ---------------------------------------------------------------------------
 // Anwenden
 // ---------------------------------------------------------------------------
@@ -225,6 +229,15 @@ export function applyReportTemplate(
   template: ReportTemplateBody,
   options: ApplyReportTemplateOptions = {},
 ): ReportTable {
+  return drain(applyReportTemplateSteps(table, template, options));
+}
+
+/** `applyReportTemplate` in Schritten (ADR 0076), mit demselben Ergebnis. */
+export function* applyReportTemplateSteps(
+  table: ReportTable,
+  template: ReportTemplateBody,
+  options: ApplyReportTemplateOptions = {},
+): Steps<ReportTable> {
   if (template.reportKind !== table.kind) {
     throw new RangeError(
       `applyReportTemplate: Vorlage für ${template.reportKind} auf Tabelle ${table.kind}`,
@@ -244,14 +257,19 @@ export function applyReportTemplate(
       ? []
       : [{ rule, index: i, valueKind: reportValueKindOf(kind, rule.column) }];
   });
-  const filtered: ReportGroup[] = table.groups.map((group) => ({
-    ...group,
-    rows: group.rows.filter((row) => {
-      if (isTextRow(row)) return true;
-      if (row.kind === 'sum') return false;
-      return rules.every((r) => matchesRule(cellOf(row, r.index), r.rule, r.valueKind));
-    }),
-  }));
+  const filtered: ReportGroup[] = [];
+  for (const group of table.groups) {
+    const rows: ReportRow[] = [];
+    for (const [i, row] of group.rows.entries()) {
+      if (i % RowsPerStep === 0) yield;
+      const keep =
+        isTextRow(row) ||
+        (row.kind !== 'sum' &&
+          rules.every((r) => matchesRule(cellOf(row, r.index), r.rule, r.valueKind)));
+      if (keep) rows.push(row);
+    }
+    filtered.push({ ...group, rows });
+  }
   let groups = rules.length === 0 ? filtered : filtered.filter((g) => g.rows.length > 0);
 
   // 2. Gruppierung
@@ -267,11 +285,16 @@ export function applyReportTemplate(
       ? []
       : [{ index: i, descending: k.direction === 'desc' }];
   });
-  groups = groups.map((group) => {
+  const inOrder: ReportGroup[] = [];
+  for (const group of groups) {
+    yield;
     const data = group.rows.filter((r) => !isTextRow(r));
     const warnings = group.rows.filter(isTextRow);
-    return { ...group, rows: [...sortRows(data, sortKeys), ...warnings] };
-  });
+    const sorted = yield* sortRows(data, sortKeys);
+    for (const warning of warnings) sorted.push(warning);
+    inOrder.push({ ...group, rows: sorted });
+  }
+  groups = inOrder;
 
   // 4. Spalten
   const seen = new Set<string>();
@@ -386,21 +409,25 @@ export function applyReportTemplate(
     return rows;
   };
 
-  const outGroups: ReportGroup[] = groups.map((group) => {
+  const outGroups: ReportGroup[] = [];
+  for (const group of groups) {
     const data = group.rows.filter((r) => !isTextRow(r));
     const warnings = group.rows.filter(isTextRow);
     const state = newSumState();
-    for (const row of data) addToSums(state, row, summed);
+    const rows: ReportRow[] = [];
+    for (const [i, row] of data.entries()) {
+      if (i % RowsPerStep === 0) yield;
+      addToSums(state, row, summed);
+      rows.push(project(row, group));
+    }
+    for (const [i, row] of warnings.entries()) {
+      if (i % RowsPerStep === 0) yield;
+      rows.push(project(row, group));
+    }
+    for (const row of sumRows(state, 'group', group)) rows.push(row);
     mergeSums(total, state);
-    return {
-      ...group,
-      rows: [
-        ...data.map((r) => project(r, group)),
-        ...warnings.map((r) => project(r, group)),
-        ...sumRows(state, 'group', group),
-      ],
-    };
-  });
+    outGroups.push({ ...group, rows });
+  }
   const last = withData > 1 ? outGroups.pop() : undefined;
   if (last !== undefined) {
     outGroups.push({ ...last, rows: [...last.rows, ...sumRows(total, 'total', null)] });

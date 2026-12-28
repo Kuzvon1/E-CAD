@@ -69,7 +69,7 @@ const IdleTimeoutMs = 5000;
  * Rechenzeit je Stück (ADR 0076): danach gibt die Berechnung die Kontrolle ab. Ein Stück dauert höchstens
  * diese Zeit plus den längsten einzelnen Schritt.
  */
-export const ReportPagesSliceMs = 12;
+export const ReportPagesSliceMs = 6;
 
 /** Laufende Berechnung in Stücken. */
 interface Job {
@@ -364,7 +364,8 @@ export class ReportPageService {
       let next = job.steps.next();
       while (
         next.done !== true &&
-        (budgetMs === Number.POSITIVE_INFINITY || now() - started < budgetMs)
+        (budgetMs === Number.POSITIVE_INFINITY ||
+          (next.value !== 'pause' && now() - started < budgetMs))
       ) {
         next = job.steps.next();
       }
