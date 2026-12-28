@@ -4111,7 +4111,7 @@
       "InvalidArgument": "Eine Angabe ist ungültig.",
       "Rejected": "Das Programm lehnt die Änderung ab.",
       "Locked": "Die Revision ist geprüft oder freigegeben. Es wurde nichts geändert.",
-      "Busy": "Sie zeichnen gerade. Bitte zuerst mit Esc beenden und noch einmal ausführen.",
+      "Busy": "Gerade ist ein Fenster zum Bearbeiten offen oder Sie zeichnen. Bitte schließen bzw. mit Esc beenden und noch einmal ausführen.",
       "Conflict": "Das Projekt wurde zwischendurch geändert. Bitte noch einmal ausführen.",
       "NoProject": "Es ist kein Projekt geöffnet.",
       "LimitExceeded": "Zu viel auf einmal.",
@@ -4137,7 +4137,6 @@
     "delete": "Löschen",
     "confirmDelete": "Wirklich löschen?",
     "unnamed": "Unbenanntes Skript",
-    "unsaved": "Das Skript ist nicht gespeichert. Noch einmal klicken verwirft die Änderungen.",
     "examples": {
       "deviceList": {
         "name": "Betriebsmittel auflisten",
@@ -4151,6 +4150,7 @@
         "name": "Motorabgänge aus einer Liste",
         "hint": "Fügt Makros ein. Ändert das Projekt: vor dem Ausführen den Haken „Darf das Projekt ändern“ setzen."
       }
-    }
+    },
+    "unsavedMark": "nicht gespeichert"
   }
 }

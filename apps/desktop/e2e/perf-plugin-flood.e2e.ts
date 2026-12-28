@@ -36,7 +36,13 @@ const q = async () => { for (;;) await ecad.document.query('text'); };
 for (let i = 0; i < 30; i++) q();
 await new Promise(() => {});`;
 
-async function run(app: ElectronApplication, page: Page, name: string, code: string, permissions: PluginPermission[]) {
+async function run(
+  app: ElectronApplication,
+  page: Page,
+  name: string,
+  code: string,
+  permissions: PluginPermission[],
+) {
   const script = { id: randomUUID(), name, code, permissions };
   await page.evaluate((s) => window.ecad.extensions.saveScript({ script: s }), script);
   // Neu öffnen, damit die Liste das gespeicherte Skript zeigt.
@@ -96,18 +102,21 @@ test('W5: große Antworten halten die Oberfläche nicht an', async () => {
     await run(app, page, 'ehrlich', Honest, ['document:read']);
     await expect(output).toContainText('ehrlich fertig', { timeout: 60_000 });
     const honest = await output.innerText();
+    // eslint-disable-next-line no-console -- Messwerte des Leistungstests
     console.log(honest);
     const total = Number(/ehrlich fertig in (\d+) ms/.exec(honest)?.[1]);
 
     await run(app, page, 'angriff', Attack, ['document:read']);
     await page.waitForTimeout(3000);
     const during = await lag(page, 10_000);
+    // eslint-disable-next-line no-console -- Messwerte des Leistungstests
     console.log('W5 Angriff', JSON.stringify(during));
     const stop = scripts.getByTestId('script-stop');
     const clicked = Date.now();
     await stop.click({ timeout: 60_000 });
     await expect(stop).toHaveCount(0, { timeout: 60_000 });
     const cancelled = Date.now() - clicked;
+    // eslint-disable-next-line no-console -- Messwerte des Leistungstests
     console.log('W5 Abbruch ms', cancelled, 'ehrlich gesamt ms', total);
 
     expect(total).toBeLessThan(6_000);

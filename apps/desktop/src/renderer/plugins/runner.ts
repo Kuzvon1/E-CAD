@@ -176,9 +176,11 @@ export function createPluginRunner(api: EcadExtensionApi, host: PluginRunnerHost
         return;
       case 'request': {
         run.pending += 1;
+        /** Abgebrochen oder beendet; als Funktion, weil sich das zwischen zwei `await` ändert. */
+        const gone = (): boolean => run.cancelled || !active.has(instanceId);
         const respond = async (): Promise<number | null> => {
           // Abgebrochen, während die Anfrage wartete: gar nicht erst rechnen.
-          if (run.cancelled || !active.has(instanceId)) return null;
+          if (gone()) return null;
           const broker = brokerFor(instanceId, run.start.name);
           const answer = await broker.handle(
             { name: run.start.name, permissions: run.permissions },
@@ -186,7 +188,7 @@ export function createPluginRunner(api: EcadExtensionApi, host: PluginRunnerHost
             message.params,
           );
           // Abgebrochen, während der Anwender ein Fenster offen hatte: nichts mehr senden.
-          if (run.cancelled || !active.has(instanceId)) return null;
+          if (gone()) return null;
           const size = answer.ok ? (answer.size ?? 0) : answer.message.length;
           const result: PluginResponse = answer.ok ? { ok: true, value: answer.value } : answer;
           await api.sendToPlugin({

@@ -1,5 +1,6 @@
 /** Das Beispiel-Plugin: Manifest gültig, `main.js` entspricht `main.ts`, Typdatei aktuell, Aufrufe gültig. */
-import { readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { cpSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { validatePluginParams } from '@ecad/core';
 import type { PluginMethod } from '@ecad/core/contracts';
@@ -132,4 +133,54 @@ describe('Beispielskripte', () => {
       expect(writes).toBe(example.needs.includes('document:write'));
     },
   );
+});
+
+describe('Anleitung (Review M11 N11)', () => {
+  it('der Übersetzungsbefehl läuft ohne Fehler, auch im Projektordner', () => {
+    const guide = read(join(dir, 'ANLEITUNG.md'));
+    const command = /```\ntsc ([^\n]*)\n```/.exec(guide)?.[1];
+    expect(command).toBeDefined();
+    // Kopie INNERHALB des Projekts: Dort liegt weiter oben eine tsconfig.json.
+    const copy = mkdtempSync(join(root, 'examples/.anleitung-'));
+    try {
+      cpSync(dir, copy, { recursive: true });
+      const tsc = join(root, 'node_modules/typescript/bin/tsc');
+      const result = spawnSync(process.execPath, [tsc, ...(command ?? '').split(' ')], {
+        cwd: copy,
+        encoding: 'utf8',
+      });
+      expect(result.stdout + result.stderr).toBe('');
+      expect(result.status).toBe(0);
+      expect(read(join(copy, 'main.js'))).toContain("ecad.commands.register('fill'");
+    } finally {
+      rmSync(copy, { recursive: true, force: true });
+    }
+  }, 60_000);
+});
+
+describe('Beispielskript „Motorabgänge“ (Review M11 N12)', () => {
+  it('kürzt lange Auswahllisten und rundet die Anzahl', async () => {
+    const example = ScriptExamples.find((e) => e.key === 'motorFeeders');
+    const pages = Array.from({ length: 250 }, (_, i) => ({
+      ...page,
+      id: `p${String(i)}`,
+      designation: `/${String(i + 1)}`,
+    }));
+    const fake = fakeEcad({ page: pages }, { liste: '', anzahl: '2.5' });
+    fake.ecad.macros.list = () =>
+      Promise.resolve(
+        Array.from({ length: 250 }, (_, i) => ({
+          id: `m${String(i)}`,
+          name: `Makro ${String(i)}`,
+          category: '',
+          valueSets: [],
+        })),
+      );
+    await new AsyncFunction('ecad', example?.code ?? '')(fake.ecad);
+    expectValid(fake.calls);
+    const edit = fake.calls.find((c) => c.method === 'document.edit')?.params as {
+      operations: { type: string }[];
+    };
+    expect(edit.operations.filter((o) => o.type === 'insertMacro')).toHaveLength(3);
+  });
 });

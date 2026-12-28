@@ -57,6 +57,7 @@ function Prompt({
       <Modal
         title={title}
         testId="plugin-message"
+        pluginPassive
         onClose={() => {
           onAnswer(prompt.id, null);
         }}
@@ -73,6 +74,7 @@ function Prompt({
     <Modal
       title={title}
       testId="plugin-form"
+      pluginPassive
       onClose={() => {
         onAnswer(prompt.id, null);
       }}

@@ -58,7 +58,8 @@ const motorFeeders = `// Fügt mehrere Motorabgänge auf einmal ein: je Eintrag 
 const de = ecad.language === 'de';
 
 const makros = await ecad.macros.list();
-const seiten = (await ecad.document.query('page')).records.filter((s) => s.kind === 'schematic');
+// Eine Auswahlliste fasst höchstens 200 Einträge: bei Seiten die letzten, bei Makros die ersten.
+const seiten = (await ecad.document.query('page')).records.filter((s) => s.kind === 'schematic').slice(-200);
 
 if (makros.length === 0 || seiten.length === 0) {
   await ecad.ui.showMessage(
@@ -67,7 +68,7 @@ if (makros.length === 0 || seiten.length === 0) {
       : 'This needs a macro (Edit > Save as macro) and a schematic page.',
   );
 } else {
-  const makroNamen = makros.map((m, i) => i + 1 + ': ' + m.name);
+  const makroNamen = makros.slice(0, 200).map((m, i) => i + 1 + ': ' + m.name);
   const seitenNamen = seiten.map((s) => s.designation + ' ' + s.title);
   const eingabe = await ecad.ui.askForm(de ? 'Motorabgänge aus einer Liste' : 'Motor feeders from a list', [
     { key: 'makro', label: de ? 'Makro' : 'Macro', type: 'choice', choices: makroNamen, defaultValue: makroNamen[0] },
@@ -81,7 +82,7 @@ if (makros.length === 0 || seiten.length === 0) {
     const makro = makros[makroNamen.indexOf(eingabe.makro)];
     const nach = seiten[seitenNamen.indexOf(eingabe.seite)];
     let liste = eingabe.liste.split(';').map((w) => w.trim()).filter((w) => w !== '');
-    if (liste.length === 0) liste = Array(Math.max(1, Math.min(20, Number(eingabe.anzahl) || 1))).fill('');
+    if (liste.length === 0) liste = Array(Math.max(1, Math.min(20, Math.round(Number(eingabe.anzahl)) || 1))).fill('');
     const abstand = Math.max(10, Number(eingabe.abstand) || 200) * 100;
     const jeSeite = Math.max(1, Math.floor(36000 / abstand));
 

@@ -22,10 +22,11 @@ Ist die Revision geprüft oder freigegeben, ändert das Plugin nichts.
 ## Eigene Plugins
 
 Ein Plugin ist ein Ordner mit `plugin.json` und `main.js`. Die Schnittstelle steht in `ecad-plugin.d.ts`
-(auch über **Erweiterungen > Typdatei speichern …**). Wer in TypeScript schreibt, übersetzt selbst:
+(auch über **Erweiterungen > Typdatei speichern …**). Wer in TypeScript schreibt, übersetzt selbst, und
+zwar in diesem Ordner; die Einstellungen stehen in `tsconfig.json`:
 
 ```
-tsc main.ts ecad-plugin.d.ts --target es2022 --module none
+tsc -p tsconfig.json
 ```
 
 Nach jeder Änderung an den Dateien muss das Plugin neu installiert werden.
