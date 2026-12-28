@@ -112,15 +112,8 @@ function hostMessage(value: unknown): PluginHostMessage {
 
 const send = guard<ExtensionIpcRequest<'plugin:send'>>((payload) => {
   const o = strict(payload, 'request', ['instanceId', 'message']);
-  const message = hostMessage(o['message']);
-  let json: string;
-  try {
-    json = JSON.stringify(message);
-  } catch {
-    return fail('message: not serializable');
-  }
-  if (Buffer.byteLength(json, 'utf8') > PluginLimits.maxResponseBytes) fail('message: too large');
-  return { instanceId: instanceId(o['instanceId']), message };
+  // Größe prüft die Verwaltung beim einzigen Serialisieren.
+  return { instanceId: instanceId(o['instanceId']), message: hostMessage(o['message']) };
 });
 
 export const extensionRequestValidators: ExtensionIpcRequestValidators = {

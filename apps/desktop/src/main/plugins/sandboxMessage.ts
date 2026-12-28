@@ -1,6 +1,7 @@
 /**
  * Nachrichten AUS der Sandbox prüfen (Contract plugin.ts). Jede gilt als feindlich. `params` prüft erst die
- * Auswertung; hier nur, dass es eine Zeichenkette begrenzter Größe und Tiefe war.
+ * Auswertung; hier nur Größe und Gestalt. Beides wird am TEXT geprüft, bevor etwas geparst wird: Parsen und
+ * Weiterreichen kosten je nach Gestalt das Hundertfache (1,3 Mio. leere Listen: rund 600 ms in Main).
  */
 import { ecadError, err, ok } from '@ecad/core';
 import {
@@ -14,8 +15,114 @@ import {
 
 /** Fehlertext und Protokollzeile werden gekürzt, nicht abgelehnt. */
 export const SandboxTextLimits = { log: 4_000, error: 4_000 } as const;
-/** Tiefer verschachtelt braucht keine Methode; Schutz vor Stapelüberlauf beim Weiterreichen. */
-export const SandboxMaxDepth = 32;
+/**
+ * Obergrenzen der Gestalt. Weit über den größten erlaubten Aufrufen: 20 000 Operationen (rund 60 000 Behälter,
+ * 200 000 Felder) und eine Tabelle mit 20 000 Zeilen zu 50 Spalten (rund 40 000 Behälter, 1,04 Mio. Werte).
+ */
+export const SandboxShapeLimits = {
+  depth: 32,
+  /** Objekte und Listen. */
+  containers: 100_000,
+  /**
+   * Felder aller Objekte, eines einzelnen und VERSCHIEDENE Feldnamen. Teuer beim Parsen sind vor allem viele
+   * verschiedene Namen (gemessen bis 400 ms je Nachricht); erlaubt sind höchstens 64 Eigenschaften bzw.
+   * Platzhalter je Objekt.
+   */
+  members: 300_000,
+  membersPerObject: 200,
+  distinctNames: 1_000,
+  /** Werte überhaupt. */
+  values: 1_200_000,
+} as const;
+/** Alles außer den großen Anfragen ist klein (Protokollzeilen und Fehlertexte sind in der Hülle gekürzt). */
+export const SandboxSmallMessageBytes = 64 * 1024;
+const LargeMethods: ReadonlySet<string> = new Set<PluginMethod>([
+  'document.edit',
+  'ui.showTable',
+  'ui.askForm',
+]);
+
+/** So schreibt die Hülle jede Anfrage; nur in dieser Form darf eine Nachricht groß sein. */
+const requestHead =
+  /^\{"type":"request","id":([1-9]\d{0,15}),"method":"([A-Za-z.]{1,40})","params":/;
+
+export interface RequestHead {
+  readonly id: number;
+  readonly method: PluginMethod;
+}
+
+/** Kennung und Methode einer Anfrage, ohne sie zu parsen: Die Rechte lassen sich vorher prüfen. */
+export function peekRequest(raw: string): RequestHead | null {
+  const match = requestHead.exec(raw);
+  const id = Number(match?.[1]);
+  const method = match?.[2] ?? '';
+  return Number.isSafeInteger(id) && Object.hasOwn(PluginMethodPermissions, method)
+    ? { id, method: method as PluginMethod }
+    : null;
+}
+
+/** Größe in Bytes und je Methode; `null` = in Ordnung. */
+export function checkMessageSize(raw: string, head: RequestHead | null): string | null {
+  const max =
+    head !== null && LargeMethods.has(head.method)
+      ? PluginLimits.maxMessageBytes
+      : SandboxSmallMessageBytes;
+  return raw.length > max || Buffer.byteLength(raw, 'utf8') > max ? 'message too large' : null;
+}
+
+const Quote = 34;
+const Backslash = 92;
+const Comma = 44;
+const Colon = 58;
+const OpenBracket = 91;
+const OpenBrace = 123;
+const CloseBracket = 93;
+const CloseBrace = 125;
+
+/** Zählt Tiefe, Behälter, Felder und Werte in einem Durchgang über den Text; `null` = innerhalb der Grenzen. */
+export function checkMessageShape(raw: string): string | null {
+  const limits = SandboxShapeLimits;
+  /** Felder je offenem Behälter; Listen haben keine. */
+  const open: number[] = [];
+  let containers = 0;
+  let members = 0;
+  let values = 0;
+  const names = new Set<string>();
+  let stringStart = 0;
+  let stringEnd = 0;
+  for (let i = 0; i < raw.length; i++) {
+    const c = raw.charCodeAt(i);
+    if (c === Quote) {
+      // Zeichenketten überspringen: Das nächste nicht maskierte Anführungszeichen beendet sie.
+      let end = raw.indexOf('"', i + 1);
+      while (end > 0) {
+        let slashes = 0;
+        while (raw.charCodeAt(end - 1 - slashes) === Backslash) slashes++;
+        if (slashes % 2 === 0) break;
+        end = raw.indexOf('"', end + 1);
+      }
+      if (end < 0) return 'not JSON';
+      stringStart = i + 1;
+      stringEnd = end;
+      i = end;
+    } else if (c === OpenBracket || c === OpenBrace) {
+      open.push(0);
+      if (open.length > limits.depth) return 'too deeply nested';
+      if (++containers > limits.containers) return 'too many containers';
+    } else if (c === CloseBracket || c === CloseBrace) {
+      open.pop();
+    } else if (c === Comma) {
+      if (++values > limits.values) return 'too many values';
+    } else if (c === Colon) {
+      const own = (open.pop() ?? 0) + 1;
+      open.push(own);
+      if (own > limits.membersPerObject || ++members > limits.members) return 'too many fields';
+      names.add(raw.slice(stringStart, stringEnd));
+      if (names.size > limits.distinctNames) return 'too many field names';
+    }
+  }
+  return null;
+}
 
 const invalid = (detail: string): EcadResult<never> =>
   err(ecadError('VALIDATION_FAILED', { reason: 'pluginProtocol' }, detail));
@@ -27,17 +134,6 @@ const fieldsOf: Readonly<Record<string, readonly string[]>> = {
   log: ['type', 'text'],
 };
 
-function tooDeep(value: unknown): boolean {
-  const stack: [unknown, number][] = [[value, 0]];
-  for (let next = stack.pop(); next !== undefined; next = stack.pop()) {
-    const [item, depth] = next;
-    if (typeof item !== 'object' || item === null) continue;
-    if (depth >= SandboxMaxDepth) return true;
-    for (const child of Object.values(item)) stack.push([child, depth + 1]);
-  }
-  return false;
-}
-
 const positive = (value: unknown): value is number =>
   typeof value === 'number' && Number.isSafeInteger(value) && value > 0;
 
@@ -45,8 +141,9 @@ export const validatePluginSandboxMessage: ValidatePluginSandboxMessage = (
   raw,
 ): EcadResult<PluginSandboxMessage> => {
   if (typeof raw !== 'string') return invalid('not a string');
-  const max = PluginLimits.maxMessageBytes;
-  if (raw.length > max || Buffer.byteLength(raw, 'utf8') > max) return invalid('message too large');
+  const head = peekRequest(raw);
+  const problem = checkMessageSize(raw, head) ?? checkMessageShape(raw);
+  if (problem !== null) return invalid(problem);
   let parsed: unknown;
   try {
     parsed = JSON.parse(raw);
@@ -66,7 +163,6 @@ export const validatePluginSandboxMessage: ValidatePluginSandboxMessage = (
   ) {
     return invalid('unexpected fields');
   }
-  if (tooDeep(m)) return invalid('too deeply nested');
 
   switch (type) {
     case 'ready': {
@@ -86,6 +182,8 @@ export const validatePluginSandboxMessage: ValidatePluginSandboxMessage = (
       if (typeof method !== 'string' || !Object.hasOwn(PluginMethodPermissions, method)) {
         return invalid('unknown method');
       }
+      // Doppelte Felder: Geprüft wurde vorab der Kopf, gelten darf kein anderer Wert.
+      if (head !== null && (head.id !== id || head.method !== method)) return invalid('head');
       return ok({ type, id, method: method as PluginMethod, params });
     }
     case 'runDone': {
