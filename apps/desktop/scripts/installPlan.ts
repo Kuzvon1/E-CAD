@@ -27,6 +27,18 @@ export interface Journal {
   readonly installDir: string;
   readonly startedAt: string;
   readonly entries: readonly string[];
+  /** Bis hierher kann der Lauf selbst etwas angelegt haben (ISO). */
+  readonly activeUntil: string;
+  /**
+   * Der Lauf hat seine Markendatei in den Zielordner gelegt. Eine spätere Installation entfernt den Ordner samt
+   * Marke; der Zeitstempel allein reicht nicht (NTFS übernimmt ihn bei rascher Neuanlage).
+   */
+  readonly marked?: boolean;
+}
+/** Nachweis aus demselben Lauf, dass er die Benutzerdaten angelegt hat (Zeitfenster in ms). */
+export interface OwnUserData {
+  readonly from: number;
+  readonly to: number;
 }
 export interface Folders {
   readonly localAppData: string;
@@ -113,8 +125,68 @@ const lower = (text: string | undefined): string => (text ?? '').toLowerCase();
 const inside = (path: string | undefined, dir: string): boolean =>
   lower(path).startsWith(`${lower(dir)}\\`);
 
-/** Gehört der Eintrag nachweislich zu diesem Lauf? Rückgabe: Grund der Weigerung oder `null`. */
-function refusal(place: Place, state: State, installDir: string, startedAt: string): string | null {
+const Slack = 2000;
+/** Orte, die der Lauf nie beschreibt: Ist dort etwas, ist es eine andere Installation. */
+const NeverCreated = [
+  'programsDefault',
+  'programsProduct',
+  'commonDesktopLink',
+  'commonStartLink',
+  'machineInstallKey',
+  'machineUninstallKey',
+  'machineProgId',
+];
+
+export const markerName = (journal: Journal): string =>
+  `install-run-${String(Date.parse(journal.startedAt))}.marker`;
+
+/**
+ * Liegt eine Installation vor, die nicht zum Lauf gehört? Geprüft werden Zielordner, Orte, die der Lauf nie anlegt,
+ * und der Zeitpunkt: Was nach dem letzten Schritt des Laufs entstand, stammt nicht von ihm.
+ */
+export function foreignInstall(journal: Journal, state: State, installDir: string): string[] {
+  const found: string[] = [];
+  const own = `${lower(installDir)}\\`;
+  const elsewhere = (path: string | undefined): boolean =>
+    path !== undefined && !lower(path).includes(own);
+  const until = Date.parse(journal.activeUntil) + Slack;
+  for (const place of state.places) {
+    if (place.present !== true) continue;
+    const name = describePlace(place);
+    const location = place.values?.['InstallLocation'];
+    if (
+      (place.id === 'installKey' &&
+        location !== undefined &&
+        lower(location) !== lower(installDir)) ||
+      (place.id === 'uninstallKey' && elsewhere(place.values?.['UninstallString'])) ||
+      (place.id === 'progIdCommand' && elsewhere(place.values?.[''])) ||
+      ((place.id === 'desktopLink' || place.id === 'startLink') && elsewhere(place.target))
+    ) {
+      found.push(`${name}: zeigt nicht auf den Zielordner des Laufs`);
+    } else if (
+      place.id === 'installDir' &&
+      journal.marked === true &&
+      !(place.entries ?? []).includes(markerName(journal))
+    ) {
+      found.push(`${name}: die Marke dieses Laufs fehlt`);
+    } else if (NeverCreated.includes(place.id)) {
+      found.push(`${name}: diesen Ort legt der Lauf nicht an`);
+    } else if (
+      ['installDir', 'updaterDir', 'desktopLink', 'startLink'].includes(place.id) &&
+      Date.parse(place.created ?? '') > until
+    ) {
+      found.push(`${name}: erst nach dem Lauf angelegt`);
+    }
+  }
+  return found;
+}
+
+function refusal(
+  place: Place,
+  state: State,
+  installDir: string,
+  userData: OwnUserData | undefined,
+): string | null {
   const byId = (id: string) => state.places.find((entry) => entry.id === id);
   switch (place.id) {
     case 'installKey':
@@ -140,10 +212,13 @@ function refusal(place: Place, state: State, installDir: string, startedAt: stri
       return (place.entries ?? []).every((name) => lower(name) === 'installer.exe')
         ? null
         : 'Ordner enthält fremde Dateien';
-    case 'userData':
-      return Date.parse(place.created ?? '') >= Date.parse(startedAt)
+    case 'userData': {
+      if (userData === undefined) return 'wird hier nie gelöscht, nur gemeldet';
+      const created = Date.parse(place.created ?? '');
+      return created >= userData.from - Slack && created <= userData.to + Slack
         ? null
-        : 'Ordner ist älter als der Lauf';
+        : 'nicht in diesem Lauf angelegt';
+    }
     case 'installDir':
       return lower(place.path) === lower(installDir) ? null : 'anderer Ordner';
     default:
@@ -151,41 +226,120 @@ function refusal(place: Place, state: State, installDir: string, startedAt: stri
   }
 }
 
-/** Was darf gelöscht werden: nur Einträge aus der Liste neuer Einträge, die noch nachweislich eigene sind. */
+/** Was darf gelöscht werden: nur Einträge der Liste, die noch nachweislich eigene sind. */
 export function cleanupPlan(
   journal: Journal,
   state: State,
   installDir: string,
+  userData?: OwnUserData,
 ): { remove: Place[]; refused: string[] } {
   const remove: Place[] = [];
   const refused: string[] = [];
   if (lower(journal.installDir) !== lower(installDir)) {
     return { remove, refused: ['Die Liste stammt von einem anderen Zielordner'] };
   }
+  const foreign = foreignInstall(journal, state, installDir);
+  if (foreign.length > 0) return { remove, refused: foreign };
   for (const place of state.places) {
-    if (!place.present || !RemovableIds.includes(place.id)) continue;
-    if (!journal.entries.includes(place.id)) {
+    if (place.present !== true || !RemovableIds.includes(place.id)) continue;
+    // Benutzerdaten stehen nie in der Liste: Für sie zählt nur der Nachweis aus demselben Lauf.
+    if (place.id !== 'userData' && !journal.entries.includes(place.id)) {
       refused.push(`${describePlace(place)}: nicht in der Liste dieses Laufs`);
       continue;
     }
-    const reason = refusal(place, state, installDir, journal.startedAt);
+    const reason = refusal(place, state, installDir, userData);
     if (reason === null) remove.push(place);
     else refused.push(`${describePlace(place)}: ${reason}`);
   }
   return { remove, refused };
 }
 
-/** Neue Liste: vorhandene Einträge plus alles Löschbare, das jetzt da ist; `userData` nur auf Ansage. */
-export function recordEntries(
+export interface CleanupIo {
+  look(): State;
+  hasUninstaller(): boolean;
+  uninstall(): Promise<void>;
+  remove(place: Place): void;
+  removeWork(): void;
+  removeJournal(): void;
+  say(text: string): void;
+}
+
+/**
+ * Aufräumen nach einem Lauf. Ohne `userData` (also bei `--cleanup`) werden Benutzerdaten nur gemeldet.
+ * @returns was noch belegt ist, ohne Benutzerdaten.
+ */
+export async function runCleanup(
   journal: Journal,
-  state: State,
-  { userData = false }: { readonly userData?: boolean } = {},
-): Journal {
+  installDir: string,
+  io: CleanupIo,
+  userData?: OwnUserData,
+): Promise<{ left: Place[]; refused: boolean }> {
+  const attempt = (what: string, action: () => void): void => {
+    try {
+      action();
+    } catch (cause) {
+      io.say(`  misslungen (${what}): ${cause instanceof Error ? cause.message : String(cause)}`);
+    }
+  };
+  const occupied = (state: State): Place[] =>
+    state.places.filter((place) => place.present === true && place.blocking);
+  let state = io.look();
+  const foreign =
+    lower(journal.installDir) === lower(installDir)
+      ? foreignInstall(journal, state, installDir)
+      : ['Die Liste stammt von einem anderen Zielordner'];
+  if (foreign.length > 0) {
+    for (const line of foreign) io.say(`NICHT entfernt: ${line}`);
+    io.say('Es liegt eine Installation vor, die nicht zu diesem Lauf gehört: nichts verändert.');
+    attempt('Temp-Ordner', () => {
+      io.removeWork();
+    });
+    return { left: occupied(state), refused: true };
+  }
+  const location = state.places.find((p) => p.id === 'installKey')?.values?.['InstallLocation'];
+  if (lower(location) === lower(installDir) && io.hasUninstaller()) {
+    try {
+      await io.uninstall();
+    } catch (cause) {
+      io.say(`Aufräumen: ${cause instanceof Error ? cause.message : String(cause)}`);
+    }
+    state = io.look();
+  }
+  const plan = cleanupPlan(journal, state, installDir, userData);
+  for (const place of plan.remove) {
+    io.say(`Entfernt (Rest): ${describePlace(place)}`);
+    attempt(place.id, () => {
+      io.remove(place);
+    });
+  }
+  for (const line of plan.refused) io.say(`NICHT entfernt: ${line}`);
+  attempt('Temp-Ordner', () => {
+    io.removeWork();
+  });
+  const after = occupied(io.look());
+  const planned = plan.remove.some((place) => place.id === 'userData');
+  const left = after.filter((place) => place.id !== 'userData' || planned);
+  for (const place of after) {
+    if (place.id === 'userData') {
+      io.say(`Benutzerordner bleibt, bitte selbst prüfen: ${place.path}`);
+    }
+  }
+  if (left.length === 0) io.removeJournal();
+  else for (const place of left) io.say(`ÜBRIG: ${describePlace(place)}`);
+  return { left, refused: false };
+}
+
+/** Neue Liste: vorhandene Einträge plus alles Löschbare, das jetzt da ist, ohne Benutzerdaten. */
+export function recordEntries(journal: Journal, state: State, now: Date = new Date()): Journal {
   const present = state.places
-    .filter((place) => place.present && RemovableIds.includes(place.id))
+    .filter((place) => place.present === true && RemovableIds.includes(place.id))
     .map((place) => place.id)
-    .filter((id) => id !== 'userData' || userData);
-  return { ...journal, entries: [...new Set([...journal.entries, ...present])] };
+    .filter((id) => id !== 'userData');
+  return {
+    ...journal,
+    entries: [...new Set([...journal.entries, ...present])],
+    activeUntil: now.toISOString(),
+  };
 }
 
 /** Abweichungen nach der Installation gegenüber der Tabelle in ADR 0071. */

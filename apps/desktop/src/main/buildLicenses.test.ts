@@ -27,6 +27,7 @@ describe('Lizenzen im Build (N9)', () => {
       'licenses/NotoSans-OFL.txt',
     ]);
     expect(emitted.get('licenses/NOTICE.txt')).toContain('AutomationML');
+    expect(emitted.get('licenses/NOTICE.txt')).toMatch(/^Copyright \d{4} ECAD Studio\r?$/m);
     expect(emitted.get('licenses/LICENSE.txt')).toContain('Apache License');
   });
 });
