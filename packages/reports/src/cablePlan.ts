@@ -21,6 +21,7 @@ import {
   type ReportResolver,
   type Structure,
 } from './resolve';
+import { drain, type Steps } from './steps';
 import type { ReportGroupStructure } from './structure';
 
 /** Kabel im Modell mit angehängter Struktur (siehe `ReportGroupStructure`). */
@@ -178,10 +179,10 @@ export function coreLabel(r: ReportResolver, coreId: EntityId, rel: Structure): 
  * als häufigster Ort der Ziele. Reserve = Ader ohne Verbindung. Warnzeilen: Schirm nicht aufgelegt, Ader
  * mit mehreren Verbindungen, Aderkonflikt, abweichender Querschnitt, leeres Kabel, doppeltes Kennzeichen.
  */
-export const buildCablePlan: BuildCablePlan = (
+export function* cablePlanSteps(
   ctx: ReportBuildContext,
   filter?: ReportFilter,
-): CablePlanModel => {
+): Steps<CablePlanModel> {
   const r = createReportResolver(ctx);
   const only = filter?.deviceIds === undefined ? null : new Set(filter.deviceIds);
   const listed: { cableId: EntityId; device: Device; key: string; id: string }[] = [];
@@ -196,8 +197,11 @@ export const buildCablePlan: BuildCablePlan = (
   const cables: CablePlanCable[] = [];
   for (const l of listed) {
     if (only !== null && !only.has(l.device.id)) continue;
+    yield;
     const c = buildCable(r, ctx, l.cableId, l.device, l.key, (count.get(l.key) ?? 0) > 1);
     if (c !== null) cables.push(c);
   }
   return { kind: 'cablePlan', cables };
-};
+}
+
+export const buildCablePlan: BuildCablePlan = (ctx, filter) => drain(cablePlanSteps(ctx, filter));

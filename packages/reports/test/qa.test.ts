@@ -151,20 +151,20 @@ describe('Umlaute und Sonderzeichen (T12)', () => {
     expect(rows.find((r) => r[2] === "'-X3:1" && r[8] === 'Leitung')?.[3]).toBe(`'${potential}`);
   });
 
-  it('Seitenmodell enthält die Texte unverändert (gestaucht statt gekürzt)', () => {
+  it('Seitenmodell enthält die Texte unverändert (gestaucht oder umbrochen, nie gekürzt)', () => {
     const pages = layoutReportPages(
       formatReportTable(buildTerminalPlan(ctx), de),
       layoutContext(undefined, ctx.state),
     );
     const texts = pages.flatMap((p) => p.graphics.flatMap((g) => (g.kind === 'text' ? [g] : [])));
-    for (const t of [entryName, remark, typeName, potential, '=SUMME(A1;B1)']) {
+    for (const t of [entryName, typeName, potential, '=SUMME(A1;B1)']) {
       expect(
         texts.some((g) => g.text === t),
         t,
       ).toBe(true);
     }
-    const long = texts.find((g) => g.text === remark);
-    expect(long?.maxWidth).toBeGreaterThan(0);
+    // Die Bemerkung läge unter dem Stauchfaktor 3/4 und steht darum in mehreren Zeilen.
+    expect(texts.map((g) => g.text).join(' ')).toContain(remark);
   });
 });
 

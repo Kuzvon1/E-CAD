@@ -23,7 +23,9 @@ import type {
 } from '@ecad/core';
 import { reportText } from './catalog';
 import { ReportGroupColumnKeys } from './capabilities';
-import { splitLongRows } from './split';
+import { continuationMarker, splitLongRows } from './split';
+import { drain, type Steps } from './steps';
+import { wrapText } from './wrap';
 import type { CoverSheetModel, Language, ReportGroup, ReportRow, ReportTable } from '@ecad/core';
 
 /**
@@ -34,7 +36,9 @@ import type { CoverSheetModel, Language, ReportGroup, ReportRow, ReportTable } f
  *   (core: 0,6 × Versalhöhe je Zeichen). Die echte Schrift (Noto Sans, Versalhöhe 0,72 em) läuft je
  *   nach Zeichen etwa 1,2- bis 1,45-mal breiter; mit 3/4 bleibt sie auch im PDF innerhalb der Zelle.
  *   Ist ein Text breiter als diese Reserve, bekommt er `maxWidth` = Reservebreite (render staucht per
- *   `scaleX`), sonst `maxWidth = null`. Nie umbrechen, nie abschneiden (ADR 0032).
+ *   `scaleX`), sonst `maxWidth = null`. Nie abschneiden (ADR 0032); unter dem Stauchfaktor 3/4 wird in
+ *   Tabellen umgebrochen (ADR 0077, `wrapText`).
+ * - `wrapStep*`: Zeilenabstand umbrochener Texte als Vielfaches der Versalhöhe.
  * - `headerFill`: Hinterlegung der Kopfzeile (hellgrau, druckt auch auf Schwarzweißdruckern lesbar).
  * - `sumLineGap`: Abstand der zweiten Linie der Doppellinie oberhalb einer Summenzeile.
  */
@@ -44,6 +48,8 @@ export const ReportPageConstants = {
   textReserveDenominator: 4,
   headerFill: '#e6e6e6',
   sumLineGap: 60,
+  wrapStepNumerator: 8,
+  wrapStepDenominator: 5,
 } as const;
 
 /** Zeichenbereich der Tabelle in Seitenkoordinaten (1/100 mm). */
@@ -136,6 +142,17 @@ export function distributeColumns(widths: readonly number[], x: number, width: n
   return bounds;
 }
 
+/** Nutzbare Breite mit Reserve (`textReserve*`). */
+function reserveWidth(available: number): number {
+  return Math.max(
+    0,
+    Math.floor(
+      (available * ReportPageConstants.textReserveNumerator) /
+        ReportPageConstants.textReserveDenominator,
+    ),
+  );
+}
+
 /** Höchstbreite für einen Text mit Reserve (siehe `ReportPageConstants`), `null` = passt. */
 export function fitTextWidth(
   metrics: TextMetricsProvider,
@@ -143,13 +160,7 @@ export function fitTextWidth(
   available: number,
   height: number,
 ): number | null {
-  const budget = Math.max(
-    0,
-    Math.floor(
-      (available * ReportPageConstants.textReserveNumerator) /
-        ReportPageConstants.textReserveDenominator,
-    ),
-  );
+  const budget = reserveWidth(available);
   return metrics.measureLine(text, height, 'standard') > budget ? budget : null;
 }
 
@@ -158,15 +169,29 @@ export function fitTextWidth(
 // ---------------------------------------------------------------------------
 
 type PlannedLine =
-  | { readonly type: 'header' }
-  | { readonly type: 'row'; readonly row: ReportRow }
+  /** Spaltenköpfe, je sichtbarer Spalte in Zeilen umbrochen. */
+  | { readonly type: 'header'; readonly cells: Cells; readonly height: number }
+  /**
+   * Datenzeile (bei Warnzeilen eine einzige Zelle über alle Spalten). `continued`: Fortsetzung einer Zeile,
+   * die nicht auf die Seite gepasst hat.
+   */
+  | {
+      readonly type: 'row';
+      readonly row: ReportRow;
+      readonly cells: Cells;
+      readonly height: number;
+      readonly continued: boolean;
+    }
   /** Über alle Spalten laufende Titelzeile (Gruppe innerhalb der durchlaufenden Verbindungsliste). */
-  | { readonly type: 'title'; readonly text: string };
+  | { readonly type: 'title'; readonly lines: readonly string[]; readonly height: number };
+
+/** Umbrochene Texte je Zelle (ADR 0077). */
+type Cells = readonly (readonly string[])[];
 
 interface PlannedPage {
   readonly title: string;
-  /** Gruppenkopf über der Tabelle (Klemmen-/Kabelplan) oder `null`. */
-  readonly heading: string | null;
+  /** Gruppenkopf über der Tabelle (Klemmen-/Kabelplan), umbrochen, oder `null`. */
+  readonly heading: readonly string[] | null;
   readonly functionNodeId: EntityId | null;
   readonly locationNodeId: EntityId | null;
   readonly lines: PlannedLine[];
@@ -174,50 +199,201 @@ interface PlannedPage {
 
 const L = ReportLayoutConstants;
 
-function lineHeight(line: PlannedLine): number {
-  switch (line.type) {
-    case 'header':
-      return L.headerRowHeight;
-    case 'row':
-      return L.rowHeight;
-    case 'title':
-      return L.groupTitleHeight;
-  }
+/** Zeilenabstand umbrochener Texte: 1,6 × Versalhöhe. */
+const lineStep = (textHeight: number): number =>
+  Math.floor(
+    (textHeight * ReportPageConstants.wrapStepNumerator) / ReportPageConstants.wrapStepDenominator,
+  );
+
+/** Höhe einer Zeile mit `count` Textzeilen; mit einer Zeile genau `base`. */
+const blockHeight = (base: number, textHeight: number, count: number): number =>
+  base + (Math.max(1, count) - 1) * lineStep(textHeight);
+
+const cellLines = (cells: Cells): number => cells.reduce((n, c) => Math.max(n, c.length), 1);
+
+const rowBlock = (cells: Cells): number => blockHeight(L.rowHeight, L.textHeight, cellLines(cells));
+
+interface Wrapper {
+  /** Text auf `available` (Zellenbreite ohne Innenrand) umbrechen. */
+  readonly wrap: (text: string, available: number, height: number) => readonly string[];
+  readonly heading: (text: string) => readonly string[];
+  readonly header: Extract<PlannedLine, { type: 'header' }>;
+  readonly row: (row: ReportRow) => Cells;
 }
 
-function planPages(table: ReportTable, area: ReportContentArea, perGroup: boolean): PlannedPage[] {
+function createWrapper(table: ReportTable, g: PageGeometry): Wrapper {
+  const fullText = g.area.width - 2 * L.cellPadding;
+  const wrap = (text: string, available: number, height: number): readonly string[] =>
+    wrapText(g.metrics, text, reserveWidth(available), height);
+  const cellsOf = (textOf: (column: number) => string, height: number): Cells =>
+    g.visible.map((col, v) => {
+      const text = textOf(col);
+      return text === '' ? [] : wrap(text, columnWidth(g.bounds, v), height);
+    });
+  const header = cellsOf((col) => table.columns[col]?.header ?? '', L.headerTextHeight);
+  return {
+    wrap,
+    heading: (text) => wrap(text, fullText, L.groupTitleTextHeight),
+    header: {
+      type: 'header',
+      cells: header,
+      height: blockHeight(L.headerRowHeight, L.headerTextHeight, cellLines(header)),
+    },
+    row: (row) =>
+      isTextRow(row)
+        ? [wrap(warningText(row, g), fullText, L.textHeight)]
+        : cellsOf((col) => row.cells[col] ?? '', L.textHeight),
+  };
+}
+
+/** Sichtbare Spalte für die Kennzeichnung: Positionsspalte, sonst die breiteste, in die sie passt. */
+function markerColumn(
+  table: ReportTable,
+  g: PageGeometry,
+  wrapper: Wrapper,
+  marker: string,
+  candidates: readonly number[],
+): number {
+  const oneLine = (v: number): boolean =>
+    wrapper.wrap(marker, columnWidth(g.bounds, v), L.textHeight).length === 1;
+  const widest = [...candidates].sort(
+    (a, b) => columnWidth(g.bounds, b) - columnWidth(g.bounds, a) || a - b,
+  );
+  const position = candidates.find((v) => table.columns[g.visible[v] ?? -1]?.key === 'position');
+  if (position !== undefined && oneLine(position)) return position;
+  return widest.find(oneLine) ?? widest[0] ?? 0;
+}
+
+/**
+ * Teil einer Zeile ab Textzeile `offset`, höchstens `room` Textzeilen. Folgeteile tragen nur die
+ * Fortsetzungen und die Kennzeichnung, also Mengen und Preise nicht noch einmal (ADR 0077).
+ */
+function rowSegment(
+  table: ReportTable,
+  g: PageGeometry,
+  wrapper: Wrapper,
+  row: ReportRow,
+  cells: Cells,
+  offset: number,
+  room: number,
+): { readonly cells: Cells; readonly used: number } {
+  const window = (count: number): string[][] => cells.map((c) => c.slice(offset, offset + count));
+  if (offset === 0) return { cells: window(room), used: room };
+  const marker = continuationMarker(table, row);
+  const textRow = isTextRow(row);
+  const out = window(room);
+  const free = textRow ? [] : out.flatMap((c, v) => (c.length === 0 ? [v] : []));
+  if (free.length > 0) {
+    const column = markerColumn(table, g, wrapper, marker, free);
+    out[column] = wrapper.wrap(marker, columnWidth(g.bounds, column), L.textHeight).slice(0, room);
+    return { cells: out, used: room };
+  }
+  // Keine freie Spalte: die Kennzeichnung steht als eigene Textzeile davor.
+  const column = textRow ? 0 : markerColumn(table, g, wrapper, marker, [...cells.keys()]);
+  const width = textRow ? g.area.width - 2 * L.cellPadding : columnWidth(g.bounds, column);
+  const lead = wrapper.wrap(marker, width, L.textHeight);
+  const used = Math.max(1, room - lead.length);
+  return {
+    cells: window(used).map((c, v) => [...(v === column ? lead : lead.map(() => '')), ...c]),
+    used,
+  };
+}
+
+function* planPages(
+  table: ReportTable,
+  g: PageGeometry,
+  wrapper: Wrapper,
+  perGroup: boolean,
+): Steps<PlannedPage[]> {
+  const { area } = g;
   const { language } = table;
   const continued = (title: string): string => reportText(language, 'page.continued', { title });
   const pages: PlannedPage[] = [];
   // Schreibmarke der aktuellen Seite (Objekt, damit die Hilfsfunktionen sie fortschreiben).
   const cursor = { y: 0, hasRow: false };
 
+  const headingHeight = (heading: readonly string[] | null): number =>
+    heading === null ? 0 : blockHeight(L.groupTitleHeight, L.groupTitleTextHeight, heading.length);
+  const titleLine = (text: string): Extract<PlannedLine, { type: 'title' }> => {
+    const lines = wrapper.heading(text);
+    return { type: 'title', lines, height: headingHeight(lines) };
+  };
   const open = (
     title: string,
-    heading: string | null,
+    headingText: string | null,
     structure: ReportGroup | null = null,
   ): PlannedPage => {
+    const heading = headingText === null ? null : wrapper.heading(headingText);
     const p: PlannedPage = {
       title,
       heading,
       functionNodeId: structure?.functionNodeId ?? null,
       locationNodeId: structure?.locationNodeId ?? null,
-      lines: [{ type: 'header' }],
+      lines: [wrapper.header],
     };
     pages.push(p);
-    cursor.y = area.y + (heading === null ? 0 : L.groupTitleHeight) + L.headerRowHeight;
+    cursor.y = area.y + headingHeight(heading) + wrapper.header.height;
     cursor.hasRow = false;
     return p;
   };
   // Eine Zeile passt, wenn sie über der Unterkante endet; auf einer Seite ohne Datenzeile wird
   // mindestens eine gesetzt (Fortschritt auch bei winzigem Zeichenbereich).
   const place = (current: PlannedPage, line: PlannedLine): boolean => {
-    const h = lineHeight(line);
-    if (cursor.hasRow && cursor.y + h > area.bottom) return false;
+    if (cursor.hasRow && cursor.y + line.height > area.bottom) return false;
     current.lines.push(line);
-    cursor.y += h;
+    cursor.y += line.height;
     if (line.type === 'row') cursor.hasRow = true;
     return true;
+  };
+
+  /**
+   * Zeile setzen und bei Bedarf auf neuen Seiten (`next`) fortsetzen; `emptyTop` ist die Schreibmarke
+   * einer frischen Folgeseite. Eine Zeile, die auf eine leere Seite passt, wird nicht geteilt.
+   */
+  const placeRow = (
+    start: PlannedPage,
+    row: ReportRow,
+    next: () => PlannedPage,
+    emptyTop: number,
+  ): PlannedPage => {
+    let current = start;
+    const cells = wrapper.row(row);
+    const count = cellLines(cells);
+    const height = rowBlock(cells);
+    const whole: PlannedLine = { type: 'row', row, cells, height, continued: false };
+    if (count === 1 || cursor.y + height <= area.bottom || emptyTop + height <= area.bottom) {
+      if (!place(current, whole)) {
+        current = next();
+        place(current, whole);
+      }
+      return current;
+    }
+    const step = lineStep(L.textHeight);
+    let offset = 0;
+    while (offset < count) {
+      let room = Math.floor((area.bottom - cursor.y - L.rowHeight) / step) + 1;
+      if (room < 1) {
+        if (cursor.hasRow) {
+          current = next();
+          continue;
+        }
+        room = 1;
+      }
+      const part = rowSegment(table, g, wrapper, row, cells, offset, room);
+      const line: PlannedLine = {
+        type: 'row',
+        row,
+        cells: part.cells,
+        height: rowBlock(part.cells),
+        continued: offset > 0,
+      };
+      current.lines.push(line);
+      cursor.y += line.height;
+      cursor.hasRow = true;
+      offset += part.used;
+      if (offset < count) current = next();
+    }
+    return current;
   };
 
   // Verbindungsliste: eine durchlaufende Folge von Seiten, beginnend mit der ersten.
@@ -226,33 +402,38 @@ function planPages(table: ReportTable, area: ReportContentArea, perGroup: boolea
     if (perGroup || running === null) {
       const pageTitle = group.key === '' ? table.title : `${table.title} ${group.key}`;
       const heading = group.title === '' ? null : group.title;
+      const followHeading = heading === null ? null : continued(heading);
+      const emptyTop =
+        area.y +
+        headingHeight(followHeading === null ? null : wrapper.heading(followHeading)) +
+        wrapper.header.height;
+      const next = (): PlannedPage => open(pageTitle, followHeading, group);
       let current = open(pageTitle, heading, group);
       for (const row of group.rows) {
-        const line: PlannedLine = { type: 'row', row };
-        if (!place(current, line)) {
-          current = open(pageTitle, heading === null ? null : continued(heading), group);
-          place(current, line);
-        }
+        yield;
+        current = placeRow(current, row, next, emptyTop);
       }
     } else {
       let current: PlannedPage = running;
-      const titleLine: PlannedLine | null =
-        group.title === '' ? null : { type: 'title', text: group.title };
-      if (
-        titleLine !== null &&
-        cursor.hasRow &&
-        cursor.y + L.groupTitleHeight + L.rowHeight > area.bottom
-      ) {
-        current = open(table.title, null);
+      const title = group.title === '' ? null : titleLine(group.title);
+      const follow = title === null ? null : titleLine(continued(group.title));
+      const emptyTop = area.y + wrapper.header.height + (follow?.height ?? 0);
+      const next = (): PlannedPage => {
+        const page = open(table.title, null);
+        if (follow !== null) place(page, follow);
+        return page;
+      };
+      if (title !== null && cursor.hasRow) {
+        // Die Titelzeile bleibt nie allein am Seitenende.
+        const first = group.rows[0];
+        const height = first === undefined ? L.rowHeight : rowBlock(wrapper.row(first));
+        const need = emptyTop + height <= area.bottom ? height : L.rowHeight;
+        if (cursor.y + title.height + need > area.bottom) current = open(table.title, null);
       }
-      if (titleLine !== null) place(current, titleLine);
+      if (title !== null) place(current, title);
       for (const row of group.rows) {
-        const line: PlannedLine = { type: 'row', row };
-        if (!place(current, line)) {
-          current = open(table.title, null);
-          if (titleLine !== null) place(current, { type: 'title', text: continued(group.title) });
-          place(current, line);
-        }
+        yield;
+        current = placeRow(current, row, next, emptyTop);
       }
       running = current;
     }
@@ -306,6 +487,10 @@ interface PageGeometry {
   readonly language: ReportTable['language'];
 }
 
+/** Breite der sichtbaren Spalte `v` ohne Innenrand. */
+const columnWidth = (bounds: readonly number[], v: number): number =>
+  (bounds[v + 1] ?? 0) - (bounds[v] ?? 0) - 2 * L.cellPadding;
+
 function warningText(row: ReportRow, g: PageGeometry): string {
   const text = g.visible
     .map((i) => row.cells[i] ?? '')
@@ -323,26 +508,43 @@ function drawPage(page: PlannedPage, table: ReportTable, g: PageGeometry): Repor
   const graphics: ReportGraphic[] = [];
   const texts: ReportGraphic[] = [];
   let y = area.y;
+  /** Umbrochener Text ab `top`: erste Zeile mittig in `base`, weitere im Zeilenabstand darunter. */
+  const block = (
+    lines: readonly string[],
+    x: number,
+    top: number,
+    base: number,
+    height: number,
+    hAlign: TextHAlign,
+    available: number,
+  ): void => {
+    lines.forEach((text, j) => {
+      if (text === '') return;
+      const cy = top + Math.floor(base / 2) + j * lineStep(height);
+      texts.push(
+        textGraphic(x, cy, text, height, hAlign, fitTextWidth(metrics, text, available, height)),
+      );
+    });
+  };
 
   if (page.heading !== null) {
-    texts.push(
-      textGraphic(
-        area.x + pad,
-        y + Math.floor(L.groupTitleHeight / 2),
-        page.heading,
-        L.groupTitleTextHeight,
-        'left',
-        fitTextWidth(metrics, page.heading, fullText, L.groupTitleTextHeight),
-      ),
+    block(
+      page.heading,
+      area.x + pad,
+      y,
+      L.groupTitleHeight,
+      L.groupTitleTextHeight,
+      'left',
+      fullText,
     );
-    y += L.groupTitleHeight;
+    y += blockHeight(L.groupTitleHeight, L.groupTitleTextHeight, page.heading.length);
   }
 
   const blockTop = y;
   const tops: number[] = [];
   for (const line of page.lines) {
     tops.push(y);
-    y += lineHeight(line);
+    y += line.height;
   }
   const blockBottom = y;
 
@@ -352,7 +554,7 @@ function drawPage(page: PlannedPage, table: ReportTable, g: PageGeometry): Repor
     x: area.x,
     y: blockTop,
     width: area.width,
-    height: L.headerRowHeight,
+    height: page.lines[0]?.height ?? L.headerRowHeight,
     strokeWidth: null,
     fill: ReportPageConstants.headerFill,
   });
@@ -361,7 +563,7 @@ function drawPage(page: PlannedPage, table: ReportTable, g: PageGeometry): Repor
     const ty = tops[i] ?? 0;
     graphics.push({ kind: 'line', x1: area.x, y1: ty, x2: right, y2: ty, width: L.lineWidth });
     const line = page.lines[i];
-    if (line?.type === 'row' && line.row.kind === 'sum') {
+    if (line?.type === 'row' && line.row.kind === 'sum' && !line.continued) {
       // Summenzeile: Doppellinie oberhalb
       const gy = ty + ReportPageConstants.sumLineGap;
       graphics.push({ kind: 'line', x1: area.x, y1: gy, x2: right, y2: gy, width: L.lineWidth });
@@ -399,52 +601,37 @@ function drawPage(page: PlannedPage, table: ReportTable, g: PageGeometry): Repor
   // Texte
   page.lines.forEach((line, i) => {
     const top = tops[i] ?? 0;
-    const h = lineHeight(line);
-    const cy = top + Math.floor(h / 2);
     if (line.type === 'title') {
-      texts.push(
-        textGraphic(
-          area.x + pad,
-          cy,
-          line.text,
-          L.groupTitleTextHeight,
-          'left',
-          fitTextWidth(metrics, line.text, fullText, L.groupTitleTextHeight),
-        ),
+      block(
+        line.lines,
+        area.x + pad,
+        top,
+        L.groupTitleHeight,
+        L.groupTitleTextHeight,
+        'left',
+        fullText,
       );
       return;
     }
     if (line.type === 'row' && isTextRow(line.row)) {
-      const text = warningText(line.row, g);
-      texts.push(
-        textGraphic(
-          area.x + pad,
-          cy,
-          text,
-          L.textHeight,
-          'left',
-          fitTextWidth(metrics, text, fullText, L.textHeight),
-        ),
-      );
+      block(line.cells[0] ?? [], area.x + pad, top, L.rowHeight, L.textHeight, 'left', fullText);
       return;
     }
     const textHeight = line.type === 'header' ? L.headerTextHeight : L.textHeight;
+    const base = line.type === 'header' ? L.headerRowHeight : L.rowHeight;
     visible.forEach((col, v) => {
       const column = table.columns[col];
       if (column === undefined) return;
-      const text = line.type === 'header' ? column.header : (line.row.cells[col] ?? '');
-      if (text === '') return;
       const left = bounds[v] ?? area.x;
       const cellRight = bounds[v + 1] ?? right;
-      texts.push(
-        textGraphic(
-          cellAnchor(column.align, left, cellRight),
-          cy,
-          text,
-          textHeight,
-          column.align,
-          fitTextWidth(metrics, text, cellRight - left - 2 * pad, textHeight),
-        ),
+      block(
+        line.cells[v] ?? [],
+        cellAnchor(column.align, left, cellRight),
+        top,
+        base,
+        textHeight,
+        column.align,
+        cellRight - left - 2 * pad,
       );
     });
   });
@@ -476,7 +663,9 @@ function emptyPageGraphics(table: ReportTable, g: PageGeometry): ReportGraphic[]
  * - Kopfzeile auf jeder Seite; Klemmen-/Kabelplan: jede Gruppe beginnt auf einer neuen Seite, Folgeseiten
  *   tragen den Gruppenkopf mit „(Fortsetzung)“; Verbindungsliste läuft durch.
  * - Warnzeilen laufen über alle Spalten und beginnen mit „Warnung:“.
- * - Texte mit Reserve gestaucht (`fitTextWidth`), nie umgebrochen oder abgeschnitten.
+ * - Texte mit Reserve gestaucht (`fitTextWidth`), nie abgeschnitten. Müsste ein Text unter den Faktor 3/4,
+ *   wird er umgebrochen; die Zeile wird so hoch wie ihre höchste Zelle und läuft, wenn sie auf keine leere
+ *   Seite passt, mit Kennzeichnung auf der nächsten weiter (ADR 0077).
  * - Leerer Bericht (keine Zeile) → eine Seite mit Hinweistext.
  * Seitentitel `Klemmenplan =A1+S1-X1` (Gruppe) bzw. Berichtstitel, Kennung `<Kürzel>/<Index>`.
  */
@@ -497,6 +686,15 @@ export function layoutTemplateTable(
   ctx: ReportLayoutContext,
   options: Partial<LayoutTableOptions> = {},
 ): readonly ReportPageLayout[] {
+  return drain(layoutTemplateTableSteps(source, ctx, options));
+}
+
+/** `layoutTemplateTable` in Schritten (ADR 0076), mit demselben Ergebnis. */
+export function* layoutTemplateTableSteps(
+  source: ReportTable,
+  ctx: ReportLayoutContext,
+  options: Partial<LayoutTableOptions> = {},
+): Steps<readonly ReportPageLayout[]> {
   const { settings } = ctx;
   // Überlange Zellen lehnt der PDF-Export ab (ADR 0053).
   const table = splitLongRows(source);
@@ -535,22 +733,26 @@ export function layoutTemplateTable(
     readonly functionNodeId: EntityId | null;
     readonly locationNodeId: EntityId | null;
     readonly graphics: readonly ReportGraphic[];
-  }[] =
-    rowCount === 0
-      ? [
-          {
-            title: table.title,
-            functionNodeId: null,
-            locationNodeId: null,
-            graphics: emptyPageGraphics(table, geometry),
-          },
-        ]
-      : planPages(table, area, perGroup).map((p) => ({
-          title: p.title,
-          functionNodeId: p.functionNodeId,
-          locationNodeId: p.locationNodeId,
-          graphics: drawPage(p, table, geometry),
-        }));
+  }[] = [];
+  if (rowCount === 0) {
+    contents.push({
+      title: table.title,
+      functionNodeId: null,
+      locationNodeId: null,
+      graphics: emptyPageGraphics(table, geometry),
+    });
+  } else {
+    const wrapper = createWrapper(table, geometry);
+    for (const p of yield* planPages(table, geometry, wrapper, perGroup)) {
+      yield;
+      contents.push({
+        title: p.title,
+        functionNodeId: p.functionNodeId,
+        locationNodeId: p.locationNodeId,
+        graphics: drawPage(p, table, geometry),
+      });
+    }
+  }
 
   const abbreviation = reportText(table.language, `abbreviations.${table.kind}`);
   const count = contents.length;

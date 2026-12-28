@@ -152,7 +152,7 @@ describe('SPS-Belegungsliste – Seitenmodell (Abnahme 2)', () => {
     expectGoldenPages('foerderband-plc.plc-assignment.pages.json', pages);
   });
 
-  it('lange Texte werden gestaucht, nicht umgebrochen', () => {
+  it('stark zu lange Texte werden umgebrochen, ohne Zeichen zu verlieren (ADR 0077)', () => {
     const snapshot = buildGoldenPlcDocument();
     const long = 'Sehr langer Funktionstext '.repeat(7).trim();
     const changed = {
@@ -163,8 +163,9 @@ describe('SPS-Belegungsliste – Seitenmodell (Abnahme 2)', () => {
     };
     const pages = layoutReportPages(assignmentTable(changed), layoutContext(undefined, state));
     expect(pages).toHaveLength(4);
-    const text = pages[0]?.graphics.find((g) => g.kind === 'text' && g.text === long);
-    expect(text).toMatchObject({ maxWidth: expect.any(Number) as number });
+    const texts = pages[0]?.graphics.flatMap((g) => (g.kind === 'text' ? [g.text] : [])) ?? [];
+    expect(texts).not.toContain(long);
+    expect(texts.join(' ')).toContain(long);
   });
 });
 

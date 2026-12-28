@@ -8,8 +8,9 @@ import type {
   StateChangedEvent,
 } from '@ecad/core/contracts';
 import { buildGoldenArticleDocument } from '@ecad/core/test-support';
+import { buildReportPageSetSteps } from '@ecad/reports';
 import { describe, expect, it } from 'vitest';
-import type { ReportBackend } from './reportBackend';
+import { reportBackend, type ReportBackend } from './reportBackend';
 import {
   ReportPageService,
   ReportPagesIdleDelayMs,
@@ -230,5 +231,63 @@ describe('ReportPageService', () => {
     service.setDemand('tree', false);
     change('device');
     expect(delays()).toEqual([ReportPagesIdleDelayMs]);
+  });
+});
+
+describe('Berechnung in Stücken (M12)', () => {
+  /** Uhr, die bei jedem Ablesen 10 ms weiterläuft: jedes Stück endet nach wenigen Schritten. */
+  const sliced = () => {
+    let time = 0;
+    const calls: number[] = [];
+    const s = setup(null, {
+      now: () => (time += 10),
+      backend: {
+        ...reportBackend,
+        buildReportPageSetSteps: function* (...args) {
+          calls.push(1);
+          yield;
+          yield;
+          yield;
+          return yield* buildReportPageSetSteps(...args);
+        },
+      },
+    });
+    const finish = (): void => {
+      while (s.delays().length > 0) s.runTimers();
+    };
+    return { ...s, steps: calls, finish };
+  };
+
+  it('das bisherige Ergebnis bleibt bis zum Ende; eine neue Änderung bricht ab', () => {
+    const s = sliced();
+    s.service.start();
+    const first = s.service.getSnapshot();
+    expect(first.set).not.toBeNull();
+
+    s.service.refresh();
+    expect(s.service.getSnapshot()).toBe(first);
+    expect(s.service.stale).toBe(true);
+    expect(s.delays()).toEqual([0]);
+
+    // Die neue Änderung verwirft die laufende Berechnung und plant entprellt neu.
+    s.change('article');
+    expect(s.delays()).not.toContain(0);
+    expect(s.service.getSnapshot().set).toBe(first.set);
+    s.service.ensureFresh();
+    expect(s.steps).toHaveLength(3);
+    expect(s.service.stale).toBe(false);
+    expect(s.service.getSnapshot().set).not.toBe(first.set);
+  });
+
+  it('ensureFresh führt eine laufende Berechnung sofort zu Ende', () => {
+    const s = sliced();
+    s.service.start();
+    s.service.refresh();
+    s.service.ensureFresh();
+    expect(s.service.stale).toBe(false);
+    expect(s.steps).toHaveLength(2);
+    expect(s.delays()).toEqual([]);
+    s.finish();
+    expect(s.steps).toHaveLength(2);
   });
 });

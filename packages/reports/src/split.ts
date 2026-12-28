@@ -37,6 +37,15 @@ function splitText(text: string, max: number): string[] {
   return chunks;
 }
 
+/** Kennzeichnung einer Folgezeile: „Fortsetzung Pos. 3“, ohne Positionsnummer „Fortsetzung“. */
+export function continuationMarker(table: ReportTable, row: ReportRow): string {
+  const position = table.columns.findIndex((c) => c.key === 'position');
+  const item = row.cells[position] ?? '';
+  return item === ''
+    ? reportText(table.language, 'values.continuation')
+    : reportText(table.language, 'values.continuationOfItem', { item });
+}
+
 /**
  * Zeile mit zu langen Zellen auf Folgezeilen verteilen. Folgezeilen tragen nur die Gruppe, die
  * Fortsetzungen und eine Kennzeichnung, also keine Mengen und Preise.
@@ -46,11 +55,7 @@ function splitRow(table: ReportTable, row: ReportRow): ReportRow[] {
   const keys = table.columns.map((c) => c.key);
   const group = keys.indexOf(ReportGroupColumnKeys[table.kind] ?? '');
   const position = keys.indexOf('position');
-  const item = row.cells[position] ?? '';
-  const marker =
-    item === ''
-      ? reportText(table.language, 'values.continuation')
-      : reportText(table.language, 'values.continuationOfItem', { item });
+  const marker = continuationMarker(table, row);
   const isFree = (i: number): boolean =>
     i !== group && (row.cells[i] ?? '').length <= ReportMaxCellLength;
   const markerColumn =
