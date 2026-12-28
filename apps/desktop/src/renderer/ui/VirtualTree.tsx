@@ -275,54 +275,54 @@ export function VirtualTree(props: VirtualTreeProps) {
     };
   };
 
-  // Zeilen, Platzhalter für ausgelassene Bereiche und Gruppenbehälter.
-  const content: ReactNode[] = [];
-  let group: { key: string; id: string; children: ReactNode[] } | null = null;
-  const flush = (): void => {
-    if (group === null) return;
-    const extra = props.groupProps?.(group.id) ?? {};
-    content.push(
-      <div key={group.key} role="presentation" {...extra}>
-        {group.children}
-      </div>,
-    );
-    group = null;
-  };
+  // Zeilen und Platzhalter für ausgelassene Bereiche, danach nach Gruppen gebündelt.
+  const parts: { readonly group: string | undefined; readonly node: ReactNode }[] = [];
   let previous = -1;
   const spacer = (to: number): void => {
     if (to <= previous + 1) return;
-    flush();
-    content.push(
-      <div
-        key={`gap-${String(to)}`}
-        role="presentation"
-        style={{ height: (to - previous - 1) * RowHeight }}
-      />,
-    );
+    parts.push({
+      group: undefined,
+      node: (
+        <div
+          key={`gap-${String(to)}`}
+          role="presentation"
+          style={{ height: (to - previous - 1) * RowHeight }}
+        />
+      ),
+    });
   };
   for (const index of indices) {
     const row = rows[index];
     if (row === undefined) continue;
     spacer(index);
     previous = index;
-    const element = (
-      <div key={row.id} role="presentation" className="tree-item">
-        {row.render(item(index, row))}
-      </div>
-    );
-    if (row.group === undefined) {
-      flush();
-      content.push(element);
-      continue;
-    }
-    if (group?.id !== row.group) {
-      flush();
-      group = { key: `group-${row.group}`, id: row.group, children: [] };
-    }
-    group.children.push(element);
+    parts.push({
+      group: row.group,
+      node: (
+        <div key={row.id} role="presentation" className="tree-item">
+          {row.render(item(index, row))}
+        </div>
+      ),
+    });
   }
   spacer(rows.length);
-  flush();
+
+  const content: ReactNode[] = [];
+  for (let i = 0; i < parts.length;) {
+    const group = parts[i]?.group;
+    if (group === undefined) {
+      content.push(parts[i]?.node);
+      i += 1;
+      continue;
+    }
+    const children: ReactNode[] = [];
+    for (; parts[i]?.group === group; i += 1) children.push(parts[i]?.node);
+    content.push(
+      <div key={`group-${group}`} role="presentation" {...props.groupProps?.(group)}>
+        {children}
+      </div>,
+    );
+  }
 
   return (
     <div
