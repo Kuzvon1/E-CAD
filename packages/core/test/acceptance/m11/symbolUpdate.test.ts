@@ -137,6 +137,10 @@ describe('M11 Gesamtabnahme: Symbole aus Bibliothek aktualisieren (Stand M10)', 
   it('die Fixture deckt die geänderten Symbole ab; das Projekt ist ladbar', () => {
     expect(old.symbols.length).toBeGreaterThanOrEqual(60);
     expect(updates.length).toBe(old.symbols.length);
+    // Die Oberfläche bietet nur Symbole mit höherer Revision zum Aktualisieren an
+    for (const s of old.symbols) {
+      expect(current.get(s.key)?.revision, s.key).toBeGreaterThan(s.revision);
+    }
     expect(createDocumentState(snapshot).ok).toBe(true);
   });
 
