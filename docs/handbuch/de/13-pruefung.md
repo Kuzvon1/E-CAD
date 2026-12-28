@@ -8,7 +8,7 @@ features:
 
 `Extras › Projekt prüfen` (`F8`) prüft das Projekt und zeigt unten `Meldungen`: Fehler, Warnungen und Hinweise. Filtern Sie nach Schwere, Regel oder Text. Ein Doppelklick oder `Eingabe` springt zur Stelle, mehrere Ziele reihum. Nach Änderungen steht „Projekt seit der Prüfung geändert“; wählen Sie `Erneut prüfen`.
 
-![Meldungsfenster mit Fehlern, Warnungen und Hinweisen](../bilder/pruefung-meldungen.png)
+![Meldungsfenster mit Fehlern und Hinweisen](../bilder/pruefung-meldungen.png)
 
 ## Befunde ausnehmen
 

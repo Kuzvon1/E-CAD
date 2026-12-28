@@ -11,7 +11,7 @@ Arten: Deckblatt, Inhaltsverzeichnis, Stückliste, Betriebsmittelliste, Klemmenp
 
 ## Berichtsfenster
 
-`Berichte › Berichte anzeigen …`: Bericht wählen, Seiten blättern und `PDF exportieren…`, `CSV exportieren…` oder `Excel exportieren…`. Schließen Sie das Fenster mit `Schließen`. `Berichte › Bericht als PDF exportieren …` und `Berichte › Bericht als CSV exportieren …` exportieren direkt. Unter `Einstellungen` wählen Sie Format, Rahmenvorlage und CSV-Dialekt („Excel deutsch“ oder „Standard“).
+`Berichte › Berichte anzeigen …`: Bericht wählen, Seiten blättern und `PDF exportieren…`, `CSV exportieren…` oder `Excel exportieren…`. Schließen Sie das Fenster mit `Schließen` oder `Esc`. `Berichte › Bericht als PDF exportieren …` und `Berichte › Bericht als CSV exportieren …` exportieren direkt. Unter `Einstellungen` wählen Sie Format, Rahmenvorlage und CSV-Dialekt („Excel deutsch“ oder „Standard“).
 
 ![Das Berichtsfenster mit Vorschau](../bilder/berichte-fenster.png)
 

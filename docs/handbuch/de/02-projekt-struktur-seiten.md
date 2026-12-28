@@ -25,7 +25,7 @@ Wurde die Datei inzwischen von einem anderen Programm geändert, fragt ECAD Stud
 
 ## Projekteigenschaften
 
-`Datei › Projekteigenschaften …` (oder die Schaltfläche gleichen Namens in der Werkzeugleiste) enthält Name, Beschreibung, Projektnummer, Kunde, Bearbeiter, Freigabe und Firma. Diese Werte erscheinen im Schriftfeld. Weiter unten liegen die Einstellungen zu Kennzeichnung, Leitungen, Querverweisen, Klemmen, Artikeln, SPS und Schaltschrank.
+`Datei › Projekteigenschaften …` (oder die Schaltfläche gleichen Namens in der Werkzeugleiste) enthält Name, Beschreibung, Projektnummer, Kunde, Bearbeiter, Freigabe und Firma. Diese Werte erscheinen im Schriftfeld. Weiter unten liegen die Einstellungen zu Kennzeichnung, Leitungen, Querverweisen, Klemmen, Artikeln, SPS und Schaltschrank. Beim Schaltschrank sind geänderte Werte mit `geändert` markiert und `Auf Startwerte zurück` setzt sie zurück.
 
 ## Struktur: Anlage, Ort, Betriebsmittel
 

@@ -82,6 +82,43 @@ async function sheet(
   return { x: a.x, y: a.y, width: b.x - a.x, height: b.y - a.y };
 }
 
+/**
+ * Ausschnitt der Zeichenfläche in großer Auflösung: Das Fenster wird rechnerisch vergrößert, „Ganze Seite“ zeichnet
+ * die Fläche neu, der Ausschnitt ist groß und scharf.
+ */
+async function saveSheet(
+  page: Page,
+  name: string,
+  from: readonly [number, number],
+  to: readonly [number, number],
+  factor = 2.5,
+): Promise<void> {
+  const size = await page.evaluate(() => ({ width: innerWidth, height: innerHeight }));
+  const large = {
+    width: Math.round(size.width * factor),
+    height: Math.round(size.height * factor),
+  };
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Emulation.setDeviceMetricsOverride', {
+    ...large,
+    deviceScaleFactor: 1,
+    mobile: false,
+  });
+  await expect.poll(() => page.evaluate(() => innerWidth)).toBe(large.width);
+  await page.getByTestId('zoom-fit').click();
+  await page.mouse.move(0, 0);
+  await waitForRender(page);
+  await page.screenshot({
+    path: join(outDir, `${name}.png`),
+    clip: await sheet(page, from, to),
+    scale: 'css',
+    animations: 'disabled',
+    caret: 'hide',
+  });
+  await cdp.send('Emulation.clearDeviceMetricsOverride');
+  await cdp.detach();
+}
+
 /** Meldungsfenster so hoch, dass keine Zeile angeschnitten ist. */
 async function tallPanel(page: Page): Promise<void> {
   await page.addStyleTag({ content: '.rule-panel { height: 380px !important; }' });
@@ -204,6 +241,9 @@ async function buildExample(s: Scene, stopAtPotential = false): Promise<void> {
   await designation.fill('-K1');
   await designation.press('Enter');
   await page.getByTestId('assign-dialog').getByTestId('dialog-ok').click();
+  await clickMenu(app, 'file.projectProperties');
+  await page.getByTestId('project-xref-contactMirror').selectOption('list');
+  await page.getByTestId('project-dialog').getByTestId('dialog-ok').click();
   for (const [from, to] of [
     [
       [100, 40],
@@ -257,18 +297,41 @@ scene('einstieg-potenzial', async (s) => {
 scene('einstieg', async (s) => {
   await buildExample(s);
   await save(s.page, 'einstieg-oberflaeche');
-  await save(s.page, 'einstieg-selbsthaltung', await sheet(s.page, [84, 30], [190, 210]));
-  await save(s.page, 'querverweise-kontaktspiegel', await sheet(s.page, [88, 108], [150, 200]));
+  await saveSheet(s.page, 'einstieg-selbsthaltung', [80, 30], [144, 208]);
   await clickPage(s.page, 100, 46);
   await clickMenu(s.app, 'view.highlightNet');
   await clickPage(s.page, 100, 50);
-  await save(s.page, 'leitungen-netz', await sheet(s.page, [60, 30], [230, 210]));
+  await saveSheet(s.page, 'leitungen-netz', [80, 30], [144, 208]);
   await s.page.keyboard.press('Escape');
   await clickMenu(s.app, 'tools.checkProject');
   const panel = s.page.getByTestId('rule-check-panel');
   await expect(panel).toBeVisible();
   await tallPanel(s.page);
   await save(s.page, 'einstieg-pruefung', panel);
+});
+
+scene('querverweise-kontaktspiegel', async (s) => {
+  await clickMenu(s.app, 'file.new');
+  await waitForRender(s.page);
+  for (const [name, x] of [
+    ['Schützspule', 60],
+    ['Schließer', 100],
+    ['Öffner', 124],
+  ] as const) {
+    await startPlacing(s.page, name);
+    await clickPage(s.page, x, 60);
+    await s.page.keyboard.press('Escape');
+  }
+  for (const x of [100, 124]) {
+    await s.page.getByTestId('tool-select').click();
+    await clickPage(s.page, x, 66);
+    const designation = s.page.getByTestId('prop-device.designation');
+    await designation.fill('-K1');
+    await designation.press('Enter');
+    await s.page.getByTestId('assign-dialog').getByTestId('dialog-ok').click();
+  }
+  await clickPage(s.page, 300, 250);
+  await saveSheet(s.page, 'querverweise-kontaktspiegel', [44, 50], [140, 100]);
 });
 
 scene('pruefung-meldungen', async (s) => {
@@ -307,7 +370,7 @@ scene('zeichnen-grafik', async (s) => {
   await clickPage(s.page, 120, 20);
   await clickPage(s.page, 70, 10);
   await s.page.keyboard.press('Escape');
-  await save(s.page, 'zeichnen-grafik', await sheet(s.page, [0, 0], [240, 130]));
+  await saveSheet(s.page, 'zeichnen-grafik', [0, 0], [240, 130], 1.8);
 });
 
 scene('symbole-bibliothek', async (s) => {
@@ -473,7 +536,7 @@ scene('seitenart-fluid', async (s) => {
     await clickPage(s.page, 100, y);
     await s.page.keyboard.press('Escape');
   }
-  await save(s.page, 'seitenart-fluid', await sheet(s.page, [40, 40], [200, 180]));
+  await saveSheet(s.page, 'seitenart-fluid', [40, 40], [200, 180]);
 });
 
 scene('erweiterungen', async (s) => {

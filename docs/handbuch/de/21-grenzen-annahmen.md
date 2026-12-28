@@ -6,7 +6,7 @@ features:
 
 ## Startwerte des Schaltschranks
 
-Diese Werte sind **Annahmen, keine Norm- oder Herstellerwerte**. Passen Sie sie an Ihre Leitungen und Kanäle an: `Datei › Projekteigenschaften …`, Abschnitt Schaltschrank. Den Füllgrad gibt es auch je Kanal, den Mindestabstand je platziertem Gerät.
+Diese Werte sind **Annahmen, keine Norm- oder Herstellerwerte**. Passen Sie sie an Ihre Leitungen und Kanäle an: `Datei › Projekteigenschaften …`, Abschnitt Schaltschrank. Den Füllgrad gibt es auch je Kanal, den Mindestabstand je platziertem Gerät. Ein in den Projekteigenschaften geänderter Wert ist mit `geändert` gekennzeichnet; `Auf Startwerte zurück` stellt die Startwerte wieder her.
 
 | Wert | Startwert |
 | --- | --- |

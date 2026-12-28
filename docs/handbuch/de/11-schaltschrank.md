@@ -25,11 +25,11 @@ Verschieben mit der Maus oder den Pfeiltasten (1 mm, mit `Umschalt` 10 mm), `R` 
 
 Maße kommen aus dem Artikel (Breite, Höhe, Tiefe). Fehlt er, gilt ein Ersatzmaß. Unter `Befunde` meldet das Programm Überschneidungen, unterschrittene Mindestabstände und überfüllte Kanäle.
 
-Die Startwerte sind **Annahmen, keine Norm- oder Herstellerwerte**; siehe [Grenzen und Annahmen](21-grenzen-annahmen.md). Sie stehen in `Datei › Projekteigenschaften …` unter Schaltschrank.
+Die Startwerte sind **Annahmen, keine Norm- oder Herstellerwerte**; siehe [Grenzen und Annahmen](21-grenzen-annahmen.md). Sie stehen in `Datei › Projekteigenschaften …` unter Schaltschrank. Wo ein angenommener Wert wirkt (Füllgrad, Mindestabstand, Ersatzmaß, Befunde), steht das Zeichen `Annahme`. Unter den Befunden führt `Im Handbuch: Grenzen und Annahmen` zum Kapitel.
 
 ## Material: Schienen und Kanäle
 
-Im Schrankfenster zeigt eine Tabelle je Profil Stückzahl und Gesamtlänge. Weisen Sie dort einen Artikel zu. Er gilt für alle Teile mit denselben Maßen im Projekt. Artikel in Metern zählen die Länge, andere je Stück. Die Mengen sind **ohne Verschnitt**. Nur Profile mit Artikel stehen in der Stückliste.
+Im Schrankfenster steht rechts unter den Eigenschaften `Material: Schienen und Kanäle` mit Profil, Stück und Gesamtlänge. Wählen Sie je Profil in der Liste einen Artikel des Projekts (sonst „– kein Artikel –“) oder holen Sie ihn mit `Aus Artikelstamm …`: suchen, auswählen, `Zuweisen`. `Rückgängig` nimmt die Zuweisung zurück. Sie gilt für alle Teile mit denselben Maßen im Projekt. Artikel in Metern zählen die Länge, andere je Stück. Die Mengen sind **ohne Verschnitt**. Nur Profile mit Artikel stehen in der Stückliste.
 
 ## Aufbauplan und Listen
 
