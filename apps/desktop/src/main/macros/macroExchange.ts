@@ -23,6 +23,8 @@ export interface MacroExchangeDialogs {
   /** `offerAll`: Es folgen weitere Dateien, „für alle“ wird angeboten. */
   confirmMacroConflict(info: {
     readonly name: string;
+    /** Name des Makros in der Bibliothek, das ersetzt würde. */
+    readonly existingName: string;
     readonly fileName: string;
     readonly offerAll: boolean;
   }): Promise<{ readonly choice: MacroConflictChoice; readonly applyToAll: boolean }>;
@@ -61,7 +63,8 @@ export function createMacroExchange(deps: {
       if (paths === null || paths.length === 0) return err(ecadError('CANCELLED'));
       const listing = await store.list();
       if (!listing.ok) return listing;
-      const known = new Set(listing.value.macros.map((macro) => macro.id));
+      /** ID → Name der Fassung, die gerade in der Bibliothek liegt. */
+      const known = new Map(listing.value.macros.map((macro) => [macro.id, macro.name] as const));
       const importedIds: string[] = [];
       const skipped: { fileName: string; reason: string }[] = [];
       let strippedFields = false;
@@ -85,11 +88,14 @@ export function createMacroExchange(deps: {
           continue;
         }
         let { macro } = read.value;
-        if (known.has(macro.id)) {
+        let replaces = false;
+        const existingName = known.get(macro.id);
+        if (existingName !== undefined) {
           let choice: MacroConflictChoice | null = forAll;
           if (choice === null) {
             const answer = await dialogs.confirmMacroConflict({
               name: macro.name,
+              existingName,
               fileName,
               offerAll: i < paths.length - 1,
             });
@@ -101,13 +107,14 @@ export function createMacroExchange(deps: {
             continue;
           }
           if (choice === 'copy') macro = { ...macro, id: randomUUID() };
+          else replaces = true;
         }
-        const saved = await store.save(macro);
+        const saved = await store.save(macro, { trashPrevious: replaces });
         if (!saved.ok) {
           skip(reasonOf(saved.error));
           continue;
         }
-        known.add(macro.id);
+        known.set(macro.id, macro.name);
         importedIds.push(macro.id);
         if (read.value.strippedFields.length > 0) {
           strippedFields = true;

@@ -59,17 +59,27 @@ describe('Makrodialoge', () => {
 
     electron.showMessageBox.mockResolvedValueOnce({ response: 2, checkboxChecked: true });
     expect(
-      await dialogs.confirmMacroConflict({ name: 'N', fileName: 'f', offerAll: true }),
+      await dialogs.confirmMacroConflict({
+        name: 'N',
+        existingName: 'A',
+        fileName: 'f',
+        offerAll: true,
+      }),
     ).toEqual({ choice: 'copy', applyToAll: true });
     expect(electron.showMessageBox.mock.calls[0]?.[0]).toMatchObject({
-      message: 'Das Makro „N“ gibt es schon in der Bibliothek.',
+      message: 'Die Datei enthält „N“. Das ist eine Fassung Ihres Makros „A“.',
       buttons: ['Überspringen', 'Ersetzen', 'Als Kopie'],
       defaultId: 0,
       cancelId: 0,
     });
     electron.showMessageBox.mockResolvedValueOnce({ response: 0, checkboxChecked: true });
     expect(
-      await dialogs.confirmMacroConflict({ name: 'N', fileName: 'f', offerAll: false }),
+      await dialogs.confirmMacroConflict({
+        name: 'N',
+        existingName: 'A',
+        fileName: 'f',
+        offerAll: false,
+      }),
     ).toEqual({ choice: 'skip', applyToAll: false });
     expect(electron.showMessageBox.mock.calls[1]?.[0]).not.toHaveProperty('checkboxLabel');
 

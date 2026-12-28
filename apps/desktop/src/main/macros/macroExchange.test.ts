@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { bytesOf, library, logger, macro } from '../../../test/macroFixtures';
 import { createMacroExchange, toMacroFileName, type MacroExchangeDialogs } from './macroExchange';
+import { createMacroStore } from './macroStore';
 
 function setup() {
   const lib = library();
@@ -65,6 +66,7 @@ describe('Makroimport', () => {
     expect(await t.names()).toEqual(['Alt']);
     expect(t.dialogs.confirmMacroConflict).toHaveBeenLastCalledWith({
       name: 'Neu',
+      existingName: 'Alt',
       fileName: 'neu.json',
       offerAll: false,
     });
@@ -77,6 +79,34 @@ describe('Makroimport', () => {
     t.dialogs.confirmMacroConflict.mockResolvedValueOnce({ choice: 'replace', applyToAll: false });
     expect((await t.importPaths(next)).importedIds).toEqual([m.id]);
     expect(await t.names()).toEqual(['Neu', 'Neu']);
+    // Die ersetzte Fassung liegt im Papierkorb; überspringen und kopieren legen nichts weg.
+    expect(t.trashed).toEqual([join(t.dir, `${m.id}.ecadmacro.json`)]);
+  });
+
+  it('lässt die alte Fassung stehen, wenn der Papierkorb nicht geht', async () => {
+    const t = setup();
+    const m = macro({ name: 'Alt' });
+    await t.store.save(m);
+    const failing = createMacroExchange({
+      store: createMacroStore({
+        dir: t.dir,
+        io: t.io,
+        logger,
+        trash: () => Promise.reject(new Error('no bin')),
+      }),
+      io: t.io,
+      dialogs: t.dialogs,
+      logger,
+    });
+    t.dialogs.pickMacroImportPaths.mockResolvedValueOnce([
+      t.file('neu.json', bytesOf({ ...m, name: 'Neu' })),
+    ]);
+    t.dialogs.confirmMacroConflict.mockResolvedValueOnce({ choice: 'replace', applyToAll: false });
+    const result = await failing.importFiles();
+    expect(result.ok ? result.value.skipped : null).toEqual([
+      { fileName: 'neu.json', reason: 'macroDelete' },
+    ]);
+    expect(await t.names()).toEqual(['Alt']);
   });
 
   it('„für alle“ fragt nur einmal, auch bei doppelter ID in einer Auswahl', async () => {

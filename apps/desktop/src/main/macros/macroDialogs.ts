@@ -24,12 +24,12 @@ export function createMacroDialogs(
       return result.canceled ? null : result.filePaths;
     },
 
-    async confirmMacroConflict({ name, fileName, offerAll }) {
+    async confirmMacroConflict({ name, existingName, fileName, offerAll }) {
       const choices: readonly MacroConflictChoice[] = ['skip', 'replace', 'copy'];
       const options: Electron.MessageBoxOptions = {
         type: 'question',
         title: t('dialog.macros.conflict.title'),
-        message: t('dialog.macros.conflict.message', { name }),
+        message: t('dialog.macros.conflict.message', { name, existing: existingName }),
         detail: t('dialog.macros.conflict.detail', { fileName }),
         buttons: choices.map((choice) => t(`dialog.macros.conflict.${choice}`)),
         defaultId: 0,

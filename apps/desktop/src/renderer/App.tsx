@@ -2540,6 +2540,11 @@ export function App({ api }: AppProps) {
                     language={i18n.language === 'en' ? 'en' : 'de'}
                     enabled={enabled}
                     discipline={discipline}
+                    pageKind={
+                      currentPageId === null
+                        ? null
+                        : (state?.pages.get(currentPageId)?.kind ?? null)
+                    }
                     focusSignal={libraryFocus}
                     assignTarget={assignTarget}
                     onClearAssignTarget={() => {

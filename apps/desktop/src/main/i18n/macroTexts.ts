@@ -8,8 +8,9 @@ export const macroTexts = {
         export: { title: 'Makro exportieren' },
         conflict: {
           title: 'Makro bereits vorhanden',
-          message: 'Das Makro „{{name}}“ gibt es schon in der Bibliothek.',
-          detail: 'Datei: {{fileName}}',
+          message:
+            'Die Datei enthält „{{name}}“. Das ist eine Fassung Ihres Makros „{{existing}}“.',
+          detail: 'Datei: {{fileName}}\n„Ersetzen“ legt die bisherige Fassung in den Papierkorb.',
           skip: 'Überspringen',
           replace: 'Ersetzen',
           copy: 'Als Kopie',
@@ -26,8 +27,8 @@ export const macroTexts = {
         export: { title: 'Export macro' },
         conflict: {
           title: 'Macro already exists',
-          message: 'The library already contains the macro “{{name}}”.',
-          detail: 'File: {{fileName}}',
+          message: 'The file contains “{{name}}”. It is a version of your macro “{{existing}}”.',
+          detail: 'File: {{fileName}}\n“Replace” moves the current version to the recycle bin.',
           skip: 'Skip',
           replace: 'Replace',
           copy: 'Keep a copy',

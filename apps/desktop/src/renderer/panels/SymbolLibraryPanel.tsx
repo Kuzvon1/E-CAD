@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  AllowedRepresentations,
   DisciplineLibraryIds,
   ProjectSymbolLibraryId,
   type PageDiscipline,
+  type PageKind,
   type DocumentState,
   type EntityId,
   type SymbolCategory,
@@ -13,6 +13,7 @@ import {
 } from '@ecad/core/contracts';
 import type { CatalogStore } from '../symbols/CatalogStore';
 import { setDraggedSymbol } from '../symbols/dragState';
+import { offeredOnPage } from '../symbols/offeredOnPage';
 import { SymbolPreviewSvg } from '../symbols/SymbolPreviewSvg';
 
 export interface AssignTarget {
@@ -27,6 +28,8 @@ export interface SymbolLibraryPanelProps {
   readonly enabled: boolean;
   /** M11: Fachrichtung der Seite: angezeigt wird nur, was auf sie darf. */
   readonly discipline: PageDiscipline;
+  /** M11: Art der Seite; einpolige Symbole gibt es elektrisch nur auf „Übersicht“. */
+  readonly pageKind: PageKind | null;
   /** Zähler: bei jeder Erhöhung wird das Suchfeld fokussiert (Menü „Symbol …“, Taste I). */
   readonly focusSignal: number;
   readonly assignTarget: AssignTarget | null;
@@ -81,8 +84,8 @@ export function SymbolLibraryPanel(props: SymbolLibraryPanelProps) {
   }
   const allowed = useCallback(
     (definition: SymbolDefinition): boolean =>
-      AllowedRepresentations[discipline].includes(definition.representation),
-    [discipline],
+      offeredOnPage(definition, discipline, props.pageKind),
+    [discipline, props.pageKind],
   );
   const [query, setQuery] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -120,7 +123,7 @@ export function SymbolLibraryPanel(props: SymbolLibraryPanelProps) {
                 .some(allowed),
             ),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [store, effectiveLibrary, version, discipline],
+    [store, effectiveLibrary, version, allowed],
   );
   const shownCategory =
     categoryId !== null && categories.some((c) => c.id === categoryId) ? categoryId : null;
@@ -180,7 +183,7 @@ export function SymbolLibraryPanel(props: SymbolLibraryPanelProps) {
         return entry === null ? [] : [entry];
       });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [store, state, language, query, effectiveLibrary, shownCategory, version, discipline]);
+  }, [store, state, language, query, effectiveLibrary, shownCategory, version, allowed]);
 
   const selected = entries.find((e) => e.id === selectedId) ?? null;
 

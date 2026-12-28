@@ -1,7 +1,9 @@
 /* eslint-disable @typescript-eslint/unbound-method -- vi.fn()-Mocks */
 import {
   ArticleMenuCommands,
+  EditorMenuCommands,
   ExchangeMenuCommands,
+  ExtensionMenuCommands,
   SupportedLanguages,
   PlcMenuCommands,
   CabinetMenuCommands,
@@ -145,6 +147,29 @@ describe('buildMenuTemplate', () => {
     find(withState, 'edit.redoAlt')?.click?.();
     expect(a.editorCommand).toHaveBeenNthCalledWith(1, 'undo');
     expect(a.editorCommand).toHaveBeenNthCalledWith(2, 'redo');
+  });
+
+  it('jeder Menübefehl der Erweiterungen aus dem Contract hat einen Eintrag (Review M11 N9)', () => {
+    const a = actions();
+    const tpl = buildMenuTemplate({
+      t: createMainI18n('de').t,
+      language: 'de',
+      hasProject: true,
+      actions: a,
+      isDev: false,
+    });
+    for (const id of [
+      'edit.createMacro',
+      'insert.macro',
+      'tools.managePlugins',
+      'tools.manageScripts',
+    ]) {
+      find(tpl, id)?.click?.();
+    }
+    expect(vi.mocked(a.editorCommand).mock.calls.map(([c]) => c)).toEqual([
+      ...ExtensionMenuCommands,
+    ]);
+    expect(EditorMenuCommands).toEqual(expect.arrayContaining([...ExtensionMenuCommands]));
   });
 
   it('Bearbeiten und Ansicht sind ohne Projekt deaktiviert', () => {
