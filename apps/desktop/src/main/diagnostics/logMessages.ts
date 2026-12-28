@@ -3,6 +3,7 @@
  * `report.test.ts` verlangt, dass jede Meldung im Quelltext hier steht.
  */
 export const KnownLogMessages: readonly string[] = [
+  'native dialog suppressed in test run',
   'app starting',
   'applying migration',
   'article import: read failed',
