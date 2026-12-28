@@ -1,5 +1,15 @@
 import { constants } from 'node:fs';
-import { copyFile, mkdir, open, readdir, rename, rm, stat, utimes } from 'node:fs/promises';
+import {
+  copyFile,
+  mkdir,
+  open,
+  readFile,
+  readdir,
+  rename,
+  rm,
+  stat,
+  utimes,
+} from 'node:fs/promises';
 
 export interface FsStat {
   readonly mtimeMs: number;
@@ -25,6 +35,12 @@ export interface DbFs {
   touch(path: string, when: Date): Promise<void>;
   /** Namen der Einträge eines Ordners; leer, wenn er nicht existiert. */
   readdir(dir: string): Promise<string[]>;
+  readText(path: string): Promise<string>;
+  /**
+   * Ersetzt die Datei atomar: `<path>.tmp` schreiben, auf den Datenträger zwingen, umbenennen. Eigene Methode,
+   * damit die Begleitdatei nicht über `rename` (Speichern des Projekts) läuft.
+   */
+  writeAtomic(path: string, text: string): Promise<void>;
   /** Löscht die Datei, wenn vorhanden (kein Fehler, wenn nicht). */
   remove(path: string): Promise<void>;
 }
@@ -83,6 +99,31 @@ export const nodeFs: DbFs = {
     } catch (error) {
       if (errnoCode(error) === 'ENOENT') return [];
       throw error;
+    }
+  },
+  async readText(path) {
+    return readFile(path, 'utf8');
+  },
+  async writeAtomic(path, text) {
+    const temp = `${path}.tmp`;
+    const handle = await open(temp, 'w');
+    try {
+      await handle.writeFile(text, 'utf8');
+      await handle.sync();
+    } finally {
+      await handle.close();
+    }
+    // Unter Windows sperren Virenscanner die Datei kurz (wie beim Speichern, ADR 0003).
+    for (let attempt = 1; ; attempt++) {
+      try {
+        await rename(temp, path);
+        return;
+      } catch (error) {
+        const code = errnoCode(error);
+        const retryable = code === 'EPERM' || code === 'EBUSY' || code === 'EACCES';
+        if (!retryable || attempt > 5) throw error;
+        await new Promise((done) => setTimeout(done, attempt * 25));
+      }
     }
   },
   async remove(path) {

@@ -18,6 +18,7 @@ import type {
   DocumentEditor,
   DocumentState,
   EcadResult,
+  IoWorkerClient,
   ProjectInfo,
   ProjectJsonContent,
   Revision,
@@ -39,7 +40,7 @@ export function value<T>(result: EcadResult<T>): T {
 export const reasonOf = (result: EcadResult<unknown>): unknown =>
   result.ok ? 'ok' : result.error.params?.['reason'];
 
-export function createApp() {
+export function createApp(options: { readonly io?: IoWorkerClient } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'ecad-m10qa-'));
   const logger = createLogger({ sink: createMemorySink(), minLevel: 'error', scope: 'qa' });
   let path = join(dir, 'P.ecad');
@@ -62,7 +63,7 @@ export function createApp() {
     defaultProjectName: () => 'Neu',
     onStateChanged: () => undefined,
   });
-  const io = createInlineIoClient();
+  const io = options.io ?? createInlineIoClient();
   const states = createRevisionStates({ controller, io });
   const ids = createSequentialIdGenerator(`m10qa-${dir.slice(-6)}`);
   let editor: DocumentEditor | null = null;

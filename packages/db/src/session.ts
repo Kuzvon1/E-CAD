@@ -4,7 +4,6 @@ import type { DatabaseSync } from 'node:sqlite';
 import {
   ProjectInfoLimits,
   applyChangeSet,
-  createDocumentState,
   ecadError,
   err,
   ok,
@@ -21,10 +20,15 @@ import {
   type ProjectInfoPatch,
   type SaveOptions,
   type SaveReport,
+  type EcadAsyncResult,
+  type WorkCopyDescriptor,
 } from '@ecad/core';
 import { getState, listStates, putState } from './revisionStates';
-import { ChangeWriter, CorruptRowError, readDocumentRows } from './documentMapping';
+import { ChangeWriter } from './documentMapping';
+import { descriptorPath, writeDescriptor } from './descriptor';
+import { readDocumentState } from './documentReader';
 import { errnoCode, type DbFs, type FsStat } from './fsFacade';
+import { readProjectInfo } from './projectInfo';
 import { pragmaNumber, sqlLiteral } from './sqlite';
 
 export interface SessionInit {
@@ -43,6 +47,9 @@ export interface SessionInit {
   readonly appVersion: string;
   readonly sleep: (ms: number) => Promise<void>;
   readonly renameRetryDelaysMs: readonly number[];
+  /** Wiederhergestellte Sitzungen gelten von Anfang an als geändert (ADR 0073). */
+  readonly dirty?: boolean;
+  readonly onClosed?: () => void;
 }
 
 /** Zustand der Begleitdateien, deren Änderung auf einen fremden Schreiber hinweist. */
@@ -68,29 +75,6 @@ export function samePath(a: string, b: string): boolean {
   const left = resolve(a);
   const right = resolve(b);
   return process.platform === 'win32' ? left.toLowerCase() === right.toLowerCase() : left === right;
-}
-
-function asText(value: unknown, column: string): string {
-  if (typeof value === 'string') return value;
-  throw new Error(`Column ${column} is not text`);
-}
-
-/** Liest die Projektzeile; wirft, wenn sie fehlt oder unlesbar ist. */
-export function readProjectInfo(db: DatabaseSync): ProjectInfo {
-  const row = db
-    .prepare(
-      'SELECT project_id, name, description, created_at, modified_at, created_with_app_version FROM project WHERE id = 1',
-    )
-    .get();
-  if (row === undefined) throw new Error('project row missing');
-  return {
-    projectId: asText(row['project_id'], 'project_id'),
-    name: asText(row['name'], 'name'),
-    description: asText(row['description'], 'description'),
-    createdAt: asText(row['created_at'], 'created_at'),
-    modifiedAt: asText(row['modified_at'], 'modified_at'),
-    createdWithAppVersion: asText(row['created_with_app_version'], 'created_with_app_version'),
-  };
 }
 
 export function validateName(name: string): EcadResult<string> {
@@ -134,6 +118,29 @@ export async function removeWorkCopy(fs: DbFs, workCopyPath: string): Promise<vo
   }
 }
 
+/**
+ * Löscht alle Dateien einer Sitzung: zuerst die Arbeitskopie, die Begleitdatei zuletzt. Lässt sich die
+ * Arbeitskopie nicht löschen, bleibt alles liegen (`false`); eine Kopie ohne Begleitdatei gälte sonst als
+ * geändert.
+ */
+export async function removeSessionFiles(fs: DbFs, workCopyPath: string): Promise<boolean> {
+  try {
+    await fs.remove(workCopyPath);
+  } catch {
+    return false;
+  }
+  await removeWorkCopy(fs, workCopyPath);
+  const descriptor = descriptorPath(workCopyPath);
+  for (const path of [descriptor, `${descriptor}.tmp`]) {
+    try {
+      await fs.remove(path);
+    } catch {
+      // Ohne Arbeitskopie bedeutet die Begleitdatei nichts.
+    }
+  }
+  return true;
+}
+
 class SaveFailure extends Error {
   readonly reason: string;
   constructor(reason: string, cause: unknown) {
@@ -165,7 +172,10 @@ export class ProjectSessionImpl implements ProjectDocumentSession {
   private knownStat: FsStat | null;
   private knownCompanions: CompanionState;
   private pendingBackup: SessionInit['pendingBackup'];
-  private dirty = false;
+  private dirty: boolean;
+  /** Zuletzt sicher geschriebener Wert `dirty` der Begleitdatei; `null` = unbekannt oder fehlt. */
+  private describedDirty: boolean | null = null;
+  private readonly onClosed: (() => void) | undefined;
   private closed = false;
   private readonly schemaVersion: number;
   private tail: Promise<unknown> = Promise.resolve();
@@ -189,6 +199,48 @@ export class ProjectSessionImpl implements ProjectDocumentSession {
     this.sleep = init.sleep;
     this.retryDelays = init.renameRetryDelaysMs;
     this.schemaVersion = pragmaNumber(init.db, 'user_version');
+    this.dirty = init.dirty ?? false;
+    this.onClosed = init.onClosed;
+  }
+
+  /**
+   * Schreibt die Begleitdatei. Gelingt das nicht, wird sie entfernt: Ohne sie gilt die Kopie als geändert. Geht
+   * beides nicht, könnte sie „unverändert“ behaupten; dann darf nichts geschrieben werden (Ausnahme).
+   */
+  async describe(dirty: boolean = this.dirty): Promise<void> {
+    const descriptor: WorkCopyDescriptor = {
+      formatVersion: 1,
+      sessionId: this.sessionId,
+      filePath: this.filePath,
+      knownStat:
+        this.knownStat === null
+          ? null
+          : { mtimeMs: this.knownStat.mtimeMs, size: this.knownStat.size },
+      dirty,
+      pendingBackup: this.pendingBackup,
+    };
+    try {
+      await writeDescriptor(this.fs, this.workCopyPath, descriptor);
+      this.describedDirty = dirty;
+    } catch (error) {
+      this.describedDirty = null;
+      this.logger.warn('could not write work copy descriptor', { error: errorText(error) });
+      await this.fs.remove(descriptorPath(this.workCopyPath));
+    }
+  }
+
+  /** Vor jeder Änderung: Ein Absturz danach darf die Kopie nicht als unverändert zurücklassen. */
+  private async describeDirty(): Promise<void> {
+    if (this.describedDirty !== true) await this.describe(true);
+  }
+
+  /** True, wenn die Begleitdatei sicher geschrieben ist. */
+  isDescribed(): boolean {
+    return this.describedDirty !== null;
+  }
+
+  withWorkCopy<T>(read: (workCopyPath: string) => EcadAsyncResult<T>): EcadAsyncResult<T> {
+    return this.enqueue(() => read(this.workCopyPath));
   }
 
   getFilePath(): string | null {
@@ -218,7 +270,7 @@ export class ProjectSessionImpl implements ProjectDocumentSession {
   }
 
   applyChanges(request: ApplyChangesRequest): Promise<EcadResult<ApplyChangesResult>> {
-    return this.enqueue(() => {
+    return this.enqueue(async () => {
       if (request.sessionId !== this.sessionId || request.baseRevision !== this.revision) {
         return err(
           ecadError(
@@ -251,6 +303,7 @@ export class ProjectSessionImpl implements ProjectDocumentSession {
         return next;
       }
       if (cs.changes.length > 0) {
+        await this.describeDirty();
         this.writeChanges(cs);
         this.docState = next.value;
         this.dirty = true;
@@ -289,31 +342,10 @@ export class ProjectSessionImpl implements ProjectDocumentSession {
     return read;
   }
 
-  /** Liest die Arbeitskopie und validiert sie über core. Verstöße -> FILE_CORRUPT. */
   private readState(): EcadResult<DocumentState> {
-    try {
-      const rows = readDocumentRows(this.db, (warning) => {
-        this.logger.warn('project settings repaired on load', { warning });
-      });
-      const state = createDocumentState({
-        sessionId: this.sessionId,
-        revision: this.revision,
-        ...rows,
-      });
-      if (state.ok) return state;
-      return err(
-        ecadError(
-          'FILE_CORRUPT',
-          { reason: 'INVALID_DOCUMENT', ...(state.error.params ?? {}) },
-          state.error.detail ?? 'document content invalid',
-        ),
-      );
-    } catch (error) {
-      if (error instanceof CorruptRowError) {
-        return err(ecadError('FILE_CORRUPT', { reason: 'INVALID_ROW' }, error.message));
-      }
-      throw error;
-    }
+    return readDocumentState(this.db, this.sessionId, this.revision, (warning) => {
+      this.logger.warn('project settings repaired on load', { warning });
+    });
   }
 
   getInfo(): Promise<EcadResult<ProjectInfo>> {
@@ -321,7 +353,7 @@ export class ProjectSessionImpl implements ProjectDocumentSession {
   }
 
   updateInfo(patch: ProjectInfoPatch): Promise<EcadResult<ProjectInfo>> {
-    return this.enqueue(() => {
+    return this.enqueue(async () => {
       let name: string | undefined;
       if (patch.name !== undefined) {
         const checked = validateName(patch.name);
@@ -334,6 +366,7 @@ export class ProjectSessionImpl implements ProjectDocumentSession {
       }
       const current = readProjectInfo(this.db);
       if (name === undefined && patch.description === undefined) return ok(current);
+      await this.describeDirty();
       this.db
         .prepare('UPDATE project SET name = ?, description = ?, modified_at = ? WHERE id = 1')
         .run(
@@ -347,11 +380,12 @@ export class ProjectSessionImpl implements ProjectDocumentSession {
   }
 
   putState(info: ArchivedStateInfo, packed: Uint8Array): Promise<EcadResult<null>> {
-    return this.enqueue(() => {
+    return this.enqueue(async () => {
+      await this.describeDirty();
       const added = putState(this.db, info, packed);
-      if (!added.ok) return added;
-      if (added.value) this.touch();
-      return ok(null);
+      if (added.ok && added.value) this.touch();
+      else if (!this.dirty) await this.describe();
+      return added.ok ? ok(null) : added;
     });
   }
 
@@ -396,7 +430,12 @@ export class ProjectSessionImpl implements ProjectDocumentSession {
       } catch (error) {
         this.logger.warn('closing work copy failed', { error: errorText(error) });
       }
-      await removeWorkCopy(this.fs, this.workCopyPath);
+      if (!(await removeSessionFiles(this.fs, this.workCopyPath))) {
+        // Der Anwender hat diese Sitzung beendet: nicht zur Wiederherstellung anbieten.
+        this.logger.warn('could not delete work copy', { sessionId: this.sessionId });
+        await this.describe(false).catch(() => undefined);
+      }
+      this.onClosed?.();
     });
     this.tail = run.catch(() => undefined);
     return run;
@@ -517,6 +556,10 @@ export class ProjectSessionImpl implements ProjectDocumentSession {
         this.logger.warn('could not record file state after save', { error: errorText(error) });
       }
       this.logger.info('project saved', { filePath: target });
+      await this.describe().catch((error: unknown) => {
+        // Die Datei ist gespeichert; schlimmstenfalls wird später ein gespeicherter Stand angeboten.
+        this.logger.warn('could not update work copy descriptor', { error: errorText(error) });
+      });
       await this.removeOrphans(dirname(target));
       return ok({ filePath: target, savedAt, backupPath });
     } catch (error) {

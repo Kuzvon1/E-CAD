@@ -17,9 +17,14 @@ import {
   type ProjectDocumentSession,
   type ProjectDocumentStore,
   type ProjectSettings,
+  type RecoverableProject,
+  type WorkCopyDescriptor,
   type ProjectStoreOptions,
 } from '@ecad/core';
+import { readDescriptor, writeDescriptor } from './descriptor';
 import { insertPage, upsertTemplate } from './documentMapping';
+import { readDocumentState } from './documentReader';
+import { readProjectInfo } from './projectInfo';
 import { removeOrphanStates } from './revisionStates';
 import { errnoCode, nodeFs, type DbFs } from './fsFacade';
 import {
@@ -31,11 +36,12 @@ import {
 import {
   ProjectSessionImpl,
   SIDECAR_SUFFIXES,
-  readProjectInfo,
+  removeSessionFiles,
   removeWorkCopy,
   statCompanions,
   validateDescription,
   validateName,
+  type SessionInit,
 } from './session';
 import {
   openDatabase,
@@ -58,6 +64,9 @@ const SQLITE_MAGIC = 'SQLite format 3\u0000';
 /** SQLite-Primärcodes: PERM, BUSY, LOCKED, CANTOPEN, AUTH. */
 const ACCESS_CODES = new Set([3, 5, 6, 14, 23]);
 const DEFAULT_RENAME_DELAYS = [25, 50, 100, 200, 400];
+/** Nur selbst erzeugte IDs: Eine ID mit Pfadteilen erreicht so nie das Dateisystem. */
+const SESSION_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const WORK_COPY_ENTRY = /^(.*)\.sqlite$/;
 
 function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
@@ -99,9 +108,35 @@ export function createStore(
   const logger = options.logger.child('db.store');
   const migrationLogger = options.logger.child('db.migrations');
 
-  function newWorkCopy(): { sessionId: string; path: string } {
+  /** Offene Sitzungen dieses Prozesses: nie anbieten, übernehmen oder verwerfen. */
+  const live = new Set<string>();
+
+  const workCopyPath = (sessionId: string): string => join(options.workDir, `${sessionId}.sqlite`);
+
+  /**
+   * Neue Sitzung: Begleitdatei „unverändert“ vor der Kopie, damit ein Absturz beim Öffnen oder Anlegen keine
+   * halbe Kopie zur Wiederherstellung anbietet.
+   */
+  async function newWorkCopy(): Promise<{ sessionId: string; path: string }> {
     const sessionId = randomUUID();
-    return { sessionId, path: join(options.workDir, `${sessionId}.sqlite`) };
+    const path = workCopyPath(sessionId);
+    live.add(sessionId);
+    const preliminary: WorkCopyDescriptor = {
+      formatVersion: 1,
+      sessionId,
+      filePath: null,
+      knownStat: null,
+      dirty: false,
+      pendingBackup: null,
+    };
+    try {
+      await fs.mkdir(options.workDir);
+      await writeDescriptor(fs, path, preliminary);
+    } catch (error) {
+      // Ohne Begleitdatei gilt die Kopie als geändert: kein Datenverlust, nur ein Angebot zu viel.
+      logger.warn('could not write work copy descriptor', { error: errorText(error) });
+    }
+    return { sessionId, path };
   }
 
   function openWorkCopy(path: string): DatabaseSync {
@@ -112,13 +147,38 @@ export function createStore(
     return db;
   }
 
-  async function discard(db: DatabaseSync | undefined, path: string): Promise<void> {
+  async function discard(
+    db: DatabaseSync | undefined,
+    work: { readonly sessionId: string; readonly path: string },
+  ): Promise<void> {
     try {
       db?.close();
     } catch {
       // schon geschlossen
     }
-    await removeWorkCopy(fs, path);
+    await removeSessionFiles(fs, work.path);
+    live.delete(work.sessionId);
+  }
+
+  function createSession(
+    work: { readonly sessionId: string; readonly path: string },
+    init: Pick<
+      SessionInit,
+      'db' | 'filePath' | 'knownStat' | 'knownCompanions' | 'pendingBackup' | 'dirty'
+    >,
+  ): ProjectSessionImpl {
+    return new ProjectSessionImpl({
+      ...init,
+      sessionId: work.sessionId,
+      workCopyPath: work.path,
+      fs,
+      logger,
+      clock,
+      appVersion: options.appVersion,
+      sleep,
+      renameRetryDelaysMs: retryDelays,
+      onClosed: () => live.delete(work.sessionId),
+    });
   }
 
   async function createNew(input: NewProjectInput): Promise<EcadResult<ProjectDocumentSession>> {
@@ -127,8 +187,8 @@ export function createStore(
     const description = validateDescription(input.description ?? '');
     if (!description.ok) return description;
 
-    const work = newWorkCopy();
     let db: DatabaseSync | undefined;
+    const work = await newWorkCopy();
     try {
       await fs.mkdir(options.workDir);
       db = openWorkCopy(work.path);
@@ -138,25 +198,18 @@ export function createStore(
         'INSERT INTO project (id, project_id, name, description, created_at, modified_at, created_with_app_version) VALUES (1, ?, ?, ?, ?, ?, ?)',
       ).run(generateId(), name.value, description.value, now, now, options.appVersion);
       seedNewProject(db, generateId());
-      const session = new ProjectSessionImpl({
-        sessionId: work.sessionId,
+      const session = createSession(work, {
         db,
-        workCopyPath: work.path,
         filePath: null,
         knownStat: null,
         knownCompanions: {},
         pendingBackup: null,
-        fs,
-        logger,
-        clock,
-        appVersion: options.appVersion,
-        sleep,
-        renameRetryDelaysMs: retryDelays,
       });
+      await session.describe();
       logger.info('project created', { sessionId: work.sessionId });
       return ok(session);
     } catch (error) {
-      await discard(db, work.path);
+      await discard(db, work);
       logger.error('create failed', { error: errorText(error) });
       if (error instanceof MigrationError) {
         return err(ecadError('MIGRATION_FAILED', { toVersion: currentVersion }, error.message));
@@ -299,8 +352,8 @@ export function createStore(
       return err(ecadError('VALIDATION_FAILED', { field: 'filePath' }, 'Path must be absolute'));
     }
     const source = resolve(filePath);
-    const work = newWorkCopy();
     let db: DatabaseSync | undefined;
+    let work = { sessionId: '', path: '' };
     try {
       let stat;
       try {
@@ -322,9 +375,10 @@ export function createStore(
 
       await fs.mkdir(options.workDir);
       const knownCompanions = await statCompanions(fs, source);
+      work = await newWorkCopy();
       const copied = await copyToWorkCopy(source, work.path);
       if (!copied.ok) {
-        await discard(undefined, work.path);
+        await discard(undefined, work);
         return copied;
       }
 
@@ -359,7 +413,7 @@ export function createStore(
           );
         }
       } catch (error) {
-        await discard(db, work.path);
+        await discard(db, work);
         db = undefined;
         if (error instanceof MigrationError) {
           return err(
@@ -377,26 +431,19 @@ export function createStore(
         return err(ecadError('FILE_CORRUPT', { path: source }, errorText(error)));
       }
 
-      const session = new ProjectSessionImpl({
-        sessionId: work.sessionId,
+      const session = createSession(work, {
         db,
-        workCopyPath: work.path,
         filePath: template === null ? source : null,
         knownStat: template === null ? stat : null,
         knownCompanions: template === null ? knownCompanions : {},
         pendingBackup:
           migration === null ? null : { fromVersion: migration.fromVersion, sourcePath: source },
-        fs,
-        logger,
-        clock,
-        appVersion: options.appVersion,
-        sleep,
-        renameRetryDelaysMs: retryDelays,
       });
+      await session.describe();
       logger.info('project opened', { filePath: source, migrated: migration !== null });
       return ok({ session, migration });
     } catch (error) {
-      await discard(db, work.path);
+      if (work.path !== '') await discard(db, work);
       logger.error('open failed', { filePath: source, error: errorText(error) });
       return err(ecadError('INTERNAL', undefined, errorText(error)));
     }
@@ -421,5 +468,198 @@ export function createStore(
     return opened.ok ? ok(opened.value.session) : opened;
   }
 
-  return { currentSchemaVersion: currentVersion, createNew, open, createFromTemplate };
+  // --- Wiederherstellung (ADR 0073) -----------------------------------------------------------
+
+  /** Projektname aus einer Wegwerfkopie: SQLite verändert beim Lesen die Begleitdateien des Originals. */
+  async function peekName(path: string): Promise<string | null> {
+    const probe = `${path}.peek`;
+    let db: DatabaseSync | undefined;
+    try {
+      await removeWorkCopy(fs, probe);
+      await fs.copyFileExclusive(path, probe);
+      if ((await fs.stat(`${path}-wal`)) !== null) {
+        await fs.copyFileExclusive(`${path}-wal`, `${probe}-wal`);
+      }
+      db = openDatabase(probe, false);
+      db.exec('PRAGMA trusted_schema = OFF');
+      return readProjectInfo(db).name;
+    } catch {
+      return null;
+    } finally {
+      try {
+        db?.close();
+      } catch {
+        // ignore
+      }
+      await removeWorkCopy(fs, probe);
+    }
+  }
+
+  async function listRecoverable(): Promise<EcadResult<readonly RecoverableProject[]>> {
+    try {
+      const found: { project: RecoverableProject; mtimeMs: number }[] = [];
+      for (const entry of await fs.readdir(options.workDir)) {
+        const sessionId = WORK_COPY_ENTRY.exec(entry)?.[1];
+        if (sessionId === undefined || !SESSION_ID.test(sessionId) || live.has(sessionId)) continue;
+        const path = workCopyPath(sessionId);
+        const descriptor = await readDescriptor(fs, path, sessionId);
+        if (descriptor?.dirty === false) continue;
+        const stat = await fs.stat(path);
+        if (stat === null) continue;
+        const wal = await fs.stat(`${path}-wal`);
+        const mtimeMs = Math.max(stat.mtimeMs, wal?.mtimeMs ?? 0);
+        found.push({
+          mtimeMs,
+          project: {
+            sessionId,
+            projectName: await peekName(path),
+            filePath: descriptor?.filePath ?? null,
+            lastModified: new Date(mtimeMs).toISOString(),
+          },
+        });
+      }
+      found.sort(
+        (a, b) => b.mtimeMs - a.mtimeMs || a.project.sessionId.localeCompare(b.project.sessionId),
+      );
+      return ok(found.map((f) => f.project));
+    } catch (error) {
+      logger.error('could not list recoverable projects', { error: errorText(error) });
+      return err(fsErrorToEcad(error, options.workDir));
+    }
+  }
+
+  /** Prüft die ID und dass es eine verwaiste Arbeitskopie dazu gibt. Liefert ihren Pfad. */
+  async function orphanPath(sessionId: string): Promise<EcadResult<string>> {
+    if (typeof sessionId !== 'string' || !SESSION_ID.test(sessionId)) {
+      return err(ecadError('VALIDATION_FAILED', { field: 'sessionId' }, 'invalid session id'));
+    }
+    if (live.has(sessionId)) {
+      return err(ecadError('VALIDATION_FAILED', { reason: 'sessionInUse' }, 'session is open'));
+    }
+    const path = workCopyPath(sessionId);
+    try {
+      if ((await fs.stat(path)) === null) return err(ecadError('FILE_NOT_FOUND', { path }));
+    } catch (error) {
+      return err(fsErrorToEcad(error, path));
+    }
+    return ok(path);
+  }
+
+  /** Verhindert, dass dieselbe Kopie gleichzeitig übernommen oder verworfen wird. */
+  const busy = new Set<string>();
+
+  async function exclusive<T>(
+    sessionId: string,
+    fn: (path: string) => Promise<EcadResult<T>>,
+  ): Promise<EcadResult<T>> {
+    if (busy.has(sessionId)) {
+      return err(ecadError('VALIDATION_FAILED', { reason: 'sessionInUse' }, 'session is busy'));
+    }
+    busy.add(sessionId);
+    try {
+      const path = await orphanPath(sessionId);
+      return path.ok ? await fn(path.value) : path;
+    } finally {
+      busy.delete(sessionId);
+    }
+  }
+
+  /**
+   * Die verwaiste Kopie wird wie eine fremde Datei geprüft und in eine neue Arbeitskopie übernommen; erst wenn
+   * diese samt Begleitdatei steht, wird die alte gelöscht. Bei jedem Fehler bleibt sie unverändert.
+   */
+  async function adopt(
+    sessionId: string,
+    source: string,
+  ): Promise<EcadResult<ProjectDocumentSession>> {
+    const descriptor = await readDescriptor(fs, source, sessionId);
+    let head: Uint8Array;
+    try {
+      head = await fs.readHead(source, SQLITE_MAGIC.length);
+    } catch (error) {
+      return err(fsErrorToEcad(error, source));
+    }
+    if (Buffer.from(head).toString('latin1') !== SQLITE_MAGIC) {
+      return err(ecadError('NOT_AN_ECAD_FILE', { path: source }, 'Not a SQLite header'));
+    }
+    const work = await newWorkCopy();
+    let db: DatabaseSync | undefined;
+    try {
+      const copied = await copyToWorkCopy(source, work.path);
+      if (!copied.ok) {
+        await discard(undefined, work);
+        return copied;
+      }
+      db = openWorkCopy(work.path);
+      const migration = applyMigrations(db, list, {
+        now: clock().toISOString(),
+        appVersion: options.appVersion,
+        logger: migrationLogger,
+      });
+      readProjectInfo(db);
+      const checked = readDocumentState(db, work.sessionId, 0, (warning) => {
+        logger.warn('project settings repaired on load', { warning });
+      });
+      if (!checked.ok) {
+        await discard(db, work);
+        return checked;
+      }
+      const filePath = descriptor?.filePath ?? null;
+      const session = createSession(work, {
+        db,
+        filePath,
+        // Ohne gemerkten Stand fragt das Speichern immer nach.
+        knownStat: filePath === null ? null : (descriptor?.knownStat ?? { mtimeMs: -1, size: -1 }),
+        knownCompanions: {},
+        // Migriert erst die Wiederherstellung (neue App-Version), steht die Sicherung ebenfalls aus.
+        pendingBackup:
+          descriptor?.pendingBackup ??
+          (migration === null || filePath === null
+            ? null
+            : { fromVersion: migration.fromVersion, sourcePath: filePath }),
+        dirty: true,
+      });
+      await session.describe();
+      if (!session.isDescribed()) {
+        // Ohne Begleitdatei gingen Pfad und ausstehende Sicherung verloren: die alte Kopie behalten.
+        await discard(db, work);
+        return err(ecadError('INTERNAL', undefined, 'could not write descriptor'));
+      }
+      if (!(await removeSessionFiles(fs, source))) {
+        logger.warn('could not remove recovered work copy', { sessionId });
+      }
+      logger.info('project recovered', { sessionId, newSessionId: work.sessionId });
+      return ok(session);
+    } catch (error) {
+      await discard(db, work);
+      logger.error('recovery failed', { sessionId, error: errorText(error) });
+      if (error instanceof MigrationError) {
+        return err(ecadError('MIGRATION_FAILED', { toVersion: currentVersion }, error.message));
+      }
+      return err(ecadError('FILE_CORRUPT', { path: source }, errorText(error)));
+    }
+  }
+
+  const recover = (sessionId: string): Promise<EcadResult<ProjectDocumentSession>> =>
+    exclusive(sessionId, (path) => adopt(sessionId, path));
+
+  const discardRecoverable = (sessionId: string): Promise<EcadResult<null>> =>
+    exclusive(sessionId, async (path) => {
+      await removeWorkCopy(fs, `${path}.src`);
+      await removeWorkCopy(fs, `${path}.peek`);
+      if (!(await removeSessionFiles(fs, path))) {
+        return err(ecadError('FILE_ACCESS_DENIED', { path }, 'could not delete work copy'));
+      }
+      return ok(null);
+    });
+
+  return {
+    currentSchemaVersion: currentVersion,
+    createNew,
+    open,
+    createFromTemplate,
+    listRecoverable,
+    recover,
+    discardRecoverable,
+  };
 }

@@ -75,6 +75,17 @@ describe('cleanupOrphanedWorkingCopies', () => {
     expect(existsSync(other)).toBe(true);
   });
 
+  it('räumt die Begleitdatei mit der Arbeitskopie weg (ADR 0073)', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'ecad-wc-'));
+    const now = Date.now();
+    const files = ['dddd-4444.session.json', 'dddd-4444.sqlite', 'dddd-4444.session.json.tmp'].map(
+      (n) => makeEntry(dir, n, 20 * DAY, now),
+    );
+    const { logger } = memoryLogger();
+    expect(cleanupOrphanedWorkingCopies({ workDir: dir, logger, now: () => now })).toBe(3);
+    for (const f of files) expect(existsSync(f)).toBe(false);
+  });
+
   it('legt fehlendes Verzeichnis an und protokolliert nichts bei leerem Verzeichnis', () => {
     const dir = join(mkdtempSync(join(tmpdir(), 'ecad-wc-')), 'working');
     const { logger, records } = memoryLogger();

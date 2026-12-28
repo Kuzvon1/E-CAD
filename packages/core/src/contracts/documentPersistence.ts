@@ -1,4 +1,5 @@
 import type { ChangeSet } from './changes';
+import type { ProjectRecoveryStore, WorkCopyAccess } from './delivery';
 import type { DocumentSnapshot } from './document';
 import type { NewProjectInput } from './project';
 import type { ArchivedStateStore } from './revision';
@@ -35,7 +36,7 @@ export interface ApplyChangesResult {
   readonly revision: number;
 }
 
-export interface ProjectDocumentSession extends ProjectSession, ArchivedStateStore {
+export interface ProjectDocumentSession extends ProjectSession, ArchivedStateStore, WorkCopyAccess {
   /** Aktuelle Revision (0 nach Anlegen/Öffnen, +1 je erfolgreichem `applyChanges`). */
   getRevision(): number;
 
@@ -56,7 +57,7 @@ export interface OpenedDocumentProject extends OpenedProject {
   readonly session: ProjectDocumentSession;
 }
 
-export interface ProjectDocumentStore extends ProjectStore {
+export interface ProjectDocumentStore extends ProjectStore, ProjectRecoveryStore {
   /**
    * Neues Projekt: Schema aktuell, mitgelieferte Layer + Standard-Schriftfeldvorlage, Standard-Einstellungen
    * und eine leere Schaltplanseite (Nr. 1, Format/Ausrichtung/Vorlage aus den Einstellungen).
