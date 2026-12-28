@@ -397,7 +397,7 @@ const layoutProblems = (page: Page, testId: string): Promise<string[]> =>
         element.scrollWidth > element.clientWidth + 1;
       const outside = box.right > frame.right + 1 || box.left < frame.left - 1;
       const spills = element.tagName === 'BUTTON' && element.scrollWidth > element.clientWidth + 1;
-      if (clipped || outside || spills) out.push(`${element.tagName} ${element.textContent ?? ''}`);
+      if (clipped || outside || spills) out.push(`${element.tagName} ${element.textContent}`);
     }
     const keys = (root as HTMLElement).innerText.match(
       /\b(macros|plugins|scripts|pageKinds|linePresets|dialogs|errorReasons|commands|functions)\.[A-Za-z]\w+/g,
