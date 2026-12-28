@@ -159,8 +159,8 @@ export function* billOfMaterialsSteps(
 
   const deviceById = state.devices;
   const included: ArticleUsage[] = [];
-  // Die Artikelauflösung läuft beim ersten Zugriff: davor und danach ein Schritt.
-  yield;
+  // Die Artikelauflösung läuft beim ersten Zugriff am Stück: davor und danach ein Schritt.
+  yield 'pause';
   const allUsages = usageModel.usages;
   yield;
   for (const u of allUsages) {

@@ -29,7 +29,7 @@ import type {
   ReportTemplateBody,
   ReportTemplateColumn,
 } from '@ecad/core';
-import { applyReportTemplate } from './applyTemplate';
+import { applyReportTemplateSteps } from './applyTemplate';
 import { billOfMaterialsSteps } from './bom';
 import {
   buildCabinetDuctList,
@@ -45,7 +45,7 @@ import { layoutCoverSheet, layoutTemplateTableSteps } from './layout';
 import { buildProjectPageOrder, definitionPrefix, definitionTitle } from './pageOrder';
 import { buildBusNodeList, buildPlcAddressOverview, buildPlcAssignmentList } from './plcReports';
 import { buildRevisionList, revisionComparisonWithoutStates } from './revisionReports';
-import { formatReportTable } from './table';
+import { formatReportTable, formatReportTableSteps } from './table';
 import { drain, type Steps } from './steps';
 import { buildCoverSheet, buildTableOfContents } from './tableOfContents';
 import { terminalPlanSteps } from './terminalPlan';
@@ -218,7 +218,7 @@ function* definitionTableSteps(
   // Die Modelle geben selbst ab; zwischen Modell, Tabelle und Vorlage folgt je ein weiterer Schritt.
   const format = function* (model: Parameters<typeof formatReportTable>[0]): Steps<ReportTable> {
     yield;
-    const formatted = formatReportTable(model, fmt);
+    const formatted = yield* formatReportTableSteps(model, fmt);
     yield;
     return formatted;
   };
@@ -248,7 +248,7 @@ function* definitionTableSteps(
       table = yield* format(yield* cabinetLabelListSteps(withCabinetModels(build)));
       break;
     case 'cabinetDuctList':
-      table = formatReportTable(buildCabinetDuctList(withCabinetModels(build)), fmt);
+      table = yield* format(buildCabinetDuctList(withCabinetModels(build)));
       break;
     case 'billOfMaterials':
       table = yield* format(
@@ -276,7 +276,7 @@ function* definitionTableSteps(
     }
   }
   yield;
-  const out = applyReportTemplate(table, effective, { decimalSeparator });
+  const out = yield* applyReportTemplateSteps(table, effective, { decimalSeparator });
   yield;
   return {
     table: definition.title === '' ? out : { ...out, title: definition.title },

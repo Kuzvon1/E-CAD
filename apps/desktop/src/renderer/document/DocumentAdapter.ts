@@ -81,6 +81,8 @@ export class DocumentAdapter {
   #revision = 0;
   /** M12: Stand außerhalb offener Transaktionen (Listen und Berichtsbaum hängen daran). */
   #settled: DocumentState | null = null;
+  /** Netze zum Stand vor der laufenden Transaktion (gehören zu `#settled`). */
+  #settledConnectivity: ConnectivityModel | null = null;
   /** Zählt Ersetzungen des Modells; verspätete Antworten/ChangeSets alter Generationen werden verworfen. */
   #generation = 0;
   #loadToken = 0;
@@ -183,11 +185,12 @@ export class DocumentAdapter {
 
   /**
    * Sicht ohne die Zwischenschritte einer Transaktion für Ableitungen über das ganze Projekt (Berichtsseiten):
-   * Abonnenten hören nur von neuem `settledState`, `connectivity` wird nur dafür berechnet.
+   * Abonnenten hören nur von neuem `settledState`; `connectivity` gehört immer zu diesem Stand.
    */
   get settledSource() {
     const settled = (): DocumentState | null => this.settledState;
-    const connectivity = (): ConnectivityModel | null => this.connectivity;
+    const connectivity = (): ConnectivityModel | null =>
+      this.state === this.#settled ? this.connectivity : this.#settledConnectivity;
     const generation = (): number => this.generation;
     return {
       subscribe: (listener: () => void): Unsubscribe => {
@@ -293,6 +296,8 @@ export class DocumentAdapter {
 
   beginTransaction(labelKey: string): EcadResult<Transaction> {
     if (this.#editor === null) return err(ecadError('NO_PROJECT_OPEN'));
+    // Vor dem ersten Zwischenschritt festhalten: danach kennt die Netz-Engine nur noch den neuen Stand.
+    if (this.state === this.#settled) this.#settledConnectivity = this.connectivity;
     return this.#editor.beginTransaction(labelKey);
   }
 
@@ -385,6 +390,7 @@ export class DocumentAdapter {
     this.#crossReferenceLast = null;
     this.#editor = null;
     this.#settled = null;
+    this.#settledConnectivity = null;
   }
 
   #clear(): void {

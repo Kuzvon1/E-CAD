@@ -6,6 +6,7 @@ import {
   type RevisionReportColumnKeys,
 } from '@ecad/core';
 import { naturalCompareDesignation } from '@ecad/core';
+import { drain, type Steps } from './steps';
 import type {
   BillOfMaterialsModel,
   BomLine,
@@ -415,8 +416,21 @@ function terminalGroup(strip: TerminalPlanStrip, language: Language): ReportGrou
   };
 }
 
-function formatTerminalPlan(model: TerminalPlanModel, options: ReportFormatOptions): ReportGroup[] {
-  return model.strips.map((s) => terminalGroup(s, options.language));
+/** Zeile für Zeile abbilden und dazwischen abgeben (ADR 0076). */
+function* mapSteps<T, R>(items: readonly T[], map: (item: T, index: number) => R): Steps<R[]> {
+  const out: R[] = [];
+  for (const [i, item] of items.entries()) {
+    yield;
+    out.push(map(item, i));
+  }
+  return out;
+}
+
+function* formatTerminalPlan(
+  model: TerminalPlanModel,
+  options: ReportFormatOptions,
+): Steps<ReportGroup[]> {
+  return yield* mapSteps(model.strips, (s) => terminalGroup(s, options.language));
 }
 
 // ---------------------------------------------------------------------------
@@ -484,8 +498,11 @@ function cableTitle(cable: CablePlanCable, options: ReportFormatOptions): string
   return joined === '' ? title : reportText(language, 'groups.details', { title, details: joined });
 }
 
-function formatCablePlan(model: CablePlanModel, options: ReportFormatOptions): ReportGroup[] {
-  return model.cables.map((c): ReportGroup => ({
+function* formatCablePlan(
+  model: CablePlanModel,
+  options: ReportFormatOptions,
+): Steps<ReportGroup[]> {
+  return yield* mapSteps(model.cables, (c): ReportGroup => ({
     key: c.designation,
     title: cableTitle(c, options),
     ...groupStructureOf(c),
@@ -500,12 +517,12 @@ function formatCablePlan(model: CablePlanModel, options: ReportFormatOptions): R
 // Verbindungsliste
 // ---------------------------------------------------------------------------
 
-function formatConnectionList(
+function* formatConnectionList(
   model: ConnectionListModel,
   options: ReportFormatOptions,
-): ReportGroup[] {
+): Steps<ReportGroup[]> {
   const { language } = options;
-  const rows: ReportRow[] = model.rows.map((r): ReportRow => {
+  const rows = yield* mapSteps(model.rows, (r): ReportRow => {
     const cells = [
       String(r.position),
       r.number,
@@ -525,7 +542,10 @@ function formatConnectionList(
       values: [r.position, ...cells.slice(1, 4), r.crossSection, ...cells.slice(5)],
     };
   });
-  for (const w of model.warnings) rows.push(warningRow('connectionList', '', w, language));
+  for (const w of model.warnings) {
+    yield;
+    rows.push(warningRow('connectionList', '', w, language));
+  }
   // Eine Gruppe ohne Titel; ohne Zeilen keine Gruppe (leerer Bericht → Hinweisseite).
   return rows.length === 0 ? [] : [{ key: '', title: '', rows }];
 }
@@ -602,38 +622,41 @@ function bomRow(line: BomLine, key: string, options: ReportFormatOptions): Repor
   return { kind: 'data', cells, values };
 }
 
-function formatBom(model: BillOfMaterialsModel, options: ReportFormatOptions): ReportGroup[] {
+function* formatBom(
+  model: BillOfMaterialsModel,
+  options: ReportFormatOptions,
+): Steps<ReportGroup[]> {
   const { language } = options;
-  const out: ReportGroup[] = model.groups.map((g) => ({
-    key: g.key,
-    title:
-      model.grouping === 'none'
-        ? ''
-        : g.key === ''
-          ? reportText(language, 'groups.noGroup')
-          : g.key,
-    functionNodeId: g.functionNodeId,
-    locationNodeId: g.locationNodeId,
-    rows: g.lines.map((l) => bomRow(l, g.key, options)),
-  }));
+  const out: (ReportGroup & { readonly rows: ReportRow[] })[] = [];
+  const indexOfKey = new Map<string, number>();
+  for (const g of model.groups) {
+    const rows = yield* mapSteps(g.lines, (l) => bomRow(l, g.key, options));
+    if (!indexOfKey.has(g.key)) indexOfKey.set(g.key, out.length);
+    out.push({
+      key: g.key,
+      title:
+        model.grouping === 'none'
+          ? ''
+          : g.key === ''
+            ? reportText(language, 'groups.noGroup')
+            : g.key,
+      functionNodeId: g.functionNodeId,
+      locationNodeId: g.locationNodeId,
+      rows,
+    });
+  }
   const strays: ReportRow[] = [];
   for (const w of model.warnings) {
+    yield;
     const key = warningGroupKey(w);
-    const index = key === null ? -1 : model.groups.findIndex((g) => g.key === key);
-    const group = index < 0 ? undefined : out[index];
-    if (group === undefined) {
-      strays.push(warningRow('billOfMaterials', '', w, language));
-    } else {
-      out[index] = {
-        ...group,
-        rows: [...group.rows, warningRow('billOfMaterials', key ?? '', w, language)],
-      };
-    }
+    const group = key === null ? undefined : out[indexOfKey.get(key) ?? -1];
+    if (group === undefined) strays.push(warningRow('billOfMaterials', '', w, language));
+    else group.rows.push(warningRow('billOfMaterials', key ?? '', w, language));
   }
   if (strays.length > 0) {
-    if (out.length === 1 && model.grouping === 'none') {
-      const only = out[0];
-      if (only !== undefined) out[0] = { ...only, rows: [...only.rows, ...strays] };
+    const only = out[0];
+    if (out.length === 1 && model.grouping === 'none' && only !== undefined) {
+      for (const row of strays) only.rows.push(row);
     } else {
       const title = reportText(language, 'groups.hints');
       out.push({ key: title, title, rows: strays });
@@ -642,10 +665,14 @@ function formatBom(model: BillOfMaterialsModel, options: ReportFormatOptions): R
   return out;
 }
 
-function formatDeviceList(model: DeviceListModel, options: ReportFormatOptions): ReportGroup[] {
+function* formatDeviceList(
+  model: DeviceListModel,
+  options: ReportFormatOptions,
+): Steps<ReportGroup[]> {
   const { language } = options;
   const buckets = new Map<string, ReportRow[]>();
   for (const r of model.rows) {
+    yield;
     const cells = [
       r.locationDesignation,
       r.designation,
@@ -663,6 +690,7 @@ function formatDeviceList(model: DeviceListModel, options: ReportFormatOptions):
   }
   const strays: ReportRow[] = [];
   for (const w of model.warnings) {
+    yield;
     const key = warningGroupKey(w);
     const list = key === null ? undefined : buckets.get(key);
     const row = warningRow('deviceList', key ?? '', w, language);
@@ -813,22 +841,24 @@ function formatBusNodeList(model: BusNodeListModel, options: ReportFormatOptions
 // ---------------------------------------------------------------------------
 
 /** Gruppe je Schrank; Zeilen erhalten `Pos.` = Index + 1. */
-function cabinetGroup<Row>(
+function* cabinetGroup<Row>(
   kind: CabinetReportKind,
   cabinet: CabinetReportGroup<Row>,
   title: string,
   row: (r: Row, position: number) => ReportRow,
   language: Language,
-): ReportGroup {
+): Steps<ReportGroup> {
+  const rows = yield* mapSteps(cabinet.rows, (r, i) => row(r, i + 1));
+  for (const w of cabinet.warnings) {
+    yield;
+    rows.push(warningRow(kind, cabinet.name, w, language));
+  }
   return {
     key: cabinet.name,
     title,
     functionNodeId: cabinet.functionNodeId,
     locationNodeId: cabinet.locationNodeId,
-    rows: [
-      ...cabinet.rows.map((r, i) => row(r, i + 1)),
-      ...cabinet.warnings.map((w) => warningRow(kind, cabinet.name, w, language)),
-    ],
+    rows,
   };
 }
 
@@ -854,140 +884,152 @@ function wiringRemark(row: CabinetWiringRow & { readonly surface?: string }, lan
   return parts.join('; ');
 }
 
-function formatCabinetWiringList(
+function* formatCabinetWiringList(
   model: CabinetWiringListModel,
   options: ReportFormatOptions,
-): ReportGroup[] {
+): Steps<ReportGroup[]> {
   const { language, decimalSeparator: sep } = options;
-  return model.cabinets.map((c) =>
-    cabinetGroup(
-      'cabinetWiringList',
-      c,
-      // The wiring list does not say where a potential chain is fed; the heading does (ADR 0049).
-      reportText(
-        language,
-        c.rows.some((r) => r.kind === 'potentialLink')
-          ? 'groups.cabinetWiringChains'
-          : 'groups.cabinet',
-        { name: c.name },
-      ),
-      (r, position): ReportRow => {
-        const cells = [
-          c.name,
-          String(position),
-          r.from,
-          r.to,
-          r.number,
-          formatCrossSection(r.crossSection, sep),
-          r.color ?? '',
-          r.estimatedLength === null ? '' : formatScaled(r.estimatedLength, 100, sep),
-          r.ductNames.join(', '),
-          wiringRemark(r, language),
-        ];
-        // Rohwerte: mm in 1/1000.
-        const length = r.estimatedLength === null ? null : r.estimatedLength * 10;
-        return {
-          kind: 'data',
-          cells,
-          values: [
+  const groups: ReportGroup[] = [];
+  for (const c of model.cabinets) {
+    groups.push(
+      yield* cabinetGroup(
+        'cabinetWiringList',
+        c,
+        // The wiring list does not say where a potential chain is fed; the heading does (ADR 0049).
+        reportText(
+          language,
+          c.rows.some((r) => r.kind === 'potentialLink')
+            ? 'groups.cabinetWiringChains'
+            : 'groups.cabinet',
+          { name: c.name },
+        ),
+        (r, position): ReportRow => {
+          const cells = [
             c.name,
-            position,
-            ...cells.slice(2, 5),
-            r.crossSection,
-            cells[6] ?? '',
-            length,
-            ...cells.slice(8),
-          ],
-        };
-      },
-      language,
-    ),
-  );
+            String(position),
+            r.from,
+            r.to,
+            r.number,
+            formatCrossSection(r.crossSection, sep),
+            r.color ?? '',
+            r.estimatedLength === null ? '' : formatScaled(r.estimatedLength, 100, sep),
+            r.ductNames.join(', '),
+            wiringRemark(r, language),
+          ];
+          // Rohwerte: mm in 1/1000.
+          const length = r.estimatedLength === null ? null : r.estimatedLength * 10;
+          return {
+            kind: 'data',
+            cells,
+            values: [
+              c.name,
+              position,
+              ...cells.slice(2, 5),
+              r.crossSection,
+              cells[6] ?? '',
+              length,
+              ...cells.slice(8),
+            ],
+          };
+        },
+        language,
+      ),
+    );
+  }
+  return groups;
 }
 
-function formatCabinetLabelList(
+function* formatCabinetLabelList(
   model: CabinetLabelListModel,
   options: ReportFormatOptions,
-): ReportGroup[] {
+): Steps<ReportGroup[]> {
   const { language } = options;
-  return model.cabinets.map((c) =>
-    cabinetGroup(
-      'cabinetLabelList',
-      c,
-      reportText(language, 'groups.cabinet', { name: c.name }),
-      (r, position): ReportRow => {
-        const cells = [
-          c.name,
-          String(position),
-          reportText(language, `values.cabinetLabelKind.${r.kind}`),
-          r.text,
-          r.description,
-          r.place,
-          String(r.quantity),
-        ];
-        return {
-          kind: 'data',
-          cells,
-          values: [c.name, position, ...cells.slice(2, 6), r.quantity],
-        };
-      },
-      language,
-    ),
-  );
+  const groups: ReportGroup[] = [];
+  for (const c of model.cabinets) {
+    groups.push(
+      yield* cabinetGroup(
+        'cabinetLabelList',
+        c,
+        reportText(language, 'groups.cabinet', { name: c.name }),
+        (r, position): ReportRow => {
+          const cells = [
+            c.name,
+            String(position),
+            reportText(language, `values.cabinetLabelKind.${r.kind}`),
+            r.text,
+            r.description,
+            r.place,
+            String(r.quantity),
+          ];
+          return {
+            kind: 'data',
+            cells,
+            values: [c.name, position, ...cells.slice(2, 6), r.quantity],
+          };
+        },
+        language,
+      ),
+    );
+  }
+  return groups;
 }
 
-function formatCabinetDuctList(
+function* formatCabinetDuctList(
   model: CabinetDuctListModel,
   options: ReportFormatOptions,
-): ReportGroup[] {
+): Steps<ReportGroup[]> {
   const { language, decimalSeparator: sep } = options;
   const mm = (value: number): string => formatScaled(value, 100, sep);
-  return model.cabinets.map((c) =>
-    cabinetGroup(
-      'cabinetDuctList',
-      c,
-      // Kabel zählen im Füllgrad nicht mit (ADR 0049): Hinweis im Seitenkopf.
-      reportText(language, 'groups.cabinetDucts', { name: c.name }),
-      (r, position): ReportRow => {
-        const remarks: string[] = [];
-        if (r.exceeded) remarks.push(reportText(language, 'remarks.cabinetOverfilled'));
-        if (r.unknownDiameterCount > 0) {
-          remarks.push(
-            reportText(language, 'remarks.cabinetUnknownDiameter', {
-              count: r.unknownDiameterCount,
-            }),
-          );
-        }
-        const cells = [
-          c.name,
-          String(position),
-          r.name,
-          r.surface,
-          `${mm(r.faceWidth)} × ${mm(r.depth)}`,
-          mm(r.length),
-          String(r.wireCount),
-          `${String(Math.floor(r.fillPermille / 10))}${sep}${String(r.fillPermille % 10)}`,
-          String(r.limitPercent),
-          remarks.join('; '),
-        ];
-        return {
-          kind: 'data',
-          cells,
-          values: [
+  const groups: ReportGroup[] = [];
+  for (const c of model.cabinets) {
+    groups.push(
+      yield* cabinetGroup(
+        'cabinetDuctList',
+        c,
+        // Kabel zählen im Füllgrad nicht mit (ADR 0049): Hinweis im Seitenkopf.
+        reportText(language, 'groups.cabinetDucts', { name: c.name }),
+        (r, position): ReportRow => {
+          const remarks: string[] = [];
+          if (r.exceeded) remarks.push(reportText(language, 'remarks.cabinetOverfilled'));
+          if (r.unknownDiameterCount > 0) {
+            remarks.push(
+              reportText(language, 'remarks.cabinetUnknownDiameter', {
+                count: r.unknownDiameterCount,
+              }),
+            );
+          }
+          const cells = [
             c.name,
-            position,
-            ...cells.slice(2, 5),
-            r.length * 10,
-            r.wireCount,
-            r.fillPermille * 100,
-            r.limitPercent * 1000,
-            cells[9] ?? '',
-          ],
-        };
-      },
-      language,
-    ),
-  );
+            String(position),
+            r.name,
+            r.surface,
+            `${mm(r.faceWidth)} × ${mm(r.depth)}`,
+            mm(r.length),
+            String(r.wireCount),
+            `${String(Math.floor(r.fillPermille / 10))}${sep}${String(r.fillPermille % 10)}`,
+            String(r.limitPercent),
+            remarks.join('; '),
+          ];
+          return {
+            kind: 'data',
+            cells,
+            values: [
+              c.name,
+              position,
+              ...cells.slice(2, 5),
+              r.length * 10,
+              r.wireCount,
+              r.fillPermille * 100,
+              r.limitPercent * 1000,
+              cells[9] ?? '',
+            ],
+          };
+        },
+        language,
+      ),
+    );
+  }
+  return groups;
 }
 
 /**
@@ -997,14 +1039,20 @@ function formatCabinetDuctList(
 export const formatReportTable = (
   model: AnyReportModel,
   options: ReportFormatOptions,
-): ReportTable => {
+): ReportTable => drain(formatReportTableSteps(model, options));
+
+/** `formatReportTable` in Schritten (ADR 0076), mit demselben Ergebnis. */
+export function* formatReportTableSteps(
+  model: AnyReportModel,
+  options: ReportFormatOptions,
+): Steps<ReportTable> {
   let groups: ReportGroup[];
   switch (model.kind) {
     case 'billOfMaterials':
-      groups = formatBom(model, options);
+      groups = yield* formatBom(model, options);
       break;
     case 'deviceList':
-      groups = formatDeviceList(model, options);
+      groups = yield* formatDeviceList(model, options);
       break;
     case 'tableOfContents':
       groups = formatToc(model, options);
@@ -1013,13 +1061,13 @@ export const formatReportTable = (
       groups = formatCover(model);
       break;
     case 'terminalPlan':
-      groups = formatTerminalPlan(model, options);
+      groups = yield* formatTerminalPlan(model, options);
       break;
     case 'cablePlan':
-      groups = formatCablePlan(model, options);
+      groups = yield* formatCablePlan(model, options);
       break;
     case 'connectionList':
-      groups = formatConnectionList(model, options);
+      groups = yield* formatConnectionList(model, options);
       break;
     case 'plcAssignmentList':
       groups = formatPlcAssignmentList(model, options);
@@ -1031,13 +1079,13 @@ export const formatReportTable = (
       groups = formatBusNodeList(model, options);
       break;
     case 'cabinetWiringList':
-      groups = formatCabinetWiringList(model, options);
+      groups = yield* formatCabinetWiringList(model, options);
       break;
     case 'cabinetLabelList':
-      groups = formatCabinetLabelList(model, options);
+      groups = yield* formatCabinetLabelList(model, options);
       break;
     case 'cabinetDuctList':
-      groups = formatCabinetDuctList(model, options);
+      groups = yield* formatCabinetDuctList(model, options);
       break;
     case 'revisionList':
       groups = formatRevisionList(model, options.language);
@@ -1059,4 +1107,4 @@ export const formatReportTable = (
     columns: reportColumns(model.kind, options.language),
     groups,
   };
-};
+}
