@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
  * Zeichenfläche (Layerfarben) ist ausgenommen.
  */
 
-const root = resolve(import.meta.dirname, '..');
+const root = resolve(import.meta.dirname, '../src/renderer');
 const files = readdirSync(root, { recursive: true, encoding: 'utf8' }).filter((name) =>
   name.endsWith('.css'),
 );
@@ -38,7 +38,7 @@ const hex = (value: string | undefined): string | null =>
 
 function luminance(color: string): number {
   const digits = color.slice(1);
-  const full = digits.length === 3 ? [...digits].map((d) => d + d).join('') : digits;
+  const full = digits.length === 3 ? digits.replace(/./g, '$&$&') : digits;
   const [r = 0, g = 0, b = 0] = [0, 2, 4].map((at) => {
     const c = Number.parseInt(full.slice(at, at + 2), 16) / 255;
     return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
