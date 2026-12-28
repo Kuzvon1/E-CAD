@@ -5,6 +5,7 @@
 import { BrowserWindow } from 'electron';
 import type { Logger } from '@ecad/core/contracts';
 import { AppHost, AppScheme } from '../protocol/appUrls';
+import { showUnseen } from '../testWindow';
 
 export const ManualUrl = `${AppScheme}://${AppHost}/manual.html`;
 
@@ -47,7 +48,7 @@ export function createManualWindow(deps: ManualWindowDeps): ManualWindow {
         });
         created.removeMenu();
         created.once('ready-to-show', () => {
-          if (deps.background) created.showInactive();
+          if (deps.background) showUnseen(created);
           else created.show();
         });
         created.on('closed', () => {
