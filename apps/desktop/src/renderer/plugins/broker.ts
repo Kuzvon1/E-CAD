@@ -217,18 +217,18 @@ export function createPluginBroker(
     if (expectedRevision !== null && expectedRevision !== revisionOf(state)) {
       return failure('Conflict', 'the document has changed');
     }
-    const { command, created } = createPluginEditCommand({ label, operations, macros });
+    const edit = createPluginEditCommand({ label, operations, macros });
     const result = host.execute(
       refuseWhenLocked({
         labelKey: pluginLabel(caller.name, label),
-        prepare: (context) => command.prepare(context),
+        prepare: (context) => edit.command.prepare(context),
       }),
     );
     if (!result.ok) return errorResponse(result.error);
     const after = host.getState();
     return answer({
       revision: after === null ? 0 : revisionOf(after),
-      created: created(),
+      created: edit.created(),
     });
   }
 

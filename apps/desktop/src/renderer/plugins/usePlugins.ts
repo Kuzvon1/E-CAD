@@ -56,8 +56,7 @@ export function usePlugins(options: PluginsUiOptions): PluginsUi | null {
     () =>
       extensions === null
         ? null
-        : // eslint-disable-next-line react-hooks/refs -- die Rückrufe laufen erst bei Anfragen
-          createPluginRunner(extensions, {
+        : createPluginRunner(extensions, {
             getState: () => adapter.state,
             execute: (command) => adapter.execute(command),
             getProject: () => latest.current.projectInfo,
