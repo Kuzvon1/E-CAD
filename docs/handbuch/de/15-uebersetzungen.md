@@ -16,6 +16,6 @@ Mit `Excel exportieren …` oder `CSV exportieren …` geben Sie die Liste weite
 
 `Ansehen …` zeigt die Seiten in der Fremdsprache, nur zum Lesen. Beim Export fragt das Programm nach der Ausgabesprache; fehlende Übersetzungen erscheinen im Original.
 
-![Die Übersetzungstabelle](../bilder/uebersetzungen.png)
+![Die Übersetzungstabelle; farbig hinterlegte Felder fehlen noch](../bilder/uebersetzungen.png)
 
 Nicht übersetzbar sind unter anderem Bemaßungstexte, Beschreibungen von SPS-Stationen und Netzwerken und freie Schriftfeldwerte.

@@ -17,6 +17,6 @@ Wählen Sie die Seitenart in den Seiteneigenschaften. Die Symbolliste zeigt dann
 
 Übersichtsplan, Fluidplan und Fließbild **zählen nie zur Verdrahtung**: Sie ändern weder Netzliste noch Verbindungsliste. Beim Fließbild wird nur gezeichnet; es gibt keine Berechnung und keine Messstellenliste.
 
-![Ein Fluidplan](../bilder/seitenart-fluid.png)
+![Zylinder und Wegeventil auf einem Fluidplan, noch ohne Leitungen](../bilder/seitenart-fluid.png)
 
 Die Form der Fluid- und Verfahrenssymbole ist nicht durch öffentlich zugängliche Quellen belegt. Lassen Sie sie vor Verwendung fachlich durchsehen.

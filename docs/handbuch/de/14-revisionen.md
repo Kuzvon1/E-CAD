@@ -12,7 +12,7 @@ features:
 3. `Als geprüft markieren …` (in den Einstellungen wählbar Pflicht).
 4. `Freigeben …`: Die Regelprüfung wird gezeigt, der Stand in der Projektdatei gespeichert.
 
-Nach Prüfung oder Freigabe ist das Projekt **gesperrt**. Beim ersten Änderungsversuch fragt das Programm, ob eine neue Revision beginnen oder die Prüfung zurückgenommen werden soll.
+Nach Prüfung oder Freigabe ist das Projekt **gesperrt**. Beim ersten Änderungsversuch fragt das Programm („Neue Revision beginnen?“ mit `Ja, beginnen` oder `Nein`, nach einer Prüfung „Prüfung zurücknehmen?“).
 
 ![Das Revisionsfenster](../bilder/revisionen-fenster.png)
 

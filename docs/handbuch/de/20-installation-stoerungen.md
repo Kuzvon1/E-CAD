@@ -7,8 +7,8 @@ features:
 
 ## Installieren (Windows)
 
-1. Starten Sie die Installationsdatei. Administratorrechte sind nicht nötig; installiert wird für den angemeldeten Benutzer.
-2. Das Programm ist nicht digital signiert. Windows kann „Der Computer wurde durch Windows geschützt“ melden: `Weitere Informationen`, dann `Trotzdem ausführen`. Ist „Smart App Control“ aktiv, kann Windows den Start ganz verweigern.
+1. Starten Sie die Installationsdatei. Es gibt keine Rückfragen und keine Ordnerwahl. Administratorrechte sind nicht nötig; installiert wird für den angemeldeten Benutzer nach `%LOCALAPPDATA%\Programs\ecad-studio`. Danach startet das Programm selbst.
+2. Das Programm ist nicht digital signiert. Bei einer aus dem Internet geladenen Datei kann Windows „Der Computer wurde durch Windows geschützt“ melden: `Weitere Informationen`, dann `Trotzdem ausführen`. Ist „Smart App Control“ aktiv, kann Windows den Start ganz verweigern.
 3. Danach gibt es Einträge im Startmenü und auf dem Desktop; `.ecad`-Dateien öffnen sich mit ECAD Studio.
 
 Für Linux und macOS gibt es keine geprüfte Fassung.
