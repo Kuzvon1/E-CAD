@@ -22,6 +22,8 @@ Links im Reiter `Symbole`: Bibliothek wählen, Kategorie wählen oder suchen, Sy
 
 Je nach Seitenart werden nur passende Symbole angeboten.
 
+Steht bei einem Symbol `andere Fassung im Projekt`, führt Ihr Projekt unter demselben Namen schon eine abweichende Zeichnung. Beim Platzieren wird die Fassung des Projekts verwendet.
+
 ## Kennzeichen
 
 - Beim Setzen vergibt das Programm ein Kennzeichen mit Buchstabe und Nummer, zum Beispiel -K1. Abschaltbar in den Projekteigenschaften: `Beim Platzieren automatisch kennzeichnen`.

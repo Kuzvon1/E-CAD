@@ -11,7 +11,9 @@ Ein Kontakt zeigt, auf welcher Seite und in welchem Strompfad seine Spule liegt.
 
 Ein Verweis wie `/1.2` bedeutet: Seite 1, Strompfad 2. Die Strompfade sind die nummerierten Spalten am Rand des Rahmens.
 
-![Kontaktspiegel unter einer Spule](../bilder/querverweise-kontaktspiegel.png)
+![Kontaktspiegel unter einer Spule, daneben ihre beiden Kontakte](../bilder/querverweise-kontaktspiegel.png)
+
+Der Kontaktspiegel sitzt fest unter der Spule und lässt sich nicht verschieben. Liegt er auf einer Leitung, wählen Sie in den Projekteigenschaften `Liste` (die Verweise stehen dann rechts neben der Spule) oder blenden ihn an der gewählten Spule rechts mit `Kontaktspiegel anzeigen` aus.
 
 ## Springen
 

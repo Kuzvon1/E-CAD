@@ -12,14 +12,20 @@ features:
 
 ## Hilfe
 
-- `Hilfe › Handbuch` (`F1`) öffnet dieses Handbuch.
+- `Hilfe › Handbuch` (`F1`) öffnet dieses Handbuch. `F1` in einem Fenster oder Bereich öffnet das passende Kapitel, sonst das Inhaltsverzeichnis.
 - `Hilfe › Tastenkürzel …` (`Strg+F1`) zeigt die Übersicht. Die Kürzel sind fest und nicht änderbar.
+
+## Das Handbuchfenster
+
+Links stehen das Inhaltsverzeichnis und die Suche (`Strg+F`). `Kapitel drucken` (`Strg+P`) druckt das angezeigte Kapitel, `Zurück` und `Vor` (`Alt+←`, `Alt+→`) gehen im Verlauf, `Sprache` wechselt zwischen Deutsch und Englisch. Kapitel, die es englisch nicht gibt, erscheinen deutsch.
 
 ## Bedienen ohne Maus
 
 `Ansicht › Nächster Bereich` (`F6`) und `Ansicht › Vorheriger Bereich` (`Umschalt+F6`) springen zwischen den Bereichen des Fensters. Auf der Zeichenfläche wählen `N` und `Umschalt+N` das nächste oder vorige Objekt; die Statuszeile nennt es. Danach verschieben, drehen oder löschen Sie es mit den Tasten. Freies Zeichnen ohne Maus ist nicht möglich. Ein Bildschirmvorleser wurde nicht erprobt.
 
-In Listen und Bäumen wechseln die Pfeiltasten die Zeile, `Eingabe` öffnet.
+In Listen und Bäumen wechseln die Pfeiltasten die Zeile, `Pos1` und `Ende` springen an den Anfang und das Ende, Tippen der ersten Buchstaben springt zum Eintrag, `Eingabe` öffnet.
+
+Beim Absetzen eines Symbols oder Makros ohne Maus bewegen die Pfeiltasten die Vorschau (mit `Umschalt` fünf Schritte), `Eingabe` setzt ab und `Esc` beendet.
 
 ## Alle Kürzel
 

@@ -20,7 +20,7 @@ Die Schreibweise der Adressen (`E0.0`, `I0.0` oder `%IX0.0`) wählen Sie in den 
 
 ## Kanäle zeichnen und zuordnen
 
-Setzen Sie ein Symbol aus der Kategorie `SPS-Kanäle`; das Programm fragt nach Baugruppe und Kanal. Ein gesetztes Symbol ordnen Sie mit `Bearbeiten › SPS-Kanal zuordnen …` zu. Jeder Kanal zeigt das Gerät, mit dem er verdrahtet ist; „nicht verdrahtet“ heißt, es fehlt die Leitung.
+Setzen Sie ein Symbol aus der Kategorie `SPS-Kanäle`, zum Beispiel `Digitaleingang, 1 Kanal`; das Programm fragt nach Baugruppe und Kanal. Passt die Signalart nicht zum Kanal, bleibt `Platzieren` gesperrt. Ein gesetztes Symbol ordnen Sie mit `Bearbeiten › SPS-Kanal zuordnen …` zu. Jeder Kanal zeigt das Gerät, mit dem er verdrahtet ist; „nicht verdrahtet“ heißt, es fehlt die Leitung.
 
 ## Bus
 

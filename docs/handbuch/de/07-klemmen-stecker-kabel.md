@@ -12,9 +12,9 @@ features:
 
 1. `Extras › Klemmentypen …`: mit `Aus Vorlage anlegen` oder selbst. Funktionen sind Durchgangs-, Trenn-, Schutzleiter-, N-Trenn- und Sicherungsklemme, auch mit mehreren Ebenen.
 2. `Einfügen › Klemme/Stecker …`: Leiste wählen oder neue anlegen, Typ wählen, `Platzieren`, dann auf das Blatt klicken.
-3. `Extras › Klemmenleisten und Stecker …`: Reihenfolge ändern, Klemmen und Pins einfügen, umnummerieren, sortieren, Zubehör (Abschlussplatte, Endwinkel, Trennplatte, Distanzstück, Gruppenschild) und Brücken anlegen. Eine Brücke braucht mindestens zwei Klemmen auf derselben Ebene.
+3. `Extras › Klemmenleisten und Stecker …`: Reihenfolge ändern, Klemmen und Pins einfügen, umnummerieren, sortieren, Zubehör (Abschlussplatte, Endwinkel, Trennplatte, Distanzstück, Gruppenschild) und Brücken anlegen. Eine neue Leiste hat Endwinkel. Klemmen wählen Sie mit Klick auf die Zeile (am besten auf die Positionsnummer), mehrere mit `Umschalt` oder `Strg`. Eine Brücke braucht mindestens zwei Klemmen auf derselben Ebene.
 
-![Das Fenster der Klemmenleisten](../bilder/klemmen-leiste.png)
+![Das Fenster Klemmenleisten und Stecker, hier mit den Pins eines Steckverbinders](../bilder/klemmen-leiste.png)
 
 Mehrstockklemmen werden je Ebene mit Punkt geschrieben, zum Beispiel `-X3:5.1`.
 

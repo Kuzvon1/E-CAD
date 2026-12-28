@@ -64,6 +64,12 @@ Der Schließer neben dem Ein-Taster soll der Hilfskontakt von -K1 sein.
 
 Jetzt stehen Spule und Kontakt unter demselben Kennzeichen. Das Programm zeigt unter der Spule den Kontaktspiegel und am Kontakt, wo die Spule liegt.
 
+In diesem kleinen Beispiel läge der Kontaktspiegel auf der Leitung unter der Spule, und er lässt sich nicht von Hand verschieben. Stellen Sie deshalb auf die Liste um:
+
+1. Wählen Sie `Datei › Projekteigenschaften …`.
+2. Stellen Sie unter Querverweise bei `Darstellung an der Spule` den Eintrag `Liste` ein und bestätigen Sie mit `OK`.
+3. Erwartet: Der Verweis, zum Beispiel `/1.3`, steht jetzt rechts neben der Spule.
+
 ### 5. Leitungen ziehen
 
 Wählen Sie `Einfügen › Leitung` (Taste `L`). Ein Anschluss wird beim Nähern gefangen; unten steht dann „Fangpunkt: Anschluss“. Klicken Sie nacheinander auf die beiden Enden und drücken Sie nach jeder Leitung `Esc`.
