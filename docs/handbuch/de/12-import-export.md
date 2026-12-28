@@ -16,11 +16,13 @@ features:
 - `Datei › Exportieren › Beschriftungen (Excel) …`: Texte wie Funktionstexte und Seitentitel als Excel-Datei.
 - `Datei › Exportieren › JSON-Ordner …`: das Projekt als Ordner mit Textdateien, gut vergleichbar. Gespeicherte Revisionsstände sind nicht enthalten.
 
+Ein Projekt-PDF fasst höchstens 20 000 Blätter, eine Excel-Datei 99 999 Zeilen je Blatt und 1 Million Zellen. Große Exporte dauern Minuten; das Fortschrittsfenster beim Export des Projekts und der Seiten hat `Abbrechen`.
+
 ## Importieren
 
 - `Datei › Importieren › DXF …`: Datei wählen, Einheit und Maßstab prüfen, Layer und Lage wählen. Es entstehen nur Linien und Texte, **keine Leitungen**.
 - `Datei › Importieren › Beschriftungen (Excel) …`: die bearbeitete Excel-Datei einlesen. Ändern Sie nur Texte und löschen Sie keine ausgeblendeten Spalten. Bei Konflikten wählen Sie je Zeile.
-- `Datei › Importieren › JSON-Ordner …`: öffnet den Ordner als neues, ungespeichertes Projekt.
+- `Datei › Importieren › JSON-Ordner …`: öffnet den Ordner als neues, ungespeichertes Projekt. Bei sehr großen Projekten reagiert das Programm dabei einige Sekunden lang nicht.
 
 ![Die Vorschau beim DXF-Import](../bilder/import-dxf.png)
 
