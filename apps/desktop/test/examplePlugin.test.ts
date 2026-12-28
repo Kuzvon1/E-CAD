@@ -47,10 +47,14 @@ function fakeEcad(records: Record<string, readonly unknown[]>, form: Record<stri
       showMessage: (text: string) => call('ui.showMessage', { text }, undefined),
       showTable: (table: unknown) => call('ui.showTable', { table }, undefined),
       askForm: (title: string, fields: readonly { key: string; defaultValue?: string }[]) =>
-        call('ui.askForm', { title, fields }, {
-          ...Object.fromEntries(fields.map((f) => [f.key, f.defaultValue ?? ''])),
-          ...form,
-        }),
+        call(
+          'ui.askForm',
+          { title, fields },
+          {
+            ...Object.fromEntries(fields.map((f) => [f.key, f.defaultValue ?? ''])),
+            ...form,
+          },
+        ),
     },
     log: () => undefined,
   };
@@ -75,9 +79,12 @@ const device = {
 };
 const page = { id: 'p1', designation: '/1', title: 'Antriebe', kind: 'schematic' };
 
-const AsyncFunction = Object.getPrototypeOf(async () => undefined).constructor as new (
-  ...args: string[]
-) => (ecad: unknown) => Promise<void>;
+type AsyncScript = new (...args: string[]) => (ecad: unknown) => Promise<void>;
+const AsyncFunction = (
+  Object.getPrototypeOf(async () => {
+    await Promise.resolve();
+  }) as { readonly constructor: AsyncScript }
+).constructor;
 
 describe('Beispiel-Plugin funktionstexte', () => {
   it('hat ein gültiges Manifest', () => {
@@ -87,7 +94,7 @@ describe('Beispiel-Plugin funktionstexte', () => {
 
   it('main.js ist das übersetzte main.ts', async () => {
     const { outputText } = ts.transpileModule(read(join(dir, 'main.ts')), {
-      compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None },
+      compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 },
     });
     expect(read(join(dir, 'main.js'))).toBe(
       await format(outputText, { ...options, parser: 'babel' }),
@@ -103,7 +110,6 @@ describe('Beispiel-Plugin funktionstexte', () => {
 
   it('listet und trägt mit gültigen Aufrufen ein', async () => {
     const fake = fakeEcad({ device: [device], page: [page] }, { pattern: 'Pumpe {bmk} {seite}' });
-    // eslint-disable-next-line @typescript-eslint/no-implied-eval -- genau dieser Code läuft in der Sandbox
     await new AsyncFunction('ecad', read(join(dir, 'main.js')))(fake.ecad);
     await fake.commands.get('list')?.();
     await fake.commands.get('fill')?.();
@@ -120,7 +126,6 @@ describe('Beispielskripte', () => {
     '%s ruft nur gültige Methoden mit den angegebenen Rechten auf',
     async (_key, example) => {
       const fake = fakeEcad({ device: [device], page: [page] }, {});
-      // eslint-disable-next-line @typescript-eslint/no-implied-eval -- Beispielcode wie in der Sandbox
       await new AsyncFunction('ecad', example.code)(fake.ecad);
       expectValid(fake.calls);
       const writes = fake.calls.some((c) => c.method === 'document.edit');

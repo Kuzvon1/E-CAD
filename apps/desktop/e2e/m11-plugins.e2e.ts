@@ -113,7 +113,7 @@ test('M11 G3: Beispiel-Plugin installieren, ausführen, rückgängig, Neustart, 
       .poll(() => undoLabel(app))
       .toBe('Rückgängig: Funktionstexte (Beispiel): Funktionstexte eintragen');
     await shot(page, 'g3-ausgabe');
-    let after = texts(await save(app, page, file));
+    const after = texts(await save(app, page, file));
     expect(after).toContain('Q1=Gerät -Q1');
     expect(after).toContain('K1=Gerät -K1');
     await clickMenu(app, 'edit.undo');
@@ -161,52 +161,52 @@ test('M11 G4: Skripte mit Beispielen, Rechten, Abbruch und freigegebener Revisio
   try {
     await setContentSize(app, 1400, 950);
     await openProject(app, page, file);
-    const window = page.getByTestId('scripts-window');
+    const scripts = page.getByTestId('scripts-window');
     const openScripts = async (): Promise<void> => {
       await clickMenu(app, 'tools.manageScripts');
-      await expect(window).toBeVisible();
+      await expect(scripts).toBeVisible();
     };
-    const output = window.getByTestId('script-output');
+    const output = scripts.getByTestId('script-output');
 
     // Beispiel laden und ohne Schreibrecht ausführen: verständliche Meldung mit Zeile
     await openScripts();
-    await window.getByTestId('script-example').selectOption('motorTexts');
-    await expect(window.getByTestId('script-hint')).toContainText('Darf das Projekt ändern');
-    await expect(window.getByTestId('script-write')).not.toBeChecked();
-    await window.getByTestId('script-run').click();
+    await scripts.getByTestId('script-example').selectOption('motorTexts');
+    await expect(scripts.getByTestId('script-hint')).toContainText('Darf das Projekt ändern');
+    await expect(scripts.getByTestId('script-write')).not.toBeChecked();
+    await scripts.getByTestId('script-run').click();
     await expect(output).toContainText('Dafür fehlt das Recht');
     await expect(output).toContainText(/\(Zeile \d+\)/);
     await shot(page, 'g4-recht-fehlt');
     expect(texts(await stateOfFile(file))).toContain('M1=');
 
     // mit Recht ändert es
-    await window.getByTestId('script-write').check();
-    await window.getByTestId('script-run').click();
+    await scripts.getByTestId('script-write').check();
+    await scripts.getByTestId('script-run').click();
     await expect(output).toContainText('Geänderte Motoren: 1');
     await expect
       .poll(() => undoLabel(app))
       .toBe('Rückgängig: Motoren beschriften: Motortexte eintragen');
-    await window.getByTestId('dialog-cancel').click();
+    await scripts.getByTestId('dialog-cancel').click();
     expect(texts(await save(app, page, file))).toContain('M1=Antrieb -M1');
     await clickMenu(app, 'edit.undo');
     await expect.poll(async () => texts(await save(app, page, file))).toContain('M1=');
 
     // Tippfehler: Meldung mit Zeile
     await openScripts();
-    await window.getByTestId('script-new').click();
-    await window.getByTestId('script-name').fill('Tippfehler');
-    await window.getByTestId('script-code').fill('ecad.log("a");\necad.log("b";');
-    await window.getByTestId('script-run').click();
+    await scripts.getByTestId('script-new').click();
+    await scripts.getByTestId('script-name').fill('Tippfehler');
+    await scripts.getByTestId('script-code').fill('ecad.log("a");\necad.log("b";');
+    await scripts.getByTestId('script-run').click();
     await expect(output).toContainText('Tippfehler im Skript');
     await expect(output).toContainText('(Zeile 2)');
 
     // Ein Skript, das mit Fenstern festhält, lässt sich aus dem Fenster heraus beenden
-    await window.getByTestId('script-new').click();
-    await window.getByTestId('script-name').fill('Fensterflut');
-    await window
+    await scripts.getByTestId('script-new').click();
+    await scripts.getByTestId('script-name').fill('Fensterflut');
+    await scripts
       .getByTestId('script-code')
       .fill("for (;;) await ecad.ui.showMessage('noch eins');");
-    await window.getByTestId('script-run').click();
+    await scripts.getByTestId('script-run').click();
     const message = page.getByTestId('plugin-message');
     await expect(message).toContainText('Skript „Fensterflut“');
     await message.getByTestId('dialog-cancel').click();
@@ -215,13 +215,13 @@ test('M11 G4: Skripte mit Beispielen, Rechten, Abbruch und freigegebener Revisio
     await expect(output).toContainText('abgebrochen');
 
     // Endlosschleife: nebenher weiterzeichnen, dann abbrechen
-    await window.getByTestId('script-new').click();
-    await window.getByTestId('script-name').fill('Schleife');
-    await window.getByTestId('script-code').fill('ecad.log("los");\nfor (;;) {}');
-    await window.getByTestId('script-run').click();
+    await scripts.getByTestId('script-new').click();
+    await scripts.getByTestId('script-name').fill('Schleife');
+    await scripts.getByTestId('script-code').fill('ecad.log("los");\nfor (;;) {}');
+    await scripts.getByTestId('script-run').click();
     await expect(output).toContainText('los');
-    await expect(window.getByTestId('script-stop')).toBeVisible();
-    await window.getByTestId('dialog-cancel').click();
+    await expect(scripts.getByTestId('script-stop')).toBeVisible();
+    await scripts.getByTestId('dialog-cancel').click();
     const panel = page.getByTestId('plugin-panel');
     await expect(panel.getByTestId('plugin-running')).toContainText('Schleife');
     const objects = await page.getByTestId('status-objects').innerText();
@@ -245,16 +245,16 @@ test('M11 G4: Skripte mit Beispielen, Rechten, Abbruch und freigegebener Revisio
     const saved = await page.evaluate((m) => window.ecad.extensions.saveMacro({ macro: m }), macro);
     expect(saved.ok).toBe(true);
     await openScripts();
-    await window.getByTestId('script-example').selectOption('motorFeeders');
-    await window.getByTestId('script-write').check();
+    await scripts.getByTestId('script-example').selectOption('motorFeeders');
+    await scripts.getByTestId('script-write').check();
     await shot(page, 'g4-skripte');
-    await window.getByTestId('script-run').click();
+    await scripts.getByTestId('script-run').click();
     const form = page.getByTestId('plugin-form');
     await expect(form.getByTestId('plugin-field-liste')).toHaveValue('0,75 kW; 2,2 kW');
     await shot(page, 'g4-formular-motorabgaenge');
     await form.getByTestId('dialog-ok').click();
     await expect(output).toContainText('Eingefügte Abgänge: 2');
-    await window.getByTestId('dialog-cancel').click();
+    await scripts.getByTestId('dialog-cancel').click();
     const state = await save(app, page, file);
     expect([...state.devices.values()].filter((d) => /^M\d+$/.test(d.productCode))).toHaveLength(3);
     expect(state.pages.size).toBe(3);
@@ -281,13 +281,13 @@ test('M11 G4: Skripte mit Beispielen, Rechten, Abbruch und freigegebener Revisio
     await expect(release).toBeHidden();
     await page.keyboard.press('Escape');
     await openScripts();
-    await window.getByTestId('script-example').selectOption('motorTexts');
-    await window.getByTestId('script-write').check();
-    await window.getByTestId('script-run').click();
+    await scripts.getByTestId('script-example').selectOption('motorTexts');
+    await scripts.getByTestId('script-write').check();
+    await scripts.getByTestId('script-run').click();
     await expect(output.last()).toContainText('freigegeben');
     await expect(page.getByTestId('revision-prompt')).toHaveCount(0);
     await shot(page, 'g4-revision-gesperrt');
-    await window.getByTestId('dialog-cancel').click();
+    await scripts.getByTestId('dialog-cancel').click();
     expect(texts(await save(app, page, file))).toContain('M1=');
   } finally {
     await closeApp(app);
