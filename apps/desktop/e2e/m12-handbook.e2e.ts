@@ -1,0 +1,248 @@
+/**
+ * M12 T10 (Abnahme T8-3): das Einstiegsbeispiel aus `docs/handbuch/de/01-einstieg.md` Schritt für Schritt. Namen,
+ * Koordinaten, Kennzeichen und Leitungen kommen aus dem Text, nicht aus Zahlen im Test.
+ */
+import { mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { expect, test, type Page } from '@playwright/test';
+import {
+  clickMenu,
+  clickPage,
+  closeApp,
+  launchApp,
+  menuItem,
+  pagePoint,
+  setContentSize,
+  stateOfFile,
+  stubSavePath,
+  waitForRender,
+} from './helpers';
+
+const chapter = readFileSync(
+  resolve(import.meta.dirname, '../../../docs/handbuch/de/01-einstieg.md'),
+  'utf8',
+).replace(/\r\n/g, '\n');
+
+/** Abschnitt „### <n>. …“ des Beispiels. */
+function step(n: number): string {
+  const part = chapter.split(/^(?=###? )/m).find((s) => s.startsWith(`### ${String(n)}. `));
+  if (part === undefined) throw new Error(`Schritt ${String(n)} fehlt im Kapitel`);
+  return part;
+}
+
+const items = (text: string): string[] => text.split('\n').filter((line) => /^\d+\. /.test(line));
+const ticks = (text: string): string[] => [...text.matchAll(/`([^`]+)`/g)].map((m) => m[1] ?? '');
+type Point = readonly [number, number];
+const pairs = (line: string): Point[] =>
+  [...line.matchAll(/\((\d+), (\d+)\)/g)].map((m) => [Number(m[1]), Number(m[2])]);
+const xy = (line: string): Point => {
+  const m = /X (\d+), Y (\d+)/.exec(line);
+  if (m === null) throw new Error(`keine Stelle in: ${line}`);
+  return [Number(m[1]), Number(m[2])];
+};
+
+interface Potential {
+  readonly name: string;
+  readonly at: Point;
+  readonly turns: number;
+}
+
+function potentials(): Potential[] {
+  const out: Potential[] = [];
+  let name = '';
+  let turns = 0;
+  for (const line of items(step(2))) {
+    const chosen = /(?:den Eintrag|nehmen Sie) `([^`]+)`/.exec(line)?.[1];
+    if (chosen !== undefined) {
+      name = chosen;
+      turns = line.includes('zweimal die `Leertaste`') ? 2 : 0;
+    }
+    if (/X \d+, Y \d+/.test(line)) out.push({ name, at: xy(line), turns });
+  }
+  return out;
+}
+
+const symbols = (): { search: string; at: Point; designation: string }[] =>
+  step(3)
+    .split('\n')
+    .filter((line) => /^\| `/.test(line))
+    .map((line) => {
+      const cells = line.split('|').map((c) => c.trim());
+      return {
+        search: ticks(cells[1] ?? '')[0] ?? '',
+        at: xy(cells[2] ?? ''),
+        designation: (cells[3] ?? '').replace('zunächst ', ''),
+      };
+    });
+
+const wires = (): Point[][] => items(step(5)).map(pairs);
+
+/** „`Datei › Neu` (`Strg+N`)“ → Menüeintrag mit dieser Beschriftung. */
+async function expectLabel(
+  app: Parameters<typeof menuItem>[0],
+  id: string,
+  path: string,
+): Promise<void> {
+  expect(chapter, path).toContain(`\`${path}\``);
+  const item = await menuItem(app, id);
+  const leaf = path.split(' › ').at(-1) ?? '';
+  expect(item?.label.replace(/&/g, ''), id).toBe(leaf);
+  expect(item?.enabled, id).toBe(true);
+}
+
+async function move(page: Page, at: Point): Promise<{ x: number; y: number }> {
+  const point = await pagePoint(page, at[0], at[1]);
+  await page.mouse.move(point.x, point.y);
+  return point;
+}
+
+test('Handbuch-Einstieg: Selbsthaltung Schritt für Schritt', async () => {
+  test.setTimeout(240_000);
+  const root = mkdtempSync(join(tmpdir(), 'ecad-m12hb-'));
+  const file = join(root, 'Beispiel.ecad');
+  const pdf = join(root, 'Beispiel.pdf');
+  expect(potentials()).toHaveLength(2);
+  expect(symbols()).toHaveLength(5);
+  expect(wires().length).toBeGreaterThan(0);
+  for (const wire of wires()) expect(wire).toHaveLength(2);
+  const { app, page } = await launchApp();
+  try {
+    await setContentSize(app, 1600, 1000);
+
+    // 1. Projekt anlegen
+    await expectLabel(app, 'file.new', 'Datei › Neu');
+    await clickMenu(app, 'file.new');
+    await waitForRender(page);
+    await expect(page.getByTestId('status-project')).toContainText('Neues Projekt');
+    await expect(page.getByTestId('statusbar')).toContainText('Noch nicht gespeichert');
+    await expectLabel(app, 'file.saveAs', 'Datei › Speichern unter …');
+    await stubSavePath(app, file);
+    await clickMenu(app, 'file.saveAs');
+    await expect(page.getByTestId('status-file')).toContainText('Beispiel.ecad');
+
+    // 2. Potenziale
+    await expectLabel(app, 'insert.potentialConnector', 'Einfügen › Potenzialverbinder …');
+    for (const potential of potentials()) {
+      await clickMenu(app, 'insert.potentialConnector');
+      const choice = page.getByTestId('potential-choice');
+      const option = choice.locator('option', { hasText: potential.name });
+      await expect(option, potential.name).toHaveCount(1);
+      await choice.selectOption((await option.getAttribute('value')) ?? '');
+      await page.getByTestId('dialog-ok').click();
+      const point = await move(page, potential.at);
+      for (let i = 0; i < potential.turns; i += 1) await page.keyboard.press('Space');
+      await page.mouse.click(point.x, point.y);
+      await page.keyboard.press('Escape');
+    }
+
+    // 3. Symbole
+    for (const symbol of symbols()) {
+      await page.getByTestId('tab-library').click();
+      await page.getByTestId('library-search').fill(symbol.search);
+      await page.getByTestId('library-symbol').first().dblclick();
+      const point = await move(page, symbol.at);
+      await page.mouse.click(point.x, point.y);
+      await page.keyboard.press('Escape');
+    }
+
+    // 4. Kontakt dem Schütz zuordnen
+    const contact = symbols().at(-1);
+    const coil = symbols().at(-2);
+    if (contact === undefined || coil === undefined) throw new Error('Symbole');
+    await page.getByTestId('tool-select').click();
+    await clickPage(page, contact.at[0], contact.at[1] + 6);
+    const designation = page.getByTestId('prop-device.designation');
+    await expect(designation).toHaveValue(contact.designation);
+    await designation.fill(coil.designation);
+    await designation.press('Enter');
+    const assign = page.getByTestId('assign-dialog');
+    await expect(assign).toContainText('Betriebsmittel zuordnen');
+    await assign.getByRole('button', { name: 'Zuordnen', exact: true }).click();
+    await expect(assign).toHaveCount(0);
+
+    // 5. Leitungen
+    await expectLabel(app, 'insert.wire', 'Einfügen › Leitung');
+    for (const [index, [from, to]] of wires().entries()) {
+      if (from === undefined || to === undefined) throw new Error('Leitung');
+      await clickMenu(app, 'insert.wire');
+      for (const end of [from, to]) {
+        const point = await move(page, end);
+        // Die ersten fünf Leitungen verbinden Anschlüsse; das Kapitel nennt die Fanganzeige. Am Potenzialverbinder
+        // selbst heißt der Fangpunkt „Knoten“.
+        if (index < 5) {
+          const atPotential = potentials().some((p) => p.at[0] === end[0] && p.at[1] === end[1]);
+          await expect(
+            page.getByTestId('status-snap-kind'),
+            `Leitung ${String(index + 1)}`,
+          ).toHaveText(atPotential ? /Fangpunkt: (Anschluss|Knoten)/ : 'Fangpunkt: Anschluss');
+        }
+        await page.mouse.click(point.x, point.y);
+      }
+      await page.keyboard.press('Escape');
+      await page.keyboard.press('Escape');
+    }
+
+    // Seitentitel erst nach der Prüfung (Text nach Schritt 6); zunächst speichern und das Modell ansehen.
+    await clickMenu(app, 'file.save');
+    await expect(page.getByTestId('status-dirty')).toHaveCount(0);
+    const state = await stateOfFile(file);
+    const devices = [...state.devices.values()].map((d) => d.productCode).sort();
+    const expected = [
+      ...new Set([
+        ...symbols()
+          .slice(0, -1)
+          .map((s) => s.designation),
+      ]),
+    ]
+      .map((d) => d.replace(/^-/, ''))
+      .sort();
+    expect(devices).toEqual(expected);
+    const objects = [...state.pageObjects.values()];
+    const drawn = objects.filter((o) => o.kind === 'wire');
+    expect(drawn.length).toBeGreaterThanOrEqual(wires().length);
+    expect(
+      drawn.flatMap((w) => [w.from, w.to]).filter((end) => end.type === 'free'),
+      'offene Enden',
+    ).toEqual([]);
+
+    // 6. Prüfen
+    await expectLabel(app, 'tools.checkProject', 'Extras › Projekt prüfen');
+    await clickMenu(app, 'tools.checkProject');
+    const panel = page.getByTestId('rule-check-panel');
+    await expect(panel.getByTestId('rule-message').first()).toBeVisible();
+    await expect(panel.locator('[data-testid=rule-message][data-severity=error]')).toHaveCount(0);
+    await expect(panel.locator('[data-testid=rule-message][data-severity=warning]')).toHaveCount(0);
+    const messages = (await panel.getByTestId('rule-message').allInnerTexts()).join('\n');
+    // eslint-disable-next-line no-console -- Befunde im Testprotokoll
+    console.log(`Befunde im Beispiel:\n${messages}`);
+    const hinted = /dass (.*) keinen Artikel haben/.exec(step(6))?.[1] ?? '';
+    const names = hinted.match(/-[A-Z]\d/g) ?? [];
+    expect(names.length).toBeGreaterThan(0);
+    for (const name of names) expect(messages, name).toContain(name);
+    expect(messages).toMatch(/Titel/);
+
+    // 7. Listen und PDF
+    await expectLabel(app, 'reports.createDefaults', 'Berichte › Standardberichte anlegen');
+    await clickMenu(app, 'reports.createDefaults');
+    // „Links unter BERICHTE“: der Bereich steht unter dem Reiter „Seiten“.
+    await page.getByTestId('tab-pages').click();
+    const tree = page.getByTestId('report-tree-def');
+    await expect(tree.first()).toBeVisible();
+    const listed = /unter anderem ([^.]+)\./.exec(step(7))?.[1] ?? '';
+    const reportNames = listed.split(/, | und /).map((s) => s.trim());
+    expect(reportNames.length).toBeGreaterThan(3);
+    const shown = (await tree.allInnerTexts()).join('\n');
+    for (const name of reportNames) expect(shown, name).toContain(name);
+    await expectLabel(app, 'file.export.projectPdf', 'Datei › Exportieren › Projekt als PDF …');
+    await stubSavePath(app, pdf);
+    await clickMenu(app, 'file.export.projectPdf');
+    await expect(page.getByTestId('message')).toContainText('Export fertig');
+    expect(statSync(pdf).size).toBeGreaterThan(1000);
+    await clickMenu(app, 'file.save');
+    await expect(page.getByTestId('status-dirty')).toHaveCount(0);
+  } finally {
+    await closeApp(app);
+    rmSync(root, { recursive: true, force: true });
+  }
+});

@@ -15,8 +15,8 @@ import { replicate } from './replicate';
  */
 const id = (n: number): string => `f0000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 
-export function largeCabinetProject(placed = 500): DocumentSnapshot {
-  const base = replicate(buildGoldenArticleDocument(), 250);
+export function largeCabinetProject(placed = 500, copies = 250): DocumentSnapshot {
+  const base = replicate(buildGoldenArticleDocument(), copies);
   const { snapshot: model } = buildGoldenCabinet();
   const cabinet = model.cabinets[0];
   const surface = model.cabinetSurfaces[0];
