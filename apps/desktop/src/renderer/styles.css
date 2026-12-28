@@ -1135,3 +1135,23 @@ fieldset {
   gap: 6px;
   white-space: nowrap;
 }
+
+/* --- M12 T6: Listen mit sichtbaren Zeilen ---------------------------------------------- */
+/* Feste Zeilenhöhe, solange nur sichtbare Zeilen eingehängt sind (`RowHeight` in VirtualTree). */
+.virtualized .tree-row,
+.virtualized .rule-row,
+.virtualized .rule-group-title {
+  box-sizing: border-box;
+  height: 24px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.virtualized .rule-row button {
+  padding-block: 0;
+}
+.virtualized .rule-group-title {
+  position: static;
+}
+.article-group .tree {
+  max-height: 14em;
+}

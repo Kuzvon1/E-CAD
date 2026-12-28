@@ -1,7 +1,9 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { memo, useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { buildPageTree, type PageTreeNode } from '@ecad/core';
 import type { DocumentState, EntityId } from '@ecad/core/contracts';
+import { useToggleSet } from '../ui/useToggleSet';
+import { VirtualTree, type TreeRow } from '../ui/VirtualTree';
 
 export type NavSelection =
   | { readonly type: 'page'; readonly id: EntityId }
@@ -22,70 +24,101 @@ export interface NavigatorProps {
 }
 
 /** Seitenbaum (Navigator): Struktur =/+ und Seiten, abgeleitet aus dem Modell. */
-export function Navigator(props: NavigatorProps) {
+export const Navigator = memo(function Navigator(props: NavigatorProps) {
   const { t } = useTranslation();
   const { state } = props;
   const [selection, setSelection] = useState<NavSelection>(null);
   const tree = useMemo(() => (state === null ? null : buildPageTree(state)), [state]);
 
-  const renderNode = (node: PageTreeNode, depth: number) => {
-    const indent = { paddingLeft: `${String(8 + depth * 14)}px` };
+  const [closed, toggle] = useToggleSet();
+
+  const rows: TreeRow[] = [];
+  const addNode = (node: PageTreeNode, level: number): void => {
     if (node.type === 'page') {
       const selected = selection?.type === 'page' && selection.id === node.pageId;
-      return (
-        <li key={node.key}>
+      const open = (): void => {
+        props.onOpenPage(node.pageId);
+      };
+      rows.push({
+        id: node.key,
+        level,
+        text: `${node.designation} ${node.title}`,
+        selected,
+        onActivate: () => {
+          setSelection({ type: 'page', id: node.pageId });
+          open();
+        },
+        render: (item) => (
           <button
+            {...item}
             type="button"
             className={`tree-row page${selected ? ' selected' : ''}${
               node.pageId === props.currentPageId ? ' current' : ''
             }`}
-            style={indent}
             data-testid="nav-page"
             data-page-id={node.pageId}
             aria-current={node.pageId === props.currentPageId ? 'page' : undefined}
             onClick={() => {
               setSelection({ type: 'page', id: node.pageId });
             }}
-            onDoubleClick={() => {
-              props.onOpenPage(node.pageId);
-            }}
+            onDoubleClick={open}
           >
             <span className="designation">{node.designation}</span>
             {node.title === '' ? null : <span className="page-title"> {node.title}</span>}
           </button>
-        </li>
-      );
+        ),
+      });
+      return;
     }
+    const expandable = node.children.length > 0;
+    const expanded = expandable && !closed.has(node.key);
+    const toggleNode = (): void => {
+      toggle(node.key);
+    };
     if (node.type === 'unassigned') {
-      return (
-        <li key={node.key}>
-          <div className="tree-row group" style={indent} data-testid="nav-unassigned">
+      rows.push({
+        id: node.key,
+        level,
+        text: t('navigator.unassigned'),
+        expanded,
+        onToggle: toggleNode,
+        render: (item) => (
+          <div {...item} className="tree-row group" data-testid="nav-unassigned">
             {t('navigator.unassigned')}
           </div>
-          <ul>{node.children.map((child) => renderNode(child, depth + 1))}</ul>
-        </li>
-      );
+        ),
+      });
+    } else {
+      const selected = selection?.type === 'structure' && selection.id === node.nodeId;
+      rows.push({
+        id: node.key,
+        level,
+        text: node.designation,
+        selected,
+        ...(expandable ? { expanded } : {}),
+        onToggle: toggleNode,
+        render: (item) => (
+          <button
+            {...item}
+            type="button"
+            className={`tree-row structure${selected ? ' selected' : ''}`}
+            data-testid="nav-structure"
+            data-node-id={node.nodeId}
+            onClick={() => {
+              setSelection({ type: 'structure', id: node.nodeId, aspect: node.type });
+            }}
+          >
+            <span className="designation">{node.designation}</span>
+            {node.description === '' ? null : (
+              <span className="page-title"> {node.description}</span>
+            )}
+          </button>
+        ),
+      });
     }
-    const selected = selection?.type === 'structure' && selection.id === node.nodeId;
-    return (
-      <li key={node.key}>
-        <button
-          type="button"
-          className={`tree-row structure${selected ? ' selected' : ''}`}
-          style={indent}
-          data-testid="nav-structure"
-          data-node-id={node.nodeId}
-          onClick={() => {
-            setSelection({ type: 'structure', id: node.nodeId, aspect: node.type });
-          }}
-        >
-          <span className="designation">{node.designation}</span>
-          {node.description === '' ? null : <span className="page-title"> {node.description}</span>}
-        </button>
-        <ul>{node.children.map((child) => renderNode(child, depth + 1))}</ul>
-      </li>
-    );
+    if (expanded) for (const child of node.children) addNode(child, level + 1);
   };
+  for (const node of tree?.roots ?? []) addNode(node, 1);
 
   const hasSelection = selection !== null;
   return (
@@ -155,14 +188,13 @@ export function Navigator(props: NavigatorProps) {
           {t('navigator.delete')}
         </button>
       </div>
-      <div className="tree" data-testid="page-tree">
-        {tree === null ? (
-          <p className="hint">{t('navigator.emptyProject')}</p>
-        ) : (
-          <ul className="root">{tree.roots.map((node) => renderNode(node, 0))}</ul>
-        )}
-      </div>
+      <VirtualTree
+        rows={rows}
+        label={t('navigator.title')}
+        testId="page-tree"
+        empty={tree === null ? <p className="hint">{t('navigator.emptyProject')}</p> : null}
+      />
       {props.reports}
     </aside>
   );
-}
+});
