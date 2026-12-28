@@ -306,3 +306,11 @@
 .changed-value {
   font-size: 0.85em;
 }
+
+/* Kein Befund: der Verweis sieht aus wie ein gewöhnlicher Knopf. */
+.cabinet-findings .assumption-note button {
+  width: auto;
+  border: 1px solid #77828e;
+  border-radius: 4px;
+  padding: 2px 8px;
+}

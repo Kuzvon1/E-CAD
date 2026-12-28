@@ -35,7 +35,6 @@ export function AssumptionNote({ api }: { readonly api: EcadRendererApiM3 }) {
   return (
     <div className="hint assumption-note" data-testid="assumption-note">
       <p>
-        <strong>{t('cabinet.assumption.mark')}:</strong>{' '}
         {reportText(language, 'assumptions.ductFill')} {t('cabinet.assumption.setting')}
       </p>
       <button

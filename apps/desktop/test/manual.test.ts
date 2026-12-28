@@ -17,30 +17,8 @@ import type { MenuItemConstructorOptions } from 'electron';
 const root = resolve(__dirname, '../../..');
 const manualDir = join(root, 'docs/handbuch');
 
-/** M12: T7 — Bilder erzeugt das Bildskript von T7; bis dahin dürfen genau diese fehlen. */
-const PendingImages: readonly string[] = [
-  'einstieg-oberflaeche',
-  'einstieg-potenzial',
-  'einstieg-selbsthaltung',
-  'einstieg-pruefung',
-  'projekt-seitenbaum',
-  'zeichnen-grafik',
-  'symbole-bibliothek',
-  'leitungen-netz',
-  'querverweise-kontaktspiegel',
-  'klemmen-leiste',
-  'artikel-import',
-  'berichte-fenster',
-  'sps-fenster',
-  'schrank-aufbau',
-  'import-dxf',
-  'pruefung-meldungen',
-  'revisionen-fenster',
-  'uebersetzungen',
-  'makros-bibliothek',
-  'seitenart-fluid',
-  'erweiterungen',
-];
+/** Bilder, die angekündigt fehlen dürfen; seit M12 T7 keine (Bildskript `scripts/manualImages.mjs`). */
+const PendingImages: readonly string[] = [];
 
 /** Zeilen aus FEATURES.md ohne Anwendersicht. */
 const DeveloperFeatures: readonly string[] = [

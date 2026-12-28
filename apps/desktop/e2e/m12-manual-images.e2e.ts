@@ -82,6 +82,11 @@ async function sheet(
   return { x: a.x, y: a.y, width: b.x - a.x, height: b.y - a.y };
 }
 
+/** Meldungsfenster so hoch, dass keine Zeile angeschnitten ist. */
+async function tallPanel(page: Page): Promise<void> {
+  await page.addStyleTag({ content: '.rule-panel { height: 380px !important; }' });
+}
+
 async function open(s: Scene, file: string): Promise<void> {
   await stubOpenPath(s.app, file);
   await clickMenu(s.app, 'file.open');
@@ -262,6 +267,7 @@ scene('einstieg', async (s) => {
   await clickMenu(s.app, 'tools.checkProject');
   const panel = s.page.getByTestId('rule-check-panel');
   await expect(panel).toBeVisible();
+  await tallPanel(s.page);
   await save(s.page, 'einstieg-pruefung', panel);
 });
 
@@ -282,6 +288,7 @@ scene('pruefung-meldungen', async (s) => {
   await clickMenu(s.app, 'tools.checkProject');
   const panel = s.page.getByTestId('rule-check-panel');
   await expect(panel).toBeVisible();
+  await tallPanel(s.page);
   await save(s.page, 'pruefung-meldungen', panel);
 });
 
@@ -369,6 +376,7 @@ scene('schrank-aufbau', async (s) => {
   const window = s.page.getByTestId('cabinet-window');
   await expect(window).toBeVisible();
   await window.getByTestId('cabinet-fit').click();
+  await window.getByTestId('cabinet-material').scrollIntoViewIfNeeded();
   await save(s.page, 'schrank-aufbau', window);
 });
 
@@ -413,11 +421,10 @@ scene('uebersetzungen', async (s) => {
   await window.getByTestId('translation-add-language').selectOption('en');
   await window.getByTestId('translation-add').click();
   await expect(window.getByTestId('translation-target')).toContainText('(en)');
-  const inputs = window.locator('tbody input, tbody textarea');
-  for (const [i, text] of ['Motor starter', 'Conveyor drive'].entries()) {
-    if ((await inputs.count()) <= i) break;
-    await inputs.nth(i).fill(text);
-    await inputs.nth(i).press('Tab');
+  const cells = window.getByTestId('translation-cell');
+  for (const [i, text] of ['Item MS-2.2', 'Item MS-4', 'Macro test', 'Motor starter'].entries()) {
+    await cells.nth(i).fill(text);
+    await cells.nth(i).press('Tab');
   }
   await save(s.page, 'uebersetzungen', window);
 });
@@ -459,13 +466,6 @@ scene('seitenart-fluid', async (s) => {
     await clickPage(s.page, 100, y);
     await s.page.keyboard.press('Escape');
   }
-  await clickMenu(s.app, 'insert.wire');
-  await clickPage(s.page, 60, 100);
-  const stop = await pagePoint(s.page, 160, 100);
-  await s.page.mouse.move(stop.x, stop.y, { steps: 4 });
-  await s.page.mouse.dblclick(stop.x, stop.y);
-  await s.page.keyboard.press('Escape');
-  await s.page.keyboard.press('Escape');
   await save(s.page, 'seitenart-fluid', await sheet(s.page, [40, 40], [200, 180]));
 });
 

@@ -3,6 +3,7 @@
  * Zuweisung gilt projektweit für alle Teile mit diesen Maßen.
  */
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import {
   assignCabinetMaterial,
@@ -145,18 +146,22 @@ export function CabinetMaterial(props: CabinetMaterialProps) {
         })}
       </table>
       <p className="hint">{t('cabinet.material.withoutWaste')}</p>
-      {choosing === null ? null : (
-        <CabinetArticleDialog
-          api={props.api as EcadRendererApiM6}
-          profileName={profileName(choosing)}
-          onChoose={(data) => {
-            chooseFromLibrary(choosing, data);
-          }}
-          onClose={() => {
-            setChoosing(null);
-          }}
-        />
-      )}
+      {/* Außerhalb des Schrankfensters: Formulare dürfen nicht ineinander liegen. */}
+      {choosing === null
+        ? null
+        : createPortal(
+            <CabinetArticleDialog
+              api={props.api as EcadRendererApiM6}
+              profileName={profileName(choosing)}
+              onChoose={(data) => {
+                chooseFromLibrary(choosing, data);
+              }}
+              onClose={() => {
+                setChoosing(null);
+              }}
+            />,
+            document.body,
+          )}
     </div>
   );
 }
