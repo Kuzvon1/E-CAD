@@ -17,6 +17,7 @@ import {
   createReportBuildContext,
   extendBuildContext,
   formatMoney,
+  getBuiltinReportTemplate,
   lazyArticleUsages,
 } from '@ecad/reports';
 import { describe, expect, it } from 'vitest';
@@ -162,5 +163,56 @@ describe('Stücklistenzeile mit 300 Betriebsmitteln', () => {
       },
     });
     expect(pdf.ok).toBe(true);
+  });
+});
+
+describe('Dieselbe Zeile mit eigener, schmaler Vorlage in Englisch (M12 T10)', () => {
+  const builtin = getBuiltinReportTemplate('billOfMaterials', 'en');
+  const templateId = id('eeeeeeee', 1);
+  const base = snapshot();
+  const created = createDocumentState({
+    ...base,
+    reportTemplates: [
+      {
+        ...builtin,
+        id: templateId,
+        name: 'Schmal',
+        description: '',
+        columns: builtin.columns.map((c) => ({ ...c, width: 2200 })),
+      },
+    ],
+    reportDefinitions: base.reportDefinitions.map((d) => ({ ...d, templateId })),
+  });
+  if (!created.ok) throw new Error(JSON.stringify(created.error));
+  const state = created.value;
+
+  it('jedes Kennzeichen genau einmal, keine Zelle unter Faktor 0,75, englische Fortsetzung', () => {
+    const set = buildReportPageSet(state, {
+      build: extendBuildContext(createReportBuildContext(state, computeConnectivity(state)), {
+        usages: lazyArticleUsages(state, ''),
+        pageOrder: buildProjectPageOrder(state, new Map()),
+        projectInfo: {
+          projectId: '',
+          name: '',
+          description: '',
+          createdAt: '',
+          modifiedAt: '',
+          createdWithAppVersion: '',
+        },
+      }),
+      layout: { state, settings: state.settings.reports, metrics: approximateTextMetrics },
+      language: 'en',
+      decimalSeparator: '.',
+    });
+    const texts = [...set.pages.values()].flat().flatMap(textsOf);
+    const all = texts.map((t) => t.text).join(' ');
+    for (const code of codes) expect(all.split(code).length - 1, code).toBe(1);
+    for (const t of texts) {
+      if (t.maxWidth === null) continue;
+      const width = approximateTextMetrics.measureLine(t.text, t.height, 'standard');
+      expect(t.maxWidth / width, t.text).toBeGreaterThanOrEqual(0.75);
+    }
+    expect(all).toMatch(/continu/i);
+    expect(all).not.toContain('Fortsetzung');
   });
 });
