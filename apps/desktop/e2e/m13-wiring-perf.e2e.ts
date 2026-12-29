@@ -68,7 +68,7 @@ test('A6: Schritt mit Vorschau beim Platzieren', async () => {
 
 /** Zieht ein loses Symbol über die Seite, einmal ohne Vorschau (`Strg`), einmal mit. */
 async function measureMoving(): Promise<{ plain: Steps; moving: Steps }> {
-  let result: { plain: Steps; moving: Steps } | null = null;
+  const results: { plain: Steps; moving: Steps }[] = [];
   await withPerfPage(async (page, app) => {
     // Ein loses Symbol setzen (`Strg`: ohne Leitungen) und über die Seite ziehen.
     await startPlacing(page, 'Sicherung, 1-polig');
@@ -90,9 +90,10 @@ async function measureMoving(): Promise<{ plain: Steps; moving: Steps }> {
     await expect(page.getByTestId('status-objects')).toHaveText('Objekte: 5001');
     const moving = await sweep(page, [0.5, body], [0.8, 0.8], 150, true);
     record('Verschieben', moving);
-    result = { plain, moving };
+    results.push({ plain, moving });
   });
-  if (result === null) throw new Error('nicht gemessen');
+  const [result] = results;
+  if (result === undefined) throw new Error('nicht gemessen');
   return result;
 }
 
