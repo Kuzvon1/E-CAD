@@ -1,8 +1,4 @@
-import {
-  createDeviceDesignationFormatter,
-  evaluateRules,
-  getElectricalObjectIds,
-} from '@ecad/core';
+import { createDeviceDesignationFormatter, evaluateRules, isElectricalPage } from '@ecad/core';
 import {
   RuleCodes,
   RuleSeverities,
@@ -85,18 +81,23 @@ export function displayParams(
 
 /** Zuletzt übersetzter Text je Meldung samt Sprache. */
 const messageTexts = new WeakMap<RuleMessage, { language: string; text: string }>();
-/** Sprache je Übersetzer, an einem Text erkannt, der sich je Sprache unterscheidet. */
-const languages = new WeakMap<Translate, string>();
+/** Sprache der Oberfläche, sobald die Anwendung sie meldet; ohne Meldung wird nichts zwischengespeichert. */
+let surfaceLanguage: string | null = null;
+
+/** Von der Anwendung beim Start und bei jedem Sprachwechsel gemeldet, vor dem Neuzeichnen. */
+export function setRuleTextLanguage(language: string | null): void {
+  surfaceLanguage = language;
+}
 
 /**
  * Meldungstext über `ruleCheck.<code>` mit Parametern. Je Meldung und Sprache nur einmal übersetzt: Bei vielen
- * tausend Meldungen hielte das erneute Übersetzen nach jeder Änderung das Fenster an.
+ * tausend Meldungen hielte das erneute Übersetzen nach jeder Änderung das Fenster an. Alle Aufrufer übersetzen
+ * in der Sprache der Oberfläche.
  */
 export function messageText(t: Translate, message: RuleMessage): string {
-  let language = languages.get(t);
-  if (language === undefined) {
-    language = t('ruleCheck.panel.severity.warning');
-    languages.set(t, language);
+  const language = surfaceLanguage;
+  if (language === null) {
+    return t(message.messageKey, displayParams(t, message.params, message.code));
   }
   const known = messageTexts.get(message);
   if (known?.language === language) return known.text;
@@ -200,17 +201,22 @@ function objectOf(state: DocumentState, target: RuleTarget): RuleJump | null {
       };
     }
     case 'device': {
-      // M11: erst eine elektrische Darstellung (wie die Regelprüfung), sonst die erste.
-      for (const id of [
-        ...getElectricalObjectIds(state, target.deviceId),
-        ...state.getDeviceObjectIds(target.deviceId),
-      ]) {
+      // M11: erst eine elektrische Darstellung (wie die Regelprüfung), sonst die erste. Ein Durchgang ohne
+      // Zwischenlisten: die Meldungsliste löst viele tausend Ziele auf.
+      let first: RuleJump | null = null;
+      for (const id of state.getDeviceObjectIds(target.deviceId)) {
         const o = state.pageObjects.get(id);
-        if (o !== undefined && state.pages.has(o.pageId)) {
-          return { type: 'object', pageId: o.pageId, objectId: o.id, highlightNet: false };
-        }
+        if (o === undefined || !state.pages.has(o.pageId)) continue;
+        const jump: RuleJump = {
+          type: 'object',
+          pageId: o.pageId,
+          objectId: o.id,
+          highlightNet: false,
+        };
+        if (isElectricalPage(state, o.pageId)) return jump;
+        first ??= jump;
       }
-      return null;
+      return first;
     }
     case 'potential':
       return state.potentials.has(target.potentialId)

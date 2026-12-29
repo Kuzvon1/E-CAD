@@ -6,6 +6,7 @@ import { App } from './App';
 import { createRendererI18n } from './i18n';
 import { installManualKey } from './manual/f1';
 import { rememberLanguage } from './manual/language';
+import { setRuleTextLanguage } from './ruleCheck/ruleCheckView';
 import './styles.css';
 
 async function bootstrap(): Promise<void> {
@@ -14,6 +15,9 @@ async function bootstrap(): Promise<void> {
   const i18n = createRendererI18n(settings.ok ? settings.value.language : DefaultLanguage);
   rememberLanguage(i18n.language);
   i18n.on('languageChanged', rememberLanguage);
+  // Meldungstexte werden je Sprache nur einmal übersetzt.
+  setRuleTextLanguage(i18n.language);
+  i18n.on('languageChanged', setRuleTextLanguage);
 
   installManualKey((topic) => {
     void api.help.openManual({ topic });
