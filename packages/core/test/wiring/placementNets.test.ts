@@ -162,13 +162,30 @@ function scene(seed: number): { b: Bench; rng: Rng; pages: Bench[] } {
  * und ein freier Kontakt, der auf der Zielseite an seiner alten Stelle landet. Liefert den Einfügebefehl.
  */
 function template(b: Bench, rng: Rng): Command | null {
+  // Oft liegt auf der Zielseite schon eine nummerierte Leitung zwischen denselben Unterbrechungsstellen,
+  // auf die der Kontakt der Vorlage trifft: Erst die mitgebrachte Verbindung hält dann beide Teile zusammen.
+  const aimed = rng.bool(0.6);
+  if (aimed) {
+    const from = continuation(b, 'Q', 7_200, 800, 'down');
+    const to = continuation(b, 'R', 7_200, 8_400, 'up');
+    const ids = new Set(wires(b.state()).map((w) => w.id));
+    b.editor.execute(
+      drawWire({
+        pageId: b.pageId,
+        from: { type: 'connector', objectId: from },
+        to: { type: 'connector', objectId: to },
+      }),
+    );
+    const own = wires(b.state()).find((w) => !ids.has(w.id));
+    b.editor.execute(updateWires([own?.id ?? ''], { attributes: { number: '7' } }));
+  }
   const before = b.state();
   must(b.editor.execute(createPage({ title: 'Vorlage' })));
   const pageId = [...b.state().pages.keys()].find((id) => !before.pages.has(id)) ?? '';
   const other: Bench = { ...b, pageId };
   const names = ['Q', 'R', '24V'] as const;
-  const top = continuation(other, rng.pick(names), 8_000, 800, 'down');
-  const bottom = continuation(other, rng.pick(names), 8_000, 8_400, 'up');
+  const top = continuation(other, aimed ? 'Q' : rng.pick(names), 8_800, 800, 'down');
+  const bottom = continuation(other, aimed ? 'R' : rng.pick(names), 8_800, 8_400, 'up');
   b.editor.execute(
     drawWire({
       pageId,
@@ -176,7 +193,12 @@ function template(b: Bench, rng: Rng): Command | null {
       to: { type: 'connector', objectId: bottom },
     }),
   );
-  put(other, rng.pick(['contact.no', 'terminal']), rng.pick(Columns), rng.pick(Rows));
+  put(
+    other,
+    rng.pick(['contact.no', 'terminal']),
+    aimed ? 7_200 : rng.pick(Columns),
+    rng.pick(Rows),
+  );
   const ids = [...b.state().getPageObjectIds(pageId)];
   const macro = rng.bool();
   const made = macro

@@ -151,14 +151,17 @@ export function newPaths(
     return [...potentials.values()].some((s) => s.has(p) && s.has(q));
   };
   const found = new Set<string>();
-  let budget = 4_000;
   for (const [start, potentials] of now.direct) {
     for (const p of potentials) {
+      let budget = 4_000;
       const walk = (node: string, seen: Set<string>, used: Set<string>): void => {
         if (budget-- <= 0 || found.size > 0) return;
-        for (const q of now.direct.get(node) ?? []) {
+        const here = now.direct.get(node);
+        for (const q of here ?? []) {
           if (q !== p && !connectedBefore(used, p, q)) found.add(`${name(p)}-${name(q)}`);
         }
+        // Ein Weg endet am nächsten Potenzial; was dahinter liegt, beginnt dort.
+        if (used.size > 0 && here !== undefined && here.size > 0) return;
         for (const [id, [a, b]] of now.switches) {
           const next = a === node ? b : b === node ? a : null;
           if (next === null || seen.has(next)) continue;

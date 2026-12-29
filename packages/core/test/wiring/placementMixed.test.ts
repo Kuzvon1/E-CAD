@@ -102,8 +102,17 @@ function taps(b: Bench, rng: Rng): void {
     [8_000, 'c2'],
   ] as const) {
     const terminal = put(b, 'terminal', 14_000, y);
-    const from = anchor(b, rng);
-    if (from === null) continue;
+    // Anschlüsse der Schaltung: Versorgung oder Motor.
+    const sources = [...b.state().pageObjects.values()].filter(
+      (o) => o.kind === 'potentialConnector',
+    );
+    const motor = [...b.state().pageObjects.values()].find(
+      (o) => o.kind === 'symbol' && o.position.y === 8_000 && o.position.x === 4_000,
+    );
+    const from: WireEndTarget =
+      y === 2_000 && rng.bool()
+        ? { type: 'connector', objectId: rng.pick(sources).id }
+        : { type: 'connection', objectId: motor?.id ?? '', connectionId: rng.pick(MotorPins) };
     b.editor.execute(
       drawWire({
         pageId: b.pageId,
@@ -113,6 +122,8 @@ function taps(b: Bench, rng: Rng): void {
     );
   }
 }
+
+const MotorPins = ['c1', 'c2', 'c3'] as const;
 
 type Kind = 'random' | 'linked' | 'bridged' | 'reversing';
 const kindOf = (seed: number): Kind =>
