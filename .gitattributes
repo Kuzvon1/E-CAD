@@ -4,6 +4,7 @@
 *.pdf binary
 **/golden/**/*.csv -text
 *.ecadparts binary
+*.bin binary
 *.xlsx binary
 *.aml text eol=lf
 *.dxf -text
