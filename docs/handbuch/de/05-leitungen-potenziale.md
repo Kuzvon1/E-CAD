@@ -32,7 +32,7 @@ Nicht eingesetzt wird in diesen Fällen:
 - Zwischen den beiden Anschlüssen sitzt ein Knoten.
 - Am Anschluss liegen zwei Leitungen ohne Knoten, etwa eine kreuzende.
 - Am Anschluss sitzt schon ein anderes Symbol oder ein Verbinder.
-- Das Symbol verbindet zwei Pole in sich, und dadurch kämen zwei Potenziale zusammen. Dann bleibt ein Pol offen.
+- Durch das Einsetzen kämen zwei Potenziale zusammen, etwa weil das Symbol zwei Pole in sich verbindet oder als weitere Darstellung einer Klemme schon an einem anderen Potenzial liegt. Dann bleibt der Pol offen.
 
 **Was die Teile behalten:** Querschnitt, Farbe, Linienart, Layer und Führung gelten für alle Teile. Eine verschobene Beschriftung behält nur der erste Teil. Eine Kabelader bleibt nur an einem Teil: an dem, den die Kabellinie kreuzt, sonst am ersten.
 
@@ -41,6 +41,8 @@ Nicht eingesetzt wird in diesen Fällen:
 - Bei der Nummerierung `Je Leitung` behält nur der erste Teil die Nummer.
 - Bei `Je Netz` behalten alle Teile die Nummer, wenn sie weiter ein Netz bilden. Zerfällt das Netz, behält nur eine Seite die Nummer. Vorrang hat die Seite, deren Potenzial so heißt wie die Nummer, dann die mit den meisten Leitungen dieser Nummer.
 - Auf den anderen Seiten des Netzes wird die Nummer überall gelöscht. Das gilt auch für von Hand vergebene Nummern und für Leitungen auf anderen Blättern.
+- Das gilt auch, wenn das getrennte Stück selbst keine Nummer trägt, der Rest des Netzes aber schon.
+- Leitungen auf einem gesperrten Layer behalten ihre Nummer. Ihre Seite hat beim Auftrennen Vorrang. Liegen auf beiden Seiten gesperrte Leitungen mit der Nummer, kommt sie danach zweimal vor; `Projekt prüfen` meldet das.
 - Ist `Beim Zeichnen nummerieren` eingeschaltet, bekommen diese Leitungen im selben Schritt neue Nummern.
 
 Die Statuszeile nennt, wie viele Leitungen ihre Nummer oder Kabelader verloren haben. Prüfen Sie das sofort. Nur `Rückgängig` holt die alten Nummern zurück.
@@ -51,7 +53,7 @@ Mit dem Schalter `Automatisch verbinden` in der Werkzeugleiste oder mit `Ansicht
 
 Ist er eingeschaltet, verbindet das Programm einen Anschluss des neuen Teils mit dem nächsten Anschluss, der genau in der Flucht liegt und ihm entgegen zeigt. Das gilt für Symbole, Potenzialverbinder, Unterbrechungsstellen, SPS- und Klemmensymbole. Ein Abstand nach oben ist nicht festgelegt. Hängt das Teil an der Maus, zeigt die Vorschau die Leitungen schon vor dem Klick. Beim Ziehen aus der Bibliothek gibt es keine Vorschau. Ein `Rückgängig` nimmt Symbol und Leitungen zusammen zurück.
 
-**Verschiedene Potenziale werden nie von selbst verbunden.** Dabei zählt auch, was hinter Sicherungen und Kontakten liegt. Hinter einer Sicherung an 24V liegt weiter 24V. Ein Anschluss über einem Kontakt, unter dem 0V liegt, zählt als 0V. Eine Spule gibt kein Potenzial weiter. Passen zwei Verbindungen desselben Klicks nicht zusammen, entsteht die obere oder linke zuerst, die andere unterbleibt.
+**Verschiedene Potenziale werden nie von selbst verbunden.** Dabei zählt alles, was über Leitungen, Klemmen, Sicherungen und Kontakte zu erreichen ist, gleich in welcher Richtung und in welcher Schaltstellung. Hinter einer Sicherung an 24V liegt weiter 24V. Ein Anschluss über einem Kontakt, unter dem 0V liegt, zählt als 0V. Liegen an zwei Kontakten in Reihe unten 24V, zählt auch der obere Anschluss als 24V. Eine Spule gibt kein Potenzial weiter. Verbinden Schaltglieder selbst zwei Potenziale, etwa L1 und L3 in einer Wendeschaltung, verbindet das Programm dort nichts mehr von selbst; zeichnen Sie diese Leitungen von Hand. Passen zwei Verbindungen desselben Klicks nicht zusammen, entsteht die obere oder linke zuerst, die andere unterbleibt.
 
 Keine Leitung entsteht:
 
@@ -87,9 +89,9 @@ Geht das Schließen nicht, ist der Eintrag im Menü und im Kontextmenü ausgegra
 | die Teile verschiedene Kabeladern tragen | Die Leitungsteile tragen verschiedene Kabeladern. |
 | Symbol oder Leitung gesperrt ist | Das Symbol oder eine Leitung liegt auf einem gesperrten Layer. |
 
-So soll zum Beispiel beim Löschen einer Spule nicht 24V mit 0V verbunden werden.
+So soll zum Beispiel beim Löschen einer Spule nicht 24V mit 0V verbunden werden. Auch hier zählt, was hinter Sicherungen und Kontakten liegt.
 
-Steht ein Wert nur auf einer Seite, gilt er für die ganze Leitung. Sind Querschnitt oder Farbe verschieden, gelten die der oberen oder linken Leitung, und die Statuszeile sagt es. Bei verschiedenen Nummern hat die von Hand vergebene Vorrang, sonst gilt die obere oder linke. Bleiben dadurch im Netz verschiedene Nummern, meldet `Projekt prüfen` das. Beim Einsetzen gelöschte Nummern kommen durch das Schließen nicht zurück.
+Steht ein Wert nur auf einer Seite, gilt er für die ganze Leitung. Sind Querschnitt oder Farbe verschieden, gelten die der oberen oder linken Leitung, und die Statuszeile sagt es. Bei verschiedenen Nummern hat die von Hand vergebene Vorrang, sonst gilt die obere oder linke; die Statuszeile nennt die verlorene Nummer. Bleiben dadurch im Netz verschiedene Nummern, meldet `Projekt prüfen` das. Beim Einsetzen gelöschte Nummern kommen durch das Schließen nicht zurück.
 
 ## Potenziale
 

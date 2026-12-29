@@ -63,6 +63,7 @@ Die Regelprüfung gibt Hinweise, keinen Nachweis der Normeinhaltung. Kennbuchsta
 
 - Kreuzende Leitungen verhindern das automatische Verbinden. Über Eck wird nie verbunden.
 - Verbunden wird nur beim Platzieren, nicht beim Verschieben, beim Einfügen oder bei Makros.
+- Ob Potenziale zusammenpassen, prüft das Programm vorsichtig: Alle Kontakte gelten als geschlossen. Deshalb bleibt manche zulässige Verbindung offen, etwa an L3 hinter einer Wendeschaltung. Von Hand lässt sie sich zeichnen.
 - Wechsler und Umschalter werden nicht in Leitungen eingesetzt, und ihre Leitungen werden nicht geschlossen.
 - Beim Einsetzen in eine Leitung können Nummern gelöscht werden, auch von Hand vergebene und auf anderen Blättern. Siehe [Symbol in eine Leitung setzen](05-leitungen-potenziale.md#symbol-in-eine-leitung-setzen).
 - Das Zählen der Kontakte ist eine eigene Festlegung nach verbreiteter Praxis. Es kennt die wirklichen Bezeichnungen Ihres Geräts nicht.

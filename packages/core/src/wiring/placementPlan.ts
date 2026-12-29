@@ -4,6 +4,7 @@ import { BuiltinIds } from '../contracts/document';
 import type { EntityId, PageObject } from '../contracts/document';
 import type { Box, Point } from '../contracts/geometry';
 import type {
+  Conductor,
   PlacementPart,
   PlacementWiringLookup,
   PlacementWiringPlan,
@@ -227,50 +228,27 @@ class Groups {
     return true;
   }
 
+  /** Verbindet zwei Gruppen, die elektrisch schon eins sind (Leistenzuordnung eines gesetzten Teils). */
+  link(a: string, b: string): void {
+    const x = this.find(a);
+    const y = this.find(b);
+    if (x !== y) this.merge(x, y);
+  }
+
   /**
-   * Legt die Potenziale einer aufgetrennten Leitung auf einen Anschluss. Abgelehnt, wenn die Gruppe danach
+   * Legt einen Anschluss auf den Leiter einer aufgetrennten Leitung. Abgelehnt, wenn die Gruppe danach
    * Potenziale verschiedener Herkunft hätte, die zusammen mehr als eines sind.
    */
-  feed(key: string, origin: string, potentials: ReadonlySet<PotentialKey>): boolean {
-    if (potentials.size === 0) return true;
-    const root = this.find(key);
-    const union = new Set([...(this.potentials.get(root) ?? []), ...potentials]);
-    const origins = new Set([...(this.origins.get(root) ?? []), origin]);
+  feed(key: string, wire: string): boolean {
+    const x = this.find(key);
+    const y = this.find(wire);
+    if (x === y) return true;
+    const union = new Set([...(this.potentials.get(x) ?? []), ...(this.potentials.get(y) ?? [])]);
+    const origins = new Set([...(this.origins.get(x) ?? []), ...(this.origins.get(y) ?? [])]);
     if (union.size > 1 && origins.size > 1) return false;
-    this.potentials.set(root, union);
-    this.origins.set(root, origins);
+    this.merge(x, y);
     return true;
   }
-}
-
-/** Netz einer Leitung aus dem Zustand: Potenziale und eine stabile Kennung. */
-function wireSource(
-  lookup: PlacementWiringLookup,
-  wire: WireObject,
-): { readonly origin: string; readonly potentials: ReadonlySet<PotentialKey> } {
-  const state = lookup.state;
-  const seen = new Set<EntityId>([wire.id]);
-  const queue = [wire];
-  let potentials: ReadonlySet<PotentialKey> | null = null;
-  // Die Warteschlange wächst beim Durchlaufen; `for-of` sieht die neuen Einträge.
-  for (const w of queue) {
-    for (const end of [w.from, w.to]) {
-      if (end.type === 'connection') {
-        potentials ??= lookup.potentialsOfPin(end.objectId, end.connectionId);
-      } else if (end.type === 'connector') {
-        potentials ??= lookup.potentialsOfConnector(end.objectId);
-      } else if (end.type === 'junction') {
-        for (const id of state.getAttachedWireIds(end.objectId)) {
-          const next = state.pageObjects.get(id);
-          if (next?.kind === 'wire' && !seen.has(id)) {
-            seen.add(id);
-            queue.push(next);
-          }
-        }
-      }
-    }
-  }
-  return { origin: `w:${[...seen].sort()[0] ?? wire.id}`, potentials: potentials ?? new Set() };
 }
 
 // --- Seite ------------------------------------------------------------------------------------------
@@ -537,46 +515,39 @@ function piecesOf(points: readonly Point[], cuts: readonly WireCut[]): Point[][]
 
 // --- Plan -------------------------------------------------------------------------------------------
 
+/** Gruppe eines Leiters. */
+const conductorNode = (groups: Groups, c: Conductor): string => groups.add(c.key, c.potentials);
+
 /** Gruppen der Anschlüsse eines gesetzten Teils. */
 function partNode(groups: Groups, lookup: PlacementWiringLookup, a: PartAnchor): string {
   const part = a.part;
   switch (part.kind) {
     case 'symbol': {
       const pins = connectedPins(part.definition, a.connectionId ?? '');
-      return groups.add(`P:${part.ref}:${pins[0] ?? ''}`);
+      const key = `P:${part.ref}:${pins[0] ?? ''}`;
+      if (groups.has(key)) return key;
+      groups.add(key);
+      // Mit Leistenzuordnung hängt das gesetzte Symbol schon an einem Netz.
+      for (const pin of pins) {
+        groups.link(key, conductorNode(groups, lookup.conductorOfPin(part.ref, pin)));
+      }
+      return key;
     }
     case 'potentialConnector':
-      return groups.add(`p:${part.potential}`, [part.potential]);
-    case 'continuation': {
-      const key = `c:${part.name.trim()}`;
-      return groups.has(key)
-        ? key
-        : groups.add(key, lookup.potentialsOfContinuation(part.name.trim()));
-    }
+      return conductorNode(groups, lookup.conductorOfPotential(part.potential));
+    case 'continuation':
+      return conductorNode(groups, lookup.conductorOfContinuation(part.name.trim()));
   }
 }
 
 /** Gruppe eines vorhandenen Anschlusses; Potenziale erst bei Bedarf. */
 function existingNode(groups: Groups, lookup: PlacementWiringLookup, x: ExistingAnchor): string {
-  const o = x.object;
-  if (o.kind === 'continuation') {
-    const key = `c:${o.name.trim()}`;
-    return groups.has(key) ? key : groups.add(key, lookup.potentialsOfContinuation(o.name.trim()));
-  }
-  if (o.kind !== 'symbol' || x.end.type !== 'connection') {
-    const potentials = lookup.potentialsOfConnector(o.id);
-    const only = [...potentials];
-    return groups.add(only.length === 1 ? `p:${only[0] ?? ''}` : `o:${o.id}`, potentials);
-  }
-  const definition = lookup.state.projectSymbols.get(o.symbolId)?.definition;
-  const cid = x.end.connectionId;
-  const pins = definition === undefined ? [cid] : connectedPins(definition, cid);
-  const strip = pins.map((id) => o.stripAssignments?.[id]).find((s) => s !== undefined);
-  const key = strip === undefined ? `e:${o.id}:${pins[0] ?? cid}` : `s:${strip.entryId}`;
-  if (groups.has(key)) return key;
-  const potentials = new Set<PotentialKey>();
-  for (const id of pins) for (const p of lookup.potentialsOfPin(o.id, id)) potentials.add(p);
-  return groups.add(key, potentials);
+  return conductorNode(
+    groups,
+    x.end.type === 'connection'
+      ? lookup.conductorOfPin(x.end.objectId, x.end.connectionId)
+      : lookup.conductorOfObject(x.object.id),
+  );
 }
 
 /** Contract `PlanPlacementWiring`. */
@@ -629,7 +600,8 @@ export const planPlacementWiring: PlanPlacementWiring = (lookup, request): Place
   for (const list of ordered) {
     const wire = list[0]?.wire;
     if (wire === undefined) continue;
-    const source = wireSource(lookup, wire.object);
+    const source = lookup.conductorOfObject(wire.object.id);
+    groups.add(source.key, source.potentials);
     const cuts: WireCut[] = [];
     const junctions: EntityId[] = [];
     let end = -1;
@@ -640,9 +612,7 @@ export const planPlacementWiring: PlanPlacementWiring = (lookup, request): Place
       const nodes = anchors.filter(
         (a) => a.part.ref === c.cut.ref && pins.includes(a.connectionId ?? ''),
       );
-      const fed = nodes.every((a) =>
-        groups.feed(partNode(groups, lookup, a), source.origin, source.potentials),
-      );
+      const fed = nodes.every((a) => groups.feed(partNode(groups, lookup, a), source.key));
       if (!fed) continue;
       for (const a of nodes) used.add(anchorKey(a));
       cuts.push(c.cut);

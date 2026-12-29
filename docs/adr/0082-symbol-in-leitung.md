@@ -29,7 +29,11 @@ Liegt ein Knoten zwischen den Anschlüssen, sind es zwei Leitungen: Der Pol blei
 
 Die Ader geht auch bei Klemmen nur an einen Teil: Dort endet sie, und `cable.coreUsedTwice` zählt je Verbindung.
 
-**Nummer.** Bei `perWire` behält sie nur der erste Teil. Bei `perNet` zählt das Netz nach dem Auftrennen: Sind die Teile noch ein Netz (Klemme, Ringverbindung, gleiches Potenzial), behalten alle die Nummer. Sonst behält sie ein Netz: das mit dem gleichnamigen Potenzial, sonst das mit den meisten Leitungen dieser Nummer, sonst das des ersten Teils. In den anderen entstandenen Netzen verlieren **alle** Leitungen diese Nummer, auch handvergebene und auf anderen Seiten; sonst bliebe die Doppelung bestehen. Mit „Nummerieren beim Zeichnen“ bekommen sie im selben Schritt neue. Die Statuszeile nennt verlorene Nummern und Adern.
+**Leistenzuordnung.** Hängt das gesetzte Symbol schon an einem Netz (weitere Darstellung einer Klemme), gilt die Potenzialregel aus ADR 0083 auch beim Einsetzen; der Befehl rechnet dann selbst statt mit dem Zugriff der Vorschau.
+
+**Gesperrte Layer.** Eine Leitung auf gesperrtem Layer behält Nummer und Ader; ihre Seite hat Vorrang.
+
+**Nummer.** Bei `perWire` behält sie nur der erste Teil. Bei `perNet` zählt das Netz nach dem Auftrennen: Sind die Teile noch ein Netz (Klemme, Ringverbindung, gleiches Potenzial), behalten alle die Nummer. Sonst behält sie ein Netz: das mit dem gleichnamigen Potenzial, sonst das mit den meisten Leitungen dieser Nummer, sonst das des ersten Teils. Maßgeblich sind alle Nummern im früheren Netz, auch wenn die aufgetrennte Leitung selbst keine trägt. In den anderen entstandenen Netzen verlieren **alle** Leitungen diese Nummer, auch handvergebene und auf anderen Seiten; sonst bliebe die Doppelung bestehen. Mit „Nummerieren beim Zeichnen“ bekommen sie im selben Schritt neue. Die Statuszeile nennt verlorene Nummern und Adern.
 
 **Verschieben und Einfügen.** Am Ende des Ziehens mit der Maus werden Symbole eingesetzt, die an keinem Anschluss eine Leitung haben; ebenso beim Einfügen aus Zwischenablage und Makro. Nicht bei Pfeiltasten (sonst hinge das Symbol beim Vorbeischieben fest) und nicht beim Duplizieren mit festem Versatz. `Strg` beim Klicken oder Loslassen verhindert es.
 
@@ -39,11 +43,11 @@ Die Ader geht auch bei Klemmen nur an einen Teil: Dort endet sie, und `cable.cor
 |---|---|
 | Wert nur auf einer Seite | dieser Wert |
 | Querschnitt oder Farbe verschieden | der der ersten Leitung (oben bzw. links), Hinweis in der Statuszeile |
-| Nummer verschieden | von Hand vor automatisch, sonst die erste; übrige Leitungen bleiben, `wireNumber.inconsistent` meldet es |
+| Nummer verschieden | von Hand vor automatisch, sonst die erste; übrige Leitungen bleiben, `wireNumber.inconsistent` meldet es; Hinweis `numberCleared` |
 | Ader nur auf einer Seite | bleibt |
 | verschiedene Adern | abgelehnt |
 | Führung | von Hand, sobald eine von Hand ist |
 
 ## Folgen
 - Einsetzen und anschließendes Schließen ergibt wieder dieselbe Leitung; geleerte Nummern an anderen Leitungen kommen nur mit `Rückgängig` zurück.
-- Trägt eine getrennte Leitung eine Nummer, rechnet der Befehl die Netze einmal vollständig (rund 0,1 s bei 76 500 Objekten), wie das Nummerieren beim Zeichnen.
+- Gibt es im Projekt Leitungsnummern, rechnet der Befehl beim Auftrennen die Netze einmal vollständig (rund 0,1 s bei 76 500 Objekten), wie das Nummerieren beim Zeichnen; liegt danach eine Nummer in zwei betroffenen Netzen, ein zweites Mal für den Stand davor.

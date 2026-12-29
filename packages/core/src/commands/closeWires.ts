@@ -256,41 +256,17 @@ function planClose(
   if (!bare.ok) return bare;
   // Der Zugriff rechnet erst bei der ersten Potenzialfrage.
   const lookup = createStatePlacementWiringLookup(bare.value);
-  const potentialsOfWire = (stateNow: typeof lookup, w: WireObject): ReadonlySet<string> => {
-    const out = new Set<string>();
-    const seen = new Set<EntityId>([w.id]);
-    const queue = [w.id];
-    // Die Warteschlange wächst beim Durchlaufen; `for-of` sieht die neuen Einträge.
-    for (const next of queue) {
-      const wire = stateNow.state.pageObjects.get(next);
-      if (wire?.kind !== 'wire') continue;
-      for (const end of [wire.from, wire.to]) {
-        if (end.type === 'connection') {
-          for (const p of stateNow.potentialsOfPin(end.objectId, end.connectionId)) out.add(p);
-        } else if (end.type === 'connector') {
-          for (const p of stateNow.potentialsOfConnector(end.objectId)) out.add(p);
-        } else if (end.type === 'junction') {
-          for (const id of stateNow.state.getAttachedWireIds(end.objectId)) {
-            if (!seen.has(id)) {
-              seen.add(id);
-              queue.push(id);
-            }
-          }
-        }
-      }
-    }
-    return out;
-  };
   for (const s of mayShort ? symbols : []) {
     for (const p of pairsOf(s)) {
       const first = sideOf(b, s, p.first).wires;
       const second = sideOf(b, s, p.second).wires;
       if (first.length === 0 || second.length === 0) continue;
-      const union = new Set<string>();
-      for (const w of [...first, ...second]) {
-        for (const id of potentialsOfWire(lookup, w)) union.add(id);
+      const sides = [...first, ...second].map((w) => lookup.conductorOfObject(w.id));
+      const union = new Set(sides.flatMap((c) => [...c.potentials]));
+      // Sind beide Seiten ohnehin derselbe Leiter, entsteht durch das Schließen nichts Neues.
+      if (union.size > 1 && new Set(sides.map((c) => c.key)).size > 1) {
+        return refuse('differentPotentials');
       }
-      if (union.size > 1) return refuse('differentPotentials');
     }
   }
 
@@ -316,7 +292,7 @@ function planClose(
   const final = createStatePlacementWiringLookup(result.value);
   for (const id of settled) {
     const w = result.value.pageObjects.get(id);
-    if (w?.kind === 'wire' && potentialsOfWire(final, w).size > 1) {
+    if (w?.kind === 'wire' && final.conductorOfObject(w.id).potentials.size > 1) {
       return refuse('differentPotentials');
     }
   }
