@@ -401,7 +401,7 @@ export function App({ api: windowApi }: AppProps) {
   const onSettings = useCallback(
     (settings: AppSettings) => {
       void i18n.changeLanguage(settings.language);
-      setAutoConnect(settings.autoConnect ?? AutoConnectDefault);
+      setAutoConnect(settings.autoConnect);
     },
     [i18n],
   );
@@ -2652,7 +2652,7 @@ export function App({ api: windowApi }: AppProps) {
           autoConnect={autoConnect}
           onToggleAutoConnect={() => {
             void api.settings.setAutoConnect(!autoConnect).then((result) => {
-              if (result.ok) setAutoConnect(result.value.autoConnect ?? AutoConnectDefault);
+              if (result.ok) setAutoConnect(result.value.autoConnect);
               else showError(result.error);
             });
           }}
