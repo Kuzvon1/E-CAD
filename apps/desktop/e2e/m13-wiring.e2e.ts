@@ -226,7 +226,10 @@ test('Schalter und Strg: ohne Leitungen', async () => {
     const { app, page } = session;
     const toggle = page.getByTestId('toggle-auto-connect');
     await expect(toggle).toHaveAttribute('aria-pressed', 'false');
-    await expect(toggle).toContainText('Automatisch verbinden:');
+    await expect(toggle).toHaveAccessibleName('Automatisch verbinden: Aus');
+    await expect(toggle).toContainText('verbinden:');
+    // einzeilige Werkzeugleiste bei 1600 px
+    expect((await page.getByTestId('toolbar').boundingBox())?.height).toBeLessThan(40);
     await expect(toggle).toContainText('Aus');
     await page.screenshot({ path: 'test-results/m13-wiring-toolbar-off.png' });
     await connector(session, '24V', 100, 40);

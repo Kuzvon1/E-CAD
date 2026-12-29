@@ -54,7 +54,8 @@ button[aria-pressed='true'].row-button {
   /* schmales Fenster: umbrechen statt das Dokument nach rechts zu verbreitern */
   flex-wrap: wrap;
   align-items: center;
-  gap: 16px;
+  /* knapp, damit die Leiste samt Schalter bei 1600 px Breite einzeilig bleibt (M13) */
+  gap: 8px;
   padding: 4px 8px;
   border-bottom: 1px solid #d5dbe1;
   background: #f0f3f6;
@@ -64,22 +65,28 @@ button[aria-pressed='true'].row-button {
   flex-wrap: wrap;
   gap: 4px;
 }
-/* M13: Schalter „Automatisch verbinden“. Zustand an Knopflage, Zeichen und Text, nicht nur an der Farbe. */
+/* M13: Schalter „Automatisch verbinden“. Zustand an Knopflage, Zeichen und Text, nicht nur an der Farbe.
+   Zweizeilig und nicht höher als die übrigen Knöpfe. */
 .toolbar .connect-switch {
   display: inline-flex;
   flex-shrink: 0;
   align-items: center;
-  gap: 6px;
-  white-space: nowrap;
+  gap: 5px;
+  padding: 0 6px;
   border-width: 2px;
 }
 .connect-switch[aria-pressed='true'] {
   background: #d6e6fb;
   border-color: #1d4f91;
 }
-.connect-switch strong {
-  min-width: 2.5em;
+.connect-switch-text {
+  font-size: 11px;
+  line-height: 11px;
   text-align: left;
+  white-space: nowrap;
+}
+.connect-switch-text span {
+  display: block;
 }
 .connect-switch-track {
   display: inline-flex;
@@ -103,8 +110,17 @@ button[aria-pressed='true'].row-button {
   background: #1d4f91;
   color: #fff;
 }
+.toolbar .tools button {
+  padding-inline: 9px;
+}
 .project-title {
-  margin-left: auto;
+  /* nimmt nur den Rest der Zeile: ein langer Projektname bricht die Leiste nicht um */
+  flex: 1 1 60px;
+  min-width: 0;
+  overflow: hidden;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-weight: 600;
 }
 .main {

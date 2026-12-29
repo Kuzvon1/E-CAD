@@ -22,7 +22,10 @@ const renderer = (): PageRenderer =>
       screenToPage: (p: Vec2) => p,
       pageToScreen: (p: Vec2) => p,
     },
-    { get: (target, name) => Reflect.get(target, name) ?? (() => undefined) },
+    {
+      get: (target, name): unknown =>
+        (target as Partial<Record<string | symbol, unknown>>)[name] ?? (() => undefined),
+    },
   ) as unknown as PageRenderer;
 
 async function setup(snapshot: DocumentSnapshot) {

@@ -56,15 +56,21 @@ export function Toolbar(props: ToolbarProps) {
         data-testid="toggle-auto-connect"
         aria-pressed={props.autoConnect}
         title={t('view.toggleAutoConnect')}
+        aria-label={`${t('menu.view.autoConnect')}: ${t(props.autoConnect ? 'view.stateOn' : 'view.stateOff')}`}
         onClick={props.onToggleAutoConnect}
       >
         <span className="connect-switch-track" aria-hidden="true">
           <span className="connect-switch-knob">{props.autoConnect ? '✓' : '–'}</span>
         </span>
-        <span>{t('menu.view.autoConnect')}:</span>
-        <strong data-testid="auto-connect-state">
-          {t(props.autoConnect ? 'view.stateOn' : 'view.stateOff')}
-        </strong>
+        <span className="connect-switch-text">
+          <span>{t('view.autoConnectFirst')}</span>
+          <span>
+            {t('view.autoConnectSecond')}:{' '}
+            <strong data-testid="auto-connect-state">
+              {t(props.autoConnect ? 'view.stateOn' : 'view.stateOff')}
+            </strong>
+          </span>
+        </span>
       </button>
       {props.linePresets === undefined || props.linePresets.length === 0 ? null : (
         <label className="line-preset">
@@ -134,7 +140,11 @@ export function Toolbar(props: ToolbarProps) {
           {t('menu.file.projectProperties')}
         </button>
       </div>
-      <span className="project-title" data-testid="placeholder">
+      <span
+        className="project-title"
+        data-testid="placeholder"
+        title={props.projectName ?? undefined}
+      >
         {props.projectName ?? t('project.none')}
       </span>
     </header>
