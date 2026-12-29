@@ -5,6 +5,7 @@ import {
   ok,
   placePotentialConnector,
   placeSymbol,
+  plcCommandFactories,
   validateMacroFile,
 } from '@ecad/core';
 import { buildEmptySnapshot, createSequentialIdGenerator } from '@ecad/core/test-support';
@@ -311,5 +312,71 @@ describe('EditorController M13: Makro in eine Leitung', () => {
     place(true);
     expect(wireCount(s)).toBe(1);
     expect(s.state().pageObjects.size).toBe(before + 1);
+  });
+});
+
+describe('EditorController M13: SPS-Symbol mit Kanalzuordnung', () => {
+  it('wird im selben Undo-Schritt verbunden; mit Strg nur gesetzt', async () => {
+    const s = await setup(buildEmptySnapshot({ sessionId: 's1' }));
+    s.run(
+      placePotentialConnector({
+        pageId: s.pageId,
+        position: { x: 10_000, y: 4000 },
+        direction: 'down',
+        potential: {
+          type: 'new',
+          definition: {
+            name: 'P',
+            type: 'L',
+            voltage: '',
+            description: '',
+            defaultColor: null,
+            defaultCrossSection: null,
+          },
+        },
+      }),
+    );
+    s.run(
+      plcCommandFactories.createModule({
+        device: { functionNodeId: null, locationNodeId: null, productCode: 'A1' },
+        stationId: null,
+        rack: 0,
+        slot: 1,
+        typeLabel: 'Digitaleingabe',
+        channels: [0, 1].map((i) => ({
+          name: `DI${String(i)}`,
+          signalType: 'digitalInput' as const,
+          address: { byte: 0, bit: i },
+          tagName: '',
+          comment: '',
+          signal: '',
+          terminals: [`I${String(i)}`],
+        })),
+      }),
+    );
+    const moduleId = [...s.state().plcModules.keys()][0] ?? '';
+    // Eingang unter den Verbinder: fluchtend, also wird verbunden.
+    s.controller.setAutoConnect(true);
+    const request: PlacementRequest = {
+      source: librarySymbol('plc.di'),
+      device: 'auto',
+      plc: { moduleId, channels: 'nextFree' },
+    };
+    const symbols = () => [...s.state().pageObjects.values()].filter((o) => o.kind === 'symbol');
+    const place = (ctrl: boolean): void => {
+      s.controller.startPlacement(request);
+      s.controller.pointerMove({ x: 10_000, y: 24_000, ctrl });
+      s.controller.pointerDown({ x: 10_000, y: 24_000, button: 0, shift: false, ctrl });
+      s.controller.cancel();
+    };
+    const before = s.state().pageObjects.size;
+    place(false);
+    expect(symbols()).toHaveLength(1);
+    expect(wireCount(s)).toBe(1);
+    s.controller.undo();
+    expect(s.state().pageObjects.size).toBe(before);
+    place(true);
+    expect(symbols()).toHaveLength(1);
+    expect(wireCount(s)).toBe(0);
   });
 });
