@@ -57,6 +57,7 @@ Die Regelprüfung gibt Hinweise, keinen Nachweis der Normeinhaltung. Kennbuchsta
 - Keine automatische Aktualisierung und kein signierter Installer.
 - Kein geprüfter Austausch mit fremden CAD- oder SPS-Programmen.
 - Das Verhalten bei Stromausfall oder hartem Ausschalten des Rechners ist nicht geprüft. Speichern Sie regelmäßig und sichern Sie Ihre Projektdateien.
+- Keine geprüfte Fassung für Linux und macOS.
 
 ## Große Projekte
 
@@ -66,4 +67,3 @@ Die Regelprüfung gibt Hinweise, keinen Nachweis der Normeinhaltung. Kennbuchsta
 | Excel-Datei (XLSX) | 99 999 Zeilen je Blatt, 1 Million Zellen |
 
 Große Exporte dauern Minuten. Beim Export des Projekts und der Seiten zeigt ein Fenster den Fortschritt; `Abbrechen` oder `Esc` beendet den Export. Beim Import eines sehr großen JSON-Ordners reagiert das Programm einige Sekunden lang nicht.
-- Keine geprüfte Fassung für Linux und macOS.
