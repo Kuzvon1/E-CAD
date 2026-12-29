@@ -5,6 +5,7 @@ import {
   ok,
   placePotentialConnector,
   placeSymbol,
+  validateMacroFile,
 } from '@ecad/core';
 import { buildEmptySnapshot, createSequentialIdGenerator } from '@ecad/core/test-support';
 import type {
@@ -18,6 +19,7 @@ import type {
 } from '@ecad/core/contracts';
 import { createSymbolCatalog } from '@ecad/symbols';
 import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
 import { DocumentAdapter } from '../document/DocumentAdapter';
 import { EditorController, type PlacementRequest } from './EditorController';
 
@@ -263,5 +265,51 @@ describe('EditorController M13: Löschen und Leitung schließen', () => {
     expect(errors).toHaveLength(1);
     expect(JSON.stringify(errors[0])).toContain('differentPotentials');
     expect(s.state().pageObjects.size).toBe(before.pageObjects.size);
+  });
+});
+
+describe('EditorController M13: Makro in eine Leitung', () => {
+  it('setzt das Schaltglied des Makros ein, ein Undo nimmt alles zurück, Strg lässt die Leitung heil', async () => {
+    const s = await setup(buildEmptySnapshot({ sessionId: 's1' }));
+    supply(s, 'P', 20_000);
+    const text = readFileSync(
+      new URL(
+        '../../../../../packages/core/test/fixtures/m11/macros/motorabgang.ecadmacro.json',
+        import.meta.url,
+      ),
+      'utf8',
+    );
+    const parsed = validateMacroFile(JSON.parse(text), { unknownFields: 'reject' });
+    if (!parsed.ok) throw new Error(parsed.error.code);
+    const full = parsed.value.file.macro;
+    // Nur der lose Schließer des Makros (bei 140 mm / 40 mm).
+    const contact = full.content.objects.filter(
+      (o) => o.kind === 'symbol' && o.position.x === 14_000 && o.position.y === 4_000,
+    );
+    expect(contact).toHaveLength(1);
+    const macro = { ...full, content: { ...full.content, objects: contact } };
+    // Anker (32 | 16 mm): So liegt der Schließer auf der Leitung bei x = 200 mm.
+    const at = { x: 9_200, y: 5_600 };
+    const place = (ctrl: boolean): void => {
+      s.controller.startMacroPlacement({
+        macro,
+        values: {},
+        deviceTargets: {},
+        plcTargets: {},
+        ghost: [],
+      });
+      s.controller.pointerMove({ ...at, ctrl });
+      s.controller.pointerDown({ ...at, button: 0, shift: false, ctrl });
+      s.controller.cancel();
+    };
+    const before = s.state().pageObjects.size;
+    place(false);
+    expect(wireCount(s)).toBe(2);
+    expect(s.state().pageObjects.size).toBe(before + 2);
+    s.controller.undo();
+    expect(s.state().pageObjects.size).toBe(before);
+    place(true);
+    expect(wireCount(s)).toBe(1);
+    expect(s.state().pageObjects.size).toBe(before + 1);
   });
 });
