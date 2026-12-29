@@ -22,6 +22,7 @@ import {
   autoProductCode,
   findDesignationConflict,
   mayBeMain,
+  numberNewContacts,
   takeOverMainRole,
 } from './deviceSupport';
 import { failResult, isKeptPlacementKey, roundDeep } from './helpers';
@@ -733,6 +734,8 @@ export function planPaste(
     return target === undefined ? null : { ...end, objectId: target };
   };
 
+  // Darstellungen, die an ein vorhandenes Betriebsmittel kommen (ADR 0081)
+  const joining: EntityId[] = [];
   // Objekte in Zeichenreihenfolge anlegen
   for (const src of payload.objects) {
     // Ansichten nur im selben Projekt mit vorhandener Fläche (ADR 0047), sonst weglassen
@@ -818,6 +821,7 @@ export function planPaste(
         ),
       };
       // M5: Zuordnung auf Einträge der Zielleiste umsetzen (entfällt, wenn sie dort nicht gilt)
+      if (deviceId !== null && reused.has(deviceId)) joining.push(newId);
       moved =
         inst.stripAssignments === undefined
           ? inst
@@ -839,6 +843,7 @@ export function planPaste(
     );
   }
   owners.value.finish();
+  numberNewContacts(b, joining);
   reconcileWires(new WireDraft(b), { previous });
   return ok({ deviceMap, reused, objectMap: idMap });
 }

@@ -23,6 +23,7 @@ import {
   instanceFunction,
   isMainFunction,
   mayBeMain,
+  numberNewContacts,
   takeOverMainRole,
 } from './deviceSupport';
 import { failResult, isKeptPlacementKey, roundDeep } from './helpers';
@@ -127,6 +128,7 @@ export function placeSymbol(input: PlaceSymbolInput): Command {
         textPlacements: {},
       });
       b.putObject(instance);
+      if (a.type === 'existing') numberNewContacts(b, [id]);
       return ok(b.build());
     },
   };
@@ -278,6 +280,7 @@ export function assignDevice(
         (p, q) =>
           Number(isElectricalPage(state, q.pageId)) - Number(isElectricalPage(state, p.pageId)),
       );
+      const moved: EntityId[] = [];
       for (const i of electricalFirst) {
         if (i.deviceId === targetId) {
           if (i.role === 'main') hasMain = true;
@@ -290,7 +293,9 @@ export function assignDevice(
         if (role === 'main') hasMain = true;
         // Leisten- und Kanalzuordnung gelten nur für das Betriebsmittel der Leiste bzw. Baugruppe
         b.putObject(withoutChannels(withoutAssignments({ ...i, deviceId: targetId, role })));
+        moved.push(i.id);
       }
+      numberNewContacts(b, moved);
       return ok(b.build());
     },
   };

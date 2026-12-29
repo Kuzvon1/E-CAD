@@ -12,6 +12,7 @@ import type { WireEnd } from '../contracts/wiring';
 import { ok } from '../result';
 import { getWireEndPosition } from '../wiring/anchors';
 import { ChangeBuilder } from './builder';
+import { numberNewContacts } from './deviceSupport';
 import { hasPageNumber, lookupPage, nextPageNumber, pageObjectChange, roundDeep } from './helpers';
 import { withoutChannels } from './plcSupport';
 import { assignmentsOnNewEntries, withAssignments, withoutCore } from './stripSupport';
@@ -164,6 +165,11 @@ export function duplicatePage(pageId: EntityId): Command {
         }
         b.putObject(clone);
       }
+      // Die Kopien hängen am selben Betriebsmittel: Kontakte zählen weiter (ADR 0081)
+      numberNewContacts(
+        b,
+        sources.map((o) => idMap.get(o.id) ?? ''),
+      );
       return ok(b.build());
     },
   };
