@@ -5,7 +5,15 @@
  * Gelöscht wird nur der eigene Ordner sowie Reste früherer Läufe, bei denen Name, Markierung und ein Alter über
  * 24 Stunden zusammentreffen. Nie nach dem Muster `ecad-*`.
  */
-import { lstatSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  lstatSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  utimesSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -13,6 +21,8 @@ export const TempRootPrefix = 'ecad-tests-';
 export const TempRootMarker = 'ecad-test-root.txt';
 export const TempRootMarkerText = 'Temp-Ordner eines Testlaufs von ECAD Studio.\n';
 export const StaleTempRootAgeMs = 24 * 60 * 60 * 1000;
+/** So oft erneuert ein laufender Lauf (auch im Beobachtungsmodus) den Zeitstempel seiner Markierung. */
+export const TempRootHeartbeatMs = 60 * 60 * 1000;
 
 /** Genau die Form von `mkdtemp`. */
 const RootName = /^ecad-tests-[A-Za-z0-9]{6}$/;
@@ -67,9 +77,19 @@ export function createTempRoot(base: string = tmpdir()): TempRoot {
   writeFileSync(join(path, TempRootMarker), TempRootMarkerText, 'utf8');
   const previous = Variables.map((name) => [name, process.env[name]] as const);
   for (const name of Variables) process.env[name] = path;
+  const heartbeat = setInterval(() => {
+    try {
+      const now = new Date();
+      utimesSync(join(path, TempRootMarker), now, now);
+    } catch {
+      // Ordner schon weg.
+    }
+  }, TempRootHeartbeatMs);
+  heartbeat.unref();
   return {
     path,
     release() {
+      clearInterval(heartbeat);
       for (const [name, value] of previous) {
         if (value === undefined) Reflect.deleteProperty(process.env, name);
         else process.env[name] = value;

@@ -3,6 +3,7 @@ import type { DocumentState } from '../contracts/commands';
 import type { ConnectivityModel, Net } from '../contracts/connectivity';
 import type { EntityId } from '../contracts/document';
 import type {
+  Conductor,
   PageAreaQuery,
   PlacementWiringLookup,
   PotentialKey,
@@ -13,10 +14,10 @@ import { resolveBridgedConnections, resolvePotentialPaths } from '../rules/conne
 import { approximateTextMetrics } from '../text/metrics';
 
 /**
- * Lesezugriff des Einsetz- und Verbindeplans (placementWiring.ts, M13). Potenziale eines Netzes sind hier
- * bewusst weiter gefasst als in der Netzliste: direkte und weitergegebene, dazu die direkten Potenziale aller
- * Netze, in die das Netz über Schaltglieder speist (ein Kontakt zwischen zwei Potenzialen soll nicht
- * automatisch entstehen, gleich in welcher Reihenfolge gesetzt wird).
+ * Lesezugriff des Einsetz- und Verbindeplans (placementWiring.ts, M13). Gerechnet wird je Leiter, nicht je
+ * Symbol und nicht je Netz: Alles, was Schaltglieder verbinden können, gleich in welcher Richtung, ist ein
+ * Leiter (`Conductor`). So entsteht nie automatisch eine Verbindung, die bei geschlossenen Kontakten zwei
+ * Potenziale kurzschlösse.
  */
 
 /** Alle Anschlüsse, die im Symbol über Brücken und Potenzialdurchgänge erreichbar sind (ungerichtet). */
@@ -54,78 +55,115 @@ export function createPlacementWiringLookup(
   let model: ConnectivityModel | null = null;
   const net = (): ConnectivityModel =>
     (model ??= typeof connectivity === 'function' ? connectivity() : connectivity);
-  const closures = new Map<Net, ReadonlySet<PotentialKey>>();
-  let continuations: Map<string, EntityId[]> | null = null;
+  /** Fertige Leiter je Knoten (Netz oder offener Anschluss). */
+  const known = new Map<string, Conductor>();
+  let continuations: Map<string, EntityId> | null = null;
+  let potentialNets: Map<PotentialKey, Net> | null = null;
 
-  const definitionOf = (objectId: EntityId): SymbolDefinition | undefined => {
+  const symbolOf = (objectId: EntityId) => {
     const o = state.pageObjects.get(objectId);
-    return o?.kind === 'symbol' ? state.projectSymbols.get(o.symbolId)?.definition : undefined;
+    if (o?.kind !== 'symbol') return null;
+    const definition = state.projectSymbols.get(o.symbolId)?.definition;
+    return definition === undefined ? null : { object: o, definition };
   };
 
-  const ofNet = (start: Net | undefined): ReadonlySet<PotentialKey> => {
-    if (start === undefined) return new Set();
-    let known = closures.get(start);
-    if (known !== undefined) return known;
-    const out = new Set<PotentialKey>([...start.potentialIds, ...start.propagatedPotentialIds]);
-    const seen = new Set<Net>([start]);
-    const queue: Net[] = [start];
-    for (let i = 0; i < queue.length && out.size < 2; i++) {
-      for (const pin of queue[i]?.pins ?? []) {
-        const definition = definitionOf(pin.objectId);
-        if (definition === undefined) continue;
-        for (const [source, target] of resolvePotentialPaths(definition)) {
-          if (source !== pin.connectionId) continue;
-          const next = net().netOfPin(pin.objectId, target);
-          if (next === undefined || seen.has(next)) continue;
-          seen.add(next);
+  /** Knoten des Leitergraphen: ein Netz oder ein Anschluss ohne Netz (samt Brücken). */
+  interface Node {
+    readonly key: string;
+    readonly potentials: readonly PotentialKey[];
+    /** Anschlüsse, von denen aus Durchgänge weiterführen. */
+    readonly pins: readonly { readonly objectId: EntityId; readonly connectionId: string }[];
+  }
+
+  const netNode = (n: Net): Node => ({
+    key: `n:${String(n.index)}`,
+    potentials: n.potentialIds,
+    pins: n.pins,
+  });
+
+  const pinNode = (objectId: EntityId, connectionId: string): Node => {
+    const own = net().netOfPin(objectId, connectionId);
+    if (own !== undefined) return netNode(own);
+    const symbol = symbolOf(objectId);
+    const group =
+      symbol === null
+        ? undefined
+        : resolveBridgedConnections(symbol.definition).find((g) => g.includes(connectionId));
+    const ids = [...(group ?? [connectionId])].sort();
+    const strip = ids
+      .map((id) => symbol?.object.stripAssignments?.[id])
+      .find((entry) => entry !== undefined);
+    return {
+      key: strip === undefined ? `e:${objectId}:${ids[0] ?? ''}` : `s:${strip.entryId}`,
+      potentials: [],
+      pins: ids.map((id) => ({ objectId, connectionId: id })),
+    };
+  };
+
+  const walk = (start: Node): Conductor => {
+    const found = known.get(start.key);
+    if (found !== undefined) return found;
+    const potentials = new Set<PotentialKey>();
+    const seen = new Set<string>([start.key]);
+    const queue: Node[] = [start];
+    // Die Warteschlange wächst beim Durchlaufen; `for-of` sieht die neuen Einträge.
+    for (const node of queue) {
+      for (const p of node.potentials) potentials.add(p);
+      for (const pin of node.pins) {
+        const symbol = symbolOf(pin.objectId);
+        if (symbol === null) continue;
+        for (const [a, b] of resolvePotentialPaths(symbol.definition)) {
+          const other = a === pin.connectionId ? b : b === pin.connectionId ? a : null;
+          if (other === null) continue;
+          const next = pinNode(pin.objectId, other);
+          if (seen.has(next.key)) continue;
+          seen.add(next.key);
           queue.push(next);
-          for (const id of next.potentialIds) out.add(id);
         }
       }
     }
-    known = out;
-    closures.set(start, known);
-    return known;
+    // Kennung unabhängig davon, an welcher Stelle die Suche begann.
+    const conductor = { key: [...seen].sort()[0] ?? start.key, potentials };
+    for (const key of seen) known.set(key, conductor);
+    return conductor;
   };
 
-  const connector = (objectId: EntityId): ReadonlySet<PotentialKey> => {
+  const ofObject = (objectId: EntityId): Conductor => {
+    const own = net().netOfObject(objectId);
+    if (own !== undefined) return walk(netNode(own));
     const o = state.pageObjects.get(objectId);
-    const out = new Set(ofNet(net().netOfObject(objectId)));
-    if (o?.kind === 'potentialConnector') out.add(o.potentialId);
-    return out;
+    return {
+      key: `o:${objectId}`,
+      potentials: new Set(o?.kind === 'potentialConnector' ? [o.potentialId] : []),
+    };
   };
 
   return {
     state,
     objectIdsInBox: (pageId, box) => areas.objectIdsInBox(pageId, box),
-    potentialsOfPin(objectId, connectionId) {
-      const own = net().netOfPin(objectId, connectionId);
-      if (own !== undefined) return ofNet(own);
-      const definition = definitionOf(objectId);
-      const out = new Set<PotentialKey>();
-      if (definition === undefined) return out;
-      for (const id of connectedPins(definition, connectionId)) {
-        for (const p of ofNet(net().netOfPin(objectId, id))) out.add(p);
-      }
-      return out;
-    },
-    potentialsOfConnector: connector,
-    potentialsOfContinuation(name) {
+    conductorOfPin: (objectId, connectionId) => walk(pinNode(objectId, connectionId)),
+    conductorOfObject: ofObject,
+    conductorOfContinuation(name) {
       if (continuations === null) {
         continuations = new Map();
         for (const o of state.pageObjects.values()) {
-          if (o.kind !== 'continuation') continue;
-          const key = o.name.trim();
-          const list = continuations.get(key);
-          if (list === undefined) continuations.set(key, [o.id]);
-          else list.push(o.id);
+          if (o.kind === 'continuation' && net().netOfObject(o.id) !== undefined) {
+            continuations.set(o.name.trim(), o.id);
+          }
         }
       }
-      const out = new Set<PotentialKey>();
-      for (const id of continuations.get(name.trim()) ?? []) {
-        for (const p of connector(id)) out.add(p);
+      const id = continuations.get(name.trim());
+      return id === undefined ? { key: `c:${name.trim()}`, potentials: new Set() } : ofObject(id);
+    },
+    conductorOfPotential(potential) {
+      if (potentialNets === null) {
+        potentialNets = new Map();
+        for (const n of net().nets) for (const id of n.potentialIds) potentialNets.set(id, n);
       }
-      return out;
+      const own = potentialNets.get(potential);
+      return own === undefined
+        ? { key: `p:${potential}`, potentials: new Set([potential]) }
+        : walk(netNode(own));
     },
   };
 }

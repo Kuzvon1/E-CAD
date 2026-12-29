@@ -53,22 +53,30 @@ export interface PageAreaQuery {
 }
 
 /**
+ * Zusammenhängender Leiter: alle Netze und offenen Anschlüsse, die über Leitungen, Brücken und Schaltglieder (in
+ * BELIEBIGER Richtung) erreichbar sind. Zwei Fragen mit derselben `key` meinen denselben Leiter.
+ */
+export interface Conductor {
+  readonly key: string;
+  /** Direkte Potenziale aller Netze des Leiters. */
+  readonly potentials: ReadonlySet<PotentialKey>;
+}
+
+/**
  * Lesezugriff des Plans. Die Oberfläche baut ihn aus `PageQueries` und `ConnectivityEngine` und reicht ihn an den Befehl
  * weiter; ohne ihn baut der Befehl selbst einen (vollständige Berechnung, für Tests und Plugins).
  */
 export interface PlacementWiringLookup extends PageAreaQuery {
   /** Zustand, zu dem die Antworten gehören. Objekte, die es dort noch nicht gibt, kennt der Zugriff nicht. */
   readonly state: DocumentState;
-  /**
-   * Potenziale am Anschluss, direkt und weitergegeben (`Net.potentialIds` und `propagatedPotentialIds`). Hat der
-   * Anschluss kein Netz, zählen die Anschlüsse, die im selben Symbol über Brücken und Potenzialdurchgänge erreichbar
-   * sind (offene Unterseite einer Sicherung, die oben an 24 V liegt → 24 V).
-   */
-  potentialsOfPin(objectId: EntityId, connectionId: string): ReadonlySet<PotentialKey>;
-  /** Potenziale am Netz eines Potenzialverbinders oder einer Unterbrechungsstelle. */
-  potentialsOfConnector(objectId: EntityId): ReadonlySet<PotentialKey>;
-  /** Potenziale des Netzes, zu dem Unterbrechungsstellen dieses Namens gehören (leer, wenn es noch keine gibt). */
-  potentialsOfContinuation(name: string): ReadonlySet<PotentialKey>;
+  /** Leiter am Anschluss; ohne Netz zählt, was im selben Symbol über Brücken und Durchgänge erreichbar ist. */
+  conductorOfPin(objectId: EntityId, connectionId: string): Conductor;
+  /** Leiter einer Leitung, eines Knotens, Potenzialverbinders oder einer Unterbrechungsstelle. */
+  conductorOfObject(objectId: EntityId): Conductor;
+  /** Leiter der Unterbrechungsstellen dieses Namens (ohne Potenzial, wenn es noch keine gibt). */
+  conductorOfContinuation(name: string): Conductor;
+  /** Leiter des Netzes dieses Potenzials (nur das Potenzial, wenn es noch kein Netz hat). */
+  conductorOfPotential(potential: PotentialKey): Conductor;
 }
 
 export interface PlacementWiringOptions {
@@ -165,8 +173,9 @@ export interface PlacementWiringPlan {
  * - Dazwischen liegt nichts: keine Symbolgrafik, kein Anschluss, kein Verbinder, kein Knoten und keine Leitung, auch
  *   keine kreuzende. Grafik, Texte, Maße, Kabellinien und Schrankansichten zählen nicht.
  * - Liegt am Anschluss selbst schon eine Leitung, ein Knoten oder ein fremder Anschluss, bleibt er offen.
- * - Beide Seiten zusammen dürfen höchstens ein Potenzial haben. Bereits geplante Verbindungen und die
- *   Potenzialdurchgänge der gesetzten Teile zählen mit.
+ * - Beide Leiter zusammen dürfen höchstens ein Potenzial haben (`Conductor`, also auch alles hinter Schaltgliedern in
+ *   beliebiger Richtung). Bereits geplante Verbindungen und die Durchgänge der gesetzten Teile zählen mit.
+ * - Dasselbe gilt beim Einsetzen, wenn das Symbol schon selbst an einem Netz hängt (Leistenzuordnung).
  * - Nur auf Seiten, die zur Netzliste zählen (`isElectricalPage`).
  */
 export type PlanPlacementWiring = (

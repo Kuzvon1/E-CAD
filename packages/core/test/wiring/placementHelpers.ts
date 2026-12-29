@@ -21,9 +21,11 @@ import {
   drawWire,
   placeContinuation,
   placePotentialConnector,
+  placeStripSymbol,
   placeSymbol,
   runRuleCheck,
   sequenceCommands,
+  upsertProjectSymbol,
   serializeNetlist,
   wirePlacedObjects,
   wirePoints,
@@ -267,4 +269,65 @@ export function duplicateFindings(state: DocumentState): string[] {
     .filter((m) => m.code === 'wireNumber.duplicate' || m.code === 'cable.coreUsedTwice')
     .map((m) => `${m.code} ${JSON.stringify(m.params)}`)
     .sort();
+}
+
+/** Netze mit mehr als einem Potenzial (direkt und weitergegeben), als Namen. */
+export function mixedNets(state: DocumentState): string[] {
+  return computeConnectivity(state)
+    .nets.map((n) =>
+      [...n.potentialIds, ...n.propagatedPotentialIds]
+        .map((id) => state.potentials.get(id)?.name ?? '')
+        .sort()
+        .join('+'),
+    )
+    .filter((name) => name.includes('+'));
+}
+
+/** Klemmendarstellung mit Leistenzuordnung; `entryId` = weitere Darstellung derselben Klemme. */
+export function terminalCommand(
+  b: Bench,
+  x: number,
+  y: number,
+  entryId?: EntityId,
+  key = 'terminal',
+): Command {
+  const definition = lib(key);
+  const known = b.state().findProjectSymbol(builtinLibrary.libraryId, definition.key)?.id;
+  const id = known ?? '00000000-0000-4000-9000-000000000001';
+  if (known === undefined) {
+    must(
+      b.editor.execute(
+        upsertProjectSymbol({
+          id,
+          libraryId: builtinLibrary.libraryId,
+          libraryVersion: builtinLibrary.version,
+          connectionGrid: builtinLibrary.connectionGrid,
+          definition,
+        }),
+      ),
+    );
+  }
+  const strip = [...b.state().terminalStrips.values()][0];
+  return placeStripSymbol({
+    pageId: b.pageId,
+    projectSymbolId: id,
+    position: { x, y },
+    rotation: 0,
+    mirrored: false,
+    strip:
+      strip === undefined
+        ? {
+            type: 'new',
+            kind: 'terminalStrip',
+            device: { functionNodeId: null, locationNodeId: null },
+          }
+        : { type: 'existing', stripId: strip.id },
+    ...(entryId === undefined ? {} : { entries: [{ type: 'existing' as const, entryId }] }),
+  });
+}
+
+/** Führt den Befehl aus und liefert das neue Symbol. */
+export function placed(b: Bench, command: Command): SymbolInstanceObject {
+  const ids = created(b, () => must(b.editor.execute(command)));
+  return onlyOfKind(b, ids, 'symbol') as SymbolInstanceObject;
 }
