@@ -2,10 +2,12 @@ import type { Device, FunctionKind, SymbolInstanceObject } from '../contracts/de
 import type { EntityId } from '../contracts/document';
 import type { DeviceAssignment } from '../contracts/editing';
 import type { EcadResult } from '../contracts/errors';
+import { hasNumberableContacts, numberContacts } from '../rules/contactNumbering';
 import { ok } from '../result';
 import { proposeProductCode } from '../rules/deviceDesignation';
-import { isElectricalPage } from '../rules/discipline';
+import { disciplineOfKind, isElectricalPage } from '../rules/discipline';
 import { FunctionDefinitions } from '../rules/functionDefinitions';
+import { getOrderedPages } from '../titleblock/pageOrder';
 import type { ChangeBuilder } from './builder';
 import { failResult } from './helpers';
 
@@ -149,4 +151,81 @@ export function takeOverMainRole(
   }
   for (const i of holders) b.putObject({ ...i, role: 'secondary' });
   return true;
+}
+
+// --- Kontakte nummerieren (M13, ADR 0081) -------------------------------------------------------
+
+/** Anschlüsse mit Leisten- oder Kanalzuordnung: weder ändern noch als belegt zählen. */
+const isAssigned = (inst: SymbolInstanceObject, connectionId: string): boolean =>
+  inst.stripAssignments?.[connectionId] !== undefined ||
+  inst.channelAssignments?.[connectionId] !== undefined;
+
+/** Wie `isElectricalPage`, kennt aber auch erst im Entwurf angelegte Seiten. */
+function onElectricalPage(b: ChangeBuilder, pageId: EntityId): boolean {
+  const page = b.page(pageId);
+  return page === undefined || disciplineOfKind(page.kind) === 'electrical';
+}
+
+function effectiveNames(b: ChangeBuilder, inst: SymbolInstanceObject): string[] {
+  const connections = b.symbol(inst.symbolId)?.definition.connections ?? [];
+  return connections
+    .filter((c) => !isAssigned(inst, c.id))
+    .map((c) => inst.connectionNames[c.id] ?? c.defaultName)
+    .filter((name) => name !== '');
+}
+
+/**
+ * Zählt die Anschlussnamen der Darstellungen, die in diesem Schritt an ihr Betriebsmittel kommen (schon in den
+ * Entwurf geschrieben). Reihenfolge: Seite, x, y, ID. Darstellungen, die schon dort hingen, bleiben unverändert.
+ */
+export function numberNewContacts(b: ChangeBuilder, objectIds: readonly EntityId[]): void {
+  const pending = new Map<EntityId, SymbolInstanceObject>();
+  for (const id of objectIds) {
+    const inst = b.instance(id);
+    if (inst === undefined || inst.deviceId === null) continue;
+    const definition = b.symbol(inst.symbolId)?.definition;
+    if (definition === undefined || !hasNumberableContacts(definition)) continue;
+    if (onElectricalPage(b, inst.pageId)) pending.set(id, inst);
+  }
+  if (pending.size === 0) return;
+
+  const ranks = new Map(getOrderedPages(b.state).map((p, i) => [p.id, i] as const));
+  const rank = (pageId: EntityId): number => ranks.get(pageId) ?? ranks.size;
+  const ordered = [...pending.values()].sort(
+    (p, q) =>
+      rank(p.pageId) - rank(q.pageId) ||
+      p.position.x - q.position.x ||
+      p.position.y - q.position.y ||
+      (p.id < q.id ? -1 : p.id > q.id ? 1 : 0),
+  );
+
+  const occupiedByDevice = new Map<EntityId, string[]>();
+  for (const inst of ordered) {
+    const deviceId = inst.deviceId ?? '';
+    let occupied = occupiedByDevice.get(deviceId);
+    if (occupied === undefined) {
+      occupied = b
+        .instancesOfDevice(deviceId)
+        .filter((i) => !pending.has(i.id) && onElectricalPage(b, i.pageId))
+        .flatMap((i) => effectiveNames(b, i));
+      occupiedByDevice.set(deviceId, occupied);
+    }
+    const definition = b.symbol(inst.symbolId)?.definition;
+    if (definition === undefined) continue;
+    const numbered = numberContacts({
+      definition,
+      connectionNames: inst.connectionNames,
+      occupiedNames: occupied,
+    }).connectionNames;
+    const names: Record<string, string> = { ...numbered };
+    for (const c of definition.connections) {
+      if (!isAssigned(inst, c.id)) continue;
+      const before = inst.connectionNames[c.id];
+      if (before === undefined) delete names[c.id];
+      else names[c.id] = before;
+    }
+    const next: SymbolInstanceObject = { ...inst, connectionNames: names };
+    b.putObject(next);
+    occupied.push(...effectiveNames(b, next));
+  }
 }
