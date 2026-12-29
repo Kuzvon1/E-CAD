@@ -12,10 +12,10 @@
  */
 
 /**
- * Automatisch verbinden ab Werk. EINZIGE Stelle für den Startwert; die Antwort des Anwenders steht aus (STATUS). Gilt nur,
+ * Automatisch verbinden ab Werk. EINZIGE Stelle für den Startwert; ab Werk aus (Anwender, 2026-12-29). Gilt nur,
  * solange `settings.json` keinen Wert enthält.
  */
-export const AutoConnectDefault = true;
+export const AutoConnectDefault = false;
 
 export interface AppSettingsExtensionM13 {
   readonly autoConnect: boolean;

@@ -87,5 +87,5 @@ Eine überholte Entscheidung wird nicht gelöscht, sondern durch ein neues ADR m
 | [0080](0080-bedienhilfen-tasten-handbuch.md) | Bedienhilfen, feste Tastenkürzel, Handbuch im Programm | angenommen |
 | [0081](0081-kontakte-nummerieren.md) | Kontakte automatisch nummerieren | angenommen (Zähltabelle vom Anwender bestätigt) |
 | [0082](0082-symbol-in-leitung.md) | Symbol in eine Leitung setzen, Löschen und Leitung schließen | angenommen |
-| [0083](0083-automatisch-verbinden.md) | Fluchtende Anschlüsse automatisch verbinden | angenommen (Startwert vom Anwender zu bestätigen) |
+| [0083](0083-automatisch-verbinden.md) | Fluchtende Anschlüsse automatisch verbinden | angenommen |
 | [0084](0084-texte-verschieben.md) | Texte verschieben | angenommen |
