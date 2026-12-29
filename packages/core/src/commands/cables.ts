@@ -51,7 +51,7 @@ const ID_PLACEHOLDER = '00000000-0000-4000-8000-000000000000';
 // ---------------------------------------------------------------------------
 
 /** Parameter `t` (0..1 entlang a–b) des Schnittpunkts zweier Strecken oder `null` (parallel/kein Schnitt). */
-function segmentIntersection(a: Point, b: Point, c: Point, d: Point): number | null {
+export function segmentIntersection(a: Point, b: Point, c: Point, d: Point): number | null {
   const rx = b.x - a.x;
   const ry = b.y - a.y;
   const sx = d.x - c.x;

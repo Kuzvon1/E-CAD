@@ -1,6 +1,6 @@
 # ADR 0083 – Fluchtende Anschlüsse automatisch verbinden
 
-Status: angenommen (M13-Planung, 2026-12-29; Startwert „an“ vorläufig, Antwort des Anwenders offen)
+Status: angenommen (M13-Planung, 2026-12-29; Startwert „aus“ vom Anwender entschieden, 2026-12-29)
 
 ## Kontext
 Steht ein neues Symbol genau unter einem anderen, soll die Leitung von selbst entstehen. Entscheidung des Anwenders: Verschiedene Potenziale werden nie automatisch verbunden.
@@ -11,7 +11,7 @@ Steht ein neues Symbol genau unter einem anderen, soll die Leitung von selbst en
 - **„Nichts dazwischen“ ist wörtlich gemeint:** keine Symbolgrafik, kein Anschluss, Verbinder oder Knoten und auch keine kreuzende Leitung. Unsichtbares zählt mit. Grafik, Texte, Maße und Kabellinien zählen nicht. Eine Obergrenze für den Abstand gibt es nicht.
 - **Potenziale** vergleichen wir je Seite einschließlich der weitergegebenen (`propagatedPotentialIds`), denn hinter einer Sicherung oder einem Kontakt liegt weiter 24 V. Zusammen darf höchstens ein Potenzial vorkommen. Verbindungen desselben Klicks und Durchgänge des gesetzten Symbols zählen mit, von oben nach unten und von links nach rechts.
 - Nur beim Platzieren (Symbol, Potenzialverbinder, Unterbrechungsstelle, SPS- und Klemmensymbol). Nie beim Verschieben, Einfügen oder bei Makros.
-- Schalter in Werkzeugleiste und `Ansicht`, gespeichert in `settings.json`. Startwert ist allein `AutoConnectDefault`. `Strg` beim Klicken unterdrückt Einsetzen und Verbinden einmalig. Auf der Zeichenfläche war `Strg` mit der Maus bisher ohne Bedeutung; unter macOS gilt `Cmd`, weil `Ctrl`+Klick dort das Kontextmenü öffnet.
+- Schalter in Werkzeugleiste und `Ansicht`, gespeichert in `settings.json`. Startwert ist allein `AutoConnectDefault`: ab Werk **aus**, mit gut sichtbarem Schalter (Anwender, 2026-12-29). `Strg` beim Klicken unterdrückt Einsetzen und Verbinden einmalig. Auf der Zeichenfläche war `Strg` mit der Maus bisher ohne Bedeutung; unter macOS gilt `Cmd`, weil `Ctrl`+Klick dort das Kontextmenü öffnet.
 
 ## Nachweis am Einstiegsbeispiel (A4)
 Reihenfolge des Handbuchs, alles auf X 100:
@@ -30,4 +30,4 @@ Ergebnis: alle fünf senkrechten Leitungen. Andere Reihenfolgen führen über da
 ## Folgen
 - Drehstromabgänge mit gekreuzten Leitern und Verbindungen über eine Querleitung hinweg zeichnet man von Hand.
 - Die Ziellage der Leitung ist gerade, die Führung `defaultRouting`.
-- Vorhandene E2E laufen mit ausgeschaltetem Verbinden weiter, damit sie dasselbe prüfen wie bisher.
+- Vorhandene E2E laufen im Werkszustand (aus) unverändert weiter.

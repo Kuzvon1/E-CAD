@@ -1,11 +1,11 @@
 import type { Command } from '../contracts/commands';
 import type { SymbolRotation } from '../contracts/symbol';
-import type { PageObject, TextHAlign, TextVAlign } from '../contracts/document';
+import type { EntityId, PageObject, TextHAlign, TextVAlign } from '../contracts/document';
 import type { TransformRequest } from '../contracts/editing';
 import type { Point } from '../contracts/geometry';
 import { Units } from '../contracts/geometry';
 import { CrossReferencePlacementKeys } from '../contracts/crossReference';
-import type { WireDirection, WireEnd, WireObject } from '../contracts/wiring';
+import type { WireDirection, WireEnd, WireLabelPlacement, WireObject } from '../contracts/wiring';
 import { ok } from '../result';
 import { ChangeBuilder } from './builder';
 import { failResult, isLayerLocked, roundDeep } from './helpers';
@@ -46,8 +46,19 @@ function mapWire(o: WireObject, f: (p: Point) => Point): WireObject {
   return { ...o, from: end(o.from), to: end(o.to), vertices: o.vertices.map(f) };
 }
 
+/** Versatz der Leitungsnummer bzw. des Verbindernamens (Seitenachsen) mitdrehen/-spiegeln (ADR 0084). */
+function mapLabel<T extends { readonly label: WireLabelPlacement | null }>(
+  o: T,
+  f: (v: Point) => Point,
+): T {
+  return o.label === null ? o : { ...o, label: { ...o.label, offset: f(o.label.offset) } };
+}
+
 const swapH = (a: TextHAlign): TextHAlign => (a === 'left' ? 'right' : a === 'right' ? 'left' : a);
 const swapV = (a: TextVAlign): TextVAlign => (a === 'top' ? 'bottom' : a === 'bottom' ? 'top' : a);
+
+/** Versatz (Vektor in Seitenachsen) um 90° drehen. */
+const turnOffset = (v: Point): Point => ({ x: -v.y + 0, y: v.x + 0 });
 
 /** Einzelschritt: Drehung um 90° (Maßlinienabstand je Orientierung nachführen). */
 function rotateObject90(o: PageObject, pivot: Point): PageObject {
@@ -82,25 +93,41 @@ function rotateObject90(o: PageObject, pivot: Point): PageObject {
       return base;
     }
     case 'symbol': {
-      const move = (v: Point): Point => ({ x: -v.y + 0, y: v.x + 0 });
       return {
         ...o,
         position: p(o.position),
         rotation: ((o.rotation + 90_000) % FULL) as SymbolRotation,
-        textPlacements: mapPlacements(o.textPlacements, move),
+        textPlacements: mapPlacements(o.textPlacements, turnOffset),
       };
     }
     case 'wire':
-      return mapWire(o, p);
+      return mapLabel(mapWire(o, p), turnOffset);
     case 'junction':
       return { ...o, position: p(o.position) };
     case 'potentialConnector':
-    case 'continuation':
-      return { ...o, position: p(o.position), direction: ROTATE_CW[o.direction] };
+    case 'continuation': {
+      const turned = { ...o, position: p(o.position), direction: ROTATE_CW[o.direction] };
+      return mapLabel(turned, turnOffset);
+    }
     case 'cableDefinition':
       return { ...o, start: p(o.start), end: p(o.end) };
     case 'cabinetView':
       return o; // `transformObjects` lehnt Ansichten ab (ADR 0047)
+  }
+}
+
+/**
+ * Leitungen, die `reconcileWires` als Ganzes mitnimmt (beide Enden an ausgewählten Objekten, selbst nicht
+ * ausgewählt): Ihre Nummer dreht und spiegelt wie bei ausgewählten Leitungen mit.
+ */
+function turnCarriedLabels(b: ChangeBuilder, ids: ReadonlySet<EntityId>, op: Operation): void {
+  const map = (v: Point): Point => transformPoint(v, { x: 0, y: 0 }, op);
+  const wireIds = new Set([...ids].flatMap((id) => b.state.getAttachedWireIds(id)));
+  for (const wid of [...wireIds].sort()) {
+    const w = b.object(wid);
+    if (w?.kind !== 'wire' || ids.has(wid) || w.label === null) continue;
+    if (w.from.type === 'free' || w.to.type === 'free') continue;
+    if (ids.has(w.from.objectId) && ids.has(w.to.objectId)) b.putObject(mapLabel(w, map));
   }
 }
 
@@ -124,6 +151,7 @@ function mapPlacements(
 function mirrorObject(o: PageObject, pivot: Point, axis: 'vertical' | 'horizontal'): PageObject {
   const p = (pt: Point): Point => mirrorPoint(pt, pivot, axis);
   const vertical = axis === 'vertical';
+  const flip = (v: Point): Point => (vertical ? { x: -v.x + 0, y: v.y } : { x: v.x, y: -v.y + 0 });
   switch (o.kind) {
     case 'line':
       return { ...o, start: p(o.start), end: p(o.end) };
@@ -165,8 +193,6 @@ function mirrorObject(o: PageObject, pivot: Point, axis: 'vertical' | 'horizonta
       return flips ? { ...base, offset: -o.offset + 0 } : base;
     }
     case 'symbol': {
-      const move = (v: Point): Point =>
-        vertical ? { x: -v.x + 0, y: v.y } : { x: v.x, y: -v.y + 0 };
       // Spiegeln an der senkrechten Achse: Drehung −r; an der waagerechten Achse: 180° − r
       // (My = R180 ∘ Mx); in beiden Fällen wechselt `mirrored`.
       const rotation = norm((vertical ? 0 : 180_000) - o.rotation) as SymbolRotation;
@@ -175,16 +201,18 @@ function mirrorObject(o: PageObject, pivot: Point, axis: 'vertical' | 'horizonta
         position: p(o.position),
         rotation,
         mirrored: !o.mirrored,
-        textPlacements: mapPlacements(o.textPlacements, move),
+        textPlacements: mapPlacements(o.textPlacements, flip),
       };
     }
     case 'wire':
-      return mapWire(o, p);
+      return mapLabel(mapWire(o, p), flip);
     case 'junction':
       return { ...o, position: p(o.position) };
     case 'potentialConnector':
-    case 'continuation':
-      return { ...o, position: p(o.position), direction: mirrorDirection(o.direction, axis) };
+    case 'continuation': {
+      const direction = mirrorDirection(o.direction, axis);
+      return mapLabel({ ...o, position: p(o.position), direction }, flip);
+    }
     case 'cableDefinition':
       return { ...o, start: p(o.start), end: p(o.end) };
     case 'cabinetView':
@@ -232,6 +260,7 @@ export function transformObjects(request: TransformRequest): Command {
       reconcileWires(new WireDraft(b), {
         whole: { ids, map: (p) => transformPoint(p, pivot, request.operation) },
       });
+      turnCarriedLabels(b, ids, request.operation);
       return ok(b.build());
     },
   };

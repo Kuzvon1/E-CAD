@@ -283,6 +283,7 @@ Unabhängig davon offen aus M12:
 - M13-Entscheidungen (Anwender, 2026-12-29, „wir nehmen deine vorschläge“), gehen dem Wortlaut der Vorgabe vor:
   - Kontakte nummerieren (13.1): Es gilt die Zähltabelle. Auslöser ist die am Gerät schon belegte Ordnungsziffer, nicht erst ein gleicher Anschlussname; sonst bliebe ein Öffner neben 13/14 und 23/24 bei 21/22 statt 31/32.
   - Automatisch verbinden (13.4): Verschiedene Potenziale werden nie automatisch verbunden, sonst entstünde zwischen fluchtenden Verbindern 24V und 0V ein Kurzschluss.
+  - Automatisch verbinden (13.4): ab Werk **aus**, mit gut sichtbarem Schalter („es soll ab werk aus sein“, Anwender, 2026-12-29); weicht von der Empfehlung der Vorgabe ab.
   - Zeitkontakt (13.1): Der anzugverzögerte Schließer heißt weiter 57/58 („wie in der bibliothek“). Die Tabellenzeile 17/18 → 27/28 gilt damit nicht als Vorgabe für das Bibliothekssymbol; welche Ziffer ein zweiter Zeitkontakt bekommt, legt die Planung von M13 fest und passt die Zeile für Abnahme A1 an.
 
 ## Offene Fragen an den Anwender

@@ -13,3 +13,4 @@ export { r, r4 } from './round';
 export * from './json';
 export * from './wiring';
 export * from './fontWidths';
+export * from './textOverlay';
