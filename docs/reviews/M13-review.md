@@ -62,3 +62,74 @@ Stand: 2026-12-29, Diff `0887f7c..beb1b7d`. Grundlage: `docs/plans/M13-M15-VORGA
 2. W1, W2 und W3 behoben, je mit Test; das Handbuch passt danach.
 3. Nach der Korrektur A3 und A4 (alle Reihenfolgen) sowie der Potenzial-Zufallstest erneut grün. Den Zufallstest um handgezeichnete Verbindungen zwischen freien Anschlüssen erweitern, sonst findet er K1 nicht.
 4. N1 bis N4 beheben oder in STATUS als offen eintragen.
+
+---
+
+# Zweiter Gang
+
+Stand: 2026-12-29, Diff `beb1b7d..e807196` auf `m13-r2`, dazu alle Befunde des ersten Gangs. Wegwerftests nicht Teil des Commits.
+
+**Ausgeführt:**
+- Alle Versuche des ersten Gangs wiederholt, neue Einzelfälle dazu.
+- Teilrechnung gegen volle Rechnung: 7 988 zufällige Schritte über mehrere Seiten, mit dem Zugriff der Vorschau und der Netz-Engine wie in der App. Dabei Unterbrechungsstellen, Potenziale, Leisten, Brücken, Knoten, freie Enden, Rückgängig, Wiederholen, verworfene und offene Transaktionen. Bei 30 % wurde zusätzlich das Anlegen einer Fluidseite versucht; ob sie entstand, habe ich nicht festgehalten.
+- Vitest für die betroffenen Bereiche: 517 Tests grün, 1 übersprungen.
+
+**Nicht ausgeführt:** E2E (Laufsperre belegt), gesamte Testsuite, typecheck, lint, Zeitmessungen.
+
+## Ergebnis
+**Nicht freigegeben.** K1, K2, W1 bis W3 sind in den gemeldeten Fällen behoben. Es bleibt ein direkter Kurzschluss über gebrückte Klemmen (K3). Die neue Potenzialregel sperrt zu viel (W4), und die Teilrechnung weicht beim Einfügen ab (W5).
+
+## Befunde des ersten Gangs
+
+| Befund | Stand |
+|---|---|
+| K1, K2, W1, W2, W3 | behoben, eigene Versuche wiederholt |
+| N1 gesperrter Layer, N2 Textversatz | behoben, wiederholt |
+| N3 mitgezogene Leitungen | behoben (gelesen, neuer Test grün) |
+| N4 Temp-Ordner | behoben (gelesen, Test grün) |
+| N5 `m12-handbook` | Wartezeit ergänzt (gelesen, nicht erneut im Fenster gelaufen) |
+
+## Kritisch
+
+- **K3 Gebrückte Klemmen: 24V und 0V werden direkt verbunden** (`packages/core/src/wiring/placementLookup.ts:106`, `pinNode`, Schlüssel `s:<Eintrag>`). **Nachgewiesen.**
+  - Auslöser: Automatisch verbinden ist ein. Zwei Klemmen einer Leiste sind im Klemmeneditor gebrückt und noch nicht verdrahtet. Über ihnen stehen 24V und 0V in Flucht. Ein Klick setzt eine Doppelstockklemme oder ein zweipoliges Schütz dazwischen.
+  - Folge: Bei der Doppelstockklemme ein Netz mit 24V und 0V, `Projekt prüfen` meldet `net.shortCircuit`. Beim Schütz liegen beide Potenziale am Klemmennetz an, der Kurzschluss entsteht beim Schalten.
+  - Ursache: Klemmen ohne Leitung haben kein Netz. Der Ersatzschlüssel kennt nur den Eintrag, nicht die Brücke. Die beiden Klemmen gelten als getrennte Leiter.
+  - Setzt man die Potenziale einzeln nacheinander, lehnt das Programm richtig ab.
+  - Vorschlag: Schlüssel aus `createStripJoinKey` bilden und die Anschlüsse aller Darstellungen der gebrückten Klemmen aufnehmen. Brücken auch in `placementMixed.test.ts` aufnehmen, dort fehlen sie.
+
+## Wichtig
+
+- **W4 Eine Wende- oder Stern-Dreieck-Schaltung stört das Verbinden im ganzen Projekt** (`placementPlan.ts:226`, `Groups.join`; `closeWires.ts:267, 295`). **Nachgewiesen.**
+
+  | Schon im Projekt | Neuer, getrennter Motorabgang (Soll 9 Leitungen) |
+  |---|---|
+  | nichts | 9 |
+  | Wendeschaltung | 7 |
+  | Stern-Dreieck | 6 |
+
+  - Ursache: L1 und L3 hängen über die Schütze zusammen und gelten überall im Projekt als ein Leiter mit zwei Potenzialen. Jede weitere Verbindung an L1 oder L3 wird abgelehnt, auch zu einem Anschluss ganz ohne Potenzial. Es entstehen Abgänge, bei denen einzelne Außenleiter fehlen. Die Vorschau zeigt das, eine Meldung gibt es nicht.
+  - Handbuch 05 und 21 sagen nur, dass „dort“ bzw. „hinter einer Wendeschaltung“ nichts verbunden wird. Das trifft nicht zu.
+  - Auch das Schließen ist betroffen: Eine dreipolige Sicherung vor einer Wendeschaltung lässt sich nicht mit `Löschen und Leitung schließen` entfernen. Gemeldet werden verschiedene Potenziale, obwohl jeder Pol auf beiden Seiten denselben Außenleiter hat.
+  - Vorschlag: Nur ablehnen, wenn zwei verschiedene Leiter verbunden würden, die **beide** ein Potenzial haben, und zusammen mehr als eines vorkommt. Hat eine Seite keines, entsteht keine neue Verbindung zwischen Potenzialen. Die Gegenprobe beim Schließen ebenso gegen den Stand vorher vergleichen. Beide Schaltungen als Test.
+
+- **W5 Teilrechnung übersieht mit eingefügte Leitungen** (`placementWiring.ts:395, 710`, `touchedNets`; `connectivity/region.ts`). **Nachgewiesen.**
+  - Auslöser: Einfügen (nach Code ebenso ein Makro) bringt eine Verbindung zwischen zwei Unterbrechungsstellen Q und R mit und dazu einen freien Kontakt, der auf eine vorhandene Leitung zwischen Q und R trifft.
+  - Folge: Es bleibt ein Netz, die volle Rechnung behält die Nummer auf beiden Teilen. Die Teilrechnung löscht sie auf einem Teil. Mit „Beim Zeichnen nummerieren“ trägt dasselbe Netz danach `5` und `1`. Die Netzliste selbst stimmt.
+  - Ursache: Die Netze von vorher stammen aus dem Stand vor dem Einfügen. Mit eingefügte Leitungen gibt es dort nicht, und sie werden nicht nachgereicht.
+  - Der vorhandene Zufallstest findet das nicht, weil er weder einfügt noch den Zugriff der Vorschau übergibt.
+  - Vorschlag: alle in der Befehlsfolge neu angelegten Leitungen, Knoten und Verbinder samt ihren früheren Netzen aufnehmen, oder nach Einfügen und Makro voll rechnen.
+
+## Geprüft und in Ordnung
+- **Teilrechnung sonst:** in den 7 988 Schritten keine Abweichung (4 925 beim Platzieren, 3 063 beim Einfügen; beim Einfügen wurde nur 58-mal eine Leitung geändert). Auch nach Rückgängig, verworfener Transaktion und in offener Transaktion.
+- **Alltagsfälle ohne Wende- oder Stern-Dreieck-Schaltung:** Motorabgang mit Sicherung, Schütz und Motor vollständig verbunden, zwei Strompfade nebeneinander zwischen 24V und 0V ebenso. Einstiegsbeispiel in allen sechs Reihenfolgen grün (Test A4).
+- **Netze beim Einsetzen und Schließen:** Zufallsprüfung des ersten Gangs wiederholt, keine Abweichung.
+- **Schließen-Befehl:** wählbar, sobald nur Symbole gewählt sind und eines mindestens zwei Leitungen hat; der Grund kommt aus dem Befehl (gelesen, Tests grün). Handbuch 05 beschreibt es so.
+- **Strg nach der SPS-Rückfrage:** Die Tasten reisen mit dem Ablagepunkt durch die Rückfrage (gelesen, Tests grün).
+- **ADR 0082 und 0083, Handbuch 05 und 21:** passen zum Verhalten, außer bei K3, W4 und W5.
+
+## Bedingungen für die Freigabe
+1. K3, W4 und W5 behoben, je mit Test.
+2. Zufallstests erweitert: Brücken im Potenzialtest, Einfügen mit Zugriff der Vorschau im Vergleich der Netzrechnungen.
+3. Handbuch 05 und 21 sowie ADR 0083 an die geänderte Potenzialregel angepasst.
+4. Danach A3, A4 und die M13-E2E erneut grün.
