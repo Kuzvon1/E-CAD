@@ -4,12 +4,12 @@ Grundlage: ADR 0071 (Paket), 0074 (Selbsttest), 0079 (Aktualisierung).
 
 ## Prüfanleitung für den zweiten PC
 
-Dauer etwa 20 Minuten. Gebraucht wird ein PC mit Windows (64 Bit), auf dem ECAD Studio noch nie war, und die Datei `ECAD Studio Setup 0.12.0.exe`. Die Prüfsumme (SHA-256, eine lange Zeichenfolge) bekommen Sie getrennt von der Datei.
+Dauer etwa 20 Minuten. Gebraucht wird ein PC mit Windows (64 Bit), auf dem ECAD Studio noch nie war, und die Datei `ECAD Studio Setup 0.13.0.exe`. Die Prüfsumme (SHA-256, eine lange Zeichenfolge) bekommen Sie getrennt von der Datei.
 
 | Nr. | Das tun Sie | Erwartet | Ja / Nein |
 |---|---|---|---|
 | 1 | Datei übertragen (USB-Stick oder Netzlaufwerk) und auf den Desktop legen. | Die Datei ist da, etwa 107 MB. | ☐ / ☐ |
-| 2 | Startmenü, „PowerShell“ öffnen, eingeben: `Get-FileHash "$HOME\Desktop\ECAD Studio Setup 0.12.0.exe"` (liegt der Desktop in OneDrive: Datei nach `Downloads` legen und den Pfad anpassen). | Die Zeile „Hash“ stimmt mit Ihrer Prüfsumme überein. Wenn nicht: hier abbrechen. | ☐ / ☐ |
+| 2 | Startmenü, „PowerShell“ öffnen, eingeben: `Get-FileHash "$HOME\Desktop\ECAD Studio Setup 0.13.0.exe"` (liegt der Desktop in OneDrive: Datei nach `Downloads` legen und den Pfad anpassen). | Die Zeile „Hash“ stimmt mit Ihrer Prüfsumme überein. Wenn nicht: hier abbrechen. | ☐ / ☐ |
 | 3 | Datei doppelklicken. Erscheint „Der Computer wurde durch Windows geschützt“: `Weitere Informationen`, dann `Trotzdem ausführen`. | Die Warnung kann erscheinen, das Programm ist nicht signiert. Keine Frage nach einem Administrator-Kennwort. | ☐ / ☐ |
 | 4 | Warten. | Nach der Installation startet ECAD Studio. Auf dem Desktop und im Startmenü gibt es „ECAD Studio“. | ☐ / ☐ |
 | 5 | ECAD Studio schließen. `Windows-Taste + R`, die Zeile unten einfügen, `OK`. Eine Minute warten, dann die Datei `selbsttest.json` auf dem Desktop mit dem Editor öffnen. | Ziemlich weit oben steht `"ok": true`. | ☐ / ☐ |
