@@ -137,7 +137,8 @@ describe('ROADMAP-Abnahme M4: Spule Seite 3, Kontakte Seite 5/7 (T3-1)', () => {
     const s1 = deviceByCode(h.state(), 'S1');
     must(h.editor.execute(assignDevice([ids.no5], { type: 'existing', deviceId: s1 })));
     expect(mirrorTexts(h.model().getObjectReferences(ids.coil))?.auxNo).toEqual(['31 34 =A2/1.2']);
-    expect(mirrorTexts(h.model().getObjectReferences(ids.button))?.auxNo).toEqual(['13 14 /5.3']);
+    // -S1 trägt selbst 13/14, der neue Schließer zählt weiter (ADR 0081)
+    expect(mirrorTexts(h.model().getObjectReferences(ids.button))?.auxNo).toEqual(['23 24 /5.3']);
     expect(targetTexts(h.model().getObjectReferences(ids.no5))).toEqual(['/3.4']);
     const changed = h.since().changedObjectIds;
     for (const id of [ids.coil, ids.button, ids.no5]) expect(changed.has(id)).toBe(true);
