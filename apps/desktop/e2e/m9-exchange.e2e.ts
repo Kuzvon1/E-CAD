@@ -53,7 +53,12 @@ async function expectMessage(page: Page, text: string): Promise<void> {
   await expect(page.getByTestId('message')).toContainText(text, { timeout: 30_000 });
 }
 
+/**
+ * Speichert eine Änderung. Sie kommt per IPC an: erst speichern, wenn das Projekt als geändert gilt. Sonst ist
+ * „nicht geändert“ schon vor dem Speichern erfüllt, und die Datei wird mit dem alten Stand gelesen.
+ */
 async function save(app: ElectronApplication, page: Page): Promise<void> {
+  await expect(page.getByTestId('status-dirty')).toBeVisible();
   await clickMenu(app, 'file.save');
   await expect(page.getByTestId('status-dirty')).toHaveCount(0);
 }
