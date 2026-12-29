@@ -234,7 +234,7 @@ export class ReportSession {
   #abort(): void {
     const job = this.#job;
     this.#job = null;
-    if (job?.timer != null) this.#clearTimeout(job.timer);
+    if (job !== null && job.timer !== null) this.#clearTimeout(job.timer);
   }
 
   #setTimeout(callback: () => void, ms: number): unknown {
