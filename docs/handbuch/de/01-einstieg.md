@@ -11,7 +11,7 @@ ECAD Studio zeichnet Stromlaufpläne und baut daraus Kennzeichnung, Querverweise
 
 ![Das Arbeitsfenster mit Werkzeugleiste, linker Spalte, Zeichenfläche, Eigenschaften und Statuszeile](../bilder/einstieg-oberflaeche.png)
 
-- Oben: die Menüs und darunter die Werkzeugleiste (Auswahl, Linie, Text, Leitung, Potenzial, Netz …).
+- Oben: die Menüs und darunter die Werkzeugleiste (Auswahl, Linie, Text, Leitung, Potenzial, Netz … und der Schalter `Automatisch verbinden`).
 - Links: die Reiter `Seiten`, `Betriebsmittel`, `Symbole`, `Klemmen/Kabel` und `SPS`.
 - Mitte: das Blatt, auf dem Sie zeichnen.
 - Rechts: `Eigenschaften` des gewählten Objekts und darunter die `Layer`.
@@ -40,17 +40,24 @@ Die Koordinaten (X, Y in Millimetern) stehen unten in der Statuszeile, während 
 
 ### 3. Symbole setzen
 
-1. Öffnen Sie den Reiter `Symbole` (oder `Einfügen › Symbol …`, `Strg+I`).
-2. Geben Sie im Suchfeld den Namen ein und doppelklicken Sie das Symbol. Es hängt nun an der Maus.
-3. Klicken Sie auf die angegebene Stelle und drücken Sie `Esc`.
+1. Schalten Sie in der Werkzeugleiste den Schalter `Automatisch verbinden` ein (oder `Ansicht › Automatisch verbinden`). Ab Werk ist er aus. Er zeigt nun `Ein` und bleibt so, auch nach dem Beenden, bis Sie ihn wieder ausschalten.
+2. Öffnen Sie den Reiter `Symbole` (oder `Einfügen › Symbol …`, `Strg+I`).
+3. Geben Sie im Suchfeld den Namen ein und doppelklicken Sie das Symbol. Es hängt nun an der Maus. Liegt ein Anschluss genau in der Flucht eines freien Anschlusses, zeigt die Vorschau gestrichelt die Leitung, die entstehen wird.
+4. Klicken Sie auf die angegebene Stelle und drücken Sie `Esc`.
 
-| Suchen nach | Stelle | Kennzeichen |
-| --- | --- | --- |
-| `Sicherung, 1-polig` | X 100, Y 60 | -F1 |
-| `Drucktaster, Öffner` | X 100, Y 92 | -S1 |
-| `Drucktaster, Schließer` | X 100, Y 120 | -S2 |
-| `Schützspule` | X 100, Y 160 | -K1 |
-| `Schließer` (das erste, schlichte Symbol) | X 124, Y 120 | zunächst -K2 |
+Setzen Sie die Symbole in dieser Reihenfolge:
+
+| Suchen nach | Stelle | Kennzeichen | Neue Leitungen |
+| --- | --- | --- | --- |
+| `Sicherung, 1-polig` | X 100, Y 60 | -F1 | 1 (zu 24V) |
+| `Drucktaster, Öffner` | X 100, Y 92 | -S1 | 1 (zu -F1) |
+| `Drucktaster, Schließer` | X 100, Y 120 | -S2 | 1 (zu -S1) |
+| `Schützspule` | X 100, Y 160 | -K1 | 2 (zu -S2 und zu 0V) |
+| `Schließer` (das erste, schlichte Symbol) | X 124, Y 120 | zunächst -K2 | 0 |
+
+So entsteht der ganze Strang von 24V bis 0V ohne das Leitungswerkzeug. 24V und 0V werden nie von selbst verbunden, weil es verschiedene Potenziale sind. Näheres steht unter [Automatisch verbinden](05-leitungen-potenziale.md#automatisch-verbinden).
+
+![Nach dem Setzen der Symbole: fünf Leitungen verbinden 24V mit 0V](../bilder/einstieg-verbunden.png)
 
 Die Kennzeichen vergibt das Programm selbst. Mit `R` oder `Leertaste` drehen Sie ein Symbol vor dem Absetzen, mit `M` spiegeln Sie es.
 
@@ -64,23 +71,20 @@ Der Schließer neben dem Ein-Taster soll der Hilfskontakt von -K1 sein.
 
 Jetzt stehen Spule und Kontakt unter demselben Kennzeichen. Das Programm zeigt unter der Spule den Kontaktspiegel und am Kontakt, wo die Spule liegt.
 
-In diesem kleinen Beispiel läge der Kontaktspiegel auf der Leitung unter der Spule, und er lässt sich nicht von Hand verschieben. Stellen Sie deshalb auf die Liste um:
+Der Kontaktspiegel liegt hier auf der Leitung unter der Spule. Ziehen Sie ihn zur Seite:
 
-1. Wählen Sie `Datei › Projekteigenschaften …`.
-2. Stellen Sie unter Querverweise bei `Darstellung an der Spule` den Eintrag `Liste` ein und bestätigen Sie mit `OK`.
-3. Erwartet: Der Verweis, zum Beispiel `/1.3`, steht jetzt rechts neben der Spule.
+1. Fassen Sie mit dem Werkzeug `Auswahl` die Schrift des Kontaktspiegels unter der Spule an (etwa bei X 92, Y 178).
+2. Halten Sie die Maustaste gedrückt, ziehen Sie nach rechts bis etwa X 112, Y 178 und lassen Sie los.
+3. Erwartet: Der Kontaktspiegel steht rechts neben der Leitung, die Spule ist an ihrem Platz geblieben. Die Statuszeile meldet „Text gewählt“. Mit `Esc` heben Sie die Wahl auf.
 
-### 5. Leitungen ziehen
+So verschieben Sie auch andere [Texte](06-querverweise.md#texte-verschieben).
 
-Wählen Sie `Einfügen › Leitung` (Taste `L`). Ein Anschluss wird beim Nähern gefangen; unten steht dann „Fangpunkt: Anschluss“, an einem Potenzialverbinder „Fangpunkt: Knoten“. Klicken Sie nacheinander auf die beiden Enden und drücken Sie nach jeder Leitung `Esc`.
+### 5. Die Selbsthaltung zeichnen
 
-1. Von 24V (100, 40) zum oberen Anschluss der Sicherung (100, 60).
-2. Vom unteren Anschluss der Sicherung (100, 72) zum oberen des Aus-Tasters (100, 92).
-3. Vom Aus-Taster (100, 104) zum Ein-Taster (100, 120).
-4. Vom Ein-Taster (100, 132) zur Spule (100, 160).
-5. Von der Spule (100, 172) zu 0V (100, 200).
-6. Selbsthaltung oben: Klicken Sie auf die Leitung bei (100, 112), dann auf den oberen Anschluss des Kontakts (124, 120). An der Leitung entsteht ein Knoten.
-7. Selbsthaltung unten: Klicken Sie auf den unteren Anschluss des Kontakts (124, 132), dann auf die Leitung bei (100, 148).
+Nur die Leitungen zum Kontakt fehlen noch. Wählen Sie `Einfügen › Leitung` (Taste `L`). Ein Anschluss wird beim Nähern gefangen; unten steht dann „Fangpunkt: Anschluss“. Klicken Sie nacheinander auf die beiden Enden und drücken Sie nach jeder Leitung `Esc`.
+
+1. Selbsthaltung oben: Klicken Sie auf die Leitung bei (100, 112), dann auf den oberen Anschluss des Kontakts (124, 120). An der Leitung entsteht ein Knoten.
+2. Selbsthaltung unten: Klicken Sie auf den unteren Anschluss des Kontakts (124, 132), dann auf die Leitung bei (100, 148).
 
 Die Führung der Leitungen mit rechten Winkeln übernimmt das Programm.
 
@@ -88,7 +92,8 @@ Die Führung der Leitungen mit rechten Winkeln übernimmt das Programm.
 
 Typische Fehler:
 
-- Die Leitung endet daneben und hat ein offenes Ende. Löschen Sie sie (`Entf`) und zeichnen Sie neu, mit „Fangpunkt: Anschluss“ (am Potenzialverbinder „Fangpunkt: Knoten“) unten in der Statuszeile.
+- Beim Setzen entsteht keine Leitung: Der Schalter steht auf `Aus`, oder das Symbol liegt nicht genau in der Flucht. Nehmen Sie mit `Esc` und `Strg+Z` zurück und setzen Sie neu.
+- Eine gezeichnete Leitung endet daneben und hat ein offenes Ende. Löschen Sie sie (`Entf`) und zeichnen Sie neu, mit „Fangpunkt: Anschluss“ unten in der Statuszeile.
 - Zwei Leitungen kreuzen sich nur. Ohne Knoten sind sie nicht verbunden.
 - Etwas ist falsch gelaufen: `Strg+Z` nimmt den letzten Schritt zurück. Beenden Sie zuerst das Leitungswerkzeug mit `Esc`, sonst wird zusätzlich der vorige Befehl zurückgenommen.
 

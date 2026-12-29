@@ -4,6 +4,7 @@ features:
   - Strompfade und Pfadraster
   - Automatische Querverweise Spule↔Kontakte
   - Kontaktspiegel, Navigation per Klick
+  - Texte an Symbolen, Leitungen und Verbindern verschieben
 ---
 # Querverweise und Strompfade
 
@@ -13,11 +14,32 @@ Ein Verweis wie `/1.2` bedeutet: Seite 1, Strompfad 2. Die Strompfade sind die n
 
 ![Kontaktspiegel unter einer Spule, daneben ihre beiden Kontakte](../bilder/querverweise-kontaktspiegel.png)
 
-Der Kontaktspiegel sitzt fest unter der Spule und lässt sich nicht verschieben. Liegt er auf einer Leitung, wählen Sie in den Projekteigenschaften `Liste` (die Verweise stehen dann rechts neben der Spule) oder blenden ihn an der gewählten Spule rechts mit `Kontaktspiegel anzeigen` aus.
+Der Kontaktspiegel steht unter der Spule. Liegt er auf einer Leitung, ziehen Sie ihn [zur Seite](#texte-verschieben). Sie können in den Projekteigenschaften auch `Liste` wählen (die Verweise stehen dann rechts neben der Spule) oder ihn an der gewählten Spule rechts mit `Kontaktspiegel anzeigen` ausblenden.
+
+## Texte verschieben
+
+Ziehen Sie mit dem Werkzeug `Auswahl` einen Text an seinen neuen Platz. Verschiebbar sind:
+
+- Kennzeichen, Funktionstext und andere Texte eines Symbols,
+- der Querverweis und der Kontaktspiegel (als Ganzes),
+- die Leitungsnummer,
+- der Name an einem Potenzialverbinder oder einer Unterbrechungsstelle; der Querverweis dort wandert mit.
+
+Anschlussbezeichnungen bleiben fest.
+
+Ein Klick auf den Text wählt den Text und sein Objekt, die Statuszeile meldet „Text gewählt“. Ein Rahmen und eine gestrichelte Hilfslinie zeigen, wozu der Text gehört. Ziehen bewegt dann nur den Text, das Objekt bleibt liegen. Sind mehrere Objekte gewählt, bewegt das Ziehen wie gewohnt alles. Ist eine Leitung gewählt, gehen ihre Griffe an Knicken und Enden dem Text vor.
+
+- Der Text rastet in Schritten von 0,5 mm. Halten Sie beim Ziehen `Alt` gedrückt oder schalten Sie den `Fang` aus, verschieben Sie ihn frei.
+- Die Pfeiltasten schieben den gewählten Text um 0,5 mm, mit `Umschalt` um 2,5 mm.
+- `Esc` bricht das Ziehen ab. Sonst hebt `Esc` zuerst die Textwahl auf, beim nächsten Mal die Wahl des Objekts.
+- `Entf` und `Bearbeiten › Löschen` löschen nichts, solange ein Text gewählt ist. `Löschen` im Kontextmenü und `Ausschneiden` gelten dem Objekt.
+- `Bearbeiten › Text zurücksetzen` bringt den gewählten Text an seine Standardlage, `Bearbeiten › Alle Texte dieses Symbols zurücksetzen` alle Texte der gewählten Objekte. Beide stehen auch im Kontextmenü (Rechtsklick auf den Text) und sind ausgegraut, solange nichts verschoben ist.
+
+Die neue Lage gilt auch im PDF und in den anderen Ausgaben. Dreht oder spiegelt man das Symbol, drehen seine Texte mit; der Kontaktspiegel bleibt aufrecht.
 
 ## Springen
 
-- Doppelklick auf einen Querverweis springt zum Ziel. Gibt es mehrere, wählen Sie aus einer Liste.
+- Doppelklick auf einen Querverweis oder eine Zeile des Kontaktspiegels springt zum Ziel. Gibt es mehrere, wählen Sie aus einer Liste.
 - `Bearbeiten › Querverweis folgen` tut dasselbe für die Auswahl.
 - `Bearbeiten › Zurück` (`Alt+←`) und `Bearbeiten › Vor` (`Alt+→`) gehen im Verlauf.
 

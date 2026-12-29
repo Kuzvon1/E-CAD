@@ -5,6 +5,8 @@ features:
   - Potenzialverfolgung, Netzliste
   - Sprungmarken und Potenzialverbinder
   - Leitungsnummerierung, Querschnitt, Farbe
+  - Symbol in eine Leitung setzen, Löschen und Leitung schließen
+  - Fluchtende Anschlüsse automatisch verbinden
 ---
 # Leitungen und Potenziale
 
@@ -47,7 +49,7 @@ Die Statuszeile nennt, wie viele Leitungen ihre Nummer oder Kabelader verloren h
 
 Mit dem Schalter `Automatisch verbinden` in der Werkzeugleiste oder mit `Ansicht › Automatisch verbinden` legen Sie fest, ob beim Platzieren von selbst Leitungen entstehen. **Ab Werk ist er ausgeschaltet.** Die Einstellung gehört zum Programm, nicht zum Projekt, und bleibt nach dem Beenden erhalten.
 
-Ist er eingeschaltet, verbindet das Programm einen Anschluss des neuen Teils mit dem nächsten Anschluss, der genau in der Flucht liegt und ihm entgegen zeigt. Das gilt für Symbole, Potenzialverbinder, Unterbrechungsstellen, SPS- und Klemmensymbole. Ein Abstand nach oben ist nicht festgelegt. Die Vorschau zeigt die Leitungen schon vor dem Klick. Ein `Rückgängig` nimmt Symbol und Leitungen zusammen zurück.
+Ist er eingeschaltet, verbindet das Programm einen Anschluss des neuen Teils mit dem nächsten Anschluss, der genau in der Flucht liegt und ihm entgegen zeigt. Das gilt für Symbole, Potenzialverbinder, Unterbrechungsstellen, SPS- und Klemmensymbole. Ein Abstand nach oben ist nicht festgelegt. Hängt das Teil an der Maus, zeigt die Vorschau die Leitungen schon vor dem Klick. Beim Ziehen aus der Bibliothek gibt es keine Vorschau. Ein `Rückgängig` nimmt Symbol und Leitungen zusammen zurück.
 
 **Verschiedene Potenziale werden nie von selbst verbunden.** Dabei zählt auch, was hinter Sicherungen und Kontakten liegt. Hinter einer Sicherung an 24V liegt weiter 24V. Ein Anschluss über einem Kontakt, unter dem 0V liegt, zählt als 0V. Eine Spule gibt kein Potenzial weiter. Passen zwei Verbindungen desselben Klicks nicht zusammen, entsteht die obere oder linke zuerst, die andere unterbleibt.
 
@@ -71,6 +73,8 @@ Halten Sie beim Klicken `Strg` gedrückt, bleibt die Leitung heil, und es entste
 `Bearbeiten › Löschen und Leitung schließen`, auch im Kontextmenü, entfernt die gewählten Symbole und verbindet die Leitungen gegenüberliegender Anschlüsse wieder. Das normale `Löschen` lässt dagegen offene Enden zurück.
 
 Für jedes Anschlusspaar braucht es eine Leitung auf jeder Seite. Es dürfen auch mehrere Leitungen auf einer Seite und eine auf der anderen sein, dann entsteht dort ein Knoten. Mindestens ein Paar muss auf beiden Seiten eine Leitung haben. Hat ein anderes Paar nur auf einer Seite eine, endet diese danach frei.
+
+Geht das Schließen nicht, ist der Eintrag im Menü und im Kontextmenü ausgegraut. In sehr großen Projekten mit mehreren Potenzialen bleibt er wählbar; dann nennt eine Meldung den Grund.
 
 | Die Leitung wird nicht geschlossen, wenn | Meldung |
 | --- | --- |

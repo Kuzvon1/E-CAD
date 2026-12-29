@@ -148,11 +148,11 @@ Hinweis M12: Der Windows-Installer lief auf dem Entwicklungsrechner vollständig
 ## Zeichnen ohne Handarbeit (M13)
 | Feature | Prio | MS | Status |
 |---|---|---|---|
-| Kontakte automatisch nummerieren | P1 | M13 | ☐ |
-| Texte an Symbolen, Leitungen und Verbindern verschieben | P1 | M13 | ☐ |
-| Symbol in eine Leitung setzen, Löschen und Leitung schließen | P1 | M13 | ☐ |
-| Fluchtende Anschlüsse automatisch verbinden | P1 | M13 | ☐ |
-| Seiten blättern mit Bild auf und Bild ab | P2 | M13 | ☐ |
+| Kontakte automatisch nummerieren | P1 | M13 | ☑ |
+| Texte an Symbolen, Leitungen und Verbindern verschieben | P1 | M13 | ☑ |
+| Symbol in eine Leitung setzen, Löschen und Leitung schließen | P1 | M13 | ☑ |
+| Fluchtende Anschlüsse automatisch verbinden | P1 | M13 | ☑ |
+| Seiten blättern mit Bild auf und Bild ab | P2 | M13 | ☑ |
 
 ## Artikel mit Funktionen (M14)
 | Feature | Prio | MS | Status |
