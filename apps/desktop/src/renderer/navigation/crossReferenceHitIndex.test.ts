@@ -288,3 +288,23 @@ describe('Benchmark Querverweis-Hover (Node, M4 Review S2)', () => {
     expect(compared).toBeGreaterThanOrEqual(xrefs);
   });
 });
+
+describe('CrossReferenceHitIndex.objectsAt (M13)', () => {
+  it('findet das Objekt auch an Linien und Zeilen ohne Sprungziel des Kontaktspiegels', () => {
+    const state = stateOf(buildGoldenCrossReferenceDocument());
+    const model = harness(state).model();
+    const coil = [...state.pageObjects.values()].find(
+      (o) => (model.getObjectReferences(o.id)?.contactMirror ?? null) !== null,
+    );
+    if (coil === undefined) throw new Error('keine Spule');
+    const layout = layoutCrossReferences(state, model, coil.id, metrics);
+    const line = layout?.graphics[0];
+    if (line?.kind !== 'line') throw new Error('keine Spiegellinie');
+    const index = new CrossReferenceHitIndex();
+    expect(index.regionAt(state, model, coil.pageId, line.start, 0, metrics)).toBeNull();
+    expect(index.objectsAt(state, model, coil.pageId, line.start, 0, metrics)).toContain(coil.id);
+    expect(
+      index.objectsAt(state, model, coil.pageId, { x: -5_000, y: -5_000 }, 0, metrics),
+    ).toEqual([]);
+  });
+});

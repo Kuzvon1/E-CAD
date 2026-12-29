@@ -143,6 +143,16 @@ export function StatusBar({
                   {t(status.notice.key, { count: status.notice.count ?? 0 })}
                 </span>
               )}
+              {status.textHint === null ? null : (
+                <span
+                  role="status"
+                  className="shrinking"
+                  data-testid="status-text-move"
+                  title={t(status.textHint)}
+                >
+                  {t(status.textHint)}
+                </span>
+              )}
               {status.placing || status.pasting || status.placingMacro !== null ? (
                 <span data-testid="status-keyboard-place">{t('status.keyboardPlace')}</span>
               ) : null}
@@ -152,7 +162,7 @@ export function StatusBar({
                 </span>
               )}
               {status.crossReferenceHint === null ? null : (
-                <span data-testid="status-cross-reference">
+                <span className="shrinking" data-testid="status-cross-reference">
                   {t('status.crossReferenceHint', { target: status.crossReferenceHint })}
                 </span>
               )}
