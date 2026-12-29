@@ -59,6 +59,16 @@ Die Regelprüfung gibt Hinweise, keinen Nachweis der Normeinhaltung. Kennbuchsta
 - Das Verhalten bei Stromausfall oder hartem Ausschalten des Rechners ist nicht geprüft. Speichern Sie regelmäßig und sichern Sie Ihre Projektdateien.
 - Keine geprüfte Fassung für Linux und macOS.
 
+## Verbinden, Einsetzen und Kontakte
+
+- Kreuzende Leitungen verhindern das automatische Verbinden. Über Eck wird nie verbunden.
+- Verbunden wird nur beim Platzieren, nicht beim Verschieben, beim Einfügen oder bei Makros.
+- Wechsler und Umschalter werden nicht in Leitungen eingesetzt, und ihre Leitungen werden nicht geschlossen.
+- Beim Einsetzen in eine Leitung können Nummern gelöscht werden, auch von Hand vergebene und auf anderen Blättern. Siehe [Symbol in eine Leitung setzen](05-leitungen-potenziale.md#symbol-in-eine-leitung-setzen).
+- Das Zählen der Kontakte ist eine eigene Festlegung nach verbreiteter Praxis. Es kennt die wirklichen Bezeichnungen Ihres Geräts nicht.
+- Das Programm merkt sich nicht, ob eine Anschlussbezeichnung von Hand kam. Siehe [Kontakte werden gezählt](04-symbole-betriebsmittel.md#kontakte-werden-gezählt).
+- Mehrpolige Hauptkontakte werden nicht gezählt.
+
 ## Große Projekte
 
 | Vorgang | Grenze |

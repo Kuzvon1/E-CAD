@@ -15,6 +15,7 @@ features:
 - Klick wählt ein Objekt. Mit `Umschalt` wählen Sie mehrere. Ein aufgezogener Rahmen wählt alles darin.
 - `Bearbeiten › Alles auswählen` (`Strg+A`) wählt die ganze Seite.
 - Verschieben: mit der Maus ziehen oder mit den Pfeiltasten um einen Rasterschritt, mit `Umschalt` um fünf.
+- Ein Symbol ohne angeschlossene Leitungen, das Sie mit der Maus auf eine Leitung ziehen, wird beim Loslassen [in die Leitung eingesetzt](05-leitungen-potenziale.md#symbol-in-eine-leitung-setzen).
 - `Esc` bricht eine Aktion ab und hebt danach die Auswahl auf.
 
 ## Werkzeuge zum Zeichnen
@@ -36,7 +37,7 @@ Grafik ist keine Verdrahtung: Nur Leitungen (siehe [Leitungen und Potenziale](05
 - `Bearbeiten › Rückgängig` (`Strg+Z`), `Bearbeiten › Wiederholen` (`Strg+Y` oder `Strg+Umschalt+Z`). Der Menütext nennt, was zurückgenommen wird.
 - `Bearbeiten › Ausschneiden` (`Strg+X`), `Kopieren` (`Strg+C`), `Einfügen` (`Strg+V`), `Duplizieren` (`Strg+D`), auch auf andere Seiten und in andere Projekte. Beim Einfügen von Betriebsmitteln fragt das Programm: `Neu vergeben` oder `Beibehalten`.
 - `Bearbeiten › Löschen` (`Entf`).
-- `Bearbeiten › Löschen und Leitung schließen` entfernt ein Symbol und verbindet die Leitungen davor und dahinter wieder.
+- `Bearbeiten › Löschen und Leitung schließen` entfernt ein Symbol und verbindet die Leitungen davor und dahinter wieder. Wann das geht, steht unter [Löschen und Leitung schließen](05-leitungen-potenziale.md#löschen-und-leitung-schließen).
 - `Bearbeiten › Text zurücksetzen` und `Bearbeiten › Alle Texte dieses Symbols zurücksetzen` bringen verschobene Texte an ihre Standardlage zurück.
 - `Bearbeiten › Drehen` (`Strg+R` oder `R`), `Waagerecht spiegeln` (`M`), `Senkrecht spiegeln` (`Umschalt+M`).
 - `Bearbeiten › Eigenschaften …` (`Alt+Eingabe`) setzt den Cursor in die Eigenschaften rechts.
