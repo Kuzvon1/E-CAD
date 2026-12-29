@@ -2,6 +2,13 @@ import { describe, expect, it } from 'vitest';
 import {
   addCores,
   computeConnectivity,
+  copyToClipboard,
+  createMacro,
+  createStatePlacementWiringLookup,
+  deletePage,
+  insertMacro,
+  pasteObjects,
+  sequenceCommands,
   createCable,
   createPage,
   drawWire,
@@ -14,7 +21,8 @@ import {
   wirePlacedObjects,
   wirePoints,
 } from '../../src/index';
-import type { ChangeSet, DocumentState, WireEndTarget } from '../../src/index';
+import type { ChangeSet, Command, DocumentState, WireEndTarget } from '../../src/index';
+import { builtinLibrary } from '../../../symbols/src/index';
 import { computePartialNets } from '../../src/connectivity/region';
 import { createRng, createSequentialIdGenerator } from '../../src/test-support/index';
 import type { Rng } from '../../src/test-support/index';
@@ -149,6 +157,59 @@ function scene(seed: number): { b: Bench; rng: Rng; pages: Bench[] } {
   return { b: first, rng, pages };
 }
 
+/**
+ * Eine Vorlage zum Einfügen oder als Makro: zwei verbundene Unterbrechungsstellen (bringen eine Verbindung mit)
+ * und ein freier Kontakt, der auf der Zielseite an seiner alten Stelle landet. Liefert den Einfügebefehl.
+ */
+function template(b: Bench, rng: Rng): Command | null {
+  const before = b.state();
+  must(b.editor.execute(createPage({ title: 'Vorlage' })));
+  const pageId = [...b.state().pages.keys()].find((id) => !before.pages.has(id)) ?? '';
+  const other: Bench = { ...b, pageId };
+  const names = ['Q', 'R', '24V'] as const;
+  const top = continuation(other, rng.pick(names), 8_000, 800, 'down');
+  const bottom = continuation(other, rng.pick(names), 8_000, 8_400, 'up');
+  b.editor.execute(
+    drawWire({
+      pageId,
+      from: { type: 'connector', objectId: top },
+      to: { type: 'connector', objectId: bottom },
+    }),
+  );
+  put(other, rng.pick(['contact.no', 'terminal']), rng.pick(Columns), rng.pick(Rows));
+  const ids = [...b.state().getPageObjectIds(pageId)];
+  const macro = rng.bool();
+  const made = macro
+    ? createMacro(b.state(), ids, {
+        id: '00000000-0000-4000-8000-0000000013c1',
+        name: 'Vorlage',
+        description: '',
+        category: '',
+        keywords: [],
+        placeholders: [],
+        valueSets: [],
+      })
+    : null;
+  const payload = copyToClipboard(b.state(), ids, 'p', {});
+  must(b.editor.execute(deletePage(pageId)));
+  if (made !== null) {
+    if (!made.ok) return null;
+    const { macro: content } = made.value;
+    return insertMacro(content, {
+      targetPageId: b.pageId,
+      position: content.content.anchor,
+      values: {},
+      builtinLibraries: [builtinLibrary],
+    });
+  }
+  return pasteObjects(payload, {
+    targetPageId: b.pageId,
+    position: payload.anchor,
+    designation: 'renumber',
+    projectId: 'p',
+  });
+}
+
 /** Netze als Gruppen von Objekt-IDs samt Potenzialen. */
 function partition(state: DocumentState, netOf: (id: string) => object | undefined): string[] {
   const groups = new Map<object, string[]>();
@@ -187,6 +248,44 @@ describe('Teilrechnung der Netze = volle Rechnung', () => {
         `seed ${String(seed)}`,
       ).toEqual(partition(state, (id) => full.netOfObject(id)));
     }
+  });
+
+  it('400 Einfügungen und Makros mit Zugriff der Vorschau', { timeout: 110_000 }, () => {
+    let cut = 0;
+    let numbered = 0;
+    for (let seed = 0; seed < 400; seed++) {
+      const { rng, pages } = scene(5_000 + seed);
+      const b = rng.pick(pages);
+      const command = template(b, rng);
+      if (command === null) continue;
+      const before = b.state();
+      const lookup = createStatePlacementWiringLookup(before);
+      const run = (preview: boolean): ChangeSet | null => {
+        const result = sequenceCommands('t', command, (state) =>
+          wirePlacedObjects(
+            {
+              objectIds: [...state.pageObjects.values()]
+                .filter((o) => !before.pageObjects.has(o.id) && o.kind === 'symbol')
+                .map((o) => o.id),
+              insertIntoWires: true,
+              autoConnect: false,
+              ...(preview ? { lookup } : {}),
+            },
+            { full: !preview },
+          ),
+        ).prepare({ state: before, generateId: createSequentialIdGenerator(`v${String(seed)}`) });
+        return result.ok ? result.value : null;
+      };
+      const fast = run(true);
+      expect(fast, `seed ${String(seed)}`).toEqual(run(false));
+      if (fast === null) continue;
+      if (fast.changes.some((c) => c.kind === 'pageObject' && c.before?.kind === 'wire')) {
+        cut++;
+        if (findWiringNotices(before, fast).length > 0) numbered++;
+      }
+    }
+    expect(cut).toBeGreaterThan(100);
+    expect(numbered).toBeGreaterThan(0);
   });
 
   it('600 Seiten: Befehl mit Teilrechnung wie mit voller Rechnung', { timeout: 110_000 }, () => {

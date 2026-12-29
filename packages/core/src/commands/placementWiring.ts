@@ -466,16 +466,21 @@ function touchedNets(
 }
 
 /** Kurzform: nur die berührten Netze neu rechnen; `full`: alles (Bezug für Tests). */
-function createNets(lookup: PlacementWiringLookup, changed: Changed, full: boolean): Nets {
+function createNets(
+  state: DocumentState,
+  lookup: PlacementWiringLookup,
+  changed: Changed,
+  full: boolean,
+): Nets {
   let known: ConnectivityModel | null = null;
   const before = (): ConnectivityModel =>
-    (known ??= full ? computeConnectivity(lookup.state) : connectivityOfLookup(lookup));
+    (known ??= full ? computeConnectivity(state) : connectivityOfLookup(lookup));
   return {
     before,
-    after(state) {
-      if (full) return computeConnectivity(state);
+    after(next) {
+      if (full) return computeConnectivity(next);
       const old = before();
-      return { ...old, netOfObject: touchedNets(state, old, changed) };
+      return { ...old, netOfObject: touchedNets(next, old, changed) };
     },
   };
 }
@@ -713,7 +718,12 @@ export function wirePlacedObjects(
       const newPieces = splits.flatMap((s) => s.pieceIds.filter((id) => id !== s.original.id));
       let cleared: EntityId[] = [];
       // Die Netze von vorher gehören zum Stand des Zugriffs; Nummern und Potenziale sind dort dieselben.
-      const nets = createNets(lookup, { parts: [...input.objectIds], splits, moved, added }, full);
+      const nets = createNets(
+        state,
+        lookup,
+        { parts: [...input.objectIds], splits, moved, added },
+        full,
+      );
       if (splits.length > 0) {
         const touched = new Set([...splits.map((s) => s.original.id), ...moved]);
         const components = full ? allComponents : indexedComponents;

@@ -1,4 +1,10 @@
-import { computeConnectivity, createBridge, resolvePotentialPaths } from '../../src/index';
+import {
+  computeConnectivity,
+  createBridge,
+  resolveBridgedConnections,
+  resolvePotentialPaths,
+} from '../../src/index';
+import { createStripJoinKey, stripSideOf } from '../../src/connectivity/strip';
 import type { DocumentState, SymbolInstanceObject } from '../../src/index';
 import { must } from '../helpers';
 import {
@@ -52,6 +58,117 @@ export function shortedConductors(state: DocumentState): number {
     for (const id of net.potentialIds) set.add(id);
   }
   return [...potentials.values()].filter((s) => s.size > 1).length;
+}
+
+/** Leitergraph eines Zustands: Netze (bzw. Brückengruppen ohne Netz) und Schaltglieder dazwischen. */
+function switchGraph(state: DocumentState) {
+  const model = computeConnectivity(state);
+  const loose = new Map<string, string>();
+  const find = (k: string): string => {
+    let r = k;
+    for (let p = loose.get(r); p !== undefined && p !== r; p = loose.get(r)) r = p;
+    return r;
+  };
+  const join = (a: string, b: string): void => {
+    const x = find(a);
+    const y = find(b);
+    if (x !== y) loose.set(x, y);
+  };
+  const stripJoin = createStripJoinKey(state);
+  const symbols = [...state.pageObjects.values()].flatMap((o) => {
+    if (o.kind !== 'symbol') return [];
+    const definition = state.projectSymbols.get(o.symbolId)?.definition;
+    return definition === undefined ? [] : [{ o, definition }];
+  });
+  // Anschlüsse ohne Netz: Brücken im Symbol und in der Leiste verbinden sie trotzdem.
+  const raw = (objectId: string, connectionId: string): string => {
+    const net = model.netOfPin(objectId, connectionId);
+    return net === undefined ? `${objectId} ${connectionId}` : `n${String(net.index)}`;
+  };
+  for (const { o, definition } of symbols) {
+    for (const group of resolveBridgedConnections(definition)) {
+      for (const id of group) join(raw(o.id, id), raw(o.id, group[0] ?? id));
+    }
+    for (const [id, ref] of Object.entries(o.stripAssignments ?? {})) {
+      const key = stripJoin(ref, stripSideOf(definition, o.stripAssignments, id));
+      if (key !== null) join(raw(o.id, id), key);
+    }
+  }
+  const node = (objectId: string, connectionId: string): string =>
+    find(raw(objectId, connectionId));
+  const switches = new Map<string, readonly [string, string]>();
+  for (const { o, definition } of symbols) {
+    for (const [a, b] of resolvePotentialPaths(definition)) {
+      switches.set(`${o.id} ${a} ${b}`, [node(o.id, a), node(o.id, b)]);
+    }
+  }
+  const direct = new Map<string, Set<string>>();
+  const netNodes = new Map<number, string>();
+  for (const net of model.nets) {
+    const key = find(`n${String(net.index)}`);
+    netNodes.set(net.index, key);
+    const set = direct.get(key) ?? new Set<string>();
+    direct.set(key, set);
+    for (const id of net.potentialIds) set.add(id);
+  }
+  return { switches, direct, node };
+}
+
+/**
+ * Unabhängige Gegenprobe zur Potenzialregel: jeder Weg zwischen zwei Potenzialen, den es `after` gibt, muss mit
+ * denselben Schaltgliedern schon `before` bestanden haben. `closed`: Schaltglieder, die der Schritt dauerhaft
+ * schließt (Löschen und Leitung schließen). Liefert die neuen Wege.
+ */
+export function newPaths(
+  before: DocumentState,
+  after: DocumentState,
+  closed: (switchId: string) => boolean = () => false,
+): string[] {
+  const old = switchGraph(before);
+  const now = switchGraph(after);
+  const name = (id: string): string => after.potentials.get(id)?.name ?? '';
+  /** Ein Anschluss je Netz von `after`, um dasselbe Netz `before` wiederzufinden. */
+  const connectedBefore = (used: ReadonlySet<string>, p: string, q: string): boolean => {
+    const parent = new Map<string, string>();
+    const find = (k: string): string => {
+      let r = k;
+      for (let u = parent.get(r); u !== undefined && u !== r; u = parent.get(r)) r = u;
+      return r;
+    };
+    for (const [id, [a, b]] of old.switches) {
+      if (!used.has(id) && !closed(id)) continue;
+      const x = find(a);
+      const y = find(b);
+      if (x !== y) parent.set(x, y);
+    }
+    const potentials = new Map<string, Set<string>>();
+    for (const [key, set] of old.direct) {
+      const root = find(key);
+      const all = potentials.get(root) ?? new Set<string>();
+      potentials.set(root, all);
+      for (const id of set) all.add(id);
+    }
+    return [...potentials.values()].some((s) => s.has(p) && s.has(q));
+  };
+  const found = new Set<string>();
+  let budget = 4_000;
+  for (const [start, potentials] of now.direct) {
+    for (const p of potentials) {
+      const walk = (node: string, seen: Set<string>, used: Set<string>): void => {
+        if (budget-- <= 0 || found.size > 0) return;
+        for (const q of now.direct.get(node) ?? []) {
+          if (q !== p && !connectedBefore(used, p, q)) found.add(`${name(p)}-${name(q)}`);
+        }
+        for (const [id, [a, b]] of now.switches) {
+          const next = a === node ? b : b === node ? a : null;
+          if (next === null || seen.has(next)) continue;
+          walk(next, new Set([...seen, next]), new Set([...used, id]));
+        }
+      };
+      walk(start, new Set([start]), new Set());
+    }
+  }
+  return [...found];
 }
 
 function supply(b: Bench, x: number, y = 1_000): string[] {
