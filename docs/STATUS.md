@@ -280,7 +280,12 @@ Unabhängig davon offen aus M12:
 - Testfenster unsichtbar und ohne Fokus, weil der Anwender an beiden Bildschirmen arbeitet (Anwender, 2026-12-28).
 - Lint läuft in drei Arbeitern, ein Prozess überschritt 4 GB Speicher.
 
+- M13-Entscheidungen (Anwender, 2026-12-29, „wir nehmen deine vorschläge“), gehen dem Wortlaut der Vorgabe vor:
+  - Kontakte nummerieren (13.1): Es gilt die Zähltabelle. Auslöser ist die am Gerät schon belegte Ordnungsziffer, nicht erst ein gleicher Anschlussname; sonst bliebe ein Öffner neben 13/14 und 23/24 bei 21/22 statt 31/32.
+  - Automatisch verbinden (13.4): Verschiedene Potenziale werden nie automatisch verbunden, sonst entstünde zwischen fluchtenden Verbindern 24V und 0V ein Kurzschluss.
+
 ## Offene Fragen an den Anwender
+- Zeitkontakt in M13 (vor der Umsetzung von 13.1 klären): Der anzugverzögerte Schließer heißt in der Bibliothek 57/58, in der Zähltabelle der Vorgabe 17/18. Welche Bezeichnung gilt?
 - Norm-Regeln fachlich durchsehen (nicht blockierend): Texte und Schwere der neuen Regeln, vor allem Motorschutz (nur Motorschutzschalter, Überlastrelais, thermischer Auslöser zählen), N-Farbe und Schutzleiterklemme. Grenze 50 V AC / 120 V DC nur über Sekundärquellen belegt (IEC 61140).
 - Potenziale in der Verdrahtungsliste (nicht blockierend): Standard ist die vorgeschlagene Kette, umschaltbar auf „wie gezeichnet“. Der Anwender hat sich dazu nicht geäußert.
 - Zählweise von `%IW` (nicht blockierend): Umgesetzt ist die Bytezählung (`%IW64` = Byte 64 und 65). Die Antwort „bits“ (2026-12-22) war nicht eindeutig; eine wortweise Zählung ließe sich als weitere Schreibweise ergänzen.
