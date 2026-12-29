@@ -6,7 +6,7 @@ import {
   resolvePotentialPaths,
   wirePoints,
 } from '../../src/index';
-import type { Command, DocumentState, WireEndTarget } from '../../src/index';
+import type { Command, WireEndTarget } from '../../src/index';
 import { createRng } from '../../src/test-support/index';
 import type { Rng } from '../../src/test-support/index';
 import { bridgedTerminals, newPaths, reversingStarter, starDelta } from './circuits';

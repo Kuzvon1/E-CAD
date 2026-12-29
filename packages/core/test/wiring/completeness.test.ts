@@ -98,7 +98,11 @@ describe.each(surroundings)('Vollständig verbunden: %s', (_name, build) => {
   it('drei Strompfade: je vier Leitungen', () => {
     const b = scene();
     const before = mixedNets(b.state());
-    expect(added(b, () => rungs(b, 20_000))).toBe(12);
+    expect(
+      added(b, () => {
+        rungs(b, 20_000);
+      }),
+    ).toBe(12);
     expect(mixedNets(b.state())).toEqual(before);
   });
 });

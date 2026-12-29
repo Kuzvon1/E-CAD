@@ -10,7 +10,6 @@ import type {
   PlanPlacementWiring,
   PlannedAnchor,
   PlannedConnection,
-  PotentialKey,
   WireCut,
   WireInsertion,
 } from '../contracts/placementWiring';
