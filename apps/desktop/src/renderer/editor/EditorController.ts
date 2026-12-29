@@ -1,7 +1,6 @@
 import {
   approximateTextMetrics,
   assignedWireIds,
-  checkCloseWires,
   copyToClipboard,
   createPlacementWiringLookup,
   deleteAndCloseWires,
@@ -245,13 +244,6 @@ const DragThresholdPx = 3;
 const GripSizePx = 8;
 /** Ohne neue Suche verlängerte Vorschau, solange die letzte Route das Budget überschritt. */
 const SlowRouteRetryMs = 100;
-/** Wartezeit, bis „Löschen und Leitung schließen“ für den Menüzustand geprüft wird (M13). */
-const CloseCheckDelayMs = 150;
-/**
- * Größere Projekte mit mehreren Potenzialen prüfen für den Menüzustand nicht vollständig (die Netze kosten dort
- * über 100 ms); eine Ablehnung nennt dann erst der Befehl.
- */
-const CloseCheckMaxObjects = 20_000;
 /** Dauer der Sprungmarkierung nach „Querverweis folgen“ bzw. Zurück/Vor (M4). */
 export const JumpMarkerMs = 1_000;
 
@@ -314,7 +306,7 @@ export interface EditorStatus {
   readonly placingCabinetView: boolean;
   /** M8: Hinweis der Zeichenfläche (i18n-Schlüssel) bis zum nächsten Klick oder Werkzeugwechsel. */
   readonly notice: EditorNotice | null;
-  /** M13: „Löschen und Leitung schließen“ ist möglich (verzögert geprüft, siehe `checkClose`). */
+  /** M13: „Löschen und Leitung schließen“ ist wählbar (siehe `canCloseWires`). */
   readonly canCloseWires: boolean;
   /** M13: Hinweis zum gewählten Text (i18n-Schlüssel) bzw. `null` ohne Textwahl. */
   readonly textHint: 'textMove.selected' | 'textMove.deleteIgnored' | null;
@@ -649,12 +641,6 @@ export class EditorController {
     object,
     { readonly parts: readonly PlacementPart[]; readonly strip: boolean }
   >();
-  #closeCache: {
-    readonly state: DocumentState;
-    readonly revision: number;
-    readonly ok: boolean;
-  } | null = null;
-  #closeTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(deps: EditorControllerDeps) {
     this.#deps = deps;
@@ -684,8 +670,6 @@ export class EditorController {
     this.#clearJumpMarker();
     this.#endLod();
     this.cancel();
-    if (this.#closeTimer !== null) clearTimeout(this.#closeTimer);
-    this.#closeTimer = null;
   }
 
   get pageId(): EntityId | null {
@@ -1736,16 +1720,10 @@ export class EditorController {
     return plan;
   }
 
-  /** Prüft „Löschen und Leitung schließen“ für die Auswahl (zwischengespeichert je Zustand und Auswahl). */
-  checkClose(): boolean {
+  /** „Löschen und Leitung schließen“ ist wählbar; ob es geht, entscheidet der Befehl und nennt den Grund. */
+  canCloseWires(): boolean {
     const state = this.#state();
-    if (state === null || !this.#closeCandidate(state)) return false;
-    const cache = this.#closeCache;
-    if (cache?.state === state && cache.revision === this.#selectionRev) return cache.ok;
-    const tooLarge = state.potentials.size > 1 && state.pageObjects.size > CloseCheckMaxObjects;
-    const ok = tooLarge || checkCloseWires(state, [...this.#selected]).ok;
-    this.#closeCache = { state, revision: this.#selectionRev, ok };
-    return ok;
+    return state !== null && this.#closeCandidate(state);
   }
 
   /** Löscht die ausgewählten Symbole und verbindet die Leitungen gegenüberliegender Anschlüsse. */
@@ -3308,25 +3286,6 @@ export class EditorController {
     return wired;
   }
 
-  /**
-   * Menüzustand ohne Wartezeit beim Auswählen: Die Prüfung (sie kann die Netze rechnen) läuft erst, wenn die
-   * Zeichenfläche ruht; bis dahin ist der Eintrag ausgegraut.
-   */
-  #closeStatus(): boolean {
-    const state = this.#state();
-    if (state === null || !this.#closeCandidate(state)) return false;
-    const cache = this.#closeCache;
-    if (cache?.state === state && cache.revision === this.#selectionRev) return cache.ok;
-    if (this.#closeTimer === null && this.#interaction.type === 'idle') {
-      this.#closeTimer = setTimeout(() => {
-        this.#closeTimer = null;
-        if (this.#interaction.type === 'idle') this.checkClose();
-        this.#touchStatus();
-      }, CloseCheckDelayMs);
-    }
-    return false;
-  }
-
   #nudge(key: string, shift: boolean): boolean {
     if (this.#selected.size === 0 || this.#interaction.type !== 'idle') return false;
     const ref = this.#soleText();
@@ -3999,7 +3958,7 @@ export class EditorController {
       cableLine: this.#cableLineStatus(),
       placingCabinetView: this.#cabinetView !== null,
       notice: this.#notice,
-      canCloseWires: this.#closeStatus(),
+      canCloseWires: this.canCloseWires(),
       textHint:
         this.#soleText() === null
           ? null

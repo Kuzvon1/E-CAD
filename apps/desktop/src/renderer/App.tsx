@@ -1664,7 +1664,7 @@ export function App({ api: windowApi }: AppProps) {
       {
         id: 'deleteAndClose',
         label: t('menu.edit.deleteAndClose'),
-        disabled: controller?.checkClose() !== true,
+        disabled: controller?.canCloseWires() !== true,
         onSelect: () => controller?.deleteAndClose(),
       },
       ...textContextItems(),

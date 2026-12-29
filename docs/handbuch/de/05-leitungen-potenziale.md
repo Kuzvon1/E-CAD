@@ -74,7 +74,7 @@ Halten Sie beim Klicken `Strg` gedrückt, bleibt die Leitung heil, und es entste
 
 Für jedes Anschlusspaar braucht es eine Leitung auf jeder Seite. Es dürfen auch mehrere Leitungen auf einer Seite und eine auf der anderen sein, dann entsteht dort ein Knoten. Mindestens ein Paar muss auf beiden Seiten eine Leitung haben. Hat ein anderes Paar nur auf einer Seite eine, endet diese danach frei.
 
-Geht das Schließen nicht, ist der Eintrag im Menü und im Kontextmenü ausgegraut. In sehr großen Projekten mit mehreren Potenzialen bleibt er wählbar; dann nennt eine Meldung den Grund.
+Der Eintrag ist wählbar, sobald nur Symbole gewählt sind und mindestens eines davon an zwei Anschlüssen Leitungen hat. Sonst ist er ausgegraut. Lässt sich die Leitung trotzdem nicht schließen, bleibt alles, wie es ist, und eine Meldung nennt den Grund.
 
 | Die Leitung wird nicht geschlossen, wenn | Meldung |
 | --- | --- |

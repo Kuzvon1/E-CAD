@@ -1,9 +1,17 @@
-import { createPage, drawWire, getOrderedPages, ok, placePotentialConnector } from '@ecad/core';
+import {
+  createPage,
+  drawWire,
+  getOrderedPages,
+  ok,
+  placePotentialConnector,
+  placeSymbol,
+} from '@ecad/core';
 import { buildEmptySnapshot, createSequentialIdGenerator } from '@ecad/core/test-support';
 import type {
   Command,
   DocumentSnapshot,
   EcadDocumentApi,
+  EcadError,
   EntityId,
   PageRenderer,
   Vec2,
@@ -28,7 +36,7 @@ const renderer = (): PageRenderer =>
     },
   ) as unknown as PageRenderer;
 
-async function setup(snapshot: DocumentSnapshot) {
+async function setup(snapshot: DocumentSnapshot, onError?: (error: EcadError) => void) {
   const api = {
     onReset: () => () => undefined,
     onFlushRequested: () => () => undefined,
@@ -50,9 +58,11 @@ async function setup(snapshot: DocumentSnapshot) {
     getContext: () => ({ projectInfo: null, translate: (k) => k, language: 'de' }),
     callbacks: {
       promptText: () => Promise.resolve(null),
-      onError: (e) => {
-        throw new Error(e.code);
-      },
+      onError:
+        onError ??
+        ((e) => {
+          throw new Error(e.code);
+        }),
     },
     requestFrame: () => 0,
   });
@@ -105,11 +115,11 @@ function supply(s: Setup, name: string, x: number): void {
   );
 }
 
-function terminal() {
+function librarySymbol(key: string) {
   const catalog = createSymbolCatalog();
   const lib = catalog.libraries()[0];
-  const definition = lib === undefined ? undefined : catalog.getSymbol(lib.libraryId, 'terminal');
-  if (lib === undefined || definition === undefined) throw new Error('Klemmensymbol fehlt');
+  const definition = lib === undefined ? undefined : catalog.getSymbol(lib.libraryId, key);
+  if (lib === undefined || definition === undefined) throw new Error(`Symbol ${key} fehlt`);
   return {
     type: 'library' as const,
     libraryId: lib.libraryId,
@@ -118,6 +128,8 @@ function terminal() {
     definition,
   };
 }
+
+const terminal = () => librarySymbol('terminal');
 
 const wireCount = (s: Setup): number =>
   [...s.state().pageObjects.values()].filter((o) => o.kind === 'wire').length;
@@ -192,5 +204,64 @@ describe('EditorController M13: Strg und Schalter', () => {
     s.controller.cancel();
     s.controller.setAutoConnect(true);
     expect(hover(s, request, below)).not.toBeNull();
+  });
+});
+
+describe('EditorController M13: Löschen und Leitung schließen', () => {
+  it('ist mit zwei Leitungen wählbar, und der Befehl nennt den Ablehnungsgrund', async () => {
+    const errors: EcadError[] = [];
+    const s = await setup(buildEmptySnapshot({ sessionId: 's1' }), (e) => errors.push(e));
+    s.run(
+      placeSymbol({
+        pageId: s.pageId,
+        source: librarySymbol('fuse.1p'),
+        placement: { position: { x: 10_000, y: 10_000 }, rotation: 0, mirrored: false },
+        device: { type: 'new' },
+      }),
+    );
+    const symbol = [...s.state().pageObjects.values()].find((o) => o.kind === 'symbol');
+    if (symbol?.kind !== 'symbol') throw new Error('kein Symbol');
+    const pins = librarySymbol('fuse.1p').definition.connections;
+    // Oben L1, unten L2: Schließen würde beide kurzschließen.
+    for (const [index, pin] of [...pins].sort((a, b) => a.position.y - b.position.y).entries()) {
+      const name = index === 0 ? 'L1' : 'L2';
+      const y = index === 0 ? 4000 : 24_000;
+      s.run(
+        placePotentialConnector({
+          pageId: s.pageId,
+          position: { x: 10_000 + pin.position.x, y },
+          direction: index === 0 ? 'down' : 'up',
+          potential: {
+            type: 'new',
+            definition: {
+              name,
+              type: 'L',
+              voltage: '',
+              description: '',
+              defaultColor: null,
+              defaultCrossSection: null,
+            },
+          },
+        }),
+      );
+      const connector = [...s.state().pageObjects.values()].find(
+        (o) => o.kind === 'potentialConnector' && o.position.y === y,
+      );
+      s.run(
+        drawWire({
+          pageId: s.pageId,
+          from: { type: 'connector', objectId: connector?.id ?? '' },
+          to: { type: 'connection', objectId: symbol.id, connectionId: pin.id },
+        }),
+      );
+    }
+    const before = s.state();
+    s.controller.select([symbol.id]);
+    expect([...s.controller.selection]).toEqual([symbol.id]);
+    expect(s.controller.canCloseWires()).toBe(true);
+    s.controller.deleteAndClose();
+    expect(errors).toHaveLength(1);
+    expect(JSON.stringify(errors[0])).toContain('differentPotentials');
+    expect(s.state().pageObjects.size).toBe(before.pageObjects.size);
   });
 });
