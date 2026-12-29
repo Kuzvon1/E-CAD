@@ -50,4 +50,4 @@ Die Ader geht auch bei Klemmen nur an einen Teil: Dort endet sie, und `cable.cor
 
 ## Folgen
 - Einsetzen und anschließendes Schließen ergibt wieder dieselbe Leitung; geleerte Nummern an anderen Leitungen kommen nur mit `Rückgängig` zurück.
-- Gibt es im Projekt Leitungsnummern, rechnet der Befehl beim Auftrennen die Netze einmal vollständig (rund 0,1 s bei 76 500 Objekten), wie das Nummerieren beim Zeichnen; liegt danach eine Nummer in zwei betroffenen Netzen, ein zweites Mal für den Stand davor.
+- Nach dem Auftrennen rechnet der Befehl nur die berührten Netze neu (`connectivity/region.ts`: dieselben Zusammenschlüsse, ohne Namen und Sortierung); die Netze davor kommen aus dem Modell des Lesezugriffs. Adern sucht er über die Indizes. Ein Zufallstest vergleicht das mit der vollen Rechnung. Klick im Kern bei 76 500 Objekten rund 90 ms, umfasst das Netz fast das ganze Projekt rund 190 ms.

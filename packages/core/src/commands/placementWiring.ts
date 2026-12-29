@@ -1,7 +1,8 @@
 import { computeConnectivity } from '../connectivity/compute';
+import { computePartialNets } from '../connectivity/region';
 import type { ChangeSet } from '../contracts/changes';
 import type { Command, DocumentState } from '../contracts/commands';
-import type { Net } from '../contracts/connectivity';
+import type { ConnectivityModel, Net } from '../contracts/connectivity';
 import { BuiltinIds } from '../contracts/document';
 import type { EntityId, PageObject } from '../contracts/document';
 import type { EcadResult } from '../contracts/errors';
@@ -21,7 +22,7 @@ import { DefaultWireAttributes } from '../contracts/wiring';
 import { applyChangeSet } from '../model/changes';
 import { ok } from '../result';
 import { isElectricalPage } from '../rules/discipline';
-import { createStatePlacementWiringLookup } from '../wiring/placementLookup';
+import { connectivityOfLookup, createStatePlacementWiringLookup } from '../wiring/placementLookup';
 import { planPlacementWiring } from '../wiring/placementPlan';
 import { wirePoints } from '../wiring/layout';
 import { ChangeBuilder } from './builder';
@@ -198,6 +199,68 @@ function wireComponents(state: DocumentState): (id: EntityId) => string {
   });
 }
 
+/** Leitungskomponenten eines Zustands: Kennung je Leitung und ihre Leitungen. */
+interface Components {
+  of(wireId: EntityId): string;
+  members(key: string): readonly EntityId[];
+}
+
+/** Volle Rechnung über alle Objekte (Bezug für Tests). */
+function allComponents(state: DocumentState): Components {
+  const of = wireComponents(state);
+  let groups: Map<string, EntityId[]> | null = null;
+  return {
+    of,
+    members(key) {
+      if (groups === null) {
+        groups = new Map();
+        for (const o of state.pageObjects.values()) {
+          if (o.kind !== 'wire') continue;
+          const k = of(o.id);
+          const list = groups.get(k);
+          if (list === undefined) groups.set(k, [o.id]);
+          else list.push(o.id);
+        }
+      }
+      return groups.get(key) ?? [];
+    },
+  };
+}
+
+/** Dieselben Komponenten, über die Indizes nur für die gefragten Leitungen gesucht. */
+function indexedComponents(state: DocumentState): Components {
+  const keys = new Map<EntityId, string>();
+  const members = new Map<string, EntityId[]>();
+  const neighbours = (w: WireObject): readonly EntityId[] => {
+    const out: EntityId[] = [];
+    for (const end of [w.from, w.to]) {
+      if (end.type === 'junction') out.push(...state.getAttachedWireIds(end.objectId));
+      if (end.type !== 'connector') continue;
+      const o = state.pageObjects.get(end.objectId);
+      if (o?.kind !== 'continuation') continue;
+      for (const id of state.getContinuationIds(o.name)) out.push(...state.getAttachedWireIds(id));
+    }
+    return out;
+  };
+  return {
+    of(wireId) {
+      const known = keys.get(wireId);
+      if (known !== undefined) return known;
+      const seen = new Set<EntityId>([wireId]);
+      // Die Menge wächst beim Durchlaufen; `for-of` sieht die neuen Einträge.
+      for (const id of seen) {
+        const w = state.pageObjects.get(id);
+        if (w?.kind !== 'wire') continue;
+        for (const next of neighbours(w)) seen.add(next);
+      }
+      for (const id of seen) keys.set(id, wireId);
+      members.set(wireId, [...seen]);
+      return wireId;
+    },
+    members: (key) => members.get(key) ?? [],
+  };
+}
+
 /** Schneidet die Kabellinie dieses Kabels auf der Seite den Linienzug? */
 function crossedByCable(state: DocumentState, wire: WireObject, coreId: EntityId): boolean {
   const core = state.cableCores.get(coreId);
@@ -226,7 +289,9 @@ function releaseCores(
   before: DocumentState,
   splits: readonly SplitWire[],
   touched: ReadonlySet<EntityId>,
+  componentsOf: (state: DocumentState) => Components,
 ): EcadResult<void> {
+  if (before.cableCores.size === 0) return ok(undefined);
   const next = applyChangeSet(b.state, b.build());
   if (!next.ok) return next;
   const after = next.value;
@@ -245,22 +310,39 @@ function releaseCores(
       if (id !== chosen && piece?.kind === 'wire') b.putObject(withoutCore(piece));
     }
   }
-  const pre = wireComponents(before);
-  const post = wireComponents(after);
-  const affected = new Set([...touched].filter((id) => before.pageObjects.has(id)).map(pre));
+  const pre = componentsOf(before);
+  const post = componentsOf(after);
+  const affected = new Set(
+    [...touched]
+      .filter((id) => before.pageObjects.get(id)?.kind === 'wire')
+      .map((id) => pre.of(id)),
+  );
   const pieces = new Map(splits.map((s) => [s.original.id, s.pieceIds] as const));
-  /** Je (ursprüngliche Komponente, Ader) die Leitungen nach dem Umbau, die sie noch tragen. */
-  const carriers = new Map<string, { coreId: EntityId; ids: EntityId[] }>();
-  for (const o of before.pageObjects.values()) {
-    if (o.kind !== 'wire' || o.cableCoreId === undefined) continue;
-    const component = pre(o.id);
-    if (!affected.has(component)) continue;
-    const key = `${component}\n${o.cableCoreId}`;
-    const entry = carriers.get(key) ?? { coreId: o.cableCoreId, ids: [] };
-    carriers.set(key, entry);
-    for (const id of pieces.get(o.id) ?? [o.id]) {
-      const w = b.object(id);
-      if (w?.kind === 'wire' && w.cableCoreId === o.cableCoreId) entry.ids.push(id);
+  /** Je (ursprüngliche Komponente, Ader) die früheren Leitungen und die Leitungen, die sie noch tragen. */
+  const carriers = new Map<string, { coreId: EntityId; sources: EntityId[]; ids: EntityId[] }>();
+  for (const component of affected) {
+    for (const id of pre.members(component)) {
+      const o = before.pageObjects.get(id);
+      if (o?.kind !== 'wire' || o.cableCoreId === undefined) continue;
+      const key = `${component}\n${o.cableCoreId}`;
+      const entry = carriers.get(key) ?? { coreId: o.cableCoreId, sources: [], ids: [] };
+      carriers.set(key, entry);
+      entry.sources.push(id);
+    }
+  }
+  // Bei mehreren Komponenten entscheidet unter Gleichen die Reihenfolge der Seitenobjekte.
+  const wanted = new Set([...carriers.values()].flatMap((c) => c.sources));
+  const rank = new Map<EntityId, number>();
+  if (wanted.size > 1) {
+    for (const id of before.pageObjects.keys()) if (wanted.has(id)) rank.set(id, rank.size);
+  }
+  for (const entry of carriers.values()) {
+    entry.sources.sort((a, c) => (rank.get(a) ?? 0) - (rank.get(c) ?? 0));
+    for (const source of entry.sources) {
+      for (const id of pieces.get(source) ?? [source]) {
+        const w = b.object(id);
+        if (w?.kind === 'wire' && w.cableCoreId === entry.coreId) entry.ids.push(id);
+      }
     }
   }
   for (const { coreId, ids } of carriers.values()) {
@@ -270,11 +352,11 @@ function releaseCores(
       return w !== undefined && isLayerLocked(b.state, w.layerId);
     });
     const chosen = locked[0] ?? preferred.get(coreId);
-    const keep = post(chosen !== undefined && ids.includes(chosen) ? chosen : (ids[0] ?? ''));
+    const keep = post.of(chosen !== undefined && ids.includes(chosen) ? chosen : (ids[0] ?? ''));
     for (const id of ids) {
       const w = b.object(id);
       // Gesperrte Leitungen bleiben unverändert.
-      if (w?.kind === 'wire' && post(id) !== keep && !locked.includes(id)) {
+      if (w?.kind === 'wire' && post.of(id) !== keep && !locked.includes(id)) {
         b.putObject(withoutCore(w));
       }
     }
@@ -288,6 +370,110 @@ function clearNumber(b: ChangeBuilder, id: EntityId): void {
   b.putObject({ ...w, attributes: { ...w.attributes, number: '', numberSource: 'none' } });
 }
 
+/** Koordinate für den Vergleich als Text. */
+const pad = (v: number): string => String(v + 10_000_000).padStart(9, '0');
+
+/** Netze vor und nach dem Verdrahten. */
+interface Nets {
+  before(): ConnectivityModel;
+  /** Netze eines Zwischenstands; von den Modellen wird nur `netOfObject` gebraucht. */
+  after(state: DocumentState): ConnectivityModel;
+}
+
+/** Was sich gegenüber dem Stand vor dem Befehl geändert hat. */
+interface Changed {
+  readonly parts: readonly EntityId[];
+  readonly splits: readonly SplitWire[];
+  readonly moved: readonly EntityId[];
+  readonly added: readonly EntityId[];
+}
+
+/**
+ * Die Netze, die der Befehl berührt, neu gerechnet: ausgehend von den früheren Netzen der aufgetrennten,
+ * umgehängten und neu angeschlossenen Anschlüsse samt allem Neuen. Alle anderen Netze bleiben, wie sie waren.
+ */
+function touchedNets(
+  after: DocumentState,
+  before: ConnectivityModel,
+  changed: Changed,
+): ConnectivityModel['netOfObject'] {
+  const nets = new Set<Net>();
+  const wires = new Set<EntityId>([...changed.added, ...changed.moved]);
+  const connectors = new Set<EntityId>();
+  const pins: { objectId: EntityId; connectionId: string }[] = [];
+  const take = (net: Net | undefined): void => {
+    if (net !== undefined) nets.add(net);
+  };
+  const pin = (objectId: EntityId, connectionId: string): void => {
+    pins.push({ objectId, connectionId });
+    take(before.netOfPin(objectId, connectionId));
+  };
+  const object = (id: EntityId): void => {
+    take(before.netOfObject(id));
+    const o = after.pageObjects.get(id);
+    switch (o?.kind) {
+      case 'symbol':
+        for (const c of after.projectSymbols.get(o.symbolId)?.definition.connections ?? []) {
+          pin(id, c.id);
+        }
+        break;
+      // Neu gesetzte Verbinder gehören zum Netz ihres Potenzials bzw. ihrer Bezeichnung.
+      case 'potentialConnector':
+        connectors.add(id);
+        for (const other of after.getPotentialConnectorIds(o.potentialId)) {
+          take(before.netOfObject(other));
+        }
+        break;
+      case 'continuation':
+        connectors.add(id);
+        for (const other of after.getContinuationIds(o.name)) take(before.netOfObject(other));
+        break;
+      default:
+        break;
+    }
+  };
+  for (const id of changed.parts) object(id);
+  for (const split of changed.splits) {
+    take(before.netOfObject(split.original.id));
+    for (const id of split.pieceIds) wires.add(id);
+  }
+  for (const id of wires) {
+    take(before.netOfObject(id));
+    const w = after.pageObjects.get(id);
+    if (w?.kind !== 'wire') continue;
+    for (const end of [w.from, w.to]) {
+      if (end.type === 'connection') pin(end.objectId, end.connectionId);
+      else if (end.type !== 'free') object(end.objectId);
+    }
+  }
+  const touched = new Set<EntityId>();
+  for (const net of nets) {
+    for (const id of net.wireIds) wires.add(id);
+    for (const id of net.connectorIds) connectors.add(id);
+    for (const p of net.pins) pins.push(p);
+    for (const list of [net.wireIds, net.junctionIds, net.connectorIds]) {
+      for (const id of list) touched.add(id);
+    }
+  }
+  const local = computePartialNets(after, { wireIds: wires, connectorIds: connectors, pins });
+  return (id) => local.netOfObject(id) ?? (touched.has(id) ? undefined : before.netOfObject(id));
+}
+
+/** Kurzform: nur die berührten Netze neu rechnen; `full`: alles (Bezug für Tests). */
+function createNets(lookup: PlacementWiringLookup, changed: Changed, full: boolean): Nets {
+  let known: ConnectivityModel | null = null;
+  const before = (): ConnectivityModel =>
+    (known ??= full ? computeConnectivity(lookup.state) : connectivityOfLookup(lookup));
+  return {
+    before,
+    after(state) {
+      if (full) return computeConnectivity(state);
+      const old = before();
+      return { ...old, netOfObject: touchedNets(state, old, changed) };
+    },
+  };
+}
+
 /**
  * Nummern nach dem Auftrennen (ADR 0082). `perWire`: nur der erste Teil behält sie. `perNet`: Zerfällt ein
  * Netz, behält je Nummer genau eines der neuen Netze sie, gleich welche Leitung des Netzes sie trug. Eine
@@ -298,6 +484,7 @@ function releaseNumbers(
   before: DocumentState,
   splits: readonly SplitWire[],
   moved: readonly EntityId[],
+  nets: Nets,
 ): EcadResult<EntityId[]> {
   const electrical = splits.filter((s) => isElectricalPage(before, s.original.pageId));
   const cleared: EntityId[] = [];
@@ -319,7 +506,7 @@ function releaseNumbers(
   const next = applyChangeSet(b.state, b.build());
   if (!next.ok) return next;
   const after = next.value;
-  const model = computeConnectivity(after);
+  const model = nets.after(after);
   const carriers = new Map<string, Set<Net | undefined>>();
   for (const o of after.pageObjects.values()) {
     if (o.kind !== 'wire' || o.attributes.number === '') continue;
@@ -335,7 +522,7 @@ function releaseNumbers(
     (nets) => nets.size > 1 && [...nets].some((n) => affected.has(n)),
   );
   if (!suspicious) return ok(cleared);
-  const original = computeConnectivity(before);
+  const original = nets.before();
   const pieces = new Map(splits.map((s) => [s.original.id, s.pieceIds] as const));
   const done = new Set<Net>();
   for (const split of electrical) {
@@ -363,11 +550,19 @@ function releaseNumbers(
         list.length,
         list.some((w) => w.id === firstPiece) ? 1 : 0,
       ];
+      // Unter Gleichen entscheidet die Lage, damit beide Netzrechnungen dasselbe wählen.
+      const place = (list: readonly WireObject[]): string =>
+        list
+          .flatMap((w) => wirePoints(after, w).map((p) => `${w.pageId} ${pad(p.y)} ${pad(p.x)}`))
+          .sort()[0] ?? '';
       const ordered = [...groups.entries()].sort(([ka, a], [kb, c]) => {
         const x = rank(ka, a);
         const y = rank(kb, c);
         const at = x.findIndex((v, i) => v !== y[i]);
-        return at < 0 ? (ka?.index ?? 0) - (kb?.index ?? 0) : (y[at] ?? 0) - (x[at] ?? 0);
+        if (at >= 0) return (y[at] ?? 0) - (x[at] ?? 0);
+        const p = place(a);
+        const q = place(c);
+        return p < q ? -1 : p > q ? 1 : 0;
       });
       for (const [, list] of ordered.slice(1)) {
         for (const w of list) if (!isLayerLocked(after, w.layerId)) clear(w.id);
@@ -378,7 +573,11 @@ function releaseNumbers(
 }
 
 /** Leitungen nummerieren wie beim Zeichnen; geht das nicht eindeutig, bleiben sie ohne Nummer. */
-function numberNewWires(b: ChangeBuilder, wireIds: readonly EntityId[]): EcadResult<void> {
+function numberNewWires(
+  b: ChangeBuilder,
+  wireIds: readonly EntityId[],
+  nets: Nets,
+): EcadResult<void> {
   if (!b.state.settings.wires.numbering.numberOnDraw) return ok(undefined);
   const ids = wireIds.filter((id) => {
     const w = b.object(id);
@@ -387,10 +586,11 @@ function numberNewWires(b: ChangeBuilder, wireIds: readonly EntityId[]): EcadRes
   if (ids.length === 0) return ok(undefined);
   const next = applyChangeSet(b.state, b.build());
   if (!next.ok) return next;
-  const plan = planWireNumbers(next.value, {
-    scope: { type: 'wires', wireIds: ids },
-    overwrite: 'none',
-  });
+  const plan = planWireNumbers(
+    next.value,
+    { scope: { type: 'wires', wireIds: ids }, overwrite: 'none' },
+    nets.after(next.value),
+  );
   // Das Setzen scheitert nie an der Nummerierung (z. B. belegter Potenzialname).
   if (plan.ok) applyWireNumbers(b, plan.value);
   return ok(undefined);
@@ -466,7 +666,12 @@ function applyPlan(
 }
 
 /** Plant und führt Einsetzen und Verbinden für eben gesetzte Objekte aus. Ein Undo-Schritt. */
-export function wirePlacedObjects(input: WirePlacedObjectsInput): Command {
+export function wirePlacedObjects(
+  input: WirePlacedObjectsInput,
+  /** Nur für Tests: Netze und Adern voll über das Projekt rechnen; das Ergebnis muss dasselbe sein. */
+  reference: { readonly full?: boolean } = {},
+): Command {
+  const full = reference.full === true;
   return {
     labelKey: 'commands.wirePlacedObjects',
     prepare({ state, generateId }) {
@@ -501,15 +706,18 @@ export function wirePlacedObjects(input: WirePlacedObjectsInput): Command {
       }
       const newPieces = splits.flatMap((s) => s.pieceIds.filter((id) => id !== s.original.id));
       let cleared: EntityId[] = [];
+      // Die Netze von vorher gehören zum Stand des Zugriffs; Nummern und Potenziale sind dort dieselben.
+      const nets = createNets(lookup, { parts: [...input.objectIds], splits, moved, added }, full);
       if (splits.length > 0) {
         const touched = new Set([...splits.map((s) => s.original.id), ...moved]);
-        const cores = releaseCores(b, state, splits, touched);
+        const components = full ? allComponents : indexedComponents;
+        const cores = releaseCores(b, state, splits, touched, components);
         if (!cores.ok) return cores;
-        const numbers = releaseNumbers(b, state, splits, moved);
+        const numbers = releaseNumbers(b, state, splits, moved, nets);
         if (!numbers.ok) return numbers;
         cleared = numbers.value;
       }
-      const numbering = numberNewWires(b, [...new Set([...added, ...newPieces, ...cleared])]);
+      const numbering = numberNewWires(b, [...new Set([...added, ...newPieces, ...cleared])], nets);
       if (!numbering.ok) return numbering;
       return ok(b.build());
     },
