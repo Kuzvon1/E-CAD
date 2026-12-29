@@ -235,6 +235,11 @@ const GripSizePx = 8;
 const SlowRouteRetryMs = 100;
 /** Wartezeit, bis „Löschen und Leitung schließen“ für den Menüzustand geprüft wird (M13). */
 const CloseCheckDelayMs = 150;
+/**
+ * Größere Projekte mit mehreren Potenzialen prüfen für den Menüzustand nicht vollständig (die Netze kosten dort
+ * über 100 ms); eine Ablehnung nennt dann erst der Befehl.
+ */
+const CloseCheckMaxObjects = 20_000;
 /** Dauer der Sprungmarkierung nach „Querverweis folgen“ bzw. Zurück/Vor (M4). */
 export const JumpMarkerMs = 1_000;
 
@@ -1687,7 +1692,8 @@ export class EditorController {
     if (state === null || !this.#closeCandidate(state)) return false;
     const cache = this.#closeCache;
     if (cache?.state === state && cache.revision === this.#selectionRev) return cache.ok;
-    const ok = checkCloseWires(state, [...this.#selected]).ok;
+    const tooLarge = state.potentials.size > 1 && state.pageObjects.size > CloseCheckMaxObjects;
+    const ok = tooLarge || checkCloseWires(state, [...this.#selected]).ok;
     this.#closeCache = { state, revision: this.#selectionRev, ok };
     return ok;
   }
@@ -2828,7 +2834,8 @@ export class EditorController {
     const lookup = state === null ? null : this.#lookupFor(state);
     this.#interaction = { type: 'idle' };
     this.#wiringCache = null;
-    if (plan !== null && plan.insertions.length > 0 && lookup !== null) {
+    const wiredNow = plan !== null && plan.insertions.length > 0 && lookup !== null;
+    if (wiredNow) {
       const wired = interaction.tx.execute(
         wirePlacedObjects({
           objectIds: this.#freeSymbols(lookup.state, interaction.ids),
@@ -2842,7 +2849,7 @@ export class EditorController {
     }
     const result = interaction.tx.commit();
     if (!result.ok) this.#deps.callbacks.onError(result.error);
-    else this.#reportNotices(interaction.before, result.value);
+    else if (wiredNow) this.#reportNotices(interaction.before, result.value);
   }
 
   /** Symbole der Auswahl, die an keinem Anschluss eine Leitung haben. */
@@ -3061,7 +3068,13 @@ export class EditorController {
   }
 
   #reportNotices(before: DocumentState, changeSet: unknown): void {
-    const notices = findWiringNotices(before, changeSet as ChangeSet);
+    const changes = changeSet as ChangeSet;
+    // Hinweise entstehen nur an vorhandenen Leitungen; sonst den Zustand nicht noch einmal aufbauen.
+    const touched = changes.changes.some(
+      (c) => c.kind === 'pageObject' && c.before?.kind === 'wire',
+    );
+    if (!touched) return;
+    const notices = findWiringNotices(before, changes);
     if (notices.length > 0) this.#deps.callbacks.onWiringNotices?.(notices);
   }
 
