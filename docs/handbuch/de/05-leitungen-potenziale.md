@@ -14,7 +14,7 @@ features:
 
 Eine Leitung, die auf einer anderen endet, erzeugt einen Knoten. Kreuzende Leitungen sind nicht verbunden. Verschieben Sie ein Symbol, folgen die Leitungen. `Bearbeiten › Neu routen` legt gewählte Leitungen neu.
 
-`Ansicht › Automatisch verbinden` schaltet ein und aus, ob beim Platzieren eines Symbols fluchtende Anschlüsse von selbst verbunden werden. Die Einstellung gehört zum Programm, nicht zum Projekt.
+`Ansicht › Automatisch verbinden` schaltet ein und aus, ob beim Platzieren eines Symbols fluchtende Anschlüsse von selbst verbunden werden. Ab Werk ist das ausgeschaltet. Die Einstellung gehört zum Programm, nicht zum Projekt.
 
 ## Potenziale
 

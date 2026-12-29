@@ -132,7 +132,7 @@ test('M13 T4: Bild auf/ab in der Reihenfolge des Seitenbaums, mit Vorrang', asyn
   test.setTimeout(120_000);
   const dir = mkdtempSync(join(tmpdir(), 'ecad-m13p-'));
   const file = await createProjectFile(dir);
-  const { app, page } = await launchApp(undefined, { factorySettings: true });
+  const { app, page } = await launchApp();
   try {
     await open(app, page, file);
     await expect(page.getByTestId('nav-page')).toHaveCount(6);
@@ -253,27 +253,37 @@ test('M13 T4: Bild auf/ab in der Reihenfolge des Seitenbaums, mit Vorrang', asyn
 });
 
 test('M13 T4: Automatisch verbinden übersteht den Neustart und steht nicht im Projekt', async () => {
-  const first = await launchApp(undefined, { factorySettings: true });
+  const first = await launchApp();
   const settingsFile = join(first.userDataDir, 'settings.json');
   const checked = async (app: ElectronApplication): Promise<boolean | undefined> =>
     (await menuItem(app, 'view.autoConnect'))?.checked;
   try {
-    await expect.poll(() => checked(first.app)).toBe(true);
-    await clickMenu(first.app, 'view.autoConnect');
+    // Werkszustand: aus.
     await expect.poll(() => checked(first.app)).toBe(false);
+    await clickMenu(first.app, 'view.autoConnect');
+    await expect.poll(() => checked(first.app)).toBe(true);
   } finally {
     await closeApp(first.app);
   }
-  expect(JSON.parse(readFileSync(settingsFile, 'utf8'))).toMatchObject({ autoConnect: false });
+  expect(JSON.parse(readFileSync(settingsFile, 'utf8'))).toMatchObject({ autoConnect: true });
 
-  const second = await launchApp(first.userDataDir, { factorySettings: true });
+  const second = await launchApp(first.userDataDir);
   try {
-    await expect.poll(() => checked(second.app)).toBe(false);
-    // Weg des Werkzeugleisten-Knopfs (T5): über den Kanal, Menühaken folgt.
-    const answer = await second.page.evaluate(() => window.ecad.settings.setAutoConnect(true));
-    expect(answer.ok && answer.value.autoConnect).toBe(true);
     await expect.poll(() => checked(second.app)).toBe(true);
+    // Weg des Werkzeugleisten-Knopfs (T5): über den Kanal, Menühaken folgt.
+    const answer = await second.page.evaluate(() => window.ecad.settings.setAutoConnect(false));
+    expect(answer.ok && !answer.value.autoConnect).toBe(true);
+    await expect.poll(() => checked(second.app)).toBe(false);
   } finally {
     await closeApp(second.app);
+  }
+});
+
+test('M13 T4: Option der E2E startet mit eingeschaltetem Verbinden', async () => {
+  const { app } = await launchApp(undefined, { autoConnect: true });
+  try {
+    await expect.poll(async () => (await menuItem(app, 'view.autoConnect'))?.checked).toBe(true);
+  } finally {
+    await closeApp(app);
   }
 });

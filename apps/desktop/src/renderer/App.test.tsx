@@ -130,7 +130,7 @@ describe('App', () => {
         articleLibraryPath: null,
         userName: '',
         uiZoom: 100, // M12: T4
-        autoConnect: true, // M13: T4
+        autoConnect: false, // M13: T4
       });
       return Promise.resolve();
     });

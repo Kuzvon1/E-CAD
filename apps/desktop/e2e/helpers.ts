@@ -12,17 +12,17 @@ export interface Launched {
 
 export interface LaunchOptions {
   /**
-   * App-Einstellungen ab Werk. Ohne die Option bekommt ein Ordner ohne `settings.json` „Automatisch verbinden“
-   * ausgeschaltet, damit die vorhandenen Tests dasselbe prüfen wie bisher (ADR 0083).
+   * „Automatisch verbinden“ eingeschaltet starten (ab Werk aus, ADR 0083). Wirkt nur, solange der Ordner noch keine
+   * `settings.json` hat.
    */
-  readonly factorySettings?: boolean;
+  readonly autoConnect?: boolean;
 }
 
-function disableAutoConnect(userDataDir: string): void {
+function enableAutoConnect(userDataDir: string): void {
   const file = join(userDataDir, 'settings.json');
   if (existsSync(file)) return;
   mkdirSync(userDataDir, { recursive: true });
-  writeFileSync(file, `${JSON.stringify({ language: 'de', autoConnect: false })}\n`, 'utf8');
+  writeFileSync(file, `${JSON.stringify({ language: 'de', autoConnect: true })}\n`, 'utf8');
 }
 
 /**
@@ -34,7 +34,7 @@ export async function launchApp(
   options: LaunchOptions = {},
 ): Promise<Launched> {
   const dir = userDataDir ?? mkdtempSync(join(tmpdir(), 'ecad-e2e-'));
-  if (options.factorySettings !== true) disableAutoConnect(dir);
+  if (options.autoConnect === true) enableAutoConnect(dir);
   const env: Record<string, string> = {};
   for (const [key, value] of Object.entries(process.env)) {
     if (value !== undefined) env[key] = value;

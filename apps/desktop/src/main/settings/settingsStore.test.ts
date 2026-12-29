@@ -22,7 +22,7 @@ const defaults = {
   csvDialect: 'excelDe',
   articleLibraryPath: null,
   userName: '',
-  autoConnect: true,
+  autoConnect: false,
 } as const;
 
 describe('settingsStore', () => {
@@ -52,7 +52,7 @@ describe('settingsStore', () => {
     expect(createSettingsStore(path, logger()).get()).toMatchObject({
       language: 'en',
       uiZoom: 100,
-      autoConnect: true,
+      autoConnect: false,
     });
   });
 
@@ -66,7 +66,7 @@ describe('settingsStore', () => {
       articleLibraryPath: null,
       userName: '',
       uiZoom: 100,
-      autoConnect: true,
+      autoConnect: false,
     });
     const reloaded = createSettingsStore(path, logger());
     expect(reloaded.get().csvDialect).toBe('rfc4180');
@@ -87,7 +87,7 @@ describe('settingsStore', () => {
       articleLibraryPath: null,
       userName: '',
       uiZoom: 100,
-      autoConnect: true,
+      autoConnect: false,
     });
   });
   it('Stammpfad: speichern, laden, zurücksetzen; relative oder ungültige Pfade → Standard', () => {
@@ -106,10 +106,11 @@ describe('settingsStore', () => {
 
   it('Automatisch verbinden: Startwert, gespeichert, ungültiger Wert → Startwert (M13)', () => {
     const path = file();
+    expect(AutoConnectDefault).toBe(false);
     expect(createSettingsStore(path, logger()).get().autoConnect).toBe(AutoConnectDefault);
-    createSettingsStore(path, logger()).setAutoConnect(false);
-    expect(createSettingsStore(path, logger()).get().autoConnect).toBe(false);
-    expect(JSON.parse(readFileSync(path, 'utf8'))).toEqual({ language: 'de', autoConnect: false });
+    createSettingsStore(path, logger()).setAutoConnect(true);
+    expect(createSettingsStore(path, logger()).get().autoConnect).toBe(true);
+    expect(JSON.parse(readFileSync(path, 'utf8'))).toEqual({ language: 'de', autoConnect: true });
     for (const broken of ['"aus"', '0', 'null']) {
       writeFileSync(path, `{"language":"en","autoConnect":${broken}}`);
       expect(createSettingsStore(path, logger()).get()).toMatchObject({
