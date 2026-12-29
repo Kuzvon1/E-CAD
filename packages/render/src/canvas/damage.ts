@@ -7,8 +7,13 @@ import type { Context2DLike } from './context';
 
 /** Kantenlänge einer Kachel in Gerätepixeln. */
 export const DamageTilePx = 32;
-/** Ist ein größerer Anteil der Fläche betroffen, wird die ganze Szene gezeichnet. */
-export const DamageMaxShare = 0.6;
+/**
+ * Ist ein größerer Anteil der Fläche betroffen, wird die ganze Szene gezeichnet: Der Ausschnitt aus vielen
+ * Kacheln kostet dann mehr, als er spart (gemessen mit allem ausgewählt: 430 statt 310 ms je Schritt).
+ */
+export const DamageMaxShare = 0.3;
+/** Ändern sich in einem Schritt mehr Items, wird gar nicht erst gesammelt. */
+export const DamageMaxItems = 500;
 /** Zugabe für Kantenglättung und die Mindestbreite von einem Gerätepixel. */
 const PadPx = 2;
 /** Angenommene Breite (Geviert) für Zeichen außerhalb der gebündelten Schrift: lieber zu breit. */
@@ -34,15 +39,24 @@ function visitText(c: TextCommand, visit: Visit): void {
   const w = inkWidth(c);
   const left = c.hAlign === 'left' ? 0 : c.hAlign === 'center' ? -w / 2 : -w;
   const side = c.height * 0.3;
-  const xs = [(left - side) * c.scaleX, (left + w + side) * c.scaleX];
+  const x0 = (left - side) * c.scaleX;
+  const x1 = (left + w + side) * c.scaleX;
   // Akzente über der Versalhöhe, Unterlängen unter der Grundlinie
-  const ys = [-c.height * 1.7, c.height * 0.6];
+  const y0 = -c.height * 1.7;
+  const y1 = c.height * 0.6;
+  // gedrehtes Rechteck: Mitte und halbe Ausdehnung
   const a = (c.rotation * Math.PI) / 180_000;
   const cos = Math.cos(a);
   const sin = Math.sin(a);
-  const px = xs.flatMap((x) => ys.map((y) => c.x + x * cos - y * sin));
-  const py = xs.flatMap((x) => ys.map((y) => c.y + x * sin + y * cos));
-  visit(Math.min(...px), Math.min(...py), Math.max(...px), Math.max(...py));
+  const mx = (x0 + x1) / 2;
+  const my = (y0 + y1) / 2;
+  const hw = Math.abs(x1 - x0) / 2;
+  const hh = (y1 - y0) / 2;
+  const cx = c.x + mx * cos - my * sin;
+  const cy = c.y + mx * sin + my * cos;
+  const ex = hw * Math.abs(cos) + hh * Math.abs(sin);
+  const ey = hw * Math.abs(sin) + hh * Math.abs(cos);
+  visit(cx - ex, cy - ey, cx + ex, cy + ey);
 }
 
 /** Gezeichnete Flächen eines Befehls in Seitenkoordinaten; offene Linienzüge je Abschnitt. */
@@ -92,14 +106,13 @@ export function paintBox(item: DisplayItem): Box {
   const known = paintBoxes.get(item);
   if (known !== undefined) return known;
   let { minX, minY, maxX, maxY } = item.bounds;
-  for (const c of item.commands) {
-    visitCommand(c, (x0, y0, x1, y1) => {
-      minX = Math.min(minX, x0);
-      minY = Math.min(minY, y0);
-      maxX = Math.max(maxX, x1);
-      maxY = Math.max(maxY, y1);
-    });
-  }
+  const extend: Visit = (x0, y0, x1, y1) => {
+    if (x0 < minX) minX = x0;
+    if (y0 < minY) minY = y0;
+    if (x1 > maxX) maxX = x1;
+    if (y1 > maxY) maxY = y1;
+  };
+  for (const c of item.commands) visitCommand(c, extend);
   const box = { minX, minY, maxX, maxY };
   paintBoxes.set(item, box);
   return box;
@@ -196,7 +209,11 @@ export class DamageRegion {
 
   /** Das Item bemalt mindestens eine betroffene Kachel (auf seinen Hüllkörper bezogen). */
   hits(item: DisplayItem): boolean {
-    const box = paintBox(item);
+    // Der Hüllkörper des Items liegt in der bemalten Fläche: Trifft er, ist die genaue Rechnung unnötig.
+    return this.touches(item.bounds) || this.touches(paintBox(item));
+  }
+
+  private touches(box: Box): boolean {
     const range = this.range(box.minX, box.minY, box.maxX, box.maxY);
     if (range === null) return false;
     const [c0, r0, c1, r1] = range;

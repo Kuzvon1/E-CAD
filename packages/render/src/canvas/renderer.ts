@@ -20,7 +20,7 @@ import {
 } from '../camera/camera';
 import { displayItemKey, isCrossReferenceItem } from '../scene/crossReference';
 import type { CanvasLike, Context2DLike } from './context';
-import { DamageMaxShare, DamageRegion } from './damage';
+import { DamageMaxItems, DamageMaxShare, DamageRegion } from './damage';
 import { drawOverlay, drawScene } from './draw';
 
 /** Austauschbare Umgebung (Tests ersetzen Animationsframe und Uhr). */
@@ -193,8 +193,8 @@ export function createPageRenderer(
    * Kacheln der geänderten Items sammeln; `null`, wenn ohnehin die ganze Szene fällig ist. Kamera, Größe
    * und Layer können sich bis zum Bild nicht ändern, ohne ein volles Bild auszulösen.
    */
-  const openDamage = (): DamageRegion | null => {
-    if (!dragging || sceneDirty || lodActive) return null;
+  const openDamage = (changes: number): DamageRegion | null => {
+    if (!dragging || sceneDirty || lodActive || changes > DamageMaxItems) return null;
     damage ??= new DamageRegion(camera, viewport, sceneCanvas.width, sceneCanvas.height);
     return damage;
   };
@@ -345,7 +345,7 @@ export function createPageRenderer(
       invalidate();
     },
     updateItems(changed, removedObjectIds): void {
-      const region = openDamage();
+      const region = openDamage(changed.length + removedObjectIds.length);
       // Schlüssel: Objekt-ID entfernt alle Items des Objekts, `crossReferenceItemId` nur das Querverweis-Item.
       if (removedObjectIds.length > 0) {
         const gone = new Set<string>(removedObjectIds);
