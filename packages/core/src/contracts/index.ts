@@ -81,3 +81,7 @@ export * from './extensionIpc';
 export * from './shortcuts';
 export * from './cabinetMaterial';
 export * from './delivery';
+export * from './contactNumbering';
+export * from './placementWiring';
+export * from './textPlacement';
+export * from './drawingAids';
