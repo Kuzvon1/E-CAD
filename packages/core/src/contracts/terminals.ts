@@ -75,6 +75,11 @@ export interface TerminalType {
    * einer Gruppe gleichen Typs eine Endplatte. Ausgewertet von rules/ `ResolveStripAccessories`.
    */
   readonly requiresEndPlate: boolean;
+  /**
+   * M14 (ADR 0090): Funktion je Ebene, Länge = `levelCount`, z. B. Etagenklemme `['terminalPE','terminal']`. Fehlt =
+   * `functionKind` gilt für alle Ebenen. Ausgewertet nur über rules/ `terminalLevelFunction`.
+   */
+  readonly levelFunctions?: readonly TerminalFunctionKind[] | undefined;
 }
 
 // ---------------------------------------------------------------------------

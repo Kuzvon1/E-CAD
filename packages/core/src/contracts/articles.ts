@@ -1,3 +1,4 @@
+import type { ArticleFunction } from './articleFunctions';
 import type { Command, DocumentState } from './commands';
 import type { EntityId } from './document';
 import type { EcadResult } from './errors';
@@ -114,6 +115,11 @@ export interface ArticleData extends ArticleKey {
   readonly accessories: readonly ArticleAccessoryRef[];
   /** Freie Merkmale (Schlüssel → Text), z. B. `{ ratedCurrent: '25 A' }`. Höchstens `maxProperties`. */
   readonly properties: Readonly<Record<string, string>>;
+  /**
+   * M14 (ADR 0085): Kontakte und Anschlüsse. Fehlt = nicht erfasst (alle Artikel vor M14), leere Liste = ausdrücklich
+   * ohne elektrische Funktion (Beschriftungsschild, Halter).
+   */
+  readonly functions?: readonly ArticleFunction[] | undefined;
 }
 
 /** Projektartikel (Entität `article`, Kopie aus dem Stamm oder im Projekt angelegt). */

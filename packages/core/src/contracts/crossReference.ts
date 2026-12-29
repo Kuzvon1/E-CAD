@@ -191,6 +191,20 @@ export interface ContactMirror {
     readonly no: readonly ContactMirrorEntry[];
     readonly nc: readonly ContactMirrorEntry[];
   };
+  /**
+   * M14 (ADR 0091): nicht gezeichnete Kontakte der zugeordneten Artikel, je Spalte hinter den gezeichneten. Fehlt, wenn
+   * die Projekteinstellung aus ist oder nichts frei ist.
+   */
+  readonly free?: readonly FreeContactMirrorEntry[] | undefined;
+}
+
+/** Freier Kontakt im Spiegel: ohne Ziel, deshalb ohne Klickbereich. Ein Wechsler ergibt zwei Einträge. */
+export interface FreeContactMirrorEntry {
+  readonly kind: 'NO' | 'NC';
+  readonly circuit: ContactCircuit;
+  readonly changeover: boolean;
+  /** Immer gefüllt, auch bei `contactMirrorConnectionNames` aus. */
+  readonly connectionNames: readonly string[];
 }
 
 /** Rolle eines Objekts in Bezug auf Querverweise. */

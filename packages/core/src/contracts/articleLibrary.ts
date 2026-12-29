@@ -1,3 +1,4 @@
+import type { FunctionNotationErrorReason } from './articleFunctions';
 import type { ArticleData, ArticleKey, ArticleUnit } from './articles';
 import type { EcadResult } from './errors';
 import type { Logger } from './logger';
@@ -197,6 +198,9 @@ export interface ArticleImportRowError {
   readonly row: number;
   readonly field: ArticleImportField | null;
   readonly reason: ArticleImportRowErrorReason;
+  /** M14, Spalte „Funktionen“: 1-basierte Stelle in der Zelle und genauer Grund. */
+  readonly position?: number | undefined;
+  readonly notation?: FunctionNotationErrorReason | undefined;
 }
 
 export interface ArticleImportPreview {

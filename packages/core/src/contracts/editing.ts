@@ -71,6 +71,8 @@ export interface PlaceSymbolInput {
    * hat, sonst `secondary`.
    */
   readonly role?: DeviceRole | undefined;
+  /** M14: gewählte Pole des Vorrats (`StockPole.key`), z. B. beim Ziehen aus der Geräteliste. Nur mit `existing`. */
+  readonly preferredFunctions?: readonly string[] | undefined;
 }
 
 /** Änderbare Felder eines Betriebsmittels. Kennzeichen-Konflikt → `params.reason = 'duplicateDesignation'`. */

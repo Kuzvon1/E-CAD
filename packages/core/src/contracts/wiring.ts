@@ -485,6 +485,11 @@ export const DefaultWireSettings: WireSettings = {
 export interface SymbolConnectivityFields {
   readonly bridgedConnections?: readonly (readonly string[])[];
   readonly potentialPaths?: readonly (readonly [string, string])[];
+  /**
+   * M14 (ADR 0090): Kontaktart je Durchgang, z. B. Wahlschalter mit Öffner und Schließer. Nur zusammen mit
+   * ausdrücklichem `potentialPaths`, gleiche Länge und Reihenfolge. Fehlt = Kontaktart des Symbols für alle.
+   */
+  readonly pathContactKinds?: readonly ('NO' | 'NC')[];
 }
 
 /** rules/: galvanisch verbundene Anschlussgruppen (Feld oder Standard je Funktion, z. B. Klemmen). */
