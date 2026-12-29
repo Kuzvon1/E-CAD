@@ -29,7 +29,7 @@ async function contact(page: Page, query: string, x: number): Promise<void> {
   await startPlacing(page, query);
   await placeAt(page, [[x, 120]]);
   await page.getByTestId('tool-select').click();
-  await clickAt(page, x, 126);
+  await clickAt(page, x, 121);
   const field = page.getByTestId('prop-device.designation');
   await expect(field).not.toHaveValue('-K1');
   await field.fill('-K1');
@@ -50,7 +50,7 @@ test('A1: Schütz mit drei Schließern und zwei Öffnern, Projekt prüfen ohne D
     await startPlacing(page, 'Schützspule');
     await placeAt(page, [[60, 60]]);
     await page.getByTestId('tool-select').click();
-    await clickAt(page, 60, 66);
+    await clickAt(page, 60, 61);
     await expect(page.getByTestId('prop-device.designation')).toHaveValue('-K1');
 
     let x = 100;
