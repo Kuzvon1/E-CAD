@@ -30,6 +30,7 @@ Regel: Abhängigkeiten zeigen nur nach unten/zum Kern. `core` kennt weder UI noc
 - Alle Änderungen laufen über `Command`s, die Vorher/Nachher-`ChangeSet`s erzeugen; Undo = Inverse, Persistenz = dieselben ChangeSets (ADR 0009)
 
 ## Persistenz
+- Schema v12 (Migration 12, ADR 0090, geplant M14): keine neuen Tabellen; `ArticleData.functions`, `TerminalType.levelFunctions`, `SymbolDefinition.pathContactKinds` im JSON, `ProjectSettings.crossReferences.contactMirrorFreeContacts`. Artikelstamm Stand 2 (Zählspalten für den Vorschlag), Makros `formatVersion` 2.
 - Schema v11 (Migration 11, ADR 0070, M11): keine neuen Tabellen, nur neuer Stand wegen neuer Seiten-, Funktions- und Darstellungsarten. Makros (`<userData>/macros/`), Plugins (`plugins/`) und Skripte (`scripts/`) liegen im Benutzerordner, nie im Projekt.
 - Schema v10 (Migration 10, ADR 0064): Tabellen `custom_rule`, `rule_exception`, `revision`, `translation`; `revision_state` (gepackte Stände, keine Entität); `ProjectSettings.ruleCheck`, `.revisions`, `.languages`. Ab hier gehört zu jeder Migration ein Umsetzschritt für JSON-Ordner und Stände (`upgradeProjectContent`).
 - Schema v9 (Migration 9, ADR 0050, M8): Tabellen `cabinet`, `cabinet_surface`, `cabinet_rail`, `cabinet_duct`, `cabinet_placement`; Spalte `page_object.cabinet_surface_id`; Layer `cabinet`; `ProjectSettings.cabinet`.
@@ -255,6 +256,9 @@ Interne Pakete werden als TypeScript-Quelltext konsumiert (`exports` → `src/in
 | `placementWiring.ts` (M13) | `PlanPlacementWiring` (ein Plan für Vorschau und Befehl), `wirePlacedObjects`, `deleteAndCloseWires`, `sequenceCommands`, Hinweise |
 | `textPlacement.ts` (M13) | Verschiebbare Texte: lesen, treffen, verschieben, zurücksetzen |
 | `drawingAids.ts` (M13) | Integrationsliste, `AutoConnectDefault`, App-Einstellung, Menübefehle |
+| `articleFunctions.ts` (M14) | `ArticleFunction`, Grenzen, `SwapChangeoverOrder`, Kurzschreibweise mit Fehlerstellen, Vorlagen |
+| `deviceFunctions.ts` (M14) | Vorrat, Belegung, Vergabe `NameFromStock`, Vorschlag, Tausch, Befehle |
+| `articleFunctionAids.ts` (M14) | Integrationsliste, Regelcodes, Menübefehle, Vorauswahl im Stamm, IPC, Budgets |
 | `ioWorker.ts` (M9) | Aufgaben, Nachrichten und Client des Main-Workers, Grenzen |
 | `circuitFixture.ts` (M3) | Format der Testschaltungen (`*.schematic.json`), `BuildCircuitDocument` (nur Tests/E2E) |
 | `documentIpc.ts` (M1) | Kanalgruppe `document:*`, `project:new-from-template`, `title-block:import/export`, Events `document:reset`/`document:flush-requested`/`editor:menu-command`, Send `editor:menu-state`, `DocumentIpcRequestValidators`/`DocumentIpcSendValidators`, `EcadRendererApi` |
@@ -266,6 +270,8 @@ M5-Erweiterungen (optional, rückwärtskompatibel): `render.ts` (`DisplayItemSou
 M6-Erweiterungen (optional, rückwärtskompatibel): `reports.ts` (`ReportRow.values?`, `ReportCellValue`, `ReportPageLayout.definitionId?`/`pageNumbering?`, `ReportTextRotations` = Review M5 N1), `render.ts` (`SceneContext.pageNumbering?`), `terminals.ts` (`StripLevelSuffixModes`, `ActiveStripLevelSuffixMode`, `FormatStripEntryLevelName` = Review M5 N3). Die Desktop-Kanalgruppe `report-preferences:*` (M5) entfällt mit `AppSettingsExtensionM6.csvDialect`.
 
 M9-Erweiterungen (optional, rückwärtskompatibel): `exportFormats.ts` (`PdfBookmark.children?`), `tabularImport.ts` (`TabularImportLimits.maxCells`).
+
+M14-Erweiterungen (optional, rückwärtskompatibel): `articles.ts` (`ArticleData.functions?`), `crossReference.ts` (`ContactMirror.free?`), `editing.ts` (`PlaceSymbolInput.preferredFunctions?`), `articleLibrary.ts` (`ArticleImportRowError.position?`/`notation?`), `terminals.ts` (`levelFunctions?`), `wiring.ts` (`pathContactKinds?`).
 
 Contracts ändert nur der architect (oder in Absprache mit ihm); jede Änderung wird hier nachgetragen.
 
@@ -352,6 +358,17 @@ Texte      getMovableTexts (vorhandene Layouts) ─► Treffer, Umriss im Overla
 ```
 - Dateistand bleibt 11; „automatisch verbinden“ steht in `settings.json`, nicht im Projekt.
 
+## Artikel mit Funktionen (M14, geplant, ADR 0085–0091)
+```
+Eingabe    Editor / Vorlage / Importspalte (Kurzschreibweise) ─► ArticleData.functions ─► Stamm ─► Kopie im Projekt
+Vorrat     wirksame Zuordnungen + Zubehör × Menge ─► resolveDeviceStock ─► Pole in fester Reihenfolge
+Belegung   gezeichnete Pole ─(gleiche Namen)─► computeDeviceOccupancy ─► Regeln, Navigator, Kontaktspiegel (frei)
+Vergabe    numberNewContacts ─► Vorrat? nameFromStock : numberContacts (M13)
+Vorschlag  Bedarf (Renderer) ─IPC─► Main: Vorauswahl im Stamm ─► suggestArticles (core)
+Tausch     planArticleSwap ─► Vorschau und swapArticle (ein ChangeSet)
+```
+- Nichts davon wird gespeichert außer den Funktionen am Artikel. Wechsler: Artikel 11/12/14, Pole 11/14/12, umgesetzt nur in `swapChangeoverOrder`.
+
 ## Auslieferung (ab M12, ADR 0071–0080)
 ```
 pnpm dist      out/ ─► app.asar ─► electron-builder ─► ECAD Studio.exe (Fuses gesperrt) ─► Setup.exe (NSIS, je Benutzer)
@@ -368,7 +385,7 @@ Selbsttest     ECAD Studio.exe --self-test=<Datei> ─► Ergebnis als JSON, Rü
 ## Offene Entscheidungen (ADR nötig)
 - Verbindungsreihenfolge an Knoten: Standard in ADR 0030 (Kette in Tiefensuche); Potenziale im Schrank als vorgeschlagene Kette (ADR 0049), von Hand festgelegte Folge bei Bedarf. Querverweis-Anzeige an Unterbrechungsstellen: entschieden in ADR 0026
 - Berichtsseiten im Seitenbaum, Berichtsvorlagen: entschieden in ADR 0036; Seitenüberschreibung intern/extern je Klemme (bei Bedarf)
-- Pfadeinteilung je Seite unabhängig vom Rahmen (ADR 0025, nur bei Bedarf); Kontaktbelegung frei/belegt mit Artikeldaten (nach M6, braucht Kontaktbestückung am Artikel)
+- Pfadeinteilung je Seite unabhängig vom Rahmen (ADR 0025, nur bei Bedarf); Kontaktbelegung frei/belegt: entschieden in ADR 0086, 0091
 - Netzberechnung im Worker: nein, rund 15 ms je Änderung bei 500 Seiten (ADR 0076)
 - Renderer: entschieden in ADR 0007 (Canvas 2D + Display-Liste)
 - Exakte Textmetrik der gebündelten Schrift in core (statt Näherung) – bei Bedarf; Schriftfeldfelder ab M9 mit Breitentabelle in render

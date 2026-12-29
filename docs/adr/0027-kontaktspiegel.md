@@ -17,3 +17,5 @@ Unter der Spule eines Schützes oder Relais zeigt man in der Praxis, welche Kont
 - Der Spiegel ist vollständig abgeleitet und ändert sich live mit jedem Kontakt.
 - Mit Artikeldaten (M6) kann der Spiegel später auch nicht gezeichnete, verfügbare Kontakte als „frei“ zeigen (additiver Modus).
 - Eine Platzierung „am Fuß des Pfads“ (feste Höhe über dem Schriftfeld) ist als weiterer Wert der Einstellung später möglich.
+
+Hinweis (M14): Freie Kontakte aus den Artikeldaten sind mit ADR 0091 geplant, Projekteinstellung, ab Werk aus.

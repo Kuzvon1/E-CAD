@@ -89,3 +89,10 @@ Eine überholte Entscheidung wird nicht gelöscht, sondern durch ein neues ADR m
 | [0082](0082-symbol-in-leitung.md) | Symbol in eine Leitung setzen, Löschen und Leitung schließen | angenommen |
 | [0083](0083-automatisch-verbinden.md) | Fluchtende Anschlüsse automatisch verbinden | angenommen |
 | [0084](0084-texte-verschieben.md) | Texte verschieben | angenommen |
+| [0085](0085-funktionen-am-artikel.md) | Funktionen am Artikel: Datenform | angenommen |
+| [0086](0086-vorrat-und-belegung.md) | Vorrat eines Geräts und seine Belegung | angenommen (dem Anwender vorgelegt) |
+| [0087](0087-kontakte-aus-dem-vorrat.md) | Kontakte aus dem Vorrat benennen | angenommen |
+| [0088](0088-kurzschreibweise-der-funktionen.md) | Kurzschreibweise der Funktionen für den Import | angenommen |
+| [0089](0089-artikel-vorschlagen-und-tauschen.md) | Artikel vorschlagen und tauschen | angenommen |
+| [0090](0090-persistenz-migration-12.md) | Persistenz M14: Migration 12, Artikelstamm Stand 2, Makros Version 2 | angenommen (dem Anwender vorgelegt) |
+| [0091](0091-freie-kontakte-und-regeln.md) | Freie Kontakte im Kontaktspiegel, Prüfregeln zu Funktionen | angenommen |

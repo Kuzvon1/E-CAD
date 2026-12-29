@@ -35,3 +35,6 @@ Mehrere Kontakte in einem Schritt: nach Seite, x, y, ID.
 - Gespeichert werden nur Abweichungen von der Vorgabe des Symbols. Bestehende Projekte ändern sich nicht.
 - M14 tauscht die Funktion für Geräte mit Artikelfunktionen aus, Signatur und Aufrufstellen bleiben.
 - Zweite Darstellung desselben Kontakts auf einer elektrischen Seite bekommt eine neue Ziffer. Wer dieselbe will, trägt sie rechts ein.
+
+## Nachtrag (M14-Planung, 2026-12-30)
+Hat das Gerät Artikel mit Funktionen, vergibt `NameFromStock` die Namen (ADR 0087). Die Aufrufstellen bleiben, die Signatur nicht: Eine Liste von Namen reicht bei doppelten Bezeichnungen und halben Wechslern nicht aus. Ist nichts frei, gilt wieder die Zählung von hier.
