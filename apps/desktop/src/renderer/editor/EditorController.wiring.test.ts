@@ -6,6 +6,7 @@ import {
   placePotentialConnector,
   placeSymbol,
   plcCommandFactories,
+  updateWires,
   validateMacroFile,
 } from '@ecad/core';
 import { buildEmptySnapshot, createSequentialIdGenerator } from '@ecad/core/test-support';
@@ -26,10 +27,10 @@ import { EditorController, type PlacementRequest } from './EditorController';
 
 /** M13 T5: Vorschau und Klick beim Einsetzen und Verbinden, ohne Zeichenfläche (Bildschirm = Seite). */
 
-const renderer = (): PageRenderer =>
+const renderer = (scale = 0.02): PageRenderer =>
   new Proxy(
     {
-      getCamera: () => ({ center: { x: 0, y: 0 }, scale: 0.02 }),
+      getCamera: () => ({ center: { x: 0, y: 0 }, scale }),
       screenToPage: (p: Vec2) => p,
       pageToScreen: (p: Vec2) => p,
     },
@@ -39,7 +40,11 @@ const renderer = (): PageRenderer =>
     },
   ) as unknown as PageRenderer;
 
-async function setup(snapshot: DocumentSnapshot, onError?: (error: EcadError) => void) {
+async function setup(
+  snapshot: DocumentSnapshot,
+  onError?: (error: EcadError) => void,
+  scale?: number,
+) {
   const api = {
     onReset: () => () => undefined,
     onFlushRequested: () => () => undefined,
@@ -57,7 +62,7 @@ async function setup(snapshot: DocumentSnapshot, onError?: (error: EcadError) =>
   adapter.execute(createPage({ title: 'S1' }));
   const controller = new EditorController({
     adapter,
-    renderer: renderer(),
+    renderer: renderer(scale),
     getContext: () => ({ projectInfo: null, translate: (k) => k, language: 'de' }),
     callbacks: {
       promptText: () => Promise.resolve(null),
@@ -371,5 +376,62 @@ describe('EditorController M13: SPS-Symbol mit Kanalzuordnung', () => {
     place(true);
     expect(symbols()).toHaveLength(1);
     expect(wireCount(s)).toBe(0);
+  });
+});
+
+describe('EditorController M13: Verschieben übergeht mitwandernde Leitungen (Review N3)', () => {
+  const fuse = (s: Setup, y: number): EntityId => {
+    s.run(
+      placeSymbol({
+        pageId: s.pageId,
+        source: librarySymbol('fuse.1p'),
+        placement: { position: { x: 10_000, y }, rotation: 0, mirrored: false },
+        device: { type: 'new' },
+      }),
+    );
+    const found = [...s.state().pageObjects.values()].find(
+      (o) => o.kind === 'symbol' && o.position.y === y,
+    );
+    return found?.id ?? '';
+  };
+
+  it.each([
+    ['Leitung zwischen zwei mitverschobenen Symbolen', true, { x: 4_000, y: 0 }],
+    ['nur an einem Ende mitgezogene Leitung', false, { x: 0, y: 1_200 }],
+  ])('%s: das lose Symbol darauf wird nicht eingesetzt', async (_name, both, delta) => {
+    // Kleiner Trefferradius: Der Griff am Gehäuse darf nicht die Leitung darunter treffen.
+    const s = await setup(buildEmptySnapshot({ sessionId: 's1' }), undefined, 0.1);
+    const top = fuse(s, 4_000);
+    const bottom = both ? fuse(s, 20_000) : null;
+    s.run(
+      drawWire({
+        pageId: s.pageId,
+        from: { type: 'connection', objectId: top, connectionId: 'c2' },
+        to:
+          bottom === null
+            ? { type: 'free', point: { x: 10_000, y: 20_000 } }
+            : { type: 'connection', objectId: bottom, connectionId: 'c1' },
+      }),
+    );
+    // Von Hand geführt: Sie wird beim Ziehen nicht um das Symbol herum neu gelegt.
+    const wireId = [...s.state().pageObjects.values()].find((o) => o.kind === 'wire')?.id ?? '';
+    s.run(updateWires([wireId], { routing: 'manual' }));
+    // Lose auf die Leitung gesetzt (Befehl ohne Einsetzen).
+    const loose = fuse(s, 10_000);
+    const ids = [top, loose, ...(bottom === null ? [] : [bottom])];
+    s.controller.select(ids);
+    const from = { x: 10_200, y: 10_600 };
+    const to = { x: from.x + delta.x, y: from.y + delta.y };
+    s.controller.pointerDown({ ...from, button: 0, shift: false });
+    s.controller.pointerMove(to);
+    expect(s.controller.wiringPlan()?.insertions ?? []).toHaveLength(0);
+    s.controller.pointerUp(to);
+    const moved = s.state().pageObjects.get(loose);
+    expect(moved?.kind === 'symbol' ? moved.position : null).toEqual({
+      x: 10_000 + delta.x,
+      y: 10_000 + delta.y,
+    });
+    expect(s.state().getAttachedWireIds(loose)).toHaveLength(0);
+    expect(wireCount(s)).toBe(1);
   });
 });

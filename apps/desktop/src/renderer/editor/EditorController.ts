@@ -247,6 +247,16 @@ const SlowRouteRetryMs = 100;
 /** Ablagepunkt (Bildschirm) samt der beim Ablegen gehaltenen Zusatztasten (M13). */
 export type DropPoint = Vec2 & { readonly ctrl?: boolean; readonly alt?: boolean };
 
+/**
+ * M13: Bewegte Objekte samt den Leitungen, die an ihnen hängen (auch nur an einem Ende mitgezogene). Das
+ * Einsetzen beim Verschieben übergeht sie.
+ */
+function movedWith(state: DocumentState, ids: readonly EntityId[]): Set<EntityId> {
+  const out = new Set(ids);
+  for (const id of ids) for (const wire of state.getAttachedWireIds(id)) out.add(wire);
+  return out;
+}
+
 /** Dauer der Sprungmarkierung nach „Querverweis folgen“ bzw. Zurück/Vor (M4). */
 export const JumpMarkerMs = 1_000;
 
@@ -3042,7 +3052,7 @@ export class EditorController {
           objectIds: this.#freeSymbols(lookup.state, interaction.ids),
           insertIntoWires: true,
           autoConnect: false,
-          ignoreIds: new Set(interaction.ids),
+          ignoreIds: movedWith(lookup.state, interaction.ids),
           lookup,
         }),
       );
@@ -3198,7 +3208,7 @@ export class EditorController {
     if (interaction.type !== 'move') return null;
     const symbols = this.#freeSymbols(state, interaction.ids);
     if (symbols.length === 0) return null;
-    const ignoreIds = new Set(interaction.ids);
+    const ignoreIds = movedWith(state, interaction.ids);
     const options = this.#options(false);
     const strip = symbols.some((id) => {
       const o = state.pageObjects.get(id);
