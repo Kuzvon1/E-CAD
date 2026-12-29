@@ -40,6 +40,12 @@ function startState(): { state: DocumentState; pageIds: readonly [string, string
   return { state, pageIds: [first.id, second.id] };
 }
 
+function objectOf(state: DocumentState, id: string): PageObject {
+  const object = state.pageObjects.get(id);
+  if (object === undefined) throw new Error(id);
+  return object;
+}
+
 /** Zufällige Änderung: meist Ersetzen (andere Stapelfolge oder Seite), selten Löschen oder Einfügen. */
 function randomChange(
   state: DocumentState,
@@ -54,7 +60,7 @@ function randomChange(
   const kind = rng.int(0, 9);
   const changes: EntityChange[] = [];
   for (const id of picked) {
-    const before = state.pageObjects.get(id)!;
+    const before = objectOf(state, id);
     if (kind === 0) changes.push({ kind: 'pageObject', id, before, after: null });
     else {
       const after: PageObject = {
@@ -66,7 +72,7 @@ function randomChange(
     }
   }
   if (kind === 1) {
-    const sample = state.pageObjects.get(ids[0] ?? '')!;
+    const sample = objectOf(state, ids[0] ?? '');
     const id = nextId();
     changes.push({ kind: 'pageObject', id, before: null, after: { ...sample, id } });
   }
