@@ -1,8 +1,9 @@
 /**
  * Vorschau für Einsetzen und Verbinden (M13 T5, ADR 0082/0083): Teile für `planPlacementWiring` und die
- * Zeichenbefehle des Plans. Jede Art hat eine eigene Form, nicht nur eine eigene Farbe:
- * - verbleibende Teile einer aufgetrennten Leitung: breites Band, an den Schnitten ein Querstrich,
- * - herausfallendes Stück: gepunktet,
+ * Zeichenbefehle des Plans. Die Zeichenfläche malt die Vorschau einfarbig (`OverlayColors.preview`), deshalb
+ * unterscheidet allein die Form:
+ * - verbleibende Teile einer aufgetrennten Leitung: Doppellinie beidseits der Leitung, an den Schnitten ein Querstrich,
+ * - herausfallendes Stück: Zickzack,
  * - neue Leitung: gestrichelt, mit Ringen an beiden Enden.
  */
 import type {
@@ -127,12 +128,9 @@ export function confirmedPlan(
 
 // --- Zeichnen ---------------------------------------------------------------------------------------
 
-const Band = '#f59e0b80';
-const Removed = '#b42318';
-const Added = '#1f6feb';
-
-const stroke = (color: string, width: number): ResolvedStroke => ({
-  color,
+/** Ersetzt die Zeichenfläche durch ihre Vorschaufarbe. */
+const stroke = (width: number): ResolvedStroke => ({
+  color: '#e37400',
   width: Math.max(1, Math.round(width)),
   lineType: 'solid',
 });
@@ -163,23 +161,61 @@ function dashes(a: Point, b: Point, dash: number, gap: number, s: ResolvedStroke
   return out;
 }
 
+/** Zickzack entlang der Strecke. */
+function zigzag(
+  a: Point,
+  b: Point,
+  step: number,
+  height: number,
+  s: ResolvedStroke,
+): DrawCommand[] {
+  const length = Math.hypot(b.x - a.x, b.y - a.y);
+  if (length === 0) return [];
+  const n = Math.max(2, Math.min(200, Math.round(length / step)));
+  const ux = (b.x - a.x) / length;
+  const uy = (b.y - a.y) / length;
+  const points = Array.from({ length: n + 1 }, (_, i) => {
+    const d = (length * i) / n;
+    const off = i === 0 || i === n ? 0 : i % 2 === 0 ? -height : height;
+    return { x: Math.round(a.x + ux * d - uy * off), y: Math.round(a.y + uy * d + ux * off) };
+  });
+  return polylineCommand(points, s);
+}
+
+/** Zwei Linien im Abstand `gap` beidseits jedes Segments. */
+function rails(points: readonly Point[], gap: number, s: ResolvedStroke): DrawCommand[] {
+  const out: DrawCommand[] = [];
+  for (let i = 0; i + 1 < points.length; i++) {
+    const a = points[i];
+    const b = points[i + 1];
+    if (a === undefined || b === undefined) continue;
+    const length = Math.hypot(b.x - a.x, b.y - a.y);
+    if (length === 0) continue;
+    const dx = (-(b.y - a.y) / length) * gap;
+    const dy = ((b.x - a.x) / length) * gap;
+    for (const side of [1, -1]) {
+      const shift = (p: Point): Point => ({ x: p.x + side * dx, y: p.y + side * dy });
+      out.push(line(shift(a), shift(b), s));
+    }
+  }
+  return out;
+}
+
 /** Zeichenbefehle des Plans; `px` = Seiteneinheiten je Bildschirmpixel. */
 export function planCommands(plan: PlacementWiringPlan, px: number): DrawCommand[] {
   const out: DrawCommand[] = [];
   for (const insertion of plan.insertions) {
-    for (const piece of insertion.pieces) {
-      out.push(...polylineCommand(piece, stroke(Band, 9 * px)));
-    }
+    for (const piece of insertion.pieces) out.push(...rails(piece, 4 * px, stroke(1.5 * px)));
     for (const cut of insertion.cuts) {
-      out.push(...dashes(cut.enter, cut.exit, 2 * px, 3 * px, stroke(Removed, 3 * px)));
+      out.push(...zigzag(cut.enter, cut.exit, 5 * px, 4 * px, stroke(1.5 * px)));
       const horizontal = cut.enter.y === cut.exit.y;
       for (const p of [cut.enter, cut.exit]) {
-        const half = { x: horizontal ? 0 : 8 * px, y: horizontal ? 8 * px : 0 };
+        const half = { x: horizontal ? 0 : 9 * px, y: horizontal ? 9 * px : 0 };
         out.push(
           line(
             { x: p.x - half.x, y: p.y - half.y },
             { x: p.x + half.x, y: p.y + half.y },
-            stroke(Removed, 2 * px),
+            stroke(3 * px),
           ),
         );
       }
@@ -187,14 +223,14 @@ export function planCommands(plan: PlacementWiringPlan, px: number): DrawCommand
   }
   for (const connection of plan.connections) {
     const [from, to] = connection.points;
-    out.push(...dashes(from, to, 7 * px, 4 * px, stroke(Added, 3 * px)));
+    out.push(...dashes(from, to, 7 * px, 4 * px, stroke(3 * px)));
     for (const p of connection.points) {
       out.push({
         op: 'circle',
         cx: p.x,
         cy: p.y,
         r: Math.max(1, Math.round(5 * px)),
-        stroke: stroke(Added, 2 * px),
+        stroke: stroke(2 * px),
         fill: null,
       });
     }
