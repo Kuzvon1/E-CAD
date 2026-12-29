@@ -2,7 +2,6 @@ import { computeConnectivity } from '../connectivity/compute';
 import type { ChangeSet } from '../contracts/changes';
 import type { Command, DocumentState } from '../contracts/commands';
 import type { ConnectivityModel, Net } from '../contracts/connectivity';
-import type { SymbolInstanceObject } from '../contracts/device';
 import { BuiltinIds } from '../contracts/document';
 import type { EntityId, PageObject } from '../contracts/document';
 import type { EcadResult } from '../contracts/errors';
@@ -27,7 +26,7 @@ import { planPlacementWiring } from '../wiring/placementPlan';
 import { wirePoints } from '../wiring/layout';
 import { ChangeBuilder } from './builder';
 import { segmentIntersection } from './cables';
-import { failResult } from './helpers';
+import { failResult, isLayerLocked } from './helpers';
 import { applyWireNumbers, planWireNumbers } from './numbering';
 
 /**
@@ -44,6 +43,12 @@ function usableLookup(
 ): PlacementWiringLookup | null {
   const lookup = input.lookup;
   if (lookup === undefined) return null;
+  // Mit Leistenzuordnung hängt ein gesetztes Symbol schon an einem Netz, das der Zustand davor nicht kennt.
+  const strip = input.objectIds.some((id) => {
+    const o = state.pageObjects.get(id);
+    return o?.kind === 'symbol' && o.stripAssignments !== undefined;
+  });
+  if (strip && lookup.state !== state) return null;
   if (lookup.state === state) return lookup;
   const before =
     lookup.state.revision === state.revision - 1 &&
@@ -80,68 +85,6 @@ function partOf(state: DocumentState, o: PageObject): PlacementPart | null {
     default:
       return null;
   }
-}
-
-/**
- * Klemmen mit Leistenzuordnung hängen schon vor dem Verdrahten an einem Netz, das der Plan der Vorschau nicht
- * kennt: Schnitte und Verbindungen, die dort ein zweites Potenzial brächten, entfallen.
- */
-function withoutStripConflicts(
-  state: DocumentState,
-  lookup: PlacementWiringLookup,
-  plan: PlacementWiringPlan,
-): PlacementWiringPlan {
-  const strip = (id: string): SymbolInstanceObject | null => {
-    const o = state.pageObjects.get(id);
-    return o?.kind === 'symbol' && o.stripAssignments !== undefined ? o : null;
-  };
-  const involved =
-    plan.insertions.some((i) => i.cuts.some((c) => strip(c.ref) !== null)) ||
-    plan.connections.some((c) =>
-      [c.from, c.to].some((a) => a.type === 'part' && strip(a.ref) !== null),
-    );
-  if (!involved) return plan;
-  const current = createStatePlacementWiringLookup(state);
-  const wireEnds = (w: PageObject | undefined): ReadonlySet<string> => {
-    const out = new Set<string>();
-    if (w?.kind !== 'wire') return out;
-    for (const end of [w.from, w.to]) {
-      if (end.type === 'connection') {
-        for (const p of lookup.potentialsOfPin(end.objectId, end.connectionId)) out.add(p);
-      } else if (end.type === 'connector') {
-        for (const p of lookup.potentialsOfConnector(end.objectId)) out.add(p);
-      }
-    }
-    return out;
-  };
-  const anchor = (a: PlannedAnchor): ReadonlySet<string> => {
-    if (a.type === 'part') {
-      return a.connectionId === null ? new Set() : current.potentialsOfPin(a.ref, a.connectionId);
-    }
-    if (a.end.type === 'connection') {
-      return current.potentialsOfPin(a.end.objectId, a.end.connectionId);
-    }
-    return a.end.type === 'connector' ? current.potentialsOfConnector(a.end.objectId) : new Set();
-  };
-  const fits = (a: ReadonlySet<string>, b: ReadonlySet<string>): boolean =>
-    new Set([...a, ...b]).size <= 1;
-  return {
-    insertions: plan.insertions.filter((i) =>
-      i.cuts.every((c) => {
-        if (strip(c.ref) === null) return true;
-        const wire = wireEnds(state.pageObjects.get(i.wireId));
-        return [c.enterConnectionId, c.exitConnectionId].every((id) => {
-          const own = current.potentialsOfPin(c.ref, id);
-          return own.size === 0 || fits(own, wire);
-        });
-      }),
-    ),
-    connections: plan.connections.filter(
-      (c) =>
-        ![c.from, c.to].some((a) => a.type === 'part' && strip(a.ref) !== null) ||
-        fits(anchor(c.from), anchor(c.to)),
-    ),
-  };
 }
 
 /** Teile einer aufgetrennten Leitung. */
@@ -322,11 +265,18 @@ function releaseCores(
   }
   for (const { coreId, ids } of carriers.values()) {
     if (ids.length < 2) continue;
-    const chosen = preferred.get(coreId);
+    const locked = ids.filter((id) => {
+      const w = b.object(id);
+      return w !== undefined && isLayerLocked(b.state, w.layerId);
+    });
+    const chosen = locked[0] ?? preferred.get(coreId);
     const keep = post(chosen !== undefined && ids.includes(chosen) ? chosen : (ids[0] ?? ''));
     for (const id of ids) {
       const w = b.object(id);
-      if (w?.kind === 'wire' && post(id) !== keep) b.putObject(withoutCore(w));
+      // Gesperrte Leitungen bleiben unverändert.
+      if (w?.kind === 'wire' && post(id) !== keep && !locked.includes(id)) {
+        b.putObject(withoutCore(w));
+      }
     }
   }
   return ok(undefined);
@@ -334,78 +284,93 @@ function releaseCores(
 
 function clearNumber(b: ChangeBuilder, id: EntityId): void {
   const w = b.object(id);
-  if (w?.kind !== 'wire' || w.attributes.number === '') return;
+  if (w?.kind !== 'wire' || w.attributes.number === '' || isLayerLocked(b.state, w.layerId)) return;
   b.putObject({ ...w, attributes: { ...w.attributes, number: '', numberSource: 'none' } });
 }
 
 /**
  * Nummern nach dem Auftrennen (ADR 0082). `perWire`: nur der erste Teil behält sie. `perNet`: Zerfällt ein
- * Netz, behält genau eines die Nummer. Liefert die Leitungen, die sie verloren haben.
+ * Netz, behält je Nummer genau eines der neuen Netze sie, gleich welche Leitung des Netzes sie trug. Eine
+ * Leitung auf gesperrtem Layer behält ihre Nummer immer. Liefert die Leitungen, die sie verloren haben.
  */
 function releaseNumbers(
   b: ChangeBuilder,
   before: DocumentState,
   splits: readonly SplitWire[],
+  moved: readonly EntityId[],
 ): EcadResult<EntityId[]> {
-  const numbered = splits.filter(
-    (s) => s.original.attributes.number !== '' && isElectricalPage(before, s.original.pageId),
-  );
+  const electrical = splits.filter((s) => isElectricalPage(before, s.original.pageId));
   const cleared: EntityId[] = [];
-  if (numbered.length === 0) return ok(cleared);
+  const clear = (id: EntityId): void => {
+    clearNumber(b, id);
+    cleared.push(id);
+  };
+  if (electrical.length === 0) return ok(cleared);
   if (before.settings.wires.numbering.mode === 'perWire') {
-    for (const s of numbered) {
-      for (const id of s.pieceIds.slice(1)) {
-        clearNumber(b, id);
-        cleared.push(id);
-      }
+    for (const s of electrical) {
+      if (s.original.attributes.number !== '') s.pieceIds.slice(1).forEach(clear);
     }
     return ok(cleared);
   }
+  const numbered = [...before.pageObjects.values()].some(
+    (o) => o.kind === 'wire' && o.attributes.number !== '',
+  );
+  if (!numbered) return ok(cleared);
   const next = applyChangeSet(b.state, b.build());
   if (!next.ok) return next;
   const after = next.value;
   const model = computeConnectivity(after);
-  let original: ConnectivityModel | null = null;
+  const carriers = new Map<string, Set<Net | undefined>>();
+  for (const o of after.pageObjects.values()) {
+    if (o.kind !== 'wire' || o.attributes.number === '') continue;
+    if (!isElectricalPage(after, o.pageId)) continue;
+    const nets = carriers.get(o.attributes.number) ?? new Set<Net | undefined>();
+    carriers.set(o.attributes.number, nets.add(model.netOfObject(o.id)));
+  }
+  // Nur wenn eine Nummer der betroffenen Netze in mehreren liegt, braucht es das Netz von vorher.
+  const affected = new Set(
+    [...electrical.flatMap((s) => s.pieceIds), ...moved].map((id) => model.netOfObject(id)),
+  );
+  const suspicious = [...carriers.values()].some(
+    (nets) => nets.size > 1 && [...nets].some((n) => affected.has(n)),
+  );
+  if (!suspicious) return ok(cleared);
+  const original = computeConnectivity(before);
   const pieces = new Map(splits.map((s) => [s.original.id, s.pieceIds] as const));
-  const done = new Set<string>();
-  for (const split of numbered) {
-    const number = split.original.attributes.number;
-    const carriers = [...after.pageObjects.values()].filter(
-      (o): o is WireObject =>
-        o.kind === 'wire' && o.attributes.number === number && isElectricalPage(after, o.pageId),
-    );
-    // Alle noch in einem Netz: nichts zu tun (auch ohne das Netz vorher zu rechnen).
-    if (new Set(carriers.map((w) => model.netOfObject(w.id))).size <= 1) continue;
-    original ??= computeConnectivity(before);
+  const done = new Set<Net>();
+  for (const split of electrical) {
     const net = original.netOfObject(split.original.id);
-    if (net === undefined || done.has(`${String(net.index)}\n${number}`)) continue;
-    done.add(`${String(net.index)}\n${number}`);
-    const members = net.wireIds.flatMap((id) => pieces.get(id) ?? [id]);
-    const groups = new Map<Net | undefined, WireObject[]>();
-    for (const id of members) {
+    if (net === undefined || done.has(net)) continue;
+    done.add(net);
+    /** Je Nummer die Leitungen des früheren Netzes nach neuem Netz. */
+    const byNumber = new Map<string, Map<Net | undefined, WireObject[]>>();
+    for (const id of net.wireIds.flatMap((w) => pieces.get(w) ?? [w])) {
       const w = after.pageObjects.get(id);
-      if (w?.kind !== 'wire' || w.attributes.number !== number) continue;
+      if (w?.kind !== 'wire' || w.attributes.number === '') continue;
+      const groups = byNumber.get(w.attributes.number) ?? new Map<Net | undefined, WireObject[]>();
+      byNumber.set(w.attributes.number, groups);
       const key = model.netOfObject(id);
       const list = groups.get(key);
       if (list === undefined) groups.set(key, [w]);
       else list.push(w);
     }
-    if (groups.size < 2) continue;
     const firstPiece = split.pieceIds[0];
-    const rank = (key: Net | undefined, list: readonly WireObject[]): [number, number, number] => [
-      key?.potentialIds.some((id) => after.potentials.get(id)?.name === number) === true ? 1 : 0,
-      list.length,
-      list.some((w) => w.id === firstPiece) ? 1 : 0,
-    ];
-    const ordered = [...groups.entries()].sort(([ka, a], [kb, c]) => {
-      const x = rank(ka, a);
-      const y = rank(kb, c);
-      return y[0] - x[0] || y[1] - x[1] || y[2] - x[2] || (ka?.index ?? 0) - (kb?.index ?? 0);
-    });
-    for (const [, list] of ordered.slice(1)) {
-      for (const w of list) {
-        clearNumber(b, w.id);
-        cleared.push(w.id);
+    for (const [number, groups] of byNumber) {
+      if (groups.size < 2) continue;
+      const rank = (key: Net | undefined, list: readonly WireObject[]): readonly number[] => [
+        list.some((w) => isLayerLocked(after, w.layerId)) ? 1 : 0,
+        key?.potentialIds.some((id) => after.potentials.get(id)?.name === number) === true ? 1 : 0,
+        list.length,
+        list.some((w) => w.id === firstPiece) ? 1 : 0,
+      ];
+      const ordered = [...groups.entries()].sort(([ka, a], [kb, c]) => {
+        const x = rank(ka, a);
+        const y = rank(kb, c);
+        const at = x.findIndex((v, i) => v !== y[i]);
+        return at < 0 ? (ka?.index ?? 0) - (kb?.index ?? 0) : (y[at] ?? 0) - (x[at] ?? 0);
+      });
+      for (const [, list] of ordered.slice(1)) {
+        for (const w of list) if (!isLayerLocked(after, w.layerId)) clear(w.id);
       }
     }
   }
@@ -523,13 +488,12 @@ export function wirePlacedObjects(input: WirePlacedObjectsInput): Command {
       const moved: EntityId[] = [];
       const added: EntityId[] = [];
       for (const [pageId, parts] of byPage) {
-        const planned = planPlacementWiring(lookup, {
+        const plan = planPlacementWiring(lookup, {
           pageId,
           parts,
           options: { insertIntoWires: input.insertIntoWires, autoConnect: input.autoConnect },
           ...(input.ignoreIds === undefined ? {} : { ignoreIds: input.ignoreIds }),
         });
-        const plan = withoutStripConflicts(state, lookup, planned);
         const result = applyPlan(b, pageId, plan, generateId);
         splits.push(...result.splits);
         moved.push(...result.moved);
@@ -541,7 +505,7 @@ export function wirePlacedObjects(input: WirePlacedObjectsInput): Command {
         const touched = new Set([...splits.map((s) => s.original.id), ...moved]);
         const cores = releaseCores(b, state, splits, touched);
         if (!cores.ok) return cores;
-        const numbers = releaseNumbers(b, state, splits);
+        const numbers = releaseNumbers(b, state, splits, moved);
         if (!numbers.ok) return numbers;
         cleared = numbers.value;
       }
@@ -618,6 +582,14 @@ export const findWiringNotices: FindWiringNotices = (
       if (removed.cableCoreId !== undefined) coreReleased++;
     }
   } else {
+    const lost = (original: WireObject, result: WireObject): void => {
+      const number = original.attributes.number;
+      if (number !== '' && result.attributes.number !== number) numberCleared++;
+    };
+    for (const original of changedWires) {
+      const result = after.pageObjects.get(original.id);
+      if (result?.kind === 'wire') lost(original, result);
+    }
     for (const removed of removedWires) {
       const points = wirePoints(before, removed);
       const merged = changedWires
@@ -627,6 +599,7 @@ export const findWiringNotices: FindWiringNotices = (
             w?.kind === 'wire' && liesOn(points.slice(), wirePoints(after, w)),
         );
       if (merged === undefined) continue;
+      lost(removed, merged);
       const own = changedWires.find((w) => w.id === merged.id);
       const differs = (
         a: string | number | null | undefined,

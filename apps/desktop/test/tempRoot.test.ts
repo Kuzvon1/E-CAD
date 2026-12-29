@@ -10,11 +10,12 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   createTempRoot,
   removeStaleTempRoots,
   StaleTempRootAgeMs,
+  TempRootHeartbeatMs,
   TempRootMarker,
   TempRootMarkerText,
   TempRootPrefix,
@@ -88,5 +89,22 @@ describe('Temp-Ordner der Testläufe (M13)', () => {
     expect(tmpdir()).toBe(before);
     expect(existsSync(root.path)).toBe(false);
     expect(existsSync(neighbour)).toBe(true);
+  });
+
+  it('ein länger als 24 Stunden laufender Lauf behält seinen Ordner (M13 N4)', () => {
+    vi.useFakeTimers();
+    const dir = base();
+    const root = createTempRoot(dir);
+    try {
+      const then = new Date(Date.now() - old);
+      utimesSync(join(root.path, TempRootMarker), then, then);
+      utimesSync(root.path, then, then);
+      vi.advanceTimersByTime(TempRootHeartbeatMs);
+      expect(removeStaleTempRoots(dir)).toEqual([]);
+      expect(existsSync(root.path)).toBe(true);
+    } finally {
+      root.release();
+      vi.useRealTimers();
+    }
   });
 });

@@ -254,7 +254,12 @@ export function transformObjects(request: TransformRequest): Command {
         if (o.kind === 'cabinetView') {
           return reject('commandErrors.cabinet.notTransformable', { id });
         }
-        b.putObject(transformPageObject(o, pivot, request.operation));
+        const turned = transformPageObject(o, pivot, request.operation);
+        // Eine Leitung, die an nicht gewählten Objekten hängt, bleibt liegen: auch ihre Beschriftung (M13 N2).
+        const stays =
+          o.kind === 'wire' &&
+          [o.from, o.to].some((e) => e.type !== 'free' && !ids.has(e.objectId));
+        b.putObject(stays && turned.kind === 'wire' ? { ...turned, label: o.label } : turned);
       }
       // Pflicht 1 (wiringEditing.ts): Leitungen mitführen
       reconcileWires(new WireDraft(b), {
