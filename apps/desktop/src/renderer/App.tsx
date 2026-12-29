@@ -64,7 +64,6 @@ import {
   SymbolLibraryFormat,
   LinePresets,
   type EditorMenuCommand,
-  type Vec2,
   type CrossReferenceTarget,
   type EditorMenuState,
   type DocumentState,

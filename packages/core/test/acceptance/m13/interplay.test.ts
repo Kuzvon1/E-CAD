@@ -50,7 +50,7 @@ const duplicateNames = (state: DocumentState): string[] =>
     ),
   })
     .messages.filter((m) => m.code === 'device.duplicateConnectionName')
-    .map((m) => String(m.params?.['connection']));
+    .map((m) => String(m.params['connection']));
 
 const contents = (state: DocumentState) => ({
   pages: new Map(state.pages),

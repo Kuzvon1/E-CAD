@@ -1,6 +1,7 @@
 /** Projekte für die M13-Abnahme (T8): über die Befehle von core gebaut, mit db gespeichert. */
 import { mkdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import type * as Core from '@ecad/core';
 import type {
   ChangeSet,
   Command,
@@ -41,7 +42,7 @@ export function librarySource(category: string, file: string): SymbolSource {
 }
 
 export interface Builder {
-  readonly core: typeof import('@ecad/core');
+  readonly core: typeof Core;
   readonly pageId: EntityId;
   readonly state: () => DocumentState;
   /** Führt aus und liefert die ID des ersten neuen Seitenobjekts (sonst ''). */

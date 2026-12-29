@@ -20,7 +20,7 @@ import type {
 } from '@ecad/core/contracts';
 import { createSymbolCatalog } from '@ecad/symbols';
 import { describe, expect, it } from 'vitest';
-import { readFileSync } from 'node:fs';
+import motorMacroText from '../../../../../packages/core/test/fixtures/m11/macros/motorabgang.ecadmacro.json?raw';
 import { DocumentAdapter } from '../document/DocumentAdapter';
 import { EditorController, type PlacementRequest } from './EditorController';
 
@@ -273,14 +273,7 @@ describe('EditorController M13: Makro in eine Leitung', () => {
   it('setzt das Schaltglied des Makros ein, ein Undo nimmt alles zurück, Strg lässt die Leitung heil', async () => {
     const s = await setup(buildEmptySnapshot({ sessionId: 's1' }));
     supply(s, 'P', 20_000);
-    const text = readFileSync(
-      new URL(
-        '../../../../../packages/core/test/fixtures/m11/macros/motorabgang.ecadmacro.json',
-        import.meta.url,
-      ),
-      'utf8',
-    );
-    const parsed = validateMacroFile(JSON.parse(text), { unknownFields: 'reject' });
+    const parsed = validateMacroFile(JSON.parse(motorMacroText), { unknownFields: 'reject' });
     if (!parsed.ok) throw new Error(parsed.error.code);
     const full = parsed.value.file.macro;
     // Nur der lose Schließer des Makros (bei 140 mm / 40 mm).

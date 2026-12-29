@@ -17,7 +17,6 @@ import {
   startPlacing,
   stateOfFile,
   stubOpenPath,
-  stubSavePath,
   waitForRender,
 } from './helpers';
 import { createProject, librarySource } from './m13-accept.fixture';
