@@ -133,3 +133,50 @@ Stand: 2026-12-29, Diff `beb1b7d..e807196` auf `m13-r2`, dazu alle Befunde des e
 2. Zufallstests erweitert: Brücken im Potenzialtest, Einfügen mit Zugriff der Vorschau im Vergleich der Netzrechnungen.
 3. Handbuch 05 und 21 sowie ADR 0083 an die geänderte Potenzialregel angepasst.
 4. Danach A3, A4 und die M13-E2E erneut grün.
+
+---
+
+# Dritter Gang
+
+Stand: 2026-12-30, Diff `53cfbbe..a9d0031` auf `m13-r3`. Wegwerftests nicht Teil des Commits.
+
+**Ausgeführt:**
+- **Eigene Suche nach neuen Wegen zwischen Potenzialen:** 35 333 zufällige Klicks auf 9 000 Projekten mit je zwei Seiten, davon 15 942 mit neuen Leitungen und 1 709 mit mindestens drei auf einmal; dazu 3 265-mal Löschen und Schließen, teils mit zwei Symbolen. Netze und Schaltglieder habe ich direkt aus den Objekten nachgerechnet, ohne die Netzrechnung des Programms. Verglichen wurde je Schaltstellung: bis acht Schaltglieder alle, darüber 160 Stichproben.
+  - Dabei: Symbolbrücken, Klemmen mit bis zu drei Ebenen, Sicherungs- und Trennklemmen, Stift und Buchse, Leistenbrücken, gleichnamige Potenzialverbinder, Unterbrechungsstellen über Seiten, SPS-Symbole aus der Bibliothek, Wende- und Stern-Dreieck-Schaltungen, zwei Teile in einem Schritt.
+  - Gegenprobe der Suche: Einen von Hand gezeichneten Kurzschluss über gebrückte Klemmen und einen Kontakt zwischen zwei Potenzialen meldet sie.
+- Versuche des ersten Gangs wiederholt.
+- Vitest für die betroffenen Bereiche: 535 Tests grün, 1 übersprungen. `pnpm typecheck` grün, ESLint für die geänderten Ordner in core ohne Befund.
+- E2E unsichtbar mit Laufsperre: `m13-wiring`, `m13-accept`, `m13-contacts`, `m13-texts`, `m13-drag-redraw`, `m13-pages`, `m12-handbook`, 23 von 23 grün.
+
+**Nicht ausgeführt:** gesamte Testsuite, Lint und Formatprüfung über alles, übrige E2E, Zeitmessungen A6 im Fenster.
+
+## Ergebnis
+**Freigegeben.** Kein Befund, der die Freigabe verhindert. Ein offener Punkt für `docs/STATUS.md` (N6).
+
+## Befunde des zweiten Gangs
+
+| Befund | Stand |
+|---|---|
+| K3 gebrückte Klemmen | behoben; in der Suche mit 1 151 Leistenbrücken kein Fall |
+| W4 Sperre durch Wende- und Stern-Dreieck-Schaltung | behoben; Abgänge daneben vollständig, Sicherung vor der Wendeschaltung lässt sich schließen |
+| W5 Einfügen mit eigenen Leitungen | behoben; der Befehl rechnet dann voll. Der neue Test bildet meinen Fall nach und ist grün, meinen eigenen Versuch habe ich nicht wiederholt |
+
+Die Abweichung von meinem Vorschlag zu W4 ist richtig: Er hätte Leitungen am Schaltglied vorbei zugelassen.
+
+## Verhindert die Freigabe
+Nichts. In keinem der geprüften Fälle entstand mit Bibliothekssymbolen ein Netz mit zwei Potenzialen oder ein neuer Weg zwischen zwei Potenzialen.
+
+## Offener Punkt für STATUS
+- **N6 Eigene Symbole mit Durchgang zwischen zwei Polen** (`packages/core/src/wiring/placementPlan.ts:498`, `PartNets.feed`; nachgewiesen). Ein selbst angelegtes Symbol hat zwei Pole und dazu einen Durchgang vom einen zum anderen Pol. Setzt man es in eine 24V- und eine 0V-Leitung, werden beide aufgetrennt, und zwischen 24V und 0V liegt ein Schaltglied. Das gilt auch bei ausgeschaltetem Schalter.
+  - Warum es die Freigabe nicht verhindert: Kein Netz bekommt zwei Potenziale, die Netzliste stimmt. Den Durchgang hat der Anwender selbst so festgelegt und das Symbol auf beide Leitungen gesetzt. In der mitgelieferten Bibliothek gibt es kein solches Symbol (alle durchgesehen). Verbindet eine Brücke statt eines Durchgangs die Pole, bleibt ein Pol richtig offen.
+  - Abweichung von ADR 0083 (b) und Handbuch 05 („Durch das Einsetzen kämen zwei Potenziale zusammen … Dann bleibt der Pol offen“).
+  - Vorschlag: In `feed` auch dann prüfen, wenn ein anderer Pol desselben Teils über einen Durchgang schon an einem Leiter hängt.
+
+## Geprüft und in Ordnung
+- **Alltägliche Schaltungen vollständig verbunden**, jeweils in leerem Projekt, neben Wende- und neben Stern-Dreieck-Schaltung: SPS-Eingang, SPS-Ausgang mit Schütz, Relaisausgang, Motorabgang mit Motorschutz, Schütz, Sicherung, Dreistockklemme und Motor (15 von 15 Leitungen), Lampe L1–N, Strompfad an 24V1 hinter einer Sicherung an 24V. Einstiegsbeispiel und Motorabgang zusätzlich in den Tests.
+- **Schließen:** Die gelockerte Regel für Schaltglieder, Sicherungen und Klemmen brachte in 3 265 Fällen keinen Weg, der bei geschlossenem Schaltglied nicht schon bestand.
+- **Netze beim Einsetzen und Schließen:** Zufallsprüfung des ersten Gangs wiederholt, keine Abweichung.
+- **Handbuch 05 und 21, ADR 0082 und 0083:** passen zur Regel, außer bei N6.
+
+## Vor dem Abschluss
+Gesamte Testsuite, Lint, Formatprüfung und die Zeitmessung A6 laufen wie geplant einmal allein beim Orchestrator. `usableLookup` geht jetzt je Klick alle Objekte durch; im Kern hält der vorhandene Zeittest sein Budget, im Fenster habe ich nicht gemessen.
