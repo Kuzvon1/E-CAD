@@ -1,8 +1,9 @@
 import { computeConnectivity } from '../connectivity/compute';
 import type { DocumentState } from '../contracts/commands';
-import type { ConnectivityModel, Net } from '../contracts/connectivity';
+import type { ConnectivityModel, Net, PinRef } from '../contracts/connectivity';
 import type { EntityId } from '../contracts/document';
 import type {
+  ConductingNet,
   Conductor,
   PageAreaQuery,
   PlacementWiringLookup,
@@ -11,13 +12,15 @@ import type {
 import type { SymbolDefinition } from '../contracts/symbol';
 import { createPageQueries } from '../queries/pageQueries';
 import { resolveBridgedConnections, resolvePotentialPaths } from '../rules/connectivityRules';
+import { isElectricalPage } from '../rules/discipline';
 import { approximateTextMetrics } from '../text/metrics';
+import { createStripJoinKey, stripSideOf } from '../connectivity/strip';
 
 /**
- * Lesezugriff des Einsetz- und Verbindeplans (placementWiring.ts, M13). Gerechnet wird je Leiter, nicht je
- * Symbol und nicht je Netz: Alles, was Schaltglieder verbinden können, gleich in welcher Richtung, ist ein
- * Leiter (`Conductor`). So entsteht nie automatisch eine Verbindung, die bei geschlossenen Kontakten zwei
- * Potenziale kurzschlösse.
+ * Lesezugriff des Einsetz- und Verbindeplans (placementWiring.ts, M13): je Anschluss das Netz wie in der
+ * Netzliste und dazu der Leiter, also alles, was Schaltglieder in irgendeiner Schaltstellung damit verbinden.
+ * Auch Anschlüsse ohne Leitung gehören schon zu einem Netz (Brücken im Symbol, Leistenzuordnung und
+ * Leistenbrücken): dafür dieselben Regeln wie in der Netzberechnung.
  */
 
 /** Verbindungsmodell je Zugriff, damit der Befehl die Netze von vorher nicht ein zweites Mal rechnet. */
@@ -64,10 +67,12 @@ export function createPlacementWiringLookup(
   let model: ConnectivityModel | null = null;
   const net = (): ConnectivityModel =>
     (model ??= typeof connectivity === 'function' ? connectivity() : connectivity);
-  /** Fertige Leiter je Knoten (Netz oder offener Anschluss). */
-  const known = new Map<string, Conductor>();
+  /** Fertige Leiter je Netzknoten. */
+  const conductors = new Map<string, Conductor>();
   let continuations: Map<string, EntityId> | null = null;
   let potentialNets: Map<PotentialKey, Net> | null = null;
+  let stripPins: Map<string, PinRef[]> | null = null;
+  const stripJoin = createStripJoinKey(state);
 
   const symbolOf = (objectId: EntityId) => {
     const o = state.pageObjects.get(objectId);
@@ -76,12 +81,12 @@ export function createPlacementWiringLookup(
     return definition === undefined ? null : { object: o, definition };
   };
 
-  /** Knoten des Leitergraphen: ein Netz oder ein Anschluss ohne Netz (samt Brücken). */
+  /** Ein Netz bzw. eine Gruppe unverdrahteter Anschlüsse. */
   interface Node {
     readonly key: string;
     readonly potentials: readonly PotentialKey[];
     /** Anschlüsse, von denen aus Durchgänge weiterführen. */
-    readonly pins: readonly { readonly objectId: EntityId; readonly connectionId: string }[];
+    readonly pins: readonly PinRef[];
   }
 
   const netNode = (n: Net): Node => ({
@@ -90,27 +95,69 @@ export function createPlacementWiringLookup(
     pins: n.pins,
   });
 
+  /** Gleiche Leistenzuordnung bzw. Leistenbrücke wie in der Netzberechnung. */
+  const joinKeys = (pin: PinRef): string | null => {
+    const symbol = symbolOf(pin.objectId);
+    const ref = symbol?.object.stripAssignments?.[pin.connectionId];
+    if (symbol === null || ref === undefined) return null;
+    const side = stripSideOf(symbol.definition, symbol.object.stripAssignments, pin.connectionId);
+    return stripJoin(ref, side);
+  };
+
+  const pinsOfStrip = (key: string): readonly PinRef[] => {
+    if (stripPins === null) {
+      stripPins = new Map();
+      for (const o of state.pageObjects.values()) {
+        if (o.kind !== 'symbol' || o.stripAssignments === undefined) continue;
+        if (!isElectricalPage(state, o.pageId)) continue;
+        for (const connectionId of Object.keys(o.stripAssignments).sort()) {
+          const pin = { objectId: o.id, connectionId };
+          const k = joinKeys(pin);
+          if (k === null) continue;
+          const list = stripPins.get(k);
+          if (list === undefined) stripPins.set(k, [pin]);
+          else list.push(pin);
+        }
+      }
+    }
+    return stripPins.get(key) ?? [];
+  };
+
   const pinNode = (objectId: EntityId, connectionId: string): Node => {
     const own = net().netOfPin(objectId, connectionId);
     if (own !== undefined) return netNode(own);
-    const symbol = symbolOf(objectId);
-    const group =
-      symbol === null
-        ? undefined
-        : resolveBridgedConnections(symbol.definition).find((g) => g.includes(connectionId));
-    const ids = [...(group ?? [connectionId])].sort();
-    const strip = ids
-      .map((id) => symbol?.object.stripAssignments?.[id])
-      .find((entry) => entry !== undefined);
+    // Ohne Netz: alles, was Brücken im Symbol und in der Leiste schon verbinden.
+    const id = (p: PinRef): string => `${p.objectId}:${p.connectionId}`;
+    const start = { objectId, connectionId };
+    const seen = new Map<string, PinRef>([[id(start), start]]);
+    const add = (p: PinRef): void => {
+      if (!seen.has(id(p))) seen.set(id(p), p);
+    };
+    // Die Tabelle wächst beim Durchlaufen; `for-of` sieht die neuen Einträge.
+    for (const pin of seen.values()) {
+      const symbol = symbolOf(pin.objectId);
+      if (symbol === null) continue;
+      const group = resolveBridgedConnections(symbol.definition).find((g) =>
+        g.includes(pin.connectionId),
+      );
+      for (const other of group ?? []) add({ objectId: pin.objectId, connectionId: other });
+      const key = joinKeys(pin);
+      if (key === null) continue;
+      for (const other of pinsOfStrip(key)) {
+        const netted = net().netOfPin(other.objectId, other.connectionId);
+        if (netted !== undefined) return netNode(netted);
+        add(other);
+      }
+    }
     return {
-      key: strip === undefined ? `e:${objectId}:${ids[0] ?? ''}` : `s:${strip.entryId}`,
+      key: `e:${[...seen.keys()].sort()[0] ?? id(start)}`,
       potentials: [],
-      pins: ids.map((id) => ({ objectId, connectionId: id })),
+      pins: [...seen.values()],
     };
   };
 
   const walk = (start: Node): Conductor => {
-    const found = known.get(start.key);
+    const found = conductors.get(start.key);
     if (found !== undefined) return found;
     const potentials = new Set<PotentialKey>();
     const seen = new Set<string>([start.key]);
@@ -133,26 +180,35 @@ export function createPlacementWiringLookup(
     }
     // Kennung unabhängig davon, an welcher Stelle die Suche begann.
     const conductor = { key: [...seen].sort()[0] ?? start.key, potentials };
-    for (const key of seen) known.set(key, conductor);
+    for (const key of seen) conductors.set(key, conductor);
     return conductor;
   };
 
-  const ofObject = (objectId: EntityId): Conductor => {
+  const conducting = (node: Node): ConductingNet => ({
+    key: node.key,
+    potentials: new Set(node.potentials),
+    conductor: walk(node),
+  });
+
+  const alone = (key: string, potentials: ReadonlySet<PotentialKey>): ConductingNet => ({
+    key,
+    potentials,
+    conductor: { key, potentials },
+  });
+
+  const ofObject = (objectId: EntityId): ConductingNet => {
     const own = net().netOfObject(objectId);
-    if (own !== undefined) return walk(netNode(own));
+    if (own !== undefined) return conducting(netNode(own));
     const o = state.pageObjects.get(objectId);
-    return {
-      key: `o:${objectId}`,
-      potentials: new Set(o?.kind === 'potentialConnector' ? [o.potentialId] : []),
-    };
+    return alone(`o:${objectId}`, new Set(o?.kind === 'potentialConnector' ? [o.potentialId] : []));
   };
 
   const lookup: PlacementWiringLookup = {
     state,
     objectIdsInBox: (pageId, box) => areas.objectIdsInBox(pageId, box),
-    conductorOfPin: (objectId, connectionId) => walk(pinNode(objectId, connectionId)),
-    conductorOfObject: ofObject,
-    conductorOfContinuation(name) {
+    netOfPin: (objectId, connectionId) => conducting(pinNode(objectId, connectionId)),
+    netOfObject: ofObject,
+    netOfContinuation(name) {
       if (continuations === null) {
         continuations = new Map();
         for (const o of state.pageObjects.values()) {
@@ -162,17 +218,17 @@ export function createPlacementWiringLookup(
         }
       }
       const id = continuations.get(name.trim());
-      return id === undefined ? { key: `c:${name.trim()}`, potentials: new Set() } : ofObject(id);
+      return id === undefined ? alone(`c:${name.trim()}`, new Set()) : ofObject(id);
     },
-    conductorOfPotential(potential) {
+    netOfPotential(potential) {
       if (potentialNets === null) {
         potentialNets = new Map();
         for (const n of net().nets) for (const id of n.potentialIds) potentialNets.set(id, n);
       }
       const own = potentialNets.get(potential);
       return own === undefined
-        ? { key: `p:${potential}`, potentials: new Set([potential]) }
-        : walk(netNode(own));
+        ? alone(`p:${potential}`, new Set([potential]))
+        : conducting(netNode(own));
     },
   };
   models.set(lookup, net);

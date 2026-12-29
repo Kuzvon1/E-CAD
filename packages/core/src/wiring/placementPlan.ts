@@ -4,7 +4,6 @@ import { BuiltinIds } from '../contracts/document';
 import type { EntityId, PageObject } from '../contracts/document';
 import type { Box, Point } from '../contracts/geometry';
 import type {
-  Conductor,
   PlacementPart,
   PlacementWiringLookup,
   PlacementWiringPlan,
@@ -18,6 +17,7 @@ import type {
 import type { ProjectSymbol, SymbolDefinition } from '../contracts/symbol';
 import type { WireDirection, WireEnd, WireObject } from '../contracts/wiring';
 import { boxExpand } from '../geometry/box';
+import { resolveBridgedConnections, resolvePotentialPaths } from '../rules/connectivityRules';
 import { isElectricalPage } from '../rules/discipline';
 import { layoutSymbolInstance } from '../symbols/layout';
 import { transformSymbolDirection, transformSymbolPoint } from '../symbols/transform';
@@ -26,6 +26,7 @@ import { stateLookup } from './anchors';
 import { connectorGraphicBounds } from './layout';
 import { resolveOppositePins } from './oppositePins';
 import { connectedPins } from './placementLookup';
+import { PotentialGroups } from './potentialGroups';
 import { viewWirePoints } from './routeRequest';
 
 /**
@@ -174,80 +175,6 @@ function partBox(state: DocumentState, part: PlacementPart): Box {
         position: part.position,
         direction: part.direction,
       });
-  }
-}
-
-// --- Potenziale -------------------------------------------------------------------------------------
-
-/** Knoten gleicher Leitfähigkeit mit den Potenzialen und deren Herkunft (Netz). */
-class Groups {
-  private readonly parent = new Map<string, string>();
-  private readonly potentials = new Map<string, ReadonlySet<PotentialKey>>();
-  private readonly origins = new Map<string, ReadonlySet<string>>();
-
-  has(key: string): boolean {
-    return this.parent.has(key);
-  }
-
-  add(key: string, potentials: Iterable<PotentialKey> = []): string {
-    if (!this.parent.has(key)) {
-      this.parent.set(key, key);
-      const set = new Set(potentials);
-      this.potentials.set(key, set);
-      this.origins.set(key, new Set(set.size === 0 ? [] : [key]));
-    }
-    return key;
-  }
-
-  private find(key: string): string {
-    let k = key;
-    for (let p = this.parent.get(k); p !== undefined && p !== k; p = this.parent.get(k)) k = p;
-    return k;
-  }
-
-  private merge(into: string, from: string): void {
-    this.parent.set(from, into);
-    this.potentials.set(
-      into,
-      new Set([...(this.potentials.get(into) ?? []), ...(this.potentials.get(from) ?? [])]),
-    );
-    this.origins.set(
-      into,
-      new Set([...(this.origins.get(into) ?? []), ...(this.origins.get(from) ?? [])]),
-    );
-  }
-
-  /** Verbindet zwei Gruppen, wenn zusammen höchstens ein Potenzial vorkommt. */
-  join(a: string, b: string): boolean {
-    const x = this.find(a);
-    const y = this.find(b);
-    if (x === y) return true;
-    const union = new Set([...(this.potentials.get(x) ?? []), ...(this.potentials.get(y) ?? [])]);
-    if (union.size > 1) return false;
-    this.merge(x, y);
-    return true;
-  }
-
-  /** Verbindet zwei Gruppen, die elektrisch schon eins sind (Leistenzuordnung eines gesetzten Teils). */
-  link(a: string, b: string): void {
-    const x = this.find(a);
-    const y = this.find(b);
-    if (x !== y) this.merge(x, y);
-  }
-
-  /**
-   * Legt einen Anschluss auf den Leiter einer aufgetrennten Leitung. Abgelehnt, wenn die Gruppe danach
-   * Potenziale verschiedener Herkunft hätte, die zusammen mehr als eines sind.
-   */
-  feed(key: string, wire: string): boolean {
-    const x = this.find(key);
-    const y = this.find(wire);
-    if (x === y) return true;
-    const union = new Set([...(this.potentials.get(x) ?? []), ...(this.potentials.get(y) ?? [])]);
-    const origins = new Set([...(this.origins.get(x) ?? []), ...(this.origins.get(y) ?? [])]);
-    if (union.size > 1 && origins.size > 1) return false;
-    this.merge(x, y);
-    return true;
   }
 }
 
@@ -515,38 +442,76 @@ function piecesOf(points: readonly Point[], cuts: readonly WireCut[]): Point[][]
 
 // --- Plan -------------------------------------------------------------------------------------------
 
-/** Gruppe eines Leiters. */
-const conductorNode = (groups: Groups, c: Conductor): string => groups.add(c.key, c.potentials);
+/** Netze eines gesetzten Teils: je Brückengruppe eines, Durchgänge als Schaltglieder dazwischen. */
+class PartNets {
+  private readonly prepared = new Set<string>();
+  /** Gruppen, die schon an einem Netz hängen (Leistenzuordnung oder aufgetrennte Leitung). */
+  private readonly attached = new Set<string>();
 
-/** Gruppen der Anschlüsse eines gesetzten Teils. */
-function partNode(groups: Groups, lookup: PlacementWiringLookup, a: PartAnchor): string {
-  const part = a.part;
-  switch (part.kind) {
-    case 'symbol': {
-      const pins = connectedPins(part.definition, a.connectionId ?? '');
-      const key = `P:${part.ref}:${pins[0] ?? ''}`;
-      if (groups.has(key)) return key;
-      groups.add(key);
-      // Mit Leistenzuordnung hängt das gesetzte Symbol schon an einem Netz.
-      for (const pin of pins) {
-        groups.link(key, conductorNode(groups, lookup.conductorOfPin(part.ref, pin)));
-      }
-      return key;
+  constructor(
+    private readonly groups: PotentialGroups,
+    private readonly lookup: PlacementWiringLookup,
+  ) {}
+
+  private key(part: PlacementPart & { kind: 'symbol' }, connectionId: string): string {
+    const group = resolveBridgedConnections(part.definition).find((g) => g.includes(connectionId));
+    return `P:${part.ref}:${[...(group ?? [connectionId])].sort()[0] ?? connectionId}`;
+  }
+
+  private prepare(part: PlacementPart & { kind: 'symbol' }): void {
+    if (this.prepared.has(part.ref)) return;
+    this.prepared.add(part.ref);
+    for (const c of part.definition.connections) this.groups.addFresh(this.key(part, c.id));
+    for (const [a, b] of resolvePotentialPaths(part.definition)) {
+      this.groups.switchBetween(this.key(part, a), this.key(part, b));
     }
-    case 'potentialConnector':
-      return conductorNode(groups, lookup.conductorOfPotential(part.potential));
-    case 'continuation':
-      return conductorNode(groups, lookup.conductorOfContinuation(part.name.trim()));
+    // Mit Leistenzuordnung hängt das gesetzte Symbol schon an einem Netz.
+    const object = this.lookup.state.pageObjects.get(part.ref);
+    if (object?.kind !== 'symbol' || object.stripAssignments === undefined) return;
+    for (const c of part.definition.connections) {
+      if (object.stripAssignments[c.id] === undefined) continue;
+      const key = this.key(part, c.id);
+      this.groups.link(key, this.groups.add(this.lookup.netOfPin(part.ref, c.id)));
+      this.attached.add(key);
+    }
+  }
+
+  node(a: PartAnchor): string {
+    const part = a.part;
+    switch (part.kind) {
+      case 'symbol':
+        this.prepare(part);
+        return this.key(part, a.connectionId ?? '');
+      case 'potentialConnector':
+        return this.groups.add(this.lookup.netOfPotential(part.potential));
+      case 'continuation':
+        return this.groups.add(this.lookup.netOfContinuation(part.name.trim()));
+    }
+  }
+
+  /**
+   * Legt einen Anschluss auf eine aufgetrennte Leitung. Beim Auftrennen entsteht nichts Neues; nur wenn die
+   * Gruppe schon anderswo hängt, ist es eine neue Verbindung und unterliegt der Regel.
+   */
+  feed(a: PartAnchor, wire: string): boolean {
+    const key = this.node(a);
+    if (this.attached.has(key)) return this.groups.join(key, wire);
+    this.groups.link(key, wire);
+    this.attached.add(key);
+    return true;
   }
 }
 
-/** Gruppe eines vorhandenen Anschlusses; Potenziale erst bei Bedarf. */
-function existingNode(groups: Groups, lookup: PlacementWiringLookup, x: ExistingAnchor): string {
-  return conductorNode(
-    groups,
+/** Netz eines vorhandenen Anschlusses; erst bei Bedarf gesucht. */
+function existingNode(
+  groups: PotentialGroups,
+  lookup: PlacementWiringLookup,
+  x: ExistingAnchor,
+): string {
+  return groups.add(
     x.end.type === 'connection'
-      ? lookup.conductorOfPin(x.end.objectId, x.end.connectionId)
-      : lookup.conductorOfObject(x.object.id),
+      ? lookup.netOfPin(x.end.objectId, x.end.connectionId)
+      : lookup.netOfObject(x.object.id),
   );
 }
 
@@ -578,7 +543,8 @@ export const planPlacementWiring: PlanPlacementWiring = (lookup, request): Place
   for (const part of request.parts) ignored.add(part.ref);
   const scene = createScene(lookup, pageId, ignored);
   const anchors = request.parts.flatMap(partAnchors).sort(byPlace);
-  const groups = new Groups();
+  const groups = new PotentialGroups();
+  const partNets = new PartNets(groups, lookup);
   /** Anschlüsse der gesetzten Teile, an denen schon etwas anliegt. */
   const used = new Set<string>();
   const occupiedByPart = (at: Point, ref: string): boolean =>
@@ -620,10 +586,9 @@ export const planPlacementWiring: PlanPlacementWiring = (lookup, request): Place
   for (const list of ordered) {
     const wire = list[0]?.wire;
     if (wire === undefined) continue;
-    // Den Leiter erst suchen, wenn er zählt: Die Suche läuft über das ganze Netz.
+    // Das Netz erst suchen, wenn es zählt: Die Suche nach dem Leiter läuft über das ganze Netz.
     let source: string | null = null;
-    const sourceNode = (): string =>
-      (source ??= conductorNode(groups, lookup.conductorOfObject(wire.object.id)));
+    const sourceNode = (): string => (source ??= groups.add(lookup.netOfObject(wire.object.id)));
     const cuts: WireCut[] = [];
     const junctions: EntityId[] = [];
     let end = -1;
@@ -636,7 +601,7 @@ export const planPlacementWiring: PlanPlacementWiring = (lookup, request): Place
       );
       const fed =
         isClosedPole(state, anchors, c.cut.ref, pins) ||
-        nodes.every((a) => groups.feed(partNode(groups, lookup, a), sourceNode()));
+        nodes.every((a) => partNets.feed(a, sourceNode()));
       if (!fed) continue;
       for (const a of nodes) used.add(anchorKey(a));
       cuts.push(c.cut);
@@ -767,10 +732,10 @@ export const planPlacementWiring: PlanPlacementWiring = (lookup, request): Place
           boxBetween(boxOfPart(part), from, to),
       );
       if (partBetween) continue;
-      const node = partNode(groups, lookup, a);
+      const node = partNets.node(a);
       const other =
         partner !== undefined
-          ? partNode(groups, lookup, partner)
+          ? partNets.node(partner)
           : existing !== undefined
             ? existingNode(groups, lookup, existing)
             : null;
