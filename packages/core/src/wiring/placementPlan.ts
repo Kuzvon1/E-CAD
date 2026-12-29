@@ -550,6 +550,26 @@ function existingNode(groups: Groups, lookup: PlacementWiringLookup, x: Existing
   );
 }
 
+/**
+ * Pol eines Symbols ohne Leistenzuordnung, dessen Brücken und Durchgänge nur die beiden getrennten Anschlüsse
+ * verbinden: Er bringt weder ein zweites Netz mit noch kann an ihm noch verbunden werden.
+ */
+function isClosedPole(
+  state: DocumentState,
+  anchors: readonly PartAnchor[],
+  ref: string,
+  cut: readonly string[],
+): boolean {
+  const object = state.pageObjects.get(ref);
+  if (object?.kind === 'symbol' && object.stripAssignments !== undefined) return false;
+  return anchors.every((a) => {
+    if (a.part.ref !== ref || a.part.kind !== 'symbol' || !cut.includes(a.connectionId ?? '')) {
+      return true;
+    }
+    return connectedPins(a.part.definition, a.connectionId ?? '').every((id) => cut.includes(id));
+  });
+}
+
 /** Contract `PlanPlacementWiring`. */
 export const planPlacementWiring: PlanPlacementWiring = (lookup, request): PlacementWiringPlan => {
   const { pageId, options } = request;
@@ -600,8 +620,10 @@ export const planPlacementWiring: PlanPlacementWiring = (lookup, request): Place
   for (const list of ordered) {
     const wire = list[0]?.wire;
     if (wire === undefined) continue;
-    const source = lookup.conductorOfObject(wire.object.id);
-    groups.add(source.key, source.potentials);
+    // Den Leiter erst suchen, wenn er zählt: Die Suche läuft über das ganze Netz.
+    let source: string | null = null;
+    const sourceNode = (): string =>
+      (source ??= conductorNode(groups, lookup.conductorOfObject(wire.object.id)));
     const cuts: WireCut[] = [];
     const junctions: EntityId[] = [];
     let end = -1;
@@ -612,7 +634,9 @@ export const planPlacementWiring: PlanPlacementWiring = (lookup, request): Place
       const nodes = anchors.filter(
         (a) => a.part.ref === c.cut.ref && pins.includes(a.connectionId ?? ''),
       );
-      const fed = nodes.every((a) => groups.feed(partNode(groups, lookup, a), source.key));
+      const fed =
+        isClosedPole(state, anchors, c.cut.ref, pins) ||
+        nodes.every((a) => groups.feed(partNode(groups, lookup, a), sourceNode()));
       if (!fed) continue;
       for (const a of nodes) used.add(anchorKey(a));
       cuts.push(c.cut);

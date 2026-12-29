@@ -20,6 +20,15 @@ import { approximateTextMetrics } from '../text/metrics';
  * Potenziale kurzschlösse.
  */
 
+/** Verbindungsmodell je Zugriff, damit der Befehl die Netze von vorher nicht ein zweites Mal rechnet. */
+const models = new WeakMap<PlacementWiringLookup, () => ConnectivityModel>();
+
+/** Netze zu `lookup.state`: aus dem Zugriff, sofern sein Modell zu diesem Stand gehört, sonst neu gerechnet. */
+export function connectivityOfLookup(lookup: PlacementWiringLookup): ConnectivityModel {
+  const known = models.get(lookup)?.();
+  return known?.revision === lookup.state.revision ? known : computeConnectivity(lookup.state);
+}
+
 /** Alle Anschlüsse, die im Symbol über Brücken und Potenzialdurchgänge erreichbar sind (ungerichtet). */
 export function connectedPins(definition: SymbolDefinition, connectionId: string): string[] {
   const links: (readonly string[])[] = [
@@ -138,7 +147,7 @@ export function createPlacementWiringLookup(
     };
   };
 
-  return {
+  const lookup: PlacementWiringLookup = {
     state,
     objectIdsInBox: (pageId, box) => areas.objectIdsInBox(pageId, box),
     conductorOfPin: (objectId, connectionId) => walk(pinNode(objectId, connectionId)),
@@ -166,6 +175,8 @@ export function createPlacementWiringLookup(
         : walk(netNode(own));
     },
   };
+  models.set(lookup, net);
+  return lookup;
 }
 
 /** Zugriff nur aus dem Zustand (Befehl ohne Vorschau, Tests, Plugins): rechnet bei Bedarf vollständig. */

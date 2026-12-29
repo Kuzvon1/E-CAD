@@ -22,7 +22,7 @@ export const WIRES = 100;
 export const SYMBOLS = 50;
 
 /** 100 Seiten × 50 Symbole × 100 Leitungen, dazu je Seite Potenzialverbinder L1/N und eine Unterbrechungsstelle. */
-export function benchState(): DocumentState {
+export function benchState(pageCount: number = PAGES): DocumentState {
   const gen = createSequentialIdGenerator('connectivity-bench');
   const coil = testProjectSymbol(testSymbols.coil, gen());
   const contact = testProjectSymbol(testSymbols.contactNO, gen());
@@ -39,7 +39,7 @@ export function benchState(): DocumentState {
   const pages: Page[] = [];
   const devices: Device[] = [];
   const objects: PageObject[] = [];
-  for (let i = 0; i < PAGES; i++) {
+  for (let i = 0; i < pageCount; i++) {
     const page: Page = {
       id: gen(),
       kind: 'schematic',
