@@ -182,8 +182,8 @@ export interface WirePlacedObjectsInput extends PlacementWiringOptions {
   /** Mitgesetzte oder mitbewegte Objekte, siehe `PlacementWiringRequest.ignoreIds`. */
   readonly ignoreIds?: ReadonlySet<EntityId>;
   /**
-   * Zugriff der Vorschau. Er darf zum Stand vor dem Anlegen der Objekte gehören, sonst nichts Älteres. Passt er nicht,
-   * rechnet der Befehl selbst.
+   * Zugriff der Vorschau. Gilt, wenn `lookup.state` der Zustand des Befehls ist oder genau eine `revision` davor liegt
+   * und `objectIds` dort noch fehlen (Befehlsfolge: erst anlegen, dann verbinden). Sonst rechnet der Befehl selbst.
    */
   readonly lookup?: PlacementWiringLookup;
 }

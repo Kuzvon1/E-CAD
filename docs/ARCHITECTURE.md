@@ -251,6 +251,10 @@ Interne Pakete werden als TypeScript-Quelltext konsumiert (`exports` → `src/in
 | `shortcuts.ts` (M12) | Tabelle aller Tastenkürzel, Quelle für Menü, Zeichenfläche, Übersicht, Handbuch |
 | `cabinetMaterial.ts` (M12) | Schienen und Kanäle in der Stückliste: Merkmal am Projektartikel, Bedarf je Profil, zwei Regelcodes |
 | `delivery.ts` (M12) | Integrationsliste, Wiederherstellung, Stand im Worker packen, Diagnosepaket, Selbsttest, Zoom, `help:open-manual`, `EcadRendererApiM12` |
+| `contactNumbering.ts` (M13) | `NumberContacts`: Ordnungsziffern der Kontakte, von M14 austauschbar |
+| `placementWiring.ts` (M13) | `PlanPlacementWiring` (ein Plan für Vorschau und Befehl), `wirePlacedObjects`, `deleteAndCloseWires`, `sequenceCommands`, Hinweise |
+| `textPlacement.ts` (M13) | Verschiebbare Texte: lesen, treffen, verschieben, zurücksetzen |
+| `drawingAids.ts` (M13) | Integrationsliste, `AutoConnectDefault`, App-Einstellung, Menübefehle |
 | `ioWorker.ts` (M9) | Aufgaben, Nachrichten und Client des Main-Workers, Grenzen |
 | `circuitFixture.ts` (M3) | Format der Testschaltungen (`*.schematic.json`), `BuildCircuitDocument` (nur Tests/E2E) |
 | `documentIpc.ts` (M1) | Kanalgruppe `document:*`, `project:new-from-template`, `title-block:import/export`, Events `document:reset`/`document:flush-requested`/`editor:menu-command`, Send `editor:menu-state`, `DocumentIpcRequestValidators`/`DocumentIpcSendValidators`, `EcadRendererApi` |
@@ -337,6 +341,16 @@ Renderer: Berichtsfenster ─(offen, nach Commit entprellt)─► computeConnect
           Export PDF ─report:export-pdf (Display-Listen)─► Main: io validate + writePdf(Schrift aus Ressourcen, zlib) ─► Dialog
           Export CSV ─report:export-csv (CsvTable, Dialekt)─► Main: io validate + serializeCsv ─► Dialog
 ```
+
+## Zeichnen ohne Handarbeit (ab M13, ADR 0081–0084)
+```
+Vorschau   Teil am Cursor ─► planPlacementWiring(Zugriff, Teile) ─► Overlay (Auftrennung, neue Leitungen)
+Klick      sequenceCommands( placeSymbol ─► wirePlacedObjects ─ derselbe planPlacementWiring ) ─► ein ChangeSet, ein Undo
+Zugriff    PageQueries (R-Baum, objectIdsInBox) + ConnectivityEngine (Potenziale, auch weitergegebene)
+Kontakte   placeSymbol, assignDevice, Einfügen, Seite duplizieren ─► rules numberContacts ─► connectionNames
+Texte      getMovableTexts (vorhandene Layouts) ─► Treffer, Umriss im Overlay ─► moveText beim Loslassen
+```
+- Dateistand bleibt 11; „automatisch verbinden“ steht in `settings.json`, nicht im Projekt.
 
 ## Auslieferung (ab M12, ADR 0071–0080)
 ```
