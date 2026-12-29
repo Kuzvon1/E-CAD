@@ -88,3 +88,59 @@ Auflagen:
 3. N8, N9, N11 und N12 vor dem letzten Bau, weil das Handbuch im Paket liegt. N1 im selben Zug empfohlen.
 4. Nach den Rückläufern gesamte Suite, typecheck und lint, dann `m12-package` und Selbsttest gegen den neuen Bau.
 5. „Installer läuft auf sauberem System“ bleibt offen bis zur Prüfung auf dem zweiten PC.
+
+---
+
+# Nachtrag – zweiter Gang (2026-12-29)
+
+Geprüft: `be28552..70e40b6` (main eingespielt). Versuche mit Wegwerfskripten. **Nicht ausgeführt:** Fensterläufe, Selbsttest oder Installer eines neuen Baus, gesamte Suite, typecheck, lint. `testWindow.ts` ist seit dem ersten Gang unverändert und war dort enthalten.
+
+Vitest der betroffenen Bereiche (190 Dateien, 1 523 Tests), während die Endabnahme lief: alle grün bis auf ein Zeitbudget, das längste Berichtsstück (68,6 statt 50 ms). Allein wiederholt: grün (3 von 3).
+
+## Befunde aus dem ersten Gang
+| Befund | Stand | Nachweis |
+|---|---|---|
+| W1 Aufräumen | behoben | Ablauf nachgestellt, siehe unten |
+| N1 Fernsteuerung | behoben, am Paket nicht selbst geprüft | Schalter werden vor `ready` entfernt, auch im vorhandenen Bau; der neue Fall in `m12-package` prüft Port und Pipe |
+| N2 `form-action` | behoben | Kopf und beide Seiten |
+| N3 NSIS-Makro | behoben (gelesen) | Zuordnung bleibt beim Darüberinstallieren |
+| N4 stilles Überspringen | behoben | Hinweis in der Testliste |
+| N5 Stapel | behoben | nur eigene Bündeldateien, sonst keine Rahmen |
+| N6 Werte mit Einheit | behoben | Muster erweitert, Tests |
+| N7 gemischte Stände | behoben | Netze gehören jetzt zum ruhenden Stand |
+| N8–N12 Handbuch | behoben | gelesen |
+| N13 `NOTICE` | behoben | „Copyright 2026 ECAD Studio“, auch im vorhandenen Bau |
+
+## Neuer Code
+- **Installationsskript:** `installRun.mjs` vollständig gegen einen nachgestellten Rechner laufen lassen (echte Dateien in einem eigenen Ordner mit Leerzeichen, Registry, Setup und Programm ersetzt).
+
+  | Fall | Ergebnis |
+  |---|---|
+  | normaler Lauf | Schritte 1–6 ohne Abweichung, nichts übrig, Liste weg |
+  | Fehler in erstem Setup, Selbsttest, Fenster, zweitem Setup, Uninstall | jeweils abgebrochen, nichts übrig, Liste weg |
+  | hart beendet an drei Stellen, dann `--cleanup` | alles Eigene weg, Benutzerordner bleibt und wird gemeldet |
+  | danach echte Installation, dann `--cleanup` | üblicher Ordner: nichts verändert. Benutzerdaten in allen sechs Fällen unversehrt; Rest siehe N14 |
+
+- **`patchedMap.ts`, Editor:** Die Sicht teilt nur unveränderliche Tabellen, frühere Stände bleiben. Abschluss, Abbruch, Undo und Redo liefern den richtigen Stand, nach dem Abschluss immer eine echte Tabelle (ausgeführt). Reihenfolge wie bei einer Kopie. Gespeichert werden weiter nur Änderungssätze, nie die Sicht.
+- **JSON-Import in Stücken:** Acht Golden-Projekte und eines mit 10 560 Objekten kommen vollständig und gleich an. Fehler im letzten Stück: Import abgelehnt, das bisherige Projekt bleibt offen, keine zweite Arbeitskopie (ausgeführt).
+- **Querverweise:** Zwischenspeicher je Zustand gleich der Berechnung ohne ihn, 252 Objekte in umgekehrter Reihenfolge (ausgeführt).
+- **Berichte in Stücken, `ruleCheckView.ts`, `ReportTree`, `piecewisePdf`:** gelesen, Tests grün. Sortieren in Teilstücken ist stabil, Export wartet auf den fertigen Stand, Meldungstexte hängen an Meldung und Sprache.
+
+## Neue Hinweise
+- **N14 Zehn-Minuten-Fenster bei `--cleanup`** (T9; `installRun.mjs`, `arm`; ausgeführt). Wird der PC während eines Setup-Schritts hart beendet und das Programm innerhalb von zehn Minuten in denselben Ordner neu installiert, deinstalliert `--cleanup` diese neue Fassung. Benutzerdaten bleiben. Praktisch kaum erreichbar, keine Änderung nötig.
+- **N15 Projektwechsel während der Exportvorbereitung** (T3; `ExchangeHost.tsx:117–142`; gelesen). Der Dialog sperrt das Bearbeiten, nicht aber das Menü „Öffnen“ oder einen Doppelklick auf eine `.ecad`. Danach träfe der alte Zeichenstand auf Berichtsseiten des neuen Projekts. Nach dem Warten den Stand vergleichen und sonst abbrechen.
+- **N16 Sicht bleibt nach „hin und zurück, Abbruch“** (T6; `editor.ts`, `rollback`; ausgeführt). Hebt sich das Ziehen genau auf und wird dann verworfen, bleibt die Sicht bis zur nächsten Änderung bestehen. Der Inhalt stimmt, also nur Abweichung vom Kommentar. `materializeState` auch dort.
+- **N17 Verrutschter Listenpunkt** (T8; `21-grenzen-annahmen.md`, letzte Zeile). „Keine geprüfte Fassung für Linux und macOS“ steht jetzt unter „Große Projekte“. Nach oben in die Liste.
+
+Keine Regression gegenüber dem ersten Stand gefunden.
+
+## Freigabe
+**Ja**, M12 ist freigegeben. Offen bleiben: Endabnahme des Orchestrators mit gesamter Suite, typecheck, lint, E2E und `m12-package` gegen den endgültigen Bau, dazu die Prüfung auf dem zweiten PC. N15 bis N17 dürfen folgen; N17 am besten vor dem letzten Bau.
+
+## Freigabe des Installationslaufs
+**Ja.** Alle 22 Orte sind frei, nichts läuft, keine alte Liste (`--inventory`, 2026-12-29). Auflagen:
+1. Im Hauptcheckout liegt noch kein Installer: `dist` und `installBuild.mjs` aus dem Endstand, dann `--dry-run`, dann `--run`.
+2. Währenddessen kein ECAD Studio (auch nicht aus dem Quelltext) und keine E2E. Anwender vorher sagen, dass kurz ein Fenster aufgeht und der PC an bleiben muss.
+3. Bricht der Lauf hart ab: `--cleanup`, danach `%APPDATA%\ECAD Studio` ansehen und von Hand entfernen, sonst beginnt der nächste Lauf nicht.
+
+Weiterhin erst durch den Lauf selbst belegt: Registry-Teil des NSIS-Makros, Doppelklick, echte Deinstallation.
