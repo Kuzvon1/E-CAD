@@ -55,7 +55,10 @@
       "uiZoomOut": "Oberfläche verkleinern",
       "uiZoomReset": "Oberfläche in Originalgröße",
       "nextArea": "Nächster Bereich",
-      "previousArea": "Vorheriger Bereich"
+      "previousArea": "Vorheriger Bereich",
+      "previousPage": "Vorherige Seite",
+      "nextPage": "Nächste Seite",
+      "autoConnect": "Automatisch verbinden"
     },
     "language": {
       "de": "Deutsch",
@@ -85,7 +88,10 @@
       "navigateForward": "Vor",
       "assignCableCores": "Adern zuordnen …",
       "assignPlcChannel": "SPS-Kanal zuordnen …",
-      "createMacro": "Als Makro speichern …"
+      "createMacro": "Als Makro speichern …",
+      "deleteAndClose": "Löschen und Leitung schließen",
+      "resetText": "Text zurücksetzen",
+      "resetAllTexts": "Alle Texte dieses Symbols zurücksetzen"
     },
     "insert": {
       "label": "Einfügen",
@@ -527,7 +533,11 @@
     "returnRevisionToOpen": "Prüfung zurücknehmen",
     "releaseRevision": "Revision freigeben",
     "deleteOpenRevision": "Revision verwerfen",
-    "assignCabinetMaterial": "Schienen- oder Kanalartikel zuweisen"
+    "assignCabinetMaterial": "Schienen- oder Kanalartikel zuweisen",
+    "deleteAndCloseWires": "Löschen und Leitung schließen",
+    "moveText": "Text verschieben",
+    "resetTexts": "Text zurücksetzen",
+    "wirePlacedObjects": "Leitungen verbinden"
   },
   "pageKinds": {
     "schematic": "Schaltplan",
@@ -908,7 +918,8 @@
     "toggleGrid": "Raster ein/aus",
     "toggleSnap": "Fang ein/aus",
     "zoomFit": "Ganze Seite",
-    "templates": "Vorlagen …"
+    "templates": "Vorlagen …",
+    "toggleAutoConnect": "Automatisch verbinden ein/aus"
   },
   "navigator": {
     "title": "Seiten",
@@ -1664,7 +1675,17 @@
     "projectTextsChanged": "Rückgängig und Wiederholen gehen hier nicht weiter: Revision {{label}} wurde mit anderen Projektangaben geprüft oder freigegeben. Stellen Sie in den Projekteigenschaften zuerst den Namen „{{name}}“ und die Beschreibung „{{description}}“ wieder her.",
     "exportTooManyPages": "Der Export hat {{count}} Blätter, möglich sind höchstens {{limit}}. Exportieren Sie eine Seitenauswahl (Datei › Exportieren › Seiten als DXF/Bild, Format PDF) oder einzelne Berichte.",
     "exportTooManyRows": "Die Tabelle hat {{count}} Zeilen, für Excel sind höchstens {{limit}} möglich. Schränken Sie den Bericht ein oder exportieren Sie ihn als CSV.",
-    "exportTooManyCells": "Die Tabelle hat {{count}} Zellen, für Excel sind höchstens {{limit}} möglich. Schränken Sie den Bericht ein oder exportieren Sie ihn als CSV."
+    "exportTooManyCells": "Die Tabelle hat {{count}} Zellen, für Excel sind höchstens {{limit}} möglich. Schränken Sie den Bericht ein oder exportieren Sie ihn als CSV.",
+    "closeWires": {
+      "notASymbol": "„Löschen und Leitung schließen“ geht nur mit Symbolen.",
+      "nothingToClose": "Es gibt keine Leitungen, die sich schließen lassen: Kein Anschlusspaar hat auf beiden Seiten eine Leitung.",
+      "otherPinsWired": "An einem weiteren Anschluss hängt eine Leitung, die sich nicht schließen lässt.",
+      "tooManyWires": "Die Leitungen lassen sich nicht eindeutig schließen: Auf beiden Seiten hängen mehrere, oder der Knoten würde zu voll.",
+      "loop": "Beide Seiten gehören zur selben Leitung oder enden am selben Punkt.",
+      "differentPotentials": "Die Seiten haben verschiedene Potenziale. Schließen würde sie kurzschließen.",
+      "differentCores": "Die Leitungsteile tragen verschiedene Kabeladern.",
+      "locked": "Das Symbol oder eine Leitung liegt auf einem gesperrten Layer."
+    }
   },
   "functions": {
     "earth": "Erde",
@@ -4261,7 +4282,9 @@
       "Right": "Pfeil rechts",
       "Up": "Pfeil auf",
       "Down": "Pfeil ab",
-      "Plus": "Plus"
+      "Plus": "Plus",
+      "PageUp": "Bild auf",
+      "PageDown": "Bild ab"
     },
     "canvas": {
       "cancel": "Abbrechen bzw. Auswahl aufheben",
@@ -4278,10 +4301,26 @@
       "placeMove": "Vorschau beim Absetzen um einen Rasterschritt bewegen",
       "placeMoveFast": "Vorschau beim Absetzen um fünf Rasterschritte bewegen",
       "placeConfirm": "Vorschau absetzen",
-      "placeCancel": "Absetzen beenden"
+      "placeCancel": "Absetzen beenden",
+      "moveText": "Gewählten Text um 0,5 mm verschieben",
+      "moveTextFast": "Gewählten Text um 2,5 mm verschieben"
     }
   },
   "areas": {
     "canvas": "Zeichenfläche"
+  },
+  "wiring": {
+    "notice": {
+      "numberCleared_one": "{{count}} Leitung hat ihre Nummer verloren.",
+      "numberCleared_other": "{{count}} Leitungen haben ihre Nummer verloren.",
+      "coreReleased_one": "{{count}} Leitungsteil trägt keine Kabelader mehr.",
+      "coreReleased_other": "{{count}} Leitungsteile tragen keine Kabelader mehr.",
+      "attributesDiffered_one": "{{count}} Leitung: Querschnitt oder Farbe waren verschieden, es gelten die der ersten Leitung.",
+      "attributesDiffered_other": "{{count}} Leitungen: Querschnitt oder Farbe waren verschieden, es gelten die der ersten Leitung."
+    }
+  },
+  "textMove": {
+    "selected": "Text gewählt. Ziehen oder Pfeiltasten verschieben ihn, Esc hebt die Textwahl auf.",
+    "deleteIgnored": "Ein gewählter Text wird nicht gelöscht. Esc hebt die Textwahl auf."
   }
 }

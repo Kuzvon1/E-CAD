@@ -1,5 +1,5 @@
 ---
-menu: edit.rerouteWires, insert.continuation, tools.managePotentials, tools.exportNetlist, tools.numberWires, view.wireColors, view.highlightNet
+menu: view.autoConnect, edit.rerouteWires, insert.continuation, tools.managePotentials, tools.exportNetlist, tools.numberWires, view.wireColors, view.highlightNet
 features:
   - Leitungen ziehen, Knoten, Abzweige, Auto-Routing
   - Potenzialverfolgung, Netzliste
@@ -13,6 +13,8 @@ features:
 `Einfügen › Leitung` (Taste `L`): Anschluss oder Punkt klicken, Zwischenpunkte setzen, auf Anschluss oder Leitung beenden. Doppelklick oder Rechtsklick erzeugt ein freies Ende. `Umschalt` und Ziehen zeichnet mehrere Leitungen auf einmal. `Esc` beendet.
 
 Eine Leitung, die auf einer anderen endet, erzeugt einen Knoten. Kreuzende Leitungen sind nicht verbunden. Verschieben Sie ein Symbol, folgen die Leitungen. `Bearbeiten › Neu routen` legt gewählte Leitungen neu.
+
+`Ansicht › Automatisch verbinden` schaltet ein und aus, ob beim Platzieren eines Symbols fluchtende Anschlüsse von selbst verbunden werden. Ab Werk ist das ausgeschaltet. Die Einstellung gehört zum Programm, nicht zum Projekt.
 
 ## Potenziale
 

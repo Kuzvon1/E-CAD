@@ -1,6 +1,7 @@
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { AutoConnectDefault } from '@ecad/core/contracts';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createLogger, createMemorySink } from '../logging/logger';
 import { createSettingsStore } from './settingsStore';
@@ -21,6 +22,7 @@ const defaults = {
   csvDialect: 'excelDe',
   articleLibraryPath: null,
   userName: '',
+  autoConnect: false,
 } as const;
 
 describe('settingsStore', () => {
@@ -50,6 +52,7 @@ describe('settingsStore', () => {
     expect(createSettingsStore(path, logger()).get()).toMatchObject({
       language: 'en',
       uiZoom: 100,
+      autoConnect: false,
     });
   });
 
@@ -63,6 +66,7 @@ describe('settingsStore', () => {
       articleLibraryPath: null,
       userName: '',
       uiZoom: 100,
+      autoConnect: false,
     });
     const reloaded = createSettingsStore(path, logger());
     expect(reloaded.get().csvDialect).toBe('rfc4180');
@@ -83,6 +87,7 @@ describe('settingsStore', () => {
       articleLibraryPath: null,
       userName: '',
       uiZoom: 100,
+      autoConnect: false,
     });
   });
   it('Stammpfad: speichern, laden, zurücksetzen; relative oder ungültige Pfade → Standard', () => {
@@ -97,6 +102,22 @@ describe('settingsStore', () => {
     expect(createSettingsStore(path, logger()).get().articleLibraryPath).toBeNull();
     writeFileSync(path, '{"language":"de","articleLibraryPath":42}');
     expect(createSettingsStore(path, logger()).get().articleLibraryPath).toBeNull();
+  });
+
+  it('Automatisch verbinden: Startwert, gespeichert, ungültiger Wert → Startwert (M13)', () => {
+    const path = file();
+    expect(AutoConnectDefault).toBe(false);
+    expect(createSettingsStore(path, logger()).get().autoConnect).toBe(AutoConnectDefault);
+    createSettingsStore(path, logger()).setAutoConnect(true);
+    expect(createSettingsStore(path, logger()).get().autoConnect).toBe(true);
+    expect(JSON.parse(readFileSync(path, 'utf8'))).toEqual({ language: 'de', autoConnect: true });
+    for (const broken of ['"aus"', '0', 'null']) {
+      writeFileSync(path, `{"language":"en","autoConnect":${broken}}`);
+      expect(createSettingsStore(path, logger()).get()).toMatchObject({
+        language: 'en',
+        autoConnect: AutoConnectDefault,
+      });
+    }
   });
 
   it('userName wird gespeichert; ein ungültiger Wert fällt auf leer', () => {

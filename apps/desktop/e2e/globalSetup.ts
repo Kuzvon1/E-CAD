@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { toDocumentSnapshot } from '@ecad/core';
@@ -17,6 +17,7 @@ import {
   generatePerfWires,
 } from '@ecad/core/test-support';
 import { createProjectStore } from '@ecad/db';
+import { createTempRoot } from '../../../test/tempRoot';
 
 const silent: Logger = {
   debug: () => undefined,
@@ -31,6 +32,8 @@ const silent: Logger = {
  * Die Datei ist ein Testartefakt im Temp-Verzeichnis und wird nicht eingecheckt.
  */
 export default async function globalSetup(): Promise<() => void> {
+  // Zuerst: Alles Weitere landet im Ordner des Laufs, auch in den Arbeitern und in der App.
+  const tempRoot = createTempRoot();
   const root = mkdtempSync(join(tmpdir(), 'ecad-perf-'));
   const workDir = join(root, 'working');
   mkdirSync(workDir);
@@ -63,7 +66,7 @@ export default async function globalSetup(): Promise<() => void> {
   process.env['ECAD_PERF_WIRES_FILE'] = await createSymbolPerfFile(root, workDir, 3000);
   process.env['ECAD_MOTOR_STARTER_FILE'] = await createMotorStarterFile(root, workDir);
   return () => {
-    rmSync(root, { recursive: true, force: true });
+    tempRoot.release();
   };
 }
 

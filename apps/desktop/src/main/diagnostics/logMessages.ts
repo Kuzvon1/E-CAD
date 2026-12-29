@@ -130,6 +130,7 @@ export const KnownLogMessages: readonly string[] = [
   'settings could not be saved',
   'settings file has an invalid articleLibraryPath, using default',
   'settings file has an invalid uiZoom, using default',
+  'settings file has an invalid autoConnect, using default',
   'settings file has an invalid userName, using default',
   'settings file has an unknown csvDialect, using default',
   'settings file has no valid language, using defaults',

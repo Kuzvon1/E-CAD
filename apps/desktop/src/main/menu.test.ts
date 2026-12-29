@@ -1,6 +1,8 @@
 /* eslint-disable @typescript-eslint/unbound-method -- vi.fn()-Mocks */
 import {
   ArticleMenuCommands,
+  AutoConnectDefault,
+  DrawingAidsMenuCommands,
   DeliveryMenuCommands,
   Shortcuts,
   EditorMenuCommands,
@@ -32,6 +34,7 @@ function actions(): MenuActions {
     showLicenses: vi.fn(),
     showAbout: vi.fn(),
     setUiZoom: vi.fn(),
+    setAutoConnect: vi.fn(),
   };
 }
 
@@ -625,5 +628,77 @@ describe('M12: Kürzel, Hilfe, Zoom', () => {
     expect(find(template(200, 'win32'), 'view.uiZoomIn')?.enabled).toBe(false);
     expect(find(template(80, 'win32'), 'view.uiZoomOut')?.enabled).toBe(false);
     expect(find(template(100, 'win32'), 'view.uiZoomReset')?.enabled).toBe(false);
+  });
+});
+
+describe('buildMenuTemplate: Zeichnen ohne Handarbeit (M13)', () => {
+  const base = {
+    t: createMainI18n('de').t,
+    language: 'de' as const,
+    hasProject: true,
+    isDev: false,
+    platform: 'win32' as const,
+  };
+  const state = {
+    canUndo: false,
+    canRedo: false,
+    undoLabelKey: null,
+    redoLabelKey: null,
+    hasSelection: true,
+    gridVisible: true,
+    snapEnabled: true,
+  };
+  const commands = [
+    ['view.previousPage', 'previousPage', 'canGoToPreviousPage'],
+    ['view.nextPage', 'nextPage', 'canGoToNextPage'],
+    ['edit.deleteAndClose', 'deleteAndCloseWires', 'canCloseWires'],
+    ['edit.resetText', 'resetText', 'canResetText'],
+    ['edit.resetAllTexts', 'resetAllTexts', 'canResetAllTexts'],
+  ] as const;
+
+  it('ausgegraut ohne gemeldeten Zustand, sonst je Flag aktiv; alle Befehle des Contracts', () => {
+    const act = actions();
+    const off = buildMenuTemplate({ ...base, actions: act, editorState: state });
+    for (const [id, command, flag] of commands) {
+      expect(find(off, id)?.enabled, id).toBe(false);
+      const on = buildMenuTemplate({
+        ...base,
+        actions: act,
+        editorState: { ...state, [flag]: true },
+      });
+      expect(find(on, id)?.enabled, id).toBe(true);
+      find(on, id)?.click?.();
+      expect(act.editorCommand).toHaveBeenLastCalledWith(command);
+    }
+    expect(commands.map(([, command]) => command)).toEqual([...DrawingAidsMenuCommands]);
+  });
+
+  it('Seiten blättern: Kürzel nur angezeigt', () => {
+    const tpl = buildMenuTemplate({ ...base, actions: actions() });
+    expect(find(tpl, 'view.previousPage')).toMatchObject({
+      label: 'Vorherige Seite',
+      accelerator: 'PageUp',
+      registerAccelerator: false,
+    });
+    expect(find(tpl, 'view.nextPage')).toMatchObject({
+      label: 'Nächste Seite',
+      accelerator: 'PageDown',
+      registerAccelerator: false,
+    });
+  });
+
+  it('Automatisch verbinden: Haken folgt der Einstellung, Klick schaltet um', () => {
+    for (const autoConnect of [undefined, true, false]) {
+      const act = actions();
+      const tpl = buildMenuTemplate({
+        ...base,
+        actions: act,
+        ...(autoConnect === undefined ? {} : { autoConnect }),
+      });
+      const checked = autoConnect ?? AutoConnectDefault;
+      expect(find(tpl, 'view.autoConnect')).toMatchObject({ type: 'checkbox', checked });
+      find(tpl, 'view.autoConnect')?.click?.();
+      expect(act.setAutoConnect).toHaveBeenCalledWith(!checked);
+    }
   });
 });

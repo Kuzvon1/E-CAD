@@ -133,6 +133,8 @@ import { useStableHandlers } from './ui/useStableHandlers';
 import { focusArea, focusCanvas } from './ui/areas';
 import { ShortcutsDialog } from './panels/ShortcutsDialog';
 import { useProjectState, useSettingsChanged } from './useProjectState';
+import { adjacentPage } from './navigation/adjacentPage';
+import { useSchematicPageKeys, type PageDirection } from './navigation/pageKeys';
 import { ArticleHost } from './articles/ArticleHost';
 import { ExchangeHost } from './exchange/ExchangeHost';
 import { freshReportPages } from './exchange/freshReportPages';
@@ -1013,6 +1015,18 @@ export function App({ api: windowApi }: AppProps) {
     [adapter, controller, ruleSelection, tRef],
   );
 
+  // M13: Bild auf/ab und die Menüeinträge wirken wie ein Klick im Seitenbaum.
+  const turnPage = useCallback(
+    (direction: PageDirection) => {
+      const next = adjacentPage(adapter.state, controller?.pageId ?? null, direction);
+      if (next === null) return;
+      controller?.setPage(next);
+      focusCanvas();
+    },
+    [adapter, controller],
+  );
+  useSchematicPageKeys(turnPage);
+
   useEffect(
     () =>
       api.document.onMenuCommand(({ command }) => {
@@ -1300,6 +1314,17 @@ export function App({ api: windowApi }: AppProps) {
           case 'exportProjectJson':
           case 'importProjectJson':
             break;
+          case 'previousPage':
+            turnPage(-1);
+            break;
+          case 'nextPage':
+            turnPage(1);
+            break;
+          // M13: `deleteAndCloseWires` kommt mit T5, das Zurücksetzen mit T6.
+          case 'deleteAndCloseWires':
+          case 'resetText':
+          case 'resetAllTexts':
+            break;
         }
       }),
     [
@@ -1317,6 +1342,7 @@ export function App({ api: windowApi }: AppProps) {
       exportNetlist,
       runRuleCheck,
       followCrossReferenceOfSelection,
+      turnPage,
     ],
   );
 
@@ -1343,6 +1369,8 @@ export function App({ api: windowApi }: AppProps) {
         canNavigateBack: status?.canNavigateBack ?? false,
         canNavigateForward: status?.canNavigateForward ?? false,
         electricalPage: controller === null ? true : controller.discipline === 'electrical',
+        canGoToPreviousPage: adjacentPage(adapter.state, controller?.pageId ?? null, -1) !== null,
+        canGoToNextPage: adjacentPage(adapter.state, controller?.pageId ?? null, 1) !== null,
       };
       // Main verwirft den Menüzustand bei jedem Sitzungswechsel: neuer Editor = neu senden.
       let editorKey = editorKeys.get(editor ?? emptyKey);

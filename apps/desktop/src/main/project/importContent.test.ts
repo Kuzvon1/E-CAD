@@ -27,6 +27,8 @@ async function content(store: ProjectDocumentStore, pages: number, perPage: numb
   if (!created.ok) throw new Error('createNew');
   const loaded = await created.value.loadDocument();
   if (!loaded.ok) throw new Error('load');
+  // Sonst hält die Vorlage ihre Datei offen und das Aufräumen scheitert (EPERM unter Last).
+  await created.value.close();
   const first = loaded.value.pages[0];
   if (first === undefined) throw new Error('page');
   const all = Array.from({ length: pages }, (_, i) => ({

@@ -114,8 +114,17 @@ const KeyNames: Readonly<Record<Language, Readonly<Record<string, string>>>> = {
     Delete: 'Entf',
     Escape: 'Esc',
     Space: 'Leertaste',
+    PageUp: 'Bild auf',
+    PageDown: 'Bild ab',
   },
-  en: { CmdOrCtrl: 'Ctrl', Return: 'Enter', Delete: 'Del', Escape: 'Esc' },
+  en: {
+    CmdOrCtrl: 'Ctrl',
+    Return: 'Enter',
+    Delete: 'Del',
+    Escape: 'Esc',
+    PageUp: 'Page Up',
+    PageDown: 'Page Down',
+  },
 };
 const Arrows: Readonly<Record<string, string>> = { Left: '←', Right: '→', Up: '↑', Down: '↓' };
 

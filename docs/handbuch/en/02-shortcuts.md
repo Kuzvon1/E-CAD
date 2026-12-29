@@ -36,6 +36,8 @@ features:
 | `F9` | Snap |
 | `F6` | Next area |
 | `Shift+F6` | Previous area |
+| `Page Up` | Previous Page |
+| `Page Down` | Next Page |
 | `F1` | Manual |
 | `Ctrl+F1` | Keyboard shortcuts … |
 
@@ -56,3 +58,5 @@ On the drawing area:
 | `I` | Show symbol library |
 | `Space` | Hold and drag to pan |
 | `N` `Shift+N` | Select next or previous object |
+| `←` `→` `↑` `↓` | With a selected text: move it by 0.5 mm |
+| `Shift+←` `Shift+→` `Shift+↑` `Shift+↓` | With a selected text: move it by 2.5 mm |

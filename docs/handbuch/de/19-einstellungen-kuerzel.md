@@ -61,6 +61,8 @@ Beim Absetzen eines Symbols oder Makros ohne Maus bewegen die Pfeiltasten die Vo
 | `F9` | Ansicht › Fang |
 | `F6` | Ansicht › Nächster Bereich |
 | `Umschalt+F6` | Ansicht › Vorheriger Bereich |
+| `Bild auf` | Ansicht › Vorherige Seite |
+| `Bild ab` | Ansicht › Nächste Seite |
 | `F1` | Hilfe › Handbuch |
 | `Strg+F1` | Hilfe › Tastenkürzel … |
 
@@ -83,3 +85,5 @@ Beim Absetzen eines Symbols oder Makros ohne Maus bewegen die Pfeiltasten die Vo
 | `Esc` | beim Absetzen: Absetzen beenden |
 | `N` | nächstes Objekt wählen |
 | `Umschalt+N` | voriges Objekt wählen |
+| `←` `→` `↑` `↓` | bei gewähltem Text: Text um 0,5 mm verschieben |
+| `Umschalt+←` `Umschalt+→` `Umschalt+↑` `Umschalt+↓` | bei gewähltem Text: Text um 2,5 mm verschieben |

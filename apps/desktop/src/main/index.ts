@@ -269,6 +269,7 @@ async function start(): Promise<void> {
       editorState,
       isDev,
       uiZoom: settings.get().uiZoom,
+      autoConnect: settings.get().autoConnect,
       actions: {
         openManual: () => {
           manual.open(null);
@@ -282,6 +283,9 @@ async function start(): Promise<void> {
           applyZoom();
           refreshMenu();
           win?.webContents.send(IpcEventChannels.settingsChanged, updated);
+        },
+        setAutoConnect: (enabled) => {
+          changeAutoConnect(enabled);
         },
         newProject: () => void controller.newProject(),
         newFromTemplate: () => void controller.newFromTemplate(),
@@ -472,6 +476,13 @@ async function start(): Promise<void> {
   });
   const revisionStates = createRevisionStates({ controller, io });
 
+  const changeAutoConnect = (autoConnect: boolean) => {
+    const updated = settings.setAutoConnect(autoConnect);
+    refreshMenu();
+    win?.webContents.send(IpcEventChannels.settingsChanged, updated);
+    return updated;
+  };
+
   const changeLanguage = (language: Language) => {
     const updated = settings.setLanguage(language);
     i18n.setLanguage(language);
@@ -499,6 +510,7 @@ async function start(): Promise<void> {
     'project:update-info': (patch) => controller.updateInfo(patch),
     'settings:get': () => Promise.resolve(ok(settings.get())),
     'settings:set-language': async (request) => ok(await changeLanguage(request.language)),
+    'settings:set-auto-connect': (request) => Promise.resolve(ok(changeAutoConnect(request))),
   };
 
   const documentHandlers: DocumentIpcHandlers = {

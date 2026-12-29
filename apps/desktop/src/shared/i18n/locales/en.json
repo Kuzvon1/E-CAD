@@ -55,7 +55,10 @@
       "uiZoomOut": "Shrink interface",
       "uiZoomReset": "Reset interface size",
       "nextArea": "Next area",
-      "previousArea": "Previous area"
+      "previousArea": "Previous area",
+      "previousPage": "Previous Page",
+      "nextPage": "Next Page",
+      "autoConnect": "Connect Automatically"
     },
     "language": {
       "de": "Deutsch",
@@ -85,7 +88,10 @@
       "navigateForward": "Forward",
       "assignCableCores": "Assign cable cores …",
       "assignPlcChannel": "Assign PLC channel …",
-      "createMacro": "Save as macro …"
+      "createMacro": "Save as macro …",
+      "deleteAndClose": "Delete and Close Wire",
+      "resetText": "Reset Text",
+      "resetAllTexts": "Reset All Texts of This Symbol"
     },
     "insert": {
       "label": "Insert",
@@ -527,7 +533,11 @@
     "returnRevisionToOpen": "Withdraw check",
     "releaseRevision": "Release revision",
     "deleteOpenRevision": "Discard revision",
-    "assignCabinetMaterial": "Assign rail or duct article"
+    "assignCabinetMaterial": "Assign rail or duct article",
+    "deleteAndCloseWires": "Delete and close wire",
+    "moveText": "Move text",
+    "resetTexts": "Reset text",
+    "wirePlacedObjects": "Connect wires"
   },
   "pageKinds": {
     "schematic": "Schematic",
@@ -908,7 +918,8 @@
     "toggleGrid": "Toggle grid",
     "toggleSnap": "Toggle snap",
     "zoomFit": "Whole page",
-    "templates": "Templates …"
+    "templates": "Templates …",
+    "toggleAutoConnect": "Connect automatically on/off"
   },
   "navigator": {
     "title": "Pages",
@@ -1664,7 +1675,17 @@
     "projectTextsChanged": "Undo and redo cannot go further here: revision {{label}} was checked or released with different project details. In the project properties, first restore the name “{{name}}” and the description “{{description}}”.",
     "exportTooManyPages": "The export has {{count}} sheets, at most {{limit}} are possible. Export a selection of pages (File › Export › Pages as DXF/image, format PDF) or individual reports.",
     "exportTooManyRows": "The table has {{count}} rows, Excel export allows at most {{limit}}. Narrow the report or export it as CSV.",
-    "exportTooManyCells": "The table has {{count}} cells, Excel export allows at most {{limit}}. Narrow the report or export it as CSV."
+    "exportTooManyCells": "The table has {{count}} cells, Excel export allows at most {{limit}}. Narrow the report or export it as CSV.",
+    "closeWires": {
+      "notASymbol": "\"Delete and Close Wire\" works with symbols only.",
+      "nothingToClose": "There are no wires to close: no pair of connections has a wire on both sides.",
+      "otherPinsWired": "Another connection carries a wire that cannot be closed.",
+      "tooManyWires": "The wires cannot be closed unambiguously: there are several on both sides, or the junction would be too full.",
+      "loop": "Both sides belong to the same wire or end at the same point.",
+      "differentPotentials": "The sides have different potentials. Closing them would short-circuit them.",
+      "differentCores": "The wire parts carry different cable cores.",
+      "locked": "The symbol or a wire is on a locked layer."
+    }
   },
   "functions": {
     "earth": "Earth",
@@ -4261,7 +4282,9 @@
       "Right": "Right arrow",
       "Up": "Up arrow",
       "Down": "Down arrow",
-      "Plus": "Plus"
+      "Plus": "Plus",
+      "PageUp": "Page Up",
+      "PageDown": "Page Down"
     },
     "canvas": {
       "cancel": "Cancel or clear selection",
@@ -4278,10 +4301,26 @@
       "placeMove": "Move the placement preview by one grid step",
       "placeMoveFast": "Move the placement preview by five grid steps",
       "placeConfirm": "Place the preview",
-      "placeCancel": "End placing"
+      "placeCancel": "End placing",
+      "moveText": "Move the selected text by 0.5 mm",
+      "moveTextFast": "Move the selected text by 2.5 mm"
     }
   },
   "areas": {
     "canvas": "Drawing area"
+  },
+  "wiring": {
+    "notice": {
+      "numberCleared_one": "{{count}} wire has lost its number.",
+      "numberCleared_other": "{{count}} wires have lost their numbers.",
+      "coreReleased_one": "{{count}} wire part no longer carries a cable core.",
+      "coreReleased_other": "{{count}} wire parts no longer carry a cable core.",
+      "attributesDiffered_one": "{{count}} wire: cross-section or colour differed, those of the first wire apply.",
+      "attributesDiffered_other": "{{count}} wires: cross-section or colour differed, those of the first wire apply."
+    }
+  },
+  "textMove": {
+    "selected": "Text selected. Drag it or use the arrow keys to move it, Esc deselects the text.",
+    "deleteIgnored": "A selected text is not deleted. Esc deselects the text."
   }
 }

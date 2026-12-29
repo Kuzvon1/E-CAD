@@ -1,3 +1,4 @@
+import { DrawingAidsIpcChannels, type AppSettingsExtensionM13 } from './drawingAids';
 import type { AppSettingsExtensionM6 } from './articleIpc';
 import type { EcadResult } from './errors';
 import type { LogContext, LogLevel } from './logger';
@@ -33,6 +34,8 @@ export const IpcInvokeChannels = {
   projectUpdateInfo: 'project:update-info',
   settingsGet: 'settings:get',
   settingsSetLanguage: 'settings:set-language',
+  // M13 (Integration nach drawingAids.ts)
+  settingsSetAutoConnect: DrawingAidsIpcChannels.setAutoConnect,
 } as const;
 
 /** Kanäle Renderer → Main ohne Antwort (`ipcRenderer.send` / `ipcMain.on`). */
@@ -79,7 +82,11 @@ export interface NewProjectRequest {
 }
 
 export interface AppSettings
-  extends AppSettingsExtensionM6, AppSettingsExtensionM10, AppSettingsExtensionM12 {
+  extends
+    AppSettingsExtensionM6,
+    AppSettingsExtensionM10,
+    AppSettingsExtensionM12,
+    AppSettingsExtensionM13 {
   readonly language: Language;
 }
 
@@ -121,6 +128,7 @@ export interface IpcInvokeMap {
   'project:update-info': { request: ProjectInfoPatch; response: ProjectState };
   'settings:get': { request: EmptyPayload; response: AppSettings };
   'settings:set-language': { request: SetLanguageRequest; response: AppSettings };
+  'settings:set-auto-connect': { request: boolean; response: AppSettings };
 }
 
 export interface IpcSendMap {
@@ -170,6 +178,8 @@ export interface EcadProjectApi {
 export interface EcadSettingsApi {
   get(): Promise<IpcResponse<'settings:get'>>;
   setLanguage(language: Language): Promise<IpcResponse<'settings:set-language'>>;
+  /** M13: „Automatisch verbinden“ (Knopf der Werkzeugleiste). */
+  setAutoConnect(enabled: boolean): Promise<IpcResponse<'settings:set-auto-connect'>>;
   onChanged(listener: (settings: AppSettings) => void): Unsubscribe;
 }
 
