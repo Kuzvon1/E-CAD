@@ -192,6 +192,8 @@ export function EditorSurface(props: EditorSurfaceProps) {
     const onKeyDown = (event: KeyboardEvent): void => {
       // M13: Die Vorschau folgt `Strg` sofort, gleich wo der Fokus steht.
       controller.setModifiers(modifiersOf(event));
+      // M13: `Alt` beim Textziehen öffnet unter Windows nicht die Menüleiste.
+      if (event.key === 'Alt' && controller.claimsAlt()) event.preventDefault();
       // Listen, Reiter und Menüs haben die Taste schon verbraucht.
       if (event.defaultPrevented || isEditable(event.target) || modalOpen()) return;
       const { ctrl } = modifiersOf(event);
@@ -212,11 +214,16 @@ export function EditorSurface(props: EditorSurfaceProps) {
     };
     const onKeyUp = (event: KeyboardEvent): void => {
       controller.setModifiers(modifiersOf(event));
+      if (event.key === 'Alt' && controller.claimsAlt()) {
+        event.preventDefault();
+        controller.releaseAlt();
+      }
       controller.keyUp({ key: event.key });
     };
     // Loslassen außerhalb des Fensters meldet sich nicht.
     const onBlur = (): void => {
       controller.setModifiers({ ctrl: false, alt: false });
+      controller.releaseAlt();
     };
     window.addEventListener('blur', onBlur);
     window.addEventListener('keydown', onKeyDown);

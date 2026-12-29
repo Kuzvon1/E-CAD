@@ -16,8 +16,13 @@ import {
   deleteObjects,
   drawWire,
   drawWires,
+  getMovableTexts,
   getPageDiscipline,
+  hitMovableText,
   insertMacro,
+  moveText,
+  resetAllTexts,
+  resetTexts,
   duplicateObjects,
   ecadError,
   findClipboardDroppedViews,
@@ -45,6 +50,7 @@ import {
   buildObjectItems,
   buildPageDisplayList,
   buildSymbolPreview,
+  movableTextOverlayCommands,
   panBy,
   wheelFactor,
   zoomAt,
@@ -74,6 +80,8 @@ import {
   type EntityId,
   type JunctionStyle,
   type Language,
+  type MovableText,
+  type MovableTextRef,
   type OverlayState,
   type PageObject,
   type PageObjectKind,
@@ -182,6 +190,7 @@ import {
   type NetHighlightOverlay,
   type NetSeed,
 } from './wiringOverlay';
+import { draggedOffset, hasMovedTexts, nudgedOffset, storedOffset } from './textMove';
 
 /** Darstellungen (Objekt-IDs) eines Leisteneintrags vor und nach der Änderung, ohne Duplikate. */
 function entryUsage(
@@ -225,6 +234,8 @@ function announcedName(state: DocumentState, object: PageObject): string {
 }
 
 const HitTolerancePx = 6;
+/** M13: Trefferradius der Linien des Kontaktspiegels (Textzeilen zählen genau). */
+const MirrorLineTolerancePx = 3;
 /** M4: Trefferradius der Querverweis-Klickbereiche (kleiner: Zeilen des Kontaktspiegels liegen eng). */
 const CrossReferenceTolerancePx = 2;
 const SnapRadiusPx = 10;
@@ -304,6 +315,12 @@ export interface EditorStatus {
   readonly notice: EditorNotice | null;
   /** M13: „Löschen und Leitung schließen“ ist möglich (verzögert geprüft, siehe `checkClose`). */
   readonly canCloseWires: boolean;
+  /** M13: Hinweis zum gewählten Text (i18n-Schlüssel) bzw. `null` ohne Textwahl. */
+  readonly textHint: 'textMove.selected' | 'textMove.deleteIgnored' | null;
+  /** M13: Der gewählte Text ist verschoben („Text zurücksetzen“). */
+  readonly canResetText: boolean;
+  /** M13: Ein ausgewähltes Objekt hat verschobene Texte („Alle Texte … zurücksetzen“). */
+  readonly canResetAllTexts: boolean;
 }
 
 /** M8: Hinweis der Zeichenfläche, angezeigt von der Statusleiste. */
@@ -464,6 +481,15 @@ type Interaction =
       readonly startPage: Vec2;
       readonly hitId: EntityId | null;
       readonly shift: boolean;
+      /** M13: Text unter dem Zeiger. */
+      readonly text: MovableTextRef | null;
+    }
+  | {
+      /** M13: Text ziehen (Vorschau im Overlay, ein Befehl beim Loslassen). */
+      readonly type: 'textDrag';
+      readonly text: MovableText;
+      readonly startPage: Vec2;
+      page: Vec2;
     }
   | {
       readonly type: 'box';
@@ -589,6 +615,16 @@ export class EditorController {
     pageId: EntityId;
     overlay: NetHighlightOverlay | null;
   } | null = null;
+  /** M13: gewählter Text (nur zusammen mit genau seinem Objekt als Auswahl). */
+  #textSelection: MovableTextRef | null = null;
+  #textDeleteIgnored = false;
+  #textCache: {
+    readonly state: DocumentState;
+    readonly ref: MovableTextRef;
+    readonly text: MovableText | null;
+  } | null = null;
+  /** M13: `Alt` gehörte zum Textziehen; sein Loslassen darf die Menüleiste nicht aktivieren. */
+  #altUsed = false;
   /** M5: Kabeldefinitionslinie (Werkzeug `cableDefinition`): Kabelwahl, Anfangspunkt, Vorschau. */
   #cableLine: {
     readonly request: CableLineRequest;
@@ -794,7 +830,18 @@ export class EditorController {
     if (result !== undefined && !result.ok) this.#deps.callbacks.onError(result.error);
   }
 
+  /** `Entf` und `Bearbeiten → Löschen`: Solange ein Text gewählt ist, wird nichts gelöscht (ADR 0084). */
   deleteSelection(): void {
+    if (this.#textSelection !== null) {
+      this.#textDeleteIgnored = true;
+      this.#touchStatus();
+      return;
+    }
+    this.deleteSelectedObjects();
+  }
+
+  /** Löscht die ausgewählten Objekte (Kontextmenü, Ausschneiden), auch bei gewähltem Text. */
+  deleteSelectedObjects(): void {
     if (this.#selected.size === 0) return;
     this.run(deleteObjects([...this.#selected]));
   }
@@ -910,7 +957,7 @@ export class EditorController {
   }
 
   cut(): void {
-    if (this.copy()) this.deleteSelection();
+    if (this.copy()) this.deleteSelectedObjects();
   }
 
   /** Startet das Einfügen: Vorschau am Cursor, Klick setzt die Objekte. */
@@ -1426,18 +1473,20 @@ export class EditorController {
     // Liegt ein bereits ausgewähltes Objekt unter dem Zeiger (z. B. Knoten auf Leitungen), bleibt die
     // Auswahl erhalten; sonst wird das oberste getroffene Objekt ausgewählt.
     const queries = this.#queries();
-    const hits =
-      queries?.hitTest(
-        this.#pageId,
-        this.#deps.renderer.screenToPage(local),
-        this.#toleranceFor(HitTolerancePx),
-      ) ?? [];
-    const hit = hits[0]?.objectId ?? null;
+    const page = this.#deps.renderer.screenToPage(local);
+    const hits = queries?.hitTest(this.#pageId, page, this.#toleranceFor(HitTolerancePx)) ?? [];
+    // M13: Der Text unter dem Zeiger wird mitgewählt; „Text zurücksetzen“ gilt ihm.
+    const text = this.#textAt(page);
+    const hit = text?.objectId ?? hits[0]?.objectId ?? null;
     if (hit === null) {
       this.#setSelected(new Set());
-    } else if (!hits.some((h) => this.#selected.has(h.objectId))) {
+    } else if (
+      text === null ? !hits.some((h) => this.#selected.has(h.objectId)) : !this.#selected.has(hit)
+    ) {
       this.#setSelected(new Set([hit]));
     }
+    // In einer Mehrfachauswahl bleibt sie erhalten; der Text ist dann nur Ziel des Menüs.
+    this.#setTextSelection(text);
     this.#pushOverlay();
     this.#touchStatus();
     this.#deps.callbacks.onContextMenu?.(client);
@@ -1710,6 +1759,136 @@ export class EditorController {
     else this.#deps.adapter.afterUnblock(report);
   }
 
+  // --- M13: Texte verschieben --------------------------------------------------------------
+
+  /** Gewählter Text bzw. `null`. */
+  get selectedText(): MovableTextRef | null {
+    return this.#textSelection;
+  }
+
+  /** Der gewählte Text samt Flächen; `null`, wenn es ihn nicht (mehr) sichtbar gibt. */
+  selectedTextGeometry(): MovableText | null {
+    const state = this.#state();
+    const ref = this.#textSelection;
+    if (state === null || ref === null) return null;
+    const cache = this.#textCache;
+    if (cache?.state === state && cache.ref === ref) return cache.text;
+    const text =
+      getMovableTexts(
+        state,
+        this.#deps.adapter.crossReferences,
+        ref.objectId,
+        approximateTextMetrics,
+      ).find((t) => t.kind === ref.kind && t.key === ref.key) ?? null;
+    this.#textCache = { state, ref, text };
+    return text;
+  }
+
+  /** Der gewählte Text ist verschoben. */
+  canResetText(): boolean {
+    const ref = this.#textSelection;
+    const object = ref === null ? undefined : this.#state()?.pageObjects.get(ref.objectId);
+    if (ref === null || object === undefined) return false;
+    const offset = storedOffset(object, ref);
+    return offset.x !== 0 || offset.y !== 0;
+  }
+
+  /** Ausgewählte Objekte mit verschobenen Texten auf änderbaren Layern. */
+  #movedTextObjects(): EntityId[] {
+    const state = this.#state();
+    if (state === null) return [];
+    return [...this.#selected].filter((id) => {
+      const object = state.pageObjects.get(id);
+      return (
+        object !== undefined &&
+        hasMovedTexts(object) &&
+        state.layers.get(object.layerId)?.locked !== true
+      );
+    });
+  }
+
+  canResetAllTexts(): boolean {
+    return this.#movedTextObjects().length > 0;
+  }
+
+  /** „Text zurücksetzen“ für den gewählten Text. */
+  resetSelectedText(): void {
+    const ref = this.#textSelection;
+    if (ref !== null && this.canResetText()) this.run(resetTexts([ref]));
+  }
+
+  /** „Alle Texte dieses Symbols zurücksetzen“ für die Auswahl. */
+  resetSelectionTexts(): void {
+    const ids = this.#movedTextObjects();
+    if (ids.length > 0) this.run(resetAllTexts(ids));
+  }
+
+  /** `Alt` gehört gerade zum Textziehen (bzw. gehörte bis eben dazu). */
+  claimsAlt(): boolean {
+    return this.#altUsed || this.#interaction.type === 'textDrag';
+  }
+
+  releaseAlt(): void {
+    this.#altUsed = false;
+  }
+
+  #setTextSelection(ref: MovableTextRef | null): void {
+    this.#textSelection = ref;
+    this.#textDeleteIgnored = false;
+    this.#touchStatus();
+  }
+
+  /** Text unter dem Punkt; Kandidaten aus dem Raumindex und den Querverweis-Layouts. */
+  #textAt(page: Vec2): MovableText | null {
+    const state = this.#state();
+    const queries = this.#queries();
+    const pageId = this.#pageId;
+    if (state === null || queries === null || pageId === null) return null;
+    const model = this.#deps.adapter.crossReferences;
+    const tolerance = this.#toleranceFor(MirrorLineTolerancePx);
+    const ids = new Set<EntityId>(
+      model === null
+        ? []
+        : this.#crossReferenceHits.objectsAt(
+            state,
+            model,
+            pageId,
+            page,
+            tolerance,
+            approximateTextMetrics,
+          ),
+    );
+    for (const hit of queries.hitTest(pageId, page, this.#toleranceFor(HitTolerancePx))) {
+      ids.add(hit.objectId);
+    }
+    return hitMovableText(state, model, [...ids], page, tolerance, approximateTextMetrics);
+  }
+
+  /** Versatz während des Ziehens: `Alt` oder ausgeschalteter Fang = frei. */
+  #textDragOffset(drag: Extract<Interaction, { type: 'textDrag' }>): Point {
+    return draggedOffset(
+      drag.text.offset,
+      drag.startPage,
+      drag.page,
+      this.#snapEnabled && !this.#modifiers.alt,
+    );
+  }
+
+  #textOverlay(): DrawCommand[] {
+    const interaction = this.#interaction;
+    if (interaction.type === 'textDrag') {
+      return movableTextOverlayCommands(interaction.text, this.#textDragOffset(interaction));
+    }
+    const text = this.selectedTextGeometry();
+    return text === null ? [] : movableTextOverlayCommands(text);
+  }
+
+  #finishTextDrag(drag: Extract<Interaction, { type: 'textDrag' }>): void {
+    const offset = this.#textDragOffset(drag);
+    if (offset.x === drag.text.offset.x && offset.y === drag.text.offset.y) return;
+    this.run(moveText(drag.text, offset));
+  }
+
   get netHighlighted(): boolean {
     return this.#netSeed !== null;
   }
@@ -1775,15 +1954,18 @@ export class EditorController {
       return;
     }
     if (this.#tool === 'select') {
-      if (!event.shift) {
-        const edit = this.#wireEditAt(page);
-        if (edit !== null) {
-          this.#interaction = edit;
-          this.#pushOverlay();
-          return;
-        }
+      // Reihenfolge (ADR 0084): Griffe der gewählten Leitung, Text, Segment, Objekt.
+      const grip = event.shift ? null : this.#wireEditAt(page, 'grip');
+      const text = grip === null ? this.#textAt(page) : null;
+      const edit =
+        grip ?? (event.shift || text !== null ? null : this.#wireEditAt(page, 'segment'));
+      if (edit !== null) {
+        this.#setTextSelection(null);
+        this.#interaction = edit;
+        this.#pushOverlay();
+        return;
       }
-      const hit = this.#hitAt(page);
+      const hit = text?.objectId ?? this.#hitAt(page);
       if (event.shift) {
         if (hit !== null) {
           this.#toggle(hit);
@@ -1794,12 +1976,14 @@ export class EditorController {
       }
       if (hit !== null) {
         if (!this.#selected.has(hit)) this.#setSelected(new Set([hit]));
+        this.#setTextSelection(this.#selected.size === 1 ? text : null);
         this.#interaction = {
           type: 'press',
           startPx: px,
           startPage: page,
           hitId: hit,
           shift: false,
+          text,
         };
         this.#pushOverlay();
         this.#touchStatus();
@@ -1831,6 +2015,14 @@ export class EditorController {
     }
     const page = this.#deps.renderer.screenToPage(px);
     this.#cursor = px;
+    if (interaction.type === 'textDrag') {
+      interaction.page = page;
+      if (this.#modifiers.alt) this.#altUsed = true;
+      this.#cursorPage = { x: Math.round(page.x), y: Math.round(page.y) };
+      this.#pushOverlay();
+      this.#touchStatus();
+      return;
+    }
     if (this.#macro !== null) {
       this.#moveGhost(page);
       return;
@@ -1883,7 +2075,12 @@ export class EditorController {
       if (
         Math.hypot(px.x - interaction.startPx.x, px.y - interaction.startPx.y) >= DragThresholdPx
       ) {
-        this.#beginMove(interaction.startPage);
+        // Ein Text allein (nicht Teil einer Mehrfachauswahl) wird für sich bewegt.
+        const text = this.#selected.size === 1 ? this.selectedTextGeometry() : null;
+        if (interaction.text !== null && text !== null) {
+          this.#interaction = { type: 'textDrag', text, startPage: interaction.startPage, page };
+          if (this.#modifiers.alt) this.#altUsed = true;
+        } else this.#beginMove(interaction.startPage);
       }
     } else if (interaction.type === 'box') {
       const start = interaction.startPage;
@@ -1923,10 +2120,16 @@ export class EditorController {
       this.#finishSweep();
     } else if (interaction.type === 'move') {
       this.#finishMove();
+    } else if (interaction.type === 'textDrag') {
+      interaction.page = this.#deps.renderer.screenToPage({ x: event.x, y: event.y });
+      if (this.#modifiers.alt) this.#altUsed = true;
+      this.#interaction = { type: 'idle' };
+      this.#finishTextDrag(interaction);
     } else if (interaction.type === 'press') {
       // Klick ohne Ziehen auf ein Objekt einer Mehrfachauswahl: nur dieses auswählen.
       if (this.#selected.size > 1 && interaction.hitId !== null) {
         this.#setSelected(new Set([interaction.hitId]));
+        this.#setTextSelection(interaction.text);
       }
       this.#interaction = { type: 'idle' };
     } else if (interaction.type === 'box') {
@@ -2018,6 +2221,10 @@ export class EditorController {
           this.#sweep !== null
         ) {
           this.cancel();
+        } else if (this.#textSelection !== null) {
+          // M13: erst die Textwahl, beim nächsten Mal das Objekt.
+          this.#setTextSelection(null);
+          this.#pushOverlay();
         } else if (this.#selected.size > 0) this.clearSelection();
         else if (this.#tool !== 'select') this.setTool('select');
         else if (this.#netSeed !== null) this.clearNetHighlight();
@@ -2497,7 +2704,7 @@ export class EditorController {
     const wiring = this.wiringPlan();
     const preview = [
       ...(wiring === null ? [] : planCommands(wiring, this.#toleranceFor(1))),
-      ...(ghost ?? [...drawing, ...this.#wirePreview()]),
+      ...(ghost ?? [...drawing, ...this.#wirePreview(), ...this.#textOverlay()]),
     ];
     if (this.#tool === 'wire' && state !== null && pageId !== null) {
       markers = connectionPoints(state, pageId);
@@ -3109,6 +3316,14 @@ export class EditorController {
 
   #nudge(key: string, shift: boolean): boolean {
     if (this.#selected.size === 0 || this.#interaction.type !== 'idle') return false;
+    const ref = this.#textSelection;
+    const text = this.selectedTextGeometry();
+    if (ref !== null && text !== null) {
+      this.#textDeleteIgnored = false;
+      const offset = nudgedOffset(text.offset, key, shift);
+      this.run(moveText(ref, offset, `text:${ref.objectId}:${ref.kind}:${ref.key}`));
+      return true;
+    }
     const step = (this.#snapEnabled ? this.#gridSize() : 100) * (shift ? 5 : 1);
     const dx = key === 'ArrowLeft' ? -step : key === 'ArrowRight' ? step : 0;
     const dy = key === 'ArrowUp' ? -step : key === 'ArrowDown' ? step : 0;
@@ -3124,6 +3339,11 @@ export class EditorController {
     if (same) for (const id of next) if (!a.has(id)) same = false;
     this.#selected = next;
     if (!same) this.#selectionRev += 1;
+    const text = this.#textSelection;
+    if (text !== null && !(next.size === 1 && next.has(text.objectId))) {
+      this.#textSelection = null;
+      this.#textDeleteIgnored = false;
+    }
   }
 
   #selectionPivot(): Vec2 | null {
@@ -3677,19 +3897,21 @@ export class EditorController {
   }
 
   /** Griff oder Segment der ausgewählten Leitung unter dem Punkt → Bearbeitung beginnen. */
-  #wireEditAt(page: Vec2): Interaction | null {
+  #wireEditAt(page: Vec2, part: 'grip' | 'segment'): Interaction | null {
     const wire = this.#selectedWire();
     if (wire === null) return null;
-    const grip = hitGrip(wire.points, page, this.#toleranceFor(GripSizePx));
-    if (grip !== null) {
-      return {
-        type: 'grip',
-        wireId: wire.id,
-        grip,
-        points: wire.points,
-        preview: wire.points,
-        target: null,
-      };
+    if (part === 'grip') {
+      const grip = hitGrip(wire.points, page, this.#toleranceFor(GripSizePx));
+      return grip === null
+        ? null
+        : {
+            type: 'grip',
+            wireId: wire.id,
+            grip,
+            points: wire.points,
+            preview: wire.points,
+            target: null,
+          };
     }
     const index = hitSegment(wire.points, page, this.#toleranceFor(HitTolerancePx));
     if (index === null) return null;
@@ -3765,6 +3987,14 @@ export class EditorController {
       placingCabinetView: this.#cabinetView !== null,
       notice: this.#notice,
       canCloseWires: this.#closeStatus(),
+      textHint:
+        this.#textSelection === null
+          ? null
+          : this.#textDeleteIgnored
+            ? 'textMove.deleteIgnored'
+            : 'textMove.selected',
+      canResetText: this.canResetText(),
+      canResetAllTexts: this.canResetAllTexts(),
     };
   }
 
@@ -3825,7 +4055,10 @@ export class EditorController {
         prev.placingCabinetView === next.placingCabinetView &&
         prev.notice?.key === next.notice?.key &&
         prev.notice?.count === next.notice?.count &&
-        prev.canCloseWires === next.canCloseWires;
+        prev.canCloseWires === next.canCloseWires &&
+        prev.textHint === next.textHint &&
+        prev.canResetText === next.canResetText &&
+        prev.canResetAllTexts === next.canResetAllTexts;
       if (same) return;
       this.#status = next;
       for (const listener of [...this.#statusListeners]) listener();

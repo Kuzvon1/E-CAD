@@ -1335,9 +1335,11 @@ export function App({ api: windowApi }: AppProps) {
           case 'deleteAndCloseWires':
             controller?.deleteAndClose();
             break;
-          // M13: Das Zurücksetzen kommt mit T6.
           case 'resetText':
+            controller?.resetSelectedText();
+            break;
           case 'resetAllTexts':
+            controller?.resetSelectionTexts();
             break;
         }
       }),
@@ -1386,6 +1388,8 @@ export function App({ api: windowApi }: AppProps) {
         canGoToPreviousPage: adjacentPage(adapter.state, controller?.pageId ?? null, -1) !== null,
         canGoToNextPage: adjacentPage(adapter.state, controller?.pageId ?? null, 1) !== null,
         canCloseWires: status?.canCloseWires ?? false,
+        canResetText: status?.canResetText ?? false,
+        canResetAllTexts: status?.canResetAllTexts ?? false,
       };
       // Main verwirft den Menüzustand bei jedem Sitzungswechsel: neuer Editor = neu senden.
       let editorKey = editorKeys.get(editor ?? emptyKey);
@@ -1655,7 +1659,7 @@ export function App({ api: windowApi }: AppProps) {
         label: t('menu.edit.delete'),
         separator: true,
         disabled: !has,
-        onSelect: () => controller?.deleteSelection(),
+        onSelect: () => controller?.deleteSelectedObjects(),
       },
       {
         id: 'deleteAndClose',
@@ -1663,6 +1667,7 @@ export function App({ api: windowApi }: AppProps) {
         disabled: controller?.checkClose() !== true,
         onSelect: () => controller?.deleteAndClose(),
       },
+      ...textContextItems(),
       {
         id: 'createMacro',
         label: t('menu.edit.createMacro'),
@@ -1672,6 +1677,29 @@ export function App({ api: windowApi }: AppProps) {
       },
       ...wiringContextItems(),
     ];
+  };
+
+  /** M13: Texte zurücksetzen (Text unter dem Zeiger bzw. alle Texte der Auswahl). */
+  const textContextItems = (): ContextMenuItem[] => {
+    const items: ContextMenuItem[] = [];
+    if ((controller?.selectedText ?? null) !== null) {
+      items.push({
+        id: 'resetText',
+        label: t('menu.edit.resetText'),
+        disabled: controller?.canResetText() !== true,
+        onSelect: () => controller?.resetSelectedText(),
+      });
+    }
+    if (items.length > 0 || controller?.canResetAllTexts() === true) {
+      items.push({
+        id: 'resetAllTexts',
+        label: t('menu.edit.resetAllTexts'),
+        disabled: controller?.canResetAllTexts() !== true,
+        onSelect: () => controller?.resetSelectionTexts(),
+      });
+    }
+    const [first, ...rest] = items;
+    return first === undefined ? [] : [{ ...first, separator: true }, ...rest];
   };
 
   /** „Querverweis folgen“: ein Eintrag je Ziel (Zieltext), mit Trennlinie zum Rest des Menüs. */

@@ -70,6 +70,29 @@ export class CrossReferenceHitIndex {
   }
 
   /**
+   * M13: Objekte, unter deren Querverweisen oder Kontaktspiegel (samt Linien und Zeilen ohne Ziel) `point`
+   * liegt, oberstes zuerst. Vorfilter für das Anfassen der Texte.
+   */
+  objectsAt(
+    state: DocumentState,
+    model: CrossReferenceModel,
+    pageId: EntityId,
+    point: Vec2,
+    tolerance: number,
+    metrics: TextMetricsProvider,
+  ): EntityId[] {
+    const layouts = this.#layoutsOf(state, model, pageId, metrics);
+    const out: EntityId[] = [];
+    for (let i = layouts.length - 1; i >= 0; i--) {
+      const layout = layouts[i];
+      if (layout !== undefined && contains(layout.bounds, point, tolerance)) {
+        out.push(layout.objectId);
+      }
+    }
+    return out;
+  }
+
+  /**
    * Meldet einen neuen Zustand bzw. ein neues Querverweismodell. `delta`: Änderungen gegenüber dem zuletzt
    * gemeldeten Zustand (`null` = nur das Modell hat sich geändert, z. B. Abschluss einer Transaktion);
    * `crossReferences`: Update der Engine zu diesem Zustand (`null` = keins, z. B. während einer Transaktion).

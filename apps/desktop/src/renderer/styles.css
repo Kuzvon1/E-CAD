@@ -268,6 +268,15 @@ button[aria-pressed='true'].row-button {
   background: #e8ecf0;
   font-size: 12px;
 }
+/* M13: Hinweise beim Überfahren und Anfassen dürfen die Leiste nicht umbrechen – die Zeichenfläche
+   schrumpfte sonst und das Blatt spränge unter dem Zeiger weg. */
+.statusbar .shrinking {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
 .statusbar .message {
   margin-left: auto;
   padding: 0 8px;
