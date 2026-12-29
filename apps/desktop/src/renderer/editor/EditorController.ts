@@ -244,6 +244,9 @@ const DragThresholdPx = 3;
 const GripSizePx = 8;
 /** Ohne neue Suche verlängerte Vorschau, solange die letzte Route das Budget überschritt. */
 const SlowRouteRetryMs = 100;
+/** Ablagepunkt (Bildschirm) samt der beim Ablegen gehaltenen Zusatztasten (M13). */
+export type DropPoint = Vec2 & { readonly ctrl?: boolean; readonly alt?: boolean };
+
 /** Dauer der Sprungmarkierung nach „Querverweis folgen“ bzw. Zurück/Vor (M4). */
 export const JumpMarkerMs = 1_000;
 
@@ -433,7 +436,7 @@ export interface EditorCallbacks {
    * M7: Ein Symbol wurde auf die Zeichenfläche gezogen; `true` = die Oberfläche fragt erst nach (Baugruppe und
    * Kanal) und platziert dann selbst an `at` (`placeOnce`).
    */
-  onSymbolDropped?(source: SymbolSource, at: Vec2): boolean;
+  onSymbolDropped?(source: SymbolSource, at: DropPoint): boolean;
   /** Taste „I“ im Canvas: Symbolbibliothek zeigen. */
   onShowLibrary?(): void;
   /** M8: Doppelklick auf eine Schrankansicht öffnet das Fenster „Schaltschrankaufbau“. */
@@ -1057,7 +1060,7 @@ export class EditorController {
 
   /** Startet das Platzieren eines Symbols (Vorschau, Drehen, Spiegeln, Fang an Anschlüssen). */
   /** Einmal an der Bildschirmposition `at` absetzen (Ziehen aus der Bibliothek nach Rückfrage). */
-  placeOnce(request: PlacementRequest, at: Vec2 & { readonly ctrl?: boolean }): void {
+  placeOnce(request: PlacementRequest, at: DropPoint): void {
     if (!this.startPlacement(request)) return;
     this.pointerMove(at);
     this.pointerDown({ ...at, button: 0, shift: false });

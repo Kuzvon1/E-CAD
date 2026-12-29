@@ -179,9 +179,11 @@ export function EditorSurface(props: EditorSurfaceProps) {
       const source = getDraggedSymbol();
       if (source === null) return;
       event.preventDefault();
+      // M13: Die beim Ablegen gehaltenen Tasten gelten auch nach einer Rückfrage.
+      const at = { ...local(event), ...modifiersOf(event) };
       // M7: SPS-Symbole brauchen erst Baugruppe und Kanal
-      if (propsRef.current.callbacks.onSymbolDropped?.(source, local(event)) === true) return;
-      controller.placeOnce({ source, device: 'auto' }, { ...local(event), ...modifiersOf(event) });
+      if (propsRef.current.callbacks.onSymbolDropped?.(source, at) === true) return;
+      controller.placeOnce({ source, device: 'auto' }, at);
     });
     on('auxclick', (event) => {
       event.preventDefault();
