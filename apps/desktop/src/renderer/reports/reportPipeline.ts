@@ -1,5 +1,6 @@
 import {
   approximateTextMetrics,
+  computeConnectionsSteps,
   createStateDesignationFormatter,
   CsvDialectDefinitions,
   getOrderedPages,
@@ -33,13 +34,23 @@ import type {
 import { buildPageDisplayList, buildReportPageDisplayList } from '@ecad/render';
 import { pageLabelMap } from '../flows/pageLabels';
 import {
+  buildReportPagesSteps,
+  cablePlanSteps,
+  connectionListSteps,
   createReportBuildContext,
+  definitionTableSteps,
+  drain,
   extendBuildContext,
   formatReportTable,
+  formatReportTableSteps,
   lazyArticleUsages,
   layoutReportPages,
+  layoutTemplateTableSteps,
+  preparedBuild,
   reportTableToCsv,
   reportText,
+  terminalPlanSteps,
+  type Steps,
 } from '@ecad/reports';
 import { reportModelBuilders, type ReportModelBuilders } from './reportModels';
 import {
@@ -195,31 +206,81 @@ export interface ReportPreview {
   readonly pages: readonly PageDisplayList[];
 }
 
+/** Tabelle, Seitenmodell und Display-Listen für Vorschau und PDF. */
+export function buildReportPreview(input: ReportInput, options: ReportOptions): ReportPreview {
+  return drain(buildReportPreviewSteps(input, options));
+}
+
+/**
+ * `buildReportPreview` in Schritten (ADR 0076): Das Berichtsfenster steht bei großen Projekten nicht still.
+ * Ergebnis wie am Stück.
+ */
+export function* buildReportPreviewSteps(
+  input: ReportInput,
+  options: ReportOptions,
+): Steps<ReportPreview> {
+  if (isDefinitionKind(options.kind)) {
+    return yield* definitionPreviewSteps(input, options, options.kind);
+  }
+  const metrics = options.metrics ?? approximateTextMetrics;
+  const model = yield* reportModelSteps(input, options);
+  yield;
+  const table = yield* formatReportTableSteps(model, {
+    language: input.language,
+    decimalSeparator: pageDecimalSeparator(input.language),
+  });
+  const layouts = yield* layoutTemplateTableSteps(table, {
+    state: input.state,
+    settings: input.state.settings.reports,
+    metrics,
+  });
+  return {
+    kind: options.kind,
+    table,
+    layouts,
+    pages: yield* displayListSteps(input, layouts),
+  };
+}
+
+function* displayListSteps(
+  input: ReportInput,
+  layouts: readonly ReportPageLayout[],
+): Steps<PageDisplayList[]> {
+  const scene = reportSceneContext(input);
+  const pages: PageDisplayList[] = [];
+  for (const page of layouts) {
+    yield;
+    pages.push(buildReportPageDisplayList(page, scene));
+  }
+  return pages;
+}
+
+/** Modell der M5-Arten; mit den mitgelieferten Erzeugern in Schritten. */
+function* reportModelSteps(input: ReportInput, options: ReportOptions): Steps<ReportModel> {
+  if (options.builders !== undefined) return buildReportModel(input, options);
+  const source = createReportBuildContext(input.state, input.connectivity);
+  // Die Verbindungen zuerst in Schritten.
+  const connections = yield* computeConnectionsSteps(input.state, input.connectivity);
+  const ctx = extendBuildContext(source, { connections });
+  const filter = options.deviceIds === null ? undefined : { deviceIds: options.deviceIds };
+  switch (options.kind) {
+    case 'terminalPlan':
+      return yield* terminalPlanSteps(ctx, filter);
+    case 'cablePlan':
+      return yield* cablePlanSteps(ctx, filter);
+    case 'connectionList':
+      return yield* connectionListSteps(ctx);
+    default:
+      return buildReportModel(input, options);
+  }
+}
+
 function layout(input: ReportInput, table: ReportTable, metrics: TextMetricsProvider) {
   return layoutReportPages(table, {
     state: input.state,
     settings: input.state.settings.reports,
     metrics,
   });
-}
-
-/** Tabelle, Seitenmodell und Display-Listen für Vorschau und PDF. */
-export function buildReportPreview(input: ReportInput, options: ReportOptions): ReportPreview {
-  const metrics = options.metrics ?? approximateTextMetrics;
-  if (isDefinitionKind(options.kind)) return buildDefinitionPreview(input, options, options.kind);
-  const model = buildReportModel(input, options);
-  const table = formatReportTable(model, {
-    language: input.language,
-    decimalSeparator: pageDecimalSeparator(input.language),
-  });
-  const layouts = layout(input, table, metrics);
-  const scene = reportSceneContext(input);
-  return {
-    kind: options.kind,
-    table,
-    layouts,
-    pages: layouts.map((page) => buildReportPageDisplayList(page, scene)),
-  };
 }
 
 function articleTemplate(input: ReportInput, options: ReportOptions): ReportTemplateBody {
@@ -242,11 +303,11 @@ export function buildDefinitionReportTable(
   );
 }
 
-function buildDefinitionPreview(
+function* definitionPreviewSteps(
   input: ReportInput,
   options: ReportOptions,
   kind: Exclude<ReportKind, ModelReportKind>,
-): ReportPreview {
+): Steps<ReportPreview> {
   const backend = options.backend ?? reportBackend;
   const build = backend.buildReportPages;
   if (!backend.isAvailable() || build === null) {
@@ -254,25 +315,43 @@ function buildDefinitionPreview(
   }
   const metrics = options.metrics ?? approximateTextMetrics;
   const decimalSeparator = pageDecimalSeparator(input.language);
-  const table = buildDefinitionReportTable(input, options, decimalSeparator) ?? {
-    kind,
-    language: input.language,
-    title: reportText(input.language, `titles.${kind}`),
-    columns: [],
-    groups: [],
-  };
-  const layouts = build(previewDefinition(kind, options.deviceIds), {
+  const definition = previewDefinition(kind, options.deviceIds);
+  const context = {
     build: buildArticleContext(input, backend),
     layout: { state: input.state, settings: input.state.settings.reports, metrics },
     language: input.language,
     decimalSeparator,
-  });
-  const scene = reportSceneContext(input);
+  };
+  let table: ReportTable | null;
+  let layouts: readonly ReportPageLayout[];
+  // Ersetzte Berichtsfunktionen (Tests) kennen keine Schritte.
+  if (backend.buildReportPages === reportBackend.buildReportPages) {
+    const prepared = preparedBuild(context.build);
+    yield* prepared.prepare(kind);
+    yield 'pause';
+    table = (yield* definitionTableSteps(
+      definition,
+      prepared.base,
+      input.language,
+      decimalSeparator,
+      articleTemplate(input, options),
+    )).table;
+    layouts = yield* buildReportPagesSteps(definition, { ...context, build: prepared.base });
+  } else {
+    table = buildDefinitionReportTable(input, options, decimalSeparator);
+    layouts = build(definition, context);
+  }
   return {
     kind,
-    table,
+    table: table ?? {
+      kind,
+      language: input.language,
+      title: reportText(input.language, `titles.${kind}`),
+      columns: [],
+      groups: [],
+    },
     layouts,
-    pages: layouts.map((page) => buildReportPageDisplayList(page, scene)),
+    pages: yield* displayListSteps(input, layouts),
   };
 }
 

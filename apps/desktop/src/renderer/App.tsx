@@ -2850,9 +2850,12 @@ export function App({ api: windowApi }: AppProps) {
           api={api}
           adapter={adapter}
           projectInfo={projectInfo}
-          getPageOrder={() => {
-            reportPages.ensureFresh();
-            return reportPages.order;
+          // Nicht nachrechnen: das hielte das Fenster beim Öffnen an; der Export tut es vorher.
+          getPageOrder={() => reportPages.order}
+          refreshPageOrder={async () => {
+            if (!reportPages.stale) return false;
+            await freshReportPages(reportPages);
+            return true;
           }}
           onError={showError}
         />

@@ -42,6 +42,7 @@ export {
   ReportHasGroupColumn,
   reportColumns,
   formatReportTable,
+  formatReportTableSteps,
 } from './table';
 export {
   ReportPageConstants,
@@ -71,11 +72,14 @@ export {
 } from './applyTemplate';
 export { validateReportTemplateFile } from './templateFile';
 export { reportColumnKeysOf } from './templateTypes';
-export { layoutTemplateTable, type LayoutTableOptions } from './layout';
+export { layoutTemplateTable, layoutTemplateTableSteps, type LayoutTableOptions } from './layout';
 export { formatMoney, formatScaledBig } from './format';
 export { connectionText } from './resolve';
 // M6 T5b: Stückliste, Betriebsmittelliste, Inhaltsverzeichnis, Deckblatt, Berichtsseiten
 export { buildBillOfMaterials, warningGroupKey, type BomReportWarning } from './bom';
+export { connectionListSteps } from './connectionList';
+export { terminalPlanSteps } from './terminalPlan';
+export { cablePlanSteps } from './cablePlan';
 export { buildDeviceList } from './deviceList';
 export { buildTableOfContents, buildCoverSheet } from './tableOfContents';
 export { buildProjectPageOrder, definitionPrefix, definitionTitle } from './pageOrder';
@@ -88,6 +92,9 @@ export {
   buildReportPages,
   buildReportPageSet,
   buildReportPageSetSteps,
+  buildReportPagesSteps,
+  definitionTableSteps,
+  preparedBuild,
   type DefinitionTable,
   type ReportPageSetResult,
 } from './pageSet';

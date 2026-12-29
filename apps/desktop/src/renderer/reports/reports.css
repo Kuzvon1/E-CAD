@@ -93,8 +93,14 @@
   padding: 4px 0;
 }
 .report-tree-body {
+  display: flex;
+  flex-direction: column;
   min-height: 0;
-  overflow: auto;
+}
+/* Der Baum rollt selbst: nur so kennt er seinen Ausschnitt. */
+.tree.report-list {
+  flex: 1 1 auto;
+  min-height: 0;
 }
 .report-tree-header {
   display: flex;

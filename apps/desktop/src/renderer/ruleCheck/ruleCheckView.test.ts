@@ -16,6 +16,7 @@ import {
   groupRows,
   locationOf,
   messageText,
+  setRuleTextLanguage,
   resolveJump,
   type RuleRow,
 } from './ruleCheckView';
@@ -234,5 +235,29 @@ describe('Meldungsfenster: Seite, Projekt, Schrifthöhe (M10 T8)', () => {
       number: '1,8',
       numbers: '2,5',
     });
+  });
+});
+
+describe('messageText: je Meldung und Sprache nur einmal übersetzt', () => {
+  it('merkt den Text, bis die Sprache wechselt; ohne gemeldete Sprache nie', () => {
+    let calls = 0;
+    const t = (prefix: string) => (key: string) => {
+      calls++;
+      return `${prefix}:${key}`;
+    };
+    const m = message({ params: {} });
+    expect(messageText(t('a'), m)).toBe('a:ruleCheck.wire.openEnd');
+    expect(messageText(t('b'), m)).toBe('b:ruleCheck.wire.openEnd');
+    setRuleTextLanguage('de');
+    try {
+      expect(messageText(t('de'), m)).toBe('de:ruleCheck.wire.openEnd');
+      calls = 0;
+      expect(messageText(t('de'), m)).toBe('de:ruleCheck.wire.openEnd');
+      expect(calls).toBe(0);
+      setRuleTextLanguage('en');
+      expect(messageText(t('en'), m)).toBe('en:ruleCheck.wire.openEnd');
+    } finally {
+      setRuleTextLanguage(null);
+    }
   });
 });

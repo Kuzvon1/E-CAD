@@ -201,7 +201,7 @@ export function buildDefinitionTable(
   );
 }
 
-function* definitionTableSteps(
+export function* definitionTableSteps(
   definition: ReportDefinition,
   build: ArticleReportBuildContext,
   language: Language,
@@ -404,38 +404,14 @@ const CabinetKinds: ReadonlySet<AnyReportKind> = new Set<AnyReportKind>([
   'cabinetLabelList',
 ]);
 
-/** `buildReportPageSet` in Schritten (ADR 0076), mit demselben Ergebnis. */
-export function* buildReportPageSetSteps(
-  state: Parameters<BuildReportPageSet>[0],
-  ctx: Parameters<BuildReportPageSet>[1],
-  previous?: Parameters<BuildReportPageSet>[2],
-): Steps<ReportPageSetResult> {
-  const { language } = ctx;
-  const ids = [...state.getReportDefinitionIds('front'), ...state.getReportDefinitionIds('back')];
-  const definitions = ids.flatMap((id) => {
-    const d = state.reportDefinitions.get(id);
-    return d === undefined ? [] : [d];
-  });
-  const contextKey = JSON.stringify([
-    language,
-    ctx.decimalSeparator,
-    ctx.layout.settings,
-    ctx.build.usages.variant,
-    ctx.build.projectInfo.name,
-    ctx.build.projectInfo.description,
-  ]);
-  const prev = previous !== undefined && isResult(previous.set) ? previous.set : undefined;
-  const changed = previous?.changedKinds ?? new Set<EntityKind>();
-  const alwaysChanged = changed.has('settings') || changed.has('titleBlockTemplate');
-
-  const raw = new Map<EntityId, readonly ReportPageLayout[]>();
-  const inputs = new Map<EntityId, DefinitionInput>();
-  const reused = new Set<EntityId>();
-  const placeholderOrder = buildProjectPageOrder(state, new Map(), language);
-  // Belegung, Aufbau und Verdrahtung höchstens einmal je Seitensatz berechnen (verzögert).
-  // Verbindungen vorab in Schritten, aber nur, wenn eine Definition sie braucht.
+/**
+ * Kontext, dessen teure Ableitungen (Verbindungen, Schrankaufbau, Verdrahtung) `prepare` vorab in Schritten
+ * rechnet, aber nur, wenn die Berichtsart sie braucht (ADR 0076).
+ */
+export function preparedBuild<B extends Omit<ArticleReportBuildContext, 'pageOrder'>>(
+  source: B,
+): { readonly base: B; readonly prepare: (kind: AnyReportKind) => Steps<void> } {
   let connections: DerivedConnectionModel | undefined;
-  const source = ctx.build;
   const lazyConnections = extendBuildContext(source, {
     get connections(): DerivedConnectionModel {
       return (connections ??= source.connections);
@@ -468,6 +444,54 @@ export function* buildReportPageSetSteps(
     wiring = yield* computeCabinetWiringSteps(source.state, base.connections, cabinetLayout);
     yield;
   }
+  // `extendBuildContext` behält alle Felder von `source`, nur verzögerte werden ersetzt.
+  return { base: base as unknown as B, prepare };
+}
+
+/** `buildReportPages` in Schritten, mit demselben Ergebnis. */
+export function* buildReportPagesSteps(
+  definition: ReportDefinition,
+  ctx: Parameters<BuildReportPages>[1],
+): Steps<readonly ReportPageLayout[]> {
+  const { base, prepare } = preparedBuild(ctx.build);
+  yield* prepare(definition.reportKind);
+  const pages = yield* rawPagesSteps(definition, {
+    ...ctx,
+    build: base,
+  });
+  return numbered(definition, pages, ctx.build.pageOrder);
+}
+
+/** `buildReportPageSet` in Schritten (ADR 0076), mit demselben Ergebnis. */
+export function* buildReportPageSetSteps(
+  state: Parameters<BuildReportPageSet>[0],
+  ctx: Parameters<BuildReportPageSet>[1],
+  previous?: Parameters<BuildReportPageSet>[2],
+): Steps<ReportPageSetResult> {
+  const { language } = ctx;
+  const ids = [...state.getReportDefinitionIds('front'), ...state.getReportDefinitionIds('back')];
+  const definitions = ids.flatMap((id) => {
+    const d = state.reportDefinitions.get(id);
+    return d === undefined ? [] : [d];
+  });
+  const contextKey = JSON.stringify([
+    language,
+    ctx.decimalSeparator,
+    ctx.layout.settings,
+    ctx.build.usages.variant,
+    ctx.build.projectInfo.name,
+    ctx.build.projectInfo.description,
+  ]);
+  const prev = previous !== undefined && isResult(previous.set) ? previous.set : undefined;
+  const changed = previous?.changedKinds ?? new Set<EntityKind>();
+  const alwaysChanged = changed.has('settings') || changed.has('titleBlockTemplate');
+
+  const raw = new Map<EntityId, readonly ReportPageLayout[]>();
+  const inputs = new Map<EntityId, DefinitionInput>();
+  const reused = new Set<EntityId>();
+  const placeholderOrder = buildProjectPageOrder(state, new Map(), language);
+  // Belegung, Aufbau und Verdrahtung höchstens einmal je Seitensatz berechnen (verzögert).
+  const { base, prepare } = preparedBuild(ctx.build);
   const buildCtx = (order: ArticleReportBuildContext['pageOrder']): ReportPageSetContext => ({
     ...ctx,
     build: extendBuildContext(base, { pageOrder: order }),
