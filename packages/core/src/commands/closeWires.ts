@@ -13,6 +13,8 @@ import { wirePoints } from '../wiring/layout';
 import { sameWireEnd } from '../wiring/anchors';
 import { resolveOppositePins } from '../wiring/oppositePins';
 import { createStatePlacementWiringLookup } from '../wiring/placementLookup';
+import { PotentialGroups } from '../wiring/potentialGroups';
+import { resolveBridgedConnections, resolvePotentialPaths } from '../rules/connectivityRules';
 import { ChangeBuilder } from './builder';
 import { failResult, isLayerLocked } from './helpers';
 import { WireDraft, reconcileWires } from './wireSupport';
@@ -246,27 +248,48 @@ function planClose(
   }
   if (closable === 0) return refuse('nothingToClose');
 
-  // Potenziale der Seiten ohne die Symbole. Unter zwei Potenzialen im Projekt kann nichts kurzgeschlossen
-  // werden; dann entfällt die teure Netzberechnung (die Prüfung läuft auch für den Menüzustand).
-  const mayShort = state.potentials.size > 1;
-  const removal = new ChangeBuilder(state);
-  for (const s of symbols) removal.removeObject(s.id);
-  reconcileWires(new WireDraft(removal));
-  const bare = applyChangeSet(state, removal.build());
-  if (!bare.ok) return bare;
-  // Der Zugriff rechnet erst bei der ersten Potenzialfrage.
-  const lookup = createStatePlacementWiringLookup(bare.value);
-  for (const s of mayShort ? symbols : []) {
-    for (const p of pairsOf(s)) {
-      const first = sideOf(b, s, p.first).wires;
-      const second = sideOf(b, s, p.second).wires;
-      if (first.length === 0 || second.length === 0) continue;
-      const sides = [...first, ...second].map((w) => lookup.conductorOfObject(w.id));
-      const union = new Set(sides.flatMap((c) => [...c.potentials]));
-      // Sind beide Seiten ohnehin derselbe Leiter, entsteht durch das Schließen nichts Neues.
-      if (union.size > 1 && new Set(sides.map((c) => c.key)).size > 1) {
-        return refuse('differentPotentials');
+  // Die Potenzialregel auf dem Stand ohne die Symbole. Unter zwei Potenzialen im Projekt kann nichts
+  // kurzgeschlossen werden; dann entfällt die Netzberechnung (die Prüfung läuft auch für den Menüzustand).
+  if (state.potentials.size > 1) {
+    const removal = new ChangeBuilder(state);
+    for (const s of symbols) removal.removeObject(s.id);
+    reconcileWires(new WireDraft(removal));
+    const bare = applyChangeSet(state, removal.build());
+    if (!bare.ok) return bare;
+    const lookup = createStatePlacementWiringLookup(bare.value);
+    const groups = new PotentialGroups();
+    /** Die Leitungen an einem Anschluss waren dort schon ein Netz. */
+    const side = (wires: readonly WireObject[]): string | null => {
+      const [first, ...rest] = wires.map((w) => groups.add(lookup.netOfObject(w.id)));
+      if (first === undefined) return null;
+      for (const other of rest) groups.link(first, other);
+      return first;
+    };
+    const switched: [string, string][] = [];
+    const loads: [string, string][] = [];
+    for (const s of symbols) {
+      const definition = state.projectSymbols.get(s.symbolId)?.definition;
+      if (definition === undefined) continue;
+      const links = [
+        ...resolvePotentialPaths(definition),
+        ...resolveBridgedConnections(definition),
+      ];
+      for (const p of pairsOf(s)) {
+        const a = side(sideOf(b, s, p.first).wires);
+        const c = side(sideOf(b, s, p.second).wires);
+        if (a === null || c === null) continue;
+        const ids = [p.first.connectionId, p.second.connectionId];
+        const closed = links.some((l) => ids.every((id) => l.includes(id)));
+        (closed ? switched : loads).push([a, c]);
       }
+    }
+    // Schaltglieder, Sicherungen und Klemmen werden durch das Schließen nur dauerhaft geschlossen: Es
+    // genügt, dass kein Netz zwei Potenziale bekommt. Verbraucher unterliegen der vollen Regel.
+    for (const [a, c] of switched) {
+      if (!groups.close(a, c)) return refuse('differentPotentials');
+    }
+    for (const [a, c] of loads) {
+      if (!groups.join(a, c)) return refuse('differentPotentials');
     }
   }
 
@@ -285,17 +308,6 @@ function planClose(
   reconcileWires(new WireDraft(b), { settled });
   const changes = b.build();
 
-  // Gegenprobe über Ketten mehrerer Symbole: kein geschlossenes Netz mit zwei Potenzialen.
-  if (!mayShort || closable === 1) return ok({ changes });
-  const result = applyChangeSet(state, changes);
-  if (!result.ok) return result;
-  const final = createStatePlacementWiringLookup(result.value);
-  for (const id of settled) {
-    const w = result.value.pageObjects.get(id);
-    if (w?.kind === 'wire' && final.conductorOfObject(w.id).potentials.size > 1) {
-      return refuse('differentPotentials');
-    }
-  }
   return ok({ changes });
 }
 

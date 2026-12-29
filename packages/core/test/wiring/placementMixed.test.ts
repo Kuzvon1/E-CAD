@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import {
-  computeConnectivity,
   deleteAndCloseWires,
   drawWire,
   getAnchorCandidates,
   resolvePotentialPaths,
   wirePoints,
 } from '../../src/index';
-import type { Command, DocumentState, WireEndTarget } from '../../src/index';
+import type { Command, WireEndTarget } from '../../src/index';
 import { createRng } from '../../src/test-support/index';
 import type { Rng } from '../../src/test-support/index';
+import { bridgedTerminals, newPaths, reversingStarter, starDelta } from './circuits';
 import {
   bench,
   connector,
@@ -29,43 +29,6 @@ import type { Bench } from './placementHelpers';
 
 const Columns = [4_000, 4_800] as const;
 const Potentials = ['24V', '0V'] as const;
-
-/**
- * Leiter mit mehr als einem Potenzial, unabhängig vom Programm nachgerechnet: die Netze der Netzliste,
- * verbunden über alle Durchgänge in beliebiger Richtung.
- */
-function shorted(state: DocumentState): number {
-  const model = computeConnectivity(state);
-  const parent = new Map<string, string>();
-  const find = (k: string): string => {
-    let r = k;
-    for (let p = parent.get(r); p !== undefined && p !== r; p = parent.get(r)) r = p;
-    return r;
-  };
-  const join = (a: string, b: string): void => {
-    const x = find(a);
-    const y = find(b);
-    if (x !== y) parent.set(x, y);
-  };
-  const key = (objectId: string, connectionId: string): string => {
-    const net = model.netOfPin(objectId, connectionId);
-    return net === undefined ? `${objectId} ${connectionId}` : `n${String(net.index)}`;
-  };
-  for (const o of state.pageObjects.values()) {
-    if (o.kind !== 'symbol') continue;
-    const definition = state.projectSymbols.get(o.symbolId)?.definition;
-    if (definition === undefined) continue;
-    for (const [a, b] of resolvePotentialPaths(definition)) join(key(o.id, a), key(o.id, b));
-  }
-  const potentials = new Map<string, Set<string>>();
-  for (const net of model.nets) {
-    const root = find(`n${String(net.index)}`);
-    const set = potentials.get(root) ?? new Set<string>();
-    potentials.set(root, set);
-    for (const id of net.potentialIds) set.add(id);
-  }
-  return [...potentials.values()].filter((s) => s.size > 1).length;
-}
 
 function anchor(b: Bench, rng: Rng): WireEndTarget | null {
   const state = b.state();
@@ -132,64 +95,127 @@ function linkedPair(b: Bench, rng: Rng): void {
   }
 }
 
-function scene(seed: number): { b: Bench; rng: Rng } {
-  const rng = createRng(seed);
-  const b = bench(`x${String(seed)}`);
-  if (seed % 5 === 0) {
-    linkedPair(b, rng);
-    return { b, rng };
+/** Zwei Klemmen, oben und unten an zufällige Anschlüsse der Schaltung gelegt: Lage zum Vorbeiverbinden. */
+function taps(b: Bench, rng: Rng): void {
+  for (const [y, pin] of [
+    [2_000, 'c1'],
+    [8_000, 'c2'],
+  ] as const) {
+    const terminal = put(b, 'terminal', 14_000, y);
+    // Anschlüsse der Schaltung: Versorgung oder Motor.
+    const sources = [...b.state().pageObjects.values()].filter(
+      (o) => o.kind === 'potentialConnector',
+    );
+    const motor = [...b.state().pageObjects.values()].find(
+      (o) => o.kind === 'symbol' && o.position.y === 8_000 && o.position.x === 4_000,
+    );
+    const from: WireEndTarget =
+      y === 2_000 && rng.bool()
+        ? { type: 'connector', objectId: rng.pick(sources).id }
+        : { type: 'connection', objectId: motor?.id ?? '', connectionId: rng.pick(MotorPins) };
+    b.editor.execute(
+      drawWire({
+        pageId: b.pageId,
+        from,
+        to: { type: 'connection', objectId: terminal.id, connectionId: pin },
+      }),
+    );
   }
-  for (const x of Columns) {
-    for (const [y, direction] of [
-      [1_000, 'down'],
-      [9_000, 'up'],
-    ] as const) {
-      const roll = rng.int(0, 3);
-      if (roll <= 1) connector(b, rng.pick(Potentials), x, y, direction);
-      else if (roll === 2)
-        put(b, rng.pick(['terminal', 'contact.no']), x, y === 1_000 ? y + 600 : y - 1_600);
-    }
-    if (rng.bool(0.3)) placed(b, terminalCommand(b, x + 3_200, 4_000));
-  }
-  for (let i = rng.int(1, 6); i > 0; i--) drawByHand(b, rng);
-  return { b, rng };
 }
 
-describe('Zufall mit handgezeichneten Verbindungen und Leistenklemmen', () => {
-  it(
-    '1500 Seiten: kein Klick und kein Schließen verbindet zwei Potenziale',
-    { timeout: 110_000 },
-    () => {
-      let clicks = 0;
-      let changed = 0;
-      for (let seed = 0; seed < 1_500; seed++) {
-        const { b, rng } = scene(seed);
-        for (let i = 0; i < 5; i++) {
-          if (shorted(b.state()) > 0) break;
-          const x = rng.pick(Columns) + (rng.bool(0.1) ? 3_200 : 0);
-          const y = seed % 5 === 0 ? 4_000 : rng.pick([3_000, 4_000, 6_000] as const);
-          const before = wires(b.state()).length;
-          const autoConnect = rng.bool(0.8);
-          // Die Vergleichsseite ohne Verdrahten: eine Leistenklemme kann schon durch das Setzen verbinden.
-          const command = partCommand(b, rng, x, y);
-          if (!b.editor.execute(command).ok) continue;
-          const bare = shorted(b.state());
-          b.editor.undo();
-          if (bare > 0) continue;
-          b.editor.execute(wired(command, { autoConnect }));
-          clicks++;
-          if (wires(b.state()).length !== before) changed++;
-          expect(shorted(b.state()), `seed ${String(seed)} Klick ${String(i)}`).toBe(0);
-          if (rng.bool(0.5)) drawByHand(b, rng);
+const MotorPins = ['c1', 'c2', 'c3'] as const;
+
+type Kind = 'random' | 'linked' | 'bridged' | 'reversing';
+const kindOf = (seed: number): Kind =>
+  seed % 5 === 0 ? 'linked' : seed % 7 === 1 ? 'bridged' : seed % 11 === 2 ? 'reversing' : 'random';
+
+function scene(seed: number): { b: Bench; rng: Rng; kind: Kind } {
+  const rng = createRng(seed);
+  const b = bench(`x${String(seed)}`);
+  const kind = kindOf(seed);
+  if (kind === 'linked') {
+    linkedPair(b, rng);
+  } else if (kind === 'bridged') {
+    const above = rng.bool();
+    bridgedTerminals(b, 4_000, above ? 2_000 : 7_000);
+    for (const x of Columns) {
+      connector(b, rng.pick(Potentials), x, above ? 9_000 : 1_000, above ? 'up' : 'down');
+    }
+  } else if (kind === 'reversing') {
+    if (rng.bool()) reversingStarter(b);
+    else starDelta(b);
+    taps(b, rng);
+  } else {
+    for (const x of Columns) {
+      for (const [y, direction] of [
+        [1_000, 'down'],
+        [9_000, 'up'],
+      ] as const) {
+        const roll = rng.int(0, 3);
+        if (roll <= 1) connector(b, rng.pick(Potentials), x, y, direction);
+        else if (roll === 2) {
+          const at = y === 1_000 ? y + 600 : y - 1_600;
+          put(b, rng.pick(['terminal', 'contact.no']), x, at);
         }
-        if (shorted(b.state()) > 0) continue;
-        const symbols = [...b.state().pageObjects.values()].filter((o) => o.kind === 'symbol');
-        if (symbols.length === 0) continue;
-        b.editor.execute(deleteAndCloseWires([rng.pick(symbols).id]));
-        expect(shorted(b.state()), `seed ${String(seed)} Schließen`).toBe(0);
       }
-      expect(clicks).toBeGreaterThan(3_000);
-      expect(changed).toBeGreaterThan(300);
-    },
-  );
+      if (rng.bool(0.3)) placed(b, terminalCommand(b, x + 3_200, 4_000));
+    }
+    for (let i = rng.int(1, 6); i > 0; i--) drawByHand(b, rng);
+  }
+  return { b, rng, kind };
+}
+
+/** Stelle eines Klicks, passend zur Szene. */
+function spot(kind: Kind, rng: Rng): { x: number; y: number } {
+  if (kind === 'reversing') {
+    return rng.bool(0.6)
+      ? { x: 14_000, y: 5_000 }
+      : { x: rng.pick([4_000, 7_200, 11_000]), y: rng.pick([2_200, 6_000]) };
+  }
+  if (kind === 'linked' || kind === 'bridged') return { x: rng.pick(Columns), y: 4_000 };
+  const x = rng.pick(Columns) + (rng.bool(0.1) ? 3_200 : 0);
+  return { x, y: rng.pick([3_000, 4_000, 6_000] as const) };
+}
+
+describe('Zufall mit handgezeichneten Verbindungen, Brücken und Wendeschaltungen', () => {
+  it('1500 Seiten: kein Klick und kein Schließen schafft einen neuen Weg zwischen Potenzialen', () => {
+    let clicks = 0;
+    let changed = 0;
+    const failures: string[] = [];
+    for (let seed = 0; seed < 1_500; seed++) {
+      const { b, rng, kind } = scene(seed);
+      for (let i = 0; i < 4; i++) {
+        const { x, y } = spot(kind, rng);
+        const autoConnect = rng.bool(0.85);
+        const command = partCommand(b, rng, x, y);
+        // Vergleichsstand: gesetzt, aber nicht verdrahtet.
+        if (!b.editor.execute(command).ok) continue;
+        const bare = b.state();
+        b.editor.undo();
+        const count = wires(b.state()).length;
+        b.editor.execute(wired(command, { autoConnect }));
+        clicks++;
+        if (wires(b.state()).length !== count) changed++;
+        for (const path of newPaths(bare, b.state())) {
+          failures.push(`${String(seed)} ${kind} Klick ${String(i)} ${path}`);
+        }
+        if (kind === 'random' && rng.bool(0.5)) drawByHand(b, rng);
+      }
+      const symbols = [...b.state().pageObjects.values()].filter((o) => o.kind === 'symbol');
+      if (symbols.length === 0) continue;
+      const target = rng.pick(symbols);
+      const before = b.state();
+      if (!b.editor.execute(deleteAndCloseWires([target.id])).ok) continue;
+      const definition = before.projectSymbols.get(target.symbolId)?.definition;
+      const passes = definition === undefined ? [] : resolvePotentialPaths(definition);
+      const closed = (id: string): boolean =>
+        passes.some(([a, c]) => id === `${target.id} ${a} ${c}`);
+      for (const path of newPaths(before, b.state(), closed)) {
+        failures.push(`${String(seed)} ${kind} Schließen ${path}`);
+      }
+    }
+    expect(failures.slice(0, 12)).toEqual([]);
+    expect(clicks).toBeGreaterThan(3_000);
+    expect(changed).toBeGreaterThan(300);
+  }, 110_000);
 });

@@ -37,24 +37,30 @@ import { applyWireNumbers, planWireNumbers } from './numbering';
 
 const same = (a: Point, b: Point): boolean => a.x === b.x && a.y === b.y;
 
-/** Gilt der Zugriff der Vorschau für diesen Befehl? */
+/**
+ * Gilt der Zugriff der Vorschau für diesen Befehl? Nur, wenn seit seinem Stand nichts dazugekommen ist als die
+ * gesetzten Teile selbst: Eingefügte Leitungen, Knoten oder Leistendaten kennen seine Netze nicht (Einfügen,
+ * Makro); dann rechnet der Befehl selbst.
+ */
 function usableLookup(
   input: WirePlacedObjectsInput,
   state: DocumentState,
 ): PlacementWiringLookup | null {
   const lookup = input.lookup;
   if (lookup === undefined) return null;
-  // Mit Leistenzuordnung hängt ein gesetztes Symbol schon an einem Netz, das der Zustand davor nicht kennt.
-  const strip = input.objectIds.some((id) => {
-    const o = state.pageObjects.get(id);
-    return o?.kind === 'symbol' && o.stripAssignments !== undefined;
-  });
-  if (strip && lookup.state !== state) return null;
   if (lookup.state === state) return lookup;
-  const before =
-    lookup.state.revision === state.revision - 1 &&
-    input.objectIds.every((id) => !lookup.state.pageObjects.has(id));
-  return before ? lookup : null;
+  const before = lookup.state;
+  if (before.revision !== state.revision - 1) return null;
+  if (before.terminalBridges !== state.terminalBridges) return null;
+  if (before.stripEntries !== state.stripEntries) return null;
+  const parts = new Set(input.objectIds);
+  if (input.objectIds.some((id) => before.pageObjects.has(id))) return null;
+  for (const [id, o] of state.pageObjects) {
+    if (before.pageObjects.get(id) === o) continue;
+    // Mit Leistenzuordnung hängt ein gesetztes Symbol schon an einem Netz.
+    if (!parts.has(id) || (o.kind === 'symbol' && o.stripAssignments !== undefined)) return null;
+  }
+  return lookup;
 }
 
 /** Teil zu einem gesetzten Objekt; `null`, wenn es schon eine Leitung trägt oder kein Teil ist. */
@@ -460,16 +466,21 @@ function touchedNets(
 }
 
 /** Kurzform: nur die berührten Netze neu rechnen; `full`: alles (Bezug für Tests). */
-function createNets(lookup: PlacementWiringLookup, changed: Changed, full: boolean): Nets {
+function createNets(
+  state: DocumentState,
+  lookup: PlacementWiringLookup,
+  changed: Changed,
+  full: boolean,
+): Nets {
   let known: ConnectivityModel | null = null;
   const before = (): ConnectivityModel =>
-    (known ??= full ? computeConnectivity(lookup.state) : connectivityOfLookup(lookup));
+    (known ??= full ? computeConnectivity(state) : connectivityOfLookup(lookup));
   return {
     before,
-    after(state) {
-      if (full) return computeConnectivity(state);
+    after(next) {
+      if (full) return computeConnectivity(next);
       const old = before();
-      return { ...old, netOfObject: touchedNets(state, old, changed) };
+      return { ...old, netOfObject: touchedNets(next, old, changed) };
     },
   };
 }
@@ -707,7 +718,12 @@ export function wirePlacedObjects(
       const newPieces = splits.flatMap((s) => s.pieceIds.filter((id) => id !== s.original.id));
       let cleared: EntityId[] = [];
       // Die Netze von vorher gehören zum Stand des Zugriffs; Nummern und Potenziale sind dort dieselben.
-      const nets = createNets(lookup, { parts: [...input.objectIds], splits, moved, added }, full);
+      const nets = createNets(
+        state,
+        lookup,
+        { parts: [...input.objectIds], splits, moved, added },
+        full,
+      );
       if (splits.length > 0) {
         const touched = new Set([...splits.map((s) => s.original.id), ...moved]);
         const components = full ? allComponents : indexedComponents;

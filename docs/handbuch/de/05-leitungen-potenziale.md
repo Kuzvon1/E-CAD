@@ -53,7 +53,12 @@ Mit dem Schalter `Automatisch verbinden` in der Werkzeugleiste oder mit `Ansicht
 
 Ist er eingeschaltet, verbindet das Programm einen Anschluss des neuen Teils mit dem nächsten Anschluss, der genau in der Flucht liegt und ihm entgegen zeigt. Das gilt für Symbole, Potenzialverbinder, Unterbrechungsstellen, SPS- und Klemmensymbole. Ein Abstand nach oben ist nicht festgelegt. Hängt das Teil an der Maus, zeigt die Vorschau die Leitungen schon vor dem Klick. Beim Ziehen aus der Bibliothek gibt es keine Vorschau. Ein `Rückgängig` nimmt Symbol und Leitungen zusammen zurück.
 
-**Verschiedene Potenziale werden nie von selbst verbunden.** Dabei zählt alles, was über Leitungen, Klemmen, Sicherungen und Kontakte zu erreichen ist, gleich in welcher Richtung und in welcher Schaltstellung. Hinter einer Sicherung an 24V liegt weiter 24V. Ein Anschluss über einem Kontakt, unter dem 0V liegt, zählt als 0V. Liegen an zwei Kontakten in Reihe unten 24V, zählt auch der obere Anschluss als 24V. Eine Spule gibt kein Potenzial weiter. Verbinden Schaltglieder selbst zwei Potenziale, etwa L1 und L3 in einer Wendeschaltung, verbindet das Programm dort nichts mehr von selbst; zeichnen Sie diese Leitungen von Hand. Passen zwei Verbindungen desselben Klicks nicht zusammen, entsteht die obere oder linke zuerst, die andere unterbleibt.
+**Verschiedene Potenziale werden nie von selbst verbunden.** Eine Leitung entsteht nur, wenn dadurch bei keiner Schaltstellung ein neuer Weg zwischen zwei Potenzialen entsteht. Alle Schaltglieder und Sicherungen zählen dabei als schließbar, gleich in welcher Richtung. Eine Spule oder ein anderer Verbraucher gibt kein Potenzial weiter.
+
+- Hinter einer Sicherung an 24V liegt weiter 24V. Ein Anschluss über einem Kontakt, unter dem 0V liegt, zählt als 0V.
+- Ein neuer, noch unverbundener Teil der Schaltung wird angeschlossen, auch wenn im Projekt eine Wende- oder Stern-Dreieck-Schaltung L1 und L3 über ihre Schütze zusammenbringt. Ein zweiter Motorabgang entsteht daneben vollständig.
+- Nicht verbunden werden zwei Stellen, an denen schon Potenziale erreichbar sind und von denen die Leitung eine neue Brücke bilden würde, etwa am Schütz einer Wendeschaltung vorbei vom Netz L1 zur Motorseite. Solche Leitungen zeichnen Sie von Hand.
+- Passen zwei Verbindungen desselben Klicks nicht zusammen, entsteht die obere oder linke zuerst, die andere unterbleibt.
 
 Keine Leitung entsteht:
 
@@ -89,7 +94,7 @@ Der Eintrag ist wählbar, sobald nur Symbole gewählt sind und mindestens eines 
 | die Teile verschiedene Kabeladern tragen | Die Leitungsteile tragen verschiedene Kabeladern. |
 | Symbol oder Leitung gesperrt ist | Das Symbol oder eine Leitung liegt auf einem gesperrten Layer. |
 
-So soll zum Beispiel beim Löschen einer Spule nicht 24V mit 0V verbunden werden. Auch hier zählt, was hinter Sicherungen und Kontakten liegt.
+So soll zum Beispiel beim Löschen einer Spule nicht 24V mit 0V verbunden werden. Bei Verbrauchern gilt dieselbe Regel wie beim automatischen Verbinden. Schaltglieder, Sicherungen und Klemmen werden durch das Schließen nur dauerhaft geschlossen; hier lehnt das Programm nur ab, wenn zwei Potenziale direkt in ein Netz kämen. Eine Sicherung vor einer Wendeschaltung lässt sich also löschen und schließen.
 
 Steht ein Wert nur auf einer Seite, gilt er für die ganze Leitung. Sind Querschnitt oder Farbe verschieden, gelten die der oberen oder linken Leitung, und die Statuszeile sagt es. Bei verschiedenen Nummern hat die von Hand vergebene Vorrang, sonst gilt die obere oder linke; die Statuszeile nennt die verlorene Nummer. Bleiben dadurch im Netz verschiedene Nummern, meldet `Projekt prüfen` das. Beim Einsetzen gelöschte Nummern kommen durch das Schließen nicht zurück.
 
