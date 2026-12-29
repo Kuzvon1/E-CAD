@@ -66,6 +66,9 @@ export const Shortcuts: readonly Shortcut[] = [
   /** Neu in M12: nächster bzw. voriger Bereich (Menüleiste ausgenommen). */
   menu('view', 'view.nextArea', 'F6'),
   menu('view', 'view.previousArea', 'Shift+F6'),
+  /** Neu in M13: Seiten blättern. Im Menü nur angezeigt, nicht registriert. */
+  menu('view', 'view.previousPage', 'PageUp'),
+  menu('view', 'view.nextPage', 'PageDown'),
   /** Neu in M12. */
   menu('help', 'help.manual', 'F1'),
   menu('help', 'help.shortcuts', 'CmdOrCtrl+F1'),
@@ -86,4 +89,7 @@ export const Shortcuts: readonly Shortcut[] = [
   canvas('insert', 'placeMoveFast', 'Shift+Left', 'Shift+Right', 'Shift+Up', 'Shift+Down'),
   canvas('insert', 'placeConfirm', 'Return'),
   canvas('insert', 'placeCancel', 'Escape'),
+  /** Neu in M13: den gewählten Text verschieben. */
+  canvas('edit', 'moveText', 'Left', 'Right', 'Up', 'Down'),
+  canvas('edit', 'moveTextFast', 'Shift+Left', 'Shift+Right', 'Shift+Up', 'Shift+Down'),
 ];

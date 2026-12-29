@@ -1,5 +1,6 @@
 import type { EditorMenuCommand, EditorMenuState, Language } from '@ecad/core/contracts';
 import {
+  AutoConnectDefault,
   Shortcuts,
   SupportedLanguages,
   UiZoomLevels,
@@ -25,6 +26,7 @@ export interface MenuActions {
   showLicenses(): void;
   showAbout(): void;
   setUiZoom(level: UiZoomLevel): void;
+  setAutoConnect(enabled: boolean): void;
 }
 
 export interface MenuInput {
@@ -37,6 +39,7 @@ export interface MenuInput {
   readonly isDev: boolean;
   readonly platform?: NodeJS.Platform;
   readonly uiZoom?: UiZoomLevel;
+  readonly autoConnect?: boolean;
 }
 
 /** Kürzel kommen nur aus der Tabelle (`shortcuts.ts`, ADR 0080). */
@@ -260,6 +263,12 @@ export function buildMenuTemplate(input: MenuInput): MenuItemConstructorOptions[
         click: command('delete'),
       },
       {
+        id: 'edit.deleteAndClose',
+        label: t('menu.edit.deleteAndClose'),
+        enabled: active && state?.canCloseWires === true,
+        click: command('deleteAndCloseWires'),
+      },
+      {
         id: 'edit.selectAll',
         label: t('menu.edit.selectAll'),
         accelerator: accelerator('edit.selectAll'),
@@ -285,6 +294,19 @@ export function buildMenuTemplate(input: MenuInput): MenuItemConstructorOptions[
         label: t('menu.edit.mirrorVertical'),
         enabled: active && state?.canTransform === true,
         click: command('mirrorVertical'),
+      },
+      { type: 'separator' },
+      {
+        id: 'edit.resetText',
+        label: t('menu.edit.resetText'),
+        enabled: active && state?.canResetText === true,
+        click: command('resetText'),
+      },
+      {
+        id: 'edit.resetAllTexts',
+        label: t('menu.edit.resetAllTexts'),
+        enabled: active && state?.canResetAllTexts === true,
+        click: command('resetAllTexts'),
       },
       { type: 'separator' },
       {
@@ -649,6 +671,7 @@ export function buildMenuTemplate(input: MenuInput): MenuItemConstructorOptions[
     ],
   };
   const zoom = input.uiZoom ?? 100;
+  const autoConnect = input.autoConnect ?? AutoConnectDefault;
   const zoomIndex = UiZoomLevels.indexOf(zoom);
   const viewSubmenu: MenuItemConstructorOptions[] = [
     {
@@ -690,6 +713,34 @@ export function buildMenuTemplate(input: MenuInput): MenuItemConstructorOptions[
       accelerator: accelerator('view.snap'),
       enabled: active,
       click: command('toggleSnap'),
+    },
+    {
+      // App-Einstellung: Main schaltet selbst (wie den Zoom), auch ohne Projekt.
+      id: 'view.autoConnect',
+      label: t('menu.view.autoConnect'),
+      type: 'checkbox',
+      checked: autoConnect,
+      click: () => {
+        actions.setAutoConnect(!autoConnect);
+      },
+    },
+    { type: 'separator' },
+    // Kürzel nur angezeigt: Registriert nähme das Menü die Taste allen anderen weg.
+    {
+      id: 'view.previousPage',
+      label: t('menu.view.previousPage'),
+      accelerator: accelerator('view.previousPage'),
+      registerAccelerator: false,
+      enabled: active && state?.canGoToPreviousPage === true,
+      click: command('previousPage'),
+    },
+    {
+      id: 'view.nextPage',
+      label: t('menu.view.nextPage'),
+      accelerator: accelerator('view.nextPage'),
+      registerAccelerator: false,
+      enabled: active && state?.canGoToNextPage === true,
+      click: command('nextPage'),
     },
     { type: 'separator' },
     {

@@ -1,4 +1,4 @@
-import { mkdtempSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { _electron as electron, type ElectronApplication, type Page } from '@playwright/test';
@@ -10,12 +10,31 @@ export interface Launched {
   readonly userDataDir: string;
 }
 
+export interface LaunchOptions {
+  /**
+   * App-Einstellungen ab Werk. Ohne die Option bekommt ein Ordner ohne `settings.json` „Automatisch verbinden“
+   * ausgeschaltet, damit die vorhandenen Tests dasselbe prüfen wie bisher (ADR 0083).
+   */
+  readonly factorySettings?: boolean;
+}
+
+function disableAutoConnect(userDataDir: string): void {
+  const file = join(userDataDir, 'settings.json');
+  if (existsSync(file)) return;
+  mkdirSync(userDataDir, { recursive: true });
+  writeFileSync(file, `${JSON.stringify({ language: 'de', autoConnect: false })}\n`, 'utf8');
+}
+
 /**
  * Startet den Produktions-Build mit eigenem, temporärem userData-Verzeichnis. Mit `ECAD_E2E_EXE=<Pfad>` statt dessen
  * die Testfassung des Pakets (`pnpm dist:e2e`, ADR 0071).
  */
-export async function launchApp(userDataDir?: string): Promise<Launched> {
+export async function launchApp(
+  userDataDir?: string,
+  options: LaunchOptions = {},
+): Promise<Launched> {
   const dir = userDataDir ?? mkdtempSync(join(tmpdir(), 'ecad-e2e-'));
+  if (options.factorySettings !== true) disableAutoConnect(dir);
   const env: Record<string, string> = {};
   for (const [key, value] of Object.entries(process.env)) {
     if (value !== undefined) env[key] = value;

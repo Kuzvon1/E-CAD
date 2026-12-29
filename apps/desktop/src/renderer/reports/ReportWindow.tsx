@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { updateSettings } from '@ecad/core';
 import {
@@ -34,6 +34,7 @@ import { languageLabel } from '../translations/languages';
 import { OutputLanguageSelect } from '../translations/OutputLanguageSelect';
 import { useLatest } from '../ui/useLatest';
 import { useRegionFocus } from '../ui/useRegionFocus';
+import { usePageKeyClaim } from '../navigation/pageKeys';
 import { exportCabinetPlanPdf } from './cabinetPlanExport';
 import { hashText } from './hashText';
 import { ReportPreviewCanvas } from './ReportPreviewCanvas';
@@ -325,6 +326,15 @@ export function ReportWindow({
   );
   const hash = useMemo(() => (page === null ? '' : hashText(displayListToJson(page))), [page]);
   const closeRef = useRegionFocus(open);
+  const sectionRef = useRef<HTMLElement>(null);
+  usePageKeyClaim(
+    sectionRef,
+    (direction) => {
+      const next = current + direction;
+      if (next >= 0 && next < pageCount) goTo(next);
+    },
+    open,
+  );
 
   if (!open) return null;
 
@@ -353,15 +363,12 @@ export function ReportWindow({
       role="region"
       aria-label={t('reports.title')}
       data-testid="report-window"
+      ref={sectionRef}
       data-export-seq={exportSeq}
       onKeyDown={(event) => {
         if (event.key === 'Escape') {
           event.stopPropagation();
           close();
-        } else if (event.key === 'PageDown' && current < pageCount - 1) {
-          goTo(current + 1);
-        } else if (event.key === 'PageUp' && current > 0) {
-          goTo(current - 1);
         }
       }}
     >

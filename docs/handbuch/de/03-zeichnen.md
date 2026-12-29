@@ -1,5 +1,5 @@
 ---
-menu: edit, edit.undo, edit.redo, edit.redoAlt, edit.cut, edit.copy, edit.paste, edit.duplicate, edit.delete, edit.selectAll, edit.rotate, edit.mirrorHorizontal, edit.mirrorVertical, edit.properties, view, view.zoomFit, view.zoomIn, view.zoomOut, view.grid, view.snap, tools.findReplace
+menu: edit, edit.undo, edit.redo, edit.redoAlt, edit.cut, edit.copy, edit.paste, edit.duplicate, edit.delete, edit.deleteAndClose, edit.resetText, edit.resetAllTexts, edit.selectAll, edit.rotate, edit.mirrorHorizontal, edit.mirrorVertical, edit.properties, view, view.zoomFit, view.zoomIn, view.zoomOut, view.previousPage, view.nextPage, view.grid, view.snap, tools.findReplace
 features:
   - Undo/Redo (Command-Pattern)
   - Grafikprimitive und Bemaßung
@@ -28,6 +28,7 @@ Grafik ist keine Verdrahtung: Nur Leitungen (siehe [Leitungen und Potenziale](05
 ## Ansicht, Raster und Fang
 
 - `Ansicht › Ganze Seite` (`Strg+0`), `Ansicht › Vergrößern` (`Strg++`), `Ansicht › Verkleinern` (`Strg+-`).
+- `Ansicht › Vorherige Seite` (`Bild auf`) und `Ansicht › Nächste Seite` (`Bild ab`) blättern in der Reihenfolge des Seitenbaums. Auf der ersten und letzten Seite geschieht nichts; Berichtsseiten gehören nicht dazu.
 - `Ansicht › Raster` (`F7`) und `Ansicht › Fang` (`F9`) schalten ein und aus. Mit Fang rasten Punkte am Raster, an Anschlüssen, Endpunkten und Leitungen ein. Unten steht, welcher Fangpunkt greift.
 
 ## Bearbeiten
@@ -35,6 +36,8 @@ Grafik ist keine Verdrahtung: Nur Leitungen (siehe [Leitungen und Potenziale](05
 - `Bearbeiten › Rückgängig` (`Strg+Z`), `Bearbeiten › Wiederholen` (`Strg+Y` oder `Strg+Umschalt+Z`). Der Menütext nennt, was zurückgenommen wird.
 - `Bearbeiten › Ausschneiden` (`Strg+X`), `Kopieren` (`Strg+C`), `Einfügen` (`Strg+V`), `Duplizieren` (`Strg+D`), auch auf andere Seiten und in andere Projekte. Beim Einfügen von Betriebsmitteln fragt das Programm: `Neu vergeben` oder `Beibehalten`.
 - `Bearbeiten › Löschen` (`Entf`).
+- `Bearbeiten › Löschen und Leitung schließen` entfernt ein Symbol und verbindet die Leitungen davor und dahinter wieder.
+- `Bearbeiten › Text zurücksetzen` und `Bearbeiten › Alle Texte dieses Symbols zurücksetzen` bringen verschobene Texte an ihre Standardlage zurück.
 - `Bearbeiten › Drehen` (`Strg+R` oder `R`), `Waagerecht spiegeln` (`M`), `Senkrecht spiegeln` (`Umschalt+M`).
 - `Bearbeiten › Eigenschaften …` (`Alt+Eingabe`) setzt den Cursor in die Eigenschaften rechts.
 

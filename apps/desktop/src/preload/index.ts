@@ -76,6 +76,8 @@ const settings: EcadSettingsApi = {
   get: () => ipcRenderer.invoke(IpcInvokeChannels.settingsGet),
   setLanguage: (language) =>
     ipcRenderer.invoke(IpcInvokeChannels.settingsSetLanguage, { language }),
+  setAutoConnect: (enabled) =>
+    ipcRenderer.invoke(IpcInvokeChannels.settingsSetAutoConnect, enabled),
   onChanged: (listener) => subscribe<AppSettings>(IpcEventChannels.settingsChanged, listener),
 };
 

@@ -100,6 +100,10 @@ function validateInfoPatch(payload: unknown): EcadResult<ProjectInfoPatch> {
   return ok(patch);
 }
 
+function validateSetAutoConnect(payload: unknown) {
+  return typeof payload === 'boolean' ? ok(payload) : invalid('expected boolean');
+}
+
 function validateSetLanguage(payload: unknown) {
   if (!isPlainObject(payload)) return invalid('expected object');
   const extra = unknownKey(payload, ['language']);
@@ -146,6 +150,7 @@ export const requestValidators: IpcRequestValidators = {
   'project:update-info': validateInfoPatch,
   'settings:get': validateEmpty,
   'settings:set-language': validateSetLanguage,
+  'settings:set-auto-connect': validateSetAutoConnect,
 };
 
 export const sendValidators: IpcSendValidators = {
@@ -224,6 +229,14 @@ function validateTitleBlockExport(payload: unknown): EcadResult<TitleBlockExport
   return file.ok ? ok({ file: file.value }) : file;
 }
 
+const MenuStateFlagsM13 = [
+  'canGoToPreviousPage',
+  'canGoToNextPage',
+  'canCloseWires',
+  'canResetText',
+  'canResetAllTexts',
+] as const;
+
 function validateMenuState(payload: unknown): EcadResult<EditorMenuState> {
   if (!isPlainObject(payload)) return invalid('expected object');
   const keys = [
@@ -243,6 +256,7 @@ function validateMenuState(payload: unknown): EcadResult<EditorMenuState> {
     'canNavigateBack',
     'canNavigateForward',
     'electricalPage',
+    ...MenuStateFlagsM13,
   ];
   const extra = unknownKey(payload, keys);
   if (extra !== null) return invalid(`unknown field ${extra}`);
@@ -265,6 +279,7 @@ function validateMenuState(payload: unknown): EcadResult<EditorMenuState> {
     'canNavigateBack',
     'canNavigateForward',
     'electricalPage',
+    ...MenuStateFlagsM13,
   ]) {
     const value = payload[key];
     if (value !== undefined && typeof value !== 'boolean') return invalid(`${key} must be boolean`);

@@ -16,6 +16,8 @@ export default defineConfig({
     ],
     exclude: ['**/node_modules/**', '**/dist/**', '**/out/**', 'apps/*/e2e/**'],
     environment: 'node',
+    // Ein Temp-Ordner je Lauf, der am Ende wieder verschwindet (M13).
+    globalSetup: './test/tempRoot.ts',
     passWithNoTests: true,
     restoreMocks: true,
     testTimeout: 15_000,

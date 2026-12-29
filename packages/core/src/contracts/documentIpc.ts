@@ -1,3 +1,4 @@
+import { DrawingAidsMenuCommands, type EditorMenuStateM13 } from './drawingAids';
 import type { ApplyChangesRequest, ApplyChangesResult } from './documentPersistence';
 import type { DocumentSnapshot } from './document';
 import type { EcadResult } from './errors';
@@ -118,6 +119,8 @@ export const EditorMenuCommands = [
   ...ExtensionMenuCommands,
   // M12 (Integration nach delivery.ts)
   ...DeliveryMenuCommands,
+  // M13 (Integration nach drawingAids.ts)
+  ...DrawingAidsMenuCommands,
 ] as const;
 export type EditorMenuCommand = (typeof EditorMenuCommands)[number];
 
@@ -125,7 +128,7 @@ export interface EditorMenuCommandEvent {
   readonly command: EditorMenuCommand;
 }
 
-export interface EditorMenuState {
+export interface EditorMenuState extends EditorMenuStateM13 {
   readonly canUndo: boolean;
   readonly canRedo: boolean;
   /** i18n-Schlüssel des nächsten Undo/Redo-Schritts (für „Rückgängig: Linie zeichnen“) oder `null`. */

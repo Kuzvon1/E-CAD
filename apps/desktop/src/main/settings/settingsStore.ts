@@ -1,6 +1,7 @@
 import { readFileSync, renameSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, isAbsolute } from 'node:path';
 import {
+  AutoConnectDefault,
   DefaultLanguage,
   type AppSettings,
   type CsvDialect,
@@ -24,6 +25,8 @@ export interface SettingsStore {
   setUserName(userName: string): AppSettings;
   /** Zoom der Oberfläche in Prozent (M12). */
   setUiZoom(uiZoom: UiZoomLevel): AppSettings;
+  /** „Automatisch verbinden“ (M13). App-Einstellung, nie Teil der Projektdatei. */
+  setAutoConnect(autoConnect: boolean): AppSettings;
 }
 
 interface StoredSettings {
@@ -33,6 +36,7 @@ interface StoredSettings {
   readonly articleLibraryPath?: string;
   readonly userName?: string;
   readonly uiZoom?: UiZoomLevel;
+  readonly autoConnect?: boolean;
 }
 
 /** Liest/schreibt `<userData>/settings.json`. Defekte Dateien fallen auf Standardwerte zurück. */
@@ -70,8 +74,13 @@ export function createSettingsStore(filePath: string, logger: Logger): SettingsS
           if (zoom !== undefined && uiZoom === undefined) {
             logger.warn('settings file has an invalid uiZoom, using default', { filePath });
           }
+          const autoConnect = 'autoConnect' in parsed ? parsed.autoConnect : undefined;
+          if (autoConnect !== undefined && typeof autoConnect !== 'boolean') {
+            logger.warn('settings file has an invalid autoConnect, using default', { filePath });
+          }
           return {
             language,
+            ...(typeof autoConnect === 'boolean' ? { autoConnect } : {}),
             ...(uiZoom === undefined ? {} : { uiZoom }),
             ...(userNameValid ? { userName } : {}),
             ...(isCsvDialect(dialect) ? { csvDialect: dialect } : {}),
@@ -104,6 +113,7 @@ export function createSettingsStore(filePath: string, logger: Logger): SettingsS
     articleLibraryPath: stored.articleLibraryPath ?? null,
     userName: stored.userName ?? '',
     uiZoom: stored.uiZoom ?? 100,
+    autoConnect: stored.autoConnect ?? AutoConnectDefault,
   });
 
   return {
@@ -126,6 +136,11 @@ export function createSettingsStore(filePath: string, logger: Logger): SettingsS
     },
     setUiZoom(uiZoom) {
       stored = { ...stored, uiZoom };
+      persist();
+      return view();
+    },
+    setAutoConnect(autoConnect) {
+      stored = { ...stored, autoConnect };
       persist();
       return view();
     },

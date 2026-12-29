@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type {
   DocumentState,
@@ -13,6 +13,7 @@ import { ReportPreviewCanvas } from './ReportPreviewCanvas';
 import { hashText } from './hashText';
 import { reportSceneContext } from './reportPipeline';
 import { useRegionFocus } from '../ui/useRegionFocus';
+import { usePageKeyClaim } from '../navigation/pageKeys';
 import './reports.css';
 
 export interface ReportPageViewerProps {
@@ -59,6 +60,15 @@ export function ReportPageViewer(props: ReportPageViewerProps) {
     setIndex(next);
     setFitSignal((n) => n + 1);
   };
+  const sectionRef = useRef<HTMLElement>(null);
+  usePageKeyClaim(
+    sectionRef,
+    (direction) => {
+      const next = current + direction;
+      if (next >= 0 && next < count) goTo(next);
+    },
+    true,
+  );
 
   return (
     <section
@@ -66,14 +76,11 @@ export function ReportPageViewer(props: ReportPageViewerProps) {
       role="region"
       aria-label={t('reportPages.viewTitle')}
       data-testid="report-page-view"
+      ref={sectionRef}
       onKeyDown={(event) => {
         if (event.key === 'Escape') {
           event.stopPropagation();
           props.onClose();
-        } else if (event.key === 'PageDown' && current < count - 1) {
-          goTo(current + 1);
-        } else if (event.key === 'PageUp' && current > 0) {
-          goTo(current - 1);
         }
       }}
     >
