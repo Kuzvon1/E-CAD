@@ -27,6 +27,7 @@ export interface Context2DLike {
   arc(x: number, y: number, r: number, a0: number, a1: number, anticlockwise?: boolean): void;
   stroke(): void;
   fill(): void;
+  clip(): void;
   fillText(text: string, x: number, y: number): void;
   setLineDash(segments: number[]): void;
   /** Fertiges Bild verschoben und skaliert ausgeben (Zwischenspeicher, ADR 0075). */

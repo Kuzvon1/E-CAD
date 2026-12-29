@@ -10,6 +10,7 @@ import type {
 } from '@ecad/core';
 import { isCrossReferenceItem } from '../scene/crossReference';
 import type { Context2DLike } from './context';
+import type { DamageRegion } from './damage';
 import { CommandPainter, applyCameraTransform, boxesIntersect } from './painter';
 
 export const GridMinSpacingPx = 8;
@@ -24,6 +25,8 @@ export interface SceneDrawParams {
   readonly lod?: { readonly textBars: boolean; readonly solidLines: boolean } | undefined;
   /** Textbalken gebündelt zeichnen (ADR 0075): nur für das Zwischenbild während einer Geste. */
   readonly bundleBars?: boolean | undefined;
+  /** Nur diese Kacheln neu zeichnen, der Rest bleibt stehen (Ziehen, ADR 0075). */
+  readonly region?: DamageRegion | undefined;
 }
 
 export interface SceneDrawResult {
@@ -68,14 +71,20 @@ export function drawScene(
   list: PageDisplayList,
   params: SceneDrawParams,
 ): SceneDrawResult {
-  const { camera, viewport } = params;
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.clearRect(
-    0,
-    0,
-    viewport.width * viewport.devicePixelRatio,
-    viewport.height * viewport.devicePixelRatio,
-  );
+  const { camera, viewport, region } = params;
+  if (region !== undefined) {
+    ctx.save();
+    region.clipAndClear(ctx);
+  } else {
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(
+      0,
+      0,
+      viewport.width * viewport.devicePixelRatio,
+      viewport.height * viewport.devicePixelRatio,
+    );
+  }
+  const gridParams = region === undefined ? params : { ...params, visible: region.bounds() };
   applyCameraTransform(ctx, camera, viewport);
   const painter = new CommandPainter(ctx, {
     camera,
@@ -93,7 +102,7 @@ export function drawScene(
   for (const item of list.items) {
     if (item.source.type !== 'sheet' && !gridDone) {
       painter.flush();
-      drawGrid(ctx, params, sheet);
+      drawGrid(ctx, gridParams, sheet);
       gridDone = true;
     }
     if (item.layerId !== null && params.layers.get(item.layerId)?.visible === false) {
@@ -112,7 +121,7 @@ export function drawScene(
       culled++;
       continue;
     }
-    if (!boxesIntersect(item.bounds, params.visible)) {
+    if (region === undefined ? !boxesIntersect(item.bounds, params.visible) : !region.hits(item)) {
       culled++;
       continue;
     }
@@ -120,7 +129,8 @@ export function drawScene(
     drawn++;
   }
   painter.finish();
-  if (!gridDone) drawGrid(ctx, params, sheet);
+  if (!gridDone) drawGrid(ctx, gridParams, sheet);
+  if (region !== undefined) ctx.restore();
   return {
     drawnItems: drawn,
     culledItems: culled,

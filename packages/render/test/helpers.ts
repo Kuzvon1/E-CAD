@@ -132,6 +132,9 @@ export class RecordingContext implements Context2DLike {
   stroke(): void {
     this.rec('stroke', [this.strokeStyle, this.lineWidth]);
   }
+  clip(): void {
+    this.rec('clip', []);
+  }
   fill(): void {
     this.rec('fill', [this.fillStyle]);
   }

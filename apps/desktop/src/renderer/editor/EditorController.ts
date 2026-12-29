@@ -54,6 +54,7 @@ import {
   panBy,
   wheelFactor,
   zoomAt,
+  type ScreenRenderer,
 } from '@ecad/render';
 import {
   AutoConnectDefault,
@@ -453,7 +454,7 @@ export interface EditorCallbacks {
 
 export interface EditorControllerDeps {
   readonly adapter: DocumentAdapter;
-  readonly renderer: PageRenderer;
+  readonly renderer: PageRenderer & Partial<Pick<ScreenRenderer, 'setDragging'>>;
   readonly getContext: () => EditorContext;
   readonly callbacks: EditorCallbacks;
   /** Zwischenablage (Speicher des Renderers). */
@@ -2673,6 +2674,8 @@ export class EditorController {
   }
 
   #pushOverlay(): void {
+    // Jedes Ende des Ziehens (Loslassen, Esc, Fehler, Seitenwechsel) stellt hier das volle Bild her.
+    this.#deps.renderer.setDragging?.(this.#interaction.type === 'move');
     const placement = this.#placement;
     const paste = this.#paste;
     let ghost: readonly DrawCommand[] | null = null;
@@ -3003,6 +3006,8 @@ export class EditorController {
       startPage,
       applied: { x: 0, y: 0 },
     };
+    // vor dem ersten Schritt, damit schon er nur die betroffenen Kacheln zeichnet
+    this.#deps.renderer.setDragging?.(true);
   }
 
   #continueMove(snappedCursor: Vec2): void {
