@@ -4,9 +4,10 @@ import type {
   DocumentEditor,
   DocumentState,
   EntityId,
+  PageObject,
   PlacementWiringOptions,
   PotentialType,
-  Rotation,
+  SymbolPlacement,
   SymbolDefinition,
   SymbolInstanceObject,
   WireDirection,
@@ -54,14 +55,14 @@ export function created(b: Bench, run: () => void): EntityId[] {
   return [...b.state().pageObjects.keys()].filter((id) => !before.pageObjects.has(id));
 }
 
-function onlyOfKind<T>(b: Bench, ids: readonly EntityId[], kind: string): T {
+function onlyOfKind(b: Bench, ids: readonly EntityId[], kind: string): PageObject {
   const found = ids.map((id) => b.state().pageObjects.get(id)).find((o) => o?.kind === kind);
   if (found === undefined) throw new Error(`kein neues Objekt ${kind}`);
-  return found as T;
+  return found;
 }
 
 export interface PlaceOptions extends Partial<PlacementWiringOptions> {
-  readonly rotation?: Rotation;
+  readonly rotation?: SymbolPlacement['rotation'];
   readonly mirrored?: boolean;
   readonly productCode?: string;
   readonly deviceId?: EntityId;
@@ -101,14 +102,11 @@ export function put(
   options: PlaceOptions = {},
 ): SymbolInstanceObject {
   const ids = created(b, () => must(b.editor.execute(placeCommand(b, key, x, y, options))));
-  return onlyOfKind<SymbolInstanceObject>(b, ids, 'symbol');
+  return onlyOfKind(b, ids, 'symbol') as SymbolInstanceObject;
 }
 
 /** Der Befehl wie beim Klick in der Oberfläche: Platzieren und Verdrahten in einem Schritt. */
-export function wired(
-  first: Command,
-  options: Partial<PlacementWiringOptions> = {},
-): Command {
+export function wired(first: Command, options: Partial<PlacementWiringOptions> = {}): Command {
   return sequenceCommands('commands.placeSymbol', first, (_state, changes) =>
     wirePlacedObjects({
       objectIds: changes.changes
@@ -136,7 +134,7 @@ export function click(
   const ids = created(b, () =>
     must(b.editor.execute(wired(placeCommand(b, key, x, y, options), options))),
   );
-  return onlyOfKind<SymbolInstanceObject>(b, ids, 'symbol');
+  return onlyOfKind(b, ids, 'symbol') as SymbolInstanceObject;
 }
 
 export function potentialCommand(
@@ -154,7 +152,17 @@ export function potentialCommand(
     direction,
     potential:
       known === undefined
-        ? { type: 'new', definition: { name, type, voltage: '', description: '', defaultColor: null, defaultCrossSection: null } }
+        ? {
+            type: 'new',
+            definition: {
+              name,
+              type,
+              voltage: '',
+              description: '',
+              defaultColor: null,
+              defaultCrossSection: null,
+            },
+          }
         : { type: 'existing', potentialId: known.id },
   });
 }
@@ -171,7 +179,7 @@ export function connector(
   const ids = created(b, () =>
     must(b.editor.execute(options.auto === true ? wired(command, options) : command)),
   );
-  return onlyOfKind<{ id: EntityId }>(b, ids, 'potentialConnector').id;
+  return onlyOfKind(b, ids, 'potentialConnector').id;
 }
 
 export function continuation(
@@ -189,7 +197,7 @@ export function continuation(
     direction,
   });
   const ids = created(b, () => must(b.editor.execute(auto ? wired(command) : command)));
-  return onlyOfKind<{ id: EntityId }>(b, ids, 'continuation').id;
+  return onlyOfKind(b, ids, 'continuation').id;
 }
 
 export const atPin = (o: { readonly id: EntityId }, connectionId: string): WireEndTarget => ({
@@ -209,13 +217,11 @@ export const onWire = (wireId: EntityId, x: number, y: number): WireEndTarget =>
 });
 
 export function draw(b: Bench, from: WireEndTarget, to: WireEndTarget): EntityId {
-  const ids = created(b, () =>
-    must(b.editor.execute(drawWire({ pageId: b.pageId, from, to }))),
-  );
+  const ids = created(b, () => must(b.editor.execute(drawWire({ pageId: b.pageId, from, to }))));
   const state = b.state();
   // Bei Abzweigen entstehen auch Teile der getroffenen Leitung: die zuletzt angelegte ist die gezeichnete.
   const wires = ids.filter((id) => state.pageObjects.get(id)?.kind === 'wire');
-  return wires[wires.length - 1] as EntityId;
+  return wires.at(-1) ?? '';
 }
 
 export function wires(state: DocumentState): WireObject[] {

@@ -46,9 +46,7 @@ function build(order: readonly Name[], auto: boolean): { b: Bench; ids: Map<Name
       ids.set(name, connector(b, name, x, y, name === '0V' ? 'up' : 'down', { auto }));
     } else {
       const options = { productCode: name };
-      const o = auto
-        ? click(b, part.key, x, y, options)
-        : put(b, part.key, x, y, options);
+      const o = auto ? click(b, part.key, x, y, options) : put(b, part.key, x, y, options);
       ids.set(name, o.id);
     }
   }
@@ -64,9 +62,7 @@ function selfHolding(b: Bench, ids: Map<Name, string>): void {
   const branch = (y: number): string => {
     const found = wires(b.state()).find((w) => {
       const [p, q] = [wirePoints(b.state(), w)[0], wirePoints(b.state(), w).at(-1)];
-      return (
-        p?.x === 10_000 && q?.x === 10_000 && Math.min(p.y, q.y) < y && y < Math.max(p.y, q.y)
-      );
+      return p?.x === 10_000 && q?.x === 10_000 && Math.min(p.y, q.y) < y && y < Math.max(p.y, q.y);
     });
     if (found === undefined) throw new Error(`keine Leitung bei y=${String(y)}`);
     return found.id;

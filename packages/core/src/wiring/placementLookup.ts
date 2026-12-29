@@ -26,7 +26,7 @@ export function connectedPins(definition: SymbolDefinition, connectionId: string
     ...resolvePotentialPaths(definition),
   ];
   const seen = new Set<string>([connectionId]);
-  for (let grew = true; grew; ) {
+  for (let grew = true; grew;) {
     grew = false;
     for (const group of links) {
       if (!group.some((id) => seen.has(id))) continue;

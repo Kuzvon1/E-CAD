@@ -323,7 +323,7 @@ function releaseCores(
   for (const { coreId, ids } of carriers.values()) {
     if (ids.length < 2) continue;
     const chosen = preferred.get(coreId);
-    const keep = post(chosen !== undefined && ids.includes(chosen) ? chosen : (ids[0] as EntityId));
+    const keep = post(chosen !== undefined && ids.includes(chosen) ? chosen : (ids[0] ?? ''));
     for (const id of ids) {
       const w = b.object(id);
       if (w?.kind === 'wire' && post(id) !== keep) b.putObject(withoutCore(w));
@@ -348,8 +348,7 @@ function releaseNumbers(
   splits: readonly SplitWire[],
 ): EcadResult<EntityId[]> {
   const numbered = splits.filter(
-    (s) =>
-      s.original.attributes.number !== '' && isElectricalPage(before, s.original.pageId),
+    (s) => s.original.attributes.number !== '' && isElectricalPage(before, s.original.pageId),
   );
   const cleared: EntityId[] = [];
   if (numbered.length === 0) return ok(cleared);
@@ -603,9 +602,7 @@ export const findWiringNotices: FindWiringNotices = (
       const result = after.pageObjects.get(original.id);
       if (result?.kind === 'wire') count(original, result);
     }
-    const cut = [...changedWires, ...removedWires].map(
-      (w) => [w, wirePoints(before, w)] as const,
-    );
+    const cut = [...changedWires, ...removedWires].map((w) => [w, wirePoints(before, w)] as const);
     const replaced = new Set<EntityId>();
     for (const w of newWires) {
       const points = wirePoints(after, w);

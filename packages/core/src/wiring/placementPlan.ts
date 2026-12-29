@@ -34,9 +34,9 @@ import { viewWirePoints } from './routeRequest';
  */
 
 /** Zuschlag der Suchfläche; danach wird exakt geprüft. */
-const SearchPad = 2_000;
-/** Weiter als jede Seite. */
-const Far = 10_000_000;
+const SearchPad = 200;
+/** Suchlängen in Abgangsrichtung; die letzte reicht weiter als jede Seite. */
+const Reaches = [4_000, 16_000, 64_000, 10_000_000] as const;
 
 const same = (a: Point, b: Point): boolean => a.x === b.x && a.y === b.y;
 
@@ -252,9 +252,8 @@ function wireSource(
   const seen = new Set<EntityId>([wire.id]);
   const queue = [wire];
   let potentials: ReadonlySet<PotentialKey> | null = null;
-  for (let i = 0; i < queue.length; i++) {
-    const w = queue[i];
-    if (w === undefined) continue;
+  // Die Warteschlange wächst beim Durchlaufen; `for-of` sieht die neuen Einträge.
+  for (const w of queue) {
     for (const end of [w.from, w.to]) {
       if (end.type === 'connection') {
         potentials ??= lookup.potentialsOfPin(end.objectId, end.connectionId);
@@ -288,11 +287,54 @@ interface ExistingAnchor {
   readonly direction: WireDirection;
 }
 
+const symbolAnchors = new WeakMap<
+  SymbolInstanceObject,
+  { symbol: ProjectSymbol; anchors: readonly ExistingAnchor[] }
+>();
+
+function anchorsOf(o: SymbolInstanceObject, symbol: ProjectSymbol): readonly ExistingAnchor[] {
+  let known = symbolAnchors.get(o);
+  if (known?.symbol !== symbol) {
+    known = {
+      symbol,
+      anchors: symbol.definition.connections.map((c) => ({
+        object: o,
+        end: { type: 'connection', objectId: o.id, connectionId: c.id },
+        position: transformSymbolPoint(c.position, o),
+        direction: transformSymbolDirection(c.direction, o),
+      })),
+    };
+    symbolAnchors.set(o, known);
+  }
+  return known.anchors;
+}
+
 interface Around {
   readonly wires: readonly Wire[];
   readonly junctions: readonly (PageObject & { readonly kind: 'junction' })[];
   readonly anchors: readonly ExistingAnchor[];
   readonly boxed: readonly { readonly id: EntityId; readonly box: () => Box | null }[];
+}
+
+/** Linienzüge je Zustand: die Vorschau fragt bei jeder Mausbewegung denselben Zustand. */
+const wirePointsOfState = new WeakMap<DocumentState, Map<EntityId, readonly Point[]>>();
+
+/** Berührt der Hüllkörper eines Segments die Fläche? */
+function runsThrough(points: readonly Point[], box: Box): boolean {
+  for (let i = 0; i + 1 < points.length; i++) {
+    const a = points[i];
+    const b = points[i + 1];
+    if (a === undefined || b === undefined) continue;
+    if (
+      Math.min(a.x, b.x) <= box.maxX &&
+      Math.max(a.x, b.x) >= box.minX &&
+      Math.min(a.y, b.y) <= box.maxY &&
+      Math.max(a.y, b.y) >= box.minY
+    ) {
+      return true;
+    }
+  }
+  return false;
 }
 
 interface Scene {
@@ -307,7 +349,12 @@ function createScene(
 ): Scene {
   const state = lookup.state;
   const view = stateLookup(state);
-  const points = new Map<EntityId, readonly Point[]>();
+  let points = wirePointsOfState.get(state);
+  if (points === undefined) {
+    points = new Map();
+    wirePointsOfState.set(state, points);
+  }
+  const cache = points;
   return {
     state,
     around(box) {
@@ -315,18 +362,20 @@ function createScene(
       const junctions: (PageObject & { readonly kind: 'junction' })[] = [];
       const anchors: ExistingAnchor[] = [];
       const boxed: { id: EntityId; box: () => Box | null }[] = [];
-      for (const id of [...lookup.objectIdsInBox(pageId, boxExpand(box, SearchPad))].sort()) {
+      const area = boxExpand(box, SearchPad);
+      // Die Reihenfolge ist ohne Einfluss: jede Entscheidung verlangt Eindeutigkeit oder ein Minimum.
+      for (const id of lookup.objectIdsInBox(pageId, area)) {
         if (ignored.has(id)) continue;
         const o = state.pageObjects.get(id);
         if (o?.pageId !== pageId) continue;
         switch (o.kind) {
           case 'wire': {
-            let p = points.get(id);
+            let p = cache.get(id);
             if (p === undefined) {
               p = viewWirePoints(view, o);
-              points.set(id, p);
+              cache.set(id, p);
             }
-            wires.push({ object: o, points: p });
+            if (runsThrough(p, area)) wires.push({ object: o, points: p });
             break;
           }
           case 'junction':
@@ -335,14 +384,7 @@ function createScene(
           case 'symbol': {
             const symbol = state.projectSymbols.get(o.symbolId);
             if (symbol === undefined) break;
-            for (const c of symbol.definition.connections) {
-              anchors.push({
-                object: o,
-                end: { type: 'connection', objectId: o.id, connectionId: c.id },
-                position: transformSymbolPoint(c.position, o),
-                direction: transformSymbolDirection(c.direction, o),
-              });
-            }
+            for (const x of anchorsOf(o, symbol)) anchors.push(x);
             boxed.push({ id, box: () => objectBox(state, o) });
             break;
           }
@@ -682,20 +724,28 @@ export const planPlacementWiring: PlanPlacementWiring = (lookup, request): Place
         const along = dx * step.x + dy * step.y;
         return along > 0 && dx * step.y - dy * step.x === 0 ? along : null;
       };
-      const around = scene.around({
-        minX: Math.min(from.x, from.x + step.x * Far),
-        minY: Math.min(from.y, from.y + step.y * Far),
-        maxX: Math.max(from.x, from.x + step.x * Far),
-        maxY: Math.max(from.y, from.y + step.y * Far),
-      });
-      if (around.anchors.some((x) => same(x.position, from))) continue;
-      if (!clear(from, around, anchorKey(a))) continue;
+      // Schrittweise weiter suchen: der nächste Anschluss liegt meist nahe.
+      let around: Around | null = null;
       let distance = Infinity;
-      for (const x of [...around.anchors, ...anchors]) {
-        const d = ahead(x.position);
-        if (d !== null && d < distance) distance = d;
+      for (const reach of Reaches) {
+        around = scene.around({
+          minX: Math.min(from.x, from.x + step.x * reach),
+          minY: Math.min(from.y, from.y + step.y * reach),
+          maxX: Math.max(from.x, from.x + step.x * reach),
+          maxY: Math.max(from.y, from.y + step.y * reach),
+        });
+        if (around.anchors.some((x) => same(x.position, from))) break;
+        if (!clear(from, around, anchorKey(a))) break;
+        for (const list of [around.anchors, anchors]) {
+          for (const x of list) {
+            const d = ahead(x.position);
+            if (d !== null && d < distance) distance = d;
+          }
+        }
+        if (distance <= reach) break;
+        distance = Infinity;
       }
-      if (distance === Infinity) continue;
+      if (around === null || distance === Infinity) continue;
       const to = { x: from.x + step.x * distance, y: from.y + step.y * distance };
       const foreign = around.anchors.filter((x) => same(x.position, to));
       const own = anchors.filter((x) => same(x.position, to));
@@ -738,10 +788,14 @@ export const planPlacementWiring: PlanPlacementWiring = (lookup, request): Place
         ref: a.part.ref,
         connectionId: a.connectionId,
       };
-      const theirs: PlannedAnchor =
-        partner !== undefined
-          ? { type: 'part', ref: partner.part.ref, connectionId: partner.connectionId }
-          : { type: 'existing', end: (existing as ExistingAnchor).end };
+      let theirs: PlannedAnchor;
+      if (partner !== undefined) {
+        theirs = { type: 'part', ref: partner.part.ref, connectionId: partner.connectionId };
+      } else if (existing !== undefined) {
+        theirs = { type: 'existing', end: existing.end };
+      } else {
+        continue;
+      }
       const forward = from.y < to.y || (from.y === to.y && from.x < to.x);
       const points: [Point, Point] = forward ? [from, to] : [to, from];
       planned.push(points);

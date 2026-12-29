@@ -7,6 +7,8 @@ import {
   updateObjects,
   wirePlacedObjects,
   updateLayer,
+  createPage,
+  setWireVertices,
   BuiltinIds,
 } from '../../src/index';
 import type { PlacementPart } from '../../src/index';
@@ -28,7 +30,8 @@ import {
 } from './placementHelpers';
 import type { Bench } from './placementHelpers';
 
-const at = (x: number, y: number) => ({ position: { x, y }, rotation: 0, mirrored: false }) as const;
+const at = (x: number, y: number) =>
+  ({ position: { x, y }, rotation: 0, mirrored: false }) as const;
 const straight = (...points: (readonly [number, number])[]): string => {
   const f = points.map(([x, y]) => `${String(x)},${String(y)}`).join(' ');
   const r = [...points]
@@ -85,11 +88,12 @@ describe('Lagefälle beim Einsetzen', () => {
 
   it('Knick genau am Anschluss ist erlaubt', () => {
     const b = bench();
-    const motor = put(b, 'contact.no', 6_000, 8_000);
-    draw(b, atFree(4_000, 2_000), atPin(motor, 'c1'));
-    const bend = geometry(b.state())[0] ?? '';
-    const corner = bend.split(' ')[1]?.split(',').map(Number) ?? [];
-    expect(corner.length).toBe(2);
+    const id = draw(b, atFree(2_000, 4_000), atFree(4_000, 8_000));
+    must(b.editor.execute(setWireVertices(id, [{ x: 4_000, y: 4_000 }])));
+    click(b, 'contact.no', 4_000, 4_000);
+    expect(geometry(b.state())).toEqual(
+      [straight([2_000, 4_000], [4_000, 4_000]), straight([4_000, 5_200], [4_000, 8_000])].sort(),
+    );
   });
 
   it('Knoten am Anschluss: der Anschluss übernimmt die Leitungen, der Knoten entfällt', () => {
@@ -231,7 +235,7 @@ describe('Verbinden: nichts dazwischen', () => {
   it('belegter Anschluss bleibt wie er ist', () => {
     expect(
       pair((b) => {
-        const first = [...b.state().pageObjects.values()][0]!;
+        const first = { id: [...b.state().pageObjects.keys()][0] ?? '' };
         draw(b, atPin(first, 'c2'), atFree(6_000, 3_200));
       }),
     ).toBe(0);
@@ -291,6 +295,20 @@ describe('Potenziale: nie zwei automatisch in einem Netz', () => {
     connector(c, '0V', 4_000, 8_000, 'up', { auto: true });
     expect(wires(c.state())).toHaveLength(1);
     single(c);
+  });
+
+  it('über eine Unterbrechungsstelle auf einer anderen Seite, auch beim Einsetzen', () => {
+    const b = bench();
+    must(b.editor.execute(createPage({ title: 'Zwei' })));
+    const second = [...b.state().pages.keys()].find((id) => id !== b.pageId) ?? '';
+    const other: Bench = { ...b, pageId: second };
+    const source = connector(other, '24V', 4_000, 2_000, 'down');
+    const link = continuation(other, 'Q', 4_000, 4_000, 'up');
+    draw(other, atConnector(source), atConnector(link));
+    continuation(b, 'Q', 4_000, 2_000, 'down');
+    connector(b, '0V', 4_000, 8_000, 'up', { auto: true });
+    expect(wires(b.state())).toHaveLength(1);
+    single(b);
   });
 
   it('noch nicht angelegtes Potenzial in der Vorschau', () => {

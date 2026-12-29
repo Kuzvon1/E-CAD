@@ -24,8 +24,7 @@ import { WireDraft, reconcileWires } from './wireSupport';
 
 const same = (a: Point, b: Point): boolean => a.x === b.x && a.y === b.y;
 
-const refuse = <T>(reason: CloseWiresReason): EcadResult<T> =>
-  failResult(`closeWires.${reason}`);
+const refuse = <T>(reason: CloseWiresReason): EcadResult<T> => failResult(`closeWires.${reason}`);
 
 /** Ende der Leitung am Anschluss (`from`/`to`) oder `null`. */
 function endAt(w: WireObject, objectId: EntityId, connectionId: string): 'from' | 'to' | null {
@@ -165,8 +164,9 @@ function closePair(
   }
 
   // Genau zwei Leitungen: die eine wird verlängert, die andere geht in ihr auf.
-  const upper = first.wires[0] as WireObject;
-  const lower = second.wires[0] as WireObject;
+  const [upper] = first.wires;
+  const [lower] = second.wires;
+  if (upper === undefined || lower === undefined) return refuse('nothingToClose');
   const upperAtTo = endAt(upper, symbol.id, first.connectionId) === 'to';
   const lowerAtTo = endAt(lower, symbol.id, second.connectionId) === 'to';
   // Bevorzugt bleibt die Leitung, die am Symbol endet (so entsteht nach dem Einsetzen wieder die alte).
@@ -177,7 +177,11 @@ function closePair(
   const goneSide = keepLower ? first : second;
   const keptAtFrom = endAt(kept, symbol.id, keptSide.connectionId) === 'from';
   const head = toward(current.value, kept, keptAtFrom);
-  const tail = toward(current.value, gone, endAt(gone, symbol.id, goneSide.connectionId) === 'from');
+  const tail = toward(
+    current.value,
+    gone,
+    endAt(gone, symbol.id, goneSide.connectionId) === 'from',
+  );
   let points = [...head.points, ...tail.points.reverse()];
   if (keptAtFrom) points = points.reverse();
   const vertices = joinedVertices(points, [keptSide.position, goneSide.position]);
@@ -242,19 +246,23 @@ function planClose(
   }
   if (closable === 0) return refuse('nothingToClose');
 
-  // Potenziale der Seiten ohne die Symbole.
+  // Potenziale der Seiten ohne die Symbole. Unter zwei Potenzialen im Projekt kann nichts kurzgeschlossen
+  // werden; dann entfällt die teure Netzberechnung (die Prüfung läuft auch für den Menüzustand).
+  const mayShort = state.potentials.size > 1;
   const removal = new ChangeBuilder(state);
   for (const s of symbols) removal.removeObject(s.id);
   reconcileWires(new WireDraft(removal));
   const bare = applyChangeSet(state, removal.build());
   if (!bare.ok) return bare;
+  // Der Zugriff rechnet erst bei der ersten Potenzialfrage.
   const lookup = createStatePlacementWiringLookup(bare.value);
   const potentialsOfWire = (stateNow: typeof lookup, w: WireObject): ReadonlySet<string> => {
     const out = new Set<string>();
     const seen = new Set<EntityId>([w.id]);
     const queue = [w.id];
-    for (let i = 0; i < queue.length; i++) {
-      const wire = stateNow.state.pageObjects.get(queue[i] as EntityId);
+    // Die Warteschlange wächst beim Durchlaufen; `for-of` sieht die neuen Einträge.
+    for (const next of queue) {
+      const wire = stateNow.state.pageObjects.get(next);
       if (wire?.kind !== 'wire') continue;
       for (const end of [wire.from, wire.to]) {
         if (end.type === 'connection') {
@@ -273,7 +281,7 @@ function planClose(
     }
     return out;
   };
-  for (const s of symbols) {
+  for (const s of mayShort ? symbols : []) {
     for (const p of pairsOf(s)) {
       const first = sideOf(b, s, p.first).wires;
       const second = sideOf(b, s, p.second).wires;
@@ -302,6 +310,7 @@ function planClose(
   const changes = b.build();
 
   // Gegenprobe über Ketten mehrerer Symbole: kein geschlossenes Netz mit zwei Potenzialen.
+  if (!mayShort || closable === 1) return ok({ changes });
   const result = applyChangeSet(state, changes);
   if (!result.ok) return result;
   const final = createStatePlacementWiringLookup(result.value);

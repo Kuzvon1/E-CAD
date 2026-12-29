@@ -99,17 +99,15 @@ describe('Löschen und Leitung schließen', () => {
       (a, c) => (wirePoints(b.state(), a)[0]?.y ?? 0) - (wirePoints(b.state(), c)[0]?.y ?? 0),
     );
     must(
-      b.editor.execute(updateWires([sorted[0]!.id], { attributes: { crossSection: 150 } })),
+      b.editor.execute(updateWires([sorted[0]?.id ?? ''], { attributes: { crossSection: 150 } })),
     );
     must(
-      b.editor.execute(updateWires([sorted[1]!.id], { attributes: { crossSection: 250 } })),
+      b.editor.execute(updateWires([sorted[1]?.id ?? ''], { attributes: { crossSection: 250 } })),
     );
     const before = b.state();
     const changes = must(b.editor.execute(deleteAndCloseWires([symbol.id])));
     expect(wires(b.state())[0]?.attributes.crossSection).toBe(150);
-    expect(findWiringNotices(before, changes)).toEqual([
-      { kind: 'attributesDiffered', count: 1 },
-    ]);
+    expect(findWiringNotices(before, changes)).toEqual([{ kind: 'attributesDiffered', count: 1 }]);
   });
 
   describe('Ablehnungen', () => {
@@ -211,10 +209,8 @@ describe('Löschen und Leitung schließen', () => {
     strand(b);
     must(b.editor.execute(wired(placeCommand(b, 'contact.no', 4_000, 4_000))));
     const before = new Map(b.state().pageObjects);
-    const symbol = [...before.values()].find(
-      (o) => o.kind === 'symbol' && o.position.y === 4_000,
-    )!;
-    must(b.editor.execute(deleteAndCloseWires([symbol.id])));
+    const symbol = [...before.values()].find((o) => o.kind === 'symbol' && o.position.y === 4_000);
+    must(b.editor.execute(deleteAndCloseWires([symbol?.id ?? ''])));
     must(b.editor.undo());
     expect(new Map(b.state().pageObjects)).toEqual(before);
   });

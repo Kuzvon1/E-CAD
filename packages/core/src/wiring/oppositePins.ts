@@ -29,7 +29,8 @@ export const resolveOppositePins: ResolveOppositePins = (definition, placement) 
     for (const second of pins) {
       const dx = second.position.x - first.position.x;
       const dy = second.position.y - first.position.y;
-      const vertical = first.direction === 'up' && second.direction === 'down' && dx === 0 && dy > 0;
+      const vertical =
+        first.direction === 'up' && second.direction === 'down' && dx === 0 && dy > 0;
       const horizontal =
         first.direction === 'left' && second.direction === 'right' && dy === 0 && dx > 0;
       if (vertical || horizontal) candidates.push({ first, second, distance: dx + dy });
