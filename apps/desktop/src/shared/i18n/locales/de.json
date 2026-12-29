@@ -919,6 +919,10 @@
     "toggleSnap": "Fang ein/aus",
     "zoomFit": "Ganze Seite",
     "templates": "Vorlagen …",
+    "autoConnectFirst": "Automatisch",
+    "autoConnectSecond": "verbinden",
+    "stateOn": "Ein",
+    "stateOff": "Aus",
     "toggleAutoConnect": "Automatisch verbinden ein/aus"
   },
   "navigator": {

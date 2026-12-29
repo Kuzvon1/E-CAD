@@ -29,6 +29,13 @@ function isEditable(target: EventTarget | null): boolean {
   );
 }
 
+const isMac = (): boolean => navigator.platform.startsWith('Mac');
+
+/** `Strg` (unter macOS `Cmd`, weil `Ctrl`+Klick dort das Kontextmenü öffnet) und `Alt`. */
+function modifiersOf(event: MouseEvent | KeyboardEvent): { ctrl: boolean; alt: boolean } {
+  return { ctrl: isMac() ? event.metaKey : event.ctrlKey, alt: event.altKey };
+}
+
 /**
  * Zeichenfläche: zwei übereinanderliegende Canvas (Szene, Overlay), `PageRenderer` und
  * `EditorController`. Setzt `data-render-ready` und `data-avg-frame-ms` am Szenen-Canvas (E2E).
@@ -75,6 +82,9 @@ export function EditorSurface(props: EditorSurfaceProps) {
         onShowLibrary: () => {
           propsRef.current.callbacks.onShowLibrary?.();
         },
+        onWiringNotices: (notices) => {
+          propsRef.current.callbacks.onWiringNotices?.(notices);
+        },
         onCableDefinitionPlaced: (event) => {
           propsRef.current.callbacks.onCableDefinitionPlaced?.(event);
         },
@@ -119,11 +129,16 @@ export function EditorSurface(props: EditorSurfaceProps) {
       } catch {
         // synthetische Ereignisse (E2E-Messung) haben keinen aktiven Zeiger
       }
-      controller.pointerDown({ ...local(event), button: event.button, shift: event.shiftKey });
+      controller.pointerDown({
+        ...local(event),
+        ...modifiersOf(event),
+        button: event.button,
+        shift: event.shiftKey,
+      });
       if (event.button === 1) event.preventDefault();
     });
     on('pointermove', (event) => {
-      controller.pointerMove(local(event));
+      controller.pointerMove({ ...local(event), ...modifiersOf(event) });
     });
     on('pointerup', (event) => {
       try {
@@ -131,7 +146,7 @@ export function EditorSurface(props: EditorSurfaceProps) {
       } catch {
         // wie oben
       }
-      controller.pointerUp({ ...local(event), button: event.button });
+      controller.pointerUp({ ...local(event), ...modifiersOf(event), button: event.button });
     });
     on('pointercancel', () => {
       controller.cancel();
@@ -166,7 +181,7 @@ export function EditorSurface(props: EditorSurfaceProps) {
       event.preventDefault();
       // M7: SPS-Symbole brauchen erst Baugruppe und Kanal
       if (propsRef.current.callbacks.onSymbolDropped?.(source, local(event)) === true) return;
-      controller.placeOnce({ source, device: 'auto' }, local(event));
+      controller.placeOnce({ source, device: 'auto' }, { ...local(event), ...modifiersOf(event) });
     });
     on('auxclick', (event) => {
       event.preventDefault();
@@ -175,9 +190,14 @@ export function EditorSurface(props: EditorSurfaceProps) {
     // --- Tastatur ---
     const modalOpen = (): boolean => document.querySelector('[role="dialog"]') !== null;
     const onKeyDown = (event: KeyboardEvent): void => {
+      // M13: Die Vorschau folgt `Strg` sofort, gleich wo der Fokus steht.
+      controller.setModifiers(modifiersOf(event));
       // Listen, Reiter und Menüs haben die Taste schon verbraucht.
       if (event.defaultPrevented || isEditable(event.target) || modalOpen()) return;
-      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      const { ctrl } = modifiersOf(event);
+      // `Strg+Eingabe` setzt das Anhängsel ohne Leitungen ab.
+      const plainEnter = ctrl && event.key === 'Enter' && controller.ghostActive;
+      if (!plainEnter && (event.ctrlKey || event.metaKey || event.altKey)) return;
       if (event.target instanceof HTMLButtonElement && event.key === ' ') {
         // Leertaste ist Pan-Modifikator, nicht „Button auslösen“.
         event.preventDefault();
@@ -185,17 +205,24 @@ export function EditorSurface(props: EditorSurfaceProps) {
       const consumed = controller.keyDown({
         key: event.key,
         shift: event.shiftKey,
-        ctrl: event.ctrlKey,
+        ctrl,
         repeat: event.repeat,
       });
       if (consumed) event.preventDefault();
     };
     const onKeyUp = (event: KeyboardEvent): void => {
+      controller.setModifiers(modifiersOf(event));
       controller.keyUp({ key: event.key });
     };
+    // Loslassen außerhalb des Fensters meldet sich nicht.
+    const onBlur = (): void => {
+      controller.setModifiers({ ctrl: false, alt: false });
+    };
+    window.addEventListener('blur', onBlur);
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
     cleanups.push(() => {
+      window.removeEventListener('blur', onBlur);
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
     });
@@ -236,10 +263,14 @@ export function EditorSurface(props: EditorSurfaceProps) {
     // Messhook der perf-E2E: Zeichenzeit je Frame (`RenderStats.lastFrameMs`) ohne DOM-Umweg.
     const hook = globalThis as { __ECAD_RENDER_STATS__?: () => RenderStats };
     hook.__ECAD_RENDER_STATS__ = () => renderer.getStats();
+    // M13 E2E: Plan der angezeigten Vorschau, zum Vergleich mit dem, was der Klick erzeugt.
+    const wiringHook = globalThis as { __ECAD_WIRING_PREVIEW__?: () => unknown };
+    wiringHook.__ECAD_WIRING_PREVIEW__ = () => controller.wiringPlan();
     cleanups.push(() => {
       window.clearInterval(statsTimer);
       cancelAnimationFrame(frameHandle);
       delete hook.__ECAD_RENDER_STATS__;
+      delete wiringHook.__ECAD_WIRING_PREVIEW__;
     });
 
     // --- Flush: offene Werkzeug-Transaktionen verwerfen ---

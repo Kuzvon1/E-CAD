@@ -919,6 +919,10 @@
     "toggleSnap": "Toggle snap",
     "zoomFit": "Whole page",
     "templates": "Templates …",
+    "autoConnectFirst": "Connect",
+    "autoConnectSecond": "automatically",
+    "stateOn": "On",
+    "stateOff": "Off",
     "toggleAutoConnect": "Connect automatically on/off"
   },
   "navigator": {
