@@ -832,7 +832,7 @@ export class EditorController {
 
   /** `Entf` und `Bearbeiten → Löschen`: Solange ein Text gewählt ist, wird nichts gelöscht (ADR 0084). */
   deleteSelection(): void {
-    if (this.#textSelection !== null) {
+    if (this.#soleText() !== null) {
       this.#textDeleteIgnored = true;
       this.#touchStatus();
       return;
@@ -1832,6 +1832,14 @@ export class EditorController {
     this.#altUsed = false;
   }
 
+  /**
+   * Der gewählte Text, wenn er für sich allein bedient wird. In einer Mehrfachauswahl (Rechtsklick) ist er nur
+   * Ziel von „Text zurücksetzen“; Tasten gelten dann der ganzen Auswahl.
+   */
+  #soleText(): MovableTextRef | null {
+    return this.#selected.size === 1 ? this.#textSelection : null;
+  }
+
   #setTextSelection(ref: MovableTextRef | null): void {
     this.#textSelection = ref;
     this.#textDeleteIgnored = false;
@@ -2221,7 +2229,7 @@ export class EditorController {
           this.#sweep !== null
         ) {
           this.cancel();
-        } else if (this.#textSelection !== null) {
+        } else if (this.#soleText() !== null) {
           // M13: erst die Textwahl, beim nächsten Mal das Objekt.
           this.#setTextSelection(null);
           this.#pushOverlay();
@@ -3316,7 +3324,7 @@ export class EditorController {
 
   #nudge(key: string, shift: boolean): boolean {
     if (this.#selected.size === 0 || this.#interaction.type !== 'idle') return false;
-    const ref = this.#textSelection;
+    const ref = this.#soleText();
     const text = this.selectedTextGeometry();
     if (ref !== null && text !== null) {
       this.#textDeleteIgnored = false;
@@ -3340,7 +3348,7 @@ export class EditorController {
     this.#selected = next;
     if (!same) this.#selectionRev += 1;
     const text = this.#textSelection;
-    if (text !== null && !(next.size === 1 && next.has(text.objectId))) {
+    if (text !== null && !same) {
       this.#textSelection = null;
       this.#textDeleteIgnored = false;
     }
@@ -3988,7 +3996,7 @@ export class EditorController {
       notice: this.#notice,
       canCloseWires: this.#closeStatus(),
       textHint:
-        this.#textSelection === null
+        this.#soleText() === null
           ? null
           : this.#textDeleteIgnored
             ? 'textMove.deleteIgnored'

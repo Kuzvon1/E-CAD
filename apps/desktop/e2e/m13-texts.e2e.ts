@@ -370,6 +370,20 @@ test('Objekt bleibt, Mehrfachauswahl bewegt alles, Leitung unter dem Spiegel, Ra
     expect(symbolAt(moved, coilId)).not.toEqual(symbolAt(before, coilId));
     expect(await offsetOf(moved, coilId, 'slot', tagKey)).toEqual({ x: 0, y: 0 });
     await clickMenu(app, 'edit.undo');
+
+    // Rechtsklick auf einen Text der Mehrfachauswahl: Die Tasten gelten weiter der ganzen Auswahl.
+    await clickMenu(app, 'edit.selectAll');
+    const on = await pagePoint(page, tag[0], tag[1]);
+    await page.mouse.click(on.x, on.y, { button: 'right' });
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('context-menu')).toHaveCount(0);
+    await expect(hint).toHaveCount(0);
+    await page.getByTestId('surface').focus();
+    await page.keyboard.press('ArrowRight');
+    const nudged = await state();
+    expect(symbolAt(nudged, coilId)).not.toEqual(symbolAt(before, coilId));
+    expect(await offsetOf(nudged, coilId, 'slot', tagKey)).toEqual({ x: 0, y: 0 });
+    await clickMenu(app, 'edit.undo');
   });
 });
 
