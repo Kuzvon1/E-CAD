@@ -54,7 +54,7 @@ function randomChange(
   const kind = rng.int(0, 9);
   const changes: EntityChange[] = [];
   for (const id of picked) {
-    const before = state.pageObjects.get(id) as PageObject;
+    const before = state.pageObjects.get(id)!;
     if (kind === 0) changes.push({ kind: 'pageObject', id, before, after: null });
     else {
       const after: PageObject = {
@@ -66,7 +66,7 @@ function randomChange(
     }
   }
   if (kind === 1) {
-    const sample = state.pageObjects.get(ids[0] ?? '') as PageObject;
+    const sample = state.pageObjects.get(ids[0] ?? '')!;
     const id = nextId();
     changes.push({ kind: 'pageObject', id, before: null, after: { ...sample, id } });
   }
