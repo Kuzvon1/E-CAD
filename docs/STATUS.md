@@ -3,9 +3,15 @@
 Stand: 2026-12-29 – M12 abgeschlossen, Reviewer-Freigabe erteilt (format, typecheck, lint und build grün; 6957 Vitest und 154 E2E gegen das gepackte Programm, dazu sieben Leistungsspecs samt Lasttest). Offen aus der Abnahme: Prüfung des Installers auf einem zweiten PC durch den Anwender.
 
 ## Aktueller Meilenstein
-Keiner. M12 war der letzte Meilenstein der Roadmap. Neue Arbeit braucht einen Auftrag des Anwenders.
+Keiner in Arbeit. M13, M14 und M15 sind beauftragt (Anwender, 2026-12-29) und in `docs/ROADMAP.md` eingetragen, umgesetzt ist davon noch nichts.
 
 ## Nächster Schritt
+**M13 – Zeichnen ohne Handarbeit**, in einer eigenen Session mit `/milestone M13` und der Vorgabe `docs/plans/M13-M15-VORGABE.md` (Abschnitt M13).
+- Davor, Anwender: Probeprojekt zeichnen und Störendes in `docs/PROBEPROJEKT.md` notieren.
+- Zu Beginn, vor der Umsetzung: dem Anwender die zwei Entscheidungen zu M13 vorlegen (automatisch verbinden ab Werk an, Zählweise der Hilfskontakte).
+- Danach M14, dann M15, je in einer eigenen Session.
+
+Unabhängig davon offen aus M12:
 1. Anwender: Prüfanleitung in `docs/AUSLIEFERUNG.md` auf einem zweiten PC abarbeiten (etwa 20 Minuten). Danach kann die Version 1.0.0 heißen.
 2. Anwender: Durchsicht der Fluid- und Verfahrenssymbole und des Wechslers, DXF im CAD-Programm, AR APC im SPS-Programm (`tmp/m9-beispiele/`, nicht in Git).
 3. Die Tests hinterlassen Ordner `ecad-*` im Temp-Verzeichnis. Am 2026-12-29 mit Zustimmung des Anwenders gelöscht (25 849 Ordner, 54 GB); die Tests sollten sie künftig selbst entfernen.

@@ -144,3 +144,37 @@ Hinweis M11: Übersichtsplan, Fluidplan und Fließbild zählen nie zur Verdrahtu
 | Automatische Aktualisierung | P3 | nur Konzept | ☐ |
 
 Hinweis M12: Der Windows-Installer lief auf dem Entwicklungsrechner vollständig durch, die Prüfung auf einem zweiten PC steht aus (`docs/AUSLIEFERUNG.md`). Er ist nicht signiert. Linux und macOS sind nur konfiguriert, weder gebaut noch geprüft. Bedienhilfen ohne Prüfung mit einem Bildschirmvorleser.
+
+## Zeichnen ohne Handarbeit (M13)
+| Feature | Prio | MS | Status |
+|---|---|---|---|
+| Kontakte automatisch nummerieren | P1 | M13 | ☐ |
+| Texte an Symbolen, Leitungen und Verbindern verschieben | P1 | M13 | ☐ |
+| Symbol in eine Leitung setzen, Löschen und Leitung schließen | P1 | M13 | ☐ |
+| Fluchtende Anschlüsse automatisch verbinden | P1 | M13 | ☐ |
+| Seiten blättern mit Bild auf und Bild ab | P2 | M13 | ☐ |
+
+## Artikel mit Funktionen (M14)
+| Feature | Prio | MS | Status |
+|---|---|---|---|
+| Funktionen am Artikel (Kontakte, Anschlüsse, Symbole) | P1 | M14 | ☐ |
+| Funktionen eingeben: Editor, neutrale Vorlagen, Import | P1 | M14 | ☐ |
+| Gerät aus dem Artikel einfügen | P1 | M14 | ☐ |
+| Kontakte aus dem Vorrat des Artikels | P1 | M14 | ☐ |
+| Freie Kontakte im Kontaktspiegel, Prüfregeln zu Funktionen | P1 | M14 | ☐ |
+| Artikel vorschlagen und tauschen | P2 | M14 | ☐ |
+| Klemmentyp mit Funktion je Ebene | P2 | M14, falls Zeit bleibt | ☐ |
+| Wahlschalter mit gemischten Kontakten | P2 | M14, falls Zeit bleibt | ☐ |
+
+## Ausgabe, Vorlagen, Bibliotheken (M15)
+| Feature | Prio | MS | Status |
+|---|---|---|---|
+| Pläne drucken mit Vorschau | P1 | M15 | ☐ |
+| PDF mit anklickbaren Verweisen | P1 | M15 | ☐ |
+| Schriftfeld-Editor | P1 | M15 | ☐ |
+| Firmenlogo und Bilder (PNG, JPEG) | P1 | M15 | ☐ |
+| Symbolbibliotheken dauerhaft und eigene Bibliotheken | P1 | M15 | ☐ |
+| Makros umbenennen, verschieben und bearbeiten | P2 | M15 | ☐ |
+| Mehrere Seiten in Reitern | P2 | M15 | ☐ |
+
+Hinweis M13 bis M15: Auftrag vom 2026-12-29, noch nichts umgesetzt. Vorgabe: `docs/plans/M13-M15-VORGABE.md`. Prioritäten sind ein Vorschlag, die Vorgabe nennt keine.
