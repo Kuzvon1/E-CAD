@@ -25,6 +25,23 @@ const DeveloperFeatures: readonly string[] = [
   'Monorepo, TS strict, Lint, Tests, lokales CI (`pnpm run ci`)',
 ];
 
+/** Zeilen aus M12: Kapitel, das sie beschreibt, und ein Begriff, der dort stehen muss. */
+const DeliveryFeatures: Readonly<Record<string, readonly [chapter: string, term: string]>> = {
+  'Handbuch im Programm (F1, Suche, Bilder)': ['19-einstellungen-kuerzel.md', 'Handbuch'],
+  'Tastaturbedienung, Bedienhilfen, Kürzelübersicht': ['19-einstellungen-kuerzel.md', 'F6'],
+  'Wiederherstellung nach Absturz': ['20-installation-stoerungen.md', 'Wiederherstellen'],
+  'Absturzprotokoll und Diagnosepaket (nur lokal)': [
+    '20-installation-stoerungen.md',
+    'Diagnosepaket',
+  ],
+  'Installer Windows, `.ecad` per Doppelklick': [
+    '20-installation-stoerungen.md',
+    '`.ecad`-Dateien öffnen sich mit',
+  ],
+  'Große Projekte (500 Seiten, 76 500 Objekte)': ['21-grenzen-annahmen.md', 'Große Projekte'],
+  'Schienen und Kanäle in der Stückliste': ['11-schaltschrank.md', 'Stückliste'],
+};
+
 /** Zeilen aus FEATURES.md, die das Handbuch ohne den Markennamen nennt (es liegt im Produkt). */
 const FeatureNames: Readonly<Record<string, string>> = {
   'Gebäudeautomation (KNX)': 'Gebäudeautomation',
@@ -198,9 +215,15 @@ describe('Handbuch', () => {
   const english = readManual('en');
 
   it('nennt jede Menü-ID mit Beschriftung und jede fertige Funktion', () => {
-    const features = finishedFeatures().filter((f) => !DeveloperFeatures.includes(f));
+    const features = finishedFeatures().filter(
+      (f) => !DeveloperFeatures.includes(f) && !(f in DeliveryFeatures),
+    );
     expect(features.length).toBeGreaterThan(40);
     expect(missingCoverage(german, menuEntries('de'), features)).toEqual([]);
+    for (const [feature, [chapter, term]] of Object.entries(DeliveryFeatures)) {
+      expect(finishedFeatures(), feature).toContain(feature);
+      expect(german.find(({ file }) => file.endsWith(chapter))?.body, feature).toContain(term);
+    }
   });
 
   it('nennt jedes Tastenkürzel, deutsch und englisch', () => {

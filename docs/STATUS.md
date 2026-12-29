@@ -1,14 +1,39 @@
 # Status
 
-Stand: 2026-12-28 – M11 abgeschlossen, Reviewer-Freigabe erteilt (format, typecheck, lint und build grün; 6694 Vitest und 130 E2E, davon drei erst im Einzellauf grün).
+Stand: 2026-12-29 – M12 abgeschlossen, Reviewer-Freigabe erteilt (format, typecheck, lint und build grün; 6957 Vitest und 154 E2E gegen das gepackte Programm, dazu sieben Leistungsspecs samt Lasttest). Offen aus der Abnahme: Prüfung des Installers auf einem zweiten PC durch den Anwender.
 
 ## Aktueller Meilenstein
-M12 – Politur und Auslieferung (nicht begonnen). Jeder Meilenstein läuft in einer frischen Orchestrator-Sitzung mit eigenem Thread (Anwender, 2026-12-19). Wo Opus verwendet wird (architect, reviewer, Orchestrator), ab M7 Opus 5.6 (Anwender, 2026-12-21).
+Keiner. M12 war der letzte Meilenstein der Roadmap. Neue Arbeit braucht einen Auftrag des Anwenders.
 
 ## Nächster Schritt
-1. Neue Orchestrator-Sitzung liest CLAUDE.md, ROADMAP, FEATURES, ARCHITECTURE, STATUS und die ADRs (neu: 0065–0070).
-2. architect plant M12. Vorgemerkt: Plugins, Makro-Worker und Sandbox im installierten Programm prüfen, Prüfliste `m11-sandbox` bei jedem Electron-Wechsel laufen lassen, Blockade von Main beim Freigeben (M10 N16), Ordner für eigene Symbolbibliotheken, Anzeige abweichender Symbole aus Projektdateien (ADR 0014).
-3. Durchsicht des Anwenders einholen: Fluid- und Verfahrenssymbole, Wechsler, außerdem weiter DXF (CAD-Programm) und AR APC (SPS-Programm), Beispieldateien in `tmp/m9-beispiele/` (nicht in Git).
+1. Anwender: Prüfanleitung in `docs/AUSLIEFERUNG.md` auf einem zweiten PC abarbeiten (etwa 20 Minuten). Danach kann die Version 1.0.0 heißen.
+2. Anwender: Durchsicht der Fluid- und Verfahrenssymbole und des Wechslers, DXF im CAD-Programm, AR APC im SPS-Programm (`tmp/m9-beispiele/`, nicht in Git).
+3. Die Tests hinterlassen Ordner `ecad-*` im Temp-Verzeichnis (2026-12-29: 25 796 Ordner, die ersten 9 441 davon 37 GB). Aufräumen nach Rückfrage; danach sollten die Tests ihre Ordner selbst löschen.
+
+## Was M12 liefert
+- **Zeichnen** (ADR 0075): Beim Zoomen und Verschieben zeigt das Programm ein fertiges Zwischenbild, danach das volle Bild (pixelgleich geprüft).
+- **Große Projekte** (ADR 0076): Listen hängen nur sichtbare Zeilen ein, Berichte rechnen in Stücken, der freigegebene Stand entsteht im Worker, während des Ziehens wird nichts kopiert.
+- **Berichte** (ADR 0077): Umbruch in der Zelle mit Fortsetzung auf der Folgeseite statt unlesbarer Stauchung; Beträge, Mengen und Werte mit Einheit werden nie getrennt. Projekt-PDF bis 20 000 Blätter.
+- **Schienen und Kanäle in der Stückliste** (ADR 0078): Zuweisung im Schrankfenster, je Profil ein Artikel, ohne Verschnitt. Keine Migration, Dateistand bleibt 11.
+- **Annahmen:** Füllgrad, Abstand, Ersatzmaße und geschätzte Längen tragen dort, wo sie wirken, das Zeichen „Annahme“; „Auf Startwerte zurück“ in den Projekteinstellungen.
+- **Wiederherstellung** (ADR 0073): Nach einem Absturz bietet der Start die ungespeicherte Arbeitskopie an, speichert nie von selbst. Kopien mit Änderungen verfallen frühestens 14 Tage nach dem ersten „Später“.
+- **Absturzprotokoll und Diagnosepaket** (ADR 0074): nur lokal, ohne Projektinhalte, Namen und Pfade, mit Vorschau.
+- **Bedienung** (ADR 0080): alles per Tastatur, F6 zwischen Bereichen, Übersicht der Kürzel, Fokus in Dialogen, Kontrast, Zoom der Oberfläche 80 bis 200 %.
+- **Handbuch:** 21 Kapitel deutsch, Kurzfassung englisch, im Programm mit F1, Suche und 21 Bildern. Ein Test verlangt jedes Menü, jede fertige Funktion und jedes Kürzel; das Einstiegsbeispiel läuft als E2E.
+- **Auslieferung** (ADR 0071, 0072, 0079): Windows-Installer je Benutzer ohne Adminrechte, `.ecad` per Doppelklick, `app://` statt `file://`, Fuses gesperrt, Selbsttest `--self-test`. Aktualisierung nur als Konzept.
+- Abnahme ROADMAP: (a) Installer – Lauf am 2026-12-29 mit bereinigter Umgebung: installieren, Selbsttest 11 von 11, Doppelklick, darüberinstallieren, deinstallieren, danach keine Reste; **zweiter PC offen**. (b) Lasttest – E2E `m12-load-perf`, alle Budgets eingehalten. (c) Handbuch – `test/manual.test.ts`, E2E `m12-handbook`.
+- Installer: `apps/desktop/release/ECAD Studio Setup 0.12.0.exe` (nicht in Git), 107 MB, SHA-256 `9a0f8b90e85a4985a880e7ce59aa5acce78d5084741045ab5eb2b26f2423678a`, gebaut aus 11f07bc.
+- Tests: Im Gesamtlauf der E2E fiel einer durch, weil der Test die Datei zu früh las; angepasst und grün. Testfenster sind seit 2026-12-28 unsichtbar und ohne Fokus (`testWindow.ts`).
+
+| Lasttest, 500 Seiten, 76 500 Objekte, ohne Grafikkarte | vorher | jetzt |
+|---|---|---|
+| Bildabstand beim Zoomen (Seite mit 2 000 Symbolen und 3 000 Leitungen) | 48,6 ms | 13,9 ms |
+| Ein Schritt beim Ziehen, längster | rund 240 ms | 16 ms |
+| Fenster steht beim Loslassen | 230–400 ms | höchstens 55 ms |
+| Verschieben mit angelegten Berichten | 800 ms | 64 ms |
+| Main steht beim Freigeben | 0,8 s | 34 ms |
+| Öffnen bis zur gezeichneten Seite | – | 3,1 s |
+| Projekt-PDF mit rund 8 500 Blättern | scheiterte | 17 s |
 
 ## Was M11 liefert
 - **Makros** (ADR 0065): Auswahl als Makro speichern, mit abzufragenden Werten und Wertesätzen; Makrobibliothek mit Ordnern, Import und Export (`*.ecadmacro.json`); Einfügen mit Vorschau am Cursor, neuen Kennzeichen, Adern, Klemmen, SPS-Kanälen und Artikeln, je Einfügen ein Undo. Teile lassen sich an vorhandene Geräte hängen. „Das entsteht“ nennt vorher neue Kennzeichen und Verbindungen.
@@ -162,7 +187,7 @@ M12 – Politur und Auslieferung (nicht begonnen). Jeder Meilenstein läuft in e
   - volle Darstellung ohne LOD (nur Messung): Median 76,4 ms (≈ 13 fps), p95 277,8 ms, mittlere Zeichenzeit 15,8 ms.
 
 ## Befehle
-- E2E-Fenster öffnen sich standardmäßig ohne Fokus auf dem Nebenmonitor (`ECAD_E2E_WINDOW=background`, nur unpaketiert); `ECAD_E2E_WINDOW=foreground` für den alten Ablauf (Anwender, 2026-12-21).
+- E2E-Fenster sind standardmäßig unsichtbar und ohne Fokus (`ECAD_E2E_WINDOW=background`, nur unpaketiert); `ECAD_E2E_WINDOW=foreground` für den alten Ablauf (Anwender, 2026-12-21).
 - `pnpm install`, danach einmalig `pnpm --filter @ecad/desktop exec install-electron` (lädt das Electron-Binary, braucht Netz).
 - `pnpm dev`, `pnpm build`, `pnpm test`, `pnpm lint`, `pnpm typecheck`, `pnpm e2e`.
 - Gesamtprüfung: `pnpm run ci` (Alias `pnpm verify`). `pnpm ci` ist in pnpm 12 ein eingebauter Befehl (Clean Install) und führt unser Skript nicht aus.
@@ -245,6 +270,10 @@ M12 – Politur und Auslieferung (nicht begonnen). Jeder Meilenstein läuft in e
 - M11-Entscheidungen (vom Anwender bestätigt, 2026-12-23, „ist okay“): Dateistand 11 mit Sicherungskopie; eigene Seiten für Übersichtsplan, Fluidplan und Fließbild, die nie zur Verdrahtung zählen; Makros als eigene Dateien ohne Verbindung zum Projekt; Plugins ohne Zugriff auf Dateien und Internet (ADR 0065–0070).
 - Schaltzeichen der Kontakte korrigieren: Drehpunkt unten, Zusatzzeichen (Kreuz, Halbkreis, Trennstrich) am festen Kontakt, für Bestand und neue einpolige Symbole; Anschlüsse bleiben (Anwender, 2026-12-23, „ja jetzt korrigieren“). Bestehende Projekte behalten ihr Bild bis „Symbole aus Bibliothek aktualisieren“.
 
+- M12 (2026-12-28/29): Copyright-Zeile „ECAD Studio“ und Probeinstallation vom Anwender freigegeben („ja und ja“). Kennungen fest ab der ersten Weitergabe: App-ID `ecadstudio.desktop`, Benutzerordner `%APPDATA%\ECAD Studio`, Version 0.12.0 (dem Anwender genannt, kein Einspruch).
+- Testfenster unsichtbar und ohne Fokus, weil der Anwender an beiden Bildschirmen arbeitet (Anwender, 2026-12-28).
+- Lint läuft in drei Arbeitern, ein Prozess überschritt 4 GB Speicher.
+
 ## Offene Fragen an den Anwender
 - Norm-Regeln fachlich durchsehen (nicht blockierend): Texte und Schwere der neuen Regeln, vor allem Motorschutz (nur Motorschutzschalter, Überlastrelais, thermischer Auslöser zählen), N-Farbe und Schutzleiterklemme. Grenze 50 V AC / 120 V DC nur über Sekundärquellen belegt (IEC 61140).
 - Potenziale in der Verdrahtungsliste (nicht blockierend): Standard ist die vorgeschlagene Kette, umschaltbar auf „wie gezeichnet“. Der Anwender hat sich dazu nicht geäußert.
@@ -252,19 +281,27 @@ M12 – Politur und Auslieferung (nicht begonnen). Jeder Meilenstein läuft in e
 - Kennbuchstaben gegen die Norm gegenprüfen (nicht blockierend): Die Zweibuchstaben-Codes der Schutzgeräte wurden vom Reviewer korrigiert (Überspannung FA, Fehlerstrom FB, Überstrom FC); LS-Schalter einbuchstabig Q, zweibuchstabig FC, Motorschutzschalter QA – uneinheitlich, aber vertretbar. Außerdem Zeitmarken und Vor-/Nacheilmarken der Kontakte (Fachprüfung H4–H6) und die Form des Lasttrennschalters (A7).
 
 ## Offene Punkte (nicht blockierend)
+### Aus M12 (Review `docs/reviews/M12-review.md`)
+- „Projekt prüfen“ hält das Fenster bei 500 Seiten rund 1,6 s an (mit Hinweis „Prüfung läuft“), Öffnen 1,4 s. Abhilfe wäre eine Regelprüfung in Stücken in core.
+- JSON-Import sehr großer Projekte hält das Programm an: rund 2,4 s je Stück bei 500 Seiten, bis 4 s bei 1 000 Seiten.
+- Der Kontaktspiegel lässt sich in der Oberfläche nicht verschieben und kann auf der Leitung unter der Spule liegen; Abhilfe: Darstellung „Liste“.
+- Installer nicht signiert: SmartScreen warnt, Smart App Control kann den Start verweigern. Ein laufendes Programm beendet der Installer ohne Frage nach Ungespeichertem.
+- Nicht geprüft: Bildschirmvorleser, Zeichnen mit Grafikkarte, Stromausfall als eigener Test, F1 und Drucken mit echter Taste, Linux und macOS.
+- N16: Hebt sich ein Ziehen genau auf und wird verworfen, bleibt die interne Sicht bis zur nächsten Änderung bestehen; der Inhalt stimmt.
+- Liste in „Seiten exportieren“ hängt bei Tausenden Blättern alle Zeilen ein.
 ### Aus M11 (Review `docs/reviews/M11-review.md`)
 - Gestalt der Fluid- und Verfahrenssymbole ist öffentlich nicht belegt; Durchsicht durch den Anwender (Mittelstellungen der Ventile, Druck- und Logikventile, Messstellen).
 - Wechsler (`contact.co*`, `push.co`, Wahlschalter, `plc.relay.co`) behalten den gemeinsamen Anschluss oben; die Form nach Norm ginge nur mit verschobenen Anschlüssen.
 - FI-Schalter trägt das Leistungsschalterkreuz (Fachprüfung H3); Kennbuchstabe GB an `powerSupply` und `plcPowerSupply` sowie TC am Frequenzumrichter gegenprüfen; weitere Hinweise H4 bis H13.
 - Bei Bestandssymbolen (Spulen, Sicherungen, Klemmen, Überlastrelais, Motoren mit PE) berühren Anschlussnamen die Zeichnung.
-- Plugins und Skripte sind im installierten Programm nicht geprüft (M12). WebGL ist nur durch Hülle und CSP gesperrt, nicht im Grafikprozess (ADR 0068).
+- ✓ (M12) Plugins und Skripte sind im installierten Programm nicht geprüft (M12). WebGL ist nur durch Hülle und CSP gesperrt, nicht im Grafikprozess (ADR 0068).
 - Seitenart „Übersicht“ zählt wie bisher zur Netzliste, auch einpolig gezeichnete Linien dort.
 - Vorhandene Makros lassen sich nicht umbenennen oder bearbeiten, nur neu speichern. Direkt nach dem Import von 1 000 Makros dauert die Liste 1,5 bis 2,5 s; mit 5 000 Betriebsmitteln in einem Makro steht der Einfügedialog je Eingabe rund 1,4 s (N4).
 - Abgleich mitgelieferter Symbole gilt nicht für selbst importierte Bibliotheken (N13) und nicht für Projektdateien (ADR 0014 Nachtrag).
 - Im Skriptfenster läuft ein Skript zur Zeit; Kommentare der Beispielskripte sind nur deutsch.
 - Leistungstest `m3-check`: Bildabstand schwankt auf dem Entwicklungsrechner zwischen 48,6 und 62 ms (Grenze 50 ms), mit dem Stand von M10 genauso; Zeichenzeit unverändert 17 ms.
 ### Aus M10 (Review `docs/reviews/M10-review.md`)
-- N16: Beim Freigeben steht das Programm bei 500 Seiten rund 0,8 s (Ziel 100 ms verfehlt): `loadDocument` liest in einem Zug, dazu Übergabe an den Worker 0,3 s. Test `m10qaMainBlocking` (nur mit `ECAD_QA_PERF=1`). Lösung in M12.
+- ✓ (M12) N16: Beim Freigeben steht das Programm bei 500 Seiten rund 0,8 s (Ziel 100 ms verfehlt): `loadDocument` liest in einem Zug, dazu Übergabe an den Worker 0,3 s. Test `m10qaMainBlocking` (nur mit `ECAD_QA_PERF=1`). Lösung in M12.
 - Berichtsseiten (z. B. Stückliste) und „Blatt x von y“ stehen nicht in der Seitenliste einer Revision; Dialog und Bericht weisen darauf hin.
 - JSON-Ordner enthalten keine gespeicherten Stände; nach dem Import ist mit alten Revisionen kein Vergleich möglich.
 - Projektname und -beschreibung: `page.translationMissing` prüft sie nicht; im fremdsprachigen Vergleich bleiben sie im Original.
@@ -275,17 +312,17 @@ M12 – Politur und Auslieferung (nicht begonnen). Jeder Meilenstein läuft in e
 - Übersetzungsdatei nicht in echtem Excel erprobt.
 ### Aus M9 (Review `docs/reviews/M9-review.md`)
 - Kein Versuch mit einem fremden CAD- oder SPS-Programm (Anwender).
-- Sehr lange Aufzählungen (Stückliste, Spalte Betriebsmittel) werden im PDF und in der Ansicht auf die Spaltenbreite gestaucht und sind dort nicht lesbar (ADR 0053); Umbruch in der Zelle fehlt.
+- ✓ (M12) Sehr lange Aufzählungen (Stückliste, Spalte Betriebsmittel) werden im PDF und in der Ansicht auf die Spaltenbreite gestaucht und sind dort nicht lesbar (ADR 0053); Umbruch in der Zelle fehlt.
 - AR APC: Bereiche ohne Länge oder mit Länge in Byte bleiben bei mehreren Unterbaugruppen ohne Adresse, mit Hinweis. Zählt eine fremde Datei die Kanäle durchlaufend je Baugruppe, werden vorhandene Kanäle neu angelegt statt wiedergefunden (Zählweise im Dokument nicht festgelegt).
 - XLSX-Export mit 20 000 × 8 Zellen hält Main 114–125 ms an (Ziel 100 ms); JSON-Import großer Projekte läuft in Main (`applyChanges`), Blockade nicht gemessen.
 - Leere CSV-Felder und leere XLSX-Füllzeilen zählen nicht zu `maxCells`; DXF-Schraffuren mit vielen Bogen-Randpfaden vor der Punktprüfung nicht gemessen. Sehr breite, dünn gefüllte Tabellen (etwa 50 000 × 45) werden abgelehnt.
 - DXF: Inseln in Schraffuren werden zugefüllt, Muster-Schraffuren und ATTRIB-Texte nur gezählt.
 - Ändert eine spätere Version die mitgelieferte Schriftfeldvorlage, scheitert der JSON-Import älterer Projekte (`builtinModify`); jede künftige Migration braucht einen Umsetzschritt für JSON.
 - ✓ (M10) `project_symbol_by_source` fehlt in `UNIQUE_COLUMNS` (db, am Code gelesen, nicht getestet).
-- Projektnamen wie `CON` ergeben unter Windows 10 womöglich ungültige Dateinamen.
-- Worker aus einem paketierten Programm (asar) nicht geprüft (M12).
+- ✓ (M12) Projektnamen wie `CON` ergeben unter Windows 10 womöglich ungültige Dateinamen.
+- ✓ (M12) Worker aus einem paketierten Programm (asar) nicht geprüft (M12).
 ### Aus M8 (Review `docs/reviews/M8-review.md`)
-- Schienen, Kanäle und Feldkabel fehlen in Stückliste bzw. Füllgrad; Klemmenleiste über zwei Schienen, Mindestabstand am Artikel und Wärme sind nicht vorgesehen (Plan M8, Abgrenzung).
+- ✓ (M12) Schienen, Kanäle und Feldkabel fehlen in Stückliste bzw. Füllgrad; Klemmenleiste über zwei Schienen, Mindestabstand am Artikel und Wärme sind nicht vorgesehen (Plan M8, Abgrenzung).
 - N7: Die Einspeisung einer Potenzialkette ist nicht festgelegt (Hinweis im Gruppenkopf, nicht in der CSV); den Summenstrom einer Kette prüft das Programm nicht.
 - N10: Gleiche Kennzeichen an verschiedenen Orten sind in der Ansicht nicht unterscheidbar.
 - N11: Außenmaße des Gehäuses erscheinen nicht im Plan.
@@ -315,12 +352,12 @@ M12 – Politur und Auslieferung (nicht begonnen). Jeder Meilenstein läuft in e
 - XLSX-Leser: `_rels/.rels` wird nicht ausgewertet (Arbeitsmappe fest `xl/workbook.xml`), ZIP-Namen nur ASCII; Datumszellen bleiben Rohzahlen. Anwender sollte eine eigene Excel-Datei testen.
 - Klemmentyp-/Kabeltypfenster listen Artikel je Typ unterhalb der Tabelle (bei vielen Typen lang).
 - Inhaltsverzeichnis: Fortsetzungsseiten (z. B. VBL/1, VBL/2) tragen denselben Titel; Warnzeile auf der Seite mit Präfix „Warnung:“, in CSV ohne.
-- Berichtsneuberechnung läuft im Hauptthread (≈ 0,4 s bei 500 Seiten nach Symbolverschiebung, nur bei sichtbaren Berichten sofort); Worker spätestens M12.
+- ✓ (M12) Berichtsneuberechnung läuft im Hauptthread (≈ 0,4 s bei 500 Seiten nach Symbolverschiebung, nur bei sichtbaren Berichten sofort); Worker spätestens M12.
 - Stamm auf Netzlaufwerk: nur ein Schreiber.
 - Einmaliger Hänger in G7 (Geste lief nicht zu Ende, 120 s Zeitlimit) beim Vergleichslauf 2026-12-22, danach nicht wieder; bei Wiederholung `document.visibilityState` und rAF-Rate protokollieren.
 ### Aus M5 (Review `docs/reviews/M5-review.md`)
 - ✓ (M6) N3 entschieden und umgesetzt (Anwender, 2026-12-21): Bei Mehrstockklemmen wird Ebene 1 immer mit Suffix geschrieben (`-X3:5.1`, `-X3:5.2`), einstöckige Klemmen ohne (`-X3:5`). (ADR 0028 Nachtrag M6).
-- W5: Inkrementelle Netzberechnung wächst linear mit der Projektgröße (456 Seiten/912 Leisten ≈ 30 ms je Commit); Zwischenspeicher für Leistenknoten, Budget für große Projekte festlegen.
+- ✓ (M12) W5: Inkrementelle Netzberechnung wächst linear mit der Projektgröße (456 Seiten/912 Leisten ≈ 30 ms je Commit); Zwischenspeicher für Leistenknoten, Budget für große Projekte festlegen.
 - ✓ (M6) N1: Drehsinn senkrechter Berichtstexte (`rotation 90 000` = unten nach oben, render zeichnet 270°) auf benannte Konstante umstellen; ESLint-Grenze für reports/io ergänzen.
 - ✓ (M9) N8: PDF-Erzeugung blockiert Main – für M9 (große Projekte) einen Worker einplanen.
 - ✓ (M6) N10: README zur gebündelten Schrift ergänzen (OFL, Teilmengen-Einbettung).
@@ -348,7 +385,7 @@ M12 – Politur und Auslieferung (nicht begonnen). Jeder Meilenstein läuft in e
 - Strg+Z bei Fokus in einem Eingabefeld des Eigenschaftenfensters wirkt dort statt im Dokument (vorhandenes Verhalten).
 ### Aus M3 (Review `docs/reviews/M3-review.md`)
 - ✓ M6 (desktop, mit M5 erledigt): ganzer React-Baum rendert bei jedem Zoom-Frame neu; Zoom/Cursor nur in der Statusleiste abonnieren.
-- M7 (render): LOD-Zeichnung bündeln (≈ 20 000 Canvas-Operationen je Bild) – größter Hebel für > 30 fps.
+- ✓ (M12) M7 (render): LOD-Zeichnung bündeln (≈ 20 000 Canvas-Operationen je Bild) – größter Hebel für > 30 fps.
 - M8 (desktop/core): Segment-Verschiebe-Vorschau dupliziert core-Geometrie und weicht beim Endsegment ab; Hilfsfunktion aus core nutzen.
 - M9 (core/desktop): Leitungssegmente je Zustand/Seite cachen; Mitführen beim Verschieben von 50 Symbolen ≈ 0,5–0,7 s; Benchmark für `buildRouteRequest`.
 - Warnungen der Ladetoleranz (ADR 0023) an die Oberfläche geben: mit M10 nur für Regeldateien umgesetzt, übrige Importe offen.
@@ -394,12 +431,11 @@ M12 – Politur und Auslieferung (nicht begonnen). Jeder Meilenstein läuft in e
 - Migrations-Backup sichert nur die Hauptdatei, nicht ein daneben liegendes `-wal`.
 - Erkennung externer Änderungen über mtime/Größe ist auf FAT/SMB unscharf.
 - Kopie von Hauptdatei und Begleitdateien beim Öffnen ist nicht atomar.
-- Renderer läuft über `file://`; eigenes `app://`-Protokoll spätestens M12.
-- `frame-ancestors` aus ADR 0004 ist als Meta-CSP wirkungslos; ADR korrigieren.
+- ✓ (M12) Renderer läuft über `file://`; eigenes `app://`-Protokoll spätestens M12.
+- ✓ (M12) `frame-ancestors` aus ADR 0004 ist als Meta-CSP wirkungslos; ADR korrigieren.
 - `unhandledRejection` wird nur protokolliert (bewusst).
 - Im Dev-Modus erscheint „app starting“ teils doppelt (electron-vite-Neustart).
-- Wiederherstellung abgestürzter Sitzungen aus Arbeitskopien: spätestens M12.
+- ✓ (M12) Wiederherstellung abgestürzter Sitzungen aus Arbeitskopien: spätestens M12.
 
 ## Bekannte Mängel
-- Volle Darstellung großer Seiten (10 000 Objekte) ohne GPU nur ≈ 13 fps; während Zoom/Pan greift das Interaktions-LOD.
-- Seite mit 2000 Symbolen + 3000 Leitungen ohne GPU bei ≈ 24–29 fps (Bildabstand), Zeichenzeit aber ≈ 10 ms; Verbesserung über Review M6/M7 und Bitmap-Cache (ADR 0007, Nachtrag M3).
+- Volle Darstellung großer Seiten ohne Grafikkarte dauert je Neuaufbau rund 90 ms; während der Geste zeigt das Programm das Zwischenbild.

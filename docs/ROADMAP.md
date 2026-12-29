@@ -79,7 +79,7 @@ Jeder Meilenstein hat Abnahmekriterien. Fertig heißt: alle Kriterien erfüllt, 
 - Plugin-API (TypeScript), Skripting
 - **Abnahme:** Makro einfügen mit Auto-BMK, Plugin-Beispiel lauffähig
 
-## M12 – Politur und Auslieferung
+## M12 – Politur und Auslieferung ✅ (2026-12-29, Prüfung auf einem zweiten PC offen)
 - Performance (Projekte mit 500+ Seiten), Barrierefreiheit, Tastaturkürzel, Handbuch
 - Installer (Windows, Linux, macOS), Auto-Update-Konzept, Crash-Reporting (lokal)
 - **Abnahme:** Installer läuft auf sauberem System, Lasttest bestanden, Handbuch vollständig

@@ -97,7 +97,7 @@ Hinweis M7: Sensor/Aktor je Kanal wird aus den Netzen berechnet. Austausch als C
 | Verdrahtungsliste für Montage | P1 | M8 | ☑ |
 | 3D-Schaltschrank | P3 | M11+ | ☐ |
 
-Hinweis M8: Leitungslängen sind geschätzt, Potenzialketten sind Vorschläge (PE und PEN nie als Kette), der Füllgrad rechnet ohne Feldkabel. Schienen und Kanäle stehen noch nicht in der Stückliste.
+Hinweis M8: Leitungslängen sind geschätzt, Potenzialketten sind Vorschläge (PE und PEN nie als Kette), der Füllgrad rechnet ohne Feldkabel. Schienen und Kanäle stehen seit M12 in der Stückliste, sobald ihnen ein Artikel zugewiesen ist.
 
 ## Import/Export
 | Feature | Prio | MS | Status |
@@ -129,3 +129,18 @@ Hinweis M10: Mehrbenutzer und Rollen braucht der Anwender vorerst nicht (2026-12
 | Plugin-API und Skripting | P2 | M11 | ☑ |
 
 Hinweis M11: Übersichtsplan, Fluidplan und Fließbild zählen nie zur Verdrahtung (ADR 0066). P&ID heißt Zeichnen mit Betriebsmitteln, ohne Berechnung und Messstellenlisten. Die Gestalt der Fluid- und Verfahrenssymbole ist öffentlich nicht belegt und braucht eine fachliche Durchsicht. Plugins haben keinen Zugriff auf Dateien und Internet.
+
+## Auslieferung und Politur
+| Feature | Prio | MS | Status |
+|---|---|---|---|
+| Große Projekte (500 Seiten, 76 500 Objekte) | P1 | M12 | ☑ |
+| Schienen und Kanäle in der Stückliste | P2 | M12 | ☑ |
+| Tastaturbedienung, Bedienhilfen, Kürzelübersicht | P1 | M12 | ☑ |
+| Handbuch im Programm (F1, Suche, Bilder) | P1 | M12 | ☑ |
+| Wiederherstellung nach Absturz | P1 | M12 | ☑ |
+| Absturzprotokoll und Diagnosepaket (nur lokal) | P2 | M12 | ☑ |
+| Installer Windows, `.ecad` per Doppelklick | P1 | M12 | ☑ |
+| Installer Linux und macOS | P3 | M12 | ☐ |
+| Automatische Aktualisierung | P3 | nur Konzept | ☐ |
+
+Hinweis M12: Der Windows-Installer lief auf dem Entwicklungsrechner vollständig durch, die Prüfung auf einem zweiten PC steht aus (`docs/AUSLIEFERUNG.md`). Er ist nicht signiert. Linux und macOS sind nur konfiguriert, weder gebaut noch geprüft. Bedienhilfen ohne Prüfung mit einem Bildschirmvorleser.

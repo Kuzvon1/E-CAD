@@ -338,7 +338,7 @@ Renderer: Berichtsfenster ─(offen, nach Commit entprellt)─► computeConnect
           Export CSV ─report:export-csv (CsvTable, Dialekt)─► Main: io validate + serializeCsv ─► Dialog
 ```
 
-## Auslieferung (geplant mit M12, ADR 0071–0080)
+## Auslieferung (ab M12, ADR 0071–0080)
 ```
 pnpm dist      out/ ─► app.asar ─► electron-builder ─► ECAD Studio.exe (Fuses gesperrt) ─► Setup.exe (NSIS, je Benutzer)
 pnpm dist:e2e        dasselbe app.asar ─► electron.exe (für Playwright)
