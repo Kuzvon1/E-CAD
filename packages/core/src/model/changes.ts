@@ -27,6 +27,7 @@ import {
   updateModelIndex,
   type PageIndex,
 } from './state';
+import { isPatched, patchExisting } from './patchedMap';
 import { updateWiringIndex } from './wiringIndex';
 import { updateTerminalCableIndex } from './terminalCableIndex';
 import { getArticleIndex, getTerminalCableIndex, getPlcIndex } from './state';
@@ -107,12 +108,42 @@ function mismatch(index: number, c: EntityChange): EcadResult<never> {
 }
 
 /**
+ * Stand mit echter Seitenobjekt-Tabelle: Nach einer Transaktion mit `patch` arbeiten Prüfung, Berichte und
+ * Export wieder auf einer gewöhnlichen `Map`. Ohne Ersetzungen derselbe Zustand.
+ */
+export function materializeState(state: DocumentState): DocumentState {
+  if (!isPatched(state.pageObjects)) return state;
+  return makeState(
+    { ...state, pageObjects: new Map(state.pageObjects) },
+    getPageIndex(state),
+    getModelIndex(state),
+    getWiringIndex(state),
+    getTerminalCableIndex(state),
+    getArticleIndex(state),
+    getPlcIndex(state),
+    getCabinetIndex(state),
+  );
+}
+
+export interface ApplyOptions {
+  /**
+   * Nur für Zwischenschritte einer Transaktion (Ziehen): ersetzte Seitenobjekte großer Projekte merken statt
+   * alle zu kopieren. Den Stand vor dem Abschluss mit `materializeState` wieder zu einer echten Kopie machen.
+   */
+  readonly patch?: boolean;
+}
+
+/**
  * Wendet ein ChangeSet auf einen Zustand an und liefert einen NEUEN Zustand (Strukturteilung:
  * unveränderte Entitäten und unberührte Maps bleiben referenzgleich). Prüft zuerst `before` gegen den
  * aktuellen Zustand (kanonisch), dann `validateChangeSet(cs, state)`. Fehler ändern nichts.
  * Ein leeres ChangeSet liefert denselben Zustand zurück. Sonst steigt `revision` um 1.
  */
-export function applyChangeSet(state: DocumentState, cs: ChangeSet): EcadResult<DocumentState> {
+export function applyChangeSet(
+  state: DocumentState,
+  cs: ChangeSet,
+  options: ApplyOptions = {},
+): EcadResult<DocumentState> {
   if (cs.changes.length === 0) return ok(state);
 
   for (let i = 0; i < cs.changes.length; i++) {
@@ -171,6 +202,16 @@ export function applyChangeSet(state: DocumentState, cs: ChangeSet): EcadResult<
     source: ReadonlyMap<string, unknown>,
   ): Mutable<K> => (current ?? new Map(source)) as Mutable<K>;
 
+  // Große Projekte beim Verschieben: nur die ersetzten Seitenobjekte merken statt alle zu kopieren.
+  const objectChanges = new Map<EntityId, PageObject | null>();
+  for (const c of cs.changes) {
+    if (c.kind === 'pageObject') objectChanges.set(c.id, c.after);
+  }
+  const patchedObjects =
+    options.patch !== true || objectChanges.size === 0
+      ? null
+      : patchExisting(state.pageObjects, objectChanges);
+
   for (const c of cs.changes) {
     switch (c.kind) {
       case 'settings':
@@ -205,6 +246,7 @@ export function applyChangeSet(state: DocumentState, cs: ChangeSet): EcadResult<
         else pages.set(c.id, c.after);
         break;
       case 'pageObject':
+        if (patchedObjects !== null) break;
         objects = edit<'pageObject'>(objects, state.pageObjects);
         if (c.after === null) objects.delete(c.id);
         else objects.set(c.id, c.after);
@@ -249,11 +291,11 @@ export function applyChangeSet(state: DocumentState, cs: ChangeSet): EcadResult<
   const cabinetPlacements = terminalPart('cabinetPlacement');
 
   const newLayers = layers ?? state.layers;
-  const newObjects = objects ?? state.pageObjects;
+  const newObjects = patchedObjects ?? objects ?? state.pageObjects;
   const oldIndex = getPageIndex(state);
   let index: PageIndex;
   if (layerOrderChanged) index = buildPageIndex(newLayers, newObjects);
-  else if (objects === null) index = oldIndex;
+  else if (newObjects === state.pageObjects) index = oldIndex;
   else index = updatePageIndex(oldIndex, newLayers, newObjects, cs.changes);
 
   return ok(
