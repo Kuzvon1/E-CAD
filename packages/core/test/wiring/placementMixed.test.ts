@@ -72,7 +72,7 @@ function anchor(b: Bench, rng: Rng): WireEndTarget | null {
   const all = [...state.pageObjects.values()].flatMap((o) => getAnchorCandidates(state, o.id));
   if (all.length === 0) return null;
   const found = rng.pick(all).end;
-  return found.type === 'free' ? null : found;
+  return found;
 }
 
 /** Von Hand: zwischen zwei Anschlüssen oder mit Abzweig (Knoten) von einer Leitung. */

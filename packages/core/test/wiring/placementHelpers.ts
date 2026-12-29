@@ -316,7 +316,11 @@ export function terminalCommand(
     mirrored: false,
     strip:
       strip === undefined
-        ? { type: 'new', kind: 'terminalStrip', device: { functionNodeId: null, locationNodeId: null } }
+        ? {
+            type: 'new',
+            kind: 'terminalStrip',
+            device: { functionNodeId: null, locationNodeId: null },
+          }
         : { type: 'existing', stripId: strip.id },
     ...(entryId === undefined ? {} : { entries: [{ type: 'existing' as const, entryId }] }),
   });

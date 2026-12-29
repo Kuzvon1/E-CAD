@@ -1,7 +1,7 @@
 import { computeConnectivity } from '../connectivity/compute';
 import type { ChangeSet } from '../contracts/changes';
 import type { Command, DocumentState } from '../contracts/commands';
-import type { ConnectivityModel, Net } from '../contracts/connectivity';
+import type { Net } from '../contracts/connectivity';
 import { BuiltinIds } from '../contracts/document';
 import type { EntityId, PageObject } from '../contracts/document';
 import type { EcadResult } from '../contracts/errors';
