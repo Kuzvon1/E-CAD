@@ -4,23 +4,23 @@
  *
  * Gemessen wird wie beim Budget aus M12 (`m13-wiring.sweep`): die Verarbeitung des Zeigerereignisses samt Plan.
  * Zusätzlich darf die Vorschau die Zeit bis nach dem Frame im Median um höchstens 4 ms gegenüber `Strg` (ohne
- * Vorschau) verlängern. Die absolute Framezeit steht im Protokoll; beim Verschieben liegt sie auf dieser Seite
- * auch ohne Vorschau und schon vor M13 über 33 ms (Neuzeichnen der ganzen Szene, packages/render).
+ * Vorschau) verlängern. Die absolute Framezeit steht im Protokoll.
  *
- * Befund beim Verschieben: Auch der Schritt reißt das Budget, mit wie ohne Vorschau. Die Behandlung selbst dauert
- * wenige Millisekunden, aber in etwa jedem zehnten Schritt läuft das fällige Neuzeichnen noch vor der nächsten
- * Aufgabe. Dieser Test ist deshalb als erwarteter Fehlschlag markiert und wird rot, sobald das Budget hält.
+ * Verschoben wird entlang einer Rasterspalte mit Einsetzstellen, damit die Vorschau wirklich Leitungen zeigt.
+ * Während des Ziehens zeichnet die Szene nur die betroffenen Kacheln neu (ADR 0075, Nachtrag M13).
  */
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test';
 import {
   clickMenu,
   closeApp,
   launchApp,
+  pagePoint,
   setContentSize,
   startPlacing,
   stubOpenPath,
   waitForRender,
 } from './helpers';
+import { insertionPath } from './m13-wiring.path';
 import { record, sweep, type Steps } from './m13-wiring.sweep';
 
 const StepBudgetMs = 33;
@@ -66,29 +66,36 @@ test('A6: Schritt mit Vorschau beim Platzieren', async () => {
   });
 });
 
-/** Zieht ein loses Symbol über die Seite, einmal ohne Vorschau (`Strg`), einmal mit. */
+/** Zieht ein loses Symbol über Leitungen hinweg, einmal ohne Vorschau (`Strg`), einmal mit. */
 async function measureMoving(): Promise<{ plain: Steps; moving: Steps }> {
+  const file = process.env['ECAD_PERF_WIRES_FILE'];
+  if (file === undefined) throw new Error('ECAD_PERF_WIRES_FILE fehlt (globalSetup)');
+  const path = await insertionPath(file, 'protection/fuse.1p.symbol.json');
   const results: { plain: Steps; moving: Steps }[] = [];
   await withPerfPage(async (page, app) => {
-    // Ein loses Symbol setzen (`Strg`: ohne Leitungen) und über die Seite ziehen.
+    // Ein loses Symbol setzen (`Strg`: ohne Leitungen) und entlang der Spalte ziehen.
     await startPlacing(page, 'Sicherung, 1-polig');
     const box = await page.getByTestId('overlay-canvas').boundingBox();
     if (box === null) throw new Error('canvas');
-    const start = { x: box.x + box.width * 0.5, y: box.y + box.height * 0.04 };
+    const start = await pagePoint(page, path.x, path.from);
+    const end = await pagePoint(page, path.x, path.to);
     await page.keyboard.down('Control');
     await page.mouse.click(start.x, start.y);
     await page.keyboard.up('Control');
     await page.keyboard.press('Escape');
     await expect(page.getByTestId('status-objects')).toHaveText('Objekte: 5001');
     await page.getByTestId('tool-select').click();
-    const body = (start.y - box.y + 3) / box.height;
+    const at = (p: { x: number; y: number }): [number, number] => [
+      (p.x - box.x) / box.width,
+      (p.y - box.y + 3) / box.height,
+    ];
     // Vergleichswert ohne Vorschau (`Strg` gehalten), danach zurückgenommen.
-    const plain = await sweep(page, [0.5, body], [0.8, 0.8], 150, true, true);
+    const plain = await sweep(page, at(start), at(end), 150, true, true);
     record('Verschieben ohne Vorschau', plain);
     await expect(page.getByTestId('status-selection')).toHaveText('Auswahl: 1');
     await clickMenu(app, 'edit.undo');
     await expect(page.getByTestId('status-objects')).toHaveText('Objekte: 5001');
-    const moving = await sweep(page, [0.5, body], [0.8, 0.8], 150, true);
+    const moving = await sweep(page, at(start), at(end), 150, true);
     record('Verschieben', moving);
     results.push({ plain, moving });
   });
@@ -100,17 +107,15 @@ async function measureMoving(): Promise<{ plain: Steps; moving: Steps }> {
 test('A6: Vorschau beim Verschieben verlängert den Frame kaum', async () => {
   test.setTimeout(180_000);
   const { plain, moving } = await measureMoving();
+  expect(moving.planned).toBeGreaterThan(0);
   expect(moving.planAfterMax).toBeLessThanOrEqual(1);
   expect(moving.handlerMax).toBeLessThanOrEqual(StepBudgetMs);
   expect(moving.frame.median - plain.frame.median).toBeLessThanOrEqual(PreviewFrameCostMs);
 });
 
 test('A6: Schritt mit Vorschau beim Verschieben', async () => {
-  test.fail(
-    true,
-    'Befund: fälliges Neuzeichnen der Szene zählt in den Schritt, auch ohne Vorschau',
-  );
   test.setTimeout(180_000);
   const { moving } = await measureMoving();
+  expect(moving.planned).toBeGreaterThan(0);
   expect(moving.step.max).toBeLessThanOrEqual(StepBudgetMs);
 });

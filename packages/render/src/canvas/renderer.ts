@@ -20,6 +20,7 @@ import {
 } from '../camera/camera';
 import { displayItemKey, isCrossReferenceItem } from '../scene/crossReference';
 import type { CanvasLike, Context2DLike } from './context';
+import { DamageMaxItems, DamageMaxShare, DamageRegion } from './damage';
 import { drawOverlay, drawScene } from './draw';
 
 /** Austauschbare Umgebung (Tests ersetzen Animationsframe und Uhr). */
@@ -68,6 +69,16 @@ interface CacheImage {
   readonly drawnAt: number;
 }
 
+/** Renderer der Zeichenfläche: `PageRenderer` samt Betriebsarten, die nur das Bildschirm-Backend kennt. */
+export interface ScreenRenderer extends PageRenderer {
+  setInteracting(on: boolean): void;
+  /**
+   * Objekte werden gezogen: `updateItems` zeichnet nur die betroffenen Kacheln neu (ADR 0075). `false`
+   * stellt das volle Bild in richtiger Reihenfolge her.
+   */
+  setDragging(on: boolean): void;
+}
+
 const EmptyOverlay: OverlayState = {
   selectedIds: new Set(),
   hoverId: null,
@@ -90,7 +101,7 @@ export function createPageRenderer(
   sceneCanvas: CanvasLike,
   overlayCanvas: CanvasLike,
   environment?: RendererEnvironment,
-): PageRenderer & { setInteracting(on: boolean): void } {
+): ScreenRenderer {
   const env = environment ?? defaultEnvironment();
   const sceneCtxOrNull = sceneCanvas.getContext('2d');
   const overlayCtxOrNull = overlayCanvas.getContext('2d');
@@ -124,6 +135,11 @@ export function createPageRenderer(
   let overlay: OverlayState = EmptyOverlay;
   let sceneDirty = true;
   let overlayDirty = true;
+  let dragging = false;
+  /** Betroffene Kacheln seit dem letzten Bild (nur beim Ziehen, ohne fälliges volles Bild). */
+  let damage: DamageRegion | null = null;
+  /** Die Szene enthält stückweise gezeichnete Teile. */
+  let patched = false;
   let frame: number | null = null;
   let disposed = false;
   const frameTimes: number[] = [];
@@ -172,6 +188,15 @@ export function createPageRenderer(
     sceneDirty = true;
     overlayDirty = true;
     schedule();
+  };
+  /**
+   * Kacheln der geänderten Items sammeln; `null`, wenn ohnehin die ganze Szene fällig ist. Kamera, Größe
+   * und Layer können sich bis zum Bild nicht ändern, ohne ein volles Bild auszulösen.
+   */
+  const openDamage = (changes: number): DamageRegion | null => {
+    if (!dragging || sceneDirty || lodActive || changes > DamageMaxItems) return null;
+    damage ??= new DamageRegion(camera, viewport, sceneCanvas.width, sceneCanvas.height);
+    return damage;
   };
   const markOverlay = (): void => {
     overlayDirty = true;
@@ -272,7 +297,19 @@ export function createPageRenderer(
     if (disposed) return;
     const t0 = env.now();
     const visible = cameraVisibleBox(camera, viewport);
+    if (damage !== null && damage.share > DamageMaxShare) sceneDirty = true;
+    if (!sceneDirty && damage !== null && list) {
+      if (!damage.empty) {
+        const params = { ...sceneParams(camera, viewport), region: damage };
+        const res = drawScene(sceneCtx, { ...list, items }, params);
+        stats = { ...stats, drawnItems: res.drawnItems, culledItems: res.culledItems };
+        patched = true;
+      }
+      damage = null;
+    }
     if (sceneDirty) {
+      damage = null;
+      patched = false;
       if (list && lodActive) composite(list);
       else if (list) {
         const res = drawScene(sceneCtx, { ...list, items }, sceneParams(camera, viewport));
@@ -308,15 +345,17 @@ export function createPageRenderer(
       invalidate();
     },
     updateItems(changed, removedObjectIds): void {
+      const region = openDamage(changed.length + removedObjectIds.length);
       // Schlüssel: Objekt-ID entfernt alle Items des Objekts, `crossReferenceItemId` nur das Querverweis-Item.
       if (removedObjectIds.length > 0) {
         const gone = new Set<string>(removedObjectIds);
         const before = items.length;
         items = items.filter((it) => {
           if (it.source.type !== 'object') return true;
-          if (gone.has(it.source.objectId)) return false;
           const key = displayItemKey(it);
-          return key === null || !gone.has(key);
+          if (!gone.has(it.source.objectId) && (key === null || !gone.has(key))) return true;
+          region?.add(it);
+          return false;
         });
         if (items.length !== before) reindex();
       }
@@ -327,6 +366,11 @@ export function createPageRenderer(
         if (key === null || it.source.type !== 'object') continue;
         const id = it.source.objectId;
         const idx = indexOf.get(key);
+        if (region !== null) {
+          const old = idx === undefined ? undefined : items[idx];
+          if (old !== undefined) region.add(old);
+          region.add(it);
+        }
         if (idx !== undefined) items[idx] = it;
         else if (isCrossReferenceItem(it) && indexOf.has(id)) {
           // neues Querverweis-Item direkt hinter das Objekt-Item (Zeichenreihenfolge wie Neuaufbau)
@@ -350,7 +394,16 @@ export function createPageRenderer(
       }
       lodTextBars = undefined;
       syncLod();
-      invalidate();
+      if (region === null) invalidate();
+      else {
+        cache = null;
+        markOverlay();
+      }
+    },
+    setDragging(on): void {
+      if (dragging === on) return;
+      dragging = on;
+      if (!on && (patched || damage !== null)) markScene();
     },
     setInteracting(on): void {
       if (interacting === on) return;

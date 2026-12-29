@@ -64,6 +64,9 @@ class FakeRenderer implements PageRenderer {
   fitCalls = 0;
   viewportCalls: Viewport[] = [];
   interacting: boolean[] = [];
+  /** Wechsel des Ziehens und Item-Änderungen in ihrer Reihenfolge. */
+  drawLog: string[] = [];
+  dragging = false;
   options: { gridVisible: boolean; snapEnabled: boolean } | null = null;
   disposed = false;
 
@@ -72,6 +75,12 @@ class FakeRenderer implements PageRenderer {
   }
   updateItems(changed: readonly DisplayItem[], removed: readonly EntityId[]): void {
     this.updates.push({ changed, removed });
+    this.drawLog.push(this.dragging ? 'Schritt' : 'Änderung');
+  }
+  setDragging(on: boolean): void {
+    if (on === this.dragging) return;
+    this.dragging = on;
+    this.drawLog.push(on ? 'Beginn' : 'Ende');
   }
   setInteracting(on: boolean): void {
     this.interacting.push(on);
@@ -624,6 +633,35 @@ describe('EditorController: Verschieben', () => {
     s.controller.pointerMove({ x: down.x + 1, y: down.y + 1 });
     s.controller.pointerUp({ ...down, button: 0 });
     expect(s.adapter.editor?.undoLabelKey()).toBe('commands.drawLine');
+  });
+
+  it('meldet dem Renderer Beginn und Ende des Ziehens: Loslassen, Esc, Seitenwechsel, Undo', async () => {
+    const s = await setup();
+    drawLine(s, [4000, 4000], [8000, 4000]);
+    const drag = (): void => {
+      s.renderer.drawLog = [];
+      s.controller.pointerDown({ ...px(6000, 4000), button: 0, shift: false });
+      s.controller.pointerMove(px(6400, 4400));
+      s.controller.pointerMove(px(6800, 4800));
+    };
+    drag();
+    // schon der erste Schritt liegt im Ziehen
+    expect(s.renderer.drawLog).toEqual(['Beginn', 'Schritt', 'Schritt']);
+    s.controller.pointerUp({ ...px(6800, 4800), button: 0 });
+    expect(s.renderer.dragging).toBe(false);
+    s.renderer.drawLog = [];
+    s.controller.undo();
+    expect(s.renderer.drawLog).toEqual(['Änderung']);
+
+    drag();
+    s.controller.keyDown({ key: 'Escape', shift: false, ctrl: false });
+    expect(s.renderer.drawLog.at(-1)).toBe('Ende');
+
+    s.adapter.execute(createPage({ title: 'S2' }));
+    drag();
+    expect(s.renderer.dragging).toBe(true);
+    s.controller.setPage([...(s.adapter.state?.pages.keys() ?? [])].at(-1) ?? null);
+    expect(s.renderer.dragging).toBe(false);
   });
 
   it('Ziehen und zurück auf den Start: Transaktion wird ohne Eintrag verworfen', async () => {
