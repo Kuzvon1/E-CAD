@@ -69,6 +69,8 @@ export interface ReportWindowProps {
   readonly projectInfo: ProjectInfo | null;
   /** M6: Seitenreihenfolge samt Berichtsseiten aus dem Aktualisierungsdienst. */
   readonly getPageOrder?: (() => ProjectPageOrder | null) | undefined;
+  /** Seitenreihenfolge vor einem Export nachrechnen; `true`, wenn sie veraltet war. */
+  readonly refreshPageOrder?: (() => Promise<boolean>) | undefined;
   readonly onError: (error: EcadError) => void;
 }
 
@@ -88,13 +90,22 @@ export function ReportWindow({
   adapter,
   projectInfo,
   getPageOrder,
+  refreshPageOrder,
   onError,
 }: ReportWindowProps) {
   const { t, i18n } = useTranslation();
   const language = i18n.language === 'en' ? ('en' as const) : ('de' as const);
   /** M10: gewählte Ausgabesprache; `null` = Vorgabe (Quellsprache). */
   const [choice, setChoice] = useState<string | null>(null);
-  const contextRef = useLatest({ projectInfo, language, t, i18n, getPageOrder, choice });
+  const contextRef = useLatest({
+    projectInfo,
+    language,
+    t,
+    i18n,
+    getPageOrder,
+    refreshPageOrder,
+    choice,
+  });
   const onErrorRef = useLatest(onError);
 
   const session = useMemo(
@@ -168,6 +179,10 @@ export function ReportWindow({
 
   const exportReport = useCallback(
     async (format: 'pdf' | 'csv' | 'xlsx' | 'schematic') => {
+      if (!session.getSnapshot().open) return;
+      // Ausgegeben wird der jetzige Stand: eine laufende oder ausstehende Berechnung zuerst beenden.
+      if ((await contextRef.current.refreshPageOrder?.()) === true) session.recompute();
+      await session.ready();
       const input = session.input();
       const snap = session.getSnapshot();
       if (input === null || snap.preview === null || !hasReportApi(api)) return;

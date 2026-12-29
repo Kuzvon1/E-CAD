@@ -83,9 +83,26 @@ export function displayParams(
   return out;
 }
 
-/** Meldungstext über `ruleCheck.<code>` mit Parametern. */
+/** Zuletzt übersetzter Text je Meldung samt Sprache. */
+const messageTexts = new WeakMap<RuleMessage, { language: string; text: string }>();
+/** Sprache je Übersetzer, an einem Text erkannt, der sich je Sprache unterscheidet. */
+const languages = new WeakMap<Translate, string>();
+
+/**
+ * Meldungstext über `ruleCheck.<code>` mit Parametern. Je Meldung und Sprache nur einmal übersetzt: Bei vielen
+ * tausend Meldungen hielte das erneute Übersetzen nach jeder Änderung das Fenster an.
+ */
 export function messageText(t: Translate, message: RuleMessage): string {
-  return t(message.messageKey, displayParams(t, message.params, message.code));
+  let language = languages.get(t);
+  if (language === undefined) {
+    language = t('ruleCheck.panel.severity.warning');
+    languages.set(t, language);
+  }
+  const known = messageTexts.get(message);
+  if (known?.language === language) return known.text;
+  const text = t(message.messageKey, displayParams(t, message.params, message.code));
+  messageTexts.set(message, { language, text });
+  return text;
 }
 
 export interface RuleFilter {

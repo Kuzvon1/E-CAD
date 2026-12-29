@@ -332,9 +332,9 @@ test(`Lasttest ${String(Pages)} Seiten`, async () => {
     await clickMenu(app, 'reports.createDefaults');
     await expect(page.getByTestId('report-tree-def').first()).toBeVisible(long);
     record('Standardberichte anlegen (s)', (Date.now() - t0) / 1000);
-    record('Standardberichte anlegen: längste Aufgabe (ms)', await longest(page));
+    budget('Standardberichte anlegen: längste Aufgabe (ms)', await longest(page), 100);
     await page.waitForTimeout(20_000);
-    record('Berichtsseiten im Hintergrund: längste Aufgabe (ms)', await longest(page));
+    budget('Berichtsseiten im Hintergrund: längste Aufgabe (ms)', await longest(page), 100);
     // Ein Commit, der die Berichte veralten lässt: gemessen wird die Berechnung in Stücken.
     await page.getByTestId('zoom-fit').click();
     await clickMenu(app, 'edit.selectAll');
@@ -342,13 +342,13 @@ test(`Lasttest ${String(Pages)} Seiten`, async () => {
     const again_ = await grabPoint(page);
     await longest(page); // der Testweg (getSnapshot) zählt nicht
     await move(page, again_, 12);
-    record('Verschieben mit Berichten: längste Aufgabe (ms)', await longest(page));
+    budget('Verschieben mit Berichten: längste Aufgabe (ms)', await longest(page), 100);
     await page.waitForTimeout(20_000);
     record('Neuberechnung nach Änderung: längste Aufgabe (ms)', await longest(page));
     t0 = Date.now();
     await clickMenu(app, 'reports.show');
     await expect(page.getByTestId('report-window')).toBeVisible(long);
-    record('Berichtsfenster öffnen: längste Aufgabe (ms)', await longest(page));
+    budget('Berichtsfenster öffnen: längste Aufgabe (ms)', await longest(page), 100);
     await page.getByTestId('report-kind').selectOption('billOfMaterials');
     await expect(page.getByTestId('report-page-title')).toHaveAttribute(
       'data-page-count',
