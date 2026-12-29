@@ -86,7 +86,7 @@ Jeder Meilenstein hat Abnahmekriterien. Fertig heißt: alle Kriterien erfüllt, 
 
 Die Meilensteine M13 bis M15 sind der Auftrag des Anwenders vom 2026-12-29. Einzelheiten, Stand im Code und Entscheidungen für den Anwender: `docs/plans/M13-M15-VORGABE.md`. Die Reihenfolge ist Absicht: M13 lässt das Dateiformat unberührt, M14 ändert es, bevor viele echte Projekte entstehen.
 
-## M13 – Zeichnen ohne Handarbeit
+## M13 – Zeichnen ohne Handarbeit ✅ (2026-12-30)
 Ziel: Kontakte nummerieren, Texte schieben und Symbole in Leitungen setzen, ohne Handarbeit. Dateiformat bleibt bei Stand 11.
 - Kontakte automatisch nummerieren: nächste freie Ordnungsziffer am Gerät, Funktionsziffer bleibt
 - Texte mit der Maus verschieben (Kennzeichen, Funktionstext, Querverweis, Kontaktspiegel, Leitungsnummer, Verbinder), zurücksetzbar

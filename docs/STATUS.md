@@ -1,20 +1,33 @@
 # Status
 
-Stand: 2026-12-29 – M12 abgeschlossen, Reviewer-Freigabe erteilt (format, typecheck, lint und build grün; 6957 Vitest und 154 E2E gegen das gepackte Programm, dazu sieben Leistungsspecs samt Lasttest). Offen aus der Abnahme: Prüfung des Installers auf einem zweiten PC durch den Anwender.
+Stand: 2026-12-30 – M13 abgeschlossen, Reviewer-Freigabe im dritten Gang. Ergebnis des Gesamtlaufs: siehe „Was M13 liefert“.
 
 ## Aktueller Meilenstein
-Keiner in Arbeit. M13, M14 und M15 sind beauftragt (Anwender, 2026-12-29) und in `docs/ROADMAP.md` eingetragen, umgesetzt ist davon noch nichts.
+Keiner in Arbeit. M14 und M15 sind beauftragt (Anwender, 2026-12-29), umgesetzt ist davon noch nichts.
 
 ## Nächster Schritt
-**M13 – Zeichnen ohne Handarbeit**, in einer eigenen Session mit `/milestone M13` und der Vorgabe `docs/plans/M13-M15-VORGABE.md` (Abschnitt M13).
-- Davor, Anwender: Probeprojekt zeichnen und Störendes in `docs/PROBEPROJEKT.md` notieren.
-- Zu Beginn, vor der Umsetzung: dem Anwender die zwei Entscheidungen zu M13 vorlegen (automatisch verbinden ab Werk an, Zählweise der Hilfskontakte).
-- Danach M14, dann M15, je in einer eigenen Session.
+**M14 – Artikel mit Funktionen**, in einer eigenen Session mit `/milestone M14` und der Vorgabe `docs/plans/M13-M15-VORGABE.md` (Abschnitt M14).
+- Davor, Anwender: M13 ausprobieren, am besten mit dem Probeprojekt; Störendes in `docs/PROBEPROJEKT.md` notieren.
+- Zu Beginn, vor der Umsetzung: dem Anwender die drei Entscheidungen zu M14 vorlegen, vor allem das neue Dateiformat (Stand 12). Danach öffnet die Fassung aus M13 solche Projekte nicht mehr.
+- Danach M15, in einer eigenen Session.
 
 Unabhängig davon offen aus M12:
 1. Anwender: Prüfanleitung in `docs/AUSLIEFERUNG.md` auf einem zweiten PC abarbeiten (etwa 20 Minuten). Danach kann die Version 1.0.0 heißen.
 2. Anwender: Durchsicht der Fluid- und Verfahrenssymbole und des Wechslers, DXF im CAD-Programm, AR APC im SPS-Programm (`tmp/m9-beispiele/`, nicht in Git).
-3. Die Tests hinterlassen Ordner `ecad-*` im Temp-Verzeichnis. Am 2026-12-29 mit Zustimmung des Anwenders gelöscht (25 849 Ordner, 54 GB); die Tests sollten sie künftig selbst entfernen.
+
+## Was M13 liefert
+- **Kontakte nummerieren** (ADR 0081): Kommt ein Kontakt zu einem Betriebsmittel, erhält er die nächste freie Ordnungsziffer, beim Platzieren, Zuordnen, Einfügen, bei Makros und beim Duplizieren einer Seite. 95 bis 98 und mehrpolige Hauptkontakte zählen nie. Schon gezeichnete Kontakte ändern sich nicht.
+- **Symbol in eine Leitung setzen** (ADR 0082): auch mehrpolig, mit Vorschau, ein Undo-Schritt. Querschnitt und Farbe gelten auf beiden Seiten, die Kabelader nur auf einer; doppelte Nummern werden gelöscht und in der Statuszeile genannt. `Löschen und Leitung schließen` nennt bei Ablehnung den Grund.
+- **Automatisch verbinden** (ADR 0083): fluchtende freie Anschlüsse, ab Werk aus, beschrifteter Schalter in der Werkzeugleiste und unter `Ansicht`. Nie zwischen verschiedenen Potenzialen, auch nicht über Schaltglieder.
+- **Texte verschieben** (ADR 0084): mit der Maus oder den Pfeiltasten, einzeln oder je Symbol zurücksetzbar; gleiche Lage in Bild, PDF, DXF und SVG.
+- **Seiten blättern** mit `Bild auf` und `Bild ab`.
+- **Verschieben auf großen Seiten:** Beim Ziehen zeichnet das Programm nur geänderte Bereiche (Nachtrag in ADR 0075), Median je Bild 46 → 7 bis 10 ms.
+- **Tests räumen auf:** ein Temp-Ordner je Lauf, der danach verschwindet (`test/tempRoot.ts`).
+- Dateistand bleibt 11, keine Migration, keine neuen Abhängigkeiten.
+- Abnahme: A1 `core/test/rules/contactNumbering`, `acceptance/m13/contacts`, E2E `m13-contacts`; A2 `textPlacement` in core, render, io, db, E2E `m13-texts`; A3 `acceptance/m13/insert` (Netzliste von Hand), E2E `m13-wiring`; A4 `acceptance/m13/connect`, E2E `m13-wiring`, `m12-handbook`; A5 vorhandene Golden und Fixtures unverändert; A6 E2E `m13-wiring-perf`, `m13-texts-perf`, längster Schritt 27 ms bei 33 ms Budget.
+- Review `docs/reviews/M13-review.md`: drei Gänge. Die ersten beiden fanden drei Fälle, in denen Klemmen 24V und 0V verbunden hätten, behoben und mit Zufallstests abgesichert.
+- Tests: typecheck, lint, format und build grün; 7172 Vitest (dazu 3 übersprungen, Zeitbudget-Tests in einem eigenen Lauf) und 194 E2E gegen das gepackte Programm, davon 18 Leistungsspecs allein; 19 Bildläufe für das Handbuch laufen nur auf Aufruf (2026-12-30).
+- Installer: `apps/desktop/release/ECAD Studio Setup 0.13.0.exe` (nicht in Git), SHA-256 `b33bb688af4a1bc29aa21d6e76a6d925082e329a09eda3f30c0e59f38375b4d9`, gebaut aus d4c9a26. Nicht installiert und nicht auf GitHub veröffentlicht.
 
 ## Was M12 liefert
 - **Zeichnen** (ADR 0075): Beim Zoomen und Verschieben zeigt das Programm ein fertiges Zwischenbild, danach das volle Bild (pixelgleich geprüft).
@@ -284,7 +297,7 @@ Unabhängig davon offen aus M12:
   - Kontakte nummerieren (13.1): Es gilt die Zähltabelle. Auslöser ist die am Gerät schon belegte Ordnungsziffer, nicht erst ein gleicher Anschlussname; sonst bliebe ein Öffner neben 13/14 und 23/24 bei 21/22 statt 31/32.
   - Automatisch verbinden (13.4): Verschiedene Potenziale werden nie automatisch verbunden, sonst entstünde zwischen fluchtenden Verbindern 24V und 0V ein Kurzschluss.
   - Automatisch verbinden (13.4): ab Werk **aus**, mit gut sichtbarem Schalter („es soll ab werk aus sein“, Anwender, 2026-12-29); weicht von der Empfehlung der Vorgabe ab.
-  - Zeitkontakt (13.1): Der anzugverzögerte Schließer heißt weiter 57/58 („wie in der bibliothek“). Die Tabellenzeile 17/18 → 27/28 gilt damit nicht als Vorgabe für das Bibliothekssymbol; welche Ziffer ein zweiter Zeitkontakt bekommt, legt die Planung von M13 fest und passt die Zeile für Abnahme A1 an.
+  - Zeitkontakt (13.1): Der anzugverzögerte Schließer heißt weiter 57/58 („wie in der bibliothek“). Die Tabellenzeile 17/18 → 27/28 gilt damit nicht als Vorgabe für das Bibliothekssymbol; welche Ziffer ein zweiter Zeitkontakt bekommt, legt die Planung von M13 fest und passt die Zeile für Abnahme A1 an. Festgelegt: 67/68 (ADR 0081).
 
 ## Offene Fragen an den Anwender
 - Norm-Regeln fachlich durchsehen (nicht blockierend): Texte und Schwere der neuen Regeln, vor allem Motorschutz (nur Motorschutzschalter, Überlastrelais, thermischer Auslöser zählen), N-Farbe und Schutzleiterklemme. Grenze 50 V AC / 120 V DC nur über Sekundärquellen belegt (IEC 61140).
@@ -293,10 +306,19 @@ Unabhängig davon offen aus M12:
 - Kennbuchstaben gegen die Norm gegenprüfen (nicht blockierend): Die Zweibuchstaben-Codes der Schutzgeräte wurden vom Reviewer korrigiert (Überspannung FA, Fehlerstrom FB, Überstrom FC); LS-Schalter einbuchstabig Q, zweibuchstabig FC, Motorschutzschalter QA – uneinheitlich, aber vertretbar. Außerdem Zeitmarken und Vor-/Nacheilmarken der Kontakte (Fachprüfung H4–H6) und die Form des Lasttrennschalters (A7).
 
 ## Offene Punkte (nicht blockierend)
+### Aus M13 (Review `docs/reviews/M13-review.md`)
+- N6: Ein selbst angelegtes Symbol mit einem Durchgang von einem Pol zum anderen kann beim Einsetzen in eine 24V- und eine 0V-Leitung ein Schaltglied zwischen beide legen. Netzliste stimmt; in der mitgelieferten Bibliothek gibt es kein solches Symbol.
+- Innerhalb einer Wende- oder Stern-Dreieck-Schaltung bleiben manche zulässigen Verbindungen offen (Handbuch 21). Neue, getrennte Abgänge sind nicht betroffen.
+- Klick mit Einsetzen bei 76 500 Objekten: 142 bis 193 ms bei nummerierter Leitung (Budget 300 ms), ohne jede Nummer 104 ms statt 100 ms, Leitungsstück ohne Nummer in einem nummerierten Netz 151 bis 172 ms; der erste Klick bis 370 ms. Gemessen vor der letzten Korrektur.
+- Verschieben mit sehr großer Auswahl bleibt träge (388 Objekte 112 ms, alles 300 ms je Bild), wie vor M13.
+- Beim Ziehen eines Symbols aus der Bibliothek gibt es keine Vorschau der Leitungen.
+- Die Beschriftung der Kabellinie lässt sich nicht verschieben und dreht nicht mit.
+- Sind beide Seiten einer aufgetrennten Leitung auf gesperrten Layern, bleibt die Nummer doppelt (Handbuch, `wireNumber.duplicate`).
+- Zeitbudget-Test `ReportPageService.perf` reißt im Gesamtlauf öfter (54 bis 73 ms statt 50), allein grün.
+
 ### Aus M12 (Review `docs/reviews/M12-review.md`)
 - „Projekt prüfen“ hält das Fenster bei 500 Seiten rund 1,6 s an (mit Hinweis „Prüfung läuft“), Öffnen 1,4 s. Abhilfe wäre eine Regelprüfung in Stücken in core.
 - JSON-Import sehr großer Projekte hält das Programm an: rund 2,4 s je Stück bei 500 Seiten, bis 4 s bei 1 000 Seiten.
-- Der Kontaktspiegel lässt sich in der Oberfläche nicht verschieben und kann auf der Leitung unter der Spule liegen; Abhilfe: Darstellung „Liste“.
 - Installer nicht signiert: SmartScreen warnt, Smart App Control kann den Start verweigern. Ein laufendes Programm beendet der Installer ohne Frage nach Ungespeichertem.
 - Nicht geprüft: Bildschirmvorleser, Zeichnen mit Grafikkarte, Stromausfall als eigener Test, F1 und Drucken mit echter Taste, Linux und macOS.
 - N16: Hebt sich ein Ziehen genau auf und wird verworfen, bleibt die interne Sicht bis zur nächsten Änderung bestehen; der Inhalt stimmt.

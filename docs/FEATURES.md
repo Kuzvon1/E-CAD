@@ -177,4 +177,4 @@ Hinweis M12: Der Windows-Installer lief auf dem Entwicklungsrechner vollständig
 | Makros umbenennen, verschieben und bearbeiten | P2 | M15 | ☐ |
 | Mehrere Seiten in Reitern | P2 | M15 | ☐ |
 
-Hinweis M13 bis M15: Auftrag vom 2026-12-29, noch nichts umgesetzt. Vorgabe: `docs/plans/M13-M15-VORGABE.md`. Prioritäten sind ein Vorschlag, die Vorgabe nennt keine.
+Hinweis M13 bis M15: Auftrag vom 2026-12-29. M13 ist fertig (2026-12-30), M14 und M15 sind noch nicht begonnen. Vorgabe: `docs/plans/M13-M15-VORGABE.md`. Prioritäten sind ein Vorschlag, die Vorgabe nennt keine.
