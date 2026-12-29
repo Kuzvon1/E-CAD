@@ -112,6 +112,15 @@ async function expectHint(page: Page, region: CrossReferenceHitRegion, text: str
   await expect(page.getByTestId('status-cross-reference')).toContainText(text);
 }
 
+/**
+ * Wartet, bis eine laufende Sprungmarkierung (`JumpMarkerMs`, 1 s) abgelaufen und das Bild neu gezeichnet ist. Die
+ * Wartezeit läuft als Timer in der Seite: Er feuert nach dem früher gestellten Timer der Markierung.
+ */
+async function jumpMarkerGone(page: Page): Promise<void> {
+  await page.evaluate(() => new Promise((done) => setTimeout(done, 1_000)));
+  await waitForRender(page);
+}
+
 async function openPage(page: Page, pageId: EntityId): Promise<void> {
   await page.getByTestId('tab-pages').click();
   await page.locator(`[data-testid=nav-page][data-page-id="${pageId}"]`).dblclick();
@@ -411,7 +420,9 @@ test('G2: Unterbrechungsstellen, Einstellungen Liste/aus, Layer crossReferences 
 
     // Layer crossReferences ausblenden → keine Querverweise mehr (auch an X1), Objekte bleiben
     await page.mouse.move(5, 5);
-    await waitForRender(page);
+    // Die Sprungmarkierung des Doppelklicks oben liegt bis zu 1 s auf dem Overlay und darf nicht ins
+    // Vergleichsbild.
+    await jumpMarkerGone(page);
     const shown = await canvasPixels(page);
     const objects = await page.getByTestId('status-objects').textContent();
     await page.getByTestId('layer-visible-crossReferences').uncheck();
@@ -424,7 +435,6 @@ test('G2: Unterbrechungsstellen, Einstellungen Liste/aus, Layer crossReferences 
     await page.getByTestId('layer-visible-crossReferences').check();
     await page.mouse.move(5, 5);
     await waitForRender(page);
-    // Das volle Bild folgt auf das schnelle Zwischenbild; verlangt bleibt Gleichheit Pixel für Pixel.
     await expect.poll(async () => (await canvasPixels(page)) === shown).toBe(true);
   } finally {
     await closeApp(app);
