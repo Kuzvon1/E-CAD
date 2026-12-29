@@ -7,6 +7,7 @@ features:
   - Betriebsmittelkennzeichnung (IEC 81346) und Auto-BMK
   - Mehrere Symbole pro Betriebsmittel
   - Betriebsmittel-Eigenschaften, Funktionsdefinitionen
+  - Kontakte automatisch nummerieren
 ---
 # Symbole und Betriebsmittel
 

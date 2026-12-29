@@ -1,6 +1,7 @@
 /**
  * M12 T10 (Abnahme T8-3): das Einstiegsbeispiel aus `docs/handbuch/de/01-einstieg.md` Schritt für Schritt. Namen,
- * Koordinaten, Kennzeichen und Leitungen kommen aus dem Text, nicht aus Zahlen im Test.
+ * Koordinaten, Kennzeichen und Leitungen kommen aus dem Text, nicht aus Zahlen im Test. Seit M13 entstehen die fünf
+ * senkrechten Leitungen beim Setzen (Schalter wie beschrieben eingeschaltet), gezeichnet wird nur die Selbsthaltung.
  */
 import { mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -11,6 +12,7 @@ import {
   clickPage,
   closeApp,
   displayListOfFile,
+  dragPage,
   launchApp,
   menuItem,
   pagePoint,
@@ -64,7 +66,7 @@ function potentials(): Potential[] {
   return out;
 }
 
-const symbols = (): { search: string; at: Point; designation: string }[] =>
+const symbols = (): { search: string; at: Point; designation: string; newWires: number }[] =>
   step(3)
     .split('\n')
     .filter((line) => line.startsWith('| `'))
@@ -74,10 +76,20 @@ const symbols = (): { search: string; at: Point; designation: string }[] =>
         search: ticks(cells[1] ?? '')[0] ?? '',
         at: xy(cells[2] ?? ''),
         designation: (cells[3] ?? '').replace('zunächst ', ''),
+        newWires: Number.parseInt(cells[4] ?? '', 10),
       };
     });
 
 const wires = (): Point[][] => items(step(5)).map(pairs);
+
+/** Die beiden Stellen, die Schritt 4 zum Ziehen des Kontaktspiegels nennt. */
+function mirrorDrag(): [Point, Point] {
+  const [from, to] = items(step(4))
+    .filter((line) => /X \d+, Y \d+/.test(line))
+    .map(xy);
+  if (from === undefined || to === undefined) throw new Error('Kontaktspiegel');
+  return [from, to];
+}
 
 /** „`Datei › Neu` (`Strg+N`)“ → Menüeintrag mit dieser Beschriftung. */
 async function expectLabel(
@@ -105,7 +117,9 @@ test('Handbuch-Einstieg: Selbsthaltung Schritt für Schritt', async () => {
   const pdf = join(root, 'Beispiel.pdf');
   expect(potentials()).toHaveLength(2);
   expect(symbols()).toHaveLength(5);
-  expect(wires().length).toBeGreaterThan(0);
+  expect(wires()).toHaveLength(2);
+  const automatic = symbols().reduce((sum, s) => sum + s.newWires, 0);
+  expect(automatic).toBe(5);
   for (const wire of wires()) expect(wire).toHaveLength(2);
   const { app, page } = await launchApp();
   try {
@@ -137,7 +151,16 @@ test('Handbuch-Einstieg: Selbsthaltung Schritt für Schritt', async () => {
       await page.keyboard.press('Escape');
     }
 
-    // 3. Symbole
+    // 3. Schalter ein, dann die Symbole; die Leitungen entstehen dabei
+    await expectLabel(app, 'view.autoConnect', 'Ansicht › Automatisch verbinden');
+    const toggle = page.getByTestId('toggle-auto-connect');
+    await expect(toggle, 'ab Werk aus').toHaveAttribute('aria-pressed', 'false');
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    await expect(toggle).toContainText('Ein');
+    const objectCount = page.getByTestId('status-objects');
+    let count = potentials().length;
+    await expect(objectCount).toHaveText(`Objekte: ${String(count)}`);
     for (const symbol of symbols()) {
       await page.getByTestId('tab-library').click();
       await page.getByTestId('library-search').fill(symbol.search);
@@ -145,7 +168,20 @@ test('Handbuch-Einstieg: Selbsthaltung Schritt für Schritt', async () => {
       const point = await move(page, symbol.at);
       await page.mouse.click(point.x, point.y);
       await page.keyboard.press('Escape');
+      count += 1 + symbol.newWires;
+      await expect(objectCount, symbol.search).toHaveText(`Objekte: ${String(count)}`);
     }
+
+    // Fünf senkrechte Leitungen ohne das Leitungswerkzeug
+    await clickMenu(app, 'file.save');
+    await expect(page.getByTestId('status-dirty')).toHaveCount(0);
+    const placed = await stateOfFile(file);
+    const { wirePoints } = await import('@ecad/core');
+    const lines = [...placed.pageObjects.values()].flatMap((o) =>
+      o.kind === 'wire' ? [wirePoints(placed, o)] : [],
+    );
+    expect(lines).toHaveLength(automatic);
+    for (const line of lines) expect(new Set(line.map((p) => p.x))).toEqual(new Set([10_000]));
 
     // 4. Kontakt dem Schütz zuordnen
     const contact = symbols().at(-1);
@@ -162,33 +198,54 @@ test('Handbuch-Einstieg: Selbsthaltung Schritt für Schritt', async () => {
     await assign.getByRole('button', { name: 'Zuordnen', exact: true }).click();
     await expect(assign).toHaveCount(0);
 
-    // 4 b. Kontaktspiegel als Liste
-    await expectLabel(app, 'file.projectProperties', 'Datei › Projekteigenschaften …');
-    const mirror = /`Darstellung an der Spule`\s+den Eintrag `([^`]+)`/.exec(step(4))?.[1] ?? '';
-    const reference = /Verweis, zum Beispiel `([^`]+)`/.exec(step(4))?.[1] ?? '';
-    expect([mirror, reference]).not.toContain('');
-    await clickMenu(app, 'file.projectProperties');
-    const select = page.getByTestId('project-xref-contactMirror');
-    await expect(page.getByLabel('Darstellung an der Spule')).toBeVisible();
-    await select.selectOption({ label: mirror });
-    await page.getByTestId('dialog-ok').click();
-    await expect(select).toHaveCount(0);
+    // 4 b. Kontaktspiegel zur Seite ziehen
+    const coilObject = async () => {
+      await clickMenu(app, 'file.save');
+      await expect(page.getByTestId('status-dirty')).toHaveCount(0);
+      const state = await stateOfFile(file);
+      const found = [...state.pageObjects.values()].find(
+        (o) => o.kind === 'symbol' && o.position.y === coil.at[1] * 100,
+      );
+      if (found?.kind !== 'symbol') throw new Error('Spule');
+      return found;
+    };
+    const before = await coilObject();
+    const [from, to] = mirrorDrag();
+    await page.getByTestId('tool-select').click();
+    // Freie Stelle: erst die Auswahl des Kontakts aufheben.
+    await clickPage(page, 300, 250);
+    await dragPage(page, from, to);
+    await expect(page.getByTestId('status-text-move')).toContainText('Text gewählt');
+    await page.keyboard.press('Escape');
+    const after = await coilObject();
+    expect(after.position, 'die Spule bleibt liegen').toEqual(before.position);
+    const offset = after.textPlacements['contactMirror']?.offset;
+    expect(offset).toEqual({ x: (to[0] - from[0]) * 100, y: (to[1] - from[1]) * 100 });
+    const core = await import('@ecad/core');
+    const moved = await stateOfFile(file);
+    const mirror = core
+      .getMovableTexts(
+        moved,
+        core.computeCrossReferences(moved),
+        after.id,
+        core.approximateTextMetrics,
+      )
+      .find((t) => t.kind === 'contactMirror');
+    expect(mirror?.bounds.minX, 'rechts neben der Leitung').toBeGreaterThan(coil.at[0] * 100);
 
-    // 5. Leitungen
+    // 5. Selbsthaltung
     await expectLabel(app, 'insert.wire', 'Einfügen › Leitung');
-    for (const [index, [from, to]] of wires().entries()) {
-      if (from === undefined || to === undefined) throw new Error('Leitung');
+    for (const [index, [start, end]] of wires().entries()) {
+      if (start === undefined || end === undefined) throw new Error('Leitung');
       await clickMenu(app, 'insert.wire');
-      for (const end of [from, to]) {
-        const point = await move(page, end);
-        // Die ersten fünf Leitungen verbinden Anschlüsse; das Kapitel nennt die Fanganzeige. Am Potenzialverbinder
-        // selbst heißt der Fangpunkt „Knoten“.
-        if (index < 5) {
-          const atPotential = potentials().some((p) => p.at[0] === end[0] && p.at[1] === end[1]);
+      for (const at of [start, end]) {
+        const point = await move(page, at);
+        // Das Kapitel nennt die Fanganzeige an den Anschlüssen des Kontakts.
+        if (at[0] === contact.at[0]) {
           await expect(
             page.getByTestId('status-snap-kind'),
             `Leitung ${String(index + 1)}`,
-          ).toHaveText(atPotential ? /Fangpunkt: (Anschluss|Knoten)/ : 'Fangpunkt: Anschluss');
+          ).toHaveText('Fangpunkt: Anschluss');
         }
         await page.mouse.click(point.x, point.y);
       }
@@ -199,7 +256,7 @@ test('Handbuch-Einstieg: Selbsthaltung Schritt für Schritt', async () => {
     // Seitentitel erst nach der Prüfung (Text nach Schritt 6); zunächst speichern und das Modell ansehen.
     await clickMenu(app, 'file.save');
     await expect(page.getByTestId('status-dirty')).toHaveCount(0);
-    expect(await displayListOfFile(file), 'Verweis an der Spule').toContain(reference);
+    expect(await displayListOfFile(file), 'Querverweis im Bild').toContain('/1.');
     const state = await stateOfFile(file);
     const devices = [...state.devices.values()].map((d) => d.productCode).sort();
     const expected = [
@@ -214,7 +271,7 @@ test('Handbuch-Einstieg: Selbsthaltung Schritt für Schritt', async () => {
     expect(devices).toEqual(expected);
     const objects = [...state.pageObjects.values()];
     const drawn = objects.filter((o) => o.kind === 'wire');
-    expect(drawn.length).toBeGreaterThanOrEqual(wires().length);
+    expect(drawn.length).toBeGreaterThanOrEqual(automatic + wires().length);
     expect(
       drawn.flatMap((w) => [w.from, w.to]).filter((end) => end.type === 'free'),
       'offene Enden',

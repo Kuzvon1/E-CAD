@@ -2,6 +2,7 @@
 menu: edit, edit.undo, edit.redo, edit.redoAlt, edit.cut, edit.copy, edit.paste, edit.duplicate, edit.delete, edit.deleteAndClose, edit.resetText, edit.resetAllTexts, edit.selectAll, edit.rotate, edit.mirrorHorizontal, edit.mirrorVertical, edit.properties, view, view.zoomFit, view.zoomIn, view.zoomOut, view.previousPage, view.nextPage, view.grid, view.snap, tools.findReplace
 features:
   - Undo/Redo (Command-Pattern)
+  - Seiten blättern mit Bild auf und Bild ab
   - Grafikprimitive und Bemaßung
   - Layer und Sichtbarkeiten
   - Kopieren/Einfügen über Seiten, Spiegeln, Drehen
@@ -15,6 +16,7 @@ features:
 - Klick wählt ein Objekt. Mit `Umschalt` wählen Sie mehrere. Ein aufgezogener Rahmen wählt alles darin.
 - `Bearbeiten › Alles auswählen` (`Strg+A`) wählt die ganze Seite.
 - Verschieben: mit der Maus ziehen oder mit den Pfeiltasten um einen Rasterschritt, mit `Umschalt` um fünf.
+- Kennzeichen, Kontaktspiegel und andere Texte lassen sich [einzeln verschieben](06-querverweise.md#texte-verschieben).
 - Ein Symbol ohne angeschlossene Leitungen, das Sie mit der Maus auf eine Leitung ziehen, wird beim Loslassen [in die Leitung eingesetzt](05-leitungen-potenziale.md#symbol-in-eine-leitung-setzen).
 - `Esc` bricht eine Aktion ab und hebt danach die Auswahl auf.
 

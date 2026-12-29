@@ -13,6 +13,7 @@ import {
   clickMenu,
   clickPage,
   closeApp,
+  dragPage,
   launchApp,
   pagePoint,
   setContentSize,
@@ -199,7 +200,7 @@ function insertAll(base: DocumentSnapshot, target: DocumentSnapshot): ChangeSet 
 }
 
 /** Beispiel „Selbsthaltung“ genau nach `docs/handbuch/de/01-einstieg.md`. */
-async function buildExample(s: Scene, stopAtPotential = false): Promise<void> {
+async function buildExample(s: Scene, stopAfter?: 'potential' | 'symbols'): Promise<void> {
   const { app, page } = s;
   await clickMenu(app, 'file.new');
   await waitForRender(page);
@@ -214,7 +215,7 @@ async function buildExample(s: Scene, stopAtPotential = false): Promise<void> {
     const choice = page.getByTestId('potential-choice');
     const value = await choice.locator('option', { hasText: preset }).getAttribute('value');
     await choice.selectOption(value ?? '');
-    if (stopAtPotential) return;
+    if (stopAfter === 'potential') return;
     await page.getByTestId('dialog-ok').click();
     const point = await pagePoint(page, x, y);
     await page.mouse.move(point.x, point.y);
@@ -222,6 +223,8 @@ async function buildExample(s: Scene, stopAtPotential = false): Promise<void> {
     await page.mouse.click(point.x, point.y);
     await page.keyboard.press('Escape');
   }
+  await page.getByTestId('toggle-auto-connect').click();
+  await expect(page.getByTestId('toggle-auto-connect')).toHaveAttribute('aria-pressed', 'true');
   for (const [name, x, y] of [
     ['Sicherung, 1-polig', 100, 60],
     ['Drucktaster, Öffner', 100, 92],
@@ -235,36 +238,25 @@ async function buildExample(s: Scene, stopAtPotential = false): Promise<void> {
     await page.mouse.click(point.x, point.y);
     await page.keyboard.press('Escape');
   }
+  if (stopAfter === 'symbols') {
+    await expect(page.getByTestId('status-objects')).toHaveText('Objekte: 12');
+    await page.getByTestId('tool-select').click();
+    await clickPage(page, 300, 250);
+    return;
+  }
   await page.getByTestId('tool-select').click();
   await clickPage(page, 124, 126);
   const designation = page.getByTestId('prop-device.designation');
   await designation.fill('-K1');
   await designation.press('Enter');
   await page.getByTestId('assign-dialog').getByTestId('dialog-ok').click();
-  await clickMenu(app, 'file.projectProperties');
-  await page.getByTestId('project-xref-contactMirror').selectOption('list');
-  await page.getByTestId('project-dialog').getByTestId('dialog-ok').click();
+  // Kontaktspiegel neben die Leitung ziehen.
+  await clickPage(page, 300, 250);
+  await dragPage(page, [92, 178], [112, 178]);
+  await expect(page.getByTestId('status-text-move')).toContainText('Text gewählt');
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
   for (const [from, to] of [
-    [
-      [100, 40],
-      [100, 60],
-    ],
-    [
-      [100, 72],
-      [100, 92],
-    ],
-    [
-      [100, 104],
-      [100, 120],
-    ],
-    [
-      [100, 132],
-      [100, 160],
-    ],
-    [
-      [100, 172],
-      [100, 200],
-    ],
     [
       [100, 112],
       [124, 120],
@@ -289,9 +281,14 @@ async function buildExample(s: Scene, stopAtPotential = false): Promise<void> {
 }
 
 scene('einstieg-potenzial', async (s) => {
-  await buildExample(s, true);
+  await buildExample(s, 'potential');
   await save(s.page, 'einstieg-potenzial', s.page.getByTestId('potential-choice-dialog'));
   await s.page.keyboard.press('Escape');
+});
+
+scene('einstieg-verbunden', async (s) => {
+  await buildExample(s, 'symbols');
+  await saveSheet(s.page, 'einstieg-verbunden', [80, 30], [144, 208]);
 });
 
 scene('einstieg', async (s) => {
