@@ -69,7 +69,7 @@ function numberAuxiliary(
   if (!conflict) return null;
   const first = names[0]?.[0];
   const matches = names.every(
-    (n, i) => TwoDigits.test(n) && n[0] === first && n[1] === defaults[i]?.[1],
+    (n, i) => TwoDigits.test(n) && n.startsWith(first ?? '') && n[1] === defaults[i]?.[1],
   );
   const ordinal = Number(first);
   if (!matches || ordinal === 0) return { kept: 'custom' };
@@ -112,7 +112,7 @@ export const numberContacts: NumberContacts = ({ definition, connectionNames, oc
   const poles = resolveContactPoles(definition);
   const mainPoles = poles.filter((p) => isMain(p.connectionIds)).length;
 
-  const result: Record<string, string> = { ...connectionNames };
+  const result = new Map(Object.entries(connectionNames));
   const kept: { connectionIds: readonly string[]; reason: ContactNamingKeptReason }[] = [];
   const occupied = new Set(occupiedNames);
   for (const { connectionIds } of poles) {
@@ -134,11 +134,11 @@ export const numberContacts: NumberContacts = ({ definition, connectionNames, oc
       final = [...outcome.names];
       connectionIds.forEach((id, i) => {
         const name = final[i] ?? '';
-        if (name === base[i]) delete result[id];
-        else result[id] = name;
+        if (name === base[i]) result.delete(id);
+        else result.set(id, name);
       });
     }
     for (const n of final) if (n !== '') occupied.add(n);
   }
-  return { connectionNames: result, kept };
+  return { connectionNames: Object.fromEntries(result), kept };
 };

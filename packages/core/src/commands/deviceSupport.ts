@@ -217,13 +217,11 @@ export function numberNewContacts(b: ChangeBuilder, objectIds: readonly EntityId
       connectionNames: inst.connectionNames,
       occupiedNames: occupied,
     }).connectionNames;
-    const names: Record<string, string> = { ...numbered };
-    for (const c of definition.connections) {
-      if (!isAssigned(inst, c.id)) continue;
-      const before = inst.connectionNames[c.id];
-      if (before === undefined) delete names[c.id];
-      else names[c.id] = before;
-    }
+    // Zugeordnete Anschlüsse behalten ihren Stand
+    const names = Object.fromEntries([
+      ...Object.entries(numbered).filter(([id]) => !isAssigned(inst, id)),
+      ...Object.entries(inst.connectionNames).filter(([id]) => isAssigned(inst, id)),
+    ]);
     const next: SymbolInstanceObject = { ...inst, connectionNames: names };
     b.putObject(next);
     occupied.push(...effectiveNames(b, next));

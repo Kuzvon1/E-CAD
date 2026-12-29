@@ -98,7 +98,7 @@ describe('Schütz mit drei Schließern und zwei Öffnern', () => {
     'Reihenfolge %s: keine doppelte Anschlussbezeichnung',
     (order) => {
       const w = world();
-      const ids = [...order].map((c) => put(w, c === 'S' ? no : nc, existing(w.k1)));
+      const ids = Array.from(order).map((c) => put(w, c === 'S' ? no : nc, existing(w.k1)));
       expect(duplicates(w)).toEqual([]);
       const ordinals = ids.map((id) => names(w, id).charAt(0)).sort();
       expect(ordinals).toEqual(['1', '2', '3', '4', '5']);
