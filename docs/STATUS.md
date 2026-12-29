@@ -8,7 +8,7 @@ Keiner. M12 war der letzte Meilenstein der Roadmap. Neue Arbeit braucht einen Au
 ## Nächster Schritt
 1. Anwender: Prüfanleitung in `docs/AUSLIEFERUNG.md` auf einem zweiten PC abarbeiten (etwa 20 Minuten). Danach kann die Version 1.0.0 heißen.
 2. Anwender: Durchsicht der Fluid- und Verfahrenssymbole und des Wechslers, DXF im CAD-Programm, AR APC im SPS-Programm (`tmp/m9-beispiele/`, nicht in Git).
-3. Die Tests hinterlassen Ordner `ecad-*` im Temp-Verzeichnis (2026-12-29: 25 796 Ordner, die ersten 9 441 davon 37 GB). Aufräumen nach Rückfrage; danach sollten die Tests ihre Ordner selbst löschen.
+3. Die Tests hinterlassen Ordner `ecad-*` im Temp-Verzeichnis. Am 2026-12-29 mit Zustimmung des Anwenders gelöscht (25 849 Ordner, 54 GB); die Tests sollten sie künftig selbst entfernen.
 
 ## Was M12 liefert
 - **Zeichnen** (ADR 0075): Beim Zoomen und Verschieben zeigt das Programm ein fertiges Zwischenbild, danach das volle Bild (pixelgleich geprüft).
