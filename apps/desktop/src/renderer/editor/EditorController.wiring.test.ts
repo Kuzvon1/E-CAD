@@ -425,7 +425,7 @@ describe('EditorController M13: Verschieben übergeht mitwandernde Leitungen (Re
     s.controller.pointerDown({ ...from, button: 0, shift: false });
     s.controller.pointerMove(to);
     expect(s.controller.wiringPlan()?.insertions ?? []).toHaveLength(0);
-    s.controller.pointerUp(to);
+    s.controller.pointerUp({ ...to, button: 0 });
     const moved = s.state().pageObjects.get(loose);
     expect(moved?.kind === 'symbol' ? moved.position : null).toEqual({
       x: 10_000 + delta.x,
