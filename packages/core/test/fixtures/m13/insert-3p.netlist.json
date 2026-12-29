@@ -1,0 +1,193 @@
+{
+  "format": "ecad-studio.netlist",
+  "formatVersion": 1,
+  "nets": [
+    {
+      "links": [
+        {
+          "name": "L1",
+          "page": "/1",
+          "type": "potentialConnector"
+        }
+      ],
+      "name": "L1",
+      "nameSource": "potential",
+      "nodes": [
+        {
+          "connection": "1",
+          "device": "-K1",
+          "page": "/1",
+          "symbol": "contactor.main.3p"
+        }
+      ],
+      "potentials": [
+        "L1"
+      ],
+      "propagatedPotentials": [],
+      "wires": [
+        {
+          "color": null,
+          "crossSection": null,
+          "number": "",
+          "page": "/1"
+        }
+      ]
+    },
+    {
+      "links": [
+        {
+          "name": "L2",
+          "page": "/1",
+          "type": "potentialConnector"
+        }
+      ],
+      "name": "L2",
+      "nameSource": "potential",
+      "nodes": [
+        {
+          "connection": "3",
+          "device": "-K1",
+          "page": "/1",
+          "symbol": "contactor.main.3p"
+        }
+      ],
+      "potentials": [
+        "L2"
+      ],
+      "propagatedPotentials": [],
+      "wires": [
+        {
+          "color": null,
+          "crossSection": null,
+          "number": "",
+          "page": "/1"
+        }
+      ]
+    },
+    {
+      "links": [
+        {
+          "name": "L3",
+          "page": "/1",
+          "type": "potentialConnector"
+        }
+      ],
+      "name": "L3",
+      "nameSource": "potential",
+      "nodes": [
+        {
+          "connection": "5",
+          "device": "-K1",
+          "page": "/1",
+          "symbol": "contactor.main.3p"
+        }
+      ],
+      "potentials": [
+        "L3"
+      ],
+      "propagatedPotentials": [],
+      "wires": [
+        {
+          "color": null,
+          "crossSection": null,
+          "number": "",
+          "page": "/1"
+        }
+      ]
+    },
+    {
+      "links": [],
+      "name": "~-K1:2",
+      "nameSource": "derived",
+      "nodes": [
+        {
+          "connection": "2",
+          "device": "-K1",
+          "page": "/1",
+          "symbol": "contactor.main.3p"
+        },
+        {
+          "connection": "U1",
+          "device": "-M1",
+          "page": "/1",
+          "symbol": "motor.3ph"
+        }
+      ],
+      "potentials": [],
+      "propagatedPotentials": [
+        "L1"
+      ],
+      "wires": [
+        {
+          "color": null,
+          "crossSection": null,
+          "number": "",
+          "page": "/1"
+        }
+      ]
+    },
+    {
+      "links": [],
+      "name": "~-K1:4",
+      "nameSource": "derived",
+      "nodes": [
+        {
+          "connection": "4",
+          "device": "-K1",
+          "page": "/1",
+          "symbol": "contactor.main.3p"
+        },
+        {
+          "connection": "V1",
+          "device": "-M1",
+          "page": "/1",
+          "symbol": "motor.3ph"
+        }
+      ],
+      "potentials": [],
+      "propagatedPotentials": [
+        "L2"
+      ],
+      "wires": [
+        {
+          "color": null,
+          "crossSection": null,
+          "number": "",
+          "page": "/1"
+        }
+      ]
+    },
+    {
+      "links": [],
+      "name": "~-K1:6",
+      "nameSource": "derived",
+      "nodes": [
+        {
+          "connection": "6",
+          "device": "-K1",
+          "page": "/1",
+          "symbol": "contactor.main.3p"
+        },
+        {
+          "connection": "W1",
+          "device": "-M1",
+          "page": "/1",
+          "symbol": "motor.3ph"
+        }
+      ],
+      "potentials": [],
+      "propagatedPotentials": [
+        "L3"
+      ],
+      "wires": [
+        {
+          "color": null,
+          "crossSection": null,
+          "number": "",
+          "page": "/1"
+        }
+      ]
+    }
+  ],
+  "unconnected": []
+}
