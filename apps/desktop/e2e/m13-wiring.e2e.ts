@@ -457,3 +457,40 @@ test('Freigegebene Revision: Sperre, Nachholen mit Leitungen', async () => {
     expect(await wireSpans(await state())).toHaveLength(2);
   });
 });
+
+test('Strg beim Ziehen aus der Bibliothek gilt auch nach der SPS-Rückfrage', async () => {
+  test.setTimeout(180_000);
+  await start(
+    async (session) => {
+      const { page } = session;
+      await connector(session, '24V', 100, 40);
+      await connector(session, '24V', 212, 40);
+      await objects(page, 2);
+      await page.getByTestId('tab-library').click();
+      const canvas = page.getByTestId('overlay-canvas');
+      const box = await canvas.boundingBox();
+      if (box === null) throw new Error('canvas');
+      const drop = async (x: number): Promise<void> => {
+        const at = await pagePoint(page, x, 80);
+        await page
+          .locator('[data-testid=library-symbol][data-symbol-key="plc.di"]')
+          .dragTo(canvas, { targetPosition: { x: at.x - box.x, y: at.y - box.y } });
+      };
+      const answer = async (): Promise<void> => {
+        await page.getByTestId('plc-symbol-without').click();
+        await expect(page.getByTestId('plc-symbol-dialog')).toHaveCount(0);
+      };
+      // Mit Strg: nur das Symbol.
+      await page.keyboard.down('Control');
+      await drop(100);
+      await page.keyboard.up('Control');
+      await answer();
+      await objects(page, 3);
+      // Ohne Strg: Symbol und Leitung.
+      await drop(212);
+      await answer();
+      await objects(page, 5);
+    },
+    { autoConnect: true },
+  );
+});

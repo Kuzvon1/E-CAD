@@ -2,6 +2,9 @@
  * M13 T6b (ADR 0075, Nachtrag M13): Beim Verschieben zeichnet die Szene nur die betroffenen Kacheln neu. Nach
  * dem Loslassen, nach `Esc` und nach Rückgängig muss das Bild pixelgleich mit einem frisch gezeichneten sein.
  */
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test';
 import {
   clickMenu,
@@ -13,6 +16,7 @@ import {
   stubOpenPath,
   waitForRender,
 } from './helpers';
+import { createProject, librarySource } from './m13-accept.fixture';
 
 interface Px {
   readonly x: number;
@@ -252,3 +256,76 @@ test('Alles ausgewählt verschieben: danach und nach Rückgängig pixelgleich', 
     expect(await differing(page, 'anfang', 'undo')).toBe(0);
   });
 });
+
+/** Spule mit Kontaktspiegel, Schließer in der Nachbarspalte, an dessen Leitung ein Abzweig mit Knoten. */
+function mirrorScene(dir: string) {
+  return createProject(dir, ({ core, pageId, state, run }) => {
+    const place = (category: string, key: string, x: number, deviceId?: string): string =>
+      run(
+        core.placeSymbol({
+          pageId,
+          source: librarySource(category, key),
+          placement: { position: { x, y: 10_000 }, rotation: 0, mirrored: false },
+          device: deviceId === undefined ? { type: 'new' } : { type: 'existing', deviceId },
+        }),
+      );
+    const coil = place('coils', 'coil.contactor', 12_000);
+    const object = state().pageObjects.get(coil);
+    const deviceId = object?.kind === 'symbol' ? (object.deviceId ?? '') : '';
+    const contact = place('contacts', 'contact.no', 24_000, deviceId);
+    const up = run(
+      core.drawWire({
+        pageId,
+        from: { type: 'connection', objectId: contact, connectionId: 'c1' },
+        to: { type: 'free', point: { x: 24_000, y: 5_000 } },
+      }),
+    );
+    run(
+      core.drawWire({
+        pageId,
+        from: { type: 'onWire', wireId: up, point: { x: 24_000, y: 7_000 } },
+        to: { type: 'free', point: { x: 30_000, y: 7_000 } },
+      }),
+    );
+  });
+}
+
+for (const [name, grab] of [
+  ['Spule (Kontaktspiegel zieht mit)', [120, 101]],
+  ['Schließer am Knoten (Querverweis und Spiegel ändern sich)', [240, 101]],
+] as const) {
+  test(`${name}: danach und nach Rückgängig pixelgleich`, async () => {
+    test.setTimeout(120_000);
+    const dir = mkdtempSync(join(tmpdir(), 'ecad-m13r-'));
+    const { file } = await mirrorScene(dir);
+    const { app, page } = await launchApp();
+    try {
+      await setContentSize(app, 1600, 1000);
+      await stubOpenPath(app, file);
+      await clickMenu(app, 'file.open');
+      await waitForRender(page);
+      await settle(page);
+      await keep(page, 'anfang');
+      const from = await pagePoint(page, grab[0], grab[1]);
+      const at = await drag(page, from, 170, 60);
+      await keep(page, 'ziehen');
+      expect(await differing(page, 'anfang', 'ziehen')).toBeGreaterThan(50);
+      // Volles Bild desselben Standes: Kantenglättung darf abweichen, fehlende oder stehende Teile nicht.
+      await rebuild(page, app);
+      await keep(page, 'ziehen-voll');
+      expect(await differing(page, 'ziehen', 'ziehen-voll', 32)).toBe(0);
+      await pointer(page, 'pointerup', at);
+      await settle(page);
+      await keep(page, 'danach');
+      await rebuild(page, app);
+      await keep(page, 'danach-neu');
+      expect(await differing(page, 'danach', 'danach-neu')).toBe(0);
+      await clickMenu(app, 'edit.undo');
+      await settle(page);
+      await keep(page, 'undo');
+      expect(await differing(page, 'anfang', 'undo')).toBe(0);
+    } finally {
+      await closeApp(app);
+    }
+  });
+}

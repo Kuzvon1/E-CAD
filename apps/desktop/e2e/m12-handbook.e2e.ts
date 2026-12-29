@@ -217,6 +217,8 @@ test('Handbuch-Einstieg: Selbsthaltung Schritt für Schritt', async () => {
     await dragPage(page, from, to);
     await expect(page.getByTestId('status-text-move')).toContainText('Text gewählt');
     await page.keyboard.press('Escape');
+    // Der Versatz kommt per IPC an: erst speichern, wenn das Projekt als geändert gilt (Review N5).
+    await expect(page.getByTestId('status-dirty')).toBeVisible();
     const after = await coilObject();
     expect(after.position, 'die Spule bleibt liegen').toEqual(before.position);
     const offset = after.textPlacements['contactMirror']?.offset;

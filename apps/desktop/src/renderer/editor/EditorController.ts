@@ -1,7 +1,6 @@
 import {
   approximateTextMetrics,
   assignedWireIds,
-  checkCloseWires,
   copyToClipboard,
   createPlacementWiringLookup,
   deleteAndCloseWires,
@@ -245,13 +244,19 @@ const DragThresholdPx = 3;
 const GripSizePx = 8;
 /** Ohne neue Suche verlängerte Vorschau, solange die letzte Route das Budget überschritt. */
 const SlowRouteRetryMs = 100;
-/** Wartezeit, bis „Löschen und Leitung schließen“ für den Menüzustand geprüft wird (M13). */
-const CloseCheckDelayMs = 150;
+/** Ablagepunkt (Bildschirm) samt der beim Ablegen gehaltenen Zusatztasten (M13). */
+export type DropPoint = Vec2 & { readonly ctrl?: boolean; readonly alt?: boolean };
+
 /**
- * Größere Projekte mit mehreren Potenzialen prüfen für den Menüzustand nicht vollständig (die Netze kosten dort
- * über 100 ms); eine Ablehnung nennt dann erst der Befehl.
+ * M13: Bewegte Objekte samt den Leitungen, die an ihnen hängen (auch nur an einem Ende mitgezogene). Das
+ * Einsetzen beim Verschieben übergeht sie.
  */
-const CloseCheckMaxObjects = 20_000;
+function movedWith(state: DocumentState, ids: readonly EntityId[]): Set<EntityId> {
+  const out = new Set(ids);
+  for (const id of ids) for (const wire of state.getAttachedWireIds(id)) out.add(wire);
+  return out;
+}
+
 /** Dauer der Sprungmarkierung nach „Querverweis folgen“ bzw. Zurück/Vor (M4). */
 export const JumpMarkerMs = 1_000;
 
@@ -314,7 +319,7 @@ export interface EditorStatus {
   readonly placingCabinetView: boolean;
   /** M8: Hinweis der Zeichenfläche (i18n-Schlüssel) bis zum nächsten Klick oder Werkzeugwechsel. */
   readonly notice: EditorNotice | null;
-  /** M13: „Löschen und Leitung schließen“ ist möglich (verzögert geprüft, siehe `checkClose`). */
+  /** M13: „Löschen und Leitung schließen“ ist wählbar (siehe `canCloseWires`). */
   readonly canCloseWires: boolean;
   /** M13: Hinweis zum gewählten Text (i18n-Schlüssel) bzw. `null` ohne Textwahl. */
   readonly textHint: 'textMove.selected' | 'textMove.deleteIgnored' | null;
@@ -441,7 +446,7 @@ export interface EditorCallbacks {
    * M7: Ein Symbol wurde auf die Zeichenfläche gezogen; `true` = die Oberfläche fragt erst nach (Baugruppe und
    * Kanal) und platziert dann selbst an `at` (`placeOnce`).
    */
-  onSymbolDropped?(source: SymbolSource, at: Vec2): boolean;
+  onSymbolDropped?(source: SymbolSource, at: DropPoint): boolean;
   /** Taste „I“ im Canvas: Symbolbibliothek zeigen. */
   onShowLibrary?(): void;
   /** M8: Doppelklick auf eine Schrankansicht öffnet das Fenster „Schaltschrankaufbau“. */
@@ -649,12 +654,6 @@ export class EditorController {
     object,
     { readonly parts: readonly PlacementPart[]; readonly strip: boolean }
   >();
-  #closeCache: {
-    readonly state: DocumentState;
-    readonly revision: number;
-    readonly ok: boolean;
-  } | null = null;
-  #closeTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(deps: EditorControllerDeps) {
     this.#deps = deps;
@@ -684,8 +683,6 @@ export class EditorController {
     this.#clearJumpMarker();
     this.#endLod();
     this.cancel();
-    if (this.#closeTimer !== null) clearTimeout(this.#closeTimer);
-    this.#closeTimer = null;
   }
 
   get pageId(): EntityId | null {
@@ -1073,7 +1070,7 @@ export class EditorController {
 
   /** Startet das Platzieren eines Symbols (Vorschau, Drehen, Spiegeln, Fang an Anschlüssen). */
   /** Einmal an der Bildschirmposition `at` absetzen (Ziehen aus der Bibliothek nach Rückfrage). */
-  placeOnce(request: PlacementRequest, at: Vec2 & { readonly ctrl?: boolean }): void {
+  placeOnce(request: PlacementRequest, at: DropPoint): void {
     if (!this.startPlacement(request)) return;
     this.pointerMove(at);
     this.pointerDown({ ...at, button: 0, shift: false });
@@ -1736,16 +1733,10 @@ export class EditorController {
     return plan;
   }
 
-  /** Prüft „Löschen und Leitung schließen“ für die Auswahl (zwischengespeichert je Zustand und Auswahl). */
-  checkClose(): boolean {
+  /** „Löschen und Leitung schließen“ ist wählbar; ob es geht, entscheidet der Befehl und nennt den Grund. */
+  canCloseWires(): boolean {
     const state = this.#state();
-    if (state === null || !this.#closeCandidate(state)) return false;
-    const cache = this.#closeCache;
-    if (cache?.state === state && cache.revision === this.#selectionRev) return cache.ok;
-    const tooLarge = state.potentials.size > 1 && state.pageObjects.size > CloseCheckMaxObjects;
-    const ok = tooLarge || checkCloseWires(state, [...this.#selected]).ok;
-    this.#closeCache = { state, revision: this.#selectionRev, ok };
-    return ok;
+    return state !== null && this.#closeCandidate(state);
   }
 
   /** Löscht die ausgewählten Symbole und verbindet die Leitungen gegenüberliegender Anschlüsse. */
@@ -3061,7 +3052,7 @@ export class EditorController {
           objectIds: this.#freeSymbols(lookup.state, interaction.ids),
           insertIntoWires: true,
           autoConnect: false,
-          ignoreIds: new Set(interaction.ids),
+          ignoreIds: movedWith(lookup.state, interaction.ids),
           lookup,
         }),
       );
@@ -3217,7 +3208,7 @@ export class EditorController {
     if (interaction.type !== 'move') return null;
     const symbols = this.#freeSymbols(state, interaction.ids);
     if (symbols.length === 0) return null;
-    const ignoreIds = new Set(interaction.ids);
+    const ignoreIds = movedWith(state, interaction.ids);
     const options = this.#options(false);
     const strip = symbols.some((id) => {
       const o = state.pageObjects.get(id);
@@ -3306,25 +3297,6 @@ export class EditorController {
       wired ||= state.getAttachedWireIds(id).length >= 2;
     }
     return wired;
-  }
-
-  /**
-   * Menüzustand ohne Wartezeit beim Auswählen: Die Prüfung (sie kann die Netze rechnen) läuft erst, wenn die
-   * Zeichenfläche ruht; bis dahin ist der Eintrag ausgegraut.
-   */
-  #closeStatus(): boolean {
-    const state = this.#state();
-    if (state === null || !this.#closeCandidate(state)) return false;
-    const cache = this.#closeCache;
-    if (cache?.state === state && cache.revision === this.#selectionRev) return cache.ok;
-    if (this.#closeTimer === null && this.#interaction.type === 'idle') {
-      this.#closeTimer = setTimeout(() => {
-        this.#closeTimer = null;
-        if (this.#interaction.type === 'idle') this.checkClose();
-        this.#touchStatus();
-      }, CloseCheckDelayMs);
-    }
-    return false;
   }
 
   #nudge(key: string, shift: boolean): boolean {
@@ -3999,7 +3971,7 @@ export class EditorController {
       cableLine: this.#cableLineStatus(),
       placingCabinetView: this.#cabinetView !== null,
       notice: this.#notice,
-      canCloseWires: this.#closeStatus(),
+      canCloseWires: this.canCloseWires(),
       textHint:
         this.#soleText() === null
           ? null

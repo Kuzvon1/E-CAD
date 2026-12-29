@@ -64,7 +64,6 @@ import {
   SymbolLibraryFormat,
   LinePresets,
   type EditorMenuCommand,
-  type Vec2,
   type CrossReferenceTarget,
   type EditorMenuState,
   type DocumentState,
@@ -96,6 +95,7 @@ import { TemplatesDialog } from './dialogs/TemplatesDialog';
 import { ClipboardStore } from './clipboard/ClipboardStore';
 import { DocumentAdapter } from './document/DocumentAdapter';
 import type {
+  DropPoint,
   EditorCallbacks,
   EditorController,
   PlacementRequest,
@@ -253,7 +253,7 @@ type Dialog =
       readonly source: SymbolSource;
       readonly moduleId: EntityId | null;
       /** Ablagepunkt beim Ziehen aus der Bibliothek: nach der Rückfrage dort absetzen. */
-      readonly at?: Vec2 | undefined;
+      readonly at?: DropPoint | undefined;
     }
   | { readonly type: 'plcAssign'; readonly objectId: EntityId }
   | {
@@ -1664,7 +1664,7 @@ export function App({ api: windowApi }: AppProps) {
       {
         id: 'deleteAndClose',
         label: t('menu.edit.deleteAndClose'),
-        disabled: controller?.checkClose() !== true,
+        disabled: controller?.canCloseWires() !== true,
         onSelect: () => controller?.deleteAndClose(),
       },
       ...textContextItems(),

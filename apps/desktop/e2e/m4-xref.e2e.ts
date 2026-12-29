@@ -163,7 +163,12 @@ async function newPage(page: Page, number: number): Promise<void> {
   await renumberCurrentPage(page, number);
 }
 
+/**
+ * Speichert eine Änderung. Sie kommt per IPC an: erst speichern, wenn das Projekt als geändert gilt. Sonst ist
+ * „nicht geändert“ schon vor dem Speichern erfüllt, und die Datei wird mit dem alten Stand gelesen.
+ */
 async function save(app: ElectronApplication, page: Page): Promise<void> {
+  await expect(page.getByTestId('status-dirty')).toBeVisible();
   await clickMenu(app, 'file.save');
   await expect(page.getByTestId('status-dirty')).toHaveCount(0);
 }
@@ -242,9 +247,6 @@ test('G1: Spule Seite 3, Kontakte Seite 5/7 – live aktualisiert, Doppelklick, 
     // Kontakt auf Seite 5 in Pfad 5 verschieben → Seite 3 zeigt /5.5 ohne Neuladen
     await page.mouse.move(5, 5);
     await dragPage(page, [140, 100], [240, 100]);
-    // Verschieben kommt per IPC an: erst speichern, wenn das Projekt als geändert gilt (sonst speichert
-    // „Speichern“ gelegentlich den Stand vor dem Verschieben, M4 T8)
-    await expect(page.getByTestId('status-dirty')).toBeVisible();
     await save(app, page);
     a = await analyze(file);
     await openPage(page, a.pageId(3));
@@ -392,8 +394,6 @@ test('G2: Unterbrechungsstellen, Einstellungen Liste/aus, Layer crossReferences 
       if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
     });
     await clickMenu(app, 'edit.undo');
-    // Undo kommt per IPC an: erst speichern, wenn das Projekt wieder als geändert gilt
-    await expect(page.getByTestId('status-dirty')).toBeVisible();
     await save(app, page);
     expect((await analyze(file)).state.settings.crossReferences.contactMirror).toBe('table');
     await clickMenu(app, 'edit.redo');
