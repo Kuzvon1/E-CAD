@@ -187,7 +187,9 @@ test('M11 G4: Skripte mit Beispielen, Rechten, Abbruch und freigegebener Revisio
       .poll(() => undoLabel(app))
       .toBe('Rückgängig: Motoren beschriften: Motortexte eintragen');
     await scripts.getByTestId('dialog-cancel').click();
-    expect(texts(await save(app, page, file))).toContain('M1=Antrieb -M1');
+    // Einmal speichern; die Anzeige „Gespeichert“ kann noch vom vorigen Stand sein, deshalb zählt die Datei.
+    await save(app, page, file);
+    await expect.poll(async () => texts(await stateOfFile(file))).toContain('M1=Antrieb -M1');
     await clickMenu(app, 'edit.undo');
     await expect.poll(async () => texts(await save(app, page, file))).toContain('M1=');
 

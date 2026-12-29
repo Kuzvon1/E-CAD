@@ -84,6 +84,7 @@ export function ExchangeHost(props: ExchangeHostProps) {
   /** Laufender Auftrag bzw. Aufruf; verhindert einen zweiten. */
   const busy = useRef(false);
   const cancelled = useRef(false);
+  const latestSource = useLatest(source);
 
   const info = (text: string): void => {
     props.onMessage({ text, kind: 'info' });
@@ -124,8 +125,11 @@ export function ExchangeHost(props: ExchangeHostProps) {
         // Der Dialog sperrt Änderungen, solange der Stand zu den Berichtsseiten passen muss.
         setDialog(null);
         setProgress({ done: 0, total: 0, cancelling: false, preparing: true });
+        const { state: before } = source;
         set = await computed;
         setProgress(null);
+        // Menü und Doppelklick können inzwischen ein anderes Projekt geöffnet haben (Review M12 N15).
+        if (latestSource.current.state !== before) cancelled.current = true;
       } else set = computed;
     } catch {
       setProgress(null);

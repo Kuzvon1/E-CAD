@@ -23,7 +23,7 @@ import { buildGoldenCabinetDocument, createSequentialIdGenerator } from '@ecad/c
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createI18n } from '../../shared/i18n';
 import { describeError } from '../errors';
-import { ExchangeHost } from './ExchangeHost';
+import { ExchangeHost, type ExchangeHostProps } from './ExchangeHost';
 import { fakeExchange, projectInfo, stateOf } from './fakeExchange.testkit';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -47,7 +47,11 @@ const settle = async (): Promise<void> => {
   });
 };
 
-function mount(overrides: Partial<EcadExchangeApi> = {}, initial?: DocumentState | null) {
+function mount(
+  overrides: Partial<EcadExchangeApi> = {},
+  initial?: DocumentState | null,
+  computeReportPages: ExchangeHostProps['computeReportPages'] = () => null,
+) {
   const editor = createDocumentEditor(stateOf(buildGoldenCabinetDocument()), {
     generateId: createSequentialIdGenerator('host'),
   });
@@ -91,7 +95,7 @@ function mount(overrides: Partial<EcadExchangeApi> = {}, initial?: DocumentState
             },
           }}
           source={source}
-          computeReportPages={() => null}
+          computeReportPages={computeReportPages}
           getProjectInfo={() => projectInfo}
           getCurrentPageId={() => pageId}
           execute={execute}
@@ -141,6 +145,25 @@ describe('Export', () => {
     await h.menu('exportProjectPdf');
     expect(h.log.calls).toEqual(['exportBegin', 'exportAppend', 'exportFinish']);
     expect(h.messages).toEqual([{ kind: 'info', text: 'Export fertig. Geschriebene Dateien: 1' }]);
+    expect(h.find('export-progress')).toBeNull();
+  });
+
+  it('N15: ein anderer Stand während der Vorbereitung bricht den Export ab', async () => {
+    let finish = (): void => undefined;
+    const h = mount({}, undefined, () => {
+      return new Promise((resolve) => {
+        finish = () => {
+          resolve(null);
+        };
+      });
+    });
+    await h.menu('exportProjectPdf');
+    expect(h.find('export-progress')).not.toBeNull();
+    expect(h.editor.execute(updatePage(h.pageId, { title: 'anderes Projekt' })).ok).toBe(true);
+    finish();
+    await settle();
+    expect(h.log.calls).toEqual([]);
+    expect(h.messages).toEqual([{ kind: 'info', text: 'Export abgebrochen.' }]);
     expect(h.find('export-progress')).toBeNull();
   });
 
