@@ -1,8 +1,12 @@
 import type { CabinetCommandFactories } from '../contracts/cabinet';
 import type { DeviceCommandFactories } from '../contracts/editing';
+import type { PlacementWiringCommandFactories } from '../contracts/placementWiring';
 import type { WiringCommandFactories } from '../contracts/wiringEditing';
 import { placeContinuation, placePotentialConnector, updateConnector } from './connectors';
+import { deleteAndCloseWires } from './closeWires';
 import { numberWires, removeWireNumbers } from './numbering';
+import { wirePlacedObjects } from './placementWiring';
+import { sequenceCommands } from './sequence';
 import { createPotential, deletePotentials, updatePotential } from './potentials';
 import {
   drawWire,
@@ -89,6 +93,13 @@ export const wiringCommandFactories: WiringCommandFactories = {
   deletePotentials,
   numberWires,
   removeWireNumbers,
+};
+
+/** M13-Fabrikfunktionen gemäß Contract `PlacementWiringCommandFactories` (placementWiring.ts). */
+export const placementWiringCommandFactories: PlacementWiringCommandFactories = {
+  wirePlacedObjects,
+  deleteAndCloseWires,
+  sequenceCommands,
 };
 
 /** M8-Fabrikfunktionen gemäß Contract `CabinetCommandFactories` (cabinet.ts). */

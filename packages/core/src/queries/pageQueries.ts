@@ -1,4 +1,5 @@
 import type { ChangeSet, EntityKind } from '../contracts/changes';
+import type { PageAreaQuery } from '../contracts/placementWiring';
 import type { CabinetViewObject } from '../contracts/cabinet';
 import type { CabinetViewLayout } from '../contracts/cabinetLayout';
 import { layoutCabinetView } from '../cabinet/viewLayout';
@@ -84,7 +85,7 @@ export interface PageQueriesOptions {
 }
 
 /** Wie `PageQueries`, mit Freigabe des Editor-Listeners (siehe `bindPageQueries`). */
-export interface BoundPageQueries extends PageQueries {
+export interface BoundPageQueries extends PageQueries, PageAreaQuery {
   dispose(): void;
 }
 
@@ -98,7 +99,7 @@ export function createPageQueries(
   initial: DocumentState,
   metrics: TextMetricsProvider,
   options: PageQueriesOptions = {},
-): PageQueries {
+): PageQueries & PageAreaQuery {
   let state = initial;
   const pages = new Map<EntityId, PageIndex>();
 
@@ -173,8 +174,13 @@ export function createPageQueries(
     return l !== undefined && l.visible && !l.locked;
   };
 
-  const queries: PageQueries = {
+  const queries: PageQueries & PageAreaQuery = {
     getBounds: boundsOf,
+
+    objectIdsInBox(pageId, box) {
+      if (state.getPageObjectIds(pageId).length === 0) return [];
+      return pageIndex(pageId).tree.search(box);
+    },
 
     visibleObjects(pageId, viewBox) {
       if (state.getPageObjectIds(pageId).length === 0) return [];
