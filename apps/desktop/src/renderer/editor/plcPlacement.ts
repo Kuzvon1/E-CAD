@@ -1,5 +1,7 @@
 import { createdEntityIds, ecadError, ok, placePlcSymbol, upsertProjectSymbol } from '@ecad/core';
 import type {
+  ChangeSet,
+  Command,
   EcadResult,
   EntityId,
   PlcChannelTarget,
@@ -24,11 +26,14 @@ export interface PlcRepresentationInput {
   readonly rotation: SymbolRotation;
   readonly mirrored: boolean;
   readonly plc: PlcPlacement;
+  /** M13: Einsetzen und Verbinden im selben Undo-Schritt. */
+  readonly wire?: ((objectId: EntityId) => Command | null) | undefined;
 }
 
 export interface PlcRepresentationResult {
   readonly objectId: EntityId;
   readonly deviceId: EntityId;
+  readonly changes: ChangeSet;
 }
 
 /**
@@ -77,6 +82,11 @@ export function placePlcRepresentation(
     );
     if (!placed.ok) return placed;
     objectId = createdEntityIds(placed.value, 'pageObject')[0] ?? null;
+    const second = objectId === null ? null : input.wire?.(objectId);
+    if (second !== null && second !== undefined) {
+      const wired = execute(second);
+      if (!wired.ok) return wired;
+    }
     return ok(undefined);
   });
   if (!done.ok) return done;
@@ -84,5 +94,5 @@ export function placePlcRepresentation(
   if (object?.kind !== 'symbol' || object.deviceId === null) {
     return { ok: false, error: ecadError('INTERNAL') };
   }
-  return ok({ objectId: object.id, deviceId: object.deviceId });
+  return ok({ objectId: object.id, deviceId: object.deviceId, changes: done.value });
 }

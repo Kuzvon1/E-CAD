@@ -18,6 +18,9 @@ export interface ToolbarProps {
   readonly onToggleGrid: () => void;
   readonly onToggleSnap: () => void;
   readonly onZoomFit: () => void;
+  /** M13: App-Einstellung „Automatisch verbinden“. */
+  readonly autoConnect: boolean;
+  readonly onToggleAutoConnect: () => void;
   readonly onTemplates: () => void;
   readonly onProjectProperties: () => void;
 }
@@ -47,6 +50,22 @@ export function Toolbar(props: ToolbarProps) {
           </button>
         ))}
       </div>
+      <button
+        type="button"
+        className="connect-switch"
+        data-testid="toggle-auto-connect"
+        aria-pressed={props.autoConnect}
+        title={t('view.toggleAutoConnect')}
+        onClick={props.onToggleAutoConnect}
+      >
+        <span className="connect-switch-track" aria-hidden="true">
+          <span className="connect-switch-knob">{props.autoConnect ? '✓' : '–'}</span>
+        </span>
+        <span>{t('menu.view.autoConnect')}:</span>
+        <strong data-testid="auto-connect-state">
+          {t(props.autoConnect ? 'view.stateOn' : 'view.stateOff')}
+        </strong>
+      </button>
       {props.linePresets === undefined || props.linePresets.length === 0 ? null : (
         <label className="line-preset">
           {t('linePresets.label')}

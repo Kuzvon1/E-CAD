@@ -64,6 +64,45 @@ button[aria-pressed='true'].row-button {
   flex-wrap: wrap;
   gap: 4px;
 }
+/* M13: Schalter „Automatisch verbinden“. Zustand an Knopflage, Zeichen und Text, nicht nur an der Farbe. */
+.toolbar .connect-switch {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  border-width: 2px;
+}
+.connect-switch[aria-pressed='true'] {
+  background: #d6e6fb;
+  border-color: #1d4f91;
+}
+.connect-switch strong {
+  min-width: 2.5em;
+  text-align: left;
+}
+.connect-switch-track {
+  display: inline-flex;
+  width: 34px;
+  height: 18px;
+  padding: 1px;
+  border: 1px solid currentcolor;
+  border-radius: 9px;
+}
+.connect-switch-knob {
+  width: 14px;
+  height: 14px;
+  border: 1px solid currentcolor;
+  border-radius: 50%;
+  font-size: 11px;
+  line-height: 13px;
+  text-align: center;
+}
+.connect-switch[aria-pressed='true'] .connect-switch-knob {
+  margin-left: auto;
+  background: #1d4f91;
+  color: #fff;
+}
 .project-title {
   margin-left: auto;
   font-weight: 600;

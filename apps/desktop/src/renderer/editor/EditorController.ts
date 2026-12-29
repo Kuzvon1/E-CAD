@@ -1,7 +1,14 @@
 import {
   approximateTextMetrics,
   assignedWireIds,
+  checkCloseWires,
   copyToClipboard,
+  createPlacementWiringLookup,
+  deleteAndCloseWires,
+  findWiringNotices,
+  planPlacementWiring,
+  sequenceCommands,
+  wirePlacedObjects,
   createObjects,
   createStateDesignationFormatter,
   createSymbolLayoutResolver,
@@ -43,11 +50,18 @@ import {
   zoomAt,
 } from '@ecad/render';
 import {
+  AutoConnectDefault,
   BuiltinIds,
   type Box,
   type Camera,
   type ChangeSet,
   type Command,
+  type CommandStep,
+  type PlacementPart,
+  type PlacementWiringLookup,
+  type PlacementWiringOptions,
+  type PlacementWiringPlan,
+  type WiringNotice,
   type CrossReferenceHitRegion,
   type CrossReferenceTarget,
   type CrossReferenceUpdate,
@@ -99,7 +113,7 @@ import {
   type CableLineRequest,
 } from './cableLineTool';
 import { placePlcRepresentation, type PlcPlacement } from './plcPlacement';
-import { placeStripRepresentation, type StripPlacement } from './stripPlacement';
+import { placeStripRepresentation, stripProbeCommand, type StripPlacement } from './stripPlacement';
 import type { CrossReferenceFlushEvent, DocumentAdapter } from '../document/DocumentAdapter';
 import {
   CrossReferenceHitIndex,
@@ -114,6 +128,13 @@ import {
   settlePlacement,
   type ConnectorPlacement,
 } from './connectorTool';
+import {
+  confirmedPlan,
+  connectorPart,
+  createdSymbolParts,
+  moveParts,
+  planCommands,
+} from './wiringPreview';
 import {
   buildObject,
   isDrawingTool,
@@ -212,6 +233,8 @@ const DragThresholdPx = 3;
 const GripSizePx = 8;
 /** Ohne neue Suche verlängerte Vorschau, solange die letzte Route das Budget überschritt. */
 const SlowRouteRetryMs = 100;
+/** Wartezeit, bis „Löschen und Leitung schließen“ für den Menüzustand geprüft wird (M13). */
+const CloseCheckDelayMs = 150;
 /** Dauer der Sprungmarkierung nach „Querverweis folgen“ bzw. Zurück/Vor (M4). */
 export const JumpMarkerMs = 1_000;
 
@@ -274,6 +297,8 @@ export interface EditorStatus {
   readonly placingCabinetView: boolean;
   /** M8: Hinweis der Zeichenfläche (i18n-Schlüssel) bis zum nächsten Klick oder Werkzeugwechsel. */
   readonly notice: EditorNotice | null;
+  /** M13: „Löschen und Leitung schließen“ ist möglich (verzögert geprüft, siehe `checkClose`). */
+  readonly canCloseWires: boolean;
 }
 
 /** M8: Hinweis der Zeichenfläche, angezeigt von der Statusleiste. */
@@ -329,6 +354,19 @@ export interface CableDefinitionPlacedEvent {
   readonly objectId: EntityId | null;
   readonly crossed: number;
   readonly assigned: number;
+}
+
+/** M13: Eingaben der Vorschau für `planPlacementWiring`. */
+interface WiringJob {
+  /** Anhängsel bzw. Ziehen, zu dem der zwischengespeicherte Plan gehört. */
+  readonly owner: object;
+  /** Lage, Drehung und Schalter. */
+  readonly key: string;
+  readonly options: PlacementWiringOptions;
+  readonly ignoreIds?: ReadonlySet<EntityId>;
+  readonly parts: () => readonly PlacementPart[];
+  /** Befehl des Klicks für den Probelauf (nur bei Klemmen mit Leistenzuordnung). */
+  readonly probe?: (lookup: PlacementWiringLookup) => Command;
 }
 
 /** Kennzahlen der Auswahl für Menüs (Aktivierung von Drehen, Neu kennzeichnen …). */
@@ -387,6 +425,8 @@ export interface EditorCallbacks {
   onOpenCabinet?(target: CabinetViewTarget): void;
   /** M5: Kabeldefinitionslinie abgesetzt (Rückmeldung der Aderzuordnung). */
   onCableDefinitionPlaced?(event: CableDefinitionPlacedEvent): void;
+  /** M13: Nach Einsetzen oder Schließen gingen Nummern, Adern oder Attribute verloren. */
+  onWiringNotices?(notices: readonly WiringNotice[]): void;
 }
 
 export interface EditorControllerDeps {
@@ -430,6 +470,8 @@ type Interaction =
       readonly type: 'move';
       readonly tx: Transaction;
       readonly ids: readonly EntityId[];
+      /** Stand vor dem Ziehen (M13: Hinweise). */
+      readonly before: DocumentState;
       readonly startPage: Vec2;
       applied: Vec2;
     }
@@ -549,6 +591,29 @@ export class EditorController {
     preview: CableLinePreview | null;
   } | null = null;
 
+  // --- M13: Einsetzen und Verbinden ---
+  #autoConnect: boolean = AutoConnectDefault;
+  /** Zuletzt gemeldete Zusatztasten: `ctrl` (macOS `Cmd`) und `alt`. */
+  #modifiers = { ctrl: false, alt: false };
+  #lookup: PlacementWiringLookup | null = null;
+  #wiringCache: {
+    readonly state: DocumentState;
+    readonly owner: object;
+    readonly key: string;
+    readonly plan: PlacementWiringPlan;
+  } | null = null;
+  /** Teile, die Einfügen bzw. Makro anlegen würde (Probelauf je Anhängsel), relativ zum Bezugspunkt. */
+  readonly #ghostParts = new WeakMap<
+    object,
+    { readonly parts: readonly PlacementPart[]; readonly strip: boolean }
+  >();
+  #closeCache: {
+    readonly state: DocumentState;
+    readonly revision: number;
+    readonly ok: boolean;
+  } | null = null;
+  #closeTimer: ReturnType<typeof setTimeout> | null = null;
+
   constructor(deps: EditorControllerDeps) {
     this.#deps = deps;
     this.#status = this.#computeStatus();
@@ -577,6 +642,8 @@ export class EditorController {
     this.#clearJumpMarker();
     this.#endLod();
     this.cancel();
+    if (this.#closeTimer !== null) clearTimeout(this.#closeTimer);
+    this.#closeTimer = null;
   }
 
   get pageId(): EntityId | null {
@@ -697,6 +764,7 @@ export class EditorController {
     this.#paste = null;
     this.#cabinetView = null;
     this.#notice = null;
+    this.#wiringCache = null;
     this.#wire = null;
     this.#sweep = null;
     if (this.#cableLine !== null) {
@@ -952,7 +1020,7 @@ export class EditorController {
 
   /** Startet das Platzieren eines Symbols (Vorschau, Drehen, Spiegeln, Fang an Anschlüssen). */
   /** Einmal an der Bildschirmposition `at` absetzen (Ziehen aus der Bibliothek nach Rückfrage). */
-  placeOnce(request: PlacementRequest, at: Vec2): void {
+  placeOnce(request: PlacementRequest, at: Vec2 & { readonly ctrl?: boolean }): void {
     if (!this.startPlacement(request)) return;
     this.pointerMove(at);
     this.pointerDown({ ...at, button: 0, shift: false });
@@ -975,27 +1043,36 @@ export class EditorController {
   #placeMacroAtGhost(page: Vec2): void {
     const pending = this.#macro;
     const pageId = this.#pageId;
-    if (pending === null || pageId === null) return;
-    const { macro, values, deviceTargets, plcTargets } = pending.placement;
+    const before = this.#state();
+    if (pending === null || pageId === null || before === null) return;
     // Mit vorhandenem Ziel nur einmal: Ein zweites Mal hinge dieselben Teile doppelt daran.
-    const once = Object.keys(deviceTargets).length > 0;
+    const once = Object.keys(pending.placement.deviceTargets).length > 0;
+    const created: EntityId[] = [];
     const placed = (value: unknown): void => {
       if (once) this.#macro = null;
-      this.#selectCreated(value);
+      this.#selectIds(created);
+      this.#reportNotices(before, value);
     };
-    const result = this.run(
-      insertMacro(macro, {
-        targetPageId: pageId,
-        position: this.#gridPoint(page),
-        values,
-        deviceTargets,
-        plcTargets,
-        builtinLibraries,
-      }),
-    );
+    const insert = this.#macroCommand(pending.placement, pageId, this.#gridPoint(page));
+    const command = this.#modifiers.ctrl
+      ? this.#wired(insert, null, created)
+      : this.#wired(insert, this.#options(false), created);
+    const result = this.run(command);
     if (result.ok) placed(result.value);
     // Freigegebene Revision: nach „Neue Revision“ wird nachgeholt.
     else this.#deps.adapter.afterUnblock(placed);
+  }
+
+  #macroCommand(placement: MacroPlacement, pageId: EntityId, position: Vec2): Command {
+    const { macro, values, deviceTargets, plcTargets } = placement;
+    return insertMacro(macro, {
+      targetPageId: pageId,
+      position,
+      values,
+      deviceTargets,
+      plcTargets,
+      builtinLibraries,
+    });
   }
 
   /** M11: Der Anwender zeichnet gerade (Werkzeug, Vorschau am Cursor, Ziehen); Plugins ändern dann nichts. */
@@ -1539,14 +1616,110 @@ export class EditorController {
     this.highlightNet(null);
   }
 
+  // --- M13: Einsetzen, Verbinden, Schließen ------------------------------------------------
+
+  get autoConnect(): boolean {
+    return this.#autoConnect;
+  }
+
+  /** Schalter „Automatisch verbinden“ (App-Einstellung). */
+  setAutoConnect(enabled: boolean): void {
+    if (this.#autoConnect === enabled) return;
+    this.#autoConnect = enabled;
+    this.#pushOverlay();
+    this.#touchStatus();
+  }
+
+  /** Zusatztasten aus Tastatur- und Zeigerereignissen; die Vorschau folgt sofort. */
+  setModifiers(next: { readonly ctrl?: boolean; readonly alt?: boolean }): void {
+    if (!this.#noteModifiers(next)) return;
+    this.#pushOverlay();
+    this.#touchStatus();
+  }
+
+  get modifiers(): { readonly ctrl: boolean; readonly alt: boolean } {
+    return this.#modifiers;
+  }
+
+  /** Etwas hängt am Zeiger und lässt sich mit `Eingabe` absetzen. */
+  get ghostActive(): boolean {
+    return (
+      this.#placement !== null ||
+      this.#macro !== null ||
+      this.#paste !== null ||
+      this.#cabinetView !== null
+    );
+  }
+
+  /**
+   * Plan der gerade angezeigten Vorschau (Einsetzen und Verbinden) bzw. `null` ohne Anhängsel oder Ziehen und
+   * solange `Strg` gehalten wird.
+   */
+  wiringPlan(): PlacementWiringPlan | null {
+    const state = this.#state();
+    const pageId = this.#pageId;
+    if (state === null || pageId === null || this.#modifiers.ctrl) return null;
+    const job = this.#wiringJob(state, pageId);
+    if (job === null) return null;
+    const cache = this.#wiringCache;
+    if (cache?.state === state && cache.owner === job.owner && cache.key === job.key) {
+      return cache.plan;
+    }
+    const lookup = this.#lookupFor(state);
+    if (lookup === null) return null;
+    let plan = planPlacementWiring(lookup, {
+      pageId,
+      parts: job.parts(),
+      options: job.options,
+      ...(job.ignoreIds === undefined ? {} : { ignoreIds: job.ignoreIds }),
+    });
+    if (job.probe !== undefined && plan.insertions.length + plan.connections.length > 0) {
+      const probed = job.probe(lookup).prepare({ state, generateId: () => crypto.randomUUID() });
+      if (probed.ok) plan = confirmedPlan(plan, state, probed.value);
+    }
+    this.#wiringCache = { state, owner: job.owner, key: job.key, plan };
+    return plan;
+  }
+
+  /** Prüft „Löschen und Leitung schließen“ für die Auswahl (zwischengespeichert je Zustand und Auswahl). */
+  checkClose(): boolean {
+    const state = this.#state();
+    if (state === null || !this.#closeCandidate(state)) return false;
+    const cache = this.#closeCache;
+    if (cache?.state === state && cache.revision === this.#selectionRev) return cache.ok;
+    const ok = checkCloseWires(state, [...this.#selected]).ok;
+    this.#closeCache = { state, revision: this.#selectionRev, ok };
+    return ok;
+  }
+
+  /** Löscht die ausgewählten Symbole und verbindet die Leitungen gegenüberliegender Anschlüsse. */
+  deleteAndClose(): void {
+    const before = this.#state();
+    if (before === null || this.#selected.size === 0) return;
+    const report = (value: unknown): void => {
+      this.#reportNotices(before, value);
+    };
+    const result = this.run(deleteAndCloseWires([...this.#selected]));
+    if (result.ok) report(result.value);
+    else this.#deps.adapter.afterUnblock(report);
+  }
+
   get netHighlighted(): boolean {
     return this.#netSeed !== null;
   }
 
   // --- Eingabe -----------------------------------------------------------------------------
 
-  pointerDown(event: { x: number; y: number; button: number; shift: boolean }): void {
+  pointerDown(event: {
+    x: number;
+    y: number;
+    button: number;
+    shift: boolean;
+    ctrl?: boolean;
+    alt?: boolean;
+  }): void {
     if (this.#promptOpen) return;
+    this.#noteModifiers(event);
     const camera = this.#deps.renderer;
     const px = { x: event.x, y: event.y };
     if (event.button === 1 || (event.button === 0 && this.#spaceDown)) {
@@ -1635,7 +1808,8 @@ export class EditorController {
     void this.#toolClick(this.#tool, point);
   }
 
-  pointerMove(event: { x: number; y: number }): void {
+  pointerMove(event: { x: number; y: number; ctrl?: boolean; alt?: boolean }): void {
+    this.#noteModifiers(event);
     this.#keyGhost = null;
     const px = { x: event.x, y: event.y };
     const interaction = this.#interaction;
@@ -1727,7 +1901,8 @@ export class EditorController {
     this.#touchStatus();
   }
 
-  pointerUp(event: { x: number; y: number; button: number }): void {
+  pointerUp(event: { x: number; y: number; button: number; ctrl?: boolean; alt?: boolean }): void {
+    this.#noteModifiers(event);
     const interaction = this.#interaction;
     if (interaction.type === 'pan') {
       this.#interaction = { type: 'idle' };
@@ -1811,6 +1986,7 @@ export class EditorController {
   /** Tastatur. Rückgabe `true` = Ereignis verbraucht (preventDefault). */
   keyDown(event: { key: string; shift: boolean; ctrl: boolean; repeat?: boolean }): boolean {
     if (this.#promptOpen) return false;
+    if (this.ghostActive) this.#noteModifiers({ ctrl: event.ctrl });
     const ghost = this.#ghostKey(event.key, event.shift);
     if (ghost !== null) return ghost;
     switch (event.key) {
@@ -2312,7 +2488,11 @@ export class EditorController {
             { textHeight: state?.settings.defaultTextHeight ?? 350 },
           )
         : [];
-    const preview = ghost ?? [...drawing, ...this.#wirePreview()];
+    const wiring = this.wiringPlan();
+    const preview = [
+      ...(wiring === null ? [] : planCommands(wiring, this.#toleranceFor(1))),
+      ...(ghost ?? [...drawing, ...this.#wirePreview()]),
+    ];
     if (this.#tool === 'wire' && state !== null && pageId !== null) {
       markers = connectionPoints(state, pageId);
     }
@@ -2592,8 +2772,11 @@ export class EditorController {
       this.#interaction = { type: 'idle' };
       return;
     }
+    const before = this.#state();
+    if (before === null) return;
     this.#interaction = {
       type: 'move',
+      before,
       tx: tx.value,
       ids: [...this.#selected],
       startPage,
@@ -2630,14 +2813,285 @@ export class EditorController {
 
   #finishMove(): void {
     const interaction = this.#interaction;
-    this.#interaction = { type: 'idle' };
-    if (interaction.type !== 'move' || !interaction.tx.isOpen) return;
+    if (interaction.type !== 'move' || !interaction.tx.isOpen) {
+      this.#interaction = { type: 'idle' };
+      return;
+    }
     if (interaction.applied.x === 0 && interaction.applied.y === 0) {
+      this.#interaction = { type: 'idle' };
       interaction.tx.rollback();
       return;
     }
+    // M13: Symbole ohne Leitung werden eingesetzt, wo sie liegen bleiben (nie verbunden); `Strg` verhindert es.
+    const plan = this.wiringPlan();
+    const state = this.#state();
+    const lookup = state === null ? null : this.#lookupFor(state);
+    this.#interaction = { type: 'idle' };
+    this.#wiringCache = null;
+    if (plan !== null && plan.insertions.length > 0 && lookup !== null) {
+      const wired = interaction.tx.execute(
+        wirePlacedObjects({
+          objectIds: this.#freeSymbols(lookup.state, interaction.ids),
+          insertIntoWires: true,
+          autoConnect: false,
+          ignoreIds: new Set(interaction.ids),
+          lookup,
+        }),
+      );
+      if (!wired.ok) this.#deps.callbacks.onError(wired.error);
+    }
     const result = interaction.tx.commit();
     if (!result.ok) this.#deps.callbacks.onError(result.error);
+    else this.#reportNotices(interaction.before, result.value);
+  }
+
+  /** Symbole der Auswahl, die an keinem Anschluss eine Leitung haben. */
+  #freeSymbols(state: DocumentState, ids: readonly EntityId[]): EntityId[] {
+    return ids.filter(
+      (id) =>
+        state.pageObjects.get(id)?.kind === 'symbol' && state.getAttachedWireIds(id).length === 0,
+    );
+  }
+
+  // --- intern: M13 Einsetzen und Verbinden ------------------------------------------------
+
+  #noteModifiers(next: { readonly ctrl?: boolean; readonly alt?: boolean }): boolean {
+    const ctrl = next.ctrl ?? this.#modifiers.ctrl;
+    const alt = next.alt ?? this.#modifiers.alt;
+    if (ctrl === this.#modifiers.ctrl && alt === this.#modifiers.alt) return false;
+    this.#modifiers = { ctrl, alt };
+    return true;
+  }
+
+  /** Zweiter Schritt beim Platzieren; beim Einfügen und bei Makros wird nie verbunden. */
+  #options(placing: boolean): PlacementWiringOptions {
+    return { insertIntoWires: true, autoConnect: placing && this.#autoConnect };
+  }
+
+  #lookupFor(state: DocumentState): PlacementWiringLookup | null {
+    const queries = this.#queries();
+    if (queries === null) return null;
+    if (this.#lookup?.state !== state) {
+      this.#lookup = createPlacementWiringLookup(state, queries, () => {
+        const model = this.#deps.adapter.connectivity;
+        if (model === null) throw new Error('kein Dokument geöffnet');
+        return model;
+      });
+    }
+    return this.#lookup;
+  }
+
+  /**
+   * `first` und das Einsetzen bzw. Verbinden als ein Undo-Schritt (`options` null: nur `first`, z. B. mit `Strg`).
+   * `created` erhält die von `first` angelegten Objekte der aktuellen Seite.
+   */
+  #wired(first: Command, options: PlacementWiringOptions | null, created: EntityId[]): Command {
+    const pageId = this.#pageId;
+    const state = this.#state();
+    const lookup = state === null ? null : this.#lookupFor(state);
+    const step: CommandStep = (_state, changes) => {
+      created.length = 0;
+      const parts: EntityId[] = [];
+      const all = new Set<EntityId>();
+      for (const c of changes.changes) {
+        if (c.kind !== 'pageObject' || c.before !== null || c.after === null) continue;
+        all.add(c.id);
+        if (c.after.pageId === pageId) created.push(c.id);
+        const { kind } = c.after;
+        if (kind === 'symbol' || kind === 'potentialConnector' || kind === 'continuation') {
+          parts.push(c.id);
+        }
+      }
+      if (options === null || parts.length === 0) return null;
+      return wirePlacedObjects({
+        objectIds: parts,
+        ...options,
+        ignoreIds: all,
+        ...(lookup === null ? {} : { lookup }),
+      });
+    };
+    return sequenceCommands(first.labelKey, first, step);
+  }
+
+  /** Was die Vorschau planen soll, je nach Anhängsel bzw. laufendem Ziehen. */
+  #wiringJob(state: DocumentState, pageId: EntityId): WiringJob | null {
+    const auto = this.#autoConnect;
+    const placement = this.#placement;
+    if (placement !== null) {
+      const { position, rotation, mirrored, request } = placement;
+      if (position === null) return null;
+      const definition = this.#projectDefinition(request.source, placement.def);
+      const probe = request.strip;
+      return {
+        owner: placement,
+        key: `${String(position.x)},${String(position.y)},${String(rotation)},${String(mirrored)},${String(auto)}`,
+        options: this.#options(true),
+        parts: () => [
+          {
+            kind: 'symbol',
+            ref: 'ghost',
+            definition,
+            placement: { position, rotation, mirrored },
+          },
+        ],
+        ...(probe === undefined
+          ? {}
+          : {
+              probe: (lookup: PlacementWiringLookup) =>
+                stripProbeCommand(
+                  state,
+                  {
+                    pageId,
+                    source: request.source,
+                    position,
+                    rotation,
+                    mirrored,
+                    strip: probe,
+                  },
+                  this.#options(true),
+                  lookup,
+                ),
+            }),
+      };
+    }
+    const connector = this.#connector;
+    if (connector !== null) {
+      const { position } = connector;
+      if (position === null) return null;
+      return {
+        owner: connector.placement,
+        key: `${String(position.x)},${String(position.y)},${String(auto)}`,
+        options: this.#options(true),
+        parts: () => [connectorPart(connector.placement, 'ghost', position)],
+      };
+    }
+    if (this.#paste !== null) {
+      const paste = this.#paste;
+      const projectId = this.#deps.getContext().projectInfo?.projectId;
+      if (paste.position === null || projectId === undefined) return null;
+      return this.#insertJob(state, paste, paste.position, (position) =>
+        pasteObjects(paste.payload, {
+          targetPageId: pageId,
+          position,
+          designation: 'renumber',
+          projectId,
+          builtinLibraries,
+        }),
+      );
+    }
+    if (this.#macro !== null) {
+      const macro = this.#macro;
+      if (macro.position === null) return null;
+      return this.#insertJob(state, macro, macro.position, (position) =>
+        this.#macroCommand(macro.placement, pageId, position),
+      );
+    }
+    const interaction = this.#interaction;
+    if (interaction.type !== 'move') return null;
+    const symbols = this.#freeSymbols(state, interaction.ids);
+    if (symbols.length === 0) return null;
+    const ignoreIds = new Set(interaction.ids);
+    const options = this.#options(false);
+    const strip = symbols.some((id) => {
+      const o = state.pageObjects.get(id);
+      return o?.kind === 'symbol' && o.stripAssignments !== undefined;
+    });
+    return {
+      owner: interaction,
+      key: `${String(interaction.applied.x)},${String(interaction.applied.y)}`,
+      options,
+      ignoreIds,
+      parts: () =>
+        symbols.flatMap((id): PlacementPart[] => {
+          const o = state.pageObjects.get(id);
+          if (o?.kind !== 'symbol') return [];
+          const definition = state.projectSymbols.get(o.symbolId)?.definition;
+          if (definition === undefined) return [];
+          const at = { position: o.position, rotation: o.rotation, mirrored: o.mirrored };
+          return [{ kind: 'symbol', ref: o.id, definition, placement: at }];
+        }),
+      ...(strip
+        ? {
+            probe: (lookup: PlacementWiringLookup) =>
+              wirePlacedObjects({ objectIds: symbols, ...options, ignoreIds, lookup }),
+          }
+        : {}),
+    };
+  }
+
+  /** Einfügen und Makro: Teile einmal per Probelauf bestimmen, je Lage nur verschieben. */
+  #insertJob(
+    state: DocumentState,
+    owner: object,
+    position: Vec2,
+    build: (position: Vec2) => Command,
+  ): WiringJob | null {
+    let known = this.#ghostParts.get(owner);
+    if (known === undefined) {
+      const probed = build(position).prepare({ state, generateId: () => crypto.randomUUID() });
+      const parts = probed.ok ? createdSymbolParts(state, probed.value, position) : [];
+      const strip =
+        probed.ok &&
+        probed.value.changes.some(
+          (c) =>
+            c.kind === 'pageObject' &&
+            c.after?.kind === 'symbol' &&
+            c.after.stripAssignments !== undefined,
+        );
+      known = { parts, strip };
+      this.#ghostParts.set(owner, known);
+    }
+    const { parts, strip } = known;
+    if (parts.length === 0) return null;
+    const options = this.#options(false);
+    return {
+      owner,
+      key: `${String(position.x)},${String(position.y)}`,
+      options,
+      parts: () => moveParts(parts, position),
+      ...(strip ? { probe: () => this.#wired(build(position), options, []) } : {}),
+    };
+  }
+
+  /** Das Projekt setzt seine eigene Fassung eines Bibliothekssymbols (ADR 0014). */
+  #projectDefinition(source: SymbolSource, fallback: SymbolDefinition): SymbolDefinition {
+    if (source.type !== 'library') return fallback;
+    const own = this.#state()?.findProjectSymbol(source.libraryId, source.definition.key);
+    return own?.definition ?? fallback;
+  }
+
+  #reportNotices(before: DocumentState, changeSet: unknown): void {
+    const notices = findWiringNotices(before, changeSet as ChangeSet);
+    if (notices.length > 0) this.#deps.callbacks.onWiringNotices?.(notices);
+  }
+
+  /** Billige Vorprüfung: nur Symbole ausgewählt, mindestens eines mit Leitungen an zwei Stellen. */
+  #closeCandidate(state: DocumentState): boolean {
+    let wired = false;
+    for (const id of this.#selected) {
+      if (state.pageObjects.get(id)?.kind !== 'symbol') return false;
+      wired ||= state.getAttachedWireIds(id).length >= 2;
+    }
+    return wired;
+  }
+
+  /**
+   * Menüzustand ohne Wartezeit beim Auswählen: Die Prüfung (sie kann die Netze rechnen) läuft erst, wenn die
+   * Zeichenfläche ruht; bis dahin ist der Eintrag ausgegraut.
+   */
+  #closeStatus(): boolean {
+    const state = this.#state();
+    if (state === null || !this.#closeCandidate(state)) return false;
+    const cache = this.#closeCache;
+    if (cache?.state === state && cache.revision === this.#selectionRev) return cache.ok;
+    if (this.#closeTimer === null && this.#interaction.type === 'idle') {
+      this.#closeTimer = setTimeout(() => {
+        this.#closeTimer = null;
+        if (this.#interaction.type === 'idle') this.checkClose();
+        this.#touchStatus();
+      }, CloseCheckDelayMs);
+    }
+    return false;
   }
 
   #nudge(key: string, shift: boolean): boolean {
@@ -2808,24 +3262,43 @@ export class EditorController {
           ? { type: 'new' }
           : { type: 'none' }
         : request.device;
+    const before = this.#state();
+    if (before === null) return;
     const placed = (changeSet: unknown): void => {
       this.#reportPlaced(changeSet as { readonly changes: readonly EntityChange[] });
+      this.#reportNotices(before, changeSet);
     };
+    const place = placeSymbol({
+      pageId,
+      source: request.source,
+      placement: {
+        position: placement.position,
+        rotation: placement.rotation,
+        mirrored: placement.mirrored,
+      },
+      device,
+    });
     const result = this.run(
-      placeSymbol({
-        pageId,
-        source: request.source,
-        placement: {
-          position: placement.position,
-          rotation: placement.rotation,
-          mirrored: placement.mirrored,
-        },
-        device,
-      }),
+      this.#modifiers.ctrl ? place : this.#wired(place, this.#options(true), []),
     );
     if (result.ok) placed(result.value);
     // An der Freigabesperre gescheitert: nach dem Nachholen dasselbe Folgefenster.
     else this.#deps.adapter.afterUnblock(placed);
+  }
+
+  /** Zweiter Schritt innerhalb der Transaktion von Klemmen- und SPS-Symbolen. */
+  #wireInTransaction(): ((objectId: EntityId) => Command | null) | undefined {
+    if (this.#modifiers.ctrl) return undefined;
+    const options = this.#options(true);
+    return (objectId) => {
+      const state = this.#state();
+      const lookup = state === null ? null : this.#lookupFor(state);
+      return wirePlacedObjects({
+        objectIds: [objectId],
+        ...options,
+        ...(lookup === null ? {} : { lookup }),
+      });
+    };
   }
 
   /** Meldet das neu gesetzte Symbol (Rückfrage zum Kennzeichen). */
@@ -2850,7 +3323,9 @@ export class EditorController {
     pageId: EntityId,
     position: Vec2,
   ): void {
+    const before = this.#state();
     const result = placePlcRepresentation(this.#deps.adapter, {
+      wire: this.#wireInTransaction(),
       pageId,
       source: placement.request.source,
       position,
@@ -2862,6 +3337,7 @@ export class EditorController {
       this.#deps.callbacks.onError(result.error);
       return;
     }
+    if (before !== null) this.#reportNotices(before, result.value.changes);
     placement.request = {
       ...placement.request,
       plc: { moduleId: plc.moduleId, channels: 'nextFree' },
@@ -2880,7 +3356,9 @@ export class EditorController {
     pageId: EntityId,
     position: Vec2,
   ): void {
+    const before = this.#state();
     const result = placeStripRepresentation(this.#deps.adapter, {
+      wire: this.#wireInTransaction(),
       pageId,
       source: placement.request.source,
       position,
@@ -2892,6 +3370,7 @@ export class EditorController {
       this.#deps.callbacks.onError(result.error);
       return;
     }
+    if (before !== null) this.#reportNotices(before, result.value.changes);
     if (strip.target.type === 'new') {
       placement.request = {
         ...placement.request,
@@ -2913,6 +3392,8 @@ export class EditorController {
     if (paste === null || pageId === null || state === null || projectId === undefined) return;
     if (paste.position === null) return;
     const position = paste.position;
+    // Stand beim Klick; die Rückfrage darf danach losgelassen werden.
+    const plain = this.#modifiers.ctrl;
     let mode: PasteDesignationMode = 'renumber';
     if (paste.payload.devices.length > 0) {
       const fallback: PasteDesignationMode = state.settings.designation.renumberOnPaste
@@ -2936,14 +3417,19 @@ export class EditorController {
     if (this.#paste !== paste) return;
     // Der Zustand kann sich während der Rückfrage geändert haben: unmittelbar vor dem Befehl festhalten.
     const before = this.#state();
+    const created: EntityId[] = [];
     const result = this.run(
-      pasteObjects(paste.payload, {
-        targetPageId: pageId,
-        position,
-        designation: mode,
-        projectId,
-        builtinLibraries,
-      }),
+      this.#wired(
+        pasteObjects(paste.payload, {
+          targetPageId: pageId,
+          position,
+          designation: mode,
+          projectId,
+          builtinLibraries,
+        }),
+        plain ? null : this.#options(false),
+        created,
+      ),
     );
     if (!result.ok) return;
     this.#paste = null;
@@ -2951,8 +3437,13 @@ export class EditorController {
       const count = findClipboardDroppedViews(before, paste.payload, projectId).length;
       if (count > 0) this.#notice = { key: 'cabinet.editor.viewsDropped', count };
       this.#deps.callbacks.onPasted?.(before, paste.payload);
+      this.#reportNotices(before, result.value);
     }
-    this.#selectCreated(result.value);
+    this.#selectIds(created);
+  }
+
+  #selectIds(ids: readonly EntityId[]): void {
+    this.#setSelected(new Set(ids));
     this.#pushOverlay();
     this.#touchStatus();
   }
@@ -3138,10 +3629,24 @@ export class EditorController {
     const pageId = this.#pageId;
     if (connector === null || pageId === null) return;
     const position = this.#snap(page).point;
-    const result = this.run(placeConnectorCommand(connector.placement, pageId, position));
-    if (!result.ok) return;
-    const state = this.#state();
-    if (state !== null) connector.placement = settlePlacement(state, connector.placement);
+    const before = this.#state();
+    if (before === null) return;
+    // Die Lage des Klicks gilt auch für die Vorschau danach.
+    connector.position = position;
+    const place = placeConnectorCommand(connector.placement, pageId, position);
+    const placed = (value: unknown): void => {
+      const state = this.#state();
+      if (state !== null) connector.placement = settlePlacement(state, connector.placement);
+      this.#reportNotices(before, value);
+    };
+    const result = this.run(
+      this.#modifiers.ctrl ? place : this.#wired(place, this.#options(true), []),
+    );
+    if (!result.ok) {
+      this.#deps.adapter.afterUnblock(placed);
+      return;
+    }
+    placed(result.value);
     this.#pushOverlay();
     this.#touchStatus();
   }
@@ -3246,6 +3751,7 @@ export class EditorController {
       cableLine: this.#cableLineStatus(),
       placingCabinetView: this.#cabinetView !== null,
       notice: this.#notice,
+      canCloseWires: this.#closeStatus(),
     };
   }
 
@@ -3305,7 +3811,8 @@ export class EditorController {
         prev.cableLine?.assignable === next.cableLine?.assignable &&
         prev.placingCabinetView === next.placingCabinetView &&
         prev.notice?.key === next.notice?.key &&
-        prev.notice?.count === next.notice?.count;
+        prev.notice?.count === next.notice?.count &&
+        prev.canCloseWires === next.canCloseWires;
       if (same) return;
       this.#status = next;
       for (const listener of [...this.#statusListeners]) listener();

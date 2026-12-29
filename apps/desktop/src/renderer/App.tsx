@@ -40,6 +40,7 @@ import {
   latestRevision,
 } from '@ecad/core';
 import {
+  AutoConnectDefault,
   TitleBlockFormat,
   type AppSettings,
   type ChangeSet,
@@ -396,13 +397,18 @@ export function App({ api: windowApi }: AppProps) {
     [adapter, settled],
   );
 
+  const [autoConnect, setAutoConnect] = useState<boolean>(AutoConnectDefault);
   const onSettings = useCallback(
     (settings: AppSettings) => {
       void i18n.changeLanguage(settings.language);
+      setAutoConnect(settings.autoConnect ?? AutoConnectDefault);
     },
     [i18n],
   );
   useSettingsChanged(api, onSettings);
+  useEffect(() => {
+    controller?.setAutoConnect(autoConnect);
+  }, [controller, autoConnect]);
 
   const open = project.status === 'open';
   const projectInfo = open ? project.info : null;
@@ -567,6 +573,12 @@ export function App({ api: windowApi }: AppProps) {
           tRef.current(key, params ?? {}),
         );
         if (text !== null) setMessage({ text, kind: 'info' });
+      },
+      onWiringNotices: (notices) => {
+        const text = notices
+          .map((n) => tRef.current(`wiring.notice.${n.kind}`, { count: n.count }))
+          .join(' ');
+        setMessage({ text, kind: 'info' });
       },
       onCableDefinitionPlaced: (event) => {
         setMessage({
@@ -1320,8 +1332,10 @@ export function App({ api: windowApi }: AppProps) {
           case 'nextPage':
             turnPage(1);
             break;
-          // M13: `deleteAndCloseWires` kommt mit T5, das Zurücksetzen mit T6.
           case 'deleteAndCloseWires':
+            controller?.deleteAndClose();
+            break;
+          // M13: Das Zurücksetzen kommt mit T6.
           case 'resetText':
           case 'resetAllTexts':
             break;
@@ -1371,6 +1385,7 @@ export function App({ api: windowApi }: AppProps) {
         electricalPage: controller === null ? true : controller.discipline === 'electrical',
         canGoToPreviousPage: adjacentPage(adapter.state, controller?.pageId ?? null, -1) !== null,
         canGoToNextPage: adjacentPage(adapter.state, controller?.pageId ?? null, 1) !== null,
+        canCloseWires: status?.canCloseWires ?? false,
       };
       // Main verwirft den Menüzustand bei jedem Sitzungswechsel: neuer Editor = neu senden.
       let editorKey = editorKeys.get(editor ?? emptyKey);
@@ -1641,6 +1656,12 @@ export function App({ api: windowApi }: AppProps) {
         separator: true,
         disabled: !has,
         onSelect: () => controller?.deleteSelection(),
+      },
+      {
+        id: 'deleteAndClose',
+        label: t('menu.edit.deleteAndClose'),
+        disabled: controller?.checkClose() !== true,
+        onSelect: () => controller?.deleteAndClose(),
       },
       {
         id: 'createMacro',
@@ -2628,6 +2649,13 @@ export function App({ api: windowApi }: AppProps) {
           onToggleGrid={() => controller?.toggleGrid()}
           onToggleSnap={() => controller?.toggleSnap()}
           onZoomFit={() => controller?.zoomToFit()}
+          autoConnect={autoConnect}
+          onToggleAutoConnect={() => {
+            void api.settings.setAutoConnect(!autoConnect).then((result) => {
+              if (result.ok) setAutoConnect(result.value.autoConnect ?? AutoConnectDefault);
+              else showError(result.error);
+            });
+          }}
           onTemplates={() => {
             setDialog({ type: 'templates' });
           }}
