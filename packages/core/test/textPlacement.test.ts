@@ -234,8 +234,8 @@ describe('getMovableTexts / hitMovableText (M13 T3)', () => {
       { ...wire, kind: 'connectorLabel' },
       { ...slot, kind: 'contactMirror' },
     ] as const) {
-      expect(reason(editor.execute(moveText(ref, Delta)))).toBe('unknownText');
-      expect(reason(editor.execute(resetTexts([ref])))).toBe('unknownText');
+      expect(reason(editor.execute(moveText(ref, Delta)))).toBe('unknownTextSlot');
+      expect(reason(editor.execute(resetTexts([ref])))).toBe('unknownTextSlot');
     }
     expect(reason(editor.execute(moveText(wire, { x: Number.NaN, y: 0 })))).toBe('invalidOffset');
     expect(reason(editor.execute(resetAllTexts(['weg'])))).toBe('unknownObject');

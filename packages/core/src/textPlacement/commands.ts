@@ -96,7 +96,7 @@ export function moveText(ref: MovableTextRef, offset: Point, mergeKey?: string):
       const o = editable(state, b, ref.objectId);
       if (!o.ok) return o;
       const next = apply(state, o.value, ref, offset);
-      if (next === null) return failResult('unknownText', { id: ref.objectId });
+      if (next === null) return failResult('unknownTextSlot', { id: ref.objectId });
       b.putObject(next);
       return ok(b.build());
     },
@@ -113,7 +113,7 @@ export function resetTexts(refs: readonly MovableTextRef[]): Command {
         const o = editable(state, b, ref.objectId);
         if (!o.ok) return o;
         const next = apply(state, o.value, ref, null);
-        if (next === null) return failResult('unknownText', { id: ref.objectId });
+        if (next === null) return failResult('unknownTextSlot', { id: ref.objectId });
         b.putObject(next);
       }
       return ok(b.build());
