@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { ecadError } from '@ecad/core';
 import { newSymbolDefinition } from '@ecad/symbols';
 import {
+  PerPath,
   allRefs,
+  canChoosePerPath,
+  chooseContactKind,
   copyOfLibrarySymbol,
   freeSlotKey,
   issueOf,
@@ -13,6 +16,7 @@ import {
   makeRectangle,
   makeText,
   nextDirection,
+  pathContacts,
   reasonKey,
   selectionPivot,
   splitField,
@@ -102,6 +106,35 @@ describe('Kopie und Metadaten', () => {
     const nc = withContactKind(def, 'NC');
     expect(nc.contactKind).toBe('NC');
     expect('contactKind' in withContactKind(nc, null)).toBe(false);
+  });
+
+  it('Kontaktart je Durchgang wählen und wieder verlassen', () => {
+    const base = newSymbolDefinition('selectorSwitch');
+    expect(canChoosePerPath(base)).toBe(false);
+    const at = (id: string, x: number, y: number) => ({
+      id,
+      position: { x, y },
+      direction: y < 0 ? ('up' as const) : ('down' as const),
+      defaultName: id === 'c4' ? '' : id.slice(1),
+      nameLabel: null,
+    });
+    const connections = [
+      at('c1', 0, -400),
+      at('c2', 0, 400),
+      at('c3', 400, -400),
+      at('c4', 400, 400),
+    ];
+    const def = { ...base, connections };
+    expect(canChoosePerPath(def)).toBe(true);
+    expect(canChoosePerPath({ ...def, functionKind: 'fuse' as const })).toBe(false);
+    expect(pathContacts(def)).toEqual([]);
+    const on = chooseContactKind(def, PerPath);
+    expect(pathContacts(on)).toEqual([
+      { from: '1', to: '2', kind: 'NO' },
+      { from: '3', to: '#c4', kind: 'NO' },
+    ]);
+    expect(chooseContactKind(on, 'NC')).toEqual({ ...def, contactKind: 'NC' });
+    expect(chooseContactKind(on, '')).toEqual(def);
   });
 
   it('füllt nur geschlossene Formen', () => {

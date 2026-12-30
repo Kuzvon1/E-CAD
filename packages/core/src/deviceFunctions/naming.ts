@@ -151,5 +151,9 @@ export const nameFromStock: NameFromStock = ({
   for (const c of definition.connections) {
     if (result.get(c.id) === c.defaultName) result.delete(c.id);
   }
-  return { connectionNames: Object.fromEntries(result), taken, exhausted: sharedLeft || open.length > 0 };
+  return {
+    connectionNames: Object.fromEntries(result),
+    taken,
+    exhausted: sharedLeft || open.length > 0,
+  };
 };

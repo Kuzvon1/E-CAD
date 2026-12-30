@@ -2273,6 +2273,8 @@
       "keywords": "Stichwörter (Komma)"
     },
     "noCategory": "(keine)",
+    "contactKindPerPath": "je Durchgang verschieden",
+    "pathContactKind": "Kontakt {{from}} – {{to}}",
     "contactKindDefault": "Standard der Funktion ({{kind}})",
     "contactKind": {
       "NO": "Schließer",
@@ -2302,6 +2304,7 @@
       "crossReference": "Querverweis"
     },
     "hint": {
+      "perPath": "Jeder Durchgang von einem Anschluss nach oben zu einem Anschluss nach unten ist ein eigener Kontakt.",
       "noConnections": "Hinweis: Das Symbol hat noch keine Anschlusspunkte.",
       "noDesignation": "Hinweis: Es gibt keinen Textplatzhalter für das Kennzeichen.",
       "spaceDirection": "Leertaste dreht die Richtung. Anschlüsse rasten auf dem Anschlussraster ein.",
@@ -2572,6 +2575,9 @@
       "terminalN": "N-Trennklemme",
       "terminalFuse": "Sicherungsklemme"
     },
+    "perLevel": "je Ebene verschieden",
+    "level": "Ebene {{level}}",
+    "levelFunction": "Funktion der Ebene {{level}}",
     "levels": "Ebenen",
     "crossSection": "Nennquerschnitt",
     "color": "Farbe",
