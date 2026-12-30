@@ -44,6 +44,8 @@ export interface SheetSize {
 export interface ExportSheet {
   /** Projektseite; `null` bei Berichtsseiten und Montageflächen. */
   readonly pageId: EntityId | null;
+  /** M15: `pageId` der Display-Liste, auf die Sprünge im PDF zeigen (ADR 0093). */
+  readonly linkId?: string;
   /** Anzeige im Dialog. */
   readonly label: string;
   /** Vorschlag ohne Endung (Muster `ExportJobLimits.fileNamePattern`). */
@@ -101,6 +103,7 @@ export function collectProjectSheets(input: SheetInput, set: ReportPageSet | nul
       entries.push(entry);
       sheets.push({
         pageId: page.id,
+        linkId: page.id,
         label,
         fileName: safeName(`${number}_${label}`),
         size: sheetSize(page.format, page.orientation),
@@ -115,6 +118,7 @@ export function collectProjectSheets(input: SheetInput, set: ReportPageSet | nul
               language,
               textLanguage: input.textLanguage,
               purpose: 'print',
+              links: true,
               crossReferences,
               pageNumbering: { index: entry.sheet, count: order.entries.length },
             },
@@ -129,6 +133,7 @@ export function collectProjectSheets(input: SheetInput, set: ReportPageSet | nul
       entries.push(entry);
       sheets.push({
         pageId: null,
+        linkId: `report:${ref.definitionId}:${String(ref.index)}`,
         label,
         fileName: safeName(`${number}_${label}`),
         size: sheetSize(layout.format, layout.orientation),

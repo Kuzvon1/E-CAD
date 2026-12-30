@@ -336,7 +336,8 @@ export class ReportPageService {
       const args = [
         state,
         {
-          build: extendBuildContext(reportBuild, { usages, projectInfo }),
+          // M15: mit Sprungzielen für das PDF (ADR 0093).
+          build: extendBuildContext(reportBuild, { usages, projectInfo, links: true }),
           layout: { state, settings: state.settings.reports, metrics: approximateTextMetrics },
           language: context.language,
           decimalSeparator: pageDecimalSeparator(context.language),

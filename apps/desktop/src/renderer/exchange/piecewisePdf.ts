@@ -24,6 +24,7 @@ async function exportInPieces(api: EcadExchangeApi, request: ReportPdfExportRequ
       suggestedName: request.suggestedName,
       sheets: request.pages.map((page) => ({
         pageId: null,
+        linkId: page.pageId,
         label: '',
         fileName: '',
         size: { width: page.sheetWidth, height: page.sheetHeight },

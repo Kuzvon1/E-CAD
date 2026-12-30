@@ -71,6 +71,8 @@ export async function runExportJob(
       }),
     };
   }
+  // M15: Sprünge brauchen die Seiten in Ausgabefolge, schon bevor die erste gebaut ist.
+  const pageIds = job.sheets.flatMap((s) => (s.linkId === undefined ? [] : [s.linkId]));
   const begun = await api.exportBegin({
     target: job.target,
     pageCount: total,
@@ -81,6 +83,7 @@ export async function runExportJob(
     ...((job.target === 'pdf' || job.target === 'svg') && (job.imageHashes?.length ?? 0) > 0
       ? { imageHashes: job.imageHashes }
       : {}),
+    ...(job.target === 'pdf' && pageIds.length === total && total > 0 ? { pageIds } : {}),
   });
   if (!begun.ok) {
     return begun.error.code === 'CANCELLED'

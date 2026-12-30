@@ -110,6 +110,8 @@ export function buildArticleContext(
     usages: lazyArticleUsages(input.state, variant),
     pageOrder,
     projectInfo: reportSceneContext(input).projectInfo,
+    // M15: Sprungziele für das PDF; Bildschirm und CSV übergehen sie (ADR 0093).
+    links: true,
   });
 }
 
@@ -228,6 +230,7 @@ export function* buildReportPreviewSteps(
   const table = yield* formatReportTableSteps(model, {
     language: input.language,
     decimalSeparator: pageDecimalSeparator(input.language),
+    links: true,
   });
   const layouts = yield* layoutTemplateTableSteps(table, {
     state: input.state,
@@ -261,7 +264,7 @@ function* reportModelSteps(input: ReportInput, options: ReportOptions): Steps<Re
   const source = createReportBuildContext(input.state, input.connectivity);
   // Die Verbindungen zuerst in Schritten.
   const connections = yield* computeConnectionsSteps(input.state, input.connectivity);
-  const ctx = extendBuildContext(source, { connections });
+  const ctx = extendBuildContext(source, { connections, links: true });
   const filter = options.deviceIds === null ? undefined : { deviceIds: options.deviceIds };
   switch (options.kind) {
     case 'terminalPlan':
@@ -520,6 +523,7 @@ export function buildPagesPdfRequest(
       language: input.language,
       textLanguage: input.textLanguage,
       purpose: 'print',
+      links: true,
     }),
   );
   const bookmarks = ordered.map((page, pageIndex) => {
