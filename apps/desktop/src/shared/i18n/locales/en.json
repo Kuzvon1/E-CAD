@@ -1345,7 +1345,21 @@
     "notAvailable": "This function is not available yet.",
     "pageOrder": "The pages of the file do not match the announced order.",
     "tooManyLinks": "The file would contain too many links.",
-    "printFileUnreadable": "The print file cannot be read."
+    "printFileUnreadable": "The print file cannot be read.",
+    "printerUnknown": "The printer is no longer available. Please choose another one.",
+    "printFailed": "The printer did not accept the job.",
+    "libraryChanged": "The library has been changed in the meantime. Please try again.",
+    "libraryUnknown": "This library no longer exists.",
+    "libraryTooMany": "The maximum number of custom libraries has been reached.",
+    "libraryTotalTooLarge": "The custom libraries are too large in total.",
+    "libraryFileLink": "The file is only a link and is not loaded.",
+    "libraryUnreadable": "The file cannot be read.",
+    "libraryDuplicate": "Another file already contains this library.",
+    "libraryInvalid": "The library contains invalid data.",
+    "libraryDelete": "The library could not be moved to the recycle bin.",
+    "libraryWrite": "The library could not be saved.",
+    "builtinId": "The identifier belongs to a built-in library.",
+    "notJson": "The file is not a valid library file."
   },
   "commandErrors": {
     "macroEmpty": "The selection contains nothing a macro can be made from.",
@@ -4616,7 +4630,11 @@
     "sending": "Sending to the printer …",
     "sent": "Sheets sent to the printer: {{count}}",
     "failed": "Printing failed.",
-    "tooMany": "At most {{max}} sheets per print run."
+    "tooMany": "At most {{max}} sheets per print run.",
+    "reason": {
+      "exportBusy": "Another output is in progress. Please wait until it is finished.",
+      "exportExpired": "The print job has expired. Please start printing again."
+    }
   },
   "templateEditor": {
     "title": "Edit title block",
@@ -4706,7 +4724,19 @@
     "invalid": "{{fileName}} was not loaded.",
     "loading": "Loading libraries …",
     "saveTo": "Save to library",
-    "newLibrary": "New library"
+    "newLibrary": "New library",
+    "reason": {
+      "libraryTooMany": "The maximum number of custom libraries has been reached.",
+      "libraryTotalTooLarge": "The custom libraries are too large in total.",
+      "libraryFileLink": "The file is only a link and is not loaded.",
+      "libraryUnreadable": "The file cannot be read.",
+      "libraryDuplicate": "Another file already contains this library.",
+      "libraryInvalid": "The library contains invalid data.",
+      "builtinId": "The identifier belongs to a built-in library.",
+      "notJson": "The file is not a valid library file.",
+      "reservedId": "The identifier is reserved.",
+      "fileTooLarge": "The file is too large."
+    }
   },
   "tabs": {
     "close": "Close",

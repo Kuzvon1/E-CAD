@@ -1345,7 +1345,21 @@
     "notAvailable": "Diese Funktion ist noch nicht verfügbar.",
     "pageOrder": "Die Seiten der Datei passen nicht zur angekündigten Reihenfolge.",
     "tooManyLinks": "Die Datei enthielte zu viele Verweise.",
-    "printFileUnreadable": "Die Druckdatei kann nicht gelesen werden."
+    "printFileUnreadable": "Die Druckdatei kann nicht gelesen werden.",
+    "printerUnknown": "Der Drucker ist nicht mehr vorhanden. Bitte wählen Sie einen anderen.",
+    "printFailed": "Der Drucker hat den Auftrag nicht angenommen.",
+    "libraryChanged": "Die Bibliothek wurde inzwischen geändert. Bitte versuchen Sie es erneut.",
+    "libraryUnknown": "Diese Bibliothek gibt es nicht mehr.",
+    "libraryTooMany": "Die Höchstzahl eigener Bibliotheken ist erreicht.",
+    "libraryTotalTooLarge": "Die eigenen Bibliotheken sind zusammen zu groß.",
+    "libraryFileLink": "Die Datei ist nur eine Verknüpfung und wird nicht geladen.",
+    "libraryUnreadable": "Die Datei kann nicht gelesen werden.",
+    "libraryDuplicate": "Eine andere Datei enthält bereits diese Bibliothek.",
+    "libraryInvalid": "Die Bibliothek enthält ungültige Angaben.",
+    "libraryDelete": "Die Bibliothek konnte nicht in den Papierkorb verschoben werden.",
+    "libraryWrite": "Die Bibliothek konnte nicht gespeichert werden.",
+    "builtinId": "Die Kennung gehört zu einer mitgelieferten Bibliothek.",
+    "notJson": "Die Datei ist keine gültige Bibliotheksdatei."
   },
   "commandErrors": {
     "macroEmpty": "Die Auswahl enthält nichts, woraus ein Makro entstehen kann.",
@@ -4616,7 +4630,11 @@
     "sending": "Wird an den Drucker gesendet …",
     "sent": "An den Drucker gesendet: {{count}} Blätter",
     "failed": "Drucken fehlgeschlagen.",
-    "tooMany": "Höchstens {{max}} Blätter je Druckauftrag."
+    "tooMany": "Höchstens {{max}} Blätter je Druckauftrag.",
+    "reason": {
+      "exportBusy": "Es läuft bereits eine Ausgabe. Bitte warten Sie, bis sie fertig ist.",
+      "exportExpired": "Der Druckauftrag ist abgelaufen. Bitte starten Sie das Drucken neu."
+    }
   },
   "templateEditor": {
     "title": "Schriftfeld bearbeiten",
@@ -4706,7 +4724,19 @@
     "invalid": "{{fileName}} wurde nicht geladen.",
     "loading": "Bibliotheken werden geladen …",
     "saveTo": "In Bibliothek speichern",
-    "newLibrary": "Neue Bibliothek"
+    "newLibrary": "Neue Bibliothek",
+    "reason": {
+      "libraryTooMany": "Die Höchstzahl eigener Bibliotheken ist erreicht.",
+      "libraryTotalTooLarge": "Die eigenen Bibliotheken sind zusammen zu groß.",
+      "libraryFileLink": "Die Datei ist nur eine Verknüpfung und wird nicht geladen.",
+      "libraryUnreadable": "Die Datei kann nicht gelesen werden.",
+      "libraryDuplicate": "Eine andere Datei enthält bereits diese Bibliothek.",
+      "libraryInvalid": "Die Bibliothek enthält ungültige Angaben.",
+      "builtinId": "Die Kennung gehört zu einer mitgelieferten Bibliothek.",
+      "notJson": "Die Datei ist keine gültige Bibliotheksdatei.",
+      "reservedId": "Die Kennung ist reserviert.",
+      "fileTooLarge": "Die Datei ist zu groß."
+    }
   },
   "tabs": {
     "close": "Schließen",

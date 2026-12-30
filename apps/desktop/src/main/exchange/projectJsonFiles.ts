@@ -97,7 +97,15 @@ export function createProjectJsonFiles(deps: {
           deps.logger.warn('json import: read failed', { cause });
           return err(ecadError('FILE_ACCESS_DENIED', undefined, 'read failed'));
         }
-        return files.ok ? deps.io.run('readProjectJson', { files: files.value }) : files;
+        if (!files.ok) return files;
+        const content = await deps.io.run('readProjectJson', { files: files.value });
+        if (!content.ok) return content;
+        // Prüfsummen allein sagen nichts über den Aufbau; einzeln, damit die Zeitgrenze des Workers je Bild gilt.
+        for (const image of content.value.images ?? []) {
+          const checked = await deps.io.run('verifyImages', { images: [image] });
+          if (!checked.ok) return checked;
+        }
+        return content;
       });
     },
   };
