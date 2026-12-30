@@ -1,13 +1,18 @@
 import { useMemo } from 'react';
 import type { SymbolDefinition } from '@ecad/core/contracts';
 import { renderCommand } from '../symbols/SymbolPreviewSvg';
-import { PreviewSize, functionPreview } from './functionPreview';
+import { PreviewSize, functionPreview, type PreviewVariant } from './functionPreview';
 
 const Color = '#1f2933';
 
+export interface FunctionPreviewSvgProps {
+  readonly definition: SymbolDefinition;
+  readonly variant?: PreviewVariant;
+}
+
 /** Schaltzeichen mit den Anschlussnamen daneben, in fester Höhe (`functionPreview`). */
-export function FunctionPreviewSvg({ definition }: { readonly definition: SymbolDefinition }) {
-  const p = useMemo(() => functionPreview(definition, Color), [definition]);
+export function FunctionPreviewSvg({ definition, variant = 'row' }: FunctionPreviewSvgProps) {
+  const p = useMemo(() => functionPreview(definition, Color, variant), [definition, variant]);
   return (
     <svg
       className="function-preview-svg"

@@ -8,11 +8,11 @@ import {
   type EcadRendererApiM6,
   type SymbolCatalog,
 } from '@ecad/core/contracts';
+import { FunctionPreviewSvg } from '../articles/FunctionPreviewSvg';
 import { accessoryKeys, keyText } from '../articles/articleForm';
 import { decideCopy, type CopyChoice } from '../articles/projectCopy';
 import { useDescribe } from '../articles/useDescribe';
 import { withConnectionNames, type ArticlePlacement } from '../editor/EditorController';
-import { SymbolPreviewSvg } from '../symbols/SymbolPreviewSvg';
 import { Modal } from '../ui/Modal';
 import { useStableHandlers } from '../ui/useStableHandlers';
 import { VirtualTree, type TreeRow } from '../ui/VirtualTree';
@@ -301,12 +301,12 @@ export function DeviceInsertDialog({
                 </p>
               ) : (
                 <div className="device-insert-functions">
-                  <SymbolPreviewSvg
+                  <FunctionPreviewSvg
                     definition={withConnectionNames(
                       plan.main.symbol.definition,
                       plan.main.symbol.connectionNames,
                     )}
-                    size={96}
+                    variant="large"
                   />
                   <ul data-testid="device-insert-functions">
                     {plan.steps.map((step) => (

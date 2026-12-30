@@ -1,15 +1,21 @@
 import type { SymbolDefinition } from '@ecad/core/contracts';
 import { builtinLibraries } from '@ecad/symbols';
 import { describe, expect, it } from 'vitest';
-import { PreviewSize, functionPreview, labelLeft, spread } from './functionPreview';
+import {
+  PreviewSize,
+  PreviewVariants,
+  functionPreview,
+  labelLeft,
+  spread,
+} from './functionPreview';
 
 const symbols = builtinLibraries
   .flatMap((l) => l.symbols)
   .filter((s) => s.representation === 'multiLine');
 
 /** Rahmen der Namen; die Höhe ist die der Großbuchstaben. */
-const boxes = (d: SymbolDefinition) => {
-  const p = functionPreview(d, '#000000');
+const boxes = (d: SymbolDefinition, variant: 'row' | 'large') => {
+  const p = functionPreview(d, '#000000', variant);
   return {
     p,
     labels: p.labels.map((l) => ({
@@ -37,15 +43,17 @@ const longNames = (d: SymbolDefinition): SymbolDefinition => ({
 
 describe('functionPreview', () => {
   it.each([
-    ['Namen des Schaltzeichens', (d: SymbolDefinition) => d],
-    ['sehr lange Namen', longNames],
-  ])(
+    ['Zeile, Namen des Schaltzeichens', 'row', (d: SymbolDefinition) => d],
+    ['Zeile, sehr lange Namen', 'row', longNames],
+    ['groß, Namen des Schaltzeichens', 'large', (d: SymbolDefinition) => d],
+    ['groß, sehr lange Namen', 'large', longNames],
+  ] as const)(
     'jedes Schaltzeichen: gleiche Höhe, Namen neben der Zeichnung und getrennt (%s)',
-    (_n, make) => {
+    (_n, variant, make) => {
       expect(symbols.length).toBeGreaterThan(100);
       for (const s of symbols) {
-        const { p, labels } = boxes(make(s));
-        expect(p.height, s.key).toBe(PreviewSize.height);
+        const { p, labels } = boxes(make(s), variant);
+        expect(p.height, s.key).toBe(PreviewVariants[variant].height);
         labels.forEach((l, i) => {
           expect(overlap(l, p.drawing), `${s.key}: ${l.text} auf der Zeichnung`).toBe(false);
           expect(l.left >= 0 && l.right <= p.width, `${s.key}: ${l.text} abgeschnitten`).toBe(true);

@@ -2,15 +2,12 @@ import { buildSymbolPreview } from '@ecad/render';
 import type { DrawCommand, SymbolDefinition } from '@ecad/core/contracts';
 
 /**
- * Vorschau eines Schaltzeichens im Funktionseditor: feste Höhe, die Anschlussnamen in lesbarer Größe außerhalb der
+ * Vorschau eines Schaltzeichens in Dialogen (Funktionseditor, „Gerät einfügen“): feste Höhe, die Anschlussnamen in lesbarer Größe außerhalb der
  * Zeichnung. Am Blatt stehen sie neben der Leitung; so klein lägen sie auf den Linien. Alle Maße in Pixeln.
  */
 export const PreviewSize = {
-  /** Höhe der ganzen Vorschau, für jedes Schaltzeichen gleich. */
-  height: 70,
   /** Streifen für die Namen über und unter der Zeichnung. */
   strip: 13,
-  maxDrawingWidth: 150,
   font: 11,
   lineWidth: 1.2,
   /** Abstand zwischen zwei Namen und zwischen Name und Zeichnung. */
@@ -20,6 +17,16 @@ export const PreviewSize = {
   /** Sonst werden lange in der Mitte gekürzt: Oft unterscheidet erst das Ende. */
   maxLetters: 8,
 } as const;
+
+export type PreviewVariant = 'row' | 'large';
+
+/** `row`: Zeile im Funktionseditor. `large`: einzeln neben einer Liste. Die Namen sind gleich groß. */
+export const PreviewVariants: Readonly<
+  Record<PreviewVariant, { readonly height: number; readonly maxDrawingWidth: number }>
+> = {
+  row: { height: 70, maxDrawingWidth: 150 },
+  large: { height: 112, maxDrawingWidth: 220 },
+};
 
 export interface PreviewLabel {
   readonly text: string;
@@ -111,8 +118,13 @@ function withStroke(command: DrawCommand, width: number): DrawCommand {
   };
 }
 
-export function functionPreview(definition: SymbolDefinition, color: string): FunctionPreview {
-  const { height, strip, maxDrawingWidth, font, lineWidth, gap } = PreviewSize;
+export function functionPreview(
+  definition: SymbolDefinition,
+  color: string,
+  variant: PreviewVariant = 'row',
+): FunctionPreview {
+  const { strip, font, lineWidth, gap } = PreviewSize;
+  const { height, maxDrawingWidth } = PreviewVariants[variant];
   // Ohne Namen gebaut, sonst zählten ihre Plätze am Blatt zum Rahmen der Zeichnung.
   const { bounds: box, commands } = buildSymbolPreview(
     {
