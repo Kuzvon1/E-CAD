@@ -3,7 +3,7 @@
 Stand: 2026-12-30 – M14 abgeschlossen, Reviewer-Freigabe im dritten Gang.
 
 ## Aktueller Meilenstein
-Keiner in Arbeit. M15 ist beauftragt (Anwender, 2026-12-29), umgesetzt ist davon noch nichts.
+**M15 in Arbeit** auf Branch `m15` seit 2026-12-30. Plan: `docs/plans/M15.md`, ADR 0092–0099. Aufgaben laufen in Worktrees `.claude/worktrees/m15-<id>`. Dateistand 13 und `Strg+P` für Pläne sind nach den Empfehlungen der Vorgabe entschieden (Anwender abwesend, 2026-12-30: Empfehlungen gelten).
 
 Arbeit immer von `origin/main` abzweigen. Der alte lokale Branch `main` trägt die unbereinigte Historie und wird nie gepusht oder gemergt.
 
