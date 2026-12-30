@@ -6,8 +6,8 @@ import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
-import { diffSnapshots, getArticleFunctionTemplate } from '@ecad/core';
-import type { Article, ArticleAssignment, Logger } from '@ecad/core/contracts';
+import { diffSnapshots } from '@ecad/core';
+import type { Logger } from '@ecad/core/contracts';
 import { createProjectStore } from '@ecad/db';
 import {
   clickMenu,
@@ -18,7 +18,7 @@ import {
   stubOpenPath,
   waitForRender,
 } from './helpers';
-import { buildLoadSnapshot } from './m12-load.fixture';
+import { buildLoadSnapshot, withArticleFunctions } from './m12-load.fixture';
 
 const silent: Logger = {
   debug: () => undefined,
@@ -37,41 +37,7 @@ test.beforeAll(async () => {
   const workDir = join(root, 'working');
   mkdirSync(workDir, { recursive: true });
   const base = buildLoadSnapshot(500);
-  const article: Article = {
-    id: 'f2000000-0000-4000-8000-000000000001',
-    manufacturer: 'Beispiel AG',
-    orderNumber: 'LAST-1',
-    typeDesignation: '',
-    description: '',
-    category: '',
-    unit: 'piece',
-    price: null,
-    dimensions: { width: null, height: null, depth: null },
-    datasheetUrl: '',
-    eclassCode: '',
-    eclassVersion: '',
-    accessories: [],
-    properties: {},
-    functions: getArticleFunctionTemplate('contactor3pNoNc'),
-  };
-  const taken = new Set(base.articleAssignments.map((a) => a.owner.id));
-  const added = base.devices
-    .filter((d) => !taken.has(d.id))
-    .map((d, i): ArticleAssignment => ({
-      id: `f3000000-0000-4000-8000-${String(i).padStart(12, '0')}`,
-      articleId: article.id,
-      owner: { kind: 'device', id: d.id },
-      sortIndex: 10,
-      quantity: 1000,
-      quantityMode: 'fixed',
-      purpose: 'part',
-      variant: '',
-    }));
-  const target = {
-    ...base,
-    articles: [...base.articles, article],
-    articleAssignments: [...base.articleAssignments, ...added],
-  };
+  const target = withArticleFunctions(base);
   const store = createProjectStore({ workDir, appVersion: '0.0.0', logger: silent });
   const created = await store.createNew({ name: 'Geräteliste' });
   if (!created.ok) throw new Error(created.error.code);
@@ -95,7 +61,7 @@ test.beforeAll(async () => {
   if (symbol?.kind !== 'symbol') throw new Error('Symbol');
   grab = { x: symbol.position.x / 100, y: symbol.position.y / 100 };
   // eslint-disable-next-line no-console -- Messwerte im Testprotokoll
-  console.log(`M14-T5 Geräte ${String(base.devices.length)}, zugeordnet ${String(added.length)}`);
+  console.log(`M14-T5 Geräte ${String(base.devices.length)}`);
 });
 
 test.afterAll(() => {
