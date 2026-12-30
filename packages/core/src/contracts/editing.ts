@@ -6,6 +6,7 @@ import type { Command } from './commands';
 import type { Device, DeviceRole, SymbolInstanceObject } from './device';
 import type { EntityId, PageObject, TextHAlign, TextVAlign } from './document';
 import type { Box, Point, Vec2 } from './geometry';
+import type { EmbeddedImage } from './images';
 import type {
   ConnectionDirection,
   ProjectSymbol,
@@ -181,6 +182,8 @@ export interface ClipboardPayload {
   readonly objects: readonly PageObject[];
   readonly devices: readonly Device[];
   readonly projectSymbols: readonly ProjectSymbol[];
+  /** M15 (optional): Bilddaten, nur in Makrodateien. Die Zwischenablage führt sie als `ClipboardEntry.images`. */
+  readonly images?: readonly EmbeddedImage[];
   /**
    * M3 (optional, damit M2-Nutzlasten gültig bleiben): Potenzialdefinitionen der kopierten
    * Potenzialverbinder. Einfügen: gleichnamige im Ziel verwenden, sonst anlegen (wiringEditing.ts, Regel 3).

@@ -3,6 +3,7 @@ import type { CrossReferenceModel } from './crossReference';
 import type { DocumentState } from './commands';
 import type { Color, EntityId, FontKey, Layer, LineType, TextHAlign, TextVAlign } from './document';
 import type { Box, Vec2 } from './geometry';
+import type { PageLink } from './pdfLinks';
 import type { Language, ProjectInfo } from './project';
 
 /**
@@ -138,6 +139,8 @@ export interface PageDisplayList {
   readonly sheetWidth: number;
   readonly sheetHeight: number;
   readonly items: readonly DisplayItem[];
+  /** M15 (optional, ADR 0093): Sprünge dieser Seite, nur mit `SceneContext.links`. Nur das PDF wertet sie aus. */
+  readonly links?: readonly PageLink[] | undefined;
 }
 
 /** Eingaben für den Szenenaufbau (alles, was Schriftfeldfelder auflösen muss). */
@@ -171,6 +174,8 @@ export interface SceneContext {
    * Fehlt sie, gilt wie bisher die Quellsprache des Projekts.
    */
   readonly textLanguage?: Language | undefined;
+  /** M15 (optional): `PageDisplayList.links` füllen. Standard `false`, damit vorhandene Ausgaben gleich bleiben. */
+  readonly links?: boolean | undefined;
 }
 
 /** Rein, DOM-frei (packages/render). Gleiche Eingabe → bytegleiches JSON. */

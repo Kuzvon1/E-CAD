@@ -1,6 +1,7 @@
 import type { EntityId } from './document';
 import type { EcadResult } from './errors';
 import type { DeflateFunction, PdfBookmark, PdfFontProgram, PdfMetadata } from './exportFormats';
+import type { ImageBytesProvider } from './images';
 import type { PageDisplayList } from './render';
 import type { ProjectPageOrder } from './reportTemplates';
 import type { DocumentState } from './commands';
@@ -67,12 +68,18 @@ export interface PdfWriterSession {
   finish(bookmarks: readonly PdfBookmark[]): EcadResult<Uint8Array>;
 }
 
-/** io `createPdfWriter`. */
+/**
+ * io `createPdfWriter`. M15 (optional, ADR 0093, 0094): `pageIds` nennt alle Seiten der Datei in Reihenfolge; damit löst
+ * `addPage` Sprünge sofort auf und lässt solche ohne Ziel weg. Ohne `pageIds` entstehen keine. Ohne Sprünge und Bilder ist
+ * die Datei bytegleich zu vorher.
+ */
 export type CreatePdfWriter = (options: {
   readonly metadata: PdfMetadata;
   readonly font: PdfFontProgram;
   readonly subsetFont: boolean;
   readonly deflate: DeflateFunction | null;
+  readonly pageIds?: readonly string[] | undefined;
+  readonly images?: ImageBytesProvider | undefined;
 }) => EcadResult<PdfWriterSession>;
 
 /** io `validateDisplayPages`: strenge Prüfung der Seiten eines `append` (gleiche Regeln wie `report:export-pdf`). */

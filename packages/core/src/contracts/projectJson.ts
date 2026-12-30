@@ -1,6 +1,7 @@
 import type { ChangeSet } from './changes';
 import type { DocumentSnapshot } from './document';
 import type { EcadResult } from './errors';
+import type { ImageAsset } from './images';
 import { QualityDataKeys } from './qualityModel';
 
 /**
@@ -93,6 +94,8 @@ export interface ProjectJsonContent {
   readonly description: string;
   /** `sessionId` '' und `revision` 0. */
   readonly snapshot: DocumentSnapshot;
+  /** M15 (optional): Bilder des Ordners, `images/<hash>.png` bzw. `.jpg`; fehlt bei abgelegten Ständen. */
+  readonly images?: readonly ImageAsset[] | undefined;
 }
 
 /**

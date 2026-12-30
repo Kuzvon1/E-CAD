@@ -1,3 +1,4 @@
+import type { ReportCellTarget, ReportPageLink } from './pdfLinks';
 import { ArticleReportColumnKeys, ArticleReportRowKinds } from './articleModel';
 import { ArticleReportKinds } from './bom';
 import { CabinetReportColumnKeys } from './cabinetModel';
@@ -310,6 +311,8 @@ export interface ReportRow {
    * Summen in `applyReportTemplate`. Fehlt das Feld oder ist ein Wert `null`, gilt der Zelltext.
    */
   readonly values?: readonly ReportCellValue[] | undefined;
+  /** M15 (optional, ADR 0093): Sprungziel je Spalte (gleiche Länge wie `cells`), nur mit `ReportFormatOptions.links`. */
+  readonly targets?: readonly (ReportCellTarget | null)[] | undefined;
 }
 
 /**
@@ -342,6 +345,8 @@ export interface ReportTable {
 export interface ReportFormatOptions {
   readonly language: Language;
   readonly decimalSeparator: ',' | '.';
+  /** M15 (optional): `ReportRow.targets` füllen. Standard `false`. */
+  readonly links?: boolean | undefined;
 }
 
 export type FormatReportTable = (model: ReportModel, options: ReportFormatOptions) => ReportTable;
@@ -421,6 +426,8 @@ export interface ReportPageLayout {
    * M5 `index`/`count` innerhalb des Berichts.
    */
   readonly pageNumbering?: ProjectPageNumbering | undefined;
+  /** M15 (optional): Klickflächen aus `ReportRow.targets`, auch auf Fortsetzungszeilen. */
+  readonly links?: readonly ReportPageLink[] | undefined;
 }
 
 export interface ReportLayoutContext {

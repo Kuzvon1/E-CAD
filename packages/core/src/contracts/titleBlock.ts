@@ -1,5 +1,6 @@
 import type { Color, EntityId, FontKey, LineType, TextHAlign, TextVAlign } from './document';
 import type { AngleMdeg, Coord, Point } from './geometry';
+import type { EmbeddedImage } from './images';
 import { TitleBlockRevisionSources, type TitleBlockRevisionSource } from './revision';
 
 /**
@@ -158,6 +159,8 @@ export interface TitleBlockTemplateFile {
   readonly formatVersion: number;
   readonly name: string;
   readonly definition: TitleBlockDefinition;
+  /** M15 (optional): Daten aller Bilder der Vorlage. */
+  readonly images?: readonly EmbeddedImage[] | undefined;
 }
 
 export const TitleBlockLimits = {
