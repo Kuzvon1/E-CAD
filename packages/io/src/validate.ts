@@ -7,6 +7,7 @@ import type {
   EcadError,
   EcadResult,
   PageDisplayList,
+  PageLink,
   PdfBookmark,
   ValidateDisplayPages,
   ReportCsvExportRequest,
@@ -26,6 +27,7 @@ import {
   LineTypes,
   PdfBookmarkLimits,
   PdfLimits,
+  PdfLinkLimits,
   ReportExportLimits,
   TextHAligns,
   TextVAligns,
@@ -279,6 +281,39 @@ interface Counter {
   total: number;
 }
 
+/** Sprünge (M15): nur Ziele innerhalb der Datei, also Seiten-ID und Punkt. */
+function links(v: unknown, path: string, total: Counter): PageLink[] {
+  const raw = arr(v, path);
+  total.total += raw.length;
+  if (raw.length > PdfLinkLimits.maxLinksPerPage || total.total > PdfLinkLimits.maxLinksTotal) {
+    fail('tooManyLinks', path, 'too many links');
+  }
+  return raw.map((entry, i) => {
+    const here = `${path}[${i}]`;
+    const o = obj(entry, here);
+    const b = obj(o['box'], `${here}.box`);
+    const t = obj(o['target'], `${here}.target`);
+    const minX = int(b['minX'], `${here}.box.minX`);
+    const minY = int(b['minY'], `${here}.box.minY`);
+    const point = t['point'] === null ? null : obj(t['point'], `${here}.target.point`);
+    return {
+      box: {
+        minX,
+        minY,
+        maxX: int(b['maxX'], `${here}.box.maxX`, minX),
+        maxY: int(b['maxY'], `${here}.box.maxY`, minY),
+      },
+      target: {
+        pageId: str(t['pageId'], `${here}.target.pageId`, ExportValueLimits.maxIdLength),
+        point: point && {
+          x: int(point['x'], `${here}.target.point.x`),
+          y: int(point['y'], `${here}.target.point.y`),
+        },
+      },
+    };
+  });
+}
+
 function item(v: unknown, path: string, perPage: Counter, total: Counter): DisplayItem {
   const o = obj(v, path);
   const b = obj(o['bounds'], `${path}.bounds`);
@@ -314,16 +349,18 @@ function item(v: unknown, path: string, perPage: Counter, total: Counter): Displ
   return result;
 }
 
-function page(v: unknown, path: string, total: Counter): PageDisplayList {
+function page(v: unknown, path: string, total: Counter, linkTotal: Counter): PageDisplayList {
   const o = obj(v, path);
   const perPage: Counter = { total: 0 };
   const items = arr(o['items'], `${path}.items`);
-  return {
+  const result: PageDisplayList = {
     pageId: str(o['pageId'], `${path}.pageId`, ExportValueLimits.maxIdLength),
     sheetWidth: int(o['sheetWidth'], `${path}.sheetWidth`, 1, ExportValueLimits.maxSheetSize),
     sheetHeight: int(o['sheetHeight'], `${path}.sheetHeight`, 1, ExportValueLimits.maxSheetSize),
     items: items.map((it, i) => item(it, `${path}.items[${i}]`, perPage, total)),
   };
+  if (o['links'] === undefined) return result;
+  return { ...result, links: links(o['links'], `${path}.links`, linkTotal) };
 }
 
 function pagesOf(v: unknown, path: string): PageDisplayList[] {
@@ -332,7 +369,8 @@ function pagesOf(v: unknown, path: string): PageDisplayList[] {
   if (raw.length > PdfLimits.maxPages)
     fail('tooManyPages', path, `more than ${PdfLimits.maxPages} pages`);
   const total: Counter = { total: 0 };
-  return raw.map((p, i) => page(p, `${path}[${i}]`, total));
+  const linkTotal: Counter = { total: 0 };
+  return raw.map((p, i) => page(p, `${path}[${i}]`, total, linkTotal));
 }
 
 /**

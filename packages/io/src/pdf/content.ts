@@ -1,6 +1,7 @@
-import type { DrawCommand, PageDisplayList, ResolvedStroke } from '@ecad/core';
+import type { DrawCommand, ImageDrawCommand, PageDisplayList, ResolvedStroke } from '@ecad/core';
 import { LineTypePatterns, StandardFontMetrics, imagePlaceholderCommands } from '@ecad/core';
 import { codePoints } from '../bytes';
+import { imageMatrix } from './images';
 import type { TrueTypeFont } from './truetype';
 
 /**
@@ -170,11 +171,15 @@ function textCommand(
   );
 }
 
+/** Ressourcenname des Bildes; `null` = keine Daten, dann Rahmen mit Kreuz. */
+export type ImageNames = (command: ImageDrawCommand) => string | null;
+
 function drawCommand(
   b: ContentBuilder,
   c: DrawCommand,
   glyphs: GlyphCollector,
   fontName: string,
+  images: ImageNames,
 ): void {
   switch (c.op) {
     case 'line':
@@ -199,10 +204,17 @@ function drawCommand(
       b.lines.push(`${p(c.x, c.y)} ${p(c.width, c.height)} re ${op}`);
       return;
     }
-    case 'image':
-      // M15: T2 – Bildobjekt zeichnen; bis dahin Rahmen mit Kreuz.
-      for (const part of imagePlaceholderCommands(c)) drawCommand(b, part, glyphs, fontName);
+    case 'image': {
+      const name = images(c);
+      if (name === null) {
+        for (const part of imagePlaceholderCommands(c)) {
+          drawCommand(b, part, glyphs, fontName, images);
+        }
+      } else {
+        b.lines.push(`q ${imageMatrix(c).join(' ')} cm /${name} Do Q`);
+      }
       return;
+    }
     case 'circle': {
       const op = paint(b, c.stroke, c.fill);
       if (op === 'n') return;
@@ -230,6 +242,7 @@ export function buildPageContent(
   page: PageDisplayList,
   glyphs: GlyphCollector,
   fontName: string,
+  images: ImageNames = () => null,
 ): string {
   const b = new ContentBuilder();
   const [, height] = pageSizePt(page);
@@ -239,7 +252,7 @@ export function buildPageContent(
     '0 J 1 j',
   );
   for (const item of page.items) {
-    for (const c of item.commands) drawCommand(b, c, glyphs, fontName);
+    for (const c of item.commands) drawCommand(b, c, glyphs, fontName, images);
   }
   b.lines.push('Q');
   return `${b.lines.join('\n')}\n`;

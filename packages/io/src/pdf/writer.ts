@@ -1,6 +1,8 @@
 import type {
   CreatePdfWriter,
   EcadResult,
+  ImageBytesProvider,
+  ImageDrawCommand,
   PageDisplayList,
   PdfBookmark,
   PdfDocumentInput,
@@ -8,10 +10,13 @@ import type {
   PdfWriterSession,
   WritePdf,
 } from '@ecad/core';
-import { PdfLimits, ecadError, err, ok } from '@ecad/core';
+import { PdfLimits, PdfLinkLimits, ecadError, err, ok } from '@ecad/core';
 import { ByteBuilder, asciiBytes } from '../bytes';
+import { ImageFailure } from '../image/common';
 import { validateBookmarks, validatePages } from '../validate';
 import { GlyphCollector, buildPageContent, fmt, pageSizePt } from './content';
+import { preparePdfImage, type PdfImage } from './images';
+import { linkCount, linkObjects, packLinks } from './links';
 import {
   FontError,
   closeGlyphSet,
@@ -26,6 +31,10 @@ import {
  * Objektreihenfolge (fest): 1 Catalog, 2 Pages, 3 Info, je Seite Page + Inhaltsstrom, dann (nur wenn Text
  * vorkommt) Type0-Schrift, CIDFontType2, FontDescriptor, FontFile2, ToUnicode, dann (nur mit
  * Lesezeichen) Outlines + ein Objekt je Lesezeichen (Baum in Vorordnung). Kein `/ID`, Datum nur aus `metadata.creationDate`.
+ *
+ * M15: Mit Sprüngen stehen zwischen Seiten und Schrift je Seite die Annotationen und ihr Feld in einem Objektstrom
+ * (ADR 0093), statt der Tabelle folgt ein Querverweisstrom. Bildobjekte (ADR 0094) stehen hinter den Lesezeichen.
+ * Ohne beides ist die Datei bytegleich zu vorher.
  */
 
 const FontResourceName = 'F1';
@@ -33,6 +42,8 @@ const FontResourceName = 'F1';
 class PdfObjects {
   readonly out = new ByteBuilder(256 * 1024);
   readonly offsets: number[] = [];
+  /** Objekte in Objektströmen: Nummer → Strom und Stelle darin. */
+  private readonly packed = new Map<number, readonly [number, number]>();
 
   constructor(private readonly deflate: ((data: Uint8Array) => Uint8Array) | null) {
     this.out.ascii('%PDF-1.7\n');
@@ -56,14 +67,88 @@ class PdfObjects {
 
   /** Wie `stream`, die Daten sind aber schon mit `deflate` behandelt. */
   packedStream(id: number, bytes: Uint8Array, extra = ''): void {
-    const filter = this.deflate ? ' /Filter /FlateDecode' : '';
+    this.rawStream(id, bytes, `${this.deflate ? ' /Filter /FlateDecode' : ''}${extra}`);
+  }
+
+  /** Strom mit unveränderten Daten; Filter stehen in `entries`. */
+  rawStream(id: number, bytes: Uint8Array, entries: string): void {
     this.begin(id);
-    this.out.ascii(`<< /Length ${bytes.length}${filter}${extra} >>\nstream\n`);
+    this.out.ascii(`<< /Length ${bytes.length}${entries} >>\nstream\n`);
     this.out.bytes(bytes);
     this.out.ascii('\nendstream\nendobj\n');
   }
 
+  /** Objektstrom `id` mit den Objekten `firstId`, `firstId + 1`, … */
+  objectStream(id: number, firstId: number, bodies: readonly string[]): void {
+    const index: string[] = [];
+    let at = 0;
+    bodies.forEach((body, i) => {
+      this.packed.set(firstId + i, [id, i]);
+      index.push(`${firstId + i} ${at}`);
+      at += body.length + 1;
+    });
+    const head = `${index.join(' ')}\n`;
+    this.stream(
+      id,
+      asciiBytes(`${head}${bodies.join('\n')}\n`),
+      ` /Type /ObjStm /N ${bodies.length} /First ${head.length}`,
+    );
+  }
+
+  /** Querverweisstrom (nötig, sobald es Objektströme gibt), mit Vorhersage „oben“ gut packbar. */
+  private finishStream(rootId: number, infoId: number): Uint8Array {
+    let size = this.offsets.length;
+    for (const id of this.packed.keys()) size = Math.max(size, id + 1);
+    const id = size++;
+    this.offsets[id] = this.out.length;
+    const row = 7;
+    const table = new Uint8Array(size * row);
+    for (let i = 0; i < size; i++) {
+      const inStream = this.packed.get(i);
+      const offset = this.offsets[i];
+      if (i > 0 && inStream === undefined && offset === undefined) {
+        throw new Error(`PDF object ${i} missing`);
+      }
+      const [type, field2, field3] =
+        i === 0 ? [0, 0, 65_535] : inStream ? [2, ...inStream] : [1, offset ?? 0, 0];
+      table.set(
+        [
+          type,
+          (field2 >>> 24) & 255,
+          (field2 >>> 16) & 255,
+          (field2 >>> 8) & 255,
+          field2 & 255,
+          field3 >>> 8,
+          field3 & 255,
+        ],
+        i * row,
+      );
+    }
+    let data = table;
+    let parms = '';
+    if (this.deflate) {
+      data = new Uint8Array(size * (row + 1));
+      for (let i = 0; i < size; i++) {
+        data[i * (row + 1)] = 2;
+        for (let k = 0; k < row; k++) {
+          const above = i > 0 ? (table[(i - 1) * row + k] ?? 0) : 0;
+          data[i * (row + 1) + 1 + k] = (table[i * row + k] ?? 0) - above;
+        }
+      }
+      parms = ` /DecodeParms << /Predictor 12 /Columns ${row} >>`;
+    }
+    const xref = this.offsets[id] ?? 0;
+    this.stream(
+      id,
+      data,
+      ` /Type /XRef /Size ${size} /Root ${rootId} 0 R /Info ${infoId} 0 R /W [1 4 2]${parms}`,
+    );
+    this.out.ascii(`startxref\n${xref}\n%%EOF\n`);
+    return this.out.toBytes();
+  }
+
   finish(rootId: number, infoId: number): Uint8Array {
+    if (this.packed.size > 0) return this.finishStream(rootId, infoId);
     const size = this.offsets.length;
     const xref = this.out.length;
     this.out.ascii(`xref\n0 ${size}\n0000000000 65535 f\r\n`);
@@ -271,8 +356,13 @@ function writeOutline(
 
 interface StoredPage {
   readonly size: readonly [string, string];
+  readonly sheetHeight: number;
   /** Inhaltsstrom, bereits gepackt. */
   readonly content: Uint8Array;
+  /** Sprünge als Zahlenfolge (links.ts). */
+  readonly links: Int32Array | null;
+  /** Nummern der benutzten Bilder (Index in `images`). */
+  readonly images: readonly number[];
 }
 
 class Session implements PdfWriterSession {
@@ -280,6 +370,11 @@ class Session implements PdfWriterSession {
   private readonly glyphs: GlyphCollector;
   private contentBytes = 0;
   private done = false;
+  private linkTotal = 0;
+  private readonly images: PdfImage[] = [];
+  /** Prüfsumme → Index in `images`; `null` = keine Daten. */
+  private readonly imageByHash = new Map<string, number | null>();
+  private readonly pageIndex = new Map<string, number>();
 
   constructor(
     private readonly font: TrueTypeFont,
@@ -287,8 +382,30 @@ class Session implements PdfWriterSession {
     private readonly info: string,
     private readonly subsetFont: boolean,
     private readonly deflate: ((data: Uint8Array) => Uint8Array) | null,
+    private readonly pageIds: readonly string[] | null,
+    private readonly imageBytes: ImageBytesProvider | null,
   ) {
     this.glyphs = new GlyphCollector(font);
+    pageIds?.forEach((id, i) => {
+      if (!this.pageIndex.has(id)) this.pageIndex.set(id, i);
+    });
+  }
+
+  /** Index des Bildobjekts; das Bild wird beim ersten Gebrauch gelesen. */
+  private image(command: ImageDrawCommand): number | null {
+    const { hash } = command.image;
+    let index = this.imageByHash.get(hash);
+    if (index === undefined) {
+      const bytes = this.imageBytes?.(hash) ?? null;
+      index = null;
+      if (bytes !== null) {
+        const image = preparePdfImage(bytes, this.deflate);
+        this.contentBytes += image.bytes.length + (image.mask?.bytes.length ?? 0);
+        index = this.images.push(image) - 1;
+      }
+      this.imageByHash.set(hash, index);
+    }
+    return index;
   }
 
   addPage(page: PageDisplayList): EcadResult<null> {
@@ -304,10 +421,27 @@ class Session implements PdfWriterSession {
     if (this.pages.length >= PdfLimits.maxPages) {
       return fail('tooManyPages', `more than ${PdfLimits.maxPages} pages`);
     }
+    // Die Seiten bestimmen die Ziele der Sprünge: Sie müssen in der angekündigten Folge kommen.
+    if (this.pageIds !== null && this.pageIds[this.pages.length] !== page.pageId) {
+      return fail('pageOrder', `page ${this.pages.length} is not ${page.pageId}`);
+    }
+    const links = page.links ? packLinks(page.links, this.pageIndex) : null;
+    this.linkTotal += links ? linkCount(links) : 0;
+    if (this.linkTotal > PdfLinkLimits.maxLinksTotal) {
+      return fail('tooManyLinks', `more than ${PdfLinkLimits.maxLinksTotal} links`);
+    }
+    const used = new Set<number>();
     let raw: Uint8Array;
     try {
-      raw = asciiBytes(buildPageContent(page, this.glyphs, FontResourceName));
+      const names = (command: ImageDrawCommand): string | null => {
+        const index = this.image(command);
+        if (index === null) return null;
+        used.add(index);
+        return `Im${index + 1}`;
+      };
+      raw = asciiBytes(buildPageContent(page, this.glyphs, FontResourceName, names));
     } catch (e) {
+      if (e instanceof ImageFailure) return fail(e.reason, e.message);
       return fontError(e);
     }
     const content = this.deflate ? this.deflate(raw) : raw;
@@ -315,13 +449,25 @@ class Session implements PdfWriterSession {
     if (this.contentBytes > PdfLimits.maxBytes) {
       return fail('tooLarge', `PDF exceeds ${PdfLimits.maxBytes} bytes`);
     }
-    this.pages.push({ size: pageSizePt(page), content });
+    this.pages.push({
+      size: pageSizePt(page),
+      sheetHeight: page.sheetHeight,
+      content,
+      links,
+      images: [...used].sort((a, b) => a - b),
+    });
     return ok(null);
   }
 
   finish(bookmarks: readonly PdfBookmark[]): EcadResult<Uint8Array> {
     if (this.done) return fail('writerFinished', 'PDF writer is already finished');
     if (this.pages.length === 0) return fail('noPages', 'at least one page expected');
+    if (this.pageIds !== null && this.pageIds.length !== this.pages.length) {
+      return fail(
+        'pageOrder',
+        `${this.pageIds.length} pages announced, ${this.pages.length} written`,
+      );
+    }
     const checked = validateBookmarks(bookmarks, this.pages.length);
     if (!checked.ok) return checked;
     this.done = true;
@@ -337,7 +483,12 @@ class Session implements PdfWriterSession {
     const hasText = glyphs.glyphByCodePoint.size > 0;
     const pageCount = this.pages.length;
     const firstPageId = 4;
-    const fontBase = firstPageId + pageCount * 2;
+    let linkObjectCount = 0;
+    for (const page of this.pages) {
+      if (page.links) linkObjectCount += linkCount(page.links) + 2;
+    }
+    let nextLinkId = firstPageId + pageCount * 2;
+    const fontBase = nextLinkId + linkObjectCount;
     const fontIds = hasText
       ? {
           type0: fontBase,
@@ -349,6 +500,17 @@ class Session implements PdfWriterSession {
       : null;
     const outlineBase = fontBase + (hasText ? 5 : 0);
     const pageId = (i: number): number => firstPageId + i * 2;
+    const { nodes } = flattenOutline(bookmarks);
+    let nextImageId = outlineBase + (bookmarks.length > 0 ? 1 + nodes.length : 0);
+    const imageIds = this.images.map((image) => {
+      const id = nextImageId;
+      nextImageId += image.mask ? 2 : 1;
+      return id;
+    });
+    const target = (i: number): { id: number; sheetHeight: number } => ({
+      id: pageId(i),
+      sheetHeight: this.pages[i]?.sheetHeight ?? 0,
+    });
 
     const pdf = new PdfObjects(this.deflate);
     const catalog = ['/Type /Catalog', '/Pages 2 0 R'];
@@ -365,11 +527,28 @@ class Session implements PdfWriterSession {
       : '<< >>';
     this.pages.forEach((page, i) => {
       const [w, h] = page.size;
+      let pageResources = resources;
+      if (page.images.length > 0) {
+        const names = page.images.map((n) => `/Im${n + 1} ${imageIds[n] ?? 0} 0 R`).join(' ');
+        const fonts = fontIds ? `/Font << /${FontResourceName} ${fontIds.type0} 0 R >> ` : '';
+        pageResources = `<< ${fonts}/XObject << ${names} >> >>`;
+      }
+      let annots = '';
+      const first = nextLinkId;
+      if (page.links) {
+        const count = linkCount(page.links);
+        annots = ` /Annots ${first + count} 0 R`;
+        nextLinkId += count + 2;
+      }
       pdf.dict(
         pageId(i),
-        `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${w} ${h}] /Resources ${resources} /Contents ${pageId(i) + 1} 0 R >>`,
+        `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${w} ${h}] /Resources ${pageResources} /Contents ${pageId(i) + 1} 0 R${annots} >>`,
       );
       pdf.packedStream(pageId(i) + 1, page.content);
+      if (page.links) {
+        const bodies = linkObjects(page.links, first, page.sheetHeight, target);
+        pdf.objectStream(first + bodies.length, first, bodies);
+      }
     });
 
     if (fontIds) {
@@ -403,6 +582,12 @@ class Session implements PdfWriterSession {
     }
 
     if (bookmarks.length > 0) writeOutline(pdf, outlineBase, bookmarks, pageId);
+    this.images.forEach((image, i) => {
+      const id = imageIds[i] ?? 0;
+      const mask = image.mask ? ` /SMask ${id + 1} 0 R` : '';
+      pdf.rawStream(id, image.bytes, ` ${image.entries}${mask}`);
+      if (image.mask) pdf.rawStream(id + 1, image.mask.bytes, ` ${image.mask.entries}`);
+    });
 
     const bytes = pdf.finish(1, 3);
     if (bytes.length > PdfLimits.maxBytes) {
@@ -431,7 +616,17 @@ function openSession(options: Parameters<CreatePdfWriter>[0]): EcadResult<Sessio
   if (info === null) {
     return fail('invalidDate', 'metadata.creationDate is not a valid ISO-8601 date');
   }
-  return ok(new Session(font, fontBytes, info, options.subsetFont, options.deflate));
+  return ok(
+    new Session(
+      font,
+      fontBytes,
+      info,
+      options.subsetFont,
+      options.deflate,
+      options.pageIds ?? null,
+      options.images ?? null,
+    ),
+  );
 }
 
 /** Seitenweises Schreiben (Contract `CreatePdfWriter`, ADR 0051). */
@@ -442,7 +637,8 @@ export const writePdf: WritePdf = (input: PdfDocumentInput): EcadResult<Uint8Arr
   if (!pagesResult.ok) return pagesResult;
   const bookmarksResult = validateBookmarks(input.bookmarks, pagesResult.value.length);
   if (!bookmarksResult.ok) return bookmarksResult;
-  const session = openSession(input);
+  // `PdfDocumentInput` kennt weder Sprungziele noch Bilddaten.
+  const session = openSession({ ...input, pageIds: undefined, images: undefined });
   if (!session.ok) return session;
   for (const page of pagesResult.value) {
     const added = session.value.addChecked(page);

@@ -260,7 +260,7 @@ class EntityWriter {
         this.text(layer, c);
         return;
       case 'image':
-        // DXF trägt keine Bilder (ADR 0094). M15: T2 – ausgelassene Bilder zählen und melden.
+        // DXF trägt keine Bilder (ADR 0094); `countDxfOmittedImages` zählt sie für die Meldung.
         return;
     }
   }
@@ -514,6 +514,18 @@ function document(page: PageDisplayList, options: DxfWriteOptions): Uint8Array {
   header.add(0, 'ENDSEC');
 
   return encode([header, middle, entities.groups, tail]);
+}
+
+/** Zahl der Bilder, die `writeDxf` bei diesen Seiten auslässt (je Vorkommen; das Blatt zählt nicht). */
+export function countDxfOmittedImages(pages: readonly PageDisplayList[]): number {
+  let count = 0;
+  for (const page of pages) {
+    for (const item of page.items) {
+      if (item.source.type === 'sheet') continue;
+      for (const command of item.commands) if (command.op === 'image') count++;
+    }
+  }
+  return count;
 }
 
 export const writeDxf: WriteDxf = (page, options) => {

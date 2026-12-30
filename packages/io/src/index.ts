@@ -32,7 +32,7 @@ export { writePlcApc } from './plc/apcWrite';
 export { readPlcAmlAny } from './plc/apcRead';
 
 // M9 T1: DXF schreiben und lesen, ADR 0052.
-export { writeDxf } from './dxf/write';
+export { writeDxf, countDxfOmittedImages } from './dxf/write';
 export { readDxf } from './dxf/read';
 
 // Excel, Beschriftungen und JSON-Ordner (M9, ADR 0053, 0054).
