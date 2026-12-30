@@ -2,7 +2,7 @@
  * M14 T5: `Einfügen › Gerät …` mit der Maus (B1), Rest später aus der Geräteliste, Ziehen einer bestimmten Funktion,
  * Hilfskontaktblock (B2), Artikel ohne Funktionen, abweichende Projektkopie, freigegebene Revision, Menüzustand.
  */
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test';
@@ -120,6 +120,33 @@ async function click(page: Page, x: number, y: number): Promise<void> {
   await page.mouse.click(at.x, at.y);
 }
 
+/** Regeln, die den Vorrat mit dem Gezeichneten vergleichen. */
+const StockRules = [
+  'article.contactsExceeded',
+  'article.connectionNameUnknown',
+  'article.contactKindMismatch',
+  'article.duplicateConnectionName',
+];
+const finding = (page: Page, code: string) =>
+  page.locator(`[data-testid=rule-message][data-code="${code}"]`);
+
+/** Zeilen der Stückliste aus dem Berichtsfenster, die einen Artikel des Prüflings nennen. */
+async function bomLines({ app, page }: Session): Promise<string[]> {
+  const file = join(mkdtempSync(join(tmpdir(), 'ecad-m14bom-')), 'stueckliste.csv');
+  await clickMenu(app, 'reports.show');
+  const window = page.getByTestId('report-window');
+  await expect(window).toBeVisible();
+  await page.getByTestId('report-kind').selectOption('billOfMaterials');
+  await expect(page.getByTestId('report-page-title')).toHaveAttribute('data-page-count', /[1-9]/);
+  await stubSavePath(app, file);
+  const before = Number(await window.getAttribute('data-export-seq'));
+  await page.getByTestId('report-export-csv').click();
+  await expect(window).toHaveAttribute('data-export-seq', String(before + 1));
+  await page.getByTestId('report-close').click();
+  const lines = readFileSync(file, 'latin1').split(/\r?\n/);
+  return lines.filter((line) => line.includes('Beispiel AG'));
+}
+
 const objects = (page: Page, count: number): Promise<void> =>
   expect(page.getByTestId('status-objects')).toHaveText(`Objekte: ${String(count)}`);
 
@@ -208,6 +235,15 @@ test('B1: Schütz einfügen, alle Funktionen nacheinander, Querverweise, Stückl
     // Stückliste: genau ein Artikel, ohne Handeingabe zugeordnet
     expect([...done.articleAssignments.values()].map((a) => a.quantity)).toEqual([1000]);
     expect([...done.articles.values()].map((a) => a.orderNumber)).toEqual(['S-100']);
+
+    // … und so steht sie im Bericht
+    expect(await bomLines(session)).toEqual([expect.stringContaining('S-100')]);
+    await clickMenu(app, 'tools.checkProject');
+    await expect(page.getByTestId('rule-check-panel')).toBeVisible();
+    for (const code of ['device.duplicateConnectionName', ...StockRules]) {
+      await expect(finding(page, code), code).toHaveCount(0);
+    }
+    await page.getByTestId('rule-close').click();
 
     for (const left of [3, 2, 1, 0]) {
       await clickMenu(app, 'edit.undo');
@@ -309,6 +345,16 @@ test('B2: Hilfskontaktblock dazu ergibt genau zwei freie Schließer, der dritte 
     const statuses = drawn.map((d) => d.status);
     expect(statuses.filter((s) => s === 'exceeded')).toHaveLength(1);
     expect(statuses.filter((s) => s === 'matched')).toHaveLength(statuses.length - 1);
+
+    // Die Prüfung meldet genau diesen Kontakt, die Stückliste nennt beide Artikel
+    await clickMenu(app, 'tools.checkProject');
+    await expect(finding(page, 'article.contactsExceeded')).toHaveCount(1);
+    await expect(finding(page, 'article.contactsExceeded')).toContainText('-K1');
+    await page.getByTestId('rule-close').click();
+    const lines = await bomLines(session);
+    expect(lines).toHaveLength(2);
+    expect(lines.join()).toContain('S-100');
+    expect(lines.join()).toContain('B-200');
 
     // Zwei Geräte gewählt: ausgegraut
     await insertDevice(session, 'H-400');
