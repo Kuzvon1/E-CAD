@@ -30,6 +30,7 @@ Regel: Abhängigkeiten zeigen nur nach unten/zum Kern. `core` kennt weder UI noc
 - Alle Änderungen laufen über `Command`s, die Vorher/Nachher-`ChangeSet`s erzeugen; Undo = Inverse, Persistenz = dieselben ChangeSets (ADR 0009)
 
 ## Persistenz
+- Schema v13 (Migration 13, ADR 0095, M15 geplant): Tabellen `image_blob` (Bilddaten nach Prüfsumme) und `revision_state_image`; Seitenobjekt `image` und Bilder in Vorlagen nennen nur den Verweis. JSON-Ordner mit `images/`. Symbolbibliotheken liegen in `<userData>/symbol-libraries/`, nie im Projekt.
 - Schema v12 (Migration 12, ADR 0090, M14): keine neuen Tabellen; `ArticleData.functions`, `TerminalType.levelFunctions`, `SymbolDefinition.pathContactKinds` im JSON, `ProjectSettings.crossReferences.contactMirrorFreeContacts`. Artikelstamm Stand 2 (Zählspalten für den Vorschlag), Makros `formatVersion` 2.
 - Schema v11 (Migration 11, ADR 0070, M11): keine neuen Tabellen, nur neuer Stand wegen neuer Seiten-, Funktions- und Darstellungsarten. Makros (`<userData>/macros/`), Plugins (`plugins/`) und Skripte (`scripts/`) liegen im Benutzerordner, nie im Projekt.
 - Schema v10 (Migration 10, ADR 0064): Tabellen `custom_rule`, `rule_exception`, `revision`, `translation`; `revision_state` (gepackte Stände, keine Entität); `ProjectSettings.ruleCheck`, `.revisions`, `.languages`. Ab hier gehört zu jeder Migration ein Umsetzschritt für JSON-Ordner und Stände (`upgradeProjectContent`).
@@ -259,6 +260,13 @@ Interne Pakete werden als TypeScript-Quelltext konsumiert (`exports` → `src/in
 | `articleFunctions.ts` (M14) | `ArticleFunction`, Grenzen, `SwapChangeoverOrder`, Kurzschreibweise mit Fehlerstellen, Vorlagen |
 | `deviceFunctions.ts` (M14) | Vorrat, Belegung, Vergabe `NameFromStock`, Vorschlag, Tausch, Befehle |
 | `articleFunctionAids.ts` (M14) | Integrationsliste, Regelcodes, Menübefehle, Vorauswahl im Stamm, IPC, Budgets |
+| `images.ts` (M15) | `ImageRef`, Lage, Seitenobjekt, Vorlagengrafik, Zeichenbefehl, Grenzen, `ReadImage`, `ImageStore`, Kanäle `image:*` |
+| `pdfLinks.ts` (M15) | Sprünge je Seite, Ziele in Berichtszellen, Ansicht am Ziel |
+| `printing.ts` (M15) | `PlanPrint`, `BuildPrintDocument`, `MeasurePrintFile`, `PrintBackend`, Kanäle `print:*` |
+| `templateEditor.ts` (M15) | Entwurf des Schriftfelds, Feldquellen, Wirkung, Passprüfung, `updateTemplate` |
+| `userLibraries.ts` (M15) | Symbolbibliotheken im Benutzerordner, Makroangaben, Werkstatt, Zwischenstand, Kanäle `user-library:*`, `macro-draft:*` |
+| `pageTabs.ts` (M15) | Reiter: Zustand und Aktionen |
+| `outputModel.ts` (M15) | Integrationsliste, Menübefehle, `EcadRendererApiM15`, Budgets |
 | `ioWorker.ts` (M9) | Aufgaben, Nachrichten und Client des Main-Workers, Grenzen |
 | `circuitFixture.ts` (M3) | Format der Testschaltungen (`*.schematic.json`), `BuildCircuitDocument` (nur Tests/E2E) |
 | `documentIpc.ts` (M1) | Kanalgruppe `document:*`, `project:new-from-template`, `title-block:import/export`, Events `document:reset`/`document:flush-requested`/`editor:menu-command`, Send `editor:menu-state`, `DocumentIpcRequestValidators`/`DocumentIpcSendValidators`, `EcadRendererApi` |
@@ -272,6 +280,8 @@ M6-Erweiterungen (optional, rückwärtskompatibel): `reports.ts` (`ReportRow.val
 M9-Erweiterungen (optional, rückwärtskompatibel): `exportFormats.ts` (`PdfBookmark.children?`), `tabularImport.ts` (`TabularImportLimits.maxCells`).
 
 M14-Erweiterungen (optional, rückwärtskompatibel): `articles.ts` (`ArticleData.functions?`), `crossReference.ts` (`ContactMirror.free?`), `editing.ts` (`PlaceSymbolInput.preferredFunctions?`), `articleLibrary.ts` (`ArticleImportRowError.position?`/`notation?`), `terminals.ts` (`levelFunctions?`), `wiring.ts` (`pathContactKinds?`).
+
+M15-Erweiterungen (optional, rückwärtskompatibel): `render.ts` (`PageDisplayList.links?`, `SceneContext.links?`), `projectExport.ts` (`CreatePdfWriter` mit `pageIds?`, `images?`), `reports.ts` (`ReportRow.targets?`, `ReportFormatOptions.links?`, `ReportPageLayout.links?`), `editing.ts` (`ClipboardPayload.images?`), `titleBlock.ts` (`TitleBlockTemplateFile.images?`), `projectJson.ts` (`ProjectJsonContent.images?`).
 
 Contracts ändert nur der architect (oder in Absprache mit ihm); jede Änderung wird hier nachgetragen.
 
@@ -369,6 +379,21 @@ Tausch     planArticleSwap ─► Vorschau und swapArticle (ein ChangeSet)
 ```
 - Nichts davon wird gespeichert außer den Funktionen am Artikel. Wechsler: Artikel 11/12/14, Pole 11/14/12, umgesetzt nur in `swapChangeoverOrder`.
 
+## Ausgabe, Vorlagen, Bibliotheken (M15, geplant, ADR 0092–0099)
+```
+Druck      Blätter ─► core planPrint ─print:append (Display-Listen)─► Worker: render buildPrintDocument (HTML mit SVG)
+           ─► unsichtbares Fenster, eigene Sitzung, ohne Skript ─► print (Drucker) | printToPDF (Druckdatei, Prüfweg)
+Sprünge    layoutCrossReferences.hitRegions | ReportRow.targets ─► PageDisplayList.links ─► io: Ziel über pageIds, sonst weg
+Bild       image:import ─► Main: Dialog ─► Worker: io readImage (prüfen, bereinigen) ─► image_blob ─► Command mit ImageRef
+           Anzeige: image:get ─► createImageBitmap ─► Zwischenspeicher;  Aufräumen nur beim Öffnen
+Vorlage    Entwurf mit eigenem Undo ─► getUsage, checkFit ─► Command updateTemplate (ein ChangeSet)
+Bibliothek nach dem ersten Bild user-library:list ─► Worker prüft ─► CatalogStore
+Makro      openMacroWorkshop ─► eigenes Dokument im Speicher, eigener DocumentAdapter ─► closeMacroWorkshop ─► macro:save
+Reiter     PageTabs (Seite, Kamera, Auswahl) ─► eine Zeichenfläche, ein Undo-Verlauf
+```
+- Bilddaten stehen nie im Dokumentmodell; wer sie braucht, holt sie über die Prüfsumme.
+- `webContents.print` ruft nur `main/printing/backend.ts` auf, Tests ersetzen es.
+
 ## Auslieferung (ab M12, ADR 0071–0080)
 ```
 pnpm dist      out/ ─► app.asar ─► electron-builder ─► ECAD Studio.exe (Fuses gesperrt) ─► Setup.exe (NSIS, je Benutzer)
@@ -389,7 +414,7 @@ Selbsttest     ECAD Studio.exe --self-test=<Datei> ─► Ergebnis als JSON, Rü
 - Netzberechnung im Worker: nein, rund 15 ms je Änderung bei 500 Seiten (ADR 0076)
 - Renderer: entschieden in ADR 0007 (Canvas 2D + Display-Liste)
 - Exakte Textmetrik der gebündelten Schrift in core (statt Näherung) – bei Bedarf; Schriftfeldfelder ab M9 mit Breitentabelle in render
-- Dauerhafter Benutzer-Symbolbibliotheksordner, System-Zwischenablage: bei Bedarf, nicht in M12 (`docs/plans/M12.md`, Abgrenzung)
+- Benutzerordner für Symbolbibliotheken: entschieden in ADR 0097; System-Zwischenablage: bei Bedarf
 - Seitenweises Nachladen: nicht nötig bis 500 Seiten (ADR 0076)
 - Mehrbenutzer: zurückgestellt (ADR 0061, 0062)
 - Plugin-Sandbox: entschieden in ADR 0068; läuft aus einem asar (Versuch M12), gesperrte Fuses noch zu prüfen (T3)
