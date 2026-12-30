@@ -6,11 +6,13 @@ import {
   ExportJobLimits,
   PdfLimits,
   type EcadResult,
+  type ImageAsset,
   type Logger,
   type ReportCsvExportRequest,
   type ReportPdfExportRequest,
 } from '@ecad/core/contracts';
 import { serializeCsv } from '@ecad/io';
+import { imageHashesOf } from '../images/imageService';
 import type { MainIoClient } from '../worker/client';
 
 export { reportDeflate } from '../worker/zlib';
@@ -90,6 +92,8 @@ export function createReportFiles(deps: {
   readonly io: MainIoClient;
   /** Datum der PDF-Metadaten (ISO-8601) oder `null`; Standard: jetzt. */
   readonly now?: () => string | null;
+  /** M15: vorhandene Bilder zu den Prüfsummen (fehlende: Rahmen mit Kreuz). */
+  readonly images?: (hashes: readonly string[]) => Promise<EcadResult<readonly ImageAsset[]>>;
   readonly logger: Logger;
 }): ReportFiles {
   const fs = deps.fs ?? nodeReportFileSystem;
@@ -126,6 +130,15 @@ export function createReportFiles(deps: {
     }
     let finished = false;
     try {
+      // M15: Bilder der Seiten aus dem Projekt; Sprünge brauchen die Seiten in ihrer Folge.
+      const hashes = imageHashesOf(request.pages);
+      let images: readonly ImageAsset[] = [];
+      if (hashes.length > 0 && deps.images !== undefined) {
+        const assets = await deps.images(hashes);
+        if (!assets.ok) return assets;
+        images = assets.value;
+      }
+      const linked = request.pages.some((page) => (page.links?.length ?? 0) > 0);
       const begun = await deps.io.run('pdfBegin', {
         metadata: {
           title: request.title,
@@ -135,6 +148,8 @@ export function createReportFiles(deps: {
           creationDate: now(),
         },
         font,
+        ...(linked ? { pageIds: request.pages.map((page) => page.pageId) } : {}),
+        ...(images.length === 0 ? {} : { images }),
       });
       if (!begun.ok) return begun;
       const step = ExportJobLimits.maxPagesPerAppend;

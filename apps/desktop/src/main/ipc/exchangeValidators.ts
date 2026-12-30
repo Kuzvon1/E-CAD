@@ -2,6 +2,7 @@ import { ecadError, err, ok } from '@ecad/core';
 import {
   ExportJobLimits,
   ExportTargets,
+  ImageLimits,
   LabelEntryKinds,
   PdfBookmarkLimits,
   ReportExportLimits,
@@ -105,6 +106,18 @@ export const empty = guard<undefined>((payload) => {
   return ok(undefined);
 });
 
+const imageHashRe = new RegExp(ImageLimits.hashPattern);
+
+/** Prüfsummen von Bildern, ohne Doppel. */
+export function imageHashes(value: unknown, path: string): readonly string[] {
+  const list = array(value, path, ImageLimits.maxImages).map((entry) => {
+    const hash = string(entry, path, 64);
+    return imageHashRe.test(hash) ? hash : fail(`${path}: invalid hash`);
+  });
+  if (new Set(list).size !== list.length) fail(`${path}: duplicate`);
+  return list;
+}
+
 const fileNameRe = new RegExp(ExportJobLimits.fileNamePattern, 'u');
 
 export const suggestedName = (value: unknown): string => {
@@ -139,6 +152,8 @@ const exportBegin = guard<ExchangeIpcRequest<'export:begin'>>((payload) => {
     'suggestedName',
     'fileNames',
     'dxf',
+    'imageHashes',
+    'pageIds',
   ]);
   const target = oneOf(o['target'], ExportTargets, 'target');
   const pageCount = integer(o['pageCount'], 'pageCount', 1, ExportJobLimits.maxPages);
@@ -149,6 +164,15 @@ const exportBegin = guard<ExchangeIpcRequest<'export:begin'>>((payload) => {
     return text;
   });
   if (target !== 'dxf' && o['dxf'] !== null) fail('dxf: must be null');
+  if (target !== 'pdf' && o['pageIds'] !== undefined) fail('pageIds: only for pdf');
+  const hashes =
+    o['imageHashes'] === undefined ? undefined : imageHashes(o['imageHashes'], 'imageHashes');
+  const pageIds =
+    o['pageIds'] === undefined
+      ? undefined
+      : array(o['pageIds'], 'pageIds', pageCount, pageCount).map((id) =>
+          string(id, 'pageIds', Limits.maxIdLength),
+        );
   return {
     target,
     pageCount,
@@ -156,10 +180,13 @@ const exportBegin = guard<ExchangeIpcRequest<'export:begin'>>((payload) => {
     suggestedName: suggestedName(o['suggestedName']),
     fileNames,
     dxf: target === 'dxf' ? dxfOptions(o['dxf']) : null,
+    ...(hashes === undefined ? {} : { imageHashes: hashes }),
+    ...(pageIds === undefined ? {} : { pageIds }),
   };
 });
 
-const PageKeys = ['pageId', 'sheetWidth', 'sheetHeight', 'items'] as const;
+/** Felder einer Seite (`PageDisplayList`); Inhalt und Grenzen prüft `validateDisplayPages`. */
+export const DisplayPageKeys = ['pageId', 'sheetWidth', 'sheetHeight', 'items', 'links'] as const;
 
 const exportAppend = guard<ExchangeIpcRequest<'export:append'>>((payload) => {
   const type = oneOf(object(payload, 'request')['type'], ['pages', 'png'], 'type');
@@ -178,7 +205,7 @@ const exportAppend = guard<ExchangeIpcRequest<'export:append'>>((payload) => {
   const o = strict(payload, 'request', ['token', 'type', 'pages']);
   const id = token(o['token']);
   array(o['pages'], 'pages', max, 1).forEach((page, i) => {
-    strict(page, `pages[${String(i)}]`, PageKeys);
+    strict(page, `pages[${String(i)}]`, DisplayPageKeys);
   });
   const pages = validateDisplayPages(o['pages']);
   return pages.ok ? ok({ token: id, type, pages: pages.value }) : pages;

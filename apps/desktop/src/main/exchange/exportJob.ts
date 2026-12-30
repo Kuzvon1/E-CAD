@@ -7,8 +7,11 @@ import {
   type ExchangeIpcInvokeMap,
   type ExchangeIpcRequest,
   type ExportTarget,
+  type ImageAsset,
   type Logger,
+  type PageDisplayList,
 } from '@ecad/core/contracts';
+import { imageHashesOf } from '../images/imageService';
 import { ReportPdfCreator, writeBytesAtomic, type ReportFontLoader } from '../reports/reportFiles';
 import type { MainIoClient } from '../worker/client';
 import { pathExists, pickSaveTarget, uniqueFileNames } from './saveTarget';
@@ -55,7 +58,10 @@ export interface RendererEvents {
 }
 
 /** Ein neu geladener oder abgestürzter Renderer kennt das Token nicht mehr: Auftrag beenden. */
-export function abortExportsWithRenderer(contents: RendererEvents, jobs: ExportJobs): void {
+export function abortExportsWithRenderer(
+  contents: RendererEvents,
+  jobs: Pick<ExportJobs, 'abortAll'>,
+): void {
   contents.on('did-start-navigation', (details) => {
     if (details.isMainFrame && !details.isSameDocument) void jobs.abortAll();
   });
@@ -68,6 +74,8 @@ export interface ExportJobDeps {
   readonly dialogs: ExportDialogs;
   readonly io: MainIoClient;
   readonly loadFont: ReportFontLoader;
+  /** M15: vorhandene Bilder zu den Prüfsummen (fehlende: Rahmen mit Kreuz). */
+  readonly images?: (hashes: readonly string[]) => Promise<EcadResult<readonly ImageAsset[]>>;
   readonly fs?: ExportFileSystem;
   readonly logger: Logger;
   /** Datum der PDF-Metadaten (ISO-8601) oder `null`. */
@@ -83,6 +91,8 @@ interface Job {
   readonly paths: readonly string[];
   /** Einzeldatei: erst `finish` schreibt. Ordner: jede Seite sofort. */
   readonly single: boolean;
+  /** Bilddaten, ab `begin` festgehalten; nach dem Ende leer. */
+  images: Map<string, ImageAsset>;
   readonly release: () => void;
   received: number;
   written: number;
@@ -137,6 +147,7 @@ export function createExportJobs(deps: ExportJobDeps): ExportJobs {
     target.dead = true;
     stopTimer(target);
     target.buffered = null;
+    target.images = new Map();
     if (job === target) job = null;
     if (target.request.target === 'pdf') {
       await deps.io.run('pdfAbort', null);
@@ -209,6 +220,14 @@ export function createExportJobs(deps: ExportJobDeps): ExportJobs {
     return ok(null);
   };
 
+  /** Nur die Bilder dieser Seiten, damit nicht jeder Schritt alle Daten an den Worker kopiert. */
+  const imagesFor = (target: Job, pages: readonly PageDisplayList[]): ImageAsset[] =>
+    imageHashesOf(pages).flatMap((hash) => target.images.get(hash) ?? []);
+
+  /** PDF und SVG brauchen die Daten; DXF lässt Bilder weg, PNG zeichnet die Oberfläche selbst. */
+  const imagesToHold = (request: ExchangeIpcRequest<'export:begin'>): readonly string[] =>
+    request.target === 'pdf' || request.target === 'svg' ? (request.imageHashes ?? []) : [];
+
   /** Ziel wählen; bei Ordnern vorhandene Dateien erst nach Rückfrage, für alle zusammen. */
   const pickPaths = async (
     request: ExchangeIpcRequest<'export:begin'>,
@@ -250,6 +269,14 @@ export function createExportJobs(deps: ExportJobDeps): ExportJobs {
             return err(ecadError('INTERNAL', undefined, 'report font missing'));
           }
         }
+        // Vor den Dialogen festhalten: Danach darf das Projekt geschlossen werden.
+        const hashes = imagesToHold(request);
+        let assets: readonly ImageAsset[] = [];
+        if (hashes.length > 0 && deps.images !== undefined) {
+          const held = await deps.images(hashes);
+          if (!held.ok) return held;
+          assets = held.value;
+        }
         const picked = await pickPaths(request);
         if (picked === null || own !== generation) return err(ecadError('CANCELLED'));
         if (font !== null) {
@@ -262,6 +289,8 @@ export function createExportJobs(deps: ExportJobDeps): ExportJobs {
               creationDate: now(),
             },
             font,
+            ...(request.pageIds === undefined ? {} : { pageIds: request.pageIds }),
+            ...(assets.length === 0 ? {} : { images: assets }),
           });
           if (!begun.ok) return begun;
           if (own !== generation) {
@@ -273,6 +302,10 @@ export function createExportJobs(deps: ExportJobDeps): ExportJobs {
           token: newToken(),
           request,
           ...picked,
+          // Das PDF hat seine Bilder schon im Worker.
+          images: new Map(
+            request.target === 'svg' ? assets.map((asset) => [asset.ref.hash, asset]) : [],
+          ),
           release,
           received: 0,
           written: 0,
@@ -315,7 +348,10 @@ export function createExportJobs(deps: ExportJobDeps): ExportJobs {
         const files =
           format === 'dxf' && dxf !== null
             ? await deps.io.run('writeDxf', { pages: request.pages, options: dxf })
-            : await deps.io.run('writeSvg', { pages: request.pages });
+            : await deps.io.run('writeSvg', {
+                pages: request.pages,
+                images: imagesFor(target, request.pages),
+              });
         return files.ok ? accept(target, files.value) : files;
       });
     },

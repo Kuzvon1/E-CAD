@@ -6,6 +6,7 @@ import type {
   ReportPdfExportRequest,
 } from '@ecad/core/contracts';
 import { validateCsvExportRequest, validatePdfExportRequest } from '@ecad/io';
+import { DisplayPageKeys } from './exchangeValidators';
 
 /**
  * Kanalgruppe `report:*` (M5, ADR 0033).
@@ -35,7 +36,6 @@ function strictObject(value: unknown, path: string, allowed: readonly string[]):
 }
 
 const PdfRequestKeys = ['pages', 'title', 'bookmarks', 'suggestedName'] as const;
-const PageKeys = ['pageId', 'sheetWidth', 'sheetHeight', 'items'] as const;
 const BookmarkKeys = ['title', 'pageIndex'] as const;
 const CsvRequestKeys = ['table', 'dialect', 'suggestedName'] as const;
 const CsvTableKeys = ['header', 'rows'] as const;
@@ -47,7 +47,7 @@ export function validateReportPdfExport(payload: unknown): EcadResult<ReportPdfE
   const pages = request['pages'];
   if (Array.isArray(pages)) {
     for (let i = 0; i < pages.length; i++) {
-      const problem = strictObject(pages[i], `pages[${String(i)}]`, PageKeys);
+      const problem = strictObject(pages[i], `pages[${String(i)}]`, DisplayPageKeys);
       if (problem !== null) return invalid(problem);
     }
   }
