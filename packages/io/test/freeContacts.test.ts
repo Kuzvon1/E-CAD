@@ -85,7 +85,7 @@ it('freie Kontakte stehen in Display-Liste, SVG, DXF und PDF; im PDF ohne Verwei
   const font = parseTrueType(notoSans());
   const content = pdfContent(list);
   for (const text of drawn) {
-    const glyphs = [...text]
+    const glyphs = Array.from(text)
       .map((c) =>
         font
           .glyphForCodePoint(c.codePointAt(0) ?? 0)

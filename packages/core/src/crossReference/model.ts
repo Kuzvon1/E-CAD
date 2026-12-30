@@ -620,8 +620,7 @@ function sameFree(
     a.every((x, i) => {
       const y = b[i];
       return (
-        y !== undefined &&
-        x.kind === y.kind &&
+        x.kind === y?.kind &&
         x.circuit === y.circuit &&
         x.changeover === y.changeover &&
         x.connectionNames.length === y.connectionNames.length &&

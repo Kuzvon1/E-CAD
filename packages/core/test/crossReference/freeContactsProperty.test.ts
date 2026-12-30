@@ -219,7 +219,7 @@ describe('Zufallstest: Engine mit freien Kontakten', () => {
         kind = 'redo';
         changed = h.editor.redo().ok;
       } else {
-        const [name, command] = step(rng, { ...b, state: h.state }, h.state());
+        const [name, command] = step(rng, { ...b, state: () => h.state() }, h.state());
         kind = name;
         const r = h.editor.execute(command);
         changed = r.ok && r.value.changes.length > 0;
