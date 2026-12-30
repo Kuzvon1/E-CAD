@@ -1,5 +1,6 @@
 import { CrossReferenceLimits } from '../contracts/crossReference';
 import type { Coord, Point, Size } from '../contracts/geometry';
+import { ReportLayoutConstants } from '../contracts/reports';
 import type { FrameDefinition } from '../contracts/titleBlock';
 
 /**
@@ -149,4 +150,40 @@ export function computeFrameLayout(
     },
     titleBlockOrigin,
   };
+}
+
+/** Abstand der Berichtstabelle zum Rahmen und zum Schriftfeld (wie `ReportPageConstants.contentInset`). */
+export const ReportContentInset = 500;
+
+/**
+ * Kleinste Höhe des Berichtsbereichs: Gruppenkopf, Spaltenkopf und eine Zeile. Darunter ragen Tabellen in das
+ * Schriftfeld.
+ */
+export const MinReportContentHeight =
+  ReportLayoutConstants.groupTitleHeight +
+  ReportLayoutConstants.headerRowHeight +
+  ReportLayoutConstants.rowHeight;
+
+/**
+ * Hat eine Vorlage auf diesem Blatt Platz? `frame`: Der Rahmen hat kein Innenmaß. `titleBlock`: Das Schriftfeld
+ * ragt aus dem Rahmen. `reportArea`: Für Berichtstabellen bleibt kein Platz. `null` = passt.
+ */
+export function findFrameFitProblem(
+  sheetWidth: Coord,
+  sheetHeight: Coord,
+  frame: FrameDefinition,
+  titleBlock: Size,
+): 'frame' | 'titleBlock' | 'reportArea' | null {
+  let layout: FrameLayout;
+  try {
+    layout = computeFrameLayout(sheetWidth, sheetHeight, frame, titleBlock);
+  } catch {
+    return 'frame';
+  }
+  const { inner } = layout;
+  if (titleBlock.width > inner.width || titleBlock.height > inner.height) return 'titleBlock';
+  const bottom = titleBlock.height > 0 ? layout.titleBlockOrigin.y : inner.y + inner.height;
+  const width = inner.width - 2 * ReportContentInset;
+  const height = bottom - inner.y - 2 * ReportContentInset;
+  return width <= 0 || height < MinReportContentHeight ? 'reportArea' : null;
 }

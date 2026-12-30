@@ -1,9 +1,13 @@
 import type { EntityChange } from '../contracts/changes';
 import type { Command } from '../contracts/commands';
+import type { TemplateEditorFunctions } from '../contracts/templateEditor';
 import type { EntityId } from '../contracts/document';
 import { BuiltinIds, ProjectSettingsId } from '../contracts/document';
 import type { TitleBlockDefinition, TitleBlockTemplate } from '../contracts/titleBlock';
+import { canonicalEquals } from '../model/canonical';
+import { validateTitleBlockDefinition } from '../model/validate';
 import { ok } from '../result';
+import { checkTemplateFit } from '../titleblock/templateUsage';
 import { failResult } from './helpers';
 
 /** Fügt eine Vorlage hinzu (z. B. aus einer importierten Datei; Definition wird beim Anwenden geprüft). */
@@ -48,6 +52,33 @@ export function renameTitleBlockTemplate(id: EntityId, name: string): Command {
     },
   };
 }
+
+/**
+ * Speichert den Entwurf des Schriftfeld-Editors (ADR 0096): ein ChangeSet. `expected` ist die Fassung, von der die
+ * Bearbeitung ausging. Passt der Entwurf auf eine benutzte Blattgröße nicht, nennen die Parameter die erste
+ * (`format`, `orientation`, `fit`).
+ */
+export const updateTitleBlockTemplate: TemplateEditorFunctions['updateTemplate'] = (id, expected, next) => ({
+  labelKey: 'commands.updateTitleBlockTemplate',
+  prepare({ state }) {
+    const t = state.titleBlockTemplates.get(id);
+    if (t === undefined) return failResult('unknownTemplate', { id });
+    if (t.builtinKey !== null) return failResult('builtinModify', { id });
+    if (!canonicalEquals(t.definition, expected)) return failResult('templateChanged', { id });
+    if (t.name === next.name && canonicalEquals(t.definition, next.definition)) {
+      return ok({ changes: [] });
+    }
+    const valid = validateTitleBlockDefinition(next.definition);
+    if (!valid.ok) return valid;
+    const [problem] = checkTemplateFit(state, id, next.definition);
+    if (problem !== undefined) {
+      const { format, orientation, reason } = problem;
+      return failResult('templateDoesNotFit', { id, format, orientation, fit: reason });
+    }
+    const after = { ...t, name: next.name, definition: next.definition };
+    return ok({ changes: [{ kind: 'titleBlockTemplate', id, before: t, after }] });
+  },
+});
 
 /**
  * Löscht eine eigene Vorlage. Seiten (und die Projekteinstellung), die sie verwenden, wechseln im selben
