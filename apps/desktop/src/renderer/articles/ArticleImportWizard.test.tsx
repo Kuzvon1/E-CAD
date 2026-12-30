@@ -64,6 +64,7 @@ async function mount(
         errorCount: 1,
         existingCount: 0,
         changeoverHints: { count: 0, items: [] },
+        uncertainHints: { count: 1, items: [{ orderNumber: 'S-1', names: 'BN/BU/BK' }] },
         // Zuordnung wird im Test nur durchgereicht
         _mapping: r.mapping,
       }),
@@ -122,6 +123,7 @@ describe('ArticleImportWizard', () => {
     expect(q('article-import-errors')?.textContent).toBe(
       'Zeile 3, Bestellnummer: Bestellnummer fehlt',
     );
+    expect(q('article-import-uncertain')?.textContent).toContain('S-1: BN/BU/BK');
     await click(q('dialog-ok')); // Importieren
     expect(m.importApply).toHaveBeenCalledOnce();
     expect(q('article-import-result')?.textContent).toContain('1 neu');

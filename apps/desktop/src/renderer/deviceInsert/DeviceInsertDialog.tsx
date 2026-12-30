@@ -319,6 +319,11 @@ export function DeviceInsertDialog({
                   </ul>
                 </div>
               )}
+              {plan.steps.some((s) => s.symbol?.uncertain === true) ? (
+                <p className="hint" data-testid="device-insert-uncertain">
+                  {t('deviceInsert.uncertain')}
+                </p>
+              ) : null}
               {plan.missing.length === 0 ? null : (
                 <p className="hint" data-testid="device-insert-missing">
                   {t('articleMatch.missingAccessories', { names: plan.missing.join(', ') })}

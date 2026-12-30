@@ -37,3 +37,9 @@ Oft steht die Zeichnung vor dem Artikel. Das Programm soll passende Artikel aus 
 - **Weitere Darstellungen derselben Funktion ohne Kontakt** (Spule auf einer duplizierten Seite) bekommen dieselbe Umbenennung wie die erste. Vorher blieb die zweite „nicht abgedeckt“ stehen. Dieselbe Festlegung wie beim Bedarf: Gleiche Art und gleiche Namen sind eine Funktion.
 - **Namen nicht abgedeckter Kontakte** bleiben auf dem Blatt und werden bei der Vergabe gemieden, solange ein anderer Pol derselben Stufe frei ist. Geht es nicht anders, nennt der Dialog die doppelten Namen.
 - **Vorauswahl im Stamm:** Artikel mit Zubehör, aber ohne Angabe zu Funktionen fallen schon in der Abfrage weg. Sie erscheinen nie im Vorschlag und verbrauchten nur die Obergrenze von 20 000. Die leere Liste mit Zubehör bleibt dabei.
+
+## Nachtrag aus dem zweiten Gang (2026-12-30)
+- **Eigene Funktion vor Wiederholung** (ersetzt den Punkt „Weitere Darstellungen“ oben): Gleiche Teile ohne Kontakt bekommen beim Tausch zuerst je eine eigene freie Funktion (Sicherungsgruppe, Signalsäule). Vorher kommen alle Teile an die Reihe, die keine Wiederholung sind. Erst wenn nichts Passendes mehr frei ist, gilt eine Darstellung als Wiederholung und heißt wie die erste, die richtig herum steht.
+- **Größere zuerst:** Mehrpolige Hauptkontakte und Schaltzeichen mit mehr Anschlüssen suchen vor den kleineren, mehrpolige Hauptkontakte in der kleinsten ausreichenden Funktion, wie beim Vorschlag. Die Belegung (ADR 0086) rechnet ebenso, sonst meldete die Prüfung etwas anderes, als die Vorschau zeigt.
+- **Grenze:** Ein Teil, dessen Name am neuen Artikel vorkommt, behält ihn auch dann, wenn er nur einen Teil einer größeren Funktion belegt und diese einem anderen Schaltzeichen fehlt. Der Dialog nennt dieses als nicht abgedeckt.
+- **Unsichere Zuordnungen** nennen jetzt auch „Gerät einfügen“, die Statuszeile beim Setzen und die Importvorschau.

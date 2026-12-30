@@ -2830,6 +2830,7 @@
       "functionsKept": "The file does not state any functions. Existing articles keep the functions in the library.",
       "changeoverHint": "{{count}} changeover contacts are probably in the wrong order. The usual order is common, NC, NO. The program follows the digits; it is better to correct the table.",
       "changeoverHintLine": "{{orderNumber}}: {{found}} instead of {{expected}}",
+      "uncertainHint": "For {{count}} functions several terminals have other names than on the symbol. The program assigns them in order. Check their position in the article after the import; the preview shows it there.",
       "functionsKeptEmpty": "Empty cells in the “Functions” column leave existing functions unchanged. A “-” means: the article has no electrical function."
     },
     "assign": {
@@ -4511,6 +4512,8 @@
     "search": "Search articles",
     "next": "Next function: {{name}} ({{count}} left)",
     "skipRest": "Place the rest later",
+    "checkNames": "check terminals",
+    "uncertain": "Functions marked “check terminals”: several terminals have other names on the article than on the symbol and are only assigned in order. Compare them with the device after placing.",
     "noMainFunction": "No functions are recorded for this article. Please choose a symbol.",
     "noneFree": "All functions of the device are drawn.",
     "results": "Articles found",

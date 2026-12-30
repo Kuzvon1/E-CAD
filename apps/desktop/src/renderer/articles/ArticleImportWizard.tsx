@@ -413,6 +413,18 @@ export function ArticleImportWizard({ api, onError, onClose }: ArticleImportWiza
                 </ul>
               </div>
             ) : null}
+            {preview.uncertainHints.count > 0 ? (
+              <div data-testid="article-import-uncertain">
+                <p className="articles-status warn">
+                  {t('articles.import.uncertainHint', { count: preview.uncertainHints.count })}
+                </p>
+                <ul className="articles-error-list">
+                  {preview.uncertainHints.items.map((h, i) => (
+                    <li key={i}>{`${h.orderNumber}: ${h.names}`}</li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
             {preview.errorCount > 0 ? (
               <ul className="articles-error-list" data-testid="article-import-errors">
                 {preview.errors.map((e, i) => (

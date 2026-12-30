@@ -184,7 +184,7 @@ Artikel ohne eingetragene Funktionen erscheinen nie als Vorschlag. Ist die Liste
 - Hat der neue Artikel keine Funktionen, wird nichts umbenannt.
 - Hat ein anderer Artikel des Geräts keine Funktionen, sind die Umbenennungen zunächst nicht angehakt. Er könnte die Kontakte ja haben.
 - Heißen mehrere Anschlüsse eines Netzteils, Motors oder Sensors am neuen Artikel anders, ist die Zuordnung nur geraten. Auch diese Zeilen sind nicht angehakt. Vergleichen Sie beide Spalten Anschluss für Anschluss.
-- Ist dieselbe Spule mehrmals gezeichnet, bekommen alle Darstellungen die neue Bezeichnung.
+- Sind mehrere gleiche Teile ohne Kontakte gezeichnet, etwa drei Leuchten, bekommt jedes eine eigene Funktion, solange der Artikel genug davon hat. Danach gilt ein weiteres als zweite Darstellung und heißt wie das erste. So bekommen auch beide Zeichnungen derselben Spule die neue Bezeichnung.
 - Muss ein Kontakt eine Bezeichnung bekommen, die ein nicht abgedeckter noch trägt, steht das über der Liste.
 - Beide Befehle sind ausgegraut, wenn kein oder mehr als ein Gerät gewählt ist. Zum Tauschen muss schon ein Artikel zugeordnet sein.
 

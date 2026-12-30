@@ -40,6 +40,8 @@ export interface StepSymbol {
   readonly definition: SymbolDefinition;
   /** Abweichende Anschlussnamen, wie sie das Setzen vergibt; für die Vorschau. */
   readonly connectionNames: Readonly<Record<string, string>>;
+  /** Mehrere Anschlüsse heißen am Artikel anders als im Schaltzeichen und sind nur der Reihe nach zugeordnet. */
+  readonly uncertain: boolean;
 }
 
 /** Schaltzeichen aus Projekt und Katalog. */
@@ -106,7 +108,11 @@ function partsOf(
       const source = sourceOf(finder, choice.libraryId, choice.key);
       const definition = definitionOf(finder, choice.libraryId, choice.key) ?? choice.definition;
       const keys = choice.poleIndices.map((i) => poles[i]?.key ?? '');
-      const { taken, connectionNames } = nameFromStock({
+      const {
+        taken,
+        connectionNames,
+        uncertain = false,
+      } = nameFromStock({
         definition,
         connectionNames: {},
         stock,
@@ -117,7 +123,7 @@ function partsOf(
       const needed = fn.contactKind === null ? keys.slice(0, 1) : keys;
       if (source === null || !needed.every((key) => taken.includes(key))) break;
       parts.push({
-        symbol: { source, definition, connectionNames },
+        symbol: { source, definition, connectionNames, uncertain },
         poles: choice.poleIndices,
       });
     }
@@ -233,12 +239,13 @@ export function mainStep(steps: readonly FunctionStep[]): FunctionStep | null {
   return drawable.find((s) => FunctionDefinitions[s.fn.kind].isMainFunction) ?? drawable[0] ?? null;
 }
 
-/** „Schließer 13/14“, bei mehreren Polen „Hauptkontakt 1/2 3/4 5/6“. */
+/** „Schließer 13/14“, bei mehreren Polen „Hauptkontakt 1/2 3/4 5/6“, bei geratener Lage mit „Anschlüsse prüfen“. */
 export function functionLabel(
-  step: Pick<FunctionStep, 'fn' | 'names'>,
+  step: Pick<FunctionStep, 'fn' | 'names' | 'symbol'>,
   t: (key: string) => string,
 ): string {
   const names = step.names.map((n) => n.join('/')).join(' ');
   const text = step.fn.text === undefined ? '' : ` (${step.fn.text})`;
-  return `${t(`functions.${step.fn.kind}`)} ${names}${text}`;
+  const check = step.symbol?.uncertain === true ? ` – ${t('deviceInsert.checkNames')}` : '';
+  return `${t(`functions.${step.fn.kind}`)} ${names}${text}${check}`;
 }

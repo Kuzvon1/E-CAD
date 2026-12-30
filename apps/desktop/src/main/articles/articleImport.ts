@@ -20,6 +20,7 @@ import {
   type TabularWorkbook,
 } from '@ecad/core/contracts';
 import { mapArticleRows, proposeArticleImportMapping } from '@ecad/io';
+import { createSymbolCatalog, hasUncertainNames } from '@ecad/symbols';
 import type { MainIoClient } from '../worker/client';
 import type { ArticleLibraryService } from './articleLibraryService';
 
@@ -88,6 +89,33 @@ function changeoverHints(
       }),
   );
   return { count: all.length, items: all.slice(0, ArticleImportHintLimit) };
+}
+
+/** Anschlüsse, die im Schaltzeichen anders heißen: Beim Einfügen werden sie nur der Reihe nach zugeordnet. */
+function uncertainHints(
+  records: readonly ArticleData[],
+): ArticleImportPreviewResponse['uncertainHints'] {
+  const catalog = createSymbolCatalog();
+  const known = new Map<string, boolean>();
+  const items: { orderNumber: string; names: string }[] = [];
+  let count = 0;
+  for (const { orderNumber, functions = [] } of records) {
+    for (const f of functions) {
+      if (f.contactKind !== null) continue;
+      const names = f.poles.map((p) => p.join('/')).join(' ');
+      // Preislisten wiederholen dieselbe Funktion oft tausendfach.
+      const key = `${f.kind} ${names}`;
+      let uncertain = known.get(key);
+      if (uncertain === undefined) {
+        uncertain = hasUncertainNames(f, (id, symbol) => catalog.getSymbol(id, symbol));
+        known.set(key, uncertain);
+      }
+      if (!uncertain) continue;
+      count++;
+      if (items.length < ArticleImportHintLimit) items.push({ orderNumber, names });
+    }
+  }
+  return { count, items };
 }
 
 type SourceFormat = 'csv' | 'xlsx';
@@ -283,6 +311,7 @@ export function createArticleImport(deps: ArticleImportDeps): ArticleImport {
           errorCount,
           existingCount: existing.value.length,
           changeoverHints: changeoverHints(records),
+          uncertainHints: uncertainHints(records),
         }),
       );
     },
