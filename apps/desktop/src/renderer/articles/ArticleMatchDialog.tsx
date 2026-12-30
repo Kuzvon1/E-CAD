@@ -19,15 +19,8 @@ import type {
 import { pageLabelMap } from '../flows/pageLabels';
 import { Field, Modal } from '../ui/Modal';
 import type { ArticleHostSource } from './ArticleHost';
-import { keyText, toArticleData } from './articleForm';
-import {
-  accessoryKeys,
-  assignmentOptions,
-  countByKind,
-  previewSwap,
-  requiredFor,
-  rowKey,
-} from './articleMatch';
+import { accessoryKeys, keyText, toArticleData } from './articleForm';
+import { assignmentOptions, countByKind, previewSwap, requiredFor, rowKey } from './articleMatch';
 import { useDescribe } from './useDescribe';
 
 export interface ArticleMatchDialogProps {

@@ -9,8 +9,6 @@ import {
   swapArticle,
 } from '@ecad/core';
 import type {
-  ArticleData,
-  ArticleKey,
   ArticleSwapPlan,
   ArticleSwapRow,
   DocumentState,
@@ -20,6 +18,7 @@ import type {
   FunctionKind,
   SwapArticleInput,
 } from '@ecad/core/contracts';
+import { accessoryKeys } from './articleForm';
 
 /** Rechnungen des Dialogs „Vorschlag und Tausch“ (ADR 0089), ohne React. */
 
@@ -75,12 +74,6 @@ export function countByKind(
   for (const p of poles) counts.set(p.kind, (counts.get(p.kind) ?? 0) + 1);
   return [...counts].map(([kind, count]) => ({ kind, count }));
 }
-
-export const accessoryKeys = (article: ArticleData): readonly ArticleKey[] =>
-  article.accessories.map((a) => ({
-    manufacturer: a.manufacturer === '' ? article.manufacturer : a.manufacturer,
-    orderNumber: a.orderNumber,
-  }));
 
 export const rowKey = (row: Pick<ArticleSwapRow, 'drawn'>): string =>
   `${row.drawn.objectId}/${String(row.drawn.poleIndex)}`;

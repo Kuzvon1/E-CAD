@@ -2,6 +2,7 @@ import { ArticleDataKeys, canonicalJson, validateArticleData } from '@ecad/core'
 import {
   type ArticleAccessoryRef,
   type ArticleData,
+  type ArticleKey,
   type ArticleUnit,
   type EcadError,
   type Language,
@@ -240,6 +241,13 @@ export function toArticleData(source: ArticleData): ArticleData {
 export function sameData(a: ArticleData, b: ArticleData): boolean {
   return canonicalJson(toArticleData(a)) === canonicalJson(toArticleData(b));
 }
+
+/** Schlüssel des Zubehörs; leerer Hersteller = der des Artikels. */
+export const accessoryKeys = (article: ArticleData): readonly ArticleKey[] =>
+  article.accessories.map((a) => ({
+    manufacturer: a.manufacturer === '' ? article.manufacturer : a.manufacturer,
+    orderNumber: a.orderNumber,
+  }));
 
 /** Eindeutiger Text eines Schlüssels, z. B. für Auswahlmengen. */
 export function keyText(key: {

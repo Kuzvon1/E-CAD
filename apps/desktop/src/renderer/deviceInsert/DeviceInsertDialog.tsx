@@ -4,12 +4,12 @@ import { articleCommandFactories } from '@ecad/core';
 import {
   QuantityScale,
   type ArticleData,
-  type ArticleKey,
   type DocumentState,
   type EcadRendererApiM6,
   type SymbolCatalog,
 } from '@ecad/core/contracts';
-import { keyText } from '../articles/articleForm';
+import { accessoryKeys, keyText } from '../articles/articleForm';
+import { decideCopy, type CopyChoice } from '../articles/projectCopy';
 import { useDescribe } from '../articles/useDescribe';
 import { withConnectionNames, type ArticlePlacement } from '../editor/EditorController';
 import { SymbolPreviewSvg } from '../symbols/SymbolPreviewSvg';
@@ -17,7 +17,6 @@ import { Modal } from '../ui/Modal';
 import { useStableHandlers } from '../ui/useStableHandlers';
 import { VirtualTree, type TreeRow } from '../ui/VirtualTree';
 import { functionLabel, mainStep, plannedFunctions, type FunctionStep } from './functionSteps';
-import { decideCopy, type CopyChoice } from './projectCopy';
 import './deviceInsert.css';
 
 /** Gewähltes Gerät; `main` ist `null`, wenn der Anwender das Symbol selbst wählt. */
@@ -46,12 +45,6 @@ interface Loaded {
   readonly library: ArticleData | null;
   readonly accessories: readonly ArticleData[];
 }
-
-const accessoryKeys = (article: ArticleData): readonly ArticleKey[] =>
-  article.accessories.map((a) => ({
-    manufacturer: a.manufacturer === '' ? article.manufacturer : a.manufacturer,
-    orderNumber: a.orderNumber,
-  }));
 
 function matches(article: ArticleData, words: readonly string[]): boolean {
   const text = [

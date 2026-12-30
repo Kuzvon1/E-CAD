@@ -1,5 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useEffect, useSyncExternalStore } from 'react';
 import type {
   ArticleOwnerRef,
   ChangeSet,
@@ -8,20 +7,16 @@ import type {
   EcadError,
   EcadRendererApiM6,
   EcadResult,
-  EntityId,
   SymbolCatalog,
   Unsubscribe,
 } from '@ecad/core/contracts';
-import { ArticleFunctionMenuCommands, ArticleMenuCommands } from '@ecad/core/contracts';
+import { ArticleMenuCommands } from '@ecad/core/contracts';
 import {
   articlesUi,
   openArticleLibrary,
   openAssignArticle,
   openProjectArticles,
-  openSuggest,
-  openSwap,
 } from './articlesUi';
-import { Modal } from '../ui/Modal';
 import { ArticleMatchDialog } from './ArticleMatchDialog';
 import { SymbolCatalogContext } from './functionSymbols';
 import { ArticleLibraryWindow } from './ArticleLibraryWindow';
@@ -49,17 +44,11 @@ export interface ArticleHostProps {
   readonly catalog?: SymbolCatalog;
 }
 
-/** Vorschlag und Tausch gelten für genau ein Betriebsmittel (ADR 0089). */
-function singleDevice(owners: readonly ArticleOwnerRef[]): EntityId | null {
-  const [owner] = owners;
-  return owners.length === 1 && owner?.kind === 'device' ? owner.id : null;
-}
-
 /**
  * Einhängepunkt der Artikelfenster (M6 T10): `<ArticleHost api={api} adapter={adapter} onError={showError} />`
  * in `App.tsx`. Rendert das jeweils offene Fenster (Artikelstamm, Import, Projektartikel, Artikel zuordnen)
  * und reagiert auf die Menübefehle `manageArticleLibrary`, `importArticles`, `manageProjectArticles`,
- * `updateArticlesFromLibrary`, `assignArticles`, `suggestArticle` und `swapArticle`. Andere Stellen öffnen Fenster über `openArticleLibrary`,
+ * `updateArticlesFromLibrary` und `assignArticles`; `suggestArticle` und `swapArticle` prüft App.tsx an der Auswahl. Andere Stellen öffnen Fenster über `openArticleLibrary`,
  * `openProjectArticles`, `openAssignArticle(owners)` (articlesUi.ts).
  */
 export function ArticleHost(props: ArticleHostProps) {
@@ -71,17 +60,13 @@ export function ArticleHost(props: ArticleHostProps) {
 }
 
 function ArticleWindows({ api, adapter, selectedOwners, onError }: ArticleHostProps) {
-  const { t } = useTranslation();
-  /** Titel des Befehls, dem die Auswahl genau eines Betriebsmittels fehlt. */
-  const [needsDevice, setNeedsDevice] = useState<string | null>(null);
   const request = useSyncExternalStore(articlesUi.subscribe, articlesUi.getSnapshot);
 
   useEffect(
     () =>
       api.document.onMenuCommand(({ command }) => {
         const name: string = command;
-        const known: readonly string[] = [...ArticleMenuCommands, ...ArticleFunctionMenuCommands];
-        if (!known.includes(name)) return;
+        if (!ArticleMenuCommands.some((c) => c === name)) return;
         switch (name) {
           case 'manageArticleLibrary':
             openArticleLibrary();
@@ -98,17 +83,6 @@ function ArticleWindows({ api, adapter, selectedOwners, onError }: ArticleHostPr
             if (adapter.state !== null && owners.length > 0) openAssignArticle(owners);
             break;
           }
-          case 'suggestArticle':
-          case 'swapArticle': {
-            if (adapter.state === null) break;
-            const suggest = name === 'suggestArticle';
-            const deviceId = singleDevice(selectedOwners?.() ?? []);
-            if (deviceId === null) {
-              setNeedsDevice(suggest ? 'articleMatch.suggestTitle' : 'articleMatch.swapTitle');
-            } else if (suggest) openSuggest(deviceId);
-            else openSwap(deviceId);
-            break;
-          }
           default:
             break;
         }
@@ -116,19 +90,6 @@ function ArticleWindows({ api, adapter, selectedOwners, onError }: ArticleHostPr
     [api, adapter, selectedOwners],
   );
 
-  if (needsDevice !== null) {
-    return (
-      <Modal
-        title={t(needsDevice)}
-        testId="article-match-needs-device"
-        onClose={() => {
-          setNeedsDevice(null);
-        }}
-      >
-        <p>{t('articleMatch.selectOne')}</p>
-      </Modal>
-    );
-  }
   if (request === null) return null;
   switch (request.kind) {
     case 'library':

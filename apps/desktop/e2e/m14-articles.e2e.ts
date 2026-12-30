@@ -12,6 +12,7 @@ import {
   clickPage,
   closeApp,
   launchApp,
+  menuItem,
   setContentSize,
   stateOfFile,
   stubOpenPath,
@@ -372,14 +373,21 @@ test('Vorschlag und Tausch: abgewählte Umbenennung bleibt, ein Schritt zurück 
     ]);
     await openProject(app, page, file);
 
-    // Ohne Auswahl erklärt ein Hinweis, was fehlt.
-    await sendMenuCommand(app, 'suggestArticle');
-    await expect(page.getByTestId('article-match-needs-device')).toBeVisible();
-    await page.keyboard.press('Escape');
+    // Ohne Auswahl sind beide Befehle gesperrt; ein veralteter Menüklick öffnet nichts.
+    const enabled = async (id: string) => (await menuItem(app, id))?.enabled;
+    await expect.poll(() => enabled('tools.suggestArticle')).toBe(false);
+    expect(await enabled('tools.swapArticle')).toBe(false);
+    await clickMenu(app, 'tools.suggestArticle');
+    await expect(page.getByText('Wählen Sie genau ein passendes Gerät')).toBeVisible();
+    await expect(page.locator('[role=dialog]')).toHaveCount(0);
 
     // Vorschlag: Reihenfolge, nichts gewählt, Hinweis sichtbar.
     await clickPage(page, 100, 100);
-    await sendMenuCommand(app, 'suggestArticle');
+    await expect.poll(() => enabled('tools.suggestArticle')).toBe(true);
+    // Noch ist nichts zugeordnet, was sich tauschen ließe.
+    expect(await enabled('tools.swapArticle')).toBe(false);
+    await clickMenu(app, 'tools.suggestArticle');
+    await expect(page.getByTestId('article-match-dialog')).toHaveCount(1);
     await expect(page.getByTestId('match-row')).toHaveCount(3);
     expect(
       await page
@@ -394,8 +402,10 @@ test('Vorschlag und Tausch: abgewählte Umbenennung bleibt, ein Schritt zurück 
     await page.getByTestId('dialog-ok').click();
     await expect(page.getByTestId('article-match-dialog')).toHaveCount(0);
 
+    await expect.poll(() => enabled('tools.swapArticle')).toBe(true);
+
     // Tausch: 23/24 → 43/44 und 31/32 → 21/22, die zweite Umbenennung abgewählt.
-    await sendMenuCommand(app, 'swapArticle');
+    await clickMenu(app, 'tools.swapArticle');
     await row(page, 'match-row', 'UMBENANNT').click();
     await expect(page.getByTestId('match-rename')).toHaveCount(2);
     await expect(page.locator('[data-testid=match-rename]:checked')).toHaveCount(2);
@@ -426,7 +436,7 @@ test('Vorschlag und Tausch: abgewählte Umbenennung bleibt, ein Schritt zurück 
     expect(await assigned()).toEqual(['GENAU']);
 
     // Artikel ohne Angabe: nichts wird umbenannt, der Dialog sagt es.
-    await sendMenuCommand(app, 'swapArticle');
+    await clickMenu(app, 'tools.swapArticle');
     await page.getByTestId('match-source').selectOption('library');
     await page.getByTestId('match-search').fill('UNERFASST');
     await expect(page.getByTestId('match-row')).toHaveCount(1);
@@ -436,12 +446,12 @@ test('Vorschlag und Tausch: abgewählte Umbenennung bleibt, ein Schritt zurück 
     await page.keyboard.press('Escape');
 
     // Unvollständiger Vorrat: Umbenennungen zunächst abgewählt.
-    await sendMenuCommand(app, 'swapArticle');
+    await clickMenu(app, 'tools.swapArticle');
     await page.getByTestId('match-source').selectOption('library');
     await row(page, 'match-row', 'UNERFASST').click();
     await page.getByTestId('dialog-ok').click();
     await expect(page.getByTestId('article-match-dialog')).toHaveCount(0);
-    await sendMenuCommand(app, 'suggestArticle');
+    await clickMenu(app, 'tools.suggestArticle');
     await row(page, 'match-row', 'UMBENANNT').click();
     await expect(page.getByTestId('match-incomplete')).toBeVisible();
     await expect(page.getByTestId('match-rename')).toHaveCount(2);
@@ -517,7 +527,7 @@ test('Tastatur und 200 % Zoom', async () => {
 
     await clickMenu(app, 'view.zoomFit');
     await clickPage(page, 100, 100);
-    await sendMenuCommand(app, 'suggestArticle');
+    await clickMenu(app, 'tools.suggestArticle');
     await expect(page.getByTestId('match-row')).toHaveCount(2);
     await page.getByTestId('match-table').getByRole('radio').first().focus();
     await page.keyboard.press('ArrowDown');

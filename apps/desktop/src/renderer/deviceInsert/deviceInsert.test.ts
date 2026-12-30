@@ -31,7 +31,7 @@ import {
   singleRequest,
   type FlowContext,
 } from './placementFlow';
-import { decideCopy } from './projectCopy';
+import { decideCopy } from '../articles/projectCopy';
 import { notationArticle, templateArticle, testArticle } from './testArticles';
 
 const catalog = createSymbolCatalog();

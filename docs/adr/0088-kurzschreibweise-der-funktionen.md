@@ -53,3 +53,8 @@ text     = '"' 1 bis 60 Zeichen außer " '"'
 - **Zeilenumbrüche** (`\n`, `\r\n`, `\r`) dürfen sich häufen, am Ende und hinter einem `;` stehen; Leerzeilen zählen nicht als Eintrag. Ein `;` ohne Eintrag davor (`;;`, `;` am Anfang) bleibt ein Fehler (`unexpectedText`).
 - **Fehlerwert einer Zelle** (`#NAME?`) in der Spalte „Funktionen“ ist ein Zeilenfehler `invalidFunctions` ohne Stelle, Grund und Stück, keine leere Zelle. Tabellenprogramme lesen `@…` und `-…` leicht als Formel; die Angabe fehlte sonst ohne Meldung.
 - **Fehlerstück im Import:** `ArticleImportRowError.found` trägt das Stück aus `FunctionNotationError`, höchstens 40 Zeichen. `position`, `notation` und `found` sind immer zusammen vorhanden oder fehlen zusammen.
+
+## Nachtrag (M14 T4, 2026-12-30): dieselbe Regel für die Projektkopie
+- **Stamm ohne Angabe löscht keine Funktionen im Projekt.** „Projektartikel aus Stamm aktualisieren“ und „Projektkopie mit den Stammdaten überschreiben“ übernehmen in diesem Fall die Funktionen der Projektkopie; als Abweichung zählt die fehlende Angabe nicht. „Hat keine“ (leere Liste) ist eine Angabe und gilt.
+- **Fehlt die Angabe nur im Projekt**, ergänzen „Artikel zuordnen“, „Gerät einfügen“ und der Tausch sie aus dem Stamm, auch beim Zubehör. Der Dialog sagt das. Alle übrigen Abweichungen entscheidet weiter der Anwender, Vorgabe ist die Projektkopie.
+- Core `diffProjectArticles` vergleicht unverändert alle Felder; die Regel steht in `renderer/articles/projectCopy.ts` (`keepRecorded`, `decideCopy`).
