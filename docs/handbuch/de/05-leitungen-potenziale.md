@@ -8,6 +8,7 @@ features:
   - Symbol in eine Leitung setzen, Löschen und Leitung schließen
   - Fluchtende Anschlüsse automatisch verbinden
 ---
+
 # Leitungen und Potenziale
 
 ## Leitungen ziehen
@@ -83,16 +84,16 @@ Für jedes Anschlusspaar braucht es eine Leitung auf jeder Seite. Es dürfen auc
 
 Der Eintrag ist wählbar, sobald nur Symbole gewählt sind und mindestens eines davon an zwei Anschlüssen Leitungen hat. Sonst ist er ausgegraut. Lässt sich die Leitung trotzdem nicht schließen, bleibt alles, wie es ist, und eine Meldung nennt den Grund.
 
-| Die Leitung wird nicht geschlossen, wenn | Meldung |
-| --- | --- |
-| etwas anderes als Symbole gewählt ist | „Löschen und Leitung schließen“ geht nur mit Symbolen. |
-| kein Anschlusspaar beidseitig eine Leitung hat | Es gibt keine Leitungen, die sich schließen lassen: Kein Anschlusspaar hat auf beiden Seiten eine Leitung. |
-| an einem Anschluss ohne Gegenüber eine Leitung hängt, etwa bei Wechslern | An einem weiteren Anschluss hängt eine Leitung, die sich nicht schließen lässt. |
+| Die Leitung wird nicht geschlossen, wenn                                 | Meldung                                                                                                               |
+| ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
+| etwas anderes als Symbole gewählt ist                                    | „Löschen und Leitung schließen“ geht nur mit Symbolen.                                                                |
+| kein Anschlusspaar beidseitig eine Leitung hat                           | Es gibt keine Leitungen, die sich schließen lassen: Kein Anschlusspaar hat auf beiden Seiten eine Leitung.            |
+| an einem Anschluss ohne Gegenüber eine Leitung hängt, etwa bei Wechslern | An einem weiteren Anschluss hängt eine Leitung, die sich nicht schließen lässt.                                       |
 | auf beiden Seiten mehrere Leitungen hängen oder der Knoten zu voll würde | Die Leitungen lassen sich nicht eindeutig schließen: Auf beiden Seiten hängen mehrere, oder der Knoten würde zu voll. |
-| beide Seiten dieselbe Leitung sind oder am selben Punkt enden | Beide Seiten gehören zur selben Leitung oder enden am selben Punkt. |
-| die Seiten verschiedene Potenziale haben | Die Seiten haben verschiedene Potenziale. Schließen würde sie kurzschließen. |
-| die Teile verschiedene Kabeladern tragen | Die Leitungsteile tragen verschiedene Kabeladern. |
-| Symbol oder Leitung gesperrt ist | Das Symbol oder eine Leitung liegt auf einem gesperrten Layer. |
+| beide Seiten dieselbe Leitung sind oder am selben Punkt enden            | Beide Seiten gehören zur selben Leitung oder enden am selben Punkt.                                                   |
+| die Seiten verschiedene Potenziale haben                                 | Die Seiten haben verschiedene Potenziale. Schließen würde sie kurzschließen.                                          |
+| die Teile verschiedene Kabeladern tragen                                 | Die Leitungsteile tragen verschiedene Kabeladern.                                                                     |
+| Symbol oder Leitung gesperrt ist                                         | Das Symbol oder eine Leitung liegt auf einem gesperrten Layer.                                                        |
 
 So soll zum Beispiel beim Löschen einer Spule nicht 24V mit 0V verbunden werden. Bei Verbrauchern gilt dieselbe Regel wie beim automatischen Verbinden. Schaltglieder, Sicherungen und Klemmen werden durch das Schließen nur dauerhaft geschlossen; hier lehnt das Programm nur ab, wenn zwei Potenziale direkt in ein Netz kämen. Eine Sicherung vor einer Wendeschaltung lässt sich also löschen und schließen.
 

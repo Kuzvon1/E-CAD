@@ -7,6 +7,7 @@ features:
   - Excel-Roundtrip
   - JSON-Diff-Format (git-freundlich)
 ---
+
 # Import und Export
 
 ## Exportieren
@@ -39,12 +40,12 @@ Artikeltabellen lesen Sie im Artikelfenster ein, siehe [unten](#artikel-mit-funk
 5. Stehen Artikel schon im Stamm, wählen Sie unter `Vorhandene Artikel` den Eintrag `Neue hinzufügen und vorhandene aktualisieren`.
 6. Sehen Sie die fehlerhaften Zeilen an und klicken Sie auf `Importieren`.
 
-| Hersteller | Bestellnummer | Funktionen |
-| --- | --- | --- |
-| Muster | K-100 | `Schützspule A1/A2; Haupt 1/2 3/4 5/6; S 13/14; Ö 21/22` |
-| Muster | H-200 | `S 53/54 63/64` |
-| Muster | R-300 | `Relaisspule A1/A2; W 11/12/14 21/22/24` |
-| Muster | SCHILD-1 | `-` |
+| Hersteller | Bestellnummer | Funktionen                                               |
+| ---------- | ------------- | -------------------------------------------------------- |
+| Muster     | K-100         | `Schützspule A1/A2; Haupt 1/2 3/4 5/6; S 13/14; Ö 21/22` |
+| Muster     | H-200         | `S 53/54 63/64`                                          |
+| Muster     | R-300         | `Relaisspule A1/A2; W 11/12/14 21/22/24`                 |
+| Muster     | SCHILD-1      | `-`                                                      |
 
 - **Leere Zelle** oder gar keine Spalte: keine Angabe. Funktionen, die im Stamm schon stehen, **bleiben erhalten**. Eine reine Preisliste löscht also keine Funktionen.
 - **`-`** heißt: Der Artikel hat keine elektrische Funktion. Vorhandene Funktionen werden damit gelöscht.

@@ -3,6 +3,7 @@ menu: edit.createMacro, insert.macro
 features:
   - Makros und Fensterschablonen
 ---
+
 # Makros
 
 Ein Makro ist ein gespeicherter Schaltungsteil, etwa ein Motorabgang, den Sie mit neuen Kennzeichen wieder einfügen.

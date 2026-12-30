@@ -406,6 +406,12 @@ test('Vorschlag und Tausch: abgewählte Umbenennung bleibt, ein Schritt zurück 
 
     // Tausch: 23/24 → 43/44 und 31/32 → 21/22, die zweite Umbenennung abgewählt.
     await clickMenu(app, 'tools.swapArticle');
+    await expect(page.getByTestId('match-required')).toContainText(
+      'Hauptkontakt (Schließer) 3-polig',
+    );
+    // Der bisherige Artikel ist kein Vorschlag.
+    await expect(page.getByTestId('match-row')).toHaveCount(2);
+    await expect(row(page, 'match-row', 'GENAU')).toHaveCount(0);
     await row(page, 'match-row', 'UMBENANNT').click();
     await expect(page.getByTestId('match-rename')).toHaveCount(2);
     await expect(page.locator('[data-testid=match-rename]:checked')).toHaveCount(2);

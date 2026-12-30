@@ -3,6 +3,7 @@ menu: tools.manageTranslations
 features:
   - Mehrsprachige Texte, Übersetzungsmanager
 ---
+
 # Übersetzungen
 
 Sie schreiben in der Quellsprache und pflegen Übersetzungen je Projekt. Das Programm übersetzt nicht selbst und greift nicht auf das Netz zu.

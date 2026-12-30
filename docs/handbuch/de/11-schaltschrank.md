@@ -6,6 +6,7 @@ features:
   - Kanalfüllgrad, Beschriftungsliste
   - Verdrahtungsliste für Montage
 ---
+
 # Schaltschrank
 
 Der Aufbau ist zweidimensional. Ein 3D-Schrank gibt es nicht.

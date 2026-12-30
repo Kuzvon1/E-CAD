@@ -2,6 +2,7 @@
 menu:
 features:
 ---
+
 # Installation
 
 1. Run the installer. It asks no questions and offers no folder choice. No administrator rights are needed; it installs for the current user into `%LOCALAPPDATA%\Programs\ecad-studio` and starts the program afterwards.

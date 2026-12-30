@@ -11,6 +11,7 @@ features:
   - Gerät aus dem Artikel einfügen
   - Kontakte aus dem Vorrat des Artikels
 ---
+
 # Symbole und Betriebsmittel
 
 ## Symbol, Betriebsmittel, Darstellung
@@ -53,12 +54,12 @@ Was die Spalten bedeuten, steht unter [Funktionen eines Artikels](08-artikel-stu
 
 Klicken Sie nacheinander auf diese Stellen. Nach jedem Klick hängt das nächste Schaltzeichen am Zeiger. Unten in der Statuszeile steht, was gerade dran ist und wie viele noch offen sind.
 
-| Schaltzeichen | Stelle | Bezeichnung |
-| --- | --- | --- |
-| Spule | X 100, Y 200 | A1/A2 |
+| Schaltzeichen | Stelle       | Bezeichnung |
+| ------------- | ------------ | ----------- |
+| Spule         | X 100, Y 200 | A1/A2       |
 | Hauptkontakte | X 160, Y 100 | 1/2 3/4 5/6 |
-| Schließer | X 220, Y 100 | 13/14 |
-| Öffner | X 260, Y 100 | 21/22 |
+| Schließer     | X 220, Y 100 | 13/14       |
+| Öffner        | X 260, Y 100 | 21/22       |
 
 ![Nach der Spule hängen die Hauptkontakte am Zeiger, die Statuszeile zählt mit](../bilder/geraet-folge.png)
 
@@ -68,7 +69,7 @@ Erwartet: Unten steht „Alle Funktionen des Geräts sind gezeichnet.“ Alle vi
 
 1. Wählen Sie das Werkzeug `Auswahl` und klicken Sie auf eine Linie der Spule, nicht in ihre leere Mitte. Rechts muss -K1 erscheinen.
 2. Wählen Sie `Extras › Artikel zuordnen …`, suchen Sie nach `H-200`, klicken Sie die Zeile an und bestätigen Sie mit `Zuordnen`. Das Schütz hat jetzt zwei Artikel, ihre Kontakte zählen zusammen.
-3. Öffnen Sie links den Reiter `Betriebsmittel`, klicken Sie -K1 an und drücken Sie `→`. Erwartet: Unter den gezeichneten Kontakten stehen `53/54` und `63/64` mit der Marke `frei`.
+3. Öffnen Sie links den Reiter `Betriebsmittel` und klicken Sie auf den Pfeil vor -K1. Erwartet: Unter den gezeichneten Kontakten stehen `53/54` und `63/64` mit der Marke `frei`.
 4. Ziehen Sie `63/64` mit der Maus auf das Blatt, etwa auf X 300, Y 100. Es wird genau dieser Kontakt gesetzt, auch wenn `53/54` noch frei ist.
 5. Klicken Sie mit der rechten Maustaste auf -K1 und wählen Sie `Freie Funktionen setzen`. Der letzte freie Kontakt hängt am Zeiger. Klicken Sie auf X 340, Y 100.
 
@@ -115,15 +116,15 @@ Hat ein Betriebsmittel keinen Artikel mit Funktionen, zählt das Programm die Ko
 
 Bei Hilfskontakten zählt nur die erste Ziffer, die Ordnungsziffer. Sie gilt für alle Hilfskontakte des Geräts gemeinsam. Die zweite Ziffer, die Funktionsziffer, bleibt. Ist die Ordnungsziffer frei, bleibt der Name. Ist sie belegt, nimmt das Programm die nächste freie bis 8, danach beginnt es wieder bei 1.
 
-| Schon am Gerät | Neu dazu | Ergebnis |
-| --- | --- | --- |
-| nichts | Schließer | 13/14 |
-| 13/14 | Schließer | 23/24 |
-| 13/14, 23/24 | Öffner | 31/32 |
-| 13/14, 21/22 | Schließer | 33/34 |
-| 11/12/14 | Wechsler | 21/22/24 |
-| 57/58 | Schließer, anzugverzögert | 67/68 |
-| 1/2 | Hauptkontakt, einpolig | 3/4 |
+| Schon am Gerät | Neu dazu                  | Ergebnis |
+| -------------- | ------------------------- | -------- |
+| nichts         | Schließer                 | 13/14    |
+| 13/14          | Schließer                 | 23/24    |
+| 13/14, 23/24   | Öffner                    | 31/32    |
+| 13/14, 21/22   | Schließer                 | 33/34    |
+| 11/12/14       | Wechsler                  | 21/22/24 |
+| 57/58          | Schließer, anzugverzögert | 67/68    |
+| 1/2            | Hauptkontakt, einpolig    | 3/4      |
 
 - Ein Wechsler zählt als ein Kontakt. Hat ein Symbol mehrere Kontakte, zählt jeder für sich.
 - Auch Zeitkontakte zählen so. 67/68 ist in der Bibliothek zugleich die Vorgabe des abfallverzögerten Schließers. Die Ziffern sagen also nichts über die Art der Verzögerung, das zeigt das Schaltzeichen.
@@ -150,7 +151,7 @@ Die Bezeichnungen wirklicher Schütze und Hilfskontaktblöcke können abweichen.
 
 Links im Reiter `Betriebsmittel` sehen Sie alle Geräte nach Struktur oder flach, mit Filter. `nicht platziert` markiert Geräte ohne Darstellung. Mit der rechten Maustaste: `Öffnen`, `Kennzeichen ändern …`, `Darstellung platzieren`, Artikel zuordnen und `Betriebsmittel löschen`. `Darstellung platzieren` setzt eine weitere Darstellung des gleichen Geräts, etwa einen Kontakt.
 
-Ein Gerät, dessen Artikel Funktionen hat, ist in der Liste zunächst zugeklappt. Klicken Sie es an und drücken Sie `→`, um es aufzuklappen, `←` klappt es wieder zu. Zuerst stehen die gezeichneten Funktionen mit Seite und Strompfad, darunter die freien mit der Marke `frei`. Eine freie Funktion setzen Sie so:
+Ein Gerät, dessen Artikel Funktionen hat, ist in der Liste zunächst zugeklappt. Der Pfeil davor klappt es auf und wieder zu. Mit der Tastatur gehen dafür `→` und `←`. Zuerst stehen die gezeichneten Funktionen mit Seite und Strompfad, darunter die freien mit der Marke `frei`. Eine freie Funktion setzen Sie so:
 
 - mit der Maus auf das Blatt ziehen,
 - doppelklicken oder `Eingabe` drücken, dann auf das Blatt klicken,

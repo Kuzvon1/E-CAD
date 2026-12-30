@@ -9,6 +9,7 @@ features:
   - Suchen/Ersetzen über das Projekt
   - Navigator, Eigenschaftenfenster
 ---
+
 # Zeichnen und Bearbeiten
 
 ## Auswählen und verschieben
