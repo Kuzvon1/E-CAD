@@ -663,7 +663,7 @@
       "cabinetMaterialAmbiguous": "Several project articles apply to profile {{code}}: {{name}}.",
       "contactsExceeded": "{{device}}: The article has no free contact left for contact {{connection}}.",
       "connectionNameUnknown": "{{device}}: The article has no contact {{connection}}; {{name}} is free.",
-      "contactKindMismatch": "{{device}}: Contact {{connection}} is of a different kind on the article.",
+      "contactKindMismatch": "{{device}}: Contact {{connection}} does not fit the article: different kind or swapped terminals.",
       "duplicateConnectionName": "{{device}}: Terminal {{connection}} exists {{count}} times on the assigned articles.",
       "withoutFunctions": "No functions are recorded for article {{name}}."
     },
@@ -727,7 +727,7 @@
         "cabinetMaterialAmbiguous": "Several project articles for the same rail or duct profile.",
         "contactsExceeded": "More contacts drawn than the assigned articles have.",
         "connectionNameUnknown": "Terminal designation that does not exist on the assigned articles.",
-        "contactKindMismatch": "Contact drawn differently from the article (e.g. NC as NO).",
+        "contactKindMismatch": "Contact or device drawn differently from the article (e.g. NC as NO, changeover with swapped sides).",
         "duplicateConnectionName": "Two functions of a device have the same terminal designation.",
         "withoutFunctions": "Assigned article without recorded functions."
       },
@@ -2828,6 +2828,8 @@
         "tooMany": "Position {{position}}: too many entries from “{{found}}” on"
       },
       "functionsKept": "The file does not state any functions. Existing articles keep the functions in the library.",
+      "changeoverHint": "{{count}} changeover contacts are probably in the wrong order. The usual order is common, NC, NO. The program follows the digits; it is better to correct the table.",
+      "changeoverHintLine": "{{orderNumber}}: {{found}} instead of {{expected}}",
       "functionsKeptEmpty": "Empty cells in the “Functions” column leave existing functions unchanged. A “-” means: the article has no electrical function."
     },
     "assign": {
@@ -2915,6 +2917,9 @@
       "text": "Text",
       "notation": "Short notation",
       "preview": "Preview",
+      "placed": "On the symbol: {{names}}",
+      "uncertain": "The symbol names these terminals differently; they are assigned in order. Please check.",
+      "changeoverTypo": "{{found}}: The usual order is {{expected}} (common, NC, NO). The program uses {{expected}}.",
       "noSymbol": "No matching symbol found",
       "recorded": "Functions recorded",
       "emptyList": "No function entered yet. Add one, or choose “Not recorded” or “Has no electrical function”.",
@@ -4453,6 +4458,7 @@
       "run": "Apply to {{count}} articles",
       "hint": "Articles with other functions stay unchanged unless you tick “Overwrite”.",
       "done": "Template applied to {{count}} articles.",
+      "partial": "Stopped: {{count}} of {{total}} articles have already been changed, the others have not. {{reason}}",
       "changedMeanwhile": "The article library has changed in the meantime. Nothing was written; please check the list again."
     }
   },
@@ -4493,6 +4499,8 @@
     "renameOne": "Rename {{from}} to {{to}}",
     "keptInstead": "stays (possible: {{name}})",
     "incomplete": "At least one article of this device has no recorded functions; it might provide the contacts. The renames are therefore cleared at first.",
+    "uncertain": "For at least one device several terminals have different names on the article. They are only assigned in order and therefore not ticked. Compare “before” and “after” before you tick them.",
+    "clashes": "Duplicate afterwards: {{names}}. One contact keeps this designation, another one gets it.",
     "projectDiffers": "The project already has this article with other functions. The data in the project applies.",
     "otherDevices": "The functions are added to the project copy and thus also apply to {{count}} other devices. Their terminals are not renamed.",
     "inactiveVariant": "The article does not belong to the active variant. Terminals are not renamed.",

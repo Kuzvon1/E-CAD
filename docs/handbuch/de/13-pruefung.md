@@ -18,7 +18,7 @@ Kennt ein zugeordneter Artikel seine [Funktionen](08-artikel-stueckliste.md#funk
 | --- | --- | --- |
 | „-K1: Für Kontakt 33/34 hat der Artikel keinen freien Kontakt mehr.“ | Es sind mehr Kontakte gezeichnet, als die Artikel haben. | Hilfskontaktblock zuordnen, anderen Artikel nehmen oder den Kontakt löschen |
 | „-K1: Kontakt 43/44 gibt es am Artikel nicht; frei ist 13/14.“ | Nur die Bezeichnung stimmt nicht, ein passender Kontakt ist frei. | Bezeichnung rechts ändern oder [Artikel tauschen](08-artikel-stueckliste.md#vorschlagen-und-tauschen) |
-| „-K1: Kontakt 21/22 ist am Artikel von anderer Art.“ | Zum Beispiel ist ein Öffner als Schließer gezeichnet. | richtiges Schaltzeichen setzen oder den Artikel berichtigen |
+| „-K1: Kontakt 21/22 passt nicht zum Artikel: andere Art oder vertauschte Anschlüsse.“ | Zum Beispiel ist ein Öffner als Schließer gezeichnet, oder am Wechsler steht `14` auf der Öffnerseite. | richtiges Schaltzeichen setzen, die Bezeichnungen tauschen oder den Artikel berichtigen |
 | „-K1: Anschluss 13/14 gibt es an den zugeordneten Artikeln 2-mal.“ | Zum Beispiel haben Schütz und Block beide 13/14. | Bezeichnungen im Artikel berichtigen |
 | „Zum Artikel … sind keine Funktionen erfasst.“ | Das Programm kann nichts vergleichen. | Funktionen am Artikel eintragen |
 

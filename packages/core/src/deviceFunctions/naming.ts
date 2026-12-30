@@ -1,7 +1,21 @@
-import type { NameFromStock } from '../contracts/deviceFunctions';
-import { poleLayout, poleNames, type LayoutPole } from './drawn';
+import type { ArticleFunction } from '../contracts/articleFunctions';
+import type {
+  NameFromStock,
+  StockNamingRequest,
+  StockNamingResult,
+} from '../contracts/deviceFunctions';
+import type { SymbolDefinition } from '../contracts/symbol';
+import { placesOf, poleLayout, poleNames, type LayoutPole } from './drawn';
 import { occupyByNames } from './occupancy';
-import { FittingPasses, StockPool, groupUnits, splitShared, type Slot } from './pool';
+import {
+  FittingPasses,
+  MismatchPasses,
+  StockPool,
+  groupUnits,
+  splitShared,
+  type Slot,
+} from './pool';
+import { stockOfFunction } from './stock';
 
 /** Namen aus dem Vorrat für ein Schaltzeichen, das neu an sein Gerät kommt (ADR 0087). */
 
@@ -33,6 +47,9 @@ export function isCustomName(names: readonly string[], defaults: readonly string
   return true;
 }
 
+/** Namen eines passenden Pols, richtig herum oder vertauscht. */
+const OwnPasses = [...FittingPasses, 'misplaced'] as const;
+
 interface NamedPole extends LayoutPole {
   readonly defaults: readonly string[];
   /** Hat die Instanz für diesen Pol eigene Einträge mitgebracht? */
@@ -44,35 +61,71 @@ interface NamedPole extends LayoutPole {
  * Darstellungen alle wirksamen Namen ein; beim Platzieren bleibt die Liste leer, und es gilt die Reihenfolge des
  * Vorrats statt der Vorgabe des Symbols.
  */
-export const nameFromStock: NameFromStock = ({
+export const nameFromStock: NameFromStock = (request) => {
+  const { uncertain: _uncertain, ...result } = nameSymbol(request);
+  return result;
+};
+
+/** Namen eines Schaltzeichens; `uncertain`: Anschlüsse nur der Reihe nach zugeordnet. */
+export interface FunctionNamesPreview {
+  readonly connectionNames: Readonly<Record<string, string>>;
+  readonly uncertain: boolean;
+}
+
+/**
+ * Welche Namen bekäme dieses Schaltzeichen von der Funktion? Für die Vorschau im Artikeleditor; dieselbe Rechnung wie
+ * beim Setzen. `poleIndices`: Pole der Funktion, die das Schaltzeichen zeigt.
+ */
+export function previewFunctionNames(
+  definition: SymbolDefinition,
+  fn: ArticleFunction,
+  poleIndices: readonly number[] = fn.poles.map((_, i) => i),
+): FunctionNamesPreview {
+  const stock = stockOfFunction(fn);
+  const { connectionNames, uncertain } = nameSymbol({
+    definition,
+    connectionNames: {},
+    stock,
+    occupied: [],
+    preferred: poleIndices.flatMap((i) => stock.poles[i]?.key ?? []),
+  });
+  return { connectionNames, uncertain };
+}
+
+function nameSymbol({
   definition,
   connectionNames,
   stock,
   occupied,
   preferred,
-}) => {
+}: StockNamingRequest): StockNamingResult & { readonly uncertain: boolean } {
   const poles = poleLayout(definition).map((p): NamedPole => ({
     ...p,
     defaults: p.names,
     names: poleNames(p, connectionNames),
     brought: p.connectionIds.some((id) => connectionNames[id] !== undefined),
   }));
-  const pool = new StockPool(stock.poles);
+  const own: ReadonlySet<object> = new Set(poles);
+  const places = placesOf(definition);
+  const pool = new StockPool(stock.poles, (p) => (own.has(p) ? places : undefined));
+  const all = new StockPool(stock.poles);
+  let uncertain = false;
   occupyByNames(pool, occupied);
   const present = new Set(occupied.flatMap((d) => d.names));
 
   const taken: (string | null)[] = poles.map(() => null);
   const result = new Map(Object.entries(connectionNames));
-  const perPath = definition.pathContactKinds !== undefined;
-  const { shared, rest } = perPath
-    ? splitShared(
-        poles,
-        () => '',
-        () => true,
-      )
-    : { shared: [], rest: poles };
+  const { shared, rest } = splitShared(poles, () => '');
   let open = groupUnits(rest, () => '');
 
+  /**
+   * Von Hand benannt? Kontakte, die so heißen wie ein passender Kontakt dieses Vorrats (11/14 am Wechsler 11/12/14,
+   * NO1/COM1), haben ihren Namen von dort. Eine Kopie braucht dann den nächsten freien und nicht denselben noch einmal.
+   */
+  const isByHand = (p: NamedPole): boolean =>
+    p.brought &&
+    isCustomName(p.names, p.defaults) &&
+    (p.contactKind === null || OwnPasses.every((pass) => all.findNamed(p, pass) === null));
   const keep = (unit: readonly NamedPole[]): void => {
     for (const p of unit) for (const n of p.names) present.add(n);
   };
@@ -82,10 +135,18 @@ export const nameFromStock: NameFromStock = ({
       if (slot === undefined) return;
       pool.take(slot);
       taken[p.poleIndex] = pool.poles[slot.indices[0] ?? 0]?.key ?? null;
+      if (rename && slot.uncertain === true) uncertain = true;
       const names = rename ? slot.names : p.names;
       p.connectionIds.forEach((id, k) => result.set(id, names[k] ?? ''));
       for (const n of names) present.add(n);
     });
+  };
+  /** Kein Kontakt mehr frei: Hilfskontakte zählen dann ab der Vorgabe des Symbols statt ab einem vergebenen Namen. */
+  const forget = (unit: readonly NamedPole[]): void => {
+    for (const p of unit) {
+      if (p.circuit !== 'auxiliary' || !p.brought || !isCustomName(p.names, p.defaults)) continue;
+      for (const id of p.connectionIds) result.delete(id);
+    }
   };
   /** Ein Schritt über alle offenen Einheiten; erledigte fallen weg. */
   const step = (handle: (unit: readonly NamedPole[]) => boolean): void => {
@@ -106,13 +167,15 @@ export const nameFromStock: NameFromStock = ({
       accept(group, named, false);
       continue;
     }
-    if (!wanted && group.some((p) => p.brought && isCustomName(p.names, p.defaults))) {
+    if (!wanted && group.some(isByHand)) {
       keep(group);
       continue;
     }
     const slots = pool.findShared(group, present, preferred);
-    if (slots === null) sharedLeft = true;
-    else accept(group, slots, true);
+    if (slots === null) {
+      sharedLeft = true;
+      forget(group);
+    } else accept(group, slots, true);
   }
 
   // 1. ausdrücklich gewählte Pole
@@ -124,8 +187,8 @@ export const nameFromStock: NameFromStock = ({
       return true;
     });
   }
-  // 2. mitgebrachte Namen
-  for (const pass of FittingPasses) {
+  // 2. mitgebrachte Namen, auch an vertauschten Anschlüssen: Sie bleiben, die Regelprüfung meldet sie
+  for (const pass of OwnPasses) {
     step((unit) => {
       if (!unit.some((p) => p.brought)) return false;
       const slots = pool.findUnitNamed(unit, pass);
@@ -136,8 +199,15 @@ export const nameFromStock: NameFromStock = ({
   }
   // 3. Namen von Hand
   step((unit) => {
-    if (!unit.some((p) => p.brought && isCustomName(p.names, p.defaults))) return false;
+    if (!unit.some(isByHand)) return false;
     keep(unit);
+    // Trägt er den Namen eines Pols anderer Art, ist dieser Pol belegt, auch für die nächsten im selben Schritt.
+    for (const pass of MismatchPasses) {
+      const slots = pool.findUnitNamed(unit, pass);
+      if (slots === null) continue;
+      for (const s of slots) pool.take(s);
+      break;
+    }
     return true;
   });
   // 4. nächster freier Pol
@@ -148,6 +218,8 @@ export const nameFromStock: NameFromStock = ({
     return true;
   });
 
+  open.forEach(forget);
+
   for (const c of definition.connections) {
     if (result.get(c.id) === c.defaultName) result.delete(c.id);
   }
@@ -155,5 +227,6 @@ export const nameFromStock: NameFromStock = ({
     connectionNames: Object.fromEntries(result),
     taken,
     exhausted: sharedLeft || open.length > 0,
+    uncertain,
   };
-};
+}

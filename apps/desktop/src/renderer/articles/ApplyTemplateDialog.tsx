@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   canonicalEquals,
@@ -54,6 +54,8 @@ export function ApplyTemplateDialog({ api, keys, onClose }: ApplyTemplateDialogP
   const [overwrite, setOverwrite] = useState<ReadonlySet<string>>(new Set());
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  /** In diesem Fenster schon geschriebene Artikel, auch aus einem Lauf, der danach abbrach. */
+  const written = useRef(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -131,14 +133,26 @@ export function ApplyTemplateDialog({ api, keys, onClose }: ApplyTemplateDialogP
         'addAndUpdate',
       );
       if (!r.ok) {
+        // Frühere Blöcke sind geschrieben: Anzahl nennen und den neuen Stand zeigen, damit nichts doppelt läuft.
+        const again = changed > 0 ? await loadCurrent(api, keys) : null;
+        if (again?.ok === true) setArticles(again.value);
         setBusy(false);
-        setError(describe(r.error));
+        setError(
+          changed > 0
+            ? t('articleFunctions.apply.partial', {
+                count: changed,
+                total: current.value.length,
+                reason: describe(r.error),
+              })
+            : describe(r.error),
+        );
         return;
       }
       changed += r.value.updated;
+      written.current += r.value.updated;
     }
     setBusy(false);
-    onClose(changed);
+    onClose(written.current);
   };
 
   return (
@@ -148,7 +162,7 @@ export function ApplyTemplateDialog({ api, keys, onClose }: ApplyTemplateDialogP
       wide
       error={error}
       onClose={() => {
-        onClose(null);
+        onClose(written.current > 0 ? written.current : null);
       }}
       onSubmit={() => {
         void submit();

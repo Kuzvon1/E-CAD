@@ -6,6 +6,7 @@ import type {
 } from '../../contracts/deviceFunctions';
 import type { EntityId } from '../../contracts/document';
 import type { RuleTarget } from '../../contracts/ruleCheck';
+import { matchLevel } from '../../deviceFunctions/match';
 import { computeAllOccupancies, freeNamesForUnknown } from '../../deviceFunctions/occupancy';
 import {
   createDeviceFunctionLookup,
@@ -99,17 +100,25 @@ export function checkArticleConnectionNameUnknown(ctx: CheckContext): Finding[] 
   });
 }
 
+/** Die Art passt, also stehen die Namen an vertauschten Anschlüssen (Wechsler 11/14/12, Netzteil mit `+` am Eingang). */
+const isSwapped = (drawn: DrawnPoleResult['drawn'], stock: StockPole): boolean =>
+  (drawn.contactKind === null || drawn.contactKind === 'CO') && matchLevel(drawn, stock) !== null;
+
 /**
  * Sagt der Artikel zur Kontaktart wirklich etwas anderes als die Zeichnung? Ohne Kontakt auf beiden Seiten (Spule eines
  * Zeitrelais, am Artikel allgemein „Spule“) ist es keine Frage der Kontaktart. Dieselbe Funktionsart, bei der nur eine
  * Seite die Kontaktart nennt (Schutzschalter ohne Angabe), ist eine Lücke in den Daten und kein Widerspruch.
  */
 function contradicts(drawn: DrawnPoleResult['drawn'], stock: StockPole): boolean {
+  if (isSwapped(drawn, stock)) return true;
   if (drawn.contactKind !== null && stock.contactKind !== null) return true;
   return drawn.contactKind !== stock.contactKind && drawn.kind !== stock.kind;
 }
 
-/** Kontakt mit diesem Namen hat am Artikel eine andere Kontaktart, einen anderen Stromkreis oder eine andere Bauart. */
+/**
+ * Kontakt mit diesem Namen hat am Artikel eine andere Kontaktart, einen anderen Stromkreis oder eine andere Bauart, oder
+ * seine Anschlüsse sind vertauscht.
+ */
 export function checkArticleContactKindMismatch(ctx: CheckContext): Finding[] {
   return contactFindings(ctx, 'kindMismatch', ({ stock }, { drawn, stockKey }) => {
     const pole = stock.poles.find((p) => p.key === stockKey);
@@ -118,7 +127,7 @@ export function checkArticleContactKindMismatch(ctx: CheckContext): Finding[] {
     const facts = [drawn, pole].map((p) =>
       [p.kind, p.contactKind, p.circuit, p.contactClass].join(),
     );
-    return { facts };
+    return { facts: isSwapped(drawn, pole) ? [...facts, drawn.names.join('/')] : facts };
   });
 }
 

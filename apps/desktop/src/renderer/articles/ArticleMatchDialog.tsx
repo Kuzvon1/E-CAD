@@ -10,6 +10,7 @@ import type {
   ArticleKey,
   ArticleSearchResult,
   ArticleSuggestResponse,
+  ArticleSwapRow,
   DrawnPole,
   EcadError,
   EcadRendererApiM6,
@@ -25,6 +26,8 @@ import {
   assignmentOptions,
   countByKind,
   freeFunctions,
+  isPreselected,
+  nameClashes,
   previewSwap,
   requiredFor,
   rowKey,
@@ -192,7 +195,10 @@ export function ArticleMatchDialog({
   const plan = preview?.ok === true ? preview.value.plan : null;
   const incomplete = preview?.ok === true && preview.value.incomplete;
   const renames = plan?.rows.filter((r) => r.action === 'renamed') ?? [];
-  const isOn = (key: string): boolean => toggled.get(key) ?? !incomplete;
+  const isOn = (row: ArticleSwapRow): boolean =>
+    toggled.get(rowKey(row)) ?? isPreselected(row, incomplete);
+  const uncertain = renames.some((r) => r.uncertain === true);
+  const clashes = nameClashes(plan?.rows ?? [], isOn);
   const free = freeFunctions(plan?.freeAfter ?? []);
   const uncovered = plan?.rows.filter((r) => r.action === 'uncovered').length ?? 0;
 
@@ -202,7 +208,7 @@ export function ArticleMatchDialog({
       deviceFunctionCommandFactories.swapArticle({
         ...input,
         keepNames: renames
-          .filter((row) => !isOn(rowKey(row)))
+          .filter((row) => !isOn(row))
           .map(({ drawn }) => ({ objectId: drawn.objectId, poleIndex: drawn.poleIndex })),
       }),
     );
@@ -449,6 +455,16 @@ export function ArticleMatchDialog({
                 {t('articleMatch.incomplete')}
               </p>
             ) : null}
+            {uncertain ? (
+              <p className="articles-status warn" data-testid="match-uncertain">
+                {t('articleMatch.uncertain')}
+              </p>
+            ) : null}
+            {clashes.length > 0 ? (
+              <p className="articles-status warn" data-testid="match-clashes">
+                {t('articleMatch.clashes', { names: clashes.join(', ') })}
+              </p>
+            ) : null}
             {preview.value.otherDevices > 0 ? (
               <p className="articles-info" data-testid="match-other-devices">
                 {t('articleMatch.otherDevices', { count: preview.value.otherDevices })}
@@ -471,7 +487,7 @@ export function ArticleMatchDialog({
                             data-testid="match-rename-all"
                             aria-label={t('articleMatch.renameAll')}
                             title={t('articleMatch.renameAll')}
-                            checked={renames.every((r) => isOn(rowKey(r)))}
+                            checked={renames.every(isOn)}
                             onChange={(e) => {
                               const on = e.target.checked;
                               setToggled(new Map(renames.map((r) => [rowKey(r), on])));
@@ -490,7 +506,7 @@ export function ArticleMatchDialog({
                     {plan.rows.map((row) => {
                       const key = rowKey(row);
                       const before = row.drawn.names.join('/');
-                      const renamed = row.action === 'renamed' && isOn(key);
+                      const renamed = row.action === 'renamed' && isOn(row);
                       const after = renamed ? (row.toNames ?? []).join('/') : before;
                       const pageId = state.pageObjects.get(row.drawn.objectId)?.pageId ?? '';
                       return (
@@ -509,7 +525,7 @@ export function ArticleMatchDialog({
                                   from: before,
                                   to: (row.toNames ?? []).join('/'),
                                 })}
-                                checked={isOn(key)}
+                                checked={isOn(row)}
                                 onChange={(e) => {
                                   setToggled(new Map(toggled).set(key, e.target.checked));
                                 }}

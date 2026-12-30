@@ -1,6 +1,7 @@
 import {
   ContactCircuitRules,
   FunctionDefinitions,
+  changeoverByDigits,
   formatFunctionNotation,
   parseFunctionNotation,
   validateArticleFunctions,
@@ -86,6 +87,26 @@ export function rowToFunction(row: FunctionRow): ArticleFunction {
 
 export const rowIsValid = (row: FunctionRow): boolean =>
   validateArticleFunctions([rowToFunction(row)]).ok;
+
+export interface ChangeoverTypo {
+  readonly found: string;
+  readonly expected: string;
+}
+
+/**
+ * Wechsler, deren Funktionsziffern der Reihenfolge gemeinsam/Öffner/Schließer widersprechen (11/14/12). Nur ein Hinweis:
+ * Gespeichert wird, was da steht, gerechnet wird nach den Ziffern.
+ */
+export function changeoverTypos(functions: readonly ArticleFunction[]): readonly ChangeoverTypo[] {
+  return functions
+    .filter((f) => f.contactKind === 'CO')
+    .flatMap((f) => f.poles)
+    .flatMap((names) => {
+      const expected = changeoverByDigits(names)?.join('/');
+      const found = names.join('/');
+      return expected === undefined || expected === found ? [] : [{ found, expected }];
+    });
+}
 
 /** Kontaktart und Stromkreis, die eine Funktionsart üblicherweise hat. */
 function usualContact(kind: FunctionKind): Pick<FunctionRow, 'contactKind' | 'circuit'> {

@@ -108,7 +108,7 @@ Kennt ein zugeordneter Artikel seine Funktionen, hat das Gerät einen Vorrat an 
 - **Vergeben wird der nächste freie Kontakt, der passt.** Schließer, Öffner, Wechsler, verzögerte Kontakte, Hauptkontakte und Überlastkontakte ersetzen einander nicht. Ausnahme: Ein einzelner Schließer oder Öffner darf einen freien Wechsler benutzen, wenn kein passender Einzelkontakt frei ist. Aus 11/12/14 wird dann 11/14 oder 11/12.
 - **Ist nichts Passendes frei**, zählt das Programm weiter wie im nächsten Abschnitt. Die Prüfung meldet den überzähligen Kontakt.
 - **Schon Gezeichnetes ändert seine Bezeichnung nicht**, auch nicht, wenn Sie nachträglich einen Artikel zuordnen. Angleichen können Sie es mit [Artikel tauschen](08-artikel-stueckliste.md#vorschlagen-und-tauschen).
-- **Von Hand gesetzte Namen** wie `14a` bleiben auch hier.
+- **Von Hand gesetzte Namen** wie `14a` bleiben auch hier. Kopieren Sie einen Kontakt, der so heißt wie ein Kontakt des Artikels, bekommt die Kopie den nächsten freien.
 
 ## Kontakte werden gezählt
 

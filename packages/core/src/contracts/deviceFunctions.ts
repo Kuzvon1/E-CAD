@@ -141,7 +141,10 @@ export interface DrawnPole {
 export const DrawnPoleStatuses = [
   /** Name und Art stimmen. */
   'matched',
-  /** Name vorhanden, Kontaktart, Stromkreis oder Klasse passt nicht. Der Pol gilt trotzdem als belegt. */
+  /**
+   * Name vorhanden, Kontaktart, Stromkreis oder Klasse passt nicht, oder die Namen stehen an vertauschten Anschlüssen.
+   * Der Pol gilt trotzdem als belegt.
+   */
   'kindMismatch',
   /** Name nicht am Artikel, ein passender Pol ist noch frei. */
   'nameUnknown',
@@ -269,6 +272,11 @@ export interface ArticleSwapRow {
   /** `kept`: Name bleibt; `renamed`: neuer Name `toNames`; `uncovered`: kein passender Pol, Name bleibt. */
   readonly action: 'kept' | 'renamed' | 'uncovered';
   readonly toNames: readonly string[] | null;
+  /**
+   * Nur bei `renamed` ohne Kontakt: Mehrere Anschlüsse haben am Artikel kein gleichnamiges Gegenstück und wurden der
+   * Reihe nach zugeordnet. Die Oberfläche wählt solche Umbenennungen nicht vor.
+   */
+  readonly uncertain?: true | undefined;
 }
 
 export interface ArticleSwapPlan {

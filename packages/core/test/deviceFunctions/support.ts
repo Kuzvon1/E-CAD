@@ -79,7 +79,7 @@ export function drop(
   deviceId?: EntityId,
   options: PlaceOptions & { readonly x?: number; readonly y?: number } = {},
 ): SymbolInstanceObject {
-  column += 1;
+  if (options.x === undefined) column += 1;
   return put(b, key, options.x ?? column * 1000, options.y ?? 4000, {
     ...options,
     ...(deviceId === undefined ? {} : { deviceId }),
@@ -133,7 +133,7 @@ export function drawnOf(functions: readonly ArticleFunction[]): DrawnPole[] {
     return poles.map((names, poleIndex) => ({
       objectId,
       poleIndex,
-      connectionIds: names.map((_, i) => `c${String(i)}`),
+      connectionIds: names.map((_, i) => `c${String(poleIndex)}-${String(i)}`),
       kind: f.kind,
       contactKind: f.contactKind,
       circuit: f.circuit,

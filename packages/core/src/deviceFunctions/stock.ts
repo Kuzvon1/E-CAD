@@ -10,6 +10,7 @@ import type {
   StockPole,
 } from '../contracts/deviceFunctions';
 import { compareStrings, createNaturalCompare } from '../connectivity/natural';
+import { changeoverByDigits } from './connectionPlaces';
 import { contactClassOf } from './match';
 
 /** Vorrat eines Betriebsmittels aus seinen Artikeln (ADR 0086). */
@@ -26,15 +27,19 @@ function templatesOf(functions: readonly ArticleFunction[]): readonly PoleTempla
   let known = templateCache.get(functions);
   if (known === undefined) {
     known = functions.flatMap((f, functionIndex) =>
-      f.poles.map((names, poleIndex) => ({
-        functionIndex,
-        poleIndex,
-        kind: f.kind,
-        contactKind: f.contactKind,
-        circuit: f.circuit,
-        contactClass: contactClassOf(f.kind, f.contactKind, f.circuit, names),
-        names,
-      })),
+      f.poles.map((written, poleIndex) => {
+        // Tippfehler 11/14/12: Die Funktionsziffern sagen, welcher Anschluss welcher ist.
+        const names = f.contactKind === 'CO' ? (changeoverByDigits(written) ?? written) : written;
+        return {
+          functionIndex,
+          poleIndex,
+          kind: f.kind,
+          contactKind: f.contactKind,
+          circuit: f.circuit,
+          contactClass: contactClassOf(f.kind, f.contactKind, f.circuit, names),
+          names,
+        };
+      }),
     );
     templateCache.set(functions, known);
   }
@@ -62,14 +67,31 @@ function wholePieces(quantity: number, perUnit?: number): number {
   return Number((BigInt(quantity) * BigInt(perUnit)) / BigInt(QuantityScale * QuantityScale));
 }
 
+const pieceOf = (p: StockPole): string => p.functionKey.slice(0, p.functionKey.lastIndexOf('/'));
+
+/**
+ * Stehen zwei Pole mit einem gemeinsamen Namen im Widerspruch? Innerhalb eines Stücks teilen sich Kontakte zu Recht
+ * einen Anschluss (Wahlschalter 1/2, 1/3, 1/4). Doppelt ist ein Kontakt dort nur, wenn alle seine Namen am anderen
+ * vorkommen; zwischen Stücken und Artikeln ist es jeder gleiche Name.
+ */
+function clash(a: StockPole, b: StockPole): boolean {
+  if (a.functionKey === b.functionKey) return false;
+  if (pieceOf(a) !== pieceOf(b)) return true;
+  const within = (x: StockPole, y: StockPole): boolean => x.names.every((n) => y.names.includes(n));
+  return within(a, b) || within(b, a);
+}
+
 function duplicates(poles: readonly StockPole[]): readonly string[] {
-  const owner = new Map<string, string>();
+  const owners = new Map<string, StockPole[]>();
   const out = new Set<string>();
   for (const p of poles) {
     for (const name of p.names) {
-      const first = owner.get(name);
-      if (first === undefined) owner.set(name, p.functionKey);
-      else if (first !== p.functionKey) out.add(name);
+      const list = owners.get(name);
+      if (list === undefined) owners.set(name, [p]);
+      else if (!out.has(name)) {
+        if (list.some((o) => clash(o, p))) out.add(name);
+        else list.push(p);
+      }
     }
   }
   return out.size < 2 ? [...out] : [...out].sort(createNaturalCompare());
@@ -118,6 +140,21 @@ function contribution(
   }
   let names: readonly string[] | null = null;
   return { poles, truncated: count < pieces, duplicateNames: () => (names ??= duplicates(poles)) };
+}
+
+/** Vorrat aus einer einzigen Funktion, für die Vorschau im Artikeleditor. */
+export function stockOfFunction(fn: ArticleFunction): DeviceFunctionStock {
+  const id = 'preview';
+  const poles = templatesOf([fn]).map((t): StockPole => ({
+    ...t,
+    key: String(t.poleIndex),
+    functionKey: id,
+    articleId: id,
+    assignmentId: id,
+    origin: 'own',
+    piece: 1,
+  }));
+  return { deviceId: id, poles, complete: true, duplicateNames: [], truncated: false };
 }
 
 /** Eigene Pole je Zuordnung; beide Objekte sind unveränderlich, eine Änderung ergibt neue. */

@@ -30,3 +30,10 @@ Oft steht die Zeichnung vor dem Artikel. Das Programm soll passende Artikel aus 
 - Eine vorhandene Projektkopie bleibt beim Tausch; nur fehlende `functions` werden ergänzt. Das wirkt auch auf andere Geräte mit diesem Artikel, ändert dort aber keine Namen.
 - Ein Tausch in einer nicht aktiven Variante benennt nichts um. Ein zusätzlicher Artikel landet in der aktiven Variante, wenn das Gerät dort eigene Zuordnungen hat.
 - Ist der Vorrat unvollständig, sind Umbenennungen im Dialog zunächst abgewählt: Der Artikel ohne Angabe könnte die Kontakte haben.
+
+## Nachtrag aus dem Review (2026-12-30)
+- Steht ein Name am richtigen Pol, aber am falschen Anschluss (ADR 0086), schlägt der Tausch die richtige Lage am selben Pol vor.
+- **Unsichere Zuordnungen** (`ArticleSwapRow.uncertain`) sind nicht vorausgewählt; der Dialog sagt, warum.
+- **Weitere Darstellungen derselben Funktion ohne Kontakt** (Spule auf einer duplizierten Seite) bekommen dieselbe Umbenennung wie die erste. Vorher blieb die zweite „nicht abgedeckt“ stehen. Dieselbe Festlegung wie beim Bedarf: Gleiche Art und gleiche Namen sind eine Funktion.
+- **Namen nicht abgedeckter Kontakte** bleiben auf dem Blatt und werden bei der Vergabe gemieden, solange ein anderer Pol derselben Stufe frei ist. Geht es nicht anders, nennt der Dialog die doppelten Namen.
+- **Vorauswahl im Stamm:** Artikel mit Zubehör, aber ohne Angabe zu Funktionen fallen schon in der Abfrage weg. Sie erscheinen nie im Vorschlag und verbrauchten nur die Obergrenze von 20 000. Die leere Liste mit Zubehör bleibt dabei.

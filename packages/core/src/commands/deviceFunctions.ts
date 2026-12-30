@@ -59,7 +59,7 @@ export const swapArticle: DeviceFunctionCommandFactories['swapArticle'] = (input
     const rowKey = (objectId: EntityId, poleIndex: number): string =>
       `${objectId}/${String(poleIndex)}`;
     const keep = new Set((input.keepNames ?? []).map((k) => rowKey(k.objectId, k.poleIndex)));
-    // Kontaktart je Durchgang: Ein behaltener Kontakt behält auch seinen gemeinsamen Anschluss, also die ganze Gruppe.
+    // Gemeinsamer Anschluss: Ein behaltener Kontakt behält auch seinen gemeinsamen Anschluss, also die ganze Gruppe.
     const kept = new Set(
       plan.rows.flatMap(({ drawn: d }) =>
         keep.has(rowKey(d.objectId, d.poleIndex))
@@ -73,12 +73,7 @@ export const swapArticle: DeviceFunctionCommandFactories['swapArticle'] = (input
       const inst = b.instance(drawn.objectId);
       const definition = inst === undefined ? undefined : b.symbol(inst.symbolId)?.definition;
       if (inst === undefined || definition === undefined) continue;
-      if (
-        definition.pathContactKinds !== undefined &&
-        drawn.connectionIds.some((id) => kept.has(`${drawn.objectId}/${id}`))
-      ) {
-        continue;
-      }
+      if (drawn.connectionIds.some((id) => kept.has(`${drawn.objectId}/${id}`))) continue;
       if (isLayerLocked(state, inst.layerId)) return failResult('layerLocked', { id: inst.id });
       const defaults = new Map(definition.connections.map((c) => [c.id, c.defaultName]));
       const names = new Map(Object.entries(inst.connectionNames));

@@ -16,7 +16,6 @@ import {
 import type { DocumentState } from '../contracts/commands';
 import type {
   ArticleSwapPlan,
-  DrawnPole,
   PlanArticleSwap,
   SwapArticleInput,
 } from '../contracts/deviceFunctions';
@@ -24,7 +23,7 @@ import type { EntityId } from '../contracts/document';
 import type { EcadResult } from '../contracts/errors';
 import { ok } from '../result';
 import { builderFunctionLookup } from './builderLookup';
-import { drawnPolesOfDevice } from './drawn';
+import { drawnPlaces, drawnPolesOfDevice } from './drawn';
 import { occupancyOf } from './occupancy';
 import { planNames } from './planNames';
 import { effectiveDeviceAssignments, resolveDeviceStock } from './stock';
@@ -121,12 +120,7 @@ export function prepareSwap(
     };
     return ok({ builder: b, plan });
   }
-  const isPerPath = (d: DrawnPole): boolean => {
-    const o = state.pageObjects.get(d.objectId);
-    if (o?.kind !== 'symbol') return false;
-    return state.projectSymbols.get(o.symbolId)?.definition.pathContactKinds !== undefined;
-  };
-  const { rows, free } = planNames(drawn, stock?.poles ?? [], isPerPath);
+  const { rows, free } = planNames(drawn, stock?.poles ?? [], drawnPlaces(state));
   return ok({ builder: b, plan: { rows, freeAfter: free, withoutFunctions } });
 }
 

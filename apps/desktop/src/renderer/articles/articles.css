@@ -172,7 +172,11 @@ fieldset[data-testid='match-preview'] {
 }
 .function-table .function-preview {
   min-width: 40px;
+  max-width: 200px;
   white-space: normal;
+}
+.function-table .function-preview .articles-status {
+  display: block;
 }
 .function-actions button {
   padding: 2px 6px;

@@ -418,7 +418,8 @@ export class ArticleLibrarySessionImpl implements ArticleLibrarySession {
   /**
    * Vorauswahl für den Vorschlag. Die Bedingungen sind notwendig, nicht hinreichend: Wechsler zuerst gegen Wechsler,
    * Schließer und Öffner je für sich gegen gleichartige Kontakte und die übrigen Wechsler. Ob ein Wechsler beide
-   * zugleich deckt, entscheidet core `SuggestArticles`. Ungültige Datensätze fehlen im Ergebnis.
+   * zugleich deckt, entscheidet core `SuggestArticles`. Ungültige Datensätze fehlen im Ergebnis. Artikel mit Zubehör, aber
+   * ohne Angabe zu Funktionen fallen schon hier weg, sonst verbrauchten sie die Obergrenze; die leere Liste bleibt.
    */
   listCandidates(filter: ArticleCandidateFilter): EcadResult<ArticleCandidateList> {
     const db = this.open();
@@ -438,6 +439,8 @@ export class ArticleLibrarySessionImpl implements ArticleLibrarySession {
              OR (a.contacts_co >= ?1
                AND a.contacts_no + a.contacts_co - ?1 >= ?2
                AND a.contacts_nc + a.contacts_co - ?1 >= ?3))
+           AND (a.has_functions = 1
+             OR CASE WHEN json_valid(d.data) THEN json_type(d.data, '$.functions') = 'array' END)
          ORDER BY a.sort_key, a.library_id LIMIT ?4`,
       ).all(
         changeovers,
