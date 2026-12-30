@@ -9,8 +9,8 @@ import {
   type ArticleFunctionTemplateId,
   type Language,
 } from '@ecad/core/contracts';
-import { SymbolPreviewSvg } from '../symbols/SymbolPreviewSvg';
 import { Field } from '../ui/Modal';
+import { FunctionPreviewSvg } from './FunctionPreviewSvg';
 import {
   FunctionModes,
   SelectableFunctionKinds,
@@ -34,8 +34,6 @@ import {
   fittingSymbols,
   namedSymbols,
   orBuiltinCatalog,
-  shapeOf,
-  showsNames,
 } from './functionSymbols';
 import { notationText } from './notationText';
 
@@ -46,9 +44,6 @@ export interface FunctionEditorProps {
 
 /** Mehr einzelne Schaltzeichen zeigt die Vorschau einer Zeile nicht. */
 const MaxPreviews = 4;
-const ShapeSize = 36;
-/** Groß genug, um die Anschlussnamen zu lesen. */
-const NamedSize = 88;
 
 interface RowProps {
   readonly row: FunctionRow;
@@ -68,11 +63,10 @@ function RowEditor(props: RowProps) {
   const { kind, contactKind, circuit, poles, symbol } = row;
   const valid = rowIsValid(row);
   // Der Text einer Zeile ändert weder Vorschau noch Auswahl.
-  const { shown, options, withNames, typos } = useMemo(() => {
+  const { shown, options, typos } = useMemo(() => {
     const f = rowToFunction({ id: 0, kind, contactKind, circuit, poles, symbol, text: '' });
     return {
       shown: valid ? namedSymbols(f, catalog) : [],
-      withNames: showsNames(f),
       typos: valid ? changeoverTypos([f]) : [],
       options: valid ? fittingSymbols(f, catalog) : [],
     };
@@ -84,7 +78,7 @@ function RowEditor(props: RowProps) {
   const number = index + 1;
   const uncertain = shown?.some((s) => s.uncertain) === true;
   const placed =
-    withNames && shown !== null
+    shown !== null
       ? shown.map((s) => s.definition.connections.map((c) => c.defaultName).join('/')).join(' ')
       : '';
   const name = (field: string): string => `${t(`articles.functions.${field}`)} ${String(number)}`;
@@ -100,15 +94,12 @@ function RowEditor(props: RowProps) {
         {shown === null ? (
           <span className="articles-status warn">{t('articles.functions.noSymbol')}</span>
         ) : (
-          shown
-            .slice(0, MaxPreviews)
-            .map((s, i) => (
-              <SymbolPreviewSvg
-                key={i}
-                definition={withNames ? s.definition : shapeOf(s.definition)}
-                size={withNames ? NamedSize : ShapeSize}
-              />
-            ))
+          <div className="function-preview-symbols">
+            {shown.slice(0, MaxPreviews).map((s, i) => (
+              <FunctionPreviewSvg key={i} definition={s.definition} />
+            ))}
+            {shown.length > MaxPreviews ? <span>+{shown.length - MaxPreviews}</span> : null}
+          </div>
         )}
         {uncertain ? (
           <span

@@ -38,7 +38,7 @@ Tragen Sie an einem Schütz, Relais oder Schutzschalter ein, welche Kontakte und
 
 | Spalte | Bedeutung |
 | --- | --- |
-| `Vorschau` | das Schaltzeichen, mit dem die Funktion gezeichnet wird, bei Wechslern und Geräten ohne Kontakte mit den Anschlüssen, wie sie auf dem Blatt stehen |
+| `Vorschau` | das Schaltzeichen, mit dem die Funktion gezeichnet wird, an jedem Anschluss mit der Bezeichnung, die er auf dem Blatt bekommt |
 | `Funktionsart` | zum Beispiel Schützspule, Hauptkontakt, Schließer |
 | `Kontaktart`, `Stromkreis` | Schließer, Öffner, Wechsler oder kein Kontakt; Hauptstrom oder Hilfsstrom |
 | `Anschlüsse je Pol` | ein Pol mit Schrägstrich, mehrere Pole mit Leerzeichen: `1/2 3/4 5/6` |
