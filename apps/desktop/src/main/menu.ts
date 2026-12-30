@@ -149,11 +149,11 @@ export function buildMenuTemplate(input: MenuInput): MenuItemConstructorOptions[
       },
       { type: 'separator' },
       {
-        // M15: T7 – Verteiler, T8 – Druckdialog; bis dahin ausgegraut.
+        // M15: auch bei freigegebener Revision; Drucken ändert nichts.
         id: 'file.print',
         label: t('menu.file.print'),
         accelerator: accelerator('file.print'),
-        enabled: false,
+        enabled: input.hasProject,
         click: () => {
           actions.editorCommand('print');
         },
@@ -398,10 +398,10 @@ export function buildMenuTemplate(input: MenuInput): MenuItemConstructorOptions[
         click: command('insertDevice'),
       },
       {
-        // M15: T8
+        // M15: an der Freigabesperre fragt das Einsetzen selbst nach, wie bei Symbolen.
         id: 'insert.image',
         label: t('menu.insert.image'),
-        enabled: false,
+        enabled: active,
         click: command('insertImage'),
       },
       {
@@ -466,10 +466,9 @@ export function buildMenuTemplate(input: MenuInput): MenuItemConstructorOptions[
       },
       { type: 'separator' },
       {
-        // M15: T9
+        // M15: Bibliotheken gehören dem Anwender, nicht dem Projekt: auch ohne offenes Projekt.
         id: 'tools.symbolLibraries',
         label: t('menu.tools.symbolLibraries'),
-        enabled: false,
         click: command('manageSymbolLibraries'),
       },
       {
@@ -785,12 +784,12 @@ export function buildMenuTemplate(input: MenuInput): MenuItemConstructorOptions[
       click: command('nextPage'),
     },
     { type: 'separator' },
-    // M15: T7 – Reiter.
+    // M15: Reiter; mit nur einem tun sie nichts.
     ...(['nextTab', 'previousTab', 'closeTab'] as const).map((tab) => ({
       id: `view.${tab}`,
       label: t(`menu.view.${tab}`),
       accelerator: accelerator(`view.${tab}`),
-      enabled: false,
+      enabled: active,
       click: command(tab),
     })),
     { type: 'separator' },

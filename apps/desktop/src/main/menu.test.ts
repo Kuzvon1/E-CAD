@@ -749,3 +749,45 @@ describe('buildMenuTemplate: Zeichnen ohne Handarbeit (M13)', () => {
     }
   });
 });
+
+describe('M15: Ausgabe, Bilder, Reiter', () => {
+  const build = (hasProject: boolean, a = actions()) =>
+    buildMenuTemplate({
+      t: createMainI18n('de').t,
+      language: 'de',
+      hasProject,
+      actions: a,
+      isDev: false,
+    });
+  const projectItems = [
+    ['file.print', 'print'],
+    ['insert.image', 'insertImage'],
+    ['view.nextTab', 'nextTab'],
+    ['view.previousTab', 'previousTab'],
+    ['view.closeTab', 'closeTab'],
+  ] as const;
+
+  it('mit Projekt bedienbar und melden ihren Befehl; ohne Projekt gesperrt', () => {
+    const a = actions();
+    const open = build(true, a);
+    const closed = build(false);
+    for (const [id, command] of projectItems) {
+      expect(find(open, id)?.enabled, id).toBe(true);
+      expect(find(closed, id)?.enabled, id).toBe(false);
+      find(open, id)?.click?.();
+      expect(a.editorCommand).toHaveBeenLastCalledWith(command);
+    }
+  });
+
+  it('Symbolbibliotheken gehen auch ohne Projekt', () => {
+    expect(find(build(false), 'tools.symbolLibraries')?.enabled).not.toBe(false);
+  });
+
+  it('Reiter-Kürzel kommen aus der Tabelle', () => {
+    const tpl = build(true);
+    expect(find(tpl, 'view.nextTab')?.accelerator).toBe('CmdOrCtrl+Tab');
+    expect(find(tpl, 'view.previousTab')?.accelerator).toBe('CmdOrCtrl+Shift+Tab');
+    expect(find(tpl, 'view.closeTab')?.accelerator).toBe('CmdOrCtrl+F4');
+    expect(find(tpl, 'file.print')?.accelerator).toBe('CmdOrCtrl+P');
+  });
+});
