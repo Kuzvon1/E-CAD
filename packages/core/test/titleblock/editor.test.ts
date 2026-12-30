@@ -230,7 +230,7 @@ describe('updateTemplate', () => {
         pageObjects: [
           ...state.pageObjects.values(),
           {
-            ...(wire as Extract<typeof wire, { kind: 'wire' }>),
+            ...wire,
             pageId: def(pageIds[0]),
             from: { type: 'free', point: { x: 4_000, y: 4_000 } },
             to: { type: 'free', point: { x: 4_000, y: 8_000 } },
@@ -338,22 +338,11 @@ describe('updateTemplate', () => {
       const definition = ops.setSize(base, rng.int(1_000, 45_000), rng.int(500, 45_000));
       const format = rng.pick(formats);
       const orientation = rng.pick(['portrait', 'landscape'] as const);
-      const one = must(
-        createDocumentState({
-          ...buildGoldenCrossReferenceDocument(),
-          settings: {
-            ...state.settings,
-            reports: { format: undefined, ...state.settings.reports },
-          },
-          pages: [],
-          pageObjects: [],
-        }),
-      );
       const only = {
-        ...one,
+        ...state,
         settings: {
-          ...one.settings,
-          reports: { ...one.settings.reports, pageFormat: format, orientation },
+          ...state.settings,
+          reports: { ...state.settings.reports, pageFormat: format, orientation },
         },
         pages: new Map(),
         reportDefinitions: new Map(),

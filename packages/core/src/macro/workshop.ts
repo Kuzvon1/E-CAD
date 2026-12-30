@@ -5,7 +5,6 @@
 import type { DocumentState } from '../contracts/commands';
 import {
   PageFormats,
-  type DocumentSnapshot,
   type EntityId,
   type PageFormatId,
   type PageObject,

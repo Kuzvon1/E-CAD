@@ -10,6 +10,7 @@ import {
   createMacro,
   createObjects,
   deleteObjects,
+  encodeBase64,
   moveObjects,
   openMacroWorkshop,
   updateMacroDetails,
@@ -137,9 +138,7 @@ function enrich(macro: Macro, seed: number): Macro {
         i === 0 ? { ...d, description: 'Motor {{leistung}} kW' } : d,
       ),
       ...(articles.length > 0 ? { articles } : {}),
-      ...(withImage
-        ? { images: [{ ref: png.ref, data: Buffer.from(png.bytes).toString('base64') }] }
-        : {}),
+      ...(withImage ? { images: [{ ref: png.ref, data: encodeBase64(png.bytes) }] } : {}),
     },
     placeholders,
     valueSets: [
