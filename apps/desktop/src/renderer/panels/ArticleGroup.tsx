@@ -1,6 +1,10 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { buildArticleTree, createStateDesignationFormatter } from '@ecad/core';
+import {
+  buildArticleTree,
+  createDeviceFunctionLookup,
+  createStateDesignationFormatter,
+} from '@ecad/core';
 import type { ArticleTreeUsage } from '@ecad/core';
 import type { ArticleOwnerRef, DocumentState, EntityId } from '@ecad/core/contracts';
 import {
@@ -165,8 +169,11 @@ export function ArticleGroup({ state, onReveal }: ArticleGroupProps) {
                 openAssignArticle([menuOwner]);
               },
             },
-            // Vorschlag und Tausch vergleichen Kontakte eines Geräts; Klemmen und Brücken haben keine (ADR 0089).
-            ...(menuOwner.kind === 'device' && menu.usage.origin === 'own'
+            // Vorschlag und Tausch vergleichen Kontakte; Klemmen, Brücken, Leisten, Kabel und SPS haben eigene Modelle
+            // (ADR 0086, 0089).
+            ...(menuOwner.kind === 'device' &&
+            menu.usage.origin === 'own' &&
+            !createDeviceFunctionLookup(state).hasOwnModel(menuOwner.id)
               ? [
                   {
                     id: 'suggestArticle',
