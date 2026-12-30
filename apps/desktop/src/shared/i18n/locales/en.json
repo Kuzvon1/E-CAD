@@ -96,6 +96,7 @@
     "insert": {
       "label": "Insert",
       "symbol": "Symbol …",
+      "device": "Device …",
       "wire": "Wire",
       "potentialConnector": "Potential connector …",
       "continuation": "Continuation …",
@@ -121,6 +122,8 @@
       "importArticles": "Import articles …",
       "manageProjectArticles": "Project articles …",
       "assignArticles": "Assign articles …",
+      "suggestArticle": "Suggest article …",
+      "swapArticle": "Swap article …",
       "updateArticlesFromLibrary": "Update project articles from library …",
       "findReplace": "Find and replace …",
       "managePlc": "PLC and bus …",
@@ -537,7 +540,10 @@
     "deleteAndCloseWires": "Delete and close wire",
     "moveText": "Move text",
     "resetTexts": "Reset text",
-    "wirePlacedObjects": "Connect wires"
+    "wirePlacedObjects": "Connect wires",
+    "placeDeviceFromArticle": "Insert device",
+    "swapArticle": "Swap article",
+    "applyFunctions": "Apply functions"
   },
   "pageKinds": {
     "schematic": "Schematic",
@@ -654,7 +660,12 @@
       "endPlateWithoutArticle": "Terminal strip {{device}}: {{count}} end plate(s) without an article.",
       "unusedProjectArticle": "Project article {{name}} is not used anywhere.",
       "cabinetMaterialWithoutArticle": "{{name}}: no article is assigned to profile {{code}}; it is missing from the parts list.",
-      "cabinetMaterialAmbiguous": "Several project articles apply to profile {{code}}: {{name}}."
+      "cabinetMaterialAmbiguous": "Several project articles apply to profile {{code}}: {{name}}.",
+      "contactsExceeded": "{{device}}: The article has no free contact left for contact {{connection}}.",
+      "connectionNameUnknown": "{{device}}: The article has no contact {{connection}}; {{name}} is free.",
+      "contactKindMismatch": "{{device}}: Contact {{connection}} is of a different kind on the article.",
+      "duplicateConnectionName": "{{device}}: Terminal {{connection}} exists {{count}} times on the assigned articles.",
+      "withoutFunctions": "No functions are recorded for article {{name}}."
     },
     "description": {
       "connection": {
@@ -713,7 +724,12 @@
         "endPlateWithoutArticle": "End plate without its own article and without one inherited from the terminal type.",
         "unusedProjectArticle": "Project article without any assignment.",
         "cabinetMaterialWithoutArticle": "Rail or cable duct in the cabinet without an article.",
-        "cabinetMaterialAmbiguous": "Several project articles for the same rail or duct profile."
+        "cabinetMaterialAmbiguous": "Several project articles for the same rail or duct profile.",
+        "contactsExceeded": "More contacts drawn than the assigned articles have.",
+        "connectionNameUnknown": "Terminal designation that does not exist on the assigned articles.",
+        "contactKindMismatch": "Contact drawn differently from the article (e.g. NC as NO).",
+        "duplicateConnectionName": "Two functions of a device have the same terminal designation.",
+        "withoutFunctions": "Assigned article without recorded functions."
       },
       "plc": {
         "duplicateAddress": "Duplicate I/O address",
@@ -1532,6 +1548,7 @@
     "ownerNotFound": "The assignment target does not exist.",
     "tooManyAssignments": "The target already has the maximum number of articles.",
     "unknownAssignment": "The article assignment is unknown.",
+    "assignmentNotOnDevice": "The article assignment does not belong to this device.",
     "unknownArticle": "The project article is unknown.",
     "differentOwners": "The assignments belong to different targets.",
     "invalidPosition": "The target position is invalid.",
@@ -1725,6 +1742,7 @@
     "contactNCOffDelay": "Normally closed, off-delay",
     "powerContactNO": "Power contact (NO)",
     "thermalContactNC": "Thermal contact (NC)",
+    "thermalContactNO": "Thermal contact (NO)",
     "pushbuttonNO": "Pushbutton, NO",
     "pushbuttonNC": "Pushbutton, NC",
     "pushbuttonCO": "Pushbutton, CO",
@@ -2767,7 +2785,8 @@
         "datasheetUrl": "Datasheet link",
         "eclassCode": "ECLASS code",
         "eclassVersion": "ECLASS version",
-        "accessories": "Accessories"
+        "accessories": "Accessories",
+        "functions": "Functions"
       },
       "errorReason": {
         "missingOrderNumber": "order number missing",
@@ -2779,13 +2798,25 @@
         "invalidEclass": "invalid ECLASS code",
         "invalidAccessory": "invalid accessory",
         "tooLong": "text too long",
-        "duplicateInFile": "the key appears again later in the file"
+        "duplicateInFile": "the key appears again later in the file",
+        "invalidFunctions": "Functions invalid"
       },
       "warning": {
         "decodedAsWindows1252": "The file was not UTF-8 and was read as Windows-1252.",
         "sheetSkipped": "A hidden or very large sheet was skipped.",
         "formulaWithoutCachedValue": "Cells with a formula and no stored value stay empty.",
         "cellTruncated": "Very long cells were truncated."
+      },
+      "notation": {
+        "unknownKeyword": "Position {{position}}: “{{found}}” is not a known keyword",
+        "missingNames": "Position {{position}}: terminals are missing after “{{found}}”",
+        "wrongNameCount": "Position {{position}}: “{{found}}” has the wrong number of terminals",
+        "invalidName": "Position {{position}}: “{{found}}” is not a valid terminal designation",
+        "duplicateName": "Position {{position}}: “{{found}}” already occurs in this function",
+        "unclosedText": "Position {{position}}: the text “{{found}}” has no closing quotation mark",
+        "textTooLong": "Position {{position}}: the text “{{found}}” is too long",
+        "unexpectedText": "Position {{position}}: “{{found}}” is not expected here",
+        "tooMany": "Position {{position}}: too many entries from “{{found}}” on"
       }
     },
     "assign": {
@@ -2852,6 +2883,28 @@
       "title": "Articles",
       "empty": "No project articles.",
       "unused": "unused"
+    },
+    "functions": {
+      "title": "Functions",
+      "notRecorded": "Not recorded",
+      "none": "Has no electrical function",
+      "add": "Add function",
+      "remove": "Remove function",
+      "up": "Move up",
+      "down": "Move down",
+      "kind": "Function kind",
+      "contactKind": "Contact kind",
+      "circuit": "Circuit",
+      "circuits": {
+        "main": "Main circuit",
+        "auxiliary": "Auxiliary circuit"
+      },
+      "poles": "Terminals per pole",
+      "symbol": "Preferred symbol",
+      "text": "Text",
+      "notation": "Short notation",
+      "preview": "Preview",
+      "noSymbol": "No matching symbol found"
     }
   },
   "reportDefinitions": {
@@ -4335,5 +4388,70 @@
   "textMove": {
     "selected": "Text selected. Drag it or use the arrow keys to move it, Esc deselects the text.",
     "deleteIgnored": "A selected text is not deleted. Esc deselects the text."
+  },
+  "articleFunctions": {
+    "template": {
+      "contactor3pNo": "Contactor, 3-pole, 1 NO",
+      "contactor3pNc": "Contactor, 3-pole, 1 NC",
+      "contactor3pNoNc": "Contactor, 3-pole, 1 NO and 1 NC",
+      "auxContactor4No": "Contactor relay, 4 NO",
+      "auxContactor3No1Nc": "Contactor relay, 3 NO and 1 NC",
+      "auxContactor2No2Nc": "Contactor relay, 2 NO and 2 NC",
+      "relay1Co": "Relay, 1 changeover",
+      "relay2Co": "Relay, 2 changeover",
+      "relay4Co": "Relay, 4 changeover",
+      "motorProtector": "Motor protective switch, 3-pole",
+      "motorProtectorNoNc": "Motor protective switch, 3-pole, 1 NO and 1 NC",
+      "overloadRelay": "Overload relay, 1 NC and 1 NO",
+      "breaker1p": "Circuit breaker, 1-pole",
+      "breaker2p": "Circuit breaker, 2-pole",
+      "breaker3p": "Circuit breaker, 3-pole",
+      "breaker4p": "Circuit breaker, 4-pole",
+      "rcd2p": "Residual current device, 2-pole",
+      "rcd4p": "Residual current device, 4-pole",
+      "fuse1p": "Fuse, 1-pole",
+      "powerSupply": "Power supply",
+      "pushbuttonNo": "Pushbutton, 1 NO",
+      "pushbuttonNc": "Pushbutton, 1 NC",
+      "lamp": "Indicator light",
+      "emergencyStop1Nc": "Emergency stop, 1 NC",
+      "emergencyStop2Nc": "Emergency stop, 2 NC",
+      "auxBlock2No": "Auxiliary contact block, 2 NO",
+      "auxBlockNoNc": "Auxiliary contact block, 1 NO and 1 NC",
+      "auxBlock2Nc": "Auxiliary contact block, 2 NC"
+    },
+    "apply": {
+      "title": "Apply template to selection",
+      "set": "will be set",
+      "equal": "already equal",
+      "conflict": "has different functions",
+      "overwrite": "Overwrite"
+    }
+  },
+  "articleMatch": {
+    "suggestTitle": "Suggest article",
+    "swapTitle": "Swap article",
+    "onlyContacts": "Only contacts and terminals are compared. The program does not check current, voltage, power or short-circuit strength.",
+    "surplus": "Surplus: {{count}}",
+    "renamed": "will be renamed",
+    "kept": "stays",
+    "uncovered": "not covered",
+    "withoutFunctions": "No functions are recorded for this article. Nothing will be renamed.",
+    "noneFound": "No article in the library covers all drawn contacts.",
+    "truncated": "Too many articles match. The list is incomplete; please narrow the search.",
+    "missingAccessories": "Accessories are missing in the library, their contacts are not considered: {{names}}"
+  },
+  "deviceInsert": {
+    "title": "Insert device",
+    "search": "Search articles",
+    "next": "Next function: {{name}} ({{count}} left)",
+    "skipRest": "Place the rest later",
+    "noMainFunction": "No functions are recorded for this article. Please choose a symbol.",
+    "noneFree": "All functions of the device are drawn."
+  },
+  "deviceFunctions": {
+    "drawnAt": "drawn on {{place}}",
+    "free": "free",
+    "duplicate": "designation occurs more than once"
   }
 }

@@ -1,3 +1,4 @@
+import { ArticleFunctionIpcChannels, type ArticleFunctionIpcMap } from './articleFunctionAids';
 import type {
   ArticleImportMapping,
   ArticleImportMode,
@@ -9,6 +10,7 @@ import type {
   ArticleUpsertReport,
 } from './articleLibrary';
 import type { ArticleData, ArticleKey } from './articles';
+import type { DrawnPole } from './deviceFunctions';
 import type { EcadResult } from './errors';
 import type { CsvDialect } from './exportFormats';
 import type { EcadRendererApiM5 } from './reportIpc';
@@ -45,6 +47,8 @@ export const ArticleIpcInvokeChannels = {
   importReportTemplate: 'report-template:import',
   exportReportTemplate: 'report-template:export',
   setCsvDialect: 'settings:set-csv-dialect',
+  /** M14 (ADR 0089): passende Artikel aus dem Stamm. */
+  ...ArticleFunctionIpcChannels,
 } as const;
 
 export type ArticleIpcInvokeChannel =
@@ -95,7 +99,7 @@ export interface ReportTemplateImportResponse {
   readonly warnings: readonly string[];
 }
 
-export interface ArticleIpcInvokeMap {
+export interface ArticleIpcInvokeMap extends ArticleFunctionIpcMap {
   'article-library:info': { request: undefined; response: ArticleLibraryInfo };
   'article-library:search': { request: ArticleSearchQuery; response: ArticleSearchResult };
   'article-library:get-by-keys': {
@@ -189,6 +193,8 @@ export interface EcadArticleApi {
   ): Promise<ArticleIpcResponse<'article-library:import-apply'>>;
   importDiscard(token: string): Promise<ArticleIpcResponse<'article-library:import-discard'>>;
   openDatasheet(url: string): Promise<ArticleIpcResponse<'article:open-datasheet'>>;
+  /** M14: Artikel, die alle geforderten Pole abdecken. */
+  suggest(required: readonly DrawnPole[]): Promise<ArticleIpcResponse<'article-library:suggest'>>;
 }
 
 export interface EcadReportTemplateApi {

@@ -12,7 +12,9 @@ import {
   type ArticleLibraryStore,
   type ArticleSearchQuery,
   type ArticleSearchResult,
+  type ArticleSuggestResponse,
   type ArticleUpsertReport,
+  type DrawnPole,
   type EcadError,
   type EcadResult,
   type Logger,
@@ -60,6 +62,7 @@ export interface ArticleLibraryService {
   upsert(records: readonly ArticleData[], mode: ArticleImportMode): EcadResult<ArticleUpsertReport>;
   deleteByKeys(keys: readonly ArticleKey[]): EcadResult<number>;
   listFacets(): EcadResult<ArticleFacets>;
+  suggest(required: readonly DrawnPole[]): EcadResult<ArticleSuggestResponse>;
   choose(mode: 'open' | 'create' | 'default'): Promise<EcadResult<ArticleLibraryInfo>>;
   close(): void;
 }
@@ -152,6 +155,9 @@ export function createArticleLibraryService(
         return ok({ manufacturers: manufacturers.value, categories: categories.value });
       });
     },
+    // M14: T4 – `listCandidates` eingrenzen, core `suggestArticles` entscheiden lassen.
+    suggest: () =>
+      err(ecadError('INTERNAL', undefined, 'article suggestions are not available yet')),
     async choose(mode) {
       if (mode === 'default') {
         const opened = openAt(deps.defaultPath, true);

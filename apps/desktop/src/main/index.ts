@@ -590,6 +590,8 @@ async function start(): Promise<void> {
       Promise.resolve(articleLibrary.deleteByKeys(request.keys)),
     'article-library:list-facets': () => Promise.resolve(articleLibrary.listFacets()),
     'article-library:choose': (request) => articleLibrary.choose(request.mode),
+    'article-library:suggest': (request) =>
+      Promise.resolve(articleLibrary.suggest(request.required)),
     'article-library:import-open': () => articleImport.open(),
     'article-library:import-preview': (request) => articleImport.preview(request),
     'article-library:import-apply': (request) => articleImport.apply(request),

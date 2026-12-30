@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { articleCommandFactories, formatMoneyAmount } from '@ecad/core';
+import { articleCommandFactories, canonicalJson, formatMoneyAmount } from '@ecad/core';
 import {
   ArticleAssignmentPurposes,
   ArticleQuantityModes,
@@ -33,8 +33,9 @@ type Source = 'library' | 'project';
 const SearchDebounceMs = 150;
 const PageSize = 30;
 
+/** Unabhängig von der Schlüsselreihenfolge: Projektdatei und Stamm speichern verschachtelte Felder verschieden sortiert. */
 function sameData(a: ArticleData, b: ArticleData): boolean {
-  return JSON.stringify(toArticleData(a)) === JSON.stringify(toArticleData(b));
+  return canonicalJson(toArticleData(a)) === canonicalJson(toArticleData(b));
 }
 
 /**

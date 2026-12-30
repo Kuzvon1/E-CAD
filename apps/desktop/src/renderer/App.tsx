@@ -1311,6 +1311,11 @@ export function App({ api: windowApi }: AppProps) {
           case 'manageProjectArticles':
           case 'assignArticles':
           case 'updateArticlesFromLibrary':
+          case 'suggestArticle':
+          case 'swapArticle':
+            break;
+          // M14: T5
+          case 'insertDevice':
             break;
           // M5 T11: das Berichtsfenster abonniert diese Befehle selbst (ReportWindow).
           case 'showReports':

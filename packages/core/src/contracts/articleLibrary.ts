@@ -147,6 +147,8 @@ export const ArticleImportFields = [
   'eclassCode',
   'eclassVersion',
   'accessories',
+  /** M14: Kurzschreibweise (ADR 0088). */
+  'functions',
 ] as const;
 export type ArticleImportField = (typeof ArticleImportFields)[number];
 
@@ -193,6 +195,8 @@ export const ArticleImportRowErrorReasons = [
   'tooLong',
   /** Schlüssel kommt in der Datei mehrfach vor: die LETZTE Zeile gilt, frühere werden gemeldet. */
   'duplicateInFile',
+  /** M14: Spalte „Funktionen“, Stelle und Grund in `position` und `notation`. */
+  'invalidFunctions',
 ] as const;
 export type ArticleImportRowErrorReason = (typeof ArticleImportRowErrorReasons)[number];
 

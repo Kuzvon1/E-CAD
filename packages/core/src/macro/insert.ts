@@ -53,7 +53,8 @@ const fitsAnyDevice = (kind: FunctionKind): boolean =>
   kind === 'blackBox' ||
   (FunctionDefinitions[kind].category === 'contact' &&
     kind !== 'powerContactNO' &&
-    kind !== 'thermalContactNC');
+    kind !== 'thermalContactNC' &&
+    kind !== 'thermalContactNO');
 
 /** Kennbuchstaben der Funktionen, die die Art eines Betriebsmittels festlegen. */
 function deviceFamilies(kinds: readonly (FunctionKind | undefined)[]): Set<string> {

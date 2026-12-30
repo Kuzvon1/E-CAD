@@ -316,7 +316,8 @@ export function ArticleImportWizard({ api, onError, onClose }: ArticleImportWiza
         <fieldset>
           <legend>{t('articles.import.columns')}</legend>
           <div className="articles-mapping" data-testid="article-import-mapping">
-            {ArticleImportFields.map((field) => (
+            {/* M14: T4 – `functions` anbieten, sobald der Import die Spalte liest (T3); sonst ginge sie still verloren. */}
+            {ArticleImportFields.filter((field) => field !== 'functions').map((field) => (
               <label key={field} style={{ display: 'contents' }}>
                 <span>
                   {t(`articles.import.field.${field}`)}

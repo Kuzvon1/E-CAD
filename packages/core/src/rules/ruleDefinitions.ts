@@ -79,6 +79,13 @@ export const RuleDefinitions: RuleDefinitionTable = Object.freeze({
     'info',
   ),
   'article.cabinetMaterialAmbiguous': def('article.cabinetMaterialAmbiguous', 'article', 'warning'),
+  // M14 (ADR 0091): Zeichnung und Artikel widersprechen sich; welche Seite stimmt, entscheidet der Anwender. Fehlende
+  // Angaben sind bei älteren Artikeln der Normalfall und deshalb ab Werk aus.
+  'article.contactsExceeded': def('article.contactsExceeded', 'article', 'warning'),
+  'article.connectionNameUnknown': def('article.connectionNameUnknown', 'article', 'warning'),
+  'article.contactKindMismatch': def('article.contactKindMismatch', 'article', 'warning'),
+  'article.duplicateConnectionName': def('article.duplicateConnectionName', 'article', 'warning'),
+  'article.withoutFunctions': def('article.withoutFunctions', 'article', 'info', false),
   'plc.duplicateAddress': def('plc.duplicateAddress', 'plc', 'error'),
   'plc.channelUsedTwice': def('plc.channelUsedTwice', 'plc', 'warning'),
   'plc.typeMismatch': def('plc.typeMismatch', 'plc', 'warning'),

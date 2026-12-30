@@ -77,6 +77,7 @@ export const PotentialPathRules: Readonly<Record<FunctionKind, PotentialPathRule
   contactNCOffDelay: pass,
   powerContactNO: pass,
   thermalContactNC: pass,
+  thermalContactNO: pass,
   // Handbetätigte Schalter.
   pushbuttonNO: pass,
   pushbuttonNC: pass,

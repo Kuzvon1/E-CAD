@@ -83,8 +83,9 @@ export const ContactCircuitRules: Readonly<Record<FunctionKind, ContactCircuitRu
     // Hauptkontakt des Schützes; ein im Symbol integrierter Hilfskontakt (13/14) wird über die
     // Bezeichnung erkannt.
     powerContactNO: mainMarked,
-    // Überlast-Hilfskontakt 95/96 (Steuerstrom).
+    // Überlast-Hilfskontakte 95/96 und 97/98 (Steuerstrom).
     thermalContactNC: aux,
+    thermalContactNO: aux,
     // Befehlsgeräte im Steuerstromkreis.
     pushbuttonNO: aux,
     pushbuttonNC: aux,

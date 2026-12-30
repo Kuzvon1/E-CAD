@@ -123,6 +123,8 @@ const Synonyms: Readonly<Record<ArticleImportField, readonly string[]>> = {
   eclassCode: ['eclass', 'eclasscode', 'eclassklasse'],
   eclassVersion: ['eclassversion', 'eclassrelease'],
   accessories: ['zubehor', 'zubehoer', 'accessories', 'accessory', 'mehrfachartikel'],
+  // M14: T3 – Spaltenköpfe und Lesen der Spalte.
+  functions: [],
 };
 
 const SynonymIndex: ReadonlyMap<string, ArticleImportField> = (() => {
@@ -608,6 +610,7 @@ const FieldReasons: Readonly<Partial<Record<ArticleImportField, ArticleImportRow
   eclassCode: 'invalidEclass',
   eclassVersion: 'invalidEclass',
   accessories: 'invalidAccessory',
+  functions: 'invalidFunctions',
   price: 'invalidNumber',
   width: 'invalidNumber',
   height: 'invalidNumber',

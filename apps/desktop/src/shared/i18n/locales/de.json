@@ -96,6 +96,7 @@
     "insert": {
       "label": "Einfügen",
       "symbol": "Symbol …",
+      "device": "Gerät …",
       "wire": "Leitung",
       "potentialConnector": "Potenzialverbinder …",
       "continuation": "Unterbrechungsstelle …",
@@ -121,6 +122,8 @@
       "importArticles": "Artikel importieren …",
       "manageProjectArticles": "Projektartikel …",
       "assignArticles": "Artikel zuordnen …",
+      "suggestArticle": "Artikel vorschlagen …",
+      "swapArticle": "Artikel tauschen …",
       "updateArticlesFromLibrary": "Projektartikel aus Stamm aktualisieren …",
       "findReplace": "Suchen und Ersetzen …",
       "managePlc": "SPS und Bus …",
@@ -537,7 +540,10 @@
     "deleteAndCloseWires": "Löschen und Leitung schließen",
     "moveText": "Text verschieben",
     "resetTexts": "Text zurücksetzen",
-    "wirePlacedObjects": "Leitungen verbinden"
+    "wirePlacedObjects": "Leitungen verbinden",
+    "placeDeviceFromArticle": "Gerät einfügen",
+    "swapArticle": "Artikel tauschen",
+    "applyFunctions": "Funktionen übernehmen"
   },
   "pageKinds": {
     "schematic": "Schaltplan",
@@ -654,7 +660,12 @@
       "endPlateWithoutArticle": "Klemmenleiste {{device}}: {{count}} Endplatte(n) ohne Artikel.",
       "unusedProjectArticle": "Projektartikel {{name}} wird nirgends verwendet.",
       "cabinetMaterialWithoutArticle": "{{name}}: Für das Profil {{code}} ist kein Artikel zugeordnet; es fehlt in der Stückliste.",
-      "cabinetMaterialAmbiguous": "Mehrere Projektartikel gelten für das Profil {{code}}: {{name}}."
+      "cabinetMaterialAmbiguous": "Mehrere Projektartikel gelten für das Profil {{code}}: {{name}}.",
+      "contactsExceeded": "{{device}}: Für Kontakt {{connection}} hat der Artikel keinen freien Kontakt mehr.",
+      "connectionNameUnknown": "{{device}}: Kontakt {{connection}} gibt es am Artikel nicht; frei ist {{name}}.",
+      "contactKindMismatch": "{{device}}: Kontakt {{connection}} ist am Artikel von anderer Art.",
+      "duplicateConnectionName": "{{device}}: Anschluss {{connection}} gibt es an den zugeordneten Artikeln {{count}}-mal.",
+      "withoutFunctions": "Zum Artikel {{name}} sind keine Funktionen erfasst."
     },
     "description": {
       "connection": {
@@ -713,7 +724,12 @@
         "endPlateWithoutArticle": "Endplatte ohne eigenen und ohne vom Klemmentyp geerbten Artikel.",
         "unusedProjectArticle": "Projektartikel ohne Zuordnung.",
         "cabinetMaterialWithoutArticle": "Schiene oder Kabelkanal im Schrank ohne Artikel.",
-        "cabinetMaterialAmbiguous": "Mehrere Projektartikel für dasselbe Schienen- oder Kanalprofil."
+        "cabinetMaterialAmbiguous": "Mehrere Projektartikel für dasselbe Schienen- oder Kanalprofil.",
+        "contactsExceeded": "Mehr Kontakte gezeichnet, als die zugeordneten Artikel haben.",
+        "connectionNameUnknown": "Anschlussbezeichnung, die es an den zugeordneten Artikeln nicht gibt.",
+        "contactKindMismatch": "Kontakt anders gezeichnet, als ihn der Artikel hat (z. B. Öffner als Schließer).",
+        "duplicateConnectionName": "Zwei Funktionen eines Geräts tragen dieselbe Anschlussbezeichnung.",
+        "withoutFunctions": "Zugeordneter Artikel ohne Angabe zu Funktionen."
       },
       "plc": {
         "duplicateAddress": "Doppelte E/A-Adresse",
@@ -1532,6 +1548,7 @@
     "ownerNotFound": "Das Ziel der Zuordnung gibt es nicht.",
     "tooManyAssignments": "Das Ziel hat bereits die höchste Zahl an Artikeln.",
     "unknownAssignment": "Die Artikelzuordnung ist unbekannt.",
+    "assignmentNotOnDevice": "Die Artikelzuordnung gehört nicht zu diesem Betriebsmittel.",
     "unknownArticle": "Der Projektartikel ist unbekannt.",
     "differentOwners": "Die Zuordnungen gehören zu verschiedenen Zielen.",
     "invalidPosition": "Die Zielposition ist ungültig.",
@@ -1725,6 +1742,7 @@
     "contactNCOffDelay": "Öffner, abfallverzögert",
     "powerContactNO": "Hauptkontakt (Schließer)",
     "thermalContactNC": "Thermokontakt (Öffner)",
+    "thermalContactNO": "Thermokontakt (Schließer)",
     "pushbuttonNO": "Taster, Schließer",
     "pushbuttonNC": "Taster, Öffner",
     "pushbuttonCO": "Taster, Wechsler",
@@ -2767,7 +2785,8 @@
         "datasheetUrl": "Datenblatt-Link",
         "eclassCode": "ECLASS-Code",
         "eclassVersion": "ECLASS-Version",
-        "accessories": "Zubehör"
+        "accessories": "Zubehör",
+        "functions": "Funktionen"
       },
       "errorReason": {
         "missingOrderNumber": "Bestellnummer fehlt",
@@ -2779,13 +2798,25 @@
         "invalidEclass": "ECLASS-Code ungültig",
         "invalidAccessory": "Zubehör ungültig",
         "tooLong": "Text zu lang",
-        "duplicateInFile": "Schlüssel kommt später in der Datei noch einmal vor"
+        "duplicateInFile": "Schlüssel kommt später in der Datei noch einmal vor",
+        "invalidFunctions": "Funktionen ungültig"
       },
       "warning": {
         "decodedAsWindows1252": "Die Datei war kein UTF-8 und wurde als Windows-1252 gelesen.",
         "sheetSkipped": "Ein ausgeblendetes oder sehr großes Blatt wurde übersprungen.",
         "formulaWithoutCachedValue": "Zellen mit Formel ohne gespeicherten Wert bleiben leer.",
         "cellTruncated": "Sehr lange Zellen wurden gekürzt."
+      },
+      "notation": {
+        "unknownKeyword": "Stelle {{position}}: „{{found}}“ ist kein bekanntes Schlüsselwort",
+        "missingNames": "Stelle {{position}}: Nach „{{found}}“ fehlen die Anschlüsse",
+        "wrongNameCount": "Stelle {{position}}: „{{found}}“ hat die falsche Zahl an Anschlüssen",
+        "invalidName": "Stelle {{position}}: „{{found}}“ ist keine gültige Anschlussbezeichnung",
+        "duplicateName": "Stelle {{position}}: „{{found}}“ kommt in dieser Funktion schon vor",
+        "unclosedText": "Stelle {{position}}: Der Text „{{found}}“ hat kein schließendes Anführungszeichen",
+        "textTooLong": "Stelle {{position}}: Der Text „{{found}}“ ist zu lang",
+        "unexpectedText": "Stelle {{position}}: „{{found}}“ steht hier an falscher Stelle",
+        "tooMany": "Stelle {{position}}: Ab „{{found}}“ sind es zu viele Angaben"
       }
     },
     "assign": {
@@ -2852,6 +2883,28 @@
       "title": "Artikel",
       "empty": "Keine Projektartikel.",
       "unused": "nicht verwendet"
+    },
+    "functions": {
+      "title": "Funktionen",
+      "notRecorded": "Nicht erfasst",
+      "none": "Hat keine elektrische Funktion",
+      "add": "Funktion hinzufügen",
+      "remove": "Funktion entfernen",
+      "up": "Nach oben",
+      "down": "Nach unten",
+      "kind": "Funktionsart",
+      "contactKind": "Kontaktart",
+      "circuit": "Stromkreis",
+      "circuits": {
+        "main": "Hauptstrom",
+        "auxiliary": "Hilfsstrom"
+      },
+      "poles": "Anschlüsse je Pol",
+      "symbol": "Bevorzugtes Schaltzeichen",
+      "text": "Text",
+      "notation": "Kurzschreibweise",
+      "preview": "Vorschau",
+      "noSymbol": "Kein passendes Schaltzeichen gefunden"
     }
   },
   "reportDefinitions": {
@@ -4335,5 +4388,70 @@
   "textMove": {
     "selected": "Text gewählt. Ziehen oder Pfeiltasten verschieben ihn, Esc hebt die Textwahl auf.",
     "deleteIgnored": "Ein gewählter Text wird nicht gelöscht. Esc hebt die Textwahl auf."
+  },
+  "articleFunctions": {
+    "template": {
+      "contactor3pNo": "Schütz, 3-polig, 1 Schließer",
+      "contactor3pNc": "Schütz, 3-polig, 1 Öffner",
+      "contactor3pNoNc": "Schütz, 3-polig, 1 Schließer und 1 Öffner",
+      "auxContactor4No": "Hilfsschütz, 4 Schließer",
+      "auxContactor3No1Nc": "Hilfsschütz, 3 Schließer und 1 Öffner",
+      "auxContactor2No2Nc": "Hilfsschütz, 2 Schließer und 2 Öffner",
+      "relay1Co": "Relais, 1 Wechsler",
+      "relay2Co": "Relais, 2 Wechsler",
+      "relay4Co": "Relais, 4 Wechsler",
+      "motorProtector": "Motorschutzschalter, 3-polig",
+      "motorProtectorNoNc": "Motorschutzschalter, 3-polig, 1 Schließer und 1 Öffner",
+      "overloadRelay": "Überlastrelais, 1 Öffner und 1 Schließer",
+      "breaker1p": "Leitungsschutzschalter, 1-polig",
+      "breaker2p": "Leitungsschutzschalter, 2-polig",
+      "breaker3p": "Leitungsschutzschalter, 3-polig",
+      "breaker4p": "Leitungsschutzschalter, 4-polig",
+      "rcd2p": "Fehlerstromschutzschalter, 2-polig",
+      "rcd4p": "Fehlerstromschutzschalter, 4-polig",
+      "fuse1p": "Sicherung, 1-polig",
+      "powerSupply": "Netzteil",
+      "pushbuttonNo": "Taster, 1 Schließer",
+      "pushbuttonNc": "Taster, 1 Öffner",
+      "lamp": "Leuchtmelder",
+      "emergencyStop1Nc": "Not-Halt, 1 Öffner",
+      "emergencyStop2Nc": "Not-Halt, 2 Öffner",
+      "auxBlock2No": "Hilfskontaktblock, 2 Schließer",
+      "auxBlockNoNc": "Hilfskontaktblock, 1 Schließer und 1 Öffner",
+      "auxBlock2Nc": "Hilfskontaktblock, 2 Öffner"
+    },
+    "apply": {
+      "title": "Vorlage auf Auswahl anwenden",
+      "set": "wird eingetragen",
+      "equal": "schon gleich",
+      "conflict": "hat andere Funktionen",
+      "overwrite": "Überschreiben"
+    }
+  },
+  "articleMatch": {
+    "suggestTitle": "Artikel vorschlagen",
+    "swapTitle": "Artikel tauschen",
+    "onlyContacts": "Verglichen werden nur Kontakte und Anschlüsse. Strom, Spannung, Leistung und Kurzschlussfestigkeit prüft das Programm nicht.",
+    "surplus": "Übrig: {{count}}",
+    "renamed": "wird umbenannt",
+    "kept": "bleibt",
+    "uncovered": "nicht abgedeckt",
+    "withoutFunctions": "Zu diesem Artikel sind keine Funktionen erfasst. Es wird nichts umbenannt.",
+    "noneFound": "Kein Artikel im Stamm deckt alle gezeichneten Kontakte ab.",
+    "truncated": "Zu viele Artikel kommen in Frage. Die Liste ist unvollständig; bitte grenzen Sie die Suche ein.",
+    "missingAccessories": "Zubehör fehlt im Stamm, seine Kontakte sind nicht berücksichtigt: {{names}}"
+  },
+  "deviceInsert": {
+    "title": "Gerät einfügen",
+    "search": "Artikel suchen",
+    "next": "Nächste Funktion: {{name}} (noch {{count}})",
+    "skipRest": "Rest später setzen",
+    "noMainFunction": "Zu diesem Artikel sind keine Funktionen erfasst. Bitte wählen Sie ein Symbol.",
+    "noneFree": "Alle Funktionen des Geräts sind gezeichnet."
+  },
+  "deviceFunctions": {
+    "drawnAt": "gezeichnet auf {{place}}",
+    "free": "frei",
+    "duplicate": "Bezeichnung mehrfach vorhanden"
   }
 }

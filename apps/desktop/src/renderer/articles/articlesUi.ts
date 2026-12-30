@@ -8,7 +8,15 @@ import type { ArticleOwnerRef, EntityId } from '@ecad/core/contracts';
 export type ArticleWindowRequest =
   | { readonly kind: 'library'; readonly startImport?: boolean }
   | { readonly kind: 'projectArticles'; readonly highlightId?: EntityId }
-  | { readonly kind: 'assign'; readonly owners: readonly ArticleOwnerRef[] };
+  | { readonly kind: 'assign'; readonly owners: readonly ArticleOwnerRef[] }
+  /** M14 (ADR 0089): Vorschlag und Tausch sind ein Dialog; er unterscheidet sich nur im Einstieg. */
+  | { readonly kind: 'suggest'; readonly deviceId: EntityId }
+  | {
+      readonly kind: 'swap';
+      readonly deviceId: EntityId;
+      /** Zuordnung, deren Artikel wechselt; `null` = der Dialog lässt wählen. */
+      readonly assignmentId: EntityId | null;
+    };
 
 type Listener = () => void;
 
@@ -47,4 +55,14 @@ export function openProjectArticles(highlightId?: EntityId): void {
 export function openAssignArticle(owners: readonly ArticleOwnerRef[]): void {
   if (owners.length === 0) return;
   set({ kind: 'assign', owners });
+}
+
+/** Dialog „Artikel vorschlagen“ für ein Betriebsmittel. M14: T4 – noch ohne Fenster. */
+export function openSuggest(deviceId: EntityId): void {
+  set({ kind: 'suggest', deviceId });
+}
+
+/** Dialog „Artikel tauschen“, wahlweise für eine bestimmte Zuordnung. M14: T4 – noch ohne Fenster. */
+export function openSwap(deviceId: EntityId, assignmentId: EntityId | null = null): void {
+  set({ kind: 'swap', deviceId, assignmentId });
 }
