@@ -31,6 +31,9 @@ export function forwardCallbacks(
     onWiringNotices: (notices) => {
       current().onWiringNotices?.(notices);
     },
+    onTabLimit: () => {
+      current().onTabLimit?.();
+    },
     onCableDefinitionPlaced: (event) => {
       current().onCableDefinitionPlaced?.(event);
     },

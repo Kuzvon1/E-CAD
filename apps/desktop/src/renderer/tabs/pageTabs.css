@@ -1,0 +1,56 @@
+/* M15: Reiter über der Zeichenfläche (ADR 0099). Farben wie die Register der Seitenleisten. */
+.page-tabs {
+  display: flex;
+  flex: 0 0 auto;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  /* Ohne Rollbalken bleibt die Leiste gleich hoch; das Mausrad rollt sie. */
+  scrollbar-width: none;
+  background: #f0f3f6;
+  border-bottom: 1px solid #d5dbe1;
+}
+.page-tabs .page-tab {
+  display: flex;
+  flex: 0 1 200px;
+  align-items: center;
+  gap: 4px;
+  min-width: 96px;
+  padding: 4px 4px 4px 8px;
+  border: 0;
+  border-right: 1px solid #d5dbe1;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: #f0f3f6;
+  color: #1f2933;
+}
+.page-tabs .page-tab:hover {
+  background: #e8ecf0;
+}
+.page-tabs .page-tab.active {
+  background: #ffffff;
+  border-bottom-color: #1f5fbf;
+  font-weight: 600;
+}
+.page-tabs .page-tab:focus-visible {
+  outline-offset: -2px;
+}
+.page-tab-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.page-tab-close {
+  flex: 0 0 auto;
+  width: 18px;
+  border-radius: 3px;
+  color: #52606d;
+  line-height: 18px;
+}
+.page-tab-close:hover {
+  background: #d6e6fb;
+  color: #1f2933;
+}

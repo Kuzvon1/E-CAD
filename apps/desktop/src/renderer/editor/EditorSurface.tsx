@@ -15,6 +15,11 @@ export interface EditorSurfaceProps {
   readonly getContext: () => EditorContext;
   readonly callbacks: EditorCallbacks;
   readonly clipboard?: ClipboardStore;
+  /**
+   * Nimmt diese Zeichenfläche Tasten an? Standard: nur ohne offenen Dialog. Eine Zeichenfläche, die selbst in einem
+   * Dialog liegt (M15: Makro-Werkstatt), gibt ihre eigene Regel.
+   */
+  readonly acceptsKeys?: () => boolean;
   readonly onController: (controller: EditorController | null) => void;
   readonly onLog: (message: string, context?: Record<string, unknown>) => void;
 }
@@ -131,7 +136,7 @@ export function EditorSurface(props: EditorSurfaceProps) {
       controller.pointerLeave();
     });
     on('dblclick', (event) => {
-      controller.doubleClick(local(event));
+      controller.doubleClick({ ...local(event), ctrl: modifiersOf(event).ctrl });
     });
     on(
       'wheel',
@@ -170,7 +175,10 @@ export function EditorSurface(props: EditorSurfaceProps) {
     });
 
     // --- Tastatur ---
-    const modalOpen = (): boolean => document.querySelector('[role="dialog"]') !== null;
+    const modalOpen = (): boolean =>
+      propsRef.current.acceptsKeys === undefined
+        ? document.querySelector('[role="dialog"]') !== null
+        : !propsRef.current.acceptsKeys();
     const onKeyDown = (event: KeyboardEvent): void => {
       // M13: Die Vorschau folgt `Strg` sofort, gleich wo der Fokus steht.
       controller.setModifiers(modifiersOf(event));

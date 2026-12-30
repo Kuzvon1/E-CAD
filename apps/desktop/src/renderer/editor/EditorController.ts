@@ -79,6 +79,8 @@ import {
   type EcadResult,
   type EntityChange,
   type EntityId,
+  type PageTabAction,
+  type PageTabs,
   type JunctionStyle,
   type Language,
   type MovableText,
@@ -131,6 +133,7 @@ import {
   CrossReferenceHitIndex,
   crossReferenceTargetsOf,
 } from '../navigation/crossReferenceNavigation';
+import { EmptyPageTabs, reducePageTabs } from '../tabs/pageTabs';
 import { NavigationHistory, type NavigationLocation } from '../navigation/NavigationHistory';
 import { gridPivot, translateCommands, translateVecs, unionBoxes } from './commandGeometry';
 import {
@@ -305,6 +308,8 @@ export interface SelectionAnnouncement {
 }
 
 export interface EditorStatus {
+  /** M15: offene Reiter. */
+  readonly tabs: PageTabs;
   readonly pageId: EntityId | null;
   readonly tool: ToolKind;
   readonly cursor: Vec2 | null;
@@ -501,6 +506,8 @@ export interface RevealOptions {
   readonly record?: boolean;
   /** Zielobjekt kurz markieren (`jumpMarker`, Standard `false`). */
   readonly marker?: boolean;
+  /** M15: Seite in einem neuen Reiter zeigen (ADR 0099). */
+  readonly newTab?: boolean;
 }
 
 export interface EditorCallbacks {
@@ -530,6 +537,8 @@ export interface EditorCallbacks {
   onCableDefinitionPlaced?(event: CableDefinitionPlacedEvent): void;
   /** M13: Nach Einsetzen oder Schließen gingen Nummern, Adern oder Attribute verloren. */
   onWiringNotices?(notices: readonly WiringNotice[]): void;
+  /** M15: Für einen neuen Reiter wurde der am längsten unbenutzte geschlossen. */
+  onTabLimit?(): void;
 }
 
 export interface EditorControllerDeps {
@@ -616,6 +625,10 @@ export class EditorController {
   #tool: ToolKind = 'select';
   #points: Point[] = [];
   #pageId: EntityId | null = null;
+  /** M15: Reiter; der aktive zeigt immer `#pageId`. */
+  #tabs: PageTabs = EmptyPageTabs;
+  /** Reiter, die zuletzt „Ganze Seite“ zeigten: Sie passen beim Aktivieren neu ein. */
+  readonly #fitTabs = new Set<EntityId>();
   #selected = new Set<EntityId>();
   #hover: EntityId | null = null;
   #cursor: Vec2 | null = null;
@@ -848,21 +861,98 @@ export class EditorController {
     this.#touchStatus();
   }
 
+  /** Im aktiven Reiter; ist die Seite schon offen, wird ihr Reiter aktiv (ADR 0099). */
   setPage(pageId: EntityId | null): void {
+    this.#openPage(pageId, 'current');
+  }
+
+  // --- M15: Reiter -------------------------------------------------------------------------
+
+  get tabs(): PageTabs {
+    return this.#tabs;
+  }
+
+  /** Neuer Reiter hinter dem aktiven; über 20 entfällt der am längsten unbenutzte. */
+  openPageInNewTab(pageId: EntityId): void {
+    this.#openPage(pageId, 'new');
+  }
+
+  stepTab(direction: 1 | -1): void {
+    this.#changeTabs({ type: 'step', direction });
+  }
+
+  /** Der letzte Reiter bleibt. */
+  closeTab(pageId: EntityId): void {
+    this.#changeTabs({ type: 'close', pageId });
+  }
+
+  closeOtherTabs(pageId: EntityId): void {
+    this.#changeTabs({ type: 'closeOthers', pageId });
+  }
+
+  #openPage(pageId: EntityId | null, where: 'current' | 'new'): void {
     if (pageId === this.#pageId) return;
     this.cancel();
+    this.#rememberTab();
+    if (pageId !== null) {
+      const before = this.#tabs.tabs;
+      this.#tabs = reducePageTabs(this.#tabs, { type: 'open', pageId, where });
+      // Beim neuen Reiter ersetzt nichts etwas: Fehlt einer, war die Höchstzahl erreicht.
+      const open = new Set(this.#tabs.tabs.map((tab) => tab.pageId));
+      if (where === 'new' && before.some((tab) => !open.has(tab.pageId))) {
+        this.#deps.callbacks.onTabLimit?.();
+      }
+    }
+    this.#showPage(pageId);
+  }
+
+  /** Sicht der angezeigten Seite in ihrem Reiter festhalten, vor jedem Wechsel. */
+  #rememberTab(): void {
+    const pageId = this.#pageId;
+    if (pageId === null || this.#tabs.activePageId !== pageId) return;
+    if (this.#fitMode) this.#fitTabs.add(pageId);
+    else this.#fitTabs.delete(pageId);
+    this.#tabs = reducePageTabs(this.#tabs, {
+      type: 'remember',
+      camera: this.#deps.renderer.getCamera(),
+      selectedIds: [...this.#selected],
+    });
+  }
+
+  #changeTabs(action: PageTabAction): void {
+    this.#rememberTab();
+    this.#tabs = reducePageTabs(this.#tabs, action);
+    const active = this.#tabs.activePageId;
+    if (active !== this.#pageId) {
+      this.cancel();
+      this.#showPage(active);
+    } else {
+      this.#touchStatus();
+    }
+  }
+
+  /** Zeigt die Seite mit der Sicht und Auswahl ihres Reiters. */
+  #showPage(pageId: EntityId | null): void {
     this.#pageId = pageId;
     // M11: Potenzial- und Netzwerkzeug gibt es nur auf elektrischen Seiten.
     if (this.discipline !== 'electrical' && (this.#connector !== null || this.#tool === 'net')) {
       const kind = this.#connector?.placement.kind;
       if (kind !== 'continuation') this.setTool('select');
     }
-    this.#setSelected(new Set());
+    const tab = this.#tabs.tabs.find((candidate) => candidate.pageId === pageId);
+    const state = this.#state();
+    const selected = (tab?.selectedIds ?? []).filter(
+      (id) => state?.pageObjects.get(id)?.pageId === pageId,
+    );
+    this.#setSelected(new Set(selected));
     this.#hover = null;
     this.#crossReferenceHover = null;
     this.#rebuildDisplay();
-    this.zoomToFit();
+    const camera = tab?.camera ?? null;
+    if (camera === null || pageId === null || this.#fitTabs.has(pageId)) this.zoomToFit();
+    else this.#setCamera(camera);
     this.#pushOverlay();
+    this.#touchStatus();
   }
 
   /** Bricht Werkzeug, Ziehen und offene Transaktion ab (Esc, Flush, Seitenwechsel). */
@@ -1348,7 +1438,7 @@ export class EditorController {
       const here = this.#currentLocation();
       if (here !== null) this.#history.record(here);
     }
-    this.setPage(pageId);
+    this.#openPage(pageId, options.newTab === true ? 'new' : 'current');
     this.#setSelected(new Set([objectId]));
     const box = this.#queries()?.getBounds(object);
     const center =
@@ -1371,8 +1461,9 @@ export class EditorController {
   // --- M4: Querverweise und Navigationsverlauf ---------------------------------------------
 
   /** Springt zum Ziel eines Querverweises (Seite, zentrieren, auswählen, Sprungmarke, Verlauf). */
-  followCrossReference(target: CrossReferenceTarget): boolean {
-    return this.revealObject(target.pageId, target.objectId, undefined, { marker: true }) !== null;
+  followCrossReference(target: CrossReferenceTarget, newTab = false): boolean {
+    const options = { marker: true, newTab };
+    return this.revealObject(target.pageId, target.objectId, undefined, options) !== null;
   }
 
   /** Ziele von „Querverweis folgen“ für die Auswahl (genau ein Objekt), sonst leer. */
@@ -1426,9 +1517,12 @@ export class EditorController {
       this.#touchStatus();
       return false;
     }
+    const changedPage = location.pageId !== this.#pageId;
     this.setPage(location.pageId);
     const object =
       location.objectId === null ? undefined : state.pageObjects.get(location.objectId);
+    // Der Verlauf bestimmt die Auswahl, nicht der Reiter.
+    if (changedPage && object === undefined) this.#setSelected(new Set());
     if (object?.pageId === location.pageId) {
       this.#setSelected(new Set([object.id]));
       const box = this.#queries()?.getBounds(object);
@@ -2246,7 +2340,7 @@ export class EditorController {
    * Doppelklick. Im Auswahlwerkzeug ohne laufende Aktion: Querverweis unter dem Zeiger folgen (M4,
    * `event` = Bildschirmpunkt; Einfachklick bleibt Auswahl). Liefert `true`, wenn gesprungen wurde.
    */
-  doubleClick(event?: { x: number; y: number }): boolean {
+  doubleClick(event?: { x: number; y: number; ctrl?: boolean }): boolean {
     if (
       event !== undefined &&
       this.#tool === 'select' &&
@@ -2262,7 +2356,7 @@ export class EditorController {
       const region = this.#crossReferenceHover;
       if (region !== null) {
         this.#crossReferenceHover = null;
-        return this.followCrossReference(region.target);
+        return this.followCrossReference(region.target, event.ctrl === true);
       }
       this.#openCabinetAt(this.#deps.renderer.screenToPage(event));
       return false;
@@ -2533,6 +2627,8 @@ export class EditorController {
     const editor = adapter.editor;
     this.#previousState = state;
     if (state === null || editor === null) {
+      this.#tabs = EmptyPageTabs;
+      this.#fitTabs.clear();
       this.#pageId = null;
       this.#setSelected(new Set());
       this.#rebuildDisplay();
@@ -2543,13 +2639,29 @@ export class EditorController {
     this.#offState = editor.onStateChanged((event) => {
       this.#onStateChanged(event.state, event.delta, event.origin);
     });
-    const pages = getOrderedPages(state);
+    // Neuladen oder anderes Projekt: Nur Reiter vorhandener Seiten bleiben, sonst gilt die erste Seite.
+    this.#pruneTabs(state);
     const keep = this.#pageId !== null && state.pages.has(this.#pageId);
-    this.#pageId = keep ? this.#pageId : (pages[0]?.id ?? null);
+    this.#pageId = keep ? this.#pageId : this.#tabs.activePageId;
+    if (this.#pageId !== null) {
+      this.#tabs = reducePageTabs(this.#tabs, {
+        type: 'open',
+        pageId: this.#pageId,
+        where: 'current',
+      });
+    }
     this.#setSelected(new Set());
     this.#rebuildDisplay();
     this.zoomToFit();
     this.#touchStatus();
+  }
+
+  #pruneTabs(state: DocumentState): void {
+    this.#tabs = reducePageTabs(this.#tabs, {
+      type: 'prune',
+      pageIds: new Set(state.pages.keys()),
+      fallback: getOrderedPages(state)[0]?.id ?? null,
+    });
   }
 
   #onStateChanged(
@@ -2566,16 +2678,18 @@ export class EditorController {
       return;
     }
     if (!state.pages.has(pageId)) {
-      // Aktuelle Seite wurde gelöscht (auch per Undo einer Neuanlage).
-      const next = getOrderedPages(state)[0]?.id ?? null;
+      // Aktuelle Seite wurde gelöscht (auch per Undo einer Neuanlage): Ihr Reiter schließt.
       this.#history.prune(
         (id) => state.pages.has(id),
         (id) => state.pageObjects.has(id),
       );
+      this.cancel();
       this.#pageId = null;
-      this.setPage(next);
+      this.#pruneTabs(state);
+      this.#showPage(this.#tabs.activePageId);
       return;
     }
+    if (this.#tabs.tabs.some((tab) => !state.pages.has(tab.pageId))) this.#pruneTabs(state);
     // Querverweise (M4): das Update zu diesem Zustand hat der Adapter schon berechnet (während einer
     // Transaktion `null`: Texte folgen beim Abschluss, die Items wandern mit ihren Objekten).
     const crossReferences = this.#deps.adapter.crossReferenceUpdateFor(state);
@@ -4111,6 +4225,7 @@ export class EditorController {
     const camera = this.#deps.renderer.getCamera();
     return {
       pageId: this.#pageId,
+      tabs: this.#tabs,
       tool: this.#tool,
       cursor: this.#cursorPage,
       zoomPercent: Math.round((camera.scale / ScaleAt100Percent) * 100),
@@ -4189,6 +4304,7 @@ export class EditorController {
       const prev = this.#status;
       const same =
         prev.pageId === next.pageId &&
+        prev.tabs === next.tabs &&
         prev.tool === next.tool &&
         prev.placingMacro === next.placingMacro &&
         prev.linePreset === next.linePreset &&

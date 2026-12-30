@@ -13,6 +13,7 @@ const names = [
   'onWiringNotices',
   'onCableDefinitionPlaced',
   'onOpenCabinet',
+  'onTabLimit',
 ] as const satisfies readonly (keyof EditorCallbacks)[];
 
 describe('forwardCallbacks', () => {

@@ -64,6 +64,7 @@ import {
   type SymbolSource,
   SymbolLibraryFormat,
   LinePresets,
+  PageTabLimits,
   type EditorMenuCommand,
   type CrossReferenceTarget,
   type EditorMenuState,
@@ -136,6 +137,12 @@ import { focusArea, focusCanvas } from './ui/areas';
 import { ShortcutsDialog } from './panels/ShortcutsDialog';
 import { useProjectState, useSettingsChanged } from './useProjectState';
 import { adjacentPage } from './navigation/adjacentPage';
+import {
+  guardMenuCommands,
+  menuTarget,
+  subscribeMenuTargets,
+  TargetMenuDefaults,
+} from './navigation/menuTargets';
 import { useSchematicPageKeys, type PageDirection } from './navigation/pageKeys';
 import { ArticleHost } from './articles/ArticleHost';
 import { DeviceInsertDialog, type DeviceChoice } from './deviceInsert/DeviceInsertDialog';
@@ -329,6 +336,8 @@ function isTextInputFocused(): boolean {
 export function App({ api: windowApi }: AppProps) {
   // Große Berichts-PDFs gehen in Stücken an Main.
   const api = useMemo(() => withPiecewisePdf(windowApi), [windowApi]);
+  // M15: Teile mit eigenem Abonnement schweigen, solange ein Ziel Vorrang hat (navigation/menuTargets.ts).
+  const hostApi = useMemo(() => guardMenuCommands(api), [api]);
   const { t, i18n } = useTranslation();
   const project = useProjectState(api);
   const [controller, setController] = useState<EditorController | null>(null);
@@ -681,6 +690,12 @@ export function App({ api: windowApi }: AppProps) {
           tRef.current(key, params ?? {}),
         );
         if (text !== null) setMessage({ text, kind: 'info' });
+      },
+      onTabLimit: () => {
+        setMessage({
+          text: tRef.current('tabs.limit', { max: PageTabLimits.maxTabs }),
+          kind: 'info',
+        });
       },
       onWiringNotices: (notices) => {
         const text = notices
@@ -1171,6 +1186,12 @@ export function App({ api: windowApi }: AppProps) {
             return;
           }
         }
+        // M15: Ein angemeldetes Ziel (Werkstatt) nimmt alle übrigen Befehle; das Projekt sieht sie nicht.
+        const target = menuTarget();
+        if (target !== null) {
+          target.handle(command);
+          return;
+        }
         if (document.querySelector('[role="dialog"]') !== null) return;
         switch (command) {
           case 'undo':
@@ -1471,6 +1492,9 @@ export function App({ api: windowApi }: AppProps) {
           // M15: Die Hosts übernehmen selbst (output/outputHost.ts).
           case 'print':
           case 'insertImage':
+            // Ohne Seite gibt es nichts zu drucken und nichts, worauf ein Bild käme.
+            if ((controller?.pageId ?? null) !== null) requestOutput({ type: command });
+            break;
           case 'nextTab':
           case 'previousTab':
           case 'closeTab':
@@ -1540,18 +1564,29 @@ export function App({ api: windowApi }: AppProps) {
         canSuggestArticle: target?.canSuggest ?? false,
         canSwapArticle: target?.canSwap ?? false,
       };
+      // M15: Solange ein Ziel oben liegt, folgen die Menüpunkte ihm.
+      const override = menuTarget();
+      const published: EditorMenuState =
+        override === null ? next : { ...next, ...TargetMenuDefaults, ...override.menuState?.() };
       // Main verwirft den Menüzustand bei jedem Sitzungswechsel: neuer Editor = neu senden.
       let editorKey = editorKeys.get(editor ?? emptyKey);
       if (editorKey === undefined) {
         editorKey = ++editorKeyCounter;
         editorKeys.set(editor ?? emptyKey, editorKey);
       }
-      const json = `${String(editorKey)}:${JSON.stringify(next)}`;
+      const json = `${String(editorKey)}:${JSON.stringify(published)}`;
       if (json === lastMenuState.current) return;
       lastMenuState.current = json;
-      api.document.sendMenuState(next);
+      api.document.sendMenuState(published);
     };
-    publish();
+    let offTarget: (() => void) | undefined;
+    const retarget = (): void => {
+      offTarget?.();
+      offTarget = menuTarget()?.subscribe?.(publish);
+      publish();
+    };
+    retarget();
+    const offTargets = subscribeMenuTargets(retarget);
     const offAdapter = adapter.subscribe(publish);
     const offStatus = controller?.subscribeStatus(publish);
     const offClipboard = clipboard.subscribe(publish);
@@ -1559,6 +1594,8 @@ export function App({ api: windowApi }: AppProps) {
       offAdapter();
       offStatus?.();
       offClipboard();
+      offTargets();
+      offTarget?.();
     };
   }, [api, adapter, controller, clipboard]);
 
@@ -1855,15 +1892,22 @@ export function App({ api: windowApi }: AppProps) {
   /** „Querverweis folgen“: ein Eintrag je Ziel (Zieltext), mit Trennlinie zum Rest des Menüs. */
   const crossReferenceContextItems = (
     targets: readonly CrossReferenceTarget[],
-  ): ContextMenuItem[] =>
-    targets.map((target, index) => ({
+  ): ContextMenuItem[] => [
+    ...targets.map((target, index) => ({
       id: `followCrossReference-${String(index)}`,
       label:
         targets.length === 1
           ? t('menu.edit.followCrossReference')
           : t('crossReferences.followTarget', { target: target.text }),
       onSelect: () => controller?.followCrossReference(target),
-    }));
+    })),
+    // M15: dasselbe Ziel in einem neuen Reiter.
+    ...targets.map((target, index) => ({
+      id: `openCrossReferenceInNewTab-${String(index)}`,
+      label: targets.length === 1 ? t('tabs.openInNew') : `${t('tabs.openInNew')}: ${target.text}`,
+      onSelect: () => controller?.followCrossReference(target, true),
+    })),
+  ];
 
   const wiringContextItems = (): ContextMenuItem[] => {
     const info = controller?.selectionInfo();
@@ -2753,6 +2797,10 @@ export function App({ api: windowApi }: AppProps) {
       controller?.setPage(id);
       focusCanvas();
     },
+    openPageInNewTab: (id: EntityId) => {
+      controller?.openPageInNewTab(id);
+      focusCanvas();
+    },
     newStructure: (aspect: StructureAspect, selection: NavSelection) => {
       const parentId =
         selection?.type === 'structure' && selection.aspect === aspect ? selection.id : null;
@@ -2898,6 +2946,7 @@ export function App({ api: windowApi }: AppProps) {
                     state={listState}
                     currentPageId={currentPageId}
                     onOpenPage={nav.openPage}
+                    onOpenInNewTab={nav.openPageInNewTab}
                     onNewStructure={nav.newStructure}
                     onNewPage={nav.newPage}
                     onEdit={nav.edit}
@@ -2963,7 +3012,7 @@ export function App({ api: windowApi }: AppProps) {
             />
           </div>
           <div className="center-column">
-            <PageTabsBar api={windowApi} controller={controller} />
+            <PageTabsBar api={windowApi} controller={controller} state={listState} />
             <main className="workspace" data-testid="workspace" data-rule-marker={ruleMarker ?? ''}>
               <EditorSurface
                 adapter={adapter}
@@ -3092,7 +3141,7 @@ export function App({ api: windowApi }: AppProps) {
         {/* M6 T10: Artikelfenster (abonnieren die Artikel-Menübefehle selbst) */}
         {'articles' in api ? (
           <ArticleHost
-            api={api as EcadRendererApiM6}
+            api={hostApi as EcadRendererApiM6}
             adapter={adapter}
             selectedOwners={() =>
               ownersFromSelection(adapter.state, controller?.getSelectionIds() ?? [])
@@ -3104,7 +3153,7 @@ export function App({ api: windowApi }: AppProps) {
         {/* M9: Import und Export (abonniert die Menübefehle selbst) */}
         {'exchange' in api ? (
           <ExchangeHost
-            api={api as unknown as EcadRendererApiM9}
+            api={hostApi as unknown as EcadRendererApiM9}
             source={adapter}
             computeReportPages={(output) => {
               // Ohne Sprachwahl der Dienst der App, sonst die Seiten der Sprachsicht.
@@ -3124,7 +3173,7 @@ export function App({ api: windowApi }: AppProps) {
         ) : null}
         {/* M5 T11: Berichtsfenster (abonniert showReports/exportReportPdf/exportReportCsv selbst) */}
         <ReportWindow
-          api={api}
+          api={hostApi}
           adapter={adapter}
           projectInfo={projectInfo}
           // Nicht nachrechnen: das hielte das Fenster beim Öffnen an; der Export tut es vorher.
@@ -3174,7 +3223,7 @@ export function App({ api: windowApi }: AppProps) {
         {/* M10: Übersetzungsmanager und Ansicht in Fremdsprache (abonniert den Menübefehl selbst) */}
         {'quality' in api ? (
           <TranslationsHost
-            api={api as EcadRendererApiM10}
+            api={hostApi as EcadRendererApiM10}
             state={settled}
             projectInfo={projectInfo}
             projectName={projectName ?? ''}
@@ -3190,7 +3239,7 @@ export function App({ api: windowApi }: AppProps) {
         {/* M10: Regelprüfung, Revisionen, Freigabesperre. Zuletzt, damit die Rückfrage oben liegt. */}
         {'quality' in api ? (
           <QualityHost
-            api={api as EcadRendererApiM10}
+            api={hostApi as EcadRendererApiM10}
             source={adapter}
             projectInfo={projectInfo}
             state={settled}
