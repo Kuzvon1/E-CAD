@@ -76,7 +76,6 @@ import {
   type Page,
   type RuleCheckEvaluation,
   type EcadRendererApiM10,
-  type EcadRendererApiM15,
   type EcadRendererApiM11,
   type RuleCode,
   type RuleMessage,

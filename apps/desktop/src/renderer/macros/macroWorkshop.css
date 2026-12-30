@@ -74,8 +74,9 @@
   border-top: 1px solid #d5dbe1;
   font-size: 13px;
 }
-/* Artikel zuordnen und vorschlagen wirken im Projekt: in der Werkstatt gibt es sie nicht. */
+/* Artikel zuordnen, vorschlagen und Bild ersetzen wirken im Projekt: in der Werkstatt gibt es sie nicht. */
 .macro-workshop [data-testid='assign-article-button'],
+.macro-workshop [data-testid='replace-image-button'],
 .macro-workshop fieldset[data-testid='property-group-article']:not(:has(input, select, textarea)) {
   display: none;
 }
