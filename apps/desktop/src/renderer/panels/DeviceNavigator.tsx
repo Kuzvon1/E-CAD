@@ -3,15 +3,23 @@ import { useTranslation } from 'react-i18next';
 import {
   buildDeviceTree,
   createStateDesignationFormatter,
+  getDeviceStock,
   getElectricalObjectIds,
 } from '@ecad/core';
-import type { DeviceTreeNode, DocumentState, EntityId } from '@ecad/core/contracts';
+import type { DeviceTreeNode, DocumentState, EntityId, SymbolCatalog } from '@ecad/core/contracts';
 import { openAssignArticle } from '../articles/articlesUi';
+import {
+  deviceFunctions,
+  functionLabel,
+  type DeviceFunctions,
+} from '../deviceInsert/functionSteps';
 import { pageLabelMap } from '../flows/pageLabels';
+import { setDraggedFunction } from '../symbols/dragState';
 import { ArticleGroup } from './ArticleGroup';
 import { ContextMenu, type ContextMenuItem } from '../ui/ContextMenu';
 import { useToggleSet } from '../ui/useToggleSet';
 import { VirtualTree, type TreeRow } from '../ui/VirtualTree';
+import '../deviceInsert/deviceInsert.css';
 
 export interface DeviceNavigatorProps {
   readonly state: DocumentState | null;
@@ -22,6 +30,27 @@ export interface DeviceNavigatorProps {
   readonly onRename: (deviceId: EntityId) => void;
   readonly onDelete: (deviceId: EntityId) => void;
   readonly onPlaceRepresentation: (deviceId: EntityId) => void;
+  /** M14: Schaltzeichen für freie Funktionen; ohne Katalog zeigt die Liste nur Darstellungen. */
+  readonly catalog?: SymbolCatalog;
+  /** M14: genau diese freie Funktion an den Zeiger hängen (`FunctionStep.key`). */
+  readonly onPlaceFunction?: (deviceId: EntityId, key: string) => void;
+  /** M14: alle freien Funktionen der Reihe nach setzen. */
+  readonly onPlaceRemaining?: (deviceId: EntityId) => void;
+}
+
+/** Trägt ein zugeordneter Artikel (oder sein Zubehör) Funktionen? Rechnet noch keine Belegung. */
+function hasStock(state: DocumentState, deviceId: EntityId): boolean {
+  const relevant = state.getAssignmentIds({ kind: 'device', id: deviceId }).some((id) => {
+    const assignment = state.articleAssignments.get(id);
+    const article = assignment === undefined ? undefined : state.articles.get(assignment.articleId);
+    return article !== undefined && (article.functions ?? article.accessories).length > 0;
+  });
+  return relevant && getDeviceStock(state, deviceId) !== null;
+}
+
+interface FunctionCache {
+  readonly stock: Map<EntityId, boolean>;
+  readonly functions: Map<EntityId, DeviceFunctions | null>;
 }
 
 /** Betriebsmittelbaum: nach Struktur (=/+) oder flach, mit Filter; Doppelklick springt zur Darstellung. */
@@ -33,7 +62,34 @@ export const DeviceNavigator = memo(function DeviceNavigator(props: DeviceNaviga
   const [selected, setSelected] = useState<EntityId | null>(null);
   const [menu, setMenu] = useState<{ x: number; y: number; deviceId: EntityId } | null>(null);
 
-  const [closed, toggle] = useToggleSet();
+  /** Vom Ausgangszustand abweichende Knoten: Geräte mit Vorrat sind anfangs zu, alles andere ist offen. */
+  const [toggled, toggle] = useToggleSet();
+
+  const { catalog } = props;
+  // Vorrat und Belegung gelten je Stand und werden erst für aufgeklappte Geräte gerechnet.
+  const cache = useMemo<FunctionCache>(
+    () => ({ stock: new Map(), functions: new Map() }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- neuer Stand = neuer Zwischenspeicher
+    [state, catalog],
+  );
+  const stocked = (deviceId: EntityId): boolean => {
+    if (state === null || catalog === undefined) return false;
+    let known = cache.stock.get(deviceId);
+    if (known === undefined) {
+      known = hasStock(state, deviceId);
+      cache.stock.set(deviceId, known);
+    }
+    return known;
+  };
+  const functionsOf = (deviceId: EntityId): DeviceFunctions | null => {
+    if (state === null || catalog === undefined || !stocked(deviceId)) return null;
+    let known = cache.functions.get(deviceId);
+    if (known === undefined) {
+      known = deviceFunctions(state, deviceId, catalog);
+      cache.functions.set(deviceId, known);
+    }
+    return known;
+  };
 
   const tree = useMemo(() => {
     if (state === null) return [];
@@ -61,7 +117,7 @@ export const DeviceNavigator = memo(function DeviceNavigator(props: DeviceNaviga
   const rows: TreeRow[] = [];
   const addNode = (node: DeviceTreeNode, level: number, key: string): void => {
     if (node.type === 'structure') {
-      const expanded = !closed.has(key);
+      const expanded = !toggled.has(key);
       rows.push({
         id: key,
         level,
@@ -83,8 +139,9 @@ export const DeviceNavigator = memo(function DeviceNavigator(props: DeviceNaviga
       }
       return;
     }
-    const expandable = node.representations.length > 0;
-    const expanded = expandable && !closed.has(node.deviceId);
+    const withStock = stocked(node.deviceId);
+    const expandable = withStock || node.representations.length > 0;
+    const expanded = expandable && toggled.has(node.deviceId) === withStock;
     const activate = (): void => {
       const first = primary(node);
       if (first !== undefined) props.onReveal(first.pageId, first.objectId);
@@ -128,7 +185,22 @@ export const DeviceNavigator = memo(function DeviceNavigator(props: DeviceNaviga
       ),
     });
     if (!expanded) return;
+    const functions = functionsOf(node.deviceId);
+    const duplicates = new Set(functions?.occupancy.stock.duplicateNames);
+    const duplicateHint = (names: readonly string[]) =>
+      names.some((name) => duplicates.has(name)) ? (
+        <span className="badge newer" data-testid="function-duplicate">
+          {t('deviceFunctions.duplicate')}
+        </span>
+      ) : null;
+    const drawnNames = new Map<EntityId, string[]>();
+    for (const { drawn } of functions?.occupancy.drawn ?? []) {
+      const list = drawnNames.get(drawn.objectId) ?? [];
+      list.push(drawn.names.join('/'));
+      drawnNames.set(drawn.objectId, list);
+    }
     for (const rep of node.representations) {
+      const names = drawnNames.get(rep.objectId);
       const reveal = (): void => {
         props.onReveal(rep.pageId, rep.objectId);
       };
@@ -151,9 +223,55 @@ export const DeviceNavigator = memo(function DeviceNavigator(props: DeviceNaviga
             onDoubleClick={reveal}
           >
             <span className="page-title">
-              {rep.pageLabel} {rep.symbolName}
+              {names === undefined
+                ? `${rep.pageLabel} ${rep.symbolName}`
+                : `${rep.symbolName} ${names.join(' ')} – ${t('deviceFunctions.drawnAt', { place: rep.pageLabel })}`}
               {rep.role === 'main' ? ` (${t('devices.main')})` : ''}
             </span>
+            {names === undefined ? null : duplicateHint(names.flatMap((n) => n.split('/')))}
+          </button>
+        ),
+      });
+    }
+    for (const step of functions?.steps ?? []) {
+      const label = functionLabel(step, t);
+      const drawable = step.symbol !== null;
+      const place = (): void => {
+        if (drawable) props.onPlaceFunction?.(node.deviceId, step.key);
+      };
+      rows.push({
+        id: `free:${step.key}`,
+        level: level + 1,
+        text: label,
+        onActivate: place,
+        render: (item) => (
+          <button
+            {...item}
+            type="button"
+            className="tree-row free-function"
+            data-testid="device-free-function"
+            data-names={step.names.map((n) => n.join('/')).join(' ')}
+            aria-disabled={!drawable}
+            title={drawable ? t('deviceFunctions.dragHint') : t('articles.functions.noSymbol')}
+            draggable={drawable}
+            onClick={() => {
+              setSelected(node.deviceId);
+            }}
+            onDoubleClick={place}
+            onDragStart={(event) => {
+              event.dataTransfer.setData('application/x-ecad-function', step.key);
+              event.dataTransfer.effectAllowed = 'copy';
+              setDraggedFunction({ deviceId: node.deviceId, key: step.key });
+            }}
+            onDragEnd={() => {
+              setDraggedFunction(null);
+            }}
+          >
+            {label}
+            <span className="badge">
+              {drawable ? t('deviceFunctions.free') : t('articles.functions.noSymbol')}
+            </span>
+            {duplicateHint(step.names.flat())}
           </button>
         ),
       });
@@ -204,6 +322,17 @@ export const DeviceNavigator = memo(function DeviceNavigator(props: DeviceNaviga
           props.onPlaceRepresentation(deviceId);
         },
       },
+      ...(stocked(deviceId)
+        ? [
+            {
+              id: 'placeRemaining',
+              label: t('deviceInsert.placeRemaining'),
+              onSelect: () => {
+                props.onPlaceRemaining?.(deviceId);
+              },
+            },
+          ]
+        : []),
       {
         id: 'assignArticle',
         label: t('articles.assign.button'),
