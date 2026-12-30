@@ -66,9 +66,22 @@ Die Regelprüfung gibt Hinweise, keinen Nachweis der Normeinhaltung. Kennbuchsta
 - Ob Potenziale zusammenpassen, prüft das Programm vorsichtig: Alle Schaltglieder gelten als schließbar, auch gegeneinander verriegelte. Innerhalb eines Bereichs, in dem Schütze zwei Potenziale zusammenbringen (Wende- oder Stern-Dreieck-Schaltung), bleiben deshalb manche zulässigen Verbindungen zwischen schon angeschlossenen Teilen offen. Neue, getrennte Abgänge sind davon nicht betroffen. Von Hand lässt sich jede Leitung zeichnen.
 - Wechsler und Umschalter werden nicht in Leitungen eingesetzt, und ihre Leitungen werden nicht geschlossen.
 - Beim Einsetzen in eine Leitung können Nummern gelöscht werden, auch von Hand vergebene und auf anderen Blättern. Siehe [Symbol in eine Leitung setzen](05-leitungen-potenziale.md#symbol-in-eine-leitung-setzen).
-- Das Zählen der Kontakte ist eine eigene Festlegung nach verbreiteter Praxis. Es kennt die wirklichen Bezeichnungen Ihres Geräts nicht.
+- Das Zählen der Kontakte ist eine eigene Festlegung nach verbreiteter Praxis. Es kennt die wirklichen Bezeichnungen Ihres Geräts nicht. Hat der Artikel Funktionen, gelten dessen Bezeichnungen.
 - Das Programm merkt sich nicht, ob eine Anschlussbezeichnung von Hand kam. Siehe [Kontakte werden gezählt](04-symbole-betriebsmittel.md#kontakte-werden-gezählt).
 - Mehrpolige Hauptkontakte werden nicht gezählt.
+
+## Artikel und Kontakte
+
+- **Verglichen werden nur Kontakte und Anschlüsse.** Strom, Spannung, Leistung und Kurzschlussfestigkeit prüft das Programm nicht, auch nicht beim Vorschlagen und Tauschen. Ob ein Artikel zur Anlage passt, entscheiden Sie.
+- Die Vorlagen für Funktionen sind Startwerte nach verbreiteter Praxis, keine Hersteller- oder Normangaben. Es gilt der Aufdruck am Gerät. Bei Fehlerstromschutzschaltern steht am Neutralleiterpol oft `N` statt einer Zahl; die Vorlage sagt nicht, welcher Pol das ist.
+- Schaltzeichen ohne Kontakte (Spule, Leuchte, Netzteil) passen nur, wenn Artikel und Schaltzeichen gleich viele Anschlüsse haben. Ein Netzteil mit zusätzlichem Anschluss `PE` am Artikel bekommt deshalb kein Schaltzeichen.
+- Anzug- und abfallverzögerte Wechsler kann das Programm nicht unterscheiden.
+- Zwei gleiche Blöcke am selben Gerät haben gleiche Bezeichnungen. Das wird gemeldet, nicht umbenannt.
+- Von einem Artikel zählen höchstens 50 Stück je Zuordnung. Zubehör von Zubehör zählt nicht mit.
+- Klemmen, Kabel und SPS-Baugruppen haben eigene Angaben. Für sie gibt es keine Funktionen am Artikel, keinen Vorschlag und keinen Tausch.
+- Vorschlagen und tauschen geht nur für ein Gerät auf einmal.
+- Ein Artikel mit einer ungewöhnlichen Mischung mehrpoliger Hauptkontakte kann im Vorschlag fehlen, obwohl er passt. Zuordnen können Sie ihn trotzdem.
+- Einen Export der Artikel als Tabelle gibt es nicht.
 
 ## Große Projekte
 

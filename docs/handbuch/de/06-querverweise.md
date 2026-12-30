@@ -4,6 +4,7 @@ features:
   - Strompfade und Pfadraster
   - Automatische Querverweise Spule↔Kontakte
   - Kontaktspiegel, Navigation per Klick
+  - Freie Kontakte im Kontaktspiegel, Prüfregeln zu Funktionen
   - Texte an Symbolen, Leitungen und Verbindern verschieben
 ---
 # Querverweise und Strompfade
@@ -36,6 +37,18 @@ Ein Klick auf den Text wählt den Text und sein Objekt, die Statuszeile meldet �
 - `Bearbeiten › Text zurücksetzen` bringt den gewählten Text an seine Standardlage, `Bearbeiten › Alle Texte dieses Symbols zurücksetzen` alle Texte der gewählten Objekte. Beide stehen auch im Kontextmenü (Rechtsklick auf den Text) und sind ausgegraut, solange nichts verschoben ist.
 
 Die neue Lage gilt auch im PDF und in den anderen Ausgaben. Dreht oder spiegelt man das Symbol, drehen seine Texte mit; der Kontaktspiegel bleibt aufrecht.
+
+## Freie Kontakte zeigen
+
+Der Kontaktspiegel nennt normalerweise nur gezeichnete Kontakte. Kennt der [Artikel seine Funktionen](08-artikel-stueckliste.md#funktionen-eines-artikels), kann er auch die freien nennen. So sehen Sie am Schütz, was noch übrig ist.
+
+1. Öffnen Sie `Datei › Projekteigenschaften …`, Abschnitt Querverweise.
+2. Stellen Sie `Darstellung an der Spule` auf `Kontaktspiegel`.
+3. Haken Sie `Freie Kontakte des Artikels im Kontaktspiegel` an und bestätigen Sie mit `OK`.
+
+![Kontaktspiegel am Schütz: 53/54 und 63/64 sind noch frei](../bilder/kontaktspiegel-frei.png)
+
+Freie Kontakte stehen unter den gezeichneten, mit einem Strich statt der Seite: `53 54 –`. Sie haben kein Ziel, ein Doppelklick darauf springt also nicht. Ab Werk ist das Häkchen aus. Es gilt für das ganze Projekt und auch für PDF und andere Ausgaben. In der Darstellung `Liste` gibt es keine freien Kontakte. Von einem Wechsler, der halb benutzt ist, erscheint die andere Hälfte nicht als frei.
 
 ## Springen
 
