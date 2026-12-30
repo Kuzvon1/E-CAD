@@ -4447,11 +4447,28 @@
     "next": "Nächste Funktion: {{name}} (noch {{count}})",
     "skipRest": "Rest später setzen",
     "noMainFunction": "Zu diesem Artikel sind keine Funktionen erfasst. Bitte wählen Sie ein Symbol.",
-    "noneFree": "Alle Funktionen des Geräts sind gezeichnet."
+    "noneFree": "Alle Funktionen des Geräts sind gezeichnet.",
+    "results": "Gefundene Artikel",
+    "choose": "Wählen Sie einen Artikel in der Liste.",
+    "nothingFound": "Kein Artikel gefunden.",
+    "more": "{{count}} Artikel gefunden; gezeigt werden die ersten. Bitte grenzen Sie die Suche ein.",
+    "inProject": "im Projekt",
+    "ok": "Einfügen",
+    "chooseSymbol": "Symbol wählen",
+    "first": "zuerst",
+    "nothingDrawable": "Zu den Funktionen dieses Artikels gibt es kein Schaltzeichen. Bitte wählen Sie ein Symbol.",
+    "addsFunctions": "Die Projektkopie bekommt die fehlenden Funktionen aus dem Artikelstamm. Ihre übrigen Angaben bleiben.",
+    "notFree": "Diese Funktion ist nicht mehr frei. Es wurde nichts gesetzt.",
+    "undrawable": "Alle zeichenbaren Funktionen sind gesetzt. Ohne passendes Schaltzeichen: {{count}}.",
+    "electricalOnly": "Geräte und ihre Funktionen lassen sich nur auf elektrischen Seiten setzen.",
+    "symbolWithoutDevice": "Dieses Symbol bildet kein eigenes Gerät. Bitte wählen Sie für den Artikel ein anderes Symbol.",
+    "placeRemaining": "Freie Funktionen setzen",
+    "selectOneDevice": "Wählen Sie genau ein passendes Gerät auf der Seite aus."
   },
   "deviceFunctions": {
     "drawnAt": "gezeichnet auf {{place}}",
     "free": "frei",
-    "duplicate": "Bezeichnung mehrfach vorhanden"
+    "duplicate": "Bezeichnung mehrfach vorhanden",
+    "dragHint": "Auf das Blatt ziehen, oder Doppelklick bzw. Eingabetaste"
   }
 }

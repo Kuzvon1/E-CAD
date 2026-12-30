@@ -98,7 +98,8 @@ export interface DeviceFunctionStock {
    */
   readonly poles: readonly StockPole[];
   /**
-   * `false`, sobald ein direkt zugeordneter Artikel keine Angabe hat (`functions` fehlt). Dann ist der Vorrat nur ein
+   * `false`, sobald ein direkt zugeordneter Artikel keine Angabe hat (`functions` fehlt) oder Zubehör eines wirksamen
+   * Artikels im Projekt fehlt. Dann ist der Vorrat nur ein
    * Teil des Geräts, und „zu viele“ sowie „Name unbekannt“ werden nicht gemeldet.
    */
   readonly complete: boolean;

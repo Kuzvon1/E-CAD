@@ -87,12 +87,20 @@ export function CrossReferenceSettingsFieldset({
           </select>
         </Field>
       </div>
-      {(['contactMirrorConnectionNames', 'showMainOnSecondary'] as const).map((key) => (
+      {(
+        [
+          'contactMirrorConnectionNames',
+          'contactMirrorFreeContacts',
+          'showMainOnSecondary',
+        ] as const
+      ).map((key) => (
         <label key={key} className="radio-row">
           <input
             type="checkbox"
             data-testid={`project-xref-${key}`}
             checked={s[key]}
+            // Freie Kontakte gibt es nur in der Tabelle (ADR 0091).
+            disabled={key === 'contactMirrorFreeContacts' && s.contactMirror !== 'table'}
             onChange={(e) => {
               set({ [key]: e.target.checked });
             }}

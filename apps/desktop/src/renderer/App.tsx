@@ -10,6 +10,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import {
   addTitleBlockTemplate,
+  FunctionDefinitions,
   assignCores,
   assignPlcSymbol,
   assignedWireIds,
@@ -137,11 +138,20 @@ import { useProjectState, useSettingsChanged } from './useProjectState';
 import { adjacentPage } from './navigation/adjacentPage';
 import { useSchematicPageKeys, type PageDirection } from './navigation/pageKeys';
 import { ArticleHost } from './articles/ArticleHost';
+import { DeviceInsertDialog, type DeviceChoice } from './deviceInsert/DeviceInsertDialog';
+import { articleTarget } from './deviceInsert/articleTarget';
+import { functionLabel } from './deviceInsert/functionSteps';
+import {
+  newDeviceRequest,
+  remainingRequest,
+  singleRequest,
+  type FlowContext,
+} from './deviceInsert/placementFlow';
 import { ExchangeHost } from './exchange/ExchangeHost';
 import { freshReportPages } from './exchange/freshReportPages';
 import { withPiecewisePdf } from './exchange/piecewisePdf';
 import { articleConflictNotice } from './articles/clipboardNotice';
-import { openProjectArticles } from './articles/articlesUi';
+import { openProjectArticles, openSuggest, openSwap } from './articles/articlesUi';
 import { ownersFromSelection } from './articles/ownersFromSelection';
 import { ReportWindow, hasReportApi } from './reports/ReportWindow';
 import { ReportDefinitionsWindow } from './reports/ReportDefinitionsWindow';
@@ -197,6 +207,8 @@ type Dialog =
       readonly parentId: EntityId | null;
     }
   | { readonly type: 'page'; readonly pageId: EntityId }
+  // M14: Gerät einfügen
+  | { readonly type: 'insertDevice' }
   | { readonly type: 'project' }
   // M11: Makros
   | { readonly type: 'createMacro'; readonly objectIds: readonly EntityId[] }
@@ -262,6 +274,12 @@ type Dialog =
       readonly resolve: (mode: PasteDesignationMode | null) => void;
     };
 
+/** Gilt nur im Projekt, in dem der Artikel gewählt wurde. */
+interface PendingDevice {
+  readonly projectId: string;
+  readonly choice: DeviceChoice;
+}
+
 type LeftTab = 'pages' | 'devices' | 'library' | 'terminals' | 'plc';
 
 const noopSubscribe = () => () => undefined;
@@ -315,6 +333,8 @@ export function App({ api: windowApi }: AppProps) {
   const [leftTab, setLeftTab] = useState<LeftTab>('pages');
   const [libraryFocus, setLibraryFocus] = useState(0);
   const [assignTarget, setAssignTarget] = useState<AssignTarget | null>(null);
+  /** M14: Artikel ohne zeichenbare Funktionen; das nächste Symbol aus der Bibliothek wird sein Gerät. */
+  const [pendingDevice, setPendingDevice] = useState<PendingDevice | null>(null);
   /** Kontextmenü der Zeichenfläche; `targets` = Auswahlliste „Querverweis folgen“ (mehrere Ziele). */
   const [contextMenu, setContextMenu] = useState<{
     x: number;
@@ -528,6 +548,74 @@ export function App({ api: windowApi }: AppProps) {
     setLibraryFocus((n) => n + 1);
   }, []);
 
+  // --- M14: Gerät einfügen, freie Funktionen setzen --------------------------------------------
+  const flow = useMemo<FlowContext>(
+    () => ({
+      getState: () => adapter.state,
+      catalog: catalogStore.catalog,
+      label: (step) => functionLabel(step, tRef.current),
+      onFinished: (undrawable) => {
+        setMessage({
+          text:
+            undrawable === 0
+              ? tRef.current('deviceInsert.noneFree')
+              : tRef.current('deviceInsert.undrawable', { count: undrawable }),
+          kind: 'info',
+        });
+      },
+      onNotFree: () => {
+        setMessage({ text: tRef.current('deviceInsert.notFree'), kind: 'error' });
+      },
+    }),
+    [adapter, catalogStore, tRef],
+  );
+  /** Geräte gibt es nur auf elektrischen Seiten; sonst sagt eine Meldung das. */
+  const onDevicePage = useCallback((): boolean => {
+    if (controller === null || controller.pageId === null) return false;
+    if (controller.discipline === 'electrical') return true;
+    setMessage({ text: tRef.current('deviceInsert.electricalOnly'), kind: 'error' });
+    return false;
+  }, [controller, tRef]);
+  const hangRequest = useCallback(
+    (request: PlacementRequest | null): void => {
+      if (request === null) return;
+      setMessage(null);
+      setPendingDevice(null);
+      setAssignTarget(null);
+      focusCanvas();
+      controller?.startPlacement(request);
+    },
+    [controller],
+  );
+  const activePending =
+    pendingDevice !== null && pendingDevice.projectId === projectInfo?.projectId
+      ? pendingDevice.choice
+      : null;
+  /** Selbst gewähltes Symbol zum Artikel; `null` mit Meldung, wenn es kein eigenes Gerät bildet. */
+  const pendingRequest = useCallback(
+    (choice: DeviceChoice, source: SymbolSource): PlacementRequest | null => {
+      const state = adapter.state;
+      const definition = state === null ? undefined : symbolDefinitionOf(state, source);
+      if (state === null || definition === undefined || !onDevicePage()) return null;
+      if (
+        !FunctionDefinitions[definition.functionKind].requiresDevice ||
+        placementQuestion(state, source, null) !== null
+      ) {
+        setMessage({ text: tRef.current('deviceInsert.symbolWithoutDevice'), kind: 'error' });
+        return null;
+      }
+      return {
+        source,
+        device: { type: 'new' },
+        article: choice.article,
+        sequence: { label: null, count: 1, next: () => null },
+      };
+    },
+    [adapter, onDevicePage, tRef],
+  );
+  const pendingRef = useLatest(activePending);
+  const dropRef = useLatest({ controller, onDevicePage, pendingRequest });
+
   const callbacks = useMemo<EditorCallbacks>(
     () => ({
       promptText: () =>
@@ -541,6 +629,7 @@ export function App({ api: windowApi }: AppProps) {
         }),
       onSymbolPlaced: (event) => {
         setAssignTarget(null);
+        setPendingDevice(null);
         if (event.needsDesignation) {
           setDialog({
             type: 'designation',
@@ -557,8 +646,20 @@ export function App({ api: windowApi }: AppProps) {
       onContextMenu: (position) => {
         setContextMenu(position);
       },
+      onFunctionDropped: ({ deviceId, key }, at) => {
+        if (!dropRef.current.onDevicePage()) return;
+        const request = singleRequest(flow, deviceId, key);
+        if (request === null) return;
+        setMessage(null);
+        dropRef.current.controller?.placeOnce(request, at);
+      },
       onSymbolDropped: (source, at) => {
         const docState = adapter.state;
+        if (pendingRef.current !== null) {
+          const request = dropRef.current.pendingRequest(pendingRef.current, source);
+          if (request !== null) dropRef.current.controller?.placeOnce(request, at);
+          return true;
+        }
         const question = docState === null ? null : placementQuestion(docState, source, null);
         if (question === null) return false;
         setDialog({ type: 'plcPlace', source, at, ...question });
@@ -590,7 +691,7 @@ export function App({ api: windowApi }: AppProps) {
         });
       },
     }),
-    [adapter, showError, applyEdit, showLibrary, tRef],
+    [adapter, showError, applyEdit, showLibrary, tRef, flow, dropRef, pendingRef],
   );
 
   const startPlacement = useCallback(
@@ -1311,11 +1412,26 @@ export function App({ api: windowApi }: AppProps) {
           case 'manageProjectArticles':
           case 'assignArticles':
           case 'updateArticlesFromLibrary':
-          case 'suggestArticle':
-          case 'swapArticle':
             break;
-          // M14: T5
+          // M14: Das Menü ist nur bei passender Auswahl aktiv; sein Zustand kann aber kurz veraltet sein.
+          case 'suggestArticle':
+          case 'swapArticle': {
+            if (adapter.state === null) break;
+            const target = articleTarget(adapter.state, controller?.getSelectionIds() ?? []);
+            if (command === 'suggestArticle' && target?.canSuggest === true) {
+              openSuggest(target.deviceId);
+            } else if (command === 'swapArticle' && target?.canSwap === true) {
+              openSwap(target.deviceId);
+            } else {
+              setMessage({ text: tRef.current('deviceInsert.selectOneDevice'), kind: 'info' });
+            }
+            break;
+          }
           case 'insertDevice':
+            if (adapter.state !== null && onDevicePage()) {
+              controller?.cancel();
+              setDialog({ type: 'insertDevice' });
+            }
             break;
           // M5 T11: das Berichtsfenster abonniert diese Befehle selbst (ReportWindow).
           case 'showReports':
@@ -1364,6 +1480,7 @@ export function App({ api: windowApi }: AppProps) {
       runRuleCheck,
       followCrossReferenceOfSelection,
       turnPage,
+      onDevicePage,
     ],
   );
 
@@ -1373,6 +1490,7 @@ export function App({ api: windowApi }: AppProps) {
       const editor = adapter.editor;
       const status = controller?.getStatus();
       const info = controller?.selectionInfo();
+      const target = articleTarget(adapter.state, controller?.getSelectionIds() ?? []);
       const next: EditorMenuState = {
         canUndo: editor?.canUndo() ?? false,
         canRedo: editor?.canRedo() ?? false,
@@ -1395,6 +1513,8 @@ export function App({ api: windowApi }: AppProps) {
         canCloseWires: status?.canCloseWires ?? false,
         canResetText: status?.canResetText ?? false,
         canResetAllTexts: status?.canResetAllTexts ?? false,
+        canSuggestArticle: target?.canSuggest ?? false,
+        canSwapArticle: target?.canSwap ?? false,
       };
       // Main verwirft den Menüzustand bei jedem Sitzungswechsel: neuer Editor = neu senden.
       let editorKey = editorKeys.get(editor ?? emptyKey);
@@ -1612,6 +1732,7 @@ export function App({ api: windowApi }: AppProps) {
     });
   };
   const onPlaceRepresentation = (deviceId: EntityId): void => {
+    setPendingDevice(null);
     setAssignTarget({ deviceId, label: labelOf(deviceId) });
     showLibrary();
   };
@@ -2280,6 +2401,26 @@ export function App({ api: windowApi }: AppProps) {
             onClose={closeDialog}
           />
         );
+      case 'insertDevice':
+        if (state === null || !('articles' in api)) return null;
+        return (
+          <DeviceInsertDialog
+            api={api as EcadRendererApiM6}
+            state={state}
+            catalog={catalogStore.catalog}
+            onSubmit={(choice) => {
+              setDialog(null);
+              if (choice.main !== null) {
+                hangRequest(newDeviceRequest(flow, choice.article, choice.main, choice.count));
+              } else if (projectInfo !== null) {
+                setAssignTarget(null);
+                setPendingDevice({ projectId: projectInfo.projectId, choice });
+                showLibrary();
+              }
+            }}
+            onClose={closeDialog}
+          />
+        );
       case 'cableDefinition':
         if (state === null) return null;
         return (
@@ -2625,10 +2766,24 @@ export function App({ api: windowApi }: AppProps) {
     openPlc: (focus?: PlcWindowFocus) => {
       setDialog({ type: 'plc', focus });
     },
+    placeRemaining: (deviceId: EntityId) => {
+      if (onDevicePage()) hangRequest(remainingRequest(flow, deviceId));
+    },
+    placeFunction: (deviceId: EntityId, key: string) => {
+      if (onDevicePage()) hangRequest(singleRequest(flow, deviceId, key));
+    },
     clearAssignTarget: () => {
       setAssignTarget(null);
+      setPendingDevice(null);
     },
     placeSymbol: (source: SymbolSource) => {
+      if (activePending !== null) {
+        const request = pendingRequest(activePending, source);
+        if (request === null) return;
+        focusCanvas();
+        controller?.startPlacement(request);
+        return;
+      }
       startPlacement(
         source,
         assignTarget === null ? 'auto' : { type: 'existing', deviceId: assignTarget.deviceId },
@@ -2736,6 +2891,9 @@ export function App({ api: windowApi }: AppProps) {
                     onRename={nav.renameDevice}
                     onDelete={nav.deleteDevice}
                     onPlaceRepresentation={nav.placeRepresentation}
+                    catalog={catalogStore.catalog}
+                    onPlaceFunction={nav.placeFunction}
+                    onPlaceRemaining={nav.placeRemaining}
                   />
                 ),
                 terminals: (
@@ -2768,7 +2926,11 @@ export function App({ api: windowApi }: AppProps) {
                         : (listState?.pages.get(currentPageId)?.kind ?? null)
                     }
                     focusSignal={libraryFocus}
-                    assignTarget={assignTarget}
+                    assignTarget={
+                      activePending === null
+                        ? assignTarget
+                        : { deviceId: '', label: activePending.orderNumber }
+                    }
                     onClearAssignTarget={nav.clearAssignTarget}
                     onPlace={nav.placeSymbol}
                   />

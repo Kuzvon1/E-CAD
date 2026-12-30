@@ -6,7 +6,7 @@ import type { RenderStats } from '@ecad/core/contracts';
 import type { ClipboardStore } from '../clipboard/ClipboardStore';
 import type { DocumentAdapter } from '../document/DocumentAdapter';
 import { CabinetViewControl } from '../panels/CabinetViewControl';
-import { getDraggedSymbol } from '../symbols/dragState';
+import { getDraggedFunction, getDraggedSymbol } from '../symbols/dragState';
 import { EditorController, type EditorCallbacks, type EditorContext } from './EditorController';
 
 export interface EditorSurfaceProps {
@@ -171,16 +171,20 @@ export function EditorSurface(props: EditorSurfaceProps) {
     });
     // Symbol aus dem Bibliotheksbrowser auf die Zeichenfläche ziehen: einmal platzieren.
     on('dragover', (event) => {
-      if (getDraggedSymbol() === null) return;
+      if (getDraggedSymbol() === null && getDraggedFunction() === null) return;
       event.preventDefault();
       if (event.dataTransfer !== null) event.dataTransfer.dropEffect = 'copy';
     });
     on('drop', (event) => {
       const source = getDraggedSymbol();
-      if (source === null) return;
+      const fn = getDraggedFunction();
+      if (source === null && fn === null) return;
       event.preventDefault();
       // M13: Die beim Ablegen gehaltenen Tasten gelten auch nach einer Rückfrage.
       const at = { ...local(event), ...modifiersOf(event) };
+      // M14: freie Funktion aus der Geräteliste
+      if (fn !== null) propsRef.current.callbacks.onFunctionDropped?.(fn, at);
+      if (source === null) return;
       // M7: SPS-Symbole brauchen erst Baugruppe und Kanal
       if (propsRef.current.callbacks.onSymbolDropped?.(source, at) === true) return;
       controller.placeOnce({ source, device: 'auto' }, at);

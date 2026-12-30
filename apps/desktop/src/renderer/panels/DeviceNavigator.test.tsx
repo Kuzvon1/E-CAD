@@ -1,11 +1,20 @@
 // @vitest-environment jsdom
-import { createDocumentEditor, createDocumentState, createPage, placeSymbol } from '@ecad/core';
+import {
+  articleCommandFactories,
+  createDevice,
+  createDocumentEditor,
+  createDocumentState,
+  createPage,
+  placeSymbol,
+} from '@ecad/core';
 import { buildEmptySnapshot, createSequentialIdGenerator } from '@ecad/core/test-support';
-import type { DocumentState, EntityId } from '@ecad/core/contracts';
-import { builtinLibrary } from '@ecad/symbols';
+import type { ArticleData, DocumentState, EntityId } from '@ecad/core/contracts';
+import { builtinLibrary, createSymbolCatalog } from '@ecad/symbols';
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { describe, expect, it, vi } from 'vitest';
+import { notationArticle, templateArticle, testArticle } from '../deviceInsert/testArticles';
+import { getDraggedFunction } from '../symbols/dragState';
 import { resolveJump } from '../ruleCheck/ruleCheckView';
 
 vi.mock('react-i18next', () => ({
@@ -105,5 +114,149 @@ describe('Sprungziele eines Betriebsmittels (M11)', () => {
       root.unmount();
     });
     host.remove();
+  });
+});
+
+/** Geräte ohne Darstellung mit je einem Artikel (Menge in Stück). */
+function devicesWith(articles: readonly (readonly [ArticleData, number])[]): DocumentState {
+  const empty = createDocumentState(buildEmptySnapshot());
+  if (!empty.ok) throw new Error('state');
+  const editor = createDocumentEditor(empty.value, {
+    generateId: createSequentialIdGenerator('free'),
+    now: () => 0,
+  });
+  articles.forEach(([article, pieces], i) => {
+    const created = editor.execute(
+      createDevice({
+        functionNodeId: null,
+        locationNodeId: null,
+        productCode: `K${String(i + 1)}`,
+        description: '',
+        properties: {},
+      }),
+    );
+    const id = created.ok ? created.value.changes[0]?.id : undefined;
+    if (id === undefined) throw new Error('Gerät');
+    const assigned = editor.execute(
+      articleCommandFactories.assignArticle({
+        owners: [{ kind: 'device', id }],
+        article,
+        quantity: pieces * 1000,
+      }),
+    );
+    if (!assigned.ok) throw new Error(JSON.stringify(assigned.error));
+  });
+  return editor.getState();
+}
+
+function show(state: DocumentState) {
+  const host = document.createElement('div');
+  document.body.append(host);
+  const root = createRoot(host);
+  const onPlaceFunction = vi.fn<(deviceId: EntityId, key: string) => void>();
+  const onPlaceRemaining = vi.fn();
+  const nothing = () => undefined;
+  const catalog = createSymbolCatalog();
+  act(() => {
+    root.render(
+      <DeviceNavigator
+        state={state}
+        language="de"
+        onReveal={nothing}
+        onNewDevice={nothing}
+        onRename={nothing}
+        onDelete={nothing}
+        onPlaceRepresentation={nothing}
+        catalog={catalog}
+        onPlaceFunction={onPlaceFunction}
+        onPlaceRemaining={onPlaceRemaining}
+      />,
+    );
+  });
+  const all = (id: string) => [...host.querySelectorAll<HTMLElement>(`[data-testid=${id}]`)];
+  const press = (element: Element | undefined, key: string): void => {
+    act(() => {
+      element?.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+    });
+  };
+  const close = (): void => {
+    act(() => {
+      root.unmount();
+    });
+    host.remove();
+  };
+  return { host, all, press, close, onPlaceFunction, onPlaceRemaining };
+}
+
+describe('Freie Funktionen in der Geräteliste (M14)', () => {
+  it('zeigt sie erst nach dem Aufklappen, Eingabetaste und Ziehen meinen genau die Zeile', () => {
+    const view = show(devicesWith([[templateArticle('H', 'auxContactor4No'), 1]]));
+    expect(view.all('device-row')[0]?.getAttribute('aria-expanded')).toBe('false');
+    expect(view.all('device-free-function')).toHaveLength(0);
+    view.press(view.all('device-row')[0], 'ArrowRight');
+    const rows = view.all('device-free-function');
+    expect(rows.map((r) => r.dataset['names'])).toEqual([
+      'A1/A2',
+      '13/14',
+      '23/24',
+      '33/34',
+      '43/44',
+    ]);
+    view.press(rows[3], 'Enter');
+    const [deviceId, key] = view.onPlaceFunction.mock.calls[0] ?? [];
+    const drag = new Event('dragstart', { bubbles: true });
+    Object.assign(drag, { dataTransfer: { setData: () => undefined, effectAllowed: '' } });
+    act(() => {
+      rows[3]?.dispatchEvent(drag);
+    });
+    expect(getDraggedFunction()).toEqual({ deviceId, key });
+    act(() => {
+      rows[3]?.dispatchEvent(new Event('dragend', { bubbles: true }));
+    });
+    expect(getDraggedFunction()).toBeNull();
+    view.close();
+  });
+
+  it('kennzeichnet mehrfach vorhandene Bezeichnungen und nicht zeichenbare Funktionen', () => {
+    const view = show(
+      devicesWith([
+        [templateArticle('B', 'auxBlock2No'), 2],
+        [notationArticle('X', 'Netzteil L/N/PE/+/-/A/B/C/D/E'), 1],
+      ]),
+    );
+    for (const row of view.all('device-row')) view.press(row, 'ArrowRight');
+    expect(view.all('function-duplicate')).toHaveLength(4);
+    const [undrawable] = view.all('device-free-function').slice(-1);
+    expect(undrawable?.getAttribute('draggable')).toBe('false');
+    view.press(undrawable, 'Enter');
+    expect(view.onPlaceFunction).not.toHaveBeenCalled();
+    view.close();
+  });
+
+  it('lässt Geräte ohne Funktionen, wie sie waren', () => {
+    const view = show(devicesWith([[testArticle('O'), 1]]));
+    const [row] = view.all('device-row');
+    expect(row?.hasAttribute('aria-expanded')).toBe(false);
+    act(() => {
+      row?.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true }));
+    });
+    expect(view.all('context-item-placeRemaining')).toHaveLength(0);
+    expect(view.all('context-item-place')).toHaveLength(1);
+    view.close();
+  });
+
+  it('hängt auch bei 1 000 freien Kontakten höchstens 200 Zeilen ein', () => {
+    const view = show(
+      devicesWith([
+        [templateArticle('B', 'auxBlock2No'), 50],
+        [templateArticle('C', 'auxContactor4No'), 50],
+      ]),
+    );
+    for (const id of [0, 1])
+      view.press(view.all('device-row')[id] ?? view.all('device-row').at(-1), 'ArrowRight');
+    const mounted = view.host.querySelectorAll('[data-testid=device-tree] [data-row]').length;
+    expect(mounted).toBeGreaterThan(20);
+    expect(mounted).toBeLessThanOrEqual(200);
+    view.close();
   });
 });

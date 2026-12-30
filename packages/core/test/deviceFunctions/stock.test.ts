@@ -70,7 +70,6 @@ describe('Vorrat', () => {
       accessories: [
         { manufacturer: '', orderNumber: 'CLIP', quantity: 1000 },
         { manufacturer: '', orderNumber: 'HALB', quantity: 500 },
-        { manufacturer: '', orderNumber: 'FEHLT', quantity: 1000 },
         { manufacturer: '', orderNumber: 'STUMM', quantity: 1000 },
       ],
     });
@@ -86,6 +85,16 @@ describe('Vorrat', () => {
     ]);
     // Zubehör ohne Angabe stört die Vollständigkeit nicht.
     expect(stock.complete).toBe(true);
+  });
+
+  it('fehlt Zubehör im Projekt, trägt es nichts bei und der Vorrat ist unvollständig', () => {
+    const { b, k1 } = world();
+    const host = article('HAUPT', NO('13/14'), {
+      accessories: [{ manufacturer: '', orderNumber: 'FEHLT', quantity: 1000 }],
+    });
+    assign(b, k1, host);
+    expect(stockNames(b, k1)).toEqual(['13/14']);
+    expect(getDeviceStock(b.state(), k1)?.complete).toBe(false);
   });
 
   it('fehlt einem direkt zugeordneten Artikel die Angabe, ist der Vorrat unvollständig', () => {

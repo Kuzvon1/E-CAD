@@ -4447,11 +4447,28 @@
     "next": "Next function: {{name}} ({{count}} left)",
     "skipRest": "Place the rest later",
     "noMainFunction": "No functions are recorded for this article. Please choose a symbol.",
-    "noneFree": "All functions of the device are drawn."
+    "noneFree": "All functions of the device are drawn.",
+    "results": "Articles found",
+    "choose": "Choose an article in the list.",
+    "nothingFound": "No article found.",
+    "more": "{{count}} articles found; the first ones are shown. Please narrow the search.",
+    "inProject": "in project",
+    "ok": "Insert",
+    "chooseSymbol": "Choose symbol",
+    "first": "first",
+    "nothingDrawable": "There is no symbol for the functions of this article. Please choose a symbol.",
+    "addsFunctions": "The project copy receives the missing functions from the article library. Its other data stays.",
+    "notFree": "This function is no longer free. Nothing was placed.",
+    "undrawable": "All drawable functions are placed. Without a matching symbol: {{count}}.",
+    "electricalOnly": "Devices and their functions can only be placed on electrical pages.",
+    "symbolWithoutDevice": "This symbol does not form a device of its own. Please choose another symbol for the article.",
+    "placeRemaining": "Place free functions",
+    "selectOneDevice": "Select exactly one suitable device on the page."
   },
   "deviceFunctions": {
     "drawnAt": "drawn on {{place}}",
     "free": "free",
-    "duplicate": "designation occurs more than once"
+    "duplicate": "designation occurs more than once",
+    "dragHint": "Drag onto the sheet, or double-click or press Enter"
   }
 }

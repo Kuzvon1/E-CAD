@@ -1,3 +1,4 @@
+import type { ArticleAssignment } from '../contracts/articles';
 import type { DocumentState } from '../contracts/commands';
 import type {
   ComputeAllOccupancies,
@@ -125,13 +126,20 @@ export const computeDeviceOccupancy: ComputeDeviceOccupancy = (state, deviceId) 
 
 /** Nach Geräte-ID sortiert, damit auch die Reihenfolge der Map nicht von der Ladereihenfolge abhängt. */
 export const computeAllOccupancies: ComputeAllOccupancies = (state) => {
-  const lookup = createDeviceFunctionLookup(state);
-  const ids = new Set<EntityId>();
+  // Einmal gruppieren statt je Gerät im Index des Zustands nachzuschlagen.
+  const byDevice = new Map<EntityId, ArticleAssignment[]>();
   for (const a of state.articleAssignments.values()) {
-    if (a.owner.kind === 'device') ids.add(a.owner.id);
+    if (a.owner.kind !== 'device') continue;
+    const list = byDevice.get(a.owner.id);
+    if (list === undefined) byDevice.set(a.owner.id, [a]);
+    else list.push(a);
   }
+  const lookup: DeviceFunctionLookup = {
+    ...createDeviceFunctionLookup(state),
+    assignmentsOfDevice: (id) => byDevice.get(id) ?? [],
+  };
   const out = new Map<EntityId, DeviceFunctionOccupancy>();
-  for (const id of [...ids].sort()) {
+  for (const id of [...byDevice.keys()].sort()) {
     const occupancy = occupancyIn(state, lookup, id);
     if (occupancy !== null) out.set(id, occupancy);
   }
