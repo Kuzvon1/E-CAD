@@ -11,14 +11,22 @@ import {
   ArticleIpcLimits,
   ArticleLibraryLimits,
   ArticleLimits,
+  ArticleSuggestLimits,
+  ContactCircuits,
+  ContactClasses,
+  ContactKinds,
   CsvDialects,
+  FunctionKinds,
+  SymbolLimits,
   type ArticleData,
   type ArticleImportMode,
   type ArticleImportRequest,
   type ArticleIpcRequestValidators,
   type ArticleKey,
   type ArticleSearchQuery,
+  type ContactKind,
   type CsvDialect,
+  type DrawnPole,
   type EcadResult,
   type ReportTemplateFile,
 } from '@ecad/core/contracts';
@@ -256,9 +264,84 @@ function validateTemplateExport(
   return ok({ file: checked.value.file, suggestedName: name });
 }
 
-/** M14: T4 – Prüfung der geforderten Pole. Bis dahin ist der Kanal geschlossen. */
-function validateSuggest(): EcadResult<never> {
-  return invalid('article suggestions are not available yet');
+const ConnectionIdRegex = new RegExp(SymbolLimits.connectionIdPattern);
+const MaxObjectIdLength = 64;
+const NamesOfContact: Readonly<Record<ContactKind, number>> = { NO: 2, NC: 2, CO: 3 };
+const DrawnPoleKeys = [
+  'objectId',
+  'poleIndex',
+  'connectionIds',
+  'kind',
+  'contactKind',
+  'circuit',
+  'contactClass',
+  'names',
+] as const;
+
+/** Liste aus Texten; `null` = keine. Lücken zählen als Fehler. */
+function textList(value: unknown, accepts: (text: string) => boolean): readonly string[] | null {
+  if (!Array.isArray(value) || value.length === 0 || value.length > SymbolLimits.maxConnections) {
+    return null;
+  }
+  const out: string[] = [];
+  for (const item of Array.from(value as readonly unknown[])) {
+    if (typeof item !== 'string' || !accepts(item)) return null;
+    out.push(item);
+  }
+  return out;
+}
+
+/** Ein gezeichneter Pol (`DrawnPole`), neu aufgebaut; Text = Grund der Ablehnung. */
+function readDrawnPole(value: unknown): DrawnPole | string {
+  const problem = strictObject(value, 'pole', DrawnPoleKeys);
+  if (problem !== null) return problem;
+  const r = value as Record<string, unknown>;
+  const { objectId, poleIndex } = r;
+  if (typeof objectId !== 'string' || objectId === '' || objectId.length > MaxObjectIdLength) {
+    return 'objectId: invalid';
+  }
+  if (!intInRange(poleIndex, 0, SymbolLimits.maxConnections)) return 'poleIndex: out of range';
+  const kind = FunctionKinds.find((k) => k === r['kind']);
+  if (kind === undefined) return 'kind: unsupported';
+  const connectionIds = textList(r['connectionIds'], (t) => ConnectionIdRegex.test(t));
+  if (connectionIds === null) return 'connectionIds: invalid';
+  // Ein Anschluss ohne Bezeichnung ist erlaubt.
+  const names = textList(r['names'], (t) => t.length <= SymbolLimits.connectionNameMaxLength);
+  if (names?.length !== connectionIds.length) return 'names: invalid';
+  if (r['contactKind'] === null) {
+    if (r['circuit'] !== null || r['contactClass'] !== null) return 'contactKind: inconsistent';
+    const none = { contactKind: null, circuit: null, contactClass: null };
+    return { objectId, poleIndex, connectionIds, kind, ...none, names };
+  }
+  const contactKind = ContactKinds.find((k) => k === r['contactKind']);
+  const circuit = ContactCircuits.find((c) => c === r['circuit']);
+  const contactClass = ContactClasses.find((c) => c === r['contactClass']);
+  if (contactKind === undefined || circuit === undefined || contactClass === undefined) {
+    return 'contactKind, circuit or contactClass: unsupported';
+  }
+  if (names.length !== NamesOfContact[contactKind]) return 'names: wrong count';
+  return { objectId, poleIndex, connectionIds, kind, contactKind, circuit, contactClass, names };
+}
+
+export function validateSuggest(
+  payload: unknown,
+): EcadResult<{ readonly required: readonly DrawnPole[] }> {
+  const problem = strictObject(payload, 'request', ['required']);
+  if (problem !== null) return invalid(problem);
+  const list = (payload as Record<string, unknown>)['required'];
+  if (!Array.isArray(list)) return invalid('required: expected array');
+  if (list.length > ArticleSuggestLimits.maxRequiredPoles) return invalid('required: too many');
+  const required: DrawnPole[] = [];
+  const seen = new Set<string>();
+  for (const [i, item] of Array.from(list as readonly unknown[]).entries()) {
+    const pole = readDrawnPole(item);
+    if (typeof pole === 'string') return invalid(`required[${String(i)}]: ${pole}`);
+    const id = `${pole.objectId}/${String(pole.poleIndex)}`;
+    if (seen.has(id)) return invalid(`required[${String(i)}]: duplicate pole`);
+    seen.add(id);
+    required.push(pole);
+  }
+  return ok({ required });
 }
 
 function validateCsvDialectRequest(
