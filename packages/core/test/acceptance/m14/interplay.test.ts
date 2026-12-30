@@ -215,20 +215,6 @@ describe('Wechsler zur Hälfte', () => {
     must(b.editor.undo());
     expect(occupancy(b, k1).free).toEqual(['21/22/24']);
   });
-
-  it('Seite duplizieren: Die Kopie nimmt den freien Wechsler, danach wird gemeldet', () => {
-    const { b, k1 } = scene(relay, 'half3');
-    const copy = (): string[] =>
-      added(b, () => {
-        must(b.editor.execute(duplicatePage(b.pageId)));
-      }).sort();
-    expect(copy()).toEqual(['21/24', 'A1/A2']);
-    expect(occupancy(b, k1).free).toEqual([]);
-    expect(copy()).toEqual(['33/34', 'A1/A2']);
-    expect(messagesOf(b.state(), 'article.contactsExceeded')).toHaveLength(1);
-    must(b.editor.undo());
-    expect(messagesOf(b.state(), 'article.contactsExceeded')).toEqual([]);
-  });
 });
 
 describe('Artikel entfernen und löschen', () => {

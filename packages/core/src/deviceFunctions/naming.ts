@@ -58,23 +58,21 @@ export const nameFromStock: NameFromStock = ({
     brought: p.connectionIds.some((id) => connectionNames[id] !== undefined),
   }));
   const pool = new StockPool(stock.poles);
-  const all = new StockPool(stock.poles);
   occupyByNames(pool, occupied);
   const present = new Set(occupied.flatMap((d) => d.names));
 
   const taken: (string | null)[] = poles.map(() => null);
   const result = new Map(Object.entries(connectionNames));
-  const { shared, rest } = splitShared(poles, () => '');
+  const perPath = definition.pathContactKinds !== undefined;
+  const { shared, rest } = perPath
+    ? splitShared(
+        poles,
+        () => '',
+        () => true,
+      )
+    : { shared: [], rest: poles };
   let open = groupUnits(rest, () => '');
 
-  /**
-   * Von Hand benannt? Kontakte, die so heißen wie ein passender Kontakt dieses Vorrats (11/14 am Wechsler 11/12/14,
-   * NO1/COM1), haben ihren Namen von dort. Eine Kopie braucht dann den nächsten freien und nicht denselben noch einmal.
-   */
-  const isByHand = (p: NamedPole): boolean =>
-    p.brought &&
-    isCustomName(p.names, p.defaults) &&
-    (p.contactKind === null || FittingPasses.every((pass) => all.findNamed(p, pass) === null));
   const keep = (unit: readonly NamedPole[]): void => {
     for (const p of unit) for (const n of p.names) present.add(n);
   };
@@ -88,13 +86,6 @@ export const nameFromStock: NameFromStock = ({
       p.connectionIds.forEach((id, k) => result.set(id, names[k] ?? ''));
       for (const n of names) present.add(n);
     });
-  };
-  /** Kein Kontakt mehr frei: Hilfskontakte zählen dann ab der Vorgabe des Symbols statt ab einem vergebenen Namen. */
-  const forget = (unit: readonly NamedPole[]): void => {
-    for (const p of unit) {
-      if (p.circuit !== 'auxiliary' || !p.brought || !isCustomName(p.names, p.defaults)) continue;
-      for (const id of p.connectionIds) result.delete(id);
-    }
   };
   /** Ein Schritt über alle offenen Einheiten; erledigte fallen weg. */
   const step = (handle: (unit: readonly NamedPole[]) => boolean): void => {
@@ -115,15 +106,13 @@ export const nameFromStock: NameFromStock = ({
       accept(group, named, false);
       continue;
     }
-    if (!wanted && group.some(isByHand)) {
+    if (!wanted && group.some((p) => p.brought && isCustomName(p.names, p.defaults))) {
       keep(group);
       continue;
     }
     const slots = pool.findShared(group, present, preferred);
-    if (slots === null) {
-      sharedLeft = true;
-      forget(group);
-    } else accept(group, slots, true);
+    if (slots === null) sharedLeft = true;
+    else accept(group, slots, true);
   }
 
   // 1. ausdrücklich gewählte Pole
@@ -147,7 +136,7 @@ export const nameFromStock: NameFromStock = ({
   }
   // 3. Namen von Hand
   step((unit) => {
-    if (!unit.some(isByHand)) return false;
+    if (!unit.some((p) => p.brought && isCustomName(p.names, p.defaults))) return false;
     keep(unit);
     return true;
   });
@@ -158,8 +147,6 @@ export const nameFromStock: NameFromStock = ({
     accept(unit, slots, true);
     return true;
   });
-
-  open.forEach(forget);
 
   for (const c of definition.connections) {
     if (result.get(c.id) === c.defaultName) result.delete(c.id);
