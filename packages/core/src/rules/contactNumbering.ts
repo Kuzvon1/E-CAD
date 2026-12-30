@@ -36,14 +36,12 @@ export function hasNumberableContacts(definition: SymbolDefinition): boolean {
 }
 
 /**
- * Anschlüsse, die gemeinsam gezählt werden: je Pol, bei Kontaktart je Durchgang (M14) alle Pole mit gemeinsamem
- * Anschluss. Einzeln gezählt bekäme der gemeinsame Anschluss von jedem Pol einen anderen Namen.
+ * Anschlüsse, die gemeinsam gezählt werden: je Pol, bei gemeinsamem Anschluss alle Pole daran (M14). Einzeln gezählt bekäme der gemeinsame Anschluss von jedem Pol einen anderen Namen.
  */
 function numberedGroups(
   definition: SymbolDefinition,
 ): readonly { readonly connectionIds: readonly string[] }[] {
   const poles = resolveContactPoles(definition);
-  if (definition.pathContactKinds === undefined) return poles;
   return groupBySharedConnection(poles).map((group) => ({
     connectionIds: [...new Set(group.flatMap((p) => p.connectionIds))],
   }));

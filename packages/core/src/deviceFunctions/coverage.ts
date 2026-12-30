@@ -38,14 +38,13 @@ function cover(pool: StockPool, units: readonly (readonly DrawnPole[])[]): Set<D
   const bySize = (list: (readonly DrawnPole[])[]): (readonly DrawnPole[])[] =>
     list.sort((a, b) => size(b) - size(a));
 
-  for (const unit of bySize(units.filter((u) => u.length > 1))) {
+  // Dieselbe Trennung wie in der Vergabe, sonst nennte der Vorschlag Artikel, die der Tausch nicht abdeckt.
+  const { shared, rest } = splitShared(units.flat(), (d) => d.objectId);
+  const separate = drawnUnits(rest);
+  for (const unit of bySize(separate.filter((u) => u.length > 1))) {
     use(unit, pool.findUnitSmallest(unit));
   }
-  const { shared, rest } = splitShared(
-    units.flatMap((u) => (u.length === 1 ? u : [])),
-    (d) => d.objectId,
-  );
-  const single = rest.map((d) => [d]);
+  const single = separate.filter((u) => u.length === 1);
   const others = bySize(single.filter((u) => u[0]?.contactKind === null));
   const changeovers = single.filter((u) => u[0]?.contactKind === 'CO');
   const contacts = single.filter((u) => u[0]?.contactKind === 'NO' || u[0]?.contactKind === 'NC');

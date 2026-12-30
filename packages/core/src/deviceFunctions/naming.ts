@@ -63,14 +63,7 @@ export const nameFromStock: NameFromStock = ({
 
   const taken: (string | null)[] = poles.map(() => null);
   const result = new Map(Object.entries(connectionNames));
-  const perPath = definition.pathContactKinds !== undefined;
-  const { shared, rest } = perPath
-    ? splitShared(
-        poles,
-        () => '',
-        () => true,
-      )
-    : { shared: [], rest: poles };
+  const { shared, rest } = splitShared(poles, () => '');
   let open = groupUnits(rest, () => '');
 
   const keep = (unit: readonly NamedPole[]): void => {

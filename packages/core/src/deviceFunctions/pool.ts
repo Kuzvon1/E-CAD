@@ -373,14 +373,13 @@ export class StockPool {
 export type ConnectedPole = PoleFeatures & { readonly connectionIds: readonly string[] };
 
 /**
- * Trennt Kontakte mit gemeinsamem Anschluss von den übrigen Polen. `isPerPath` sagt, ob das Schaltzeichen die Kontaktart
- * je Durchgang nennt; alle anderen Schaltzeichen werden wie vor M14 T7 gerechnet. Ohne Auskunft (Bedarf ohne Dokument)
- * zählt, ob Öffner und Schließer an einem Anschluss hängen.
+ * Trennt Kontakte mit gemeinsamem Anschluss von den übrigen Polen. Gilt für jedes Schaltzeichen, auch ohne Kontaktart je
+ * Durchgang (Wechslersymbol mit drei Ausgängen, zwei Schließer an einem Anschluss): Einzeln benannt bekäme der
+ * gemeinsame Anschluss von jedem Pol einen anderen Namen.
  */
 export function splitShared<T extends ConnectedPole>(
   poles: readonly T[],
   objectOf: (pole: T) => string,
-  isPerPath: (pole: T) => boolean = () => false,
 ): { readonly shared: T[][]; readonly rest: T[] } {
   const byObject = new Map<string, T[]>();
   for (const p of poles) {
@@ -391,10 +390,7 @@ export function splitShared<T extends ConnectedPole>(
   }
   const shared: T[][] = [];
   for (const list of byObject.values()) {
-    const [first] = list;
-    if (first === undefined || list.length < 2) continue;
-    const mixed = list.some((p) => p.contactKind !== first.contactKind);
-    if (!mixed && !isPerPath(first)) continue;
+    if (list.length < 2) continue;
     for (const group of groupBySharedConnection(list)) if (group.length > 1) shared.push(group);
   }
   if (shared.length === 0) return { shared, rest: [...poles] };

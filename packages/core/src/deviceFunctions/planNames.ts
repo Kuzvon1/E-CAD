@@ -11,7 +11,6 @@ import { FittingPasses, StockPool, drawnUnits, splitShared, type Slot } from './
 export function planNames(
   drawn: readonly DrawnPole[],
   poles: readonly StockPole[],
-  isPerPath?: (pole: DrawnPole) => boolean,
 ): { readonly rows: readonly ArticleSwapRow[]; readonly free: readonly StockPole[] } {
   const pool = new StockPool(poles);
   const slotOf = new Map<DrawnPole, Slot>();
@@ -25,7 +24,7 @@ export function planNames(
       for (const n of slot.names) present.add(n);
     });
   };
-  const { shared, rest } = splitShared(drawn, (d) => d.objectId, isPerPath);
+  const { shared, rest } = splitShared(drawn, (d) => d.objectId);
   const inGroup = new Set(shared.flat());
   let openShared = shared;
   for (const pass of FittingPasses) {
