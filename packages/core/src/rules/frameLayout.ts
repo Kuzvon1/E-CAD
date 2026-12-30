@@ -166,7 +166,7 @@ export const MinReportContentHeight =
 
 /**
  * Hat eine Vorlage auf diesem Blatt Platz? `frame`: Der Rahmen hat kein Innenmaß. `titleBlock`: Das Schriftfeld
- * ragt aus dem Rahmen. `reportArea`: Für Berichtstabellen bleibt kein Platz. `null` = passt.
+ * ragt über die äußere Rahmenlinie. `reportArea`: Für Berichtstabellen bleibt kein Platz. `null` = passt.
  */
 export function findFrameFitProblem(
   sheetWidth: Coord,
@@ -180,9 +180,10 @@ export function findFrameFitProblem(
   } catch {
     return 'frame';
   }
-  const { inner } = layout;
-  if (titleBlock.width > inner.width || titleBlock.height > inner.height) return 'titleBlock';
-  const bottom = titleBlock.height > 0 ? layout.titleBlockOrigin.y : inner.y + inner.height;
+  const { inner, outer, titleBlockOrigin } = layout;
+  // Maßgeblich ist die äußere Linie: Die Standardvorlage ragt auf A4 hoch in den Beschriftungsstreifen.
+  if (titleBlockOrigin.x < outer.x || titleBlockOrigin.y < outer.y) return 'titleBlock';
+  const bottom = titleBlock.height > 0 ? titleBlockOrigin.y : inner.y + inner.height;
   const width = inner.width - 2 * ReportContentInset;
   const height = bottom - inner.y - 2 * ReportContentInset;
   return width <= 0 || height < MinReportContentHeight ? 'reportArea' : null;
