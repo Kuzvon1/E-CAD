@@ -33,11 +33,7 @@ import type {
 import { checkProjectInfoAllowed, guardEditor, type BlockedEdit } from './editGuard';
 
 export interface DocumentAdapterOptions {
-  /** M15: genutzt wird nur dieser Teil; die Makro-Werkstatt gibt eine Attrappe im Speicher (memoryDocumentApi.ts). */
-  readonly api: Pick<
-    EcadDocumentApi,
-    'getSnapshot' | 'applyChanges' | 'onReset' | 'onFlushRequested' | 'flushCompleted'
-  >;
+  readonly api: EcadDocumentApi;
   /** M15: zweites Dokument neben dem Projekt; bleibt für `activeDocumentAdapter` unsichtbar. */
   readonly secondary?: boolean;
   /** UUID-v4-Erzeuger für neue Entitäten. */
