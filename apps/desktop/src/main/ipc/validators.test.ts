@@ -1,6 +1,6 @@
 import { IpcInvokeChannels, IpcLimits, IpcSendChannels } from '@ecad/core/contracts';
 import { describe, expect, it } from 'vitest';
-import { requestValidators, sendValidators } from './validators';
+import { documentSendValidators, requestValidators, sendValidators } from './validators';
 
 const code = (r: { ok: boolean; error?: { code: string } }) => (r.ok ? 'ok' : r.error?.code);
 
@@ -109,5 +109,26 @@ describe('log:write', () => {
     expect(code(validate({ level: 'info', message: 'm', context: circular }))).toBe(
       'VALIDATION_FAILED',
     );
+  });
+});
+
+describe('Menüzustand (M14)', () => {
+  const check = documentSendValidators['editor:menu-state'];
+  const state = {
+    canUndo: false,
+    canRedo: false,
+    undoLabelKey: null,
+    redoLabelKey: null,
+    hasSelection: true,
+    gridVisible: true,
+    snapEnabled: true,
+  };
+
+  it('nimmt Vorschlag und Tausch als wahlfreie Wahrheitswerte an', () => {
+    expect(check(state).ok).toBe(true);
+    expect(check({ ...state, canSuggestArticle: true, canSwapArticle: false }).ok).toBe(true);
+    expect(check({ ...state, canSuggestArticle: 'ja' }).ok).toBe(false);
+    expect(check({ ...state, canSwapArticle: 1 }).ok).toBe(false);
+    expect(check({ ...state, canSwapArticles: true }).ok).toBe(false);
   });
 });
