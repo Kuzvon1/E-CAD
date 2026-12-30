@@ -27,3 +27,7 @@ M13 zählt an fünf Stellen Ordnungsziffern: Platzieren, Zuordnen, Einfügen, Ma
 
 ## Nachtrag aus der Umsetzung (2026-12-30)
 Beim Platzieren gilt die Reihenfolge des Artikels, nicht die Vorgabe des Schaltzeichens (Artikel 11/12, 21/22: zuerst 11/12). Beim Zuordnen, Einfügen und Duplizieren zählt die Vorgabe als mitgebrachter Name.
+
+## Nachtrag aus der Abnahme (M14 T9, 2026-12-30)
+- **„Von Hand“ gilt nicht für Namen aus dem Vorrat.** Ein Schließer am Wechsler heißt 11/14, ein Kontakt mit Eigenbezeichnung NO1/COM1. Beides passt nicht zum Muster des Symbols und galt deshalb als von Hand gesetzt: Beim Duplizieren einer Seite, beim Einfügen und beim Makro am vorhandenen Gerät stand derselbe Kontakt danach zweimal da. Trägt ein Kontakt den Namen eines passenden Pols, der schon belegt ist, bekommt er jetzt den nächsten freien. Ist keiner frei, zählen Hilfskontakte ab der Vorgabe des Symbols weiter.
+- **Gemeinsamer Anschluss an jedem Symbol:** Kontakte, die sich einen Anschluss teilen, bekommen ihre Namen zusammen, auch ohne Kontaktart je Durchgang (zwei Schließer an einem Anschluss, Wechslersymbol mit mehr als zwei Ausgängen). Einzeln benannt hätte der Anschluss von jedem Kontakt einen anderen Namen bekommen. Das gilt ebenso für die Zählung ohne Artikel (ADR 0081), den Vorschlag und den Tausch. Mitgelieferte Symbole sind nicht betroffen.
