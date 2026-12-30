@@ -1021,3 +1021,101 @@ test('(W3) Rechnen hinter einer offenen Meldung endet mit timeout', async () => 
     await closeApp(app);
   }
 });
+
+// --- Druckfenster (M15, ADR 0092) -----------------------------------------------------------------
+
+interface Seen {
+  javascript: unknown;
+  sandbox: unknown;
+  contextIsolation: unknown;
+  nodeIntegration: unknown;
+  preload: unknown;
+  ownSession: boolean;
+  visible: boolean;
+  focusable: boolean;
+  url: string;
+  reached: string[];
+}
+
+test('(M15) Druckfenster: unsichtbar, ohne Skript, Preload, IPC und Netz', async () => {
+  const { app, page, userDataDir } = await start();
+  try {
+    const target = join(userDataDir, 'blatt.pdf');
+    await stubSavePath(app, target);
+    await app.evaluate(({ app: electron, session }, server) => {
+      const g = globalThis as unknown as { __seen: unknown[] };
+      g.__seen = [];
+      electron.once('browser-window-created', (_event, win) => {
+        const contents = win.webContents;
+        contents.once('did-finish-load', () => {
+          const prefs = (
+            contents as unknown as { getLastWebPreferences(): Record<string, unknown> }
+          ).getLastWebPreferences();
+          const own = contents.session;
+          const seen = {
+            javascript: prefs['javascript'],
+            sandbox: prefs['sandbox'],
+            contextIsolation: prefs['contextIsolation'],
+            nodeIntegration: prefs['nodeIntegration'],
+            preload: prefs['preload'] ?? null,
+            ownSession: own !== session.defaultSession && own.storagePath === null,
+            visible: win.isVisible(),
+            focusable: win.isFocusable(),
+            url: contents.getURL(),
+            reached: [] as string[],
+          };
+          g.__seen.push(seen);
+          for (const url of [
+            `http://${server}/print`,
+            'https://self-test.invalid/',
+            'app://ecad/assets/x.js',
+            'file:///C:/Windows/win.ini',
+          ]) {
+            void own.fetch(url).then(
+              (response) => {
+                if (response.ok) seen.reached.push(url);
+              },
+              () => undefined,
+            );
+          }
+        });
+      });
+    }, base);
+    const printed = await page.evaluate(async () => {
+      const sheet = { paper: 'A4', orientation: 'portrait' } as const;
+      const begun = await window.ecad.print.beginPrint({
+        jobs: [{ ...sheet, sheets: [{ index: 0, factor: 1, offsetX: 0, offsetY: 0 }] }],
+        target: { type: 'file', suggestedName: 'blatt' },
+        imageHashes: [],
+      });
+      if (!begun.ok) return begun.error.code;
+      const { token } = begun.value;
+      const page = { pageId: 'p', sheetWidth: 21_000, sheetHeight: 29_700, items: [] };
+      await window.ecad.print.appendPrint({ token, pages: [page] });
+      const done = await window.ecad.print.finishPrint({ token });
+      return done.ok ? 'ok' : done.error.code;
+    });
+    expect(printed).toBe('ok');
+    expect(existsSync(target)).toBe(true);
+    const seen = await app.evaluate(() => (globalThis as unknown as { __seen: unknown[] }).__seen);
+    expect(seen).toEqual([
+      {
+        javascript: false,
+        sandbox: true,
+        contextIsolation: true,
+        nodeIntegration: false,
+        preload: null,
+        ownSession: true,
+        visible: false,
+        focusable: false,
+        url: 'app://ecad/index.html',
+        reached: [],
+      } satisfies Seen,
+    ]);
+    expect(hits.filter((hit) => hit.includes('print'))).toEqual([]);
+    // Das Fenster ist wieder weg.
+    expect(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().length)).toBe(1);
+  } finally {
+    await closeApp(app);
+  }
+});
