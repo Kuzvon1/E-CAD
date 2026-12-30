@@ -10,6 +10,7 @@ import {
 import { buildMacroPreview } from '../../src/macro/preview';
 import { sampleFunctions } from '../../src/test-support/index';
 import { def, must } from '../helpers';
+import { builtinLibrary } from '../../../symbols/src/index';
 import { feederMacro } from './motorFeeder';
 import fixtureText from '../fixtures/m11/macros/motorabgang.ecadmacro.json?raw';
 
@@ -28,7 +29,12 @@ describe('Fixture motorabgang', () => {
   });
 
   it('entspricht dem, was createMacro aus der Ausgangsschaltung erzeugt', () => {
-    expect(text(feederMacro().macro, 1)).toBe(fixtureText);
+    // Die Fixture nennt den Stand der Bibliothek von damals (1.2.0); alles andere muss gleich sein. M14 hat nur ein
+    // Schaltzeichen ergänzt (1.3.0), kein vorhandenes geändert.
+    const built = text(feederMacro().macro, 1);
+    const current = `"libraryVersion": "${builtinLibrary.version}"`;
+    expect(built).toContain(current);
+    expect(built.replaceAll(current, '"libraryVersion": "1.2.0"')).toBe(fixtureText);
   });
 
   it('meldet beim Erstellen keine Hinweise', () => {
