@@ -23,15 +23,15 @@ export interface TemplateImageToolProps {
   readonly onRotated: () => void;
 }
 
-/** Halbe Breite und höchstens vier Fünftel der Höhe des Schriftfelds, mittig auf ganze Millimeter. */
+/** Höchstens ein Viertel der Breite und ein Drittel der Höhe des Schriftfelds, mittig auf ganze Millimeter. */
 export function templateImageGraphic(
   read: ReadImageOutcome,
   area: { readonly width: number; readonly height: number },
 ): TemplateImageGraphic {
   const { asset, orientation } = read;
   const size = defaultImageSize(asset.ref, orientation.quarterTurns, {
-    width: Math.round(area.width / 2),
-    height: Math.round(area.height * 0.8),
+    width: Math.round(area.width / 4),
+    height: Math.round(area.height / 3),
   });
   const center = (outer: number, inner: number): number =>
     Math.max(0, Math.round((outer - inner) / 200) * 100);
