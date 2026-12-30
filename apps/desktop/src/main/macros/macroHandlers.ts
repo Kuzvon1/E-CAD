@@ -14,7 +14,8 @@ export function createMacroHandlers(store: MacroStore, exchange: MacroExchange):
     'macro:list': () => store.list(),
     'macro:get': ({ id }) => store.get(id),
     'macro:save': async ({ macro }) => {
-      const saved = await store.save(macro);
+      // Die ersetzte Fassung bleibt im Papierkorb erreichbar (ADR 0098).
+      const saved = await store.save(macro, { trashPrevious: true });
       return saved.ok ? ok(null) : saved;
     },
     'macro:delete': ({ id }) => store.remove(id),

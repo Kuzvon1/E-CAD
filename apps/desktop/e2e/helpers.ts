@@ -51,6 +51,12 @@ export async function launchApp(
       ? { args: [process.cwd()], env }
       : { executablePath: resolve(exe), args: [], env },
   );
+  // Testdateien landen nie im Papierkorb des Rechners; ein Test darf das selbst noch einmal ersetzen.
+  await app.evaluate(({ shell }) => {
+    shell.trashItem = async (path: string) => {
+      await process.getBuiltinModule('node:fs/promises').rm(path);
+    };
+  });
   const page = await app.firstWindow();
   await page.waitForLoadState('domcontentloaded');
   return { app, page, userDataDir: dir };
