@@ -62,8 +62,8 @@ interface NamedPole extends LayoutPole {
  * Vorrats statt der Vorgabe des Symbols.
  */
 export const nameFromStock: NameFromStock = (request) => {
-  const { uncertain: _uncertain, ...result } = nameSymbol(request);
-  return result;
+  const { uncertain, ...result } = nameSymbol(request);
+  return uncertain ? { ...result, uncertain } : result;
 };
 
 /** Namen eines Schaltzeichens; `uncertain`: Anschlüsse nur der Reihe nach zugeordnet. */
@@ -98,7 +98,7 @@ function nameSymbol({
   stock,
   occupied,
   preferred,
-}: StockNamingRequest): StockNamingResult & { readonly uncertain: boolean } {
+}: StockNamingRequest): Omit<StockNamingResult, 'uncertain'> & { readonly uncertain: boolean } {
   const poles = poleLayout(definition).map((p): NamedPole => ({
     ...p,
     defaults: p.names,
@@ -119,13 +119,13 @@ function nameSymbol({
   let open = groupUnits(rest, () => '');
 
   /**
-   * Von Hand benannt? Kontakte, die so heißen wie ein passender Kontakt dieses Vorrats (11/14 am Wechsler 11/12/14,
-   * NO1/COM1), haben ihren Namen von dort. Eine Kopie braucht dann den nächsten freien und nicht denselben noch einmal.
+   * Von Hand benannt? Pole, die so heißen wie ein passender Pol dieses Vorrats (11/14 am Wechsler 11/12/14, NO1/COM1,
+   * Leuchte 3/4), haben ihren Namen von dort. Eine Kopie braucht dann den nächsten freien und nicht denselben noch einmal.
    */
   const isByHand = (p: NamedPole): boolean =>
     p.brought &&
     isCustomName(p.names, p.defaults) &&
-    (p.contactKind === null || OwnPasses.every((pass) => all.findNamed(p, pass) === null));
+    OwnPasses.every((pass) => all.findNamed(p, pass) === null);
   const keep = (unit: readonly NamedPole[]): void => {
     for (const p of unit) for (const n of p.names) present.add(n);
   };

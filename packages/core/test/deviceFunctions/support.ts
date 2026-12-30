@@ -155,5 +155,7 @@ export function contactClass(
   if (f.kind.endsWith('OffDelay')) return 'offDelay';
   if (f.kind.startsWith('thermalContact')) return 'overload';
   const digits = names.map((n) => n.slice(-1)).join('');
-  return f.contactKind === 'CO' && digits === '568' ? 'timed' : 'standard';
+  return f.kind === 'contactCO' && f.contactKind === 'CO' && digits === '568'
+    ? 'timed'
+    : 'standard';
 }

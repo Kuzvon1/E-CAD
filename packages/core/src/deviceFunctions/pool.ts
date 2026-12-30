@@ -144,7 +144,11 @@ export class StockPool {
           const fits =
             (mask === NoHalf ? 'NO' : 'NC') === pole.contactKind &&
             matchLevel(pole, p) === 'changeoverHalf';
-          if (anyKind || fits) return { indices: [i], mask, names };
+          if (!anyKind && !fits) continue;
+          // Gleiche Namen an zwei Wechslern: zuerst der ganz freie, so wie die Vergabe jede Hälfte einzeln setzt.
+          const slot: Slot = { indices: [i], mask, names };
+          if (this.isFree(i)) return slot;
+          second ??= slot;
         }
         continue;
       }
@@ -184,7 +188,7 @@ export class StockPool {
 
   // --- Einheiten: ein Pol oder alle Hauptkontakte eines mehrpoligen Schaltzeichens ----------------
 
-  /** Wie `findNamed` für eine Einheit; mehrpolige Hauptkontakte nur vollständig aus EINER Funktion. */
+  /** Wie `findNamed` für eine Einheit; mehrpolige Hauptkontakte nur vollständig aus EINER Funktion, der kleinsten. */
   findUnitNamed(unit: readonly PoleFeatures[], pass: NamedPass): readonly Slot[] | null {
     const [first] = unit;
     if (first === undefined) return null;
@@ -192,8 +196,11 @@ export class StockPool {
       const slot = this.findNamed(first, pass);
       return slot === null ? null : [slot];
     }
+    let best: readonly Slot[] | null = null;
+    let bestSize = Infinity;
     for (const range of this.functions()) {
-      if (range.end - range.start < unit.length) continue;
+      const size = range.end - range.start;
+      if (size < unit.length || size >= bestSize) continue;
       const slots: Slot[] = [];
       for (const pole of unit) {
         const slot = this.findNamed(pole, pass, range);
@@ -202,9 +209,12 @@ export class StockPool {
         slots.push(slot);
       }
       for (const slot of slots) this.release(slot);
-      if (slots.length === unit.length) return slots;
+      if (slots.length < unit.length) continue;
+      best = slots;
+      bestSize = size;
+      if (size === unit.length) break;
     }
-    return null;
+    return best;
   }
 
   /** Freie Plätze für alle Pole der Einheit auf einer Stufe innerhalb einer Funktion, in deren Reihenfolge. */
@@ -342,14 +352,31 @@ export class StockPool {
     return search(0) ? slots : null;
   }
 
-  /** Freie Plätze in der kleinsten ausreichenden Funktion (Vorschlag, mehrpolige Hauptkontakte). */
-  findUnitSmallest(unit: readonly PoleFeatures[]): readonly Slot[] | null {
+  /**
+   * Freie Plätze in der kleinsten ausreichenden Funktion (Vorschlag und Tausch, mehrpolige Hauptkontakte), möglichst ohne
+   * Namen aus `avoid`.
+   */
+  findUnitSmallest(
+    unit: readonly PoleFeatures[],
+    avoid?: ReadonlySet<string>,
+  ): readonly Slot[] | null {
+    if (avoid !== undefined) {
+      const clean = this.smallest(unit, (s) => !s.names.some((n) => avoid.has(n)));
+      if (clean !== null) return clean;
+    }
+    return this.smallest(unit, () => true);
+  }
+
+  private smallest(
+    unit: readonly PoleFeatures[],
+    accepts: (slot: Slot) => boolean,
+  ): readonly Slot[] | null {
     let best: readonly Slot[] | null = null;
     let bestSize = Infinity;
     for (const level of FunctionMatchLevels) {
       for (const range of this.functions()) {
         const slots = this.slotsWithin(unit, level, range);
-        if (slots === null) continue;
+        if (slots?.every(accepts) !== true) continue;
         let size = 0;
         for (let i = range.start; i < range.end; i++) if (this.isFree(i)) size++;
         if (size < bestSize) {
@@ -400,6 +427,16 @@ export class StockPool {
     }
     return null;
   }
+}
+
+/**
+ * Reihenfolge der Suche: Einheiten mit mehr Anschlüssen zuerst, sonst wie gegeben. Eine einpolige Sicherung nähme der
+ * dreipoligen sonst einen Pol weg, und diese fände ihre Funktion nicht mehr. Hilfskontakte haben keine Größe.
+ */
+export function largestFirst<T extends readonly PoleFeatures[]>(units: readonly T[]): T[] {
+  const size = (unit: T): number =>
+    unit[0]?.circuit === 'auxiliary' ? 0 : unit.reduce((n, p) => n + p.names.length, 0);
+  return [...units].sort((a, b) => size(b) - size(a));
 }
 
 /** Pol mit seinen Anschlüssen am Schaltzeichen. */

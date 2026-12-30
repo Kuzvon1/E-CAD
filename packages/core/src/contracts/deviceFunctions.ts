@@ -209,6 +209,11 @@ export interface StockNamingResult {
   readonly taken: readonly (string | null)[];
   /** `true`: mindestens ein Pol ging leer aus; für ihn gilt danach `NumberContacts`. */
   readonly exhausted: boolean;
+  /**
+   * Schaltzeichen ohne Kontakt: Mehrere Anschlüsse heißen am Artikel anders und sind nur der Reihe nach zugeordnet. Die
+   * Oberfläche weist darauf hin.
+   */
+  readonly uncertain?: true | undefined;
 }
 
 /**

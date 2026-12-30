@@ -149,7 +149,16 @@ function naive({ stock, drawn }: DeviceFunctionOccupancy): { status: string[]; f
   const parts = new Map(stock.poles.map((s) => [s.key, new Set<string>()]));
   const isFree = (s: StockPole) => parts.get(s.key)?.size === 0;
   const sweep = (want: string, find: (d: DrawnPole) => [StockPole, string] | undefined): void => {
-    poles.forEach((d, i) => {
+    // Größere Schaltzeichen ohne Kontakt zuerst, Reste mehrpoliger Hauptkontakte zuletzt.
+    const rank = (d: DrawnPole): number =>
+      d.contactKind === null
+        ? -d.names.length
+        : poles.filter((o) => o.objectId === d.objectId && o.circuit === 'main').length > 1 &&
+            d.circuit === 'main'
+          ? 1
+          : 0;
+    const order = [...poles.entries()].sort(([, a], [, b]) => rank(a) - rank(b));
+    order.forEach(([i, d]) => {
       if (status[i] !== '') return;
       const hit = find(d);
       if (hit === undefined) return;
@@ -161,13 +170,30 @@ function naive({ stock, drawn }: DeviceFunctionOccupancy): { status: string[]; f
     stock.poles.filter((s) => isFree(s) && sorted(s.names) === sorted(d.names));
   const inPlace = (d: DrawnPole, s: StockPole): boolean =>
     d.contactKind === 'CO' ? d.names.join() === s.names.join() : !swapped(d.kind, d.names);
+  // Mehrpolige Schaltzeichen zuerst im Ganzen aus einer Funktion.
+  for (const objectId of new Set(poles.map((d) => d.objectId))) {
+    const unit = poles.filter((d) => d.objectId === objectId && d.circuit === 'main');
+    if (unit.length < 2) continue;
+    for (const key of new Set(stock.poles.map((s) => s.functionKey))) {
+      const hits = unit.map((d) =>
+        sameNames(d).find((s) => s.functionKey === key && fit(d, s) !== 0),
+      );
+      if (hits.includes(undefined)) continue;
+      unit.forEach((d, i) => {
+        parts.get(hits[i]?.key ?? '')?.add('all');
+        status[poles.indexOf(d)] = 'matched';
+      });
+      break;
+    }
+  }
   sweep('matched', (d) => {
     const list = sameNames(d).filter((s) => fit(d, s) !== 0 && inPlace(d, s));
     const best = list.find((s) => fit(d, s) === 1) ?? list[0];
     return best === undefined ? undefined : [best, 'all'];
   });
   const half = (d: DrawnPole, strict: boolean): [StockPole, string] | undefined => {
-    for (const s of stock.poles) {
+    // Bei gleichen Namen zuerst ein ganz freier Wechsler.
+    for (const s of [...stock.poles.filter(isFree), ...stock.poles.filter((p) => !isFree(p))]) {
       if (s.contactKind !== 'CO' || d.names.length !== 2) continue;
       const used = parts.get(s.key) ?? new Set();
       const side = sides(s).indexOf(sorted(d.names));
@@ -184,6 +210,15 @@ function naive({ stock, drawn }: DeviceFunctionOccupancy): { status: string[]; f
     return best === undefined ? undefined : [best, 'all'];
   });
   sweep('kindMismatch', (d) => {
+    const repeats = poles.some(
+      (o, i) =>
+        o !== d &&
+        status[i] !== '' &&
+        d.contactKind === null &&
+        o.kind === d.kind &&
+        sorted(o.names) === sorted(d.names),
+    );
+    if (repeats) return undefined;
     const [first] = sameNames(d);
     return first === undefined ? undefined : [first, 'all'];
   });
@@ -211,17 +246,20 @@ function naive({ stock, drawn }: DeviceFunctionOccupancy): { status: string[]; f
 /** Was nach ADR 0089 für jeden Plan gilt; `stock` = Vorrat nach dem Tausch. */
 function checkPlan(plan: ArticleSwapPlan, stock: readonly StockPole[]): void {
   const after = (r: (typeof plan.rows)[number]) => r.toNames ?? r.drawn.names;
-  const again = new Map<string, string>();
+  const again = new Map<string, string[]>();
   const stay = new Set(plan.rows.flatMap((r) => (r.action === 'uncovered' ? r.drawn.names : [])));
   for (const row of plan.rows) {
     const { drawn: d } = row;
     // Lage: Was das Schaltzeichen kennt, steht danach dort, wo es hingehört.
     if (row.action !== 'uncovered') expect(swapped(d.kind, after(row))).toBe(false);
-    // Zweite Darstellungen derselben Spule heißen danach gleich.
+    // Zweite Darstellungen derselben Spule bekommen eine eigene Funktion oder die Namen einer anderen Darstellung.
     if (d.contactKind === null) {
       const id = `${d.kind} ${sorted(d.names)}`;
-      expect(sorted(after(row))).toBe(again.get(id) ?? sorted(after(row)));
-      again.set(id, sorted(after(row)));
+      const names = sorted(after(row));
+      const earlier = again.get(id) ?? [];
+      const own = stock.some((s) => fit(d, s) !== 0 && sorted(s.names) === names);
+      expect(earlier.length === 0 || own || earlier.includes(names)).toBe(true);
+      again.set(id, [...earlier, names]);
     } else if (row.action === 'renamed' && d.circuit === 'auxiliary') {
       // Name eines nicht abgedeckten Kontakts nur, wenn kein gleich guter Pol mit unbenutztem Namen frei ist.
       if (!after(row).some((n) => stay.has(n))) continue;
