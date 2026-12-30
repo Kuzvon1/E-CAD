@@ -124,10 +124,9 @@ describe('Bevorzugtes Schaltzeichen', () => {
   });
 
   it('Projektsymbole kommen über den Nachschlag des Aufrufers', () => {
-    const own: SymbolDefinition = {
-      ...find(lib, 'contact.no')!,
-      key: 'eigener.schliesser',
-    };
+    const base = find(lib, 'contact.no');
+    if (base === undefined) throw new Error('contact.no');
+    const own: SymbolDefinition = { ...base, key: 'eigener.schliesser' };
     const f = prefer('S 13/14', own.key, ProjectSymbolLibraryId);
     expect(keys(f)).toEqual(['contact.no[0]']);
     const lookup: FunctionSymbolLookup = (l, k) =>

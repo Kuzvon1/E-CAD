@@ -1,5 +1,4 @@
 /** M14 T3: Kurzschreibweise der Funktionen (ADR 0088), Abnahme 1, 2 und 5. */
-import { performance } from 'node:perf_hooks';
 import { describe, expect, it } from 'vitest';
 import {
   ArticleFunctionLimits as L,
@@ -211,10 +210,10 @@ describe('Feindliche Zellen (Abnahme 5)', () => {
       `S${' '.repeat(3_990)}13`,
       '\n'.repeat(3_990) + 'S',
     ];
-    const started = performance.now();
+    const started = Date.now();
     for (let i = 0; i < 2_000; i++) parseFunctionNotation(cells[i % cells.length] ?? '');
     parseFunctionNotation('S 13/14;'.repeat(650_000));
-    expect(performance.now() - started).toBeLessThan(2_000);
+    expect(Date.now() - started).toBeLessThan(2_000);
   });
 });
 
