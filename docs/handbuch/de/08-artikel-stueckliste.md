@@ -1,5 +1,5 @@
 ---
-menu: tools.manageArticleLibrary, tools.importArticles, tools.manageProjectArticles, tools.assignArticles, tools.updateArticlesFromLibrary
+menu: tools.manageArticleLibrary, tools.importArticles, tools.manageProjectArticles, tools.assignArticles, tools.suggestArticle, tools.swapArticle, tools.updateArticlesFromLibrary
 features:
   - Artikeldatenbank, CSV/XLSX-Import, ECLASS-Feld
   - Artikelzuordnung, Zubehör, Varianten
@@ -27,6 +27,8 @@ Ein **Artikel** ist ein bestellbares Teil (Hersteller, Bestellnummer, Typ, Preis
 3. Zubehör des Artikels wird mit zugeordnet.
 
 Der Artikel wird als Kopie ins Projekt übernommen. Varianten: Geben Sie bei der Zuordnung eine Variante an und wählen Sie in den Projekteigenschaften die aktive Variante (leer = Grundausführung).
+
+`Extras › Artikel vorschlagen …` und `Extras › Artikel tauschen …` sind noch nicht verfügbar und ausgegraut.
 
 ## Projektartikel
 

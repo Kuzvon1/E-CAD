@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { canonicalJson } from '@ecad/core';
 import type { ArticleData } from '@ecad/core/contracts';
 import {
   articleToForm,
@@ -7,6 +8,7 @@ import {
   formToArticle,
   normalizeEclassInput,
   parseScaled,
+  sameData,
   toArticleData,
 } from './articleForm';
 
@@ -127,5 +129,14 @@ describe('Formular ⇄ Artikel', () => {
   it('toArticleData entfernt Stamm-Metadaten', () => {
     const record = { ...data, libraryId: 'x', modifiedAt: 'y' } as ArticleData;
     expect(toArticleData(record)).toEqual(data);
+  });
+  it('sameData: Schlüsselreihenfolge zählt nicht, jede Angabe zu Funktionen schon', () => {
+    const withCoil = { ...data, functions: [coil] };
+    // So kommt derselbe Artikel aus der Projektdatei: verschachtelte Schlüssel sortiert.
+    const fromProject = JSON.parse(canonicalJson(withCoil)) as ArticleData;
+    expect(sameData(fromProject, withCoil)).toBe(true);
+    expect(sameData({ ...data, functions: undefined }, data)).toBe(true);
+    expect(sameData({ ...data, functions: [] }, data)).toBe(false);
+    expect(sameData(withCoil, data)).toBe(false);
   });
 });

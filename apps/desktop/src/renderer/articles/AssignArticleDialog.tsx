@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { articleCommandFactories, canonicalJson, formatMoneyAmount } from '@ecad/core';
+import { articleCommandFactories, formatMoneyAmount } from '@ecad/core';
 import {
   ArticleAssignmentPurposes,
   ArticleQuantityModes,
@@ -17,7 +17,7 @@ import {
   type ChangeSet,
 } from '@ecad/core/contracts';
 import { Field, Modal } from '../ui/Modal';
-import { formatScaled, keyText, parseScaled, toArticleData } from './articleForm';
+import { formatScaled, keyText, parseScaled, sameData, toArticleData } from './articleForm';
 import { useDescribe } from './useDescribe';
 
 export interface AssignArticleDialogProps {
@@ -32,11 +32,6 @@ export interface AssignArticleDialogProps {
 type Source = 'library' | 'project';
 const SearchDebounceMs = 150;
 const PageSize = 30;
-
-/** Unabhängig von der Schlüsselreihenfolge: Projektdatei und Stamm speichern verschachtelte Felder verschieden sortiert. */
-function sameData(a: ArticleData, b: ArticleData): boolean {
-  return canonicalJson(toArticleData(a)) === canonicalJson(toArticleData(b));
-}
 
 /**
  * Dialog „Artikel zuordnen“. Der gewählte Artikel wird als KOPIE ins Projekt übernommen (ADR 0034/0035); das

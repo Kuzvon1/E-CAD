@@ -1,4 +1,4 @@
-import { ArticleDataKeys, validateArticleData } from '@ecad/core';
+import { ArticleDataKeys, canonicalJson, validateArticleData } from '@ecad/core';
 import {
   type ArticleAccessoryRef,
   type ArticleData,
@@ -212,6 +212,11 @@ export function toArticleData(source: ArticleData): ArticleData {
   const out: Record<string, unknown> = {};
   for (const key of ArticleDataKeys) out[key] = source[key];
   return out as unknown as ArticleData;
+}
+
+/** Unabhängig von der Schlüsselreihenfolge: Projektdatei und Stamm speichern verschachtelte Felder verschieden sortiert. */
+export function sameData(a: ArticleData, b: ArticleData): boolean {
+  return canonicalJson(toArticleData(a)) === canonicalJson(toArticleData(b));
 }
 
 /** Eindeutiger Text eines Schlüssels, z. B. für Auswahlmengen. */
