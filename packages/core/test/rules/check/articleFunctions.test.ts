@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   ArticleFunctionRuleCodes,
+  articleCommandFactories,
   createPage,
   createStrip,
   setArticleSettings,
@@ -94,6 +95,31 @@ describe('article.contactsExceeded', () => {
     assign(b, k1, article('S'));
     assign(b, k1, article('BLOCK', NO('53/54')));
     expect(of(b)).toEqual(['withoutFunctions Beispielwerk Nord S']);
+  });
+
+  it('schweigt, solange Zubehör im Projekt fehlt; ergänzt und nach Undo zieht die Regel mit', () => {
+    const { b, k1 } = scene([
+      ['contact.no', '13/14'],
+      ['contact.no', '43/44'],
+    ]);
+    const accessories = [{ manufacturer: '', orderNumber: 'Z', quantity: 1000 }];
+    assign(b, k1, article('S', contactor, { accessories }));
+    const all = () => check(b.state(), { enabled: allOn }).messages.map((m) => m.code);
+    const add = (functions: ReturnType<typeof NO>) =>
+      must(
+        b.editor.execute(articleCommandFactories.upsertProjectArticles([article('Z', functions)])),
+      );
+    expect(of(b)).toEqual([]);
+    expect(all()).toContain('article.accessoryMissing');
+    add([]);
+    expect(of(b)).toEqual(['contactsExceeded 43/44']);
+    expect(all()).not.toContain('article.accessoryMissing');
+    must(b.editor.undo());
+    expect(of(b)).toEqual([]);
+    add(NO('53/54'));
+    expect(of(b)).toEqual(['connectionNameUnknown 43/44']);
+    must(b.editor.undo());
+    expect(of(b)).toEqual([]);
   });
 
   it('schweigt bei abgeschnittenem Vorrat (mehr als 50 Stück)', () => {

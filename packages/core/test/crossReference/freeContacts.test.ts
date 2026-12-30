@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  articleCommandFactories,
   CrossReferenceLayoutConstants as C,
   CrossReferencePerformanceBudget,
   approximateTextMetrics,
@@ -228,6 +229,26 @@ describe('Engine mit freien Kontakten', () => {
     ]);
     must(h.editor.execute(setArticleSettings({ activeVariant: 'B' })));
     expect(h.last().all).toBe(true);
+    expect(expectEngineMatchesFull(h)).toBe(true);
+  });
+
+  it('fehlendes Zubehör ergänzen und Undo: die Engine zieht mit', () => {
+    const b = bench('accessory');
+    const main1 = drop(b, 'coil.contactor');
+    const accessories = [{ manufacturer: '', orderNumber: 'Z', quantity: 1000 }];
+    assign(b, deviceOf(main1), article('S', [coil(), ...NO('13/14')], { accessories }));
+    const h = createHarness(b.state());
+    showFree(h);
+    const free = () => freeOf(h.model().getObjectReferences(main1.id)?.contactMirror);
+    const own = ['NO auxiliary 13 14 –'];
+    expect(free()).toEqual(own);
+    must(
+      h.editor.execute(articleCommandFactories.upsertProjectArticles([article('Z', NC('51/52'))])),
+    );
+    expect(free()).toEqual([...own, 'NC auxiliary 51 52 –']);
+    expect(expectEngineMatchesFull(h)).toBe(true);
+    must(h.editor.undo());
+    expect(free()).toEqual(own);
     expect(expectEngineMatchesFull(h)).toBe(true);
   });
 
