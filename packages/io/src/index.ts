@@ -43,5 +43,6 @@ export { writeProjectJson, readProjectJson, upgradeProjectContent } from './proj
 // M10 T3: Übersetzungen als CSV und XLSX, ADR 0063.
 export { writeTranslationXlsx, writeTranslationCsv, readTranslationFile } from './translations';
 
-// M15 T2: Bildleser (ADR 0092–0094).
+// M15 T2: Bildleser, Messleser für Druckdateien (ADR 0092–0094).
 export { readImage, verifyImage } from './image/read';
+export { measurePrintFile } from './pdf/measure';
