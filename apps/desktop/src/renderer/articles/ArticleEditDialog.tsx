@@ -2,7 +2,14 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ArticleUnits, type ArticleData, type EcadError } from '@ecad/core/contracts';
 import { Field, Modal } from '../ui/Modal';
-import { articleToForm, formToArticle, type ArticleForm } from './articleForm';
+import {
+  articleToForm,
+  formToArticle,
+  type ArticleForm,
+  type ArticleFormResult,
+} from './articleForm';
+import { FunctionEditor } from './FunctionEditor';
+import { notationText } from './notationText';
 import { useDescribe } from './useDescribe';
 
 export interface ArticleEditDialogProps {
@@ -48,16 +55,29 @@ export function ArticleEditDialog({
     </Field>
   );
 
+  const problem = (result: Extract<ArticleFormResult, { ok: false }>): string => {
+    switch (result.reason) {
+      case 'invalidNumber':
+        return t('articles.edit.invalidNumber', { field: t(`articles.field.${result.field}`) });
+      case 'invalidArticle':
+        return result.error === undefined ? t('articles.edit.invalid') : describe(result.error);
+      case 'invalidFunctions': {
+        const e = result.functions;
+        const reason =
+          e.reason === 'empty'
+            ? t('articles.functions.emptyList')
+            : e.reason === 'notation'
+              ? notationText(t, e.error)
+              : t('commandErrors.invalidFunctions');
+        return `${t('articles.functions.title')}: ${reason}`;
+      }
+    }
+  };
+
   const submit = async (): Promise<void> => {
-    const result = formToArticle(form);
+    const result = formToArticle(form, i18n.language === 'en' ? 'en' : 'de');
     if (!result.ok) {
-      setError(
-        result.reason === 'invalidNumber'
-          ? t('articles.edit.invalidNumber', { field: t(`articles.field.${result.field}`) })
-          : result.error === undefined
-            ? t('articles.edit.invalid')
-            : describe(result.error),
-      );
+      setError(problem(result));
       return;
     }
     setBusy(true);
@@ -124,6 +144,13 @@ export function ArticleEditDialog({
         {text('eclassCode', t('articles.field.eclassCode'))}
         {text('eclassVersion', t('articles.field.eclassVersion'))}
       </div>
+
+      <FunctionEditor
+        value={form.functions}
+        onChange={(functions) => {
+          set('functions', functions);
+        }}
+      />
 
       <fieldset>
         <legend>{t('articles.edit.accessories')}</legend>

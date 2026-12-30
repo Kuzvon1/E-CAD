@@ -2,10 +2,17 @@ import { ArticleDataKeys, canonicalJson, validateArticleData } from '@ecad/core'
 import {
   type ArticleAccessoryRef,
   type ArticleData,
-  type ArticleFunction,
   type ArticleUnit,
   type EcadError,
+  type Language,
 } from '@ecad/core/contracts';
+import {
+  EmptyFunctionsForm,
+  formToFunctions,
+  functionsToForm,
+  type FunctionsForm,
+  type FunctionsFormError,
+} from './functionForm';
 
 /**
  * Formularmodell des Artikels (Texte statt Zahlen) und die Umrechnung von/nach `ArticleData`. Rein und
@@ -40,8 +47,7 @@ export interface ArticleForm {
   readonly eclassVersion: string;
   readonly accessories: readonly AccessoryForm[];
   readonly properties: readonly PropertyForm[];
-  /** Unverändert durchgereicht; `undefined` = nicht erfasst. Den Editor dazu baut M14 T4. */
-  readonly functions: readonly ArticleFunction[] | undefined;
+  readonly functions: FunctionsForm;
 }
 
 export const EmptyArticleForm: ArticleForm = {
@@ -61,7 +67,7 @@ export const EmptyArticleForm: ArticleForm = {
   eclassVersion: '',
   accessories: [],
   properties: [],
-  functions: undefined,
+  functions: EmptyFunctionsForm,
 };
 
 const PriceDigits = 4;
@@ -135,7 +141,7 @@ export function articleToForm(data: ArticleData | null, separator: ',' | '.'): A
       quantity: formatScaled(a.quantity, QuantityDigits, separator),
     })),
     properties: Object.entries(data.properties).map(([key, value]) => ({ key, value })),
-    functions: data.functions,
+    functions: functionsToForm(data.functions),
   };
 }
 
@@ -151,6 +157,12 @@ export type ArticleFormResult =
       readonly field: string;
       readonly reason: 'invalidNumber' | 'invalidArticle';
       readonly error?: EcadError;
+    }
+  | {
+      readonly ok: false;
+      readonly field: 'functions';
+      readonly reason: 'invalidFunctions';
+      readonly functions: FunctionsFormError;
     };
 
 function numberField(
@@ -163,7 +175,8 @@ function numberField(
   return value === null ? { ok: false, field } : { ok: true, value };
 }
 
-export function formToArticle(form: ArticleForm): ArticleFormResult {
+/** `language`: Sprache der Kurzschreibweise, in der Fehlerstellen genannt werden. */
+export function formToArticle(form: ArticleForm, language: Language = 'de'): ArticleFormResult {
   const price = numberField(form.price, 'price', PriceDigits);
   if (!price.ok) return { ok: false, field: price.field, reason: 'invalidNumber' };
   const width = numberField(form.width, 'width', DimensionDigits);
@@ -185,6 +198,15 @@ export function formToArticle(form: ArticleForm): ArticleFormResult {
     if (p.key.trim() === '' && p.value.trim() === '') continue;
     properties[p.key.trim()] = p.value;
   }
+  const functions = formToFunctions(form.functions, language);
+  if (!functions.ok) {
+    return {
+      ok: false,
+      field: 'functions',
+      reason: 'invalidFunctions',
+      functions: functions.error,
+    };
+  }
   const checked = validateArticleData({
     manufacturer: form.manufacturer,
     orderNumber: form.orderNumber,
@@ -199,7 +221,7 @@ export function formToArticle(form: ArticleForm): ArticleFormResult {
     eclassVersion: form.eclassVersion.trim(),
     accessories,
     properties,
-    functions: form.functions,
+    functions: functions.functions,
   });
   if (!checked.ok) {
     return { ok: false, field: 'article', reason: 'invalidArticle', error: checked.error };
