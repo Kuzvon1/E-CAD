@@ -93,6 +93,26 @@ function serializableFunction(f: ArticleFunction): ArticleFunction {
   return out;
 }
 
+/** Zählspalten des Stamms (Stand 2), Reihenfolge wie in `CountColumns`. */
+export const CountColumns = [
+  'has_functions',
+  'contacts_no',
+  'contacts_nc',
+  'contacts_co',
+  'has_accessories',
+] as const;
+
+/** Pole je Kontaktart über alle Funktionen, dazu die beiden Merker. Nur zur Vorauswahl. */
+export function countsFor(data: ArticleData): number[] {
+  const poles = { NO: 0, NC: 0, CO: 0 };
+  for (const f of data.functions ?? []) {
+    if (f.contactKind !== null) poles[f.contactKind] += f.poles.length;
+  }
+  // Die leere Liste zählt nicht: Ein Artikel ohne elektrische Funktion deckt nie etwas ab.
+  const hasFunctions = (data.functions?.length ?? 0) > 0 ? 1 : 0;
+  return [hasFunctions, poles.NO, poles.NC, poles.CO, data.accessories.length > 0 ? 1 : 0];
+}
+
 /** Gespeichertes JSON lesen; die Prüfung der Form übernimmt der Aufrufer (fremde Datei). */
 export function parseArticleJson(json: string): unknown {
   return JSON.parse(json) as unknown;

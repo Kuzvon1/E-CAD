@@ -1,6 +1,7 @@
 import type { ArticleFunction } from '../contracts/articleFunctions';
 import type { ChangeSet, EntityChange } from '../contracts/changes';
 import type { DocumentState } from '../contracts/commands';
+import { resolvePotentialPaths } from '../rules/connectivityRules';
 
 /**
  * Beispiele für die Felder aus M14 (ADR 0085, 0090), frei erfunden: jede Form von `ArticleFunction` (Kontakt, Wechsler,
@@ -33,7 +34,7 @@ export const sampleFunctions: readonly ArticleFunction[] = [
 /**
  * Trägt die Felder aus M14 in vorhandene Entitäten ein, nach ID: erster Artikel gefüllt, zweiter leere Liste, dritter
  * bleibt ohne Angabe, dann von vorn. Dazu alle mehrstöckigen Klemmentypen (sonst der erste) und alle Symbole mit
- * ausdrücklichen Durchgängen. Ohne Zufall, damit Zufallsprojekte ihre Folge behalten.
+ * ausdrücklichen Durchgängen (sonst das erste mit Durchgang, der dann ausdrücklich wird). Ohne Zufall, damit Zufallsprojekte ihre Folge behalten.
  */
 export function buildArticleFunctionChanges(state: DocumentState): ChangeSet {
   const changes: EntityChange[] = [];
@@ -57,15 +58,23 @@ export function buildArticleFunctionChanges(state: DocumentState): ChangeSet {
       after: { ...before, levelFunctions },
     });
   }
-  for (const before of sorted(state.projectSymbols)) {
-    const paths = before.definition.potentialPaths;
-    if (paths === undefined || paths.length === 0) continue;
-    const pathContactKinds = paths.map((_, i) => (i % 2 === 0 ? ('NC' as const) : ('NO' as const)));
+  const withPaths = sorted(state.projectSymbols).filter(
+    (s) => resolvePotentialPaths(s.definition).length > 0,
+  );
+  const explicit = withPaths.filter((s) => s.definition.potentialPaths !== undefined);
+  for (const before of explicit.length > 0 ? explicit : withPaths.slice(0, 1)) {
+    const potentialPaths = resolvePotentialPaths(before.definition);
+    const pathContactKinds = potentialPaths.map((_, i) =>
+      i % 2 === 0 ? ('NC' as const) : ('NO' as const),
+    );
     changes.push({
       kind: 'projectSymbol',
       id: before.id,
       before,
-      after: { ...before, definition: { ...before.definition, pathContactKinds } },
+      after: {
+        ...before,
+        definition: { ...before.definition, potentialPaths, pathContactKinds },
+      },
     });
   }
   return { changes };

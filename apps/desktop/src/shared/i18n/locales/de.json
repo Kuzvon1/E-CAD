@@ -1081,6 +1081,7 @@
         "title": "Querverweise",
         "contactMirror": "Darstellung an der Spule",
         "contactMirrorConnectionNames": "Anschlussbezeichnungen im Kontaktspiegel",
+        "contactMirrorFreeContacts": "Freie Kontakte des Artikels im Kontaktspiegel",
         "showMainOnSecondary": "Kontakte zeigen den Ort der Spule",
         "continuations": "Unterbrechungsstellen",
         "potentialConnectors": "Potenzialverbinder",
@@ -1307,7 +1308,8 @@
     "pluginArgument": "Eine Angabe ist ungültig.",
     "pluginLimit": "Eine Grenze wurde überschritten.",
     "scriptUnknown": "Das Skript gibt es nicht mehr.",
-    "scriptTooMany": "Es sind zu viele Skripte gespeichert."
+    "scriptTooMany": "Es sind zu viele Skripte gespeichert.",
+    "articleLibraryTooNew": "Der Artikelstamm wurde mit einer neueren Programmversion erstellt (Dateiversion {{fileVersion}}, diese Version unterstützt bis {{appVersion}}). Bitte aktualisieren Sie ECAD Studio. Die Datei wurde nicht verändert."
   },
   "commandErrors": {
     "macroEmpty": "Die Auswahl enthält nichts, woraus ein Makro entstehen kann.",

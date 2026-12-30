@@ -52,4 +52,32 @@ export const articleLibraryMigrations: readonly Migration[] = [
       ctx.exec('PRAGMA application_id = 1162035536');
     },
   },
+  /**
+   * M14 (ADR 0090), NIE ändern (Fixture `articles-v1.ecadparts`): Zählspalten für die Vorauswahl beim Vorschlag,
+   * abgeleitet beim Schreiben. Alte Datensätze haben keine Funktionen, nur Zubehör. Die Datensätze selbst bleiben
+   * unverändert, auch ungültige: `json_valid` steht vor jedem Zugriff, sonst bräche ein beschädigter die Migration ab.
+   */
+  {
+    version: 2,
+    name: 'article_functions',
+    up(ctx) {
+      ctx.exec(`
+        ALTER TABLE article ADD COLUMN has_functions   INTEGER NOT NULL DEFAULT 0;
+        ALTER TABLE article ADD COLUMN contacts_no     INTEGER NOT NULL DEFAULT 0;
+        ALTER TABLE article ADD COLUMN contacts_nc     INTEGER NOT NULL DEFAULT 0;
+        ALTER TABLE article ADD COLUMN contacts_co     INTEGER NOT NULL DEFAULT 0;
+        ALTER TABLE article ADD COLUMN has_accessories INTEGER NOT NULL DEFAULT 0;
+
+        UPDATE article SET has_accessories = 1 WHERE library_id IN (
+          SELECT library_id FROM article_data
+          WHERE CASE WHEN json_valid(data)
+                     THEN coalesce(json_array_length(data, '$.accessories'), 0) > 0
+                     ELSE 0 END
+        );
+
+        CREATE INDEX article_candidates ON article (sort_key, library_id)
+          WHERE has_functions = 1 OR has_accessories = 1;
+      `);
+    },
+  },
 ];

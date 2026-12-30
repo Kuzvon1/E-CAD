@@ -131,7 +131,7 @@ export function snapshotBeforeSchema9(old: DocumentSnapshot): DocumentSnapshot {
 
 /** Erwarteter Inhalt eines Stands vor Schema 10 nach dem Öffnen: drei Einstellungsgruppen, leere Listen. */
 export function snapshotBeforeSchema10(old: DocumentSnapshot): DocumentSnapshot {
-  return {
+  return snapshotBeforeSchema12({
     ...old,
     settings: {
       ...old.settings,
@@ -143,5 +143,16 @@ export function snapshotBeforeSchema10(old: DocumentSnapshot): DocumentSnapshot 
     ruleExceptions: [],
     revisions: [],
     translations: [],
+  });
+}
+
+/** Erwarteter Inhalt eines Stands vor Schema 12 nach dem Öffnen: eine Einstellung, sonst unverändert. */
+export function snapshotBeforeSchema12(old: DocumentSnapshot): DocumentSnapshot {
+  return {
+    ...old,
+    settings: {
+      ...old.settings,
+      crossReferences: { ...old.settings.crossReferences, contactMirrorFreeContacts: false },
+    },
   };
 }

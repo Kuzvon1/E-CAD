@@ -151,10 +151,10 @@ describe('Makroexport', () => {
     t.dialogs.pickMacroExportPath.mockResolvedValueOnce(out2);
     expect((await t.exchange.exportFile(m.id)).ok).toBe(true);
     expect(readFileSync(`${out2}.ecadmacro.json`)).toEqual(readFileSync(out1));
-    // Nichts geht verloren: exportiert ist die ganze Fixture.
+    // Nichts geht verloren: exportiert ist die ganze Fixture (Version 1 gelesen, Version 2 geschrieben).
     expect(JSON.parse(readFileSync(out1, 'utf8'))).toEqual({
       format: 'ecad-studio.macro',
-      formatVersion: 1,
+      formatVersion: 2,
       macro: m,
     });
   });

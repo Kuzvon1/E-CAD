@@ -1,4 +1,5 @@
 import type { FunctionNotationErrorReason } from './articleFunctions';
+import type { ListArticleCandidates } from './articleFunctionAids';
 import type { ArticleData, ArticleKey, ArticleUnit } from './articles';
 import type { EcadResult } from './errors';
 import type { Logger } from './logger';
@@ -87,6 +88,8 @@ export interface ArticleLibrarySession {
   deleteByKeys(keys: readonly ArticleKey[]): EcadResult<number>;
   listManufacturers(): EcadResult<readonly string[]>;
   listCategories(): EcadResult<readonly string[]>;
+  /** M14: Vorauswahl für den Artikelvorschlag (ADR 0089, 0090). */
+  readonly listCandidates: ListArticleCandidates;
   close(): void;
 }
 

@@ -43,6 +43,7 @@ export function settingsOfDraft(draft: CrossReferenceSettingsDraft): CrossRefere
       ? s.contactMirror
       : d.contactMirror,
     contactMirrorConnectionNames: s.contactMirrorConnectionNames,
+    contactMirrorFreeContacts: s.contactMirrorFreeContacts,
     showMainOnSecondary: s.showMainOnSecondary,
     continuations: (ContinuationReferenceModes as readonly string[]).includes(s.continuations)
       ? s.continuations

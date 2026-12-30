@@ -1,5 +1,5 @@
 /**
- * M11-Gesamtabnahme: jede eingefrorene Projektdatei v1 bis v11 öffnen, ändern, speichern, wieder öffnen;
+ * M11-Gesamtabnahme: jede eingefrorene Projektdatei v1 bis v12 öffnen, ändern, speichern, wieder öffnen;
  * JSON-Ordner hin und zurück; der in der v10-Datei abgelegte Revisionsstand gegen den heutigen Stand.
  */
 import { createHash } from 'node:crypto';
@@ -86,14 +86,14 @@ function addPage(snapshot: DocumentSnapshot): ChangeSet {
 }
 
 describe('M11 Gesamtabnahme: ältere Projekte', () => {
-  it.each(Array.from({ length: 11 }, (_, i) => i + 1))(
+  it.each(Array.from({ length: 12 }, (_, i) => i + 1))(
     'v%i: öffnen, ändern, speichern, wieder öffnen; JSON-Ordner',
     async (version) => {
       const path = join(root, 'p.ecad');
       await copyFile(join(fixtures, `schema-v${String(version)}.ecad`), path);
       const original = await readFile(path);
       const { session, migration } = await open(path);
-      expect(migration?.fromVersion ?? 11).toBe(version);
+      expect(migration?.fromVersion ?? 12).toBe(version);
       const before = value(await session.loadDocument());
       value(
         await session.applyChanges({
@@ -105,7 +105,7 @@ describe('M11 Gesamtabnahme: ältere Projekte', () => {
       const edited = value(await session.loadDocument());
       expect(edited.pages.length).toBe(before.pages.length + 1);
       const saved = value(await session.save());
-      if (version < 11) {
+      if (version < 12) {
         expect(await readFile(saved.backupPath ?? '')).toEqual(original);
       }
       await session.close();

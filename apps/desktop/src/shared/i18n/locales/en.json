@@ -1081,6 +1081,7 @@
         "title": "Cross-references",
         "contactMirror": "Display at the coil",
         "contactMirrorConnectionNames": "Terminal designations in the contact mirror",
+        "contactMirrorFreeContacts": "Free contacts of the article in the contact mirror",
         "showMainOnSecondary": "Contacts show the location of the coil",
         "continuations": "Continuation points",
         "potentialConnectors": "Potential connectors",
@@ -1307,7 +1308,8 @@
     "pluginArgument": "A value is invalid.",
     "pluginLimit": "A limit was exceeded.",
     "scriptUnknown": "The script no longer exists.",
-    "scriptTooMany": "Too many scripts are saved."
+    "scriptTooMany": "Too many scripts are saved.",
+    "articleLibraryTooNew": "The article library was created with a newer program version (file version {{fileVersion}}, this version supports up to {{appVersion}}). Please update ECAD Studio. The file was not changed."
   },
   "commandErrors": {
     "macroEmpty": "The selection contains nothing a macro can be made from.",

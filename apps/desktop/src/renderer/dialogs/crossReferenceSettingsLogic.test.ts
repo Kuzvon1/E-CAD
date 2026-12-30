@@ -31,11 +31,13 @@ describe('Einstellungsdialog Querverweise (Logik)', () => {
       continuations: 'off',
       potentialConnectors: 'off',
       contactMirrorConnectionNames: false,
+      contactMirrorFreeContacts: true,
       showMainOnSecondary: false,
     });
     expect(settingsOfDraft({ ...draft, maxTargetsText: '3' })).toEqual({
       contactMirror: 'off',
       contactMirrorConnectionNames: false,
+      contactMirrorFreeContacts: true,
       showMainOnSecondary: false,
       continuations: 'off',
       potentialConnectors: 'off',

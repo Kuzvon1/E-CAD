@@ -104,7 +104,7 @@ describe('JSON-Ordner: Golden und Determinismus (Abnahme 3)', () => {
     }
     const header = text(must(files.find((f) => f.path === 'project.json')));
     expect(header).toMatch(
-      /^\{\n {2}"format": "ecad-studio.project-json",\n {2}"formatVersion": 1,\n {2}"documentVersion": 11,\n {2}"description"/,
+      /^\{\n {2}"format": "ecad-studio.project-json",\n {2}"formatVersion": 1,\n {2}"documentVersion": 12,\n {2}"description"/,
     );
     for (const f of files) {
       const s = text(f);
@@ -250,7 +250,7 @@ describe('JSON-Ordner: Roundtrip und Fehler (Abnahme 4)', () => {
     ['ohne project.json', replace('project.json', () => null), 'jsonNotAProject'],
     ['fremdes Format', json('project.json', (v) => ({ ...v, format: 'x' })), 'jsonNotAProject'],
     ['neueres Format', json('project.json', (v) => ({ ...v, formatVersion: 2 })), 'jsonTooNew'],
-    ['neueres Modell', json('project.json', (v) => ({ ...v, documentVersion: 12 })), 'jsonTooNew'],
+    ['neueres Modell', json('project.json', (v) => ({ ...v, documentVersion: 13 })), 'jsonTooNew'],
     ['älteres Modell', json('project.json', (v) => ({ ...v, documentVersion: 8 })), 'jsonTooOld'],
     [
       'Datei fehlt',
@@ -405,9 +405,9 @@ describe('JSON-Ordner: Stand 9 (M9, ADR 0064)', () => {
     expect(write(read(old()))).toEqual(write(cabinet));
   });
 
-  it('Stand 8 ist zu alt, Stand 12 zu neu', () => {
+  it('Stand 8 ist zu alt, Stand 13 zu neu', () => {
     expect(reason(header({ documentVersion: 8 }))).toBe('jsonTooOld');
-    expect(reason(header({ documentVersion: 12 }))).toBe('jsonTooNew');
+    expect(reason(header({ documentVersion: 13 }))).toBe('jsonTooNew');
   });
 
   it('eine fehlende alte Datei bleibt ein Fehler', () => {
@@ -431,7 +431,7 @@ describe('JSON-Ordner: Stand 9 (M9, ADR 0064)', () => {
     const up = upgradeProjectContent(9, raw);
     expect(up.ok && up.value['translations']).toEqual([]);
     expect(raw).toEqual({ settings: { gridSize: 400 } });
-    const same = upgradeProjectContent(11, raw);
+    const same = upgradeProjectContent(12, raw);
     expect(same.ok && same.value).toBe(raw);
     expect(upgradeProjectContent(8, raw).ok).toBe(false);
     expect(upgradeProjectContent(9, { settings: null }).ok).toBe(false);
@@ -456,5 +456,100 @@ describe('JSON-Ordner: Stand 10 (M10, ADR 0070)', () => {
     const raw = { settings: { gridSize: 400 }, pages: [] };
     const up = upgradeProjectContent(10, raw);
     expect(up.ok && up.value).toEqual(raw);
+  });
+});
+
+describe('JSON-Ordner: Stand 11 (M11 bis M13, ADR 0090)', () => {
+  /** Eingefroren: so hat 0.13.0 den Beispielschrank exportiert. Wird nie neu geschrieben. */
+  const oldRoot = join(goldenDir, 'projectJson-v11', 'schaltschrank.ecadjson');
+  const old = (): ProjectJsonFile[] =>
+    listFiles(oldRoot).map((path) => ({ path, bytes: readFileSync(join(oldRoot, path)) }));
+  const lines = (files: readonly ProjectJsonFile[], path: string): string[] =>
+    text(must(files.find((f) => f.path === path))).split('\n');
+
+  it('ist lesbar; der nächste Export ändert genau zwei Zeilen in project.json', () => {
+    expect(lines(old(), 'project.json')).toContain('  "documentVersion": 11,');
+    expect(read(old())).toEqual(cabinet);
+    const next = write(read(old()));
+    expect(next).toEqual(write(cabinet));
+    const changed = next.filter(
+      (f) => text(f) !== text(must(old().find((o) => o.path === f.path))),
+    );
+    expect(changed.map((f) => f.path)).toEqual(['project.json']);
+    const before = new Set(lines(old(), 'project.json'));
+    expect(lines(next, 'project.json').filter((l) => !before.has(l))).toEqual([
+      '  "documentVersion": 12,',
+      '      "contactMirrorFreeContacts": false,',
+    ]);
+  });
+
+  it('Stände 9, 10 und 11 ergeben denselben Inhalt', () => {
+    const contents = ['v9', 'v10', 'v11'].map((v) => {
+      const root = join(goldenDir, `projectJson-${v}`, 'schaltschrank.ecadjson');
+      return read(listFiles(root).map((path) => ({ path, bytes: readFileSync(join(root, path)) })));
+    });
+    expect(contents[0]).toEqual(contents[2]);
+    expect(contents[1]).toEqual(contents[2]);
+  });
+
+  it('der Umsetzschritt 11 → 12 ergänzt ein Feld in der vorhandenen Gruppe, die Eingabe bleibt', () => {
+    const raw = Object.freeze({
+      settings: Object.freeze({
+        gridSize: 400,
+        crossReferences: Object.freeze({ contactMirror: 'list' }),
+      }),
+      articles: [{ id: 'x' }],
+    });
+    const up = upgradeProjectContent(11, raw);
+    expect(up.ok && up.value).toEqual({
+      settings: {
+        gridSize: 400,
+        crossReferences: { contactMirror: 'list', contactMirrorFreeContacts: false },
+      },
+      articles: [{ id: 'x' }],
+    });
+    expect(raw.settings.crossReferences).toEqual({ contactMirror: 'list' });
+  });
+
+  it('das Feld in einem Stand davor ist Inhalt einer neueren Version', () => {
+    const settings = { crossReferences: { contactMirrorFreeContacts: true } };
+    const up = upgradeProjectContent(11, { settings });
+    expect(!up.ok && up.error.params?.['reason']).toBe('jsonInvalid');
+  });
+
+  it.each([undefined, null, [], 'x'])(
+    'Gruppe %j: kein Absturz, core lehnt ab',
+    (crossReferences) => {
+      const files = old().map((f) => {
+        if (f.path !== 'project.json') return f;
+        const header = JSON.parse(text(f)) as { settings: object };
+        const settings = { ...header.settings, crossReferences };
+        return { path: f.path, bytes: encodeUtf8(JSON.stringify({ ...header, settings })) };
+      });
+      const r = readProjectJson(files);
+      expect(!r.ok && r.error.params?.['reason']).toBe('jsonInvalid');
+    },
+  );
+
+  it('Funktionen: fehlend, leer und gefüllt überstehen den Ordner', () => {
+    const [a, b, c] = cabinet.snapshot.articles;
+    const articles = [
+      { ...must(a), functions: support.sampleFunctions },
+      { ...must(b), functions: [] },
+      must(c),
+    ];
+    const rest = cabinet.snapshot.articles.slice(3);
+    const files = write(content({ ...cabinet.snapshot, articles: [...articles, ...rest] }));
+    const back = read(files).snapshot.articles;
+    const find = (id: string) => must(back.find((x) => x.id === id));
+    expect(find(must(a).id).functions).toEqual(support.sampleFunctions);
+    expect(find(must(b).id).functions).toEqual([]);
+    expect('functions' in find(must(c).id)).toBe(false);
+    expect(write(read(files))).toEqual(files);
+  });
+
+  it('Artikel ohne Angabe: Datei bytegleich zu vorher (Abnahme 8)', () => {
+    const path = 'data/articles.json';
+    expect(lines(write(cabinet), path)).toEqual(lines(old(), path));
   });
 });

@@ -30,7 +30,7 @@ describe('readMacro', () => {
     expect(reason('{"format":"x"}')).toBe('macroInvalid');
     expect(reason('null')).toBe('macroInvalid');
     expect(
-      reason(JSON.stringify({ format: 'ecad-studio.macro', formatVersion: 2, macro: {} })),
+      reason(JSON.stringify({ format: 'ecad-studio.macro', formatVersion: 3, macro: {} })),
     ).toBe('macroTooNew');
   });
 

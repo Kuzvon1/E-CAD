@@ -55,8 +55,8 @@ function runAndKill(workDir: string, file: string, changes: number): Promise<num
 
 describe('Wiederherstellung nach hartem Abbruch', () => {
   it.each([
-    ['aktueller Stand', 'schema-v11.ecad', 1, null],
-    ['aktueller Stand', 'schema-v11.ecad', 40, null],
+    ['aktueller Stand', 'schema-v12.ecad', 1, null],
+    ['aktueller Stand', 'schema-v12.ecad', 40, null],
     ['migriert', 'schema-v9.ecad', 25, 9],
   ])(
     '%s (%s), Abbruch nach %i Änderungen',

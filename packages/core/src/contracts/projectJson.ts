@@ -29,7 +29,7 @@ export const ProjectJsonFormat = {
  * `CURRENT_SCHEMA_VERSION`). Der Leser nimmt diesen Stand an und setzt ältere ab Stand 9 um
  * (`UpgradeProjectContent`); zu jeder Migration gehört ein Umsetzschritt für JSON (ADR 0054, 0064).
  */
-export const ProjectJsonDocumentVersion = 11;
+export const ProjectJsonDocumentVersion = 12;
 
 type SnapshotArrayKey = Exclude<
   keyof DocumentSnapshot,

@@ -74,7 +74,7 @@ describe('open', () => {
   it('legt fehlende Datei an (Kennung, Version, leer)', () => {
     const path = join(root, 'sub', 'a.ecadparts');
     const s = openNew(path);
-    expect(must(s.info())).toEqual({ path, schemaVersion: 1, articleCount: 0 });
+    expect(must(s.info())).toEqual({ path, schemaVersion: 2, articleCount: 0 });
     s.close();
     const db = new DatabaseSync(path, { readOnly: true });
     expect(db.prepare('PRAGMA application_id').get()).toEqual({
@@ -154,12 +154,12 @@ describe('open', () => {
     const path = join(root, 'a.ecadparts');
     openNew(path).close();
     const db = new DatabaseSync(path);
-    db.exec('PRAGMA user_version = 2');
+    db.exec('PRAGMA user_version = 3');
     db.close();
     const before = bytes(path);
     const r = store().open(path, { createIfMissing: false });
     expect(!r.ok && r.error.code).toBe('SCHEMA_TOO_NEW');
-    expect(!r.ok && r.error.params).toMatchObject({ fileVersion: 2, appVersion: 1 });
+    expect(!r.ok && r.error.params).toMatchObject({ fileVersion: 3, appVersion: 2 });
     expect(bytes(path).equals(before)).toBe(true);
     expect(readdirSync(root).filter((n) => n.includes('.bak-'))).toEqual([]);
   });
@@ -205,15 +205,15 @@ describe('open', () => {
 });
 
 describe('Migrationskette', () => {
-  const v2: Migration = {
-    version: 2,
+  const next: Migration = {
+    version: 3,
     name: 'add_note',
     up(ctx) {
       ctx.exec("ALTER TABLE library_info ADD COLUMN note TEXT NOT NULL DEFAULT ''");
     },
   };
-  const v2bad: Migration = {
-    version: 2,
+  const broken: Migration = {
+    version: 3,
     name: 'broken',
     up(ctx) {
       ctx.exec('CREATE TABLE half (a)');
@@ -222,55 +222,55 @@ describe('Migrationskette', () => {
   };
   const opts = () => ({ logger: memoryLogger(), now: () => fixedNow, appVersion: 't' });
 
-  it('v1 → v2: Sicherung <name>.bak-v1 vorher, Daten bleiben, Version 2', () => {
+  it('v2 → v3: Sicherung <name>.bak-v2 vorher, Daten bleiben, Version 3', () => {
     const path = join(root, 'a.ecadparts');
     const s = openNew(path);
     must(s.upsert([art()], 'addNew'));
     s.close();
     const s2 = must(
       createArticleLibraryStoreWith(opts(), {
-        migrations: [...articleLibraryMigrations, v2],
+        migrations: [...articleLibraryMigrations, next],
       }).open(path, { createIfMissing: false }),
     );
-    expect(must(s2.info())).toMatchObject({ schemaVersion: 2, articleCount: 1 });
+    expect(must(s2.info())).toMatchObject({ schemaVersion: 3, articleCount: 1 });
     s2.close();
-    const bak = `${path}.bak-v1`;
+    const bak = `${path}.bak-v2`;
     expect(existsSync(bak)).toBe(true);
     const db = new DatabaseSync(bak, { readOnly: true });
-    expect(db.prepare('PRAGMA user_version').get()).toEqual({ user_version: 1 });
+    expect(db.prepare('PRAGMA user_version').get()).toEqual({ user_version: 2 });
     db.close();
   });
 
   it('vorhandene Sicherung wird nicht überschrieben (nummeriert)', () => {
     const path = join(root, 'a.ecadparts');
     openNew(path).close();
-    copyFileSync(path, `${path}.bak-v1`);
+    copyFileSync(path, `${path}.bak-v2`);
     must(
       createArticleLibraryStoreWith(opts(), {
-        migrations: [...articleLibraryMigrations, v2],
+        migrations: [...articleLibraryMigrations, next],
       }).open(path, { createIfMissing: false }),
     ).close();
-    expect(existsSync(`${path}.bak-v1.1`)).toBe(true);
+    expect(existsSync(`${path}.bak-v2.1`)).toBe(true);
   });
 
-  it('fehlgeschlagene Migration → MIGRATION_FAILED, Datei wie vorher (v1)', () => {
+  it('fehlgeschlagene Migration → MIGRATION_FAILED, Datei wie vorher', () => {
     const path = join(root, 'a.ecadparts');
     const s = openNew(path);
     must(s.upsert([art()], 'addNew'));
     s.close();
     const r = createArticleLibraryStoreWith(opts(), {
-      migrations: [...articleLibraryMigrations, v2bad],
+      migrations: [...articleLibraryMigrations, broken],
     }).open(path, { createIfMissing: false });
     expect(!r.ok && r.error.code).toBe('MIGRATION_FAILED');
     const again = must(store().open(path, { createIfMissing: false }));
-    expect(must(again.info())).toMatchObject({ schemaVersion: 1, articleCount: 1 });
+    expect(must(again.info())).toMatchObject({ schemaVersion: 2, articleCount: 1 });
     again.close();
   });
 
   it('Migrationsliste ohne Lücken wird verlangt', () => {
     expect(() =>
       createArticleLibraryStoreWith(opts(), {
-        migrations: [...articleLibraryMigrations, { ...v2, version: 3 }],
+        migrations: [...articleLibraryMigrations, { ...next, version: 4 }],
       }),
     ).toThrow();
   });

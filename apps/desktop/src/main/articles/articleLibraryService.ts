@@ -34,7 +34,17 @@ export function toLibraryError(error: EcadError): EcadError {
     return ecadError('FILE_CORRUPT', { reason: 'articleLibraryInvalid' }, error.detail);
   }
   if (error.code === 'SCHEMA_TOO_NEW') {
-    return ecadError('SCHEMA_TOO_NEW', undefined, error.detail);
+    // Eigener Text mit beiden Zahlen: Der allgemeine spricht vom Projekt (ADR 0090).
+    const { fileVersion, appVersion } = error.params ?? {};
+    return ecadError(
+      'SCHEMA_TOO_NEW',
+      {
+        reason: 'articleLibraryTooNew',
+        fileVersion: fileVersion ?? 0,
+        appVersion: appVersion ?? 0,
+      },
+      error.detail,
+    );
   }
   if (error.params?.['path'] !== undefined) {
     const { path: _path, ...rest } = error.params;

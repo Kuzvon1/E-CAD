@@ -190,7 +190,7 @@ describe('Stände (M10 Abnahme 4)', () => {
     const bad: [Partial<ArchivedStateInfo>, Uint8Array?][] = [
       [{ checksum: 'abc' }],
       [{ documentVersion: 8 }],
-      [{ documentVersion: 12 }],
+      [{ documentVersion: 13 }],
       [{ createdAt: '' }],
       [{ byteLength: info.byteLength + 1 }],
       [{ byteLength: 0 }, new Uint8Array()],
