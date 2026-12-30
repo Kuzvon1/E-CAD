@@ -12,6 +12,7 @@ import {
   swapArticle,
   toDocumentSnapshot,
   type ArticleFunction,
+  type ArticleSwapPlan,
   type DeviceFunctionOccupancy,
   type DocumentState,
   type DrawnPole,
@@ -205,6 +206,36 @@ function naive({ stock, drawn }: DeviceFunctionOccupancy): { status: string[]; f
     for (const n of d.names) seen.add(n);
   });
   return { status, free: free.map((s) => s.key) };
+}
+
+/** Was nach ADR 0089 für jeden Plan gilt; `stock` = Vorrat nach dem Tausch. */
+function checkPlan(plan: ArticleSwapPlan, stock: readonly StockPole[]): void {
+  const after = (r: (typeof plan.rows)[number]) => r.toNames ?? r.drawn.names;
+  const again = new Map<string, string>();
+  const stay = new Set(plan.rows.flatMap((r) => (r.action === 'uncovered' ? r.drawn.names : [])));
+  for (const row of plan.rows) {
+    const { drawn: d } = row;
+    // Lage: Was das Schaltzeichen kennt, steht danach dort, wo es hingehört.
+    if (row.action !== 'uncovered') expect(swapped(d.kind, after(row))).toBe(false);
+    // Zweite Darstellungen derselben Spule heißen danach gleich.
+    if (d.contactKind === null) {
+      const id = `${d.kind} ${sorted(d.names)}`;
+      expect(sorted(after(row))).toBe(again.get(id) ?? sorted(after(row)));
+      again.set(id, sorted(after(row)));
+    } else if (row.action === 'renamed' && d.circuit === 'auxiliary') {
+      // Name eines nicht abgedeckten Kontakts nur, wenn kein gleich guter Pol mit unbenutztem Namen frei ist.
+      if (!after(row).some((n) => stay.has(n))) continue;
+      const used = new Set([...stay, ...plan.rows.flatMap(after)]);
+      const taken = stock.find((s) => after(row).every((n) => s.names.includes(n)));
+      const level = taken === undefined ? 0 : fit(d, taken);
+      const better = plan.freeAfter.filter((s) => {
+        if (fit(d, s) === 0 || fit(d, s) !== level) return false;
+        const names = level === 3 ? [s.names[0], s.names[d.contactKind === 'NO' ? 2 : 1]] : s.names;
+        return !names.some((n) => used.has(n ?? ''));
+      });
+      expect(better.map(joined)).toEqual([]);
+    }
+  }
 }
 
 // --- Ablauf -------------------------------------------------------------------------------------
@@ -490,37 +521,7 @@ describe('Zufallsprojekte', () => {
         );
         expect(now?.drawn.names).toEqual(row.toNames ?? row.drawn.names);
       }
-      const after = (r: (typeof plan.rows)[number]) => r.toNames ?? r.drawn.names;
-      const again = new Map<string, string>();
-      const stay = new Set(
-        plan.rows.flatMap((r) => (r.action === 'uncovered' ? r.drawn.names : [])),
-      );
-      for (const row of plan.rows) {
-        const { drawn: d } = row;
-        // Lage: Was das Schaltzeichen kennt, steht danach dort, wo es hingehört.
-        if (row.action !== 'uncovered') expect(swapped(d.kind, after(row))).toBe(false);
-        // Zweite Darstellungen derselben Spule heißen danach gleich.
-        if (d.contactKind === null) {
-          const id = `${d.kind} ${sorted(d.names)}`;
-          expect(sorted(after(row))).toBe(again.get(id) ?? sorted(after(row)));
-          again.set(id, sorted(after(row)));
-        } else if (row.action === 'renamed' && d.circuit === 'auxiliary') {
-          // Name eines nicht abgedeckten Kontakts nur, wenn kein gleich guter Pol mit unbenutztem Namen frei ist.
-          if (!after(row).some((n) => stay.has(n))) continue;
-          const used = new Set([...stay, ...plan.rows.flatMap(after)]);
-          const taken = occupancy?.stock.poles.find((s) =>
-            after(row).every((n) => s.names.includes(n)),
-          );
-          const level = taken === undefined ? 0 : fit(d, taken);
-          const better = plan.freeAfter.filter((s) => {
-            if (fit(d, s) === 0 || fit(d, s) !== level) return false;
-            const names =
-              level === 3 ? [s.names[0], s.names[d.contactKind === 'NO' ? 2 : 1]] : s.names;
-            return !names.some((n) => used.has(n ?? ''));
-          });
-          expect(better.map(joined)).toEqual([]);
-        }
-      }
+      checkPlan(plan, occupancy?.stock.poles ?? []);
       // Kein Platz zweimal vergeben: gedeckte Zeilen und freie Pole zusammen höchstens der Vorrat (Hälften einzeln).
       // Weitere Darstellungen derselben Spule teilen sich deren Platz.
       const seen = new Set<string>();
@@ -537,6 +538,67 @@ describe('Zufallsprojekte', () => {
       expect(covered.reduce((n, r) => n + halves(r.drawn), 0) + free).toBeLessThanOrEqual(total);
     }
   });
+});
+
+/** Wenige Geräte, viele gleiche Namen an anderer Stelle: Review M14, K1, W1, W2, N1. */
+it('Lage der Anschlüsse: Belegung und Tausch wie die zweite Rechnung', () => {
+  const rng = createRng(77);
+  const mixed = (names: string): string => {
+    const list = names.split('/');
+    for (let i = list.length - 1; i > 0; i--) {
+      const j = rng.int(0, i);
+      [list[i], list[j]] = [list[j] ?? '', list[i] ?? ''];
+    }
+    return list.join('/');
+  };
+  const some = (names: string): string => (rng.bool() ? names : mixed(names));
+  const Kinds: readonly (readonly [
+    symbol: string,
+    names: readonly string[],
+    (n: string) => ArticleFunction[],
+  ])[] = [
+    ['contact.co', ['11/12/14', '21/22/24', 'COM/NC/NO'], CO],
+    ['contact.no', ['13/14', '23/24', '11/14'], NO],
+    ['contact.nc', ['13/14', '21/22', '11/12'], NC],
+    ['psu.1ph', ['L/N/+/-', 'L1/N/+/-'], (n) => [fn('powerSupply', n)]],
+    ['prox.ind.3w.no', ['1/4/3', '1/4/2'], (n) => [fn('proximitySensor', n, null)]],
+    ['coil.relay', ['A1/A2', '1/2'], (n) => [coil(n, 'relayCoil')]],
+  ];
+  const seen = new Map<string, number>();
+  for (let round = 0; round < 600; round++) {
+    const b = bench(`p${String(round)}`);
+    const device = deviceOf(drop(b, 'horn'));
+    for (let i = rng.int(1, 5); i > 0; i--) {
+      const [symbol, names] = rng.pick(Kinds);
+      rename(b, drop(b, symbol, device).id, some(rng.pick(names)));
+    }
+    const data = article(
+      'NEU',
+      Array.from({ length: rng.int(1, 5) }, () => {
+        const [, names, make] = rng.pick(Kinds);
+        return make(some(rng.pick(names)));
+      }).flat(),
+    );
+    const input = { deviceId: device, assignmentId: null, article: data, accessories: [] };
+    const plan = must(planArticleSwap(b.state(), input));
+    // Belegung, wie sie ohne jede Umbenennung wäre.
+    assign(b, device, data);
+    const occupancy = computeAllOccupancies(b.state()).get(device);
+    if (occupancy === undefined) throw new Error('kein Vorrat');
+    const expected = naive(occupancy);
+    expect(occupancy.drawn.map((r) => r.status)).toEqual(expected.status);
+    expect(occupancy.free.map((s) => s.key)).toEqual(expected.free);
+    checkPlan(plan, occupancy.stock.poles);
+    for (const { drawn: d, status } of occupancy.drawn) {
+      const id = `${d.kind} ${status}`;
+      seen.set(id, (seen.get(id) ?? 0) + 1);
+    }
+  }
+  for (const id of ['contactCO', 'powerSupply', 'proximitySensor']) {
+    for (const status of ['matched', 'kindMismatch']) {
+      expect(seen.get(`${id} ${status}`) ?? 0, `${id} ${status}`).toBeGreaterThan(10);
+    }
+  }
 });
 
 describe('Vorschlag auf Zufallslisten', () => {

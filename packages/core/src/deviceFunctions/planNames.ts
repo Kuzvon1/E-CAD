@@ -134,13 +134,14 @@ function planOnce(
         ? { drawn: d, action: 'renamed', toNames: placeNames(slot.names, d.names, symbol).names }
         : { drawn: d, action: 'kept', toNames: null };
     }
-    const next = new Map(first.names.map((n, i) => [n, slot.names[i] ?? n]));
-    const row: ArticleSwapRow = {
-      drawn: d,
-      action: 'renamed',
-      toNames: d.names.map((n) => next.get(n) ?? n),
-    };
-    return slot.uncertain === true ? { ...row, uncertain: true } : row;
+    const { names, uncertain } = placeNames(
+      slot.names,
+      d.names,
+      symbol,
+      new Map(first.names.map((n, i) => [n, slot.names[i] ?? n])),
+    );
+    const row: ArticleSwapRow = { drawn: d, action: 'renamed', toNames: names };
+    return uncertain ? { ...row, uncertain: true } : row;
   };
   const rows = drawn.map((d) => {
     const first = repeated.get(d);

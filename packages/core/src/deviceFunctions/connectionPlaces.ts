@@ -40,11 +40,13 @@ export interface PlacedNames {
 /**
  * Verteilt die Namen des Artikels auf die Anschlüsse: zuerst an den Anschluss, der im Schaltzeichen gleich heißt, dann
  * an den, der auf dem Blatt gleich heißt, den Rest der Reihe nach. `current` und `wanted` sind gleich lang.
+ * `renamed`: so wurden die Namen an einer anderen Darstellung derselben Funktion ersetzt; das geht vor der Reihe.
  */
 export function placeNames(
   wanted: readonly string[],
   current: readonly string[],
   symbol: SymbolPlaces | undefined,
+  renamed?: ReadonlyMap<string, string>,
 ): PlacedNames {
   const left = new Set(wanted);
   const out: (string | undefined)[] = current.map(() => undefined);
@@ -54,6 +56,12 @@ export function placeNames(
     });
   }
   const open = left.size;
+  if (renamed !== undefined) {
+    current.forEach((name, i) => {
+      const next = renamed.get(name);
+      if (out[i] === undefined && next !== undefined && left.delete(next)) out[i] = next;
+    });
+  }
   const rest = [...left];
   const names = out.map((name) => name ?? rest.shift() ?? '');
   const simple =

@@ -369,3 +369,29 @@ describe('Folgen für die Übernahmen aus T9', () => {
 
 const assignTo = (ids: readonly EntityId[], deviceId: EntityId) =>
   assignDevice(ids, { type: 'existing', deviceId });
+
+it('Tausch, eigenes Symbol mit zwei Schließern an einem Anschluss: abgewählt bleibt die ganze Gruppe', () => {
+  const base = def(builtinLibraries.flatMap((l) => l.symbols).find((s) => s.key === 'contact.co'));
+  const fan: SymbolDefinition = {
+    ...base,
+    key: 'test.fan',
+    contactKind: 'NO',
+    potentialPaths: [
+      ['c1', 'c2'],
+      ['c1', 'c3'],
+    ],
+  };
+  const b = bench('fan');
+  must(b.editor.execute(placeSymbol(place(b.pageId, fan, { type: 'new' }))));
+  const o = last(b);
+  const input = {
+    deviceId: deviceOf(o),
+    assignmentId: null,
+    article: article('F', NO('P/A P/B')),
+    accessories: [],
+  };
+  const rows = must(planArticleSwap(b.state(), input)).rows;
+  expect(rows.map((r) => r.action)).toEqual(['renamed', 'renamed']);
+  must(b.editor.execute(swapArticle({ ...input, keepNames: [{ objectId: o.id, poleIndex: 0 }] })));
+  expect(namesOf(b, o.id)).toBe('11/12/14');
+});
