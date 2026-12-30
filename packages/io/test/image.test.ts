@@ -291,7 +291,7 @@ describe('JPEG (T2-2)', () => {
     const marks = (spec: { ids?: number[]; extra?: Uint8Array[] }): number[] => {
       const source = jpeg({ width: 8, height: 8, channels: 3, block, ...spec });
       const out = latin1(read(source).asset.bytes);
-      return [...out.matchAll(/Adobe\0d\0\0\0\0([\s\S])/g)].map((m) => m[1]!.charCodeAt(0));
+      return [...out.matchAll(/Adobe\0d\0\0\0\0([\s\S])/g)].map((m) => (m[1] ?? '').charCodeAt(0));
     };
     expect(marks({ extra: [adobe(0)] })).toEqual([0]);
     expect(marks({ ids: [82, 71, 66] })).toEqual([0]);
@@ -500,7 +500,7 @@ describe('abgelehnt (T2-4)', () => {
     const started = performance.now();
     expect(reason(source)).toBe('ok');
     const ms = performance.now() - started;
-    console.info(`readImage PNG 12 MP, ${source.length} Bytes: ${ms.toFixed(0)} ms`);
+    process.stdout.write(`readImage PNG 12 MP, ${source.length} Bytes: ${ms.toFixed(0)} ms` + '\n');
     expect(ms).toBeLessThan(1_000);
     const photo = jpeg({
       width,
@@ -510,8 +510,9 @@ describe('abgelehnt (T2-4)', () => {
     });
     const next = performance.now();
     expect(reason(photo)).toBe('ok');
-    console.info(
-      `readImage JPEG 12 MP, ${photo.length} Bytes: ${(performance.now() - next).toFixed(0)} ms`,
+    process.stdout.write(
+      `readImage JPEG 12 MP, ${photo.length} Bytes: ${(performance.now() - next).toFixed(0)} ms` +
+        '\n',
     );
   });
 });
@@ -541,7 +542,7 @@ describe('5 000 zufällig veränderte Dateien (T2-5)', () => {
     let slowest = 0;
     for (let i = 0; i < 5_000; i++) {
       const source = sources[i % sources.length] ?? new Uint8Array(0);
-      let bytes = source.slice();
+      let bytes: Uint8Array = source.slice();
       for (let k = random(6); k >= 0; k--) {
         const at = random(bytes.length);
         const kind = random(4);
@@ -618,7 +619,8 @@ describe('inflateZlib', () => {
     expect(() => inflateZlib(packed.subarray(0, packed.length >> 1), input.length)).toThrow();
     for (let i = 0; i < 2_000; i++) {
       const bad = Uint8Array.from(packed);
-      bad[2 + ((i * 7_919) % (bad.length - 6))] ^= 1 << (i % 8);
+      const at = 2 + ((i * 7_919) % (bad.length - 6));
+      bad[at] = (bad[at] ?? 0) ^ (1 << (i % 8));
       try {
         inflateZlib(bad, input.length);
       } catch (e) {

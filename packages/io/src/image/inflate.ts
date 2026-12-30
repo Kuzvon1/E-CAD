@@ -13,8 +13,7 @@ interface Huffman {
 function huffman(lengths: ArrayLike<number>): Huffman {
   let bits = 1;
   const count = new Array<number>(16).fill(0);
-  for (let i = 0; i < lengths.length; i++) {
-    const n = lengths[i] ?? 0;
+  for (const n of Array.from(lengths)) {
     count[n] = (count[n] ?? 0) + 1;
     bits = Math.max(bits, n);
   }

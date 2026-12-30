@@ -169,8 +169,7 @@ class File {
       const lexer = new Lexer(text, header.lastIndex);
       const value = lexer.value(1);
       let stream: Uint8Array | null = null;
-      lexer.done; // Leerraum überspringen
-      if (text.startsWith('stream', lexer.at)) {
+      if (!lexer.done && text.startsWith('stream', lexer.at)) {
         let start = lexer.at + 6;
         if (text[start] === '\r') start++;
         if (text[start] === '\n') start++;

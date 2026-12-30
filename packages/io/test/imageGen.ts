@@ -111,7 +111,7 @@ export function pngRows(spec: PngSpec): Uint8Array {
         const p = a + b - c;
         const [pa, pb, pc] = [Math.abs(p - a), Math.abs(p - b), Math.abs(p - c)];
         const paeth = pa <= pb && pa <= pc ? a : pb <= pc ? b : c;
-        out.push((v - [0, a, b, (a + b) >> 1, paeth][filter]!) & 255);
+        out.push((v - ([0, a, b, (a + b) >> 1, paeth][filter] ?? 0)) & 255);
       });
       previous = line;
     }

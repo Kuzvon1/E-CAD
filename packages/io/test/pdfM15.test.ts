@@ -235,7 +235,9 @@ describe('Sprünge (T2-8)', () => {
     const fromA = annots(pdf, a ?? '');
     expect(fromA.map((l) => l.page)).toEqual([1, 2]);
     const rect = [100 * k, (29_700 - 500) * k, 900 * k, (29_700 - 200) * k];
-    fromA[0]?.rect.forEach((v, i) => expect(v).toBeCloseTo(rect[i] ?? 0, 2));
+    fromA[0]?.rect.forEach((v, i) => {
+      expect(v).toBeCloseTo(rect[i] ?? 0, 2);
+    });
     // Ziel: 40 mm vom linken und 30 mm vom oberen Rand, Höhe der Zielseite, Vergrößerung 1,5.
     const [, left, top, zoom] = /\/XYZ (\S+) (\S+) (\S+)/.exec(fromA[0]?.view ?? '') ?? [];
     expect(Number(left)).toBeCloseTo((10_000 - 4_000) * k, 2);
@@ -312,8 +314,8 @@ describe('Sprünge (T2-8)', () => {
     const plain = run(false);
     const linked = run(true);
     const growth = linked.bytes.length - plain.bytes.length;
-    console.info(
-      `PDF 8 500 Seiten, 340 000 Verweise: ${linked.bytes.length} Bytes, Zuwachs ${growth} Bytes, ${linked.ms.toFixed(0)} ms (ohne Sprünge ${plain.ms.toFixed(0)} ms)`,
+    process.stdout.write(
+      `PDF 8 500 Seiten, 340 000 Verweise: ${linked.bytes.length} Bytes, Zuwachs ${growth} Bytes, ${linked.ms.toFixed(0)} ms (ohne Sprünge ${plain.ms.toFixed(0)} ms)\n`,
     );
     expect(growth).toBeLessThanOrEqual(15 * 1024 * 1024);
     expect(same(run(true).bytes, linked.bytes)).toBe(true);
