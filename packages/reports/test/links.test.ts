@@ -32,6 +32,7 @@ import {
   getBuiltinReportTemplate,
   layoutReportPages,
 } from '../src/index';
+import { reportPageId } from '../../render/src/scene/reportPage';
 import { ReportMaxCellLength, splitLongRows } from '../src/split';
 import { articleContext, defaultDefinitions, projectInfo, withDefinitions } from './articles';
 import { foerderbandContext, stateOf } from './foerderband';
@@ -324,7 +325,7 @@ describe('Inhaltsverzeichnis', () => {
             (e) =>
               (e.ref.type === 'page'
                 ? e.ref.pageId
-                : `report:${e.ref.definitionId}:${String(e.ref.index)}`) === pageId,
+                : reportPageId({ ...e.ref, reportKind: 'tableOfContents' })) === pageId,
           ),
         );
         const row = rowTexts(page, link.box);

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type {
   DisplayItem,
   DrawCommand,
@@ -13,6 +13,7 @@ import {
   ImageLoadingColor,
   createImageCache,
   createPageRenderer,
+  decodeImage,
   displayListToSvg,
   imagePointOnSheet,
   paintItems,
@@ -391,6 +392,36 @@ describe('Zwischenspeicher', () => {
     cache.dispose();
     await settle(cache);
     expect(cache.byteSize).toBe(0);
+  });
+});
+
+describe('Entschlüsseln', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const stub = (width: number, height: number) => {
+    const close = vi.fn();
+    const create = vi.fn(async (_blob: Blob, _options: ImageBitmapOptions) => ({
+      width,
+      height,
+      close,
+    }));
+    vi.stubGlobal('createImageBitmap', create);
+    return { create, close };
+  };
+
+  it('volle Größe ohne Vorgabe; verkleinert nur auf Verlangen', async () => {
+    const full = stub(40, 20);
+    await decodeImage({ ref, bytes });
+    expect(full.create.mock.calls[0]?.[1]).toEqual({});
+    expect(full.create.mock.calls[0]?.[0].type).toBe('image/png');
+    const small = stub(20, 10);
+    await decodeImage({ ref, bytes }, { width: 20, height: 10 });
+    expect(small.create.mock.calls[0]?.[1]).toMatchObject({ resizeWidth: 20, resizeHeight: 10 });
+  });
+
+  it('abweichende Maße werfen und geben das Bild frei', async () => {
+    const wrong = stub(41, 20);
+    await expect(decodeImage({ ref, bytes })).rejects.toThrow();
+    expect(wrong.close).toHaveBeenCalled();
   });
 });
 
