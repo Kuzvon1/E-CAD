@@ -359,7 +359,7 @@ export function MacroWorkshopWindow(props: MacroWorkshopWindowProps) {
   const canRedo = adapter.editor?.canRedo() ?? false;
   const pageId: EntityId = workshop.pageId;
   const discipline =
-    state === null || !state.pages.has(pageId) ? base.discipline : getPageDiscipline(state, pageId);
+    state?.pages.has(pageId) === true ? getPageDiscipline(state, pageId) : base.discipline;
   const electrical = discipline === 'electrical';
   const linePresets = LinePresets.filter((p) => p.discipline === discipline);
 
