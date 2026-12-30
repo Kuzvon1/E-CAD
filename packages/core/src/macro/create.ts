@@ -1,15 +1,26 @@
 import { BuiltinIds, type EntityId, type PageObject } from '../contracts/document';
 import type { Device } from '../contracts/device';
 import type { ClipboardPayload } from '../contracts/editing';
-import { MacroFormat, type CreateMacro, type Macro, type MacroNotice } from '../contracts/macro';
+import type { ImageAsset } from '../contracts/images';
+import {
+  MacroFormat,
+  MacroLimits,
+  type CreateMacro,
+  type Macro,
+  type MacroNotice,
+} from '../contracts/macro';
 import type { Article } from '../contracts/articles';
 import type { DocumentState } from '../contracts/commands';
+import type { EcadError } from '../contracts/errors';
 import { copyToClipboard, defaultLayerFor } from '../commands/clipboard';
 import { failResult } from '../commands/helpers';
 import { withoutChannels } from '../commands/plcSupport';
-import { err, ok } from '../result';
+import { collectImageRefs } from '../images/refs';
+import { ImageLimits } from '../contracts/images';
+import { toEmbeddedImages } from '../images/files';
+import { ecadError, err, ok } from '../result';
 import { getPageDiscipline } from '../rules/discipline';
-import { findMarkers } from './placeholders';
+import { findMarkers, macroError } from './placeholders';
 import { validateMacroFile } from './validate';
 
 /** Makro aus einem Ausschnitt einer Seite erstellen (contracts/macro.ts `CreateMacro`, ADR 0065). */
@@ -20,9 +31,13 @@ const BuiltinLayers: ReadonlySet<string> = new Set(Object.values(BuiltinIds.laye
  * Ohne Struktur können zwei Betriebsmittel dasselbe Kennzeichen tragen (z. B. `-K1` an zwei Orten); das zweite
  * bekommt die nächste freie Nummer.
  */
-function uniqueCodes(devices: readonly Device[]): Device[] {
-  const used = new Set(devices.map((d) => d.productCode));
-  const seen = new Set<string>();
+export function uniqueCodes(
+  devices: readonly Device[],
+  /** Kennzeichen, die schon vergeben sind und bleiben. */
+  taken: Iterable<string> = [],
+): Device[] {
+  const seen = new Set<string>(taken);
+  const used = new Set([...seen, ...devices.map((d) => d.productCode)]);
   return devices.map((d) => {
     let code = d.productCode;
     if (code !== '' && seen.has(code)) {
@@ -34,7 +49,7 @@ function uniqueCodes(devices: readonly Device[]): Device[] {
   });
 }
 
-function withoutProjectBinding(o: PageObject): PageObject {
+export function withoutProjectBinding(o: PageObject): PageObject {
   const layered = BuiltinLayers.has(o.layerId) ? o : { ...o, layerId: defaultLayerFor(o) };
   if (layered.kind === 'symbol') return withoutChannels(layered);
   if (layered.kind === 'wire') {
@@ -63,7 +78,39 @@ function valueArticles(
   return [...articles.values()].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 }
 
-export const createMacro: CreateMacro = (state, objectIds, data) => {
+/** Zusätze zu `CreateMacro`: core liest keine Datenbank, der Aufrufer liefert die Bilddaten. */
+export interface CreateMacroOptions {
+  /** Daten der Bilder der Auswahl; überzählige werden nicht mitgeschrieben. */
+  readonly images?: readonly ImageAsset[] | undefined;
+}
+
+/** Bilddaten der Datei zu den Objekten: nur benutzte, nach Prüfsumme sortiert (ADR 0095). */
+export function embedMacroImages(
+  objects: readonly PageObject[],
+  images: readonly ImageAsset[],
+): ReturnType<typeof toEmbeddedImages> | EcadError {
+  const refs = collectImageRefs({ pageObjects: objects, titleBlockTemplates: [] });
+  const byHash = new Map(images.map((a) => [a.ref.hash, a] as const));
+  const used: ImageAsset[] = [];
+  let total = 0;
+  for (const ref of refs) {
+    const asset = byHash.get(ref.hash);
+    if (asset === undefined) {
+      return ecadError('VALIDATION_FAILED', { reason: 'imageMissing' }, 'imageMissing');
+    }
+    total += asset.bytes.length;
+    used.push(asset);
+  }
+  if (total > ImageLimits.maxEmbeddedBytes) return macroError('macroTooLarge', { field: 'images' });
+  if ((total * 4) / 3 > MacroLimits.fileMaxBytes) {
+    return macroError('macroTooLarge', { field: 'images' });
+  }
+  return toEmbeddedImages(used);
+}
+
+export const createMacro: (
+  ...args: [...Parameters<CreateMacro>, options?: CreateMacroOptions]
+) => ReturnType<CreateMacro> = (state, objectIds, data, options = {}) => {
   const selected: PageObject[] = [];
   const notices: MacroNotice[] = [];
   for (const id of new Set(objectIds)) {
@@ -106,10 +153,17 @@ export const createMacro: CreateMacro = (state, objectIds, data) => {
     devices: uniqueCodes(copy.devices),
   };
   const articles = valueArticles(state, data, content);
+  const images = embedMacroImages(content.objects, options.images ?? []);
+  if (!Array.isArray(images)) return err(images);
   const macro: Macro = {
     ...data,
     discipline: getPageDiscipline(state, first.pageId),
-    content: articles.length === 0 ? content : { ...content, articles },
+    content: {
+      ...content,
+      ...(articles.length === 0 ? {} : { articles }),
+      // Ohne Bild fehlt der Schlüssel: Die Datei bleibt wie bisher.
+      ...(images.length === 0 ? {} : { images }),
+    },
   };
   const checked = validateMacroFile(
     { format: MacroFormat.id, formatVersion: MacroFormat.version, macro },
