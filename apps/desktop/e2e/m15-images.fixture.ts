@@ -90,7 +90,7 @@ export async function imagesOfFile(filePath: string) {
   const hashes = [...new Set(objects.map((o) => o.image.hash))];
   const data = hashes.length === 0 ? null : await session.getImages(hashes);
   await session.close();
-  return { objects, stored: data === null || !data.ok ? 0 : data.value.length };
+  return { objects, stored: data?.ok === true ? data.value.length : 0 };
 }
 
 /** Zahl der gespeicherten Bilder, die eine Vorlage der Datei nennt. */
@@ -114,5 +114,5 @@ export async function storedTemplateImages(filePath: string): Promise<number> {
   const hashes = collectImageRefs(snapshot.value).map((ref) => ref.hash);
   const data = hashes.length === 0 ? null : await session.getImages(hashes);
   await session.close();
-  return data === null || !data.ok ? 0 : data.value.length;
+  return data?.ok === true ? data.value.length : 0;
 }
