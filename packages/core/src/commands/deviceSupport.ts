@@ -297,7 +297,7 @@ export function numberNewContacts(
     const definition = b.symbol(inst.symbolId)?.definition;
     if (definition === undefined || inst.deviceId === null) continue;
     const stock = stockOf(inst.deviceId);
-    const drawnPoles = (i: SymbolInstanceObject): DrawnPole[] => {
+    const drawnPoles = (i: SymbolInstanceObject): readonly DrawnPole[] => {
       const d = stock === null ? undefined : b.symbol(i.symbolId)?.definition;
       return d === undefined ? [] : drawnPolesOfInstance(i, d);
     };

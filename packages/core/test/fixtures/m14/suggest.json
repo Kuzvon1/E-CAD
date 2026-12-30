@@ -1,0 +1,40 @@
+{
+  "comment": "Von Hand geschrieben (Abnahme B5), nicht erzeugen. Gezeichnet: Schützspule A1/A2, Hauptkontakte 1 bis 6, Schließer 13/14 und 23/24, Öffner 31/32. Fünf erfundene Artikel; ausgeschlossen sind Hilfsschütz (kein Hauptkontakt) und Schütz ohne Öffner.",
+  "order": [
+    {
+      "orderNumber": "T-300",
+      "why": "genau passend, alle Namen gleich",
+      "surplusContacts": 0,
+      "surplusOther": 0,
+      "renamed": 0
+    },
+    {
+      "orderNumber": "T-100",
+      "why": "genau passend, 23/24 heißt dort 43/44 und 31/32 heißt 21/22",
+      "surplusContacts": 0,
+      "surplusOther": 0,
+      "renamed": 2
+    },
+    {
+      "orderNumber": "T-200",
+      "why": "zwei Wechsler statt zweier fester Kontakte: 13/14 bleibt, 23/24 und 31/32 werden je halb gedeckt; eine Leuchte übrig",
+      "surplusContacts": 0,
+      "surplusOther": 1,
+      "renamed": 2
+    },
+    {
+      "orderNumber": "T-20",
+      "why": "ein Schließer 43/44 übrig, alle Namen gleich",
+      "surplusContacts": 1,
+      "surplusOther": 0,
+      "renamed": 0
+    },
+    {
+      "orderNumber": "T-400",
+      "why": "wie T-20, aber späterer Hersteller; der übrige Schließer kommt vom Zubehör",
+      "surplusContacts": 1,
+      "surplusOther": 0,
+      "renamed": 0
+    }
+  ]
+}

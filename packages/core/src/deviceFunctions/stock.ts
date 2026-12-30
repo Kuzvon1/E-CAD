@@ -50,6 +50,7 @@ export function effectiveDeviceAssignments(
   const variant = lookup.activeVariant;
   const chosen = variant === '' ? [] : parts.filter((a) => a.variant === variant);
   const list = chosen.length > 0 ? chosen : parts.filter((a) => a.variant === '');
+  if (list.length < 2) return list;
   return list.sort((a, b) => a.sortIndex - b.sortIndex || compareStrings(a.id, b.id));
 }
 
@@ -74,60 +75,99 @@ function duplicates(poles: readonly StockPole[]): readonly string[] {
   return out.size < 2 ? [...out] : [...out].sort(createNaturalCompare());
 }
 
+/** Pole eines Artikels in einer Zuordnung. */
+interface Contribution {
+  readonly poles: readonly StockPole[];
+  readonly truncated: boolean;
+  duplicateNames(): readonly string[];
+}
+const NoContribution: Contribution = { poles: [], truncated: false, duplicateNames: () => [] };
+
+function contribution(
+  a: ArticleAssignment,
+  article: Article,
+  origin: StockPole['origin'],
+  source: string,
+  pieces: number,
+): Contribution {
+  if (article.unit !== 'piece' || article.functions === undefined) return NoContribution;
+  const templates = templatesOf(article.functions);
+  if (templates.length === 0) return NoContribution;
+  const count = Math.min(pieces, DeviceFunctionLimits.maxPiecesPerAssignment);
+  const poles: StockPole[] = [];
+  for (let piece = 1; piece <= count; piece++) {
+    const prefix = `${a.id}/${source}/${article.id}/${String(piece)}/`;
+    for (const t of templates) {
+      const functionKey = prefix + String(t.functionIndex);
+      poles.push({
+        key: `${functionKey}/${String(t.poleIndex)}`,
+        functionKey,
+        articleId: article.id,
+        assignmentId: a.id,
+        origin,
+        piece,
+        functionIndex: t.functionIndex,
+        poleIndex: t.poleIndex,
+        kind: t.kind,
+        contactKind: t.contactKind,
+        circuit: t.circuit,
+        contactClass: t.contactClass,
+        names: t.names,
+      });
+    }
+  }
+  let names: readonly string[] | null = null;
+  return { poles, truncated: count < pieces, duplicateNames: () => (names ??= duplicates(poles)) };
+}
+
+/** Eigene Pole je Zuordnung; beide Objekte sind unveränderlich, eine Änderung ergibt neue. */
+const ownCache = new WeakMap<
+  ArticleAssignment,
+  { readonly article: Article; readonly value: Contribution }
+>();
+
+function ownContribution(a: ArticleAssignment, article: Article): Contribution {
+  const known = ownCache.get(a);
+  if (known?.article === article) return known.value;
+  const value = contribution(a, article, 'own', 'own', wholePieces(a.quantity));
+  ownCache.set(a, { article, value });
+  return value;
+}
+
 export const resolveDeviceStock: ResolveDeviceStock = (lookup, deviceId) => {
   if (lookup.hasOwnModel(deviceId)) return null;
-  const poles: StockPole[] = [];
+  const parts: Contribution[] = [];
   let complete = true;
-  let truncated = false;
-
-  const add = (
-    a: ArticleAssignment,
-    article: Article,
-    origin: StockPole['origin'],
-    source: string,
-    pieces: number,
-  ): void => {
-    if (article.unit !== 'piece' || article.functions === undefined) return;
-    const templates = templatesOf(article.functions);
-    if (templates.length === 0) return;
-    const count = Math.min(pieces, DeviceFunctionLimits.maxPiecesPerAssignment);
-    if (count < pieces) truncated = true;
-    for (let piece = 1; piece <= count; piece++) {
-      for (const t of templates) {
-        if (poles.length >= DeviceFunctionLimits.maxPolesPerDevice) {
-          truncated = true;
-          return;
-        }
-        const functionKey = `${a.id}/${source}/${article.id}/${String(piece)}/${String(t.functionIndex)}`;
-        poles.push({
-          key: `${functionKey}/${String(t.poleIndex)}`,
-          functionKey,
-          articleId: article.id,
-          assignmentId: a.id,
-          origin,
-          piece,
-          ...t,
-        });
-      }
-    }
+  const add = (part: Contribution): void => {
+    if (part.poles.length > 0) parts.push(part);
   };
-
   for (const a of effectiveDeviceAssignments(lookup, deviceId)) {
     const article = lookup.article(a.articleId);
     if (article?.functions === undefined) complete = false;
     if (article === undefined) continue;
-    add(a, article, 'own', 'own', wholePieces(a.quantity));
+    add(ownContribution(a, article));
     article.accessories.forEach((ref, i) => {
       const target = lookup.findArticle({
         manufacturer: ref.manufacturer === '' ? article.manufacturer : ref.manufacturer,
         orderNumber: ref.orderNumber,
       });
       if (target === undefined) return;
-      add(a, target, 'accessory', `acc${String(i)}`, wholePieces(a.quantity, ref.quantity));
+      const pieces = wholePieces(a.quantity, ref.quantity);
+      add(contribution(a, target, 'accessory', `acc${String(i)}`, pieces));
     });
   }
-  if (poles.length === 0) return null;
-  return { deviceId, poles, complete, duplicateNames: duplicates(poles), truncated };
+  const [first] = parts;
+  if (first === undefined) return null;
+  const limit = DeviceFunctionLimits.maxPolesPerDevice;
+  const all = parts.length === 1 ? first.poles : parts.flatMap((p) => p.poles);
+  const poles = all.length > limit ? all.slice(0, limit) : all;
+  return {
+    deviceId,
+    poles,
+    complete,
+    duplicateNames: poles === first.poles ? first.duplicateNames() : duplicates(poles),
+    truncated: all.length > limit || parts.some((p) => p.truncated),
+  };
 };
 
 /** `DeviceFunctionLookup` über einem Zustand. */

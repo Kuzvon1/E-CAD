@@ -1,6 +1,6 @@
 import { FunctionMatchLevels } from '../contracts/deviceFunctions';
 import type { DrawnPole, FunctionMatchLevel, StockPole } from '../contracts/deviceFunctions';
-import { matchLevel, nameSetKey, type PoleFeatures } from './match';
+import { matchLevel, sameNames, type PoleFeatures } from './match';
 
 /**
  * Vorrat mit Belegung während einer Rechnung. Belegung, Vergabe, Vorschlag und Tausch suchen nur hierüber, damit sie
@@ -97,7 +97,6 @@ export class StockPool {
 
   /** Platz mit genau den Namen des Pols; bei mehreren die beste Stufe, dann die Reihenfolge des Vorrats. */
   findNamed(pole: PoleFeatures, pass: NamedPass, within: Range = this.all): Slot | null {
-    const wanted = nameSetKey(pole.names);
     const anyKind = pass === 'fullAnyKind' || pass === 'halfAnyKind';
     let second: Slot | null = null;
     for (let i = within.start; i < within.end; i++) {
@@ -108,7 +107,7 @@ export class StockPool {
         for (const mask of [NcHalf, NoHalf]) {
           if (((this.used[i] ?? 0) & mask) !== 0) continue;
           const names = halfNames(p, mask);
-          if (nameSetKey(names) !== wanted) continue;
+          if (!sameNames(names, pole.names)) continue;
           const fits =
             (mask === NoHalf ? 'NO' : 'NC') === pole.contactKind &&
             matchLevel(pole, p) === 'changeoverHalf';
@@ -117,11 +116,11 @@ export class StockPool {
         continue;
       }
       let slot: Slot | null = null;
-      if (this.isFree(i) && nameSetKey(p.names) === wanted) {
+      if (this.isFree(i) && sameNames(p.names, pole.names)) {
         slot = { indices: [i], mask: Whole, names: p.names };
       } else if (p.names.length < pole.names.length) {
         const whole = this.wholeFunction(i, pole.names.length);
-        if (whole !== null && nameSetKey(whole.names) === wanted) slot = whole;
+        if (whole !== null && sameNames(whole.names, pole.names)) slot = whole;
       }
       if (slot === null) continue;
       if (anyKind) return slot;

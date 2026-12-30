@@ -82,10 +82,18 @@ export function poleNames(
   return pole.connectionIds.map((id, i) => connectionNames[id] ?? pole.names[i] ?? '');
 }
 
+/** Je Darstellung zwischengespeichert; Objekte sind unveränderlich, eine Änderung ergibt ein neues. */
+const drawnCache = new WeakMap<
+  SymbolInstanceObject,
+  { readonly definition: SymbolDefinition; readonly poles: readonly DrawnPole[] }
+>();
+
 export function drawnPolesOfInstance(
   inst: SymbolInstanceObject,
   definition: SymbolDefinition,
-): DrawnPole[] {
+): readonly DrawnPole[] {
+  const known = drawnCache.get(inst);
+  if (known?.definition === definition) return known.poles;
   const out: DrawnPole[] = [];
   for (const p of poleLayout(definition)) {
     if (p.connectionIds.some((id) => isAssignedConnection(inst, id))) continue;
@@ -100,6 +108,7 @@ export function drawnPolesOfInstance(
       names: poleNames(p, inst.connectionNames),
     });
   }
+  drawnCache.set(inst, { definition, poles: out });
   return out;
 }
 
@@ -123,7 +132,7 @@ export function compareDrawnInstances(
   rank: PageRank,
 ): (a: SymbolInstanceObject, b: SymbolInstanceObject) => number {
   return (p, q) =>
-    rank(p.pageId) - rank(q.pageId) ||
+    (p.pageId === q.pageId ? 0 : rank(p.pageId) - rank(q.pageId)) ||
     p.position.x - q.position.x ||
     p.position.y - q.position.y ||
     (p.id < q.id ? -1 : p.id > q.id ? 1 : 0);
@@ -137,8 +146,11 @@ export function drawnPolesOfDevice(state: DocumentState, deviceId: EntityId): Dr
     if (o?.kind === 'symbol' && isElectricalPage(state, o.pageId)) instances.push(o);
   }
   if (instances.length > 1) instances.sort(compareDrawnInstances(pageRankOf(state)));
-  return instances.flatMap((inst) => {
+  const out: DrawnPole[] = [];
+  for (const inst of instances) {
     const definition = state.projectSymbols.get(inst.symbolId)?.definition;
-    return definition === undefined ? [] : drawnPolesOfInstance(inst, definition);
-  });
+    if (definition === undefined) continue;
+    for (const pole of drawnPolesOfInstance(inst, definition)) out.push(pole);
+  }
+  return out;
 }

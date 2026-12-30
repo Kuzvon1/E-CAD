@@ -1,5 +1,5 @@
 import type { ArticleSwapRow, DrawnPole, StockPole } from '../contracts/deviceFunctions';
-import { nameSetKey } from './match';
+import { sameNames } from './match';
 import { FittingPasses, StockPool, drawnUnits, type Slot } from './pool';
 
 /**
@@ -38,7 +38,7 @@ export function planNames(
   const rows = drawn.map((d): ArticleSwapRow => {
     const slot = slotOf.get(d);
     if (slot === undefined) return { drawn: d, action: 'uncovered', toNames: null };
-    return nameSetKey(slot.names) === nameSetKey(d.names)
+    return sameNames(slot.names, d.names)
       ? { drawn: d, action: 'kept', toNames: null }
       : { drawn: d, action: 'renamed', toNames: slot.names };
   });

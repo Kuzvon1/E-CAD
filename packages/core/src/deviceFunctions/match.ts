@@ -92,3 +92,9 @@ export function nameSetKey(names: readonly string[]): string {
   }
   return key;
 }
+
+export function sameNames(a: readonly string[], b: readonly string[]): boolean {
+  if (a.length !== b.length) return false;
+  if (a.length === 2) return (a[0] === b[0] && a[1] === b[1]) || (a[0] === b[1] && a[1] === b[0]);
+  return nameSetKey(a) === nameSetKey(b);
+}
