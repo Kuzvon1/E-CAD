@@ -13,7 +13,7 @@ Contract `deviceFunctions.ts`, Umsetzung `core/src/deviceFunctions/`.
 - **Menge:** ganze Stücke, höchstens 50 je Zuordnung. Bruchteile und Meterware tragen nichts bei. Zwei gleiche Blöcke ergeben doppelte Namen; das wird gemeldet, nicht umbenannt.
 - **Zubehör zählt mit**, eine Ebene, mit seiner Menge. Grund: Die Stückliste zählt es schon zum Gerät. Was bestellt und angebaut wird, hat auch seine Kontakte. Zubehör ohne Funktionen stört nicht.
 - Leisten, Kabel und SPS-Baugruppen haben keinen Vorrat; ihre Namen kommen aus dem Modell.
-- **Vollständig** ist der Vorrat nur, wenn jeder direkt zugeordnete Artikel eine Angabe hat (auch die leere). Trägt nur der Block Funktionen und das Schütz keine, wären sonst alle Hauptkontakte „zu viel“.
+- **Vollständig** ist der Vorrat nur, wenn jeder direkt zugeordnete Artikel eine Angabe hat (auch die leere) und alles genannte Zubehör im Projekt vorhanden ist (Nachtrag aus T6). Trägt nur der Block Funktionen und das Schütz keine, wären sonst alle Hauptkontakte „zu viel“.
 
 **Belegung** (`ComputeDeviceOccupancy`): Ein Pol ist belegt, wenn seine Namen am Gerät gezeichnet sind. Das kann der Anwender am Blatt nachsehen. Schritte:
 1. Gezeichnete Pole der elektrischen Seiten ordnen: Seitenbaum, x, y, ID, Pol.
@@ -31,7 +31,7 @@ Contract `deviceFunctions.ts`, Umsetzung `core/src/deviceFunctions/`.
 - Gleicher Zustand ergibt gleiches Ergebnis; Reihenfolge der Bearbeitung spielt keine Rolle.
 - Bei doppelten Namen ist nicht unterscheidbar, welches Stück belegt ist. Die Zahl stimmt.
 - Wechsler mit Anzug- und Abfallverzögerung sind nicht unterscheidbar, weil die Bibliothek beiden dieselbe Funktionsart gibt (Klasse `timed`).
-- Fehlendes Zubehör im Projekt trägt nichts bei; das meldet `article.accessoryMissing`.
+- Fehlendes Zubehör im Projekt trägt keine Kontakte bei und macht den Vorrat unvollständig; die Lücke meldet `article.accessoryMissing`.
 
 ## Nachtrag aus der Umsetzung (2026-12-30)
 - Ein abgeschnittener Vorrat (über 50 Stück oder 1 000 Pole) gilt wie ein unvollständiger, damit keine falsche Meldung „mehr als vorhanden“ entsteht.
@@ -40,3 +40,6 @@ Contract `deviceFunctions.ts`, Umsetzung `core/src/deviceFunctions/`.
 - Hilfskontakte im Schaltzeichen des Überlastrelais gehören zur Klasse `overload`. Eine dreipolige Sicherung (Schaltzeichen ohne Kontaktart) belegt die ganze Funktion.
 - Übersichtssymbole ohne Anschlussnamen zählen nicht als gezeichnete Pole.
 - Schaltzeichen ohne Kontakte passen nur bei gleicher Anschlusszahl.
+
+## Nachtrag aus T6 (2026-12-30)
+- Fehlt Zubehör eines wirksamen Artikels im Projekt, gilt der Vorrat als unvollständig. Vorher erschien neben „Zubehör fehlt“ auch „mehr gezeichnet als vorhanden“, obwohl der Kontakt am fehlenden Zubehör sitzen kann. Vorhandenes Zubehör ohne Angabe zu Funktionen stört die Vollständigkeit weiterhin nicht.

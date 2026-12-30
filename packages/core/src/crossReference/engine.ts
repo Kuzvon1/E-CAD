@@ -1,3 +1,4 @@
+import type { Article } from '../contracts/articles';
 import type { ChangeSet } from '../contracts/changes';
 import type { DocumentState } from '../contracts/commands';
 import type {
@@ -17,6 +18,7 @@ import {
   indexRemove,
   rebuildGroup,
   sameObjectReferences,
+  showsFreeContacts,
   viewOf,
   withState,
 } from './model';
@@ -71,6 +73,35 @@ export function requiresFullUpdate(delta: ChangeSet): boolean {
   return false;
 }
 
+/** Angaben eines Artikels, von denen der Vorrat abhängt (`resolveDeviceStock`). */
+function sameStockData(a: Article | null, b: Article | null): boolean {
+  if (a === null || b === null) {
+    // Neu oder gelöscht: wirkt sonst nur als Zubehör, und das nur mit Funktionen. Eigene Zuordnungen stehen im ChangeSet.
+    return ((a ?? b)?.functions ?? []).length === 0;
+  }
+  return (
+    a.unit === b.unit &&
+    a.manufacturer === b.manufacturer &&
+    a.orderNumber === b.orderNumber &&
+    (a.functions === b.functions || JSON.stringify(a.functions) === JSON.stringify(b.functions)) &&
+    (a.accessories === b.accessories ||
+      JSON.stringify(a.accessories) === JSON.stringify(b.accessories))
+  );
+}
+
+/**
+ * Artikel oder aktive Variante geändert (ADR 0091): kann freie Kontakte an jedem Betriebsmittel ändern. Nur bei
+ * eingeschalteter Einstellung aufgerufen. Preis, Bezeichnung usw. zählen nicht.
+ */
+function changesAnyStock(delta: ChangeSet): boolean {
+  return delta.changes.some(
+    (c) =>
+      (c.kind === 'article' && !sameStockData(c.before, c.after)) ||
+      (c.kind === 'settings' &&
+        c.before?.articles.activeVariant !== c.after?.articles.activeVariant),
+  );
+}
+
 const groupKey = (g: GroupRef): string => `${g.type}\u0000${g.key}`;
 
 /**
@@ -82,6 +113,8 @@ const groupKey = (g: GroupRef): string => `${g.type}\u0000${g.key}`;
  *   Potenzial → Verbinder) und die Modelldaten; nur Gruppen, deren Mitglieder im ChangeSet vorkommen
  *   (Vorher- UND Nachher-Wert, also auch bei Neuzuordnung, Umbenennung, Seitenwechsel), werden neu
  *   berechnet. Seiten/Struktur/Vorlagen/Projektsymbole/Einstellungen → `all`.
+ * - Freie Kontakte im Spiegel (ADR 0091), nur bei eingeschalteter Einstellung: Artikelzuordnung geändert → Gruppe des
+ *   Betriebsmittels; Artikel oder aktive Variante geändert → `all`.
  * - `changedObjectIds`: Mitglieder betroffener Gruppen, deren Anzeige sich geändert hat, plus geänderte
  *   Quellobjekte mit Anzeige (vorher oder nachher), weil sich deren Lage geändert haben kann.
  * - Modelldaten werden beim Ändern kopiert (copy-on-write): ein früher geliefertes Modell bleibt gültig.
@@ -103,6 +136,8 @@ export function createCrossReferenceEngine(initial: DocumentState): CrossReferen
   return {
     update(state, delta) {
       if (delta === null || requiresFullUpdate(delta)) return reset(state);
+      const withFree = showsFreeContacts(state);
+      if (withFree && changesAnyStock(delta)) return reset(state);
       ctx = withState(ctx, state);
       const dirty = new Map<string, GroupRef>();
       const touched = new Set<EntityId>();
@@ -112,6 +147,14 @@ export function createCrossReferenceEngine(initial: DocumentState): CrossReferen
           for (const v of [c.before, c.after]) {
             if (v === null) continue;
             const g: GroupRef = { type: 'device', key: v.deviceId };
+            dirty.set(groupKey(g), g);
+          }
+          continue;
+        }
+        if (c.kind === 'articleAssignment' && withFree) {
+          for (const v of [c.before, c.after]) {
+            if (v?.owner.kind !== 'device') continue;
+            const g: GroupRef = { type: 'device', key: v.owner.id };
             dirty.set(groupKey(g), g);
           }
           continue;

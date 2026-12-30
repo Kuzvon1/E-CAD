@@ -6,6 +6,7 @@ import type {
   CrossReferenceHitRegion,
   CrossReferenceLayout,
   CrossReferenceTarget,
+  FreeContactMirrorEntry,
   HitTestCrossReference,
   LayoutCrossReferences,
 } from '../contracts/crossReference';
@@ -145,6 +146,14 @@ export function contactMirrorEntryText(entry: ContactMirrorEntry): string {
   return [...entry.connectionNames, entry.target.text].join(' ');
 }
 
+/** Steht im Spiegel anstelle der Seitenangabe eines freien Kontakts. */
+export const FreeContactText = '–';
+
+/** Text eines freien Kontakts, z. B. `33 34 –` (ADR 0091). */
+export function freeContactMirrorEntryText(entry: FreeContactMirrorEntry): string {
+  return [...entry.connectionNames, FreeContactText].join(' ');
+}
+
 /**
  * Spaltenbreite des Kontaktspiegels: `mirrorColumnWidth` als Mindestbreite, breiter, wenn der längste
  * Eintrag samt Abstand zur Mittellinie nicht hineinpasst (z. B. `13 14 =A2+S2/12.10`).
@@ -154,20 +163,68 @@ export function contactMirrorColumnWidth(
   metrics: TextMetricsProvider,
 ): number {
   let widest = 0;
+  const measure = (text: string): void => {
+    widest = Math.max(widest, metrics.measureLine(text, C.textHeight, 'standard'));
+  };
   for (const list of [mirror.main.no, mirror.main.nc, mirror.auxiliary.no, mirror.auxiliary.nc]) {
-    for (const e of list) {
-      widest = Math.max(
-        widest,
-        metrics.measureLine(contactMirrorEntryText(e), C.textHeight, 'standard'),
-      );
-    }
+    for (const e of list) measure(contactMirrorEntryText(e));
   }
+  for (const e of mirror.free ?? []) measure(freeContactMirrorEntryText(e));
   return Math.max(C.mirrorColumnWidth, Math.ceil(widest + 2 * MirrorTextPadding));
 }
 
 /** Stabile Aufteilung einer Spiegelspalte: Wechslerteile vor den übrigen Kontakten. */
 function changeoversFirst(entries: readonly ContactMirrorEntry[]): ContactMirrorEntry[] {
   return [...entries.filter((e) => e.changeover), ...entries.filter((e) => !e.changeover)];
+}
+
+/** Zeile einer Spiegelspalte; freie Kontakte haben kein Ziel und damit keinen Klickbereich. */
+interface MirrorRow {
+  readonly row: number;
+  readonly text: string;
+  readonly target: CrossReferenceTarget | null;
+}
+
+/**
+ * Zeilen eines Blocks. Gezeichnete Kontakte: Wechsler zuerst, damit Schließer- und Öffnerteil in derselben Zeile stehen
+ * (IEC 61082, M4 Review S1); die übrigen behalten ihre Reihenfolge. Freie Kontakte (ADR 0091) folgen je Spalte, freie
+ * Wechsler zuletzt ab der ersten Zeile, die in beiden Spalten leer ist.
+ */
+function mirrorRows(
+  drawn: ContactMirror['main'],
+  free: readonly FreeContactMirrorEntry[],
+): { readonly no: MirrorRow[]; readonly nc: MirrorRow[]; readonly count: number } {
+  const column = (
+    entries: readonly ContactMirrorEntry[],
+    kind: FreeContactMirrorEntry['kind'],
+  ): MirrorRow[] => {
+    const rows: MirrorRow[] = changeoversFirst(entries).map((e, row) => ({
+      row,
+      text: contactMirrorEntryText(e),
+      target: e.target,
+    }));
+    for (const e of free) {
+      if (e.kind !== kind || e.changeover) continue;
+      rows.push({ row: rows.length, text: freeContactMirrorEntryText(e), target: null });
+    }
+    return rows;
+  };
+  const no = column(drawn.no, 'NO');
+  const nc = column(drawn.nc, 'NC');
+  const start = Math.max(no.length, nc.length);
+  let count = start;
+  for (const [rows, kind] of [
+    [no, 'NO'],
+    [nc, 'NC'],
+  ] as const) {
+    let row = start;
+    for (const e of free) {
+      if (e.kind !== kind || !e.changeover) continue;
+      rows.push({ row: row++, text: freeContactMirrorEntryText(e), target: null });
+    }
+    count = Math.max(count, row);
+  }
+  return { no, nc, count };
 }
 
 /**
@@ -183,35 +240,38 @@ function layoutMirror(
   metrics: TextMetricsProvider,
 ): void {
   const width = contactMirrorColumnWidth(mirror, metrics);
-  const blocks = [mirror.main, mirror.auxiliary].filter((x) => x.no.length + x.nc.length > 0);
+  const free = mirror.free ?? [];
+  const blocks = (['main', 'auxiliary'] as const)
+    .map((circuit) =>
+      mirrorRows(
+        mirror[circuit],
+        free.filter((e) => e.circuit === circuit),
+      ),
+    )
+    .filter((x) => x.count > 0);
   let y = top;
   b.line(centerX - width, top, centerX + width, top);
   blocks.forEach((block, i) => {
     if (i > 0) b.line(centerX - width, y, centerX + width, y);
-    // Wechsler zuerst: Schließer- und Öffnerteil stehen in derselben Zeile (IEC 61082, M4 Review S1).
-    // Je Spalte gibt es gleich viele Wechslerteile; die übrigen Einträge behalten ihre Reihenfolge.
-    const no = changeoversFirst(block.no);
-    const nc = changeoversFirst(block.nc);
-    const rows = Math.max(no.length, nc.length);
-    const row = (entries: readonly ContactMirrorEntry[], x: number, hAlign: TextHAlign): void => {
-      entries.forEach((e, r) => {
+    const column = (rows: readonly MirrorRow[], x: number, hAlign: TextHAlign): void => {
+      for (const r of rows) {
         b.text(
           CrossReferencePlacementKeys.contactMirror,
-          contactMirrorEntryText(e),
+          r.text,
           {
-            position: { x, y: y + (r + 0.5) * C.lineSpacing },
+            position: { x, y: y + (r.row + 0.5) * C.lineSpacing },
             height: C.textHeight,
             rotation: 0,
             hAlign,
             vAlign: 'middle',
           },
-          e.target,
+          r.target,
         );
-      });
+      }
     };
-    row(no, centerX - MirrorTextPadding, 'right');
-    row(nc, centerX + MirrorTextPadding, 'left');
-    y += rows * C.lineSpacing;
+    column(block.no, centerX - MirrorTextPadding, 'right');
+    column(block.nc, centerX + MirrorTextPadding, 'left');
+    y += block.count * C.lineSpacing;
   });
   b.line(centerX, top, centerX, y);
 }

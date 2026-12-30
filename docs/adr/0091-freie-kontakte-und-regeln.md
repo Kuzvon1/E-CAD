@@ -31,3 +31,15 @@ ADR 0027 sah freie Kontakte als spätere Erweiterung vor. Der Spiegel wird aus D
 ## Folgen
 - Projekte ohne Funktionen sehen gleich aus und melden nichts Neues.
 - Alle Regeln teilen sich eine Rechnung je Prüflauf (`ComputeAllOccupancies`).
+
+## Nachtrag aus der Umsetzung (2026-12-30)
+**Kontaktspiegel**
+- Freie Wechsler stehen zuletzt, ab der ersten Zeile, die in beiden Spalten leer ist. So bleiben Schließer- und Öffnerteil in einer Zeile; bei ungleich langen Spalten entsteht davor eine Lücke.
+- Steht die Hauptdarstellung nicht auf einer elektrischen Seite, zeigt der Spiegel keine freien Kontakte. Die Belegung zählt nur elektrische Seiten, sonst stünde dort jeder Kontakt als frei.
+- „Artikel geändert → alles“ gilt nur für Angaben, von denen der Vorrat abhängt: Funktionen, Zubehör, Einheit, Hersteller, Bestellnummer. Preis oder Bezeichnung lösen nichts aus. Ein neuer oder gelöschter Artikel zählt nur, wenn er Funktionen hat.
+- Das Häkchen ist nur in der Darstellung „Tabelle“ bedienbar; der Wert bleibt erhalten.
+
+**Regeln**
+- `article.contactKindMismatch` schweigt, wenn auf keiner Seite ein Kontakt steht (Zeitrelaisspule, am Artikel allgemein „Spule“), und wenn bei gleicher Funktionsart nur eine Seite die Kontaktart nennt (Schutzschalter ohne Angabe). Beides ist kein Widerspruch.
+- `article.duplicateConnectionName` nennt die Namen eines Kontakts zusammen (`13/14`), eine Meldung je Kontakt.
+- Fehlt Zubehör im Projekt, gilt der Vorrat als unvollständig (Nachtrag in ADR 0086).

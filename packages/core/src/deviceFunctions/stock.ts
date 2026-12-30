@@ -151,7 +151,11 @@ export const resolveDeviceStock: ResolveDeviceStock = (lookup, deviceId) => {
         manufacturer: ref.manufacturer === '' ? article.manufacturer : ref.manufacturer,
         orderNumber: ref.orderNumber,
       });
-      if (target === undefined) return;
+      if (target === undefined) {
+        // Das Gerät hat vielleicht Kontakte, die hier niemand kennt; `article.accessoryMissing` meldet die Lücke.
+        complete = false;
+        return;
+      }
       const pieces = wholePieces(a.quantity, ref.quantity);
       add(contribution(a, target, 'accessory', `acc${String(i)}`, pieces));
     });
