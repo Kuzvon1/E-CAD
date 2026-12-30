@@ -303,6 +303,8 @@ describe('Folge am Zeiger', () => {
     if (step === undefined) throw new Error('33/34 fehlt');
     const request = singleRequest(s.ctx, s.device(), step.key);
     if (request === null) throw new Error('nicht frei');
+    // Die Vorschau zeigt schon die Namen, die der Klick vergibt.
+    expect(Object.values(request.previewNames ?? {})).toEqual(['33', '34']);
     s.controller.placeOnce(request, { x: 12_000, y: 4000 });
     expect(s.symbols().map(s.names)).toEqual(['A1 A2', '13 14', '33 34']);
     expect(s.free()).toEqual(['functions.contactNO 23/24', 'functions.contactNO 43/44']);

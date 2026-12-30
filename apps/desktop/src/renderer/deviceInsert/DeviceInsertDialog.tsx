@@ -11,7 +11,7 @@ import {
 } from '@ecad/core/contracts';
 import { keyText } from '../articles/articleForm';
 import { useDescribe } from '../articles/useDescribe';
-import type { ArticlePlacement } from '../editor/EditorController';
+import { withConnectionNames, type ArticlePlacement } from '../editor/EditorController';
 import { SymbolPreviewSvg } from '../symbols/SymbolPreviewSvg';
 import { Modal } from '../ui/Modal';
 import { useStableHandlers } from '../ui/useStableHandlers';
@@ -126,8 +126,11 @@ export function DeviceInsertDialog({
     let current = true;
     const load = async (): Promise<void> => {
       const own = state.findArticleByKey(selected);
-      const first = await api.articles.getByKeys([selected]);
-      const library = first.ok ? (first.value[0] ?? null) : null;
+      const { manufacturer, orderNumber } = selected;
+      const first = await api.articles.getByKeys([{ manufacturer, orderNumber }]);
+      const stored = first.ok ? (first.value[0] ?? null) : null;
+      // Aus der Trefferliste des Stamms gewählt und inzwischen nicht mehr lesbar: die Zeile selbst.
+      const library = stored ?? (own === undefined ? selected : null);
       const keys = new Map(
         [own, library]
           .flatMap((a) => (a === undefined || a === null ? [] : accessoryKeys(a)))
@@ -305,7 +308,13 @@ export function DeviceInsertDialog({
                 </p>
               ) : (
                 <div className="device-insert-functions">
-                  <SymbolPreviewSvg definition={plan.main.symbol.definition} size={96} />
+                  <SymbolPreviewSvg
+                    definition={withConnectionNames(
+                      plan.main.symbol.definition,
+                      plan.main.symbol.connectionNames,
+                    )}
+                    size={96}
+                  />
                   <ul data-testid="device-insert-functions">
                     {plan.steps.map((step) => (
                       <li key={step.key} className={step === plan.main ? 'main' : undefined}>
@@ -331,7 +340,7 @@ export function DeviceInsertDialog({
                 <fieldset data-testid="device-insert-different">
                   <legend>{t('articles.assign.differentTitle')}</legend>
                   {(['keepProject', 'updateProject'] as const).map((value) => (
-                    <label key={value} className="row">
+                    <label key={value} className="row device-insert-choice">
                       <input
                         type="radio"
                         name="device-insert-different"

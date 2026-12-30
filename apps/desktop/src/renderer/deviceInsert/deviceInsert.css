@@ -9,7 +9,7 @@
   overflow: auto;
   border: 1px solid #d5dbe1;
 }
-.device-insert-row {
+.device-insert .tree-row.device-insert-row {
   display: grid;
   grid-template-columns: 10em 9em 1fr auto;
   gap: 8px;
@@ -26,6 +26,18 @@
   display: flex;
   gap: 12px;
 }
+.device-insert-functions li {
+  display: list-item;
+}
+.device-insert .device-insert-choice {
+  display: flex;
+  justify-content: flex-start;
+  gap: 6px;
+}
+.device-insert .device-insert-choice input {
+  flex: none;
+  width: auto;
+}
 .device-insert-functions ul {
   max-height: 140px;
   margin: 0;
@@ -38,6 +50,9 @@
 .tree-row.free-function[draggable='true'] {
   cursor: grab;
 }
-.tree-row.free-function .badge {
-  margin-left: 6px;
+.tree-row .function-names {
+  margin-right: 6px;
+}
+.tree-row .function-names ~ .badge {
+  margin-right: 6px;
 }

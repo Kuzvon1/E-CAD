@@ -32,7 +32,14 @@ export interface FunctionStep {
   /** Anschlüsse je Pol in der Schreibweise des Artikels. */
   readonly names: readonly (readonly string[])[];
   /** `null`: kein passendes Schaltzeichen. */
-  readonly symbol: { readonly source: SymbolSource; readonly definition: SymbolDefinition } | null;
+  readonly symbol: StepSymbol | null;
+}
+
+export interface StepSymbol {
+  readonly source: SymbolSource;
+  readonly definition: SymbolDefinition;
+  /** Abweichende Anschlussnamen, wie sie das Setzen vergibt; für die Vorschau. */
+  readonly connectionNames: Readonly<Record<string, string>>;
 }
 
 /** Schaltzeichen aus Projekt und Katalog. */
@@ -99,7 +106,7 @@ function partsOf(
       const source = sourceOf(finder, choice.libraryId, choice.key);
       const definition = definitionOf(finder, choice.libraryId, choice.key) ?? choice.definition;
       const keys = choice.poleIndices.map((i) => poles[i]?.key ?? '');
-      const { taken } = nameFromStock({
+      const { taken, connectionNames } = nameFromStock({
         definition,
         connectionNames: {},
         stock,
@@ -109,7 +116,10 @@ function partsOf(
       // Schaltzeichen ohne Kontakte melden nur den ersten Pol der ganzen Funktion.
       const needed = fn.contactKind === null ? keys.slice(0, 1) : keys;
       if (source === null || !needed.every((key) => taken.includes(key))) break;
-      parts.push({ symbol: { source, definition }, poles: choice.poleIndices });
+      parts.push({
+        symbol: { source, definition, connectionNames },
+        poles: choice.poleIndices,
+      });
     }
     if (parts.length === choices.length) return parts;
   }

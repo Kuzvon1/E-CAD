@@ -207,7 +207,7 @@ export const DeviceNavigator = memo(function DeviceNavigator(props: DeviceNaviga
       rows.push({
         id: rep.objectId,
         level: level + 1,
-        text: rep.pageLabel,
+        text: names === undefined ? rep.pageLabel : names.join(' '),
         onActivate: reveal,
         render: (item) => (
           <button
@@ -217,15 +217,19 @@ export const DeviceNavigator = memo(function DeviceNavigator(props: DeviceNaviga
             data-testid="device-representation"
             data-object-id={rep.objectId}
             data-page-id={rep.pageId}
+            title={
+              names === undefined
+                ? undefined
+                : `${rep.symbolName} ${names.join(' ')} – ${t('deviceFunctions.drawnAt', { place: rep.pageLabel })}`
+            }
             onClick={() => {
               setSelected(node.deviceId);
             }}
             onDoubleClick={reveal}
           >
+            {names === undefined ? null : <span className="function-names">{names.join(' ')}</span>}
             <span className="page-title">
-              {names === undefined
-                ? `${rep.pageLabel} ${rep.symbolName}`
-                : `${rep.symbolName} ${names.join(' ')} – ${t('deviceFunctions.drawnAt', { place: rep.pageLabel })}`}
+              {rep.pageLabel} {rep.symbolName}
               {rep.role === 'main' ? ` (${t('devices.main')})` : ''}
             </span>
             {names === undefined ? null : duplicateHint(names.flatMap((n) => n.split('/')))}
@@ -234,7 +238,7 @@ export const DeviceNavigator = memo(function DeviceNavigator(props: DeviceNaviga
       });
     }
     for (const step of functions?.steps ?? []) {
-      const label = functionLabel(step, t);
+      const names = step.names.map((n) => n.join('/')).join(' ');
       const drawable = step.symbol !== null;
       const place = (): void => {
         if (drawable) props.onPlaceFunction?.(node.deviceId, step.key);
@@ -242,7 +246,7 @@ export const DeviceNavigator = memo(function DeviceNavigator(props: DeviceNaviga
       rows.push({
         id: `free:${step.key}`,
         level: level + 1,
-        text: label,
+        text: names,
         onActivate: place,
         render: (item) => (
           <button
@@ -250,7 +254,7 @@ export const DeviceNavigator = memo(function DeviceNavigator(props: DeviceNaviga
             type="button"
             className="tree-row free-function"
             data-testid="device-free-function"
-            data-names={step.names.map((n) => n.join('/')).join(' ')}
+            data-names={names}
             aria-disabled={!drawable}
             title={drawable ? t('deviceFunctions.dragHint') : t('articles.functions.noSymbol')}
             draggable={drawable}
@@ -267,10 +271,12 @@ export const DeviceNavigator = memo(function DeviceNavigator(props: DeviceNaviga
               setDraggedFunction(null);
             }}
           >
-            {label}
+            <span className="function-names">{names}</span>
             <span className="badge">
               {drawable ? t('deviceFunctions.free') : t('articles.functions.noSymbol')}
             </span>
+            {t(`functions.${step.fn.kind}`)}
+            {step.fn.text === undefined ? null : ` (${step.fn.text})`}
             {duplicateHint(step.names.flat())}
           </button>
         ),

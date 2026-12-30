@@ -238,6 +238,18 @@ function announcedName(state: DocumentState, object: PageObject): string {
   return '';
 }
 
+/** Dasselbe Symbol mit anderen Anschlussnamen, nur für Vorschauen. */
+export function withConnectionNames(
+  def: SymbolDefinition,
+  names: Readonly<Record<string, string>> | undefined,
+): SymbolDefinition {
+  if (names === undefined || Object.keys(names).length === 0) return def;
+  return {
+    ...def,
+    connections: def.connections.map((c) => ({ ...c, defaultName: names[c.id] ?? c.defaultName })),
+  };
+}
+
 /** Neu gesetztes Symbol eines ChangeSets. */
 function createdSymbol(changeSet: {
   readonly changes: readonly EntityChange[];
@@ -394,6 +406,8 @@ export interface PlacementRequest {
   readonly article?: ArticlePlacement | undefined;
   /** M14: gewählte Pole des Vorrats (`StockPole.key`), nur mit `existing`. */
   readonly preferredFunctions?: readonly string[] | undefined;
+  /** M14: Anschlussnamen der Vorschau am Zeiger, soweit sie von denen des Symbols abweichen. */
+  readonly previewNames?: Readonly<Record<string, string>> | undefined;
   /** M14: Folge von Funktionen; nach jedem Absetzen hängt die nächste am Zeiger. */
   readonly sequence?: PlacementSequence | undefined;
 }
@@ -1279,7 +1293,7 @@ export class EditorController {
     rotation: SymbolRotation,
     mirrored: boolean,
   ): void {
-    const preview = this.#buildPreview(def, rotation, mirrored);
+    const preview = this.#buildPreview(def, rotation, mirrored, request.previewNames);
     this.#placement = { request, def, rotation, mirrored, preview, position: null };
   }
 
@@ -3430,16 +3444,30 @@ export class EditorController {
     return this.#state()?.projectSymbols.get(source.projectSymbolId)?.definition ?? null;
   }
 
-  #buildPreview(def: SymbolDefinition, rotation: SymbolRotation, mirrored: boolean) {
+  #buildPreview(
+    def: SymbolDefinition,
+    rotation: SymbolRotation,
+    mirrored: boolean,
+    names?: Readonly<Record<string, string>>,
+  ) {
     const color = this.#state()?.layers.get(BuiltinIds.layers.symbols)?.color;
-    return buildSymbolPreview(def, { rotation, mirrored, color });
+    return buildSymbolPreview(withConnectionNames(def, names), { rotation, mirrored, color });
+  }
+
+  #refreshPreview(placement: ActivePlacement): void {
+    placement.preview = this.#buildPreview(
+      placement.def,
+      placement.rotation,
+      placement.mirrored,
+      placement.request.previewNames,
+    );
   }
 
   #rotateGhost(): void {
     const placement = this.#placement;
     if (placement === null) return;
     placement.rotation = ((placement.rotation + 90_000) % 360_000) as SymbolRotation;
-    placement.preview = this.#buildPreview(placement.def, placement.rotation, placement.mirrored);
+    this.#refreshPreview(placement);
     if (this.#cursor !== null) {
       this.#updatePlacementGhost(this.#deps.renderer.screenToPage(this.#cursor));
     }
@@ -3451,7 +3479,7 @@ export class EditorController {
     const placement = this.#placement;
     if (placement === null) return;
     placement.mirrored = !placement.mirrored;
-    placement.preview = this.#buildPreview(placement.def, placement.rotation, placement.mirrored);
+    this.#refreshPreview(placement);
     if (this.#cursor !== null) {
       this.#updatePlacementGhost(this.#deps.renderer.screenToPage(this.#cursor));
     }

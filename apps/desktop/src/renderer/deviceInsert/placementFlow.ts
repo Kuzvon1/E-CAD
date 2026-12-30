@@ -29,7 +29,7 @@ function remaining(ctx: FlowContext, anchor: Anchor): PlacementRequest | null {
   if (state === null || deviceId === null || !state.devices.has(deviceId)) return null;
   const steps = deviceFunctions(state, deviceId, ctx.catalog)?.steps ?? [];
   const drawable = steps.flatMap((step) =>
-    step.symbol === null ? [] : [{ step, source: step.symbol.source }],
+    step.symbol === null ? [] : [{ step, symbol: step.symbol }],
   );
   const [first] = drawable;
   if (first === undefined) {
@@ -37,7 +37,8 @@ function remaining(ctx: FlowContext, anchor: Anchor): PlacementRequest | null {
     return null;
   }
   return {
-    source: first.source,
+    source: first.symbol.source,
+    previewNames: first.symbol.connectionNames,
     device: { type: 'existing', deviceId },
     preferredFunctions: first.step.poleKeys,
     sequence: {
@@ -59,6 +60,7 @@ export function newDeviceRequest(
   if (main.symbol === null) return null;
   return {
     source: main.symbol.source,
+    previewNames: main.symbol.connectionNames,
     device: { type: 'new' },
     article,
     sequence: {
@@ -88,6 +90,7 @@ export function singleRequest(
   }
   return {
     source: step.symbol.source,
+    previewNames: step.symbol.connectionNames,
     device: { type: 'existing', deviceId },
     preferredFunctions: step.poleKeys,
     sequence: {
