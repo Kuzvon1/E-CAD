@@ -32,6 +32,7 @@ import {
   validateMacroFile,
   validateTitleBlockTemplateFile,
 } from '@ecad/core';
+import { ok } from '@ecad/core';
 import {
   BuiltinIds,
   ProjectJsonDocumentVersion,
@@ -225,7 +226,16 @@ async function roundTripTemplate(
   path: string,
 ): Promise<{ file: TitleBlockTemplateFile; out: string }> {
   const out = join(root, 'vorlage.ecadframe.json');
+  const stored: ImageAsset[] = [];
   const files = createTitleBlockFiles({
+    images: {
+      adopt: (assets) => {
+        stored.push(...assets);
+        return Promise.resolve(ok(null));
+      },
+      getImages: (hashes) =>
+        Promise.resolve(ok(stored.filter((asset) => hashes.includes(asset.ref.hash)))),
+    },
     dialogs: {
       pickTitleBlockImportPath: () => Promise.resolve(path),
       pickTitleBlockExportPath: () => Promise.resolve(out),

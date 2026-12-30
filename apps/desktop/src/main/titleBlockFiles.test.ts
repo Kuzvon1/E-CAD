@@ -1,3 +1,4 @@
+import { ok } from '@ecad/core';
 import { defaultTitleBlockTemplate } from '@ecad/core';
 import {
   TitleBlockFormat,
@@ -30,6 +31,12 @@ const validFile = (): TitleBlockTemplateFile => ({
   definition: defaultTitleBlockTemplate.definition,
 });
 
+/** Vorlagen ohne Bilder. */
+const images = {
+  adopt: () => Promise.resolve(ok(null)),
+  getImages: () => Promise.resolve(ok([])),
+};
+
 function setup(
   options: {
     text?: string;
@@ -60,7 +67,7 @@ function setup(
       return Promise.resolve();
     },
   };
-  return { files: createTitleBlockFiles({ dialogs, fs, logger }), written, dialogs };
+  return { files: createTitleBlockFiles({ dialogs, fs, images, logger }), written, dialogs };
 }
 
 const code = (r: { ok: boolean; error?: { code: string } }) => (r.ok ? 'ok' : r.error?.code);
@@ -90,6 +97,7 @@ describe('Schriftfeld-Vorlage importieren', () => {
     const readText = vi.fn();
     const r = await createTitleBlockFiles({
       dialogs: t.dialogs,
+      images,
       fs: {
         fileSize: () => Promise.resolve(TitleBlockLimits.maxFileBytesWithImages + 1),
         readText,

@@ -1,12 +1,23 @@
-import { readFile, stat, writeFile } from 'node:fs/promises';
-import { ecadError, err, ok, validateTitleBlockTemplateFile } from '@ecad/core';
+import { readFile, stat } from 'node:fs/promises';
 import {
+  ecadError,
+  err,
+  fromEmbeddedImages,
+  ok,
+  templateImageRefs,
+  toEmbeddedImages,
+  validateTitleBlockTemplateFile,
+} from '@ecad/core';
+import {
+  ImageLimits,
   TitleBlockFormat,
   TitleBlockLimits,
   type EcadResult,
+  type ImageAsset,
   type Logger,
   type TitleBlockTemplateFile,
 } from '@ecad/core/contracts';
+import { writeTextAtomic } from './symbolLibraryFiles';
 
 /** Dateidialoge für Schriftfeld-Vorlagen (Pfade bleiben in Main, ADR 0013). */
 export interface TitleBlockFileDialogs {
@@ -24,8 +35,14 @@ export interface TitleBlockFileSystem {
 export const nodeTitleBlockFileSystem: TitleBlockFileSystem = {
   fileSize: async (path) => (await stat(path)).size,
   readText: (path) => readFile(path, 'utf8'),
-  writeText: (path, content) => writeFile(path, content, 'utf8'),
+  writeText: writeTextAtomic,
 };
+
+/** Bilder des Projekts: beim Import ablegen, beim Export beilegen (ADR 0095). */
+export interface TitleBlockImages {
+  adopt(images: readonly ImageAsset[]): Promise<EcadResult<null>>;
+  getImages(hashes: readonly string[]): Promise<EcadResult<readonly ImageAsset[]>>;
+}
 
 export interface TitleBlockFiles {
   /** Dialog → lesen → prüfen. `CANCELLED` bei Abbruch, `INVALID_TEMPLATE_FILE` bei ungültiger Datei. */
@@ -46,11 +63,36 @@ export function toTitleBlockFileName(name: string): string {
 export function createTitleBlockFiles(deps: {
   readonly dialogs: TitleBlockFileDialogs;
   readonly fs?: TitleBlockFileSystem;
+  readonly images: TitleBlockImages;
   readonly logger: Logger;
 }): TitleBlockFiles {
   const fs = deps.fs ?? nodeTitleBlockFileSystem;
   const invalid = (detail: string): EcadResult<never> =>
     err(ecadError('INVALID_TEMPLATE_FILE', undefined, detail));
+
+  /** Geschrieben wird der kleinste Stand, der den Inhalt trägt: ohne Bilder wie 0.14.0. */
+  const withImages = async (
+    request: TitleBlockTemplateFile,
+  ): Promise<EcadResult<TitleBlockTemplateFile>> => {
+    const hashes = [...new Set(templateImageRefs(request.definition).map((ref) => ref.hash))];
+    const { format, name, definition } = request;
+    if (hashes.length === 0) {
+      return ok({ format, formatVersion: TitleBlockFormat.version, name, definition });
+    }
+    const assets = await deps.images.getImages(hashes);
+    if (!assets.ok) return assets;
+    const total = assets.value.reduce((sum, asset) => sum + asset.bytes.length, 0);
+    if (total > ImageLimits.maxEmbeddedBytes) {
+      return err(ecadError('VALIDATION_FAILED', { reason: 'imageTooLarge' }, 'too large to embed'));
+    }
+    return ok({
+      format,
+      formatVersion: TitleBlockFormat.fileVersion,
+      name,
+      definition,
+      images: toEmbeddedImages(assets.value),
+    });
+  };
   return {
     async importFile() {
       const path = await deps.dialogs.pickTitleBlockImportPath();
@@ -88,9 +130,18 @@ export function createTitleBlockFiles(deps: {
           fields: checked.value.strippedFields,
         });
       }
+      const { images } = checked.value.value;
+      if (images !== undefined && images.length > 0) {
+        // Daten zuerst: Der Befehl, der die Vorlage anlegt, verlangt sie (ADR 0094).
+        const stored = await deps.images.adopt(fromEmbeddedImages(images));
+        if (!stored.ok) return stored;
+      }
       return ok(checked.value.value);
     },
-    async exportFile(file) {
+    async exportFile(request) {
+      const complete = await withImages(request);
+      if (!complete.ok) return complete;
+      const file = complete.value;
       const path = await deps.dialogs.pickTitleBlockExportPath(toTitleBlockFileName(file.name));
       if (path === null) return err(ecadError('CANCELLED'));
       const target = path.toLowerCase().endsWith('.json') ? path : `${path}${fileExtension}`;

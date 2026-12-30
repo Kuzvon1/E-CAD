@@ -236,8 +236,41 @@ function validateTitleBlockExport(payload: unknown): EcadResult<TitleBlockExport
   if (!isPlainObject(payload)) return invalid('expected object');
   const extra = unknownKey(payload, ['file']);
   if (extra !== null) return invalid(`unknown field ${extra}`);
-  const file = validateTitleBlockFile(payload['file']);
+  const raw = payload['file'];
+  // Die Oberfläche schickt nur Verweise; die Bilddaten legt Main beim Export bei (M15).
+  if (
+    isPlainObject(raw) &&
+    raw['images'] === undefined &&
+    templateImageRefs(raw['definition']).length > 0
+  ) {
+    return validateReferencingExport(raw);
+  }
+  const file = validateTitleBlockFile(raw);
   return file.ok ? ok({ file: file.value }) : file;
+}
+
+/** Vorlagendatei mit Bildverweisen ohne Daten: Hülle streng, Inhalt durch core. */
+function validateReferencingExport(
+  raw: Record<string, unknown>,
+): EcadResult<TitleBlockExportRequest> {
+  const extra = unknownKey(raw, ['format', 'formatVersion', 'name', 'definition']);
+  if (extra !== null) return invalid(`unknown field ${extra}`);
+  const { format, formatVersion, name, definition } = raw;
+  if (format !== TitleBlockFormat.id) return invalid('invalid format');
+  if (
+    formatVersion !== TitleBlockFormat.version &&
+    formatVersion !== TitleBlockFormat.fileVersion
+  ) {
+    return invalid('invalid format version');
+  }
+  if (typeof name !== 'string' || name.length < 1 || name.length > TitleBlockLimits.nameMaxLength) {
+    return invalid('invalid name');
+  }
+  if (JSON.stringify(definition).length > TitleBlockLimits.maxFileBytes) {
+    return invalid('file too large');
+  }
+  const checked = validateTitleBlockDefinition(definition);
+  return checked.ok ? ok({ file: raw as unknown as TitleBlockTemplateFile }) : checked;
 }
 
 const MenuStateFlagsM13 = [

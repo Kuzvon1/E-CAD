@@ -11,6 +11,7 @@ import {
   type EcadError,
   type EntityChange,
   type EcadResult,
+  type ImageAsset,
   type Logger,
   type MigrationReport,
   type NewProjectRequest,
@@ -321,6 +322,30 @@ export class ProjectController {
       await this.#stateAndNotify();
     }
     return result;
+  }
+
+  /** Kennung der offenen Sitzung oder `null`; bindet Bilder an das Projekt, für das sie gelesen wurden. */
+  getSessionId(): string | null {
+    return this.#session?.sessionId ?? null;
+  }
+
+  /**
+   * Bilddaten in die Arbeitskopie (M15, ADR 0094). Wie `applyChanges` nicht in der Warteschlange: Eine Aktion, die auf
+   * den Flush wartet, darf das Ablegen nicht aufhalten. `sessionId`: nur, solange dieses Projekt offen ist.
+   */
+  async putImages(images: readonly ImageAsset[], sessionId?: string): Promise<EcadResult<null>> {
+    const session = this.#session;
+    if (session === null) return err(ecadError('NO_PROJECT_OPEN'));
+    if (sessionId !== undefined && session.sessionId !== sessionId) {
+      return err(ecadError('REVISION_CONFLICT', undefined, 'session mismatch'));
+    }
+    return session.putImages(images);
+  }
+
+  async getImages(hashes: readonly string[]): Promise<EcadResult<readonly ImageAsset[]>> {
+    const session = this.#session;
+    if (session === null) return err(ecadError('NO_PROJECT_OPEN'));
+    return session.getImages(hashes);
   }
 
   /** Revision der aktuellen Sitzung oder `null` (für den Flush-Abgleich im Log). */
