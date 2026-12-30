@@ -156,3 +156,56 @@ Stand: 2026-12-30, Diff `4d91d97..8f5d9e7`, dazu alle Befunde des ersten Gangs. 
 2. N4 bis N6 beheben oder in STATUS als offen eintragen.
 
 **Entscheidung: nicht freigegeben.**
+
+---
+
+# Dritter Gang
+
+Stand: 2026-12-30, Diff `8f5d9e7..7bfbcf5`, dazu der Meilenstein als Ganzes. Versuche mit Wegwerftests, nicht Teil des Commits.
+
+**Ausgeführt**
+- W4 bis W6, N5 und N6 mit eigenen Fällen.
+- Alltägliche Geräte vollständig gezeichnet; Motorabgang vom Zeichnen über Vorschlag, Zuordnen und Hilfsblock bis zum Tausch in beide Richtungen.
+- Zufallsrechnung mit 4 000 Geräten, die **zwei Artikel** tragen, zum Teil mit Zubehör. `properties.test.ts` tauscht nur an Geräten mit einem Artikel.
+- Vorhandene Vitest-Dateien der betroffenen Bereiche, darunter `properties.test.ts`: 78 Dateien, 1 005 Tests grün.
+- 17 neue oder geänderte Handbuchbilder angesehen, Metadaten aller Bilder gelesen.
+
+**Nicht ausgeführt:** gesamte Testsuite, typecheck, lint, Build, E2E, Fensterläufe, Zeitmessungen. Dass die Anwendung mit der neuen Paketliste startet, ist deshalb nur gelesen und über den Wächtertest geprüft.
+
+## Ergebnis
+**Freigegeben**, unter der Voraussetzung, dass die vollen Läufe des Orchestrators grün sind. Kein kritischer und kein wichtiger Befund offen, zwei neue Hinweise.
+
+## Befunde des zweiten Gangs
+
+| Befund | Stand |
+|---|---|
+| W4 Zeitwechsler | behoben: `W 15/18/16`, `18/16/15` und `25/28/26` bekommen das Zeitzeichen mit richtigen Namen |
+| W5 gleiche Teile | behoben: drei Sicherungen und drei Leuchten bekommen je eine eigene Funktion. Zwei Zeichnungen einer Spule heißen weiter gleich, wenn der Artikel nur eine hat |
+| W6 unsichere Zuordnung | behoben: `BN/BU/BK` und `+V/-V/L1/N1` sind beim Einfügen gekennzeichnet. Dialog, Statuszeile und Importvorschau nennen sie (gelesen) |
+| N5 Sicherungspole | behoben: ganze Pole dürfen tauschen, `1/4/3/2` wird weiter gemeldet |
+| N6 gerichtete Anschlüsse | behoben für Gleichstrommotor und Lichtschranken-Sender |
+
+## Hinweise
+- **N7 Zeitrelais mit allgemeiner Spule wird nicht vorgeschlagen** (`packages/core/src/deviceFunctions/match.ts`, `CoilKinds`; nachgewiesen). Gezeichnet sind Zeitrelaisspule und Zeitwechsler, am Artikel steht `Relaisspule A1/A2; W 15/16/18` oder `Spule …`. Der Artikel fehlt im Vorschlag, der Tausch nennt die Spule „nicht abgedeckt“, obwohl sie gleich heißt. Falsch umbenannt wird nichts, die Prüfung bleibt still. Die Kurzschreibweise hat kein Wort für die Zeitrelaisspule, deshalb trifft das viele. Vorschlag: allgemeine Spule auch für Zeitrelaisspulen gelten lassen, oder im Handbuch 21 nennen.
+- **N8 Nach einem Tausch meldet die Prüfung nicht abgedeckte Teile ohne Kontakt nicht** (nachgewiesen). Beispiel: eine einpolige Sicherung `3/4` behält ihren Pol, die dreipolige bleibt übrig. Der Tauschdialog sagt „nicht abgedeckt“, danach erinnert nichts mehr daran. Bei Kontakten meldet `article.contactsExceeded` denselben Fall. Das entspricht ADR 0086, steht aber nicht im Handbuch 21.
+
+## Dokumentierte Ausnahmen
+Fachlich vertretbar, und das Programm sagt es:
+- **Name behält seinen Platz an einer größeren Funktion:** Ein Schließer 11/14 bleibt am Wechsler, der ganze Wechsler ist nicht abgedeckt. Dialog und Prüfung nennen das, bei Teilen ohne Kontakt nur der Dialog (N8). Einen richtigen Namen stillschweigend zu ändern wäre schlechter.
+- **Derselbe Name zweimal am Artikel:** `article.duplicateConnectionName` meldet es.
+- **Gleiche Teile ohne Kontakt:** Hat der Artikel zwei Spulen, bekommt die zweite Zeichnung die zweite. Ob zwei Zeichnungen dasselbe Teil meinen, kann das Programm nicht wissen; die Vorschau zeigt beide Zeilen.
+
+## Geprüft und in Ordnung
+- **Alltag:** Schütz, Not-Halt mit zwei Öffnern, Zeitrelais, FI/LS 4-polig, FI mit N-Pol, LS mit Hilfs- und Wechslerkontakt, Motorschutz, Überlastrelais, Sicherheitsrelais, Wahlschalter und Netzteil 1-phasig: alles belegt, keine falsche Meldung. Ein Netzteil mit PE hat kein Schaltzeichen, wie im Handbuch genannt.
+- **Schütz mit Hilfsblock:** Der dritte Kontakt löst die Warnung aus, der Vorschlag nennt den Block, danach ist die Warnung weg. Beim Tausch des Schützes behält der Kontakt am Block seinen Namen. Tragen Schütz und Block gleiche Namen, wird es gemeldet.
+- **Zwei Artikel, 4 000 Fälle:** kein richtiger Name des bleibenden Artikels geändert, alles Übernommene danach richtig belegt. Keine Doppelung, außer der Artikel nennt den Namen selbst zweimal. Kein passender Hilfskontakt oder Anschluss frei, während einer als nicht abgedeckt gilt. Undo stellt jeden Namen wieder her.
+- **Einfügefolge:** Tausch, Entfernen und Variantenwechsel bestimmen die Funktion am Zeiger neu. Ohne Artikel endet die Folge ohne „fertig“ (gelesen, Tests grün).
+- **Import:** Die Symbolbibliothek lädt erst bei der Vorschau. Gleiche Funktionen werden nur einmal gerechnet, die Liste ist begrenzt.
+- **Paketliste:** `@ecad/symbols` kommt ins Main-Bundle. Der neue Test vergleicht die benutzten Pakete mit der Liste.
+- **Öffentlichkeit:** kein Name und keine private E-Mail des Anwenders, keine Benutzerpfade, keine Herstellernamen in den Dateien des Meilensteins, auch nicht in den Binärfixtures und Commit-Texten. Autor ist überall die anonyme GitHub-Adresse. In den Bildern stehen nur erfundene Firmen („Muster“, „Beispiel AG“, „Beispielwerk“) und „Muster“ als Person. Die Bilddateien enthalten keine Textfelder.
+
+## Vor dem Abschluss
+1. Volle Läufe grün, darunter Build und Start der gebauten Anwendung wegen der Paketliste.
+2. N7 und N8 beheben oder in STATUS als offen eintragen. Keine Bedingung für die Freigabe.
+
+**Entscheidung: freigegeben.**
