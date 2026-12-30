@@ -12,9 +12,8 @@ import type {
 import { articleKeyString } from '../articles/validateArticle';
 import { compareStrings, createNaturalCompare } from '../connectivity/natural';
 import { drawnPolesOfDevice } from './drawn';
-import { nameSetKey } from './match';
 import { FittingPasses, StockPool, drawnUnits, splitShared } from './pool';
-import { planNames } from './planNames';
+import { planNames, repeatedDevices } from './planNames';
 import { createDeviceFunctionLookup, resolveDeviceStock } from './stock';
 
 /** Bedarf und Vorschlag (ADR 0089). Abgedeckt wird nach Art, nicht nach Namen. */
@@ -64,26 +63,12 @@ function cover(pool: StockPool, units: readonly (readonly DrawnPole[])[]): Set<D
   return open;
 }
 
-/**
- * Zweite Darstellung derselben Funktion ohne Kontakt (Spule auf einer duplizierten Seite): gleiche Art, gleiche Namen.
- * Sie braucht keinen zweiten Artikel. Kontakte zählen dagegen jedes Mal, weil in älteren Projekten jeder Schließer
- * 13/14 heißt.
- */
-function withoutRepeatedDevices(drawn: readonly DrawnPole[]): DrawnPole[] {
-  const seen = new Set<string>();
-  return drawn.filter((d) => {
-    if (d.contactKind !== null) return true;
-    const key = `${d.kind}\u0000${nameSetKey(d.names)}`;
-    if (seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  });
-}
-
 export const getRequiredPoles: GetRequiredPoles = (state, deviceId, keepAssignmentIds) => {
   const lookup = createDeviceFunctionLookup(state);
   if (lookup.hasOwnModel(deviceId)) return [];
-  const drawn = withoutRepeatedDevices(drawnPolesOfDevice(state, deviceId));
+  const all = drawnPolesOfDevice(state, deviceId);
+  const repeated = repeatedDevices(all);
+  const drawn = all.filter((d) => !repeated.has(d));
   const keep = new Set(keepAssignmentIds);
   const poles = (resolveDeviceStock(lookup, deviceId)?.poles ?? []).filter((p) =>
     keep.has(p.assignmentId),

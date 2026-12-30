@@ -1,20 +1,74 @@
 import type { ArticleSwapRow, DrawnPole, StockPole } from '../contracts/deviceFunctions';
-import { sameNames } from './match';
-import { FittingPasses, StockPool, drawnUnits, splitShared, type Slot } from './pool';
+import { isMisplaced, placeNames } from './connectionPlaces';
+import { nameSetKey, sameNames } from './match';
+import {
+  FittingPasses,
+  StockPool,
+  drawnUnits,
+  splitShared,
+  type PlacesLookup,
+  type Slot,
+} from './pool';
+
+/**
+ * Weitere Darstellungen derselben Funktion ohne Kontakt (Spule auf einer duplizierten Seite): gleiche Art, gleiche
+ * Namen; Wert = die erste. Sie brauchen keinen zweiten Artikel. Kontakte zählen dagegen jedes Mal, weil in älteren
+ * Projekten jeder Schließer 13/14 heißt.
+ */
+export function repeatedDevices(drawn: readonly DrawnPole[]): ReadonlyMap<DrawnPole, DrawnPole> {
+  const first = new Map<string, DrawnPole>();
+  const out = new Map<DrawnPole, DrawnPole>();
+  for (const d of drawn) {
+    if (d.contactKind !== null) continue;
+    const key = `${d.kind}\u0000${nameSetKey(d.names)}`;
+    const known = first.get(key);
+    if (known === undefined) first.set(key, d);
+    else out.set(d, known);
+  }
+  return out;
+}
+
+export interface NamePlan {
+  readonly rows: readonly ArticleSwapRow[];
+  readonly free: readonly StockPole[];
+}
+
+/** So oft wird höchstens neu gerechnet, um Namen nicht abgedeckter Kontakte zu meiden. */
+const MaxRounds = 4;
 
 /**
  * Was mit den Namen gezeichneter Pole an einem neuen Vorrat geschieht (ADR 0089). Zuerst alle, deren Name dort zu einem
  * passenden Pol gehört, dann die übrigen in Zeichenreihenfolge; sonst nähme ein früher gezeichneter Kontakt einem
  * späteren seinen Namen. Mehrpolige Hauptkontakte bleiben in einer Funktion, Kontakte mit gemeinsamem Anschluss
- * bekommen zusammen Namen oder keine.
+ * bekommen zusammen Namen oder keine. Namen nicht abgedeckter Kontakte bleiben auf dem Blatt und werden deshalb
+ * gemieden, solange ein anderer Pol derselben Stufe frei ist.
  */
 export function planNames(
   drawn: readonly DrawnPole[],
   poles: readonly StockPole[],
-): { readonly rows: readonly ArticleSwapRow[]; readonly free: readonly StockPole[] } {
-  const pool = new StockPool(poles);
+  places?: PlacesLookup,
+): NamePlan {
+  const avoid = new Set<string>();
+  for (let round = 1; ; round++) {
+    const plan = planOnce(drawn, poles, avoid, places);
+    const before = avoid.size;
+    for (const { action, drawn: d } of plan.rows) {
+      if (action === 'uncovered') for (const n of d.names) if (n !== '') avoid.add(n);
+    }
+    if (avoid.size === before || round === MaxRounds) return plan;
+  }
+}
+
+function planOnce(
+  drawn: readonly DrawnPole[],
+  poles: readonly StockPole[],
+  avoid: ReadonlySet<string>,
+  places: PlacesLookup | undefined,
+): NamePlan {
+  const pool = new StockPool(poles, places);
   const slotOf = new Map<DrawnPole, Slot>();
-  const present = new Set<string>();
+  const moved = new Set<DrawnPole>();
+  const present = new Set(avoid);
   const accept = (unit: readonly DrawnPole[], slots: readonly Slot[]): void => {
     unit.forEach((d, i) => {
       const slot = slots[i];
@@ -24,7 +78,11 @@ export function planNames(
       for (const n of slot.names) present.add(n);
     });
   };
-  const { shared, rest } = splitShared(drawn, (d) => d.objectId);
+  const repeated = repeatedDevices(drawn);
+  const { shared, rest } = splitShared(
+    drawn.filter((d) => !repeated.has(d)),
+    (d) => d.objectId,
+  );
   const inGroup = new Set(shared.flat());
   let openShared = shared;
   for (const pass of FittingPasses) {
@@ -36,11 +94,14 @@ export function planNames(
     });
   }
   let open: DrawnPole[][] = drawnUnits(rest);
-  for (const pass of FittingPasses) {
+  // `misplaced`: richtiger Pol, aber vertauschte Anschlüsse. Er behält den Pol und bekommt die Namen richtig herum.
+  for (const pass of [...FittingPasses, 'misplaced'] as const) {
     open = open.filter((unit) => {
       const slots = pool.findUnitNamed(unit, pass);
-      if (slots !== null) accept(unit, slots);
-      return slots === null;
+      if (slots === null) return true;
+      accept(unit, slots);
+      if (pass === 'misplaced') for (const d of unit) moved.add(d);
+      return false;
     });
   }
   for (const group of openShared) {
@@ -51,16 +112,39 @@ export function planNames(
     const slots = pool.findUnitFree(unit, present);
     if (slots !== null) accept(unit, slots);
   }
-  const rows = drawn.map((d): ArticleSwapRow => {
+
+  const rowOf = (d: DrawnPole): ArticleSwapRow => {
     const slot = slotOf.get(d);
     if (slot === undefined) return { drawn: d, action: 'uncovered', toNames: null };
     // Bei gemeinsamem Anschluss zählt auch, welcher Name wo steht: Der andere Pol übernimmt ihn.
     const same = inGroup.has(d)
       ? slot.names.every((n, i) => n === d.names[i])
-      : sameNames(slot.names, d.names);
-    return same
-      ? { drawn: d, action: 'kept', toNames: null }
-      : { drawn: d, action: 'renamed', toNames: slot.names };
+      : !moved.has(d) && sameNames(slot.names, d.names);
+    if (same) return { drawn: d, action: 'kept', toNames: null };
+    const row: ArticleSwapRow = { drawn: d, action: 'renamed', toNames: slot.names };
+    return slot.uncertain === true ? { ...row, uncertain: true } : row;
+  };
+  /** Zweite Darstellung: jeder Name wird so ersetzt wie an der ersten, auch wenn die Anschlüsse anders liegen. */
+  const repeatOf = (d: DrawnPole, first: DrawnPole): ArticleSwapRow => {
+    const slot = slotOf.get(first);
+    if (slot === undefined) return { drawn: d, action: 'uncovered', toNames: null };
+    const symbol = places?.(d);
+    if (sameNames(slot.names, d.names)) {
+      return isMisplaced(d.names, slot.names, symbol)
+        ? { drawn: d, action: 'renamed', toNames: placeNames(slot.names, d.names, symbol).names }
+        : { drawn: d, action: 'kept', toNames: null };
+    }
+    const next = new Map(first.names.map((n, i) => [n, slot.names[i] ?? n]));
+    const row: ArticleSwapRow = {
+      drawn: d,
+      action: 'renamed',
+      toNames: d.names.map((n) => next.get(n) ?? n),
+    };
+    return slot.uncertain === true ? { ...row, uncertain: true } : row;
+  };
+  const rows = drawn.map((d) => {
+    const first = repeated.get(d);
+    return first === undefined ? rowOf(d) : repeatOf(d, first);
   });
   return { rows, free: pool.free() };
 }

@@ -241,7 +241,9 @@ describe('article.duplicateConnectionName', () => {
       { device: '-K1', connection: '53/54', count: 3 },
     ]);
     const other = scene([]);
-    assign(other.b, other.k1, article('X', [...NO('13/14'), ...CO('13/15/16')]));
+    // Zwischen zwei Artikeln; innerhalb eines Stücks ist ein gemeinsamer Anschluss erlaubt (Wahlschalter).
+    assign(other.b, other.k1, article('X', NO('13/14')));
+    assign(other.b, other.k1, article('Y', CO('13/15/16')));
     expect(of(other.b)).toEqual(['duplicateConnectionName 13']);
   });
 

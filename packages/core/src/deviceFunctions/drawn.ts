@@ -8,6 +8,7 @@ import { resolveContactPoles } from '../rules/contactPoles';
 import { isElectricalPage } from '../rules/discipline';
 import { FunctionDefinitions } from '../rules/functionDefinitions';
 import { getOrderedPages } from '../titleblock/pageOrder';
+import { symbolPlaces, type SymbolPlaces } from './connectionPlaces';
 import { contactClassOf, type PoleFeatures } from './match';
 
 /** Gezeichnete Pole eines Betriebsmittels in der Schreibweise des Artikels (ADR 0086). */
@@ -111,6 +112,30 @@ export function drawnPolesOfInstance(
   drawnCache.set(inst, { definition, poles: out });
   return out;
 }
+
+const placesCache = new WeakMap<SymbolDefinition, SymbolPlaces>();
+
+/** Anschlüsse des Schaltzeichens für Pole ohne Kontakt; bei Kontakten sagt die Kontaktart, was wohin gehört. */
+export function placesOf(definition: SymbolDefinition): SymbolPlaces | undefined {
+  const layout = poleLayout(definition);
+  if (layout.length !== 1 || layout[0]?.contactKind !== null) return undefined;
+  let known = placesCache.get(definition);
+  if (known === undefined) {
+    known = symbolPlaces(definition);
+    placesCache.set(definition, known);
+  }
+  return known;
+}
+
+/** `placesOf` für gezeichnete Pole eines Zustands. */
+export const drawnPlaces =
+  (state: DocumentState) =>
+  (pole: PoleFeatures): SymbolPlaces | undefined => {
+    const o = 'objectId' in pole ? state.pageObjects.get(String(pole.objectId)) : undefined;
+    if (o?.kind !== 'symbol') return undefined;
+    const definition = state.projectSymbols.get(o.symbolId)?.definition;
+    return definition === undefined ? undefined : placesOf(definition);
+  };
 
 export type PageRank = (pageId: EntityId) => number;
 

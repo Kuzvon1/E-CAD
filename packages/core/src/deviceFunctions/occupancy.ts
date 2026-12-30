@@ -11,8 +11,14 @@ import type {
   DrawnPoleStatus,
 } from '../contracts/deviceFunctions';
 import type { EntityId } from '../contracts/document';
-import { drawnPolesOfDevice } from './drawn';
-import { FittingPasses, MismatchPasses, StockPool, type NamedPass } from './pool';
+import { drawnPlaces, drawnPolesOfDevice } from './drawn';
+import {
+  FittingPasses,
+  MismatchPasses,
+  StockPool,
+  type NamedPass,
+  type PlacesLookup,
+} from './pool';
 import { createDeviceFunctionLookup, resolveDeviceStock } from './stock';
 
 /** Belegung eines Vorrats durch gezeichnete Pole (ADR 0086). Rechnet nur über Namen. */
@@ -49,12 +55,16 @@ export function occupyByNames(
   return out;
 }
 
-/** Belegung aus Vorrat und gezeichneten Polen; `drawn` in Zeichenreihenfolge. */
+/**
+ * Belegung aus Vorrat und gezeichneten Polen; `drawn` in Zeichenreihenfolge. Ohne `places` bleiben vertauschte Anschlüsse
+ * an Schaltzeichen ohne Kontakt unerkannt.
+ */
 export function occupancyOf(
   stock: DeviceFunctionStock,
   drawn: readonly DrawnPole[],
+  places?: PlacesLookup,
 ): DeviceFunctionOccupancy {
-  const pool = new StockPool(stock.poles);
+  const pool = new StockPool(stock.poles, places);
   const named = occupyByNames(pool, drawn);
   const free = pool.free();
   if (named.every((n) => n !== null)) {
@@ -116,9 +126,10 @@ function occupancyIn(
   state: DocumentState,
   lookup: DeviceFunctionLookup,
   deviceId: EntityId,
+  places: PlacesLookup = drawnPlaces(state),
 ): DeviceFunctionOccupancy | null {
   const stock = resolveDeviceStock(lookup, deviceId);
-  return stock === null ? null : occupancyOf(stock, drawnPolesOfDevice(state, deviceId));
+  return stock === null ? null : occupancyOf(stock, drawnPolesOfDevice(state, deviceId), places);
 }
 
 export const computeDeviceOccupancy: ComputeDeviceOccupancy = (state, deviceId) =>
@@ -138,9 +149,10 @@ export const computeAllOccupancies: ComputeAllOccupancies = (state) => {
     ...createDeviceFunctionLookup(state),
     assignmentsOfDevice: (id) => byDevice.get(id) ?? [],
   };
+  const places = drawnPlaces(state);
   const out = new Map<EntityId, DeviceFunctionOccupancy>();
   for (const id of [...byDevice.keys()].sort()) {
-    const occupancy = occupancyIn(state, lookup, id);
+    const occupancy = occupancyIn(state, lookup, id, places);
     if (occupancy !== null) out.set(id, occupancy);
   }
   return out;
