@@ -2,6 +2,9 @@
  * M12 T10 (Abnahme T8-3): das Einstiegsbeispiel aus `docs/handbuch/de/01-einstieg.md` Schritt für Schritt. Namen,
  * Koordinaten, Kennzeichen und Leitungen kommen aus dem Text, nicht aus Zahlen im Test. Seit M13 entstehen die fünf
  * senkrechten Leitungen beim Setzen (Schalter wie beschrieben eingeschaltet), gezeichnet wird nur die Selbsthaltung.
+ *
+ * M14 T8: ebenso das Beispiel „Vom Artikel auf das Blatt“ aus `04-symbole-betriebsmittel.md` (Abnahme B1 und B2): Artikel
+ * aus Vorlagen, Schütz einfügen, alle Kontakte setzen, Hilfskontaktblock ergänzen, prüfen, ein Kontakt zu viel.
  */
 import { mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -22,14 +25,17 @@ import {
   waitForRender,
 } from './helpers';
 
-const chapter = readFileSync(
-  resolve(import.meta.dirname, '../../../docs/handbuch/de/01-einstieg.md'),
-  'utf8',
-).replace(/\r\n/g, '\n');
+const readChapter = (name: string): string =>
+  readFileSync(resolve(import.meta.dirname, '../../../docs/handbuch/de', name), 'utf8').replace(
+    /\r\n/g,
+    '\n',
+  );
+const chapter = readChapter('01-einstieg.md');
+const deviceChapter = readChapter('04-symbole-betriebsmittel.md');
 
 /** Abschnitt „### <n>. …“ des Beispiels. */
-function step(n: number): string {
-  const part = chapter.split(/^(?=###? )/m).find((s) => s.startsWith(`### ${String(n)}. `));
+function step(n: number, text = chapter): string {
+  const part = text.split(/^(?=###? )/m).find((s) => s.startsWith(`### ${String(n)}. `));
   if (part === undefined) throw new Error(`Schritt ${String(n)} fehlt im Kapitel`);
   return part;
 }
@@ -96,8 +102,9 @@ async function expectLabel(
   app: Parameters<typeof menuItem>[0],
   id: string,
   path: string,
+  text = chapter,
 ): Promise<void> {
-  expect(chapter, path).toContain(`\`${path}\``);
+  expect(text, path).toContain(`\`${path}\``);
   const item = await menuItem(app, id);
   const leaf = path.split(' › ').at(-1) ?? '';
   expect(item?.label.replace(/&/g, ''), id).toBe(leaf);
@@ -314,6 +321,173 @@ test('Handbuch-Einstieg: Selbsthaltung Schritt für Schritt', async () => {
     expect(statSync(pdf).size).toBeGreaterThan(1000);
     await clickMenu(app, 'file.save');
     await expect(page.getByTestId('status-dirty')).toHaveCount(0);
+  } finally {
+    await closeApp(app);
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+/** Alle Stellen „X …, Y …“ eines Textes. */
+const spots = (text: string): Point[] =>
+  [...text.matchAll(/X (\d+), Y (\d+)/g)].map((m) => [Number(m[1]), Number(m[2])]);
+
+test('Handbuch „Vom Artikel auf das Blatt“: Schütz aus der Vorlage, alle Kontakte, Hilfskontaktblock', async () => {
+  test.setTimeout(240_000);
+  const root = mkdtempSync(join(tmpdir(), 'ecad-m14hb-'));
+  const file = join(root, 'Schuetz.ecad');
+  const label = (id: string, path: string): Promise<void> =>
+    expectLabel(app, id, path, deviceChapter);
+  const create = step(1, deviceChapter);
+  const insert = step(2, deviceChapter);
+  const block = step(3, deviceChapter);
+  // „Hersteller `…`, Bestellnummer `…`, Bezeichnung `…`, … Vorlage `…`“ für beide Artikel
+  const values = (key: string): string[] =>
+    [...create.matchAll(new RegExp(`${key} \`([^\`]+)\``, 'g'))].map((m) => m[1] ?? '');
+  const articles = values('Bestellnummer').map((order, i) => ({
+    order,
+    manufacturer: values('Hersteller')[i] ?? '',
+    description: values('Bezeichnung')[i] ?? '',
+    template: values('Vorlage')[i] ?? '',
+  }));
+  expect(articles).toHaveLength(2);
+  const expectedRows = ticks(items(create)[3] ?? '').slice(0, 4);
+  const placements = insert
+    .split('\n')
+    .filter((line) => /^\| .*X \d+/.test(line))
+    .map((line) => {
+      const cells = line.split('|').map((c) => c.trim());
+      return { at: xy(cells[2] ?? ''), names: cells[3] ?? '' };
+    });
+  expect(placements.map((p) => p.names)).toEqual(expectedRows);
+  const free = ticks(items(block)[2] ?? '').filter((t) => /^\d+\/\d+$/.test(t));
+  expect(free).toHaveLength(2);
+  const [dragged] = ticks(items(block)[3] ?? '');
+  const [dropAt, restAt] = spots(block);
+  if (dragged === undefined || dropAt === undefined || restAt === undefined) {
+    throw new Error('Schritt 3 unvollständig');
+  }
+
+  const { app, page } = await launchApp();
+  try {
+    await setContentSize(app, 1600, 1000);
+    await clickMenu(app, 'file.new');
+    await waitForRender(page);
+
+    // 1. Artikel aus den Vorlagen
+    await label('tools.manageArticleLibrary', 'Extras › Artikelstamm …');
+    await clickMenu(app, 'tools.manageArticleLibrary');
+    for (const [i, article] of articles.entries()) {
+      await page.getByRole('button', { name: 'Neuer Artikel …' }).click();
+      const edit = page.getByTestId('article-edit-dialog');
+      await edit.getByTestId('article-field-manufacturer').fill(article.manufacturer);
+      await edit.getByTestId('article-field-orderNumber').fill(article.order);
+      await edit.getByTestId('article-field-description').fill(article.description);
+      await edit.getByTestId('function-template').selectOption({ label: article.template });
+      await edit.getByRole('button', { name: 'Vorlage einsetzen' }).click();
+      const rows = i === 0 ? expectedRows : free;
+      await expect(edit.getByTestId('function-row')).toHaveCount(rows.length);
+      for (const [n, names] of rows.entries()) {
+        await expect(edit.getByTestId(`function-poles-${String(n)}`)).toHaveValue(names);
+      }
+      await edit.getByRole('button', { name: 'Speichern', exact: true }).click();
+      await expect(page.getByTestId('article-message')).toHaveText('Artikel gespeichert.');
+    }
+    await page.keyboard.press('Escape');
+    await expect(page.locator('[role=dialog]')).toHaveCount(0);
+
+    // 2. Einfügen, ein Klick je Schaltzeichen
+    await label('insert.device', 'Einfügen › Gerät …');
+    await clickMenu(app, 'insert.device');
+    const dialog = page.getByTestId('device-insert-dialog');
+    const contactor = articles[0]?.order ?? '';
+    await dialog.getByTestId('device-insert-search').fill(contactor);
+    await dialog.locator(`[data-order-number="${contactor}"]`).click();
+    await expect(dialog.getByTestId('device-insert-functions')).toContainText('zuerst');
+    await dialog.getByRole('button', { name: 'Einfügen', exact: true }).click();
+    for (const [i, { at, names }] of placements.entries()) {
+      await expect(page.getByTestId('status-function')).toContainText(
+        `${names} (noch ${String(placements.length - i)})`,
+      );
+      const point = await move(page, at);
+      await page.mouse.click(point.x, point.y);
+    }
+    const message = /unten steht „([^“]+)“/i.exec(insert)?.[1] ?? '';
+    await expect(page.getByTestId('message')).toHaveText(message);
+
+    // 3. Hilfskontaktblock
+    await page.getByTestId('tool-select').click();
+    const coil = placements[0]?.at ?? [0, 0];
+    await clickPage(page, coil[0], coil[1] + 6);
+    await label('tools.assignArticles', 'Extras › Artikel zuordnen …');
+    await clickMenu(app, 'tools.assignArticles');
+    const blockOrder = articles[1]?.order ?? '';
+    const assign = page.getByTestId('assign-article-dialog');
+    await assign.getByTestId('assign-search').fill(blockOrder);
+    await assign.locator(`[data-order-number="${blockOrder}"]`).click();
+    await assign.getByRole('button', { name: 'Zuordnen', exact: true }).click();
+    await expect(assign).toHaveCount(0);
+    await page.getByTestId('tab-devices').click();
+    const device = page.locator('[data-testid=device-row][data-device-label="-K1"]');
+    await device.click();
+    await page.keyboard.press('ArrowRight');
+    const freeRows = page.getByTestId('device-free-function');
+    await expect(freeRows.locator('.function-names')).toHaveText(free);
+    await expect(freeRows.first()).toContainText('frei');
+    const canvas = page.getByTestId('overlay-canvas');
+    const box = await canvas.boundingBox();
+    if (box === null) throw new Error('canvas');
+    const target = await pagePoint(page, dropAt[0], dropAt[1]);
+    await page
+      .locator(`[data-testid=device-free-function][data-names="${dragged}"]`)
+      .dragTo(canvas, { targetPosition: { x: target.x - box.x, y: target.y - box.y } });
+    await expect(freeRows.locator('.function-names')).toHaveText(
+      free.filter((names) => names !== dragged),
+    );
+    await device.click({ button: 'right' });
+    await page
+      .getByTestId('device-context-menu')
+      .getByText('Freie Funktionen setzen', { exact: true })
+      .click();
+    await expect(page.getByTestId('status-function')).toContainText('(noch 1)');
+    const last = await move(page, restAt);
+    await page.mouse.click(last.x, last.y);
+    await expect(freeRows).toHaveCount(0);
+    await expect(page.getByTestId('device-representation')).toHaveCount(placements.length + 2);
+
+    // 4. Prüfen: nichts zu den Kontakten; ein Kontakt zu viel wird gemeldet, nicht verhindert
+    await label('tools.checkProject', 'Extras › Projekt prüfen');
+    await clickMenu(app, 'tools.checkProject');
+    const panel = page.getByTestId('rule-check-panel');
+    await expect(panel.getByTestId('rule-message').first()).toBeVisible();
+    const messages = async (): Promise<string> =>
+      (await panel.getByTestId('rule-message').allInnerTexts()).join('\n');
+    expect(await messages()).not.toMatch(/Artikel/);
+    await device.click({ button: 'right' });
+    await page
+      .getByTestId('device-context-menu')
+      .getByText('Darstellung platzieren', { exact: true })
+      .click();
+    await page.getByTestId('library-search').fill('Schließer');
+    await page.locator('[data-testid=library-symbol][data-symbol-key="contact.no"]').dblclick();
+    await clickPage(page, 300, 200);
+    await page.keyboard.press('Escape');
+    await clickMenu(app, 'tools.checkProject');
+    // Genau die Meldung, die Kapitel 13 als erstes Beispiel nennt.
+    const example =
+      /^\| „(-K1: Für Kontakt [^“]+)“/m.exec(readChapter('13-pruefung.md'))?.[1] ?? '?';
+    await expect.poll(messages).toContain(example);
+
+    await stubSavePath(app, file);
+    await clickMenu(app, 'file.saveAs');
+    await expect(page.getByTestId('status-file')).toContainText('Schuetz.ecad');
+    await expect(page.getByTestId('status-dirty')).toHaveCount(0);
+    const state = await stateOfFile(file);
+    expect([...state.devices.values()].map((d) => d.productCode)).toEqual(['K1']);
+    expect([...state.articles.values()].map((a) => a.orderNumber).sort()).toEqual(
+      articles.map((a) => a.order).sort(),
+    );
+    expect(state.articleAssignments.size).toBe(2);
+    expect(await displayListOfFile(file), 'Querverweis im Bild').toContain('/1.');
   } finally {
     await closeApp(app);
     rmSync(root, { recursive: true, force: true });

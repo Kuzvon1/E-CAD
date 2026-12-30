@@ -46,7 +46,7 @@ Der Kontaktspiegel nennt normalerweise nur gezeichnete Kontakte. Kennt der [Arti
 2. Stellen Sie `Darstellung an der Spule` auf `Kontaktspiegel`.
 3. Haken Sie `Freie Kontakte des Artikels im Kontaktspiegel` an und bestätigen Sie mit `OK`.
 
-![Kontaktspiegel mit zwei gezeichneten und zwei freien Kontakten](../bilder/kontaktspiegel-frei.png)
+![Kontaktspiegel am Schütz: 53/54 und 63/64 sind noch frei](../bilder/kontaktspiegel-frei.png)
 
 Freie Kontakte stehen unter den gezeichneten, mit einem Strich statt der Seite: `53 54 –`. Sie haben kein Ziel, ein Doppelklick darauf springt also nicht. Ab Werk ist das Häkchen aus. Es gilt für das ganze Projekt und auch für PDF und andere Ausgaben. In der Darstellung `Liste` gibt es keine freien Kontakte. Von einem Wechsler, der halb benutzt ist, erscheint die andere Hälfte nicht als frei.
 

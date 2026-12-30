@@ -174,7 +174,7 @@ Artikel ohne eingetragene Funktionen erscheinen nie als Vorschlag. Ist die Liste
 3. Wählen Sie den neuen Artikel. Die Vorschau zeigt, welche Bezeichnungen bleiben und welche sich ändern. `nicht abgedeckt` heißt: Der neue Artikel hat dafür keinen Kontakt. Der Kontakt bleibt gezeichnet, mit seiner alten Bezeichnung.
 4. Entfernen Sie das Häkchen bei unerwünschten Umbenennungen und klicken Sie auf `Tauschen`.
 
-![Beim Tausch werden zwei Kontakte umbenannt](../bilder/artikel-tausch.png)
+![Beim Tausch wird 33/34 in 43/44 umbenannt, ein Öffner bleibt übrig](../bilder/artikel-tausch.png)
 
 - `Strg+Z` nimmt den ganzen Tausch in einem Schritt zurück.
 - Menge und Variante bleiben.

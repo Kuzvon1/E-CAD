@@ -7,7 +7,14 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test, type ElectronApplication, type Locator, type Page } from '@playwright/test';
-import type { ChangeSet, DocumentSnapshot, EntityChange } from '@ecad/core/contracts';
+import { getArticleFunctionTemplate, parseFunctionNotation } from '@ecad/core';
+import type {
+  ArticleData,
+  ArticleFunction,
+  ChangeSet,
+  DocumentSnapshot,
+  EntityChange,
+} from '@ecad/core/contracts';
 import { buildXlsxFile } from '../test/xlsxFile';
 import {
   clickMenu,
@@ -390,13 +397,14 @@ scene('klemmen-leiste', async (s) => {
 
 scene('artikel-import', async (s) => {
   const file = join(s.dir, 'artikel.xlsx');
-  const header = ['Hersteller', 'Bestellnummer', 'Typ', 'Bezeichnung', 'Preis'];
+  const contactor = 'Schützspule A1/A2; Haupt 1/2 3/4 5/6; S 13/14';
+  const header = ['Hersteller', 'Bestellnummer', 'Bezeichnung', 'Preis', 'Funktionen'];
   const rows = [
-    ['Beispiel AG', 'S-100', 'Typ S1', 'Schütz 24 V DC', '12,50'],
-    ['Beispiel AG', 'S-101', 'Typ S2', 'Schütz 230 V AC', '14,00'],
-    ['Beispiel AG', 'T-200', 'Typ T', 'Taster grün', '5,40'],
-    ['Beispiel AG', 'L-300', 'Typ L', 'Meldeleuchte', '7,90'],
-    ['Beispiel AG', 'R-400', 'Typ R', 'Relais 1 Wechsler', '8,10'],
+    ['Beispiel AG', 'S-100', 'Schütz 24 V DC', '12,50', contactor],
+    ['Beispiel AG', 'S-101', 'Schütz 230 V AC', '14,00', contactor],
+    ['Beispiel AG', 'T-200', 'Taster grün', '5,40', 'TS 13/14'],
+    ['Beispiel AG', 'L-300', 'Meldeleuchte', '7,90', 'Leuchte X1/X2'],
+    ['Beispiel AG', 'R-400', 'Relais 1 Wechsler', '8,10', 'Relaisspule A1/A2; W 11/12/14'],
   ];
   writeFileSync(file, buildXlsxFile([{ name: 'Artikel', rows: [header, ...rows] }]));
   await clickMenu(s.app, 'file.new');
@@ -546,4 +554,202 @@ scene('erweiterungen', async (s) => {
   await window.getByTestId('plugin-install').click();
   await expect(window.getByTestId('plugin-item')).toHaveCount(1);
   await save(s.page, 'erweiterungen', window);
+});
+
+// --- M14: Artikel mit Funktionen ---------------------------------------------------------------
+
+const article = (
+  orderNumber: string,
+  description: string,
+  functions: readonly ArticleFunction[],
+): ArticleData => ({
+  manufacturer: 'Muster',
+  orderNumber,
+  typeDesignation: '',
+  description,
+  category: '',
+  unit: 'piece',
+  price: null,
+  dimensions: { width: null, height: null, depth: null },
+  datasheetUrl: '',
+  eclassCode: '',
+  eclassVersion: '',
+  accessories: [],
+  properties: {},
+  functions,
+});
+
+function notation(text: string): readonly ArticleFunction[] {
+  const parsed = parseFunctionNotation(text);
+  if (!parsed.ok || parsed.functions === null) throw new Error(text);
+  return parsed.functions;
+}
+
+/** Leeres Projekt und die beiden Artikel aus Kapitel 04, dazu weitere für Vorschlag und Tausch. */
+async function withArticles(s: Scene, more: readonly ArticleData[] = []): Promise<void> {
+  await clickMenu(s.app, 'file.new');
+  await waitForRender(s.page);
+  const stored = await s.page.evaluate(
+    async (list) => (await window.ecad.articles.upsert(list, 'addAndUpdate')).ok,
+    [
+      article('K-100', 'Schütz mit 1 S und 1 Ö', getArticleFunctionTemplate('contactor3pNoNc')),
+      article('H-200', 'Hilfskontaktblock 2 S', getArticleFunctionTemplate('auxBlock2No')),
+      ...more,
+    ],
+  );
+  expect(stored).toBe(true);
+}
+
+/** `Einfügen › Gerät …`: Fenster offen, Artikel gewählt. */
+async function chooseDevice(s: Scene, orderNumber: string): Promise<void> {
+  await clickMenu(s.app, 'insert.device');
+  const dialog = s.page.getByTestId('device-insert-dialog');
+  await dialog.locator(`[data-order-number="${orderNumber}"]`).click();
+  await expect(dialog.getByTestId('device-insert-functions')).toBeVisible();
+}
+
+const ContactorSpots = [
+  [100, 200],
+  [160, 100],
+  [220, 100],
+  [260, 100],
+] as const;
+
+/** Beispiel aus Kapitel 04 bis zum zugeordneten Hilfskontaktblock. */
+async function contactorWithBlock(
+  s: Scene,
+  spots: readonly (readonly [number, number])[] = ContactorSpots,
+): Promise<void> {
+  const { app, page } = s;
+  await chooseDevice(s, 'K-100');
+  await page.getByTestId('dialog-ok').click();
+  for (const [x, y] of spots) await clickPage(page, x, y);
+  await expect(page.getByTestId('status-function')).toHaveCount(0);
+  await page.getByTestId('tool-select').click();
+  const coil = spots[0] ?? ContactorSpots[0];
+  await clickPage(page, coil[0], coil[1] + 6);
+  await clickMenu(app, 'tools.assignArticles');
+  await page.locator('[data-testid=assign-row][data-order-number="H-200"]').click();
+  await page.getByTestId('dialog-ok').click();
+  await expect(page.getByTestId('assign-article-dialog')).toHaveCount(0);
+}
+
+scene('artikel-funktionen', async (s) => {
+  await setContentSize(s.app, 1280, 1100);
+  await withArticles(s);
+  await clickMenu(s.app, 'tools.manageArticleLibrary');
+  await s.page.locator('[data-testid=article-row][data-order-number="K-100"]').dblclick();
+  const functions = s.page.getByTestId('article-functions');
+  await expect(functions.getByTestId('function-row')).toHaveCount(4);
+  await functions.scrollIntoViewIfNeeded();
+  await save(s.page, 'artikel-funktionen', functions);
+});
+
+scene('geraet-einfuegen', async (s) => {
+  await withArticles(s);
+  await chooseDevice(s, 'K-100');
+  await save(s.page, 'geraet-einfuegen', s.page.getByTestId('device-insert-dialog'));
+});
+
+scene('geraet-folge', async (s) => {
+  await withArticles(s);
+  await chooseDevice(s, 'K-100');
+  await s.page.getByTestId('dialog-ok').click();
+  await clickPage(s.page, 100, 200);
+  const at = await pagePoint(s.page, 160, 100);
+  await s.page.mouse.move(at.x, at.y);
+  await expect(s.page.getByTestId('status-function')).toContainText('(noch 3)');
+  await waitForRender(s.page);
+  // Ohne `save`: Das bewegt die Maus, und das Schaltzeichen hinge woanders.
+  await s.page.screenshot({
+    path: join(outDir, 'geraet-folge.png'),
+    scale: 'css',
+    animations: 'disabled',
+    caret: 'hide',
+  });
+});
+
+scene('geraet-freie-kontakte', async (s) => {
+  await withArticles(s);
+  await contactorWithBlock(s);
+  await s.page.getByTestId('tab-devices').click();
+  await s.page.getByTestId('device-row').first().click();
+  await s.page.keyboard.press('ArrowRight');
+  await expect(s.page.getByTestId('device-free-function')).toHaveCount(2);
+  const tree = await s.page.getByTestId('device-navigator').boundingBox();
+  if (tree === null) throw new Error('Geräteliste');
+  await save(s.page, 'geraet-freie-kontakte', { ...tree, height: Math.min(tree.height, 290) });
+});
+
+scene('kontaktspiegel-frei', async (s) => {
+  await withArticles(s);
+  await contactorWithBlock(s, [
+    [60, 60],
+    [100, 60],
+    [140, 60],
+    [160, 60],
+  ]);
+  await clickMenu(s.app, 'file.projectProperties');
+  const free = s.page.getByLabel('Freie Kontakte des Artikels im Kontaktspiegel');
+  await free.check();
+  await s.page.getByTestId('project-dialog').getByTestId('dialog-ok').click();
+  await expect(s.page.getByTestId('project-dialog')).toHaveCount(0);
+  await clickPage(s.page, 300, 250);
+  await saveSheet(s.page, 'kontaktspiegel-frei', [44, 50], [180, 110]);
+});
+
+const Power = 'Schützspule A1/A2; Haupt 1/2 3/4 5/6';
+const Candidates = [
+  article('K-120', 'Schütz mit 2 S und 1 Ö', notation(`${Power}; S 13/14; Ö 21/22; S 33/34`)),
+  article('K-140', 'Schütz mit 2 S und 2 Ö', notation(`${Power}; S 13/14; Ö 21/22 31/32; S 43/44`)),
+];
+
+/** Gezeichnetes Schütz ohne Artikel mit zwei Schließern und einem Öffner, vom Programm gezählt. */
+async function drawnContactor(s: Scene): Promise<void> {
+  const { page } = s;
+  for (const [i, [key, x]] of (
+    [
+      ['coil.contactor', 60],
+      ['contactor.main.3p', 100],
+      ['contact.no', 160],
+      ['contact.no', 200],
+      ['contact.nc', 240],
+    ] as const
+  ).entries()) {
+    if (i > 0) {
+      await page.getByTestId('tab-devices').click();
+      await page.getByTestId('device-row').first().click({ button: 'right' });
+      await page.getByTestId('context-item-place').click();
+    }
+    await page.getByTestId('tab-library').click();
+    await page.getByTestId('library-search').fill('');
+    await page.locator(`[data-testid=library-symbol][data-symbol-key="${key}"]`).dblclick();
+    await clickPage(page, x, 100);
+    await page.keyboard.press('Escape');
+  }
+  await page.getByTestId('tool-select').click();
+  await clickPage(page, 60, 106);
+}
+
+scene('artikel-vorschlag', async (s) => {
+  await withArticles(s, Candidates);
+  await drawnContactor(s);
+  await clickMenu(s.app, 'tools.suggestArticle');
+  await s.page.locator('[data-testid=match-row][data-order-number="K-120"]').click();
+  await expect(s.page.getByTestId('match-plan')).toBeVisible();
+  await save(s.page, 'artikel-vorschlag', s.page.getByTestId('article-match-dialog'));
+});
+
+scene('artikel-tausch', async (s) => {
+  await withArticles(s, Candidates);
+  await drawnContactor(s);
+  await clickMenu(s.app, 'tools.suggestArticle');
+  await s.page.locator('[data-testid=match-row][data-order-number="K-120"]').click();
+  await s.page.getByTestId('dialog-ok').click();
+  await expect(s.page.getByTestId('article-match-dialog')).toHaveCount(0);
+  await clickMenu(s.app, 'tools.swapArticle');
+  await s.page.locator('[data-testid=match-row][data-order-number="K-140"]').click();
+  await expect(s.page.getByTestId('match-plan')).toBeVisible();
+  await s.page.getByTestId('match-free').scrollIntoViewIfNeeded();
+  await save(s.page, 'artikel-tausch', s.page.getByTestId('article-match-dialog'));
 });
