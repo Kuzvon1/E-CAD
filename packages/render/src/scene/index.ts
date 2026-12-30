@@ -4,6 +4,7 @@ export * from './crossReference';
 export * from './displayList';
 export * from './fields';
 export * from './frame';
+export * from './imagePlacement';
 export * from './objects';
 export * from './reportPage';
 export * from './style';

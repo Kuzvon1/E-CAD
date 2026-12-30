@@ -1,7 +1,16 @@
-import type { DrawBackend, DrawCommand, PageDisplayList, ResolvedStroke } from '@ecad/core';
-import { LineTypePatterns, imagePlaceholderCommands } from '@ecad/core';
+import type {
+  DrawBackend,
+  DrawCommand,
+  ImageBytesProvider,
+  ImageDrawCommand,
+  ImageRef,
+  PageDisplayList,
+  ResolvedStroke,
+} from '@ecad/core';
+import { LineTypePatterns, encodeBase64, imagePlaceholderCommands } from '@ecad/core';
 import { CapHeightRatio, StandardFontFamily } from '../scene/constants';
 import { isCrossReferenceItem } from '../scene/crossReference';
+import { unrotatedImageSize } from '../scene/imagePlacement';
 
 /** Zahl ohne Gleitkommarauschen: Ganzzahlen unverändert, sonst höchstens 3 Nachkommastellen. */
 function n(value: number): string {
@@ -17,9 +26,14 @@ function esc(text: string): string {
     .replace(/"/g, '&quot;');
 }
 
+/** Farbwert für ein Attribut; alles andere (etwa `url(…)`) wird schwarz. */
+function color(value: string): string {
+  return /^(#[0-9a-fA-F]{3,8}|[a-zA-Z]+)$/.test(value) ? value : '#000000';
+}
+
 function strokeAttrs(s: ResolvedStroke | null): string {
   if (!s) return ' stroke="none"';
-  let out = ` stroke="${s.color}" stroke-width="${n(s.width)}"`;
+  let out = ` stroke="${color(s.color)}" stroke-width="${n(s.width)}"`;
   const pattern = LineTypePatterns[s.lineType];
   if (pattern.length > 0) {
     out += ` stroke-dasharray="${pattern.map((p) => n(p * s.width)).join(' ')}"`;
@@ -28,7 +42,7 @@ function strokeAttrs(s: ResolvedStroke | null): string {
 }
 
 function fillAttr(fill: string | null): string {
-  return ` fill="${fill ?? 'none'}"`;
+  return ` fill="${fill === null ? 'none' : color(fill)}"`;
 }
 
 function point(cx: number, cy: number, r: number, angle: number): [number, number] {
@@ -36,8 +50,38 @@ function point(cx: number, cy: number, r: number, angle: number): [number, numbe
   return [Math.round(cx + r * Math.cos(a)), Math.round(cy + r * Math.sin(a))];
 }
 
+/** M15: Adresse eines Bilds (`data:` oder im Druckdokument `image/<hash>`), `null`: Daten fehlen. */
+export type SvgImageHref = (image: ImageRef) => string | null;
+
+export interface SvgImageOptions {
+  /** Bilddaten zum Einbetten; ohne sie oder bei `null` erscheint der Rahmen mit Kreuz. */
+  readonly images?: ImageBytesProvider | undefined;
+}
+
+/** `data:`-Adressen aus den Bilddaten, je Bild einmal gebildet. */
+export function embeddedImageHref(images: ImageBytesProvider | undefined): SvgImageHref {
+  const known = new Map<string, string | null>();
+  return ({ hash, format }) => {
+    let href = known.get(hash);
+    if (href === undefined) {
+      const bytes = images?.(hash) ?? null;
+      href = bytes === null ? null : `data:image/${format};base64,${encodeBase64(bytes)}`;
+      known.set(hash, href);
+    }
+    return href;
+  };
+}
+
+function imageToSvg(c: ImageDrawCommand, href: string): string {
+  const size = unrotatedImageSize(c);
+  const parts = [`translate(${n(c.x + c.width / 2)} ${n(c.y + c.height / 2)})`];
+  if (c.quarterTurns !== 0) parts.push(`rotate(${n(c.quarterTurns * 90)})`);
+  if (c.mirrored) parts.push('scale(-1 1)');
+  return `<image href="${esc(href)}" x="${n(-size.width / 2)}" y="${n(-size.height / 2)}" width="${n(size.width)}" height="${n(size.height)}" preserveAspectRatio="none" transform="${parts.join(' ')}"/>`;
+}
+
 /** SVG-Element (eine Zeile) für einen Zeichenbefehl. */
-export function commandToSvg(c: DrawCommand): string {
+export function commandToSvg(c: DrawCommand, imageHref?: SvgImageHref): string {
   switch (c.op) {
     case 'line':
       return `<line x1="${n(c.x1)}" y1="${n(c.y1)}" x2="${n(c.x2)}" y2="${n(c.y2)}"${strokeAttrs(c.stroke)}/>`;
@@ -53,9 +97,14 @@ export function commandToSvg(c: DrawCommand): string {
     }
     case 'rect':
       return `<rect x="${n(c.x)}" y="${n(c.y)}" width="${n(c.width)}" height="${n(c.height)}"${fillAttr(c.fill)}${strokeAttrs(c.stroke)}/>`;
-    case 'image':
-      // M15: T3 – Bild einbetten oder verweisen; bis dahin Rahmen mit Kreuz.
-      return imagePlaceholderCommands(c).map(commandToSvg).join('');
+    case 'image': {
+      const href = imageHref?.(c.image) ?? null;
+      return href === null
+        ? imagePlaceholderCommands(c)
+            .map((p) => commandToSvg(p))
+            .join('')
+        : imageToSvg(c, href);
+    }
     case 'circle':
       return `<circle cx="${n(c.cx)}" cy="${n(c.cy)}" r="${n(c.r)}"${fillAttr(c.fill)}${strokeAttrs(c.stroke)}/>`;
     case 'arc': {
@@ -70,7 +119,7 @@ export function commandToSvg(c: DrawCommand): string {
       const parts = [`translate(${n(c.x)} ${n(c.y)})`];
       if (c.rotation !== 0) parts.push(`rotate(${n(c.rotation / 1000)})`);
       if (c.scaleX !== 1) parts.push(`scale(${n(c.scaleX)} 1)`);
-      return `<text transform="${parts.join(' ')}" font-family="${esc(StandardFontFamily)}" font-size="${n(c.height / CapHeightRatio)}" text-anchor="${anchor}" fill="${c.color}">${esc(c.text)}</text>`;
+      return `<text transform="${parts.join(' ')}" font-family="${esc(StandardFontFamily)}" font-size="${n(c.height / CapHeightRatio)}" text-anchor="${anchor}" fill="${color(c.color)}">${esc(c.text)}</text>`;
     }
   }
 }
@@ -84,7 +133,7 @@ export interface SvgBackend extends DrawBackend {
   toString(): string;
 }
 
-export function createSvgBackend(): SvgBackend {
+export function createSvgBackend(imageHref?: SvgImageHref): SvgBackend {
   let lines: string[] = [];
   let depth = 0;
   const pad = (): string => '  '.repeat(depth + 1);
@@ -107,7 +156,7 @@ export function createSvgBackend(): SvgBackend {
       lines.push(`${pad()}</g>`);
     },
     draw(command): void {
-      lines.push(pad() + commandToSvg(command));
+      lines.push(pad() + commandToSvg(command, imageHref));
     },
     end(): void {
       lines.push('</svg>');
@@ -119,8 +168,10 @@ export function createSvgBackend(): SvgBackend {
 }
 
 /** Display-Liste → SVG (Koordinaten = 1/100 mm als viewBox-Einheiten, Größe in mm). */
-export function displayListToSvg(list: PageDisplayList): string {
-  const b = createSvgBackend();
+export function displayListToSvg(list: PageDisplayList, options?: SvgImageOptions): string {
+  const b = createSvgBackend(
+    options?.images === undefined ? undefined : embeddedImageHref(options.images),
+  );
   b.begin(list.sheetWidth, list.sheetHeight);
   for (const item of list.items) {
     const attrs: Record<string, string> =

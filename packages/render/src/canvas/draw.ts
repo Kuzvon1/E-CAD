@@ -11,6 +11,7 @@ import type {
 import { isCrossReferenceItem } from '../scene/crossReference';
 import type { Context2DLike } from './context';
 import type { DamageRegion } from './damage';
+import type { CanvasImages } from './images';
 import { CommandPainter, applyCameraTransform, boxesIntersect } from './painter';
 
 export const GridMinSpacingPx = 8;
@@ -27,6 +28,8 @@ export interface SceneDrawParams {
   readonly bundleBars?: boolean | undefined;
   /** Nur diese Kacheln neu zeichnen, der Rest bleibt stehen (Ziehen, ADR 0075). */
   readonly region?: DamageRegion | undefined;
+  /** M15: Bildquelle. */
+  readonly images?: CanvasImages | undefined;
 }
 
 export interface SceneDrawResult {
@@ -92,7 +95,9 @@ export function drawScene(
     textBars: params.lod?.textBars,
     solidLines: params.lod?.solidLines,
     bundleBars: params.bundleBars,
+    images: params.images,
   });
+  if (region === undefined) params.images?.beginFrame?.();
   let drawn = 0;
   let culled = 0;
   let gridDone = false;

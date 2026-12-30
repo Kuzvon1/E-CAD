@@ -1,5 +1,6 @@
 import type { DisplayItem } from '@ecad/core';
 import type { Context2DLike } from './context';
+import type { CanvasImages } from './images';
 import { CommandPainter } from './painter';
 
 /**
@@ -11,6 +12,8 @@ export function paintItems(
   items: readonly DisplayItem[],
   scale: number,
   colorOverride?: string,
+  /** M15: Bildquelle. Für den Export vorher `preload` abwarten, sonst bleiben graue Plätze. */
+  images?: CanvasImages,
 ): void {
   ctx.setTransform(scale, 0, 0, scale, 0, 0);
   const painter = new CommandPainter(ctx, {
@@ -18,6 +21,7 @@ export function paintItems(
     viewport: { width: 1, height: 1, devicePixelRatio: 1 },
     colorOverride,
     exactText: true,
+    images,
   });
   for (const item of items) for (const command of item.commands) painter.draw(command);
   painter.flush();

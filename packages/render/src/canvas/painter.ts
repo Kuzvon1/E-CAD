@@ -1,7 +1,16 @@
-import type { Box, Camera, DrawCommand, ResolvedStroke, Viewport } from '@ecad/core';
+import type {
+  Box,
+  Camera,
+  DrawCommand,
+  ImageDrawCommand,
+  ResolvedStroke,
+  Viewport,
+} from '@ecad/core';
 import { LineTypePatterns, approximateTextMetrics, imagePlaceholderCommands } from '@ecad/core';
 import { CapHeightRatio, StandardFontFamily } from '../scene/constants';
+import { unrotatedImageSize } from '../scene/imagePlacement';
 import type { Context2DLike } from './context';
+import type { CanvasImageState, CanvasImages } from './images';
 
 /** Bildschirmhöhe (CSS-Pixel), unter der Text als Balken gezeichnet wird (ADR 0007). */
 export const TextBarThresholdPx = 3;
@@ -27,7 +36,12 @@ export interface PaintOptions {
   readonly bundleBars?: boolean | undefined;
   /** Druckausgabe: auch kleinste Texte als Schrift, nie als Balken. */
   readonly exactText?: boolean | undefined;
+  /** M15: Bildquelle; ohne sie erscheinen Bilder als Rahmen mit Kreuz. */
+  readonly images?: CanvasImages | undefined;
 }
+
+/** Platz eines Bilds, dessen Daten noch unterwegs sind. */
+export const ImageLoadingColor = '#d0d0d0';
 
 /** Setzt die Basistransformation: danach gelten Seitenkoordinaten (1/100 mm). */
 export function applyCameraTransform(ctx: Context2DLike, camera: Camera, viewport: Viewport): void {
@@ -43,6 +57,8 @@ export function applyCameraTransform(ctx: Context2DLike, camera: Camera, viewpor
 }
 
 type TextCommand = Extract<DrawCommand, { op: 'text' }>;
+
+const OutlineStroke: ResolvedStroke = { color: '#808080', width: 25, lineType: 'solid' };
 
 function isTextBar(c: TextCommand, opts: PaintOptions): boolean {
   return (
@@ -123,6 +139,7 @@ export class CommandPainter {
   fillCalls = 0;
   textCalls = 0;
   barCalls = 0;
+  imageCalls = 0;
   private readonly bars = new Map<string, TextCommand[]>();
   private readonly minWidth: number;
 
@@ -201,8 +218,7 @@ export class CommandPainter {
       return;
     }
     if (c.op === 'image') {
-      // M15: T3 – Bild aus der übergebenen Bildquelle zeichnen; bis dahin Rahmen mit Kreuz.
-      for (const p of imagePlaceholderCommands(c)) this.draw(p);
+      this.drawImageCommand(c);
       return;
     }
     const fill = c.op === 'line' || c.op === 'arc' ? null : c.fill;
@@ -218,6 +234,49 @@ export class CommandPainter {
     if (stroke !== null) {
       this.begin(stroke);
       tracePath(ctx, c);
+    }
+  }
+
+  /** Bild, grauer Platz oder Rahmen mit Kreuz. Wirft nie, auch nicht bei geschlossenem Bild. */
+  private drawImageCommand(c: ImageDrawCommand): void {
+    const box = { x: c.x, y: c.y, width: c.width, height: c.height };
+    if (this.opts.colorOverride !== undefined) {
+      // Hervorhebung: nur der Umriss, das Bild selbst bleibt sichtbar.
+      this.draw({ op: 'rect', ...box, stroke: OutlineStroke, fill: null });
+      return;
+    }
+    let state: CanvasImageState | undefined;
+    try {
+      state = this.opts.images?.get(c.image);
+    } catch {
+      state = undefined;
+    }
+    if (state?.status === 'loading') {
+      this.draw({ op: 'rect', ...box, stroke: null, fill: ImageLoadingColor });
+      return;
+    }
+    if (state?.status === 'ready') {
+      this.flush();
+      if (this.paintImage(c, state.image)) return;
+    }
+    for (const p of imagePlaceholderCommands(c)) this.draw(p);
+  }
+
+  private paintImage(c: ImageDrawCommand, image: CanvasImageSource): boolean {
+    const ctx = this.ctx;
+    const size = unrotatedImageSize(c);
+    ctx.save();
+    try {
+      ctx.translate(c.x + c.width / 2, c.y + c.height / 2);
+      if (c.quarterTurns !== 0) ctx.rotate((c.quarterTurns * Math.PI) / 2);
+      if (c.mirrored) ctx.scale(-1, 1);
+      ctx.drawImage(image, -size.width / 2, -size.height / 2, size.width, size.height);
+      this.imageCalls++;
+      return true;
+    } catch {
+      return false;
+    } finally {
+      ctx.restore();
     }
   }
 

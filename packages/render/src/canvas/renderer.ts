@@ -21,6 +21,7 @@ import {
 import { displayItemKey, isCrossReferenceItem } from '../scene/crossReference';
 import type { CanvasLike, Context2DLike } from './context';
 import { DamageMaxItems, DamageMaxShare, DamageRegion } from './damage';
+import type { CanvasImages } from './images';
 import { drawOverlay, drawScene } from './draw';
 
 /** Austauschbare Umgebung (Tests ersetzen Animationsframe und Uhr). */
@@ -77,6 +78,8 @@ export interface ScreenRenderer extends PageRenderer {
    * stellt das volle Bild in richtiger Reihenfolge her.
    */
   setDragging(on: boolean): void;
+  /** M15: Bildquelle setzen; trifft ein Bild ein, wird neu gezeichnet. */
+  setImages(images: CanvasImages | null): void;
 }
 
 const EmptyOverlay: OverlayState = {
@@ -142,6 +145,8 @@ export function createPageRenderer(
   let patched = false;
   let frame: number | null = null;
   let disposed = false;
+  let images: CanvasImages | null = null;
+  let unsubscribeImages: (() => void) | null = null;
   const frameTimes: number[] = [];
   let stats: RenderStats = { lastFrameMs: 0, averageFrameMs: 0, drawnItems: 0, culledItems: 0 };
 
@@ -212,6 +217,7 @@ export function createPageRenderer(
     visible: cameraVisibleBox(cam, vp),
     layers,
     grid: viewOptions.gridVisible ? { size: gridSize, color: '#9aa0a6' } : null,
+    images: images ?? undefined,
   });
   /** Zeichnet das Zwischenbild neu: Ausschnitt plus Rand, vereinfacht und mit gebündelten Textbalken. */
   function redrawCache(content: PageDisplayList): CacheImage | null {
@@ -405,6 +411,13 @@ export function createPageRenderer(
       dragging = on;
       if (!on && (patched || damage !== null)) markScene();
     },
+    setImages(next): void {
+      if (images === next) return;
+      unsubscribeImages?.();
+      images = next;
+      unsubscribeImages = next?.subscribe(invalidate) ?? null;
+      invalidate();
+    },
     setInteracting(on): void {
       if (interacting === on) return;
       interacting = on;
@@ -450,6 +463,9 @@ export function createPageRenderer(
       disposed = true;
       if (frame !== null) env.cancelFrame(frame);
       frame = null;
+      unsubscribeImages?.();
+      unsubscribeImages = null;
+      images = null;
       cache = null;
       if (cacheCanvas) cacheCanvas.width = cacheCanvas.height = 0;
     },
