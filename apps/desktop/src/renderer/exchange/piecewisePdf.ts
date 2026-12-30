@@ -4,6 +4,7 @@
  */
 import { ecadError, err, ok } from '@ecad/core';
 import type { EcadReportApi, EcadExchangeApi, ReportPdfExportRequest } from '@ecad/core/contracts';
+import { pageImageRefs } from './exportImages';
 import { runExportJob } from './exportJob';
 
 /** Bis hierher genügt eine Anfrage (Main steht dabei nur wenige Millisekunden). */
@@ -31,6 +32,7 @@ async function exportInPieces(api: EcadExchangeApi, request: ReportPdfExportRequ
       bookmarks: request.bookmarks,
       dxf: null,
       dpi: null,
+      imageHashes: pageImageRefs(request.pages).map((ref) => ref.hash),
     },
     { isCancelled: () => false, onProgress: () => undefined },
   );

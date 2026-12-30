@@ -9,6 +9,7 @@ import {
 } from '@ecad/core/contracts';
 import { buildProjectBookmarks } from '@ecad/reports';
 import { definitionTitle } from '../reports/ReportTree';
+import { projectImageHashes } from './exportImages';
 import type { ExportJob } from './exportJob';
 import {
   collectProjectSheets,
@@ -63,6 +64,7 @@ export function buildProjectPdfJob(input: SheetInput, set: ReportPageSet | null)
     bookmarks,
     dxf: null,
     dpi: null,
+    imageHashes: projectImageHashes(state),
   };
 }
 
@@ -98,5 +100,6 @@ export function buildPagesJob(input: SheetInput, choice: PageExportChoice): Expo
         : [],
     dxf: target === 'dxf' ? dxfOptions(input) : null,
     dpi: target === 'png' ? choice.dpi : null,
+    imageHashes: projectImageHashes(input.state),
   };
 }

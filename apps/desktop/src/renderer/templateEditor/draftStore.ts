@@ -4,6 +4,7 @@
  */
 import { validateTitleBlockDefinition } from '@ecad/core';
 import type { TitleBlockDefinition } from '@ecad/core/contracts';
+import { removeDraftImages } from './draftImages';
 
 export interface StoredDraft {
   readonly templateId: string;
@@ -57,4 +58,5 @@ export function storeDraft(projectId: string, draft: StoredDraft): void {
 export function removeDraft(projectId: string): void {
   const { [projectId]: _removed, ...rest } = readAll();
   writeAll(rest);
+  void removeDraftImages(projectId);
 }

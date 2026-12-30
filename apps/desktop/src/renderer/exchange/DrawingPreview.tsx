@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import type { DisplayItem } from '@ecad/core/contracts';
 import { paintItems } from '@ecad/render';
+import { screenImages } from '../images/screenImages';
 import type { SheetSize } from './exportSheets';
 
 export interface DrawingPreviewProps {
@@ -28,11 +29,17 @@ export function DrawingPreview({ sheet, page, added, label }: DrawingPreviewProp
     const ratio = window.devicePixelRatio || 1;
     canvas.width = Math.round(width * ratio);
     canvas.height = Math.round(height * ratio);
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    paintItems(ctx, page, fit * ratio);
-    paintItems(ctx, added, fit * ratio, AddedColor);
+    const images = screenImages();
+    const paint = (): void => {
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      paintItems(ctx, page, fit * ratio, undefined, images);
+      paintItems(ctx, added, fit * ratio, AddedColor, images);
+    };
+    const off = images.subscribe(paint);
+    paint();
+    return off;
   }, [page, added, fit, width, height]);
   return (
     <canvas

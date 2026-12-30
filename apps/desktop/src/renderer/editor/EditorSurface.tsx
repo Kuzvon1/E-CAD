@@ -5,6 +5,7 @@ import { createPageRenderer, type CanvasImages } from '@ecad/render';
 import type { RenderStats } from '@ecad/core/contracts';
 import type { ClipboardStore } from '../clipboard/ClipboardStore';
 import type { DocumentAdapter } from '../document/DocumentAdapter';
+import { screenImages } from '../images/screenImages';
 import { CabinetViewControl } from '../panels/CabinetViewControl';
 import { getDraggedFunction, getDraggedSymbol } from '../symbols/dragState';
 import { forwardCallbacks } from './forwardCallbacks';
@@ -71,7 +72,7 @@ export function EditorSurface(props: EditorSurfaceProps) {
       propsRef.current.onLog('canvas renderer unavailable', { cause: String(cause) });
       return;
     }
-    if (propsRef.current.images !== undefined) renderer.setImages(propsRef.current.images);
+    renderer.setImages(propsRef.current.images ?? screenImages());
     const secondary = propsRef.current.secondary === true;
     const controller = new EditorController({
       adapter,

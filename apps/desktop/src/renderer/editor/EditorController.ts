@@ -27,12 +27,14 @@ import {
   findClipboardDroppedViews,
   FunctionDefinitions,
   getOrderedPages,
+  imagePlaceholderCommands,
   moveObjects,
   moveWireSegment,
   pasteObjects,
   placeCabinetView,
   placeCableDefinition,
   placeDeviceFromArticle,
+  placeImage,
   placeSymbol,
   resolveStripSlots,
   reconnectWireEnd,
@@ -40,6 +42,7 @@ import {
   rerouteWires,
   setWireVertices,
   transformObjects,
+  updateImage,
   updateJunction,
   wirePoints,
   type BoundPageQueries,
@@ -79,6 +82,8 @@ import {
   type EcadResult,
   type EntityChange,
   type EntityId,
+  type ImageRef,
+  type ImagePlacement,
   type PageTabAction,
   type PageTabs,
   type JunctionStyle,
@@ -114,6 +119,14 @@ import {
   LinePresets,
 } from '@ecad/core/contracts';
 import type { ClipboardStore } from '../clipboard/ClipboardStore';
+import { defaultImageSize } from '../images/imageSize';
+import {
+  hitImageCorner,
+  imageGripCommands,
+  resizeImageBox,
+  type ImageBox,
+  type ImageCorner,
+} from './imageGrips';
 import {
   cabinetViewGhost,
   cabinetViewsOnPage,
@@ -456,6 +469,11 @@ export interface MacroPlacement {
 }
 
 /** M5: Ergebnis der Kabeldefinitionslinie (Rückmeldung „x von n Leitungen zugeordnet“). */
+/** M15: Bild, das am Zeiger hängt. */
+export interface ImagePlacementRequest extends Pick<ImagePlacement, 'quarterTurns' | 'mirrored'> {
+  readonly image: ImageRef;
+}
+
 export interface CableDefinitionPlacedEvent {
   readonly objectId: EntityId | null;
   readonly crossed: number;
@@ -614,6 +632,14 @@ type Interaction =
       readonly startPage: Vec2;
       offset: number;
     }
+  | {
+      /** M15: Eckgriff eines Bilds ziehen (Vorschau im Overlay, ein Befehl beim Loslassen). */
+      readonly type: 'imageResize';
+      readonly objectId: EntityId;
+      readonly corner: ImageCorner;
+      readonly box: ImageBox;
+      preview: ImageBox;
+    }
   | { readonly type: 'sweep' };
 
 /**
@@ -672,6 +698,7 @@ export class EditorController {
     readonly ghost: readonly DrawCommand[];
     position: Vec2 | null;
   } | null = null;
+  #image: (ImagePlacementRequest & { position: Point | null }) | null = null;
   #symbolLayout: ReturnType<typeof createSymbolLayoutResolver> | null = null;
   // --- M3 ---
   #wireColors = false;
@@ -965,6 +992,7 @@ export class EditorController {
     this.#placement = null;
     this.#keyGhost = null;
     this.#macro = null;
+    this.#image = null;
     this.#paste = null;
     this.#cabinetView = null;
     this.#notice = null;
@@ -1290,6 +1318,81 @@ export class EditorController {
     });
   }
 
+  // --- M15: Bilder -------------------------------------------------------------------------
+
+  /** Bild am Zeiger; ein Klick setzt es, Esc bricht ab. */
+  startImagePlacement(request: ImagePlacementRequest): boolean {
+    if (this.#pageId === null) return false;
+    this.cancel();
+    this.#connector = null;
+    this.#cableLine = null;
+    this.#tool = 'select';
+    this.#image = { ...request, position: null };
+    this.#pushOverlay();
+    this.#touchStatus();
+    return true;
+  }
+
+  #imageBox(pending: ImagePlacementRequest, origin: Point): ImageBox {
+    return { origin, ...defaultImageSize(pending.image, pending.quarterTurns) };
+  }
+
+  #imageGhost(pending: ImagePlacementRequest, box: ImageBox): readonly DrawCommand[] {
+    return imagePlaceholderCommands({
+      op: 'image',
+      x: box.origin.x,
+      y: box.origin.y,
+      width: box.width,
+      height: box.height,
+      quarterTurns: pending.quarterTurns,
+      mirrored: pending.mirrored,
+      image: pending.image,
+    });
+  }
+
+  #placeImageAt(page: Vec2): void {
+    const pending = this.#image;
+    const pageId = this.#pageId;
+    if (pending === null || pageId === null) return;
+    const { image, quarterTurns, mirrored } = pending;
+    const box = this.#imageBox(pending, this.#gridPoint(page));
+    const placed = (value: unknown): void => {
+      this.#image = null;
+      this.#selectCreated(value);
+    };
+    const result = this.run(placeImage({ pageId, image, quarterTurns, mirrored, ...box }));
+    if (result.ok) placed(result.value);
+    // Freigegebene Revision: nach „Neue Revision“ wird nachgeholt.
+    else this.#deps.adapter.afterUnblock(placed);
+  }
+
+  /** Das allein gewählte Bild der Seite, wenn es sich ändern lässt. */
+  #selectedImage(): { id: EntityId; box: ImageBox } | null {
+    if (this.#selected.size !== 1 || this.#tool !== 'select') return null;
+    const state = this.#state();
+    const [id] = [...this.#selected];
+    if (state === null || id === undefined) return null;
+    const object = state.pageObjects.get(id);
+    if (object?.kind !== 'image' || object.pageId !== this.#pageId) return null;
+    if (state.layers.get(object.layerId)?.locked === true) return null;
+    return { id, box: { origin: object.origin, width: object.width, height: object.height } };
+  }
+
+  #imageResizeAt(page: Vec2): Interaction | null {
+    const image = this.#selectedImage();
+    if (image === null) return null;
+    const corner = hitImageCorner(image.box, page, this.#toleranceFor(GripSizePx));
+    return corner === null
+      ? null
+      : { type: 'imageResize', objectId: image.id, corner, box: image.box, preview: image.box };
+  }
+
+  #finishImageResize(interaction: Extract<Interaction, { type: 'imageResize' }>): void {
+    const { preview, box } = interaction;
+    if (preview.width === box.width && preview.height === box.height) return;
+    this.run(updateImage(interaction.objectId, preview));
+  }
+
   /** M11: Der Anwender zeichnet gerade (Werkzeug, Vorschau am Cursor, Ziehen); Plugins ändern dann nichts. */
   get busy(): boolean {
     return (
@@ -1298,6 +1401,7 @@ export class EditorController {
       this.#placement !== null ||
       this.#paste !== null ||
       this.#macro !== null ||
+      this.#image !== null ||
       this.#cabinetView !== null ||
       this.#connector !== null ||
       this.#cableLine !== null ||
@@ -2122,6 +2226,10 @@ export class EditorController {
       this.#placeMacroAtGhost(page);
       return;
     }
+    if (this.#image !== null) {
+      this.#placeImageAt(page);
+      return;
+    }
     if (this.#placement !== null) {
       this.#updatePlacementGhost(page);
       this.#placeAtGhost();
@@ -2152,6 +2260,12 @@ export class EditorController {
     }
     if (this.#tool === 'select') {
       // Reihenfolge (ADR 0084): Griffe der gewählten Leitung, Text, Segment, Objekt.
+      const resize = event.shift ? null : this.#imageResizeAt(page);
+      if (resize !== null) {
+        this.#interaction = resize;
+        this.#pushOverlay();
+        return;
+      }
       const grip = event.shift ? null : this.#wireEditAt(page, 'grip');
       const text = grip === null ? this.#textAt(page) : null;
       const edit =
@@ -2220,8 +2334,18 @@ export class EditorController {
       this.#touchStatus();
       return;
     }
-    if (this.#macro !== null) {
+    if (this.#macro !== null || this.#image !== null) {
       this.#moveGhost(page);
+      return;
+    }
+    if (interaction.type === 'imageResize') {
+      interaction.preview = resizeImageBox(
+        interaction.box,
+        interaction.corner,
+        this.#gridPoint(page),
+      );
+      this.#pushOverlay();
+      this.#touchStatus();
       return;
     }
     if (this.#placement !== null || this.#paste !== null || this.#cabinetView !== null) {
@@ -2312,6 +2436,9 @@ export class EditorController {
     if (interaction.type === 'grip' || interaction.type === 'segment') {
       this.#interaction = { type: 'idle' };
       this.#finishWireEdit(interaction);
+    } else if (interaction.type === 'imageResize') {
+      this.#interaction = { type: 'idle' };
+      this.#finishImageResize(interaction);
     } else if (interaction.type === 'sweep') {
       this.#interaction = { type: 'idle' };
       this.#finishSweep();
@@ -2348,6 +2475,7 @@ export class EditorController {
       this.#paste === null &&
       this.#cabinetView === null &&
       this.#macro === null &&
+      this.#image === null &&
       this.#connector === null &&
       this.#interaction.type === 'idle' &&
       !this.#promptOpen
@@ -2413,6 +2541,7 @@ export class EditorController {
           this.#paste !== null ||
           this.#cabinetView !== null ||
           this.#macro !== null ||
+          this.#image !== null ||
           this.#notice !== null ||
           this.#wire !== null ||
           this.#sweep !== null
@@ -2448,6 +2577,10 @@ export class EditorController {
           }
           return true;
         }
+        if (this.#image !== null) {
+          if (event.repeat !== true) this.#rotateImageGhost();
+          return true;
+        }
         if (this.#paste !== null || this.#cabinetView !== null || this.#macro !== null) return true;
         if (this.#interaction.type === 'move') {
           if (event.repeat !== true) this.#rotateDuringMove();
@@ -2458,6 +2591,10 @@ export class EditorController {
       case 'r':
       case 'R':
         if (event.repeat === true) return true;
+        if (this.#image !== null) {
+          this.#rotateImageGhost();
+          return true;
+        }
         if (this.#placement !== null) {
           this.#rotateGhost();
           return true;
@@ -2563,6 +2700,9 @@ export class EditorController {
     if (this.#macro !== null) {
       this.#macro.position = this.#gridPoint(page);
       this.#cursorPage = this.#macro.position;
+    } else if (this.#image !== null) {
+      this.#image.position = this.#gridPoint(page);
+      this.#cursorPage = this.#image.position;
     } else if (this.#placement !== null) this.#updatePlacementGhost(page);
     else if (this.#paste !== null) this.#updatePasteGhost(page);
     else if (this.#cabinetView !== null) {
@@ -2581,6 +2721,7 @@ export class EditorController {
     const active =
       this.#placement !== null ||
       this.#macro !== null ||
+      this.#image !== null ||
       this.#paste !== null ||
       this.#cabinetView !== null;
     if (!active) return null;
@@ -2594,6 +2735,7 @@ export class EditorController {
     this.#moveGhost(to);
     if (key !== 'Enter') return true;
     if (this.#macro !== null) this.#placeMacroAtGhost(to);
+    else if (this.#image !== null) this.#placeImageAt(to);
     else if (this.#placement !== null) this.#placeAtGhost();
     else if (this.#paste !== null) void this.#pasteAtGhost();
     else this.#placeCabinetViewAt(to);
@@ -2912,6 +3054,8 @@ export class EditorController {
     } else if (this.#macro !== null && this.#macro.position !== null) {
       const { position } = this.#macro;
       ghost = translateCommands(this.#macro.placement.ghost, position.x, position.y);
+    } else if (this.#image !== null && this.#image.position !== null) {
+      ghost = this.#imageGhost(this.#image, this.#imageBox(this.#image, this.#image.position));
     } else if (this.#cabinetView !== null && this.#cabinetView.position !== null) {
       const { position } = this.#cabinetView;
       ghost = translateCommands(this.#cabinetView.ghost, position.x, position.y);
@@ -2983,6 +3127,13 @@ export class EditorController {
       );
     }
     const interaction = this.#interaction;
+    const image = this.#selectedImage();
+    if (interaction.type === 'imageResize') {
+      const object = state.pageObjects.get(interaction.objectId);
+      if (object?.kind === 'image') out.push(...this.#imageGhost(object, interaction.preview));
+    } else if (image !== null) {
+      out.push(...imageGripCommands(image.box, this.#toleranceFor(GripSizePx)));
+    }
     if (interaction.type === 'grip') {
       out.push(...polylineCommand(interaction.preview, WirePreviewStroke));
     } else if (interaction.type === 'segment') {
@@ -3625,6 +3776,14 @@ export class EditorController {
     else this.#hangNext(fresh, placement);
   }
 
+  #rotateImageGhost(): void {
+    if (this.#image === null) return;
+    const quarterTurns = ((this.#image.quarterTurns + 1) % 4) as ImagePlacement['quarterTurns'];
+    this.#image = { ...this.#image, quarterTurns };
+    this.#pushOverlay();
+    this.#touchStatus();
+  }
+
   #rotateGhost(): void {
     const placement = this.#placement;
     if (placement === null) return;
@@ -3924,6 +4083,19 @@ export class EditorController {
       }
     }
     if (this.#paste !== paste) return;
+    // M15: Bilder zuerst ablegen, sonst lehnt das Dokument den Verweis ab.
+    const adopt = this.#deps.clipboard?.imageAdopter() ?? null;
+    if (adopt !== null) {
+      this.#promptOpen = true;
+      const adopted = await adopt().finally(() => {
+        this.#promptOpen = false;
+      });
+      if (!adopted.ok) {
+        this.#deps.callbacks.onError(adopted.error);
+        return;
+      }
+      if (this.#paste !== paste) return;
+    }
     // Der Zustand kann sich während der Rückfrage geändert haben: unmittelbar vor dem Befehl festhalten.
     const before = this.#state();
     const created: EntityId[] = [];

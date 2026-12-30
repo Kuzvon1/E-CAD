@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import type { Layer, PageDisplayList, PageRenderer } from '@ecad/core/contracts';
 import { createPageRenderer, panBy, wheelFactor, zoomAt } from '@ecad/render';
+import { screenImages } from '../images/screenImages';
 import { useLatest } from '../ui/useLatest';
 
 export interface ReportPreviewCanvasProps {
@@ -31,13 +32,14 @@ export function ReportPreviewCanvas({ page, layers, fitSignal, onLog }: ReportPr
     const scene = sceneRef.current;
     const overlay = overlayRef.current;
     if (host === null || scene === null || overlay === null) return;
-    let renderer: PageRenderer;
+    let renderer: ReturnType<typeof createPageRenderer>;
     try {
       renderer = createPageRenderer(scene, overlay);
     } catch (cause) {
       onLogRef.current?.('report preview renderer unavailable', { cause: String(cause) });
       return;
     }
+    renderer.setImages(screenImages());
     renderer.setViewOptions({ gridVisible: false, snapEnabled: false, snapRadiusPx: 0 }, 400);
     rendererRef.current = renderer;
 

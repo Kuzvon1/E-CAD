@@ -32,6 +32,7 @@ import type { OutputHostProps } from '../output/outputHost';
 import { useDialogFocus } from '../ui/dialogFocus';
 import { Modal } from '../ui/Modal';
 import { useCurrentError } from '../ui/staleError';
+import { putDraftImages } from './draftImages';
 import { removeDraft, storeDraft } from './draftStore';
 import { TemplateImageToolButton } from './ImageTool';
 import {
@@ -192,6 +193,17 @@ export function TemplateEditorDialog(props: TemplateEditorDialogProps) {
     };
   }, [hashes, imageApi]);
   const imageHref = useMemo(() => embeddedImageHref((hash) => images.get(hash) ?? null), [images]);
+  // Die Daten eines ungespeicherten Entwurfs mitsichern (auch nach Rückgängig und Wiederholen).
+  useEffect(() => {
+    if (!dirty) return;
+    void putDraftImages(
+      session.projectId,
+      templateImageRefs(draft).flatMap((ref) => {
+        const bytes = images.get(ref.hash);
+        return bytes === undefined ? [] : [{ ref, bytes }];
+      }),
+    );
+  }, [dirty, draft, images, session.projectId]);
 
   // --- Änderungen ---------------------------------------------------------------------------
   const apply = useCallback(
@@ -491,11 +503,22 @@ export function TemplateEditorDialog(props: TemplateEditorDialogProps) {
               ))}
               <TemplateImageToolButton
                 label={t('templateEditor.tool.image')}
-                onInsert={(graphic) => {
+                api={imageApi}
+                area={draft.titleBlock}
+                onInsert={(graphic, asset) => {
+                  void putDraftImages(session.projectId, [asset]);
                   const index = editor.getDraft().titleBlock.graphics.length;
+                  setTool('select');
+                  setTab('edit');
                   if (apply('image', (d) => ops.addGraphic(d, graphic))) {
                     setSelection([{ type: 'graphic', index }]);
                   }
+                }}
+                onError={(error) => {
+                  setNotice(describe(error));
+                }}
+                onRotated={() => {
+                  setNotice(t('images.rotationApplied'));
                 }}
               />
               {tool === 'field' ? (

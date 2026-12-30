@@ -189,7 +189,12 @@ export function ExchangeHost(props: ExchangeHostProps) {
     busy.current = false;
     setProgress(null);
     if (outcome.status === 'done') {
-      const done = t('exchange.export.done', { total: outcome.fileCount });
+      const written = t('exchange.export.done', { total: outcome.fileCount });
+      // M15: DXF trägt keine Bilder.
+      const done =
+        outcome.omittedImages === undefined
+          ? written
+          : `${written} ${t('images.omittedInDxf', { count: outcome.omittedImages })}`;
       info(
         code === null
           ? done

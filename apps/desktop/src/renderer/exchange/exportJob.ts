@@ -9,6 +9,7 @@ import {
   type PdfBookmark,
   type PngResolution,
 } from '@ecad/core/contracts';
+import { countDxfOmittedImages } from '@ecad/io';
 import type { ExportSheet } from './exportSheets';
 
 /** Ein Exportauftrag, vollständig beim Start festgelegt. */
@@ -23,10 +24,13 @@ export interface ExportJob {
   readonly dxf: DxfWriteOptions | null;
   /** Nur bei `png`. */
   readonly dpi: PngResolution | null;
+  /** M15: Bilder des Projekts; Main hält ihre Daten für PDF und SVG fest. */
+  readonly imageHashes?: readonly string[];
 }
 
 export type ExportOutcome =
-  | { readonly status: 'done'; readonly fileCount: number }
+  /** `omittedImages`: Bilder, die im DXF fehlen (M15). */
+  | { readonly status: 'done'; readonly fileCount: number; readonly omittedImages?: number }
   /** `writtenCount`: schon geschriebene Dateien, die liegen bleiben (Seiten in einen Ordner). */
   | { readonly status: 'cancelled'; readonly writtenCount: number }
   | { readonly status: 'error'; readonly error: EcadError };
@@ -74,6 +78,9 @@ export async function runExportJob(
     suggestedName: job.suggestedName,
     fileNames: job.target === 'pdf' ? [] : job.sheets.map((s) => s.fileName),
     dxf: job.dxf,
+    ...((job.target === 'pdf' || job.target === 'svg') && (job.imageHashes?.length ?? 0) > 0
+      ? { imageHashes: job.imageHashes }
+      : {}),
   });
   if (!begun.ok) {
     return begun.error.code === 'CANCELLED'
@@ -86,6 +93,7 @@ export async function runExportJob(
     return outcome;
   };
   let done = 0;
+  let omittedImages = 0;
   // Mehrere Bild- oder DXF-Seiten schreibt Main sofort; PDF und Einzeldatei erst am Ende.
   const cancelled = (): Promise<ExportOutcome> =>
     abort({ status: 'cancelled', writtenCount: job.target !== 'pdf' && total > 1 ? done : 0 });
@@ -122,6 +130,7 @@ export async function runExportJob(
           pages.push(page);
         }
         count = pages.length;
+        if (job.target === 'dxf') omittedImages += countDxfOmittedImages(pages);
         appended = await api.exportAppend({ token, type: 'pages', pages });
       }
       if (!appended.ok) return await abort({ status: 'error', error: appended.error });
@@ -135,7 +144,11 @@ export async function runExportJob(
       bookmarks: job.target === 'pdf' ? job.bookmarks : [],
     });
     if (!finished.ok) return await abort({ status: 'error', error: finished.error });
-    return { status: 'done', fileCount: finished.value.fileCount };
+    return {
+      status: 'done',
+      fileCount: finished.value.fileCount,
+      ...(omittedImages === 0 ? {} : { omittedImages }),
+    };
   } catch (cause) {
     return await abort({
       status: 'error',

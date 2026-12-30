@@ -1,11 +1,13 @@
 /** Fenster des Schriftfeld-Editors (ADR 0096): `editTemplate`. */
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { templateImageRefs } from '@ecad/core';
 import type { EcadApi, EntityId } from '@ecad/core/contracts';
 import { activeDocumentAdapter } from '../document/DocumentAdapter';
 import { onOutputRequest, type OutputHostProps } from '../output/outputHost';
 import { Modal } from '../ui/Modal';
 import { useProjectState } from '../useProjectState';
+import { getDraftImages } from './draftImages';
 import { loadDraft, removeDraft, type StoredDraft } from './draftStore';
 import { TemplateEditorDialog, type TemplateSession } from './TemplateEditorDialog';
 import './templateEditor.css';
@@ -81,9 +83,16 @@ export function TemplateEditorHost({ api, controller }: OutputHostProps) {
     [],
   );
 
-  const restore = (stored: StoredDraft): void => {
+  /** Vorher die im Entwurf neu eingesetzten Bilder wieder ins Projekt legen. */
+  const restore = async (stored: StoredDraft): Promise<void> => {
     if (projectId === null) return;
     setPrompt(null);
+    const images = await getDraftImages(
+      projectId,
+      templateImageRefs(stored.draft).map((ref) => ref.hash),
+    );
+    if (images.length > 0) await api.images?.adoptImages({ images });
+    if (latest.current.projectId !== projectId) return;
     setSessionKey(sessionKey + 1);
     setSession({ ...stored, key: sessionKey + 1, projectId });
   };
@@ -112,7 +121,7 @@ export function TemplateEditorHost({ api, controller }: OutputHostProps) {
             setPrompt(null);
           }}
           onSubmit={() => {
-            restore(prompt.stored);
+            void restore(prompt.stored);
           }}
           submitLabel={t('templateEditor.restore')}
           cancelLabel={t('templateEditor.later')}

@@ -11,6 +11,7 @@ import type {
 import { openAssignArticle } from '../articles/articlesUi';
 import { formatScaled, parseScaled } from '../articles/articleForm';
 import { ownersFromTarget } from '../articles/ownersFromSelection';
+import { requestReplaceImage } from '../images/imageRequests';
 import { isMixed, parseInputText, toDisplayText } from './propertyValues';
 import { crossSectionChoices, formatCrossSection, parseCrossSection } from './wireValues';
 
@@ -335,6 +336,10 @@ export function PropertyPanel({ state, target, onEdit }: PropertyPanelProps) {
         {t('articles.assign.button')}
       </button>
     );
+  // M15: Ein einzelnes Bild lässt sich durch eine andere Datei ersetzen.
+  const only = target?.type === 'objects' && target.ids.length === 1 ? target.ids[0] : undefined;
+  const imageId =
+    only !== undefined && state?.pageObjects.get(only)?.kind === 'image' ? only : null;
   // Ohne Artikel hat das Sheet keine Gruppe „Artikel“: dann eine eigene nur mit dem Knopf.
   const hasArticleGroup = sheet?.groups.some((g) => g.id === 'article') === true;
   return (
@@ -373,6 +378,17 @@ export function PropertyPanel({ state, target, onEdit }: PropertyPanelProps) {
               {group.id === 'article' ? assignButton : null}
             </fieldset>
           ))}
+          {imageId === null ? null : (
+            <button
+              type="button"
+              data-testid="replace-image-button"
+              onClick={() => {
+                requestReplaceImage(imageId);
+              }}
+            >
+              {t('images.replace')}
+            </button>
+          )}
           {hasArticleGroup || assignButton === null ? null : (
             <fieldset data-testid="property-group-article">
               <legend>{t('inspector.group.article')}</legend>

@@ -52,6 +52,7 @@ import {
   type EcadError,
   type EcadRendererApiM3,
   type EcadRendererApiM6,
+  type EcadRendererApiM15,
   type EcadRendererApiM7,
   type EcadRendererApiM9,
   type EcadReportTemplateApi,
@@ -157,6 +158,7 @@ import {
 } from './deviceInsert/placementFlow';
 import { ExchangeHost } from './exchange/ExchangeHost';
 import { ImageHost } from './images/ImageHost';
+import { requestReplaceImage } from './images/imageRequests';
 import { LibraryHost } from './libraries/LibraryHost';
 import { importUserLibrary } from './libraries/libraryImport';
 import { MacroWorkshopHost } from './macros/MacroWorkshopHost';
@@ -384,7 +386,10 @@ export function App({ api: windowApi }: AppProps) {
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchFocus, setSearchFocus] = useState(0);
   const catalogStore = useMemo(() => new CatalogStore(), []);
-  const clipboard = useMemo(() => new ClipboardStore(), []);
+  const clipboard = useMemo(
+    () => new ClipboardStore((windowApi as Partial<Pick<EcadRendererApiM15, 'images'>>).images),
+    [windowApi],
+  );
   const clipboardPayload = useSyncExternalStore(clipboard.subscribe, clipboard.getSnapshot);
 
   const describe = useCallback(
@@ -1809,6 +1814,22 @@ export function App({ api: windowApi }: AppProps) {
     showLibrary();
   };
 
+  /** M15: Kontextmenü eines einzelnen Bilds. */
+  const replaceImageItems = (): ContextMenuItem[] => {
+    const [id, more] = controller?.getSelectionIds() ?? [];
+    if (id === undefined || more !== undefined) return [];
+    if (adapter.state?.pageObjects.get(id)?.kind !== 'image') return [];
+    return [
+      {
+        id: 'replaceImage',
+        label: t('images.replace'),
+        onSelect: () => {
+          requestReplaceImage(id);
+        },
+      },
+    ];
+  };
+
   const contextItems = (): ContextMenuItem[] => {
     const info = controller?.selectionInfo();
     const has = (info?.count ?? 0) > 0;
@@ -1833,6 +1854,7 @@ export function App({ api: windowApi }: AppProps) {
         disabled: !has,
         onSelect: () => controller?.duplicateSelection(),
       },
+      ...replaceImageItems(),
       {
         id: 'rotate',
         label: t('menu.edit.rotate'),
@@ -3272,7 +3294,12 @@ export function App({ api: windowApi }: AppProps) {
           />
         ) : null}
         <TemplateEditorHost api={windowApi} controller={controller} />
-        <ImageHost api={windowApi} controller={controller} />
+        <ImageHost
+          api={windowApi}
+          controller={controller}
+          describe={describe}
+          onMessage={setMessage}
+        />
         <PrintHost api={windowApi} controller={controller} />
         <LibraryHost api={windowApi} controller={controller} />
         <MacroWorkshopHost api={windowApi} controller={controller} />
