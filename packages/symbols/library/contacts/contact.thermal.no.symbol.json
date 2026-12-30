@@ -1,0 +1,139 @@
+{
+  "categoryId": "contacts",
+  "connections": [
+    {
+      "defaultName": "97",
+      "direction": "up",
+      "id": "c1",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "defaultName": "98",
+      "direction": "down",
+      "id": "c2",
+      "nameLabel": null,
+      "position": {
+        "x": 0,
+        "y": 1200
+      }
+    }
+  ],
+  "description": {
+    "de": "Thermo-Schließer, allpolige Darstellung.",
+    "en": "Thermal NO contact, multi-line representation."
+  },
+  "functionKind": "thermalContactNO",
+  "graphics": [
+    {
+      "end": {
+        "x": 0,
+        "y": 400
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 0
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": 0,
+        "y": 1200
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 800
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "end": {
+        "x": -400,
+        "y": 400
+      },
+      "kind": "line",
+      "start": {
+        "x": 0,
+        "y": 800
+      },
+      "stroke": {
+        "lineType": null,
+        "width": null
+      }
+    },
+    {
+      "content": "ϑ",
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "kind": "text",
+      "position": {
+        "x": -450,
+        "y": 600
+      },
+      "rotation": 0,
+      "vAlign": "middle"
+    }
+  ],
+  "key": "contact.thermal.no",
+  "keywords": ["Bimetall", "Thermokontakt", "Überlast", "Auslösemeldung", "overload"],
+  "name": {
+    "de": "Thermo-Schließer",
+    "en": "Thermal NO contact"
+  },
+  "representation": "multiLine",
+  "revision": 2,
+  "textSlots": [
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "designation",
+      "position": {
+        "x": -800,
+        "y": 600
+      },
+      "rotation": 0,
+      "source": "device.designation",
+      "vAlign": "middle"
+    },
+    {
+      "hAlign": "right",
+      "height": 250,
+      "keepUpright": true,
+      "key": "description",
+      "position": {
+        "x": -800,
+        "y": 1000
+      },
+      "rotation": 0,
+      "source": "device.description",
+      "vAlign": "middle"
+    },
+    {
+      "hAlign": "left",
+      "height": 200,
+      "keepUpright": true,
+      "key": "crossReference",
+      "position": {
+        "x": 200,
+        "y": 600
+      },
+      "rotation": 0,
+      "source": "crossReference",
+      "vAlign": "middle"
+    }
+  ]
+}

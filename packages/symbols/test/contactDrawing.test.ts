@@ -28,9 +28,12 @@ const before = JSON.parse(
   readFileSync(new URL('./fixtures/before-contact-redraw.json', import.meta.url), 'utf8'),
 ) as Readonly<Record<string, Frozen>>;
 
-const all = builtinLibraries.flatMap((l) =>
-  l.symbols.map((s) => [`${l.libraryId}/${s.key}`, s] as const),
-);
+/** Später hinzugekommene Symbole; der eingefrorene Stand kennt sie nicht. */
+const addedLater = new Set(['ecad.iec60617/contact.thermal.no']);
+
+const all = builtinLibraries
+  .flatMap((l) => l.symbols.map((s) => [`${l.libraryId}/${s.key}`, s] as const))
+  .filter(([id]) => !addedLater.has(id));
 
 describe('Umzeichnen ändert nur die Grafik', () => {
   it('dieselben Symbole wie vorher', () => {
