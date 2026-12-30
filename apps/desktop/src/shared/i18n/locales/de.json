@@ -4520,7 +4520,8 @@
     "electricalOnly": "Geräte und ihre Funktionen lassen sich nur auf elektrischen Seiten setzen.",
     "symbolWithoutDevice": "Dieses Symbol bildet kein eigenes Gerät. Bitte wählen Sie für den Artikel ein anderes Symbol.",
     "placeRemaining": "Freie Funktionen setzen",
-    "selectOneDevice": "Wählen Sie genau ein passendes Gerät auf der Seite aus."
+    "selectOneDevice": "Wählen Sie genau ein passendes Gerät auf der Seite aus.",
+    "selectForAssign": "Wählen Sie auf der Seite mindestens ein Gerät, eine Klemme oder ein Kabel aus."
   },
   "deviceFunctions": {
     "drawnAt": "gezeichnet auf {{place}}",

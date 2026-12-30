@@ -27,7 +27,9 @@ function remaining(ctx: FlowContext, anchor: Anchor): PlacementRequest | null {
   const state = ctx.getState();
   const deviceId = state === null ? null : deviceOf(state, anchor);
   if (state === null || deviceId === null || !state.devices.has(deviceId)) return null;
-  const steps = deviceFunctions(state, deviceId, ctx.catalog)?.steps ?? [];
+  // Artikel inzwischen entfernt: nichts zu setzen, aber auch nichts fertig gezeichnet.
+  const steps = deviceFunctions(state, deviceId, ctx.catalog)?.steps;
+  if (steps === undefined) return null;
   const drawable = steps.flatMap((step) =>
     step.symbol === null ? [] : [{ step, symbol: step.symbol }],
   );
