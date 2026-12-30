@@ -128,7 +128,9 @@ export function placeSymbol(input: PlaceSymbolInput): Command {
         textPlacements: {},
       });
       b.putObject(instance);
-      if (a.type === 'existing') numberNewContacts(b, [id]);
+      if (a.type === 'existing') {
+        numberNewContacts(b, [id], { placing: true, preferred: input.preferredFunctions });
+      }
       return ok(b.build());
     },
   };
