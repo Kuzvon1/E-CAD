@@ -33,7 +33,13 @@ import type {
 import { checkProjectInfoAllowed, guardEditor, type BlockedEdit } from './editGuard';
 
 export interface DocumentAdapterOptions {
-  readonly api: EcadDocumentApi;
+  /** M15: genutzt wird nur dieser Teil; die Makro-Werkstatt gibt eine Attrappe im Speicher (memoryDocumentApi.ts). */
+  readonly api: Pick<
+    EcadDocumentApi,
+    'getSnapshot' | 'applyChanges' | 'onReset' | 'onFlushRequested' | 'flushCompleted'
+  >;
+  /** M15: zweites Dokument neben dem Projekt; bleibt für `activeDocumentAdapter` unsichtbar. */
+  readonly secondary?: boolean;
   /** UUID-v4-Erzeuger für neue Entitäten. */
   readonly generateId?: () => string;
   /** Wird bei Fehlern des Abgleichs aufgerufen (vor dem Resync); die UI zeigt die Meldung. */
@@ -113,7 +119,7 @@ export class DocumentAdapter {
   /** Verbindet die Ereignisse aus Main und lädt ein bereits offenes Projekt. */
   start(): void {
     // eslint-disable-next-line @typescript-eslint/no-this-alias -- Anmeldung für `activeDocumentAdapter`
-    activeAdapter = this;
+    if (this.#options.secondary !== true) activeAdapter = this;
     const api = this.#options.api;
     this.#disposers.push(
       api.onReset((event) => {

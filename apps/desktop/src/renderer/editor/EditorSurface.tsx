@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLatest } from '../ui/useLatest';
-import { createPageRenderer } from '@ecad/render';
+import { createPageRenderer, type CanvasImages } from '@ecad/render';
 import type { RenderStats } from '@ecad/core/contracts';
 import type { ClipboardStore } from '../clipboard/ClipboardStore';
 import type { DocumentAdapter } from '../document/DocumentAdapter';
@@ -20,6 +20,10 @@ export interface EditorSurfaceProps {
    * Dialog liegt (M15: Makro-Werkstatt), gibt ihre eigene Regel.
    */
   readonly acceptsKeys?: () => boolean;
+  /** M15: zweite Zeichenfläche (Makro-Werkstatt): eigene Test-IDs, keine Messhaken. */
+  readonly secondary?: boolean;
+  /** M15: Bildquelle dieser Fläche. */
+  readonly images?: CanvasImages;
   readonly onController: (controller: EditorController | null) => void;
   readonly onLog: (message: string, context?: Record<string, unknown>) => void;
 }
@@ -67,6 +71,8 @@ export function EditorSurface(props: EditorSurfaceProps) {
       propsRef.current.onLog('canvas renderer unavailable', { cause: String(cause) });
       return;
     }
+    if (propsRef.current.images !== undefined) renderer.setImages(propsRef.current.images);
+    const secondary = propsRef.current.secondary === true;
     const controller = new EditorController({
       adapter,
       renderer,
@@ -259,13 +265,14 @@ export function EditorSurface(props: EditorSurfaceProps) {
     }, 1000);
     // Messhook der perf-E2E: Zeichenzeit je Frame (`RenderStats.lastFrameMs`) ohne DOM-Umweg.
     const hook = globalThis as { __ECAD_RENDER_STATS__?: () => RenderStats };
-    hook.__ECAD_RENDER_STATS__ = () => renderer.getStats();
+    if (!secondary) hook.__ECAD_RENDER_STATS__ = () => renderer.getStats();
     // M13 E2E: Plan der angezeigten Vorschau, zum Vergleich mit dem, was der Klick erzeugt.
     const wiringHook = globalThis as { __ECAD_WIRING_PREVIEW__?: () => unknown };
-    wiringHook.__ECAD_WIRING_PREVIEW__ = () => controller.wiringPlan();
+    if (!secondary) wiringHook.__ECAD_WIRING_PREVIEW__ = () => controller.wiringPlan();
     cleanups.push(() => {
       window.clearInterval(statsTimer);
       cancelAnimationFrame(frameHandle);
+      if (secondary) return;
       delete hook.__ECAD_RENDER_STATS__;
       delete wiringHook.__ECAD_WIRING_PREVIEW__;
     });
@@ -295,14 +302,22 @@ export function EditorSurface(props: EditorSurfaceProps) {
     <div
       className="surface"
       ref={hostRef}
-      data-testid="surface"
-      data-area="canvas"
+      data-testid={props.secondary === true ? 'ws-surface' : 'surface'}
+      data-area={props.secondary === true ? undefined : 'canvas'}
       role="application"
       aria-label={t('areas.canvas')}
       tabIndex={0}
     >
-      <canvas ref={sceneRef} className="scene-canvas" data-testid="scene-canvas" />
-      <canvas ref={overlayRef} className="overlay-canvas" data-testid="overlay-canvas" />
+      <canvas
+        ref={sceneRef}
+        className="scene-canvas"
+        data-testid={props.secondary === true ? 'ws-scene-canvas' : 'scene-canvas'}
+      />
+      <canvas
+        ref={overlayRef}
+        className="overlay-canvas"
+        data-testid={props.secondary === true ? 'ws-overlay-canvas' : 'overlay-canvas'}
+      />
       {viewControl === null ? null : (
         <CabinetViewControl adapter={adapter} controller={viewControl} />
       )}

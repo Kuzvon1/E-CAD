@@ -1,13 +1,17 @@
+import type { EmbeddedImage } from '@ecad/core/contracts';
 import { renderCommand } from '../symbols/SymbolPreviewSvg';
 import type { MacroDrawing } from './macroPreview';
+import { PreviewImagesProvider } from './previewImages';
 
 /** Vorschaubild eines Makros als SVG. */
 export function MacroPreviewSvg({
   drawing,
   label,
+  images,
 }: {
   readonly drawing: MacroDrawing | null;
   readonly label: string;
+  readonly images?: readonly EmbeddedImage[] | undefined;
 }) {
   if (drawing === null) return <div className="macro-preview" data-testid="macro-preview" />;
   const pad = 400;
@@ -22,7 +26,9 @@ export function MacroPreviewSvg({
       role="img"
       aria-label={label}
     >
-      {drawing.commands.map(renderCommand)}
+      <PreviewImagesProvider images={images}>
+        {drawing.commands.map(renderCommand)}
+      </PreviewImagesProvider>
     </svg>
   );
 }

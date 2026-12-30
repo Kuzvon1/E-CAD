@@ -4308,7 +4308,47 @@
     "draftFound": "Es gibt einen ungespeicherten Zwischenstand. Weiterbearbeiten?",
     "discardDraft": "Zwischenstand verwerfen",
     "bindingRemoved": "Die Zuordnung „{{label}}“ entfällt, weil das zugehörige Objekt gelöscht wurde ({{count}}).",
-    "defaultFollowed": "Der Vorgabewert von „{{label}}“ wurde an die Änderung angepasst."
+    "defaultFollowed": "Der Vorgabewert von „{{label}}“ wurde an die Änderung angepasst.",
+    "workshop": {
+      "title": "Makro bearbeiten",
+      "openFailed": "Das Makro lässt sich nicht zum Bearbeiten öffnen.",
+      "dirty": "Nicht gespeichert",
+      "clean": "Unverändert",
+      "nothingToSave": "Am Makro ist nichts geändert.",
+      "saveConfirm": "Die Datei des Makros „{{name}}“ wird ersetzt. Schon eingefügte Schaltungen bleiben, wie sie sind.",
+      "replace": "Ersetzen",
+      "changedChoice": "„Ersetzen“ überschreibt die Datei mit Ihrem Stand. „Als neues Makro speichern“ lässt sie unberührt.",
+      "deletedMeanwhile": "Das Makro wurde inzwischen gelöscht.",
+      "saveAsNew": "Als neues Makro speichern",
+      "copySuffix": "neu",
+      "discardTitle": "Änderungen verwerfen?",
+      "discardMessage": "Die ungespeicherten Änderungen an „{{name}}“ gehen verloren.",
+      "discard": "Verwerfen",
+      "keepEditing": "Weiter bearbeiten",
+      "resume": "Weiterbearbeiten",
+      "later": "Schließen",
+      "draftTime": "Stand vom {{time}}",
+      "notes": "Hinweise",
+      "unused": "Die Abfrage „{{label}}“ wird nirgends verwendet.",
+      "keptDraft": "Der letzte gültige Zwischenstand bleibt erhalten.",
+      "noImages": "In der Werkstatt lassen sich keine neuen Bilder einfügen.",
+      "hint": "Gespeichert wird nur das Makro. Das Projekt bleibt unverändert."
+    },
+    "details": {
+      "title": "Angaben bearbeiten: {{name}}",
+      "submit": "Angaben speichern",
+      "keywords": "Stichwörter",
+      "keywordsHint": "durch Komma getrennt",
+      "placeholders": "Abfragen",
+      "noPlaceholders": "Dieses Makro fragt keine Werte ab.",
+      "label": "Name der Abfrage",
+      "default": "Vorgabewert",
+      "removePlaceholder": "Abfrage „{{label}}“ entfernen",
+      "keywordTooLong": "Ein Stichwort ist zu lang (höchstens {{max}} Zeichen).",
+      "tooManyKeywords": "Höchstens {{max}} Stichwörter.",
+      "duplicateSet": "Zwei Wertesätze heißen „{{name}}“.",
+      "saved": "Angaben von „{{name}}“ gespeichert."
+    }
   },
   "plugins": {
     "window": {

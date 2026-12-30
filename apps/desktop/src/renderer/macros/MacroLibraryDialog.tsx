@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { createStateDesignationFormatter, findMacroPageProblem, planMacroInsert } from '@ecad/core';
 import { builtinLibraries } from '@ecad/symbols';
+import { fromEmbeddedImages } from '@ecad/core';
 import type {
   DocumentState,
   EcadError,
@@ -17,7 +18,9 @@ import type {
   ProjectInfo,
 } from '@ecad/core/contracts';
 import { formatCrossSection, parseCrossSection, WireColorChoices } from '../panels/wireValues';
+import { requestOutput } from '../output/outputHost';
 import { Field, Modal } from '../ui/Modal';
+import { MacroDetailsDialog } from './MacroDetailsDialog';
 import { MacroPreviewSvg } from './MacroPreviewSvg';
 import { targetChoices } from './macroModel';
 import { drawMacro, type MacroDrawing } from './macroPreview';
@@ -59,7 +62,7 @@ export function MacroLibraryDialog(props: MacroLibraryDialogProps) {
   const [folder, setFolder] = useState(AllFolders);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [macro, setMacro] = useState<Macro | null>(null);
-  const [step, setStep] = useState<'choose' | 'values'>('choose');
+  const [step, setStep] = useState<'choose' | 'values' | 'details'>('choose');
   const [setName, setSetName] = useState('');
   /** Eingaben, wie sie in den Feldern stehen. */
   const [inputs, setInputs] = useState<Readonly<Record<string, string>>>({});
@@ -219,8 +222,19 @@ export function MacroLibraryDialog(props: MacroLibraryDialogProps) {
     if (first !== undefined && setName === '') chooseSet(first.name);
   };
 
-  const place = (): void => {
+  const place = async (): Promise<void> => {
     if (current === null || options === null || plan?.ok !== true) return;
+    // M15: Die Bilder des Makros müssen im Projekt liegen, bevor ein Befehl auf sie verweist.
+    const images = current.content.images ?? [];
+    if (images.length > 0) {
+      const adopted = await window.ecad.images.adoptImages({
+        images: fromEmbeddedImages(images),
+      });
+      if (!adopted.ok) {
+        setError(describe(adopted.error));
+        return;
+      }
+    }
     props.onPlace({
       macro: current,
       values: options.values,
@@ -279,6 +293,31 @@ export function MacroLibraryDialog(props: MacroLibraryDialogProps) {
 
   const planError = plan !== null && !plan.ok ? describe(plan.error) : null;
 
+  if (step === 'details' && current !== null) {
+    return (
+      <MacroDetailsDialog
+        macro={current}
+        categories={folders.filter((f) => f !== '')}
+        language={language}
+        api={api}
+        describe={describe}
+        onClose={() => {
+          setStep('choose');
+        }}
+        onSaved={(saved) => {
+          setStep('choose');
+          setSelectedId(saved.id);
+          setMacro(saved);
+          setFolder(AllFolders);
+          setSetName('');
+          setInputs({});
+          setInfo(t('macros.details.saved', { name: saved.name }));
+          void reload();
+        }}
+      />
+    );
+  }
+
   if (step === 'values' && current !== null) {
     return (
       <Modal
@@ -286,10 +325,10 @@ export function MacroLibraryDialog(props: MacroLibraryDialogProps) {
         testId="macro-library"
         wide
         onClose={props.onClose}
-        onSubmit={place}
+        onSubmit={() => void place()}
         submitLabel={t('macros.insert.submit')}
         submitDisabled={plan?.ok !== true}
-        error={values === null ? t('macros.insert.badValue') : planError}
+        error={values === null ? t('macros.insert.badValue') : (planError ?? error)}
       >
         <div className="row">
           <button
@@ -405,7 +444,11 @@ export function MacroLibraryDialog(props: MacroLibraryDialogProps) {
               })}
           </div>
           <div>
-            <MacroPreviewSvg drawing={drawing} label={t('macros.preview')} />
+            <MacroPreviewSvg
+              drawing={drawing}
+              label={t('macros.preview')}
+              images={current.content.images}
+            />
             {plan?.ok === true ? <PlanList plan={plan.value} language={language} /> : null}
           </div>
         </div>
@@ -492,7 +535,11 @@ export function MacroLibraryDialog(props: MacroLibraryDialogProps) {
             <p className="hint">{t('macros.library.selectHint')}</p>
           ) : (
             <>
-              <MacroPreviewSvg drawing={drawing} label={t('macros.preview')} />
+              <MacroPreviewSvg
+                drawing={drawing}
+                label={t('macros.preview')}
+                images={current.content.images}
+              />
               <strong>{current.name}</strong>
               {current.description === '' ? null : <span>{current.description}</span>}
               {problemText === null ? null : (
@@ -500,6 +547,29 @@ export function MacroLibraryDialog(props: MacroLibraryDialogProps) {
                   {problemText}
                 </span>
               )}
+              <div className="row">
+                <button
+                  type="button"
+                  data-testid="macro-edit-drawing"
+                  onClick={() => {
+                    props.onClose();
+                    requestOutput({ type: 'openMacroWorkshop', macroId: current.id });
+                  }}
+                >
+                  {t('macros.openForEdit')}
+                </button>
+                <button
+                  type="button"
+                  data-testid="macro-edit-details"
+                  onClick={() => {
+                    setError(null);
+                    setInfo(null);
+                    setStep('details');
+                  }}
+                >
+                  {t('macros.editDetails')}
+                </button>
+              </div>
               <div className="row">
                 <button type="button" data-testid="macro-export" onClick={() => void exportMacro()}>
                   {t('macros.library.export')}

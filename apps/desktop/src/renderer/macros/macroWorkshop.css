@@ -1,0 +1,76 @@
+/* Makro-Werkstatt (M15, ADR 0098): deckt das Arbeitsfenster ab; Rückfragen (z-index 60) liegen darüber. */
+.macro-workshop {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  display: flex;
+  flex-direction: column;
+  background: #f7f9fb;
+  outline: none;
+}
+.macro-workshop-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-bottom: 1px solid #d5dbe1;
+  background: #e4eaf0;
+}
+.macro-workshop-head h2 {
+  margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 15px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.macro-workshop-head [data-testid='macro-workshop-state'] {
+  flex: 1;
+}
+.macro-workshop-dirty {
+  font-weight: 600;
+}
+.macro-workshop-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+.macro-workshop-library {
+  display: flex;
+  flex-direction: column;
+  width: 230px;
+  flex: none;
+  min-height: 0;
+  border-right: 1px solid #d5dbe1;
+}
+.macro-workshop-side {
+  display: flex;
+  flex-direction: column;
+  width: 240px;
+  flex: none;
+  min-height: 0;
+  overflow: auto;
+  border-left: 1px solid #d5dbe1;
+}
+.macro-workshop-side h3 {
+  margin: 0;
+  padding: 6px 8px;
+  font-size: 13px;
+  text-transform: uppercase;
+  color: #52606d;
+}
+.macro-workshop-notes p {
+  margin: 0;
+  padding: 0 8px 6px;
+  font-size: 13px;
+}
+.macro-workshop-status {
+  padding: 4px 8px;
+  border-top: 1px solid #d5dbe1;
+  font-size: 13px;
+}
+/* Artikel zuordnen und vorschlagen wirken im Projekt: in der Werkstatt gibt es sie nicht. */
+.macro-workshop [data-testid='assign-article-button'],
+.macro-workshop fieldset[data-testid='property-group-article']:not(:has(input, select, textarea)) {
+  display: none;
+}

@@ -17,6 +17,7 @@ import {
   type DocumentState,
   type EcadResult,
   type EntityId,
+  type ImageAsset,
   type Language,
   type Macro,
   type MacroBinding,
@@ -297,8 +298,10 @@ const emptyData = (id: string, name: string): Omit<Macro, 'discipline' | 'conten
 export function draftContent(
   state: DocumentState,
   objectIds: readonly EntityId[],
+  images: readonly ImageAsset[] = [],
 ): EcadResult<BuiltMacro> {
-  return createMacro(state, objectIds, emptyData('00000000-0000-4000-8000-000000000000', 'x'));
+  const data = emptyData('00000000-0000-4000-8000-000000000000', 'x');
+  return createMacro(state, objectIds, data, { images });
 }
 
 /** Fertiges Makro: Platzhalter, Bindungen, Marken und Wertesätze, am Ende geprüft. */
@@ -306,6 +309,7 @@ export function buildMacro(
   state: DocumentState,
   objectIds: readonly EntityId[],
   draft: MacroDraft,
+  images: readonly ImageAsset[] = [],
 ): EcadResult<BuiltMacro> {
   const questions = buildQuestions(draft.chosen);
   const taken = new Set<string>();
@@ -345,15 +349,20 @@ export function buildMacro(
       }),
     ),
   }));
-  const created = createMacro(state, objectIds, {
-    id: draft.id,
-    name: draft.name.trim(),
-    description: draft.description.trim(),
-    category: cleanCategory(draft.category),
-    keywords: [],
-    placeholders,
-    valueSets,
-  });
+  const created = createMacro(
+    state,
+    objectIds,
+    {
+      id: draft.id,
+      name: draft.name.trim(),
+      description: draft.description.trim(),
+      category: cleanCategory(draft.category),
+      keywords: [],
+      placeholders,
+      valueSets,
+    },
+    { images },
+  );
   if (!created.ok) return created;
   const macro: Macro = {
     ...created.value.macro,

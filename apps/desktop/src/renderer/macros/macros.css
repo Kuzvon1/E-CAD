@@ -1,5 +1,6 @@
 /* Makrofenster (M11). Modale Fenster nutzen das gemeinsame .modal aus styles.css. */
 .modal.wide[data-testid='macro-create'],
+.modal.wide[data-testid='macro-details'],
 .modal.wide[data-testid='macro-library'] {
   width: min(1040px, 96vw);
 }

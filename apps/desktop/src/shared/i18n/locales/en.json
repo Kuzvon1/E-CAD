@@ -4308,7 +4308,47 @@
     "draftFound": "There is an unsaved draft. Continue editing?",
     "discardDraft": "Discard draft",
     "bindingRemoved": "The binding “{{label}}” is dropped because its object was deleted ({{count}}).",
-    "defaultFollowed": "The default value of “{{label}}” was updated to match the change."
+    "defaultFollowed": "The default value of “{{label}}” was updated to match the change.",
+    "workshop": {
+      "title": "Edit macro",
+      "openFailed": "The macro cannot be opened for editing.",
+      "dirty": "Not saved",
+      "clean": "Unchanged",
+      "nothingToSave": "Nothing has changed in the macro.",
+      "saveConfirm": "The file of the macro “{{name}}” will be replaced. Circuits already inserted stay as they are.",
+      "replace": "Replace",
+      "changedChoice": "“Replace” overwrites the file with your version. “Save as new macro” leaves it untouched.",
+      "deletedMeanwhile": "The macro has been deleted in the meantime.",
+      "saveAsNew": "Save as new macro",
+      "copySuffix": "new",
+      "discardTitle": "Discard changes?",
+      "discardMessage": "The unsaved changes to “{{name}}” will be lost.",
+      "discard": "Discard",
+      "keepEditing": "Keep editing",
+      "resume": "Continue editing",
+      "later": "Close",
+      "draftTime": "Version of {{time}}",
+      "notes": "Notes",
+      "unused": "The prompt “{{label}}” is not used anywhere.",
+      "keptDraft": "The last valid intermediate version is kept.",
+      "noImages": "New images cannot be inserted in the workshop.",
+      "hint": "Only the macro is saved. The project stays unchanged."
+    },
+    "details": {
+      "title": "Edit details: {{name}}",
+      "submit": "Save details",
+      "keywords": "Keywords",
+      "keywordsHint": "separated by commas",
+      "placeholders": "Prompts",
+      "noPlaceholders": "This macro does not ask for any values.",
+      "label": "Prompt name",
+      "default": "Default value",
+      "removePlaceholder": "Remove prompt “{{label}}”",
+      "keywordTooLong": "A keyword is too long (at most {{max}} characters).",
+      "tooManyKeywords": "At most {{max}} keywords.",
+      "duplicateSet": "Two value sets are called “{{name}}”.",
+      "saved": "Details of “{{name}}” saved."
+    }
   },
   "plugins": {
     "window": {

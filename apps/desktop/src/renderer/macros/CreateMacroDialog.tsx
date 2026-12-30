@@ -15,6 +15,7 @@ import { formatCrossSection, parseCrossSection, WireColorChoices } from '../pane
 import { Field, Modal } from '../ui/Modal';
 import { MacroPreviewSvg } from './MacroPreviewSvg';
 import { drawMacro } from './macroPreview';
+import { useMacroImages } from './useMacroImages';
 import {
   buildMacro,
   buildQuestions,
@@ -54,7 +55,11 @@ interface SetDraft {
 export function CreateMacroDialog(props: CreateMacroDialogProps) {
   const { state, objectIds, language, api } = props;
   const { t } = useTranslation();
-  const base = useMemo(() => draftContent(state, objectIds), [state, objectIds]);
+  const images = useMacroImages(state, objectIds, props.describe);
+  const base = useMemo(
+    () => draftContent(state, objectIds, images.assets ?? []),
+    [state, objectIds, images.assets],
+  );
   const candidates = useMemo(
     () => (base.ok ? collectCandidates(base.value.macro.content) : []),
     [base],
@@ -174,7 +179,7 @@ export function CreateMacroDialog(props: CreateMacroDialogProps) {
   };
 
   const submit = async (): Promise<void> => {
-    if (!base.ok || busy) return;
+    if (!base.ok || busy || images.assets === null) return;
     if (name.trim() === '') {
       setError(t('macros.create.nameMissing'));
       return;
@@ -223,14 +228,19 @@ export function CreateMacroDialog(props: CreateMacroDialogProps) {
       setError(t('macros.create.exists', { name: same.name }));
       return;
     }
-    const built = buildMacro(state, objectIds, {
-      id: same?.id ?? crypto.randomUUID(),
-      name,
-      category: folder,
-      description,
-      chosen,
-      valueSets,
-    });
+    const built = buildMacro(
+      state,
+      objectIds,
+      {
+        id: same?.id ?? crypto.randomUUID(),
+        name,
+        category: folder,
+        description,
+        chosen,
+        valueSets,
+      },
+      images.assets,
+    );
     if (!built.ok) {
       setError(props.describe(built.error));
       return;
@@ -267,8 +277,10 @@ export function CreateMacroDialog(props: CreateMacroDialogProps) {
       onClose={props.onClose}
       onSubmit={base.ok ? () => void submit() : undefined}
       submitLabel={t('macros.create.submit')}
-      submitDisabled={busy}
-      error={base.ok ? error : props.describe(base.error)}
+      submitDisabled={busy || images.assets === null}
+      error={
+        images.error ?? (images.assets === null || base.ok ? error : props.describe(base.error))
+      }
     >
       <div className="macro-head">
         <div>
@@ -318,7 +330,11 @@ export function CreateMacroDialog(props: CreateMacroDialogProps) {
           ))}
         </div>
         <div>
-          <MacroPreviewSvg drawing={preview} label={t('macros.preview')} />
+          <MacroPreviewSvg
+            drawing={preview}
+            label={t('macros.preview')}
+            images={base.ok ? base.value.macro.content.images : undefined}
+          />
         </div>
       </div>
       {candidates.length === 0 ? null : (
