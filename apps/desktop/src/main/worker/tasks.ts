@@ -1,7 +1,12 @@
+import { createHash } from 'node:crypto';
+import { inflateSync } from 'node:zlib';
 import { ecadError, err, ok, validateDxfDrawing, validateMacroFile } from '@ecad/core';
 import type {
   DeflateFunction,
   EcadResult,
+  ImageAsset,
+  ImageBytesProvider,
+  ImageCodecs,
   IoWorkerRequest,
   IoWorkerTask,
   IoWorkerTaskMap,
@@ -14,12 +19,14 @@ import {
   encodeUtf8,
   parseCsvFile,
   readDxf,
+  readImage,
   readLabelWorkbook,
   readPlcAmlAny,
   readPlcCsv,
   readProjectJson,
   readTranslationFile,
   readXlsxFile,
+  verifyImage,
   writeDxf,
   writeLabelWorkbook,
   writeProjectJson,
@@ -27,8 +34,9 @@ import {
   writeTranslationXlsx,
   writeXlsx,
 } from '@ecad/io';
-import { displayListToSvg } from '@ecad/render/svg';
+import { buildPrintDocument, displayListToSvg } from '@ecad/render/svg';
 import { readMacro, summarizeMacro } from '../macros/readMacro';
+import { readSymbolLibraryBytes } from '../libraries/readLibrary';
 import { packState, unpackState } from './stateArchive';
 import { boundedInflateRaw, reportDeflate, zipDeflateRaw } from './zlib';
 
@@ -48,6 +56,19 @@ export interface IoTaskOptions {
 
 const internal = (detail: string): EcadResult<never> =>
   err(ecadError('INTERNAL', undefined, detail));
+
+/** Mit zlib-Kopf und Obergrenze: PNG-Zeilen (ADR 0094). */
+export const imageCodecs: ImageCodecs = {
+  inflate: (data, maxOutputLength) => new Uint8Array(inflateSync(data, { maxOutputLength })),
+  sha256: (data) => createHash('sha256').update(data).digest('hex'),
+};
+
+/** Bilder nach Prüfsumme; `null` = keine Daten (die Ausgabe zeichnet den Rahmen mit Kreuz). */
+function imageProvider(images: readonly ImageAsset[] | undefined): ImageBytesProvider | undefined {
+  if (images === undefined) return undefined;
+  const byHash = new Map(images.map((asset) => [asset.ref.hash, asset.bytes]));
+  return (hash) => byHash.get(hash) ?? null;
+}
 
 /** Je Seite eine Datei; die erste fehlerhafte Seite bricht ab. */
 function perPage(
@@ -77,6 +98,8 @@ export function createIoTaskHandler(options: IoTaskOptions = {}): IoTaskHandler 
           font: { bytes: request.input.font },
           subsetFont: true,
           deflate,
+          pageIds: request.input.pageIds,
+          images: imageProvider(request.input.images),
         });
         pdf = session.ok ? session.value : null;
         return session.ok ? ok(null) : session;
@@ -103,18 +126,29 @@ export function createIoTaskHandler(options: IoTaskOptions = {}): IoTaskHandler 
         return ok(null);
       case 'writeDxf':
         return perPage(request.input.pages, (page) => writeDxf(page, request.input.options));
-      case 'writeSvg':
-        return perPage(request.input.pages, (page) => ok(encodeUtf8(displayListToSvg(page))));
+      case 'writeSvg': {
+        const images = imageProvider(request.input.images);
+        return perPage(request.input.pages, (page) =>
+          ok(encodeUtf8(displayListToSvg(page, { images }))),
+        );
+      }
       case 'writeXlsx':
         return writeXlsx(request.input.sheets, zipDeflateRaw);
       case 'writeLabels':
         return writeLabelWorkbook(request.input.model, request.input.language, zipDeflateRaw);
-      // M15: T5 – `readImage`, `verifyImages` (io, T2), `buildPrintDocument` (render, T3) und `readSymbolLibrary`.
       case 'readImage':
-      case 'verifyImages':
+        return readImage(request.input.bytes, imageCodecs);
+      case 'verifyImages': {
+        for (const asset of request.input.images) {
+          const checked = verifyImage(asset, imageCodecs);
+          if (!checked.ok) return checked;
+        }
+        return ok(null);
+      }
       case 'buildPrintDocument':
+        return ok(buildPrintDocument(request.input.job, request.input.pages));
       case 'readSymbolLibrary':
-        return err(ecadError('VALIDATION_FAILED', { reason: 'notAvailable' }, request.task));
+        return readSymbolLibraryBytes(request.input);
       case 'writeProjectJson':
         return writeProjectJson(request.input);
       case 'readDxf': {

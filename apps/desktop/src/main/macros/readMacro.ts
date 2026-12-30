@@ -22,7 +22,7 @@ const failed = (reason: string): EcadResult<never> =>
   err(ecadError('VALIDATION_FAILED', { reason }, reason));
 
 /** Verschachtelung außerhalb von Zeichenketten, ohne zu parsen. */
-function tooDeep(text: string): boolean {
+export function tooDeep(text: string): boolean {
   let depth = 0;
   let inString = false;
   for (let i = 0; i < text.length; i++) {
