@@ -79,3 +79,80 @@ Stand: 2026-12-30, Diff `c222f59...4d91d97`. Grundlage: Vorgabe M14, `docs/plans
 3. N1 bis N4 beheben oder in STATUS als offen eintragen.
 
 **Entscheidung: nicht freigegeben.**
+
+---
+
+# Zweiter Gang
+
+Stand: 2026-12-30, Diff `4d91d97..8f5d9e7`, dazu alle Befunde des ersten Gangs. Versuche mit Wegwerftests, nicht Teil des Commits. Bei W5 lief zum Vergleich auch der Stand des ersten Gangs.
+
+**Ausgeführt**
+- K1: 88 mitgelieferte Schaltzeichen ohne Kontakte, je 8 Reihenfolgen: Einfügen, ein fremder Name dabei, Tausch.
+- Tausch und Kopien auf 1 200 Zufallsgeräten, dazu 400-mal Makro oder Zwischenablage am vorhandenen Gerät (814 Kopien) und 2 253 Wahlschalter mit gemeinsamem Anschluss.
+- Datenverlust diesmal ausgeführt statt gelesen, siehe unten.
+- Vorhandene Vitest-Dateien der betroffenen Bereiche: 76 Dateien, 1 356 Tests grün, 1 übersprungen.
+
+**Nicht ausgeführt:** gesamte Testsuite, typecheck, lint, E2E, Fensterläufe, Zeitmessungen. Die Dialoge habe ich nur gelesen, ihre Rechnungen ausgeführt.
+
+## Ergebnis
+**Nicht freigegeben.** Kein kritischer Befund mehr und kein Datenverlust. Es bleiben drei wichtige: W4 und W5 sind durch die Korrekturen neu entstanden, W6 ist der Rest von K1.
+
+## Befunde des ersten Gangs
+
+| Befund | Stand |
+|---|---|
+| K1 vertauschte Anschlüsse | behoben, wenn die Namen im Schaltzeichen vorkommen: 704 Einfügungen ohne Fehler, auch mit einem fremden Namen und beim Tausch. Bei mehreren fremden Namen bleibt W6 |
+| W1 vertauschter Wechsler | behoben, alle drei falschen Lagen werden gemeldet. `W 11/14/12` wird richtig gesetzt. Folgefehler: W4 |
+| W2 zweite Spule | behoben, beide heißen danach `1/2`. Folgefehler: W5 |
+| W3 gemeinsamer Anschluss | behoben. Ganz gleiche Kontakte und gleiche Namen zwischen zwei Artikeln werden weiter gemeldet |
+| N1 vergebene Namen | behoben: vermeidbare Doppelungen 7 → 0. Unvermeidbare (93) nennt jetzt der Dialog (gelesen) |
+| N2 Vorauswahl | behoben: 20 050 Artikel mit Zubehör ohne Angabe verdrängen nichts mehr |
+| N3 Abbruch der Vorlage | behoben (gelesen, neuer Test grün) |
+| N4 `STATUS.md` | offen, gehört zum Abschluss |
+
+## Wichtig
+
+- **W4 Zeitwechsler in anderer Reihenfolge lässt sich nicht mehr einfügen** (`packages/symbols/src/functionSymbols.ts:79`, `isTimedChangeover`). **Nachgewiesen.**
+  - Ablauf: Am Artikel steht `W 15/18/16`. Der Vorrat rechnet jetzt nach den Ziffern, also `15/16/18` und Zeitwechsler. Die Wahl des Schaltzeichens liest weiter die eingegebene Reihenfolge und nimmt den gewöhnlichen Wechsler. Beides passt nicht zusammen.
+  - Folge: `Gerät einfügen` und die Geräteliste melden „kein Schaltzeichen“. Import und Editor sagen dagegen, das Programm richte sich nach den Ziffern.
+  - Vorschlag: `changeoverByDigits` auch bei der Wahl des Schaltzeichens anwenden.
+
+- **W5 Tausch gibt mehreren gleichen Geräteteilen denselben Namen** (`packages/core/src/deviceFunctions/planNames.ts:81`, `repeatedDevices`). **Nachgewiesen, durch die Korrektur von W2 neu.**
+
+  | Dreimal gezeichnet, Vorgabe gleich | Artikel | erster Gang | jetzt |
+  |---|---|---|---|
+  | Sicherung 1-polig | `Sicherung 1/2 3/4 5/6` | 1/2, 3/4, 5/6 | 1/2, 1/2, 1/2 |
+  | Leuchte | `Leuchte 1/2; Leuchte 3/4; Leuchte 5/6` | 1/2, 3/4, 5/6 | 1/2, 1/2, 1/2 |
+
+  - Der Dialog zeigt `3/4` und `5/6` als frei. `device.duplicateConnectionName` meldet die Doppelung; sie bestand allerdings schon vor dem Tausch.
+  - Betroffen sind alle Teile ohne Kontakt, die beim Zeichnen ihre Vorgabe behalten, zum Beispiel eine Sicherungsgruppe oder eine Signalsäule.
+  - Vorschlag: Eine weitere Darstellung bekommt zuerst eine eigene freie Funktion. Nur wenn keine passende frei ist, gilt sie als Wiederholung der ersten. Die Spule aus W2 bleibt damit richtig. Test mit beiden Fällen.
+
+- **W6 Unsichere Zuordnung wird beim Einfügen verschwiegen** (`packages/core/src/deviceFunctions/naming.ts:65`, `nameFromStock` verwirft `uncertain`). **Nachgewiesen, Rest von K1.**
+  - Ablauf: Eine Tabelle mit `@proximitySensor(-) BN/BU/BK` einlesen, dann das Gerät einfügen. Das Schaltzeichen hat die Anschlüsse 1, 4, 3.
+  - Folge: Der Schaltausgang heißt `BU`, Minus heißt `BK`. Ebenso landet bei `Netzteil +V/-V/L1/N1` das `+V` am Eingang. Keine Meldung beim Import, beim Einfügen oder in der Prüfung. Nur der Artikeleditor und der Tausch weisen darauf hin. Wer importiert, öffnet den Editor oft nicht.
+  - Vorschlag: `uncertain` bis zum Dialog `Gerät einfügen` und zur Statuszeile durchreichen. In der Importvorschau wie bei den Wechslern zählen und nennen.
+
+## Hinweise
+- **N5 Vertauschte Pole einer dreipoligen Sicherung werden gemeldet** (`connectionPlaces.ts`, `isMisplaced`; nachgewiesen). Stehen am Blatt `3/4`, `1/2`, `5/6` nebeneinander, meldet die Regel vertauschte Anschlüsse. Elektrisch ist das gleichwertig, und beim dreipoligen Schalter bleibt es ohne Meldung. Ganze Pole sollten tauschbar sein.
+- **N6 Von Hand vertauschte Anschlüsse bei zweipoligen Zeichen bleiben unbemerkt**, auch wo die Seite zählt: Lichtschranken-Sender 1/3 und Gleichstrommotor A1/A2 (nachgewiesen). Gesetzt werden sie richtig. Im Handbuch 21 nennen.
+
+## Datenverlust, diesmal ausgeführt
+- **Projekte Stand 1 bis 11:** alle elf geöffnet, gespeichert, neu geöffnet. Das Öffnen ändert die Datei nicht, die Sicherung ist bytegleich. In den alten Tabellen änderten sich nur Einträge in `file_meta` und `project_settings`. Der Vergleich mit den abgelegten Inhalten zeigt keinen fehlenden Wert; bei Stand 2 bis 8 weicht nur die Zahl der Layer ab. Für Stand 1 gibt es keine Inhaltsdatei, dort zählt der Tabellenvergleich.
+- **Stamm Stand 1 → 2:** alle Datensätze und alten Spalten gleich, Kopie bytegleich.
+- **Fehler in der Stamm-Migration**, am Anfang und nach der letzten Anweisung: Datei bytegleich wiederhergestellt, danach normal zu öffnen.
+- **Prozess hart beendet** während der Migration eines Stamms mit gut 60 000 Artikeln, acht Zeitpunkte, vier davon mit offenem Journal: Danach öffnet jede Datei, wird fertig migriert, alle Datensätze sind gleich.
+- **Import über vorhandene Artikel:** Spalte fehlt, Zelle leer, `-`, neue Angabe, Fehler, je in beiden Modi und für fehlend, leer, gefüllt. Alle 30 Fälle wie in ADR 0088.
+- **Projektkopie gegen Stamm:** 16 Kombinationen aus fehlend, leer, gefüllt und anders, je für Zuordnen mit beiden Antworten, Aktualisieren und Tausch. Keine Angabe geht ohne Wunsch des Anwenders verloren, Undo stellt den alten Stand her.
+
+## Geprüft und in Ordnung
+- **Duplizieren, Einfügen, Makro (`c705636`):** Solange ein passender Kontakt frei ist, bekommt jede Kopie einen eigenen. Von Hand gesetzte Namen blieben in 219 von 219 Fällen erhalten, vorhandene Kontakte unverändert. Doppelte Namen entstehen erst, wenn alle Ordnungsziffern bis 8 vergeben sind, wie in ADR 0081.
+- **Tausch:** Alles, was der Plan als übernommen oder umbenannt nennt, ist danach richtig belegt.
+- **Gemeinsamer Anschluss:** keine widersprüchlichen oder doppelten Namen an einem Schaltzeichen, beim Setzen, Tauschen und Duplizieren.
+- **Vorauswahl:** Unsichere Umbenennungen sind in fünf von fünf Fällen gekennzeichnet, die Spule `1/2` richtig nicht.
+
+## Bedingungen für die Freigabe
+1. W4, W5 und W6 behoben, je mit Test; ADR 0089 und das Handbuch passen danach.
+2. N4 bis N6 beheben oder in STATUS als offen eintragen.
+
+**Entscheidung: nicht freigegeben.**
