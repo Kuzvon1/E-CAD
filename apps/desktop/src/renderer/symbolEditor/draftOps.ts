@@ -252,8 +252,10 @@ export function pathContacts(
 ): readonly { readonly from: string; readonly to: string; readonly kind: 'NO' | 'NC' }[] {
   const { potentialPaths = [], pathContactKinds } = def;
   if (pathContactKinds === undefined) return [];
-  const name = (id: string): string =>
-    def.connections.find((c) => c.id === id)?.defaultName.trim() || `#${id}`;
+  const name = (id: string): string => {
+    const text = def.connections.find((c) => c.id === id)?.defaultName.trim() ?? '';
+    return text === '' ? `#${id}` : text;
+  };
   return potentialPaths.map(([a, b], i) => ({
     from: name(a),
     to: name(b),

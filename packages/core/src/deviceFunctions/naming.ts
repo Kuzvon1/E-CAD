@@ -102,7 +102,7 @@ export const nameFromStock: NameFromStock = ({
         : FittingPasses.map((pass) => group.map((p) => pool.findNamed(p, pass))).find((slots) =>
             slots.every((s) => s !== null),
           );
-    if (named != null) {
+    if (named !== null && named !== undefined) {
       accept(group, named, false);
       continue;
     }

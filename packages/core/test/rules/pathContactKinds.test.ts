@@ -101,7 +101,7 @@ const Shared = symbol(
 );
 
 const brief = (d: SymbolDefinition): string[] =>
-  resolveContactPoles(d).map((p) => `${p.kind} ${String(p.circuit)} ${p.connectionIds.join('/')}`);
+  resolveContactPoles(d).map((p) => `${p.kind} ${p.circuit} ${p.connectionIds.join('/')}`);
 
 let column = 0;
 function put(b: Bench, d: SymbolDefinition, device?: EntityId): SymbolInstanceObject {
