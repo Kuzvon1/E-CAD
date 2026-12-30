@@ -2,43 +2,42 @@
 menu:
 features:
 ---
-
 # Grenzen und Annahmen
 
 ## Startwerte des Schaltschranks
 
 Diese Werte sind **Annahmen, keine Norm- oder Herstellerwerte**. Passen Sie sie an Ihre Leitungen und Kanäle an: `Datei › Projekteigenschaften …`, Abschnitt Schaltschrank. Den Füllgrad gibt es auch je Kanal, den Mindestabstand je platziertem Gerät. Ein in den Projekteigenschaften geänderter Wert ist mit `geändert` gekennzeichnet; `Auf Startwerte zurück` stellt die Startwerte wieder her.
 
-| Wert                              | Startwert  |
-| --------------------------------- | ---------- |
-| Zulässiger Füllgrad eines Kanals  | 40 %       |
-| Mindestabstand oben und unten     | 10 mm      |
-| Mindestabstand links und rechts   | 0 mm       |
-| Zuschlag je Leitungsende          | 100 mm     |
-| Zuschlag je Flächenwechsel        | 500 mm     |
-| Längenreserve                     | 10 %       |
+| Wert | Startwert |
+| --- | --- |
+| Zulässiger Füllgrad eines Kanals | 40 % |
+| Mindestabstand oben und unten | 10 mm |
+| Mindestabstand links und rechts | 0 mm |
+| Zuschlag je Leitungsende | 100 mm |
+| Zuschlag je Flächenwechsel | 500 mm |
+| Längenreserve | 10 % |
 | Ersatzmaß Bauteil (Breite × Höhe) | 45 × 80 mm |
-| Ersatzbreite Klemme               | 6 mm       |
-| Ersatzbreite Zubehör              | 2 mm       |
-| Berührungstoleranz                | 0,1 mm     |
+| Ersatzbreite Klemme | 6 mm |
+| Ersatzbreite Zubehör | 2 mm |
+| Berührungstoleranz | 0,1 mm |
 
 Außendurchmesser der Einzeladern (für den Füllgrad):
 
 | Querschnitt mm² | Durchmesser mm |
-| --------------- | -------------- |
-| 0,25            | 1,6            |
-| 0,34            | 1,8            |
-| 0,5             | 2,3            |
-| 0,75            | 2,5            |
-| 1               | 2,7            |
-| 1,5             | 3,2            |
-| 2,5             | 3,8            |
-| 4               | 4,4            |
-| 6               | 5,0            |
-| 10              | 6,5            |
-| 16              | 7,6            |
-| 25              | 9,5            |
-| 35              | 11,0           |
+| --- | --- |
+| 0,25 | 1,6 |
+| 0,34 | 1,8 |
+| 0,5 | 2,3 |
+| 0,75 | 2,5 |
+| 1 | 2,7 |
+| 1,5 | 3,2 |
+| 2,5 | 3,8 |
+| 4 | 4,4 |
+| 6 | 5,0 |
+| 10 | 6,5 |
+| 16 | 7,6 |
+| 25 | 9,5 |
+| 35 | 11,0 |
 
 Leitungslängen sind **geschätzt**, die wirkliche Lage der Anschlüsse ist nicht bekannt.
 
@@ -86,9 +85,9 @@ Die Regelprüfung gibt Hinweise, keinen Nachweis der Normeinhaltung. Kennbuchsta
 
 ## Große Projekte
 
-| Vorgang            | Grenze                                   |
-| ------------------ | ---------------------------------------- |
-| Projekt als PDF    | 20 000 Blätter                           |
+| Vorgang | Grenze |
+| --- | --- |
+| Projekt als PDF | 20 000 Blätter |
 | Excel-Datei (XLSX) | 99 999 Zeilen je Blatt, 1 Million Zellen |
 
 Große Exporte dauern Minuten. Beim Export des Projekts und der Seiten zeigt ein Fenster den Fortschritt; `Abbrechen` oder `Esc` beendet den Export. Beim Import eines sehr großen JSON-Ordners reagiert das Programm einige Sekunden lang nicht.

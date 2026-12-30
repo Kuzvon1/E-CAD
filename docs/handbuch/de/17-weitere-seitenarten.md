@@ -5,7 +5,6 @@ features:
   - Fluidtechnik (ISO 1219), P&ID
   - Gebäudeautomation
 ---
-
 # Weitere Seitenarten
 
 Wählen Sie die Seitenart in den Seiteneigenschaften. Die Symbolliste zeigt dann passende Symbole.

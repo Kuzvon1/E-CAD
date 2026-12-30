@@ -2,6 +2,7 @@
  * M14 T8b: Bäume mit der Maus auf- und zuklappen, gleichbleibende Zeichenfläche während der Einfügefolge (auch in
  * schmalen Fenstern und bei 200 % Zoom), Hinweis bei „Artikel zuordnen“ ohne Auswahl.
  */
+import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test';
 import { getArticleFunctionTemplate } from '@ecad/core';
@@ -60,8 +61,14 @@ async function insertContactor(app: ElectronApplication, page: Page): Promise<vo
   await expect(page.getByTestId('device-insert-dialog')).toBeHidden();
 }
 
-async function shot(page: Page, name: string): Promise<void> {
-  if (Shots !== undefined) await page.screenshot({ path: join(Shots, `${name}.png`) });
+async function shot(app: ElectronApplication, name: string): Promise<void> {
+  if (Shots === undefined) return;
+  // Aus dem Fenster selbst: `page.screenshot` schneidet bei vergrößerter Oberfläche ab.
+  const png = await app.evaluate(async ({ BrowserWindow }) => {
+    const image = await BrowserWindow.getAllWindows()[0]?.webContents.capturePage();
+    return image?.toPNG().toString('base64') ?? '';
+  });
+  writeFileSync(join(Shots, `${name}.png`), Buffer.from(png, 'base64'));
 }
 
 /** Größe der Zeichenfläche; springt das Blatt, ändert sie sich. */
@@ -89,7 +96,7 @@ test('Geräteliste und Seitenbaum mit der Maus auf- und zuklappen', async () => 
     await expect(page.getByTestId('device-free-function')).toHaveCount(3);
     // Umklappen wählt nicht aus; der Doppelklick auf die Zeile springt weiter zur Darstellung.
     await expect(device).toHaveAttribute('aria-selected', 'false');
-    await shot(page, 'liste-pfeil');
+    await shot(app, 'liste-pfeil');
     await device.click();
     await expect(device).toHaveAttribute('aria-selected', 'true');
     await expect(device).toHaveAttribute('aria-expanded', 'true');
@@ -132,7 +139,7 @@ test('Zeichenfläche bleibt während der Einfügefolge gleich groß', async () =
         await page.mouse.move(at.x, at.y);
         await note();
         if (i === 1) {
-          await shot(page, `folge-${name}`);
+          await shot(app, `folge-${name}`);
           // Gekürzt oder nicht: Der ganze Text steht im Tooltip, der Knopf ist zu treffen.
           const text = page.getByTestId('status-function');
           await expect(text).toHaveAttribute('title', (await text.textContent()) ?? '');

@@ -3,7 +3,6 @@ menu: view.language, view.language.de, view.language.en, view.nextArea, view.pre
 features:
   - Electron-Shell (sicher konfiguriert), Menü Datei, i18n de/en, Logging
 ---
-
 # Einstellungen, Kürzel, Bedienhilfen
 
 ## Sprache und Größe
@@ -30,61 +29,61 @@ Beim Absetzen eines Symbols oder Makros ohne Maus bewegen die Pfeiltasten die Vo
 
 ## Alle Kürzel
 
-| Tasten            | Aktion                         |
-| ----------------- | ------------------------------ |
-| `Strg+N`          | Datei › Neu                    |
-| `Strg+O`          | Datei › Öffnen …               |
-| `Strg+S`          | Datei › Speichern              |
-| `Strg+Umschalt+S` | Datei › Speichern unter …      |
-| `Strg+W`          | Datei › Projekt schließen      |
-| `Strg+Z`          | Bearbeiten › Rückgängig        |
-| `Strg+Y`          | Bearbeiten › Wiederholen       |
-| `Strg+Umschalt+Z` | Bearbeiten › Wiederholen       |
-| `Strg+X`          | Bearbeiten › Ausschneiden      |
-| `Strg+C`          | Bearbeiten › Kopieren          |
-| `Strg+V`          | Bearbeiten › Einfügen          |
-| `Strg+D`          | Bearbeiten › Duplizieren       |
-| `Entf`            | Bearbeiten › Löschen           |
-| `Strg+A`          | Bearbeiten › Alles auswählen   |
-| `Strg+R`          | Bearbeiten › Drehen            |
-| `Alt+Eingabe`     | Bearbeiten › Eigenschaften …   |
-| `Alt+←`           | Bearbeiten › Zurück            |
-| `Alt+→`           | Bearbeiten › Vor               |
-| `Strg+I`          | Einfügen › Symbol …            |
-| `Strg+M`          | Einfügen › Makro …             |
-| `L`               | Einfügen › Leitung             |
+| Tasten | Aktion |
+| --- | --- |
+| `Strg+N` | Datei › Neu |
+| `Strg+O` | Datei › Öffnen … |
+| `Strg+S` | Datei › Speichern |
+| `Strg+Umschalt+S` | Datei › Speichern unter … |
+| `Strg+W` | Datei › Projekt schließen |
+| `Strg+Z` | Bearbeiten › Rückgängig |
+| `Strg+Y` | Bearbeiten › Wiederholen |
+| `Strg+Umschalt+Z` | Bearbeiten › Wiederholen |
+| `Strg+X` | Bearbeiten › Ausschneiden |
+| `Strg+C` | Bearbeiten › Kopieren |
+| `Strg+V` | Bearbeiten › Einfügen |
+| `Strg+D` | Bearbeiten › Duplizieren |
+| `Entf` | Bearbeiten › Löschen |
+| `Strg+A` | Bearbeiten › Alles auswählen |
+| `Strg+R` | Bearbeiten › Drehen |
+| `Alt+Eingabe` | Bearbeiten › Eigenschaften … |
+| `Alt+←` | Bearbeiten › Zurück |
+| `Alt+→` | Bearbeiten › Vor |
+| `Strg+I` | Einfügen › Symbol … |
+| `Strg+M` | Einfügen › Makro … |
+| `L` | Einfügen › Leitung |
 | `Strg+Umschalt+F` | Extras › Suchen und Ersetzen … |
-| `F8`              | Extras › Projekt prüfen        |
-| `Strg+0`          | Ansicht › Ganze Seite          |
-| `Strg++`          | Ansicht › Vergrößern           |
-| `Strg+-`          | Ansicht › Verkleinern          |
-| `F7`              | Ansicht › Raster               |
-| `F9`              | Ansicht › Fang                 |
-| `F6`              | Ansicht › Nächster Bereich     |
-| `Umschalt+F6`     | Ansicht › Vorheriger Bereich   |
-| `Bild auf`        | Ansicht › Vorherige Seite      |
-| `Bild ab`         | Ansicht › Nächste Seite        |
-| `F1`              | Hilfe › Handbuch               |
-| `Strg+F1`         | Hilfe › Tastenkürzel …         |
+| `F8` | Extras › Projekt prüfen |
+| `Strg+0` | Ansicht › Ganze Seite |
+| `Strg++` | Ansicht › Vergrößern |
+| `Strg+-` | Ansicht › Verkleinern |
+| `F7` | Ansicht › Raster |
+| `F9` | Ansicht › Fang |
+| `F6` | Ansicht › Nächster Bereich |
+| `Umschalt+F6` | Ansicht › Vorheriger Bereich |
+| `Bild auf` | Ansicht › Vorherige Seite |
+| `Bild ab` | Ansicht › Nächste Seite |
+| `F1` | Hilfe › Handbuch |
+| `Strg+F1` | Hilfe › Tastenkürzel … |
 
 ### Auf der Zeichenfläche
 
-| Tasten                                              | Aktion                                                                                              |
-| --------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `Esc`                                               | Abbrechen, Auswahl aufheben                                                                         |
-| `Eingabe`                                           | Polylinie beenden                                                                                   |
-| `R` oder `Leertaste`                                | Drehen                                                                                              |
-| `M`                                                 | Waagerecht spiegeln                                                                                 |
-| `Umschalt+M`                                        | Senkrecht spiegeln                                                                                  |
-| `←` `→` `↑` `↓`                                     | Auswahl um einen Rasterschritt verschieben                                                          |
-| `Umschalt+←` `Umschalt+→` `Umschalt+↑` `Umschalt+↓` | Auswahl um fünf Schritte verschieben                                                                |
-| `I`                                                 | Symbolbibliothek zeigen                                                                             |
-| `Leertaste`                                         | gedrückt halten und ziehen: Ausschnitt verschieben                                                  |
-| `←` `→` `↑` `↓`                                     | beim Absetzen (Symbol, Makro, Eingefügtes, Schrankansicht): Vorschau um einen Rasterschritt bewegen |
-| `Umschalt+←` `Umschalt+→` `Umschalt+↑` `Umschalt+↓` | beim Absetzen: Vorschau um fünf Schritte bewegen                                                    |
-| `Eingabe`                                           | beim Absetzen: Vorschau absetzen                                                                    |
-| `Esc`                                               | beim Absetzen: Absetzen beenden                                                                     |
-| `N`                                                 | nächstes Objekt wählen                                                                              |
-| `Umschalt+N`                                        | voriges Objekt wählen                                                                               |
-| `←` `→` `↑` `↓`                                     | bei gewähltem Text: Text um 0,5 mm verschieben                                                      |
-| `Umschalt+←` `Umschalt+→` `Umschalt+↑` `Umschalt+↓` | bei gewähltem Text: Text um 2,5 mm verschieben                                                      |
+| Tasten | Aktion |
+| --- | --- |
+| `Esc` | Abbrechen, Auswahl aufheben |
+| `Eingabe` | Polylinie beenden |
+| `R` oder `Leertaste` | Drehen |
+| `M` | Waagerecht spiegeln |
+| `Umschalt+M` | Senkrecht spiegeln |
+| `←` `→` `↑` `↓` | Auswahl um einen Rasterschritt verschieben |
+| `Umschalt+←` `Umschalt+→` `Umschalt+↑` `Umschalt+↓` | Auswahl um fünf Schritte verschieben |
+| `I` | Symbolbibliothek zeigen |
+| `Leertaste` | gedrückt halten und ziehen: Ausschnitt verschieben |
+| `←` `→` `↑` `↓` | beim Absetzen (Symbol, Makro, Eingefügtes, Schrankansicht): Vorschau um einen Rasterschritt bewegen |
+| `Umschalt+←` `Umschalt+→` `Umschalt+↑` `Umschalt+↓` | beim Absetzen: Vorschau um fünf Schritte bewegen |
+| `Eingabe` | beim Absetzen: Vorschau absetzen |
+| `Esc` | beim Absetzen: Absetzen beenden |
+| `N` | nächstes Objekt wählen |
+| `Umschalt+N` | voriges Objekt wählen |
+| `←` `→` `↑` `↓` | bei gewähltem Text: Text um 0,5 mm verschieben |
+| `Umschalt+←` `Umschalt+→` `Umschalt+↑` `Umschalt+↓` | bei gewähltem Text: Text um 2,5 mm verschieben |

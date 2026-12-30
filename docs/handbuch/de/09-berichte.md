@@ -3,7 +3,6 @@ menu: reports, reports.show, reports.exportPdf, reports.exportCsv, reports.manag
 features:
   - Anpassbare Berichtsvorlagen
 ---
-
 # Berichte
 
 Berichte sind berechnete Seiten. Sie ändern sich mit dem Projekt und lassen sich nicht von Hand bearbeiten.

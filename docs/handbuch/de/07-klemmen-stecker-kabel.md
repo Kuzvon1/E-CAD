@@ -6,7 +6,6 @@ features:
   - Kabelverwaltung (Adern, Schirm)
   - Klemmenplan, Kabelplan, Verbindungsliste
 ---
-
 # Klemmen, Stecker, Kabel
 
 ## Klemmentypen und Leisten

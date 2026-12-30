@@ -6,7 +6,6 @@ features:
   - SPS-Belegungsliste, Export
   - Busteilnehmer, Topologie-Übersicht
 ---
-
 # SPS und Bus
 
 ## Hardware anlegen

@@ -2,7 +2,6 @@
 menu:
 features:
 ---
-
 # Getting started
 
 This is a short version. The full manual is in German.

@@ -3,7 +3,6 @@ menu: help.openLogs, help.diagnostics, help.licenses, help.about
 features:
   - Projektdatei (.ecad, SQLite, Migrationen)
 ---
-
 # Installation, Aktualisierung, Sicherung, Störungen
 
 ## Installieren (Windows)
@@ -24,12 +23,12 @@ Neue Fassungen installieren Sie von Hand mit der neuen Installationsdatei. Proje
 
 **Fassung 0.13.0 und ältere öffnen nicht, was diese Fassung speichert.** Arbeiten Sie an mehreren Rechnern, dann installieren Sie die neue Fassung überall, bevor Sie Dateien austauschen. Das betrifft:
 
-| Datei             | Wann sie umgestellt wird                       | Alter Stand                                    |
-| ----------------- | ---------------------------------------------- | ---------------------------------------------- |
-| Projekt (`.ecad`) | beim ersten Speichern mit der neuen Fassung    | Sicherung `<Name>.v<Zahl>-backup.ecad` daneben |
-| Artikelstamm      | schon beim ersten Öffnen mit der neuen Fassung | Sicherung `<Dateiname>.bak-v1` daneben         |
-| Makros            | nur neu gespeicherte                           | ältere Makros bleiben, wie sie sind            |
-| JSON-Ordner       | beim Exportieren                               | –                                              |
+| Datei | Wann sie umgestellt wird | Alter Stand |
+| --- | --- | --- |
+| Projekt (`.ecad`) | beim ersten Speichern mit der neuen Fassung | Sicherung `<Name>.v<Zahl>-backup.ecad` daneben |
+| Artikelstamm | schon beim ersten Öffnen mit der neuen Fassung | Sicherung `<Dateiname>.bak-v1` daneben |
+| Makros | nur neu gespeicherte | ältere Makros bleiben, wie sie sind |
+| JSON-Ordner | beim Exportieren | – |
 
 - Die neue Fassung liest alle älteren Dateien. Dabei geht nichts verloren.
 - Die alte Fassung lehnt eine neue Datei ab und ändert sie nicht. Beim Artikelstamm spricht sie dabei irrtümlich von einem „Projekt“. Gemeint ist der Stamm.

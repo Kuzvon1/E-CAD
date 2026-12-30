@@ -3,7 +3,6 @@ menu: tools.manageRevisions
 features:
   - Revisionen, Änderungsverfolgung
 ---
-
 # Revisionen
 
 `Extras › Revisionen …`

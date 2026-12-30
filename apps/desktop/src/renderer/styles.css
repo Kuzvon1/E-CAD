@@ -195,7 +195,7 @@ button[aria-pressed='true'].row-button {
   border-radius: 3px;
   background: transparent;
   color: #323f4b;
-  font-size: 13px;
+  font-size: 20px;
   line-height: 1;
 }
 .tree-expander:hover:not(:disabled) {
@@ -320,7 +320,7 @@ button[aria-pressed='true'].row-button {
 /* Angaben, die beim Zeichnen am wenigsten fehlen, weichen zuerst. */
 .status-static > .low,
 .status-context > .low {
-  flex-shrink: 50;
+  flex-shrink: 1000;
 }
 .statusbar button {
   height: 22px;
@@ -334,6 +334,11 @@ button[aria-pressed='true'].row-button {
 @media (max-width: 1500px) {
   .status-context > .wide-only {
     display: none;
+  }
+  .statusbar,
+  .status-static,
+  .status-context {
+    gap: 0.7rem;
   }
 }
 .statusbar .message {

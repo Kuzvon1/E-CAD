@@ -3,7 +3,6 @@ menu: file, file.new, file.saveAs, insert, insert.potentialConnector, insert.sym
 features:
   - Zoom/Pan/Raster/Fang, Auswahl, Mehrfachauswahl
 ---
-
 # Einstieg
 
 ECAD Studio zeichnet Stromlaufpläne und baut daraus Kennzeichnung, Querverweise, Stücklisten und Klemmenpläne selbst auf. Dieses Kapitel führt Sie Schritt für Schritt durch ein kleines Beispiel: ein Schütz mit Ein-Taster, Aus-Taster und Selbsthaltung in 24 V.
@@ -48,13 +47,13 @@ Die Koordinaten (X, Y in Millimetern) stehen unten in der Statuszeile, während 
 
 Setzen Sie die Symbole in dieser Reihenfolge:
 
-| Suchen nach                               | Stelle       | Kennzeichen  | Neue Leitungen       |
-| ----------------------------------------- | ------------ | ------------ | -------------------- |
-| `Sicherung, 1-polig`                      | X 100, Y 60  | -F1          | 1 (zu 24V)           |
-| `Drucktaster, Öffner`                     | X 100, Y 92  | -S1          | 1 (zu -F1)           |
-| `Drucktaster, Schließer`                  | X 100, Y 120 | -S2          | 1 (zu -S1)           |
-| `Schützspule`                             | X 100, Y 160 | -K1          | 2 (zu -S2 und zu 0V) |
-| `Schließer` (das erste, schlichte Symbol) | X 124, Y 120 | zunächst -K2 | 0                    |
+| Suchen nach | Stelle | Kennzeichen | Neue Leitungen |
+| --- | --- | --- | --- |
+| `Sicherung, 1-polig` | X 100, Y 60 | -F1 | 1 (zu 24V) |
+| `Drucktaster, Öffner` | X 100, Y 92 | -S1 | 1 (zu -F1) |
+| `Drucktaster, Schließer` | X 100, Y 120 | -S2 | 1 (zu -S1) |
+| `Schützspule` | X 100, Y 160 | -K1 | 2 (zu -S2 und zu 0V) |
+| `Schließer` (das erste, schlichte Symbol) | X 124, Y 120 | zunächst -K2 | 0 |
 
 So entsteht der ganze Strang von 24V bis 0V ohne das Leitungswerkzeug. 24V und 0V werden nie von selbst verbunden, weil es verschiedene Potenziale sind. Näheres steht unter [Automatisch verbinden](05-leitungen-potenziale.md#automatisch-verbinden).
 

@@ -7,7 +7,6 @@ features:
   - Freie Kontakte im Kontaktspiegel, Prüfregeln zu Funktionen
   - Texte an Symbolen, Leitungen und Verbindern verschieben
 ---
-
 # Querverweise und Strompfade
 
 Ein Kontakt zeigt, auf welcher Seite und in welchem Strompfad seine Spule liegt. Unter der Spule listet der Kontaktspiegel die Kontakte. Das entsteht von selbst, sobald Spule und Kontakte dasselbe Kennzeichen haben.

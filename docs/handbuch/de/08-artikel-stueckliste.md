@@ -9,7 +9,6 @@ features:
   - Stückliste, Betriebsmittelliste
   - Inhaltsverzeichnis, Deckblatt automatisch
 ---
-
 # Artikel und Stückliste
 
 Ein **Artikel** ist ein bestellbares Teil (Hersteller, Bestellnummer, Typ, Preis, Maße). Er kann auch seine Kontakte und Anschlüsse kennen. ECAD Studio liefert keine Herstellerdaten mit: Sie legen Artikel selbst an oder importieren eigene Tabellen.
@@ -37,14 +36,14 @@ Tragen Sie an einem Schütz, Relais oder Schutzschalter ein, welche Kontakte und
 
 ![Die Funktionen eines Schützes nach dem Einsetzen der Vorlage](../bilder/artikel-funktionen.png)
 
-| Spalte                      | Bedeutung                                                                 |
-| --------------------------- | ------------------------------------------------------------------------- |
-| `Vorschau`                  | das Schaltzeichen, mit dem die Funktion gezeichnet wird                   |
-| `Funktionsart`              | zum Beispiel Schützspule, Hauptkontakt, Schließer                         |
-| `Kontaktart`, `Stromkreis`  | Schließer, Öffner, Wechsler oder kein Kontakt; Hauptstrom oder Hilfsstrom |
-| `Anschlüsse je Pol`         | ein Pol mit Schrägstrich, mehrere Pole mit Leerzeichen: `1/2 3/4 5/6`     |
-| `Bevorzugtes Schaltzeichen` | nur nötig, wenn Sie ein anderes als die Vorgabe möchten                   |
-| `Text`                      | kurze Notiz für Listen, erscheint nicht auf dem Blatt                     |
+| Spalte | Bedeutung |
+| --- | --- |
+| `Vorschau` | das Schaltzeichen, mit dem die Funktion gezeichnet wird |
+| `Funktionsart` | zum Beispiel Schützspule, Hauptkontakt, Schließer |
+| `Kontaktart`, `Stromkreis` | Schließer, Öffner, Wechsler oder kein Kontakt; Hauptstrom oder Hilfsstrom |
+| `Anschlüsse je Pol` | ein Pol mit Schrägstrich, mehrere Pole mit Leerzeichen: `1/2 3/4 5/6` |
+| `Bevorzugtes Schaltzeichen` | nur nötig, wenn Sie ein anderes als die Vorgabe möchten |
+| `Text` | kurze Notiz für Listen, erscheint nicht auf dem Blatt |
 
 - **Eine Zeile ist ein Schaltzeichen.** Zwei Schließer sind zwei Zeilen, die drei Hauptkontakte eines Schützes sind eine.
 - **Die Reihenfolge zählt:** Von oben nach unten werden die Kontakte vergeben. Mit `↑` und `↓` ordnen Sie um.
@@ -52,11 +51,11 @@ Tragen Sie an einem Schütz, Relais oder Schutzschalter ein, welche Kontakte und
 
 Über der Tabelle wählen Sie, was für den Artikel gilt:
 
-| Auswahl                          | Wann                                                                    |
-| -------------------------------- | ----------------------------------------------------------------------- |
-| `Nicht erfasst`                  | Sie haben noch nichts eingetragen. Das Programm vergleicht dann nichts. |
-| `Hat keine elektrische Funktion` | Schilder, Halter, Gehäuse                                               |
-| `Funktionen erfasst`             | Es gilt die Tabelle.                                                    |
+| Auswahl | Wann |
+| --- | --- |
+| `Nicht erfasst` | Sie haben noch nichts eingetragen. Das Programm vergleicht dann nichts. |
+| `Hat keine elektrische Funktion` | Schilder, Halter, Gehäuse |
+| `Funktionen erfasst` | Es gilt die Tabelle. |
 
 Sind schon Zeilen da, fragt `Vorlage einsetzen` nach: `Hinten anfügen` oder `Vorhandene ersetzen`.
 
@@ -74,54 +73,54 @@ So versorgen Sie viele gleichartige Artikel auf einmal:
 
 Unter der Tabelle steht dieselbe Liste als kurzer Text. Sie können ihn ändern, kopieren und in eine [Importtabelle](12-import-export.md#artikel-mit-funktionen) schreiben. Der Aufbau: ein Wort, dahinter die Anschlüsse, zwischen den Einträgen ein Semikolon oder eine neue Zeile.
 
-| Beispiel                                                 | Ergibt                                                    |
-| -------------------------------------------------------- | --------------------------------------------------------- |
+| Beispiel | Ergibt |
+| --- | --- |
 | `Schützspule A1/A2; Haupt 1/2 3/4 5/6; S 13/14; Ö 21/22` | 4 Funktionen: Schütz mit einem Schließer und einem Öffner |
-| `Relaisspule A1/A2; W 11/12/14 21/22/24`                 | 3 Funktionen: Relais mit zwei Wechslern                   |
-| `Motorschutz 1/2 3/4 5/6; S 13/14; Ö 21/22`              | 3 Funktionen: Motorschutzschalter mit Hilfskontakten      |
-| `Überlast 1/2 3/4 5/6; ÜÖ 95/96; ÜS 97/98`               | 3 Funktionen: Überlastrelais                              |
-| `S 53/54 63/64`                                          | 2 Funktionen: Hilfskontaktblock mit zwei Schließern       |
-| `S 13/14 "Rückmeldung"`                                  | 1 Funktion mit Text                                       |
-| `-`                                                      | 0 Funktionen: hat keine elektrische Funktion              |
+| `Relaisspule A1/A2; W 11/12/14 21/22/24` | 3 Funktionen: Relais mit zwei Wechslern |
+| `Motorschutz 1/2 3/4 5/6; S 13/14; Ö 21/22` | 3 Funktionen: Motorschutzschalter mit Hilfskontakten |
+| `Überlast 1/2 3/4 5/6; ÜÖ 95/96; ÜS 97/98` | 3 Funktionen: Überlastrelais |
+| `S 53/54 63/64` | 2 Funktionen: Hilfskontaktblock mit zwei Schließern |
+| `S 13/14 "Rückmeldung"` | 1 Funktion mit Text |
+| `-` | 0 Funktionen: hat keine elektrische Funktion |
 
 Diese Wörter gibt es. Groß- und Kleinschreibung ist gleichgültig, die englischen gelten auch im deutschen Programm.
 
-| Wort          | Auch             | Bedeutung                              | Mehrere Pole ergeben |
-| ------------- | ---------------- | -------------------------------------- | -------------------- |
-| `S`           | `NO`             | Schließer, Hilfsstrom                  | je Pol eine Funktion |
-| `Ö`           | `OE`, `NC`       | Öffner, Hilfsstrom                     | je Pol eine Funktion |
-| `W`           | `CO`             | Wechsler                               | je Pol eine Funktion |
-| `SV`          | `NOD`            | Schließer, anzugverzögert              | je Pol eine Funktion |
-| `ÖV`          | `NCD`            | Öffner, anzugverzögert                 | je Pol eine Funktion |
-| `SR`          | `NOR`            | Schließer, abfallverzögert             | je Pol eine Funktion |
-| `ÖR`          | `NCR`            | Öffner, abfallverzögert                | je Pol eine Funktion |
-| `SF`          | `NOE`            | Schließer, voreilend                   | je Pol eine Funktion |
-| `ÖS`          | `NCL`            | Öffner, nacheilend                     | je Pol eine Funktion |
-| `ÜS`          | `OLNO`           | Schließer des Überlastrelais           | je Pol eine Funktion |
-| `ÜÖ`          | `OLNC`           | Öffner des Überlastrelais              | je Pol eine Funktion |
-| `TS`          | `PBNO`           | Taster, Schließer                      | je Pol eine Funktion |
-| `TÖ`          | `PBNC`           | Taster, Öffner                         | je Pol eine Funktion |
-| `NotHalt`     | `EStop`          | Not-Halt, Öffner                       | je Pol eine Funktion |
-| `Haupt`       | `Main`           | Hauptkontakte                          | eine Funktion        |
-| `Motorschutz` | `MotorProtector` | Hauptbahnen eines Motorschutzschalters | eine Funktion        |
-| `Überlast`    | `Overload`       | Hauptbahnen eines Überlastrelais       | eine Funktion        |
-| `LS`          | `Breaker`        | Leitungsschutzschalter                 | eine Funktion        |
-| `FI`          | `RCD`            | Fehlerstromschutzschalter              | eine Funktion        |
-| `FILS`        | `RCBO`           | FI/LS-Schalter                         | eine Funktion        |
-| `Sicherung`   | `Fuse`           | Sicherung                              | eine Funktion        |
-| `Spule`       | `Coil`           | Spule allgemein                        | eine Funktion        |
-| `Schützspule` | `ContactorCoil`  | Schützspule                            | eine Funktion        |
-| `Relaisspule` | `RelayCoil`      | Relaisspule                            | eine Funktion        |
-| `Leuchte`     | `Lamp`           | Leuchtmelder                           | eine Funktion        |
-| `Netzteil`    | `PSU`            | Netzteil                               | eine Funktion        |
+| Wort | Auch | Bedeutung | Mehrere Pole ergeben |
+| --- | --- | --- | --- |
+| `S` | `NO` | Schließer, Hilfsstrom | je Pol eine Funktion |
+| `Ö` | `OE`, `NC` | Öffner, Hilfsstrom | je Pol eine Funktion |
+| `W` | `CO` | Wechsler | je Pol eine Funktion |
+| `SV` | `NOD` | Schließer, anzugverzögert | je Pol eine Funktion |
+| `ÖV` | `NCD` | Öffner, anzugverzögert | je Pol eine Funktion |
+| `SR` | `NOR` | Schließer, abfallverzögert | je Pol eine Funktion |
+| `ÖR` | `NCR` | Öffner, abfallverzögert | je Pol eine Funktion |
+| `SF` | `NOE` | Schließer, voreilend | je Pol eine Funktion |
+| `ÖS` | `NCL` | Öffner, nacheilend | je Pol eine Funktion |
+| `ÜS` | `OLNO` | Schließer des Überlastrelais | je Pol eine Funktion |
+| `ÜÖ` | `OLNC` | Öffner des Überlastrelais | je Pol eine Funktion |
+| `TS` | `PBNO` | Taster, Schließer | je Pol eine Funktion |
+| `TÖ` | `PBNC` | Taster, Öffner | je Pol eine Funktion |
+| `NotHalt` | `EStop` | Not-Halt, Öffner | je Pol eine Funktion |
+| `Haupt` | `Main` | Hauptkontakte | eine Funktion |
+| `Motorschutz` | `MotorProtector` | Hauptbahnen eines Motorschutzschalters | eine Funktion |
+| `Überlast` | `Overload` | Hauptbahnen eines Überlastrelais | eine Funktion |
+| `LS` | `Breaker` | Leitungsschutzschalter | eine Funktion |
+| `FI` | `RCD` | Fehlerstromschutzschalter | eine Funktion |
+| `FILS` | `RCBO` | FI/LS-Schalter | eine Funktion |
+| `Sicherung` | `Fuse` | Sicherung | eine Funktion |
+| `Spule` | `Coil` | Spule allgemein | eine Funktion |
+| `Schützspule` | `ContactorCoil` | Schützspule | eine Funktion |
+| `Relaisspule` | `RelayCoil` | Relaisspule | eine Funktion |
+| `Leuchte` | `Lamp` | Leuchtmelder | eine Funktion |
+| `Netzteil` | `PSU` | Netzteil | eine Funktion |
 
 Ist etwas falsch, nennt das Programm die Stelle, gezählt in Zeichen ab dem Anfang des Textes:
 
-| Falsch                    | Meldung                                                |
-| ------------------------- | ------------------------------------------------------ |
-| `S 13/14; W 11/12`        | Stelle 12: „11/12“ hat die falsche Zahl an Anschlüssen |
-| `Spuhle A1/A2`            | Stelle 1: „Spuhle“ ist kein bekanntes Schlüsselwort    |
-| `S 13/14 21/22;; Ö 31/32` | Stelle 15: „;“ steht hier an falscher Stelle           |
+| Falsch | Meldung |
+| --- | --- |
+| `S 13/14; W 11/12` | Stelle 12: „11/12“ hat die falsche Zahl an Anschlüssen |
+| `Spuhle A1/A2` | Stelle 1: „Spuhle“ ist kein bekanntes Schlüsselwort |
+| `S 13/14 21/22;; Ö 31/32` | Stelle 15: „;“ steht hier an falscher Stelle |
 
 Typische Fehler:
 
