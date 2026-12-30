@@ -397,11 +397,17 @@ describe('Zufallsprojekte', () => {
           );
         });
         const drawnNames = new Set(before.drawn.flatMap((r) => r.drawn.names));
+        // Heißt wie ein passender, aber belegter Kontakt des Vorrats: kein Name von Hand, sonst gäbe es ihn doppelt.
+        const fromStock = before.stock.poles.some(
+          (s) =>
+            (fit(mine, s) !== 0 && sorted(s.names) === sorted(want)) ||
+            (fit(mine, s) === 3 && sides(s)[mine.contactKind === 'NC' ? 0 : 1] === sorted(want)),
+        );
         let step: string;
         if (fits.some((s) => sorted(s.names) === sorted(want)) || halfOpen) {
           step = 'mitgebracht';
           expect(got).toBe(brought);
-        } else if (brought !== pattern) {
+        } else if (brought !== pattern && !fromStock) {
           step = 'von Hand';
           expect(got).toBe(brought);
         } else if (fits.length > 0) {
@@ -422,7 +428,7 @@ describe('Zufallsprojekte', () => {
           step = 'gezählt';
           const known = [...drawnNames, ...before.stock.poles.flatMap((s) => s.names)];
           const used = new Set(known.filter((n) => /^\d\d$/.test(n)).map((n) => Number(n[0])));
-          const start = Number(o);
+          const start = brought === pattern ? Number(o) : 1;
           const next = [0, 1, 2, 3, 4, 5, 6, 7]
             .map((k) => ((start - 1 + k) % 8) + 1)
             .find((n) => !used.has(n));
