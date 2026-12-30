@@ -98,7 +98,7 @@ function release(checksum: string): ChangeSet {
 async function saved(): Promise<{ path: string; info: ArchivedStateInfo; packed: Uint8Array }> {
   const session = await create();
   const state = await pack(session);
-  must(await session.putState(state.info, state.packed));
+  must(await session.putState(state.info, state.packed, []));
   await apply(session, release(state.info.checksum));
   const path = join(root, 'p.ecad');
   must(await session.saveAs(path));
@@ -116,9 +116,9 @@ describe('Stände (M10 Abnahme 4)', () => {
   it('ablegen, Undo, Redo, speichern, öffnen: derselbe Stand, Bytes unverändert', async () => {
     const session = await create();
     const { info, packed } = await pack(session);
-    must(await session.putState(info, packed));
+    must(await session.putState(info, packed, []));
     expect(session.isDirty()).toBe(true);
-    must(await session.putState(info, packed));
+    must(await session.putState(info, packed, []));
     expect(must(await session.listStates())).toEqual([info]);
     const change = release(info.checksum);
     await apply(session, change);
@@ -140,7 +140,7 @@ describe('Stände (M10 Abnahme 4)', () => {
   it('Stand ohne Verweis wird erst beim Öffnen entfernt, die Datei bleibt dabei unberührt', async () => {
     const session = await create();
     const { info, packed } = await pack(session);
-    must(await session.putState(info, packed));
+    must(await session.putState(info, packed, []));
     const path = join(root, 'p.ecad');
     must(await session.saveAs(path));
     expect(must(await session.listStates())).toHaveLength(1);
@@ -190,13 +190,13 @@ describe('Stände (M10 Abnahme 4)', () => {
     const bad: [Partial<ArchivedStateInfo>, Uint8Array?][] = [
       [{ checksum: 'abc' }],
       [{ documentVersion: 8 }],
-      [{ documentVersion: 13 }],
+      [{ documentVersion: 14 }],
       [{ createdAt: '' }],
       [{ byteLength: info.byteLength + 1 }],
       [{ byteLength: 0 }, new Uint8Array()],
     ];
     for (const [patch, data] of bad) {
-      expect(reason(await session.putState({ ...info, ...patch }, data ?? packed))).toBe(
+      expect(reason(await session.putState({ ...info, ...patch }, data ?? packed, []))).toBe(
         'stateInvalid',
       );
     }
@@ -208,8 +208,8 @@ describe('Stände (M10 Abnahme 4)', () => {
     const session = await create();
     const good = await pack(session);
     const broken = new Uint8Array(good.packed.length);
-    must(await session.putState(good.info, broken));
-    must(await session.putState(good.info, good.packed));
+    must(await session.putState(good.info, broken, []));
+    must(await session.putState(good.info, good.packed, []));
     expect(must(await session.getState(good.info.checksum)).packed).toEqual(good.packed);
     expect(must(await session.listStates())).toHaveLength(1);
   });

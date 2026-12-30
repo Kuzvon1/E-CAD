@@ -4,6 +4,8 @@
  */
 import type {
   DocumentSnapshot,
+  ImageAsset,
+  ImageRef,
   ProjectJsonDataKey,
   ProjectJsonFile,
   ReadProjectJson,
@@ -15,6 +17,10 @@ import {
   ProjectJsonLimits as L,
   OldestProjectJsonDocumentVersion,
   createDocumentState,
+  ImageLimits,
+  collectImageRefs,
+  sha256Hex,
+  sniffImageFormat,
   toDocumentSnapshot,
 } from '@ecad/core';
 import { fail, guarded } from '../import/failure';
@@ -27,7 +33,11 @@ const DataPaths = new Map<string, ProjectJsonDataKey>(
 /** Ein Name ohne Trennzeichen, Laufwerk oder Steuerzeichen, nicht mit Punkt beginnend. */
 // eslint-disable-next-line no-control-regex
 const PagePath = /^pages\/[^./\\:\u0000-\u001f][^/\\:\u0000-\u001f]*\.json$/;
+const ImagePath = /^images\/([0-9a-f]{64})\.(png|jpg)$/;
 const MergeMarker = /^(?:<{7}|>{7})(?: |\r?$)/m;
+
+/** Erster Stand, dessen Ordner Bilder enthält. */
+const FirstImageVersion = 13;
 
 type Json = Record<string, unknown>;
 
@@ -122,7 +132,12 @@ function checkPaths(files: readonly ProjectJsonFile[]): Map<string, ProjectJsonF
   const folded = new Set<string>();
   for (const file of files) {
     const { path } = file;
-    if (path !== ProjectJsonFormat.projectFile && !DataPaths.has(path) && !PagePath.test(path)) {
+    if (
+      path !== ProjectJsonFormat.projectFile &&
+      !DataPaths.has(path) &&
+      !PagePath.test(path) &&
+      !ImagePath.test(path)
+    ) {
       fail('jsonUnknownFile', 'unexpected file in project folder', { file: path.slice(0, 200) });
     }
     if (folded.has(path.toLowerCase())) invalid(path, 'duplicate path');
@@ -162,6 +177,50 @@ function readHeader(file: ProjectJsonFile): Json {
     invalid(file.path, 'settings or properties have the wrong form');
   }
   return header;
+}
+
+/** Bilder des Ordners, zu den Verweisen geordnet; jede Datei muss zu ihrem Namen passen. */
+function readImages(
+  byPath: ReadonlyMap<string, ProjectJsonFile>,
+  documentVersion: number,
+  refs: readonly ImageRef[],
+): ImageAsset[] {
+  const found = new Map<string, { path: string; bytes: Uint8Array }>();
+  for (const [path, file] of byPath) {
+    const match = ImagePath.exec(path);
+    if (match === null) continue;
+    if (documentVersion < FirstImageVersion) {
+      fail('jsonUnknownFile', 'file of a newer version', { file: path });
+    }
+    const [, hash = '', extension] = match;
+    const format = extension === 'png' ? 'png' : 'jpeg';
+    if (
+      file.bytes.length > ImageLimits.maxStoredBytes ||
+      sniffImageFormat(file.bytes) !== format ||
+      sha256Hex(file.bytes) !== hash
+    ) {
+      invalid(path, 'image does not match its name');
+    }
+    found.set(`${hash}.${format}`, { path, bytes: file.bytes });
+  }
+  if (refs.length > ImageLimits.maxImages) {
+    fail('jsonTooLarge', 'too many images', { file: ProjectJsonFormat.imagesDirectory });
+  }
+  let total = 0;
+  return refs.map((ref) => {
+    const file = found.get(`${ref.hash}.${ref.format}`);
+    if (file === undefined) {
+      const name = `${ref.hash}.${ref.format === 'png' ? 'png' : 'jpg'}`;
+      fail('jsonMissingFile', 'image file is missing', {
+        file: `${ProjectJsonFormat.imagesDirectory}/${name}`,
+      });
+    }
+    total += file.bytes.length;
+    if (total > ImageLimits.maxTotalBytes) {
+      fail('jsonTooLarge', 'images exceed ImageLimits', { file: file.path });
+    }
+    return { ref, bytes: file.bytes };
+  });
 }
 
 export const readProjectJson: ReadProjectJson = (files) =>
@@ -236,9 +295,20 @@ export const readProjectJson: ReadProjectJson = (files) =>
         ...(typeof params['field'] === 'string' ? { field: params['field'] } : {}),
       });
     }
+    const restored = toDocumentSnapshot(state.value, '', 0);
+    const images = readImages(
+      byPath,
+      documentVersion,
+      collectImageRefs({
+        pageObjects: restored.pageObjects,
+        titleBlockTemplates: restored.titleBlockTemplates,
+      }),
+    );
     return {
       name: header['name'] as string,
       description: header['description'] as string,
-      snapshot: toDocumentSnapshot(state.value, '', 0),
+      snapshot: restored,
+      // Ohne Bilder bleibt das Ergebnis wie vor M15.
+      ...(images.length === 0 ? {} : { images }),
     };
   });

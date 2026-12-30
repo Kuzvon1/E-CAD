@@ -4,13 +4,16 @@ import type { DatabaseSync } from 'node:sqlite';
 import {
   ProjectInfoLimits,
   applyChangeSet,
+  collectImageRefs,
   ecadError,
+  newImageRefs,
   err,
   ok,
   toDocumentSnapshot,
   type ApplyChangesRequest,
   type ApplyChangesResult,
   type ArchivedStateInfo,
+  type ImageAsset,
   type DocumentSnapshot,
   type DocumentState,
   type EcadResult,
@@ -23,6 +26,7 @@ import {
   type EcadAsyncResult,
   type WorkCopyDescriptor,
 } from '@ecad/core';
+import { getImages, missingImages, putImages } from './images';
 import { getState, listStates, putState } from './revisionStates';
 import { ChangeWriter } from './documentMapping';
 import { descriptorPath, writeDescriptor } from './descriptor';
@@ -183,6 +187,8 @@ export class ProjectSessionImpl implements ProjectDocumentSession {
   /** Zwischenspeicher des Dokumentzustands (== Inhalt der Arbeitskopie); `null` = neu lesen. */
   private docState: DocumentState | null = null;
   private writer: ChangeWriter | null = null;
+  /** Prüfsummen, deren Daten schon beim Lesen fehlten: Undo darf solche Verweise wiederherstellen. */
+  private readonly knownMissing = new Set<string>();
 
   constructor(init: SessionInit) {
     this.sessionId = init.sessionId;
@@ -302,6 +308,12 @@ export class ProjectSessionImpl implements ProjectDocumentSession {
         }
         return next;
       }
+      const unknown = missingImages(this.db, newImageRefs(cs.changes));
+      if (unknown.some((ref) => !this.knownMissing.has(ref.hash))) {
+        return err(
+          ecadError('VALIDATION_FAILED', { reason: 'imageMissing' }, 'image data is missing'),
+        );
+      }
       if (cs.changes.length > 0) {
         await this.describeDirty();
         this.writeChanges(cs);
@@ -343,9 +355,24 @@ export class ProjectSessionImpl implements ProjectDocumentSession {
   }
 
   private readState(): EcadResult<DocumentState> {
-    return readDocumentState(this.db, this.sessionId, this.revision, (warning) => {
+    const read = readDocumentState(this.db, this.sessionId, this.revision, (warning) => {
       this.logger.warn('project settings repaired on load', { warning });
     });
+    if (read.ok) this.noteMissingImages(read.value);
+    return read;
+  }
+
+  private noteMissingImages(state: DocumentState): void {
+    const refs = collectImageRefs({
+      pageObjects: state.pageObjects.values(),
+      titleBlockTemplates: state.titleBlockTemplates.values(),
+    });
+    for (const ref of missingImages(this.db, refs)) {
+      if (!this.knownMissing.has(ref.hash)) {
+        this.logger.warn('image data missing', { hash: ref.hash });
+      }
+      this.knownMissing.add(ref.hash);
+    }
   }
 
   getInfo(): Promise<EcadResult<ProjectInfo>> {
@@ -379,10 +406,23 @@ export class ProjectSessionImpl implements ProjectDocumentSession {
     });
   }
 
-  putState(info: ArchivedStateInfo, packed: Uint8Array): Promise<EcadResult<null>> {
+  /** Unabhängig von ChangeSets und Revision; setzt nicht dirty (ADR 0094). */
+  putImages(images: readonly ImageAsset[]): Promise<EcadResult<null>> {
+    return this.enqueue(() => putImages(this.db, images));
+  }
+
+  getImages(hashes: readonly string[]): Promise<EcadResult<readonly ImageAsset[]>> {
+    return this.enqueue(() => getImages(this.db, hashes));
+  }
+
+  putState(
+    info: ArchivedStateInfo,
+    packed: Uint8Array,
+    imageHashes: readonly string[],
+  ): Promise<EcadResult<null>> {
     return this.enqueue(async () => {
       await this.describeDirty();
-      const added = putState(this.db, info, packed);
+      const added = putState(this.db, info, packed, imageHashes);
       if (added.ok && added.value) this.touch();
       else if (!this.dirty) await this.describe();
       return added.ok ? ok(null) : added;

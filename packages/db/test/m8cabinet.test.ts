@@ -157,7 +157,7 @@ describe('Schema v9 (M8, ADR 0050)', () => {
   it('Neu: Schema 9, Layer und Standardeinstellung cabinet, kein Schrank', async () => {
     const r = await createProjectStore(storeOptions(root)).createNew({ name: 'Neu' });
     if (!r.ok) throw new Error('createNew');
-    expect(r.value.getSchemaVersion()).toBe(12);
+    expect(r.value.getSchemaVersion()).toBe(13);
     const snap = await loaded(r.value);
     expect(snap.settings.cabinet).toEqual(DefaultCabinetSettings);
     expect(snap.layers.find((l) => l.id === BuiltinIds.layers.cabinet)).toMatchObject({
@@ -173,7 +173,7 @@ describe('Schema v9 (M8, ADR 0050)', () => {
     await copyFile(join(fixtures, 'schema-v9.ecad'), path);
     const original = await readFile(path);
     const { session, migration } = await open(path);
-    expect(migration).toMatchObject({ fromVersion: 9, toVersion: 12 });
+    expect(migration).toMatchObject({ fromVersion: 9, toVersion: 13 });
     const expected = snapshotBeforeSchema10(await fixtureSnapshot('schema-v9.snapshot.json'));
     expect(normalized(await loaded(session))).toBe(normalized(expected));
     expect(normalized(expected)).toBe(normalized(buildGoldenCabinetDocument()));
@@ -188,12 +188,13 @@ describe('Schema v9 (M8, ADR 0050)', () => {
     const { session, migration } = await open(path);
     expect(migration).toMatchObject({
       fromVersion: 8,
-      toVersion: 12,
+      toVersion: 13,
       applied: [
         { version: 9, name: 'cabinet_layout' },
         { version: 10, name: 'quality_and_collaboration' },
         { version: 11, name: 'page_disciplines' },
         { version: 12, name: 'article_functions' },
+        { version: 13, name: 'images' },
       ],
     });
     const before = await fixtureSnapshot('schema-v8.snapshot.json');
@@ -201,7 +202,7 @@ describe('Schema v9 (M8, ADR 0050)', () => {
     const saved = await session.save();
     expect(saved.ok && saved.value.backupPath).toBe(join(root, 'v8.v8-backup.ecad'));
     expect(await readFile(join(root, 'v8.v8-backup.ecad'))).toEqual(original);
-    expect(inspectDb(path).userVersion).toBe(12);
+    expect(inspectDb(path).userVersion).toBe(13);
     await session.close();
   });
 
@@ -210,7 +211,7 @@ describe('Schema v9 (M8, ADR 0050)', () => {
     await copyFile(join(fixtures, 'schema-v1.ecad'), path);
     const original = await readFile(path);
     const { session, migration } = await open(path);
-    expect(migration).toMatchObject({ fromVersion: 1, toVersion: 12 });
+    expect(migration).toMatchObject({ fromVersion: 1, toVersion: 13 });
     const snap = await loaded(session);
     expect(snap.settings.cabinet).toEqual(DefaultCabinetSettings);
     for (const k of CabinetKeys) expect(snap[k]).toEqual([]);

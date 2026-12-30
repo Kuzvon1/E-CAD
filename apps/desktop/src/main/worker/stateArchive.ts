@@ -7,6 +7,7 @@ import { createHash } from 'node:crypto';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import {
   canonicalJson,
+  collectImageRefs,
   createDocumentState,
   ecadError,
   err,
@@ -53,7 +54,11 @@ export function packContent(
   if (bytes.length > limits.maxUnpackedBytes) return failed('stateTooLarge', 'state too large');
   const packed = new Uint8Array(gzipSync(bytes, { level: 6 }));
   if (packed.length > limits.maxPackedBytes) return failed('stateTooLarge', 'state too large');
-  return ok({ checksum: sha256(bytes), packed });
+  const imageHashes = collectImageRefs({
+    pageObjects: state.content.snapshot.pageObjects,
+    titleBlockTemplates: state.content.snapshot.titleBlockTemplates,
+  }).map((r) => r.hash);
+  return ok({ checksum: sha256(bytes), packed, imageHashes });
 }
 
 const isObject = (value: unknown): value is Record<string, unknown> =>

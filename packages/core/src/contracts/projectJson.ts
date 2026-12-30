@@ -12,6 +12,7 @@ import { QualityDataKeys } from './qualityModel';
  *   project.json                    Format, Name, Beschreibung, Einstellungen, Eigenschaften
  *   data/<Schlüssel>.json           je Entitätsart eine Datei (`ProjectJsonDataKeys`), auch wenn leer
  *   pages/<Kennung>_<id8>.json      je Seite eine Datei: Seite und ihre Objekte
+ *   images/<sha256>.png|.jpg        ab Stand 13: Daten der benutzten Bilder
  * ```
  * Dateinamen der Seiten dienen nur dem Lesen; maßgebend ist der Inhalt. Nicht enthalten: Projekt-ID,
  * Zeitstempel, Programmversion, Sitzung, Revision. Deshalb gilt: Export → Import → Export ist bytegleich.
@@ -23,6 +24,8 @@ export const ProjectJsonFormat = {
   projectFile: 'project.json',
   dataDirectory: 'data',
   pagesDirectory: 'pages',
+  /** M15: `<sha256>.png` bzw. `.jpg`, nur benutzte Bilder. */
+  imagesDirectory: 'images',
 } as const;
 
 /**
@@ -30,7 +33,7 @@ export const ProjectJsonFormat = {
  * `CURRENT_SCHEMA_VERSION`). Der Leser nimmt diesen Stand an und setzt ältere ab Stand 9 um
  * (`UpgradeProjectContent`); zu jeder Migration gehört ein Umsetzschritt für JSON (ADR 0054, 0064).
  */
-export const ProjectJsonDocumentVersion = 12;
+export const ProjectJsonDocumentVersion = 13;
 
 type SnapshotArrayKey = Exclude<
   keyof DocumentSnapshot,

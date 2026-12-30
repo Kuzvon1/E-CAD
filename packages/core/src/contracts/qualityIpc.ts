@@ -111,7 +111,12 @@ export interface AppSettingsExtensionM10 {
 export interface QualityWorkerTaskMap {
   packState: {
     input: PackStateInput;
-    output: { readonly checksum: string; readonly packed: Uint8Array };
+    output: {
+      readonly checksum: string;
+      readonly packed: Uint8Array;
+      /** M15: alle Bilder des Stands, ohne Doppel. */
+      readonly imageHashes: readonly string[];
+    };
   };
   /** Prüft Prüfsumme und entpackte Größe, setzt ältere Stände um. */
   unpackState: {

@@ -146,7 +146,7 @@ describe('Schema v7 (M6, ADR 0038)', () => {
     const r = await createProjectStore(storeOptions(root)).createNew({ name: 'Neu' });
     if (!r.ok) throw new Error('createNew');
     const snap = await loaded(r.value);
-    expect(r.value.getSchemaVersion()).toBe(12);
+    expect(r.value.getSchemaVersion()).toBe(13);
     expect(snap.layers).toHaveLength(13);
     expect(snap.settings.articles).toEqual(DefaultArticleSettings);
     for (const k of [
@@ -165,7 +165,7 @@ describe('Schema v7 (M6, ADR 0038)', () => {
     await copyFile(v7Fixture, path);
     const original = await readFile(path);
     const { session, migration } = await open(path);
-    expect(migration).toMatchObject({ fromVersion: 7, toVersion: 12 });
+    expect(migration).toMatchObject({ fromVersion: 7, toVersion: 13 });
     const expected = snapshotBeforeSchema8(
       await readFile(join(fixtures, 'schema-v7.snapshot.json'), 'utf8'),
     );
@@ -185,7 +185,7 @@ describe('Schema v7 (M6, ADR 0038)', () => {
     const { session, migration } = await open(path);
     expect(migration).toMatchObject({
       fromVersion: 6,
-      toVersion: 12,
+      toVersion: 13,
       applied: [
         { version: 7, name: 'articles_and_report_pages' },
         { version: 8, name: 'plc_and_bus' },
@@ -193,6 +193,7 @@ describe('Schema v7 (M6, ADR 0038)', () => {
         { version: 10, name: 'quality_and_collaboration' },
         { version: 11, name: 'page_disciplines' },
         { version: 12, name: 'article_functions' },
+        { version: 13, name: 'images' },
       ],
     });
     const before = snapshotBeforeSchema8(
@@ -231,7 +232,7 @@ describe('Schema v7 (M6, ADR 0038)', () => {
     const saved = await session.save();
     expect(saved.ok && saved.value.backupPath).toBe(join(root, 'v6.v6-backup.ecad'));
     expect(await readFile(join(root, 'v6.v6-backup.ecad'))).toEqual(original);
-    expect(inspectDb(path).userVersion).toBe(12);
+    expect(inspectDb(path).userVersion).toBe(13);
     await session.close();
   });
 
@@ -239,10 +240,10 @@ describe('Schema v7 (M6, ADR 0038)', () => {
     const path = join(root, 'v1.ecad');
     await copyFile(v1Fixture, path);
     const { session, migration } = await open(path);
-    expect(migration).toMatchObject({ fromVersion: 1, toVersion: 12 });
+    expect(migration).toMatchObject({ fromVersion: 1, toVersion: 13 });
     expect(
       (migration as unknown as { applied: { version: number }[] }).applied.map((m) => m.version),
-    ).toEqual([2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+    ).toEqual([2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
     const snap = await loaded(session);
     expect(snap.settings.articles).toEqual(DefaultArticleSettings);
     expect(snap.articles).toEqual([]);

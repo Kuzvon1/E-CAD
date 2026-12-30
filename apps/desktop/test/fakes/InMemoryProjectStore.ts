@@ -12,6 +12,7 @@ import {
   type EcadAsyncResult,
   type EcadError,
   type EcadResult,
+  type ImageAsset,
   type MigrationReport,
   type NewProjectInput,
   type OpenedDocumentProject,
@@ -221,6 +222,29 @@ export class InMemorySession implements ProjectDocumentSession {
           this.#dirty = true;
         }
         return ok(null);
+      }),
+    );
+  }
+
+  /** Bilddaten wie `image_blob`, ohne Aufräumen beim Öffnen. */
+  readonly images = new Map<string, ImageAsset>();
+
+  putImages(images: readonly ImageAsset[]): EcadAsyncResult<null> {
+    return Promise.resolve(
+      this.#guard(() => {
+        for (const image of images) this.images.set(image.ref.hash, image);
+        return ok(null);
+      }),
+    );
+  }
+
+  getImages(hashes: readonly string[]): EcadAsyncResult<readonly ImageAsset[]> {
+    return Promise.resolve(
+      this.#guard(() => {
+        const found = hashes.flatMap((h) => this.images.get(h) ?? []);
+        return found.length === hashes.length
+          ? ok(found)
+          : err(ecadError('VALIDATION_FAILED', { reason: 'imageMissing' }));
       }),
     );
   }

@@ -1,5 +1,5 @@
 /** M14 T1 Abnahme 1 und 7: Migration 12 `article_functions` (ADR 0090), Funktionen in der Projektdatei. */
-import { copyFile, readFile, writeFile } from 'node:fs/promises';
+import { copyFile, readFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
@@ -14,7 +14,7 @@ import {
   type ProjectDocumentSession,
 } from '@ecad/core';
 import { buildArticleFunctionChanges, sampleFunctions } from '@ecad/core/test-support';
-import { createProjectStore } from '../src/index';
+import { CURRENT_SCHEMA_VERSION, createProjectStore } from '../src/index';
 import { inspectDb, makeTempDir, removeDir, snapshotBeforeSchema12, storeOptions } from './helpers';
 
 const fixtures = resolve(dirname(fileURLToPath(import.meta.url)), 'fixtures');
@@ -89,8 +89,8 @@ describe('Migration 12 article_functions', () => {
         ),
       );
       const { session, migration } = await open(path);
-      expect(migration).toMatchObject({ fromVersion: version, toVersion: 12 });
-      expect(migration?.applied.at(-1)).toEqual({ version: 12, name: 'article_functions' });
+      expect(migration).toMatchObject({ fromVersion: version, toVersion: CURRENT_SCHEMA_VERSION });
+      expect(migration?.applied).toContainEqual({ version: 12, name: 'article_functions' });
       const first = await loaded(session);
       expect(first.settings.crossReferences.contactMirrorFreeContacts).toBe(false);
       for (const a of first.articles) expect('functions' in a).toBe(false);
@@ -98,7 +98,10 @@ describe('Migration 12 article_functions', () => {
       const saved = must(await session.save());
       expect(await readFile(saved.backupPath ?? '')).toEqual(original);
       await session.close();
-      expect(inspectDb(path)).toMatchObject({ userVersion: 12, integrity: 'ok' });
+      expect(inspectDb(path)).toMatchObject({
+        userVersion: CURRENT_SCHEMA_VERSION,
+        integrity: 'ok',
+      });
       for (const [table, old] of before) {
         // Ältere Migrationen ergänzen nur Spalten; jede alte Zeile bleibt mit allen Werten stehen.
         if (old !== null) expect(rows(path, table), table).toMatchObject(old);
@@ -132,13 +135,13 @@ describe('Migration 12 article_functions', () => {
   it('neuerer Stand: klare Meldung, Datei unverändert', async () => {
     const path = await copyFixture('schema-v11.ecad');
     const db = new DatabaseSync(path);
-    db.exec('PRAGMA user_version = 13');
+    db.exec(`PRAGMA user_version = ${String(CURRENT_SCHEMA_VERSION + 1)}`);
     db.close();
     const bytes = await readFile(path);
     const r = await createProjectStore(storeOptions(root)).open(path);
     expect(!r.ok && r.error).toMatchObject({
       code: 'SCHEMA_TOO_NEW',
-      params: { fileVersion: 13, appVersion: 12 },
+      params: { fileVersion: CURRENT_SCHEMA_VERSION + 1, appVersion: CURRENT_SCHEMA_VERSION },
     });
     expect(await readFile(path)).toEqual(bytes);
   });
@@ -183,11 +186,10 @@ describe('Projektdatei Stand 12', () => {
     expect((row as { data: string }).data).not.toContain('functions');
   });
 
-  it('Fixture schema-v12 (eingefroren): öffnet ohne Migration, Inhalt wie die Snapshot-JSON', async () => {
+  it('Fixture schema-v12 (eingefroren): Inhalt wie die Snapshot-JSON', async () => {
     const path = await copyFixture('schema-v12.ecad');
     const original = await readFile(path);
-    const { session, migration } = await open(path);
-    expect(migration).toBeNull();
+    const { session } = await open(path);
     const expected = await snapshotFixture('schema-v12.snapshot.json');
     expect(normalized(await loaded(session))).toBe(normalized(expected));
     expect(expected.articles.some((a) => a.functions?.length === 0)).toBe(true);
@@ -199,25 +201,5 @@ describe('Projektdatei Stand 12', () => {
     );
     await session.close();
     expect(await readFile(path)).toEqual(original);
-  });
-});
-
-/** Erzeugt die Fixture (`ECAD_WRITE_FIXTURES=1`); nur vor dem ersten Veröffentlichen von Schema 12. */
-describe.runIf(process.env['ECAD_WRITE_FIXTURES'] === '1')('Fixture schema-v12 schreiben', () => {
-  it('schreibt schema-v12.ecad und die Snapshot-JSON', async () => {
-    const path = await copyFixture('schema-v11.ecad');
-    const { session } = await open(path);
-    await apply(
-      session,
-      buildArticleFunctionChanges(must(createDocumentState(await loaded(session)))),
-    );
-    must(await session.save());
-    const snapshot = await loaded(session);
-    await session.close();
-    await copyFile(path, join(fixtures, 'schema-v12.ecad'));
-    await writeFile(
-      join(fixtures, 'schema-v12.snapshot.json'),
-      `${JSON.stringify({ ...snapshot, sessionId: '', revision: 0 }, null, 2)}\n`,
-    );
   });
 });

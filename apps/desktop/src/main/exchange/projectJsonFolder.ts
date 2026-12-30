@@ -4,11 +4,13 @@
  * und `objects`) in einem Ordner mit gültiger `project.json` oder den Resten eines abgebrochenen ersten
  * Exports.
  */
+import { createHash } from 'node:crypto';
 import type { Stats } from 'node:fs';
 import { lstat, mkdir, readdir, readFile, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { ecadError, err, ok } from '@ecad/core';
 import {
+  ImageLimits,
   ProjectJsonDataKeys,
   ProjectJsonDocumentVersion,
   ProjectJsonFormat,
@@ -18,7 +20,23 @@ import {
 } from '@ecad/core/contracts';
 import { writeBytesAtomic } from '../reports/reportFiles';
 
-const { projectFile, dataDirectory, pagesDirectory } = ProjectJsonFormat;
+const { projectFile, dataDirectory, pagesDirectory, imagesDirectory } = ProjectJsonFormat;
+
+/** Nur solche Dateien in `images/` liest und räumt der Ordner (ADR 0095). */
+const ImageName = /^([0-9a-f]{64})\.(png|jpg)$/;
+
+/** `true`: eine reguläre Datei, deren Name die Prüfsumme ihres Inhalts ist. */
+async function isOwnImage(path: string, name: string): Promise<boolean> {
+  const hash = ImageName.exec(name)?.[1];
+  if (hash === undefined) return false;
+  const stats = await lstatOrNull(path);
+  if (!stats?.isFile() || stats.size > ImageLimits.maxStoredBytes) return false;
+  return (
+    createHash('sha256')
+      .update(await readFile(path))
+      .digest('hex') === hash
+  );
+}
 
 const lstatOrNull = async (path: string): Promise<Stats | null> => {
   try {
@@ -87,14 +105,19 @@ async function isAbortedExport(root: string): Promise<boolean> {
   for (const entry of await readdir(root, { withFileTypes: true })) {
     if (entry.isFile() && LeftoverTemp.test(entry.name)) continue;
     const isData = entry.name === dataDirectory;
-    if (!entry.isDirectory() || (!isData && entry.name !== pagesDirectory)) return false;
+    const isImages = entry.name === imagesDirectory;
+    if (!entry.isDirectory() || (!isData && !isImages && entry.name !== pagesDirectory)) {
+      return false;
+    }
     for (const child of await readdir(join(root, entry.name), { withFileTypes: true })) {
       if (!child.isFile()) return false;
       if (LeftoverTemp.test(child.name)) continue;
       const path = join(root, entry.name, child.name);
-      const ours = isData
-        ? dataNames.has(child.name) && Array.isArray(await readJson(path))
-        : child.name.endsWith('.json') && (await pageIdOf(path)) !== null;
+      const ours = isImages
+        ? await isOwnImage(path, child.name)
+        : isData
+          ? dataNames.has(child.name) && Array.isArray(await readJson(path))
+          : child.name.endsWith('.json') && (await pageIdOf(path)) !== null;
       if (!ours) return false;
     }
   }
@@ -129,7 +152,7 @@ export async function planProjectFolder(
   if (rootStats !== null) {
     if (!rootStats.isDirectory()) return invalid('jsonForeignFolder');
     if ((await readdir(root)).length > 0) {
-      for (const directory of [dataDirectory, pagesDirectory]) {
+      for (const directory of [dataDirectory, pagesDirectory, imagesDirectory]) {
         const stats = await lstatOrNull(join(root, directory));
         if (stats !== null && !stats.isDirectory()) return invalid('jsonForeignFolder', directory);
       }
@@ -191,6 +214,17 @@ export async function planProjectFolder(
     }
   }
 
+  // Unbenutzte Bilder entfallen; fremde Dateien in `images/` bleiben unbeachtet liegen.
+  if (existing && (await lstatOrNull(join(root, imagesDirectory))) !== null) {
+    for (const name of await readdir(join(root, imagesDirectory))) {
+      const relative = `${imagesDirectory}/${name}`;
+      if (kept.has(relative) || !(await isOwnImage(join(root, imagesDirectory, name), name))) {
+        continue;
+      }
+      remove.push(relative);
+    }
+  }
+
   const decoder = new TextDecoder();
   const newIds = new Set<unknown>(
     files
@@ -218,6 +252,9 @@ export async function planProjectFolder(
 export async function applyProjectFolder(root: string, plan: FolderPlan): Promise<void> {
   await mkdir(join(root, dataDirectory), { recursive: true });
   await mkdir(join(root, pagesDirectory), { recursive: true });
+  if (plan.write.some((file) => file.path.startsWith(`${imagesDirectory}/`))) {
+    await mkdir(join(root, imagesDirectory), { recursive: true });
+  }
   const header = plan.write.find((file) => file.path === projectFile);
   const put = (file: ProjectJsonFile) =>
     writeBytesAtomic(join(root, ...file.path.split('/')), file.bytes);
@@ -245,6 +282,17 @@ export async function readProjectFolder(
       if (name.startsWith('.') || !name.endsWith('.json')) continue;
       paths.push(`${directory}/${name}`);
       if (paths.length > ProjectJsonLimits.maxFiles) return invalid('jsonTooLarge', directory);
+    }
+  }
+  const images = await lstatOrNull(join(root, imagesDirectory));
+  if (images !== null) {
+    if (!images.isDirectory()) return invalid('jsonUnknownFile', imagesDirectory);
+    for (const name of await readdir(join(root, imagesDirectory))) {
+      if (!ImageName.test(name)) continue;
+      paths.push(`${imagesDirectory}/${name}`);
+      if (paths.length > ProjectJsonLimits.maxFiles) {
+        return invalid('jsonTooLarge', imagesDirectory);
+      }
     }
   }
   const files: ProjectJsonFile[] = [];

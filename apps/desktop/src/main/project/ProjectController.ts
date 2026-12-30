@@ -1,5 +1,5 @@
 import { basename, resolve } from 'node:path';
-import { diffSnapshots, ecadError, err, ok } from '@ecad/core';
+import { collectImageRefs, diffSnapshots, ecadError, err, ok } from '@ecad/core';
 import {
   ProjectJsonDocumentVersion,
   type ApplyChangesRequest,
@@ -16,6 +16,7 @@ import {
   type NewProjectRequest,
   type PackStateInput,
   type ProjectDocumentSession,
+  type QualityWorkerTaskMap,
   type ProjectDocumentStore,
   type ProjectInfoPatch,
   type ProjectJsonContent,
@@ -158,7 +159,19 @@ export class ProjectController {
       const snapshot = await session.loadDocument();
       if (!snapshot.ok) return snapshot;
       const { name, description } = info.value;
-      return ok({ name, description, snapshot: { ...snapshot.value, sessionId: '', revision: 0 } });
+      const images = await session.getImages(
+        collectImageRefs({
+          pageObjects: snapshot.value.pageObjects,
+          titleBlockTemplates: snapshot.value.titleBlockTemplates,
+        }).map((r) => r.hash),
+      );
+      if (!images.ok) return images;
+      return ok({
+        name,
+        description,
+        snapshot: { ...snapshot.value, sessionId: '', revision: 0 },
+        ...(images.value.length === 0 ? {} : { images: images.value }),
+      });
     });
   }
 
@@ -172,7 +185,7 @@ export class ProjectController {
     expectedRevision: number,
     pack: (
       input: PackStateInput,
-    ) => Promise<EcadResult<{ readonly checksum: string; readonly packed: Uint8Array }>>,
+    ) => Promise<EcadResult<QualityWorkerTaskMap['packState']['output']>>,
   ): Promise<EcadResult<ArchivedStateInfo>> {
     return this.#enqueue(async () => {
       const session = this.#session;
@@ -199,7 +212,7 @@ export class ProjectController {
         byteLength: packed.value.packed.byteLength,
         createdAt: new Date().toISOString(),
       };
-      const put = await session.putState(stored, packed.value.packed);
+      const put = await session.putState(stored, packed.value.packed, packed.value.imageHashes);
       if (!put.ok) return put;
       // Lag derselbe Stand schon in der Datei, gilt dessen Beschreibung.
       const all = await session.listStates();
@@ -247,6 +260,9 @@ export class ProjectController {
       const session = created.value;
       let adopted = false;
       try {
+        // Daten zuerst: `applyChanges` lehnt Verweise ohne Daten ab (ADR 0094).
+        const stored = await session.putImages(content.value.images ?? []);
+        if (!stored.ok) return stored;
         const filled = await this.#fill(session, content.value.snapshot);
         if (!filled.ok) return filled;
         adopted = true;

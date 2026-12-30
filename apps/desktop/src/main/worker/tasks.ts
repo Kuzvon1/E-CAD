@@ -188,7 +188,7 @@ export function transferableResult(result: IoTaskResult): {
   }
   if (typeof value === 'object' && value !== null && 'packed' in value) {
     const state = value as { readonly checksum: string; readonly packed: Uint8Array };
-    return { result: ok({ checksum: state.checksum, packed: own(state.packed) }), transfer };
+    return { result: ok({ ...state, packed: own(state.packed) }) as IoTaskResult, transfer };
   }
   return { result, transfer };
 }

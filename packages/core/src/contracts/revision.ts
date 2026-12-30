@@ -162,7 +162,12 @@ export const ArchivedStateLimits = {
  */
 export interface ArchivedStateStore {
   /** Setzt dirty. Prüfsumme und Packen macht der Aufrufer (Worker), db prüft nur Form und Grenzen. */
-  putState(info: ArchivedStateInfo, packed: Uint8Array): Promise<EcadResult<null>>;
+  putState(
+    info: ArchivedStateInfo,
+    packed: Uint8Array,
+    /** M15: Bilder des Stands; sie bleiben in der Datei, solange der Stand liegt. */
+    imageHashes: readonly string[],
+  ): Promise<EcadResult<null>>;
   /** Fehlt er: `VALIDATION_FAILED` mit `params.reason` `stateMissing`. */
   getState(
     checksum: string,

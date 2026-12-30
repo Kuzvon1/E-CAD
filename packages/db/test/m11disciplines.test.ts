@@ -73,10 +73,11 @@ describe('Schema v11 (M11, ADR 0070)', () => {
     const { session, migration } = await open(path);
     expect(migration).toMatchObject({
       fromVersion: 10,
-      toVersion: 12,
+      toVersion: 13,
       applied: [
         { version: 11, name: 'page_disciplines' },
         { version: 12, name: 'article_functions' },
+        { version: 13, name: 'images' },
       ],
     });
     const expected = snapshotBeforeSchema12(await snapshotFixture('schema-v10.snapshot.json'));
@@ -89,8 +90,14 @@ describe('Schema v11 (M11, ADR 0070)', () => {
     expect(saved.ok && saved.value.backupPath).toBe(backup);
     expect(await readFile(backup)).toEqual(original);
     await session.close();
-    expect(inspectDb(path)).toMatchObject({ userVersion: 12, integrity: 'ok' });
-    expect(dump(path)).toEqual(before);
+    expect(inspectDb(path)).toMatchObject({ userVersion: 13, integrity: 'ok' });
+    // Migration 13 bringt nur neue, leere Tabellen mit (ADR 0095).
+    const after = dump(path);
+    for (const table of ['image_blob', 'revision_state_image']) {
+      expect(after.get(table)).toEqual([]);
+      after.delete(table);
+    }
+    expect(after).toEqual(before);
     const again = await open(path);
     expect(again.migration).toBeNull();
     expect(normalized(await loaded(again.session))).toBe(normalized(expected));
@@ -100,7 +107,7 @@ describe('Schema v11 (M11, ADR 0070)', () => {
     const path = await copyFixture('schema-v11.ecad');
     const original = await readFile(path);
     const { session, migration } = await open(path);
-    expect(migration).toMatchObject({ fromVersion: 11, toVersion: 12 });
+    expect(migration).toMatchObject({ fromVersion: 11, toVersion: 13 });
     const snapshot = await loaded(session);
     expect(normalized(snapshot)).toBe(
       normalized(snapshotBeforeSchema12(await snapshotFixture('schema-v11.snapshot.json'))),

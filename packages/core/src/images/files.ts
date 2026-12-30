@@ -11,7 +11,7 @@ import { asRec, checkKeys, fail, int, oneOf, type Rec } from '../model/primitive
 import { sha256Hex } from './sha256';
 
 const Alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
-const Values = new Map([...Alphabet].map((c, i) => [c, i] as const));
+const Values = new Map(Array.from(Alphabet, (c, i) => [c, i] as const));
 const Base64Pattern = /^[A-Za-z0-9+/]*={0,2}$/;
 const HashPattern = new RegExp(ImageLimits.hashPattern);
 

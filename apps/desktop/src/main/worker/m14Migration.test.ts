@@ -173,9 +173,9 @@ describe('neuere Dateien: klare Meldung, Datei unverändert (Abnahme 5)', () => 
 
     const project = join(root, 'neu.ecad');
     copyFileSync(join(fixtures, 'schema-v12.ecad'), project);
-    const projectBytes = raise(project, 13);
+    const projectBytes = raise(project, 14);
     const store = createProjectStore({ workDir: join(root, 'work'), appVersion: '0', logger });
-    expect(expectText(failure(await store.open(project)))).toContain('13');
+    expect(expectText(failure(await store.open(project)))).toContain('14');
     expect(readFileSync(project)).toEqual(projectBytes);
 
     const files = folder(11).map((f) =>
@@ -183,7 +183,7 @@ describe('neuere Dateien: klare Meldung, Datei unverändert (Abnahme 5)', () => 
         ? {
             path: f.path,
             bytes: new TextEncoder().encode(
-              new TextDecoder().decode(f.bytes).replace(': 11,', ': 13,'),
+              new TextDecoder().decode(f.bytes).replace(': 11,', ': 14,'),
             ),
           }
         : f,

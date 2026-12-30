@@ -43,6 +43,8 @@ const Steps: Readonly<Record<number, Step>> = {
     settings: () => ({}),
     settingFields: () => ({ crossReferences: { contactMirrorFreeContacts: false } }),
   },
+  // M15 (ADR 0095): Bilder sind neue Werte in vorhandenen Listen, kein Umbau.
+  12: { lists: [], settings: () => ({}) },
 };
 
 const invalid = (reason: string, detail: string) =>

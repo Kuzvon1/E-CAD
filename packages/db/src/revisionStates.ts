@@ -5,6 +5,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 import {
   ArchivedStateLimits,
+  ImageLimits,
   OldestProjectJsonDocumentVersion,
   ProjectJsonDocumentVersion,
   RevisionLimits,
@@ -16,6 +17,7 @@ import {
 } from '@ecad/core';
 
 const ChecksumPattern = new RegExp(RevisionLimits.checksumPattern);
+const ImagePattern = new RegExp(ImageLimits.hashPattern);
 const InstantPattern = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,9})?Z$/;
 
 const invalid = (reason: string, detail: string): EcadResult<never> =>
@@ -48,12 +50,40 @@ export function putState(
   db: DatabaseSync,
   info: ArchivedStateInfo,
   packed: Uint8Array,
+  imageHashes: readonly string[] = [],
 ): EcadResult<boolean> {
   if (!(packed instanceof Uint8Array) || packed.byteLength !== info.byteLength) {
     return invalid('stateInvalid', 'packed data does not match byteLength');
   }
   const problem = infoProblem(info);
   if (problem !== null) return invalid('stateInvalid', `invalid state ${problem}`);
+  const imageHashesInput: unknown = imageHashes;
+  if (
+    !Array.isArray(imageHashesInput) ||
+    imageHashes.length > ImageLimits.maxImages ||
+    !imageHashes.every((h) => typeof h === 'string' && ImagePattern.test(h))
+  ) {
+    return invalid('stateInvalid', 'invalid image hashes');
+  }
+  // Stand und Bildliste gehören zusammen: Ohne die Liste räumte das nächste Öffnen die Bilder ab.
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    const added = writeState(db, info, packed);
+    if (imageHashes.length > 0) {
+      const insert = db.prepare(
+        'INSERT OR IGNORE INTO revision_state_image (state_checksum, image_hash) VALUES (?, ?)',
+      );
+      for (const hash of imageHashes) insert.run(info.checksum, hash);
+    }
+    db.exec('COMMIT');
+    return ok(added);
+  } catch (error) {
+    db.exec('ROLLBACK');
+    throw error;
+  }
+}
+
+function writeState(db: DatabaseSync, info: ArchivedStateInfo, packed: Uint8Array): boolean {
   const result = db
     .prepare(
       `INSERT INTO revision_state (checksum, document_version, created_at, data) VALUES (?, ?, ?, ?)
@@ -64,7 +94,7 @@ export function putState(
        WHERE revision_state.data IS NOT excluded.data`,
     )
     .run(info.checksum, info.documentVersion, info.createdAt, packed);
-  return ok(Number(result.changes) > 0);
+  return Number(result.changes) > 0;
 }
 
 const InfoColumns = 'checksum, document_version, created_at, length(data) AS byte_length';

@@ -24,6 +24,7 @@ import {
 import { readDescriptor, writeDescriptor } from './descriptor';
 import { insertPage, upsertTemplate } from './documentMapping';
 import { readDocumentState } from './documentReader';
+import { removeUnusedImages } from './images';
 import { readProjectInfo } from './projectInfo';
 import { removeOrphanStates } from './revisionStates';
 import { errnoCode, nodeFs, type DbFs } from './fsFacade';
@@ -411,6 +412,12 @@ export function createStore(
             now,
             options.appVersion,
           );
+        }
+        // Nur beim Öffnen (leerer Undo-Verlauf), bei „Neu aus Vorlage“ erst ohne Revisionen und Stände (ADR 0094).
+        try {
+          removeUnusedImages(db);
+        } catch (error) {
+          logger.warn('could not remove unused images', { error: errorText(error) });
         }
       } catch (error) {
         await discard(db, work);

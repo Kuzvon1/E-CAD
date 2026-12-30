@@ -1,7 +1,7 @@
 {
   "format": "ecad-studio.project-json",
   "formatVersion": 1,
-  "documentVersion": 12,
+  "documentVersion": 13,
   "description": "Beispiel\nzweite Zeile",
   "name": "Schaltschrank S1",
   "properties": [],

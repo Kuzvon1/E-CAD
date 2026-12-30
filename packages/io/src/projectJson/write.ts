@@ -1,6 +1,7 @@
 /** Projekt als JSON-Dateien (Contract `WriteProjectJson`, ADR 0054): deterministisch, nur Gespeichertes. */
 import type {
   EntityId,
+  ImageRef,
   Page,
   PageObject,
   ProjectJsonFile,
@@ -13,6 +14,7 @@ import {
   ProjectJsonFormat,
   ProjectJsonLimits as L,
   StructureLimits,
+  collectImageRefs,
   ecadError,
   err,
   ok,
@@ -68,10 +70,13 @@ function pagePaths(pages: readonly Page[], nodes: ReadonlyMap<EntityId, Structur
   );
 }
 
+const imagePath = (ref: ImageRef): string =>
+  `${ProjectJsonFormat.imagesDirectory}/${ref.hash}.${ref.format === 'png' ? 'png' : 'jpg'}`;
+
 const failed = (reason: string, detail: string, file = '') =>
   err(ecadError('VALIDATION_FAILED', { reason, file }, detail));
 
-export const writeProjectJson: WriteProjectJson = ({ name, description, snapshot }) => {
+export const writeProjectJson: WriteProjectJson = ({ name, description, snapshot, images }) => {
   const objects = new Map<EntityId, PageObject[]>(snapshot.pages.map((p) => [p.id, []]));
   for (const object of snapshot.pageObjects) {
     const list = objects.get(object.pageId);
@@ -115,6 +120,20 @@ export const writeProjectJson: WriteProjectJson = ({ name, description, snapshot
       fits &&= add(paths.get(page.id) ?? '', () =>
         formatJson({ page, objects: byId(objects.get(page.id) ?? []) }),
       );
+    }
+    const data = new Map((images ?? []).map((a) => [a.ref.hash, a.bytes] as const));
+    const refs = collectImageRefs({
+      pageObjects: snapshot.pageObjects,
+      titleBlockTemplates: snapshot.titleBlockTemplates,
+    });
+    for (const ref of refs) {
+      const path = imagePath(ref);
+      const bytes = data.get(ref.hash);
+      if (bytes === undefined) return failed('imageMissing', 'image data is missing', path);
+      current = path;
+      total += bytes.length;
+      files.push({ path, bytes });
+      fits &&= bytes.length <= L.maxFileBytes && total <= L.maxTotalBytes;
     }
     if (!fits || files.length > L.maxFiles) {
       return failed('jsonTooLarge', 'project exceeds ProjectJsonLimits', current);

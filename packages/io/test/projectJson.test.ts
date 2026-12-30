@@ -5,6 +5,7 @@ import type { DocumentSnapshot, LineObject, ProjectJsonContent, ProjectJsonFile 
 import {
   ProjectJsonDataKeys,
   ProjectJsonLimits,
+  BuiltinIds,
   createDocumentState,
   toDocumentSnapshot,
 } from '@ecad/core';
@@ -104,7 +105,7 @@ describe('JSON-Ordner: Golden und Determinismus (Abnahme 3)', () => {
     }
     const header = text(must(files.find((f) => f.path === 'project.json')));
     expect(header).toMatch(
-      /^\{\n {2}"format": "ecad-studio.project-json",\n {2}"formatVersion": 1,\n {2}"documentVersion": 12,\n {2}"description"/,
+      /^\{\n {2}"format": "ecad-studio.project-json",\n {2}"formatVersion": 1,\n {2}"documentVersion": 13,\n {2}"description"/,
     );
     for (const f of files) {
       const s = text(f);
@@ -250,7 +251,7 @@ describe('JSON-Ordner: Roundtrip und Fehler (Abnahme 4)', () => {
     ['ohne project.json', replace('project.json', () => null), 'jsonNotAProject'],
     ['fremdes Format', json('project.json', (v) => ({ ...v, format: 'x' })), 'jsonNotAProject'],
     ['neueres Format', json('project.json', (v) => ({ ...v, formatVersion: 2 })), 'jsonTooNew'],
-    ['neueres Modell', json('project.json', (v) => ({ ...v, documentVersion: 13 })), 'jsonTooNew'],
+    ['neueres Modell', json('project.json', (v) => ({ ...v, documentVersion: 14 })), 'jsonTooNew'],
     ['älteres Modell', json('project.json', (v) => ({ ...v, documentVersion: 8 })), 'jsonTooOld'],
     [
       'Datei fehlt',
@@ -405,9 +406,9 @@ describe('JSON-Ordner: Stand 9 (M9, ADR 0064)', () => {
     expect(write(read(old()))).toEqual(write(cabinet));
   });
 
-  it('Stand 8 ist zu alt, Stand 13 zu neu', () => {
+  it('Stand 8 ist zu alt, Stand 14 zu neu', () => {
     expect(reason(header({ documentVersion: 8 }))).toBe('jsonTooOld');
-    expect(reason(header({ documentVersion: 13 }))).toBe('jsonTooNew');
+    expect(reason(header({ documentVersion: 14 }))).toBe('jsonTooNew');
   });
 
   it('eine fehlende alte Datei bleibt ein Fehler', () => {
@@ -431,7 +432,7 @@ describe('JSON-Ordner: Stand 9 (M9, ADR 0064)', () => {
     const up = upgradeProjectContent(9, raw);
     expect(up.ok && up.value['translations']).toEqual([]);
     expect(raw).toEqual({ settings: { gridSize: 400 } });
-    const same = upgradeProjectContent(12, raw);
+    const same = upgradeProjectContent(13, raw);
     expect(same.ok && same.value).toBe(raw);
     expect(upgradeProjectContent(8, raw).ok).toBe(false);
     expect(upgradeProjectContent(9, { settings: null }).ok).toBe(false);
@@ -478,7 +479,7 @@ describe('JSON-Ordner: Stand 11 (M11 bis M13, ADR 0090)', () => {
     expect(changed.map((f) => f.path)).toEqual(['project.json']);
     const before = new Set(lines(old(), 'project.json'));
     expect(lines(next, 'project.json').filter((l) => !before.has(l))).toEqual([
-      '  "documentVersion": 12,',
+      '  "documentVersion": 13,',
       '      "contactMirrorFreeContacts": false,',
     ]);
   });
@@ -551,5 +552,106 @@ describe('JSON-Ordner: Stand 11 (M11 bis M13, ADR 0090)', () => {
   it('Artikel ohne Angabe: Datei bytegleich zu vorher (Abnahme 8)', () => {
     const path = 'data/articles.json';
     expect(lines(write(cabinet), path)).toEqual(lines(old(), path));
+  });
+});
+
+describe('JSON-Ordner: Stand 12 (M14, ADR 0095)', () => {
+  /** Eingefroren: so hat 0.14.0 den Beispielschrank exportiert. Wird nie neu geschrieben. */
+  const at = (v: string): ProjectJsonFile[] => {
+    const root = join(goldenDir, `projectJson-${v}`, 'schaltschrank.ecadjson');
+    return listFiles(root).map((path) => ({ path, bytes: readFileSync(join(root, path)) }));
+  };
+
+  it('Stände 9 bis 12 ergeben denselben Inhalt', () => {
+    for (const v of ['v9', 'v10', 'v11', 'v12']) expect(read(at(v)), v).toEqual(cabinet);
+  });
+
+  it('der nächste Export ändert nur die Dokumentversion', () => {
+    const old = at('v12');
+    const next = write(read(old));
+    expect(next.map((f) => f.path).sort()).toEqual(old.map((f) => f.path).sort());
+    for (const f of next) {
+      const before = text(must(old.find((o) => o.path === f.path)));
+      const expected =
+        f.path === 'project.json'
+          ? before.replace('"documentVersion": 12,', '"documentVersion": 13,')
+          : before;
+      expect(text(f), f.path).toBe(expected);
+    }
+  });
+});
+
+describe('JSON-Ordner: Bilder (M15, ADR 0095, Abnahme 2, 8 und 9)', () => {
+  const [first, second] = [support.samplePng(1, 8, 6), support.samplePng(2, 8, 6)];
+  const pageId = must(cabinet.snapshot.pages[0]).id;
+  const objects = [first, second, first].map((asset, i) => ({
+    id: `0000000${String(i)}-1111-4000-8000-000000000000`,
+    pageId,
+    layerId: BuiltinIds.layers.graphics,
+    z: 900 + i,
+    kind: 'image' as const,
+    origin: { x: 1_000 * (i + 1), y: 1_000 },
+    width: 800,
+    height: 600,
+    quarterTurns: 0 as const,
+    mirrored: false,
+    image: asset.ref,
+  }));
+  const withImages: ProjectJsonContent = {
+    ...content({
+      ...cabinet.snapshot,
+      pageObjects: [...cabinet.snapshot.pageObjects, ...objects],
+    }),
+    images: [first, second],
+  };
+  const files = write(withImages);
+  const imagePath = (hash: string): string => `images/${hash}.png`;
+  const reason = (list: readonly ProjectJsonFile[]): unknown => {
+    const r = readProjectJson(list);
+    return r.ok ? 'ok' : r.error.params?.['reason'];
+  };
+
+  it('je Inhalt eine Datei; Export → Import → Export bytegleich', () => {
+    expect(files.filter((f) => f.path.startsWith('images/')).map((f) => f.path)).toEqual(
+      [first, second].map((a) => imagePath(a.ref.hash)).sort(),
+    );
+    const back = read(files);
+    expect([...(back.images ?? [])].sort((a, b) => (a.ref.hash < b.ref.hash ? -1 : 1))).toEqual(
+      [first, second].sort((a, b) => (a.ref.hash < b.ref.hash ? -1 : 1)),
+    );
+    expect(write(back)).toEqual(files);
+  });
+
+  it('unbenutzte Bilder werden nicht geschrieben', () => {
+    const extra = { ...withImages, images: [first, second, support.samplePng(3)] };
+    expect(write(extra)).toEqual(files);
+  });
+
+  it('Verweis ohne Daten: Schreiben abgelehnt', () => {
+    const r = writeProjectJson({ ...withImages, images: [first] });
+    expect(!r.ok && r.error.params).toMatchObject({
+      reason: 'imageMissing',
+      file: imagePath(second.ref.hash),
+    });
+  });
+
+  it('feindliche Eingaben', () => {
+    const path = imagePath(first.ref.hash);
+    const without = files.filter((f) => f.path !== path);
+    expect(reason(without)).toBe('jsonMissingFile');
+    expect(reason([...without, { path, bytes: second.bytes }])).toBe('jsonInvalid');
+    expect(reason([...without, { path, bytes: first.bytes.slice(0, 20) }])).toBe('jsonInvalid');
+    expect(reason([...files, { path: 'images/logo.png', bytes: first.bytes }])).toBe(
+      'jsonUnknownFile',
+    );
+    expect(reason([...files, { path: 'images/../project.json', bytes: first.bytes }])).toBe(
+      'jsonUnknownFile',
+    );
+    const older = files.map((f) =>
+      f.path === 'project.json'
+        ? { path: f.path, bytes: encodeUtf8(text(f).replace(': 13,', ': 12,')) }
+        : f,
+    );
+    expect(reason(older)).toBe('jsonUnknownFile');
   });
 });

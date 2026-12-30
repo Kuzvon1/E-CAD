@@ -1,3 +1,4 @@
+import type { ImageStore } from './images';
 import type { ChangeSet } from './changes';
 import type { ProjectRecoveryStore, WorkCopyAccess } from './delivery';
 import type { DocumentSnapshot } from './document';
@@ -36,7 +37,8 @@ export interface ApplyChangesResult {
   readonly revision: number;
 }
 
-export interface ProjectDocumentSession extends ProjectSession, ArchivedStateStore, WorkCopyAccess {
+export interface ProjectDocumentSession
+  extends ProjectSession, ArchivedStateStore, WorkCopyAccess, ImageStore {
   /** Aktuelle Revision (0 nach Anlegen/Öffnen, +1 je erfolgreichem `applyChanges`). */
   getRevision(): number;
 

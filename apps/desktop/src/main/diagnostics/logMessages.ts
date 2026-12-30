@@ -3,6 +3,8 @@
  * `report.test.ts` verlangt, dass jede Meldung im Quelltext hier steht.
  */
 export const KnownLogMessages: readonly string[] = [
+  'could not remove unused images',
+  'image data missing',
   'native dialog suppressed in test run',
   'app starting',
   'applying migration',
