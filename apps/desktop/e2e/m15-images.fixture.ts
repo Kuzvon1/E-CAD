@@ -44,10 +44,10 @@ async function canvasImage(
   return Buffer.from(url.slice(url.indexOf(',') + 1), 'base64');
 }
 
-/** Gültiges PNG (600 × 200) als „Logo“. */
-export async function logoFile(page: Page): Promise<string> {
+/** Gültiges PNG als „Logo“. */
+export async function logoFile(page: Page, width = 600, height = 200): Promise<string> {
   const file = join(mkdtempSync(join(tmpdir(), 'ecad-img-')), 'logo.png');
-  writeFileSync(file, await canvasImage(page, 600, 200, 'image/png'));
+  writeFileSync(file, await canvasImage(page, width, height, 'image/png'));
   return file;
 }
 

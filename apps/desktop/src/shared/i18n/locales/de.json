@@ -4685,7 +4685,6 @@
     "paperTray": "Papier im Drucker",
     "pageSize": "Seitengröße der Datei",
     "paperCount_one": "{{paper}} ({{count}} Bogen)",
-    "paperCount_other": "{{paper}} ({{count}} Bogen)",
     "trayHint": "Legen Sie dieses Papier ein. Welche Formate der Drucker führt, meldet er nicht.",
     "submit": "Drucken",
     "submitFile": "Datei speichern …",
@@ -4696,10 +4695,10 @@
     "preparing": "Die Blätter werden vorbereitet …",
     "progress": "{{done}} von {{total}} Blättern vorbereitet",
     "fileDone_one": "PDF-Datei geschrieben: {{count}} Blatt",
-    "fileDone_other": "PDF-Datei geschrieben: {{count}} Blätter",
     "sent_one": "An den Drucker gesendet: {{count}} Blatt",
-    "sent_other": "An den Drucker gesendet: {{count}} Blätter",
-    "cancelled": "Drucken abgebrochen. Was schon beim Drucker ist, wird dort weiter gedruckt."
+    "cancelled": "Drucken abgebrochen. Was schon beim Drucker ist, wird dort weiter gedruckt.",
+    "paperCount": "{{paper}} ({{count}} Bogen)",
+    "fileDone": "PDF-Datei geschrieben: {{count}} Blätter"
   },
   "templateEditor": {
     "title": "Schriftfeld bearbeiten",

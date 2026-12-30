@@ -3,7 +3,7 @@
  * Projekt (das erste geschlossen); nicht entschlüsselbares JPEG; Logo im Schriftfeld-Editor, auch nach Projektwechsel
  * aus dem gesicherten Entwurf. Mit `ECAD_E2E_SHOTS=<Ordner>` entstehen Bildschirmfotos.
  */
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test';
@@ -167,5 +167,67 @@ test('Logo im Schriftfeld: Entwurf übersteht Beenden und Neustart, Speichern ge
   await shot(page, 'schriftfeld-logo-auf-der-seite');
   await clickMenu(app, 'file.save');
   await expect.poll(() => storedTemplateImages(file).catch(() => 0)).toBe(1);
+  await closeApp(app);
+});
+
+test('Bild in PDF, SVG, PNG und Druckdatei; DXF nennt die Zahl; ersetzen', async () => {
+  const { app, page } = await start();
+  const logo = await logoFile(page);
+  const dir = mkdtempSync(join(tmpdir(), 'ecad-e2e-img-'));
+  await insertImage(app, page, logo, [100, 60]);
+
+  // Ersetzen über das Eigenschaftenfenster: Lage bleibt, neues Seitenverhältnis mittig eingepasst.
+  const saved = join(dir, 'bild.ecad');
+  await stubSavePath(app, saved);
+  await clickMenu(app, 'file.save');
+  await expect.poll(async () => (await imagesOfFile(saved).catch(() => null))?.stored).toBe(1);
+  const before = (await imagesOfFile(saved)).objects[0];
+  await stubOpenPath(app, await logoFile(page, 400, 400));
+  await page.getByTestId('replace-image-button').click();
+  await clickMenu(app, 'file.save');
+  await expect.poll(async () => (await imagesOfFile(saved)).objects[0]?.image.pixelWidth).toBe(400);
+  const after = (await imagesOfFile(saved)).objects[0];
+  expect(after?.width).toBe(after?.height);
+  expect(after?.height).toBe(before?.height);
+
+  const exportPage = async (format: 'dxf' | 'svg' | 'png' | 'pdf'): Promise<Buffer> => {
+    const path = join(dir, `seite.${format}`);
+    await stubSavePath(app, path);
+    await clickMenu(app, 'file.export.pages');
+    await page.getByTestId(`export-format-${format}`).check();
+    await page.getByTestId('export-pages').getByTestId('dialog-ok').click();
+    await expect(page.getByText('Export fertig.')).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId('export-progress')).toHaveCount(0);
+    return readFileSync(path);
+  };
+  expect((await exportPage('pdf')).toString('latin1')).toContain('/Subtype /Image');
+  expect((await exportPage('svg')).toString('utf8')).toContain('data:image/png;base64,');
+  const png = await exportPage('png');
+  const blue = await page.evaluate(async (data) => {
+    const blob = new Blob([Uint8Array.from(atob(data), (c) => c.charCodeAt(0))]);
+    const bitmap = await createImageBitmap(blob);
+    const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+    const ctx = canvas.getContext('2d');
+    if (ctx === null) return 0;
+    ctx.drawImage(bitmap, 0, 0);
+    const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+    let n = 0;
+    for (let i = 0; i < pixels.length; i += 4) {
+      if (pixels[i] === 29 && pixels[i + 1] === 78 && pixels[i + 2] === 216) n++;
+    }
+    return n;
+  }, png.toString('base64'));
+  expect(blue).toBeGreaterThan(1000);
+  await exportPage('dxf');
+  await expect(page.getByText('Bilder, die im DXF fehlen: 1')).toBeVisible();
+
+  await clickMenu(app, 'file.print');
+  await page.getByTestId('print-target-file').check();
+  const printed = join(dir, 'druck.pdf');
+  await stubSavePath(app, printed);
+  await shot(page, 'druckdialog-mit-bild');
+  await page.getByTestId('print-dialog').getByTestId('dialog-ok').click();
+  await expect(page.getByText('PDF-Datei geschrieben: 1 Blatt')).toBeVisible({ timeout: 30_000 });
+  expect(readFileSync(printed).toString('latin1')).toMatch(/\/Subtype\s*\/Image/);
   await closeApp(app);
 });

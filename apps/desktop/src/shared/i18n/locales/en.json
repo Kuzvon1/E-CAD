@@ -4670,7 +4670,7 @@
     "paperNeeded": "Paper needed: {{paper}}",
     "toFile": "Output to a PDF file",
     "sending": "Sending to the printer …",
-    "sent": "Sheets sent to the printer: {{count}}",
+    "sent": "Sent to the printer: {{count}} sheets",
     "failed": "Printing failed.",
     "tooMany": "At most {{max}} sheets per print run.",
     "reason": {
@@ -4685,7 +4685,6 @@
     "paperTray": "Paper in the printer",
     "pageSize": "Page size of the file",
     "paperCount_one": "{{paper}} ({{count}} sheet)",
-    "paperCount_other": "{{paper}} ({{count}} sheets)",
     "trayHint": "Load this paper. The printer does not report which formats it holds.",
     "submit": "Print",
     "submitFile": "Save file …",
@@ -4696,10 +4695,10 @@
     "preparing": "Preparing sheets …",
     "progress": "{{done}} of {{total}} sheets prepared",
     "fileDone_one": "PDF file written: {{count}} sheet",
-    "fileDone_other": "PDF file written: {{count}} sheets",
     "sent_one": "Sent to the printer: {{count}} sheet",
-    "sent_other": "Sent to the printer: {{count}} sheets",
-    "cancelled": "Printing cancelled. What has already reached the printer is still printed there."
+    "cancelled": "Printing cancelled. What has already reached the printer is still printed there.",
+    "paperCount": "{{paper}} ({{count}} sheets)",
+    "fileDone": "PDF file written: {{count}} sheets"
   },
   "templateEditor": {
     "title": "Edit title block",

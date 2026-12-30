@@ -112,7 +112,7 @@ export function pdfLinkPages(bytes: Uint8Array): PdfPage[] {
     }
     const dict = body.slice(0, at);
     if (!dict.includes('/ObjStm')) continue;
-    const from = (match.index ?? 0) + match[0].indexOf('\nstream\n') + 8;
+    const from = match.index + match[0].indexOf('\nstream\n') + 8;
     const length = Number(/\/Length (\d+)/.exec(dict)?.[1]);
     const data = inflateSync(bytes.subarray(from, from + length)).toString('latin1');
     const first = Number(/\/First (\d+)/.exec(dict)?.[1]);
