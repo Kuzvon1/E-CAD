@@ -4,6 +4,7 @@ features:
   - Symbolformat mit Anschlusspunkten und Varianten
   - Symbolbibliothek IEC 60617 (≥150 Symbole)
   - Symbol-Editor
+  - Wahlschalter mit gemischten Kontakten
   - Betriebsmittelkennzeichnung (IEC 81346) und Auto-BMK
   - Mehrere Symbole pro Betriebsmittel
   - Betriebsmittel-Eigenschaften, Funktionsdefinitionen
@@ -163,6 +164,8 @@ Rechts tragen Sie Funktionstext, Technische Daten und Bemerkung ein.
 ## Symbol-Editor
 
 `Extras › Symbol-Editor …`: `Neues Symbol`, ein vorhandenes Projektsymbol oder eine Kopie eines Bibliothekssymbols. Zeichnen Sie Linien, Rechtecke, Kreise und Bögen, setzen Sie `Anschlusspunkt` (nur auf dem Anschlussraster) und Textplatzhalter für das Kennzeichen, dann `Im Projekt speichern`. Vorher zeigt die Prüfung, was fehlt. Speichern ändert alle gesetzten Instanzen dieses Symbols.
+
+**Wahlschalter mit Öffner und Schließer:** Wählen Sie unter `Kontaktart` den Eintrag `je Durchgang verschieden` und legen Sie darunter für jeden Kontakt Schließer oder Öffner fest. Ein Durchgang entsteht zwischen einem Anschluss nach oben und einem nach unten; neue Anschlusspaare erscheinen von selbst in der Liste. Teilen sich Öffner und Schließer einen Anschluss, passt dazu am Artikel ein Wechsler, nicht zwei getrennte Kontakte.
 
 ## Bibliotheken
 

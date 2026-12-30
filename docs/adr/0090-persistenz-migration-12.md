@@ -40,3 +40,6 @@ Ein Programm aus M13 lehnt unbekannte Felder in Artikeln ab. Im Projekt hieße d
 - M13 öffnet Projekte, JSON-Ordner, Makros und Stamm aus M14 nicht mehr.
 - Vor der ersten Änderung werden JSON-Ordner Stand 11, ein abgelegter Stand 11, Makro Version 1 und Stamm Stand 1 eingefroren. `schema-v11.ecad` liegt schon vor und enthält 19 Artikel.
 - Der JSON-Ordner zeigt nach dem ersten Export zwei geänderte Zeilen.
+
+## Nachtrag aus der Umsetzung (2026-12-30)
+`levelFunctions` und `pathContactKinds` werden seit M14 ausgewertet und sind im Klemmentypfenster und im Symbol-Editor einstellbar. Eine geänderte Ebenenzahl passt die Liste an, statt abgelehnt zu werden.

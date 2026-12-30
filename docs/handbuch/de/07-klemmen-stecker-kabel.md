@@ -5,6 +5,7 @@ features:
   - Steckverbinder mit Pins
   - Kabelverwaltung (Adern, Schirm)
   - Klemmenplan, Kabelplan, Verbindungsliste
+  - Klemmentyp mit Funktion je Ebene
 ---
 # Klemmen, Stecker, Kabel
 
@@ -17,6 +18,10 @@ features:
 ![Das Fenster Klemmenleisten und Stecker, hier mit den Pins eines Steckverbinders](../bilder/klemmen-leiste.png)
 
 Mehrstockklemmen werden je Ebene mit Punkt geschrieben, zum Beispiel `-X3:5.1`.
+
+### Etagenklemme mit Schutzleiter
+
+Hat ein Klemmentyp mehrere Ebenen, wählen Sie unter `Funktion` den Eintrag `je Ebene verschieden` und stellen darunter jede Ebene einzeln ein, zum Beispiel Ebene 1 als Schutzleiterklemme und Ebene 2 als Durchgangsklemme. `Projekt prüfen` meldet dann, wenn der Schutzleiter an der falschen Ebene liegt oder ein Außenleiter an der Schutzleiterebene, und nennt die Ebene (etwa `-X1:5.2`). Ohne diese Angabe prüft das Programm bei Mehrstockklemmen nicht, ob Schutzleiter und Klemme zusammenpassen.
 
 ## Kabel
 

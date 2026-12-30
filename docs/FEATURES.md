@@ -163,8 +163,8 @@ Hinweis M12: Der Windows-Installer lief auf dem Entwicklungsrechner vollständig
 | Kontakte aus dem Vorrat des Artikels | P1 | M14 | ☑ |
 | Freie Kontakte im Kontaktspiegel, Prüfregeln zu Funktionen | P1 | M14 | ☑ |
 | Artikel vorschlagen und tauschen | P2 | M14 | ☑ |
-| Klemmentyp mit Funktion je Ebene | P2 | M14, falls Zeit bleibt | ☐ |
-| Wahlschalter mit gemischten Kontakten | P2 | M14, falls Zeit bleibt | ☐ |
+| Klemmentyp mit Funktion je Ebene | P2 | M14 | ☑ |
+| Wahlschalter mit gemischten Kontakten | P2 | M14 | ☑ |
 
 ## Ausgabe, Vorlagen, Bibliotheken (M15)
 | Feature | Prio | MS | Status |
