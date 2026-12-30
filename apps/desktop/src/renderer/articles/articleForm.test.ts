@@ -62,6 +62,20 @@ const data: ArticleData = {
   properties: { ratedCurrent: '25 A' },
 };
 
+const coil = {
+  kind: 'contactorCoil',
+  contactKind: null,
+  circuit: null,
+  poles: [['A1', 'A2']],
+} as const;
+
+/** Öffnen, etwas anderes ändern, speichern. */
+function saved(article: ArticleData): ArticleData {
+  const result = formToArticle({ ...articleToForm(article, ','), description: data.description });
+  if (!result.ok) throw new Error(result.reason);
+  return result.data;
+}
+
 describe('Formular ⇄ Artikel', () => {
   it('Hin- und Rückweg ist verlustfrei', () => {
     for (const sep of [',', '.'] as const) {
@@ -70,6 +84,12 @@ describe('Formular ⇄ Artikel', () => {
     }
     expect(articleToForm(data, ',').width).toBe('45');
     expect(articleToForm(data, ',').price).toBe('12,50');
+  });
+  it('Funktionen bleiben beim Bearbeiten erhalten: fehlend, leer und gefüllt', () => {
+    expect('functions' in saved(data)).toBe(false);
+    for (const functions of [[], [coil]]) {
+      expect(saved({ ...data, functions })).toEqual({ ...data, functions });
+    }
   });
   it('Fehler: ungültige Zahl, ungültiger Artikel', () => {
     expect(formToArticle({ ...articleToForm(data, ','), price: 'zwölf' })).toMatchObject({

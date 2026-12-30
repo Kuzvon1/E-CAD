@@ -67,6 +67,7 @@ export function checkTerminalType(value: unknown, field = 'terminalType'): void 
       'width',
       'color',
       'requiresEndPlate',
+      ...(r['levelFunctions'] === undefined ? [] : ['levelFunctions']),
     ],
     field,
   );
@@ -79,6 +80,13 @@ export function checkTerminalType(value: unknown, field = 'terminalType'): void 
   if (r['width'] !== null) length(r['width'], `${field}.width`);
   wireColorOrNull(r['color'], `${field}.color`);
   bool(r['requiresEndPlate'], `${field}.requiresEndPlate`);
+  const levels = r['levelFunctions'];
+  if (levels === undefined) return;
+  if (!Array.isArray(levels)) fail('notArray', `${field}.levelFunctions`);
+  if (levels.length !== r['levelCount']) fail('levelCountMismatch', `${field}.levelFunctions`);
+  Array.from(levels as readonly unknown[]).forEach((kind, i) => {
+    oneOf(kind, TerminalFunctionKinds, `${field}.levelFunctions[${String(i)}]`);
+  });
 }
 
 export function checkTerminalStrip(value: unknown, field = 'terminalStrip'): void {

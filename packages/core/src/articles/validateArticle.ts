@@ -20,6 +20,7 @@ import {
   type Rec,
 } from '../model/primitives';
 import { ecadError, err, ok } from '../result';
+import { readArticleFunctions } from './validateFunctions';
 
 /**
  * Prüfung und Normalisierung von Artikeldaten (M6, ADR 0034/0035). Eine Quelle für Schreiben (ChangeSet),
@@ -146,7 +147,13 @@ export const ArticleDataKeys = [
   'eclassVersion',
   'accessories',
   'properties',
+  'functions',
 ] as const satisfies readonly (keyof ArticleData)[];
+
+/** Übersetzungsfehler, sobald ein Feld von `ArticleData` in `ArticleDataKeys` fehlt (kein stiller Datenverlust). */
+type MissingArticleDataKeys = Exclude<keyof ArticleData, (typeof ArticleDataKeys)[number]>;
+export const ArticleDataKeysComplete: [MissingArticleDataKeys] extends [never] ? true : never =
+  true;
 
 function keyPart(
   v: unknown,
@@ -255,7 +262,13 @@ export function readArticleData(
   mode: ArticleDataMode,
   extraKeys: readonly string[] = [],
 ): ArticleData {
-  checkKeys(r, [...extraKeys, ...ArticleDataKeys], field);
+  // `functions` ist wahlfrei; `undefined` zählt wie „fehlt“ (ADR 0085).
+  const hasFunctions = r['functions'] !== undefined;
+  checkKeys(
+    r,
+    [...extraKeys, ...ArticleDataKeys.filter((k) => k !== 'functions' || hasFunctions)],
+    field,
+  );
   const manufacturer = keyPart(
     r['manufacturer'],
     `${field}.manufacturer`,
@@ -322,6 +335,9 @@ export function readArticleData(
     eclassVersion,
     accessories,
     properties,
+    ...(hasFunctions
+      ? { functions: readArticleFunctions(r['functions'], `${field}.functions`, mode) }
+      : {}),
   };
 }
 

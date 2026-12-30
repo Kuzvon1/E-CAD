@@ -22,6 +22,8 @@ export * from './terminalCable/index';
 export * from './search/index';
 export * from './articles/money';
 export * from './articles/validateArticle';
+export { validateArticleFunctions } from './articles/validateFunctions';
+export * from './articles/functionNotation';
 export * from './articles/resolve';
 export * from './articles/diff';
 export * from './plc/index';

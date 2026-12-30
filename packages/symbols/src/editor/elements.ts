@@ -312,15 +312,17 @@ export function deleteElements(
 }
 
 /**
- * ADR 0019: Verweise gelöschter Anschlüsse aus `bridgedConnections`/`potentialPaths` entfernen
+ * ADR 0019: Verweise gelöschter Anschlüsse aus `bridgedConnections`/`potentialPaths` entfernen, dazu die
+ * Kontaktart (`pathContactKinds`, ADR 0090) entfallener Durchgänge
  * (Gruppen mit < 2 Anschlüssen und Paare mit gelöschtem Anschluss entfallen). Ein gesetztes Feld
  * bleibt gesetzt, notfalls als leere Liste (= ausdrücklich keine Brücke/kein Durchgang).
  */
 function dropConnectivityRefs(
   def: SymbolDefinition,
   removed: ReadonlySet<string>,
-): Pick<SymbolDefinition, 'bridgedConnections' | 'potentialPaths'> {
+): Pick<SymbolDefinition, 'bridgedConnections' | 'potentialPaths' | 'pathContactKinds'> {
   if (removed.size === 0) return {};
+  const keeps = ([a, b]: readonly [string, string]): boolean => !removed.has(a) && !removed.has(b);
   return {
     ...(def.bridgedConnections !== undefined
       ? {
@@ -331,7 +333,15 @@ function dropConnectivityRefs(
       : {}),
     ...(def.potentialPaths !== undefined
       ? {
-          potentialPaths: def.potentialPaths.filter(([a, b]) => !removed.has(a) && !removed.has(b)),
+          potentialPaths: def.potentialPaths.filter(keeps),
+        }
+      : {}),
+    ...(def.pathContactKinds !== undefined && def.potentialPaths !== undefined
+      ? {
+          pathContactKinds: def.pathContactKinds.filter((_, i) => {
+            const path = def.potentialPaths?.[i];
+            return path !== undefined && keeps(path);
+          }),
         }
       : {}),
   };

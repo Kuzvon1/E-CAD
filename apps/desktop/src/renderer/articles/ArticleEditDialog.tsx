@@ -31,7 +31,7 @@ export function ArticleEditDialog({
     setForm((f) => ({ ...f, [key]: value }));
   };
   const text = (
-    key: Exclude<keyof ArticleForm, 'unit' | 'accessories' | 'properties'>,
+    key: Exclude<keyof ArticleForm, 'unit' | 'accessories' | 'properties' | 'functions'>,
     label: string,
     extra?: string,
   ) => (

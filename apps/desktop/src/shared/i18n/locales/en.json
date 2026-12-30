@@ -1526,6 +1526,7 @@
       "typeInUse": "The cable type is still used by cables."
     },
     "invalidArticle": "The article data is invalid.",
+    "invalidFunctions": "The functions of the article are invalid.",
     "ownerNotFound": "The assignment target does not exist.",
     "tooManyAssignments": "The target already has the maximum number of articles.",
     "unknownAssignment": "The article assignment is unknown.",
@@ -1689,7 +1690,12 @@
       "differentPotentials": "The sides have different potentials. Closing them would short-circuit them.",
       "differentCores": "The wire parts carry different cable cores.",
       "locked": "The symbol or a wire is on a locked layer."
-    }
+    },
+    "wrongNameCount": "The number of terminal designations does not match the contact type.",
+    "circuitMismatch": "Contact type and circuit do not match.",
+    "forbiddenCharacter": "The text contains a character that is not allowed.",
+    "pathsMissing": "Contact types per path require defined paths.",
+    "lengthMismatch": "The number of entries does not match."
   },
   "functions": {
     "earth": "Earth",
@@ -2650,7 +2656,8 @@
       "eclassCode": "ECLASS code",
       "eclassVersion": "ECLASS version",
       "accessories": "Accessories",
-      "properties": "Properties"
+      "properties": "Properties",
+      "functions": "Functions"
     },
     "unit": {
       "piece": "Piece",

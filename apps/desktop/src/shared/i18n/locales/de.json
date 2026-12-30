@@ -1526,6 +1526,7 @@
       "typeInUse": "Der Kabeltyp wird noch von Kabeln verwendet."
     },
     "invalidArticle": "Die Artikeldaten sind ungültig.",
+    "invalidFunctions": "Die Funktionen des Artikels sind ungültig.",
     "ownerNotFound": "Das Ziel der Zuordnung gibt es nicht.",
     "tooManyAssignments": "Das Ziel hat bereits die höchste Zahl an Artikeln.",
     "unknownAssignment": "Die Artikelzuordnung ist unbekannt.",
@@ -1689,7 +1690,12 @@
       "differentPotentials": "Die Seiten haben verschiedene Potenziale. Schließen würde sie kurzschließen.",
       "differentCores": "Die Leitungsteile tragen verschiedene Kabeladern.",
       "locked": "Das Symbol oder eine Leitung liegt auf einem gesperrten Layer."
-    }
+    },
+    "wrongNameCount": "Die Zahl der Anschlussbezeichnungen passt nicht zur Kontaktart.",
+    "circuitMismatch": "Kontaktart und Stromkreis passen nicht zusammen.",
+    "forbiddenCharacter": "Der Text enthält ein nicht erlaubtes Zeichen.",
+    "pathsMissing": "Kontaktarten je Durchgang brauchen festgelegte Durchgänge.",
+    "lengthMismatch": "Die Zahl der Einträge passt nicht."
   },
   "functions": {
     "earth": "Erde",
@@ -2650,7 +2656,8 @@
       "eclassCode": "ECLASS-Code",
       "eclassVersion": "ECLASS-Version",
       "accessories": "Zubehör",
-      "properties": "Merkmale"
+      "properties": "Merkmale",
+      "functions": "Funktionen"
     },
     "unit": {
       "piece": "Stück",
