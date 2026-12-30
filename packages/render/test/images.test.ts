@@ -298,20 +298,17 @@ function setupCache(known: readonly ImageRef[], maxBytes?: number, maxEdge?: num
   const cache = createImageCache({
     maxBytes,
     maxEdge,
-    load: async (hashes) => {
+    load: (hashes) => {
       loads.push([...hashes]);
-      return hashes.map((h) => {
-        const a = assets.get(h);
-        if (a === undefined) throw new Error('imageMissing');
-        return a;
-      });
+      if (hashes.some((h) => !assets.has(h))) return Promise.reject(new Error('imageMissing'));
+      return Promise.resolve(hashes.flatMap((h) => assets.get(h) ?? []));
     },
-    decode: async (asset, size) => {
+    decode: (asset, size) => {
       sizes.push(size);
-      return {
+      return Promise.resolve({
         ...size,
         close: () => closed.push(asset.ref.hash),
-      } as unknown as DecodedImage;
+      } as unknown as DecodedImage);
     },
   });
   return { cache, loads, closed, sizes };
@@ -356,10 +353,8 @@ describe('Zwischenspeicher', () => {
     expect(sizes).toEqual([{ width: 2048, height: 819 }]);
     expect(scaledImageSize(big, Infinity)).toEqual({ width: 5000, height: 2000 });
     const broken = createImageCache({
-      load: async () => [{ ref: big, bytes }],
-      decode: async () => {
-        throw new Error('corrupt');
-      },
+      load: () => Promise.resolve([{ ref: big, bytes }]),
+      decode: () => Promise.reject(new Error('corrupt')),
     });
     await broken.preload([big]);
     expect(broken.get(big).status).toBe('missing');
@@ -399,11 +394,9 @@ describe('Entschlüsseln', () => {
   afterEach(() => vi.unstubAllGlobals());
   const stub = (width: number, height: number) => {
     const close = vi.fn();
-    const create = vi.fn(async (_blob: Blob, _options: ImageBitmapOptions) => ({
-      width,
-      height,
-      close,
-    }));
+    const create = vi.fn((_blob: Blob, _options: ImageBitmapOptions) =>
+      Promise.resolve({ width, height, close }),
+    );
     vi.stubGlobal('createImageBitmap', create);
     return { create, close };
   };

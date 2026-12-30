@@ -486,7 +486,8 @@ export function* buildReportPageSetSteps(
     ctx.build.usages.variant,
     ctx.build.projectInfo.name,
     ctx.build.projectInfo.description,
-    ctx.build.links === true,
+    // Nur wenn gesetzt: ohne Sprünge bleibt der Seitensatz wie bisher.
+    ...(ctx.build.links === true ? ['links'] : []),
   ]);
   const prev = previous !== undefined && isResult(previous.set) ? previous.set : undefined;
   const changed = previous?.changedKinds ?? new Set<EntityKind>();

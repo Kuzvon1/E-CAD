@@ -56,9 +56,9 @@ export const buildPrintDocument: BuildPrintDocument = (job, pages) => {
     // Mehrere Leerzeichen bleiben wie auf dem Bildschirm und im PDF.
     'text { white-space: pre; }',
   ];
-  const sections = pages.map((page, i) => {
-    const sheet = job.sheets[i] as PlannedPrintSheet;
-    return `<section>\n${sheetSvg(page, sheet)}</section>`;
+  const sections = job.sheets.flatMap((sheet, i) => {
+    const page = pages[i];
+    return page === undefined ? [] : [`<section>\n${sheetSvg(page, sheet)}</section>`];
   });
   return [
     '<!DOCTYPE html>',

@@ -136,7 +136,8 @@ describe('Druckdokument', () => {
     expect(html).not.toContain('<img');
     expect(html).toContain('&lt;/svg&gt;&lt;script&gt;');
     expect(html.match(/<\/svg>/g)).toHaveLength(1);
-    expect(html).not.toMatch(/[\u0000\ud800]/);
+    expect(html).not.toContain('\u0000');
+    expect(html).not.toContain('\ud800');
     expect(addresses(html)).toEqual(['font.ttf']);
   });
 
