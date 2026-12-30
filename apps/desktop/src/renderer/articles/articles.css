@@ -172,11 +172,23 @@ fieldset[data-testid='match-preview'] {
 }
 .function-table .function-preview {
   min-width: 40px;
-  max-width: 200px;
+  max-width: none;
+  height: 70px;
   white-space: normal;
+}
+/* Gleiche Zeilenhöhe, auch solange die Anschlüsse noch fehlen. */
+.function-preview-symbols {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  height: 70px;
+}
+.function-preview-svg {
+  flex: none;
 }
 .function-table .function-preview .articles-status {
   display: block;
+  max-width: 200px;
 }
 .function-actions button {
   padding: 2px 6px;
