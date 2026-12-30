@@ -65,9 +65,17 @@ export function suggestFromLibrary(
       ),
     })),
   );
-  const byKey = new Map(articles.map((a) => [articleKeyString(a), a]));
+  const top = all.slice(0, ArticleSuggestLimits.maxSuggestions);
+  // Nur die gezeigten nachschlagen; ein Verzeichnis aller Kandidaten kostete bei 20 000 Artikeln spürbar Zeit.
+  const makers = new Set(top.map((s) => s.key.manufacturer));
+  const orders = new Set(top.map((s) => s.key.orderNumber));
+  const byKey = new Map(
+    articles
+      .filter((a) => orders.has(a.orderNumber) && makers.has(a.manufacturer))
+      .map((a) => [articleKeyString(a), a]),
+  );
   return ok({
-    suggestions: all.slice(0, ArticleSuggestLimits.maxSuggestions).flatMap((s) => {
+    suggestions: top.flatMap((s) => {
       const article = byKey.get(articleKeyString(s.key));
       return article === undefined ? [] : [{ ...s, article }];
     }),
