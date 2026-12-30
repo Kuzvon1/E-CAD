@@ -1,13 +1,24 @@
 import type { Device, FunctionKind, SymbolInstanceObject } from '../contracts/device';
+import type { DeviceFunctionStock, DrawnPole } from '../contracts/deviceFunctions';
 import type { EntityId } from '../contracts/document';
 import type { DeviceAssignment } from '../contracts/editing';
 import type { EcadResult } from '../contracts/errors';
+import type { SymbolDefinition } from '../contracts/symbol';
+import { builderFunctionLookup } from '../deviceFunctions/builderLookup';
+import {
+  compareDrawnInstances,
+  drawnPolesOfInstance,
+  isAssignedConnection,
+  pageRankOf,
+  poleLayout,
+} from '../deviceFunctions/drawn';
+import { nameFromStock } from '../deviceFunctions/naming';
+import { resolveDeviceStock } from '../deviceFunctions/stock';
 import { hasNumberableContacts, numberContacts } from '../rules/contactNumbering';
 import { ok } from '../result';
 import { proposeProductCode } from '../rules/deviceDesignation';
 import { disciplineOfKind, isElectricalPage } from '../rules/discipline';
 import { FunctionDefinitions } from '../rules/functionDefinitions';
-import { getOrderedPages } from '../titleblock/pageOrder';
 import type { ChangeBuilder } from './builder';
 import { failResult } from './helpers';
 
@@ -153,12 +164,7 @@ export function takeOverMainRole(
   return true;
 }
 
-// --- Kontakte nummerieren (M13, ADR 0081) -------------------------------------------------------
-
-/** Anschlüsse mit Leisten- oder Kanalzuordnung: weder ändern noch als belegt zählen. */
-const isAssigned = (inst: SymbolInstanceObject, connectionId: string): boolean =>
-  inst.stripAssignments?.[connectionId] !== undefined ||
-  inst.channelAssignments?.[connectionId] !== undefined;
+// --- Kontakte benennen (M13, ADR 0081; M14, ADR 0087) -------------------------------------------------------
 
 /** Wie `isElectricalPage`, kennt aber auch erst im Entwurf angelegte Seiten. */
 function onElectricalPage(b: ChangeBuilder, pageId: EntityId): boolean {
@@ -169,61 +175,155 @@ function onElectricalPage(b: ChangeBuilder, pageId: EntityId): boolean {
 function effectiveNames(b: ChangeBuilder, inst: SymbolInstanceObject): string[] {
   const connections = b.symbol(inst.symbolId)?.definition.connections ?? [];
   return connections
-    .filter((c) => !isAssigned(inst, c.id))
+    .filter((c) => !isAssignedConnection(inst, c.id))
     .map((c) => inst.connectionNames[c.id] ?? c.defaultName)
     .filter((name) => name !== '');
 }
 
+/** Neue `connectionNames` einer Darstellung; zugeordnete Anschlüsse behalten ihren Stand. */
+function withNames(
+  inst: SymbolInstanceObject,
+  names: Readonly<Record<string, string>>,
+): SymbolInstanceObject {
+  return {
+    ...inst,
+    connectionNames: Object.fromEntries([
+      ...Object.entries(names).filter(([id]) => !isAssignedConnection(inst, id)),
+      ...Object.entries(inst.connectionNames).filter(([id]) => isAssignedConnection(inst, id)),
+    ]),
+  };
+}
+
+export interface NumberNewContactsOptions {
+  /** Neu gesetztes Symbol: Es bringt keine Namen mit, die Reihenfolge des Vorrats entscheidet. */
+  readonly placing?: boolean;
+  /** Gewählte Pole des Vorrats (`StockPole.key`). */
+  readonly preferred?: readonly string[] | undefined;
+  /** Geräte ohne Vorrat auslassen. */
+  readonly stockOnly?: boolean;
+}
+
+/** Namen aus dem Vorrat (ADR 0087); für Pole, die leer ausgehen, zählt `NumberContacts` weiter. */
+function namesFromDeviceStock(
+  inst: SymbolInstanceObject,
+  definition: SymbolDefinition,
+  stock: DeviceFunctionStock,
+  drawn: readonly DrawnPole[],
+  occupiedNames: readonly string[],
+  options: NumberNewContactsOptions,
+): Readonly<Record<string, string>> {
+  const brought =
+    options.placing === true
+      ? inst.connectionNames
+      : {
+          ...inst.connectionNames,
+          ...Object.fromEntries(
+            definition.connections.map((c) => [c.id, inst.connectionNames[c.id] ?? c.defaultName]),
+          ),
+        };
+  const named = nameFromStock({
+    definition,
+    connectionNames: brought,
+    stock,
+    occupied: drawn,
+    preferred: options.preferred,
+  });
+  const names = named.connectionNames;
+  if (!named.exhausted) return names;
+
+  // Versorgte Pole für die Zählung leeren: Ohne Namen fasst sie sie nicht an und verbraucht keine Ziffer.
+  const layout = poleLayout(definition);
+  const served = new Set(
+    layout.filter((p) => named.taken[p.poleIndex] !== null).flatMap((p) => p.connectionIds),
+  );
+  const defaults = new Map(definition.connections.map((c) => [c.id, c.defaultName]));
+  const counted = numberContacts({
+    definition,
+    connectionNames: {
+      ...names,
+      ...Object.fromEntries([...served].map((id) => [id, ''])),
+    },
+    occupiedNames: [
+      ...occupiedNames,
+      ...stock.poles.flatMap((p) => p.names),
+      ...[...served].map((id) => names[id] ?? defaults.get(id) ?? ''),
+    ],
+  }).connectionNames;
+  return Object.fromEntries([
+    ...Object.entries(counted).filter(([id]) => !served.has(id)),
+    ...Object.entries(names).filter(([id]) => served.has(id)),
+  ]);
+}
+
 /**
- * Zählt die Anschlussnamen der Darstellungen, die in diesem Schritt an ihr Betriebsmittel kommen (schon in den
- * Entwurf geschrieben). Reihenfolge: Seite, x, y, ID. Darstellungen, die schon dort hingen, bleiben unverändert.
+ * Benennt die Anschlüsse der Darstellungen, die in diesem Schritt an ihr Betriebsmittel kommen (schon in den Entwurf
+ * geschrieben). Hat das Gerät Artikel mit Funktionen, kommen die Namen aus dem Vorrat (ADR 0087), sonst wird gezählt
+ * (ADR 0081). Reihenfolge: Seite, x, y, ID. Darstellungen, die schon dort hingen, bleiben unverändert.
  */
-export function numberNewContacts(b: ChangeBuilder, objectIds: readonly EntityId[]): void {
+export function numberNewContacts(
+  b: ChangeBuilder,
+  objectIds: readonly EntityId[],
+  options: NumberNewContactsOptions = {},
+): void {
+  const lookup = builderFunctionLookup(b);
+  const stocks = new Map<EntityId, DeviceFunctionStock | null>();
+  const stockOf = (deviceId: EntityId): DeviceFunctionStock | null => {
+    let stock = stocks.get(deviceId);
+    if (stock === undefined) {
+      stock = resolveDeviceStock(lookup, deviceId);
+      stocks.set(deviceId, stock);
+    }
+    return stock;
+  };
   const pending = new Map<EntityId, SymbolInstanceObject>();
   for (const id of objectIds) {
     const inst = b.instance(id);
     if (inst === undefined || inst.deviceId === null) continue;
     const definition = b.symbol(inst.symbolId)?.definition;
-    if (definition === undefined || !hasNumberableContacts(definition)) continue;
-    if (onElectricalPage(b, inst.pageId)) pending.set(id, inst);
+    if (definition === undefined || !onElectricalPage(b, inst.pageId)) continue;
+    const concerned =
+      stockOf(inst.deviceId) === null
+        ? options.stockOnly !== true && hasNumberableContacts(definition)
+        : poleLayout(definition).length > 0;
+    if (concerned) pending.set(id, inst);
   }
   if (pending.size === 0) return;
 
-  const ranks = new Map(getOrderedPages(b.state).map((p, i) => [p.id, i] as const));
-  const rank = (pageId: EntityId): number => ranks.get(pageId) ?? ranks.size;
-  const ordered = [...pending.values()].sort(
-    (p, q) =>
-      rank(p.pageId) - rank(q.pageId) ||
-      p.position.x - q.position.x ||
-      p.position.y - q.position.y ||
-      (p.id < q.id ? -1 : p.id > q.id ? 1 : 0),
-  );
+  const inDrawingOrder = compareDrawnInstances(pageRankOf(b.state));
+  const ordered = [...pending.values()].sort(inDrawingOrder);
 
-  const occupiedByDevice = new Map<EntityId, string[]>();
+  const known = new Map<EntityId, { readonly names: string[]; readonly drawn: DrawnPole[] }>();
   for (const inst of ordered) {
-    const deviceId = inst.deviceId ?? '';
-    let occupied = occupiedByDevice.get(deviceId);
-    if (occupied === undefined) {
-      occupied = b
-        .instancesOfDevice(deviceId)
-        .filter((i) => !pending.has(i.id) && onElectricalPage(b, i.pageId))
-        .flatMap((i) => effectiveNames(b, i));
-      occupiedByDevice.set(deviceId, occupied);
-    }
     const definition = b.symbol(inst.symbolId)?.definition;
-    if (definition === undefined) continue;
-    const numbered = numberContacts({
-      definition,
-      connectionNames: inst.connectionNames,
-      occupiedNames: occupied,
-    }).connectionNames;
-    // Zugeordnete Anschlüsse behalten ihren Stand
-    const names = Object.fromEntries([
-      ...Object.entries(numbered).filter(([id]) => !isAssigned(inst, id)),
-      ...Object.entries(inst.connectionNames).filter(([id]) => isAssigned(inst, id)),
-    ]);
-    const next: SymbolInstanceObject = { ...inst, connectionNames: names };
+    if (definition === undefined || inst.deviceId === null) continue;
+    const stock = stockOf(inst.deviceId);
+    const drawnPoles = (i: SymbolInstanceObject): DrawnPole[] => {
+      const d = stock === null ? undefined : b.symbol(i.symbolId)?.definition;
+      return d === undefined ? [] : drawnPolesOfInstance(i, d);
+    };
+    let occupied = known.get(inst.deviceId);
+    if (occupied === undefined) {
+      const others = b
+        .instancesOfDevice(inst.deviceId)
+        .filter((i) => !pending.has(i.id) && onElectricalPage(b, i.pageId));
+      if (stock !== null) others.sort(inDrawingOrder);
+      occupied = {
+        names: others.flatMap((i) => effectiveNames(b, i)),
+        drawn: others.flatMap(drawnPoles),
+      };
+      known.set(inst.deviceId, occupied);
+    }
+    const names =
+      stock === null
+        ? numberContacts({
+            definition,
+            connectionNames: inst.connectionNames,
+            occupiedNames: occupied.names,
+          }).connectionNames
+        : namesFromDeviceStock(inst, definition, stock, occupied.drawn, occupied.names, options);
+    const next = withNames(inst, names);
     b.putObject(next);
-    occupied.push(...effectiveNames(b, next));
+    occupied.names.push(...effectiveNames(b, next));
+    occupied.drawn.push(...drawnPoles(next));
   }
 }
