@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -27,6 +28,15 @@ import {
 /** M15 T10 (docs/plans/M15.md): Makros pflegen und die Makro-Werkstatt. */
 
 const Name = 'Motorabgang';
+
+/** Harter Abbruch samt Kindprozessen (wie `m12-recovery`). */
+async function kill(app: ElectronApplication): Promise<void> {
+  const child = app.process();
+  const gone = new Promise((done) => child.once('exit', done));
+  if (process.platform === 'win32') spawnSync('taskkill', ['/pid', String(child.pid), '/t', '/f']);
+  else child.kill('SIGKILL');
+  await gone;
+}
 const macro = { ...macroFixture(), name: Name };
 const temp = (name: string): string => mkdtempSync(join(tmpdir(), `ecad-m15t10-${name}-`));
 
@@ -90,6 +100,18 @@ async function drawLine(page: Page, y = 250): Promise<void> {
   await expect(workshopState(page)).toHaveAttribute('data-dirty', 'true');
 }
 
+/** Erstes Teilstück einer Leitung des Makros (Seitenkoordinaten in 1/100 mm). */
+async function wireRoute(id: string): Promise<{ x: number; y: number }[]> {
+  const { createDocumentState, openMacroWorkshop, wirePoints } = await import('@ecad/core');
+  const opened = openMacroWorkshop(macro);
+  if (!opened.ok) throw new Error('open');
+  const state = createDocumentState(opened.value.snapshot);
+  if (!state.ok) throw new Error('state');
+  const wire = state.value.pageObjects.get(id);
+  if (wire?.kind !== 'wire') throw new Error('wire');
+  return [...wirePoints(state.value, wire)];
+}
+
 const lines = (m: { content: { objects: readonly { kind: string }[] } }): number =>
   m.content.objects.filter((o) => o.kind === 'line').length;
 
@@ -151,7 +173,7 @@ test('T10-2/5: Speichern, Rückgängig und Zwischenablage treffen nie das Projek
     const title = await windowTitle(app);
     const saved = readFileSync(project);
     await expect(workshopState(page)).toHaveAttribute('data-dirty', 'false');
-    expect((await menuItem(app, 'edit.undo'))?.enabled).toBe(false);
+    await expect.poll(async () => (await menuItem(app, 'edit.undo'))?.enabled).toBe(false);
     await shot(page, 'werkstatt-offen');
 
     await drawLine(page);
@@ -234,9 +256,7 @@ test('T10-4: nach einem Absturz wird der Zwischenstand angeboten', async () => {
   await drawLine(first.page);
   // Höchstens die letzten 2 s dürfen fehlen.
   await first.page.waitForTimeout(2_000);
-  const dead = new Promise((resolve) => first.app.process().once('exit', resolve));
-  first.app.process().kill();
-  await dead;
+  await kill(first.app);
   expect(existsSync(draftPath(userData, macro.id))).toBe(true);
   expect(readMacroFile(userData, macro.id)).toEqual(macro);
   expect(readFileSync(projectFile).equals(saved)).toBe(true);
@@ -248,6 +268,8 @@ test('T10-4: nach einem Absturz wird der Zwischenstand angeboten', async () => {
     await page.getByTestId('macro-edit-drawing').click();
     const offer = page.getByTestId('macro-draft');
     await expect(offer).toBeVisible();
+    // Schon die Rückfrage hält Menübefehle vom Projekt fern.
+    await expect.poll(async () => (await menuItem(app, 'file.saveAs'))?.enabled).toBe(false);
     await shot(page, 'zwischenstand');
     await offer.getByTestId('dialog-ok').click();
     await ready(page);
@@ -270,7 +292,7 @@ test('T10-6: Projekt schließen und Beenden bei offener Werkstatt behalten den Z
   await openWorkshop(first.app, first.page);
   await drawLine(first.page);
   await clickMenu(first.app, 'file.close');
-  await expect(first.page.getByText('Kein Projekt geöffnet')).toHaveCount(1);
+  await expect(first.page.locator('.empty-hint')).toBeVisible();
   await expect(workshop(first.page)).toBeVisible();
   await drawLine(first.page, 270);
   await first.page.waitForTimeout(2_000);
@@ -287,6 +309,41 @@ test('T10-6: Projekt schließen und Beenden bei offener Werkstatt behalten den Z
     await page.getByTestId('macro-save').getByTestId('dialog-ok').click();
     await expect(workshopState(page)).toHaveAttribute('data-dirty', 'false');
     expect(lines(readMacroFile(userData, macro.id))).toBe(lines(macro) + 2);
+  } finally {
+    await closeApp(app);
+  }
+});
+
+test('T10-5: bei freigegebener Revision geht die Werkstatt', async () => {
+  const userData = temp('revision');
+  writeMacro(userData, macro);
+  const { app, page } = await start(userData, await createTargetProject(temp('p')));
+  try {
+    await clickMenu(app, 'tools.manageRevisions');
+    const window = page.getByTestId('revision-window');
+    await window.getByTestId('revision-new').click();
+    const begin = page.getByTestId('revision-start');
+    await begin.getByTestId('revision-author').fill('Probe');
+    await begin.getByTestId('revision-description').fill('Erstausgabe');
+    await begin.getByTestId('revision-description').press('Enter');
+    await window.getByTestId('revision-release').click();
+    const release = page.getByTestId('release-dialog');
+    await expect(release.getByTestId('revision-page').first()).toBeVisible();
+    await release.getByTestId('sign-name').fill('Probe');
+    await release.getByTestId('sign-name').press('Enter');
+    await expect(release).toBeHidden();
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('status-revision')).toHaveText('Revision A: freigegeben');
+
+    await openWorkshop(app, page);
+    const before = workingCopy(userData);
+    await drawLine(page);
+    await expect(page.getByTestId('revision-prompt')).toHaveCount(0);
+    await page.keyboard.press('Control+s');
+    await page.getByTestId('macro-save').getByTestId('dialog-ok').click();
+    await expect(workshopState(page)).toHaveAttribute('data-dirty', 'false');
+    expect(lines(readMacroFile(userData, macro.id))).toBe(lines(macro) + 1);
+    expect(workingCopy(userData)).toEqual(before);
   } finally {
     await closeApp(app);
   }
@@ -332,14 +389,13 @@ test('Gelöschte Leitung: die Zuordnung entfällt mit Hinweis', async () => {
   const { app, page } = await start(userData, await createTargetProject(temp('p')));
   try {
     await openWorkshop(app, page);
-    const wire = macro.content.objects.find((o) => o.id === bound[0]);
-    if (wire?.kind !== 'wire') throw new Error('wire');
-    const [a, b] = wire.vertices;
-    if (a === undefined || b === undefined) throw new Error('vertices');
+    const [a, b] = await wireRoute(bound[0] ?? '');
+    if (a === undefined || b === undefined) throw new Error('route');
     const p = await point(page, (a.x + b.x) / 200, (a.y + b.y) / 200);
     await page.mouse.click(p.x, p.y);
     await expect.poll(async () => (await menuItem(app, 'edit.delete'))?.enabled).toBe(true);
-    await page.keyboard.press('Delete');
+    // `Entf` ist ein Menükürzel; im unsichtbaren Fenster kommt es nur über das Menü an.
+    await clickMenu(app, 'edit.delete');
     const notes = page.getByTestId('macro-workshop-notes');
     await expect(notes).toContainText('entfällt');
     await shot(page, 'werkstatt-hinweis');

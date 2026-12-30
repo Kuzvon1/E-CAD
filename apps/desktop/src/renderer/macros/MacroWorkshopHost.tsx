@@ -13,6 +13,7 @@ import type {
   MacroWorkshop,
 } from '@ecad/core/contracts';
 import { describeError } from '../errors';
+import { pushMenuTarget } from '../navigation/menuTargets';
 import { onOutputRequest, type OutputHostProps } from '../output/outputHost';
 import { Modal } from '../ui/Modal';
 import { MacroWorkshopWindow } from './MacroWorkshopWindow';
@@ -107,6 +108,14 @@ export function MacroWorkshopHost(props: OutputHostProps) {
     }),
   );
 
+  // Schon beim Laden und in den Rückfragen davor gilt: Menübefehle und Strg+S treffen nicht das Projekt. Die
+  // Werkstatt legt ihr eigenes Ziel darüber.
+  const active = view.type !== 'closed';
+  useEffect(() => {
+    if (!active) return;
+    return pushMenuTarget({ handle: () => undefined });
+  }, [active]);
+
   if (view.type === 'closed' || view.type === 'loading') return null;
   if (view.type === 'error') {
     return (
@@ -135,7 +144,7 @@ export function MacroWorkshopHost(props: OutputHostProps) {
         }}
       >
         <p>{t('macros.draftFound')}</p>
-        <p className="hint">
+        <p>
           {t('macros.workshop.draftTime', {
             time: new Date(draft.savedAt).toLocaleString(i18n.language),
           })}

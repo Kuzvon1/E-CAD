@@ -43,6 +43,11 @@
   min-height: 0;
   border-right: 1px solid #d5dbe1;
 }
+.macro-workshop-library ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
 .macro-workshop-side {
   display: flex;
   flex-direction: column;
