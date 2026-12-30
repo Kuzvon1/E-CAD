@@ -5,7 +5,7 @@ import {
 } from '../contracts/contactNumbering';
 import type { FunctionKind } from '../contracts/device';
 import type { SymbolDefinition } from '../contracts/symbol';
-import { resolveContactPoles } from './contactPoles';
+import { groupBySharedConnection, resolveContactPoles } from './contactPoles';
 
 /**
  * Kontakte automatisch nummerieren (M13, ADR 0081, Contract `contactNumbering.ts`). Eigene Festlegungen nach
@@ -33,6 +33,20 @@ const NotNumbered: ReadonlySet<FunctionKind> = new Set<FunctionKind>([
 /** Hat das Symbol Kontaktpole, die gezählt werden dürfen? */
 export function hasNumberableContacts(definition: SymbolDefinition): boolean {
   return !NotNumbered.has(definition.functionKind) && resolveContactPoles(definition).length > 0;
+}
+
+/**
+ * Anschlüsse, die gemeinsam gezählt werden: je Pol, bei Kontaktart je Durchgang (M14) alle Pole mit gemeinsamem
+ * Anschluss. Einzeln gezählt bekäme der gemeinsame Anschluss von jedem Pol einen anderen Namen.
+ */
+function numberedGroups(
+  definition: SymbolDefinition,
+): readonly { readonly connectionIds: readonly string[] }[] {
+  const poles = resolveContactPoles(definition);
+  if (definition.pathContactKinds === undefined) return poles;
+  return groupBySharedConnection(poles).map((group) => ({
+    connectionIds: [...new Set(group.flatMap((p) => p.connectionIds))],
+  }));
 }
 
 const TwoDigits = /^[0-9]{2}$/;
@@ -109,7 +123,7 @@ export const numberContacts: NumberContacts = ({ definition, connectionNames, oc
   const defaults = new Map(definition.connections.map((c) => [c.id, c.defaultName]));
   const isMain = (ids: readonly string[]): boolean =>
     ids.every((id) => OneDigit.test(defaults.get(id) ?? ''));
-  const poles = resolveContactPoles(definition);
+  const poles = numberedGroups(definition);
   const mainPoles = poles.filter((p) => isMain(p.connectionIds)).length;
 
   const result = new Map(Object.entries(connectionNames));

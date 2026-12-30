@@ -16,6 +16,7 @@ import {
 import type { DocumentState } from '../contracts/commands';
 import type {
   ArticleSwapPlan,
+  DrawnPole,
   PlanArticleSwap,
   SwapArticleInput,
 } from '../contracts/deviceFunctions';
@@ -120,7 +121,12 @@ export function prepareSwap(
     };
     return ok({ builder: b, plan });
   }
-  const { rows, free } = planNames(drawn, stock?.poles ?? []);
+  const isPerPath = (d: DrawnPole): boolean => {
+    const o = state.pageObjects.get(d.objectId);
+    if (o?.kind !== 'symbol') return false;
+    return state.projectSymbols.get(o.symbolId)?.definition.pathContactKinds !== undefined;
+  };
+  const { rows, free } = planNames(drawn, stock?.poles ?? [], isPerPath);
   return ok({ builder: b, plan: { rows, freeAfter: free, withoutFunctions } });
 }
 

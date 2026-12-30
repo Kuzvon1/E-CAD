@@ -16,6 +16,7 @@ import type {
   StripEntry,
   StripKind,
   StripSlot,
+  TerminalFunctionKind,
   TerminalType,
 } from '../contracts/terminals';
 import { resolveBridgedConnections } from './connectivityRules';
@@ -110,6 +111,21 @@ function terminalSlots(def: SymbolDefinition): readonly StripSlot[] {
       Object.freeze({ kind: 'terminalLevel', level: i + 1, connectionIds: g.ids }),
     ),
   );
+}
+
+// ---------------------------------------------------------------------------
+// Funktion je Ebene (M14, ADR 0090)
+// ---------------------------------------------------------------------------
+
+/**
+ * Funktion einer Ebene (1-basiert), z. B. Etagenklemme mit Schutzleiter- und Durchgangsebene. Ohne `levelFunctions`
+ * gilt `functionKind` für alle Ebenen. Auswertungen lesen die Funktion eines Klemmentyps nur hierüber.
+ */
+export function terminalLevelFunction(
+  type: Pick<TerminalType, 'functionKind' | 'levelFunctions'>,
+  level: number,
+): TerminalFunctionKind {
+  return type.levelFunctions?.[level - 1] ?? type.functionKind;
 }
 
 // ---------------------------------------------------------------------------

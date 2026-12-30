@@ -1,3 +1,4 @@
+import { groupBySharedConnection } from '../rules/contactPoles';
 import { FunctionMatchLevels } from '../contracts/deviceFunctions';
 import type { DrawnPole, FunctionMatchLevel, StockPole } from '../contracts/deviceFunctions';
 import { matchLevel, sameNames, type PoleFeatures } from './match';
@@ -6,6 +7,9 @@ import { matchLevel, sameNames, type PoleFeatures } from './match';
  * Vorrat mit Belegung während einer Rechnung. Belegung, Vergabe, Vorschlag und Tausch suchen nur hierüber, damit sie
  * dieselben Regeln benutzen.
  */
+
+/** Obergrenze der Versuche in `findShared`; Listen mit vielen gleichen Namen könnten sonst endlos rechnen. */
+const MaxSharedTries = 20_000;
 
 const NcHalf = 1;
 const NoHalf = 2;
@@ -223,6 +227,88 @@ export class StockPool {
     return null;
   }
 
+  /**
+   * Plätze für Kontakte mit gemeinsamem Anschluss (Wahlschalter mit Kontaktart je Durchgang). Jeder Anschluss bekommt
+   * genau einen Namen: ein Wechsler für Öffner und Schließer oder Funktionen, die am gemeinsamen Anschluss gleich
+   * heißen. Getrennte Kontakte 13/14 und 21/22 passen nicht. Die Namen folgen `connectionIds` des Pols.
+   * Vorrang: Plätze mit einem Pol aus `preferred`, dann solche ohne Namen aus `avoid`, dann Reihenfolge des Vorrats.
+   */
+  findShared(
+    group: readonly ConnectedPole[],
+    avoid: ReadonlySet<string>,
+    preferred: readonly string[] = [],
+  ): readonly Slot[] | null {
+    const wanted = new Set(preferred);
+    const isWanted = (s: Slot): boolean =>
+      s.indices.some((i) => wanted.has(this.poles[i]?.key ?? ''));
+    return (
+      (wanted.size === 0 ? null : this.searchShared(group, null, isWanted)) ??
+      (avoid.size === 0 ? null : this.searchShared(group, avoid, null)) ??
+      this.searchShared(group, null, null)
+    );
+  }
+
+  private searchShared(
+    group: readonly ConnectedPole[],
+    avoid: ReadonlySet<string> | null,
+    first: ((slot: Slot) => boolean) | null,
+  ): readonly Slot[] | null {
+    let tries = 0;
+    const slots: Slot[] = [];
+    const nameOf = new Map<string, string>();
+
+    /** Namen dieses Pols oder `null`, wenn ein Anschluss schon anders heißt oder ein Name schon vergeben ist. */
+    const place = (pole: ConnectedPole, names: readonly string[]): string[] | null => {
+      const added: string[] = [];
+      for (const [k, id] of pole.connectionIds.entries()) {
+        const name = names[k] ?? '';
+        const present = nameOf.get(id);
+        if (present === name) continue;
+        if (present !== undefined || [...nameOf.values()].includes(name)) {
+          for (const a of added) nameOf.delete(a);
+          return null;
+        }
+        nameOf.set(id, name);
+        added.push(id);
+      }
+      return added;
+    };
+
+    const search = (n: number): boolean => {
+      const pole = group[n];
+      if (pole === undefined) return true;
+      for (const level of FunctionMatchLevels) {
+        for (const [i, p] of this.poles.entries()) {
+          if (++tries > MaxSharedTries) return false;
+          if (matchLevel(pole, p) !== level) continue;
+          const half = level === 'changeoverHalf';
+          const mask = !half ? Whole : pole.contactKind === 'NO' ? NoHalf : NcHalf;
+          // Die andere Hälfte darf nur von dieser Gruppe belegt sein.
+          const own = slots.some((s) => s.indices.includes(i));
+          if (own ? ((this.used[i] ?? 0) & mask) !== 0 : !this.isFree(i)) continue;
+          const base = half ? halfNames(p, mask) : p.names;
+          if (base.length !== pole.connectionIds.length) continue;
+          if (avoid !== null && base.some((name) => avoid.has(name))) continue;
+          for (const names of base.length === 2 ? [base, [...base].reverse()] : [base]) {
+            const slot: Slot = { indices: [i], mask, names };
+            if (n === 0 && first !== null && !first(slot)) continue;
+            const added = place(pole, names);
+            if (added === null) continue;
+            this.take(slot);
+            slots.push(slot);
+            const found = search(n + 1);
+            this.release(slot);
+            if (found) return true;
+            slots.pop();
+            for (const id of added) nameOf.delete(id);
+          }
+        }
+      }
+      return false;
+    };
+    return search(0) ? slots : null;
+  }
+
   /** Freie Plätze in der kleinsten ausreichenden Funktion (Vorschlag, mehrpolige Hauptkontakte). */
   findUnitSmallest(unit: readonly PoleFeatures[]): readonly Slot[] | null {
     let best: readonly Slot[] | null = null;
@@ -283,6 +369,39 @@ export class StockPool {
   }
 }
 
+/** Pol mit seinen Anschlüssen am Schaltzeichen. */
+export type ConnectedPole = PoleFeatures & { readonly connectionIds: readonly string[] };
+
+/**
+ * Trennt Kontakte mit gemeinsamem Anschluss von den übrigen Polen. `isPerPath` sagt, ob das Schaltzeichen die Kontaktart
+ * je Durchgang nennt; alle anderen Schaltzeichen werden wie vor M14 T7 gerechnet. Ohne Auskunft (Bedarf ohne Dokument)
+ * zählt, ob Öffner und Schließer an einem Anschluss hängen.
+ */
+export function splitShared<T extends ConnectedPole>(
+  poles: readonly T[],
+  objectOf: (pole: T) => string,
+  isPerPath: (pole: T) => boolean = () => false,
+): { readonly shared: T[][]; readonly rest: T[] } {
+  const byObject = new Map<string, T[]>();
+  for (const p of poles) {
+    if (p.contactKind !== 'NO' && p.contactKind !== 'NC') continue;
+    const list = byObject.get(objectOf(p));
+    if (list === undefined) byObject.set(objectOf(p), [p]);
+    else list.push(p);
+  }
+  const shared: T[][] = [];
+  for (const list of byObject.values()) {
+    const [first] = list;
+    if (first === undefined || list.length < 2) continue;
+    const mixed = list.some((p) => p.contactKind !== first.contactKind);
+    if (!mixed && !isPerPath(first)) continue;
+    for (const group of groupBySharedConnection(list)) if (group.length > 1) shared.push(group);
+  }
+  if (shared.length === 0) return { shared, rest: [...poles] };
+  const taken = new Set(shared.flat());
+  return { shared, rest: poles.filter((p) => !taken.has(p)) };
+}
+
 /** Mehrpolige Hauptkontakte eines Symbols gehören zusammen, alles andere wird einzeln gerechnet. */
 export function groupUnits<T extends PoleFeatures>(
   poles: readonly T[],
@@ -292,7 +411,8 @@ export function groupUnits<T extends PoleFeatures>(
   const units: T[][] = [];
   for (const pole of poles) {
     if (pole.contactKind !== null && pole.circuit === 'main') {
-      const id = objectOf(pole);
+      // Hauptöffner und Hauptschließer eines Schaltzeichens sind am Artikel zwei Funktionen.
+      const id = `${pole.contactKind === 'NC' ? 'NC' : ''}|${objectOf(pole)}`;
       const group = mains.get(id);
       if (group !== undefined) {
         group.push(pole);

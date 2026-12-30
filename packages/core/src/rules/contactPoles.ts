@@ -18,6 +18,8 @@ import { resolveContactKind } from './contactKind';
  *   .4 die Schließerseite (11/12/14).
  *
  * Ablauf:
+ * 0. Nennt das Symbol die Kontaktart je Durchgang (`pathContactKinds`, M14, ADR 0090), ist jedes Paar ein eigener Pol
+ *    mit genau dieser Art: kein Wechsler, keine Deutung über die Bezeichnung. Schritte 1 bis 3 entfallen.
  * 1. `resolveContactKind` = `null` oder Tabelle `ContactCircuitRules` = „kein Schaltglied“ → keine Pole.
  * 2. Paare aus `resolvePotentialPaths` (ein Paar = ein Potenzialdurchgang [oben, unten]).
  * 3. Kontaktart NO/NC: jedes Paar ein Pol. Kontaktart CO: zwei Paare mit gemeinsamem Anschluss bilden
@@ -257,15 +259,20 @@ function changeoverSides(
 function buildPoles(def: SymbolDefinition): readonly ContactPole[] {
   const kind = resolveContactKind(def);
   const rule = ContactCircuitRules[def.functionKind];
-  if (kind === null || rule.circuit === null) return EMPTY;
+  const pathKinds = def.pathContactKinds;
+  if ((kind === null && pathKinds === undefined) || rule.circuit === null) return EMPTY;
   const byId = new Map(def.connections.map((c) => [c.id, c]));
-  const pairs = resolvePotentialPaths(def).filter(([a, b]) => byId.has(a) && byId.has(b));
+  const known = ([a, b]: readonly [string, string]): boolean => byId.has(a) && byId.has(b);
+  const paths = resolvePotentialPaths(def);
+  const pairs = paths.filter(known);
+  // Parallel zu `pairs`; leer ohne Angabe je Durchgang.
+  const ownKinds = pathKinds?.filter((_, i) => known(paths[i] ?? ['', ''])) ?? [];
   if (pairs.length === 0) return EMPTY;
   const name = (id: string): string => byId.get(id)?.defaultName.trim() ?? '';
 
   const drafts: Draft[] = [];
   const used = new Set<number>();
-  if (kind === 'CO') {
+  if (kind === 'CO' && pathKinds === undefined) {
     // Paare mit gemeinsamem Anschluss gruppieren; genau zwei Paare = ein Wechsler.
     for (let i = 0; i < pairs.length; i++) {
       if (used.has(i)) continue;
@@ -295,7 +302,9 @@ function buildPoles(def: SymbolDefinition): readonly ContactPole[] {
   pairs.forEach((p, i) => {
     if (used.has(i)) return;
     // Übrige Paare eines Wechsler-Symbols: Art über die Funktionsziffer, ersatzweise Schließer.
-    const k: ContactKind = kind === 'CO' ? (kindFromFunctionDigit(p.map(name)) ?? 'NO') : kind;
+    const k: ContactKind =
+      ownKinds[i] ??
+      (kind === 'CO' || kind === null ? (kindFromFunctionDigit(p.map(name)) ?? 'NO') : kind);
     drafts.push({ kind: k, ids: [p[0], p[1]] });
   });
 
@@ -308,7 +317,12 @@ function buildPoles(def: SymbolDefinition): readonly ContactPole[] {
       if (marked !== null) circuit = marked;
       // Integrierter Hilfskontakt in einem Hauptstromgerät (z. B. Motorschutzschalter mit 21/22):
       // Art aus der Funktionsziffer, da die Kontaktart des Symbols für die Hauptbahnen gilt.
-      if (rule.circuit === 'main' && marked === 'auxiliary' && poleKind !== 'CO') {
+      if (
+        pathKinds === undefined &&
+        rule.circuit === 'main' &&
+        marked === 'auxiliary' &&
+        poleKind !== 'CO'
+      ) {
         poleKind = kindFromFunctionDigit(names) ?? poleKind;
       }
     }
@@ -329,3 +343,42 @@ export const resolveContactPoles: ResolveContactPoles = (definition) => {
   poleCache.set(definition, result);
   return result;
 };
+
+/**
+ * Vorschlag für `pathContactKinds`, parallel zu `resolvePotentialPaths`: bisherige Art des Pols, beim Wechsler die der
+ * Seite; hat das Symbol keine Kontaktart, die Funktionsziffer, ersatzweise Schließer.
+ */
+export function proposePathContactKinds(def: SymbolDefinition): readonly ('NO' | 'NC')[] {
+  const poles = resolveContactPoles(def);
+  const names = new Map(def.connections.map((c) => [c.id, c.defaultName.trim()]));
+  return resolvePotentialPaths(def).map((path) => {
+    const pole = poles.find((p) => path.every((id) => p.connectionIds.includes(id)));
+    if (pole?.kind === 'CO') return path.includes(pole.connectionIds[1] ?? '') ? 'NO' : 'NC';
+    return pole?.kind ?? kindFromFunctionDigit(path.map((id) => names.get(id) ?? '')) ?? 'NO';
+  });
+}
+
+/**
+ * Pole eines Symbols nach gemeinsamen Anschlüssen gruppiert (Wahlschalter mit einem Eingang und mehreren Ausgängen), in
+ * der Reihenfolge der Pole. In einer Gruppe hängt jeder Pol nach dem ersten an einem früheren.
+ */
+export function groupBySharedConnection<T extends { readonly connectionIds: readonly string[] }>(
+  poles: readonly T[],
+): T[][] {
+  const groups: T[][] = [];
+  const open = new Set(poles);
+  for (const first of poles) {
+    if (!open.delete(first)) continue;
+    const group = [first];
+    const ids = new Set(first.connectionIds);
+    for (;;) {
+      const next = [...open].find((p) => p.connectionIds.some((id) => ids.has(id)));
+      if (next === undefined) break;
+      open.delete(next);
+      group.push(next);
+      for (const id of next.connectionIds) ids.add(id);
+    }
+    groups.push(group);
+  }
+  return groups;
+}

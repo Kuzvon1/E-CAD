@@ -749,6 +749,36 @@ function typeNameTaken(b: ChangeBuilder, name: string, exceptId?: EntityId): boo
   return b.all('terminalType', (t) => t.name === name && t.id !== exceptId).length > 0;
 }
 
+/** `undefined` steht nie als Schlüssel in der Datei (ADR 0090). */
+function withoutEmptyLevels(type: TerminalType): TerminalType {
+  if (type.levelFunctions !== undefined || !('levelFunctions' in type)) return type;
+  const { levelFunctions: _none, ...rest } = type;
+  return rest;
+}
+
+/**
+ * Neue Ebenenzahl ohne eigene Angabe zu den Ebenen: Vorhandene Ebenen behalten ihre Funktion, neue bekommen die des
+ * Typs. Eine ungültige Zahl bleibt der Prüfung überlassen.
+ */
+function fitLevelFunctions(
+  type: TerminalType,
+  patch: Partial<Omit<TerminalType, 'id'>>,
+): TerminalType {
+  const { levelFunctions, levelCount } = type;
+  if (levelFunctions === undefined || 'levelFunctions' in patch) return type;
+  if (levelFunctions.length === levelCount) return type;
+  if (!Number.isInteger(levelCount) || levelCount < 1 || levelCount > TerminalLimits.maxLevels) {
+    return type;
+  }
+  return {
+    ...type,
+    levelFunctions: Array.from(
+      { length: levelCount },
+      (_, i) => levelFunctions[i] ?? type.functionKind,
+    ),
+  };
+}
+
 export const createTerminalType: TerminalCommandFactories['createTerminalType'] = (input) => ({
   labelKey: 'commands.createTerminalType',
   prepare({ state, generateId }) {
@@ -756,7 +786,7 @@ export const createTerminalType: TerminalCommandFactories['createTerminalType'] 
     if (state.terminalTypes.size >= TerminalLimits.maxTerminalTypes) {
       return reject('commandErrors.terminals.tooManyTerminalTypes');
     }
-    const type: TerminalType = { ...input, id: generateId() };
+    const type = withoutEmptyLevels({ ...input, id: generateId() });
     const shape = checkTypeShape(type);
     if (!shape.ok) return shape;
     if (typeNameTaken(b, type.name)) {
@@ -773,7 +803,7 @@ export const updateTerminalType: TerminalCommandFactories['updateTerminalType'] 
     const b = new ChangeBuilder(state);
     const t = b.get('terminalType', id);
     if (t === undefined) return reject('commandErrors.terminals.unknownTerminalType', { id });
-    const next: TerminalType = { ...t, ...patch, id };
+    const next = withoutEmptyLevels(fitLevelFunctions({ ...t, ...patch, id }, patch));
     const shape = checkTypeShape(next);
     if (!shape.ok) return shape;
     if (typeNameTaken(b, next.name, id)) {
