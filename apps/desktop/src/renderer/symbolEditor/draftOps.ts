@@ -1,4 +1,9 @@
-import { SymbolDefaults, angleOfPoint } from '@ecad/core';
+import {
+  ContactCircuitRules,
+  SymbolDefaults,
+  angleOfPoint,
+  resolvePotentialPaths,
+} from '@ecad/core';
 import type {
   Box,
   ConnectionDirection,
@@ -11,7 +16,7 @@ import type {
   SymbolTextSlot,
   SymbolTextSource,
 } from '@ecad/core';
-import { elementBox, snapToGrid } from '@ecad/symbols';
+import { elementBox, setPerPathContactKinds, snapToGrid } from '@ecad/symbols';
 
 /** Reine Hilfen der Symbol-Editor-Oberfläche (ohne React), unit-getestet. */
 
@@ -218,6 +223,44 @@ export function copyOfLibrarySymbol(
 export function withContactKind(def: SymbolDefinition, kind: ContactKind | null): SymbolDefinition {
   const { contactKind: _removed, ...rest } = def;
   return kind === null ? rest : { ...rest, contactKind: kind };
+}
+
+/** Auswahlwert „je Durchgang verschieden“ (`pathContactKinds`, ADR 0090). */
+export const PerPath = 'perPath';
+
+/** Auswahl in „Kontaktart“ übernehmen; leer = Standard der Funktion. */
+export function chooseContactKind(def: SymbolDefinition, choice: string): SymbolDefinition {
+  if (choice === PerPath) return setPerPathContactKinds(def, true);
+  return withContactKind(
+    setPerPathContactKinds(def, false),
+    choice === '' ? null : (choice as ContactKind),
+  );
+}
+
+/** Kann das Symbol je Durchgang eine eigene Kontaktart haben? Nur Schaltglieder mit mindestens einem Durchgang. */
+export function canChoosePerPath(def: SymbolDefinition): boolean {
+  return (
+    def.pathContactKinds !== undefined ||
+    (ContactCircuitRules[def.functionKind].circuit !== null &&
+      resolvePotentialPaths(def).length > 0)
+  );
+}
+
+/** Durchgänge mit den Bezeichnungen ihrer Anschlüsse; leer ohne Kontaktart je Durchgang. */
+export function pathContacts(
+  def: SymbolDefinition,
+): readonly { readonly from: string; readonly to: string; readonly kind: 'NO' | 'NC' }[] {
+  const { potentialPaths = [], pathContactKinds } = def;
+  if (pathContactKinds === undefined) return [];
+  const name = (id: string): string => {
+    const text = def.connections.find((c) => c.id === id)?.defaultName.trim() ?? '';
+    return text === '' ? `#${id}` : text;
+  };
+  return potentialPaths.map(([a, b], i) => ({
+    from: name(a),
+    to: name(b),
+    kind: pathContactKinds[i] ?? 'NO',
+  }));
 }
 
 export function withFilled(g: SymbolGraphic, filled: boolean): SymbolGraphic {

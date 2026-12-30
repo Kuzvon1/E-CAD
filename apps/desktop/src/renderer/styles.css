@@ -731,6 +731,13 @@ fieldset {
   color: #52606d;
   pointer-events: none;
 }
+.terminal-level {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  white-space: nowrap;
+}
 .se-side {
   display: flex;
   flex-direction: column;

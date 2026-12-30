@@ -2273,6 +2273,8 @@
       "keywords": "Keywords (comma)"
     },
     "noCategory": "(none)",
+    "contactKindPerPath": "differs per path",
+    "pathContactKind": "Contact {{from}} – {{to}}",
     "contactKindDefault": "Function default ({{kind}})",
     "contactKind": {
       "NO": "Normally open",
@@ -2302,6 +2304,7 @@
       "crossReference": "Cross reference"
     },
     "hint": {
+      "perPath": "Each path from a connection pointing up to a connection pointing down is a contact of its own.",
       "noConnections": "Note: the symbol has no connection points yet.",
       "noDesignation": "Note: there is no text placeholder for the designation.",
       "spaceDirection": "Space rotates the direction. Connections snap to the connection grid.",
@@ -2572,6 +2575,9 @@
       "terminalN": "Neutral disconnect terminal",
       "terminalFuse": "Fuse terminal"
     },
+    "perLevel": "differs per level",
+    "level": "Level {{level}}",
+    "levelFunction": "Function of level {{level}}",
     "levels": "Levels",
     "crossSection": "Rated cross-section",
     "color": "Colour",

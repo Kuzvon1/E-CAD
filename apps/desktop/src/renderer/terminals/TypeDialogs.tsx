@@ -20,6 +20,7 @@ import {
   type DocumentState,
   type EcadError,
   type TerminalFunctionKind,
+  type TerminalType,
 } from '@ecad/core/contracts';
 import { OwnerArticles } from '../articles/OwnerArticles';
 import { Modal } from '../ui/Modal';
@@ -41,6 +42,76 @@ export function missingPresets<T extends { readonly name: string }>(
 ): T[] {
   const names = new Set([...existing].map((e) => e.name));
   return presets.filter((p) => !names.has(p.name));
+}
+
+const PerLevel = 'perLevel';
+type TypePatch = Parameters<typeof updateTerminalType>[1];
+
+/** Auswahl in „Funktion“: eine Funktion für die ganze Klemme oder je Ebene eine eigene. */
+export function functionPatch(type: TerminalType, choice: string): TypePatch {
+  if (choice !== PerLevel) {
+    return { functionKind: choice as TerminalFunctionKind, levelFunctions: undefined };
+  }
+  if (type.levelFunctions !== undefined) return {};
+  return {
+    levelFunctions: Array.from({ length: type.levelCount }, () => type.functionKind),
+  };
+}
+
+/** Neue Ebenenzahl. Bleibt eine Ebene übrig, wird ihre Funktion die des Typs. */
+export function levelCountPatch(type: TerminalType, levelCount: number): TypePatch {
+  const first = type.levelFunctions?.[0];
+  return levelCount === 1 && first !== undefined
+    ? { levelCount, functionKind: first, levelFunctions: undefined }
+    : { levelCount };
+}
+
+/** Funktion des Klemmentyps, bei Mehrstockklemmen auf Wunsch je Ebene (ADR 0090). */
+function FunctionCell(props: {
+  readonly type: TerminalType;
+  readonly onPatch: (patch: TypePatch) => void;
+}) {
+  const { type, onPatch } = props;
+  const { t } = useTranslation();
+  const levels = type.levelFunctions;
+  const kinds = TerminalFunctionKinds.map((k) => (
+    <option key={k} value={k}>
+      {t(`terminalTypes.functionKind.${k}`)}
+    </option>
+  ));
+  return (
+    <>
+      <select
+        data-testid="terminal-type-function"
+        aria-label={t('terminalTypes.function')}
+        value={levels === undefined ? type.functionKind : PerLevel}
+        onChange={(e) => {
+          onPatch(functionPatch(type, e.target.value));
+        }}
+      >
+        {kinds}
+        {type.levelCount > 1 || levels !== undefined ? (
+          <option value={PerLevel}>{t('terminalTypes.perLevel')}</option>
+        ) : null}
+      </select>
+      {levels?.map((kind, i) => (
+        <label key={i} className="terminal-level">
+          <span>{t('terminalTypes.level', { level: i + 1 })}</span>
+          <select
+            data-testid="terminal-type-level-function"
+            aria-label={t('terminalTypes.levelFunction', { level: i + 1 })}
+            value={kind}
+            onChange={(e) => {
+              const next = e.target.value as TerminalFunctionKind;
+              onPatch({ levelFunctions: levels.map((k, j) => (j === i ? next : k)) });
+            }}
+          >
+            {kinds}
+          </select>
+        </label>
+      ))}
+    </>
+  );
 }
 
 /** Fenster „Klemmentypen“: Typen des Projekts bearbeiten, aus Vorlagen anlegen, unbenutzte löschen. */
@@ -108,30 +179,20 @@ export function TerminalTypesDialog(props: TypeDialogProps) {
                 />
               </td>
               <td>
-                <select
-                  aria-label={t('terminalTypes.function')}
-                  value={type.functionKind}
-                  onChange={(e) => {
-                    run(
-                      updateTerminalType(type.id, {
-                        functionKind: e.target.value as TerminalFunctionKind,
-                      }),
-                    );
+                <FunctionCell
+                  type={type}
+                  onPatch={(patch) => {
+                    run(updateTerminalType(type.id, patch));
                   }}
-                >
-                  {TerminalFunctionKinds.map((k) => (
-                    <option key={k} value={k}>
-                      {t(`terminalTypes.functionKind.${k}`)}
-                    </option>
-                  ))}
-                </select>
+                />
               </td>
               <td>
                 <select
+                  data-testid="terminal-type-levels"
                   aria-label={t('terminalTypes.levels')}
                   value={String(type.levelCount)}
                   onChange={(e) => {
-                    run(updateTerminalType(type.id, { levelCount: Number(e.target.value) }));
+                    run(updateTerminalType(type.id, levelCountPatch(type, Number(e.target.value))));
                   }}
                 >
                   {Array.from({ length: TerminalLimits.maxLevels }, (_, i) => (

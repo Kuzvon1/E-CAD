@@ -1,7 +1,7 @@
 import type { NameFromStock } from '../contracts/deviceFunctions';
 import { poleLayout, poleNames, type LayoutPole } from './drawn';
 import { occupyByNames } from './occupancy';
-import { FittingPasses, StockPool, groupUnits, type Slot } from './pool';
+import { FittingPasses, StockPool, groupUnits, splitShared, type Slot } from './pool';
 
 /** Namen aus dem Vorrat für ein Schaltzeichen, das neu an sein Gerät kommt (ADR 0087). */
 
@@ -63,7 +63,15 @@ export const nameFromStock: NameFromStock = ({
 
   const taken: (string | null)[] = poles.map(() => null);
   const result = new Map(Object.entries(connectionNames));
-  let open = groupUnits(poles, () => '');
+  const perPath = definition.pathContactKinds !== undefined;
+  const { shared, rest } = perPath
+    ? splitShared(
+        poles,
+        () => '',
+        () => true,
+      )
+    : { shared: [], rest: poles };
+  let open = groupUnits(rest, () => '');
 
   const keep = (unit: readonly NamedPole[]): void => {
     for (const p of unit) for (const n of p.names) present.add(n);
@@ -83,6 +91,29 @@ export const nameFromStock: NameFromStock = ({
   const step = (handle: (unit: readonly NamedPole[]) => boolean): void => {
     open = open.filter((unit) => !handle(unit));
   };
+
+  // Kontakte mit gemeinsamem Anschluss: ganz oder gar nicht, sonst hieße der Anschluss je Pol anders.
+  let sharedLeft = false;
+  for (const group of shared) {
+    const wanted = preferred !== undefined && preferred.length > 0;
+    const named =
+      wanted || !group.some((p) => p.brought)
+        ? null
+        : FittingPasses.map((pass) => group.map((p) => pool.findNamed(p, pass))).find((slots) =>
+            slots.every((s) => s !== null),
+          );
+    if (named !== null && named !== undefined) {
+      accept(group, named, false);
+      continue;
+    }
+    if (!wanted && group.some((p) => p.brought && isCustomName(p.names, p.defaults))) {
+      keep(group);
+      continue;
+    }
+    const slots = pool.findShared(group, present, preferred);
+    if (slots === null) sharedLeft = true;
+    else accept(group, slots, true);
+  }
 
   // 1. ausdrücklich gewählte Pole
   if (preferred !== undefined && preferred.length > 0) {
@@ -120,5 +151,9 @@ export const nameFromStock: NameFromStock = ({
   for (const c of definition.connections) {
     if (result.get(c.id) === c.defaultName) result.delete(c.id);
   }
-  return { connectionNames: Object.fromEntries(result), taken, exhausted: open.length > 0 };
+  return {
+    connectionNames: Object.fromEntries(result),
+    taken,
+    exhausted: sharedLeft || open.length > 0,
+  };
 };

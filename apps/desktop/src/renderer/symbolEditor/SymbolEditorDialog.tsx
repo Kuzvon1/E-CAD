@@ -8,7 +8,6 @@ import {
   ok,
   resolveContactKind,
   type ConnectionDirection,
-  type ContactKind,
   type EcadError,
   type EcadResult,
   type FunctionKind,
@@ -31,6 +30,7 @@ import {
   exportLibraryChecked,
   newSymbolDefinition,
   setMetadata,
+  setPathContactKind,
   transformElements,
   updateGraphic,
   type TransformOp,
@@ -40,14 +40,17 @@ import { SymbolPreviewSvg } from '../symbols/SymbolPreviewSvg';
 import { DraftCanvas, type ToolOptions } from './DraftCanvas';
 import {
   DraftTools,
+  PerPath,
   SlotSources,
   allRefs,
+  canChoosePerPath,
+  chooseContactKind,
   copyOfLibrarySymbol,
   issueOf,
+  pathContacts,
   reasonKey,
   selectionPivot,
   splitField,
-  withContactKind,
   withFilled,
   type DraftTool,
 } from './draftOps';
@@ -817,12 +820,10 @@ export function SymbolEditorDialog(props: SymbolEditorDialogProps) {
               <Row label={t('symbolEditor.field.contactKind')}>
                 <select
                   data-testid="meta-contactKind"
-                  value={draft.contactKind ?? ''}
+                  value={draft.pathContactKinds === undefined ? (draft.contactKind ?? '') : PerPath}
                   onChange={(event) => {
                     const value = event.target.value;
-                    run('symbolEditor.undo.metadata', (d) =>
-                      ok(withContactKind(d, value === '' ? null : (value as ContactKind))),
-                    );
+                    run('symbolEditor.undo.metadata', (d) => ok(chooseContactKind(d, value)));
                   }}
                 >
                   <option value="">
@@ -838,8 +839,32 @@ export function SymbolEditorDialog(props: SymbolEditorDialogProps) {
                       {t(`symbolEditor.contactKind.${kind}`)}
                     </option>
                   ))}
+                  {canChoosePerPath(draft) ? (
+                    <option value={PerPath}>{t('symbolEditor.contactKindPerPath')}</option>
+                  ) : null}
                 </select>
               </Row>
+              {pathContacts(draft).map((path, i) => (
+                <Row key={i} label={t('symbolEditor.pathContactKind', path)}>
+                  <select
+                    data-testid="meta-path-contactKind"
+                    value={path.kind}
+                    onChange={(event) => {
+                      const kind = event.target.value === 'NC' ? 'NC' : 'NO';
+                      run('symbolEditor.undo.metadata', (d) => ok(setPathContactKind(d, i, kind)));
+                    }}
+                  >
+                    {(['NO', 'NC'] as const).map((kind) => (
+                      <option key={kind} value={kind}>
+                        {t(`symbolEditor.contactKind.${kind}`)}
+                      </option>
+                    ))}
+                  </select>
+                </Row>
+              ))}
+              {draft.pathContactKinds === undefined ? null : (
+                <p className="hint">{t('symbolEditor.hint.perPath')}</p>
+              )}
               <Row label={t('symbolEditor.field.keywords')}>
                 <CommitInput
                   testId="meta-keywords"

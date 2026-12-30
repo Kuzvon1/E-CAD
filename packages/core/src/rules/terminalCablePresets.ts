@@ -34,7 +34,7 @@ const terminal = (
 /**
  * Klemmentyp-Vorlagen. Die ersten sechs sind die Typen des Beispielprojekts „Förderband“ (docs/plans/M5.md).
  * HINWEIS 3-Stock-Initiatorklemme: Bei vielen Bauformen ist eine Ebene als Schutzleiterebene ausgeführt;
- * die Funktion des Typs bleibt `terminal`, weil der Typ nur eine Funktion trägt.
+ * die Vorlage nennt trotzdem nur `terminal`. Wer die Ebene unterscheiden will, setzt `levelFunctions` am Typ.
  */
 export const TerminalTypePresets: readonly TerminalTypePreset[] = Object.freeze([
   terminal(

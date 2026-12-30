@@ -1,3 +1,4 @@
+import { formatStripEntryLevelName, terminalLevelFunction } from '../stripRules';
 import { type CheckContext, type Finding, objectTarget } from './context';
 import { allPotentialTypes, potentialTypes } from './netFacts';
 
@@ -5,22 +6,27 @@ import { allPotentialTypes, potentialTypes } from './netFacts';
  * `norm.protectiveTerminalMismatch` (M10): PE-Netz an einer Klemme ohne Schutzleiterfunktion, oder Außenleiter,
  * N bzw. Gleichspannung an einer Schutzleiterklemme. Quelle: IEC 60204-1.
  *
- * Nur für zugeordnete Klemmen mit Klemmentyp und genau einer Ebene: Bei Mehrstockklemmen sagt der Typ nichts
- * über die einzelne Ebene.
+ * Nur für zugeordnete Klemmen mit Klemmentyp. Mehrstockklemmen nur, wenn der Typ die Funktion je Ebene nennt
+ * (`levelFunctions`, ADR 0090); sonst sagt er nichts über die einzelne Ebene. Je Darstellung und Ebene höchstens
+ * eine Meldung.
  */
 export function checkNormProtectiveTerminalMismatch(ctx: CheckContext): Finding[] {
   const out: Finding[] = [];
   for (const page of ctx.checkedPages) {
     for (const o of ctx.objectsOnPage(page.id)) {
       if (o.kind !== 'symbol' || o.stripAssignments === undefined) continue;
+      const reported = new Set<number>();
       for (const [connectionId, ref] of Object.entries(o.stripAssignments)) {
+        if (reported.has(ref.level)) continue;
         const entry = ctx.state.stripEntries.get(ref.entryId);
         if (entry?.kind !== 'terminal' || entry.terminalTypeId === null) continue;
         const type = ctx.state.terminalTypes.get(entry.terminalTypeId);
         const net = ctx.connectivity.netOfPin(o.id, connectionId);
-        if (type?.levelCount !== 1 || net === undefined) continue;
+        if (type === undefined || net === undefined) continue;
+        if (type.levelCount !== 1 && type.levelFunctions === undefined) continue;
+        const levelFunction = terminalLevelFunction(type, ref.level);
         let wrong: boolean;
-        if (type.functionKind === 'terminalPE') {
+        if (levelFunction === 'terminalPE') {
           const types = allPotentialTypes(ctx, net);
           wrong =
             !types.has('PE') &&
@@ -38,13 +44,15 @@ export function checkNormProtectiveTerminalMismatch(ctx: CheckContext): Finding[
         out.push({
           params: {
             device: device === undefined ? '' : ctx.deviceDesignation(device),
-            name: entry.name,
+            name: formatStripEntryLevelName(entry.name, ref.level, entry.levelCount),
             net: net.name,
           },
           targets: [objectTarget(o, { connectionId, ...(point === undefined ? {} : { point }) })],
           pageIds: [o.pageId],
+          // Eine Ausnahme gilt für genau diese Ebenenfunktion (ADR 0058).
+          ...(type.levelFunctions === undefined ? {} : { facts: [levelFunction] }),
         });
-        break;
+        reported.add(ref.level);
       }
     }
   }

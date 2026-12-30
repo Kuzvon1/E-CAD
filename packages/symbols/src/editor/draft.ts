@@ -9,6 +9,7 @@ import {
   type SymbolDraftEditor,
   type Unsubscribe,
 } from '@ecad/core';
+import { followPassages } from './passages';
 
 /** Maximale Zahl der Undo-Schritte. */
 export const DraftUndoLimit = 200;
@@ -65,7 +66,7 @@ export function createSymbolDraftEditor(
     apply(labelKey, update) {
       if (labelKey.trim() === '')
         return err(ecadError('VALIDATION_FAILED', { reason: 'emptyLabel' }, 'empty undo label'));
-      const next = update(draft);
+      const next = followPassages(draft, update(draft));
       if (next === draft) return ok(undefined);
       if (next.graphics.length > SymbolLimits.maxGraphics)
         return err(ecadError('INVALID_SYMBOL_LIBRARY', { reason: 'tooMany', field: 'graphics' }));

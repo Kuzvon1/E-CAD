@@ -13,7 +13,7 @@ import { articleKeyString } from '../articles/validateArticle';
 import { compareStrings, createNaturalCompare } from '../connectivity/natural';
 import { drawnPolesOfDevice } from './drawn';
 import { nameSetKey } from './match';
-import { FittingPasses, StockPool, drawnUnits } from './pool';
+import { FittingPasses, StockPool, drawnUnits, splitShared } from './pool';
 import { planNames } from './planNames';
 import { createDeviceFunctionLookup, resolveDeviceStock } from './stock';
 
@@ -23,8 +23,8 @@ const NoNames: ReadonlySet<string> = new Set();
 
 /**
  * Belegt den Vorrat mit den Einheiten und liefert, was übrig bleibt: mehrpolige Hauptkontakte (größte zuerst, in die
- * kleinste ausreichende Funktion), Schaltzeichen ohne Kontakte, Wechsler, dann gleiche Funktionsart, gleichwertige und
- * zuletzt Schließer und Öffner aus übrigen Wechslern.
+ * kleinste ausreichende Funktion), Schaltzeichen ohne Kontakte, Wechsler, Öffner und Schließer mit gemeinsamem Anschluss,
+ * dann gleiche Funktionsart, gleichwertige und zuletzt Schließer und Öffner aus übrigen Wechslern.
  */
 function cover(pool: StockPool, units: readonly (readonly DrawnPole[])[]): Set<DrawnPole> {
   const open = new Set(units.flat());
@@ -41,11 +41,19 @@ function cover(pool: StockPool, units: readonly (readonly DrawnPole[])[]): Set<D
   for (const unit of bySize(units.filter((u) => u.length > 1))) {
     use(unit, pool.findUnitSmallest(unit));
   }
-  const single = units.filter((u) => u.length === 1);
+  const { shared, rest } = splitShared(
+    units.flatMap((u) => (u.length === 1 ? u : [])),
+    (d) => d.objectId,
+  );
+  const single = rest.map((d) => [d]);
   const others = bySize(single.filter((u) => u[0]?.contactKind === null));
   const changeovers = single.filter((u) => u[0]?.contactKind === 'CO');
   const contacts = single.filter((u) => u[0]?.contactKind === 'NO' || u[0]?.contactKind === 'NC');
-  for (const group of [others, changeovers, contacts]) {
+  for (const group of [others, changeovers, null, contacts]) {
+    if (group === null) {
+      for (const s of shared) use(s, pool.findShared(s, NoNames));
+      continue;
+    }
     for (const level of ['exact', 'equivalent', 'changeoverHalf'] as const) {
       for (const unit of group) {
         if (unit[0] !== undefined && open.has(unit[0])) {

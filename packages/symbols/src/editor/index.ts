@@ -16,6 +16,12 @@ export {
   type TransformOp,
 } from './elements';
 export {
+  followPassages,
+  setPathContactKind,
+  setPerPathContactKinds,
+  type PathContactKind,
+} from './passages';
+export {
   elementBox,
   elementsInBox,
   hitTestDraft,
