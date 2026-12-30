@@ -177,6 +177,18 @@ export function PrintHost(props: PrintHostProps) {
   const close = (): void => {
     setView(null);
   };
+  // Projekt geschlossen oder gewechselt: Der Dialog gehörte zum alten.
+  const openProject = props.getProjectInfo()?.projectId;
+  const ownProject =
+    view?.type === 'language'
+      ? view.info.projectId
+      : view?.type === 'dialog'
+        ? view.input.projectInfo?.projectId
+        : openProject;
+  if (view !== null && ownProject !== openProject) {
+    close();
+    return null;
+  }
   if (view === null) return null;
   if (view.type === 'language') {
     return (
