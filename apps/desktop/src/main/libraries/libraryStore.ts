@@ -53,6 +53,8 @@ export interface LibraryStoreDeps {
   readonly trash: (path: string) => Promise<void>;
   /** Nur für Tests: Umbenennen, um einen Abbruch beim Schreiben nachzustellen. */
   readonly rename?: (from: string, to: string) => Promise<void>;
+  /** Wie lange und bis zu welcher Dateigröße (Summe) beim Auflisten Geprüftes auf den ersten Abruf wartet. */
+  readonly retain?: { readonly ms: number; readonly maxBytes: number };
   readonly logger: Logger;
 }
 
@@ -71,6 +73,8 @@ interface Read {
   readonly checksum: string;
   readonly size: number;
 }
+
+const DefaultRetain = { ms: 30_000, maxBytes: 64 * 1024 * 1024 };
 
 const failed = (reason: string): EcadResult<never> =>
   err(ecadError('VALIDATION_FAILED', { reason }, reason));
@@ -130,6 +134,38 @@ export function createLibraryStore(deps: LibraryStoreDeps): LibraryStore {
   let cache = new Map<string, Entry>();
   /** Die erste Datei jenseits der Grenze von `maxLibraries`. */
   let excess: string | null = null;
+  /** Je Dateiname der beim Auflisten geprüfte Inhalt, bis zum ersten `get` oder zum Ablauf. */
+  const retain = deps.retain ?? DefaultRetain;
+  const retained = new Map<string, Read>();
+  let retainedBytes = 0;
+  let expiry: NodeJS.Timeout | undefined;
+
+  function release(name: string): Read | undefined {
+    const read = retained.get(name);
+    if (read !== undefined) {
+      retained.delete(name);
+      retainedBytes -= read.size;
+    }
+    return read;
+  }
+
+  function keep(name: string, read: Read): void {
+    release(name);
+    if (retainedBytes + read.size > retain.maxBytes) return;
+    retained.set(name, read);
+    retainedBytes += read.size;
+  }
+
+  /** Alles verfällt gemeinsam, auch wenn `get` nie kommt. */
+  function expireLater(): void {
+    clearTimeout(expiry);
+    if (retained.size === 0) return;
+    expiry = setTimeout(() => {
+      retained.clear();
+      retainedBytes = 0;
+    }, retain.ms);
+    expiry.unref();
+  }
 
   async function parse(
     bytes: Uint8Array,
@@ -143,16 +179,21 @@ export function createLibraryStore(deps: LibraryStoreDeps): LibraryStore {
     return ok({ ...read.value, size: bytes.length });
   }
 
-  /** Eine Datei des Ordners; Verknüpfungen (auch Junctions) werden nicht verfolgt. */
-  async function load(name: string): Promise<EcadResult<Read>> {
+  /**
+   * Eine Datei des Ordners; Verknüpfungen (auch Junctions) werden nicht verfolgt. Hat sie noch die Prüfsumme von
+   * `known`, entfällt die zweite Prüfung.
+   */
+  async function load(name: string, known?: Read): Promise<EcadResult<Read>> {
     const path = join(dir, name);
     const info = await lstat(path);
     if (!info.isFile()) return failed('libraryFileLink');
     if (info.size > SymbolLimits.libraryFileMaxBytes) return failed('fileTooLarge');
-    return parse(new Uint8Array(await readFile(path)), 'strip');
+    const bytes = new Uint8Array(await readFile(path));
+    if (known?.checksum === fileChecksum(bytes)) return ok(known);
+    return parse(bytes, 'strip');
   }
 
-  async function scan(): Promise<void> {
+  async function scan(keepContent = false): Promise<void> {
     const names = await readdir(dir).catch((cause: unknown) => {
       if ((cause as NodeJS.ErrnoException).code !== 'ENOENT') throw cause;
       return [] as string[];
@@ -208,6 +249,7 @@ export function createLibraryStore(deps: LibraryStoreDeps): LibraryStore {
         continue;
       }
       const { file, checksum } = read.value;
+      if (keepContent) keep(name, read.value);
       put(
         {
           libraryId: file.libraryId,
@@ -223,6 +265,8 @@ export function createLibraryStore(deps: LibraryStoreDeps): LibraryStore {
       );
     }
     cache = next;
+    for (const name of retained.keys()) if (!next.has(name)) release(name);
+    if (keepContent) expireLater();
   }
 
   /** Kennung → Dateiname. Bei doppelter Kennung gilt der richtige Dateiname, sonst der erste. */
@@ -237,14 +281,15 @@ export function createLibraryStore(deps: LibraryStoreDeps): LibraryStore {
     return byId;
   }
 
-  /** Die gültige Datei der Kennung, frisch gelesen. */
+  /** Die gültige Datei der Kennung, frisch gelesen; `once` gibt den beim Auflisten geprüften Inhalt ab. */
   async function current(
     libraryId: string,
+    once = false,
   ): Promise<{ readonly name: string; readonly read: Read } | null> {
     await scan();
     const name = primaries().get(libraryId);
     if (name === undefined) return null;
-    const read = await load(name);
+    const read = await load(name, once ? release(name) : undefined);
     return read.ok && read.value.file.libraryId === libraryId ? { name, read: read.value } : null;
   }
 
@@ -269,7 +314,7 @@ export function createLibraryStore(deps: LibraryStoreDeps): LibraryStore {
   return {
     list: () =>
       guarded(async () => {
-        await scan();
+        await scan(true);
         const byId = primaries();
         const libraries: Info[] = [];
         const invalidFiles: { fileName: string; reason: string }[] = [];
@@ -285,7 +330,7 @@ export function createLibraryStore(deps: LibraryStoreDeps): LibraryStore {
 
     get: (libraryId) =>
       guarded(async () => {
-        const found = await current(libraryId);
+        const found = await current(libraryId, true);
         return found === null ? failed('libraryUnknown') : ok(found.read.file);
       }),
 

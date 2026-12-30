@@ -7,7 +7,9 @@ import {
   readFileSync,
   renameSync,
   rmSync,
+  statSync,
   symlinkSync,
+  utimesSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -215,5 +217,66 @@ describe('Bibliotheksordner', () => {
     );
     // Weite Grenze: Der Gesamtlauf teilt sich den Rechner. Das Budget selbst steht in der Meldung oben.
     expect(ms).toBeLessThanOrEqual(OutputBudget.loadLibrariesMs * 3);
+  });
+});
+
+describe('beim Auflisten geprüfter Inhalt', () => {
+  function counting(retain?: { ms: number; maxBytes: number }) {
+    const t = setup();
+    const inline = createInlineIoClient();
+    let checks = 0;
+    const store = createLibraryStore({
+      dir: t.dir,
+      io: {
+        ...inline,
+        run: (...args: Parameters<typeof inline.run>) => {
+          checks++;
+          return inline.run(...args);
+        },
+      } as typeof inline,
+      dialogs: { pickSymbolLibraryImportPath: () => Promise.resolve(null) },
+      trash: () => Promise.resolve(),
+      ...(retain === undefined ? {} : { retain }),
+      logger,
+    });
+    const name = libraryFileName('user.eins');
+    t.put(name, text(sample('user.eins')));
+    return { store, path: join(t.dir, name), put: t.put, name, checks: () => checks };
+  }
+
+  it('gilt für den ersten Abruf und ist danach freigegeben', async () => {
+    const t = counting();
+    value(await t.store.list());
+    expect(t.checks()).toBe(1);
+    expect(value(await t.store.get('user.eins')).libraryId).toBe('user.eins');
+    expect(t.checks()).toBe(1);
+    value(await t.store.get('user.eins'));
+    expect(t.checks()).toBe(2);
+  });
+
+  it('gilt nicht für eine geänderte Datei, auch bei gleicher Größe und Zeit', async () => {
+    const t = counting();
+    // Runde Zeit: Sie lässt sich genau wiederherstellen.
+    const time = new Date('2026-01-01T00:00:00Z');
+    utimesSync(t.path, time, time);
+    value(await t.store.list());
+    const { size } = statSync(t.path);
+    t.put(t.name, text(sample('user.eins', '1.0.1')));
+    utimesSync(t.path, time, time);
+    expect(statSync(t.path).size).toBe(size);
+    expect(value(await t.store.get('user.eins')).version).toBe('1.0.1');
+    expect(t.checks()).toBe(2);
+  });
+
+  it('verfällt ohne Abruf und hält die Obergrenze ein', async () => {
+    const expired = counting({ ms: 10, maxBytes: 1024 * 1024 });
+    value(await expired.store.list());
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    value(await expired.store.get('user.eins'));
+    expect(expired.checks()).toBe(2);
+    const full = counting({ ms: 60_000, maxBytes: 10 });
+    value(await full.store.list());
+    value(await full.store.get('user.eins'));
+    expect(full.checks()).toBe(2);
   });
 });
