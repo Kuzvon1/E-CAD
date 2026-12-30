@@ -110,6 +110,8 @@ export interface TerminalPlanRow {
   readonly bridge: string | null;
   /** Pfadreferenz der ersten Darstellung (`/1.3`), '' ohne Darstellung (Reserve). */
   readonly pathReference: string;
+  /** M15 (optional): Objekt, das `pathReference` nennt, nur mit `ReportBuildContext.links`. */
+  readonly pathObjectId?: EntityId | undefined;
 }
 
 export interface TerminalPlanStrip {
@@ -177,6 +179,9 @@ export interface ConnectionListRow {
   readonly to: string;
   readonly fromPath: string;
   readonly toPath: string;
+  /** M15 (optional): Objekte, die `fromPath`/`toPath` nennen, nur mit `ReportBuildContext.links`. */
+  readonly fromObjectId?: EntityId | undefined;
+  readonly toObjectId?: EntityId | undefined;
   readonly number: string;
   readonly color: WireColor | null;
   readonly crossSection: CrossSection | null;
@@ -210,6 +215,11 @@ export interface ReportBuildContext {
   readonly connections: DerivedConnectionModel;
   /** core `createDeviceDesignationFormatter(state)`. */
   readonly formatDevice: DeviceDesignationFormatter;
+  /**
+   * M15 (optional, ADR 0093): Die Berichtsmodelle tragen zu jeder Pfadangabe das Zielobjekt (`…ObjectId`).
+   * Standard `false`, damit die Modelle gleich bleiben.
+   */
+  readonly links?: boolean | undefined;
 }
 
 /** Filter (optional): nur diese Leisten/Kabel (Device-IDs). Fehlt er, alle. */

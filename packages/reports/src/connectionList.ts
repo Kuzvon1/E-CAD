@@ -33,6 +33,8 @@ export function* connectionListSteps(ctx: ReportBuildContext): Steps<ConnectionL
     const owner = r.coreOwner(c.cableCoreId);
     const from = r.endpointText(c.from, rel);
     const to = r.endpointText(c.to, rel);
+    const fromObjectId = ctx.links === true ? r.endpointObjectId(c.from) : undefined;
+    const toObjectId = ctx.links === true ? r.endpointObjectId(c.to) : undefined;
     rows.push({
       position: c.index + 1,
       kind: c.kind,
@@ -40,6 +42,8 @@ export function* connectionListSteps(ctx: ReportBuildContext): Steps<ConnectionL
       to,
       fromPath: r.endpointPath(c.from, rel),
       toPath: r.endpointPath(c.to, rel),
+      ...(fromObjectId === undefined ? {} : { fromObjectId }),
+      ...(toObjectId === undefined ? {} : { toObjectId }),
       number: c.number,
       color: c.color,
       crossSection: c.crossSection,

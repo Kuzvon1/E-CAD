@@ -6,10 +6,18 @@ import type {
   DrawCommand,
   EntityId,
   Layer,
+  PageLink,
+  PageLinkTarget,
   TextMetricsProvider,
 } from '@ecad/core';
-import { BuiltinIds, layoutCrossReferences } from '@ecad/core';
+import {
+  BuiltinIds,
+  PdfLinkLimits,
+  getObjectReferencePoint,
+  layoutCrossReferences,
+} from '@ecad/core';
 import { FallbackStroke } from './constants';
+import { r } from './round';
 import { graphicCommand, isLayerShown, symbolStroke, type PlainGraphic } from './symbol';
 import { textCommands } from './text';
 
@@ -101,6 +109,16 @@ export function crossReferencesShown(
   return isLayerShown(layers, CrossReferenceLayerId, purpose);
 }
 
+/** M15 (ADR 0093): Ziel auf einer Projektseite, am Bezugspunkt des Objekts (ganze 1/100 mm). */
+export function objectLinkTarget(
+  state: DocumentState,
+  pageId: EntityId,
+  objectId: EntityId,
+): PageLinkTarget {
+  const point = getObjectReferencePoint(state, objectId);
+  return { pageId, point: point === null ? null : { x: r(point.x), y: r(point.y) } };
+}
+
 /**
  * Querverweis-Item eines Objekts oder `null` (nichts anzuzeigen). Prüft keine Layer-Sichtbarkeit
  * (siehe `crossReferencesShown`, Layer des Quellobjekts).
@@ -108,9 +126,17 @@ export function crossReferencesShown(
 export function buildCrossReferenceItem(
   objectId: EntityId,
   ctx: CrossReferenceBuildContext,
+  /** M15: sammelt die Sprünge aus den Klickflächen desselben Layouts. */
+  links?: PageLink[],
 ): DisplayItem | null {
   const layout = layoutCrossReferences(ctx.state, ctx.model, objectId, ctx.metrics);
   if (layout === null) return null;
+  if (links !== undefined) {
+    for (const { box, target } of layout.hitRegions) {
+      if (links.length >= PdfLinkLimits.maxLinksPerPage) break;
+      links.push({ box, target: objectLinkTarget(ctx.state, target.pageId, target.objectId) });
+    }
+  }
   return {
     source: { type: 'object', objectId },
     layerId: CrossReferenceLayerId,

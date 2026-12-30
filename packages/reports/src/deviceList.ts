@@ -71,6 +71,7 @@ export function* deviceListSteps(
       );
       manufacturers.push(article.manufacturer);
     }
+    const pathObjectId = ctx.links === true ? r.deviceObjectId(device) : undefined;
     rows.push({
       deviceId: device.id,
       entryKind: kindOf(device),
@@ -79,6 +80,7 @@ export function* deviceListSteps(
       locationDesignation: r.locationText(device.locationNodeId),
       description: device.description,
       pathReference: r.devicePath(device, rel),
+      ...(pathObjectId === undefined ? {} : { pathObjectId }),
       articles,
       manufacturers: [...new Set(manufacturers)],
       technicalData: device.properties['technicalData'] ?? '',

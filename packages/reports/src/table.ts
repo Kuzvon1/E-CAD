@@ -25,6 +25,8 @@ import type {
   RevisionComparisonReportModel,
   RevisionListModel,
   RevisionReportKind,
+  EntityId,
+  ReportCellTarget,
   ReportCellValue,
   ReportModel,
   TableOfContentsModel,
@@ -327,6 +329,23 @@ export function reportColumns(kind: AnyReportKind, language: Language): ReportCo
   });
 }
 
+/**
+ * M15 (ADR 0093): `ReportRow.targets` aus Zielen je Spaltenschlüssel. Ohne `options.links` und ohne Ziel
+ * bleibt die Zeile unverändert.
+ */
+function withTargets(
+  kind: AnyReportKind,
+  row: ReportRow,
+  options: ReportFormatOptions,
+  targets: Readonly<Record<string, ReportCellTarget | undefined>>,
+): ReportRow {
+  if (options.links !== true || Object.values(targets).every((t) => t === undefined)) return row;
+  return { ...row, targets: reportColumnKeysOf(kind).map((key) => targets[key] ?? null) };
+}
+
+const objectTarget = (objectId: EntityId | undefined): ReportCellTarget | undefined =>
+  objectId === undefined ? undefined : { type: 'object', objectId };
+
 /** Zeilen mit Text über die ganze Breite (Warnung, Hinweis): weder sortiert noch gefiltert oder summiert. */
 export const isTextRow = (row: ReportRow): boolean => row.kind === 'warning' || row.kind === 'note';
 
@@ -369,8 +388,9 @@ function terminalKindText(row: TerminalPlanRow, language: Language): string {
 function terminalRow(
   strip: TerminalPlanStrip,
   row: TerminalPlanRow,
-  language: Language,
+  options: ReportFormatOptions,
 ): ReportRow {
+  const { language } = options;
   const cells = [
     strip.designation,
     String(row.position),
@@ -386,7 +406,7 @@ function terminalRow(
     row.pathReference,
     row.label,
   ];
-  return {
+  const out: ReportRow = {
     kind: row.kind === 'accessory' ? 'accessory' : 'data',
     cells,
     values: [
@@ -397,9 +417,11 @@ function terminalRow(
       ...cells.slice(5),
     ],
   };
+  return withTargets('terminalPlan', out, options, { path: objectTarget(row.pathObjectId) });
 }
 
-function terminalGroup(strip: TerminalPlanStrip, language: Language): ReportGroup {
+function terminalGroup(strip: TerminalPlanStrip, options: ReportFormatOptions): ReportGroup {
+  const { language } = options;
   const title = withDescription(
     language,
     reportText(language, `groups.${strip.kind}`, { designation: strip.designation }),
@@ -410,7 +432,7 @@ function terminalGroup(strip: TerminalPlanStrip, language: Language): ReportGrou
     title,
     ...groupStructureOf(strip),
     rows: [
-      ...strip.rows.map((r) => terminalRow(strip, r, language)),
+      ...strip.rows.map((r) => terminalRow(strip, r, options)),
       ...strip.warnings.map((w) => warningRow('terminalPlan', strip.designation, w, language)),
     ],
   };
@@ -430,7 +452,7 @@ function* formatTerminalPlan(
   model: TerminalPlanModel,
   options: ReportFormatOptions,
 ): Steps<ReportGroup[]> {
-  return yield* mapSteps(model.strips, (s) => terminalGroup(s, options.language));
+  return yield* mapSteps(model.strips, (s) => terminalGroup(s, options));
 }
 
 // ---------------------------------------------------------------------------
@@ -536,11 +558,15 @@ function* formatConnectionList(
       r.fromPath,
       r.toPath,
     ];
-    return {
+    const out: ReportRow = {
       kind: 'data',
       cells,
       values: [r.position, ...cells.slice(1, 4), r.crossSection, ...cells.slice(5)],
     };
+    return withTargets('connectionList', out, options, {
+      fromPath: objectTarget(r.fromObjectId),
+      toPath: objectTarget(r.toObjectId),
+    });
   });
   for (const w of model.warnings) {
     yield;
@@ -685,7 +711,11 @@ function* formatDeviceList(
       r.remark,
     ];
     const list = buckets.get(r.locationDesignation) ?? [];
-    list.push({ kind: 'data', cells, values: cells });
+    list.push(
+      withTargets('deviceList', { kind: 'data', cells, values: cells }, options, {
+        path: objectTarget(r.pathObjectId),
+      }),
+    );
     buckets.set(r.locationDesignation, list);
   }
   const strays: ReportRow[] = [];
@@ -724,7 +754,14 @@ function formatToc(model: TableOfContentsModel, options: ReportFormatOptions): R
       r.functionDesignation,
       r.locationDesignation,
     ];
-    return { kind: 'data', cells, values: [r.sheet, ...cells.slice(1)] };
+    const target: ReportCellTarget | undefined =
+      r.targetPageId === undefined ? undefined : { type: 'page', pageId: r.targetPageId };
+    return withTargets(
+      'tableOfContents',
+      { kind: 'data', cells, values: [r.sheet, ...cells.slice(1)] },
+      options,
+      { sheet: target, page: target },
+    );
   });
   for (const w of model.warnings) rows.push(warningRow('tableOfContents', '', w, language));
   return rows.length === 0 ? [] : [{ key: '', title: '', rows }];
@@ -777,7 +814,9 @@ function formatPlcAssignmentList(
             r.pathReference,
             r.reserve ? reportText(language, 'remarks.reserve') : '',
           ];
-          return { kind: 'data', cells, values: cells };
+          return withTargets('plcAssignmentList', { kind: 'data', cells, values: cells }, options, {
+            path: objectTarget(r.pathObjectId),
+          });
         }),
         ...g.warnings.map((w) => warningRow('plcAssignmentList', g.designation, w, language)),
       ],

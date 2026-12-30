@@ -81,6 +81,14 @@ export interface ReportResolver {
   coreOwner(coreId: EntityId | null): CoreOwner | null;
   /** Pfadreferenz eines Seitenobjekts relativ zu `rel` ('' bei unbekanntem Objekt). */
   objectPath(objectId: EntityId, rel: Structure): string;
+  /** M15: Objekt, das `endpointPath` nennt (`undefined` ohne Pfadangabe). */
+  endpointObjectId(e: ConnectionEndpoint): EntityId | undefined;
+  /** M15: Objekt, das `stripPinPath` nennt. */
+  stripPinObjectId(ref: StripPinRef): EntityId | undefined;
+  /** M15: Objekt, das `devicePath` nennt. */
+  deviceObjectId(device: Device): EntityId | undefined;
+  /** M15: `objectId`, falls `objectPath` dafür eine Angabe liefert. */
+  pathObjectId(objectId: EntityId): EntityId | undefined;
   /** Ziel nach `ReportTarget` für den Endpunkt `target` der Verbindung `c`. */
   target(c: DerivedConnection, target: ConnectionEndpoint, rel: Structure): ReportTarget;
 }
@@ -212,18 +220,20 @@ export function createReportResolver(ctx: ReportBuildContext): ReportResolver {
     }
   };
 
-  const endpointPath = (e: ConnectionEndpoint, rel: Structure): string => {
+  const endpointLocation = (e: ConnectionEndpoint): ReferenceLocation | null => {
     switch (e.type) {
       case 'pin':
-        return pathText(locationOf(e.pin.objectId), rel);
+        return locationOf(e.pin.objectId);
       case 'potential':
-        return pathText(locationOf(e.connectorId), rel);
+        return locationOf(e.connectorId);
       case 'stripPin':
-        return pathText(stripPinLocation({ entryId: e.entryId, level: e.level }), rel);
+        return stripPinLocation({ entryId: e.entryId, level: e.level });
       case 'open':
-        return '';
+        return null;
     }
   };
+  const endpointPath = (e: ConnectionEndpoint, rel: Structure): string =>
+    pathText(endpointLocation(e), rel);
 
   const coreOwner = (coreId: EntityId | null): CoreOwner | null => {
     if (coreId === null) return null;
@@ -305,6 +315,10 @@ export function createReportResolver(ctx: ReportBuildContext): ReportResolver {
     devicePath: (device, rel) => pathText(deviceLocation(device), rel),
     coreOwner,
     objectPath: (objectId, rel) => pathText(locationOf(objectId), rel),
+    endpointObjectId: (e) => endpointLocation(e)?.objectId,
+    stripPinObjectId: (ref) => stripPinLocation(ref)?.objectId,
+    deviceObjectId: (device) => deviceLocation(device)?.objectId,
+    pathObjectId: (objectId) => locationOf(objectId)?.objectId,
     target: (c, target, rel): ReportTarget => {
       const owner = coreOwner(c.cableCoreId);
       return {

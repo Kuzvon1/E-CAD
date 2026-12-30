@@ -4,10 +4,12 @@ import type {
   DisplayItem,
   EntityId,
   PageDisplayList,
+  PageLink,
   SceneContext,
   TextMetricsProvider,
 } from '@ecad/core';
 import {
+  BuiltinIds,
   PageFormats,
   approximateTextMetrics,
   computeCrossReferences,
@@ -121,16 +123,28 @@ export function buildPageDisplayListWith(
         purpose: context.purpose,
       }
     : null;
+  // M15: Sprünge nur auf Verlangen und nur, wenn der Layer der Querverweise druckbar ist (ADR 0093).
+  const links: PageLink[] | undefined =
+    context.links === true &&
+    state.layers.get(BuiltinIds.layers.crossReferences)?.printable !== false
+      ? []
+      : undefined;
   for (const id of state.getPageObjectIds(pageId)) {
     const object = state.pageObjects.get(id);
     if (!object || !shown(object.layerId)) continue;
     for (const it of buildObjectItems(object, oc)) items.push(it);
     if (xref !== null) {
-      const it = buildCrossReferenceItem(id, xref);
+      const it = buildCrossReferenceItem(id, xref, links);
       if (it !== null) items.push(it);
     }
   }
-  return { pageId, sheetWidth, sheetHeight, items };
+  return {
+    pageId,
+    sheetWidth,
+    sheetHeight,
+    items,
+    ...(links === undefined || links.length === 0 ? {} : { links }),
+  };
 }
 
 /** Contract-Funktion `BuildPageDisplayList` (Standard-Textmaße). */

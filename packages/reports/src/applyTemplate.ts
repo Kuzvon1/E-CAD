@@ -356,7 +356,13 @@ export function* applyReportTemplateSteps(
       if (text !== '' && out.length > 0) out[target] = text;
       return { kind: row.kind, cells: out };
     }
-    return values === undefined ? { kind: row.kind, cells } : { kind: row.kind, cells, values };
+    const out: ReportRow =
+      values === undefined ? { kind: row.kind, cells } : { kind: row.kind, cells, values };
+    // M15: Sprungziele folgen der Spaltenauswahl.
+    const targets = row.targets;
+    return targets === undefined
+      ? out
+      : { ...out, targets: selection.map((s) => targets[s.index] ?? null) };
   };
 
   const sumRows = (

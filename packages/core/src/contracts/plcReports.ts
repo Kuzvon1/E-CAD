@@ -28,6 +28,8 @@ export interface PlcAssignmentRow {
   readonly comment: string;
   /** Pfadreferenz der ersten verdrahteten, sonst der ersten Darstellung; '' = Reserve. */
   readonly pathReference: string;
+  /** M15 (optional): Objekt, das `pathReference` nennt, nur mit `ReportBuildContext.links`. */
+  readonly pathObjectId?: EntityId | undefined;
   readonly reserve: boolean;
 }
 

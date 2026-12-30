@@ -86,7 +86,11 @@ function splitRow(table: ReportTable, row: ReportRow): ReportRow[] {
       const part = c[n];
       return part === undefined ? '' : `${prefix}${part}`;
     });
-    return { ...row, cells, values: cells };
+    // M15: Eine Folgezeile springt nur dort, wo der geteilte Text der Zelle weitergeht.
+    const targets = row.targets?.map((t, i) => (chunks[i]?.[n] === undefined ? null : t));
+    return targets === undefined
+      ? { ...row, cells, values: cells }
+      : { ...row, cells, values: cells, targets };
   });
 }
 

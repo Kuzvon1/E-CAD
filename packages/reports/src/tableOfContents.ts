@@ -23,6 +23,8 @@ export const buildTableOfContents: BuildTableOfContents = (
       structureChain(state, nodeId).map((n) => ({ aspect, code: n.code })),
       style,
     );
+  const target = (pageId: string): { targetPageId?: string } =>
+    ctx.links === true ? { targetPageId: pageId } : {};
   const rows: TableOfContentsRow[] = ctx.pageOrder.entries.map((entry): TableOfContentsRow => {
     if (entry.ref.type === 'page') {
       const page = state.pages.get(entry.ref.pageId);
@@ -34,6 +36,7 @@ export const buildTableOfContents: BuildTableOfContents = (
         reportKind: null,
         functionDesignation: text('function', page?.functionNodeId ?? null),
         locationDesignation: text('location', page?.locationNodeId ?? null),
+        ...target(entry.ref.pageId),
       };
     }
     return {
@@ -44,6 +47,8 @@ export const buildTableOfContents: BuildTableOfContents = (
       reportKind: state.reportDefinitions.get(entry.ref.definitionId)?.reportKind ?? null,
       functionDesignation: '',
       locationDesignation: '',
+      // gleiche Form wie render `reportPageId`
+      ...target(`report:${entry.ref.definitionId}:${String(entry.ref.index)}`),
     };
   });
   return { kind: 'tableOfContents', rows, warnings: [] };

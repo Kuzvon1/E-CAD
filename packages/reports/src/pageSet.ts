@@ -210,7 +210,12 @@ export function* definitionTableSteps(
 ): Steps<DefinitionTable> {
   const template =
     templateOverride ?? resolveDefinitionTemplate(definition, { state: build.state, language });
-  const fmt: ReportFormatOptions = { language, decimalSeparator };
+  // M15: Sprungziele nur, wenn die Modelle sie tragen (`ReportBuildContext.links`).
+  const fmt: ReportFormatOptions = {
+    language,
+    decimalSeparator,
+    ...(build.links === true ? { links: true } : {}),
+  };
   const filter = definition.filter;
   const kind: AnyReportKind = definition.reportKind;
   let table: ReportTable;
@@ -481,6 +486,7 @@ export function* buildReportPageSetSteps(
     ctx.build.usages.variant,
     ctx.build.projectInfo.name,
     ctx.build.projectInfo.description,
+    ctx.build.links === true,
   ]);
   const prev = previous !== undefined && isResult(previous.set) ? previous.set : undefined;
   const changed = previous?.changedKinds ?? new Set<EntityKind>();

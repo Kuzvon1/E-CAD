@@ -140,6 +140,8 @@ export interface DeviceListRow {
   readonly description: string;
   /** Pfadreferenz der Hauptdarstellung (`/1.3`), sonst der ersten Darstellung, '' ohne Darstellung. */
   readonly pathReference: string;
+  /** M15 (optional): Objekt, das `pathReference` nennt, nur mit `ReportBuildContext.links`. */
+  readonly pathObjectId?: EntityId | undefined;
   /** Wirksame eigene/geerbte Artikel (ohne Zubehör und ohne Leisteneinträge) als `Bestellnummer` bzw. `n x Bestellnummer`. */
   readonly articles: readonly string[];
   readonly manufacturers: readonly string[];
@@ -175,6 +177,11 @@ export interface TableOfContentsRow {
   readonly reportKind: string | null;
   readonly functionDesignation: string;
   readonly locationDesignation: string;
+  /**
+   * M15 (optional): `PageDisplayList.pageId` des Blatts (Projektseite oder `report:<Definition>:<Blatt>`), nur
+   * mit `ReportBuildContext.links`.
+   */
+  readonly targetPageId?: string | undefined;
 }
 
 export interface TableOfContentsModel {

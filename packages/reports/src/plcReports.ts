@@ -138,6 +138,8 @@ export const buildPlcAssignmentList: BuildPlcAssignmentList = (
         const d = ctx.state.devices.get(f.deviceId);
         return d === undefined ? [] : [r.deviceText(d, rel)];
       });
+      const pathObjectId =
+        ctx.links === true && shownAt !== undefined ? r.pathObjectId(shownAt.objectId) : undefined;
       return {
         channelId: channel.id,
         channel: channel.name,
@@ -149,6 +151,7 @@ export const buildPlcAssignmentList: BuildPlcAssignmentList = (
         fieldDevices,
         comment: assignment?.effectiveComment ?? channel.comment,
         pathReference: shownAt === undefined ? '' : r.objectPath(shownAt.objectId, rel),
+        ...(pathObjectId === undefined ? {} : { pathObjectId }),
         reserve: representations.length === 0,
       };
     });

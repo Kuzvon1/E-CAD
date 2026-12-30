@@ -117,6 +117,7 @@ function buildStrip(
         });
         (side === 'external' ? external : internal).push(r.target(c, target, rel));
       }
+      const pathObjectId = ctx.links === true ? r.stripPinObjectId(ref) : undefined;
       rows.push({
         position: i + 1,
         entryId,
@@ -130,6 +131,7 @@ function buildStrip(
         internal: sortTargets(internal),
         bridge: bridges.get(`${entryId}\u0000${String(level)}`) ?? null,
         pathReference: r.stripPinPath(ref, rel),
+        ...(pathObjectId === undefined ? {} : { pathObjectId }),
       });
     }
   });

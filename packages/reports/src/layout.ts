@@ -1,6 +1,7 @@
 import {
   BuiltinIds,
   computeFrameLayout,
+  PdfLinkLimits,
   defaultTitleBlockTemplate,
   PageFormats,
   ReportLayoutConstants,
@@ -16,6 +17,7 @@ import type {
   ReportGraphic,
   ReportLayoutContext,
   ReportPageLayout,
+  ReportPageLink,
   ReportSettings,
   TextHAlign,
   TextMetricsProvider,
@@ -175,7 +177,8 @@ type PlannedLine =
   | { readonly type: 'header'; readonly cells: Cells; readonly height: number }
   /**
    * Datenzeile (bei Warnzeilen eine einzige Zelle über alle Spalten). `continued`: Fortsetzung einer Zeile,
-   * die nicht auf die Seite gepasst hat.
+   * die nicht auf die Seite gepasst hat. `markerOnly` (M15): sichtbare Spalten eines Folgeteils, in denen
+   * nichts Eigenes steht (höchstens die Kennzeichnung); sie bekommen keine Klickfläche.
    */
   | {
       readonly type: 'row';
@@ -183,6 +186,7 @@ type PlannedLine =
       readonly cells: Cells;
       readonly height: number;
       readonly continued: boolean;
+      readonly markerOnly?: ReadonlySet<number> | undefined;
     }
   /** Über alle Spalten laufende Titelzeile (Gruppe innerhalb der durchlaufenden Verbindungsliste). */
   | { readonly type: 'title'; readonly lines: readonly string[]; readonly height: number };
@@ -384,12 +388,14 @@ function* planPages(
         room = 1;
       }
       const part = rowSegment(table, g, wrapper, row, cells, offset, room);
+      const own = cells.map((c) => c.slice(offset, offset + part.used).some((t) => t !== ''));
       const line: PlannedLine = {
         type: 'row',
         row,
         cells: part.cells,
         height: rowBlock(part.cells),
         continued: offset > 0,
+        markerOnly: new Set(own.flatMap((has, v) => (has ? [] : [v]))),
       };
       current.lines.push(line);
       cursor.y += line.height;
@@ -643,6 +649,39 @@ function drawPage(page: PlannedPage, table: ReportTable, g: PageGeometry): Repor
   return [...graphics, ...texts];
 }
 
+/**
+ * M15 (ADR 0093): Klickflächen der Zellen mit Sprungziel. Die Fläche ist die Zelle des Zeilenteils, der Text
+ * der Zelle liegt also immer darin.
+ */
+function pageLinks(page: PlannedPage, g: PageGeometry): ReportPageLink[] {
+  const links: ReportPageLink[] = [];
+  let y = g.area.y;
+  if (page.heading !== null) {
+    y += blockHeight(L.groupTitleHeight, L.groupTitleTextHeight, page.heading.length);
+  }
+  for (const line of page.lines) {
+    const targets = line.type === 'row' && !isTextRow(line.row) ? line.row.targets : undefined;
+    if (line.type === 'row' && targets !== undefined) {
+      g.visible.forEach((col, v) => {
+        const target = targets[col];
+        if (target === undefined || target === null || line.markerOnly?.has(v) === true) return;
+        if ((line.cells[v] ?? []).every((t) => t === '')) return;
+        links.push({
+          box: {
+            minX: g.bounds[v] ?? g.area.x,
+            minY: y,
+            maxX: g.bounds[v + 1] ?? g.area.x + g.area.width,
+            maxY: y + line.height,
+          },
+          target,
+        });
+      });
+    }
+    y += line.height;
+  }
+  return links.slice(0, PdfLinkLimits.maxLinksPerPage);
+}
+
 /** Berichte, die auf Annahmen beruhen, und ihr Text dazu. */
 const Footers: Partial<Record<ReportTable['kind'], string>> = {
   cabinetWiringList: 'assumptions.wireLength',
@@ -771,6 +810,7 @@ export function* layoutTemplateTableSteps(
     readonly functionNodeId: EntityId | null;
     readonly locationNodeId: EntityId | null;
     readonly graphics: readonly ReportGraphic[];
+    readonly links?: readonly ReportPageLink[];
   }[] = [];
   if (rowCount === 0) {
     contents.push({
@@ -783,7 +823,9 @@ export function* layoutTemplateTableSteps(
     const wrapper = createWrapper(table, geometry);
     for (const p of yield* planPages(table, geometry, wrapper, perGroup)) {
       yield;
+      const links = pageLinks(p, geometry);
       contents.push({
+        ...(links.length === 0 ? {} : { links }),
         title: p.title,
         functionNodeId: p.functionNodeId,
         locationNodeId: p.locationNodeId,
@@ -806,6 +848,7 @@ export function* layoutTemplateTableSteps(
     functionNodeId: c.functionNodeId,
     locationNodeId: c.locationNodeId,
     graphics: c.graphics,
+    ...(c.links === undefined ? {} : { links: c.links }),
   }));
 }
 

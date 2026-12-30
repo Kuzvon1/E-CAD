@@ -4,6 +4,7 @@ import type {
   DrawCommand,
   Page,
   PageDisplayList,
+  PageLink,
   ReportGraphic,
   ReportPageLayout,
   ReportSceneContext,
@@ -12,6 +13,7 @@ import type {
 } from '@ecad/core';
 import { PageFormats, approximateTextMetrics, resolveTitleBlockField } from '@ecad/core';
 import { SheetColor } from './constants';
+import { objectLinkTarget } from './crossReference';
 import type { FieldResolver } from './fields';
 import { boundsOfCommands, buildFrameItems } from './frame';
 import { r } from './round';
@@ -239,7 +241,22 @@ export function buildReportPageDisplayListWith(
       commands,
     });
   }
-  return { pageId, sheetWidth, sheetHeight, items };
+  const links = reportPageLinks(page, ctx);
+  return { pageId, sheetWidth, sheetHeight, items, ...(links.length === 0 ? {} : { links }) };
+}
+
+/**
+ * M15 (ADR 0093): `ReportPageLayout.links` in Ziele auflösen. Ein Objekt wird zu seiner Seite und seinem
+ * Bezugspunkt; ein nicht mehr vorhandenes Objekt ergibt keinen Sprung.
+ */
+function reportPageLinks(page: ReportPageLayout, ctx: ReportSceneContext): PageLink[] {
+  return (page.links ?? []).flatMap(({ box, target }): PageLink[] => {
+    if (target.type === 'page') return [{ box, target: { pageId: target.pageId, point: null } }];
+    const object = ctx.state.pageObjects.get(target.objectId);
+    return object === undefined
+      ? []
+      : [{ box, target: objectLinkTarget(ctx.state, object.pageId, object.id) }];
+  });
 }
 
 /** Contract-Funktion `BuildReportPageDisplayList` (Standard-Textmaße). */
