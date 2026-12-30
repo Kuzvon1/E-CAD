@@ -349,13 +349,28 @@ export function parseMm(text: string): number | null {
 
 // --- Beschriftungen ------------------------------------------------------------------------
 
-/** Deutscher bzw. englischer Name einer Feldquelle; eigene Schlüssel stehen als Schlüssel dabei. */
+/** Bekannte Schlüssel haben den Namen aus den Dialogen, andere stehen als Schlüssel da. */
+export function customName(source: string, t: Translate): string | null {
+  const property = source.startsWith('project.property.');
+  if (!property && !source.startsWith('page.field.')) return null;
+  const key = source.slice(property ? 'project.property.'.length : 'page.field.'.length);
+  const textKey = property
+    ? `propertyKeys.${key}`
+    : key === 'drawnBy' || key === 'date'
+      ? `dialogs.page.${key}`
+      : '';
+  if (textKey === '') return key;
+  const text = t(textKey);
+  if (text !== textKey) return text;
+  return key === 'company' ? t('titleBlock.labels.company') : key;
+}
+
+/** Deutscher bzw. englischer Name einer Feldquelle. */
 export function sourceLabel(source: TitleBlockFieldSource, t: Translate): string {
-  if (source.startsWith('project.property.')) {
-    return `${t('templateEditor.projectProperty')}: ${source.slice('project.property.'.length)}`;
-  }
-  if (source.startsWith('page.field.')) {
-    return `${t('templateEditor.pageField')}: ${source.slice('page.field.'.length)}`;
+  const custom = customName(source, t);
+  if (custom !== null) {
+    const kind = source.startsWith('page.') ? 'pageField' : 'projectProperty';
+    return `${t(`templateEditor.${kind}`)}: ${custom}`;
   }
   const line = /^(project|page)\.revision\.(\d+)\.(\w+)$/.exec(source);
   if (line !== null) {

@@ -36,6 +36,7 @@ import { removeDraft, storeDraft } from './draftStore';
 import { TemplateImageToolButton } from './ImageTool';
 import {
   allRefs,
+  customName,
   existingRefs,
   fieldOf,
   graphicOf,
@@ -151,7 +152,9 @@ export function TemplateEditorDialog(props: TemplateEditorDialogProps) {
       // Ohne Wert im Projekt steht der Name der Quelle da, damit das Feld sichtbar bleibt.
       fieldText: (source) => {
         const example = examples.get(source) ?? '';
-        return example === '' ? `‹${sourceLabel(source as TitleBlockFieldSource, tr)}›` : example;
+        if (example !== '') return example;
+        // Kurz, damit der Platzhalter ins Feld passt.
+        return `‹${customName(source, tr) ?? sourceLabel(source as TitleBlockFieldSource, tr)}›`;
       },
       translate: (key) => t(key),
     }),
@@ -411,7 +414,8 @@ export function TemplateEditorDialog(props: TemplateEditorDialogProps) {
   const elementName = (ref: TemplateElementRef): string => {
     const field = fieldOf(draft, ref);
     if (field !== undefined) {
-      return `${t('templateEditor.tool.field')}: ${sourceLabel(field.source, tr)}`;
+      const source = customName(field.source, tr) ?? sourceLabel(field.source, tr);
+      return `${t('templateEditor.tool.field')}: ${source}`;
     }
     const g = graphicOf(draft, ref);
     if (g === undefined) return '';

@@ -126,6 +126,9 @@ describe('Schriftfeld-Editor: Zahlen und Namen', () => {
       'Änderungsliste des Projekts, Zeile 1: Datum',
     );
     expect(sourceLabel('page.field.Zeichner', t)).toBe('Seitenwert: Zeichner');
+    expect(sourceLabel('page.field.drawnBy', t)).toBe('Seitenwert: Bearbeiter');
+    expect(sourceLabel('project.property.customer', t)).toBe('Projekteigenschaft: Kunde');
+    expect(sourceLabel('project.property.company', t)).toBe('Projekteigenschaft: Firma');
   });
 
   it('die Ablehnung einer unpassenden Vorlage nennt Blatt und Grund', () => {

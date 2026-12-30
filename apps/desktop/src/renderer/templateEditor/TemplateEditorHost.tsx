@@ -120,6 +120,7 @@ export function TemplateEditorHost({ api, controller }: OutputHostProps) {
           <p>{t('templateEditor.restoreText', { name: prompt.stored.name })}</p>
           <button
             type="button"
+            className="te-inline"
             data-testid="te-restore-discard"
             onClick={() => {
               if (projectId === null) return;
@@ -144,6 +145,7 @@ export function TemplateEditorHost({ api, controller }: OutputHostProps) {
           <p>{t('templateEditor.switched', { name: prompt.name })}</p>
           <button
             type="button"
+            className="te-inline"
             data-testid="te-switched-discard"
             onClick={() => {
               removeDraft(prompt.projectId);

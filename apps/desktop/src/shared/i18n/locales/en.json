@@ -1202,7 +1202,8 @@
       "inUse": "used on {{count}} pages",
       "copySuffix": "{{name}} (copy)",
       "newName": "New name",
-      "edit": "Edit"
+      "edit": "Edit",
+      "inUse_one": "used on {{count}} page"
     },
     "confirm": "Confirm"
   },
@@ -4796,7 +4797,8 @@
     "discardDraft": "Discard draft",
     "understood": "OK",
     "switched": "The project was changed. The draft “{{name}}” is kept and offered again when its project is opened.",
-    "longSample": "with a very long additional plant designation for the preview"
+    "longSample": "with a very long additional plant designation for the preview",
+    "usage_one": "Affects: {{count}} page"
   },
   "userLibraries": {
     "title": "Symbol libraries",
