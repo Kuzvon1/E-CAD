@@ -468,6 +468,16 @@ K(
   () => [...ncPole(0), text(300, 600, 'ϑ', 250, { h: 'left' })],
   pair('95', '96'),
 );
+// Gegenstück zum Thermo-Öffner: dieselbe Kennzeichnung auf der Seite des Schaltmessers, hier links.
+K(
+  'contact.thermal.no',
+  'thermalContactNO',
+  'Thermo-Schließer',
+  'Thermal NO contact',
+  ['Bimetall', 'Thermokontakt', 'Überlast', 'Auslösemeldung', 'overload'],
+  () => [...noPole(0), text(-450, 600, 'ϑ', 250, { h: 'right' })],
+  pair('97', '98'),
+);
 
 // --- switches --------------------------------------------------------------
 const SW = cat('switches');
@@ -2436,7 +2446,7 @@ const contactKinds = {
   // Schaltstellung. Sie werden wie bei Motorschutzschaltern als Hauptstrompole in der Schließer-Spalte
   // geführt (ADR 0026: "Hauptbahnen von Motorschutzschalter/Überlastrelais"), damit das Überlastrelais
   // als Nebendarstellung (z. B. am Schütz angebaut) im Kontaktspiegel erscheint. Der Hilfskontakt
-  // 95/96 ist das eigene Symbol `contact.thermal.nc`.
+  // 95/96 ist das eigene Symbol `contact.thermal.nc`, 97/98 `contact.thermal.no`.
   'overload.3p': 'NO',
   // SPS-Relaisausgang: potenzialfreier Kontakt der Baugruppe (Schließer 1/2 bzw. Wechsler 1/2/4).
   'plc.relay': 'NO',
@@ -2533,6 +2543,7 @@ const defaultContactKinds = new Set([
   'contactNCOffDelay',
   'powerContactNO',
   'thermalContactNC',
+  'thermalContactNO',
   'pushbuttonNO',
   'pushbuttonNC',
   'pushbuttonCO',

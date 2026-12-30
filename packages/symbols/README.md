@@ -166,3 +166,11 @@ allen Gruppen unbelegt (allgemeine Kenntnis, fachlich zu prüfen).
 - Sammelschiene, Stromwandler und Leiterzahl 2 bis 5 und n sitzen als Brücke in der Linie.
 - SPS-Station und Verteiler tragen `blackBox` (keine SPS-Kanäle, Kennbuchstabe A).
 - Übersicht: `test/golden/catalog-single-line.svg`; `catalog.svg` zeigt weiter die übrigen Symbole.
+
+## Funktionen am Artikel (M14 T3, ADR 0085)
+
+- Neu: `contact.thermal.no` (Thermo-Schließer 97/98, Funktionsart `thermalContactNO`), Bibliothek 1.3.0. Das ϑ steht wie
+  beim Thermo-Öffner auf der Seite des Schaltmessers, beim Schließer also links. Übrige Symbole unverändert.
+- `resolveFunctionSymbols` (`src/functionSymbols.ts`): Schaltzeichen je Funktion eines Artikels. Bevorzugtes, wenn es
+  passt, sonst nach Funktionsart und Polzahl, sonst je Pol ein einpoliges, sonst `null`. Fachliche Festlegungen und
+  Unsicheres: `docs/reviews/M14-funktionen.md`.

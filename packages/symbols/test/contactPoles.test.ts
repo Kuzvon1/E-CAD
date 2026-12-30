@@ -35,6 +35,7 @@ const POLES: Readonly<Record<string, readonly string[]>> = {
   'contact.power.nc': ['NC main 1-2'],
   'contact.power.no': ['NO main 1-2'],
   'contact.thermal.nc': ['NC auxiliary 95-96'],
+  'contact.thermal.no': ['NO auxiliary 97-98'],
   // switches
   'switch.foot': ['NO auxiliary 13-14'],
   'switch.general': ['NO auxiliary 13-14'],

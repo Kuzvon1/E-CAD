@@ -57,6 +57,7 @@ const EXPECTED: Readonly<Record<string, Expected>> = {
   'contact.power.nc': { paths: ['c1>c2'] },
   'contact.power.no': { paths: ['c1>c2'] },
   'contact.thermal.nc': { paths: ['c1>c2'] },
+  'contact.thermal.no': { paths: ['c1>c2'] },
   // switches
   'switch.foot': { paths: ['c1>c2'] },
   'switch.general': { paths: ['c1>c2'] },

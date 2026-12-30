@@ -13,6 +13,7 @@ import s10 from './contact.no.ondelay.symbol.json';
 import s11 from './contact.power.nc.symbol.json';
 import s12 from './contact.power.no.symbol.json';
 import s13 from './contact.thermal.nc.symbol.json';
+import s14 from './contact.thermal.no.symbol.json';
 
 // JSON-Importe haben weite Typen (z. B. direction: string). Form und Werte prüft test/library.test.ts.
 export const symbols = [
@@ -30,4 +31,5 @@ export const symbols = [
   s11,
   s12,
   s13,
+  s14,
 ] as unknown as readonly SymbolDefinition[];
