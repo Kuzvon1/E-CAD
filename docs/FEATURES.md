@@ -157,12 +157,12 @@ Hinweis M12: Der Windows-Installer lief auf dem Entwicklungsrechner vollständig
 ## Artikel mit Funktionen (M14)
 | Feature | Prio | MS | Status |
 |---|---|---|---|
-| Funktionen am Artikel (Kontakte, Anschlüsse, Symbole) | P1 | M14 | ☐ |
-| Funktionen eingeben: Editor, neutrale Vorlagen, Import | P1 | M14 | ☐ |
-| Gerät aus dem Artikel einfügen | P1 | M14 | ☐ |
-| Kontakte aus dem Vorrat des Artikels | P1 | M14 | ☐ |
-| Freie Kontakte im Kontaktspiegel, Prüfregeln zu Funktionen | P1 | M14 | ☐ |
-| Artikel vorschlagen und tauschen | P2 | M14 | ☐ |
+| Funktionen am Artikel (Kontakte, Anschlüsse, Symbole) | P1 | M14 | ☑ |
+| Funktionen eingeben: Editor, neutrale Vorlagen, Import | P1 | M14 | ☑ |
+| Gerät aus dem Artikel einfügen | P1 | M14 | ☑ |
+| Kontakte aus dem Vorrat des Artikels | P1 | M14 | ☑ |
+| Freie Kontakte im Kontaktspiegel, Prüfregeln zu Funktionen | P1 | M14 | ☑ |
+| Artikel vorschlagen und tauschen | P2 | M14 | ☑ |
 | Klemmentyp mit Funktion je Ebene | P2 | M14, falls Zeit bleibt | ☐ |
 | Wahlschalter mit gemischten Kontakten | P2 | M14, falls Zeit bleibt | ☐ |
 

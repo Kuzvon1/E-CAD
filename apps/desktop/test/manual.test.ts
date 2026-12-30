@@ -8,10 +8,18 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { Shortcuts, type Language } from '@ecad/core/contracts';
+import { FunctionDefinitions, formatFunctionNotation, parseFunctionNotation } from '@ecad/core';
+import {
+  ContactCircuits,
+  ContactKinds,
+  FunctionKinds,
+  Shortcuts,
+  type Language,
+} from '@ecad/core/contracts';
 import { buildMenuTemplate, type MenuActions } from '../src/main/menu';
 import de from '../src/shared/i18n/locales/de.json';
 import en from '../src/shared/i18n/locales/en.json';
+import { notationText } from '../src/renderer/articles/notationText';
 import type { MenuItemConstructorOptions } from 'electron';
 
 const root = resolve(__dirname, '../../..');
@@ -72,6 +80,30 @@ function readManual(language: Language): readonly Chapter[] {
     .filter((name) => name.endsWith('.md'))
     .sort()
     .map((name) => parseChapter(join(dir, name), readFileSync(join(dir, name), 'utf8')));
+}
+
+/** Zeilen der Tabelle mit dieser Kopfzeile, je Zelle der Text ohne Rand. */
+function tableRows(body: string, header: string): string[][] {
+  const lines = body.split('\n');
+  const start = lines.findIndex((line) => line.startsWith(`| ${header} |`));
+  if (start < 0) throw new Error(`Tabelle fehlt: ${header}`);
+  const rows = lines.slice(start + 2);
+  const end = rows.findIndex((line) => !line.startsWith('|'));
+  return rows.slice(0, end < 0 ? undefined : end).map((line) =>
+    line
+      .split('|')
+      .slice(1, -1)
+      .map((cell) => cell.trim()),
+  );
+}
+
+const codes = (text: string): string[] => [...text.matchAll(/`([^`]+)`/g)].map((m) => m[1] ?? '');
+
+/** Zahl der gelesenen Funktionen; Fehler werfen. */
+function functionCount(notation: string): number {
+  const parsed = parseFunctionNotation(notation);
+  if (!parsed.ok || parsed.functions === null) throw new Error(`nicht lesbar: ${notation}`);
+  return parsed.functions.length;
 }
 
 /** Menü-IDs mit Beschriftung, so wie das Programm sie baut. */
@@ -252,6 +284,98 @@ describe('Handbuch', () => {
       expect(prose, chapter.file).not.toMatch(/<[a-zA-Z!/]/);
       expect(chapter.body, chapter.file).not.toMatch(/\bADR\b|Meilenstein|\.tsx?\b/);
     }
+  });
+
+  describe('Kurzschreibweise der Funktionen (M14)', () => {
+    const chapter = (list: readonly Chapter[], name: string): string =>
+      list.find(({ file }) => file.endsWith(name))?.body ?? '';
+    const articles = chapter(german, '08-artikel-stueckliste.md');
+
+    it('liest jedes Beispiel und zählt so viele Funktionen, wie dort steht', () => {
+      const rows = tableRows(articles, 'Beispiel');
+      expect(rows.length).toBeGreaterThan(5);
+      for (const [example = '', result = ''] of rows) {
+        expect(functionCount(codes(example)[0] ?? ''), example).toBe(Number.parseInt(result, 10));
+      }
+    });
+
+    it('nennt alle Wörter mit richtiger Wirkung bei mehreren Polen', () => {
+      const listed = new Set<string>();
+      for (const [word = '', also = '', , result = ''] of tableRows(articles, 'Wort')) {
+        for (const w of [...codes(word), ...codes(also)]) {
+          listed.add(w);
+          const poles = codes(word)[0] === 'W' ? '11/12/14 21/22/24' : '1/2 3/4';
+          expect(functionCount(`${w} ${poles}`), w).toBe(result.startsWith('je Pol') ? 2 : 1);
+        }
+        // Beide Spalten meinen dasselbe.
+        const meanings = [...codes(word), ...codes(also)].map((w) =>
+          JSON.stringify(parseFunctionNotation(`${w} ${codes(word)[0] === 'W' ? '1/2/4' : '1/2'}`)),
+        );
+        expect(new Set(meanings).size, word).toBe(1);
+      }
+      // Gegenrichtung: jedes Wort, das der Schreiber benutzt, steht in der Tabelle.
+      const missing = new Set<string>();
+      for (const kind of FunctionKinds.filter((k) => FunctionDefinitions[k].requiresDevice)) {
+        for (const contactKind of [null, ...ContactKinds]) {
+          for (const circuit of contactKind === null ? [null] : ContactCircuits) {
+            const poles = [contactKind === 'CO' ? ['1', '2', '4'] : ['1', '2']];
+            for (const language of ['de', 'en'] as const) {
+              const text = formatFunctionNotation(
+                [{ kind, contactKind, circuit, poles }],
+                language,
+              );
+              const word = text.split(' ')[0] ?? '';
+              if (!word.startsWith('@') && !listed.has(word)) missing.add(word);
+            }
+          }
+        }
+      }
+      expect([...missing]).toEqual([]);
+    });
+
+    it('nennt zu falschen Einträgen genau die Meldung des Programms', () => {
+      const texts = de.articles.import.notation as Readonly<Record<string, string>>;
+      const t = (key: string, params: Record<string, string | number>): string =>
+        (texts[key.split('.').at(-1) ?? ''] ?? '').replace(/\{\{(\w+)\}\}/g, (_, name: string) =>
+          String(params[name]),
+        );
+      const rows = tableRows(articles, 'Falsch');
+      expect(rows.length).toBeGreaterThan(2);
+      for (const [wrong = '', message = ''] of rows) {
+        const parsed = parseFunctionNotation(codes(wrong)[0] ?? '');
+        expect(parsed.ok, wrong).toBe(false);
+        if (!parsed.ok) expect(notationText(t, parsed.error)).toBe(message);
+      }
+    });
+
+    it('liest auch die Importtabelle und das englische Beispiel', () => {
+      const rows = tableRows(chapter(german, '12-import-export.md'), 'Hersteller');
+      expect(rows.map(([, , cell = '']) => functionCount(codes(cell)[0] ?? ''))).toEqual([
+        4, 2, 3, 0,
+      ]);
+      const example = codes(chapter(english, '01-getting-started.md')).find((c) =>
+        c.startsWith('ContactorCoil'),
+      );
+      expect(functionCount(example ?? '')).toBe(4);
+    });
+  });
+
+  it('nennt die Meldungen zu Kontakten und Artikeln so, wie das Programm sie schreibt', () => {
+    const body = german.find(({ file }) => file.endsWith('13-pruefung.md'))?.body ?? '';
+    const shown = tableRows(body, 'Meldung (Beispiel)').map(([m = '']) => m.replace(/[„“]/g, ''));
+    const texts = de.ruleCheck.article;
+    const patterns = [
+      texts.contactsExceeded,
+      texts.connectionNameUnknown,
+      texts.contactKindMismatch,
+      texts.duplicateConnectionName,
+      texts.withoutFunctions,
+    ].map(
+      (text) =>
+        new RegExp(`^${text.replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/\{\{\w+\}\}/g, '.+')}$`),
+    );
+    expect(shown).toHaveLength(patterns.length);
+    for (const [i, pattern] of patterns.entries()) expect(shown[i]).toMatch(pattern);
   });
 
   it('Gegenprobe: erfundene IDs, Funktionen, Verweise und Bilder fallen auf', () => {

@@ -8,6 +8,8 @@ features:
   - Mehrere Symbole pro Betriebsmittel
   - Betriebsmittel-Eigenschaften, Funktionsdefinitionen
   - Kontakte automatisch nummerieren
+  - Gerät aus dem Artikel einfügen
+  - Kontakte aus dem Vorrat des Artikels
 ---
 # Symbole und Betriebsmittel
 
@@ -17,13 +19,75 @@ Ein **Betriebsmittel** ist das wirkliche Gerät, etwa das Schütz -K1. Es kann m
 
 ## Symbole setzen
 
-Links im Reiter `Symbole`: Bibliothek wählen, Kategorie wählen oder suchen, Symbol doppelklicken oder mit `Platzieren`, dann klicken. Auch Ziehen aus der Liste auf das Blatt geht. `Einfügen › Symbol …` (`Strg+I`, auf der Zeichenfläche Taste `I`) öffnet den Reiter. `Einfügen › Gerät …` ist noch nicht verfügbar und ausgegraut.
+Links im Reiter `Symbole`: Bibliothek wählen, Kategorie wählen oder suchen, Symbol doppelklicken oder mit `Platzieren`, dann klicken. Auch Ziehen aus der Liste auf das Blatt geht. `Einfügen › Symbol …` (`Strg+I`, auf der Zeichenfläche Taste `I`) öffnet den Reiter.
 
 ![Die Symbolbibliothek mit Suche](../bilder/symbole-bibliothek.png)
 
 Je nach Seitenart werden nur passende Symbole angeboten.
 
 Steht bei einem Symbol `andere Fassung im Projekt`, führt Ihr Projekt unter demselben Namen schon eine abweichende Zeichnung. Beim Platzieren wird die Fassung des Projekts verwendet.
+
+## Vom Artikel auf das Blatt
+
+Ein Artikel kann seine **Funktionen** kennen: Spule, Hauptkontakte, Schließer und Öffner mit ihren Anschlussbezeichnungen. Dann setzen Sie das ganze Gerät mit `Einfügen › Gerät …`. Das Programm reicht Ihnen ein Schaltzeichen nach dem anderen und trägt die Bezeichnungen des Artikels ein.
+
+Das folgende Beispiel führt einmal ganz durch: ein dreipoliges Schütz mit einem Schließer und einem Öffner, danach ein Hilfskontaktblock mit zwei weiteren Schließern. Hersteller und Bestellnummern sind erfunden. Legen Sie zum Üben ein neues Projekt an.
+
+### 1. Artikel anlegen
+
+1. Wählen Sie `Extras › Artikelstamm …` und dann `Neuer Artikel …`.
+2. Tragen Sie als Hersteller `Muster`, als Bestellnummer `K-100` und als Bezeichnung `Schütz mit 1 S und 1 Ö` ein.
+3. Wählen Sie im Abschnitt `Funktionen` die Vorlage `Schütz, 3-polig, 1 Schließer und 1 Öffner` und klicken Sie auf `Vorlage einsetzen`.
+4. Erwartet: vier Zeilen mit `A1/A2`, `1/2 3/4 5/6`, `13/14` und `21/22`. Vergleichen Sie die Bezeichnungen mit dem Aufdruck Ihres Geräts und ändern Sie, was abweicht. Klicken Sie auf `Speichern`.
+5. Legen Sie ebenso den Hilfskontaktblock an: Hersteller `Muster`, Bestellnummer `H-200`, Bezeichnung `Hilfskontaktblock 2 S`, Vorlage `Hilfskontaktblock, 2 Schließer`. Speichern Sie ihn und schließen Sie den Artikelstamm mit `Esc`.
+
+Was die Spalten bedeuten, steht unter [Funktionen eines Artikels](08-artikel-stueckliste.md#funktionen-eines-artikels).
+
+### 2. Schütz einfügen und alle Kontakte setzen
+
+1. Wählen Sie `Einfügen › Gerät …`.
+2. Suchen Sie nach `K-100` und klicken Sie die Zeile an. Darunter erscheint, was gesetzt wird und was zuerst kommt.
+3. Klicken Sie auf `Einfügen`. Die Spule hängt nun am Mauszeiger.
+
+![Der Artikel ist gewählt, darunter stehen seine Funktionen](../bilder/geraet-einfuegen.png)
+
+Klicken Sie nacheinander auf diese Stellen. Nach jedem Klick hängt das nächste Schaltzeichen am Zeiger. Unten in der Statuszeile steht, was gerade dran ist und wie viele noch offen sind.
+
+| Schaltzeichen | Stelle | Bezeichnung |
+| --- | --- | --- |
+| Spule | X 100, Y 200 | A1/A2 |
+| Hauptkontakte | X 160, Y 100 | 1/2 3/4 5/6 |
+| Schließer | X 220, Y 100 | 13/14 |
+| Öffner | X 260, Y 100 | 21/22 |
+
+![Nach der Spule hängen die Hauptkontakte am Zeiger, die Statuszeile zählt mit](../bilder/geraet-folge.png)
+
+Erwartet: Unten steht „Alle Funktionen des Geräts sind gezeichnet.“ Alle vier Schaltzeichen tragen das Kennzeichen -K1. Querverweise und Kontaktspiegel sind da, und der Artikel ist zugeordnet. Er erscheint also auch in der Stückliste.
+
+### 3. Hilfskontaktblock ergänzen
+
+1. Wählen Sie das Werkzeug `Auswahl` und klicken Sie die Spule an.
+2. Wählen Sie `Extras › Artikel zuordnen …`, suchen Sie nach `H-200`, klicken Sie die Zeile an und bestätigen Sie mit `Zuordnen`. Das Schütz hat jetzt zwei Artikel, ihre Kontakte zählen zusammen.
+3. Öffnen Sie links den Reiter `Betriebsmittel`, klicken Sie -K1 an und drücken Sie `→`. Erwartet: Unter den gezeichneten Kontakten stehen `53/54` und `63/64` mit der Marke `frei`.
+4. Ziehen Sie `63/64` mit der Maus auf das Blatt, etwa auf X 300, Y 100. Es wird genau dieser Kontakt gesetzt, auch wenn `53/54` noch frei ist.
+5. Klicken Sie mit der rechten Maustaste auf -K1 und wählen Sie `Freie Funktionen setzen`. Der letzte freie Kontakt hängt am Zeiger. Klicken Sie auf X 340, Y 100.
+
+![Unter -K1 stehen die gezeichneten und die freien Kontakte](../bilder/geraet-freie-kontakte.png)
+
+### 4. Prüfen
+
+Wählen Sie `Extras › Projekt prüfen` (`F8`). Hinweise auf offene Anschlüsse sind hier normal, denn es ist noch nichts verdrahtet. Zu den Kontakten des Artikels darf nichts gemeldet werden. Zeichnen Sie einen Kontakt mehr, als die Artikel haben, hindert das Programm Sie nicht daran, [meldet](13-pruefung.md#kontakte-und-artikel) es aber.
+
+### Gut zu wissen
+
+- **Reihenfolge:** Zuerst kommt die Hauptfunktion, beim Schütz die Spule. Danach gilt die Reihenfolge der Zeilen im Artikel.
+- **Unterbrechen:** `Esc` oder `Rest später setzen` in der Statuszeile beendet die Folge. Was schon gezeichnet ist, bleibt. Auch ein Seitenwechsel beendet sie. Den Rest setzen Sie später aus der [Liste der Betriebsmittel](#die-liste-der-betriebsmittel), auch auf anderen Seiten.
+- **Drehen und verbinden** geht wie bei jedem Symbol. Eine Drehung bleibt für die nächsten Schaltzeichen erhalten.
+- **Rückgängig:** `Strg+Z` nimmt ein Schaltzeichen nach dem anderen zurück.
+- **Artikel ohne Funktionen:** Die Schaltfläche heißt dann `Symbol wählen`. Wählen Sie links ein Symbol und setzen Sie es. Der Artikel wird dem neuen Gerät zugeordnet.
+- **„Kein passendes Schaltzeichen gefunden“:** Diese Funktion lässt sich nicht aus dem Artikel setzen, die übrigen schon.
+- **Artikel schon im Projekt:** Weicht er vom Stamm ab, fragt das Fenster, welche Daten gelten. Vorgabe ist `Projektkopie behalten`.
+- Geräte lassen sich nur auf elektrischen Seiten einfügen.
 
 ## Kennzeichen
 
@@ -34,9 +98,20 @@ Steht bei einem Symbol `andere Fassung im Projekt`, führt Ihr Projekt unter dem
 
 Die Kennbuchstaben sind an die Systematik nach IEC 81346 angelehnt, ein Nachweis der Normeinhaltung ist das nicht.
 
+## Kontakte kommen vom Artikel
+
+Kennt ein zugeordneter Artikel seine Funktionen, hat das Gerät einen Vorrat an Kontakten. Neue Kontakte bekommen dann ihre Bezeichnungen vom Artikel, auch wenn Sie ein gewöhnliches Symbol mit `Darstellung platzieren` setzen, einen Kontakt zuordnen, einfügen oder eine Seite duplizieren.
+
+- **Mehrere Artikel zählen zusammen**, ebenso die Menge und das Zubehör eines Artikels. Bei Varianten zählt die aktive.
+- **Ein Kontakt ist belegt**, sobald seine Bezeichnung am Gerät gezeichnet ist. Das Programm rechnet das jedes Mal neu aus.
+- **Vergeben wird der nächste freie Kontakt, der passt.** Schließer, Öffner, Wechsler, verzögerte Kontakte, Hauptkontakte und Überlastkontakte ersetzen einander nicht. Ausnahme: Ein einzelner Schließer oder Öffner darf einen freien Wechsler benutzen, wenn kein passender Einzelkontakt frei ist. Aus 11/12/14 wird dann 11/14 oder 11/12.
+- **Ist nichts Passendes frei**, zählt das Programm weiter wie im nächsten Abschnitt. Die Prüfung meldet den überzähligen Kontakt.
+- **Schon Gezeichnetes ändert seine Bezeichnung nicht**, auch nicht, wenn Sie nachträglich einen Artikel zuordnen. Angleichen können Sie es mit [Artikel tauschen](08-artikel-stueckliste.md#vorschlagen-und-tauschen).
+- **Von Hand gesetzte Namen** wie `14a` bleiben auch hier.
+
 ## Kontakte werden gezählt
 
-Kommt ein Kontakt an ein Betriebsmittel, das schon Kontakte hat, vergibt das Programm freie Anschlussbezeichnungen. Aus dem zweiten Schließer 13/14 wird so 23/24.
+Hat ein Betriebsmittel keinen Artikel mit Funktionen, zählt das Programm die Kontakte selbst. Kommt ein Kontakt dazu, vergibt es freie Anschlussbezeichnungen. Aus dem zweiten Schließer 13/14 wird so 23/24.
 
 Bei Hilfskontakten zählt nur die erste Ziffer, die Ordnungsziffer. Sie gilt für alle Hilfskontakte des Geräts gemeinsam. Die zweite Ziffer, die Funktionsziffer, bleibt. Ist die Ordnungsziffer frei, bleibt der Name. Ist sie belegt, nimmt das Programm die nächste freie bis 8, danach beginnt es wieder bei 1.
 
@@ -69,11 +144,19 @@ Bei Hilfskontakten zählt nur die erste Ziffer, die Ordnungsziffer. Sie gilt fü
 
 Zeichnen Sie denselben Kontakt ein zweites Mal, etwa auf einer Übersichtsseite, bekommt er eine neue Ziffer. Tragen Sie dann die gewünschte Bezeichnung rechts unter `Anschlussbezeichnungen` ein. Findet das Programm keinen freien Namen, bleibt der alte, und `Projekt prüfen` meldet die Doppelung.
 
-Die Bezeichnungen wirklicher Schütze und Hilfsschalterblöcke können abweichen. Das Programm kennt sie nicht. Prüfen Sie die Namen gegen das Gerät, das Sie einbauen.
+Die Bezeichnungen wirklicher Schütze und Hilfskontaktblöcke können abweichen. Beim Zählen kennt das Programm sie nicht. Prüfen Sie die Namen gegen das Gerät, das Sie einbauen, oder tragen Sie die [Funktionen am Artikel](08-artikel-stueckliste.md#funktionen-eines-artikels) ein.
 
 ## Die Liste der Betriebsmittel
 
 Links im Reiter `Betriebsmittel` sehen Sie alle Geräte nach Struktur oder flach, mit Filter. `nicht platziert` markiert Geräte ohne Darstellung. Mit der rechten Maustaste: `Öffnen`, `Kennzeichen ändern …`, `Darstellung platzieren`, Artikel zuordnen und `Betriebsmittel löschen`. `Darstellung platzieren` setzt eine weitere Darstellung des gleichen Geräts, etwa einen Kontakt.
+
+Ein Gerät, dessen Artikel Funktionen hat, ist in der Liste zunächst zugeklappt. Klicken Sie es an und drücken Sie `→`, um es aufzuklappen, `←` klappt es wieder zu. Zuerst stehen die gezeichneten Funktionen mit Seite und Strompfad, darunter die freien mit der Marke `frei`. Eine freie Funktion setzen Sie so:
+
+- mit der Maus auf das Blatt ziehen,
+- doppelklicken oder `Eingabe` drücken, dann auf das Blatt klicken,
+- alle nacheinander: rechte Maustaste auf das Gerät, `Freie Funktionen setzen`.
+
+`Bezeichnung mehrfach vorhanden` heißt: Zwei Kontakte des Geräts heißen gleich, zum Beispiel weil Schütz und Block beide 13/14 haben. Berichtigen Sie dann den Artikel.
 
 Rechts tragen Sie Funktionstext, Technische Daten und Bemerkung ein.
 

@@ -19,6 +19,22 @@ Für Linux und macOS gibt es keine geprüfte Fassung.
 
 Neue Fassungen installieren Sie von Hand mit der neuen Installationsdatei. Projekte, Einstellungen, Makros, Plugins und Artikelstamm bleiben. Das Programm sucht nicht selbst nach Neuem und greift nicht auf das Netz zu. Sicherheitsverbesserungen erreichen Sie also nur durch eine neue Fassung.
 
+### PC und Laptop zusammen aktualisieren
+
+**Fassung 0.13.0 und ältere öffnen nicht, was diese Fassung speichert.** Arbeiten Sie an mehreren Rechnern, dann installieren Sie die neue Fassung überall, bevor Sie Dateien austauschen. Das betrifft:
+
+| Datei | Wann sie umgestellt wird | Alter Stand |
+| --- | --- | --- |
+| Projekt (`.ecad`) | beim ersten Speichern mit der neuen Fassung | Sicherung `<Name>.v<Zahl>-backup.ecad` daneben |
+| Artikelstamm | schon beim ersten Öffnen mit der neuen Fassung | Sicherung `<Dateiname>.bak-v1` daneben |
+| Makros | nur neu gespeicherte | ältere Makros bleiben, wie sie sind |
+| JSON-Ordner | beim Exportieren | – |
+
+- Die neue Fassung liest alle älteren Dateien. Dabei geht nichts verloren.
+- Die alte Fassung lehnt eine neue Datei ab und ändert sie nicht. Beim Artikelstamm spricht sie dabei irrtümlich von einem „Projekt“. Gemeint ist der Stamm.
+- Liegt der Artikelstamm auf einem gemeinsamen Laufwerk, gilt das für alle, die ihn benutzen.
+- Wer zur alten Fassung zurück muss, arbeitet mit den Sicherungen weiter. Änderungen aus der neuen Fassung fehlen darin.
+
 Deinstallieren: in den Windows-Einstellungen unter Apps. Ihre Daten im Ordner `%APPDATA%\ECAD Studio` bleiben erhalten.
 
 ## Sichern
@@ -41,5 +57,6 @@ Stürzt nur das Fenster ab, wählen Sie `Neu laden` oder `Beenden`.
 ## Häufige Meldungen
 
 - „Das Projekt wurde mit einer neueren Programmversion erstellt“: neuere Fassung installieren.
+- „Der Artikelstamm wurde mit einer neueren Programmversion erstellt“ und „Das Makro stammt aus einer neueren Programmversion“: ebenso. Die Datei wurde nicht verändert.
 - „Auf die Datei kann nicht zugegriffen werden“: Schreibschutz oder ein anderes Programm prüfen.
 - „Die Datei wurde seit dem Öffnen von außen verändert“: Speichern Sie unter neuem Namen und vergleichen Sie.
