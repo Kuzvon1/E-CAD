@@ -157,6 +157,10 @@ export interface EditorMenuState extends EditorMenuStateM13 {
   readonly canNavigateForward?: boolean | undefined;
   /** M11: `false` auf Übersichtsplan, Fluidplan und Fließbild (kein Potenzial, keine Klemme, kein Kabel). */
   readonly electricalPage?: boolean | undefined;
+  /** M14: genau ein Gerät mit gezeichneten Anschlüssen gewählt („Artikel vorschlagen“). */
+  readonly canSuggestArticle?: boolean | undefined;
+  /** M14: genau ein Gerät mit zugeordnetem Artikel gewählt („Artikel tauschen“). */
+  readonly canSwapArticle?: boolean | undefined;
 }
 
 export type DocumentIpcInvokeChannel =

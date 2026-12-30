@@ -7,6 +7,7 @@ import {
   DeliveryMenuCommands,
   Shortcuts,
   EditorMenuCommands,
+  type EditorMenuState,
   ExchangeMenuCommands,
   ExtensionMenuCommands,
   SupportedLanguages,
@@ -453,26 +454,47 @@ describe('buildMenuTemplate', () => {
     expect(find(tpl, 'tools.findReplace')?.accelerator).toBe('CmdOrCtrl+Shift+F');
   });
 
-  it('M14: Gerät, Vorschlag und Tausch stehen im Menü und sind noch ausgegraut', () => {
+  it('M14: Gerät auf elektrischen Seiten, Vorschlag und Tausch nur bei passender Auswahl', () => {
     const i18n = createMainI18n('de');
     const act = actions();
-    const tpl = buildMenuTemplate({
-      t: i18n.t,
-      language: 'de',
-      hasProject: true,
-      actions: act,
-      isDev: false,
-      platform: 'win32',
-    });
+    const base = {
+      canUndo: false,
+      canRedo: false,
+      undoLabelKey: null,
+      redoLabelKey: null,
+      hasSelection: true,
+      gridVisible: true,
+      snapEnabled: true,
+      hasDeviceSelection: true,
+    };
+    const template = (editorState?: Partial<EditorMenuState>) =>
+      buildMenuTemplate({
+        t: i18n.t,
+        language: 'de',
+        hasProject: true,
+        actions: act,
+        isDev: false,
+        platform: 'win32',
+        ...(editorState === undefined ? {} : { editorState: { ...base, ...editorState } }),
+      });
     const ids = [
       ['insert.device', 'insertDevice', 'Gerät …'],
       ['tools.suggestArticle', 'suggestArticle', 'Artikel vorschlagen …'],
       ['tools.swapArticle', 'swapArticle', 'Artikel tauschen …'],
     ] as const;
     expect(ids.map(([, c]) => c)).toEqual([...ArticleFunctionMenuCommands]);
+    const enabled = (editorState?: Partial<EditorMenuState>) => {
+      const tpl = template(editorState);
+      return ids.map(([id]) => find(tpl, id)?.enabled);
+    };
+    expect(enabled()).toEqual([true, false, false]);
+    expect(enabled({})).toEqual([true, false, false]);
+    expect(enabled({ canSuggestArticle: true })).toEqual([true, true, false]);
+    expect(enabled({ canSuggestArticle: true, canSwapArticle: true })).toEqual([true, true, true]);
+    expect(enabled({ electricalPage: false })).toEqual([false, false, false]);
     for (const [id, command, label] of ids) {
-      expect(find(tpl, id)).toMatchObject({ label, enabled: false });
-      find(tpl, id)?.click?.();
+      expect(find(template(), id)?.label).toBe(label);
+      find(template(), id)?.click?.();
       expect(act.editorCommand).toHaveBeenLastCalledWith(command);
     }
   });

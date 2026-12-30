@@ -156,6 +156,26 @@ export function StatusBar({
               {status.placing || status.pasting || status.placingMacro !== null ? (
                 <span data-testid="status-keyboard-place">{t('status.keyboardPlace')}</span>
               ) : null}
+              {status.placingFunction === null ? null : (
+                <>
+                  <span role="status" data-testid="status-function">
+                    {t('deviceInsert.next', {
+                      name: status.placingFunction.label,
+                      count: status.placingFunction.count,
+                    })}
+                  </span>
+                  {status.placingFunction.count > 1 ? (
+                    <button
+                      type="button"
+                      className="warning"
+                      data-testid="status-skip-rest"
+                      onClick={() => controller?.cancel()}
+                    >
+                      {t('deviceInsert.skipRest')}
+                    </button>
+                  ) : null}
+                </>
+              )}
               {status.placingMacro === null ? null : (
                 <span data-testid="status-macro">
                   {t('macros.placing', { name: status.placingMacro })}

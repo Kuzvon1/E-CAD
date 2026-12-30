@@ -235,6 +235,8 @@ const MenuStateFlagsM13 = [
   'canCloseWires',
   'canResetText',
   'canResetAllTexts',
+  'canSuggestArticle',
+  'canSwapArticle',
 ] as const;
 
 function validateMenuState(payload: unknown): EcadResult<EditorMenuState> {

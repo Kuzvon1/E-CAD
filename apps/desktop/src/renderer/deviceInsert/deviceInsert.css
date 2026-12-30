@@ -1,0 +1,58 @@
+/* Dialog „Gerät einfügen“ und freie Funktionen in der Geräteliste (M14). */
+.device-insert {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.device-insert-list {
+  height: 240px;
+  overflow: auto;
+  border: 1px solid #d5dbe1;
+}
+.device-insert .tree-row.device-insert-row {
+  display: grid;
+  grid-template-columns: 10em 9em 1fr auto;
+  gap: 8px;
+}
+.device-insert-row > * {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.device-insert-detail {
+  min-height: 112px;
+}
+.device-insert-functions {
+  display: flex;
+  gap: 12px;
+}
+.device-insert-functions li {
+  display: list-item;
+}
+.device-insert .device-insert-choice {
+  display: flex;
+  justify-content: flex-start;
+  gap: 6px;
+}
+.device-insert .device-insert-choice input {
+  flex: none;
+  width: auto;
+}
+.device-insert-functions ul {
+  max-height: 140px;
+  margin: 0;
+  padding-left: 1.2em;
+  overflow: auto;
+}
+.device-insert-functions li.main {
+  font-weight: 600;
+}
+.tree-row.free-function[draggable='true'] {
+  cursor: grab;
+}
+.tree-row .function-names {
+  margin-right: 6px;
+}
+.tree-row .function-names ~ .badge {
+  margin-right: 6px;
+}

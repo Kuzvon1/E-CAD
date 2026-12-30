@@ -382,10 +382,9 @@ export function buildMenuTemplate(input: MenuInput): MenuItemConstructorOptions[
         click: command('placeSymbol'),
       },
       {
-        // M14: T5 – ausgegraut, bis es das Einfügen gibt.
         id: 'insert.device',
         label: t('menu.insert.device'),
-        enabled: false,
+        enabled: active && state?.electricalPage !== false,
         click: command('insertDevice'),
       },
       {
@@ -584,17 +583,16 @@ export function buildMenuTemplate(input: MenuInput): MenuItemConstructorOptions[
         enabled: active,
         click: command('assignArticles'),
       },
-      // M14: T5 – beide ausgegraut, bis es den Dialog gibt (T4).
       {
         id: 'tools.suggestArticle',
         label: t('menu.tools.suggestArticle'),
-        enabled: false,
+        enabled: active && state?.canSuggestArticle === true,
         click: command('suggestArticle'),
       },
       {
         id: 'tools.swapArticle',
         label: t('menu.tools.swapArticle'),
-        enabled: false,
+        enabled: active && state?.canSwapArticle === true,
         click: command('swapArticle'),
       },
       {

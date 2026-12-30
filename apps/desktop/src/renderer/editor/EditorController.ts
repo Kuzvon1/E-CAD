@@ -32,6 +32,7 @@ import {
   pasteObjects,
   placeCabinetView,
   placeCableDefinition,
+  placeDeviceFromArticle,
   placeSymbol,
   resolveStripSlots,
   reconnectWireEnd,
@@ -93,7 +94,10 @@ import {
   type PasteDesignationMode,
   type ProjectInfo,
   type ProjectPageNumbering,
+  type AssignArticleInput,
   type SymbolDefinition,
+  type PlaceSymbolInput,
+  type SymbolInstanceObject,
   type SymbolPreviewList,
   type SymbolRotation,
   type SymbolSource,
@@ -151,6 +155,7 @@ import {
   type DrawingToolKind,
   type ToolKind,
 } from './tools';
+import type { DraggedFunction } from '../symbols/dragState';
 import type { Point } from './types';
 import {
   gripCommands,
@@ -233,6 +238,36 @@ function announcedName(state: DocumentState, object: PageObject): string {
   return '';
 }
 
+/** Dasselbe Symbol mit anderen Anschlussnamen, nur für Vorschauen. */
+export function withConnectionNames(
+  def: SymbolDefinition,
+  names: Readonly<Record<string, string>> | undefined,
+): SymbolDefinition {
+  if (names === undefined || Object.keys(names).length === 0) return def;
+  return {
+    ...def,
+    connections: def.connections.map((c) => ({ ...c, defaultName: names[c.id] ?? c.defaultName })),
+  };
+}
+
+/** Neu gesetztes Symbol eines ChangeSets. */
+function createdSymbol(changeSet: {
+  readonly changes: readonly EntityChange[];
+}): SymbolInstanceObject | null {
+  for (const c of changeSet.changes) {
+    if (c.kind === 'pageObject' && c.before === null && c.after?.kind === 'symbol') return c.after;
+  }
+  return null;
+}
+
+/** M14: Gerät aus Artikel, vorher gegebenenfalls das Zubehör ergänzen; ein Undo-Schritt. */
+function articleCommand(place: PlaceSymbolInput, article: ArticlePlacement): Command {
+  const command = placeDeviceFromArticle({ place, article: article.assign });
+  return article.before === undefined
+    ? command
+    : sequenceCommands(command.labelKey, article.before, () => command);
+}
+
 const HitTolerancePx = 6;
 /** M13: Trefferradius der Linien des Kontaktspiegels (Textzeilen zählen genau). */
 const MirrorLineTolerancePx = 3;
@@ -281,6 +316,8 @@ export interface EditorStatus {
   readonly toolPoints: number;
   /** M2: Symbol wird platziert (Vorschau am Cursor). */
   readonly placing: boolean;
+  /** M14: Funktion eines Geräts am Zeiger und Zahl der noch zu setzenden, sonst `null`. */
+  readonly placingFunction: { readonly label: string; readonly count: number } | null;
   /** M11: Name des Makros, das gerade am Cursor hängt, bzw. `null`. */
   readonly placingMacro: string | null;
   /** M11: Linienart, mit der auf dieser Seite gezogen wird (nur nicht elektrische Seiten) bzw. `null`. */
@@ -365,6 +402,34 @@ export interface PlacementRequest {
    * Klicks belegen die nächsten freien Kanäle.
    */
   readonly plc?: PlcPlacement | undefined;
+  /** M14: neues Gerät aus diesem Artikel (`placeDeviceFromArticle`); `device` muss dann `new` sein. */
+  readonly article?: ArticlePlacement | undefined;
+  /** M14: gewählte Pole des Vorrats (`StockPole.key`), nur mit `existing`. */
+  readonly preferredFunctions?: readonly string[] | undefined;
+  /** M14: Anschlussnamen der Vorschau am Zeiger, soweit sie von denen des Symbols abweichen. */
+  readonly previewNames?: Readonly<Record<string, string>> | undefined;
+  /** M14: Folge von Funktionen; nach jedem Absetzen hängt die nächste am Zeiger. */
+  readonly sequence?: PlacementSequence | undefined;
+}
+
+export interface ArticlePlacement {
+  readonly assign: Omit<AssignArticleInput, 'owners'>;
+  /** Läuft im selben Undo-Schritt davor (fehlende Angaben am Zubehör ergänzen). */
+  readonly before?: Command | undefined;
+}
+
+/** M14: Was nach dem Absetzen kommt. Ohne Folge bleibt dasselbe Symbol am Zeiger. */
+export interface PlacementSequence {
+  /** Funktion am Zeiger, z. B. „Schließer 13/14“; `null` ohne Anzeige. */
+  readonly label: string | null;
+  /** Noch zu setzende Funktionen, die am Zeiger eingeschlossen. */
+  readonly count: number;
+  /**
+   * Unmittelbar vor dem Absetzen neu bestimmt, weil sich das Gerät geändert haben kann; `null` beendet das Platzieren.
+   */
+  readonly current?: (() => PlacementRequest | null) | undefined;
+  /** Nächster Schritt nach dem Absetzen von `objectId`; `null` = fertig. */
+  readonly next: (objectId: EntityId) => PlacementRequest | null;
 }
 
 /** M11: Makro, das am Cursor hängt (docs/plans/M11.md, T8). */
@@ -447,6 +512,8 @@ export interface EditorCallbacks {
    * Kanal) und platziert dann selbst an `at` (`placeOnce`).
    */
   onSymbolDropped?(source: SymbolSource, at: DropPoint): boolean;
+  /** M14: freie Funktion eines Geräts auf die Zeichenfläche gezogen; die Oberfläche setzt sie dort (`placeOnce`). */
+  onFunctionDropped?(fn: DraggedFunction, at: DropPoint): void;
   /** Taste „I“ im Canvas: Symbolbibliothek zeigen. */
   onShowLibrary?(): void;
   /** M8: Doppelklick auf eine Schrankansicht öffnet das Fenster „Schaltschrankaufbau“. */
@@ -1214,18 +1281,46 @@ export class EditorController {
     if (def === null || this.#pageId === null) return false;
     this.cancel();
     this.#tool = 'select';
-    const placement = {
-      request,
-      def,
-      rotation: 0 as SymbolRotation,
-      mirrored: false,
-      preview: this.#buildPreview(def, 0, false),
-      position: null,
-    };
-    this.#placement = placement;
+    this.#hang(request, def, 0, false);
     this.#pushOverlay();
     this.#touchStatus();
     return true;
+  }
+
+  #hang(
+    request: PlacementRequest,
+    def: SymbolDefinition,
+    rotation: SymbolRotation,
+    mirrored: boolean,
+  ): void {
+    const preview = this.#buildPreview(def, rotation, mirrored, request.previewNames);
+    this.#placement = { request, def, rotation, mirrored, preview, position: null };
+  }
+
+  /** M14: nächstes Symbol einer Folge an dieselbe Stelle hängen; Drehung und Spiegelung bleiben. */
+  #hangNext(request: PlacementRequest, last: ActivePlacement): void {
+    const def = this.#definitionOf(request.source);
+    if (def === null || this.#pageId === null) {
+      this.cancel();
+      return;
+    }
+    this.#hang(request, def, last.rotation, last.mirrored);
+    const at =
+      this.#keyGhost ??
+      (this.#cursor === null ? null : this.#deps.renderer.screenToPage(this.#cursor));
+    if (at === null) {
+      this.#pushOverlay();
+      this.#touchStatus();
+    } else this.#moveGhost(at);
+  }
+
+  #advance(placement: ActivePlacement, sequence: PlacementSequence, changeSet: ChangeSet): void {
+    // Nach dem Entsperren einer Revision kann das Anhängsel schon weg sein; ein anderes wird nicht verdrängt.
+    if (this.#placement !== placement && this.busy) return;
+    const symbol = createdSymbol(changeSet);
+    const next = symbol === null ? null : sequence.next(symbol.id);
+    if (next !== null) this.#hangNext(next, placement);
+    else if (this.#placement === placement) this.cancel();
   }
 
   /**
@@ -3349,16 +3444,30 @@ export class EditorController {
     return this.#state()?.projectSymbols.get(source.projectSymbolId)?.definition ?? null;
   }
 
-  #buildPreview(def: SymbolDefinition, rotation: SymbolRotation, mirrored: boolean) {
+  #buildPreview(
+    def: SymbolDefinition,
+    rotation: SymbolRotation,
+    mirrored: boolean,
+    names?: Readonly<Record<string, string>>,
+  ) {
     const color = this.#state()?.layers.get(BuiltinIds.layers.symbols)?.color;
-    return buildSymbolPreview(def, { rotation, mirrored, color });
+    return buildSymbolPreview(withConnectionNames(def, names), { rotation, mirrored, color });
+  }
+
+  #refreshPreview(placement: ActivePlacement): void {
+    placement.preview = this.#buildPreview(
+      placement.def,
+      placement.rotation,
+      placement.mirrored,
+      placement.request.previewNames,
+    );
   }
 
   #rotateGhost(): void {
     const placement = this.#placement;
     if (placement === null) return;
     placement.rotation = ((placement.rotation + 90_000) % 360_000) as SymbolRotation;
-    placement.preview = this.#buildPreview(placement.def, placement.rotation, placement.mirrored);
+    this.#refreshPreview(placement);
     if (this.#cursor !== null) {
       this.#updatePlacementGhost(this.#deps.renderer.screenToPage(this.#cursor));
     }
@@ -3370,7 +3479,7 @@ export class EditorController {
     const placement = this.#placement;
     if (placement === null) return;
     placement.mirrored = !placement.mirrored;
-    placement.preview = this.#buildPreview(placement.def, placement.rotation, placement.mirrored);
+    this.#refreshPreview(placement);
     if (this.#cursor !== null) {
       this.#updatePlacementGhost(this.#deps.renderer.screenToPage(this.#cursor));
     }
@@ -3460,11 +3569,25 @@ export class EditorController {
     this.#snapMarker = snapped.kind === null ? null : { point: snapped.point, kind: snapped.kind };
   }
 
-  /** Setzt die Symbolinstanz an die Lage der Vorschau (mehrfach, bis Esc). */
+  /** Setzt die Symbolinstanz an die Lage der Vorschau (mehrfach, bis Esc; bei einer Folge je Klick die nächste). */
   #placeAtGhost(): void {
     const placement = this.#placement;
     const pageId = this.#pageId;
     if (placement === null || pageId === null || placement.position === null) return;
+    const fresh = placement.request.sequence?.current?.();
+    if (fresh === null) {
+      this.cancel();
+      return;
+    }
+    if (fresh !== undefined) {
+      const key = (r: PlacementRequest): string => (r.preferredFunctions ?? []).join('|');
+      if (key(fresh) !== key(placement.request)) {
+        // Inzwischen anders vergeben: erst zeigen, was jetzt an der Reihe ist.
+        this.#hangNext(fresh, placement);
+        return;
+      }
+      placement.request = fresh;
+    }
     const request = placement.request;
     if (request.plc !== undefined) {
       this.#placePlcAtGhost(placement, request.plc, pageId, placement.position);
@@ -3485,8 +3608,11 @@ export class EditorController {
     const placed = (changeSet: unknown): void => {
       this.#reportPlaced(changeSet as { readonly changes: readonly EntityChange[] });
       this.#reportNotices(before, changeSet);
+      if (request.sequence !== undefined) {
+        this.#advance(placement, request.sequence, changeSet as ChangeSet);
+      }
     };
-    const place = placeSymbol({
+    const input = {
       pageId,
       source: request.source,
       placement: {
@@ -3495,7 +3621,12 @@ export class EditorController {
         mirrored: placement.mirrored,
       },
       device,
-    });
+      ...(request.preferredFunctions === undefined
+        ? {}
+        : { preferredFunctions: request.preferredFunctions }),
+    };
+    const place =
+      request.article === undefined ? placeSymbol(input) : articleCommand(input, request.article);
     const result = this.run(
       this.#modifiers.ctrl ? place : this.#wired(place, this.#options(true), []),
     );
@@ -3521,11 +3652,9 @@ export class EditorController {
 
   /** Meldet das neu gesetzte Symbol (Rückfrage zum Kennzeichen). */
   #reportPlaced(changeSet: { readonly changes: readonly EntityChange[] }): void {
-    const created = changeSet.changes.find(
-      (c) => c.kind === 'pageObject' && c.before === null && c.after?.kind === 'symbol',
-    );
-    if (created?.kind !== 'pageObject' || created.after?.kind !== 'symbol') return;
-    const deviceId = created.after.deviceId;
+    const created = createdSymbol(changeSet);
+    if (created === null) return;
+    const deviceId = created.deviceId;
     const createdDevice = deviceId === null ? undefined : this.#state()?.devices.get(deviceId);
     this.#deps.callbacks.onSymbolPlaced?.({
       objectId: created.id,
@@ -3950,6 +4079,7 @@ export class EditorController {
       snapEnabled: this.#snapEnabled,
       toolPoints: this.#wire === null ? this.#points.length : this.#wire.path.length,
       placing: this.#placement !== null,
+      placingFunction: this.#functionStatus(),
       placingMacro: this.#macro?.placement.macro.name ?? null,
       linePreset: this.#linePreset(),
       pasting: this.#paste !== null,
@@ -3981,6 +4111,13 @@ export class EditorController {
       canResetText: this.canResetText(),
       canResetAllTexts: this.canResetAllTexts(),
     };
+  }
+
+  #functionStatus(): EditorStatus['placingFunction'] {
+    const sequence = this.#placement?.request.sequence;
+    return sequence === undefined || sequence.label === null
+      ? null
+      : { label: sequence.label, count: sequence.count };
   }
 
   #cableLineStatus(): EditorStatus['cableLine'] {
@@ -4022,6 +4159,8 @@ export class EditorController {
         prev.snapEnabled === next.snapEnabled &&
         prev.toolPoints === next.toolPoints &&
         prev.placing === next.placing &&
+        prev.placingFunction?.label === next.placingFunction?.label &&
+        prev.placingFunction?.count === next.placingFunction?.count &&
         prev.pasting === next.pasting &&
         prev.selectionRevision === next.selectionRevision &&
         prev.announcement === next.announcement &&
