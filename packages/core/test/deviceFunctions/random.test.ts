@@ -362,6 +362,80 @@ describe('Zufallsprojekte', () => {
     }
   });
 
+  it('Zuordnen: mitgebracht, von Hand, nächster freier, sonst weitergezählt', () => {
+    const steps = new Map<string, number>();
+    for (const seed of Seeds) {
+      const { b, devices, rng } = randomScene(seed);
+      for (let round = 0; round < 16; round++) {
+        const deviceId = rng.pick(devices);
+        const key = rng.pick(['contact.no', 'contact.nc', 'contact.co', 'push.no']);
+        const loose = drop(b, key, undefined, { x: rng.int(1, 9) * 1000 });
+        const o = String(rng.int(1, 8));
+        const digits = key.endsWith('nc') ? '12' : key.endsWith('co') ? '124' : '34';
+        const pattern = Array.from(digits, (d) => o + d).join('/');
+        const brought = rng.pick(
+          key.endsWith('co')
+            ? [pattern, pattern, 'COM/NC/NO']
+            : [pattern, pattern, `${o}1/${o}4`, `${o}1/${o}2`, `${o}3/${o}4`, 'NO1/C1'],
+        );
+        rename(b, loose.id, brought);
+        const before = computeAllOccupancies(b.state()).get(deviceId);
+        must(b.editor.execute(assignDevice([loose.id], { type: 'existing', deviceId })));
+        const after = computeAllOccupancies(b.state()).get(deviceId);
+        const mine = after?.drawn.find((r) => r.drawn.objectId === loose.id)?.drawn;
+        if (before === undefined || mine === undefined) continue;
+        const got = namesOf(b, loose.id);
+        const want = brought.split('/');
+        const fits = before.free.filter((s) => fit(mine, s) !== 0);
+        const halfOpen = before.stock.poles.some((s) => {
+          const side = sides(s).indexOf(sorted(want));
+          const taken = before.drawn.filter((r) => r.stockKey === s.key).map((r) => r.drawn.names);
+          return (
+            fit(mine, s) === 3 &&
+            side === (mine.contactKind === 'NC' ? 0 : 1) &&
+            !taken.some((n) => n.length === 3 || sorted(n) === sorted(want))
+          );
+        });
+        const drawnNames = new Set(before.drawn.flatMap((r) => r.drawn.names));
+        let step: string;
+        if (fits.some((s) => sorted(s.names) === sorted(want)) || halfOpen) {
+          step = 'mitgebracht';
+          expect(got).toBe(brought);
+        } else if (brought !== pattern) {
+          step = 'von Hand';
+          expect(got).toBe(brought);
+        } else if (fits.length > 0) {
+          step = 'frei';
+          const best = Math.min(...fits.map((s) => fit(mine, s)));
+          const names = fits
+            .filter((s) => fit(mine, s) === best)
+            .map((s) =>
+              best === 3
+                ? mine.contactKind === 'NO'
+                  ? [s.names[0], s.names[2]]
+                  : s.names.slice(0, 2)
+                : s.names,
+            );
+          const fresh = names.find((n) => !n.some((x) => drawnNames.has(x ?? '')));
+          expect(got).toBe((fresh ?? names[0] ?? []).join('/'));
+        } else {
+          step = 'gezählt';
+          const known = [...drawnNames, ...before.stock.poles.flatMap((s) => s.names)];
+          const used = new Set(known.filter((n) => /^\d\d$/.test(n)).map((n) => Number(n[0])));
+          const start = Number(o);
+          const next = [0, 1, 2, 3, 4, 5, 6, 7]
+            .map((k) => ((start - 1 + k) % 8) + 1)
+            .find((n) => !used.has(n));
+          expect(got).toBe(Array.from(digits, (d) => String(next ?? start) + d).join('/'));
+        }
+        steps.set(step, (steps.get(step) ?? 0) + 1);
+      }
+    }
+    for (const step of ['mitgebracht', 'von Hand', 'frei', 'gezählt']) {
+      expect(steps.get(step) ?? 0, step).toBeGreaterThan(20);
+    }
+  });
+
   it('Tausch: Plan = Befehl, danach passt alles, was der Plan nennt', () => {
     for (const seed of Seeds) {
       const { b, devices, rng } = randomScene(seed);

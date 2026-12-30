@@ -87,7 +87,7 @@ describe('B5: Vorschlag', () => {
     const block = candidate('B', NO('53/54 63/64'));
     expect(suggestArticles(getRequiredPoles(b.state(), k1, keep), [block])).toEqual([
       {
-        key: block.article && { manufacturer: 'Beispielwerk Nord', orderNumber: 'B' },
+        key: { manufacturer: 'Beispielwerk Nord', orderNumber: 'B' },
         surplusContacts: 1,
         surplusOther: 0,
         renamed: 1,

@@ -11,10 +11,12 @@ import type {
 } from '../contracts/deviceFunctions';
 import type { EntityId } from '../contracts/document';
 import { drawnPolesOfDevice } from './drawn';
-import { FittingPasses, MismatchPasses, StockPool } from './pool';
+import { FittingPasses, MismatchPasses, StockPool, type NamedPass } from './pool';
 import { createDeviceFunctionLookup, resolveDeviceStock } from './stock';
 
 /** Belegung eines Vorrats durch gezeichnete Pole (ADR 0086). Rechnet nur über Namen. */
+
+const AllPasses: readonly NamedPass[] = [...FittingPasses, ...MismatchPasses];
 
 interface NamedResult {
   readonly status: 'matched' | 'kindMismatch';
@@ -29,19 +31,19 @@ export function occupyByNames(
   pool: StockPool,
   drawn: readonly DrawnPole[],
 ): (NamedResult | null)[] {
-  const out: (NamedResult | null)[] = drawn.map(() => null);
+  const out: (NamedResult | null)[] = new Array<NamedResult | null>(drawn.length).fill(null);
   let open = drawn.length;
-  for (const pass of [...FittingPasses, ...MismatchPasses]) {
+  for (const pass of AllPasses) {
     if (open === 0) break;
     const status = FittingPasses.includes(pass) ? 'matched' : 'kindMismatch';
-    drawn.forEach((d, i) => {
-      if (out[i] !== null) return;
+    for (const [i, d] of drawn.entries()) {
+      if (out[i] !== null) continue;
       const slot = pool.findNamed(d, pass);
-      if (slot === null) return;
+      if (slot === null) continue;
       pool.take(slot);
       out[i] = { status, stockKey: pool.poles[slot.indices[0] ?? 0]?.key ?? '' };
       open--;
-    });
+    }
   }
   return out;
 }
