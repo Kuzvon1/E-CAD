@@ -74,6 +74,7 @@ import {
   type Page,
   type RuleCheckEvaluation,
   type EcadRendererApiM10,
+  type EcadRendererApiM15,
   type EcadRendererApiM11,
   type RuleCode,
   type RuleMessage,
@@ -157,6 +158,7 @@ import {
 import { ExchangeHost } from './exchange/ExchangeHost';
 import { ImageHost } from './images/ImageHost';
 import { LibraryHost } from './libraries/LibraryHost';
+import { importUserLibrary } from './libraries/libraryImport';
 import { MacroWorkshopHost } from './macros/MacroWorkshopHost';
 import { requestOutput, type OutputHostProps } from './output/outputHost';
 import { PrintHost } from './print/PrintHost';
@@ -743,21 +745,19 @@ export function App({ api: windowApi }: AppProps) {
   );
 
   const importLibrary = useCallback(async () => {
-    const result = await api.symbolLibrary.importLibrary();
+    // M15 T9: dauerhaft in den Benutzerordner (ADR 0097), mit Rückfrage vor dem Ersetzen.
+    const result = await importUserLibrary(
+      (windowApi as Partial<EcadRendererApiM15>).userLibraries,
+    );
     if (!result.ok) {
       if (result.error.code !== 'CANCELLED') showError(result.error);
-      return;
-    }
-    const added = catalogStore.addLibrary(result.value);
-    if (!added.ok) {
-      showError(added.error);
       return;
     }
     setMessage({
       text: tRef.current('symbolLibrary.imported', { name: result.value.name.de }),
       kind: 'info',
     });
-  }, [api, catalogStore, showError, tRef]);
+  }, [windowApi, showError, tRef]);
 
   const exportLibrary = useCallback(async () => {
     const current = adapter.state;

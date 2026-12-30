@@ -1,0 +1,82 @@
+/* Verwaltung der Symbolbibliotheken (ADR 0097). */
+.library-heading {
+  margin: 4px 0;
+  font-size: 13px;
+}
+
+.library-list,
+.library-problems,
+.library-builtin {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+}
+
+.library-list {
+  max-height: 32vh;
+}
+
+.library-problems {
+  max-height: 20vh;
+}
+
+.library-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  border-bottom: 1px solid #e4e7eb;
+}
+
+.library-entry-name,
+.library-problems li {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.library-problems li {
+  padding: 4px 0;
+  border-bottom: 1px solid #e4e7eb;
+}
+
+.library-entry-name .hint,
+.library-problems .hint,
+.library-builtin .hint {
+  margin: 0;
+}
+
+.library-builtin li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 0;
+}
+
+.library-info {
+  margin: 0;
+  color: #1f7a3f;
+}
+
+.library-notice {
+  position: fixed;
+  right: 16px;
+  bottom: 40px;
+  z-index: 55;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 420px;
+  padding: 8px 12px;
+  background: #fff8e1;
+  border: 1px solid #d9a400;
+  border-radius: 6px;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 15%);
+}
+
+.library-manage {
+  padding: 0 8px 4px;
+}

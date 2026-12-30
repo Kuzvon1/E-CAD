@@ -419,6 +419,8 @@ test('Symbole aus Bibliothek aktualisieren: neuere Revision wird ins Projekt üb
     // Neue Revision importieren (gleiche Bibliotheks-ID ersetzt die alte) und aktualisieren
     await stubOpenPath(app, v2);
     await clickMenu(app, 'tools.importSymbolLibrary');
+    // M15: Eine neuere Fassung ersetzt die gespeicherte erst nach Rückfrage (ADR 0097).
+    await page.getByTestId('library-replace').getByTestId('dialog-ok').click();
     // Der Import ist asynchron: erst der Hinweis „neuere Revision verfügbar“ zeigt, dass er durch ist
     await page.getByTestId('library-select').selectOption({ label: 'Im Projekt verwendet' });
     await expect(page.getByTestId('library-newer')).toHaveCount(1);

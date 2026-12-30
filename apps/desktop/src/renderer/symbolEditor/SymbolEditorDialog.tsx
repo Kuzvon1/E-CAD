@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useDialogFocus } from '../ui/dialogFocus';
 import { useTranslation } from 'react-i18next';
 import {
@@ -19,6 +19,7 @@ import {
   ConnectionDirections,
   ProjectSymbolLibraryId,
   type DocumentState,
+  type EcadRendererApiM15,
   type EcadRendererApiM2,
   type EntityId,
   type ProjectSymbol,
@@ -38,6 +39,7 @@ import {
 import type { CatalogStore } from '../symbols/CatalogStore';
 import { SymbolPreviewSvg } from '../symbols/SymbolPreviewSvg';
 import { DraftCanvas, type ToolOptions } from './DraftCanvas';
+import { SaveToLibraryDialog } from './SaveToLibraryDialog';
 import {
   DraftTools,
   PerPath,
@@ -156,6 +158,12 @@ export function SymbolEditorDialog(props: SymbolEditorDialogProps) {
   const [librarySearch, setLibrarySearch] = useState('');
   const [libraryPick, setLibraryPick] = useState<{ libraryId: string; key: string } | null>(null);
   const [libraryId, setLibraryId] = useState(() => store.catalog.libraries()[0]?.libraryId ?? '');
+  // Eigene Bibliotheken erscheinen, sobald sie geladen sind.
+  useSyncExternalStore(store.subscribe, store.getVersion);
+  const userLibraries = (api as Partial<EcadRendererApiM15>).userLibraries;
+  const [saveToLibrary, setSaveToLibrary] = useState(false);
+  /** Zuletzt in eine Bibliothek gespeicherter Stand; dafür fragt Schließen nicht nach. */
+  const [savedToLibrary, setSavedToLibrary] = useState('');
 
   const editor = session?.editor ?? null;
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -197,6 +205,7 @@ export function SymbolEditorDialog(props: SymbolEditorDialogProps) {
         connectionGrid,
         baseline: projectSymbolId === null ? '' : stringify(def),
       });
+      setSavedToLibrary('');
       setSelection([]);
       setTool('select');
       setNotice(null);
@@ -286,7 +295,11 @@ export function SymbolEditorDialog(props: SymbolEditorDialogProps) {
   }, [editor]);
 
   // --- Schließen ----------------------------------------------------------------------------
-  const dirty = session !== null && draft !== null && stringify(draft) !== session.baseline;
+  const dirty =
+    session !== null &&
+    draft !== null &&
+    stringify(draft) !== session.baseline &&
+    stringify(draft) !== savedToLibrary;
   const requestClose = useCallback((): void => {
     if (dirty) setConfirmClose(true);
     else props.onClose();
@@ -301,13 +314,25 @@ export function SymbolEditorDialog(props: SymbolEditorDialogProps) {
     undo,
     redo,
     draft,
+    saveToLibrary,
   });
   useEffect(() => {
-    keyState.current = { tool, validSelection, requestClose, deleteSelection, undo, redo, draft };
+    keyState.current = {
+      tool,
+      validSelection,
+      requestClose,
+      deleteSelection,
+      undo,
+      redo,
+      draft,
+      saveToLibrary,
+    };
   });
   useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {
       const s = keyState.current;
+      // Das Fenster darüber behält Escape und Tasten.
+      if (s.saveToLibrary) return;
       const target = event.target;
       const typing =
         target instanceof HTMLInputElement ||
@@ -1162,6 +1187,19 @@ export function SymbolEditorDialog(props: SymbolEditorDialogProps) {
             </span>
           ) : (
             <>
+              {userLibraries === undefined ? null : (
+                <button
+                  type="button"
+                  data-testid="editor-save-library"
+                  disabled={validation?.ok !== true}
+                  onClick={() => {
+                    setNotice(null);
+                    setSaveToLibrary(true);
+                  }}
+                >
+                  {t('userLibraries.saveTo')} …
+                </button>
+              )}
               <button type="button" data-testid="editor-export" onClick={() => void exportDraft()}>
                 {t('symbolEditor.export')}
               </button>
@@ -1181,6 +1219,23 @@ export function SymbolEditorDialog(props: SymbolEditorDialogProps) {
           )}
         </footer>
       </div>
+      {saveToLibrary && userLibraries !== undefined ? (
+        <SaveToLibraryDialog
+          api={userLibraries}
+          symbol={draft}
+          connectionGrid={session.connectionGrid}
+          language={language}
+          describe={props.describe}
+          onClose={() => {
+            setSaveToLibrary(false);
+          }}
+          onSaved={(text) => {
+            setSaveToLibrary(false);
+            setSavedToLibrary(stringify(draft));
+            setNotice({ kind: 'info', text });
+          }}
+        />
+      ) : null}
     </div>
   );
 }

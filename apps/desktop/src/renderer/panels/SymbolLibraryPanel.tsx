@@ -19,6 +19,8 @@ import {
   type SymbolDefinition,
   type SymbolSource,
 } from '@ecad/core/contracts';
+import { getUserLibraries, subscribeUserLibraries } from '../libraries/userLibraryStore';
+import { requestOutput } from '../output/outputHost';
 import type { CatalogStore } from '../symbols/CatalogStore';
 import { setDraggedSymbol } from '../symbols/dragState';
 import { offeredOnPage } from '../symbols/offeredOnPage';
@@ -77,6 +79,7 @@ export const SymbolLibraryPanel = memo(function SymbolLibraryPanel(props: Symbol
   const { t } = useTranslation();
   const { store, state, language } = props;
   const version = useSyncExternalStore(store.subscribe, store.getVersion);
+  const userLibraries = useSyncExternalStore(subscribeUserLibraries, getUserLibraries);
   const { discipline } = props;
   const [libraryId, setLibraryId] = useState<string>(
     () => preferred(discipline).libraryId ?? store.catalog.libraries()[0]?.libraryId ?? '',
@@ -271,6 +274,23 @@ export const SymbolLibraryPanel = memo(function SymbolLibraryPanel(props: Symbol
           ))}
           <option value={PROJECT}>{t('symbolLibrary.projectLibrary')}</option>
         </select>
+      </div>
+      <div className="library-manage">
+        {userLibraries.status === 'loading' && userLibraries.files.length === 0 ? (
+          <span className="hint" role="status" data-testid="library-panel-loading">
+            {t('userLibraries.loading')}
+          </span>
+        ) : (
+          <button
+            type="button"
+            data-testid="library-manage"
+            onClick={() => {
+              requestOutput({ type: 'manageSymbolLibraries' });
+            }}
+          >
+            {t('userLibraries.manage')}
+          </button>
+        )}
       </div>
       {effectiveLibrary === PROJECT || query.trim() !== '' ? null : (
         <ul className="library-categories tree" data-testid="library-categories">
