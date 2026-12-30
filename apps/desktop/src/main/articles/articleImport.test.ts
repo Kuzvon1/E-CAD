@@ -2,6 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { deflateRawSync } from 'node:zlib';
+import { parseFunctionNotation } from '@ecad/core';
 import {
   ArticleIpcLimits,
   TabularImportLimits,
@@ -275,5 +276,97 @@ describe('createArticleImport', () => {
     expect(
       await imp.preview({ token: a.value.token, mapping: a.value.proposedMapping }),
     ).toMatchObject({ ok: false });
+  });
+
+  describe('Funktionen des Stamms (ADR 0088)', () => {
+    const notation = (text: string) => {
+      const r = parseFunctionNotation(text);
+      if (!r.ok) throw new Error(r.error.reason);
+      return r.functions ?? undefined;
+    };
+    /** Stamm mit drei Artikeln, Import der Zeilen, danach die Datensätze K-1 bis K-4. */
+    const run = async (lines: string[][], mode: 'addNew' | 'addAndUpdate') => {
+      const { imp, library } = setup({ '/x/p.csv': csv(lines) }, '/x/p.csv');
+      const base = {
+        manufacturer: 'Beispiel AG',
+        typeDesignation: '',
+        description: 'alt',
+        category: '',
+        unit: 'piece' as const,
+        price: null,
+        dimensions: { width: null, height: null, depth: null },
+        datasheetUrl: '',
+        eclassCode: '',
+        eclassVersion: '',
+        accessories: [],
+        properties: {},
+      };
+      const stocked = library.upsert(
+        [
+          { ...base, orderNumber: 'K-1', functions: notation('Spule A1/A2; S 13/14') },
+          { ...base, orderNumber: 'K-2', functions: [] },
+          { ...base, orderNumber: 'K-3' },
+        ],
+        'addNew',
+      );
+      if (!stocked.ok) throw new Error('stock');
+      const opened = await imp.open();
+      if (!opened.ok) throw new Error('open');
+      const applied = await imp.apply({
+        token: opened.value.token,
+        mapping: { ...opened.value.proposedMapping, mode },
+      });
+      if (!applied.ok) throw new Error(JSON.stringify(applied.error));
+      const found = library.getByKeys(
+        ['K-1', 'K-2', 'K-3', 'K-4'].map((orderNumber) => ({
+          manufacturer: 'Beispiel AG',
+          orderNumber,
+        })),
+      );
+      if (!found.ok) throw new Error('keys');
+      return new Map(found.value.map((r) => [r.orderNumber, r]));
+    };
+    const priceList = (extra: string[] = [], cells: string[] = ['', '', '', '']) => [
+      ['Hersteller', 'Bestellnummer', 'Bezeichnung', ...extra],
+      ...cells.map((c, i) => [
+        'Beispiel AG',
+        `K-${String(i + 1)}`,
+        'neu',
+        ...(extra.length === 0 ? [] : [c]),
+      ]),
+    ];
+
+    it('Preisliste ohne Spalte: Funktionen bleiben, der Rest wird aktualisiert', async () => {
+      const r = await run(priceList(), 'addAndUpdate');
+      expect(r.get('K-1')).toMatchObject({
+        description: 'neu',
+        functions: notation('Spule A1/A2; S 13/14'),
+      });
+      expect(r.get('K-2')).toMatchObject({ description: 'neu', functions: [] });
+      expect(r.get('K-3')?.functions).toBeUndefined();
+      expect(r.get('K-4')?.functions).toBeUndefined();
+    });
+
+    it('leere Zelle behält, „-“ löscht, eine Angabe ersetzt', async () => {
+      const r = await run(
+        priceList(['Funktionen'], ['', '"S 53/54"', '"W 11/12/14"', '-']),
+        'addAndUpdate',
+      );
+      expect(r.get('K-1')?.functions).toEqual(notation('Spule A1/A2; S 13/14'));
+      expect(r.get('K-2')?.functions).toEqual(notation('S 53/54'));
+      expect(r.get('K-3')?.functions).toEqual(notation('W 11/12/14'));
+      expect(r.get('K-4')?.functions).toEqual([]);
+      const cleared = await run(priceList(['Funktionen'], ['-']), 'addAndUpdate');
+      expect(cleared.get('K-1')?.functions).toEqual([]);
+    });
+
+    it('nur neue hinzufügen: vorhandene bleiben ganz', async () => {
+      const r = await run(priceList(['Funktionen'], ['-', '-', '-', 'S 13/14']), 'addNew');
+      expect(r.get('K-1')).toMatchObject({
+        description: 'alt',
+        functions: notation('Spule A1/A2; S 13/14'),
+      });
+      expect(r.get('K-4')?.functions).toEqual(notation('S 13/14'));
+    });
   });
 });

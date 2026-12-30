@@ -85,8 +85,61 @@ describe('Funktionen am Artikel (M14)', () => {
     expect(v['article-library:upsert']({ records: [bad], mode: 'addNew' })).toMatchObject(failed);
   });
 
-  it('suggest ist bis zur Umsetzung geschlossen', () => {
-    expect(v['article-library:suggest']({ required: [] })).toMatchObject(failed);
+  const contact = {
+    objectId: 'o1',
+    poleIndex: 0,
+    connectionIds: ['a', 'b'],
+    kind: 'contactNO',
+    contactKind: 'NO',
+    circuit: 'auxiliary',
+    contactClass: 'standard',
+    names: ['13', '14'],
+  };
+  const spool = {
+    ...contact,
+    objectId: 'o2',
+    kind: 'coil',
+    contactKind: null,
+    circuit: null,
+    contactClass: null,
+    names: ['A1', ''],
+  };
+
+  it('suggest nimmt gezeichnete Pole unverändert an', () => {
+    const request = { required: [contact, { ...contact, poleIndex: 1 }, spool] };
+    expect(v['article-library:suggest'](request)).toEqual({ ok: true, value: request });
+    expect(v['article-library:suggest']({ required: [] })).toMatchObject({ ok: true });
+  });
+
+  it.each([
+    ['kein Objekt', null],
+    ['Liste fehlt', {}],
+    ['Zusatzfeld', { required: [], x: 1 }],
+    ['Zusatzfeld am Pol', { required: [{ ...contact, path: 'x' }] }],
+    ['Lücke in der Liste', { required: Array<unknown>(1) }],
+    ['doppelter Pol', { required: [contact, contact] }],
+    ['unbekannte Funktionsart', { required: [{ ...contact, kind: '__proto__' }] }],
+    ['unbekannte Kontaktart', { required: [{ ...contact, contactKind: 'XX' }] }],
+    ['unbekannte Klasse', { required: [{ ...contact, contactClass: 'toString' }] }],
+    ['Kontakt ohne Stromkreis', { required: [{ ...contact, circuit: null }] }],
+    ['Spule mit Stromkreis', { required: [{ ...spool, circuit: 'main' }] }],
+    ['Namen fehlen', { required: [{ ...contact, names: ['13'] }] }],
+    ['Name zu lang', { required: [{ ...contact, names: ['13', 'x'.repeat(17)] }] }],
+    ['Name kein Text', { required: [{ ...contact, names: ['13', 14] }] }],
+    ['Wechsler mit zwei Namen', { required: [{ ...contact, contactKind: 'CO' }] }],
+    ['Anschluss-ID ungültig', { required: [{ ...contact, connectionIds: ['a', "b'"] }] }],
+    ['Pol negativ', { required: [{ ...contact, poleIndex: -1 }] }],
+    [
+      'zu viele',
+      {
+        required: Array.from({ length: 1_001 }, (_, i) => ({
+          ...contact,
+          objectId: `o${String(i)}`,
+        })),
+      },
+    ],
+  ])('suggest lehnt ab: %s', (_name, payload) => {
+    expect(v['article-library:suggest'](payload)).toMatchObject(failed);
   });
 });
 

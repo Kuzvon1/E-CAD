@@ -2722,7 +2722,10 @@
       "chooseDefault": "Default library",
       "changed": "Article library changed.",
       "skippedInvalid_one": "1 record in the article library is invalid and hidden; overwrite it by import or delete it",
-      "skippedInvalid": "{{count}} records in the article library are invalid and hidden; overwrite them by import or delete them"
+      "skippedInvalid": "{{count}} records in the article library are invalid and hidden; overwrite them by import or delete them",
+      "mark": "Tick {{name}} for the template",
+      "markAll": "Tick all articles shown",
+      "applyTemplate": "Template for selection … ({{count}})"
     },
     "edit": {
       "newTitle": "New article",
@@ -2817,7 +2820,9 @@
         "textTooLong": "Position {{position}}: the text “{{found}}” is too long",
         "unexpectedText": "Position {{position}}: “{{found}}” is not expected here",
         "tooMany": "Position {{position}}: too many entries from “{{found}}” on"
-      }
+      },
+      "functionsKept": "The file does not state any functions. Existing articles keep the functions in the library.",
+      "functionsKeptEmpty": "Empty cells in the “Functions” column leave existing functions unchanged. A “-” means: the article has no electrical function."
     },
     "assign": {
       "title": "Assign article",
@@ -2904,7 +2909,18 @@
       "text": "Text",
       "notation": "Short notation",
       "preview": "Preview",
-      "noSymbol": "No matching symbol found"
+      "noSymbol": "No matching symbol found",
+      "recorded": "Functions recorded",
+      "emptyList": "No function entered yet. Add one, or choose “Not recorded” or “Has no electrical function”.",
+      "symbolDefault": "Default",
+      "symbolMissing": "{{name}} (missing or does not fit)",
+      "notationTooLong": "The list is too long for the short notation. Please edit it in the table.",
+      "template": "Template",
+      "templateChoose": "– choose a template –",
+      "templateInsert": "Insert template",
+      "templateAsk": "Functions have already been entered.",
+      "templateAppend": "Append",
+      "templateReplace": "Replace existing"
     }
   },
   "reportDefinitions": {
@@ -4425,7 +4441,13 @@
       "set": "will be set",
       "equal": "already equal",
       "conflict": "has different functions",
-      "overwrite": "Overwrite"
+      "overwrite": "Overwrite",
+      "before": "Current",
+      "result": "Result",
+      "run": "Apply to {{count}} articles",
+      "hint": "Articles with other functions stay unchanged unless you tick “Overwrite”.",
+      "done": "Template applied to {{count}} articles.",
+      "changedMeanwhile": "The article library has changed in the meantime. Nothing was written; please check the list again."
     }
   },
   "articleMatch": {
@@ -4439,7 +4461,30 @@
     "withoutFunctions": "No functions are recorded for this article. Nothing will be renamed.",
     "noneFound": "No article in the library covers all drawn contacts.",
     "truncated": "Too many articles match. The list is incomplete; please narrow the search.",
-    "missingAccessories": "Accessories are missing in the library, their contacts are not considered: {{names}}"
+    "missingAccessories": "Accessories are missing in the library, their contacts are not considered: {{names}}",
+    "target": "Article on {{name}}",
+    "chooseTarget": "– choose an article –",
+    "chooseTargetFirst": "The device has several articles. Choose above which one to swap.",
+    "replace": "Replace {{name}}",
+    "additional": "Assign an additional article",
+    "swap": "Swap",
+    "sourceSuggestions": "Matching articles",
+    "required": "Needed: {{list}}",
+    "nothingRequired": "The assigned articles cover everything drawn, or nothing has been drawn yet. You can still choose an article from the library.",
+    "surplusContacts": "Spare contacts",
+    "surplusOther": "Spare functions",
+    "renames": "Renames",
+    "page": "Page",
+    "nameBefore": "Terminals before",
+    "nameAfter": "Terminals after",
+    "renameAll": "Select or clear all renames",
+    "renameOne": "Rename {{from}} to {{to}}",
+    "keptInstead": "stays (possible: {{name}})",
+    "incomplete": "At least one article of this device has no recorded functions; it might provide the contacts. The renames are therefore cleared at first.",
+    "projectDiffers": "The project already has this article with other functions. The data in the project applies.",
+    "otherDevices": "The functions are added to the project copy and thus also apply to {{count}} other devices. Their terminals are not renamed.",
+    "inactiveVariant": "The article does not belong to the active variant. Terminals are not renamed.",
+    "uncoveredCount": "The article does not cover {{count}} drawn contacts or terminals. Their designations stay."
   },
   "deviceInsert": {
     "title": "Insert device",

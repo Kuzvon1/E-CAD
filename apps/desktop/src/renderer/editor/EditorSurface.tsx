@@ -7,6 +7,7 @@ import type { ClipboardStore } from '../clipboard/ClipboardStore';
 import type { DocumentAdapter } from '../document/DocumentAdapter';
 import { CabinetViewControl } from '../panels/CabinetViewControl';
 import { getDraggedFunction, getDraggedSymbol } from '../symbols/dragState';
+import { forwardCallbacks } from './forwardCallbacks';
 import { EditorController, type EditorCallbacks, type EditorContext } from './EditorController';
 
 export interface EditorSurfaceProps {
@@ -66,32 +67,7 @@ export function EditorSurface(props: EditorSurfaceProps) {
       renderer,
       getContext: () => propsRef.current.getContext(),
       clipboard: propsRef.current.clipboard,
-      callbacks: {
-        promptText: () => propsRef.current.callbacks.promptText(),
-        onError: (error) => {
-          propsRef.current.callbacks.onError(error);
-        },
-        choosePasteMode: (mode) =>
-          propsRef.current.callbacks.choosePasteMode?.(mode) ?? Promise.resolve(mode),
-        onSymbolPlaced: (event) => {
-          propsRef.current.callbacks.onSymbolPlaced?.(event);
-        },
-        onContextMenu: (position) => {
-          propsRef.current.callbacks.onContextMenu?.(position);
-        },
-        onShowLibrary: () => {
-          propsRef.current.callbacks.onShowLibrary?.();
-        },
-        onWiringNotices: (notices) => {
-          propsRef.current.callbacks.onWiringNotices?.(notices);
-        },
-        onCableDefinitionPlaced: (event) => {
-          propsRef.current.callbacks.onCableDefinitionPlaced?.(event);
-        },
-        onOpenCabinet: (target) => {
-          propsRef.current.callbacks.onOpenCabinet?.(target);
-        },
-      },
+      callbacks: forwardCallbacks(() => propsRef.current.callbacks),
     });
     const cleanups: (() => void)[] = [];
 

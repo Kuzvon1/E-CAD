@@ -2722,7 +2722,10 @@
       "chooseDefault": "Standardstamm",
       "changed": "Artikelstamm gewechselt.",
       "skippedInvalid_one": "1 Datensatz im Artikelstamm ist ungültig und wird ausgeblendet; per Import überschreiben oder löschen",
-      "skippedInvalid": "{{count}} Datensätze im Artikelstamm sind ungültig und werden ausgeblendet; per Import überschreiben oder löschen"
+      "skippedInvalid": "{{count}} Datensätze im Artikelstamm sind ungültig und werden ausgeblendet; per Import überschreiben oder löschen",
+      "mark": "{{name}} für die Vorlage ankreuzen",
+      "markAll": "Alle angezeigten Artikel ankreuzen",
+      "applyTemplate": "Vorlage auf Auswahl … ({{count}})"
     },
     "edit": {
       "newTitle": "Neuer Artikel",
@@ -2817,7 +2820,9 @@
         "textTooLong": "Stelle {{position}}: Der Text „{{found}}“ ist zu lang",
         "unexpectedText": "Stelle {{position}}: „{{found}}“ steht hier an falscher Stelle",
         "tooMany": "Stelle {{position}}: Ab „{{found}}“ sind es zu viele Angaben"
-      }
+      },
+      "functionsKept": "Die Datei macht keine Angabe zu Funktionen. Bei vorhandenen Artikeln bleiben die Funktionen im Stamm erhalten.",
+      "functionsKeptEmpty": "Leere Zellen in der Spalte „Funktionen“ ändern vorhandene Funktionen nicht. Ein „-“ bedeutet: Der Artikel hat keine elektrische Funktion."
     },
     "assign": {
       "title": "Artikel zuordnen",
@@ -2904,7 +2909,18 @@
       "text": "Text",
       "notation": "Kurzschreibweise",
       "preview": "Vorschau",
-      "noSymbol": "Kein passendes Schaltzeichen gefunden"
+      "noSymbol": "Kein passendes Schaltzeichen gefunden",
+      "recorded": "Funktionen erfasst",
+      "emptyList": "Noch keine Funktion eingetragen. Fügen Sie eine hinzu oder wählen Sie „Nicht erfasst“ oder „Hat keine elektrische Funktion“.",
+      "symbolDefault": "Vorgabe",
+      "symbolMissing": "{{name}} (fehlt oder passt nicht)",
+      "notationTooLong": "Die Liste ist für die Kurzschreibweise zu lang. Bitte ändern Sie sie in der Tabelle.",
+      "template": "Vorlage",
+      "templateChoose": "– Vorlage wählen –",
+      "templateInsert": "Vorlage einsetzen",
+      "templateAsk": "Es sind schon Funktionen eingetragen.",
+      "templateAppend": "Hinten anfügen",
+      "templateReplace": "Vorhandene ersetzen"
     }
   },
   "reportDefinitions": {
@@ -4425,7 +4441,13 @@
       "set": "wird eingetragen",
       "equal": "schon gleich",
       "conflict": "hat andere Funktionen",
-      "overwrite": "Überschreiben"
+      "overwrite": "Überschreiben",
+      "before": "Bisher",
+      "result": "Ergebnis",
+      "run": "Auf {{count}} Artikel anwenden",
+      "hint": "Artikel mit anderen Funktionen bleiben unverändert, solange Sie „Überschreiben“ nicht ankreuzen.",
+      "done": "Vorlage auf {{count}} Artikel angewendet.",
+      "changedMeanwhile": "Der Artikelstamm hat sich inzwischen geändert. Es wurde nichts geschrieben; bitte prüfen Sie die Liste noch einmal."
     }
   },
   "articleMatch": {
@@ -4439,7 +4461,30 @@
     "withoutFunctions": "Zu diesem Artikel sind keine Funktionen erfasst. Es wird nichts umbenannt.",
     "noneFound": "Kein Artikel im Stamm deckt alle gezeichneten Kontakte ab.",
     "truncated": "Zu viele Artikel kommen in Frage. Die Liste ist unvollständig; bitte grenzen Sie die Suche ein.",
-    "missingAccessories": "Zubehör fehlt im Stamm, seine Kontakte sind nicht berücksichtigt: {{names}}"
+    "missingAccessories": "Zubehör fehlt im Stamm, seine Kontakte sind nicht berücksichtigt: {{names}}",
+    "target": "Artikel an {{name}}",
+    "chooseTarget": "– Artikel wählen –",
+    "chooseTargetFirst": "Das Betriebsmittel hat mehrere Artikel. Wählen Sie oben, welcher getauscht werden soll.",
+    "replace": "{{name}} ersetzen",
+    "additional": "Artikel zusätzlich zuordnen",
+    "swap": "Tauschen",
+    "sourceSuggestions": "Passende Artikel",
+    "required": "Gesucht: {{list}}",
+    "nothingRequired": "Die zugeordneten Artikel decken alles ab, was gezeichnet ist, oder es ist noch nichts gezeichnet. Im Artikelstamm können Sie trotzdem einen Artikel wählen.",
+    "surplusContacts": "Übrige Kontakte",
+    "surplusOther": "Übrige Funktionen",
+    "renames": "Umbenennungen",
+    "page": "Seite",
+    "nameBefore": "Anschlüsse bisher",
+    "nameAfter": "Anschlüsse danach",
+    "renameAll": "Alle Umbenennungen an- oder abwählen",
+    "renameOne": "{{from}} in {{to}} umbenennen",
+    "keptInstead": "bleibt (möglich: {{name}})",
+    "incomplete": "Bei mindestens einem Artikel dieses Betriebsmittels sind keine Funktionen erfasst; er könnte die Kontakte haben. Die Umbenennungen sind deshalb zunächst abgewählt.",
+    "projectDiffers": "Das Projekt hat diesen Artikel schon mit anderen Funktionen. Es gelten die Angaben im Projekt.",
+    "otherDevices": "Die Funktionen werden in der Projektkopie ergänzt und gelten damit auch für {{count}} weitere Betriebsmittel. Deren Anschlüsse werden nicht umbenannt.",
+    "inactiveVariant": "Der Artikel gehört nicht zur aktiven Variante. Anschlüsse werden nicht umbenannt.",
+    "uncoveredCount": "{{count}} gezeichnete Kontakte oder Anschlüsse deckt der Artikel nicht ab. Ihre Bezeichnungen bleiben."
   },
   "deviceInsert": {
     "title": "Gerät einfügen",

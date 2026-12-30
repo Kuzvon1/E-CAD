@@ -1,6 +1,9 @@
 /* Artikelfenster (M6 T10). Modale Fenster nutzen das gemeinsame .modal aus styles.css. */
-.modal.articles-window {
-  width: min(980px, 96vw);
+.modal.wide[data-testid='article-library-window'],
+.modal.wide[data-testid='article-edit-dialog'],
+.modal.wide[data-testid='apply-template-dialog'],
+.modal.wide[data-testid='article-match-dialog'] {
+  width: min(1040px, 96vw);
 }
 .articles-toolbar {
   display: flex;
@@ -114,4 +117,103 @@
 }
 .owner-articles button {
   align-self: flex-start;
+}
+
+/* --- M14 T4: Funktionen am Artikel, Vorschlag und Tausch --------------------------------- */
+/* Sonst zöge die Tabelle bei großer Schrift den ganzen Dialog in die Breite statt selbst zu rollen. */
+fieldset[data-testid='article-functions'],
+fieldset[data-testid='match-preview'] {
+  min-width: 0;
+}
+.row.function-modes {
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+.function-modes label {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.row.function-modes input {
+  flex: none;
+}
+.row.function-template {
+  align-items: flex-end;
+}
+.function-template .field {
+  flex: 0 1 380px;
+  min-width: 0;
+}
+.function-table td {
+  overflow: visible;
+}
+.function-table select,
+.function-table input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 3px 4px;
+  border: 1px solid #77828e;
+  border-radius: 3px;
+}
+.function-table select {
+  min-width: 96px;
+  max-width: 180px;
+}
+.function-table .function-poles {
+  min-width: 104px;
+}
+.function-table .function-text {
+  min-width: 80px;
+}
+.function-table input[aria-invalid='true'],
+.field textarea[aria-invalid='true'] {
+  border-color: #b42318;
+  box-shadow: inset 0 0 0 1px #b42318;
+}
+.function-table .function-preview {
+  min-width: 40px;
+  white-space: normal;
+}
+.function-actions button {
+  padding: 2px 6px;
+}
+.function-actions button[aria-disabled='true'] {
+  opacity: 0.45;
+}
+[data-testid='function-notation'] {
+  font-family: Consolas, 'Courier New', monospace;
+  resize: vertical;
+}
+.modal[data-testid='article-match-dialog'] {
+  display: flex;
+  flex-direction: column;
+}
+.modal[data-testid='article-match-dialog'] .modal-body {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.article-match-note {
+  flex: none;
+  margin: 0;
+  padding: 6px 8px;
+  border-left: 3px solid #a04006;
+  background: #fdf3ea;
+  font-size: 12px;
+}
+.article-match-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+.article-match-list,
+.article-match-plan {
+  flex: none;
+  max-height: 240px;
+}
+.article-match-new {
+  font-weight: 600;
+}
+.modal[data-testid='apply-template-dialog'] .modal-buttons .primary:disabled,
+.modal[data-testid='article-match-dialog'] .modal-buttons .primary:disabled {
+  opacity: 0.5;
 }

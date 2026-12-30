@@ -2,10 +2,11 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { I18nextProvider } from 'react-i18next';
-import { createDocumentState, ok } from '@ecad/core';
+import { createDocumentState, getArticleFunctionTemplate, ok } from '@ecad/core';
 import type {
   ArticleData,
   ArticleLibraryRecord,
+  ChangeSet,
   Command,
   DocumentState,
   EcadResult,
@@ -198,6 +199,35 @@ describe('ArticleHost', () => {
     await m.menu('manageProjectArticles');
     await settle();
     expect(q(m.host, 'project-articles-window')).not.toBeNull();
+  });
+
+  it('Vorschlag und Tausch öffnet nur App.tsx, damit kein Fenster doppelt aufgeht', async () => {
+    const m = await mount();
+    for (const command of ['suggestArticle', 'swapArticle', 'insertDevice']) {
+      await m.menu(command);
+      expect(articlesUi.getSnapshot(), command).toBeNull();
+    }
+  });
+
+  it('Artikel zuordnen ergänzt fehlende Funktionen der Projektkopie, sonst nichts', async () => {
+    const copy = [...goldenState().articles.values()][0];
+    if (copy === undefined) throw new Error('golden has articles');
+    const functions = getArticleFunctionTemplate('auxBlock2No');
+    const m = await mount({ library: [{ ...copy, description: 'Stammtext', functions }] });
+    await m.menu('assignArticles');
+    await settle();
+    await click(q(m.host, 'assign-row'));
+    expect(q(m.host, 'assign-adds-functions')).not.toBeNull();
+    // Die abweichende Bezeichnung bleibt eine Entscheidung des Anwenders, Vorgabe ist die Projektkopie.
+    expect(q(m.host, 'assign-different')).not.toBeNull();
+    await click(q(m.host, 'dialog-ok'));
+    await settle(10);
+    const r = m.results[0] as EcadResult<ChangeSet>;
+    if (!r.ok) throw new Error('assign');
+    expect(r.value.changes.find((c) => c.kind === 'article')).toMatchObject({
+      before: { description: copy.description },
+      after: { description: copy.description, functions },
+    });
   });
 
   it('Suche filtert den Stamm (entprellt)', async () => {

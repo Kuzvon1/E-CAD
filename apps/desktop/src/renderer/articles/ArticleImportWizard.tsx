@@ -7,6 +7,7 @@ import {
   type ArticleImportMapping,
   type ArticleImportOpenResponse,
   type ArticleImportPreviewResponse,
+  type ArticleImportRowError,
   type ArticleUpsertReport,
   type EcadError,
   type EcadRendererApiM6,
@@ -20,6 +21,7 @@ import {
   setColumn,
   setHeaderRow,
 } from './importWizardLogic';
+import { notationText } from './notationText';
 import { useDescribe } from './useDescribe';
 
 export interface ArticleImportWizardProps {
@@ -153,6 +155,14 @@ export function ArticleImportWizard({ api, onError, onClose }: ArticleImportWiza
   const sheet = opened.sheets[mapping.sheetIndex] ?? opened.sheets[0];
   if (sheet === undefined) return null;
   const choices = columnChoices(sheet, mapping.headerRow);
+  /** Bei Funktionen steht die Stelle in der Zelle dabei (ADR 0088). */
+  const reasonText = (e: ArticleImportRowError): string => {
+    const reason = t(`articles.import.errorReason.${e.reason}`);
+    const { notation, position, found } = e;
+    return notation === undefined || position === undefined || found === undefined
+      ? reason
+      : `${reason} – ${notationText(t, { reason: notation, position, found })}`;
+  };
   const update = (patch: Partial<ArticleImportMapping>): void => {
     setMapping({ ...mapping, ...patch });
   };
@@ -316,8 +326,7 @@ export function ArticleImportWizard({ api, onError, onClose }: ArticleImportWiza
         <fieldset>
           <legend>{t('articles.import.columns')}</legend>
           <div className="articles-mapping" data-testid="article-import-mapping">
-            {/* M14: T4 – `functions` anbieten, sobald der Import die Spalte liest (T3); sonst ginge sie still verloren. */}
-            {ArticleImportFields.filter((field) => field !== 'functions').map((field) => (
+            {ArticleImportFields.map((field) => (
               <label key={field} style={{ display: 'contents' }}>
                 <span>
                   {t(`articles.import.field.${field}`)}
@@ -383,6 +392,15 @@ export function ArticleImportWizard({ api, onError, onClose }: ArticleImportWiza
                 existing: preview.existingCount,
               })}
             </p>
+            {mapping.mode === 'addAndUpdate' && preview.existingCount > 0 ? (
+              <p className="articles-info" data-testid="article-import-functions-kept">
+                {t(
+                  mapping.columns.functions === undefined
+                    ? 'articles.import.functionsKept'
+                    : 'articles.import.functionsKeptEmpty',
+                )}
+              </p>
+            ) : null}
             {preview.errorCount > 0 ? (
               <ul className="articles-error-list" data-testid="article-import-errors">
                 {preview.errors.map((e, i) => (
@@ -390,7 +408,7 @@ export function ArticleImportWizard({ api, onError, onClose }: ArticleImportWiza
                     {t('articles.import.errorLine', {
                       row: e.row,
                       field: e.field === null ? '–' : t(`articles.import.field.${e.field}`),
-                      reason: t(`articles.import.errorReason.${e.reason}`),
+                      reason: reasonText(e),
                     })}
                   </li>
                 ))}

@@ -677,7 +677,7 @@ test('M6 T12: Zuordnen aus Leisten- und Kabelfenster; Navigator-Gruppe „Artike
 
     // Kontextmenü an der Verwendung: „Artikel zuordnen“
     await usage.click({ button: 'right' });
-    await page.getByTestId('article-context-menu').getByRole('menuitem').click();
+    await page.getByTestId('context-item-assignArticle').click();
     await assignFromDialog(page, 'KABEL-Ö2');
     await expect.poll(() => assignmentIds(page)).toHaveLength(2);
   } finally {

@@ -57,12 +57,12 @@ export function openAssignArticle(owners: readonly ArticleOwnerRef[]): void {
   set({ kind: 'assign', owners });
 }
 
-/** Dialog „Artikel vorschlagen“ für ein Betriebsmittel. M14: T4 – noch ohne Fenster. */
+/** Dialog „Artikel vorschlagen“ für ein Betriebsmittel. */
 export function openSuggest(deviceId: EntityId): void {
   set({ kind: 'suggest', deviceId });
 }
 
-/** Dialog „Artikel tauschen“, wahlweise für eine bestimmte Zuordnung. M14: T4 – noch ohne Fenster. */
+/** Dialog „Artikel tauschen“, wahlweise für eine bestimmte Zuordnung. */
 export function openSwap(deviceId: EntityId, assignmentId: EntityId | null = null): void {
   set({ kind: 'swap', deviceId, assignmentId });
 }

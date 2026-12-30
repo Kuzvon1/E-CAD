@@ -3073,6 +3073,7 @@ export function App({ api: windowApi }: AppProps) {
               ownersFromSelection(adapter.state, controller?.getSelectionIds() ?? [])
             }
             onError={showError}
+            catalog={catalogStore.catalog}
           />
         ) : null}
         {/* M9: Import und Export (abonniert die Menübefehle selbst) */}

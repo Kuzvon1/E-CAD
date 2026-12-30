@@ -1,15 +1,17 @@
 import { randomUUID } from 'node:crypto';
 import { readFile, stat } from 'node:fs/promises';
 import { basename, extname } from 'node:path';
-import { ecadError, err, ok } from '@ecad/core';
+import { articleKeyString, ecadError, err, ok } from '@ecad/core';
 import {
   ArticleImportLimits,
   ArticleIpcLimits,
   ArticleLibraryLimits,
   TabularImportLimits,
+  type ArticleData,
   type ArticleImportOpenResponse,
   type ArticleImportPreviewResponse,
   type ArticleImportRequest,
+  type ArticleLibraryRecord,
   type ArticleUpsertReport,
   type EcadResult,
   type Language,
@@ -152,6 +154,42 @@ export function createArticleImport(deps: ArticleImportDeps): ArticleImport {
     return mapArticleRows(sheet, request.mapping);
   }
 
+  /** Datensätze des Stamms zu den Schlüsseln der Datei. */
+  function existingRecords(
+    records: readonly ArticleData[],
+  ): EcadResult<readonly ArticleLibraryRecord[]> {
+    const out: ArticleLibraryRecord[] = [];
+    for (let i = 0; i < records.length; i += ArticleIpcLimits.maxKeysPerRequest) {
+      const found = deps.library.getByKeys(
+        records
+          .slice(i, i + ArticleIpcLimits.maxKeysPerRequest)
+          .map((r) => ({ manufacturer: r.manufacturer, orderNumber: r.orderNumber })),
+      );
+      if (!found.ok) return found;
+      for (const record of found.value) out.push(record);
+    }
+    return ok(out);
+  }
+
+  /**
+   * `upsert` schreibt ganze Datensätze. Macht die Datei keine Angabe zu den Funktionen (Spalte fehlt, Zelle leer),
+   * bleiben die des Stamms; gelöscht werden sie nur mit `-` oder im Editor (ADR 0088).
+   */
+  function keepRecordedFunctions(
+    records: readonly ArticleData[],
+  ): EcadResult<readonly ArticleData[]> {
+    const silent = records.filter((r) => r.functions === undefined);
+    const existing = existingRecords(silent);
+    if (!existing.ok) return existing;
+    const recorded = new Map(existing.value.map((r) => [articleKeyString(r), r.functions]));
+    return ok(
+      records.map((r) => {
+        const functions = r.functions ?? recorded.get(articleKeyString(r));
+        return functions === undefined ? r : { ...r, functions };
+      }),
+    );
+  }
+
   return {
     async open() {
       const path = await deps.dialogs.pickArticleImportPath();
@@ -215,22 +253,15 @@ export function createArticleImport(deps: ArticleImportDeps): ArticleImport {
       const result = mapped(request);
       if (!result.ok) return Promise.resolve(result);
       const { records, errors, errorCount } = result.value;
-      let existing = 0;
-      for (let i = 0; i < records.length; i += ArticleIpcLimits.maxKeysPerRequest) {
-        const chunk = records.slice(i, i + ArticleIpcLimits.maxKeysPerRequest);
-        const found = deps.library.getByKeys(
-          chunk.map((r) => ({ manufacturer: r.manufacturer, orderNumber: r.orderNumber })),
-        );
-        if (!found.ok) return Promise.resolve(found);
-        existing += found.value.length;
-      }
+      const existing = existingRecords(records);
+      if (!existing.ok) return Promise.resolve(existing);
       return Promise.resolve(
         ok({
           sample: records.slice(0, ArticleImportLimits.previewRows),
           validCount: records.length,
           errors,
           errorCount,
-          existingCount: existing,
+          existingCount: existing.value.length,
         }),
       );
     },
@@ -242,7 +273,10 @@ export function createArticleImport(deps: ArticleImportDeps): ArticleImport {
       if (records.length > ArticleLibraryLimits.maxRecordsPerUpsert) {
         return Promise.resolve(invalid('importTooLarge', 'too many records'));
       }
-      const report = deps.library.upsert(records, request.mapping.mode);
+      const kept =
+        request.mapping.mode === 'addAndUpdate' ? keepRecordedFunctions(records) : ok(records);
+      if (!kept.ok) return Promise.resolve(kept);
+      const report = deps.library.upsert(kept.value, request.mapping.mode);
       if (report.ok) drop();
       return Promise.resolve(report);
     },

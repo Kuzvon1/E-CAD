@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ecadError, formatMoneyAmount } from '@ecad/core';
+import { ecadError, formatFunctionNotation, formatMoneyAmount } from '@ecad/core';
 import type {
   ArticleData,
   ArticleFacets,
+  ArticleKey,
   ArticleLibraryInfo,
   ArticleLibraryRecord,
   ArticleSearchResult,
@@ -12,7 +13,9 @@ import type {
   EcadResult,
 } from '@ecad/core/contracts';
 import { Modal } from '../ui/Modal';
-import { toArticleData } from './articleForm';
+import { nextIndex } from '../ui/roving';
+import { ApplyTemplateDialog } from './ApplyTemplateDialog';
+import { keyText, toArticleData } from './articleForm';
 import { ArticleEditDialog } from './ArticleEditDialog';
 import { ArticleImportWizard } from './ArticleImportWizard';
 import { useDescribe } from './useDescribe';
@@ -28,7 +31,7 @@ export interface ArticleLibraryWindowProps {
 const PageSize = 50;
 const SearchDebounceMs = 150;
 
-type View = 'list' | 'edit' | 'import';
+type View = 'list' | 'edit' | 'import' | 'template';
 
 /**
  * Fenster „Artikelstamm“: Suche, Anlegen, Bearbeiten, Löschen, Import und Wechsel des Stamms. Alle
@@ -52,6 +55,9 @@ export function ArticleLibraryWindow({
   const [info, setInfo] = useState<ArticleLibraryInfo | null>(null);
   const [facets, setFacets] = useState<ArticleFacets>({ manufacturers: [], categories: [] });
   const [selected, setSelected] = useState<ArticleLibraryRecord | null>(null);
+  /** Angekreuzt für „Vorlage auf Auswahl“; bleibt beim Blättern und Suchen erhalten. */
+  const [marked, setMarked] = useState<ReadonlyMap<string, ArticleKey>>(new Map());
+  const [templateKeys, setTemplateKeys] = useState<readonly ArticleKey[]>([]);
   const [editing, setEditing] = useState<ArticleLibraryRecord | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -111,6 +117,28 @@ export function ArticleLibraryWindow({
     setReload((n) => n + 1);
   };
 
+  const unmark = (keys: readonly ArticleKey[]): void => {
+    setMarked((m) => {
+      const next = new Map(m);
+      for (const k of keys) next.delete(keyText(k));
+      return next;
+    });
+  };
+  const mark = (records: readonly ArticleKey[], on: boolean): void => {
+    if (!on) {
+      unmark(records);
+      return;
+    }
+    setMarked((m) => {
+      const next = new Map(m);
+      for (const { manufacturer: maker, orderNumber } of records) {
+        const key = { manufacturer: maker, orderNumber };
+        next.set(keyText(key), key);
+      }
+      return next;
+    });
+  };
+
   const openDatasheet = (url: string): void => {
     void api.articles.openDatasheet(url).then((r) => {
       if (!r.ok && r.error.code !== 'CANCELLED') fail(r.error);
@@ -136,6 +164,7 @@ export function ArticleLibraryWindow({
         { manufacturer: editing.manufacturer, orderNumber: editing.orderNumber },
       ]);
       if (!removed.ok) return removed.error;
+      unmark([editing]);
     }
     setView('list');
     setEditing(null);
@@ -155,6 +184,7 @@ export function ArticleLibraryWindow({
       fail(r.error);
       return;
     }
+    unmark([selected]);
     setSelected(null);
     setMessage(t('articles.library.deleted', { count: r.value }));
     refresh();
@@ -168,6 +198,7 @@ export function ArticleLibraryWindow({
     }
     setOffset(0);
     setSelected(null);
+    setMarked(new Map());
     setMessage(t('articles.library.changed'));
     refresh();
   };
@@ -206,10 +237,59 @@ export function ArticleLibraryWindow({
     );
   }
 
+  if (view === 'template') {
+    return (
+      <ApplyTemplateDialog
+        api={api}
+        keys={templateKeys}
+        onClose={(changed) => {
+          setView('list');
+          if (changed === null) return;
+          setMarked(new Map());
+          setSelected(null);
+          setMessage(t('articleFunctions.apply.done', { count: changed }));
+          refresh();
+        }}
+      />
+    );
+  }
+
   const total = result?.total ?? 0;
   const items = result?.items ?? [];
   const money = (r: ArticleLibraryRecord): string =>
     r.price === null ? '' : `${formatMoneyAmount(r.price.amount, separator)} ${r.price.currency}`;
+
+  const functionsText = (r: ArticleLibraryRecord): string =>
+    r.functions === undefined
+      ? '–'
+      : r.functions.length === 0
+        ? t('articles.functions.none')
+        : formatFunctionNotation(r.functions, i18n.language === 'en' ? 'en' : 'de');
+  const allMarked = items.length > 0 && items.every((r) => marked.has(keyText(r)));
+  const focusable = Math.max(
+    0,
+    items.findIndex((r) => r.libraryId === selected?.libraryId),
+  );
+  /** Pfeiltasten wählen die Zeile, Eingabe bearbeitet, Leertaste kreuzt an (ADR 0080). */
+  const onRowKey = (event: KeyboardEvent<HTMLTableRowElement>, index: number): void => {
+    const record = items[index];
+    if (event.target !== event.currentTarget || record === undefined) return;
+    const next = nextIndex(event.key, index, items.length, 'vertical');
+    if (next !== null) {
+      const row = event.currentTarget.parentElement?.children[next];
+      if (row instanceof HTMLElement) row.focus();
+      setSelected(items[next] ?? null);
+      setConfirmDelete(false);
+    } else if (event.key === 'Enter') {
+      setEditing(record);
+      setView('edit');
+    } else if (event.key === ' ') {
+      mark([record], !marked.has(keyText(record)));
+    } else {
+      return;
+    }
+    event.preventDefault();
+  };
 
   return (
     <Modal
@@ -276,6 +356,19 @@ export function ArticleLibraryWindow({
           <table className="articles-table" data-testid="article-table">
             <thead>
               <tr>
+                <th>
+                  <input
+                    type="checkbox"
+                    data-testid="article-mark-all"
+                    aria-label={t('articles.library.markAll')}
+                    title={t('articles.library.markAll')}
+                    checked={allMarked}
+                    disabled={items.length === 0}
+                    onChange={(e) => {
+                      mark(items, e.target.checked);
+                    }}
+                  />
+                </th>
                 <th>{t('articles.field.manufacturer')}</th>
                 <th>{t('articles.field.orderNumber')}</th>
                 <th>{t('articles.field.typeDesignation')}</th>
@@ -283,15 +376,21 @@ export function ArticleLibraryWindow({
                 <th>{t('articles.field.category')}</th>
                 <th className="num">{t('articles.field.price')}</th>
                 <th>{t('articles.field.unit')}</th>
+                <th>{t('articles.field.functions')}</th>
               </tr>
             </thead>
             <tbody>
-              {items.map((r) => (
+              {items.map((r, i) => (
                 <tr
                   key={r.libraryId}
                   data-testid="article-row"
                   data-order-number={r.orderNumber}
                   className={selected?.libraryId === r.libraryId ? 'selected' : undefined}
+                  aria-current={selected?.libraryId === r.libraryId ? 'true' : undefined}
+                  tabIndex={i === focusable ? 0 : -1}
+                  onKeyDown={(e) => {
+                    onRowKey(e, i);
+                  }}
                   onClick={() => {
                     setSelected(r);
                     setConfirmDelete(false);
@@ -301,6 +400,23 @@ export function ArticleLibraryWindow({
                     setView('edit');
                   }}
                 >
+                  <td>
+                    <input
+                      type="checkbox"
+                      data-testid="article-mark"
+                      aria-label={t('articles.library.mark', { name: r.orderNumber })}
+                      checked={marked.has(keyText(r))}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                      }}
+                      onDoubleClick={(e) => {
+                        e.stopPropagation();
+                      }}
+                      onChange={(e) => {
+                        mark([r], e.target.checked);
+                      }}
+                    />
+                  </td>
                   <td>{r.manufacturer}</td>
                   <td>{r.orderNumber}</td>
                   <td>{r.typeDesignation}</td>
@@ -308,6 +424,16 @@ export function ArticleLibraryWindow({
                   <td>{r.category}</td>
                   <td className="num">{money(r)}</td>
                   <td>{t(`articles.unit.${r.unit}`)}</td>
+                  <td
+                    data-testid="article-functions-cell"
+                    title={
+                      r.functions === undefined
+                        ? t('articles.functions.notRecorded')
+                        : functionsText(r)
+                    }
+                  >
+                    {functionsText(r)}
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -386,6 +512,17 @@ export function ArticleLibraryWindow({
             }}
           >
             {t('articles.edit.openDatasheet')}
+          </button>
+          <button
+            type="button"
+            data-testid="article-apply-template"
+            disabled={marked.size === 0}
+            onClick={() => {
+              setTemplateKeys([...marked.values()]);
+              setView('template');
+            }}
+          >
+            {t('articles.library.applyTemplate', { count: marked.size })}
           </button>
           <button
             type="button"

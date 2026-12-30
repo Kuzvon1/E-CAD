@@ -7,6 +7,7 @@ import type {
   EcadError,
   EcadRendererApiM6,
   EcadResult,
+  SymbolCatalog,
   Unsubscribe,
 } from '@ecad/core/contracts';
 import { ArticleMenuCommands } from '@ecad/core/contracts';
@@ -16,6 +17,8 @@ import {
   openAssignArticle,
   openProjectArticles,
 } from './articlesUi';
+import { ArticleMatchDialog } from './ArticleMatchDialog';
+import { SymbolCatalogContext } from './functionSymbols';
 import { ArticleLibraryWindow } from './ArticleLibraryWindow';
 import { AssignArticleDialog } from './AssignArticleDialog';
 import { ProjectArticlesWindow } from './ProjectArticlesWindow';
@@ -37,16 +40,26 @@ export interface ArticleHostProps {
    */
   readonly selectedOwners?: () => readonly ArticleOwnerRef[];
   readonly onError: (error: EcadError) => void;
+  /** Katalog der Sitzung für die Schaltzeichen der Funktionen; ohne Angabe nur die mitgelieferten. */
+  readonly catalog?: SymbolCatalog;
 }
 
 /**
  * Einhängepunkt der Artikelfenster (M6 T10): `<ArticleHost api={api} adapter={adapter} onError={showError} />`
  * in `App.tsx`. Rendert das jeweils offene Fenster (Artikelstamm, Import, Projektartikel, Artikel zuordnen)
  * und reagiert auf die Menübefehle `manageArticleLibrary`, `importArticles`, `manageProjectArticles`,
- * `updateArticlesFromLibrary` und `assignArticles`. Andere Stellen öffnen Fenster über `openArticleLibrary`,
+ * `updateArticlesFromLibrary` und `assignArticles`; `suggestArticle` und `swapArticle` prüft App.tsx an der Auswahl. Andere Stellen öffnen Fenster über `openArticleLibrary`,
  * `openProjectArticles`, `openAssignArticle(owners)` (articlesUi.ts).
  */
-export function ArticleHost({ api, adapter, selectedOwners, onError }: ArticleHostProps) {
+export function ArticleHost(props: ArticleHostProps) {
+  return (
+    <SymbolCatalogContext value={props.catalog ?? null}>
+      <ArticleWindows {...props} />
+    </SymbolCatalogContext>
+  );
+}
+
+function ArticleWindows({ api, adapter, selectedOwners, onError }: ArticleHostProps) {
   const request = useSyncExternalStore(articlesUi.subscribe, articlesUi.getSnapshot);
 
   useEffect(
@@ -109,9 +122,19 @@ export function ArticleHost({ api, adapter, selectedOwners, onError }: ArticleHo
           onError={onError}
         />
       );
-    // M14: T4 – Dialog „Vorschlag und Tausch“.
     case 'suggest':
     case 'swap':
-      return null;
+      return (
+        <ArticleMatchDialog
+          key={`${request.kind}/${request.deviceId}`}
+          api={api}
+          source={adapter}
+          deviceId={request.deviceId}
+          mode={request.kind}
+          assignmentId={request.kind === 'swap' ? request.assignmentId : null}
+          onClose={articlesUi.close}
+          onError={onError}
+        />
+      );
   }
 }

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { articleCommandFactories, formatMoneyAmount } from '@ecad/core';
+import { articleCommandFactories, formatMoneyAmount, sequenceCommands } from '@ecad/core';
 import {
   ArticleAssignmentPurposes,
   ArticleQuantityModes,
@@ -17,7 +17,8 @@ import {
   type ChangeSet,
 } from '@ecad/core/contracts';
 import { Field, Modal } from '../ui/Modal';
-import { formatScaled, keyText, parseScaled, sameData, toArticleData } from './articleForm';
+import { accessoryKeys, formatScaled, keyText, parseScaled } from './articleForm';
+import { planAssign, type AssignLibraryData } from './assignPlan';
 import { useDescribe } from './useDescribe';
 
 export interface AssignArticleDialogProps {
@@ -32,6 +33,7 @@ export interface AssignArticleDialogProps {
 type Source = 'library' | 'project';
 const SearchDebounceMs = 150;
 const PageSize = 30;
+const NothingLoaded: AssignLibraryData = { article: null, accessories: [] };
 
 /**
  * Dialog „Artikel zuordnen“. Der gewählte Artikel wird als KOPIE ins Projekt übernommen (ADR 0034/0035); das
@@ -61,6 +63,8 @@ export function AssignArticleDialog({
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const requestId = useRef(0);
+  const [loaded, setLoaded] = useState<AssignLibraryData | null>(null);
+  const loading = useRef<Promise<EcadResult<AssignLibraryData>> | null>(null);
 
   const projectArticles = useMemo(() => {
     const state = getState();
@@ -110,11 +114,47 @@ export function AssignArticleDialog({
     unit === 'meter' && owners.every((o) => o.kind === 'device' || o.kind === 'cableType');
   const allowEndPlate = owners.every((o) => o.kind === 'terminalType');
 
-  const existing = selected === null ? undefined : getState()?.findArticleByKey(selected);
-  const differs = selected !== null && existing !== undefined && !sameData(existing, selected);
+  const state = getState();
+  const existing = selected === null ? undefined : state?.findArticleByKey(selected);
+  const plan =
+    selected === null || state === null
+      ? null
+      : planAssign(state, selected, source, loaded ?? NothingLoaded, onDifferent);
+
+  /** Zubehör und, bei Projektartikeln ohne Angabe, die Funktionen aus dem Stamm. */
+  const load = async (a: ArticleData): Promise<EcadResult<AssignLibraryData>> => {
+    const own = getState()?.findArticleByKey(a);
+    const main = source === 'project' && a.functions === undefined;
+    const keys = new Map(
+      [
+        ...(main ? [{ manufacturer: a.manufacturer, orderNumber: a.orderNumber }] : []),
+        ...accessoryKeys(a),
+        ...(own === undefined ? [] : accessoryKeys(own)),
+      ].map((k) => [keyText(k), k]),
+    );
+    if (keys.size === 0) return { ok: true, value: NothingLoaded };
+    const found = await api.articles.getByKeys([...keys.values()]);
+    if (!found.ok) {
+      // Projektartikel lassen sich auch ohne Stamm zuordnen; es wird dann nichts ergänzt.
+      return source === 'project' ? { ok: true, value: NothingLoaded } : found;
+    }
+    return {
+      ok: true,
+      value: {
+        article: main ? (found.value.find((x) => keyText(x) === keyText(a)) ?? null) : null,
+        accessories: found.value,
+      },
+    };
+  };
 
   const select = (a: ArticleData): void => {
     setSelected(a);
+    setLoaded(null);
+    const pending = load(a);
+    loading.current = pending;
+    void pending.then((r) => {
+      if (loading.current === pending && r.ok) setLoaded(r.value);
+    });
     setQuantity(a.unit === 'meter' ? formatScaled(1_000, 3, separator) : '1');
     setMode('fixed');
     setPurpose('part');
@@ -130,38 +170,37 @@ export function AssignArticleDialog({
     }
     setBusy(true);
     setError(null);
-    // Zubehör aus dem Stamm (Hersteller leer = der des Hauptartikels).
-    let accessories: ArticleData[] = [];
-    if (selected.accessories.length > 0) {
-      const keys = selected.accessories.map((a) => ({
-        manufacturer: a.manufacturer === '' ? selected.manufacturer : a.manufacturer,
-        orderNumber: a.orderNumber,
-      }));
-      const wanted = new Set(keys.map(keyText));
-      const found =
-        source === 'library'
-          ? await api.articles.getByKeys(keys)
-          : {
-              ok: true as const,
-              value: projectArticles.filter((a) => wanted.has(keyText(a))),
-            };
-      if (!found.ok) {
-        setBusy(false);
-        setError(describe(found.error));
-        return;
-      }
-      accessories = found.value.filter((a) => wanted.has(keyText(a))).map(toArticleData);
+    // Auch wenn der Anwender schneller bestätigt, als der Stamm antwortet, gilt dessen Angabe.
+    const library = await (loading.current ?? load(selected));
+    const current = getState();
+    if (!library.ok || current === null) {
+      setBusy(false);
+      if (!library.ok) setError(describe(library.error));
+      return;
     }
-    const command = articleCommandFactories.assignArticle({
+    const final = planAssign(current, selected, source, library.value, onDifferent);
+    if (final === null) {
+      setBusy(false);
+      return;
+    }
+    const assign = articleCommandFactories.assignArticle({
       owners,
-      article: toArticleData(selected),
-      accessories,
+      article: final.article,
+      accessories: final.accessories,
       quantity: amount,
       quantityMode: mode,
       purpose,
       variant: variant.trim(),
-      onDifferentProjectArticle: onDifferent,
+      onDifferentProjectArticle: final.onDifferentProjectArticle,
     });
+    const command =
+      final.filled.length === 0
+        ? assign
+        : sequenceCommands(
+            assign.labelKey,
+            articleCommandFactories.upsertProjectArticles(final.filled),
+            () => assign,
+          );
     const r = execute(command);
     setBusy(false);
     if (!r.ok) {
@@ -318,7 +357,12 @@ export function AssignArticleDialog({
                 {t('articles.assign.accessories', { count: selected.accessories.length })}
               </p>
             ) : null}
-            {differs ? (
+            {plan !== null && (plan.addsFunctions || plan.filled.length > 0) ? (
+              <p className="articles-info" data-testid="assign-adds-functions">
+                {t('deviceInsert.addsFunctions')}
+              </p>
+            ) : null}
+            {plan?.differs === true ? (
               <fieldset data-testid="assign-different">
                 <legend>{t('articles.assign.differentTitle')}</legend>
                 <label className="row">

@@ -7,7 +7,8 @@ import type {
   DocumentState,
   EntityId,
 } from '@ecad/core/contracts';
-import { toArticleData } from './articleForm';
+import { keyText, toArticleData } from './articleForm';
+import { keepRecorded } from './projectCopy';
 
 export interface ProjectArticleRow {
   readonly article: Article;
@@ -37,13 +38,21 @@ export function usedArticleIds(state: DocumentState): ReadonlySet<EntityId> {
   return used;
 }
 
+/**
+ * Stammdaten für den Abgleich: Macht der Stamm keine Angabe zu den Funktionen, gelten die des Projekts und zählen nicht
+ * als Abweichung. So löscht „Aus Stamm aktualisieren“ sie nie ohne Absicht (ADR 0088).
+ */
+function comparable(state: DocumentState, library: readonly ArticleData[]): readonly ArticleData[] {
+  return library.map((a) => keepRecorded(a, state.findArticleByKey(a)));
+}
+
 /** Zeilen des Fensters „Projektartikel“, nach Hersteller und Bestellnummer sortiert. `library` null = nicht abgeglichen. */
 export function buildProjectArticleRows(
   state: DocumentState,
   library: readonly ArticleData[] | null,
 ): readonly ProjectArticleRow[] {
   const used = usedArticleIds(state);
-  const diffs = library === null ? null : diffProjectArticles(state, library);
+  const diffs = library === null ? null : diffProjectArticles(state, comparable(state, library));
   const byId = new Map(diffs?.map((d) => [d.articleId, d]));
   return [...state.articles.values()]
     .sort(
@@ -67,11 +76,12 @@ export function updatesFromLibrary(
   const wanted = new Set(
     rows
       .filter((r) => r.diff?.status === 'changed' && (only === undefined || only.has(r.article.id)))
-      .map((r) => `${r.article.manufacturer}\u0000${r.article.orderNumber}`),
+      .map((r) => keyText(r.article)),
   );
+  const copies = new Map(rows.map((r) => [keyText(r.article), r.article]));
   return library
-    .filter((a) => wanted.has(`${a.manufacturer}\u0000${a.orderNumber}`))
-    .map(toArticleData);
+    .filter((a) => wanted.has(keyText(a)))
+    .map((a) => toArticleData(keepRecorded(a, copies.get(keyText(a)))));
 }
 
 export function projectKeys(state: DocumentState): readonly ArticleKey[] {

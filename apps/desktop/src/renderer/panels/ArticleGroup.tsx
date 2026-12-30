@@ -1,9 +1,18 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { buildArticleTree, createStateDesignationFormatter } from '@ecad/core';
+import {
+  buildArticleTree,
+  createDeviceFunctionLookup,
+  createStateDesignationFormatter,
+} from '@ecad/core';
 import type { ArticleTreeUsage } from '@ecad/core';
 import type { ArticleOwnerRef, DocumentState, EntityId } from '@ecad/core/contracts';
-import { openAssignArticle, openProjectArticles } from '../articles/articlesUi';
+import {
+  openAssignArticle,
+  openProjectArticles,
+  openSuggest,
+  openSwap,
+} from '../articles/articlesUi';
 import { formatScaled } from '../articles/articleForm';
 import { ContextMenu } from '../ui/ContextMenu';
 import { useToggleSet } from '../ui/useToggleSet';
@@ -29,7 +38,7 @@ export function ArticleGroup({ state, onReveal }: ArticleGroupProps) {
   const { t, i18n } = useTranslation();
   const separator = i18n.language === 'en' ? '.' : ',';
   const [open, setOpen] = useState(false);
-  const [menu, setMenu] = useState<{ x: number; y: number; owner: ArticleOwnerRef } | null>(null);
+  const [menu, setMenu] = useState<{ x: number; y: number; usage: ArticleTreeUsage } | null>(null);
   const tree = useMemo(
     () =>
       open
@@ -112,7 +121,7 @@ export function ArticleGroup({ state, onReveal }: ArticleGroupProps) {
             onDoubleClick={show}
             onContextMenu={(event) => {
               event.preventDefault();
-              setMenu({ x: event.clientX, y: event.clientY, owner: usageOwner(usage) });
+              setMenu({ x: event.clientX, y: event.clientY, usage });
             }}
           >
             <span className="page-title">
@@ -126,6 +135,7 @@ export function ArticleGroup({ state, onReveal }: ArticleGroupProps) {
     }
   }
 
+  const menuOwner = menu === null ? null : usageOwner(menu.usage);
   return (
     <div className="article-group" data-testid="article-group">
       <button
@@ -146,7 +156,7 @@ export function ArticleGroup({ state, onReveal }: ArticleGroupProps) {
           empty={<p className="hint">{t('articles.navigator.empty')}</p>}
         />
       )}
-      {menu === null ? null : (
+      {menu === null || menuOwner === null ? null : (
         <ContextMenu
           x={menu.x}
           y={menu.y}
@@ -156,9 +166,31 @@ export function ArticleGroup({ state, onReveal }: ArticleGroupProps) {
               id: 'assignArticle',
               label: t('articles.assign.button'),
               onSelect: () => {
-                openAssignArticle([menu.owner]);
+                openAssignArticle([menuOwner]);
               },
             },
+            // Vorschlag und Tausch vergleichen Kontakte; Klemmen, Brücken, Leisten, Kabel und SPS haben eigene Modelle
+            // (ADR 0086, 0089).
+            ...(menuOwner.kind === 'device' &&
+            menu.usage.origin === 'own' &&
+            !createDeviceFunctionLookup(state).hasOwnModel(menuOwner.id)
+              ? [
+                  {
+                    id: 'suggestArticle',
+                    label: t('menu.tools.suggestArticle'),
+                    onSelect: () => {
+                      openSuggest(menuOwner.id);
+                    },
+                  },
+                  {
+                    id: 'swapArticle',
+                    label: t('menu.tools.swapArticle'),
+                    onSelect: () => {
+                      openSwap(menuOwner.id, menu.usage.assignmentId);
+                    },
+                  },
+                ]
+              : []),
           ]}
           onClose={() => {
             setMenu(null);
