@@ -24,7 +24,12 @@ afterAll(() => {
   rmSync(root, { recursive: true, force: true });
 });
 
-const template = builtinLibraries[0]!;
+function firstBuiltin(): SymbolLibraryFile {
+  const [first] = builtinLibraries;
+  if (first === undefined) throw new Error('no builtin library');
+  return first;
+}
+const template = firstBuiltin();
 const sample = (libraryId: string, version = '1.0.0', symbols = 1): SymbolLibraryFile => ({
   ...template,
   libraryId,
