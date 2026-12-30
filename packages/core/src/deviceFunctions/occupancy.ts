@@ -35,34 +35,29 @@ interface NamedResult {
 /** Wie `drawnUnits` und `largestFirst`, aber mit Indizes und ohne Zwischenlisten: läuft je Gerät des Projekts. */
 function unitIndices(drawn: readonly DrawnPole[]): readonly number[][] {
   const units: number[][] = [];
-  const sizes = new Map<number[], number>();
-  let sorted = true;
-  let last = Infinity;
+  const sizes: number[] = [];
   for (const [i, d] of drawn.entries()) {
     const isMain = d.contactKind !== null && d.circuit === 'main';
-    let unit: number[] | undefined;
+    let at = -1;
     // Pole eines Schaltzeichens stehen hintereinander.
-    for (let j = units.length - 1; isMain && unit === undefined && j >= 0; j--) {
+    for (let j = units.length - 1; isMain && at < 0 && j >= 0; j--) {
       const o = drawn[units[j]?.[0] ?? -1];
       if (o?.objectId !== d.objectId) break;
-      if (o.circuit === 'main' && (o.contactKind === 'NC') === (d.contactKind === 'NC')) {
-        unit = units[j];
-      }
+      if (o.circuit === 'main' && (o.contactKind === 'NC') === (d.contactKind === 'NC')) at = j;
     }
     const size = d.circuit === 'auxiliary' ? 0 : d.names.length;
-    if (unit === undefined) {
-      unit = [];
-      units.push(unit);
+    if (at < 0) {
+      units.push([i]);
+      sizes.push(size);
+    } else {
+      units[at]?.push(i);
+      sizes[at] = (sizes[at] ?? 0) + size;
     }
-    unit.push(i);
-    sizes.set(unit, (sizes.get(unit) ?? 0) + size);
   }
-  for (const u of units) {
-    const size = sizes.get(u) ?? 0;
-    if (size > last) sorted = false;
-    last = size;
-  }
-  return sorted ? units : units.sort((a, b) => (sizes.get(b) ?? 0) - (sizes.get(a) ?? 0));
+  if (sizes.every((size, i) => i === 0 || size <= (sizes[i - 1] ?? 0))) return units;
+  return [...units.entries()]
+    .sort(([a], [b]) => (sizes[b] ?? 0) - (sizes[a] ?? 0))
+    .map(([, unit]) => unit);
 }
 
 /**

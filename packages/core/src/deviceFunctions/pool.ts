@@ -51,6 +51,9 @@ const halfNames = (pole: StockPole, mask: number): readonly string[] => [
   pole.names[mask === NoHalf ? 2 : 1] ?? '',
 ];
 
+/** Je (unveränderlicher) Liste der Pole; viele Geräte tragen denselben Vorrat mehrmals durch die Rechnung. */
+const rangeCache = new WeakMap<readonly StockPole[], readonly Range[]>();
+
 export class StockPool {
   private readonly used: Uint8Array;
   private readonly all: Range;
@@ -66,6 +69,7 @@ export class StockPool {
 
   /** Funktionen als Bereiche; ihre Pole stehen im Vorrat immer hintereinander. */
   functions(): readonly Range[] {
+    this.ranges ??= rangeCache.get(this.poles) ?? null;
     if (this.ranges === null) {
       const out: Range[] = [];
       let start = 0;
@@ -75,6 +79,7 @@ export class StockPool {
         start = i;
       }
       this.ranges = out;
+      rangeCache.set(this.poles, out);
     }
     return this.ranges;
   }
