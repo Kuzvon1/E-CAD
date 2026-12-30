@@ -208,8 +208,10 @@ export function LibraryManager({ api, symbolApi, state, onClose }: LibraryManage
           onSubmit={() => void remove(removing)}
           submitLabel={t('userLibraries.removeShort')}
         >
-          <p>{t('userLibraries.removeQuestion', { name: removing.name[language] })}</p>
-          <p className="hint">{t('userLibraries.removeHint')}</p>
+          <p className="library-text">
+            {t('userLibraries.removeQuestion', { name: removing.name[language] })}
+          </p>
+          <p className="hint library-text">{t('userLibraries.removeHint')}</p>
         </Modal>
       )}
     </>

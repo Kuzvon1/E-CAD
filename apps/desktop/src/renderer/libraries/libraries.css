@@ -1,4 +1,9 @@
 /* Verwaltung der Symbolbibliotheken (ADR 0097). */
+.library-text,
+.library-text.hint {
+  margin: 0;
+}
+
 .library-heading {
   margin: 4px 0;
   font-size: 13px;
@@ -63,13 +68,15 @@
 
 .library-notice {
   position: fixed;
-  right: 16px;
+  left: 50%;
   bottom: 40px;
+  transform: translateX(-50%);
   z-index: 55;
   display: flex;
   align-items: center;
   gap: 8px;
-  max-width: 420px;
+  width: max-content;
+  max-width: 90vw;
   padding: 8px 12px;
   background: #fff8e1;
   border: 1px solid #d9a400;

@@ -113,17 +113,23 @@ export function LibraryHost({ api }: OutputHostProps) {
                 submitLabel: t('userLibraries.replaceButton'),
               })}
         >
-          <p>
+          <p className="library-text">
             <strong>{name(question.picked.file)}</strong>
           </p>
-          <p data-testid="library-replace-text" data-kind={question.picked.replaces}>
+          <p
+            className="library-text"
+            data-testid="library-replace-text"
+            data-kind={question.picked.replaces}
+          >
             {t(`userLibraries.replace.${question.picked.replaces}`, {
               version: question.picked.currentVersion ?? '',
             })}
           </p>
-          <p>{t('userLibraries.fileVersion', { version: question.picked.file.version })}</p>
+          <p className="library-text">
+            {t('userLibraries.fileVersion', { version: question.picked.file.version })}
+          </p>
           {question.picked.replaces === 'same' ? null : (
-            <p className="hint">{t('userLibraries.replaceHint')}</p>
+            <p className="hint library-text">{t('userLibraries.replaceHint')}</p>
           )}
         </Modal>
       )}

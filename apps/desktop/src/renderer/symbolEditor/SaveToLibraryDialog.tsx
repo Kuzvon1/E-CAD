@@ -151,7 +151,7 @@ export function SaveToLibraryDialog(props: SaveToLibraryDialogProps) {
         </Field>
       ) : null}
       {asking ? (
-        <p role="alert" data-testid="save-library-clash">
+        <p className="library-text" role="alert" data-testid="save-library-clash">
           {t('userLibraries.keyExists', { library: clash.name[language], key: symbol.key })}
         </p>
       ) : null}
