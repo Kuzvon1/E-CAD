@@ -56,9 +56,10 @@ export function createTitleBlockFiles(deps: {
       const path = await deps.dialogs.pickTitleBlockImportPath();
       if (path === null) return err(ecadError('CANCELLED'));
       let text: string;
+      let size: number;
       try {
-        if ((await fs.fileSize(path)) > TitleBlockLimits.maxFileBytes)
-          return invalid('file too large');
+        size = await fs.fileSize(path);
+        if (size > TitleBlockLimits.maxFileBytesWithImages) return invalid('file too large');
         text = await fs.readText(path);
       } catch (cause) {
         deps.logger.warn('title block import: read failed', { cause });
@@ -77,6 +78,10 @@ export function createTitleBlockFiles(deps: {
           return invalid('format version too new');
         }
         return invalid(checked.error.detail ?? 'invalid template');
+      }
+      // Die größere Grenze gilt nur für Dateien mit Bildern.
+      if (size > TitleBlockLimits.maxFileBytes && (checked.value.value.images?.length ?? 0) === 0) {
+        return invalid('file too large');
       }
       if (checked.value.strippedFields.length > 0) {
         deps.logger.warn('title block import: unknown fields ignored', {

@@ -6,6 +6,8 @@ import {
   validateSymbolLibraryFile,
   validateNetlistFile,
   validateTitleBlockDefinition,
+  templateImageRefs,
+  validateTitleBlockTemplateFile,
 } from '@ecad/core';
 import {
   DocumentIpcLimits,
@@ -205,7 +207,7 @@ function validateFlushCompleted(payload: unknown): EcadResult<FlushCompletedRequ
 /** Prüft eine Vorlagendatei (`*.ecadframe.json`) strukturell; wird auch für den Export verwendet. */
 export function validateTitleBlockFile(value: unknown): EcadResult<TitleBlockTemplateFile> {
   if (!isPlainObject(value)) return invalid('expected object');
-  const extra = unknownKey(value, ['format', 'formatVersion', 'name', 'definition']);
+  const extra = unknownKey(value, ['format', 'formatVersion', 'name', 'definition', 'images']);
   if (extra !== null) return invalid(`unknown field ${extra}`);
   if (value['format'] !== TitleBlockFormat.id) return invalid('unknown format');
   const version = value['formatVersion'];
@@ -218,6 +220,15 @@ export function validateTitleBlockFile(value: unknown): EcadResult<TitleBlockTem
   }
   const definition = validateTitleBlockDefinition(value['definition']);
   if (!definition.ok) return definition;
+  // Bilder: nur Version 2, je Verweis genau ein Eintrag mit passender Prüfsumme (ADR 0095).
+  if (
+    value['images'] !== undefined ||
+    templateImageRefs(value['definition']).length > 0 ||
+    version > TitleBlockFormat.version
+  ) {
+    const checked = validateTitleBlockTemplateFile(value, { unknownFields: 'reject' });
+    if (!checked.ok) return invalid('invalid images');
+  }
   return ok(value as unknown as TitleBlockTemplateFile);
 }
 

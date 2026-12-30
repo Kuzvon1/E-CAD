@@ -39,3 +39,5 @@ export * from './plugin/index';
 export * from './macro/index';
 export * from './textPlacement/index';
 export * from './deviceFunctions/index';
+export * from './images/index';
+export * from './printing/index';

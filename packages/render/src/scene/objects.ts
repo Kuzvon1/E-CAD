@@ -91,6 +91,19 @@ function commandsFor(object: PageObject, ctx: ObjectBuildContext): DrawCommand[]
           fill: object.fill,
         },
       ];
+    case 'image':
+      return [
+        {
+          op: 'image',
+          x: r(object.origin.x),
+          y: r(object.origin.y),
+          width: r(object.width),
+          height: r(object.height),
+          quarterTurns: object.quarterTurns,
+          mirrored: object.mirrored,
+          image: object.image,
+        },
+      ];
     case 'circle':
       return [
         {

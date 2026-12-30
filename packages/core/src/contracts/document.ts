@@ -51,6 +51,7 @@ import {
   CabinetPageObjectKinds,
 } from './cabinetModel';
 import { DisciplinePageKinds } from './disciplines';
+import type { ImageObject } from './images';
 
 /**
  * Dokumentmodell M1: Projektstruktur (IEC 81346), Seiten, Layer, Grafikobjekte.
@@ -403,7 +404,8 @@ export type PageObject =
   | PotentialConnectorObject
   | ContinuationObject
   | CableDefinitionObject
-  | CabinetViewObject;
+  | CabinetViewObject
+  | ImageObject;
 
 export type PageObjectKind = PageObject['kind'];
 
@@ -419,6 +421,7 @@ export const PageObjectKinds = [
   ...WiringPageObjectKinds,
   ...TerminalCablePageObjectKinds,
   ...CabinetPageObjectKinds,
+  'image',
 ] as const satisfies readonly PageObjectKind[];
 
 export const PageObjectLimits = {

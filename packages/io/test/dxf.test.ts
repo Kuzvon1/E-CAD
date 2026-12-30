@@ -252,6 +252,8 @@ function expected(c: DrawCommand): unknown[] {
     ...(s !== null ? [{ kind: 'polyline', points, closed, filled: false, outlined: true }] : []),
   ];
   switch (c.op) {
+    case 'image':
+      return [];
     case 'line':
       return [{ kind: 'line', x1: c.x1, y1: c.y1, x2: c.x2, y2: c.y2 }];
     case 'polyline':

@@ -259,6 +259,9 @@ class EntityWriter {
       case 'text':
         this.text(layer, c);
         return;
+      case 'image':
+        // DXF trägt keine Bilder (ADR 0094). M15: T2 – ausgelassene Bilder zählen und melden.
+        return;
     }
   }
 

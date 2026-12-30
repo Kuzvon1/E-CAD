@@ -1,6 +1,6 @@
 import type { Color, EntityId, FontKey, LineType, TextHAlign, TextVAlign } from './document';
 import type { AngleMdeg, Coord, Point } from './geometry';
-import type { EmbeddedImage } from './images';
+import type { EmbeddedImage, TemplateImageGraphic } from './images';
 import { TitleBlockRevisionSources, type TitleBlockRevisionSource } from './revision';
 
 /**
@@ -19,6 +19,8 @@ import { TitleBlockRevisionSources, type TitleBlockRevisionSource } from './revi
 export const TitleBlockFormat = {
   id: 'ecad-studio.title-block',
   version: 1,
+  /** M15: Austauschdatei mit Bildern. Ohne Bilder wird weiter `version` geschrieben (ADR 0095). */
+  fileVersion: 2,
   fileExtension: 'ecadframe.json',
 } as const;
 
@@ -60,6 +62,7 @@ export type TitleBlockFieldSource =
 
 /** Statische Grafik in Vorlagen (lokale Koordinaten, 1/100 mm, y nach unten). */
 export type TemplateGraphic =
+  | TemplateImageGraphic
   | {
       readonly kind: 'line';
       readonly start: Point;
@@ -169,4 +172,6 @@ export const TitleBlockLimits = {
   maxFields: 200,
   /** Maximale Dateigröße beim Import (Bytes). */
   maxFileBytes: 1_000_000,
+  /** M15: Grenze einer Datei mit Bildern (8 MB Bilder als Base64). */
+  maxFileBytesWithImages: 12 * 1024 * 1024,
 } as const;

@@ -86,12 +86,12 @@ describe('Schriftfeld-Vorlage importieren', () => {
 
   it('Datei über dem Größenlimit wird ohne Lesen abgelehnt', async () => {
     const text = JSON.stringify(validFile());
-    const t = setup({ text, size: TitleBlockLimits.maxFileBytes + 1 });
+    const t = setup({ text, size: TitleBlockLimits.maxFileBytesWithImages + 1 });
     const readText = vi.fn();
     const r = await createTitleBlockFiles({
       dialogs: t.dialogs,
       fs: {
-        fileSize: () => Promise.resolve(TitleBlockLimits.maxFileBytes + 1),
+        fileSize: () => Promise.resolve(TitleBlockLimits.maxFileBytesWithImages + 1),
         readText,
         writeText: () => Promise.resolve(),
       },
@@ -99,6 +99,12 @@ describe('Schriftfeld-Vorlage importieren', () => {
     }).importFile();
     expect(code(r)).toBe('INVALID_TEMPLATE_FILE');
     expect(readText).not.toHaveBeenCalled();
+  });
+
+  it('die größere Grenze gilt nur für Dateien mit Bildern (M15)', async () => {
+    const text = JSON.stringify(validFile());
+    const r = await setup({ text, size: TitleBlockLimits.maxFileBytes + 1 }).files.importFile();
+    expect(code(r)).toBe('INVALID_TEMPLATE_FILE');
   });
 
   it('genau am Größenlimit wird noch gelesen', async () => {
@@ -132,7 +138,7 @@ describe('Schriftfeld-Vorlage importieren', () => {
     const base = validFile();
     const cases: Record<string, unknown> = {
       falschesFormat: { ...base, format: 'andere.app' },
-      zuNeu: { ...base, formatVersion: TitleBlockFormat.version + 1 },
+      zuNeu: { ...base, formatVersion: TitleBlockFormat.fileVersion + 1 },
       versionNull: { ...base, formatVersion: 0 },
       versionKomma: { ...base, formatVersion: 1.5 },
       ohneName: { ...base, name: '' },

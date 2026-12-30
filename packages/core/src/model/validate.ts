@@ -1,3 +1,6 @@
+import { checkEmbeddedImages, checkImageRef } from '../images/files';
+import { templateImageRefs } from '../images/refs';
+import { ImageLimits } from '../contracts/images';
 import {
   BuiltinIds,
   BuiltinLayerKeys,
@@ -41,6 +44,7 @@ import {
   ValidationFailure,
   angle,
   asRec,
+  type Rec,
   bool,
   checkKeys,
   color,
@@ -346,6 +350,10 @@ export function checkPageObject(value: unknown, field = 'pageObject'): void {
       colorOrNull(r['fill'], `${field}.fill`);
       break;
     }
+    case 'image':
+      base(['origin', 'width', 'height', 'quarterTurns', 'mirrored', 'image']);
+      checkImagePlacement(r, field);
+      break;
     case 'circle':
       base(['center', 'radius', 'stroke', 'fill']);
       point(r['center'], `${field}.center`);
@@ -534,6 +542,22 @@ export function checkDevice(value: unknown, field = 'device'): void {
   }
 }
 
+/** Lage und Verweis eines Bilds (Seitenobjekt und Vorlagengrafik, M15). */
+function checkImagePlacement(r: Rec, field: string): void {
+  point(r['origin'], `${field}.origin`);
+  const o = r['origin'] as { x: number; y: number };
+  for (const [key, start] of [
+    ['width', o.x],
+    ['height', o.y],
+  ] as const) {
+    const size = int(r[key], `${field}.${key}`, ImageLimits.minEdge, CoordLimits.max);
+    if (start + size > CoordLimits.max) fail('outOfRange', `${field}.${key}`);
+  }
+  int(r['quarterTurns'], `${field}.quarterTurns`, 0, 3);
+  bool(r['mirrored'], `${field}.mirrored`);
+  checkImageRef(r['image'], `${field}.image`);
+}
+
 // --- Schriftfeld-Vorlage -------------------------------------------------------------------------
 
 function checkTemplateGraphic(v: unknown, field: string): void {
@@ -583,6 +607,14 @@ function checkTemplateGraphic(v: unknown, field: string): void {
       oneOf(r['hAlign'], TextHAligns, `${field}.hAlign`);
       oneOf(r['vAlign'], TextVAligns, `${field}.vAlign`);
       oneOf(r['font'], FontKeys, `${field}.font`);
+      break;
+    case 'image':
+      checkKeys(
+        r,
+        ['kind', 'origin', 'width', 'height', 'quarterTurns', 'mirrored', 'image'],
+        field,
+      );
+      checkImagePlacement(r, field);
       break;
     default:
       fail('invalidEnum', `${field}.kind`);
@@ -701,12 +733,21 @@ export function validateTitleBlockDefinition(value: unknown): EcadResult<void> {
 
 function checkTitleBlockFile(value: unknown): void {
   const r = asRec(value, 'file');
-  checkKeys(r, ['format', 'formatVersion', 'name', 'definition'], 'file');
   if (r['format'] !== TitleBlockFormat.id) fail('invalidFormat', 'file.format');
   const fv = int(r['formatVersion'], 'file.formatVersion', 1, 1_000_000);
-  if (fv > TitleBlockFormat.version) fail('unsupportedVersion', 'file.formatVersion');
+  if (fv > TitleBlockFormat.fileVersion) fail('unsupportedVersion', 'file.formatVersion');
+  // Nur Version 2 kennt Bilder (ADR 0095).
+  const withImages = fv >= TitleBlockFormat.fileVersion;
+  checkKeys(
+    r,
+    ['format', 'formatVersion', 'name', 'definition', ...(withImages ? ['images'] : [])],
+    'file',
+  );
   str(r['name'], 'file.name', TitleBlockLimits.nameMaxLength, 1);
   checkTitleBlockDefinition(r['definition'], 'file.definition');
+  const refs = templateImageRefs(r['definition']);
+  if (!withImages && refs.length > 0) fail('imageMissing', 'file.images');
+  checkEmbeddedImages(r['images'], refs, 'file.images');
 }
 
 /**

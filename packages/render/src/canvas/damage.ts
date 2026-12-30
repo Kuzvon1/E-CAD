@@ -65,6 +65,10 @@ function visitCommand(c: DrawCommand, visit: Visit): void {
     visitText(c, visit);
     return;
   }
+  if (c.op === 'image') {
+    visit(c.x, c.y, c.x + c.width, c.y + c.height);
+    return;
+  }
   const h = (c.stroke?.width ?? 0) / 2;
   const segment = (x1: number, y1: number, x2: number, y2: number): void => {
     visit(Math.min(x1, x2) - h, Math.min(y1, y2) - h, Math.max(x1, x2) + h, Math.max(y1, y2) + h);

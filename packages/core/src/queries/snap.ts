@@ -84,6 +84,7 @@ export function snapCandidates(
       }
       break;
     }
+    case 'image':
     case 'rectangle': {
       const { x, y } = o.origin;
       const c = [

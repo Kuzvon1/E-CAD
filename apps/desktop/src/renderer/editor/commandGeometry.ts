@@ -16,6 +16,7 @@ export function translateCommand(command: DrawCommand, dx: number, dy: number): 
       return { ...command, points };
     }
     case 'rect':
+    case 'image':
       return { ...command, x: command.x + dx, y: command.y + dy };
     case 'circle':
     case 'arc':

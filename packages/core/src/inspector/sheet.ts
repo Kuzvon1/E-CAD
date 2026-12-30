@@ -1,3 +1,4 @@
+import { ImageLimits } from '../contracts/images';
 import type { ArticleOwnerRef } from '../contracts/articles';
 import type { DocumentState } from '../contracts/commands';
 import type { Device } from '../contracts/device';
@@ -676,6 +677,14 @@ function objectEntries(state: DocumentState, o: PageObject, ctx: PropertySheetCo
         field('geometry', 'geometry.height', 'length', o.height, { min: 1 }),
         ...strokeFields(o),
         field('style', 'style.fill', 'color', o.fill),
+      );
+      break;
+    case 'image':
+      out.push(
+        field('geometry', 'geometry.origin.x', 'length', o.origin.x),
+        field('geometry', 'geometry.origin.y', 'length', o.origin.y),
+        field('geometry', 'geometry.width', 'length', o.width, { min: ImageLimits.minEdge }),
+        field('geometry', 'geometry.height', 'length', o.height, { min: ImageLimits.minEdge }),
       );
       break;
     case 'circle':

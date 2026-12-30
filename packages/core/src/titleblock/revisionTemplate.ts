@@ -43,6 +43,7 @@ export function buildRevisionTitleBlockDefinition(): TitleBlockDefinition {
           end: { x: g.end.x, y: g.end.y + added },
         };
       case 'rectangle':
+      case 'image':
         return { ...g, origin: { x: g.origin.x, y: g.origin.y + added } };
       case 'text':
         return { ...g, position: { x: g.position.x, y: g.position.y + added } };

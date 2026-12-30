@@ -91,6 +91,7 @@ const GraphicObjectKinds: ReadonlySet<string> = new Set([
   'arc',
   'text',
   'dimension',
+  'image',
 ]);
 
 /** Entitätsarten, von denen die Artikelauflösung abhängt. */

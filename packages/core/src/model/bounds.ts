@@ -94,6 +94,13 @@ export function getObjectBounds(
         },
         strokeWidth(object, object.stroke, options) / 2,
       );
+    case 'image':
+      return {
+        minX: object.origin.x,
+        minY: object.origin.y,
+        maxX: object.origin.x + object.width,
+        maxY: object.origin.y + object.height,
+      };
     case 'circle':
       return boxExpand(
         {

@@ -16,7 +16,16 @@ const sortKeys = (_key: string, value: unknown): unknown => {
 export function serializeMacro(macro: Macro): Buffer | null {
   let text: string;
   try {
-    const file = { format: MacroFormat.id, formatVersion: MacroFormat.version, macro };
+    // Geschrieben wird der kleinste Stand, der den Inhalt trägt (ADR 0095): ohne Bilder wie 0.14.0.
+    const { images = [], ...content } = macro.content;
+    const file =
+      images.length === 0
+        ? {
+            format: MacroFormat.id,
+            formatVersion: MacroFormat.versionWithoutImages,
+            macro: { ...macro, content },
+          }
+        : { format: MacroFormat.id, formatVersion: MacroFormat.version, macro };
     text = `${JSON.stringify(file, sortKeys, 2)}\n`;
   } catch {
     return null;

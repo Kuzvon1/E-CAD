@@ -1,5 +1,6 @@
 import type { ProjectPageNumbering } from './reportTemplates';
 import type { CrossReferenceModel } from './crossReference';
+import type { ImageDrawCommand } from './images';
 import type { DocumentState } from './commands';
 import type { Color, EntityId, FontKey, Layer, LineType, TextHAlign, TextVAlign } from './document';
 import type { Box, Vec2 } from './geometry';
@@ -31,6 +32,7 @@ export interface ResolvedStroke {
 }
 
 export type DrawCommand =
+  | ImageDrawCommand
   | {
       readonly op: 'line';
       readonly x1: number;

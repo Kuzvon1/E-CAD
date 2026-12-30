@@ -193,7 +193,7 @@ describe('neuere Dateien: klare Meldung, Datei unverändert (Abnahme 5)', () => 
     const macro = readFileSync(
       join(packages, 'core/test/fixtures/m11/macros/motorabgang.ecadmacro.json'),
       'utf8',
-    ).replace('"formatVersion": 1,\n  "macro"', '"formatVersion": 3,\n  "macro"');
+    ).replace('"formatVersion": 1,\n  "macro"', '"formatVersion": 4,\n  "macro"');
     expectText(
       failure(readMacro({ bytes: Buffer.from(macro), unknownFields: 'reject' }, validateMacroFile)),
     );

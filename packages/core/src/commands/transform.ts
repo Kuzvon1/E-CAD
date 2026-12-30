@@ -6,6 +6,7 @@ import type { Point } from '../contracts/geometry';
 import { Units } from '../contracts/geometry';
 import { CrossReferencePlacementKeys } from '../contracts/crossReference';
 import type { WireDirection, WireEnd, WireLabelPlacement, WireObject } from '../contracts/wiring';
+import { mirrorOrientation, rotateOrientation } from '../images/geometry';
 import { ok } from '../result';
 import { ChangeBuilder } from './builder';
 import { failResult, isLayerLocked, roundDeep } from './helpers';
@@ -76,6 +77,17 @@ function rotateObject90(o: PageObject, pivot: Point): PageObject {
         origin: { x: Math.min(a.x, c.x), y: Math.min(a.y, c.y) },
         width: Math.abs(c.x - a.x),
         height: Math.abs(c.y - a.y),
+      };
+    }
+    case 'image': {
+      const a = p(o.origin);
+      const c = p({ x: o.origin.x + o.width, y: o.origin.y + o.height });
+      return {
+        ...o,
+        origin: { x: Math.min(a.x, c.x), y: Math.min(a.y, c.y) },
+        width: Math.abs(c.x - a.x),
+        height: Math.abs(c.y - a.y),
+        ...rotateOrientation(o),
       };
     }
     case 'circle':
@@ -165,6 +177,15 @@ function mirrorObject(o: PageObject, pivot: Point, axis: 'vertical' | 'horizonta
         origin: { x: Math.min(a.x, c.x), y: Math.min(a.y, c.y) },
         width: Math.abs(c.x - a.x),
         height: Math.abs(c.y - a.y),
+      };
+    }
+    case 'image': {
+      const a = p(o.origin);
+      const c = p({ x: o.origin.x + o.width, y: o.origin.y + o.height });
+      return {
+        ...o,
+        origin: { x: Math.min(a.x, c.x), y: Math.min(a.y, c.y) },
+        ...mirrorOrientation(o, axis),
       };
     }
     case 'circle':

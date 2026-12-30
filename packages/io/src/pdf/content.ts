@@ -1,5 +1,5 @@
 import type { DrawCommand, PageDisplayList, ResolvedStroke } from '@ecad/core';
-import { LineTypePatterns, StandardFontMetrics } from '@ecad/core';
+import { LineTypePatterns, StandardFontMetrics, imagePlaceholderCommands } from '@ecad/core';
 import { codePoints } from '../bytes';
 import type { TrueTypeFont } from './truetype';
 
@@ -199,6 +199,10 @@ function drawCommand(
       b.lines.push(`${p(c.x, c.y)} ${p(c.width, c.height)} re ${op}`);
       return;
     }
+    case 'image':
+      // M15: T2 – Bildobjekt zeichnen; bis dahin Rahmen mit Kreuz.
+      for (const part of imagePlaceholderCommands(c)) drawCommand(b, part, glyphs, fontName);
+      return;
     case 'circle': {
       const op = paint(b, c.stroke, c.fill);
       if (op === 'n') return;

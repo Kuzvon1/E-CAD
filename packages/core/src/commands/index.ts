@@ -29,3 +29,4 @@ export type { ReconcileOptions, WholeTransform } from './wireSupport';
 export { translatePageObject } from './objects';
 export * from './factories';
 export * from './quality';
+export * from './images';

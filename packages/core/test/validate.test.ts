@@ -110,7 +110,9 @@ describe('Validatoren: Seitenobjekte', () => {
       ...buildGoldenTerminalCableDocument().pageObjects,
       ...buildGoldenCabinetDocument().pageObjects,
     ];
-    for (const k of PageObjectKinds) expect(all.some((o) => o.kind === k)).toBe(true);
+    // Bilder (M15) deckt images.test.ts ab; die Golden-Dokumente bleiben unverändert.
+    for (const k of PageObjectKinds.filter((k) => k !== 'image'))
+      expect(all.some((o) => o.kind === k)).toBe(true);
   });
 
   it('line', () => {

@@ -543,7 +543,8 @@
     "wirePlacedObjects": "Leitungen verbinden",
     "placeDeviceFromArticle": "Gerät einfügen",
     "swapArticle": "Artikel tauschen",
-    "applyFunctions": "Funktionen übernehmen"
+    "applyFunctions": "Funktionen übernehmen",
+    "placeImage": "Bild einfügen"
   },
   "pageKinds": {
     "schematic": "Schaltplan",
@@ -1714,7 +1715,8 @@
     "circuitMismatch": "Kontaktart und Stromkreis passen nicht zusammen.",
     "forbiddenCharacter": "Der Text enthält ein nicht erlaubtes Zeichen.",
     "pathsMissing": "Kontaktarten je Durchgang brauchen festgelegte Durchgänge.",
-    "lengthMismatch": "Die Zahl der Einträge passt nicht."
+    "lengthMismatch": "Die Zahl der Einträge passt nicht.",
+    "imageMissing": "Die Bilddaten fehlen."
   },
   "functions": {
     "earth": "Erde",
@@ -1858,7 +1860,8 @@
       "potentialConnector": "Potenzialverbinder",
       "continuation": "Unterbrechungsstelle",
       "cableDefinition": "Kabeldefinitionslinie",
-      "cabinetView": "Schrankansicht"
+      "cabinetView": "Schrankansicht",
+      "image": "Bild"
     },
     "group": {
       "general": "Allgemein",

@@ -47,9 +47,9 @@ describe('Makro Version 2 (M14, ADR 0090)', () => {
     const raw = JSON.parse(fixtureText) as { formatVersion: number; macro: unknown };
     const { file } = must(validateMacroFile(raw, { unknownFields: 'reject' }));
     expect(raw).toEqual(JSON.parse(fixtureText));
-    expect(file.formatVersion).toBe(2);
+    expect(file.formatVersion).toBe(MacroFormat.versionWithoutImages);
     expect(file.macro).toEqual(raw.macro);
-    const written = text(file.macro, MacroFormat.version);
+    const written = text(file.macro, MacroFormat.versionWithoutImages);
     expect(written).toBe(
       fixtureText.replace('"formatVersion": 1,\n  "macro"', '"formatVersion": 2,\n  "macro"'),
     );
@@ -61,7 +61,7 @@ describe('Makro Version 2 (M14, ADR 0090)', () => {
     [1.5, 'macroInvalid'],
     ['1', 'macroInvalid'],
     [undefined, 'macroInvalid'],
-    [3, 'macroTooNew'],
+    [4, 'macroTooNew'],
   ])('Version %s → %s', (formatVersion, reason) => {
     for (const unknownFields of ['reject', 'strip'] as const) {
       const r = validateMacroFile(

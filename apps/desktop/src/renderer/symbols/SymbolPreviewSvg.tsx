@@ -1,3 +1,4 @@
+import { imagePlaceholderCommands } from '@ecad/core';
 import { useMemo } from 'react';
 import { buildSymbolPreview } from '@ecad/render';
 import { LineTypePatterns, type DrawCommand, type SymbolDefinition } from '@ecad/core';
@@ -72,6 +73,9 @@ export function renderCommand(command: DrawCommand, index: number) {
           {...(command.stroke === null ? { stroke: 'none' } : stroke(command.stroke))}
         />
       );
+    case 'image':
+      // Vorschauen von Makros mit Bildern. M15: T10 – Bild selbst zeigen; bis dahin Rahmen mit Kreuz.
+      return <g key={index}>{imagePlaceholderCommands(command).map(renderCommand)}</g>;
     case 'circle':
       return (
         <circle

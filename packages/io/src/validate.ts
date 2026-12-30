@@ -21,6 +21,8 @@ import {
   DisplayItemRoles,
   ExportJobLimits,
   FontKeys,
+  ImageFormats,
+  ImageLimits,
   LineTypes,
   PdfBookmarkLimits,
   PdfLimits,
@@ -144,6 +146,8 @@ function strokeOrNull(v: unknown, path: string): ResolvedStroke | null {
   return v === null ? null : stroke(v, path);
 }
 
+const ImageHash = new RegExp(ImageLimits.hashPattern);
+
 function command(v: unknown, path: string): DrawCommand {
   const o = obj(v, path);
   const op = o['op'];
@@ -186,6 +190,28 @@ function command(v: unknown, path: string): DrawCommand {
         stroke: strokeOrNull(o['stroke'], p('stroke')),
         fill: colorOrNull(o['fill'], p('fill')),
       };
+    case 'image': {
+      const ref = obj(o['image'], p('image'));
+      const hash = str(ref['hash'], p('image.hash'), 64);
+      if (!ImageHash.test(hash)) fail('invalidValue', p('image.hash'), 'sha-256 expected');
+      const pixels = (k: string): number =>
+        int(ref[k], p(`image.${k}`), 1, ImageLimits.maxEdgePixels);
+      return {
+        op,
+        x: int(o['x'], p('x')),
+        y: int(o['y'], p('y')),
+        width: int(o['width'], p('width'), 1),
+        height: int(o['height'], p('height'), 1),
+        quarterTurns: int(o['quarterTurns'], p('quarterTurns'), 0, 3) as 0 | 1 | 2 | 3,
+        mirrored: bool(o['mirrored'], p('mirrored')),
+        image: {
+          hash,
+          format: oneOf(ref['format'], ImageFormats, p('image.format')),
+          pixelWidth: pixels('pixelWidth'),
+          pixelHeight: pixels('pixelHeight'),
+        },
+      };
+    }
     case 'circle':
       return {
         op,

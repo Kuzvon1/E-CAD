@@ -1,4 +1,6 @@
 import { PageDisciplineKinds } from '../contracts/disciplines';
+import { checkEmbeddedImages } from '../images/files';
+import { collectImageRefs } from '../images/refs';
 import type { ClipboardPayload } from '../contracts/editing';
 import { ClipboardFormat } from '../contracts/editing';
 import {
@@ -114,7 +116,7 @@ const EntityLists = {
 } satisfies Partial<Record<keyof ClipboardPayload, (value: unknown, field?: string) => void>>;
 const RequiredLists: ReadonlySet<string> = new Set(['devices', 'projectSymbols']);
 
-function checkContent(value: unknown): void {
+function checkContent(value: unknown, withImages: boolean): void {
   const r = asRec(value, 'macro.content');
   const optional = Object.keys(EntityLists).filter(
     (k) => !RequiredLists.has(k) && r[k] !== undefined,
@@ -130,6 +132,7 @@ function checkContent(value: unknown): void {
       'devices',
       'projectSymbols',
       ...optional,
+      ...(withImages && r['images'] !== undefined ? ['images'] : []),
     ],
     'macro.content',
   );
@@ -152,6 +155,16 @@ function checkContent(value: unknown): void {
     pageId ??= rec['pageId'];
     if (rec['pageId'] !== pageId) invalid(`${field}.pageId`, 'foreignPage');
   });
+  // Nur Version 3 trägt Bilder; jeder Verweis braucht seine Daten in der Datei (ADR 0095).
+  const images = r['images'];
+  checkEmbeddedImages(
+    images,
+    collectImageRefs({
+      pageObjects: objects as { kind: string }[],
+      titleBlockTemplates: [],
+    }),
+    'macro.content.images',
+  );
   for (const [key, check] of Object.entries(EntityLists)) {
     if (r[key] === undefined) continue;
     list(r[key], `macro.content.${key}`, MaxEntities).forEach((x, i) => {
@@ -234,12 +247,13 @@ function checkPlaceholders(macro: Rec): void {
 
 /**
  * Umsetzschritt 1 → 2 (M14, ADR 0090), vor der Prüfung: Version 1 kennt `functions` nur nicht, ihr Inhalt gilt
- * unverändert. Die Eingabe bleibt, wie sie ist. Alles andere geht unverändert an `checkFile`.
+ * unverändert. Die Eingabe bleibt, wie sie ist. Alles andere geht unverändert an `checkFile`. Version 2 und 3
+ * unterscheiden sich nur darin, ob Bilder dabei sind (M15).
  */
 function upgradeFile(raw: unknown): unknown {
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return raw;
   return (raw as Rec)['formatVersion'] === MacroFormat.oldestVersion
-    ? { ...raw, formatVersion: MacroFormat.version }
+    ? { ...raw, formatVersion: MacroFormat.versionWithoutImages }
     : raw;
 }
 
@@ -250,7 +264,9 @@ function checkFile(raw: unknown): void {
   if (typeof version === 'number' && version > MacroFormat.version) {
     throw new MacroFailure('macroTooNew');
   }
-  if (version !== MacroFormat.version) invalid('formatVersion');
+  if (version !== MacroFormat.version && version !== MacroFormat.versionWithoutImages) {
+    invalid('formatVersion');
+  }
   checkKeys(file, ['format', 'formatVersion', 'macro'], 'file');
   const macro = asRec(file['macro'], 'macro');
   checkKeys(
@@ -279,7 +295,7 @@ function checkFile(raw: unknown): void {
     str(k, `macro.keywords[${String(i)}]`, MacroLimits.keywordMaxLength, 1);
   });
   const discipline = oneOf(macro['discipline'], PageDisciplineKinds, 'macro.discipline');
-  checkContent(macro['content']);
+  checkContent(macro['content'], version === MacroFormat.version);
   checkPlaceholders(macro);
 
   const m = macro as unknown as Macro;

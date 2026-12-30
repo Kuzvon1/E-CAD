@@ -176,6 +176,10 @@ export function createPageDrawing(
           ? null
           : [graphics, layer?.color ?? null, layer?.lineWidth ?? null];
       }
+      case 'image': {
+        const { id: _id, z: _z, pageId: _page, layerId, ...rest } = o;
+        return [rest, color(layerId)];
+      }
       case 'text': {
         const { id: _id, z: _z, pageId: _page, layerId, color: own, ...rest } = o;
         return [rest, own ?? color(layerId)];

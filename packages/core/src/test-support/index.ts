@@ -21,3 +21,4 @@ export * from './goldenCabinet';
 export * from './randomProject';
 export * from './quality';
 export * from './articleFunctions';
+export * from './images';

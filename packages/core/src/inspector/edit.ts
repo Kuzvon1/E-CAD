@@ -121,10 +121,19 @@ function objectEdit(
       return patch({ radius: num(value) });
     case 'geometry.origin.x':
     case 'geometry.origin.y':
-      if (o.kind !== 'rectangle') return na();
+      if (o.kind !== 'rectangle' && o.kind !== 'image') return na();
       return patch({ origin: { ...o.origin, [key.slice(-1)]: num(value) } });
     case 'geometry.width':
     case 'geometry.height':
+      // Bilder behalten ihr Seitenverhältnis (ADR 0094).
+      if (o.kind === 'image') {
+        const size = Math.round(num(value));
+        const [width, height] =
+          key === 'geometry.width'
+            ? [size, Math.round((size * o.height) / o.width)]
+            : [Math.round((size * o.width) / o.height), size];
+        return patch({ width, height });
+      }
       if (o.kind !== 'rectangle') return na();
       return patch({ [key.slice('geometry.'.length)]: num(value) });
     case 'geometry.position.x':

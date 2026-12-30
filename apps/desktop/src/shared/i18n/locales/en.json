@@ -543,7 +543,8 @@
     "wirePlacedObjects": "Connect wires",
     "placeDeviceFromArticle": "Insert device",
     "swapArticle": "Swap article",
-    "applyFunctions": "Apply functions"
+    "applyFunctions": "Apply functions",
+    "placeImage": "Place image"
   },
   "pageKinds": {
     "schematic": "Schematic",
@@ -1714,7 +1715,8 @@
     "circuitMismatch": "Contact type and circuit do not match.",
     "forbiddenCharacter": "The text contains a character that is not allowed.",
     "pathsMissing": "Contact types per path require defined paths.",
-    "lengthMismatch": "The number of entries does not match."
+    "lengthMismatch": "The number of entries does not match.",
+    "imageMissing": "The image data is missing."
   },
   "functions": {
     "earth": "Earth",
@@ -1858,7 +1860,8 @@
       "potentialConnector": "Potential connector",
       "continuation": "Continuation",
       "cableDefinition": "Cable definition line",
-      "cabinetView": "Cabinet view"
+      "cabinetView": "Cabinet view",
+      "image": "Image"
     },
     "group": {
       "general": "General",

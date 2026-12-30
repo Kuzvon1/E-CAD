@@ -1,3 +1,4 @@
+import { imageCorners } from '../images/geometry';
 import type { SymbolInstanceObject } from '../contracts/device';
 import type { CabinetViewObject } from '../contracts/cabinet';
 import type { CabinetViewLayout } from '../contracts/cabinetLayout';
@@ -57,6 +58,7 @@ export function strokeWidthOf(o: PageObject, ctx: GeometryContext): number {
     case 'continuation':
     case 'cableDefinition':
     case 'cabinetView':
+    case 'image':
       return 0;
     default:
       return o.stroke.width ?? ctx.layerLineWidth(o.layerId);
@@ -409,6 +411,11 @@ export function objectDistance(o: PageObject, p: Vec2, ctx: GeometryContext): nu
       if (o.fill !== null && pointInPolygon(p, poly)) return 0;
       return sub(distanceToPolygonBoundary(p, poly));
     }
+    case 'image': {
+      // Ein Bild zählt als gefüllte Fläche.
+      const poly = imageCorners(o);
+      return pointInPolygon(p, poly) ? 0 : distanceToPolygonBoundary(p, poly);
+    }
     case 'circle': {
       if (o.fill !== null && Math.hypot(p.x - o.center.x, p.y - o.center.y) <= o.radius) return 0;
       return sub(distancePointToCircle(p, o.center, o.radius));
@@ -478,6 +485,8 @@ export function objectIntersectsBox(o: PageObject, box: Box, ctx: GeometryContex
       const poly = rectPolygon(o);
       return o.fill !== null ? polygonIntersectsBox(poly, b) : polylineIntersectsBox(poly, true, b);
     }
+    case 'image':
+      return polygonIntersectsBox(imageCorners(o), box);
     case 'circle':
       return circleIntersectsBox(o.center, o.radius, b, o.fill !== null);
     case 'arc':

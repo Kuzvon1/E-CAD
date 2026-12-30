@@ -35,13 +35,15 @@ export interface RandomObjectContext {
  */
 export type GraphicObjectKind = Exclude<
   PageObjectKind,
-  'symbol' | WiringPageObject['kind'] | 'cableDefinition' | 'cabinetView'
+  // Bilder brauchen Daten in der Ablage (M15); Zufallstests dazu legen sie selbst an.
+  'symbol' | WiringPageObject['kind'] | 'cableDefinition' | 'cabinetView' | 'image'
 >;
 export const GraphicObjectKinds: readonly GraphicObjectKind[] = PageObjectKinds.filter(
   (k): k is GraphicObjectKind =>
     k !== 'symbol' &&
     k !== 'cableDefinition' &&
     k !== 'cabinetView' &&
+    k !== 'image' &&
     !(WiringPageObjectKinds as readonly string[]).includes(k),
 );
 

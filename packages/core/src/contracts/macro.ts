@@ -14,7 +14,9 @@ import type { PotentialType } from './wiring';
  */
 export const MacroFormat = {
   id: 'ecad-studio.macro',
-  version: 2,
+  version: 3,
+  /** M15: Geschrieben wird `version` nur mit Bildern, sonst diese Fassung (ADR 0095). */
+  versionWithoutImages: 2,
   /** Älteste lesbare Fassung; der Leser setzt sie auf `version` um (ADR 0090). */
   oldestVersion: 1,
   fileExtension: 'ecadmacro.json',

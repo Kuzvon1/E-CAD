@@ -1,5 +1,5 @@
 import type { Box, Camera, DrawCommand, ResolvedStroke, Viewport } from '@ecad/core';
-import { LineTypePatterns, approximateTextMetrics } from '@ecad/core';
+import { LineTypePatterns, approximateTextMetrics, imagePlaceholderCommands } from '@ecad/core';
 import { CapHeightRatio, StandardFontFamily } from '../scene/constants';
 import type { Context2DLike } from './context';
 
@@ -84,6 +84,7 @@ function tracePath(ctx: Context2DLike, c: DrawCommand): void {
       break;
     }
     case 'text':
+    case 'image':
       break;
   }
 }
@@ -197,6 +198,11 @@ export class CommandPainter {
       }
       this.flush();
       this.drawText(c);
+      return;
+    }
+    if (c.op === 'image') {
+      // M15: T3 – Bild aus der übergebenen Bildquelle zeichnen; bis dahin Rahmen mit Kreuz.
+      for (const p of imagePlaceholderCommands(c)) this.draw(p);
       return;
     }
     const fill = c.op === 'line' || c.op === 'arc' ? null : c.fill;

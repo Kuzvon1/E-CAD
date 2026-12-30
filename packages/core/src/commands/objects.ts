@@ -46,6 +46,7 @@ const drawLabel: Readonly<Record<PageObjectKind, string>> = {
   continuation: 'commands.placeContinuation',
   cableDefinition: 'commands.placeCableDefinition',
   cabinetView: 'commands.placeCabinetView',
+  image: 'commands.placeImage',
 };
 
 function defaultLayer(kind: PageObjectKind): EntityId {
@@ -178,6 +179,7 @@ export function translatePageObject(o: PageObject, dx: number, dy: number): Page
     case 'polyline':
       return { ...o, points: o.points.map(mv) };
     case 'rectangle':
+    case 'image':
       return { ...o, origin: mv(o.origin) };
     case 'circle':
     case 'arc':

@@ -1,5 +1,5 @@
 import type { DrawBackend, DrawCommand, PageDisplayList, ResolvedStroke } from '@ecad/core';
-import { LineTypePatterns } from '@ecad/core';
+import { LineTypePatterns, imagePlaceholderCommands } from '@ecad/core';
 import { CapHeightRatio, StandardFontFamily } from '../scene/constants';
 import { isCrossReferenceItem } from '../scene/crossReference';
 
@@ -53,6 +53,9 @@ export function commandToSvg(c: DrawCommand): string {
     }
     case 'rect':
       return `<rect x="${n(c.x)}" y="${n(c.y)}" width="${n(c.width)}" height="${n(c.height)}"${fillAttr(c.fill)}${strokeAttrs(c.stroke)}/>`;
+    case 'image':
+      // M15: T3 – Bild einbetten oder verweisen; bis dahin Rahmen mit Kreuz.
+      return imagePlaceholderCommands(c).map(commandToSvg).join('');
     case 'circle':
       return `<circle cx="${n(c.cx)}" cy="${n(c.cy)}" r="${n(c.r)}"${fillAttr(c.fill)}${strokeAttrs(c.stroke)}/>`;
     case 'arc': {

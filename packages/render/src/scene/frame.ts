@@ -50,6 +50,10 @@ export function boundsOfCommands(
         add(c.x + c.width, c.y + c.height, p);
         break;
       }
+      case 'image':
+        add(c.x, c.y, 0);
+        add(c.x + c.width, c.y + c.height, 0);
+        break;
       case 'circle':
       case 'arc': {
         const p = (c.stroke?.width ?? 0) / 2;
@@ -244,6 +248,18 @@ export function buildFrameItems(ctx: FrameBuildContext): DisplayItem[] {
           height: r(g.height),
           stroke: solid(g.lineWidth),
           fill: g.fill,
+        });
+        break;
+      case 'image':
+        tc.push({
+          op: 'image',
+          x: r(o.x + g.origin.x),
+          y: r(o.y + g.origin.y),
+          width: r(g.width),
+          height: r(g.height),
+          quarterTurns: g.quarterTurns,
+          mirrored: g.mirrored,
+          image: g.image,
         });
         break;
       case 'text': {
