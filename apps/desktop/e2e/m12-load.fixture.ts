@@ -5,8 +5,8 @@
  */
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { diffSnapshots } from '@ecad/core';
-import type { DocumentSnapshot, Logger } from '@ecad/core/contracts';
+import { diffSnapshots, getArticleFunctionTemplate } from '@ecad/core';
+import type { Article, ArticleAssignment, DocumentSnapshot, Logger } from '@ecad/core/contracts';
 import {
   buildGoldenCabinet,
   generatePerfSymbols,
@@ -104,7 +104,73 @@ export function buildLoadSnapshot(pages: number): DocumentSnapshot {
   };
 }
 
-export async function writeLoadProject(root: string, pages: number): Promise<LoadProject> {
+/**
+ * M14: `none` wie bis M13; `functions` jedes Betriebsmittel mit einem Artikel samt Funktionen; `freeContacts` dazu
+ * freie Kontakte im Kontaktspiegel.
+ */
+export const LoadVariants = ['none', 'functions', 'freeContacts'] as const;
+export type LoadVariant = (typeof LoadVariants)[number];
+
+/** Artikel eines dreipoligen Schützes (1 S, 1 Ö) an jedem Betriebsmittel ohne eigenes Modell. */
+export function withArticleFunctions(
+  base: DocumentSnapshot,
+  options: { readonly freeContacts: boolean } = { freeContacts: false },
+): DocumentSnapshot {
+  const article: Article = {
+    id: 'f2000000-0000-4000-8000-000000000001',
+    manufacturer: 'Beispiel AG',
+    orderNumber: 'LAST-1',
+    typeDesignation: '',
+    description: '',
+    category: '',
+    unit: 'piece',
+    price: null,
+    dimensions: { width: null, height: null, depth: null },
+    datasheetUrl: '',
+    eclassCode: '',
+    eclassVersion: '',
+    accessories: [],
+    properties: {},
+    functions: getArticleFunctionTemplate('contactor3pNoNc'),
+  };
+  const ownModel = new Set([
+    ...base.terminalStrips.map((s) => s.deviceId),
+    ...base.cables.map((c) => c.deviceId),
+    ...base.plcModules.map((m) => m.deviceId),
+  ]);
+  const added = base.devices
+    .filter((d) => !ownModel.has(d.id))
+    .map((d, i): ArticleAssignment => ({
+      id: `f3000000-0000-4000-8000-${String(i).padStart(12, '0')}`,
+      articleId: article.id,
+      owner: { kind: 'device', id: d.id },
+      sortIndex: 1000,
+      quantity: 1000,
+      quantityMode: 'fixed',
+      purpose: 'part',
+      variant: '',
+    }));
+  return {
+    ...base,
+    settings: {
+      ...base.settings,
+      crossReferences: {
+        ...base.settings.crossReferences,
+        ...(options.freeContacts
+          ? { contactMirror: 'table' as const, contactMirrorFreeContacts: true }
+          : {}),
+      },
+    },
+    articles: [...base.articles, article],
+    articleAssignments: [...base.articleAssignments, ...added],
+  };
+}
+
+export async function writeLoadProject(
+  root: string,
+  pages: number,
+  variant: LoadVariant = 'none',
+): Promise<LoadProject> {
   const workDir = join(root, 'working');
   mkdirSync(workDir, { recursive: true });
   const store = createProjectStore({ workDir, appVersion: '0.0.0', logger: silent });
@@ -112,7 +178,11 @@ export async function writeLoadProject(root: string, pages: number): Promise<Loa
   if (!created.ok) throw new Error(created.error.code);
   const session = created.value;
   try {
-    const target = buildLoadSnapshot(pages);
+    const plain = buildLoadSnapshot(pages);
+    const target =
+      variant === 'none'
+        ? plain
+        : withArticleFunctions(plain, { freeContacts: variant === 'freeContacts' });
     // `diffSnapshots` ist auf 200 000 Änderungen begrenzt; bei 1 000 Seiten in zwei Schritten.
     const half = new Set(
       target.pages.slice(0, Math.ceil(target.pages.length / 2)).map((p) => p.id),

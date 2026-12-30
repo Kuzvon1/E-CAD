@@ -4528,7 +4528,8 @@
     "electricalOnly": "Devices and their functions can only be placed on electrical pages.",
     "symbolWithoutDevice": "This symbol does not form a device of its own. Please choose another symbol for the article.",
     "placeRemaining": "Place free functions",
-    "selectOneDevice": "Select exactly one suitable device on the page."
+    "selectOneDevice": "Select exactly one suitable device on the page.",
+    "selectForAssign": "Select at least one device, terminal or cable on the page."
   },
   "deviceFunctions": {
     "drawnAt": "drawn on {{place}}",

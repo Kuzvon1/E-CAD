@@ -177,7 +177,7 @@ test('„Artikel zuordnen“ ohne Auswahl sagt, was fehlt', async () => {
   await start(async (app, page) => {
     await clickMenu(app, 'tools.assignArticles');
     await expect(page.getByTestId('message')).toHaveText(
-      'Wählen Sie genau ein passendes Gerät auf der Seite aus.',
+      'Wählen Sie auf der Seite mindestens ein Gerät, eine Klemme oder ein Kabel aus.',
     );
     await expect(page.locator('[role=dialog]')).toHaveCount(0);
     await insertContactor(app, page);

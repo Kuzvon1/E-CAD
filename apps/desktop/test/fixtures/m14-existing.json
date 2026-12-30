@@ -1,0 +1,156 @@
+{
+  "v1": {
+    "sheets": [],
+    "codes": {},
+    "messages": "4f53cda18c2baa0c0354bb5f",
+    "reports": "28b41b5f6dc51a9237335fb7"
+  },
+  "v2": {
+    "sheets": [
+      [6, "78b400fa2750ec9289ba00db", "f31fdf19506c846f61608948"],
+      [56, "63a8d18aa762f5f56bb8ff57", "6a3f8a6d16639e105eb8dc9f"],
+      [4, "459cd88b0e4697a20cbea6fb", "1494414201b416d2a64f3c10"]
+    ],
+    "codes": {},
+    "messages": "4f53cda18c2baa0c0354bb5f",
+    "reports": "db174a4c19e56d1e7f97615f"
+  },
+  "v3": {
+    "sheets": [
+      [17, "d66533e779266f44acc44e0d", "98816f25fe1d28e80a6e955f"],
+      [8, "a92b8d7cfb8393e33aa40507", "8ef8d6c26ae15641eb6d26fc"]
+    ],
+    "codes": {
+      "article.deviceWithoutArticle": 4,
+      "connection.open": 26,
+      "device.duplicateConnectionName": 2,
+      "device.secondaryWithoutMain": 1
+    },
+    "messages": "7534510cdc1a06b823c1f048",
+    "reports": "a2be1b78530eeffabf301dc8"
+  },
+  "v4": {
+    "sheets": [
+      [28, "894f433381a412bc10ea5b13", "98eec3ba6a40fa699167f5ba"],
+      [12, "7325c1cce3038da043cb2183", "4d28fc9c2eaee3a726c324eb"]
+    ],
+    "codes": {
+      "article.deviceWithoutArticle": 2,
+      "device.secondaryWithoutMain": 1,
+      "norm.greenYellowMisused": 1,
+      "potential.voltageMissing": 1,
+      "wire.openEnd": 3,
+      "wire.overlap": 1,
+      "wireNumber.inconsistent": 1
+    },
+    "messages": "67295114f5cd86963ebc0f36",
+    "reports": "f8607450a06353492ffa41aa"
+  },
+  "v5": {
+    "sheets": [
+      [16, "01bd9deb96f893e035efb174", "4f854b432800fb8827414c9a"],
+      [14, "43d9f66ec5bf8f053e185d9f", "f32d555eee0035979cb40c03"],
+      [11, "0ea121e5028b12c27ae05c3c", "3cdca49b48f52c2cb2b2561b"],
+      [6, "5fdf2581b606cf94a2440e4c", "8f8707bb4d381c4ee32f89f7"]
+    ],
+    "codes": {
+      "article.deviceWithoutArticle": 3,
+      "connection.open": 21,
+      "device.secondaryWithoutMain": 1
+    },
+    "messages": "dbef168b6e872c9424175138",
+    "reports": "36065c03e419bbd02e664209"
+  },
+  "v6": {
+    "sheets": [
+      [51, "7f608ccae211a0ea6341e5b9", "57c3c98cc05f8f4698f99288"],
+      [53, "c6b20c6686b7bb09464aab0d", "03f08feb89d96234403fdf25"]
+    ],
+    "codes": {
+      "article.deviceWithoutArticle": 9,
+      "norm.neutralConductorColor": 1
+    },
+    "messages": "b8d034bc42c616b5417d7459",
+    "reports": "4925cbfec0b33ec02e523b02"
+  },
+  "v7": {
+    "sheets": [
+      [51, "7f608ccae211a0ea6341e5b9", "57c3c98cc05f8f4698f99288"],
+      [53, "c6b20c6686b7bb09464aab0d", "03f08feb89d96234403fdf25"]
+    ],
+    "codes": {
+      "article.cableLengthMissing": 1,
+      "norm.neutralConductorColor": 1
+    },
+    "messages": "22bceb1e3477d4960aaa4aaf",
+    "reports": "4925cbfec0b33ec02e523b02"
+  },
+  "v8": {
+    "sheets": [
+      [51, "c1a1b660daad6478a818e472", "322faa2c39489ff702cb6aff"],
+      [54, "82b11ada6bcf988a83aec416", "e19b03da43b665671dd5abc9"],
+      [44, "3397594b84fc240912d0b9d1", "aee093c0094400f31a26b23e"]
+    ],
+    "codes": {
+      "article.deviceWithoutArticle": 18,
+      "device.coilWithoutContacts": 1,
+      "norm.neutralConductorColor": 1
+    },
+    "messages": "59be1f253a9d5476ba4ddf88",
+    "reports": "40bc4b62b2c9492f43ada7f8"
+  },
+  "v9": {
+    "sheets": [
+      [51, "40c66ab9a98197c6b9d5835e", "08f5cb4ff5e501b5a03917d9"],
+      [54, "9c9e78422579d1b0f99986b2", "f9d4f2ed1853845c5fd8aa7a"],
+      [44, "9a0aca0dff22f0f780c7cf4e", "ec72a90628390f3d041697b7"],
+      [6, "8fe42305e15f95e3db6b7680", "c920262f23c4adc7bc5d6950"]
+    ],
+    "codes": {
+      "article.cabinetMaterialWithoutArticle": 2,
+      "article.deviceWithoutArticle": 7,
+      "device.coilWithoutContacts": 1,
+      "norm.neutralConductorColor": 1
+    },
+    "messages": "efd08a53b5a8158b60559165",
+    "reports": "979eebec13862707b772daec"
+  },
+  "v10": {
+    "sheets": [
+      [51, "40c66ab9a98197c6b9d5835e", "08f5cb4ff5e501b5a03917d9"],
+      [54, "9c9e78422579d1b0f99986b2", "f9d4f2ed1853845c5fd8aa7a"],
+      [44, "9a0aca0dff22f0f780c7cf4e", "ec72a90628390f3d041697b7"],
+      [6, "8fe42305e15f95e3db6b7680", "c920262f23c4adc7bc5d6950"]
+    ],
+    "codes": {
+      "article.cabinetMaterialWithoutArticle": 2,
+      "article.deviceWithoutArticle": 7,
+      "device.coilWithoutContacts": 1,
+      "norm.neutralConductorColor": 1,
+      "page.translationMissing": 66
+    },
+    "messages": "4642160c35d7fe3e84a26046",
+    "reports": "979eebec13862707b772daec"
+  },
+  "v11": {
+    "sheets": [
+      [51, "b51a52f353e635baae23ba4f", "f5cb4d8434cce5a7fa2b925a"],
+      [54, "f26f5d5ee6c3333506dbdaff", "6ea011b9ba9c4e7b50703115"],
+      [44, "ace13edf5247a298ed37f73e", "122d03a3cec2bc62211c2e00"],
+      [6, "3bb49b2563229e1dbeb2d70e", "31daa5e9234a10b58b876aa1"],
+      [5, "60a76c6fcf9e565a9fc985c4", "e5c93a9cf81cbd45cdbccbae"],
+      [5, "46bc9b84e170bc10f21b3e33", "2044544562565f303fb00235"],
+      [5, "b2065c42502b9c00cb9037b0", "db3f6a2b254f4513fe09da9f"]
+    ],
+    "codes": {
+      "article.cabinetMaterialWithoutArticle": 2,
+      "article.deviceWithoutArticle": 7,
+      "device.coilWithoutContacts": 1,
+      "norm.neutralConductorColor": 1,
+      "page.translationMissing": 69,
+      "wire.openEnd": 2
+    },
+    "messages": "39ea26eda32e586660a61d4a",
+    "reports": "7921fbea933d5e18e88af370"
+  }
+}

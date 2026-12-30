@@ -181,6 +181,7 @@ const MenuDialogs = [
   'file.projectProperties',
   'edit.pageProperties',
   'edit.renumberDevices',
+  'insert.device',
   'insert.macro',
   'insert.potentialConnector',
   'insert.continuation',
@@ -200,6 +201,7 @@ const MenuDialogs = [
   'tools.manageArticleLibrary',
   'tools.manageProjectArticles',
   'tools.assignArticles',
+  'tools.suggestArticle',
   'tools.ruleSettings',
   'tools.manageRevisions',
   'tools.manageTranslations',
@@ -309,7 +311,8 @@ test('alle Dialoge: Name, Fokus darin, Tab festgehalten, Esc gibt zurück; alles
     // eslint-disable-next-line no-console -- Nachweis im Testprotokoll
     console.log(`M12-T6 Dialoge: ${String(opened.length)} geprüft: ${opened.join(', ')}`);
     expect([...new Set(missing)]).toEqual([]);
-    expect(opened.length).toBeGreaterThanOrEqual(24);
+    expect(opened.length).toBeGreaterThanOrEqual(26);
+    expect(opened).toEqual(expect.arrayContaining(['insert.device', 'tools.suggestArticle']));
   } finally {
     await closeApp(app);
   }

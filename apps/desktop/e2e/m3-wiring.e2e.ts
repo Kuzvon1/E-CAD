@@ -1,6 +1,6 @@
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import type { DocumentState, WireObject } from '@ecad/core/contracts';
 import {
@@ -95,6 +95,8 @@ async function saveAs(
 ): Promise<void> {
   await stubSavePath(app, file);
   await clickMenu(app, 'file.saveAs');
+  // Der Name zuerst: „Gespeichert“ kann noch vom vorigen Speichern stehen.
+  await expect(page.getByTestId('status-file')).toContainText(basename(file));
   await expect(page.getByTestId('status-state')).toHaveText('Gespeichert');
 }
 

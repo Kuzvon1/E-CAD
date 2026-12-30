@@ -4,6 +4,8 @@
  * Inhaltsvergleich. Alle Budgets werden weich geprüft, damit ein Lauf alle Werte liefert.
  *
  * Allein ausführen. `ECAD_LOAD_PAGES=1000`: dieselben Messungen ohne Grenzen.
+ * `ECAD_LOAD_VARIANT=none|functions|freeContacts` (M14, Abnahme B7): Vorgabe `functions`, also Artikel mit Funktionen an
+ * allen Betriebsmitteln; `freeContacts` zeigt dazu freie Kontakte im Spiegel, `none` ist der Aufbau bis M13.
  * `ECAD_LOAD_OUT=<Datei>`: Messwerte zusätzlich als JSON.
  */
 import { spawnSync } from 'node:child_process';
@@ -23,11 +25,13 @@ import {
   stubSavePath,
   waitForRender,
 } from './helpers';
-import { writeLoadProject, type LoadProject } from './m12-load.fixture';
+import { LoadVariants, writeLoadProject, type LoadProject } from './m12-load.fixture';
 import { measureGesture } from './perfGesture';
 
 const Pages = Number(process.env['ECAD_LOAD_PAGES'] ?? 500);
 const Budgeted = Pages === 500;
+const Variant =
+  LoadVariants.find((v) => v === process.env['ECAD_LOAD_VARIANT']) ?? ('functions' as const);
 const Moves = 50;
 
 let root = '';
@@ -37,7 +41,7 @@ const values: Record<string, unknown> = {};
 function record(name: string, value: unknown): void {
   values[name] = value;
   // eslint-disable-next-line no-console -- Messwerte im Testprotokoll
-  console.log(`M12-Last ${String(Pages)} ${name}: ${JSON.stringify(value)}`);
+  console.log(`M12-Last ${String(Pages)} ${Variant} ${name}: ${JSON.stringify(value)}`);
 }
 
 function budget(name: string, actual: number, limit: number): void {
@@ -49,7 +53,7 @@ test.beforeAll(async () => {
   test.setTimeout(900_000);
   root = mkdtempSync(join(tmpdir(), 'ecad-m12load-'));
   const t0 = Date.now();
-  project = await writeLoadProject(root, Pages);
+  project = await writeLoadProject(root, Pages, Variant);
   record('Aufbau der Datei (s)', Math.round((Date.now() - t0) / 1000));
   record('Seiten/Objekte', [project.pages, project.objects]);
   record('Inhalt', project.counts);

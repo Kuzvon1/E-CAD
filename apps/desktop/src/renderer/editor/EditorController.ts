@@ -413,6 +413,13 @@ export interface PlacementRequest {
   readonly sequence?: PlacementSequence | undefined;
 }
 
+/** Änderungen, die den Vorrat eines Geräts betreffen können (M14). */
+const StockChanges: ReadonlySet<EntityChange['kind']> = new Set([
+  'article',
+  'articleAssignment',
+  'settings',
+]);
+
 export interface ArticlePlacement {
   readonly assign: Omit<AssignArticleInput, 'owners'>;
   /** Läuft im selben Undo-Schritt davor (fehlende Angaben am Zubehör ergänzen). */
@@ -2699,6 +2706,7 @@ export class EditorController {
         crossReferencesAll: crossReferences?.all === true,
       });
     }
+    if (delta.changes.some((c) => StockChanges.has(c.kind))) this.#refreshSequence();
     this.#pushOverlay();
     this.#touchStatus();
   }
@@ -3486,6 +3494,15 @@ export class EditorController {
       if (fresh !== null && fresh !== undefined) placement.request = fresh;
     }
     this.#refreshPreview(placement);
+  }
+
+  /** Nächste Funktion am Zeiger neu bestimmen, wenn Artikel, Zuordnung oder Variante wechseln (Tausch, Entfernen). */
+  #refreshSequence(): void {
+    const placement = this.#placement;
+    const fresh = placement?.request.sequence?.current?.();
+    if (placement === null || fresh === undefined) return;
+    if (fresh === null) this.cancel();
+    else this.#hangNext(fresh, placement);
   }
 
   #rotateGhost(): void {
