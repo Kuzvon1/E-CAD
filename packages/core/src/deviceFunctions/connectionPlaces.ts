@@ -1,5 +1,7 @@
+import type { FunctionKind } from '../contracts/device';
 import type { SymbolDefinition } from '../contracts/symbol';
 import { resolvePotentialPaths } from '../rules/connectivityRules';
+import { nameSetKey } from './match';
 
 /**
  * Welcher Name an welchen Anschluss gehört (ADR 0086, Nachtrag zum Review). Einzige Stelle dafür: Vergabe, Ziehen,
@@ -10,12 +12,24 @@ import { resolvePotentialPaths } from '../rules/connectivityRules';
 export interface SymbolPlaces {
   /** Vorgaben des Schaltzeichens, parallel zu den Anschlüssen. */
   readonly names: readonly string[];
-  /** Anschlüsse, die man vertauschen darf, ohne dass sich etwas ändert (Spule, Pol einer Sicherung). */
+  /**
+   * Gleichwertige Pole: Ihre beiden Seiten und die Pole untereinander darf man vertauschen, ohne dass sich etwas ändert
+   * (Spule, Sicherung mit drei Polen).
+   */
   readonly pairs: readonly (readonly [number, number])[];
 }
 
 /** Bezeichnungen, die für sich etwas bedeuten: Pluspol, Anode, Außenleiter. Ziffern und Buchstaben mit Ziffer nicht. */
 const Polar = /^(?:[+-]|[AK]|L|N|PE)$/;
+
+/** Zwei Anschlüsse, bei denen die Seite zählt, auch wenn ihre Namen nichts Besonderes sagen (Drehrichtung, Ausgang). */
+const DirectedKinds: ReadonlySet<FunctionKind> = new Set<FunctionKind>([
+  'motor',
+  'generator',
+  'photoelectricSensor',
+  'proximitySensor',
+  'analogSensor',
+]);
 
 export function symbolPlaces(definition: SymbolDefinition): SymbolPlaces {
   const { connections } = definition;
@@ -27,7 +41,13 @@ export function symbolPlaces(definition: SymbolDefinition): SymbolPlaces {
       : resolvePotentialPaths(definition).map(
           ([a, b]) => [index.get(a) ?? -1, index.get(b) ?? -1] as const,
         );
-  return { names, pairs: all.filter((p) => !p.some((i) => Polar.test(names[i] ?? ''))) };
+  const ends = all.flat();
+  // Pole mit gemeinsamem Anschluss (Wahlschalter) sind nicht gleichwertig: Eingang und Ausgang tauschen nie.
+  const equal = !DirectedKinds.has(definition.functionKind) && new Set(ends).size === ends.length;
+  return {
+    names,
+    pairs: equal ? all.filter((p) => !p.some((i) => Polar.test(names[i] ?? ''))) : [],
+  };
 }
 
 export interface PlacedNames {
@@ -82,14 +102,12 @@ export function isMisplaced(
 ): boolean {
   if (symbol === undefined || current.every((n, i) => n === symbol.names[i])) return false;
   const { names } = placeNames(wanted, current, symbol);
-  const moved = new Set(names.flatMap((n, i) => (n === current[i] ? [] : [i])));
-  for (const [i, j] of symbol.pairs) {
-    if (names[i] === current[j] && names[j] === current[i]) {
-      moved.delete(i);
-      moved.delete(j);
-    }
-  }
-  return moved.size > 0;
+  const inPair = new Set(symbol.pairs.flat());
+  if (names.some((n, i) => n !== current[i] && !inPair.has(i))) return true;
+  const poleOf = (list: readonly string[], [i, j]: readonly [number, number]): string =>
+    nameSetKey([list[i] ?? '', list[j] ?? '']);
+  const expected = new Set(symbol.pairs.map((p) => poleOf(names, p)));
+  return symbol.pairs.some((p) => !expected.has(poleOf(current, p)));
 }
 
 const ChangeoverDigits: readonly string[] = ['124', '568'];

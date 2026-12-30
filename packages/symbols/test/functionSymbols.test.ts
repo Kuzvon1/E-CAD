@@ -10,6 +10,7 @@ import {
 } from '@ecad/core';
 import {
   createSymbolCatalog,
+  hasUncertainNames,
   resolveFunctionSymbols,
   type FunctionSymbolLookup,
 } from '../src/index';
@@ -134,5 +135,24 @@ describe('Bevorzugtes Schaltzeichen', () => {
     expect(resolveFunctionSymbols(f, lookup)).toEqual([
       { libraryId: ProjectSymbolLibraryId, key: own.key, definition: own, poleIndices: [0] },
     ]);
+  });
+});
+
+describe('Zweiter Gang des Reviews', () => {
+  it.each(['15/16/18', '15/18/16', '18/16/15'])(
+    'W4: Zeitwechsler %s in jeder Reihenfolge: Schaltzeichen des Zeitwechslers',
+    (names) => {
+      expect(keys(only(`W ${names}`))).toEqual(['contact.co.ondelay[0]']);
+    },
+  );
+
+  it('W6: unsichere Zuordnung einer Funktion', () => {
+    const unsure = (notation: string) => hasUncertainNames(only(notation), find);
+    expect(unsure('@proximitySensor(-) BN/BU/BK')).toBe(true);
+    expect(unsure('Netzteil +V/-V/L1/N1')).toBe(true);
+    expect(unsure('Netzteil +/-/L/N')).toBe(false);
+    expect(unsure('Spule 1/2')).toBe(false);
+    expect(unsure('W COM/NC/NO')).toBe(false);
+    expect(unsure('Netzteil 1/2/3/4/5/6/7')).toBe(false);
   });
 });

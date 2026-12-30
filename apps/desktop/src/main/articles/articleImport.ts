@@ -90,6 +90,35 @@ function changeoverHints(
   return { count: all.length, items: all.slice(0, ArticleImportHintLimit) };
 }
 
+/** Anschlüsse, die im Schaltzeichen anders heißen: Beim Einfügen werden sie nur der Reihe nach zugeordnet. */
+async function uncertainHints(
+  records: readonly ArticleData[],
+): Promise<ArticleImportPreviewResponse['uncertainHints']> {
+  // Die Symbolbibliothek ist groß; der Start der Anwendung soll nicht auf sie warten.
+  const { createSymbolCatalog, hasUncertainNames } = await import('@ecad/symbols');
+  const catalog = createSymbolCatalog();
+  const known = new Map<string, boolean>();
+  const items: { orderNumber: string; names: string }[] = [];
+  let count = 0;
+  for (const { orderNumber, functions = [] } of records) {
+    for (const f of functions) {
+      if (f.contactKind !== null) continue;
+      const names = f.poles.map((p) => p.join('/')).join(' ');
+      // Preislisten wiederholen dieselbe Funktion oft tausendfach.
+      const key = `${f.kind} ${names}`;
+      let uncertain = known.get(key);
+      if (uncertain === undefined) {
+        uncertain = hasUncertainNames(f, (id, symbol) => catalog.getSymbol(id, symbol));
+        known.set(key, uncertain);
+      }
+      if (!uncertain) continue;
+      count++;
+      if (items.length < ArticleImportHintLimit) items.push({ orderNumber, names });
+    }
+  }
+  return { count, items };
+}
+
 type SourceFormat = 'csv' | 'xlsx';
 
 /**
@@ -269,22 +298,21 @@ export function createArticleImport(deps: ArticleImportDeps): ArticleImport {
       });
     },
 
-    preview(request) {
+    async preview(request) {
       const result = mapped(request);
-      if (!result.ok) return Promise.resolve(result);
+      if (!result.ok) return result;
       const { records, errors, errorCount } = result.value;
       const existing = existingRecords(records);
-      if (!existing.ok) return Promise.resolve(existing);
-      return Promise.resolve(
-        ok({
-          sample: records.slice(0, ArticleImportLimits.previewRows),
-          validCount: records.length,
-          errors,
-          errorCount,
-          existingCount: existing.value.length,
-          changeoverHints: changeoverHints(records),
-        }),
-      );
+      if (!existing.ok) return existing;
+      return ok({
+        sample: records.slice(0, ArticleImportLimits.previewRows),
+        validCount: records.length,
+        errors,
+        errorCount,
+        existingCount: existing.value.length,
+        changeoverHints: changeoverHints(records),
+        uncertainHints: await uncertainHints(records),
+      });
     },
 
     apply(request) {

@@ -9,6 +9,7 @@ export {
 } from './libraries';
 export { createSymbolCatalog } from './catalog';
 export {
+  hasUncertainNames,
   resolveFunctionSymbols,
   type FunctionSymbolChoice,
   type FunctionSymbolLookup,

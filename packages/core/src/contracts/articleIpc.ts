@@ -96,6 +96,14 @@ export interface ArticleImportPreviewResponse {
       readonly expected: string;
     }[];
   };
+  /**
+   * M14: Funktionen ohne Kontakt, deren Anschlüsse im Schaltzeichen anders heißen und deshalb nur der Reihe nach
+   * zugeordnet werden. Nur Hinweis.
+   */
+  readonly uncertainHints: {
+    readonly count: number;
+    readonly items: readonly { readonly orderNumber: string; readonly names: string }[];
+  };
 }
 
 export const ArticleImportHintLimit = 20;

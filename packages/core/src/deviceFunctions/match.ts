@@ -42,7 +42,11 @@ export function contactClassOf(
   if (known !== undefined) return known;
   // Hilfskontakt im Schaltzeichen eines Überlastrelais: derselbe Kontakt wie ein einzeln gezeichneter 95/96.
   if (kind === 'overloadRelay' && circuit === 'auxiliary') return 'overload';
-  if (contactKind === 'CO' && TimedChangeover.every((p, i) => p.test(names[i] ?? ''))) {
+  if (
+    kind === 'contactCO' &&
+    contactKind === 'CO' &&
+    TimedChangeover.every((p, i) => p.test(names[i] ?? ''))
+  ) {
     return 'timed';
   }
   return 'standard';

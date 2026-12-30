@@ -394,5 +394,31 @@ describe('createArticleImport', () => {
         },
       });
     });
+
+    it('W6: Anschlüsse mit fremden Namen werden gezählt und genannt, übernommen trotzdem', async () => {
+      const lines = priceList(
+        ['Funktionen'],
+        ['@proximitySensor(-) BN/BU/BK', 'Netzteil +/-/L/N', '"Spule 1/2; Netzteil +V/-V/L1/N1"'],
+      );
+      const { imp } = setup({ '/x/p.csv': csv(lines) }, '/x/p.csv');
+      const opened = await imp.open();
+      if (!opened.ok) throw new Error('open');
+      const r = await imp.preview({
+        token: opened.value.token,
+        mapping: opened.value.proposedMapping,
+      });
+      expect(r).toMatchObject({
+        value: {
+          errorCount: 0,
+          uncertainHints: {
+            count: 2,
+            items: [
+              { orderNumber: 'K-1', names: 'BN/BU/BK' },
+              { orderNumber: 'K-3', names: '+V/-V/L1/N1' },
+            ],
+          },
+        },
+      });
+    });
   });
 });

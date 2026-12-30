@@ -2830,6 +2830,7 @@
       "functionsKept": "Die Datei macht keine Angabe zu Funktionen. Bei vorhandenen Artikeln bleiben die Funktionen im Stamm erhalten.",
       "changeoverHint": "{{count}} Wechsler stehen vermutlich in falscher Reihenfolge. Üblich ist: gemeinsamer Anschluss, Öffner, Schließer. Das Programm richtet sich nach den Ziffern; berichtigen Sie besser die Tabelle.",
       "changeoverHintLine": "{{orderNumber}}: {{found}} statt {{expected}}",
+      "uncertainHint": "Bei {{count}} Funktionen heißen mehrere Anschlüsse anders als im Schaltzeichen. Das Programm ordnet sie der Reihe nach zu. Prüfen Sie die Lage nach dem Import im Artikel, dort zeigt die Vorschau sie.",
       "functionsKeptEmpty": "Leere Zellen in der Spalte „Funktionen“ ändern vorhandene Funktionen nicht. Ein „-“ bedeutet: Der Artikel hat keine elektrische Funktion."
     },
     "assign": {
@@ -4511,6 +4512,8 @@
     "search": "Artikel suchen",
     "next": "Nächste Funktion: {{name}} (noch {{count}})",
     "skipRest": "Rest später setzen",
+    "checkNames": "Anschlüsse prüfen",
+    "uncertain": "Mit „Anschlüsse prüfen“ markierte Funktionen: Mehrere Anschlüsse heißen am Artikel anders als im Schaltzeichen und sind nur der Reihe nach zugeordnet. Vergleichen Sie sie nach dem Setzen mit dem Gerät.",
     "noMainFunction": "Zu diesem Artikel sind keine Funktionen erfasst. Bitte wählen Sie ein Symbol.",
     "noneFree": "Alle Funktionen des Geräts sind gezeichnet.",
     "results": "Gefundene Artikel",

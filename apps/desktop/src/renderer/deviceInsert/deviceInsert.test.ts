@@ -517,3 +517,26 @@ describe('Änderungen bei offener Folge', () => {
     expect(s.symbols()).toHaveLength(1);
   });
 });
+
+describe('Zweiter Gang des Reviews', () => {
+  it('W4: Zeitwechsler in anderer Reihenfolge lässt sich setzen', () => {
+    const steps = plannedFunctions(notationArticle('Z', 'W 15/18/16'), [], finder);
+    expect(steps.map((s) => s.symbol?.definition.key)).toEqual(['contact.co.ondelay']);
+    expect(steps[0]?.symbol?.connectionNames).toEqual({});
+  });
+
+  it('W6: geratene Anschlüsse stehen in Dialog und Statuszeile dabei', async () => {
+    const guessed = notationArticle('S', '@proximitySensor(-) BN/BU/BK');
+    const [step] = plannedFunctions(guessed, [], finder);
+    if (step === undefined) throw new Error('kein Schritt');
+    expect(step.symbol?.uncertain).toBe(true);
+    expect(label(step)).toContain('deviceInsert.checkNames');
+    const [sure] = plannedFunctions(notationArticle('N', 'Netzteil +/-/L/N'), [], finder);
+    if (sure === undefined) throw new Error('kein Schritt');
+    expect(sure.symbol?.uncertain).toBe(false);
+    expect(label(sure)).not.toContain('deviceInsert.checkNames');
+    const s = await setup();
+    s.start(guessed);
+    expect(s.controller.getStatus().placingFunction?.label).toContain('deviceInsert.checkNames');
+  });
+});

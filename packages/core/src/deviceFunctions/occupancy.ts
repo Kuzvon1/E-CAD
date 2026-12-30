@@ -12,11 +12,13 @@ import type {
 } from '../contracts/deviceFunctions';
 import type { EntityId } from '../contracts/document';
 import { drawnPlaces, drawnPolesOfDevice } from './drawn';
+import { sameNames } from './match';
 import {
   FittingPasses,
   MismatchPasses,
   StockPool,
   type NamedPass,
+  type Slot,
   type PlacesLookup,
 } from './pool';
 import { createDeviceFunctionLookup, resolveDeviceStock } from './stock';
@@ -30,27 +32,85 @@ interface NamedResult {
   readonly stockKey: string;
 }
 
+/** Wie `drawnUnits` und `largestFirst`, aber mit Indizes und ohne Zwischenlisten: läuft je Gerät des Projekts. */
+function unitIndices(drawn: readonly DrawnPole[]): readonly number[][] {
+  const units: number[][] = [];
+  const sizes: number[] = [];
+  for (const [i, d] of drawn.entries()) {
+    const isMain = d.contactKind !== null && d.circuit === 'main';
+    let at = -1;
+    // Pole eines Schaltzeichens stehen hintereinander.
+    for (let j = units.length - 1; isMain && at < 0 && j >= 0; j--) {
+      const o = drawn[units[j]?.[0] ?? -1];
+      if (o?.objectId !== d.objectId) break;
+      if (o.circuit === 'main' && (o.contactKind === 'NC') === (d.contactKind === 'NC')) at = j;
+    }
+    const size = d.circuit === 'auxiliary' ? 0 : d.names.length;
+    if (at < 0) {
+      units.push([i]);
+      sizes.push(size);
+    } else {
+      units[at]?.push(i);
+      sizes[at] = (sizes[at] ?? 0) + size;
+    }
+  }
+  if (sizes.every((size, i) => i === 0 || size <= (sizes[i - 1] ?? 0))) return units;
+  return [...units.entries()]
+    .sort(([a], [b]) => (sizes[b] ?? 0) - (sizes[a] ?? 0))
+    .map(([, unit]) => unit);
+}
+
 /**
  * Gezeichnete Pole über ihre Namen in den Vorrat eintragen: Durchgang für Durchgang über alle Pole, damit ein passender
- * Kontakt seinen Pol auch dann bekommt, wenn ein unpassender gleichen Namens weiter vorn gezeichnet ist.
+ * Kontakt seinen Pol auch dann bekommt, wenn ein unpassender gleichen Namens weiter vorn gezeichnet ist. Eine weitere
+ * Darstellung ohne Kontakt (zweite Spule A1/A2) wiederholt die erste; sie belegt keinen Pol anderer Art, der zufällig so
+ * heißt.
  */
 export function occupyByNames(
   pool: StockPool,
   drawn: readonly DrawnPole[],
 ): (NamedResult | null)[] {
   const out: (NamedResult | null)[] = new Array<NamedResult | null>(drawn.length).fill(null);
-  let open = drawn.length;
-  for (const pass of AllPasses) {
-    if (open === 0) break;
-    const status = FittingPasses.includes(pass) ? 'matched' : 'kindMismatch';
-    for (const [i, d] of drawn.entries()) {
-      if (out[i] !== null) continue;
-      const slot = pool.findNamed(d, pass);
-      if (slot === null) continue;
-      pool.take(slot);
-      out[i] = { status, stockKey: pool.poles[slot.indices[0] ?? 0]?.key ?? '' };
-      open--;
+  const units = unitIndices(drawn);
+  const set = (i: number, slot: Slot, status: NamedResult['status']): void => {
+    pool.take(slot);
+    out[i] = { status, stockKey: pool.poles[slot.indices[0] ?? 0]?.key ?? '' };
+  };
+  // Mehrpolige Hauptkontakte zuerst im Ganzen, wie in der Vergabe; was so nicht passt, zählt danach Pol für Pol.
+  const single: number[] = [];
+  const parts: number[] = [];
+  for (const unit of units) {
+    if (unit.length < 2) {
+      single.push(...unit);
+      continue;
     }
+    const poles = unit.flatMap((i) => drawn[i] ?? []);
+    const slots = pool.findUnitNamed(poles, 'full');
+    if (slots === null) parts.push(...unit);
+    else {
+      slots.forEach((slot, k) => {
+        set(unit[k] ?? -1, slot, 'matched');
+      });
+    }
+  }
+  // Einzelne Teile vor den Resten mehrpoliger: Diese gelten im Tausch als nicht abgedeckt und nähmen ihnen den Pol.
+  let open = [...single, ...parts];
+  const placed: DrawnPole[] = [];
+  const isRepeat = (d: DrawnPole): boolean =>
+    d.contactKind === null && placed.some((o) => o.kind === d.kind && sameNames(o.names, d.names));
+  for (const pass of AllPasses) {
+    if (open.length === 0) break;
+    const status = FittingPasses.includes(pass) ? 'matched' : 'kindMismatch';
+    const anyKind = pass === 'fullAnyKind' || pass === 'halfAnyKind';
+    open = open.filter((i) => {
+      const d = drawn[i];
+      if (d === undefined || (anyKind && isRepeat(d))) return true;
+      const slot = pool.findNamed(d, pass);
+      if (slot === null) return true;
+      set(i, slot, status);
+      if (d.contactKind === null && !anyKind) placed.push(d);
+      return false;
+    });
   }
   return out;
 }

@@ -106,6 +106,7 @@ Kennt ein zugeordneter Artikel seine Funktionen, hat das Gerät einen Vorrat an 
 - **Mehrere Artikel zählen zusammen**, ebenso die Menge und das Zubehör eines Artikels. Bei Varianten zählt die aktive.
 - **Ein Kontakt ist belegt**, sobald seine Bezeichnung am Gerät gezeichnet ist. Das Programm rechnet das jedes Mal neu aus.
 - **Vergeben wird der nächste freie Kontakt, der passt.** Schließer, Öffner, Wechsler, verzögerte Kontakte, Hauptkontakte und Überlastkontakte ersetzen einander nicht. Ausnahme: Ein einzelner Schließer oder Öffner darf einen freien Wechsler benutzen, wenn kein passender Einzelkontakt frei ist. Aus 11/12/14 wird dann 11/14 oder 11/12.
+- **„Anschlüsse prüfen“** hinter einer Funktion, im Fenster `Gerät einfügen` und in der Statuszeile, heißt: Mehrere Anschlüsse heißen am Artikel anders als im Schaltzeichen. Das Programm setzt sie der Reihe nach. Vergleichen Sie sie mit dem Gerät.
 - **Ist nichts Passendes frei**, zählt das Programm weiter wie im nächsten Abschnitt. Die Prüfung meldet den überzähligen Kontakt.
 - **Schon Gezeichnetes ändert seine Bezeichnung nicht**, auch nicht, wenn Sie nachträglich einen Artikel zuordnen. Angleichen können Sie es mit [Artikel tauschen](08-artikel-stueckliste.md#vorschlagen-und-tauschen).
 - **Von Hand gesetzte Namen** wie `14a` bleiben auch hier. Kopieren Sie einen Kontakt, der so heißt wie ein Kontakt des Artikels, bekommt die Kopie den nächsten freien.

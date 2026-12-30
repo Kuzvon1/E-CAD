@@ -1,4 +1,6 @@
 import {
+  changeoverByDigits,
+  previewFunctionNames,
   resolveContactPoles,
   type ArticleFunction,
   type FunctionKind,
@@ -75,10 +77,15 @@ function fits(f: ArticleFunction, poles: Poles, def: SymbolDefinition): boolean 
   return sameKind && drawn.length === 0 && def.connections.length === poles.flat().length;
 }
 
-/** Zeitwechsler nach den üblichen Funktionsziffern 5/6/8 (15/16/18). Die Art der Verzögerung steht dort nicht. */
+/**
+ * Zeitwechsler nach den üblichen Funktionsziffern 5/6/8 (15/16/18), auch in anderer Reihenfolge eingegeben. Die Art der
+ * Verzögerung steht dort nicht.
+ */
 const isTimedChangeover = (f: ArticleFunction): boolean =>
   f.contactKind === 'CO' &&
-  f.poles.every((names) => names.map((n) => n.slice(-1)).join('') === '568');
+  f.poles.every(
+    (names) => (changeoverByDigits(names) ?? names).map((n) => n.slice(-1)).join('') === '568',
+  );
 
 function defaultFor(f: ArticleFunction, poles: Poles): Candidate | null {
   let list = (candidates.get(f.kind) ?? []).filter((c) => fits(f, poles, c.definition));
@@ -139,4 +146,15 @@ export function resolveFunctionSymbols(
     single.push(choice(c, [i]));
   }
   return single;
+}
+
+/**
+ * Heißen am Schaltzeichen dieser Funktion mehrere Anschlüsse anders als am Artikel? Dann sind sie nur der Reihe nach
+ * zugeordnet und der Anwender soll es prüfen.
+ */
+export function hasUncertainNames(f: ArticleFunction, findSymbol: FunctionSymbolLookup): boolean {
+  if (f.contactKind !== null || f.poles.flat().length < 2) return false;
+  return (resolveFunctionSymbols(f, findSymbol) ?? []).some(
+    (c) => previewFunctionNames(c.definition, f, c.poleIndices).uncertain,
+  );
 }

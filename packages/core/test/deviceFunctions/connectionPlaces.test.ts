@@ -4,6 +4,7 @@ import {
   assignDevice,
   computeDeviceOccupancy,
   getDeviceStock,
+  nameFromStock,
   placeDeviceFromArticle,
   placeSymbol,
   planArticleSwap,
@@ -199,7 +200,6 @@ describe('K1: Anschlüsse ohne Kontakt', () => {
     expect(status('coil.relay', 'A2/A1')).toBe('A2/A1 matched');
     expect(status('lamp', 'X2/X1')).toBe('X2/X1 matched');
     expect(status('fuse.3p', '2/1/4/3/6/5')).toBe('2/1/4/3/6/5 matched');
-    expect(status('fuse.3p', '3/4/1/2/5/6')).toBe('3/4/1/2/5/6 kindMismatch');
     expect(status('diode', 'K/A')).toBe('K/A kindMismatch');
     expect(status('battery.1cell', '-/+')).toBe('-/+ kindMismatch');
   });
@@ -394,4 +394,105 @@ it('Tausch, eigenes Symbol mit zwei Schließern an einem Anschluss: abgewählt b
   expect(rows.map((r) => r.action)).toEqual(['renamed', 'renamed']);
   must(b.editor.execute(swapArticle({ ...input, keepNames: [{ objectId: o.id, poleIndex: 0 }] })));
   expect(namesOf(b, o.id)).toBe('11/12/14');
+});
+
+describe('Zweiter Gang des Reviews', () => {
+  const swapNames = (keys: readonly string[], functions: readonly ArticleFunction[]) => {
+    const b = bench('w5');
+    const [first = '', ...rest] = keys;
+    const o = drop(b, first);
+    const all = [o, ...rest.map((key) => drop(b, key, deviceOf(o)))];
+    const input = {
+      deviceId: deviceOf(o),
+      assignmentId: null,
+      article: article('A', functions),
+      accessories: [],
+    };
+    const { freeAfter } = must(planArticleSwap(b.state(), input));
+    must(b.editor.execute(swapArticle(input)));
+    return { names: all.map((x) => namesOf(b, x.id)), free: freeAfter.map(joined) };
+  };
+
+  it.each<[string, string[], ArticleFunction[], string[], string[]]>([
+    [
+      'drei Sicherungen, drei Pole',
+      ['fuse.1p', 'fuse.1p', 'fuse.1p'],
+      [fn('fuse', '1/2 3/4 5/6')],
+      ['1/2', '3/4', '5/6'],
+      [],
+    ],
+    [
+      'drei Leuchten, drei Funktionen',
+      ['lamp', 'lamp', 'lamp'],
+      ['1/2', '3/4', '5/6'].map((n) => fn('lamp', n)),
+      ['1/2', '3/4', '5/6'],
+      [],
+    ],
+    ['zwei Spulen, eine Funktion', ['coil.relay', 'coil.relay'], [coil('1/2')], ['1/2', '1/2'], []],
+    [
+      'drei Leuchten, zwei Funktionen: die dritte wiederholt die erste',
+      ['lamp', 'lamp', 'lamp'],
+      ['1/2', '3/4'].map((n) => fn('lamp', n)),
+      ['1/2', '3/4', '1/2'],
+      [],
+    ],
+  ])('W5: %s', (_title, keys, functions, names, free) => {
+    expect(swapNames(keys, functions)).toEqual({ names, free });
+  });
+
+  it('W5: eine andere Spule geht vor der Wiederholung', () => {
+    const b = bench('w5b');
+    const first = drop(b, 'coil.relay');
+    const again = drop(b, 'coil.relay', deviceOf(first));
+    const other = drop(b, 'coil.relay', deviceOf(first));
+    rename(b, other.id, 'B1/B2');
+    const input = {
+      deviceId: deviceOf(first),
+      assignmentId: null,
+      article: article('A', [coil('A1/A2'), coil('C1/C2')]),
+      accessories: [],
+    };
+    must(b.editor.execute(swapArticle(input)));
+    expect([first, again, other].map((o) => namesOf(b, o.id))).toEqual(['A1/A2', 'A1/A2', 'C1/C2']);
+  });
+
+  it('W6: die Vergabe nennt eine geratene Zuordnung', () => {
+    const named = (functions: readonly ArticleFunction[], key: string) => {
+      const b = bench('w6');
+      const device = deviceOf(drop(b, 'contact.no'));
+      assign(b, device, article('A', functions));
+      const definition = def(plain.find((s) => s.key === key));
+      return nameFromStock({
+        definition,
+        connectionNames: {},
+        stock: def(getDeviceStock(b.state(), device)),
+        occupied: [],
+      }).uncertain;
+    };
+    expect(named([fn('proximitySensor', 'BN/BU/BK', null)], 'prox.ind.3w.no')).toBe(true);
+    expect(named([fn('powerSupply', '+V/-V/L1/N1')], 'psu.1ph')).toBe(true);
+    expect(named([fn('powerSupply', '+/-/L/N')], 'psu.1ph')).toBeUndefined();
+  });
+
+  const status = (key: string, names: string) => {
+    const b = bench('n5');
+    const o = drop(b, key);
+    const own = def(plain.find((s) => s.key === key));
+    assign(b, deviceOf(o), article('X', whole(own, defaultsOf(own))));
+    rename(b, o.id, names);
+    return occupancy(b, deviceOf(o)).drawn[0];
+  };
+  it('N5: ganze Pole einer Sicherung dürfen tauschen, einzelne Anschlüsse nicht', () => {
+    expect(status('fuse.3p', '3/4/1/2/5/6')).toBe('3/4/1/2/5/6 matched');
+    expect(status('fuse.3p', '4/3/6/5/1/2')).toBe('4/3/6/5/1/2 matched');
+    expect(status('fuse.3p', '1/4/3/2/5/6')).toBe('1/4/3/2/5/6 kindMismatch');
+    // Gemeinsamer Anschluss: 1 ist nicht mit einem Ausgang tauschbar.
+    expect(status('switch.selector.3pos', '2/1/3/4')).toBe('2/1/3/4 kindMismatch');
+  });
+  it('N6: zwei Anschlüsse, bei denen die Seite zählt', () => {
+    expect(status('photo.tx', '3/1')).toBe('3/1 kindMismatch');
+    expect(status('motor.dc', 'A2/A1')).toBe('A2/A1 kindMismatch');
+    expect(status('resistor', '2/1')).toBe('2/1 matched');
+    expect(status('heater.1p', '2/1')).toBe('2/1 matched');
+  });
 });
