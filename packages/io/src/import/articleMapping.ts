@@ -1,6 +1,7 @@
 import type {
   ArticleAccessoryRef,
   ArticleData,
+  ArticleFunction,
   ArticleImportField,
   ArticleImportMapping,
   ArticleImportPreview,
@@ -8,6 +9,7 @@ import type {
   ArticleImportRowErrorReason,
   ArticleUnit,
   EcadResult,
+  FunctionNotationError,
   Language,
   TabularCell,
   TabularSheet,
@@ -23,6 +25,7 @@ import {
   TabularImportLimits as TL,
   err,
   ok,
+  parseFunctionNotation,
   validateArticleData,
 } from '@ecad/core';
 import { normalizeDecimalText, scaleDecimal } from './decimal';
@@ -123,8 +126,7 @@ const Synonyms: Readonly<Record<ArticleImportField, readonly string[]>> = {
   eclassCode: ['eclass', 'eclasscode', 'eclassklasse'],
   eclassVersion: ['eclassversion', 'eclassrelease'],
   accessories: ['zubehor', 'zubehoer', 'accessories', 'accessory', 'mehrfachartikel'],
-  // M14: T3 – Spaltenköpfe und Lesen der Spalte.
-  functions: [],
+  functions: ['funktionen', 'kontakte', 'functions', 'contacts'],
 };
 
 const SynonymIndex: ReadonlyMap<string, ArticleImportField> = (() => {
@@ -382,10 +384,17 @@ export function validateArticleImportMapping(payload: unknown): EcadResult<Artic
 class RowError extends Error {
   readonly field: ArticleImportField | null;
   readonly reason: ArticleImportRowErrorReason;
-  constructor(field: ArticleImportField | null, reason: ArticleImportRowErrorReason) {
+  /** Nur Spalte „Funktionen“: Stelle in der Zelle und genauer Grund. */
+  readonly notation: FunctionNotationError | null;
+  constructor(
+    field: ArticleImportField | null,
+    reason: ArticleImportRowErrorReason,
+    notation: FunctionNotationError | null = null,
+  ) {
     super(reason);
     this.field = field;
     this.reason = reason;
+    this.notation = notation;
   }
 }
 const rowFail = (field: ArticleImportField | null, reason: ArticleImportRowErrorReason): never => {
@@ -500,6 +509,19 @@ function parseAccessories(
   return result;
 }
 
+/**
+ * Spalte „Funktionen“ (Kurzschreibweise, ADR 0088). `null` = keine Angabe. Gelesen wird der ungekürzte Zelltext, damit
+ * die gemeldete Stelle auch bei führenden Leerzeichen stimmt. Eine Zelle mit Fehlerwert ist hier keine leere Zelle:
+ * Tabellenprogramme machen aus `@…` oder `-…` leicht eine Formel, und die Angabe fehlte dann ohne Meldung.
+ */
+function parseFunctions(cell: TabularCell | null | undefined): readonly ArticleFunction[] | null {
+  if (cell === null || cell === undefined) return null;
+  if (cell.kind === 'error') return rowFail('functions', 'invalidFunctions');
+  const parsed = parseFunctionNotation(cell.value);
+  if (!parsed.ok) throw new RowError('functions', 'invalidFunctions', parsed.error);
+  return parsed.functions;
+}
+
 const DimensionExp = { mm: 2, cm: 3, m: 5 } as const;
 
 function buildRecord(
@@ -576,6 +598,8 @@ function buildRecord(
   const eclassVersion = normalizeEclassVersion(col('eclassVersion'));
   const accessories = parseAccessories(text('accessories'), manufacturer, orderNumber);
 
+  const functions = parseFunctions(col('functions'));
+
   const properties: Record<string, string> = {};
   for (const p of mapping.propertyColumns) {
     const v = cellText(row[p.column]);
@@ -598,6 +622,7 @@ function buildRecord(
     eclassVersion,
     accessories,
     properties,
+    ...(functions === null ? {} : { functions }),
   };
 }
 
@@ -675,8 +700,10 @@ export function mapArticleRowsWith(
         }
         accepted.set(key, { row: r + 1, data });
       } catch (e) {
-        if (e instanceof RowError) addError({ row: r + 1, field: e.field, reason: e.reason });
-        else throw e;
+        if (!(e instanceof RowError)) throw e;
+        const at =
+          e.notation === null ? {} : { position: e.notation.position, notation: e.notation.reason };
+        addError({ row: r + 1, field: e.field, reason: e.reason, ...at });
       }
     }
     errors.sort((a, b) => a.row - b.row);

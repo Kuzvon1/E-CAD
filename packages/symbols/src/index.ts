@@ -9,6 +9,11 @@ export {
 } from './libraries';
 export { createSymbolCatalog } from './catalog';
 export {
+  resolveFunctionSymbols,
+  type FunctionSymbolChoice,
+  type FunctionSymbolLookup,
+} from './functionSymbols';
+export {
   catalogToSvg,
   symbolBounds,
   symbolSvgElements,
