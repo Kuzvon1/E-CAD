@@ -36,6 +36,7 @@ Beim Absetzen eines Symbols oder Makros ohne Maus bewegen die Pfeiltasten die Vo
 | `Strg+S` | Datei › Speichern |
 | `Strg+Umschalt+S` | Datei › Speichern unter … |
 | `Strg+W` | Datei › Projekt schließen |
+| `Strg+P` | Datei › Drucken … |
 | `Strg+Z` | Bearbeiten › Rückgängig |
 | `Strg+Y` | Bearbeiten › Wiederholen |
 | `Strg+Umschalt+Z` | Bearbeiten › Wiederholen |
@@ -63,6 +64,9 @@ Beim Absetzen eines Symbols oder Makros ohne Maus bewegen die Pfeiltasten die Vo
 | `Umschalt+F6` | Ansicht › Vorheriger Bereich |
 | `Bild auf` | Ansicht › Vorherige Seite |
 | `Bild ab` | Ansicht › Nächste Seite |
+| `Strg+Tab` | Ansicht › Nächster Reiter |
+| `Strg+Umschalt+Tab` | Ansicht › Voriger Reiter |
+| `Strg+F4` | Ansicht › Reiter schließen |
 | `F1` | Hilfe › Handbuch |
 | `Strg+F1` | Hilfe › Tastenkürzel … |
 

@@ -38,7 +38,8 @@
         "dxf": "DXF …",
         "labels": "Beschriftungen (Excel) …",
         "json": "JSON-Ordner …"
-      }
+      },
+      "print": "Drucken …"
     },
     "view": {
       "label": "Ansicht",
@@ -58,7 +59,10 @@
       "previousArea": "Vorheriger Bereich",
       "previousPage": "Vorherige Seite",
       "nextPage": "Nächste Seite",
-      "autoConnect": "Automatisch verbinden"
+      "autoConnect": "Automatisch verbinden",
+      "nextTab": "Nächster Reiter",
+      "previousTab": "Voriger Reiter",
+      "closeTab": "Reiter schließen"
     },
     "language": {
       "de": "Deutsch",
@@ -102,7 +106,8 @@
       "continuation": "Unterbrechungsstelle …",
       "terminal": "Klemme/Stecker …",
       "cableDefinition": "Kabeldefinitionslinie …",
-      "macro": "Makro …"
+      "macro": "Makro …",
+      "image": "Bild …"
     },
     "tools": {
       "label": "Extras",
@@ -136,7 +141,8 @@
       "manageRevisions": "Revisionen …",
       "manageTranslations": "Übersetzungen …",
       "managePlugins": "Erweiterungen …",
-      "manageScripts": "Skripte …"
+      "manageScripts": "Skripte …",
+      "symbolLibraries": "Symbolbibliotheken …"
     },
     "reports": {
       "label": "Berichte",
@@ -544,7 +550,9 @@
     "placeDeviceFromArticle": "Gerät einfügen",
     "swapArticle": "Artikel tauschen",
     "applyFunctions": "Funktionen übernehmen",
-    "placeImage": "Bild einfügen"
+    "placeImage": "Bild einfügen",
+    "updateImage": "Bild ändern",
+    "updateTitleBlockTemplate": "Schriftfeldvorlage ändern"
   },
   "pageKinds": {
     "schematic": "Schaltplan",
@@ -1326,7 +1334,15 @@
     "pluginLimit": "Eine Grenze wurde überschritten.",
     "scriptUnknown": "Das Skript gibt es nicht mehr.",
     "scriptTooMany": "Es sind zu viele Skripte gespeichert.",
-    "articleLibraryTooNew": "Der Artikelstamm wurde mit einer neueren Programmversion erstellt (Dateiversion {{fileVersion}}, diese Version unterstützt bis {{appVersion}}). Bitte aktualisieren Sie ECAD Studio. Die Datei wurde nicht verändert."
+    "articleLibraryTooNew": "Der Artikelstamm wurde mit einer neueren Programmversion erstellt (Dateiversion {{fileVersion}}, diese Version unterstützt bis {{appVersion}}). Bitte aktualisieren Sie ECAD Studio. Die Datei wurde nicht verändert.",
+    "imageNotSupported": "Dieses Bildformat wird nicht unterstützt. Möglich sind PNG und JPEG.",
+    "imageTooLarge": "Die Bilddatei ist zu groß.",
+    "imageTooManyPixels": "Das Bild hat zu viele Bildpunkte.",
+    "imageCorrupt": "Die Bilddatei ist beschädigt.",
+    "imageCmyk": "Bilder in CMYK werden nicht unterstützt. Speichern Sie das Bild als RGB.",
+    "imageLimitReached": "Die Grenze für Bilder in einem Projekt ist erreicht.",
+    "imageMissing": "Die Bilddaten fehlen.",
+    "notAvailable": "Diese Funktion ist noch nicht verfügbar."
   },
   "commandErrors": {
     "macroEmpty": "Die Auswahl enthält nichts, woraus ein Makro entstehen kann.",
@@ -1716,7 +1732,9 @@
     "forbiddenCharacter": "Der Text enthält ein nicht erlaubtes Zeichen.",
     "pathsMissing": "Kontaktarten je Durchgang brauchen festgelegte Durchgänge.",
     "lengthMismatch": "Die Zahl der Einträge passt nicht.",
-    "imageMissing": "Die Bilddaten fehlen."
+    "imageMissing": "Die Bilddaten fehlen.",
+    "templateChanged": "Die Vorlage wurde inzwischen geändert.",
+    "templateDoesNotFit": "Die Vorlage passt nicht auf alle benutzten Blattgrößen."
   },
   "functions": {
     "earth": "Erde",
@@ -4262,7 +4280,14 @@
         "differs": "Das Symbol „{{name}}“ weicht von der mitgelieferten Bibliothek ab und kommt als eigenes Projektsymbol dazu.",
         "unknown": "Das Symbol „{{name}}“ gibt es in der mitgelieferten Bibliothek nicht; es kommt als eigenes Projektsymbol dazu."
       }
-    }
+    },
+    "editDetails": "Angaben bearbeiten …",
+    "openForEdit": "Zeichnung bearbeiten",
+    "workshopTitle": "Makro bearbeiten: {{name}}",
+    "saveBack": "In das Makro speichern",
+    "changedMeanwhile": "Das Makro wurde inzwischen geändert.",
+    "draftFound": "Es gibt einen ungespeicherten Zwischenstand. Weiterbearbeiten?",
+    "discardDraft": "Zwischenstand verwerfen"
   },
   "plugins": {
     "window": {
@@ -4542,5 +4567,149 @@
     "free": "frei",
     "duplicate": "Bezeichnung mehrfach vorhanden",
     "dragHint": "Auf das Blatt ziehen, oder Doppelklick bzw. Eingabetaste"
+  },
+  "images": {
+    "insert": "Bild einsetzen",
+    "replace": "Bild ersetzen …",
+    "placeholder": "Bild wird geladen",
+    "missing": "Bilddaten fehlen",
+    "omittedInDxf": "Bilder, die im DXF fehlen: {{count}}",
+    "rotationApplied": "Die Drehung aus der Bilddatei wurde übernommen.",
+    "reason": {
+      "imageNotSupported": "Dieses Bildformat wird nicht unterstützt. Möglich sind PNG und JPEG.",
+      "imageTooLarge": "Die Bilddatei ist zu groß.",
+      "imageTooManyPixels": "Das Bild hat zu viele Bildpunkte.",
+      "imageCorrupt": "Die Bilddatei ist beschädigt.",
+      "imageCmyk": "Bilder in CMYK werden nicht unterstützt. Speichern Sie das Bild als RGB.",
+      "imageLimitReached": "Die Grenze für Bilder in einem Projekt ist erreicht.",
+      "imageMissing": "Die Bilddaten fehlen."
+    }
+  },
+  "print": {
+    "title": "Drucken",
+    "sheets": "Blätter",
+    "current": "Aktuelle Seite",
+    "selection": "Ausgewählte Seiten",
+    "all": "Alle Seiten",
+    "printer": "Drucker",
+    "noPrinter": "Kein Drucker eingerichtet",
+    "paper": "Papier",
+    "copies": "Exemplare",
+    "color": "Farbe",
+    "duplex": {
+      "simplex": "Einseitig",
+      "longEdge": "Doppelseitig, an der langen Seite wenden",
+      "shortEdge": "Doppelseitig, an der kurzen Seite wenden"
+    },
+    "mode": {
+      "actual": "Wirkliche Größe",
+      "fit": "An das Papier anpassen (nur verkleinern)"
+    },
+    "factor": "Maßstab {{factor}} %",
+    "paperNeeded": "Benötigtes Papier: {{paper}}",
+    "toFile": "In eine PDF-Datei ausgeben",
+    "sending": "Wird an den Drucker gesendet …",
+    "sent": "An den Drucker gesendet: {{count}} Blätter",
+    "failed": "Drucken fehlgeschlagen.",
+    "tooMany": "Höchstens {{max}} Blätter je Druckauftrag."
+  },
+  "templateEditor": {
+    "title": "Schriftfeld bearbeiten",
+    "copyAndEdit": "Kopieren und bearbeiten",
+    "tool": {
+      "select": "Auswählen",
+      "line": "Linie",
+      "rectangle": "Rechteck",
+      "text": "Text",
+      "field": "Feld",
+      "image": "Bild"
+    },
+    "frame": "Rahmen",
+    "columns": "Strompfade",
+    "columnTarget": "Zielbreite eines Pfads",
+    "source": {
+      "project": {
+        "name": "Projektname",
+        "description": "Projektbeschreibung"
+      },
+      "page": {
+        "number": "Seitennummer",
+        "title": "Seitentitel",
+        "designation": "Seitenkennzeichen",
+        "kind": "Seitenart",
+        "format": "Seitenformat",
+        "index": "Blatt",
+        "count": "Anzahl Blätter",
+        "revision": {
+          "label": "Änderungsindex der Seite"
+        }
+      },
+      "structure": {
+        "function": "Anlage",
+        "functionDescription": "Anlagenbeschreibung",
+        "location": "Ort",
+        "locationDescription": "Ortsbeschreibung"
+      },
+      "revision": {
+        "label": "Änderungsindex",
+        "status": "Änderungsstatus",
+        "date": "Änderungsdatum"
+      }
+    },
+    "revisionRow": {
+      "project": "Änderungsliste des Projekts, Zeile {{row}}: {{column}}",
+      "page": "Änderungsliste der Seite, Zeile {{row}}: {{column}}"
+    },
+    "revisionColumn": {
+      "label": "Index",
+      "date": "Datum",
+      "description": "Änderung",
+      "author": "Name",
+      "checkedBy": "Geprüft von",
+      "releasedBy": "Freigegeben von"
+    },
+    "sourceGroup": {
+      "project": "Projekt",
+      "page": "Seite",
+      "structure": "Struktur",
+      "revision": "Änderungen",
+      "custom": "Eigene Eigenschaften"
+    },
+    "example": "Beispiel",
+    "previewLong": "Vorschau mit langen Texten",
+    "usage": "Wirkt auf: {{count}} Seiten",
+    "usagePaths": "Seiten mit geänderten Strompfaden: {{count}}",
+    "usageNumbers": "Vergebene Leitungsnummern mit Pfadangabe, die unverändert bleiben: {{count}}",
+    "fit": {
+      "frame": "{{format}}: Der Rahmen passt nicht auf das Blatt.",
+      "titleBlock": "{{format}}: Das Schriftfeld passt nicht in den Rahmen.",
+      "reportArea": "{{format}}: Für Berichte bleibt kein Platz."
+    },
+    "discard": "Änderungen verwerfen?"
+  },
+  "userLibraries": {
+    "title": "Symbolbibliotheken",
+    "replace": {
+      "new": "Neue Bibliothek",
+      "same": "Diese Fassung ist schon vorhanden.",
+      "newer": "Die Datei ist neuer als die vorhandene Fassung {{version}}. Ersetzen?",
+      "older": "Die Datei ist älter als die vorhandene Fassung {{version}}. Trotzdem ersetzen?",
+      "sameVersionDifferent": "Gleiche Version {{version}}, aber anderer Inhalt. Ersetzen?"
+    },
+    "remove": "Bibliothek entfernen",
+    "removeHint": "Die Datei geht in den Papierkorb. Benutzte Symbole bleiben im Projekt.",
+    "invalid": "{{fileName}} wurde nicht geladen.",
+    "loading": "Bibliotheken werden geladen …",
+    "saveTo": "In Bibliothek speichern",
+    "newLibrary": "Neue Bibliothek"
+  },
+  "tabs": {
+    "close": "Schließen",
+    "closeOthers": "Andere schließen",
+    "openInNew": "In neuem Reiter öffnen",
+    "limit": "Höchstens {{max}} Reiter; der am längsten unbenutzte wurde geschlossen."
+  },
+  "selfTest": {
+    "print": "Druckausgabe"
   }
 }

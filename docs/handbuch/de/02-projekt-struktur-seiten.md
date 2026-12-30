@@ -1,5 +1,5 @@
 ---
-menu: file.open, file.newFromTemplate, file.save, file.close, file.projectProperties, file.quit, edit.pageProperties
+menu: file.open, file.newFromTemplate, file.save, file.close, file.projectProperties, file.quit, edit.pageProperties, view.nextTab, view.previousTab, view.closeTab
 features:
   - Projektdatei (.ecad, SQLite, Migrationen)
   - Strukturkennzeichen Anlage/Ort/Funktion (=, +, -)
@@ -47,6 +47,10 @@ Seiten ohne Zuordnung stehen unter `ohne Zuordnung`.
 - Seitenarten sind: Schaltplan, Deckblatt, Übersicht, Schaltschrankaufbau, Übersichtsplan (einpolig), Fluidplan und Fließbild. Siehe [Weitere Seitenarten](17-weitere-seitenarten.md).
 
 Die Seitennummer im Schriftfeld („x / y“) rechnet das Programm, Berichtsseiten zählen mit.
+
+## Reiter
+
+`Ansicht › Nächster Reiter`, `Ansicht › Voriger Reiter` und `Ansicht › Reiter schließen` sind in dieser Fassung noch ausgegraut.
 
 ## Schriftfeld
 

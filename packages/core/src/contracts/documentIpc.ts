@@ -4,6 +4,7 @@ import type { ApplyChangesRequest, ApplyChangesResult } from './documentPersiste
 import type { DocumentSnapshot } from './document';
 import type { EcadResult } from './errors';
 import type { EcadApi, EmptyPayload, NewProjectRequest, ProjectState, Unsubscribe } from './ipc';
+import { OutputMenuCommands } from './outputModel';
 import type { TitleBlockTemplateFile } from './titleBlock';
 import { ArticleMenuCommands } from './articleModel';
 import { PlcMenuCommands } from './plcModel';
@@ -124,6 +125,8 @@ export const EditorMenuCommands = [
   ...DrawingAidsMenuCommands,
   // M14 (Integration nach articleFunctionAids.ts)
   ...ArticleFunctionMenuCommands,
+  // M15 (Integration nach outputModel.ts)
+  ...OutputMenuCommands,
 ] as const;
 export type EditorMenuCommand = (typeof EditorMenuCommands)[number];
 

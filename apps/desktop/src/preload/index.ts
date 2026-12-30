@@ -8,7 +8,10 @@ import {
   ExchangeIpcInvokeChannels,
   ExtensionIpcEventChannels,
   ExtensionIpcInvokeChannels,
+  ImageIpcInvokeChannels,
   IpcEventChannels,
+  LibraryIpcInvokeChannels,
+  PrintIpcInvokeChannels,
   IpcInvokeChannels,
   IpcSendChannels,
   PlcIpcInvokeChannels,
@@ -30,7 +33,10 @@ import {
   type EcadPlcApi,
   type EcadQualityApi,
   type EcadHelpApi,
-  type EcadRendererApiM12,
+  type EcadImageApi,
+  type EcadPrintApi,
+  type EcadRendererApiM15,
+  type EcadUserLibraryApi,
   type EcadReportApi,
   type EcadSymbolLibraryApi,
   type EditorMenuCommandEvent,
@@ -222,7 +228,37 @@ const help: EcadHelpApi = {
   openManual: (request) => ipcRenderer.invoke(DeliveryIpcInvokeChannels.openManual, request),
 };
 
-const api: EcadRendererApiM12 = Object.freeze({
+// M15: Kanäle stehen; die Antworten liefert Main mit T5.
+const images: EcadImageApi = {
+  importImage: (request) => ipcRenderer.invoke(ImageIpcInvokeChannels.importImage, request),
+  getImages: (request) => ipcRenderer.invoke(ImageIpcInvokeChannels.getImages, request),
+  adoptImages: (request) => ipcRenderer.invoke(ImageIpcInvokeChannels.adoptImages, request),
+};
+
+const print: EcadPrintApi = {
+  listPrinters: (request) => ipcRenderer.invoke(PrintIpcInvokeChannels.listPrinters, request),
+  beginPrint: (request) => ipcRenderer.invoke(PrintIpcInvokeChannels.beginPrint, request),
+  appendPrint: (request) => ipcRenderer.invoke(PrintIpcInvokeChannels.appendPrint, request),
+  finishPrint: (request) => ipcRenderer.invoke(PrintIpcInvokeChannels.finishPrint, request),
+  cancelPrint: (request) => ipcRenderer.invoke(PrintIpcInvokeChannels.cancelPrint, request),
+};
+
+const userLibraries: EcadUserLibraryApi = {
+  listLibraries: (request) => ipcRenderer.invoke(LibraryIpcInvokeChannels.listLibraries, request),
+  getLibrary: (request) => ipcRenderer.invoke(LibraryIpcInvokeChannels.getLibrary, request),
+  pickLibrary: (request) => ipcRenderer.invoke(LibraryIpcInvokeChannels.pickLibrary, request),
+  storeLibrary: (request) => ipcRenderer.invoke(LibraryIpcInvokeChannels.storeLibrary, request),
+  removeLibrary: (request) => ipcRenderer.invoke(LibraryIpcInvokeChannels.removeLibrary, request),
+  getMacroDraft: (request) => ipcRenderer.invoke(LibraryIpcInvokeChannels.getMacroDraft, request),
+  saveMacroDraft: (request) => ipcRenderer.invoke(LibraryIpcInvokeChannels.saveMacroDraft, request),
+  discardMacroDraft: (request) =>
+    ipcRenderer.invoke(LibraryIpcInvokeChannels.discardMacroDraft, request),
+};
+
+const api: EcadRendererApiM15 = Object.freeze({
+  images: Object.freeze(images),
+  print: Object.freeze(print),
+  userLibraries: Object.freeze(userLibraries),
   project: Object.freeze(project),
   settings: Object.freeze(settings),
   log: Object.freeze(log),

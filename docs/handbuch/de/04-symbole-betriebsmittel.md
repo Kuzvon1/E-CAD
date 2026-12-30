@@ -1,5 +1,5 @@
 ---
-menu: insert.device, edit.renumberDevices, tools, tools.symbolEditor, tools.importSymbolLibrary, tools.exportSymbolLibrary, tools.updateSymbolsFromLibrary
+menu: insert.device, edit.renumberDevices, tools, tools.symbolEditor, tools.importSymbolLibrary, tools.exportSymbolLibrary, tools.updateSymbolsFromLibrary, tools.symbolLibraries
 features:
   - Symbolformat mit Anschlusspunkten und Varianten
   - Symbolbibliothek IEC 60617 (≥150 Symbole)
@@ -169,6 +169,8 @@ Rechts tragen Sie Funktionstext, Technische Daten und Bemerkung ein.
 **Wahlschalter mit Öffner und Schließer:** Wählen Sie unter `Kontaktart` den Eintrag `je Durchgang verschieden` und legen Sie darunter für jeden Kontakt Schließer oder Öffner fest. Ein Durchgang entsteht zwischen einem Anschluss nach oben und einem nach unten; neue Anschlusspaare erscheinen von selbst in der Liste. Teilen sich Öffner und Schließer einen Anschluss, passt dazu am Artikel ein Wechsler, nicht zwei getrennte Kontakte.
 
 ## Bibliotheken
+
+`Extras › Symbolbibliotheken …` ist in dieser Fassung noch ausgegraut.
 
 - `Extras › Projektsymbole exportieren …` speichert Ihre eigenen Symbole als Bibliotheksdatei.
 - `Extras › Symbolbibliothek importieren …` lädt eine solche Datei. Sie steht **nur bis zum Beenden** zur Verfügung. Benutzte Symbole bleiben im Projekt erhalten.

@@ -1,6 +1,9 @@
 import type { DxfDrawing, DxfWriteOptions } from './dxf';
 import type { EcadResult } from './errors';
 import type { ExtensionWorkerTaskMap } from './extensionIpc';
+import type { ImageAsset, ImageWorkerTaskMap } from './images';
+import type { PrintWorkerTaskMap } from './printing';
+import type { LibraryWorkerTaskMap } from './userLibraries';
 import type { PdfBookmark, PdfMetadata } from './exportFormats';
 import type { MacroSummary } from './macro';
 import type { LabelExchangeModel, LabelReadOutcome, XlsxSheet } from './labelExchange';
@@ -19,12 +22,24 @@ import type { TabularWorkbook } from './tabularImport';
  * Der Worker rechnet nur: Er bekommt Bytes und Daten und liefert Bytes und Daten. Dialoge, Pfade, Lesen und
  * Schreiben von Dateien bleiben in Main. Anfragen laufen nacheinander.
  */
-export interface IoWorkerTaskMap extends QualityWorkerTaskMap, ExtensionWorkerTaskMap {
+export interface IoWorkerTaskMap
+  extends
+    QualityWorkerTaskMap,
+    ExtensionWorkerTaskMap,
+    ImageWorkerTaskMap,
+    PrintWorkerTaskMap,
+    LibraryWorkerTaskMap {
   /** Wie `readMacro`, aber nur die Angaben für die Liste: Das Makro wird nicht zurückkopiert. */
   summarizeMacro: { input: { readonly bytes: Uint8Array }; output: MacroSummary };
   /** Schrift wird einmal je Auftrag übergeben; höchstens ein PDF-Auftrag gleichzeitig. */
   pdfBegin: {
-    input: { readonly metadata: PdfMetadata; readonly font: Uint8Array };
+    input: {
+      readonly metadata: PdfMetadata;
+      readonly font: Uint8Array;
+      /** M15 (optional): Seiten-IDs in Ausgabereihenfolge (Ziele der Sprünge) und Bilddaten. */
+      readonly pageIds?: readonly string[] | undefined;
+      readonly images?: readonly ImageAsset[] | undefined;
+    };
     output: null;
   };
   pdfAppend: { input: { readonly pages: readonly PageDisplayList[] }; output: null };
@@ -36,7 +51,11 @@ export interface IoWorkerTaskMap extends QualityWorkerTaskMap, ExtensionWorkerTa
     output: readonly Uint8Array[];
   };
   writeSvg: {
-    input: { readonly pages: readonly PageDisplayList[] };
+    input: {
+      readonly pages: readonly PageDisplayList[];
+      /** M15 (optional): Bilddaten zum Einbetten. */
+      readonly images?: readonly ImageAsset[] | undefined;
+    };
     output: readonly Uint8Array[];
   };
   writeXlsx: { input: { readonly sheets: readonly XlsxSheet[] }; output: Uint8Array };

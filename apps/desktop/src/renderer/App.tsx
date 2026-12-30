@@ -148,6 +148,13 @@ import {
   type FlowContext,
 } from './deviceInsert/placementFlow';
 import { ExchangeHost } from './exchange/ExchangeHost';
+import { ImageHost } from './images/ImageHost';
+import { LibraryHost } from './libraries/LibraryHost';
+import { MacroWorkshopHost } from './macros/MacroWorkshopHost';
+import { requestOutput, type OutputHostProps } from './output/outputHost';
+import { PrintHost } from './print/PrintHost';
+import { PageTabsBar } from './tabs/PageTabsBar';
+import { TemplateEditorHost } from './templateEditor/TemplateEditorHost';
 import { freshReportPages } from './exchange/freshReportPages';
 import { withPiecewisePdf } from './exchange/piecewisePdf';
 import { articleConflictNotice } from './articles/clipboardNotice';
@@ -196,7 +203,7 @@ import {
 import { CableTypesDialog, TerminalTypesDialog } from './terminals/TypeDialogs';
 
 export interface AppProps {
-  readonly api: EcadRendererApiM3;
+  readonly api: EcadRendererApiM3 & OutputHostProps['api'];
 }
 
 type Dialog =
@@ -1460,6 +1467,15 @@ export function App({ api: windowApi }: AppProps) {
             break;
           case 'nextPage':
             turnPage(1);
+            break;
+          // M15: Die Hosts übernehmen selbst (output/outputHost.ts).
+          case 'print':
+          case 'insertImage':
+          case 'nextTab':
+          case 'previousTab':
+          case 'closeTab':
+          case 'manageSymbolLibraries':
+            requestOutput({ type: command });
             break;
           case 'deleteAndCloseWires':
             controller?.deleteAndClose();
@@ -2947,6 +2963,7 @@ export function App({ api: windowApi }: AppProps) {
             />
           </div>
           <div className="center-column">
+            <PageTabsBar api={windowApi} controller={controller} />
             <main className="workspace" data-testid="workspace" data-rule-marker={ruleMarker ?? ''}>
               <EditorSurface
                 adapter={adapter}
@@ -3194,6 +3211,11 @@ export function App({ api: windowApi }: AppProps) {
             onClosed={refreshRuleCheck}
           />
         ) : null}
+        <TemplateEditorHost api={windowApi} controller={controller} />
+        <ImageHost api={windowApi} controller={controller} />
+        <PrintHost api={windowApi} controller={controller} />
+        <LibraryHost api={windowApi} controller={controller} />
+        <MacroWorkshopHost api={windowApi} controller={controller} />
       </div>
     </StaleErrorsContext.Provider>
   );

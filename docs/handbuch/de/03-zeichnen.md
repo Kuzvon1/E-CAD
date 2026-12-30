@@ -1,5 +1,5 @@
 ---
-menu: edit, edit.undo, edit.redo, edit.redoAlt, edit.cut, edit.copy, edit.paste, edit.duplicate, edit.delete, edit.deleteAndClose, edit.resetText, edit.resetAllTexts, edit.selectAll, edit.rotate, edit.mirrorHorizontal, edit.mirrorVertical, edit.properties, view, view.zoomFit, view.zoomIn, view.zoomOut, view.previousPage, view.nextPage, view.grid, view.snap, tools.findReplace
+menu: edit, edit.undo, edit.redo, edit.redoAlt, edit.cut, edit.copy, edit.paste, edit.duplicate, edit.delete, edit.deleteAndClose, edit.resetText, edit.resetAllTexts, edit.selectAll, edit.rotate, edit.mirrorHorizontal, edit.mirrorVertical, edit.properties, view, view.zoomFit, view.zoomIn, view.zoomOut, view.previousPage, view.nextPage, insert.image, view.grid, view.snap, tools.findReplace
 features:
   - Undo/Redo (Command-Pattern)
   - Seiten blättern mit Bild auf und Bild ab
@@ -43,6 +43,10 @@ Grafik ist keine Verdrahtung: Nur Leitungen (siehe [Leitungen und Potenziale](05
 - `Bearbeiten › Text zurücksetzen` und `Bearbeiten › Alle Texte dieses Symbols zurücksetzen` bringen verschobene Texte an ihre Standardlage zurück.
 - `Bearbeiten › Drehen` (`Strg+R` oder `R`), `Waagerecht spiegeln` (`M`), `Senkrecht spiegeln` (`Umschalt+M`).
 - `Bearbeiten › Eigenschaften …` (`Alt+Eingabe`) setzt den Cursor in die Eigenschaften rechts.
+
+## Bilder
+
+`Einfügen › Bild …` ist in dieser Fassung noch ausgegraut.
 
 ## Layer
 

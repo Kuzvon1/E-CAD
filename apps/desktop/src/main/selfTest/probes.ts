@@ -174,6 +174,9 @@ export function createSelfTestProbes(deps: SelfTestDeps): SelfTestProbes {
       return `${String(pdf.length)} Bytes`;
     },
 
+    // M15: T5 – Druckdatei erzeugen und nachmessen.
+    print: () => Promise.resolve('noch nicht geprüft'),
+
     pluginSandbox: () =>
       new Promise((resolve, reject) => {
         let error: string | null | undefined;

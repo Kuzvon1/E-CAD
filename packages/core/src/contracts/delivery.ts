@@ -138,6 +138,7 @@ export const SelfTestChecks = [
   'manual',
   'licenses',
   'network',
+  'print',
 ] as const;
 export type SelfTestCheck = (typeof SelfTestChecks)[number];
 

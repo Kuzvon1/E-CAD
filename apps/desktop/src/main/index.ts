@@ -35,6 +35,7 @@ import { createElectronDialogs } from './dialogs';
 import { createHelpActions } from './help/helpActions';
 import { createManualWindow } from './help/manualWindow';
 import { deliveryRequestValidators } from './ipc/deliveryValidators';
+import { outputPlaceholderHandlers, outputPlaceholderValidators } from './ipc/outputHandlers';
 import { acceptProjectPath, createOpenQueue, projectPathFromArgv } from './open/openArgs';
 import { offerRecovery } from './recovery/recoveryFlow';
 import { removeOldSelfTestDirs, SelfTestDirPrefix } from './selfTest/cleanup';
@@ -648,6 +649,8 @@ async function start(): Promise<void> {
       },
     },
     deliveryValidators: deliveryRequestValidators,
+    outputHandlers: outputPlaceholderHandlers,
+    outputValidators: outputPlaceholderValidators,
     handlers,
     documentHandlers,
     symbolHandlers,

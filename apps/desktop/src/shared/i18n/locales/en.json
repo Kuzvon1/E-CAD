@@ -38,7 +38,8 @@
         "dxf": "DXF …",
         "labels": "Labels (Excel) …",
         "json": "JSON folder …"
-      }
+      },
+      "print": "Print …"
     },
     "view": {
       "label": "View",
@@ -58,7 +59,10 @@
       "previousArea": "Previous area",
       "previousPage": "Previous Page",
       "nextPage": "Next Page",
-      "autoConnect": "Connect Automatically"
+      "autoConnect": "Connect Automatically",
+      "nextTab": "Next tab",
+      "previousTab": "Previous tab",
+      "closeTab": "Close tab"
     },
     "language": {
       "de": "Deutsch",
@@ -102,7 +106,8 @@
       "continuation": "Continuation …",
       "terminal": "Terminal/connector …",
       "cableDefinition": "Cable definition line …",
-      "macro": "Macro …"
+      "macro": "Macro …",
+      "image": "Image …"
     },
     "tools": {
       "label": "Tools",
@@ -136,7 +141,8 @@
       "manageRevisions": "Revisions …",
       "manageTranslations": "Translations …",
       "managePlugins": "Extensions …",
-      "manageScripts": "Scripts …"
+      "manageScripts": "Scripts …",
+      "symbolLibraries": "Symbol libraries …"
     },
     "reports": {
       "label": "Reports",
@@ -544,7 +550,9 @@
     "placeDeviceFromArticle": "Insert device",
     "swapArticle": "Swap article",
     "applyFunctions": "Apply functions",
-    "placeImage": "Place image"
+    "placeImage": "Place image",
+    "updateImage": "Change image",
+    "updateTitleBlockTemplate": "Change title block template"
   },
   "pageKinds": {
     "schematic": "Schematic",
@@ -1326,7 +1334,15 @@
     "pluginLimit": "A limit was exceeded.",
     "scriptUnknown": "The script no longer exists.",
     "scriptTooMany": "Too many scripts are saved.",
-    "articleLibraryTooNew": "The article library was created with a newer program version (file version {{fileVersion}}, this version supports up to {{appVersion}}). Please update ECAD Studio. The file was not changed."
+    "articleLibraryTooNew": "The article library was created with a newer program version (file version {{fileVersion}}, this version supports up to {{appVersion}}). Please update ECAD Studio. The file was not changed.",
+    "imageNotSupported": "This image format is not supported. PNG and JPEG work.",
+    "imageTooLarge": "The image file is too large.",
+    "imageTooManyPixels": "The image has too many pixels.",
+    "imageCorrupt": "The image file is damaged.",
+    "imageCmyk": "CMYK images are not supported. Save the image as RGB.",
+    "imageLimitReached": "The limit for images in a project has been reached.",
+    "imageMissing": "The image data is missing.",
+    "notAvailable": "This function is not available yet."
   },
   "commandErrors": {
     "macroEmpty": "The selection contains nothing a macro can be made from.",
@@ -1716,7 +1732,9 @@
     "forbiddenCharacter": "The text contains a character that is not allowed.",
     "pathsMissing": "Contact types per path require defined paths.",
     "lengthMismatch": "The number of entries does not match.",
-    "imageMissing": "The image data is missing."
+    "imageMissing": "The image data is missing.",
+    "templateChanged": "The template has been changed in the meantime.",
+    "templateDoesNotFit": "The template does not fit all sheet sizes in use."
   },
   "functions": {
     "earth": "Earth",
@@ -4262,7 +4280,14 @@
         "differs": "The symbol “{{name}}” differs from the bundled library and is added as a project symbol of its own.",
         "unknown": "The symbol “{{name}}” does not exist in the bundled library; it is added as a project symbol of its own."
       }
-    }
+    },
+    "editDetails": "Edit details …",
+    "openForEdit": "Edit drawing",
+    "workshopTitle": "Edit macro: {{name}}",
+    "saveBack": "Save to macro",
+    "changedMeanwhile": "The macro has been changed in the meantime.",
+    "draftFound": "There is an unsaved draft. Continue editing?",
+    "discardDraft": "Discard draft"
   },
   "plugins": {
     "window": {
@@ -4542,5 +4567,149 @@
     "free": "free",
     "duplicate": "designation occurs more than once",
     "dragHint": "Drag onto the sheet, or double-click or press Enter"
+  },
+  "images": {
+    "insert": "Insert image",
+    "replace": "Replace image …",
+    "placeholder": "Loading image",
+    "missing": "Image data missing",
+    "omittedInDxf": "Images left out of the DXF: {{count}}",
+    "rotationApplied": "The rotation stored in the image file has been applied.",
+    "reason": {
+      "imageNotSupported": "This image format is not supported. PNG and JPEG work.",
+      "imageTooLarge": "The image file is too large.",
+      "imageTooManyPixels": "The image has too many pixels.",
+      "imageCorrupt": "The image file is damaged.",
+      "imageCmyk": "CMYK images are not supported. Save the image as RGB.",
+      "imageLimitReached": "The limit for images in a project has been reached.",
+      "imageMissing": "The image data is missing."
+    }
+  },
+  "print": {
+    "title": "Print",
+    "sheets": "Sheets",
+    "current": "Current page",
+    "selection": "Selected pages",
+    "all": "All pages",
+    "printer": "Printer",
+    "noPrinter": "No printer installed",
+    "paper": "Paper",
+    "copies": "Copies",
+    "color": "Colour",
+    "duplex": {
+      "simplex": "One-sided",
+      "longEdge": "Two-sided, flip on long edge",
+      "shortEdge": "Two-sided, flip on short edge"
+    },
+    "mode": {
+      "actual": "Actual size",
+      "fit": "Fit to paper (shrink only)"
+    },
+    "factor": "Scale {{factor}} %",
+    "paperNeeded": "Paper needed: {{paper}}",
+    "toFile": "Output to a PDF file",
+    "sending": "Sending to the printer …",
+    "sent": "Sheets sent to the printer: {{count}}",
+    "failed": "Printing failed.",
+    "tooMany": "At most {{max}} sheets per print run."
+  },
+  "templateEditor": {
+    "title": "Edit title block",
+    "copyAndEdit": "Copy and edit",
+    "tool": {
+      "select": "Select",
+      "line": "Line",
+      "rectangle": "Rectangle",
+      "text": "Text",
+      "field": "Field",
+      "image": "Image"
+    },
+    "frame": "Frame",
+    "columns": "Current paths",
+    "columnTarget": "Target width of a path",
+    "source": {
+      "project": {
+        "name": "Project name",
+        "description": "Project description"
+      },
+      "page": {
+        "number": "Page number",
+        "title": "Page title",
+        "designation": "Page designation",
+        "kind": "Page type",
+        "format": "Page format",
+        "index": "Sheet",
+        "count": "Number of sheets",
+        "revision": {
+          "label": "Revision index of the page"
+        }
+      },
+      "structure": {
+        "function": "Function",
+        "functionDescription": "Function description",
+        "location": "Location",
+        "locationDescription": "Location description"
+      },
+      "revision": {
+        "label": "Revision index",
+        "status": "Revision status",
+        "date": "Revision date"
+      }
+    },
+    "revisionRow": {
+      "project": "Project revision list, row {{row}}: {{column}}",
+      "page": "Page revision list, row {{row}}: {{column}}"
+    },
+    "revisionColumn": {
+      "label": "Index",
+      "date": "Date",
+      "description": "Change",
+      "author": "Name",
+      "checkedBy": "Checked by",
+      "releasedBy": "Released by"
+    },
+    "sourceGroup": {
+      "project": "Project",
+      "page": "Page",
+      "structure": "Structure",
+      "revision": "Revisions",
+      "custom": "Custom properties"
+    },
+    "example": "Example",
+    "previewLong": "Preview with long texts",
+    "usage": "Affects: {{count}} pages",
+    "usagePaths": "Pages with changed current paths: {{count}}",
+    "usageNumbers": "Assigned wire numbers containing a path, which stay unchanged: {{count}}",
+    "fit": {
+      "frame": "{{format}}: the frame does not fit the sheet.",
+      "titleBlock": "{{format}}: the title block does not fit inside the frame.",
+      "reportArea": "{{format}}: no space is left for reports."
+    },
+    "discard": "Discard changes?"
+  },
+  "userLibraries": {
+    "title": "Symbol libraries",
+    "replace": {
+      "new": "New library",
+      "same": "This version is already installed.",
+      "newer": "The file is newer than the installed version {{version}}. Replace it?",
+      "older": "The file is older than the installed version {{version}}. Replace it anyway?",
+      "sameVersionDifferent": "Same version {{version}} but different content. Replace it?"
+    },
+    "remove": "Remove library",
+    "removeHint": "The file goes to the recycle bin. Symbols in use stay in the project.",
+    "invalid": "{{fileName}} was not loaded.",
+    "loading": "Loading libraries …",
+    "saveTo": "Save to library",
+    "newLibrary": "New library"
+  },
+  "tabs": {
+    "close": "Close",
+    "closeOthers": "Close others",
+    "openInNew": "Open in new tab",
+    "limit": "At most {{max}} tabs; the least recently used one was closed."
+  },
+  "selfTest": {
+    "print": "Print output"
   }
 }

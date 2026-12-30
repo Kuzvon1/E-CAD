@@ -1,5 +1,5 @@
 ---
-menu: file.export.pages, file.export.labels, file.export.json, file.import, file.import.dxf, file.import.labels, file.import.json
+menu: file.export.pages, file.print, file.export.labels, file.export.json, file.import, file.import.dxf, file.import.labels, file.import.json
 features:
   - PDF-Export (vektor, Bookmarks)
   - DXF Import/Export
@@ -17,6 +17,10 @@ features:
 - `Datei › Exportieren › JSON-Ordner …`: das Projekt als Ordner mit Textdateien, gut vergleichbar. Gespeicherte Revisionsstände sind nicht enthalten.
 
 Ein Projekt-PDF fasst höchstens 20 000 Blätter, eine Excel-Datei 99 999 Zeilen je Blatt und 1 Million Zellen. Große Exporte dauern Minuten; das Fortschrittsfenster beim Export des Projekts und der Seiten hat `Abbrechen`.
+
+## Drucken
+
+`Datei › Drucken …` ist in dieser Fassung noch ausgegraut.
 
 ## Importieren
 

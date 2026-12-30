@@ -109,6 +109,12 @@ export function createIoTaskHandler(options: IoTaskOptions = {}): IoTaskHandler 
         return writeXlsx(request.input.sheets, zipDeflateRaw);
       case 'writeLabels':
         return writeLabelWorkbook(request.input.model, request.input.language, zipDeflateRaw);
+      // M15: T5 – `readImage`, `verifyImages` (io, T2), `buildPrintDocument` (render, T3) und `readSymbolLibrary`.
+      case 'readImage':
+      case 'verifyImages':
+      case 'buildPrintDocument':
+      case 'readSymbolLibrary':
+        return err(ecadError('VALIDATION_FAILED', { reason: 'notAvailable' }, request.task));
       case 'writeProjectJson':
         return writeProjectJson(request.input);
       case 'readDxf': {

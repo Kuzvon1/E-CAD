@@ -43,6 +43,10 @@ export interface ExportBeginRequest {
   readonly fileNames: readonly string[];
   /** Nur bei `dxf`. */
   readonly dxf: DxfWriteOptions | null;
+  /** M15 (optional): alle Bilder der Seiten; Main hält ihre Daten ab `begin` fest. */
+  readonly imageHashes?: readonly string[] | undefined;
+  /** M15 (optional, nur `pdf`): IDs der Seiten in der Reihenfolge der Ausgabe, Ziele der Sprünge. */
+  readonly pageIds?: readonly string[] | undefined;
 }
 
 export type ExportAppendRequest = {

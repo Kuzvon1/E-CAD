@@ -11,6 +11,7 @@ features:
 | `Ctrl+S` | Save |
 | `Ctrl+Shift+S` | Save As … |
 | `Ctrl+W` | Close Project |
+| `Ctrl+P` | Print … |
 | `Ctrl+Z` | Undo |
 | `Ctrl+Y` | Redo |
 | `Ctrl+Shift+Z` | Redo |
@@ -38,6 +39,9 @@ features:
 | `Shift+F6` | Previous area |
 | `Page Up` | Previous Page |
 | `Page Down` | Next Page |
+| `Ctrl+Tab` | Next tab |
+| `Ctrl+Shift+Tab` | Previous tab |
+| `Ctrl+F4` | Close tab |
 | `F1` | Manual |
 | `Ctrl+F1` | Keyboard shortcuts … |
 

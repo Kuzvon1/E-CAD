@@ -149,6 +149,16 @@ export function buildMenuTemplate(input: MenuInput): MenuItemConstructorOptions[
       },
       { type: 'separator' },
       {
+        // M15: T7 – Verteiler, T8 – Druckdialog; bis dahin ausgegraut.
+        id: 'file.print',
+        label: t('menu.file.print'),
+        accelerator: accelerator('file.print'),
+        enabled: false,
+        click: () => {
+          actions.editorCommand('print');
+        },
+      },
+      {
         id: 'file.projectProperties',
         label: t('menu.file.projectProperties'),
         enabled: input.hasProject,
@@ -388,6 +398,13 @@ export function buildMenuTemplate(input: MenuInput): MenuItemConstructorOptions[
         click: command('insertDevice'),
       },
       {
+        // M15: T8
+        id: 'insert.image',
+        label: t('menu.insert.image'),
+        enabled: false,
+        click: command('insertImage'),
+      },
+      {
         id: 'insert.macro',
         label: t('menu.insert.macro'),
         accelerator: accelerator('insert.macro'),
@@ -448,6 +465,13 @@ export function buildMenuTemplate(input: MenuInput): MenuItemConstructorOptions[
         click: command('manageScripts'),
       },
       { type: 'separator' },
+      {
+        // M15: T9
+        id: 'tools.symbolLibraries',
+        label: t('menu.tools.symbolLibraries'),
+        enabled: false,
+        click: command('manageSymbolLibraries'),
+      },
       {
         id: 'tools.symbolEditor',
         label: t('menu.tools.symbolEditor'),
@@ -760,6 +784,15 @@ export function buildMenuTemplate(input: MenuInput): MenuItemConstructorOptions[
       enabled: active && state?.canGoToNextPage === true,
       click: command('nextPage'),
     },
+    { type: 'separator' },
+    // M15: T7 – Reiter.
+    ...(['nextTab', 'previousTab', 'closeTab'] as const).map((tab) => ({
+      id: `view.${tab}`,
+      label: t(`menu.view.${tab}`),
+      accelerator: accelerator(`view.${tab}`),
+      enabled: false,
+      click: command(tab),
+    })),
     { type: 'separator' },
     {
       id: 'view.wireColors',

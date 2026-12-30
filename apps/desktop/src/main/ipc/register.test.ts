@@ -35,6 +35,11 @@ import {
 } from './register';
 import { deliveryRequestValidators } from './deliveryValidators';
 import {
+  outputChannels,
+  outputPlaceholderHandlers,
+  outputPlaceholderValidators,
+} from './outputHandlers';
+import {
   documentRequestValidators,
   documentSendValidators,
   requestValidators,
@@ -120,6 +125,8 @@ function setup(trusted = true) {
     extensionHandlers,
     deliveryHandlers,
     deliveryValidators: deliveryRequestValidators,
+    outputHandlers: outputPlaceholderHandlers,
+    outputValidators: outputPlaceholderValidators,
     sendHandlers: { 'log:write': logWrite },
     documentSendHandlers: { 'editor:menu-state': menuState },
     extensionValidators: extensionRequestValidators,
@@ -171,6 +178,7 @@ describe('registerIpc', () => {
         ...Object.values(ExchangeIpcInvokeChannels),
         ...Object.values(QualityIpcInvokeChannels),
         ...Object.values(ExtensionIpcInvokeChannels),
+        ...outputChannels,
         ...Object.values(DeliveryIpcInvokeChannels),
       ].sort(),
     );

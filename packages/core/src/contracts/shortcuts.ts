@@ -39,6 +39,8 @@ export const Shortcuts: readonly Shortcut[] = [
   menu('file', 'file.save', 'CmdOrCtrl+S'),
   menu('file', 'file.saveAs', 'CmdOrCtrl+Shift+S'),
   menu('file', 'file.close', 'CmdOrCtrl+W'),
+  /** Neu in M15 (ADR 0092). */
+  menu('file', 'file.print', 'CmdOrCtrl+P'),
   menu('edit', 'edit.undo', 'CmdOrCtrl+Z'),
   menu('edit', 'edit.redo', 'CmdOrCtrl+Y'),
   menu('edit', 'edit.redoAlt', 'CmdOrCtrl+Shift+Z'),
@@ -69,6 +71,10 @@ export const Shortcuts: readonly Shortcut[] = [
   /** Neu in M13: Seiten blättern. Im Menü nur angezeigt, nicht registriert. */
   menu('view', 'view.previousPage', 'PageUp'),
   menu('view', 'view.nextPage', 'PageDown'),
+  /** Neu in M15: Reiter (ADR 0099). */
+  menu('view', 'view.nextTab', 'CmdOrCtrl+Tab'),
+  menu('view', 'view.previousTab', 'CmdOrCtrl+Shift+Tab'),
+  menu('view', 'view.closeTab', 'CmdOrCtrl+F4'),
   /** Neu in M12. */
   menu('help', 'help.manual', 'F1'),
   menu('help', 'help.shortcuts', 'CmdOrCtrl+F1'),

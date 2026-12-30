@@ -64,7 +64,9 @@ import {
   type WiringIpcRequest,
   type WiringIpcRequestValidators,
   type WiringIpcResponse,
+  type OutputIpcRequestValidators,
 } from '@ecad/core/contracts';
+import { outputChannels, type OutputIpcHandlers } from './outputHandlers';
 
 /** Ein Handler je Invoke-Kanal; der Typ erzwingt Vollständigkeit. */
 export type IpcHandlers = {
@@ -169,6 +171,7 @@ export interface RegisterIpcOptions<Event> {
   readonly qualityHandlers: QualityIpcHandlers;
   readonly extensionHandlers: ExtensionIpcHandlers;
   readonly deliveryHandlers: DeliveryIpcHandlers;
+  readonly outputHandlers: OutputIpcHandlers;
   readonly sendHandlers: IpcSendHandlers;
   readonly documentSendHandlers: DocumentIpcSendHandlers;
   readonly validators: IpcRequestValidators;
@@ -182,6 +185,7 @@ export interface RegisterIpcOptions<Event> {
   readonly qualityValidators: QualityIpcRequestValidators;
   readonly extensionValidators: ExtensionIpcRequestValidators;
   readonly deliveryValidators: DeliveryIpcRequestValidators;
+  readonly outputValidators: OutputIpcRequestValidators;
   readonly sendValidators: IpcSendValidators;
   readonly documentSendValidators: DocumentIpcSendValidators;
   /** Prüft Absender (eigenes Hauptfenster, erwartete Herkunft). */
@@ -281,6 +285,9 @@ export function registerIpc<Event>(options: RegisterIpcOptions<Event>): void {
   }
   for (const channel of Object.values(DeliveryIpcInvokeChannels)) {
     registerInvoke(channel, options.deliveryValidators[channel], options.deliveryHandlers[channel]);
+  }
+  for (const channel of outputChannels) {
+    registerInvoke(channel, options.outputValidators[channel], options.outputHandlers[channel]);
   }
   for (const channel of Object.values(IpcSendChannels)) {
     registerSend(channel, options.sendValidators[channel], options.sendHandlers[channel]);
