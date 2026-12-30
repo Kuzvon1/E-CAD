@@ -5,7 +5,14 @@ import type { Plugin } from 'vite';
 import { thirdPartyLicenses } from './scripts/thirdParty';
 
 /** Workspace-Pakete sind TypeScript-Quelltext und müssen ins Bundle (nicht extern). */
-const workspacePackages = ['@ecad/core', '@ecad/db', '@ecad/io', '@ecad/render', '@ecad/reports'];
+const workspacePackages = [
+  '@ecad/core',
+  '@ecad/db',
+  '@ecad/io',
+  '@ecad/render',
+  '@ecad/reports',
+  '@ecad/symbols',
+];
 
 /**
  * Nur im Dev-Server: lockert die CSP minimal (React-Refresh-Preamble ist ein Inline-Skript,

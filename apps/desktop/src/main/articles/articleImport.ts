@@ -20,7 +20,6 @@ import {
   type TabularWorkbook,
 } from '@ecad/core/contracts';
 import { mapArticleRows, proposeArticleImportMapping } from '@ecad/io';
-import { createSymbolCatalog, hasUncertainNames } from '@ecad/symbols';
 import type { MainIoClient } from '../worker/client';
 import type { ArticleLibraryService } from './articleLibraryService';
 
@@ -92,9 +91,11 @@ function changeoverHints(
 }
 
 /** Anschlüsse, die im Schaltzeichen anders heißen: Beim Einfügen werden sie nur der Reihe nach zugeordnet. */
-function uncertainHints(
+async function uncertainHints(
   records: readonly ArticleData[],
-): ArticleImportPreviewResponse['uncertainHints'] {
+): Promise<ArticleImportPreviewResponse['uncertainHints']> {
+  // Die Symbolbibliothek ist groß; der Start der Anwendung soll nicht auf sie warten.
+  const { createSymbolCatalog, hasUncertainNames } = await import('@ecad/symbols');
   const catalog = createSymbolCatalog();
   const known = new Map<string, boolean>();
   const items: { orderNumber: string; names: string }[] = [];
@@ -297,23 +298,21 @@ export function createArticleImport(deps: ArticleImportDeps): ArticleImport {
       });
     },
 
-    preview(request) {
+    async preview(request) {
       const result = mapped(request);
-      if (!result.ok) return Promise.resolve(result);
+      if (!result.ok) return result;
       const { records, errors, errorCount } = result.value;
       const existing = existingRecords(records);
-      if (!existing.ok) return Promise.resolve(existing);
-      return Promise.resolve(
-        ok({
-          sample: records.slice(0, ArticleImportLimits.previewRows),
-          validCount: records.length,
-          errors,
-          errorCount,
-          existingCount: existing.value.length,
-          changeoverHints: changeoverHints(records),
-          uncertainHints: uncertainHints(records),
-        }),
-      );
+      if (!existing.ok) return existing;
+      return ok({
+        sample: records.slice(0, ArticleImportLimits.previewRows),
+        validCount: records.length,
+        errors,
+        errorCount,
+        existingCount: existing.value.length,
+        changeoverHints: changeoverHints(records),
+        uncertainHints: await uncertainHints(records),
+      });
     },
 
     apply(request) {
