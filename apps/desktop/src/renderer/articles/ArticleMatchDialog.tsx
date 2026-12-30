@@ -505,9 +505,11 @@ export function ArticleMatchDialog({
                           <td>{before}</td>
                           <td className={renamed ? 'article-match-new' : undefined}>{after}</td>
                           <td>
-                            {t(
-                              `articleMatch.${row.action === 'renamed' && !renamed ? 'kept' : row.action}`,
-                            )}
+                            {row.action === 'renamed' && !renamed
+                              ? t('articleMatch.keptInstead', {
+                                  name: (row.toNames ?? []).join('/'),
+                                })
+                              : t(`articleMatch.${row.action}`)}
                           </td>
                         </tr>
                       );

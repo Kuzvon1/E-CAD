@@ -129,7 +129,9 @@ export function ArticleEditDialog({
         {text('height', t('articles.field.height'))}
         {text('depth', t('articles.field.depth'))}
         <div className="span2">{text('datasheetUrl', t('articles.field.datasheetUrl'))}</div>
-        <Field label=" ">
+        {/* Kein `Field`: Ein leeres Etikett nähme der Schaltfläche ihren Namen. */}
+        <div className="field">
+          <span aria-hidden="true">&nbsp;</span>
           <button
             type="button"
             data-testid="article-open-datasheet"
@@ -140,7 +142,7 @@ export function ArticleEditDialog({
           >
             {t('articles.edit.openDatasheet')}
           </button>
-        </Field>
+        </div>
         {text('eclassCode', t('articles.field.eclassCode'))}
         {text('eclassVersion', t('articles.field.eclassVersion'))}
       </div>

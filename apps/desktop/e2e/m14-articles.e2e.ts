@@ -23,17 +23,30 @@ import { createProject, librarySource } from './m13-accept.fixture';
 const Maker = 'Beispiel AG';
 const Contactor = 'Schützspule A1/A2; Haupt 1/2 3/4 5/6; S 13/14; Ö 21/22';
 
-async function shot(page: Page, name: string): Promise<void> {
+async function shot(app: ElectronApplication, name: string): Promise<void> {
   const dir = process.env['M14_SHOTS'];
   if (dir === undefined || dir === '') return;
   mkdirSync(dir, { recursive: true });
-  await page.screenshot({ path: join(dir, `${name}.png`) });
+  // Aus dem Fenster selbst: `page.screenshot` schneidet bei vergrößerter Oberfläche ab.
+  const png = await app.evaluate(async ({ BrowserWindow }) => {
+    const image = await BrowserWindow.getAllWindows()[0]?.webContents.capturePage();
+    return image?.toPNG().toString('base64') ?? '';
+  });
+  writeFileSync(join(dir, `${name}.png`), Buffer.from(png, 'base64'));
 }
 
 async function sendMenuCommand(app: ElectronApplication, command: string): Promise<void> {
   await app.evaluate(({ BrowserWindow }, cmd) => {
     BrowserWindow.getAllWindows()[0]?.webContents.send('editor:menu-command', { command: cmd });
   }, command);
+}
+
+/** Gleich nach dem Start hört die Oberfläche noch nicht auf Menübefehle; deshalb wiederholen. */
+async function openLibrary(app: ElectronApplication, page: Page): Promise<void> {
+  await expect(async () => {
+    await sendMenuCommand(app, 'manageArticleLibrary');
+    await expect(page.getByTestId('article-library-window')).toBeVisible({ timeout: 500 });
+  }).toPass();
 }
 
 /** Artikel in den Stamm; `notation` undefined = Funktionen nicht erfasst. */
@@ -102,7 +115,7 @@ test('Funktionen: aus Vorlage anlegen, ändern, neu öffnen; „nicht erfasst“
   try {
     const { app, page } = first;
     await setContentSize(app, 1600, 1000);
-    await sendMenuCommand(app, 'manageArticleLibrary');
+    await openLibrary(app, page);
     await page.getByTestId('article-new').click();
     await page.getByTestId('article-field-manufacturer').fill(Maker);
     await page.getByTestId('article-field-orderNumber').fill('K-1');
@@ -117,7 +130,7 @@ test('Funktionen: aus Vorlage anlegen, ändern, neu öffnen; „nicht erfasst“
       await expect(page.getByTestId(`function-preview-${String(i)}`).locator('svg')).toHaveCount(1);
     }
     await page.getByTestId('article-functions').scrollIntoViewIfNeeded();
-    await shot(page, 'editor');
+    await shot(app, 'editor');
     expect(await unnamed(page)).toEqual([]);
 
     // Tabelle ändern: Namen, Text, Reihenfolge.
@@ -135,7 +148,7 @@ test('Funktionen: aus Vorlage anlegen, ändern, neu öffnen; „nicht erfasst“
     );
     await page.getByTestId('dialog-ok').click();
     await expect(page.getByTestId('dialog-error')).toContainText('11/12');
-    await shot(page, 'editor-fehler');
+    await shot(app, 'editor-fehler');
     await page.getByTestId('function-notation').fill(`${changed}; W 11/12/14`);
     await expect(page.getByTestId('function-notation-error')).toHaveCount(0);
     await expect(page.getByTestId('function-row')).toHaveCount(5);
@@ -156,7 +169,7 @@ test('Funktionen: aus Vorlage anlegen, ändern, neu öffnen; „nicht erfasst“
       await expect(row(page, 'article-row', order)).toHaveCount(1);
       expect(await stored(page, order)).toBe(want);
     }
-    await shot(page, 'stamm');
+    await shot(app, 'stamm');
   } finally {
     await closeApp(first.app);
   }
@@ -165,7 +178,7 @@ test('Funktionen: aus Vorlage anlegen, ändern, neu öffnen; „nicht erfasst“
   try {
     const { app, page } = second;
     await setContentSize(app, 1600, 1000);
-    await sendMenuCommand(app, 'manageArticleLibrary');
+    await openLibrary(app, page);
     await row(page, 'article-row', 'K-1').dblclick();
     await expect(page.getByTestId('function-row')).toHaveCount(5);
     await expect(page.getByTestId('function-poles-3')).toHaveValue('53/54');
@@ -187,7 +200,7 @@ test('Vorlage auf Auswahl: abweichende Funktionen nur nach Ankreuzen', async () 
   try {
     await setContentSize(app, 1600, 1000);
     await stock(page, [['A-NEU'], ['B-GLEICH', 'S 53/54 63/64'], ['C-ANDERS', 'S 13/14'], ['D']]);
-    await sendMenuCommand(app, 'manageArticleLibrary');
+    await openLibrary(app, page);
     await expect(page.getByTestId('article-row')).toHaveCount(4);
     await expect(page.getByTestId('article-apply-template')).toBeDisabled();
     for (const order of ['A-NEU', 'B-GLEICH', 'C-ANDERS']) {
@@ -206,7 +219,7 @@ test('Vorlage auf Auswahl: abweichende Funktionen nur nach Ankreuzen', async () 
     }
     await expect(page.getByTestId('apply-overwrite')).toHaveCount(1);
     await expect(page.getByTestId('apply-overwrite')).not.toBeChecked();
-    await shot(page, 'vorlage-auf-auswahl');
+    await shot(app, 'vorlage-auf-auswahl');
     expect(await unnamed(page)).toEqual([]);
     await page.getByTestId('dialog-ok').click();
     await expect(page.getByTestId('article-message')).toBeVisible();
@@ -257,7 +270,7 @@ test('Import: Preisliste ohne Funktionen behält sie, Fehlerzeilen nennen Zeile 
       await page.getByTestId('article-import-mode').selectOption('addAndUpdate');
       await expect(page.getByTestId('article-import-functions-kept')).toBeVisible();
     };
-    await sendMenuCommand(app, 'manageArticleLibrary');
+    await openLibrary(app, page);
     await page.getByTestId('article-import').click();
     await load(prices);
     await expect(page.getByTestId('article-import-col-functions')).toHaveValue('');
@@ -279,7 +292,7 @@ test('Import: Preisliste ohne Funktionen behält sie, Fehlerzeilen nennen Zeile 
     await expect(errors.nth(1)).toContainText('Stelle 1:');
     await expect(errors.nth(1)).toContainText('Spuhle');
     await page.getByTestId('article-import-errors').scrollIntoViewIfNeeded();
-    await shot(page, 'import-fehler');
+    await shot(app, 'import-fehler');
     await page.getByTestId('dialog-ok').click();
     await expect(page.getByTestId('article-import-result')).toBeVisible();
     expect(await stored(page, 'K-1')).toBe('Spule A1/A2; S 13/14');
@@ -375,7 +388,7 @@ test('Vorschlag und Tausch: abgewählte Umbenennung bleibt, ein Schritt zurück 
     ).toEqual(['GENAU', 'UMBENANNT', 'GROSS']);
     await expect(page.getByTestId('match-only-contacts')).toBeInViewport();
     await expect(page.getByTestId('dialog-ok')).toBeDisabled();
-    await shot(page, 'vorschlag');
+    await shot(app, 'vorschlag');
     await row(page, 'match-row', 'GENAU').click();
     await expect(page.locator('[data-testid=match-plan-row][data-action=kept]')).toHaveCount(7);
     await page.getByTestId('dialog-ok').click();
@@ -392,7 +405,7 @@ test('Vorschlag und Tausch: abgewählte Umbenennung bleibt, ein Schritt zurück 
       .uncheck();
     await page.getByTestId('match-preview').scrollIntoViewIfNeeded();
     await expect(page.getByTestId('match-only-contacts')).toBeInViewport();
-    await shot(page, 'tausch');
+    await shot(app, 'tausch');
     expect(await unnamed(page)).toEqual([]);
     await page.getByTestId('dialog-ok').click();
     await expect(page.getByTestId('article-match-dialog')).toHaveCount(0);
@@ -407,6 +420,7 @@ test('Vorschlag und Tausch: abgewählte Umbenennung bleibt, ein Schritt zurück 
     expect(await assigned()).toEqual(['UMBENANNT']);
 
     await clickMenu(app, 'edit.undo');
+    await expect(page.getByTestId('status-state')).not.toHaveText('Gespeichert');
     await save();
     expect(await contactNames(file, contacts)).toEqual(before);
     expect(await assigned()).toEqual(['GENAU']);
@@ -432,7 +446,7 @@ test('Vorschlag und Tausch: abgewählte Umbenennung bleibt, ein Schritt zurück 
     await expect(page.getByTestId('match-incomplete')).toBeVisible();
     await expect(page.getByTestId('match-rename')).toHaveCount(2);
     await expect(page.locator('[data-testid=match-rename]:checked')).toHaveCount(0);
-    await shot(page, 'tausch-unvollstaendig');
+    await shot(app, 'tausch-unvollstaendig');
   } finally {
     await closeApp(app);
   }
@@ -451,7 +465,7 @@ test('Tastatur und 200 % Zoom', async () => {
       ['K-3'],
     ]);
     await openProject(app, page, file);
-    await sendMenuCommand(app, 'manageArticleLibrary');
+    await openLibrary(app, page);
     await expect(page.getByTestId('article-row')).toHaveCount(3);
 
     // Stamm: Pfeiltaste wählt, Leertaste kreuzt an, Eingabe bearbeitet.
@@ -483,14 +497,20 @@ test('Tastatur und 200 % Zoom', async () => {
 
     for (let i = 0; i < 5; i += 1) await clickMenu(app, 'view.uiZoomIn');
     await expect.poll(() => page.evaluate(() => window.innerWidth)).toBeLessThan(900);
-    await page.getByTestId('article-functions').scrollIntoViewIfNeeded();
-    await shot(page, 'editor-200');
+    // Die Tabelle rollt für sich; der Dialog selbst wird nicht breiter als das Fenster.
+    expect(
+      await page
+        .getByTestId('article-edit-dialog')
+        .evaluate((el) => el.scrollWidth - el.clientWidth),
+    ).toBeLessThanOrEqual(0);
+    await page.getByTestId('function-add').scrollIntoViewIfNeeded();
+    await shot(app, 'editor-200');
     await page.keyboard.press('Escape');
     await expect(page.getByTestId('article-library-window')).toBeVisible();
-    await shot(page, 'stamm-200');
+    await shot(app, 'stamm-200');
     await page.getByTestId('article-apply-template').click();
     await page.getByTestId('apply-template').selectOption('contactor3pNo');
-    await shot(page, 'vorlage-200');
+    await shot(app, 'vorlage-200');
     await page.keyboard.press('Escape');
     await page.keyboard.press('Escape');
     await expect(page.locator('[role=dialog]')).toHaveCount(0);
@@ -507,7 +527,7 @@ test('Tastatur und 200 % Zoom', async () => {
     await page.getByTestId('match-free').scrollIntoViewIfNeeded();
     await expect(page.getByTestId('match-only-contacts')).toBeInViewport({ ratio: 1 });
     await expect(page.getByTestId('dialog-ok')).toBeInViewport({ ratio: 1 });
-    await shot(page, 'vorschlag-200');
+    await shot(app, 'vorschlag-200');
     await page.getByTestId('dialog-ok').focus();
     await page.keyboard.press('Enter');
     await expect(page.getByTestId('article-match-dialog')).toHaveCount(0);

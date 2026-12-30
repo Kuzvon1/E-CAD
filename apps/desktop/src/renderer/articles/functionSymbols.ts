@@ -43,3 +43,22 @@ export function fittingSymbols(
   }
   return [...same, ...other];
 }
+
+const shapes = new WeakMap<SymbolDefinition, SymbolDefinition>();
+
+/**
+ * Nur die Form für die kleine Vorschau: Die Vorgabenamen des Schaltzeichens (13/14) stünden sonst neben den Namen des
+ * Artikels.
+ */
+export function shapeOf(definition: SymbolDefinition): SymbolDefinition {
+  let shape = shapes.get(definition);
+  if (shape === undefined) {
+    shape = {
+      ...definition,
+      textSlots: [],
+      connections: definition.connections.map((c) => ({ ...c, defaultName: '' })),
+    };
+    shapes.set(definition, shape);
+  }
+  return shape;
+}

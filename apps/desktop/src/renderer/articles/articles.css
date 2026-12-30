@@ -120,7 +120,12 @@
 }
 
 /* --- M14 T4: Funktionen am Artikel, Vorschlag und Tausch --------------------------------- */
-.function-modes {
+/* Sonst zöge die Tabelle bei großer Schrift den ganzen Dialog in die Breite statt selbst zu rollen. */
+fieldset[data-testid='article-functions'],
+fieldset[data-testid='match-preview'] {
+  min-width: 0;
+}
+.row.function-modes {
   flex-wrap: wrap;
   gap: 4px 16px;
 }
@@ -129,10 +134,10 @@
   gap: 6px;
   align-items: center;
 }
-.function-modes input {
+.row.function-modes input {
   flex: none;
 }
-.function-template {
+.row.function-template {
   align-items: flex-end;
 }
 .function-template .field {
@@ -207,4 +212,8 @@
 }
 .article-match-new {
   font-weight: 600;
+}
+.modal[data-testid='apply-template-dialog'] .modal-buttons .primary:disabled,
+.modal[data-testid='article-match-dialog'] .modal-buttons .primary:disabled {
+  opacity: 0.5;
 }

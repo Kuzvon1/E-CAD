@@ -29,7 +29,7 @@ import {
   type FunctionRow,
   type FunctionsForm,
 } from './functionForm';
-import { SymbolCatalogContext, fittingSymbols, orBuiltinCatalog } from './functionSymbols';
+import { SymbolCatalogContext, fittingSymbols, orBuiltinCatalog, shapeOf } from './functionSymbols';
 import { notationText } from './notationText';
 
 export interface FunctionEditorProps {
@@ -81,7 +81,9 @@ function RowEditor(props: RowProps) {
         ) : (
           shown
             .slice(0, MaxPreviews)
-            .map((s, i) => <SymbolPreviewSvg key={i} definition={s.definition} size={34} />)
+            .map((s, i) => (
+              <SymbolPreviewSvg key={i} definition={shapeOf(s.definition)} size={36} />
+            ))
         )}
       </td>
       <td>
