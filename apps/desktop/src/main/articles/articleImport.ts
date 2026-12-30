@@ -1,8 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import { readFile, stat } from 'node:fs/promises';
 import { basename, extname } from 'node:path';
-import { articleKeyString, ecadError, err, ok } from '@ecad/core';
+import { articleKeyString, changeoverByDigits, ecadError, err, ok } from '@ecad/core';
 import {
+  ArticleImportHintLimit,
   ArticleImportLimits,
   ArticleIpcLimits,
   ArticleLibraryLimits,
@@ -69,6 +70,25 @@ interface Pending {
 
 const invalid = (reason: string, detail: string): EcadResult<never> =>
   err(ecadError('VALIDATION_FAILED', { reason }, detail));
+
+/** Wechsler wie 11/14/12: Die Funktionsziffern nennen eine andere Reihenfolge als gemeinsam/Öffner/Schließer. */
+function changeoverHints(
+  records: readonly ArticleData[],
+): ArticleImportPreviewResponse['changeoverHints'] {
+  const all = records.flatMap(({ orderNumber, functions = [] }) =>
+    functions
+      .filter((f) => f.contactKind === 'CO')
+      .flatMap((f) => f.poles)
+      .flatMap((names) => {
+        const found = names.join('/');
+        const expected = changeoverByDigits(names)?.join('/');
+        return expected === undefined || expected === found
+          ? []
+          : [{ orderNumber, found, expected }];
+      }),
+  );
+  return { count: all.length, items: all.slice(0, ArticleImportHintLimit) };
+}
 
 type SourceFormat = 'csv' | 'xlsx';
 
@@ -262,6 +282,7 @@ export function createArticleImport(deps: ArticleImportDeps): ArticleImport {
           errors,
           errorCount,
           existingCount: existing.value.length,
+          changeoverHints: changeoverHints(records),
         }),
       );
     },

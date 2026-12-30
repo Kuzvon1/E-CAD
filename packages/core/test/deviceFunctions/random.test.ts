@@ -565,12 +565,12 @@ it('Lage der Anschlüsse: Belegung und Tausch wie die zweite Rechnung', () => {
     ['coil.relay', ['A1/A2', '1/2'], (n) => [coil(n, 'relayCoil')]],
   ];
   const seen = new Map<string, number>();
-  for (let round = 0; round < 600; round++) {
+  for (let round = 0; round < 1000; round++) {
     const b = bench(`p${String(round)}`);
-    const device = deviceOf(drop(b, 'horn'));
+    const device = deviceOf(drop(b, 'horn', undefined, { x: 1000 }));
     for (let i = rng.int(1, 5); i > 0; i--) {
       const [symbol, names] = rng.pick(Kinds);
-      rename(b, drop(b, symbol, device).id, some(rng.pick(names)));
+      rename(b, drop(b, symbol, device, { x: 2000 + i * 2000 }).id, some(rng.pick(names)));
     }
     const data = article(
       'NEU',

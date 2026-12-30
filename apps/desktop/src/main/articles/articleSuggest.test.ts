@@ -67,7 +67,7 @@ function required(notation: string): DrawnPole[] {
     f.poles.map((names, poleIndex): DrawnPole => ({
       objectId: `o${String(i)}`,
       poleIndex,
-      connectionIds: names.map((_, n) => `c${String(n)}`),
+      connectionIds: names.map((_, n) => `c${String(poleIndex)}-${String(n)}`),
       kind: f.kind,
       contactKind: f.contactKind,
       circuit: f.circuit,

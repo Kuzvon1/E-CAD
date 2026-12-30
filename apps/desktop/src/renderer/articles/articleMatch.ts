@@ -129,6 +129,34 @@ export function withoutCurrent(
 export const rowKey = (row: Pick<ArticleSwapRow, 'drawn'>): string =>
   `${row.drawn.objectId}/${String(row.drawn.poleIndex)}`;
 
+/** Vorauswahl einer Umbenennung: nicht bei unvollständigen Angaben und nicht, wenn die Zuordnung nur geraten ist. */
+export const isPreselected = (row: ArticleSwapRow, incomplete: boolean): boolean =>
+  !incomplete && row.uncertain !== true;
+
+/**
+ * Anschlussnamen, die nach dem Tausch doppelt wären: Ein Kontakt bekommt sie, ein anderer behält sie, weil der Artikel ihn
+ * nicht abdeckt oder seine Umbenennung abgewählt ist.
+ */
+export function nameClashes(
+  rows: readonly ArticleSwapRow[],
+  isOn: (row: ArticleSwapRow) => boolean,
+): readonly string[] {
+  const staying = new Map<string, EntityId>();
+  for (const row of rows) {
+    if (row.action === 'kept' || (row.action === 'renamed' && isOn(row))) continue;
+    for (const name of row.drawn.names) if (name !== '') staying.set(name, row.drawn.objectId);
+  }
+  const out = new Set<string>();
+  for (const row of rows) {
+    if (row.action !== 'renamed' || !isOn(row)) continue;
+    for (const name of row.toNames ?? []) {
+      const other = staying.get(name);
+      if (other !== undefined && other !== row.drawn.objectId) out.add(name);
+    }
+  }
+  return [...out];
+}
+
 export interface SwapPreview {
   readonly plan: ArticleSwapPlan;
   /**

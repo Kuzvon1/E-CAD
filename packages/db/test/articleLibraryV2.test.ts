@@ -276,6 +276,11 @@ describe('listCandidates', () => {
           art('ohne'),
           art('leer', { functions: [] }),
           art('Zubehör', {
+            functions: [],
+            accessories: [{ manufacturer: '', orderNumber: 'A10', quantity: 1000 }],
+          }),
+          // Ohne Angabe nie im Vorschlag, also auch nicht in der Vorauswahl: Er nähme anderen den Platz weg.
+          art('Zubehör ohne Angabe', {
             accessories: [{ manufacturer: '', orderNumber: 'A10', quantity: 1000 }],
           }),
         ],

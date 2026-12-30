@@ -1,5 +1,5 @@
 import { createContext } from 'react';
-import { resolveContactPoles } from '@ecad/core';
+import { previewFunctionNames, resolveContactPoles } from '@ecad/core';
 import type { ArticleFunction, SymbolCatalog, SymbolDefinition } from '@ecad/core/contracts';
 import { createSymbolCatalog, resolveFunctionSymbols } from '@ecad/symbols';
 
@@ -43,6 +43,42 @@ export function fittingSymbols(
   }
   return [...same, ...other];
 }
+
+export interface NamedSymbol {
+  readonly definition: SymbolDefinition;
+  /** Mehrere Anschlüsse heißen am Artikel anders als im Schaltzeichen und sind nur der Reihe nach zugeordnet. */
+  readonly uncertain: boolean;
+}
+
+/** Schaltzeichen mit den Namen, die es beim Setzen von dieser Funktion bekäme; `null` wie `resolveFunctionSymbols`. */
+export function namedSymbols(
+  f: ArticleFunction,
+  catalog: SymbolCatalog,
+): readonly NamedSymbol[] | null {
+  const chosen = resolveFunctionSymbols(f, (id, key) => catalog.getSymbol(id, key));
+  if (chosen === null) return null;
+  return chosen.map(({ definition, poleIndices }) => {
+    const { connectionNames, uncertain } = previewFunctionNames(definition, f, poleIndices);
+    return {
+      definition: {
+        ...definition,
+        textSlots: [],
+        connections: definition.connections.map((c) => ({
+          ...c,
+          defaultName: connectionNames[c.id] ?? c.defaultName,
+        })),
+      },
+      uncertain,
+    };
+  });
+}
+
+/**
+ * Bei diesen Funktionen sieht man der Liste nicht an, welcher Name wohin kommt: Wechsler und alles ohne Kontakt mit mehr
+ * als einem Namen. Die Vorschau zeigt sie größer und mit Namen.
+ */
+export const showsNames = (f: ArticleFunction): boolean =>
+  f.contactKind === 'CO' || (f.contactKind === null && f.poles.flat().length > 1);
 
 const shapes = new WeakMap<SymbolDefinition, SymbolDefinition>();
 

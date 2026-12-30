@@ -63,6 +63,7 @@ async function mount(
         errors: [{ row: 3, field: 'orderNumber' as const, reason: 'missingOrderNumber' as const }],
         errorCount: 1,
         existingCount: 0,
+        changeoverHints: { count: 0, items: [] },
         // Zuordnung wird im Test nur durchgereicht
         _mapping: r.mapping,
       }),

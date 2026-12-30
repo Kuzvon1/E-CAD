@@ -9,13 +9,13 @@ import {
   type ArticleFunctionTemplateId,
   type Language,
 } from '@ecad/core/contracts';
-import { resolveFunctionSymbols } from '@ecad/symbols';
 import { SymbolPreviewSvg } from '../symbols/SymbolPreviewSvg';
 import { Field } from '../ui/Modal';
 import {
   FunctionModes,
   SelectableFunctionKinds,
   applyNotation,
+  changeoverTypos,
   insertFunctions,
   moveRow,
   newRow,
@@ -29,7 +29,14 @@ import {
   type FunctionRow,
   type FunctionsForm,
 } from './functionForm';
-import { SymbolCatalogContext, fittingSymbols, orBuiltinCatalog, shapeOf } from './functionSymbols';
+import {
+  SymbolCatalogContext,
+  fittingSymbols,
+  namedSymbols,
+  orBuiltinCatalog,
+  shapeOf,
+  showsNames,
+} from './functionSymbols';
 import { notationText } from './notationText';
 
 export interface FunctionEditorProps {
@@ -39,6 +46,9 @@ export interface FunctionEditorProps {
 
 /** Mehr einzelne Schaltzeichen zeigt die Vorschau einer Zeile nicht. */
 const MaxPreviews = 4;
+const ShapeSize = 36;
+/** Groß genug, um die Anschlussnamen zu lesen. */
+const NamedSize = 88;
 
 interface RowProps {
   readonly row: FunctionRow;
@@ -58,10 +68,12 @@ function RowEditor(props: RowProps) {
   const { kind, contactKind, circuit, poles, symbol } = row;
   const valid = rowIsValid(row);
   // Der Text einer Zeile ändert weder Vorschau noch Auswahl.
-  const { shown, options } = useMemo(() => {
+  const { shown, options, withNames, typos } = useMemo(() => {
     const f = rowToFunction({ id: 0, kind, contactKind, circuit, poles, symbol, text: '' });
     return {
-      shown: valid ? resolveFunctionSymbols(f, (id, key) => catalog.getSymbol(id, key)) : [],
+      shown: valid ? namedSymbols(f, catalog) : [],
+      withNames: showsNames(f),
+      typos: valid ? changeoverTypos([f]) : [],
       options: valid ? fittingSymbols(f, catalog) : [],
     };
   }, [kind, contactKind, circuit, poles, symbol, valid, catalog]);
@@ -70,21 +82,51 @@ function RowEditor(props: RowProps) {
     symbol === undefined ||
     options.some((o) => o.libraryId === symbol.libraryId && o.definition.key === symbol.key);
   const number = index + 1;
+  const uncertain = shown?.some((s) => s.uncertain) === true;
+  const placed =
+    withNames && shown !== null
+      ? shown.map((s) => s.definition.connections.map((c) => c.defaultName).join('/')).join(' ')
+      : '';
   const name = (field: string): string => `${t(`articles.functions.${field}`)} ${String(number)}`;
 
   return (
     <tr data-testid="function-row">
       <td className="num">{number}</td>
-      <td className="function-preview" data-testid={`function-preview-${String(index)}`}>
+      <td
+        className="function-preview"
+        data-testid={`function-preview-${String(index)}`}
+        title={placed === '' ? undefined : t('articles.functions.placed', { names: placed })}
+      >
         {shown === null ? (
           <span className="articles-status warn">{t('articles.functions.noSymbol')}</span>
         ) : (
           shown
             .slice(0, MaxPreviews)
             .map((s, i) => (
-              <SymbolPreviewSvg key={i} definition={shapeOf(s.definition)} size={36} />
+              <SymbolPreviewSvg
+                key={i}
+                definition={withNames ? s.definition : shapeOf(s.definition)}
+                size={withNames ? NamedSize : ShapeSize}
+              />
             ))
         )}
+        {uncertain ? (
+          <span
+            className="articles-status warn"
+            data-testid={`function-uncertain-${String(index)}`}
+          >
+            {t('articles.functions.uncertain')}
+          </span>
+        ) : null}
+        {typos.map(({ found, expected }) => (
+          <span
+            key={found}
+            className="articles-status warn"
+            data-testid={`function-typo-${String(index)}`}
+          >
+            {t('articles.functions.changeoverTypo', { found, expected })}
+          </span>
+        ))}
       </td>
       <td>
         <select

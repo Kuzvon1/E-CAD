@@ -38,7 +38,7 @@ Tragen Sie an einem Schütz, Relais oder Schutzschalter ein, welche Kontakte und
 
 | Spalte | Bedeutung |
 | --- | --- |
-| `Vorschau` | das Schaltzeichen, mit dem die Funktion gezeichnet wird |
+| `Vorschau` | das Schaltzeichen, mit dem die Funktion gezeichnet wird, bei Wechslern und Geräten ohne Kontakte mit den Anschlüssen, wie sie auf dem Blatt stehen |
 | `Funktionsart` | zum Beispiel Schützspule, Hauptkontakt, Schließer |
 | `Kontaktart`, `Stromkreis` | Schließer, Öffner, Wechsler oder kein Kontakt; Hauptstrom oder Hilfsstrom |
 | `Anschlüsse je Pol` | ein Pol mit Schrägstrich, mehrere Pole mit Leerzeichen: `1/2 3/4 5/6` |
@@ -47,7 +47,8 @@ Tragen Sie an einem Schütz, Relais oder Schutzschalter ein, welche Kontakte und
 
 - **Eine Zeile ist ein Schaltzeichen.** Zwei Schließer sind zwei Zeilen, die drei Hauptkontakte eines Schützes sind eine.
 - **Die Reihenfolge zählt:** Von oben nach unten werden die Kontakte vergeben. Mit `↑` und `↓` ordnen Sie um.
-- **Wechsler** schreiben Sie wie üblich: gemeinsamer Anschluss, Öffner, Schließer, also `11/12/14`.
+- **Wechsler** schreiben Sie wie üblich: gemeinsamer Anschluss, Öffner, Schließer, also `11/12/14`. Bei `11/14/12` weist das Programm auf den vermutlichen Tippfehler hin und richtet sich nach den Ziffern.
+- **Netzteil, Motor, Sensor und andere Geräte ohne Kontakte:** Die Reihenfolge der Anschlüsse ist gleichgültig, solange sie heißen wie im Schaltzeichen. `+/-/L/N` und `L/N/+/-` ergeben dasselbe. Heißen mehrere anders, ordnet das Programm sie der Reihe nach zu und schreibt eine Warnung neben die Vorschau. Vergleichen Sie dann die Vorschau mit dem Gerät.
 
 Über der Tabelle wählen Sie, was für den Artikel gilt:
 
@@ -68,6 +69,8 @@ So versorgen Sie viele gleichartige Artikel auf einmal:
 3. Prüfen Sie die Spalte `Ergebnis`: `wird eingetragen`, `schon gleich` oder `hat andere Funktionen`.
 4. Artikel mit anderen Funktionen bleiben unverändert, solange Sie bei ihnen `Überschreiben` nicht anhaken.
 5. Bestätigen Sie mit `Auf … Artikel anwenden`.
+
+Bricht das Schreiben mittendrin ab, nennt das Fenster die Zahl der schon geänderten Artikel. Die Liste zeigt dann den neuen Stand; mit derselben Schaltfläche machen Sie weiter.
 
 ### Kurzschreibweise
 
@@ -180,6 +183,9 @@ Artikel ohne eingetragene Funktionen erscheinen nie als Vorschlag. Ist die Liste
 - Menge und Variante bleiben.
 - Hat der neue Artikel keine Funktionen, wird nichts umbenannt.
 - Hat ein anderer Artikel des Geräts keine Funktionen, sind die Umbenennungen zunächst nicht angehakt. Er könnte die Kontakte ja haben.
+- Heißen mehrere Anschlüsse eines Netzteils, Motors oder Sensors am neuen Artikel anders, ist die Zuordnung nur geraten. Auch diese Zeilen sind nicht angehakt. Vergleichen Sie beide Spalten Anschluss für Anschluss.
+- Ist dieselbe Spule mehrmals gezeichnet, bekommen alle Darstellungen die neue Bezeichnung.
+- Muss ein Kontakt eine Bezeichnung bekommen, die ein nicht abgedeckter noch trägt, steht das über der Liste.
 - Beide Befehle sind ausgegraut, wenn kein oder mehr als ein Gerät gewählt ist. Zum Tauschen muss schon ein Artikel zugeordnet sein.
 
 ## Projektartikel

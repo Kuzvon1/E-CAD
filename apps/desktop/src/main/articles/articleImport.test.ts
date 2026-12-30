@@ -368,5 +368,31 @@ describe('createArticleImport', () => {
       });
       expect(r.get('K-4')?.functions).toEqual(notation('S 13/14'));
     });
+
+    it('Wechsler in ungewöhnlicher Reihenfolge: Hinweis in der Vorschau, übernommen wird er trotzdem', async () => {
+      const lines = priceList(
+        ['Funktionen'],
+        ['"W 11/14/12 21/22/24"', '"W COM/NO/NC"', '"W 15/18/16"'],
+      );
+      const { imp } = setup({ '/x/p.csv': csv(lines) }, '/x/p.csv');
+      const opened = await imp.open();
+      if (!opened.ok) throw new Error('open');
+      const r = await imp.preview({
+        token: opened.value.token,
+        mapping: opened.value.proposedMapping,
+      });
+      expect(r).toMatchObject({
+        value: {
+          errorCount: 0,
+          changeoverHints: {
+            count: 2,
+            items: [
+              { orderNumber: 'K-1', found: '11/14/12', expected: '11/12/14' },
+              { orderNumber: 'K-3', found: '15/18/16', expected: '15/16/18' },
+            ],
+          },
+        },
+      });
+    });
   });
 });

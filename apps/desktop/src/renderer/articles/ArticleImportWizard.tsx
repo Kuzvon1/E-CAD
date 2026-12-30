@@ -401,6 +401,18 @@ export function ArticleImportWizard({ api, onError, onClose }: ArticleImportWiza
                 )}
               </p>
             ) : null}
+            {preview.changeoverHints.count > 0 ? (
+              <div data-testid="article-import-changeover">
+                <p className="articles-status warn">
+                  {t('articles.import.changeoverHint', { count: preview.changeoverHints.count })}
+                </p>
+                <ul className="articles-error-list">
+                  {preview.changeoverHints.items.map((h, i) => (
+                    <li key={i}>{t('articles.import.changeoverHintLine', { ...h })}</li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
             {preview.errorCount > 0 ? (
               <ul className="articles-error-list" data-testid="article-import-errors">
                 {preview.errors.map((e, i) => (

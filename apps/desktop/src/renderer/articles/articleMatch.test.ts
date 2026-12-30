@@ -22,6 +22,8 @@ import {
   assignmentOptions,
   countByKind,
   freeFunctions,
+  isPreselected,
+  nameClashes,
   previewSwap,
   requiredFor,
   withoutCurrent,
@@ -236,5 +238,33 @@ describe('Vorschau', () => {
     const p = b.preview({ deviceId: k1, assignmentId: null, article: article('R', 'Ö 21/22') });
     expect(p.projectDiffers).toBe(true);
     expect(p.otherDevices).toBe(0);
+  });
+});
+
+describe('Umbenennungen im Tausch (Review M14, K1 und N1)', () => {
+  const rowsOf = (b: Bench, device: EntityId, notation: string) =>
+    b.preview({ deviceId: device, assignmentId: null, article: article('X', notation) }).plan.rows;
+
+  it('geratene Zuordnung ist nicht vorausgewählt, eine nach Namen schon', () => {
+    const b = new Bench();
+    const g1 = b.place('psu.1ph');
+    const [guessed] = rowsOf(b, g1, 'Netzteil 1/2/3/4');
+    const [named] = rowsOf(b, g1, 'Netzteil +/-/L1/N');
+    if (guessed === undefined || named === undefined) throw new Error('keine Zeile');
+    expect(named.toNames).toEqual(['L1', 'N', '+', '-']);
+    expect([isPreselected(guessed, false), isPreselected(named, false)]).toEqual([false, true]);
+    expect(isPreselected(named, true)).toBe(false);
+  });
+
+  it('nennt Namen, die danach doppelt wären', () => {
+    const b = new Bench();
+    const k1 = b.place('coil.relay');
+    b.place('contact.co', k1);
+    b.place('contact.nc', k1);
+    // Der Wechsler 11/12/14 hat am Artikel nichts, der Öffner 21/22 bekäme 11/12.
+    const rows = rowsOf(b, k1, 'Relaisspule A1/A2; Ö 11/12');
+    expect(rows.map((r) => r.action)).toEqual(['kept', 'uncovered', 'renamed']);
+    expect(nameClashes(rows, () => true)).toEqual(['11', '12']);
+    expect(nameClashes(rows, () => false)).toEqual([]);
   });
 });

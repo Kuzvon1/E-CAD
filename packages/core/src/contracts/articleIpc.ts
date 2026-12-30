@@ -86,7 +86,19 @@ export interface ArticleImportPreviewResponse {
   readonly errorCount: number;
   /** Wie viele gültige Schlüssel schon im Stamm sind (werden je nach Modus übersprungen/aktualisiert). */
   readonly existingCount: number;
+  /** M14: Wechsler, deren Funktionsziffern der üblichen Reihenfolge widersprechen. Nur Hinweis, gesperrt wird nichts. */
+  readonly changeoverHints: {
+    readonly count: number;
+    /** Die ersten `ArticleImportHintLimit`. */
+    readonly items: readonly {
+      readonly orderNumber: string;
+      readonly found: string;
+      readonly expected: string;
+    }[];
+  };
 }
+
+export const ArticleImportHintLimit = 20;
 
 export interface ArticleFacets {
   readonly manufacturers: readonly string[];

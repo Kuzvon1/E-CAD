@@ -75,6 +75,7 @@ Die Regelprüfung gibt Hinweise, keinen Nachweis der Normeinhaltung. Kennbuchsta
 - **Verglichen werden nur Kontakte und Anschlüsse.** Strom, Spannung, Leistung und Kurzschlussfestigkeit prüft das Programm nicht, auch nicht beim Vorschlagen und Tauschen. Ob ein Artikel zur Anlage passt, entscheiden Sie.
 - Die Vorlagen für Funktionen sind Startwerte nach verbreiteter Praxis, keine Hersteller- oder Normangaben. Es gilt der Aufdruck am Gerät. Bei Fehlerstromschutzschaltern steht am Neutralleiterpol oft `N` statt einer Zahl; die Vorlage sagt nicht, welcher Pol das ist.
 - Schaltzeichen ohne Kontakte (Spule, Leuchte, Netzteil) passen nur, wenn Artikel und Schaltzeichen gleich viele Anschlüsse haben. Ein Netzteil mit zusätzlichem Anschluss `PE` am Artikel bekommt deshalb kein Schaltzeichen.
+- Bei Geräten ohne Kontakte erkennt das Programm vertauschte Anschlüsse nur an Bezeichnungen, die auch im Schaltzeichen stehen.
 - Anzug- und abfallverzögerte Wechsler kann das Programm nicht unterscheiden.
 - Zwei gleiche Blöcke am selben Gerät haben gleiche Bezeichnungen. Das wird gemeldet, nicht umbenannt.
 - Von einem Artikel zählen höchstens 50 Stück je Zuordnung. Zubehör von Zubehör zählt nicht mit.

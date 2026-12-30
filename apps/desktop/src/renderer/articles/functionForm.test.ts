@@ -9,6 +9,7 @@ import { describe, expect, it } from 'vitest';
 import {
   EmptyFunctionsForm,
   applyNotation,
+  changeoverTypos,
   formToFunctions,
   functionsToForm,
   insertFunctions,
@@ -19,7 +20,7 @@ import {
   withKind,
   type FunctionsForm,
 } from './functionForm';
-import { fittingSymbols } from './functionSymbols';
+import { fittingSymbols, namedSymbols } from './functionSymbols';
 
 const parse = (text: string): readonly ArticleFunction[] => {
   const r = parseFunctionNotation(text);
@@ -158,5 +159,29 @@ describe('fittingSymbols', () => {
         ).toBeGreaterThan(0);
       }
     }
+  });
+});
+
+describe('Vorschau mit Anschlussnamen (Review M14, K1 und W1)', () => {
+  const preview = (notation: string) =>
+    (namedSymbols(at(parse(notation), 0), createSymbolCatalog()) ?? []).map((s) => [
+      s.definition.connections.map((c) => c.defaultName).join('/'),
+      s.uncertain,
+    ]);
+
+  it('zeigt, was beim Setzen am Schaltzeichen steht', () => {
+    expect(preview('Netzteil +/-/L/N')).toEqual([['L/N/+/-', false]]);
+    expect(preview('@motor U1/V1/W1/U2/V2/W2')).toEqual([['U1/V1/W1/W2/U2/V2', false]]);
+    expect(preview('@proximitySensor(-) 1/3/4')).toEqual([['1/4/3', false]]);
+    expect(preview('Netzteil 1/2/3/4')).toEqual([['1/2/3/4', true]]);
+    expect(preview('Haupt L1/T1 L2/T2 L3/T3')).toEqual([['L1/T1/L2/T2/L3/T3', false]]);
+    expect(preview('W 21/22/24')).toEqual([['21/22/24', false]]);
+    expect(preview('W 21/24/22')).toEqual([['21/22/24', false]]);
+  });
+
+  it('nennt Wechsler mit widersprüchlichen Ziffern, gespeichert wird unverändert', () => {
+    const typo = parse('W 11/14/12; W 21/22/24; W 15/16/18; W COM/NO/NC; S 14/13');
+    expect(changeoverTypos(typo)).toEqual([{ found: '11/14/12', expected: '11/12/14' }]);
+    expect(saved(functionsToForm(typo))).toEqual(typo);
   });
 });

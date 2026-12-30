@@ -49,6 +49,7 @@ Artikeltabellen lesen Sie im Artikelfenster ein, siehe [unten](#artikel-mit-funk
 - **Leere Zelle** oder gar keine Spalte: keine Angabe. Funktionen, die im Stamm schon stehen, **bleiben erhalten**. Eine reine Preisliste löscht also keine Funktionen.
 - **`-`** heißt: Der Artikel hat keine elektrische Funktion. Vorhandene Funktionen werden damit gelöscht.
 - **Fehlerhafte Zeilen** nennt das Fenster mit Zeile und Stelle, zum Beispiel „Zeile 4, Funktionen: Stelle 12: …“. Die Stelle zählt die Zeichen in der Zelle. Eine fehlerhafte Zeile wird ganz ausgelassen, die übrigen werden übernommen.
+- **Wechsler in ungewöhnlicher Reihenfolge**, etwa `W 11/14/12`, nennt die Vorschau als Hinweis. Übernommen werden sie trotzdem.
 - **Freier Text** wie „2S+2Ö“ in einer Spalte `Kontakte` lässt sich nicht lesen, alle diese Zeilen wären fehlerhaft. Stellen Sie `Funktionen` dann auf `– nicht importieren –`.
 - In einer CSV-Datei mit Semikolon als Trennzeichen muss die Zelle in Anführungszeichen stehen. Tabellenprogramme machen das beim Speichern selbst.
 

@@ -61,8 +61,8 @@ export interface ArticleCandidateFilter {
 }
 
 /**
- * Artikel mit Funktionen, die den Filter erfüllen, dazu alle mit Zubehör (deren Kontakte stehen nicht in den
- * Zählspalten). Sortiert wie `search`. `truncated`, wenn mehr als `maxCandidates` passen.
+ * Artikel mit Funktionen, die den Filter erfüllen, dazu alle mit Zubehör und einer Angabe, auch der leeren (die Kontakte
+ * des Zubehörs stehen nicht in den Zählspalten). Sortiert wie `search`. `truncated`, wenn mehr als `maxCandidates` passen.
  */
 export interface ArticleCandidateList {
   readonly articles: readonly ArticleData[];

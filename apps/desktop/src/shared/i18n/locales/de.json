@@ -663,7 +663,7 @@
       "cabinetMaterialAmbiguous": "Mehrere Projektartikel gelten für das Profil {{code}}: {{name}}.",
       "contactsExceeded": "{{device}}: Für Kontakt {{connection}} hat der Artikel keinen freien Kontakt mehr.",
       "connectionNameUnknown": "{{device}}: Kontakt {{connection}} gibt es am Artikel nicht; frei ist {{name}}.",
-      "contactKindMismatch": "{{device}}: Kontakt {{connection}} ist am Artikel von anderer Art.",
+      "contactKindMismatch": "{{device}}: Kontakt {{connection}} passt nicht zum Artikel: andere Art oder vertauschte Anschlüsse.",
       "duplicateConnectionName": "{{device}}: Anschluss {{connection}} gibt es an den zugeordneten Artikeln {{count}}-mal.",
       "withoutFunctions": "Zum Artikel {{name}} sind keine Funktionen erfasst."
     },
@@ -727,7 +727,7 @@
         "cabinetMaterialAmbiguous": "Mehrere Projektartikel für dasselbe Schienen- oder Kanalprofil.",
         "contactsExceeded": "Mehr Kontakte gezeichnet, als die zugeordneten Artikel haben.",
         "connectionNameUnknown": "Anschlussbezeichnung, die es an den zugeordneten Artikeln nicht gibt.",
-        "contactKindMismatch": "Kontakt anders gezeichnet, als ihn der Artikel hat (z. B. Öffner als Schließer).",
+        "contactKindMismatch": "Kontakt oder Gerät anders gezeichnet, als es der Artikel hat (z. B. Öffner als Schließer, Wechsler mit vertauschten Seiten).",
         "duplicateConnectionName": "Zwei Funktionen eines Geräts tragen dieselbe Anschlussbezeichnung.",
         "withoutFunctions": "Zugeordneter Artikel ohne Angabe zu Funktionen."
       },
@@ -2828,6 +2828,8 @@
         "tooMany": "Stelle {{position}}: Ab „{{found}}“ sind es zu viele Angaben"
       },
       "functionsKept": "Die Datei macht keine Angabe zu Funktionen. Bei vorhandenen Artikeln bleiben die Funktionen im Stamm erhalten.",
+      "changeoverHint": "{{count}} Wechsler stehen vermutlich in falscher Reihenfolge. Üblich ist: gemeinsamer Anschluss, Öffner, Schließer. Das Programm richtet sich nach den Ziffern; berichtigen Sie besser die Tabelle.",
+      "changeoverHintLine": "{{orderNumber}}: {{found}} statt {{expected}}",
       "functionsKeptEmpty": "Leere Zellen in der Spalte „Funktionen“ ändern vorhandene Funktionen nicht. Ein „-“ bedeutet: Der Artikel hat keine elektrische Funktion."
     },
     "assign": {
@@ -2915,6 +2917,9 @@
       "text": "Text",
       "notation": "Kurzschreibweise",
       "preview": "Vorschau",
+      "placed": "So steht es am Schaltzeichen: {{names}}",
+      "uncertain": "Die Anschlüsse heißen im Schaltzeichen anders und sind der Reihe nach zugeordnet. Bitte prüfen.",
+      "changeoverTypo": "{{found}}: Üblich ist {{expected}} (gemeinsam, Öffner, Schließer). Das Programm rechnet mit {{expected}}.",
       "noSymbol": "Kein passendes Schaltzeichen gefunden",
       "recorded": "Funktionen erfasst",
       "emptyList": "Noch keine Funktion eingetragen. Fügen Sie eine hinzu oder wählen Sie „Nicht erfasst“ oder „Hat keine elektrische Funktion“.",
@@ -4453,6 +4458,7 @@
       "run": "Auf {{count}} Artikel anwenden",
       "hint": "Artikel mit anderen Funktionen bleiben unverändert, solange Sie „Überschreiben“ nicht ankreuzen.",
       "done": "Vorlage auf {{count}} Artikel angewendet.",
+      "partial": "Abgebrochen: {{count}} von {{total}} Artikeln sind schon geändert, die übrigen nicht. {{reason}}",
       "changedMeanwhile": "Der Artikelstamm hat sich inzwischen geändert. Es wurde nichts geschrieben; bitte prüfen Sie die Liste noch einmal."
     }
   },
@@ -4493,6 +4499,8 @@
     "renameOne": "{{from}} in {{to}} umbenennen",
     "keptInstead": "bleibt (möglich: {{name}})",
     "incomplete": "Bei mindestens einem Artikel dieses Betriebsmittels sind keine Funktionen erfasst; er könnte die Kontakte haben. Die Umbenennungen sind deshalb zunächst abgewählt.",
+    "uncertain": "Bei mindestens einem Gerät heißen mehrere Anschlüsse am Artikel anders. Sie sind nur der Reihe nach zugeordnet und deshalb nicht angehakt. Vergleichen Sie „bisher“ und „danach“, bevor Sie den Haken setzen.",
+    "clashes": "Danach gibt es doppelt: {{names}}. Ein Kontakt behält diese Bezeichnung, ein anderer bekommt sie.",
     "projectDiffers": "Das Projekt hat diesen Artikel schon mit anderen Funktionen. Es gelten die Angaben im Projekt.",
     "otherDevices": "Die Funktionen werden in der Projektkopie ergänzt und gelten damit auch für {{count}} weitere Betriebsmittel. Deren Anschlüsse werden nicht umbenannt.",
     "inactiveVariant": "Der Artikel gehört nicht zur aktiven Variante. Anschlüsse werden nicht umbenannt.",
