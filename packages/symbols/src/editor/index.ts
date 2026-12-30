@@ -35,3 +35,4 @@ export {
   serializeLibraryFile,
   type LibraryExportMeta,
 } from './export';
+export { newUserLibrary, putSymbolIntoLibrary, userLibraryId } from './library';
