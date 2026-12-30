@@ -84,6 +84,8 @@ Die Regelprüfung gibt Hinweise, keinen Nachweis der Normeinhaltung. Kennbuchsta
 - Klemmen, Kabel und SPS-Baugruppen haben eigene Angaben. Für sie gibt es keine Funktionen am Artikel, keinen Vorschlag und keinen Tausch.
 - Vorschlagen und tauschen geht nur für ein Gerät auf einmal.
 - Ein Artikel mit einer ungewöhnlichen Mischung mehrpoliger Hauptkontakte kann im Vorschlag fehlen, obwohl er passt. Zuordnen können Sie ihn trotzdem.
+- Zeitrelais: Steht am Artikel nur eine allgemeine `Spule` oder `Relaisspule`, schlägt das Programm ihn für ein gezeichnetes Zeitrelais nicht vor. Wählen Sie im Funktionseditor als Funktionsart `Zeitrelais, anzugsverzögert` oder `Zeitrelais, abfallverzögert` oder ordnen Sie den Artikel von Hand zu.
+- Deckt der neue Artikel nach einem Tausch ein Teil ohne Kontakt nicht ab (etwa eine dreipolige Sicherung), nennt das nur der Tausch-Dialog, nicht `Projekt prüfen`.
 - Einen Export der Artikel als Tabelle gibt es nicht.
 
 ## Große Projekte
