@@ -18,3 +18,5 @@ Bisher gibt es drei getrennte PDF-Exporte (Schaltplan, Aufbauplan, Berichtsseite
 - PNG ist je nach Rechner nicht bytegleich; geprüft werden Maße und einzelne Bildpunkte. Golden-Tests gibt es für PDF, DXF und SVG.
 - SVG bettet die Schrift nicht ein. Ohne „Noto Sans“ auf dem Zielrechner erscheint eine Ersatzschrift.
 - Kein PDF/A, keine anklickbaren Querverweise im PDF.
+
+Hinweis (M15): Querverweise im PDF sind anklickbar (ADR 0093), Bilder erscheinen in PDF, SVG und PNG (ADR 0094).

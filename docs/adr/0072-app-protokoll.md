@@ -16,3 +16,5 @@ Die Oberfläche lädt über `file://`. Electron rät davon ab: Solche Seiten hab
 ## Folgen
 - Neue Herkunft: Inhalte von `localStorage` aus Entwicklungsständen (Skriptentwürfe) sind nicht mehr sichtbar. Installierte Fassungen gibt es noch nicht.
 - Die Prüfliste `m11-sandbox` läuft danach erneut.
+
+Hinweis (M15): Die Drucksitzung hat ein eigenes `app:`-Schema mit drei festen Pfaden; die Dateiliste der Oberfläche bleibt unverändert (ADR 0092).

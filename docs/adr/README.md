@@ -96,3 +96,11 @@ Eine überholte Entscheidung wird nicht gelöscht, sondern durch ein neues ADR m
 | [0089](0089-artikel-vorschlagen-und-tauschen.md) | Artikel vorschlagen und tauschen | angenommen |
 | [0090](0090-persistenz-migration-12.md) | Persistenz M14: Migration 12, Artikelstamm Stand 2, Makros Version 2 | angenommen (dem Anwender vorgelegt) |
 | [0091](0091-freie-kontakte-und-regeln.md) | Freie Kontakte im Kontaktspiegel, Prüfregeln zu Funktionen | angenommen |
+| [0092](0092-drucken.md) | Drucken über ein eigenes Druckdokument | angenommen (Druckdatei durch Versuch belegt, Papier misst der Anwender) |
+| [0093](0093-pdf-spruenge.md) | Sprünge im PDF | angenommen |
+| [0094](0094-bilder.md) | Bilder: Ablage nach Inhalt, eigener Leser | angenommen |
+| [0095](0095-persistenz-migration-13.md) | Persistenz M15: Migration 13 | angenommen (vom Anwender mit den Empfehlungen freigegeben) |
+| [0096](0096-schriftfeld-editor.md) | Schriftfeld-Editor | angenommen |
+| [0097](0097-bibliotheken-im-benutzerordner.md) | Symbolbibliotheken im Benutzerordner | angenommen |
+| [0098](0098-makros-bearbeiten.md) | Makros bearbeiten in einer Werkstatt außerhalb des Projekts | angenommen |
+| [0099](0099-reiter.md) | Reiter: eine Zeichenfläche, mehrere Merkstellen | angenommen |

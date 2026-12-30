@@ -33,3 +33,5 @@ Optionen für das Build-Tooling: electron-vite 6.0 (MIT, Peer `vite ^6 || ^7 || 
 Hinweis (M11): Für Plugins gibt es ein zweites, verstecktes Fenster mit denselben Einstellungen, eigener Sitzung und eigenem Preload (ADR 0068). Die Regeln oben und die CSP der App bleiben unverändert.
 
 Hinweis (M12): `frame-ancestors` wirkt in einer Meta-CSP nicht. Ab M12 lädt die Oberfläche über `app://` mit CSP im HTTP-Kopf (ADR 0072). Paketierung und Fuses: ADR 0071.
+
+Hinweis (M15): Zum Drucken gibt es ein weiteres verstecktes Fenster ohne Preload und ohne JavaScript, mit eigener Sitzung (ADR 0092). Die Regeln oben bleiben.

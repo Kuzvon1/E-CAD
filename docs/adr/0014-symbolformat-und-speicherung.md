@@ -54,3 +54,5 @@ Hinweis (M11): Darstellungsarten `fluid` und `process` sowie drei weitere mitgel
 Makros und die Zwischenablage gleichen Symbole mitgelieferter Bibliotheken mit dem Katalog ab. Das Öffnen einer `.ecad`-Datei und der JSON-Import tun das nicht: Eine Projektdatei zeigt immer ihren eigenen Stand, und ältere Bibliotheksfassungen weichen berechtigt ab.
 
 Folge: Bringt eine Projektdatei unter einer mitgelieferten ID eine andere Fassung mit, benutzen auch das Platzieren aus der Bibliothek und ein eingefügtes Makro in diesem Projekt diese Fassung, ohne Hinweis. Eine Anzeige dafür ist für M12 vorgesehen.
+
+Hinweis (M15): Importierte Bibliotheken liegen dauerhaft im Benutzerordner (ADR 0097).

@@ -23,3 +23,5 @@ Wiederkehrende Schaltungsteile (Motorabgang, Ventilansteuerung) sollen mit neuen
 - Kennzeichen in freiem Text („siehe K1“) werden nicht nachgeführt.
 - Änderungen an `ClipboardPayload` sind ab jetzt Änderungen eines Dateiformats: nur additiv.
 - Ändert sich das Dokumentmodell nicht nur additiv, braucht das Makroformat denselben Umsetzschritt wie JSON-Ordner (ADR 0064).
+
+Hinweis (M15): Makros lassen sich bearbeiten (ADR 0098) und können Bilder enthalten, dann Version 3 (ADR 0095).

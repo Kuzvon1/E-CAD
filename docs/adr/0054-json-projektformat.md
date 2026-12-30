@@ -26,3 +26,5 @@ Status: angenommen (M9-Planung, 2026-12-22; Ordnerform vom Anwender am 2026-12-2
 - Projekte mit mehr als 200 000 Entitäten lassen sich exportieren, aber nicht importieren (`ChangeSetLimits`).
 
 Hinweis (M10): Ab Stand 10 liest der Import auch Stand 9 (Umsetzschritt, ADR 0064). Zusammenführen: ADR 0061. Abgelegte Revisionsstände sind nicht im Ordner (ADR 0060).
+
+Hinweis (M15): Ab Stand 13 enthält der Ordner Bilder unter `images/` (ADR 0095).

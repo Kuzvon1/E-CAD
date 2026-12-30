@@ -41,3 +41,5 @@ Ein ausgereizter `sortIndex` aus einer fremden Datei verhindert keine neue Revis
 - Freigegebene Stände löscht das Programm nicht. Austauschstände entfallen mit dem Zusammenführen (ADR 0061, zurückgestellt).
 - Künftige Migrationen brauchen denselben Umsetzschritt für JSON-Ordner und Stände (ADR 0064).
 - Die Prüfsumme erkennt Beschädigung, sie ist keine Unterschrift.
+
+Hinweis (M15): Ein abgelegter Stand nennt Bilder nur über ihre Prüfsumme; die Daten bleiben in der Datei, solange ein Stand sie braucht (ADR 0094).
