@@ -670,7 +670,8 @@ test('M6 T12: Zuordnen aus Leisten- und Kabelfenster; Navigator-Gruppe „Artike
     await page.keyboard.press('Escape');
     await clickPage(page, 5, 5);
     await expect.poll(() => assignmentIds(page)).toHaveLength(0);
-    const usage = article.locator('xpath=..').getByTestId('navigator-article-usage');
+    // Zeile → Zeile samt Pfeil → Gruppe des Artikels
+    const usage = article.locator('xpath=../..').getByTestId('navigator-article-usage');
     await expect(usage).toHaveAttribute('data-label', /-K1$/);
     await usage.dblclick();
     await expect.poll(() => assignmentIds(page)).toHaveLength(1);
