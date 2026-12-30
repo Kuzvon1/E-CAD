@@ -8,9 +8,7 @@ import { createObjects, updateObjects } from './objects';
 /** Legt ein Bild auf die Seite, oberhalb aller Objekte seines Layers (Standard `graphics`). */
 export const placeImage: ImageCommandFactories['placeImage'] = (input) => {
   const { layerId, ...rest } = input;
-  return createObjects([
-    { kind: 'image', ...rest, ...(layerId === undefined ? {} : { layerId }) },
-  ]);
+  return createObjects([{ kind: 'image', ...rest, ...(layerId === undefined ? {} : { layerId }) }]);
 };
 
 /** Rechteck im Seitenverhältnis des neuen Bilds, mittig in das bisherige eingepasst. */

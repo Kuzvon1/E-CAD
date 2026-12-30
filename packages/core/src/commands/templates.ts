@@ -58,7 +58,11 @@ export function renameTitleBlockTemplate(id: EntityId, name: string): Command {
  * Bearbeitung ausging. Passt der Entwurf auf eine benutzte Blattgröße nicht, nennen die Parameter die erste
  * (`format`, `orientation`, `fit`).
  */
-export const updateTitleBlockTemplate: TemplateEditorFunctions['updateTemplate'] = (id, expected, next) => ({
+export const updateTitleBlockTemplate: TemplateEditorFunctions['updateTemplate'] = (
+  id,
+  expected,
+  next,
+) => ({
   labelKey: 'commands.updateTitleBlockTemplate',
   prepare({ state }) {
     const t = state.titleBlockTemplates.get(id);

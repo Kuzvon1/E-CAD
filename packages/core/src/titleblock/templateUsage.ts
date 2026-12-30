@@ -64,7 +64,9 @@ const Formats: readonly PageFormatId[] = ['A4', 'A3', 'A2', 'A1', 'A0'];
 const Orientations: readonly PageOrientation[] = ['portrait', 'landscape'];
 
 /** Blattgrößen der Seiten, der Berichtseinstellung und der Berichtsdefinitionen. */
-function usedSheets(state: DocumentState): { format: PageFormatId; orientation: PageOrientation }[] {
+function usedSheets(
+  state: DocumentState,
+): { format: PageFormatId; orientation: PageOrientation }[] {
   const { reports } = state.settings;
   const used = new Set<string>([`${reports.pageFormat} ${reports.orientation}`]);
   for (const p of state.pages.values()) used.add(`${p.format} ${p.orientation}`);

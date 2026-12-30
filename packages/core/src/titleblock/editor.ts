@@ -29,8 +29,7 @@ export function createTemplateDraftEditor(initial: TitleBlockDefinition): Templa
   const emit = (): void => {
     for (const l of [...listeners]) l(draft);
   };
-  const invalid = (reason: string): EcadError =>
-    ecadError('VALIDATION_FAILED', { reason }, reason);
+  const invalid = (reason: string): EcadError => ecadError('VALIDATION_FAILED', { reason }, reason);
   return {
     getDraft: () => draft,
     apply(labelKey, update) {
@@ -113,11 +112,7 @@ function anchorIn(box: Box, t: Pick<TemplateField, 'hAlign' | 'vAlign'>): Point 
   const x =
     t.hAlign === 'left' ? box.minX : t.hAlign === 'right' ? box.maxX : (box.minX + box.maxX) / 2;
   const y =
-    t.vAlign === 'top'
-      ? box.minY
-      : t.vAlign === 'middle'
-        ? (box.minY + box.maxY) / 2
-        : box.maxY;
+    t.vAlign === 'top' ? box.minY : t.vAlign === 'middle' ? (box.minY + box.maxY) / 2 : box.maxY;
   return roundDeep({ x, y });
 }
 
