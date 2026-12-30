@@ -1,0 +1,351 @@
+{
+  "format": "ecad-studio.title-block",
+  "formatVersion": 1,
+  "name": "Zehn Pfade",
+  "definition": {
+    "format": "ecad-studio.title-block",
+    "formatVersion": 1,
+    "frame": {
+      "lineWidth": 70,
+      "margins": {
+        "bottom": 500,
+        "left": 2000,
+        "right": 500,
+        "top": 500
+      },
+      "zones": {
+        "stripWidth": 500,
+        "targetSize": 5000,
+        "textHeight": 250,
+        "columnCount": 10
+      }
+    },
+    "titleBlock": {
+      "fields": [
+        {
+          "font": "standard",
+          "hAlign": "left",
+          "height": 350,
+          "key": "customer",
+          "maxWidth": 8700,
+          "position": {
+            "x": 150,
+            "y": 1250
+          },
+          "source": "project.property.customer",
+          "vAlign": "baseline"
+        },
+        {
+          "font": "standard",
+          "hAlign": "left",
+          "height": 350,
+          "key": "title",
+          "maxWidth": 8700,
+          "position": {
+            "x": 9150,
+            "y": 1250
+          },
+          "source": "page.title",
+          "vAlign": "baseline"
+        },
+        {
+          "font": "standard",
+          "hAlign": "left",
+          "height": 350,
+          "key": "project",
+          "maxWidth": 8700,
+          "position": {
+            "x": 150,
+            "y": 2650
+          },
+          "source": "project.name",
+          "vAlign": "baseline"
+        },
+        {
+          "font": "standard",
+          "hAlign": "left",
+          "height": 350,
+          "key": "designation",
+          "maxWidth": 8700,
+          "position": {
+            "x": 9150,
+            "y": 2650
+          },
+          "source": "page.designation",
+          "vAlign": "baseline"
+        },
+        {
+          "font": "standard",
+          "hAlign": "left",
+          "height": 350,
+          "key": "projectNumber",
+          "maxWidth": 8700,
+          "position": {
+            "x": 150,
+            "y": 4050
+          },
+          "source": "project.property.projectNumber",
+          "vAlign": "baseline"
+        },
+        {
+          "font": "standard",
+          "hAlign": "left",
+          "height": 350,
+          "key": "drawnBy",
+          "maxWidth": 8700,
+          "position": {
+            "x": 9150,
+            "y": 4050
+          },
+          "source": "page.field.drawnBy",
+          "vAlign": "baseline"
+        },
+        {
+          "font": "standard",
+          "hAlign": "left",
+          "height": 350,
+          "key": "company",
+          "maxWidth": 8700,
+          "position": {
+            "x": 150,
+            "y": 5450
+          },
+          "source": "project.property.company",
+          "vAlign": "baseline"
+        },
+        {
+          "font": "standard",
+          "hAlign": "left",
+          "height": 350,
+          "key": "date",
+          "maxWidth": 8700,
+          "position": {
+            "x": 9150,
+            "y": 5450
+          },
+          "source": "page.field.date",
+          "vAlign": "baseline"
+        },
+        {
+          "font": "standard",
+          "hAlign": "right",
+          "height": 350,
+          "key": "sheetIndex",
+          "maxWidth": 800,
+          "position": {
+            "x": 16300,
+            "y": 5450
+          },
+          "source": "page.index",
+          "vAlign": "baseline"
+        },
+        {
+          "font": "standard",
+          "hAlign": "right",
+          "height": 350,
+          "key": "sheetCount",
+          "maxWidth": 800,
+          "position": {
+            "x": 17850,
+            "y": 5450
+          },
+          "source": "page.count",
+          "vAlign": "baseline"
+        }
+      ],
+      "graphics": [
+        {
+          "fill": null,
+          "height": 5600,
+          "kind": "rectangle",
+          "lineWidth": 50,
+          "origin": {
+            "x": 0,
+            "y": 0
+          },
+          "width": 18000
+        },
+        {
+          "end": {
+            "x": 18000,
+            "y": 1400
+          },
+          "kind": "line",
+          "lineType": "solid",
+          "start": {
+            "x": 0,
+            "y": 1400
+          },
+          "width": 25
+        },
+        {
+          "end": {
+            "x": 18000,
+            "y": 2800
+          },
+          "kind": "line",
+          "lineType": "solid",
+          "start": {
+            "x": 0,
+            "y": 2800
+          },
+          "width": 25
+        },
+        {
+          "end": {
+            "x": 18000,
+            "y": 4200
+          },
+          "kind": "line",
+          "lineType": "solid",
+          "start": {
+            "x": 0,
+            "y": 4200
+          },
+          "width": 25
+        },
+        {
+          "end": {
+            "x": 9000,
+            "y": 5600
+          },
+          "kind": "line",
+          "lineType": "solid",
+          "start": {
+            "x": 9000,
+            "y": 0
+          },
+          "width": 25
+        },
+        {
+          "content": "Kunde",
+          "font": "standard",
+          "hAlign": "left",
+          "height": 180,
+          "kind": "text",
+          "labelKey": "titleBlock.labels.customer",
+          "position": {
+            "x": 150,
+            "y": 120
+          },
+          "rotation": 0,
+          "vAlign": "top"
+        },
+        {
+          "content": "Seitenbeschreibung",
+          "font": "standard",
+          "hAlign": "left",
+          "height": 180,
+          "kind": "text",
+          "labelKey": "titleBlock.labels.title",
+          "position": {
+            "x": 9150,
+            "y": 120
+          },
+          "rotation": 0,
+          "vAlign": "top"
+        },
+        {
+          "content": "Projekt",
+          "font": "standard",
+          "hAlign": "left",
+          "height": 180,
+          "kind": "text",
+          "labelKey": "titleBlock.labels.project",
+          "position": {
+            "x": 150,
+            "y": 1520
+          },
+          "rotation": 0,
+          "vAlign": "top"
+        },
+        {
+          "content": "Kennzeichnung",
+          "font": "standard",
+          "hAlign": "left",
+          "height": 180,
+          "kind": "text",
+          "labelKey": "titleBlock.labels.designation",
+          "position": {
+            "x": 9150,
+            "y": 1520
+          },
+          "rotation": 0,
+          "vAlign": "top"
+        },
+        {
+          "content": "Projektnummer",
+          "font": "standard",
+          "hAlign": "left",
+          "height": 180,
+          "kind": "text",
+          "labelKey": "titleBlock.labels.projectNumber",
+          "position": {
+            "x": 150,
+            "y": 2920
+          },
+          "rotation": 0,
+          "vAlign": "top"
+        },
+        {
+          "content": "Bearbeiter",
+          "font": "standard",
+          "hAlign": "left",
+          "height": 180,
+          "kind": "text",
+          "labelKey": "titleBlock.labels.drawnBy",
+          "position": {
+            "x": 9150,
+            "y": 2920
+          },
+          "rotation": 0,
+          "vAlign": "top"
+        },
+        {
+          "content": "Firma",
+          "font": "standard",
+          "hAlign": "left",
+          "height": 180,
+          "kind": "text",
+          "labelKey": "titleBlock.labels.company",
+          "position": {
+            "x": 150,
+            "y": 4320
+          },
+          "rotation": 0,
+          "vAlign": "top"
+        },
+        {
+          "content": "Datum",
+          "font": "standard",
+          "hAlign": "left",
+          "height": 180,
+          "kind": "text",
+          "labelKey": "titleBlock.labels.date",
+          "position": {
+            "x": 9150,
+            "y": 4320
+          },
+          "rotation": 0,
+          "vAlign": "top"
+        },
+        {
+          "content": "/",
+          "font": "standard",
+          "hAlign": "center",
+          "height": 350,
+          "kind": "text",
+          "labelKey": null,
+          "position": {
+            "x": 17000,
+            "y": 5450
+          },
+          "rotation": 0,
+          "vAlign": "baseline"
+        }
+      ],
+      "height": 5600,
+      "width": 18000
+    }
+  }
+}

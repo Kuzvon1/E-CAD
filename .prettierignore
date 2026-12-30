@@ -42,3 +42,6 @@ packages/core/test/fixtures/m10/
 
 # M11: handgeschriebene Fixtures (Makros, Seiten je Fachrichtung) werden byte-genau verglichen
 packages/core/test/fixtures/m11/
+
+# M15: eingefrorene Makro- und Vorlagendatei des Stands 12 (byte-genau)
+packages/core/test/fixtures/m15/

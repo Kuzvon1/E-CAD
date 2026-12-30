@@ -1,0 +1,89 @@
+{
+  "format": "ecad-studio.project-json",
+  "formatVersion": 1,
+  "documentVersion": 12,
+  "description": "Beispiel\nzweite Zeile",
+  "name": "Schaltschrank S1",
+  "properties": [],
+  "settings": {
+    "articles": { "activeVariant": "", "warnDevicesWithoutArticle": true },
+    "cabinet": {
+      "collisionTolerance": 10,
+      "defaultClearance": { "bottom": 1000, "left": 0, "right": 0, "top": 1000 },
+      "ductMaxFillPercent": 40,
+      "fallbackAccessoryWidth": 200,
+      "fallbackHeight": 8000,
+      "fallbackTerminalWidth": 600,
+      "fallbackWidth": 4500,
+      "lengthEndAllowance": 10000,
+      "lengthReservePercent": 10,
+      "lengthTransitionAllowance": 50000,
+      "potentialWiring": "chain",
+      "wireDiameters": [
+        { "crossSection": 250, "diameter": 160 },
+        { "crossSection": 340, "diameter": 180 },
+        { "crossSection": 500, "diameter": 230 },
+        { "crossSection": 750, "diameter": 250 },
+        { "crossSection": 1000, "diameter": 270 },
+        { "crossSection": 1500, "diameter": 320 },
+        { "crossSection": 2500, "diameter": 380 },
+        { "crossSection": 4000, "diameter": 440 },
+        { "crossSection": 6000, "diameter": 500 },
+        { "crossSection": 10000, "diameter": 650 },
+        { "crossSection": 16000, "diameter": 760 },
+        { "crossSection": 25000, "diameter": 950 },
+        { "crossSection": 35000, "diameter": 1100 }
+      ]
+    },
+    "crossReferences": {
+      "contactMirror": "table",
+      "contactMirrorConnectionNames": true,
+      "contactMirrorFreeContacts": false,
+      "continuations": "all",
+      "maxTargetsPerText": 4,
+      "potentialConnectors": "adjacent",
+      "showMainOnSecondary": true
+    },
+    "defaultPageFormat": "A3",
+    "defaultPageOrientation": "landscape",
+    "defaultTemplateId": "00000000-0000-4000-8000-000000000201",
+    "defaultTextHeight": 350,
+    "designation": {
+      "autoAssignOnPlace": true,
+      "displayMode": "differing",
+      "letterCodeScheme": "singleLetter",
+      "numbering": "fillGaps",
+      "numberingScope": "structure",
+      "renumberOnPaste": true
+    },
+    "designationStyle": "repeatPrefix",
+    "gridSize": 400,
+    "languages": {
+      "source": "de",
+      "targets": []
+    },
+    "plc": { "addressStyle": "german" },
+    "reports": { "orientation": "landscape", "pageFormat": "A3", "templateId": null },
+    "revisions": { "labelScheme": "letters", "requireCheck": false },
+    "ruleCheck": {
+      "minTextHeight": 250,
+      "rules": {}
+    },
+    "terminals": { "entryNumbering": "fillGaps", "insertEndBrackets": true, "labelMode": "name" },
+    "wires": {
+      "defaultColor": null,
+      "defaultCrossSection": null,
+      "defaultRouting": "auto",
+      "junctionStyle": "auto",
+      "numbering": {
+        "counterDigits": 0,
+        "counterStart": 1,
+        "mode": "perNet",
+        "numberOnDraw": false,
+        "potentialNets": "potentialName",
+        "template": "{counter}"
+      },
+      "showWireNumbers": true
+    }
+  }
+}

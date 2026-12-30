@@ -1,0 +1,110 @@
+[
+  {
+    "cableId": "4a22afca-0000-4000-8000-000000000055",
+    "color": "BK",
+    "crossSection": 1500,
+    "designation": "1",
+    "id": "4a22afca-0000-4000-8000-000000000056",
+    "role": "conductor",
+    "sortIndex": 10
+  },
+  {
+    "cableId": "4a22afca-0000-4000-8000-000000000055",
+    "color": "BK",
+    "crossSection": 1500,
+    "designation": "2",
+    "id": "4a22afca-0000-4000-8000-000000000057",
+    "role": "conductor",
+    "sortIndex": 20
+  },
+  {
+    "cableId": "4a22afca-0000-4000-8000-000000000055",
+    "color": "BK",
+    "crossSection": 1500,
+    "designation": "3",
+    "id": "4a22afca-0000-4000-8000-000000000058",
+    "role": "conductor",
+    "sortIndex": 30
+  },
+  {
+    "cableId": "4a22afca-0000-4000-8000-000000000055",
+    "color": "GNYE",
+    "crossSection": 1500,
+    "designation": "GNYE",
+    "id": "4a22afca-0000-4000-8000-000000000059",
+    "role": "protectiveEarth",
+    "sortIndex": 40
+  },
+  {
+    "cableId": "4a22afca-0000-4000-8000-00000000005a",
+    "color": "BK",
+    "crossSection": 750,
+    "designation": "1",
+    "id": "4a22afca-0000-4000-8000-00000000005b",
+    "role": "conductor",
+    "sortIndex": 10
+  },
+  {
+    "cableId": "4a22afca-0000-4000-8000-00000000005a",
+    "color": "BK",
+    "crossSection": 750,
+    "designation": "2",
+    "id": "4a22afca-0000-4000-8000-00000000005c",
+    "role": "conductor",
+    "sortIndex": 20
+  },
+  {
+    "cableId": "4a22afca-0000-4000-8000-00000000005a",
+    "color": "BK",
+    "crossSection": 750,
+    "designation": "3",
+    "id": "4a22afca-0000-4000-8000-00000000005d",
+    "role": "conductor",
+    "sortIndex": 30
+  },
+  {
+    "cableId": "4a22afca-0000-4000-8000-00000000005a",
+    "color": "BK",
+    "crossSection": 750,
+    "designation": "4",
+    "id": "4a22afca-0000-4000-8000-00000000005e",
+    "role": "conductor",
+    "sortIndex": 40
+  },
+  {
+    "cableId": "4a22afca-0000-4000-8000-00000000005a",
+    "color": null,
+    "crossSection": null,
+    "designation": "SH",
+    "id": "4a22afca-0000-4000-8000-00000000005f",
+    "role": "shield",
+    "sortIndex": 50
+  },
+  {
+    "cableId": "4a22afca-0000-4000-8000-000000000060",
+    "color": "BN",
+    "crossSection": 340,
+    "designation": "BN",
+    "id": "4a22afca-0000-4000-8000-000000000061",
+    "role": "conductor",
+    "sortIndex": 10
+  },
+  {
+    "cableId": "4a22afca-0000-4000-8000-000000000060",
+    "color": "BU",
+    "crossSection": 340,
+    "designation": "BU",
+    "id": "4a22afca-0000-4000-8000-000000000062",
+    "role": "conductor",
+    "sortIndex": 20
+  },
+  {
+    "cableId": "4a22afca-0000-4000-8000-000000000060",
+    "color": "BK",
+    "crossSection": 340,
+    "designation": "BK",
+    "id": "4a22afca-0000-4000-8000-000000000063",
+    "role": "conductor",
+    "sortIndex": 30
+  }
+]
