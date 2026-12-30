@@ -327,6 +327,18 @@ test('Handbuch-Einstieg: Selbsthaltung Schritt für Schritt', async () => {
   }
 });
 
+/**
+ * Klick wie von Hand: hinfahren, hinsehen, klicken. Die Statuszeile bricht je nach Text um und verschiebt dabei das
+ * Blatt, auch durch die Mausbewegung selbst; deshalb zählt die Stelle nach dem Hinfahren.
+ */
+async function clickSettled(page: Page, at: Point): Promise<void> {
+  await move(page, at);
+  await waitForRender(page);
+  const point = await move(page, at);
+  await waitForRender(page);
+  await page.mouse.click(point.x, point.y);
+}
+
 /** Alle Stellen „X …, Y …“ eines Textes. */
 const spots = (text: string): Point[] =>
   [...text.matchAll(/X (\d+), Y (\d+)/g)].map((m) => [Number(m[1]), Number(m[2])]);
@@ -408,8 +420,7 @@ test('Handbuch „Vom Artikel auf das Blatt“: Schütz aus der Vorlage, alle Ko
       await expect(page.getByTestId('status-function')).toContainText(
         `${names} (noch ${String(placements.length - i)})`,
       );
-      const point = await move(page, at);
-      await page.mouse.click(point.x, point.y);
+      await clickSettled(page, at);
     }
     const message = /unten steht „([^“]+)“/i.exec(insert)?.[1] ?? '';
     await expect(page.getByTestId('message')).toHaveText(message);
@@ -417,7 +428,8 @@ test('Handbuch „Vom Artikel auf das Blatt“: Schütz aus der Vorlage, alle Ko
     // 3. Hilfskontaktblock
     await page.getByTestId('tool-select').click();
     const coil = placements[0]?.at ?? [0, 0];
-    await clickPage(page, coil[0], coil[1] + 6);
+    await clickSettled(page, [coil[0] + 4, coil[1] + 6]);
+    await expect(page.getByTestId('prop-device.designation')).toHaveValue('-K1');
     await label('tools.assignArticles', 'Extras › Artikel zuordnen …');
     await clickMenu(app, 'tools.assignArticles');
     const blockOrder = articles[1]?.order ?? '';
@@ -449,8 +461,7 @@ test('Handbuch „Vom Artikel auf das Blatt“: Schütz aus der Vorlage, alle Ko
       .getByText('Freie Funktionen setzen', { exact: true })
       .click();
     await expect(page.getByTestId('status-function')).toContainText('(noch 1)');
-    const last = await move(page, restAt);
-    await page.mouse.click(last.x, last.y);
+    await clickSettled(page, restAt);
     await expect(freeRows).toHaveCount(0);
     await expect(page.getByTestId('device-representation')).toHaveCount(placements.length + 2);
 
@@ -469,7 +480,7 @@ test('Handbuch „Vom Artikel auf das Blatt“: Schütz aus der Vorlage, alle Ko
       .click();
     await page.getByTestId('library-search').fill('Schließer');
     await page.locator('[data-testid=library-symbol][data-symbol-key="contact.no"]').dblclick();
-    await clickPage(page, 300, 200);
+    await clickSettled(page, [300, 200]);
     await page.keyboard.press('Escape');
     await clickMenu(app, 'tools.checkProject');
     // Genau die Meldung, die Kapitel 13 als erstes Beispiel nennt.
@@ -487,6 +498,14 @@ test('Handbuch „Vom Artikel auf das Blatt“: Schütz aus der Vorlage, alle Ko
       articles.map((a) => a.order).sort(),
     );
     expect(state.articleAssignments.size).toBe(2);
+    const placed = [...state.pageObjects.values()].flatMap((o) =>
+      o.kind === 'symbol' ? [`${String(o.position.x / 100)}/${String(o.position.y / 100)}`] : [],
+    );
+    expect(placed).toEqual(
+      expect.arrayContaining(
+        [...placements.map((p) => p.at), dropAt, restAt].map((p) => p.join('/')),
+      ),
+    );
     expect(await displayListOfFile(file), 'Querverweis im Bild').toContain('/1.');
   } finally {
     await closeApp(app);

@@ -24,7 +24,7 @@ An article can know its functions: coil, main contacts, normally open (NO) and n
 1. Choose `Tools › Article library …` and `New article …`. Enter manufacturer and order number.
 2. Under `Functions`, choose the template `Contactor, 3-pole, 1 NO and 1 NC` and click `Insert template`. Compare the names with your device, then save.
 3. Choose `Insert › Device …`, select the article and click `Insert`. Click on the sheet once for each symbol: coil, main contacts, NO, NC. The status bar names the next one. `Esc` leaves the rest for later.
-4. To add an auxiliary contact block, select the coil, choose `Tools › Assign articles …` and assign the block. The contacts of both articles count together.
+4. To add an auxiliary contact block, click a line of the coil to select it, choose `Tools › Assign articles …` and assign the block. The contacts of both articles count together.
 5. Open the `Devices` tab, select the device and press `→`. Drag a contact marked `free` onto the sheet.
 
 `Tools › Suggest article …` finds articles for a drawn device, `Tools › Swap article …` replaces one. **Only contacts and terminals are compared.** The program does not check current, voltage, power or short-circuit strength.

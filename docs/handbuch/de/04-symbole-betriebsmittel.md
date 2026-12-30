@@ -66,7 +66,7 @@ Erwartet: Unten steht „Alle Funktionen des Geräts sind gezeichnet.“ Alle vi
 
 ### 3. Hilfskontaktblock ergänzen
 
-1. Wählen Sie das Werkzeug `Auswahl` und klicken Sie die Spule an.
+1. Wählen Sie das Werkzeug `Auswahl` und klicken Sie auf eine Linie der Spule, nicht in ihre leere Mitte. Rechts muss -K1 erscheinen.
 2. Wählen Sie `Extras › Artikel zuordnen …`, suchen Sie nach `H-200`, klicken Sie die Zeile an und bestätigen Sie mit `Zuordnen`. Das Schütz hat jetzt zwei Artikel, ihre Kontakte zählen zusammen.
 3. Öffnen Sie links den Reiter `Betriebsmittel`, klicken Sie -K1 an und drücken Sie `→`. Erwartet: Unter den gezeichneten Kontakten stehen `53/54` und `63/64` mit der Marke `frei`.
 4. Ziehen Sie `63/64` mit der Maus auf das Blatt, etwa auf X 300, Y 100. Es wird genau dieser Kontakt gesetzt, auch wenn `53/54` noch frei ist.
