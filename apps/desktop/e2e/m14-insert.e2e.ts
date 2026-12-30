@@ -188,6 +188,12 @@ test('B1: Schütz einfügen, alle Funktionen nacheinander, Querverweise, Stückl
     );
     await objects(page, 4);
     await openDevice(page);
+    await expect(page.getByTestId('device-representation').locator('.function-names')).toHaveText([
+      'A1/A2',
+      '1/2 3/4 5/6',
+      '13/14',
+      '21/22',
+    ]);
     await shot(page, 'b1-fertig');
 
     const done = await state();

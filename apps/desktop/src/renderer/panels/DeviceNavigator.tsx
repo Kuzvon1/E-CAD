@@ -203,7 +203,14 @@ export const DeviceNavigator = memo(function DeviceNavigator(props: DeviceNaviga
       list.push(drawn.names.join('/'));
       drawnNames.set(drawn.objectId, list);
     }
-    for (const rep of node.representations) {
+    // Mit Vorrat in Zeichenreihenfolge (Seite, x, y), danach Darstellungen ohne Anschlüsse.
+    const order = new Map([...drawnNames.keys()].map((id, i) => [id, i]));
+    const rank = (id: EntityId): number => order.get(id) ?? order.size;
+    const representations =
+      functions === null
+        ? node.representations
+        : [...node.representations].sort((a, b) => rank(a.objectId) - rank(b.objectId));
+    for (const rep of representations) {
       const names = drawnNames.get(rep.objectId);
       const reveal = (): void => {
         props.onReveal(rep.pageId, rep.objectId);
