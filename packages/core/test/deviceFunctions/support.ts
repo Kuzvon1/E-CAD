@@ -133,7 +133,7 @@ export function drawnOf(functions: readonly ArticleFunction[]): DrawnPole[] {
     return poles.map((names, poleIndex) => ({
       objectId,
       poleIndex,
-      connectionIds: names.map((_, i) => `c${String(i)}`),
+      connectionIds: names.map((_, i) => `c${String(poleIndex)}-${String(i)}`),
       kind: f.kind,
       contactKind: f.contactKind,
       circuit: f.circuit,

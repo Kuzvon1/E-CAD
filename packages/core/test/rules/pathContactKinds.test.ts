@@ -365,3 +365,126 @@ describe('Vorschlag und Tausch', () => {
     expect(rows.map((r) => r.action)).toEqual(['uncovered', 'uncovered']);
   });
 });
+
+/**
+ * Eigene Symbole ohne Kontaktart je Durchgang, aber mit einem Anschluss, der zu mehreren Kontakten gehört: eine
+ * Kontaktart für alle oder ein Wechslersymbol mit mehr als zwei Ausgängen. Jeder Anschluss trägt genau einen Namen.
+ */
+describe('gemeinsamer Anschluss ohne Kontaktart je Durchgang', () => {
+  const fan = (
+    key: string,
+    names: readonly string[],
+    contactKind: 'NO' | 'CO',
+  ): SymbolDefinition => {
+    const [common = '', ...outs] = names;
+    return symbol(key, [[common, 0, 0], ...outs.map((n, i): Conn => [n, i * 400, 1200])], null, {
+      contactKind,
+      potentialPaths: outs.map((n) => [`c${common}`, `c${n}`] as const),
+    });
+  };
+  const twoNo = fan('test.fan.no', ['13', '14', '18'], 'NO');
+  const three = fan('test.fan.co', ['11', '12', '14', '16'], 'CO');
+
+  it('Pole wie erwartet', () => {
+    expect(brief(twoNo)).toEqual(['NO auxiliary c13/c14', 'NO auxiliary c13/c18']);
+    expect(brief(three)).toEqual([
+      'NC auxiliary c11/c12',
+      'NO auxiliary c11/c14',
+      'NC auxiliary c11/c16',
+    ]);
+  });
+
+  it.each([
+    ['zwei Schließer', twoNo, NO('13/14 23/24 33/34 43/44')],
+    ['Wechsler mit drei Ausgängen', three, [...CO('11/12/14 21/22/24'), ...NC('31/32')]],
+  ] as const)('%s: kein widersprüchlicher Name aus dem Vorrat', (_name, d, functions) => {
+    const b = bench('fan');
+    const device = deviceOf(put(b, lib('coil.contactor')));
+    assign(b, device, article('F', functions));
+    const stock = new Set(functions.map((f) => f.poles.map((p) => p.join('/')).join()));
+    for (let i = 0; i < 2; i++) {
+      const names = namesOf(b, put(b, d, device).id).split('/');
+      expect(new Set(names).size).toBe(names.length);
+      // Getrennte Kontakte 13/14 und 23/24 passen nicht: Der Anschluss hieße 13 und 23. Es wird gezählt.
+      const pairs = names.slice(1).map((n) => `${def(names[0])}/${n}`);
+      expect(pairs.filter((p) => stock.has(p))).toEqual([]);
+      expect(new Set(names.map((n) => n[0])).size).toBe(1);
+    }
+    expect(occupancy(b, device).drawn.filter((r) => r.includes('kindMismatch'))).toEqual([]);
+  });
+
+  it('Funktionen mit gleichem gemeinsamem Namen passen', () => {
+    const b = bench('fan2');
+    const device = deviceOf(put(b, lib('coil.contactor')));
+    assign(b, device, article('F', [...NO('13/14'), ...NO('P/A P/B')]));
+    expect(namesOf(b, put(b, twoNo, device).id)).toBe('P/A/B');
+    expect(occupancy(b, device).free).toEqual(['13/14']);
+  });
+
+  it('ohne Artikel zählt der gemeinsame Anschluss einmal', () => {
+    const count = (d: SymbolDefinition, occupiedNames: string[]) => {
+      const r = numberContacts({ definition: d, connectionNames: {}, occupiedNames });
+      return d.connections.map((c) => r.connectionNames[c.id] ?? c.defaultName).join('/');
+    };
+    expect(count(three, ['11', '12', '14', '16'])).toBe('21/22/24/26');
+  });
+
+  it('Vorschlag und Tausch: nur Artikel, die am gemeinsamen Anschluss gleich heißen', () => {
+    const b = bench('fan3');
+    const s = put(b, three);
+    const device = deviceOf(s);
+    const fits = article('PASST', [
+      fn('selectorSwitch', '1/2', 'NC'),
+      fn('selectorSwitch', '1/4', 'NO'),
+      fn('selectorSwitch', '1/6', 'NC'),
+    ]);
+    const apart = article('GETRENNT', [...NC('11/12 31/32'), ...NO('23/24')]);
+    const names = suggestArticles(
+      getRequiredPoles(b.state(), device, []),
+      [apart, fits].map((a) => ({ article: a, accessories: [] })),
+    ).map((x) => x.key.orderNumber);
+    expect(names).toEqual(['PASST']);
+    const swap = (a: ArticleData) => ({
+      deviceId: device,
+      assignmentId: null,
+      article: a,
+      accessories: [],
+    });
+    const { rows } = must(planArticleSwap(b.state(), swap(apart)));
+    expect(rows.map((r) => r.action)).toEqual(['uncovered', 'uncovered', 'uncovered']);
+    must(b.editor.execute(swapArticle(swap(fits))));
+    expect(namesOf(b, s.id)).toBe('1/2/4/6');
+    expect(occupancy(b, device).free).toEqual([]);
+  });
+
+  it('Hauptkontakte an einem Anschluss: Vorschlag und Tausch sind sich einig', () => {
+    const cam = {
+      ...fan('test.fan.main', ['1', '2', '4'], 'NO'),
+      functionKind: 'rotarySwitch' as const,
+    };
+    expect(brief(cam)).toEqual(['NO main c1/c2', 'NO main c1/c4']);
+    const b = bench('fan4');
+    const s = put(b, cam);
+    const device = deviceOf(s);
+    const poles = (order: string, names: string) =>
+      article(
+        order,
+        names.split(' ').map((n) => fn('rotarySwitch', n, 'NO', 'main')),
+      );
+    const list = [poles('GETRENNT', '1/2 3/4'), poles('PASST', '1/2 1/4')];
+    const required = getRequiredPoles(b.state(), device, []);
+    const hits = suggestArticles(
+      required,
+      list.map((a) => ({ article: a, accessories: [] })),
+    ).map((x) => x.key.orderNumber);
+    const covered = list
+      .filter((a) => {
+        const input = { deviceId: device, assignmentId: null, article: a, accessories: [] };
+        const plan = must(planArticleSwap(b.state(), input));
+        return plan.rows.every((r) => r.action !== 'uncovered');
+      })
+      .map((a) => a.orderNumber);
+    expect(hits).toEqual(['PASST']);
+    expect(covered).toEqual(hits);
+  });
+});
