@@ -5,15 +5,18 @@
 import { existsSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { inflateSync } from 'node:zlib';
 import type { BrowserWindow, Session } from 'electron';
-import { createDocumentState, getOrderedPages } from '@ecad/core';
+import { createDocumentState, getOrderedPages, planPrint } from '@ecad/core';
 import type {
   EcadResult,
   Logger,
   PageDisplayList,
   PluginEndReason,
+  PrintBackend,
   ProjectDocumentStore,
 } from '@ecad/core/contracts';
+import { measurePrintFile } from '@ecad/io';
 import { buildPageDisplayList } from '@ecad/render';
 import { createSandboxManager } from '../plugins/sandboxManager';
 import type { CreateSandbox } from '../plugins/sandboxHost';
@@ -40,6 +43,8 @@ export interface SelfTestDeps {
   readonly loadFont: () => Promise<Uint8Array>;
   readonly translate: (key: string) => string;
   readonly createSandbox: CreateSandbox;
+  /** Nur `toPdf`: Der Selbsttest druckt nichts. */
+  readonly printBackend: Pick<PrintBackend, 'toPdf'>;
   readonly hullSource: string;
   readonly logger: Logger;
 }
@@ -51,6 +56,45 @@ function expect(condition: boolean, message: string): void {
 function value<T>(result: EcadResult<T>, step: string): T {
   if (!result.ok) throw new Error(`${step}: ${result.error.code}`);
   return result.value;
+}
+
+/** Länge der Prüfstrecke in 1/100 mm. */
+const TestLength = 10_000;
+
+/** Ein A4-Blatt mit je 100 mm waagerecht und senkrecht und einem Text, damit auch die Schrift geladen wird. */
+function printTestPage(): PageDisplayList {
+  const stroke = { color: '#000000', width: 25, lineType: 'solid' } as const;
+  const line = (x2: number, y2: number) =>
+    ({ op: 'line', x1: 2_000, y1: 2_000, x2, y2, stroke }) as const;
+  return {
+    pageId: 'self-test',
+    sheetWidth: 21_000,
+    sheetHeight: 29_700,
+    items: [
+      {
+        source: { type: 'frame' },
+        layerId: null,
+        bounds: { minX: 2_000, minY: 2_000, maxX: 12_000, maxY: 12_000 },
+        commands: [
+          line(2_000 + TestLength, 2_000),
+          line(2_000, 2_000 + TestLength),
+          {
+            op: 'text',
+            x: 3_000,
+            y: 3_000,
+            text: '100 mm',
+            height: 350,
+            rotation: 0,
+            hAlign: 'left',
+            vAlign: 'top',
+            font: 'standard',
+            color: '#000000',
+            scaleX: 1,
+          },
+        ],
+      },
+    ],
+  };
 }
 
 const startsWith = (bytes: Uint8Array, text: string): boolean =>
@@ -174,8 +218,35 @@ export function createSelfTestProbes(deps: SelfTestDeps): SelfTestProbes {
       return `${String(pdf.length)} Bytes`;
     },
 
-    // M15: T5 – Druckdatei erzeugen und nachmessen.
-    print: () => Promise.resolve('noch nicht geprüft'),
+    // Druckdatei erzeugen und nachmessen (ADR 0092); an einen Drucker geht nichts.
+    print: async () => {
+      const list = printTestPage();
+      const [job] = planPrint([{ width: list.sheetWidth, height: list.sheetHeight }], {
+        mode: 'actual',
+        paper: 'A4',
+      });
+      if (job === undefined) throw new Error('kein Auftrag');
+      const html = value(
+        await deps.io.run('buildPrintDocument', { job, pages: [list] }),
+        'buildPrintDocument',
+      );
+      const pdf = value(await deps.printBackend.toPdf(job, html, () => null), 'toPdf');
+      const sheets = value(
+        measurePrintFile(pdf, (data, maxOutputLength) => inflateSync(data, { maxOutputLength })),
+        'measurePrintFile',
+      );
+      const [sheet] = sheets;
+      if (sheet === undefined || sheets.length !== 1) throw new Error('nicht genau ein Blatt');
+      expect(
+        Math.abs(sheet.width - list.sheetWidth) <= 50 &&
+          Math.abs(sheet.height - list.sheetHeight) <= 50,
+        `Blattmaß ${String(sheet.width)} × ${String(sheet.height)}`,
+      );
+      const lengths = sheet.lines.map((l) => Math.hypot(l.x2 - l.x1, l.y2 - l.y1));
+      const found = lengths.filter((l) => Math.abs(l - TestLength) <= 10);
+      expect(found.length >= 2, `keine Strecke von 100 mm in ${String(lengths.length)} Strecken`);
+      return `100 mm gemessen: ${found.map((l) => (l / 100).toFixed(2)).join(' und ')} mm`;
+    },
 
     pluginSandbox: () =>
       new Promise((resolve, reject) => {

@@ -8,6 +8,8 @@ import type { ReportTemplateFileDialogs } from './articles/reportTemplateFiles';
 import type { ExportDialogs } from './exchange/exportJob';
 import type { FileExchangeDialogs } from './exchange/fileExchange';
 import type { ProjectJsonDialogs } from './exchange/projectJsonFiles';
+import type { ImageDialogs } from './images/imageService';
+import type { PrintDialogs } from './printing/printJobs';
 import type { MainI18n } from './i18n/mainI18n';
 import type { NetlistFileDialogs } from './netlistFiles';
 import type { PlcFileDialogs } from './plc/plcFiles';
@@ -26,6 +28,8 @@ export function createElectronDialogs(
   i18n: MainI18n,
 ): Dialogs &
   TitleBlockFileDialogs &
+  ImageDialogs &
+  PrintDialogs &
   SymbolLibraryFileDialogs &
   NetlistFileDialogs &
   ReportFileDialogs &
@@ -65,6 +69,20 @@ export function createElectronDialogs(
   };
   const xlsxFilters = () => [{ name: t('dialog.exchange.filters.xlsx'), extensions: ['xlsx'] }];
   return {
+    pickImagePath() {
+      return openDialog({
+        title: t('images.insert'),
+        properties: ['openFile'],
+        filters: [{ name: 'PNG, JPEG', extensions: ['png', 'jpg', 'jpeg'] }],
+      });
+    },
+    pickPrintFilePath(suggestedFileName) {
+      return saveDialog({
+        title: t('print.toFile'),
+        defaultPath: suggestedFileName,
+        filters: [{ name: t('reports.dialog.filterPdf'), extensions: ['pdf'] }],
+      });
+    },
     pickExportFilePath(suggestedFileName, target) {
       return saveDialog({
         title: t('dialog.exchange.exportFile.title'),
