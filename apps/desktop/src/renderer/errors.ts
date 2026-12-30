@@ -179,6 +179,14 @@ export function describeError(t: Translate, exists: Exists, error: EcadError): s
       return t(hasCount ? counted : key, textParams(error));
     }
     const commandKey = `commandErrors.${reason}`;
+    // M15: Passt eine Vorlage nicht, nennt die Meldung das Blatt und was keinen Platz hat.
+    const fit = error.params?.['fit'];
+    if (reason === 'templateDoesNotFit' && typeof fit === 'string') {
+      const sheet = `${String(error.params?.['format'])} ${t(
+        `inspector.option.pageOrientation.${String(error.params?.['orientation'])}`,
+      )}`;
+      return `${t(commandKey)} ${t(`templateEditor.fit.${fit}`, { format: sheet })}`;
+    }
     if (exists(commandKey)) return t(commandKey, textParams(error));
   }
   const key = exists(error.messageKey) ? error.messageKey : 'errors.INTERNAL';

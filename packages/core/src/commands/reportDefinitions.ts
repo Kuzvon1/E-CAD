@@ -1,3 +1,4 @@
+import type { DocumentState } from '../contracts/commands';
 import type { ChangeBuilder as Builder } from './builder';
 import type { EntityId } from '../contracts/document';
 import type { EcadResult } from '../contracts/errors';
@@ -14,6 +15,7 @@ import {
   ReportTemplateLimits,
 } from '../contracts/reportTemplates';
 import { ok } from '../result';
+import { findDefinitionFitProblem } from '../titleblock/templateUsage';
 import { ChangeBuilder } from './builder';
 import { failResult } from './helpers';
 
@@ -52,6 +54,14 @@ function checkDefinition(b: Builder, d: ReportDefinition): EcadResult<void> {
     return failResult('unknownFrameTemplate', { id: d.frameTemplateId });
   }
   return ok(undefined);
+}
+
+/** Eigene Vorlage oder eigenes Blatt muss Platz für Schriftfeld und Bericht lassen (ADR 0096). */
+function checkDefinitionFit(state: DocumentState, d: ReportDefinition): EcadResult<void> {
+  const problem = findDefinitionFitProblem(state, d);
+  if (problem === null) return ok(undefined);
+  const { templateId, format, orientation, reason } = problem;
+  return failResult('templateDoesNotFit', { id: templateId, format, orientation, fit: reason });
 }
 
 /** Reihenfolge eines Abschnitts neu nummerieren (10, 20 …), nur Änderungen schreiben. */
@@ -130,6 +140,10 @@ export const createDefinition: ReportDefinitionCommandFactories['createDefinitio
     };
     const r = checkDefinition(b, def);
     if (!r.ok) return r;
+    if (def.frameTemplateId !== null || def.pageFormat !== null || def.orientation !== null) {
+      const fit = checkDefinitionFit(state, def);
+      if (!fit.ok) return fit;
+    }
     b.putDefinition(def);
     return ok(b.build());
   },
@@ -148,6 +162,14 @@ export const updateDefinition: ReportDefinitionCommandFactories['updateDefinitio
     if (next.section !== cur.section) next = { ...next, sortIndex: nextIndex(b, next.section) };
     const r = checkDefinition(b, next);
     if (!r.ok) return r;
+    if (
+      next.frameTemplateId !== cur.frameTemplateId ||
+      next.pageFormat !== cur.pageFormat ||
+      next.orientation !== cur.orientation
+    ) {
+      const fit = checkDefinitionFit(state, next);
+      if (!fit.ok) return fit;
+    }
     b.putDefinition(next);
     return ok(b.build());
   },

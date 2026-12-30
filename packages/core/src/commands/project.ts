@@ -2,6 +2,7 @@ import type { Command } from '../contracts/commands';
 import type { ProjectSettings } from '../contracts/document';
 import { ProjectSettingsId } from '../contracts/document';
 import { ok } from '../result';
+import { findSettingsFitProblem } from '../titleblock/templateUsage';
 import { failResult, roundDeep } from './helpers';
 
 export function setProjectProperty(key: string, value: string): Command {
@@ -31,6 +32,16 @@ export function updateSettings(patch: Partial<ProjectSettings>): Command {
     labelKey: 'commands.updateSettings',
     prepare({ state }) {
       const after: ProjectSettings = { ...state.settings, ...roundDeep(patch) };
+      const problem = findSettingsFitProblem(state, after);
+      if (problem !== null) {
+        const { templateId, format, orientation, reason } = problem;
+        return failResult('templateDoesNotFit', {
+          id: templateId,
+          format,
+          orientation,
+          fit: reason,
+        });
+      }
       return ok({
         changes: [{ kind: 'settings', id: ProjectSettingsId, before: state.settings, after }],
       });

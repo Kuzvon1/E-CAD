@@ -6,8 +6,10 @@ import {
   type EntityId,
   type PageFormatId,
   type PageOrientation,
+  type ProjectSettings,
 } from '../contracts/document';
 import type { TemplateEditorFunctions, TemplateFitProblem } from '../contracts/templateEditor';
+import type { ReportDefinition } from '../contracts/reportTemplates';
 import type { TitleBlockDefinition } from '../contracts/titleBlock';
 import { findFrameFitProblem, type FrameZone } from '../rules/frameLayout';
 import { computePageFrameLayout } from '../rules/pagePaths';
@@ -63,16 +65,17 @@ export const getTemplateUsage: TemplateEditorFunctions['getUsage'] = (state, tem
 const Formats: readonly PageFormatId[] = ['A4', 'A3', 'A2', 'A1', 'A0'];
 const Orientations: readonly PageOrientation[] = ['portrait', 'landscape'];
 
-/** Blattgrößen der Seiten, der Berichtseinstellung und der Berichtsdefinitionen. */
-function usedSheets(
-  state: DocumentState,
-): { format: PageFormatId; orientation: PageOrientation }[] {
-  const { reports } = state.settings;
-  const used = new Set<string>([`${reports.pageFormat} ${reports.orientation}`]);
-  for (const p of state.pages.values()) used.add(`${p.format} ${p.orientation}`);
-  for (const d of state.reportDefinitions.values()) {
-    used.add(`${d.pageFormat ?? reports.pageFormat} ${d.orientation ?? reports.orientation}`);
-  }
+interface Sheet {
+  readonly format: PageFormatId;
+  readonly orientation: PageOrientation;
+}
+
+const sheetKey = (s: Sheet): string => `${s.format} ${s.orientation}`;
+
+/** Ohne Doppel, in fester Reihenfolge (kleinstes Format zuerst). */
+function distinct(sheets: Iterable<Sheet>): Sheet[] {
+  const used = new Set<string>();
+  for (const s of sheets) used.add(sheetKey(s));
   return Formats.flatMap((format) =>
     Orientations.filter((o) => used.has(`${format} ${o}`)).map((orientation) => ({
       format,
@@ -81,19 +84,107 @@ function usedSheets(
   );
 }
 
-export const checkTemplateFit: TemplateEditorFunctions['checkFit'] = (
-  state,
-  _templateId,
-  next: TitleBlockDefinition,
-) =>
-  usedSheets(state).flatMap(({ format, orientation }): TemplateFitProblem[] => {
+const pageSheets = (state: DocumentState): Sheet[] => [...state.pages.values()];
+
+/** Blattgrößen der Berichtsseiten: Einstellung und Berichtsdefinitionen. */
+function reportSheets(state: DocumentState, settings: ProjectSettings): Sheet[] {
+  const { pageFormat, orientation } = settings.reports;
+  return [
+    { format: pageFormat, orientation },
+    ...[...state.reportDefinitions.values()].map((d) => ({
+      format: d.pageFormat ?? pageFormat,
+      orientation: d.orientation ?? orientation,
+    })),
+  ];
+}
+
+/** Blattgrößen der Seiten, der Berichtseinstellung und der Berichtsdefinitionen. */
+const usedSheets = (state: DocumentState): Sheet[] =>
+  distinct([...pageSheets(state), ...reportSheets(state, state.settings)]);
+
+/** Blätter, auf denen `definition` keinen Platz hat. */
+function problemsOn(
+  sheets: readonly Sheet[],
+  definition: TitleBlockDefinition,
+): TemplateFitProblem[] {
+  return sheets.flatMap(({ format, orientation }): TemplateFitProblem[] => {
     const { width, height } = PageFormats[format];
     const landscape = orientation === 'landscape';
     const reason = findFrameFitProblem(
       landscape ? height : width,
       landscape ? width : height,
-      next.frame,
-      next.titleBlock,
+      definition.frame,
+      definition.titleBlock,
     );
     return reason === null ? [] : [{ format, orientation, reason }];
   });
+}
+
+export interface AssignmentFitProblem extends TemplateFitProblem {
+  readonly templateId: EntityId;
+}
+
+const firstProblem = (
+  state: DocumentState,
+  templateId: EntityId,
+  sheets: readonly Sheet[],
+): AssignmentFitProblem | null => {
+  const template = state.titleBlockTemplates.get(templateId);
+  const problem =
+    template === undefined ? undefined : problemsOn(distinct(sheets), template.definition)[0];
+  return problem === undefined ? null : { ...problem, templateId };
+};
+
+/**
+ * Vor einer Änderung der Projekteinstellungen: neue Vorgabe, Berichtsvorlage oder Berichtsformat. Eine zu große
+ * Vorlage legte sonst das Layout aller Berichtsseiten lahm (ADR 0096).
+ */
+export function findSettingsFitProblem(
+  state: DocumentState,
+  next: ProjectSettings,
+): AssignmentFitProblem | null {
+  const before = state.settings;
+  const defaultChanged = next.defaultTemplateId !== before.defaultTemplateId;
+  const reportsChanged =
+    next.reports.templateId !== before.reports.templateId ||
+    next.reports.pageFormat !== before.reports.pageFormat ||
+    next.reports.orientation !== before.reports.orientation;
+  if (defaultChanged && next.defaultTemplateId !== null) {
+    // Berichte benutzen die Vorgabe nur ohne eigene Berichtsvorlage.
+    const sheets = [
+      ...pageSheets(state),
+      ...(next.reports.templateId === null ? reportSheets(state, next) : []),
+    ];
+    const problem = firstProblem(state, next.defaultTemplateId, sheets);
+    if (problem !== null) return problem;
+  }
+  if (!defaultChanged && !reportsChanged) return null;
+  const reportTemplate =
+    next.reports.templateId ?? next.defaultTemplateId ?? BuiltinIds.defaultTitleBlockTemplate;
+  return firstProblem(state, reportTemplate, reportSheets(state, next));
+}
+
+/** Vor dem Anlegen oder Ändern einer Berichtsdefinition mit eigener Vorlage oder eigenem Blatt. */
+export function findDefinitionFitProblem(
+  state: DocumentState,
+  next: Pick<ReportDefinition, 'frameTemplateId' | 'pageFormat' | 'orientation'>,
+): AssignmentFitProblem | null {
+  const { reports, defaultTemplateId } = state.settings;
+  const templateId =
+    next.frameTemplateId ??
+    reports.templateId ??
+    defaultTemplateId ??
+    BuiltinIds.defaultTitleBlockTemplate;
+  return firstProblem(state, templateId, [
+    {
+      format: next.pageFormat ?? reports.pageFormat,
+      orientation: next.orientation ?? reports.orientation,
+    },
+  ]);
+}
+
+export const checkTemplateFit: TemplateEditorFunctions['checkFit'] = (
+  state,
+  _templateId,
+  next: TitleBlockDefinition,
+) => problemsOn(usedSheets(state), next);

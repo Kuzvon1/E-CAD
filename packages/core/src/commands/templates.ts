@@ -14,8 +14,16 @@ import { failResult } from './helpers';
 export function addTitleBlockTemplate(name: string, definition: TitleBlockDefinition): Command {
   return {
     labelKey: 'commands.addTitleBlockTemplate',
-    prepare({ generateId }) {
+    prepare({ state, generateId }) {
       const t: TitleBlockTemplate = { id: generateId(), name, builtinKey: null, definition };
+      // Import: eine Vorlage, die auf keines der benutzten Blätter passt, kommt nicht ins Projekt.
+      if (validateTitleBlockDefinition(definition).ok) {
+        const [problem] = checkTemplateFit(state, t.id, definition);
+        if (problem !== undefined) {
+          const { format, orientation, reason } = problem;
+          return failResult('templateDoesNotFit', { id: t.id, format, orientation, fit: reason });
+        }
+      }
       return ok({ changes: [{ kind: 'titleBlockTemplate', id: t.id, before: null, after: t }] });
     },
   };
