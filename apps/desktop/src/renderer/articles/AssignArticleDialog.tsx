@@ -17,7 +17,7 @@ import {
   type ChangeSet,
 } from '@ecad/core/contracts';
 import { Field, Modal } from '../ui/Modal';
-import { formatScaled, keyText, parseScaled, toArticleData } from './articleForm';
+import { formatScaled, keyText, parseScaled, sameData, toArticleData } from './articleForm';
 import { useDescribe } from './useDescribe';
 
 export interface AssignArticleDialogProps {
@@ -32,10 +32,6 @@ export interface AssignArticleDialogProps {
 type Source = 'library' | 'project';
 const SearchDebounceMs = 150;
 const PageSize = 30;
-
-function sameData(a: ArticleData, b: ArticleData): boolean {
-  return JSON.stringify(toArticleData(a)) === JSON.stringify(toArticleData(b));
-}
 
 /**
  * Dialog „Artikel zuordnen“. Der gewählte Artikel wird als KOPIE ins Projekt übernommen (ADR 0034/0035); das

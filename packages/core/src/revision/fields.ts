@@ -1,4 +1,6 @@
 /** Feldweise Unterschiede zweier Fassungen einer Entität: Name, Aspekt und lesbarer Wert. */
+import { formatFunctionNotation } from '../articles/functionNotation';
+import type { ArticleFunction } from '../contracts/articleFunctions';
 import type { EntityKind } from '../contracts/changes';
 import type { DocumentState } from '../contracts/commands';
 import type { Point } from '../contracts/geometry';
@@ -217,6 +219,11 @@ function compositeText(state: DocumentState, key: string, value: unknown): strin
             )
             .join(', '),
         );
+  }
+  // Leere Liste (`-`, ausdrücklich ohne Funktion) und fehlende Angabe („leer“) bleiben unterscheidbar (ADR 0085).
+  if (key === 'functions') {
+    const language = state.settings.languages.source.startsWith('de') ? 'de' : 'en';
+    return clip(formatFunctionNotation(value as readonly ArticleFunction[], language));
   }
   if (Array.isArray(value) && value.every((v) => typeof v !== 'object')) {
     return value.length === 0 ? null : clip(value.map(String).join(', '));

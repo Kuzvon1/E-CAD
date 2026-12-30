@@ -1,0 +1,24 @@
+[
+  {
+    "availableDepth": 20000,
+    "cabinetId": "b4a3353b-0000-4000-8000-000000000030",
+    "height": 70000,
+    "id": "b4a3353b-0000-4000-8000-000000000031",
+    "kind": "mountingPlate",
+    "name": "Montageplatte",
+    "sortIndex": 10,
+    "width": 50000,
+    "wireTransition": { "x": 0, "y": 35000 }
+  },
+  {
+    "availableDepth": 6000,
+    "cabinetId": "b4a3353b-0000-4000-8000-000000000030",
+    "height": 76000,
+    "id": "b4a3353b-0000-4000-8000-000000000032",
+    "kind": "door",
+    "name": "Tür",
+    "sortIndex": 20,
+    "width": 56000,
+    "wireTransition": { "x": 0, "y": 38000 }
+  }
+]

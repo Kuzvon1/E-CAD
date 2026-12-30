@@ -226,11 +226,12 @@ function checkList(v: unknown, field: string, max: number): readonly unknown[] {
 }
 
 function checkSymbolCommon(r: Rec, field: string, grid: number): void {
-  // `contactKind`, `bridgedConnections`, `potentialPaths` sind optional (rückwärtskompatibel);
+  // `contactKind`, `bridgedConnections`, `potentialPaths`, `pathContactKinds` sind optional (rückwärtskompatibel);
   // `undefined` zählt wie "fehlt".
   const hasContactKind = r['contactKind'] !== undefined;
   const hasBridged = r['bridgedConnections'] !== undefined;
   const hasPaths = r['potentialPaths'] !== undefined;
+  const hasPathKinds = r['pathContactKinds'] !== undefined;
   checkKeys(
     r,
     [
@@ -248,6 +249,7 @@ function checkSymbolCommon(r: Rec, field: string, grid: number): void {
       'keywords',
       ...(hasBridged ? ['bridgedConnections'] : []),
       ...(hasPaths ? ['potentialPaths'] : []),
+      ...(hasPathKinds ? ['pathContactKinds'] : []),
     ],
     field,
   );
@@ -291,6 +293,19 @@ function checkSymbolCommon(r: Rec, field: string, grid: number): void {
   if (hasBridged)
     checkBridgedConnections(r['bridgedConnections'], `${field}.bridgedConnections`, ids);
   if (hasPaths) checkPotentialPaths(r['potentialPaths'], `${field}.potentialPaths`, ids);
+  if (hasPathKinds) {
+    checkPathContactKinds(r['pathContactKinds'], `${field}.pathContactKinds`, r['potentialPaths']);
+  }
+}
+
+/** ADR 0090: nur mit ausdrücklichem `potentialPaths`, je Durchgang genau eine Kontaktart. */
+function checkPathContactKinds(v: unknown, field: string, paths: unknown): void {
+  if (!Array.isArray(paths)) fail('pathsMissing', field);
+  if (!Array.isArray(v)) fail('notArray', field);
+  if (v.length !== paths.length) fail('lengthMismatch', field);
+  Array.from(v as readonly unknown[]).forEach((kind, i) => {
+    oneOf(kind, ['NO', 'NC'] as const, `${field}[${String(i)}]`);
+  });
 }
 
 function connectionRef(v: unknown, field: string, ids: ReadonlySet<string>): string {

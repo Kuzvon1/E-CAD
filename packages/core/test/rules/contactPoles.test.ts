@@ -92,6 +92,7 @@ describe('ContactCircuitRules', () => {
     ['contactCO', 'auxiliary'],
     ['contactNOOnDelay', 'auxiliary'],
     ['thermalContactNC', 'auxiliary'],
+    ['thermalContactNO', 'auxiliary'],
     ['pushbuttonNO', 'auxiliary'],
     ['emergencyStop', 'auxiliary'],
     ['proximitySensor', 'auxiliary'],
@@ -269,6 +270,12 @@ describe('resolveContactPoles', () => {
   it('Überlast-Hilfskontakt 95/96: NC auxiliary', () => {
     expect(brief(resolveContactPoles(sym('thermalContactNC', twoPin('95', '96'))))).toEqual([
       'NC/auxiliary:95,96',
+    ]);
+  });
+
+  it('Überlast-Hilfskontakt 97/98: NO auxiliary (M14)', () => {
+    expect(brief(resolveContactPoles(sym('thermalContactNO', twoPin('97', '98'))))).toEqual([
+      'NO/auxiliary:97,98',
     ]);
   });
 

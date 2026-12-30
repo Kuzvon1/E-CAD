@@ -256,6 +256,11 @@ function validateTemplateExport(
   return ok({ file: checked.value.file, suggestedName: name });
 }
 
+/** M14: T4 – Prüfung der geforderten Pole. Bis dahin ist der Kanal geschlossen. */
+function validateSuggest(): EcadResult<never> {
+  return invalid('article suggestions are not available yet');
+}
+
 function validateCsvDialectRequest(
   payload: unknown,
 ): EcadResult<{ readonly csvDialect: CsvDialect }> {
@@ -281,4 +286,5 @@ export const articleRequestValidators: ArticleIpcRequestValidators = {
   'report-template:import': validateEmpty,
   'report-template:export': validateTemplateExport,
   'settings:set-csv-dialect': validateCsvDialectRequest,
+  'article-library:suggest': validateSuggest,
 };

@@ -78,6 +78,7 @@ const rows: Readonly<Record<FunctionKind, Row>> = {
   contactNCOffDelay: row('contact', 'K', 'KF', { contact: 'NC' }),
   powerContactNO: row('contact', 'K', 'QA', { contact: 'NO' }),
   thermalContactNC: row('contact', 'F', 'FC', { contact: 'NC' }),
+  thermalContactNO: row('contact', 'F', 'FC', { contact: 'NO' }),
   // Handbetätigt
   pushbuttonNO: row('manualSwitch', 'S', 'SF', { main: true, contact: 'NO' }),
   pushbuttonNC: row('manualSwitch', 'S', 'SF', { main: true, contact: 'NC' }),

@@ -77,6 +77,8 @@ export const FunctionKinds = [
   'contactNCOffDelay',
   'powerContactNO',
   'thermalContactNC',
+  /** M14 (ADR 0085): Überlast-Schließer, z. B. 97/98. */
+  'thermalContactNO',
   // Handbetätigt
   'pushbuttonNO',
   'pushbuttonNC',

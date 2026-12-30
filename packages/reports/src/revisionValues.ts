@@ -427,7 +427,7 @@ const BooleanFields: ReadonlySet<string> = new Set(
   (
     'visible locked printable closed mirrored requiresEndPlate newPagePerGroup enabled ' +
     'autoAssignOnPlace renumberOnPaste numberOnDraw showWireNumbers contactMirrorConnectionNames ' +
-    'showMainOnSecondary insertEndBrackets warnDevicesWithoutArticle requireCheck'
+    'contactMirrorFreeContacts showMainOnSecondary insertEndBrackets warnDevicesWithoutArticle requireCheck'
   ).split(' '),
 );
 
@@ -492,12 +492,13 @@ export function revisionValueText(
   const leaf = revisionFieldLeaf(field);
   const known = lookup(language, leaf, text);
   if (known !== null) return prefix + known;
-  if (leaf === 'dimensions') {
+  if (leaf === 'dimensions' || leaf === 'levelFunctions') {
+    const codes = leaf === 'levelFunctions' ? 'functionKind' : leaf;
     return (
       prefix +
       text
         .split(', ')
-        .map((code) => lookup(language, leaf, code) ?? code)
+        .map((code) => lookup(language, codes, code) ?? code)
         .join(', ')
     );
   }

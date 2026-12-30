@@ -8,6 +8,7 @@ import { copyTitleBlockTemplate } from '../commands/templates';
 import { createLayer } from '../commands/layers';
 import { applyChangeSet } from '../model/changes';
 import { createDocumentState, toDocumentSnapshot } from '../model/state';
+import { buildArticleFunctionChanges } from './articleFunctions';
 import { buildGoldenDocument } from './golden';
 import { buildGoldenArticleDocument } from './goldenArticle';
 import { buildGoldenCabinetDocument } from './goldenCabinet';
@@ -178,5 +179,7 @@ export function buildRandomProject(seed: number): DocumentSnapshot {
   // Jedes Projekt trägt alle Arten aus M10 (das Referenzdokument mit allen Arten hat sie schon).
   if (state.revisions.size === 0)
     state = apply(state, buildQualityChangeSet(state, rng, generateId));
+  // M14: gefüllte, leere und fehlende Funktionen, Klemmenebenen und Kontaktart je Durchgang.
+  state = apply(state, buildArticleFunctionChanges(state));
   return toDocumentSnapshot(state, `random-${String(seed)}`, 0);
 }

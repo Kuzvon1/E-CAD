@@ -382,6 +382,13 @@ export function buildMenuTemplate(input: MenuInput): MenuItemConstructorOptions[
         click: command('placeSymbol'),
       },
       {
+        // M14: T5 – ausgegraut, bis es das Einfügen gibt.
+        id: 'insert.device',
+        label: t('menu.insert.device'),
+        enabled: false,
+        click: command('insertDevice'),
+      },
+      {
         id: 'insert.macro',
         label: t('menu.insert.macro'),
         accelerator: accelerator('insert.macro'),
@@ -576,6 +583,19 @@ export function buildMenuTemplate(input: MenuInput): MenuItemConstructorOptions[
         label: t('menu.tools.assignArticles'),
         enabled: active,
         click: command('assignArticles'),
+      },
+      // M14: T5 – beide ausgegraut, bis es den Dialog gibt (T4).
+      {
+        id: 'tools.suggestArticle',
+        label: t('menu.tools.suggestArticle'),
+        enabled: false,
+        click: command('suggestArticle'),
+      },
+      {
+        id: 'tools.swapArticle',
+        label: t('menu.tools.swapArticle'),
+        enabled: false,
+        click: command('swapArticle'),
       },
       {
         id: 'tools.updateArticlesFromLibrary',

@@ -31,6 +31,7 @@ import { normalizeCabinetSettings } from './cabinetValidate';
 const Keys = [
   'contactMirror',
   'contactMirrorConnectionNames',
+  'contactMirrorFreeContacts',
   'showMainOnSecondary',
   'continuations',
   'potentialConnectors',
@@ -43,6 +44,7 @@ export function checkCrossReferenceSettings(value: unknown, field = 'crossRefere
   checkKeys(r, Keys, field);
   oneOf(r['contactMirror'], ContactMirrorModes, `${field}.contactMirror`);
   bool(r['contactMirrorConnectionNames'], `${field}.contactMirrorConnectionNames`);
+  bool(r['contactMirrorFreeContacts'], `${field}.contactMirrorFreeContacts`);
   bool(r['showMainOnSecondary'], `${field}.showMainOnSecondary`);
   oneOf(r['continuations'], ContinuationReferenceModes, `${field}.continuations`);
   oneOf(r['potentialConnectors'], PotentialConnectorReferenceModes, `${field}.potentialConnectors`);
@@ -116,6 +118,11 @@ export function normalizeCrossReferenceSettings(
       'contactMirrorConnectionNames',
       isBool,
       d.contactMirrorConnectionNames,
+    ),
+    contactMirrorFreeContacts: pick(
+      'contactMirrorFreeContacts',
+      isBool,
+      d.contactMirrorFreeContacts,
     ),
     showMainOnSecondary: pick('showMainOnSecondary', isBool, d.showMainOnSecondary),
     continuations: pick(

@@ -1,0 +1,57 @@
+[
+  {
+    "depth": 6000,
+    "faceWidth": 4000,
+    "id": "b4a3353b-0000-4000-8000-000000000036",
+    "length": 70000,
+    "maxFillPercent": null,
+    "name": "KK1",
+    "orientation": "vertical",
+    "position": { "x": 0, "y": 0 },
+    "surfaceId": "b4a3353b-0000-4000-8000-000000000031"
+  },
+  {
+    "depth": 6000,
+    "faceWidth": 4000,
+    "id": "b4a3353b-0000-4000-8000-000000000037",
+    "length": 46000,
+    "maxFillPercent": null,
+    "name": "KK2",
+    "orientation": "horizontal",
+    "position": { "x": 4000, "y": 0 },
+    "surfaceId": "b4a3353b-0000-4000-8000-000000000031"
+  },
+  {
+    "depth": 6000,
+    "faceWidth": 4000,
+    "id": "b4a3353b-0000-4000-8000-000000000038",
+    "length": 46000,
+    "maxFillPercent": null,
+    "name": "KK3",
+    "orientation": "horizontal",
+    "position": { "x": 4000, "y": 20000 },
+    "surfaceId": "b4a3353b-0000-4000-8000-000000000031"
+  },
+  {
+    "depth": 6000,
+    "faceWidth": 4000,
+    "id": "b4a3353b-0000-4000-8000-000000000039",
+    "length": 46000,
+    "maxFillPercent": null,
+    "name": "KK4",
+    "orientation": "horizontal",
+    "position": { "x": 4000, "y": 40000 },
+    "surfaceId": "b4a3353b-0000-4000-8000-000000000031"
+  },
+  {
+    "depth": 6000,
+    "faceWidth": 4000,
+    "id": "b4a3353b-0000-4000-8000-00000000003a",
+    "length": 46000,
+    "maxFillPercent": null,
+    "name": "KK5",
+    "orientation": "horizontal",
+    "position": { "x": 4000, "y": 60000 },
+    "surfaceId": "b4a3353b-0000-4000-8000-000000000031"
+  }
+]

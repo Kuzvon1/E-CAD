@@ -2,9 +2,12 @@ import { randomUUID } from 'node:crypto';
 import type { DatabaseSync, StatementSync } from 'node:sqlite';
 import {
   ArticleLibraryLimits,
+  ArticleSuggestLimits,
   ecadError,
   err,
   ok,
+  type ArticleCandidateFilter,
+  type ArticleCandidateList,
   type ArticleData,
   type ArticleImportMode,
   type ArticleKey,
@@ -20,6 +23,8 @@ import {
 } from '@ecad/core';
 import { pragmaNumber, sqliteErrorCode } from '../sqlite';
 import {
+  CountColumns,
+  countsFor,
   normalizeKey,
   parseArticleJson,
   searchTextFor,
@@ -300,8 +305,8 @@ export class ArticleLibrarySessionImpl implements ArticleLibrarySession {
       );
       const insert = this.stmt(
         db,
-        `INSERT INTO article (library_id, manufacturer, order_number, category, eclass_code, search_text, sort_key, modified_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO article (library_id, manufacturer, order_number, category, eclass_code, search_text, sort_key, modified_at, ${CountColumns.join(', ')})
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       );
       const insertData = this.stmt(db, 'INSERT INTO article_data (library_id, data) VALUES (?, ?)');
       const updateData = this.stmt(
@@ -311,7 +316,8 @@ export class ArticleLibrarySessionImpl implements ArticleLibrarySession {
       );
       const update = this.stmt(
         db,
-        `UPDATE article SET category = ?, eclass_code = ?, search_text = ?, sort_key = ?, modified_at = ?
+        `UPDATE article SET category = ?, eclass_code = ?, search_text = ?, sort_key = ?, modified_at = ?,
+           ${CountColumns.map((c) => `${c} = ?`).join(', ')}
          WHERE library_id = ?`,
       );
       const count = Number(this.stmt(db, 'SELECT count(*) AS n FROM article').get()?.['n'] ?? 0);
@@ -333,6 +339,7 @@ export class ArticleLibrarySessionImpl implements ArticleLibrarySession {
             searchTextFor(data),
             sortKeyFor(data),
             modifiedAt,
+            ...countsFor(data),
           );
           insertData.run(libraryId, json);
           inserted++;
@@ -353,6 +360,7 @@ export class ArticleLibrarySessionImpl implements ArticleLibrarySession {
             searchTextFor(data),
             sortKeyFor(data),
             modifiedAt,
+            ...countsFor(data),
             existing.library_id,
           );
           updateData.run(existing.library_id, json);
@@ -405,6 +413,49 @@ export class ArticleLibrarySessionImpl implements ArticleLibrarySession {
 
   listCategories(): EcadResult<readonly string[]> {
     return this.distinct('category');
+  }
+
+  /**
+   * Vorauswahl für den Vorschlag. Die Bedingungen sind notwendig, nicht hinreichend: Wechsler zuerst gegen Wechsler,
+   * Schließer und Öffner je für sich gegen gleichartige Kontakte und die übrigen Wechsler. Ob ein Wechsler beide
+   * zugleich deckt, entscheidet core `SuggestArticles`. Ungültige Datensätze fehlen im Ergebnis.
+   */
+  listCandidates(filter: ArticleCandidateFilter): EcadResult<ArticleCandidateList> {
+    const db = this.open();
+    if (!('prepare' in db)) return err(db);
+    const { changeovers, normallyOpen, normallyClosed } = filter;
+    for (const [field, value] of Object.entries({ changeovers, normallyOpen, normallyClosed })) {
+      if (!Number.isSafeInteger(value) || value < 0) return err(validation(field, 'outOfRange'));
+    }
+    try {
+      // Die erste Bedingung steht wörtlich im Teilindex; nur so benutzt SQLite ihn.
+      const rows = this.stmt(
+        db,
+        `SELECT a.library_id, a.modified_at, a.manufacturer, a.order_number, d.data
+         FROM article a LEFT JOIN article_data d USING (library_id)
+         WHERE (a.has_functions = 1 OR a.has_accessories = 1)
+           AND (a.has_accessories = 1
+             OR (a.contacts_co >= ?1
+               AND a.contacts_no + a.contacts_co - ?1 >= ?2
+               AND a.contacts_nc + a.contacts_co - ?1 >= ?3))
+         ORDER BY a.sort_key, a.library_id LIMIT ?4`,
+      ).all(
+        changeovers,
+        normallyOpen,
+        normallyClosed,
+        ArticleSuggestLimits.maxCandidates + 1,
+      ) as unknown as Row[];
+      const articles: ArticleData[] = [];
+      for (const row of rows.slice(0, ArticleSuggestLimits.maxCandidates)) {
+        const record = this.readRecord(row);
+        if (record === null) continue;
+        const { libraryId: _id, modifiedAt: _at, ...data } = record;
+        articles.push(data);
+      }
+      return ok({ articles, truncated: rows.length > ArticleSuggestLimits.maxCandidates });
+    } catch (error) {
+      return err(sqliteFailure(error, this.deps.path, false));
+    }
   }
 
   private distinct(column: 'manufacturer' | 'category'): EcadResult<readonly string[]> {

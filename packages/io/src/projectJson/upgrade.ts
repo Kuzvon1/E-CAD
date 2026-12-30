@@ -21,6 +21,8 @@ interface Step {
   readonly lists: readonly string[];
   /** Einstellungsgruppen, die dieser Schritt neu einführt, mit ihren Werten. */
   readonly settings: () => Raw;
+  /** Felder, die dieser Schritt in einer vorhandenen Einstellungsgruppe ergänzt: Gruppe → Feld → Wert. */
+  readonly settingFields?: () => Readonly<Record<string, Raw>>;
 }
 
 /** Schlüssel = Ausgangsstand. */
@@ -35,10 +37,34 @@ const Steps: Readonly<Record<number, Step>> = {
   },
   // M11 (ADR 0070): keine neuen Listen oder Einstellungen, nur neue Werte in vorhandenen Feldern.
   10: { lists: [], settings: () => ({}) },
+  // M14 (ADR 0090): eine Einstellung in einer vorhandenen Gruppe; Artikel bleiben, wie sie sind.
+  11: {
+    lists: [],
+    settings: () => ({}),
+    settingFields: () => ({ crossReferences: { contactMirrorFreeContacts: false } }),
+  },
 };
 
 const invalid = (reason: string, detail: string) =>
   err(ecadError('VALIDATION_FAILED', { reason }, detail));
+
+const isObject = (value: unknown): value is Raw =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/**
+ * Ergänzt Felder in vorhandenen Gruppen. `null`: ein Feld ist schon da (Inhalt eines neueren Stands). Fehlt die Gruppe
+ * oder hat sie die falsche Form, bleibt sie so; die Prüfung durch core meldet das.
+ */
+function withFields(settings: Raw, fields: Readonly<Record<string, Raw>>): Raw | null {
+  const out: Record<string, unknown> = { ...settings };
+  for (const [group, added] of Object.entries(fields)) {
+    const current = settings[group];
+    if (!isObject(current)) continue;
+    if (Object.keys(added).some((k) => k in current)) return null;
+    out[group] = { ...current, ...added };
+  }
+  return out;
+}
 
 export const upgradeProjectContent: UpgradeProjectContent = (documentVersion, raw) => {
   if (!Number.isInteger(documentVersion)) {
@@ -55,7 +81,7 @@ export const upgradeProjectContent: UpgradeProjectContent = (documentVersion, ra
     const step = Steps[version];
     if (step === undefined) return invalid('jsonTooOld', `no upgrade step from ${String(version)}`);
     const settings = current['settings'];
-    if (typeof settings !== 'object' || settings === null || Array.isArray(settings)) {
+    if (!isObject(settings)) {
       return invalid('jsonInvalid', 'settings have the wrong form');
     }
     const added = step.settings();
@@ -66,12 +92,13 @@ export const upgradeProjectContent: UpgradeProjectContent = (documentVersion, ra
         const list = current[k];
         return list !== undefined && !(Array.isArray(list) && list.length === 0);
       });
-    if (unexpected) {
+    const extended = withFields(settings, step.settingFields?.() ?? {});
+    if (unexpected || extended === null) {
       return invalid('jsonInvalid', `content of a newer version in version ${String(version)}`);
     }
     current = {
       ...current,
-      settings: { ...settings, ...added },
+      settings: { ...extended, ...added },
       ...Object.fromEntries(step.lists.map((k) => [k, []])),
     };
   }

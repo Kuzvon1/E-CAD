@@ -55,6 +55,32 @@ function sample(): SymbolDefinition {
   return d;
 }
 
+describe('Löschen von Anschlüssen', () => {
+  it('Kontaktart je Durchgang folgt den verbleibenden Durchgängen (ADR 0090)', () => {
+    let d = sample();
+    for (const [x, name] of [
+      [400, '11'],
+      [800, '12'],
+    ] as const) {
+      d = unwrap(
+        addConnection(d, G, { position: { x, y: 800 }, direction: 'down', defaultName: name }),
+      );
+    }
+    const [a, b, c, e] = d.connections.map((p) => p.id) as [string, string, string, string];
+    d = {
+      ...d,
+      potentialPaths: [
+        [a, b],
+        [c, e],
+      ],
+      pathContactKinds: ['NO', 'NC'],
+    };
+    const next = unwrap(deleteElements(d, [{ type: 'connection', index: 0 }]));
+    expect(next.potentialPaths).toEqual([[c, e]]);
+    expect(next.pathContactKinds).toEqual(['NC']);
+  });
+});
+
 describe('newSymbolDefinition', () => {
   it('legt Standard-Textplatzhalter an, bei Erde keine', () => {
     expect(newSymbolDefinition('relayCoil').textSlots.map((t) => t.source)).toEqual([

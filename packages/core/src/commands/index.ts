@@ -18,6 +18,7 @@ export * from './numbering';
 export * from './terminals';
 export * from './cables';
 export * from './articles';
+export * from './deviceFunctions';
 export * from './plc';
 export * from './cabinet';
 export * from './reportDefinitions';

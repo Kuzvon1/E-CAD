@@ -1,4 +1,5 @@
 import type { FunctionNotationErrorReason } from './articleFunctions';
+import type { ListArticleCandidates } from './articleFunctionAids';
 import type { ArticleData, ArticleKey, ArticleUnit } from './articles';
 import type { EcadResult } from './errors';
 import type { Logger } from './logger';
@@ -87,6 +88,8 @@ export interface ArticleLibrarySession {
   deleteByKeys(keys: readonly ArticleKey[]): EcadResult<number>;
   listManufacturers(): EcadResult<readonly string[]>;
   listCategories(): EcadResult<readonly string[]>;
+  /** M14: Vorauswahl für den Artikelvorschlag (ADR 0089, 0090). */
+  readonly listCandidates: ListArticleCandidates;
   close(): void;
 }
 
@@ -144,6 +147,8 @@ export const ArticleImportFields = [
   'eclassCode',
   'eclassVersion',
   'accessories',
+  /** M14: Kurzschreibweise (ADR 0088). */
+  'functions',
 ] as const;
 export type ArticleImportField = (typeof ArticleImportFields)[number];
 
@@ -190,6 +195,8 @@ export const ArticleImportRowErrorReasons = [
   'tooLong',
   /** Schlüssel kommt in der Datei mehrfach vor: die LETZTE Zeile gilt, frühere werden gemeldet. */
   'duplicateInFile',
+  /** M14: Spalte „Funktionen“, Stelle und Grund in `position` und `notation`. */
+  'invalidFunctions',
 ] as const;
 export type ArticleImportRowErrorReason = (typeof ArticleImportRowErrorReasons)[number];
 

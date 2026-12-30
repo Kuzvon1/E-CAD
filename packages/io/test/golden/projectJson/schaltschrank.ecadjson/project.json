@@ -1,7 +1,7 @@
 {
   "format": "ecad-studio.project-json",
   "formatVersion": 1,
-  "documentVersion": 11,
+  "documentVersion": 12,
   "description": "Beispiel\nzweite Zeile",
   "name": "Schaltschrank S1",
   "properties": [],
@@ -38,6 +38,7 @@
     "crossReferences": {
       "contactMirror": "table",
       "contactMirrorConnectionNames": true,
+      "contactMirrorFreeContacts": false,
       "continuations": "all",
       "maxTargetsPerText": 4,
       "potentialConnectors": "adjacent",

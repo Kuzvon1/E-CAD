@@ -32,13 +32,14 @@ export function nextAssignmentSortIndex(b: ChangeBuilder, owner: ArticleOwnerRef
   return max + 10;
 }
 
-/** Artikeldaten prüfen und normalisieren (`reason: 'invalidArticle'`). */
+/** Artikeldaten prüfen und normalisieren (`reason: 'invalidArticle'`, bei den Funktionen `'invalidFunctions'`). */
 export function checkArticleInput(data: unknown): EcadResult<ArticleData> {
   const r = validateArticleData(data);
   if (r.ok) return r;
   const field = r.error.params?.['field'];
   const detail = r.error.params?.['reason'];
-  return failResult('invalidArticle', {
+  const functions = typeof field === 'string' && field.startsWith('article.functions');
+  return failResult(functions ? 'invalidFunctions' : 'invalidArticle', {
     ...(typeof field === 'string' ? { field } : {}),
     ...(typeof detail === 'string' ? { detail } : {}),
   });

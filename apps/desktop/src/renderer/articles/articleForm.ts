@@ -1,7 +1,8 @@
-import { ArticleDataKeys, validateArticleData } from '@ecad/core';
+import { ArticleDataKeys, canonicalJson, validateArticleData } from '@ecad/core';
 import {
   type ArticleAccessoryRef,
   type ArticleData,
+  type ArticleFunction,
   type ArticleUnit,
   type EcadError,
 } from '@ecad/core/contracts';
@@ -39,6 +40,8 @@ export interface ArticleForm {
   readonly eclassVersion: string;
   readonly accessories: readonly AccessoryForm[];
   readonly properties: readonly PropertyForm[];
+  /** Unverändert durchgereicht; `undefined` = nicht erfasst. Den Editor dazu baut M14 T4. */
+  readonly functions: readonly ArticleFunction[] | undefined;
 }
 
 export const EmptyArticleForm: ArticleForm = {
@@ -58,6 +61,7 @@ export const EmptyArticleForm: ArticleForm = {
   eclassVersion: '',
   accessories: [],
   properties: [],
+  functions: undefined,
 };
 
 const PriceDigits = 4;
@@ -131,6 +135,7 @@ export function articleToForm(data: ArticleData | null, separator: ',' | '.'): A
       quantity: formatScaled(a.quantity, QuantityDigits, separator),
     })),
     properties: Object.entries(data.properties).map(([key, value]) => ({ key, value })),
+    functions: data.functions,
   };
 }
 
@@ -194,6 +199,7 @@ export function formToArticle(form: ArticleForm): ArticleFormResult {
     eclassVersion: form.eclassVersion.trim(),
     accessories,
     properties,
+    functions: form.functions,
   });
   if (!checked.ok) {
     return { ok: false, field: 'article', reason: 'invalidArticle', error: checked.error };
@@ -206,6 +212,11 @@ export function toArticleData(source: ArticleData): ArticleData {
   const out: Record<string, unknown> = {};
   for (const key of ArticleDataKeys) out[key] = source[key];
   return out as unknown as ArticleData;
+}
+
+/** Unabhängig von der Schlüsselreihenfolge: Projektdatei und Stamm speichern verschachtelte Felder verschieden sortiert. */
+export function sameData(a: ArticleData, b: ArticleData): boolean {
+  return canonicalJson(toArticleData(a)) === canonicalJson(toArticleData(b));
 }
 
 /** Eindeutiger Text eines Schlüssels, z. B. für Auswahlmengen. */

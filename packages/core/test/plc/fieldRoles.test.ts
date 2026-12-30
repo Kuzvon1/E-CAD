@@ -8,7 +8,10 @@ const rows: readonly (readonly [readonly FunctionKind[], readonly PlcSignalType[
     ['proximitySensor', 'pushbuttonNO', 'selectorSwitch', 'positionSwitchNC', 'contactNO'],
     ['digitalInput'],
   ],
-  [['temperatureSwitch', 'thermalContactNC', 'emergencyStop', 'encoder'], ['digitalInput']],
+  [
+    ['temperatureSwitch', 'thermalContactNC', 'thermalContactNO', 'emergencyStop', 'encoder'],
+    ['digitalInput'],
+  ],
   [['analogSensor', 'temperatureSensor'], ['analogInput']],
   [['coil', 'contactorCoil', 'relayCoil', 'lamp', 'horn', 'buzzer'], ['digitalOutput']],
   [['solenoidValveCoil'], ['digitalOutput', 'analogOutput']],

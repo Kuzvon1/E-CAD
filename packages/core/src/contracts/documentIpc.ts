@@ -1,3 +1,4 @@
+import { ArticleFunctionMenuCommands } from './articleFunctionAids';
 import { DrawingAidsMenuCommands, type EditorMenuStateM13 } from './drawingAids';
 import type { ApplyChangesRequest, ApplyChangesResult } from './documentPersistence';
 import type { DocumentSnapshot } from './document';
@@ -121,6 +122,8 @@ export const EditorMenuCommands = [
   ...DeliveryMenuCommands,
   // M13 (Integration nach drawingAids.ts)
   ...DrawingAidsMenuCommands,
+  // M14 (Integration nach articleFunctionAids.ts)
+  ...ArticleFunctionMenuCommands,
 ] as const;
 export type EditorMenuCommand = (typeof EditorMenuCommands)[number];
 

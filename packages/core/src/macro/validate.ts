@@ -232,6 +232,17 @@ function checkPlaceholders(macro: Rec): void {
   }
 }
 
+/**
+ * Umsetzschritt 1 → 2 (M14, ADR 0090), vor der Prüfung: Version 1 kennt `functions` nur nicht, ihr Inhalt gilt
+ * unverändert. Die Eingabe bleibt, wie sie ist. Alles andere geht unverändert an `checkFile`.
+ */
+function upgradeFile(raw: unknown): unknown {
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return raw;
+  return (raw as Rec)['formatVersion'] === MacroFormat.oldestVersion
+    ? { ...raw, formatVersion: MacroFormat.version }
+    : raw;
+}
+
 function checkFile(raw: unknown): void {
   const file = asRec(raw, 'file');
   if (file['format'] !== MacroFormat.id) invalid('format');
@@ -287,7 +298,7 @@ function checkFile(raw: unknown): void {
 export const validateMacroFile: ValidateMacroFile = (raw, options) => {
   try {
     checkRaw(raw);
-    const result = runTolerantCheck(raw, options.unknownFields, checkFile);
+    const result = runTolerantCheck(upgradeFile(raw), options.unknownFields, checkFile);
     return ok({ file: result.value as MacroFile, strippedFields: result.strippedFields });
   } catch (e) {
     if (e instanceof MacroFailure) return err(macroError(e.reason, e.params));

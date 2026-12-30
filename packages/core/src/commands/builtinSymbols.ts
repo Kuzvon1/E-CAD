@@ -17,6 +17,12 @@ import { resolveContactPoles } from '../rules/contactPoles';
  * Zwischenablage darf kein Symbol eines mitgelieferten durch eines mit anderer Bedeutung ersetzen.
  */
 
+/** Durchgänge mit ihrer Kontaktart (ADR 0090); sonst ginge die Angabe verloren, wenn die Katalogfassung gilt. */
+const pathsWithKind = (d: SymbolDefinition): (readonly string[])[] =>
+  (d.potentialPaths ?? []).map((path, i) => [
+    `${[...path].sort().join(' ')} ${d.pathContactKinds?.[i] ?? ''}`,
+  ]);
+
 /** Alles, was Netzliste, Querverweise, Fachrichtung und Kanäle aus einem Symbol lesen. */
 function behaviour(d: SymbolDefinition): unknown {
   const sorted = (list: readonly (readonly string[])[]): string[] =>
@@ -29,6 +35,7 @@ function behaviour(d: SymbolDefinition): unknown {
     bridged: sorted(resolveBridgedConnections(d)),
     paths: sorted(resolvePotentialPaths(d)),
     poles: resolveContactPoles(d),
+    pathKinds: d.pathContactKinds === undefined ? undefined : sorted(pathsWithKind(d)),
   };
 }
 

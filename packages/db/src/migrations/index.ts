@@ -10,6 +10,7 @@ import { plcAndBus } from './0008_plc_and_bus';
 import { cabinetLayout } from './0009_cabinet_layout';
 import { qualityAndCollaboration } from './0010_quality_and_collaboration';
 import { pageDisciplines } from './0011_page_disciplines';
+import { articleFunctions } from './0012_article_functions';
 
 /** Alle Migrationen in aufsteigender Reihenfolge. Neue Migrationen nur hinten anfügen. */
 export const migrations: readonly Migration[] = [
@@ -24,6 +25,7 @@ export const migrations: readonly Migration[] = [
   cabinetLayout,
   qualityAndCollaboration,
   pageDisciplines,
+  articleFunctions,
 ];
 
 export const CURRENT_SCHEMA_VERSION: number = migrations.reduce(

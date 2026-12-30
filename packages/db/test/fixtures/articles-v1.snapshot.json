@@ -1,0 +1,181 @@
+{
+  "schemaVersion": 1,
+  "article": [
+    {
+      "library_id": "8cbd764d-3fff-4e3c-b69c-79765aa4b239",
+      "manufacturer": "Beispielwerk Nord",
+      "order_number": "BN-2",
+      "category": "Schütze",
+      "eclass_code": "27-37-10-03",
+      "search_text": "beispielwerk nord\nbn-2\nsz 9\nschütz 3-polig 9 a\nschütze\n27-37-10-03",
+      "sort_key": "Beispielwerk Nord\u0002BN-\u000312",
+      "modified_at": "2026-12-30T00:00:00.000Z"
+    },
+    {
+      "library_id": "b294dee1-cda0-4651-b69a-330d853340cb",
+      "manufacturer": "Beispielwerk Nord",
+      "order_number": "BN-10",
+      "category": "Zubehör",
+      "eclass_code": "",
+      "search_text": "beispielwerk nord\nbn-10\nhb 2\nhilfskontaktblock, 2 schließer\nzubehör\n",
+      "sort_key": "Beispielwerk Nord\u0002BN-\u0003210",
+      "modified_at": "2026-12-30T00:00:00.000Z"
+    },
+    {
+      "library_id": "4e014bca-cb97-48f1-a396-d4697b3e1ae8",
+      "manufacturer": "Beispielwerk Nord",
+      "order_number": "BN-30",
+      "category": "Relais",
+      "eclass_code": "",
+      "search_text": "beispielwerk nord\nbn-30\n\nkoppelrelais 1 wechsler\nrelais\n",
+      "sort_key": "Beispielwerk Nord\u0002BN-\u0003230",
+      "modified_at": "2026-12-30T00:00:00.000Z"
+    },
+    {
+      "library_id": "d9566252-ca2c-402b-835c-2d1312e2bf7f",
+      "manufacturer": "Beispielwerk Nord",
+      "order_number": "BN-31",
+      "category": "Schutzschalter",
+      "eclass_code": "",
+      "search_text": "beispielwerk nord\nbn-31\n\nleitungsschutzschalter b16\nschutzschalter\n",
+      "sort_key": "Beispielwerk Nord\u0002BN-\u0003231",
+      "modified_at": "2026-12-30T00:00:00.000Z"
+    },
+    {
+      "library_id": "b1953647-bc63-4dfe-872e-c23ccad42cfa",
+      "manufacturer": "Beispielwerk Nord",
+      "order_number": "BN-32",
+      "category": "Schutzschalter",
+      "eclass_code": "",
+      "search_text": "beispielwerk nord\nbn-32\n\nmotorschutzschalter 4–6,3 a\nschutzschalter\n",
+      "sort_key": "Beispielwerk Nord\u0002BN-\u0003232",
+      "modified_at": "2026-12-30T00:00:00.000Z"
+    },
+    {
+      "library_id": "63e5577f-e334-48eb-8148-adcd03d54bab",
+      "manufacturer": "Beispielwerk Süd",
+      "order_number": "BS-100",
+      "category": "Netzteile",
+      "eclass_code": "",
+      "search_text": "beispielwerk süd\nbs-100\nnt 24/5\nnetzteil 24 v dc 5 a\nnetzteile\n",
+      "sort_key": "Beispielwerk Süd\u0002BS-\u00033100",
+      "modified_at": "2026-12-30T00:00:00.000Z"
+    },
+    {
+      "library_id": "7d2dd750-4122-42a2-a42d-a99a61c7fde5",
+      "manufacturer": "Beispielwerk Süd",
+      "order_number": "BS-101",
+      "category": "Leitungen",
+      "eclass_code": "",
+      "search_text": "beispielwerk süd\nbs-101\n\nschaltlitze 1,5 mm² blau\nleitungen\n",
+      "sort_key": "Beispielwerk Süd\u0002BS-\u00033101",
+      "modified_at": "2026-12-30T00:00:00.000Z"
+    },
+    {
+      "library_id": "e05ac32b-2e6d-435b-ad7c-ea2e8f3ef053",
+      "manufacturer": "Beispielwerk Süd",
+      "order_number": "BS/7 a",
+      "category": "Zubehör",
+      "eclass_code": "",
+      "search_text": "beispielwerk süd\nbs/7 a\n\nsteckbrücke\nzubehör\n",
+      "sort_key": "Beispielwerk Süd\u0002BS/\u000317 a",
+      "modified_at": "2026-12-30T00:00:00.000Z"
+    },
+    {
+      "library_id": "eb4dc43e-c146-45bf-a49f-31d311b16f51",
+      "manufacturer": "Musterkontakt \"X\" & Söhne",
+      "order_number": "MK-1",
+      "category": "Befehlsgeräte",
+      "eclass_code": "",
+      "search_text": "musterkontakt \"x\" & söhne\nmk-1\n\ntaster grün; rastend\nbefehlsgeräte\n",
+      "sort_key": "Musterkontakt \"X\" & Söhne\u0002MK-\u000311",
+      "modified_at": "2026-12-30T00:00:00.000Z"
+    },
+    {
+      "library_id": "18ab6b64-6c40-439a-8e58-856e9cc35083",
+      "manufacturer": "Musterkontakt \"X\" & Söhne",
+      "order_number": "MK-2",
+      "category": "Befehlsgeräte",
+      "eclass_code": "",
+      "search_text": "musterkontakt \"x\" & söhne\nmk-2\n\nleuchtmelder 24 v weiß\nbefehlsgeräte\n",
+      "sort_key": "Musterkontakt \"X\" & Söhne\u0002MK-\u000312",
+      "modified_at": "2026-12-30T00:00:00.000Z"
+    },
+    {
+      "library_id": "18ee8090-f348-4de7-ac46-a11df9c6186d",
+      "manufacturer": "Musterkontakt \"X\" & Söhne",
+      "order_number": "MK-3",
+      "category": "Schilder",
+      "eclass_code": "",
+      "search_text": "musterkontakt \"x\" & söhne\nmk-3\n\nbeschriftungsschild\n2. zeile\nschilder\n",
+      "sort_key": "Musterkontakt \"X\" & Söhne\u0002MK-\u000313",
+      "modified_at": "2026-12-30T00:00:00.000Z"
+    },
+    {
+      "library_id": "362dd159-7ade-4d77-bcbe-27111e316ad5",
+      "manufacturer": "Musterkontakt \"X\" & Söhne",
+      "order_number": "MK-DEFEKT",
+      "category": "Prüfung",
+      "eclass_code": "",
+      "search_text": "musterkontakt \"x\" & söhne\nmk-defekt\n\nabsichtlich beschädigter datensatz\nprüfung\n",
+      "sort_key": "Musterkontakt \"X\" & Söhne\u0002MK-DEFEKT",
+      "modified_at": "2026-12-30T00:00:00.000Z"
+    }
+  ],
+  "articleData": [
+    {
+      "library_id": "8cbd764d-3fff-4e3c-b69c-79765aa4b239",
+      "data": "{\"manufacturer\":\"Beispielwerk Nord\",\"orderNumber\":\"BN-2\",\"typeDesignation\":\"SZ 9\",\"description\":\"Schütz 3-polig 9 A\",\"category\":\"Schütze\",\"unit\":\"piece\",\"price\":{\"amount\":312500,\"currency\":\"EUR\"},\"dimensions\":{\"width\":4500,\"height\":8000,\"depth\":7500},\"datasheetUrl\":\"\",\"eclassCode\":\"27-37-10-03\",\"eclassVersion\":\"14.0\",\"accessories\":[{\"manufacturer\":\"Beispielwerk Nord\",\"orderNumber\":\"BN-10\",\"quantity\":1000}],\"properties\":{\"coilVoltage\":\"24 V DC\",\"ratedCurrent\":\"9 A\"}}"
+    },
+    {
+      "library_id": "b294dee1-cda0-4651-b69a-330d853340cb",
+      "data": "{\"manufacturer\":\"Beispielwerk Nord\",\"orderNumber\":\"BN-10\",\"typeDesignation\":\"HB 2\",\"description\":\"Hilfskontaktblock, 2 Schließer\",\"category\":\"Zubehör\",\"unit\":\"piece\",\"price\":{\"amount\":84000,\"currency\":\"EUR\"},\"dimensions\":{\"width\":null,\"height\":null,\"depth\":null},\"datasheetUrl\":\"\",\"eclassCode\":\"\",\"eclassVersion\":\"\",\"accessories\":[],\"properties\":{}}"
+    },
+    {
+      "library_id": "4e014bca-cb97-48f1-a396-d4697b3e1ae8",
+      "data": "{\"manufacturer\":\"Beispielwerk Nord\",\"orderNumber\":\"BN-30\",\"typeDesignation\":\"\",\"description\":\"Koppelrelais 1 Wechsler\",\"category\":\"Relais\",\"unit\":\"piece\",\"price\":null,\"dimensions\":{\"width\":null,\"height\":null,\"depth\":null},\"datasheetUrl\":\"\",\"eclassCode\":\"\",\"eclassVersion\":\"\",\"accessories\":[{\"manufacturer\":\"Beispielwerk Süd\",\"orderNumber\":\"BS/7 a\",\"quantity\":2000},{\"manufacturer\":\"Beispielwerk Süd\",\"orderNumber\":\"fehlt\",\"quantity\":500}],\"properties\":{}}"
+    },
+    {
+      "library_id": "d9566252-ca2c-402b-835c-2d1312e2bf7f",
+      "data": "{\"manufacturer\":\"Beispielwerk Nord\",\"orderNumber\":\"BN-31\",\"typeDesignation\":\"\",\"description\":\"Leitungsschutzschalter B16\",\"category\":\"Schutzschalter\",\"unit\":\"piece\",\"price\":null,\"dimensions\":{\"width\":null,\"height\":null,\"depth\":null},\"datasheetUrl\":\"\",\"eclassCode\":\"\",\"eclassVersion\":\"\",\"accessories\":[],\"properties\":{\"ratedCurrent\":\"16 A\"}}"
+    },
+    {
+      "library_id": "b1953647-bc63-4dfe-872e-c23ccad42cfa",
+      "data": "{\"manufacturer\":\"Beispielwerk Nord\",\"orderNumber\":\"BN-32\",\"typeDesignation\":\"\",\"description\":\"Motorschutzschalter 4–6,3 A\",\"category\":\"Schutzschalter\",\"unit\":\"piece\",\"price\":null,\"dimensions\":{\"width\":null,\"height\":null,\"depth\":null},\"datasheetUrl\":\"\",\"eclassCode\":\"\",\"eclassVersion\":\"\",\"accessories\":[],\"properties\":{}}"
+    },
+    {
+      "library_id": "63e5577f-e334-48eb-8148-adcd03d54bab",
+      "data": "{\"manufacturer\":\"Beispielwerk Süd\",\"orderNumber\":\"BS-100\",\"typeDesignation\":\"NT 24/5\",\"description\":\"Netzteil 24 V DC 5 A\",\"category\":\"Netzteile\",\"unit\":\"piece\",\"price\":null,\"dimensions\":{\"width\":null,\"height\":null,\"depth\":null},\"datasheetUrl\":\"https://example.invalid/bs-100.pdf\",\"eclassCode\":\"\",\"eclassVersion\":\"\",\"accessories\":[],\"properties\":{}}"
+    },
+    {
+      "library_id": "7d2dd750-4122-42a2-a42d-a99a61c7fde5",
+      "data": "{\"manufacturer\":\"Beispielwerk Süd\",\"orderNumber\":\"BS-101\",\"typeDesignation\":\"\",\"description\":\"Schaltlitze 1,5 mm² blau\",\"category\":\"Leitungen\",\"unit\":\"meter\",\"price\":{\"amount\":4200,\"currency\":\"EUR\"},\"dimensions\":{\"width\":null,\"height\":null,\"depth\":null},\"datasheetUrl\":\"\",\"eclassCode\":\"\",\"eclassVersion\":\"\",\"accessories\":[],\"properties\":{}}"
+    },
+    {
+      "library_id": "e05ac32b-2e6d-435b-ad7c-ea2e8f3ef053",
+      "data": "{\"manufacturer\":\"Beispielwerk Süd\",\"orderNumber\":\"BS/7 a\",\"typeDesignation\":\"\",\"description\":\"Steckbrücke\",\"category\":\"Zubehör\",\"unit\":\"piece\",\"price\":{\"amount\":5000,\"currency\":\"EUR\"},\"dimensions\":{\"width\":null,\"height\":null,\"depth\":null},\"datasheetUrl\":\"\",\"eclassCode\":\"\",\"eclassVersion\":\"\",\"accessories\":[],\"properties\":{}}"
+    },
+    {
+      "library_id": "eb4dc43e-c146-45bf-a49f-31d311b16f51",
+      "data": "{\"manufacturer\":\"Musterkontakt \\\"X\\\" & Söhne\",\"orderNumber\":\"MK-1\",\"typeDesignation\":\"\",\"description\":\"Taster grün; rastend\",\"category\":\"Befehlsgeräte\",\"unit\":\"piece\",\"price\":null,\"dimensions\":{\"width\":null,\"height\":null,\"depth\":null},\"datasheetUrl\":\"\",\"eclassCode\":\"\",\"eclassVersion\":\"\",\"accessories\":[],\"properties\":{}}"
+    },
+    {
+      "library_id": "18ab6b64-6c40-439a-8e58-856e9cc35083",
+      "data": "{\"manufacturer\":\"Musterkontakt \\\"X\\\" & Söhne\",\"orderNumber\":\"MK-2\",\"typeDesignation\":\"\",\"description\":\"Leuchtmelder 24 V weiß\",\"category\":\"Befehlsgeräte\",\"unit\":\"piece\",\"price\":null,\"dimensions\":{\"width\":null,\"height\":null,\"depth\":null},\"datasheetUrl\":\"\",\"eclassCode\":\"\",\"eclassVersion\":\"\",\"accessories\":[],\"properties\":{}}"
+    },
+    {
+      "library_id": "18ee8090-f348-4de7-ac46-a11df9c6186d",
+      "data": "{\"manufacturer\":\"Musterkontakt \\\"X\\\" & Söhne\",\"orderNumber\":\"MK-3\",\"typeDesignation\":\"\",\"description\":\"Beschriftungsschild\\n2. Zeile\",\"category\":\"Schilder\",\"unit\":\"piece\",\"price\":null,\"dimensions\":{\"width\":null,\"height\":null,\"depth\":null},\"datasheetUrl\":\"\",\"eclassCode\":\"\",\"eclassVersion\":\"\",\"accessories\":[],\"properties\":{\"zeile\":\"ß Ω 漢\"}}"
+    },
+    {
+      "library_id": "362dd159-7ade-4d77-bcbe-27111e316ad5",
+      "data": "{\"manufacturer\":\"Musterkontakt \\\"X\\\" & Söhne\",\"orderNumber\":"
+    }
+  ],
+  "libraryInfo": [
+    {
+      "key": "created_with_app_version",
+      "value": "0.13.0"
+    }
+  ]
+}

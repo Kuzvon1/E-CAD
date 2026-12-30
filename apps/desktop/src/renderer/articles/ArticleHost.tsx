@@ -109,5 +109,9 @@ export function ArticleHost({ api, adapter, selectedOwners, onError }: ArticleHo
           onError={onError}
         />
       );
+    // M14: T4 – Dialog „Vorschlag und Tausch“.
+    case 'suggest':
+    case 'swap':
+      return null;
   }
 }

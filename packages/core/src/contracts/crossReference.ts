@@ -378,6 +378,8 @@ export interface CrossReferenceSettings {
   readonly contactMirror: ContactMirrorMode;
   /** Anschlussbezeichnungen im Kontaktspiegel zeigen (`13 14 /5.3`). */
   readonly contactMirrorConnectionNames: boolean;
+  /** M14 (ADR 0091): freie Kontakte der zugeordneten Artikel in der Darstellung „Tabelle“ zeigen. */
+  readonly contactMirrorFreeContacts: boolean;
   /** Kontakte und andere Nebendarstellungen zeigen den Ort der Hauptdarstellung. */
   readonly showMainOnSecondary: boolean;
   readonly continuations: ContinuationReferenceMode;
@@ -389,6 +391,7 @@ export interface CrossReferenceSettings {
 export const DefaultCrossReferenceSettings: CrossReferenceSettings = {
   contactMirror: 'table',
   contactMirrorConnectionNames: true,
+  contactMirrorFreeContacts: false,
   showMainOnSecondary: true,
   continuations: 'all',
   potentialConnectors: 'adjacent',

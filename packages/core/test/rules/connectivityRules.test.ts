@@ -85,6 +85,7 @@ describe('PotentialPathRules', () => {
     expect(PotentialPathRules.surgeProtector.behavior).toBe('none');
     expect(PotentialPathRules.overloadRelay.behavior).toBe('passThrough');
     expect(PotentialPathRules.thermalContactNC.behavior).toBe('passThrough');
+    expect(PotentialPathRules.thermalContactNO.behavior).toBe('passThrough');
   });
 
   it('Spulen geben kein Potenzial weiter', () => {

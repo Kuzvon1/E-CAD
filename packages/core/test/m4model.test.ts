@@ -176,6 +176,7 @@ describe('Ladetoleranz crossReferences (ADR 0026)', () => {
     const custom: CrossReferenceSettings = {
       contactMirror: 'off',
       contactMirrorConnectionNames: false,
+      contactMirrorFreeContacts: true,
       showMainOnSecondary: false,
       continuations: 'off',
       potentialConnectors: 'off',
@@ -192,6 +193,7 @@ describe('Ladetoleranz crossReferences (ADR 0026)', () => {
     const n = normalizeCrossReferenceSettings({
       contactMirror: 'grid',
       contactMirrorConnectionNames: false,
+      contactMirrorFreeContacts: 'ja',
       continuations: 'off',
       potentialConnectors: 'adjacent',
       maxTargetsPerText: 99,
@@ -205,6 +207,7 @@ describe('Ladetoleranz crossReferences (ADR 0026)', () => {
     expect(n.warnings).toEqual([
       'crossReferences.futureOption: unknownField',
       'crossReferences.contactMirror: invalid',
+      'crossReferences.contactMirrorFreeContacts: invalid',
       'crossReferences.showMainOnSecondary: missing',
       'crossReferences.maxTargetsPerText: invalid',
     ]);

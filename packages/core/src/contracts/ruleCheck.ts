@@ -1,5 +1,6 @@
 import type { DocumentState } from './commands';
 import type { ConnectivityModel } from './connectivity';
+import { ArticleFunctionRuleCodes } from './articleFunctionAids';
 import { ArticleRuleCategories, ArticleRuleCodes } from './articleModel';
 import { CabinetMaterialRuleCodes } from './cabinetMaterial';
 import { CabinetRuleCategories, CabinetRuleCodes, type CabinetRuleTarget } from './cabinetModel';
@@ -120,6 +121,8 @@ export const RuleCodes = [
   ...QualityRuleCodes,
   /** M12 (ADR 0078, `cabinetMaterial.ts`): `article.cabinetMaterial*`, Schwere je Code dort beschrieben. */
   ...CabinetMaterialRuleCodes,
+  /** M14 (ADR 0091, `articleFunctionAids.ts`): Funktionen am Artikel, Kategorie `article`, Schwere dort beschrieben. */
+  ...ArticleFunctionRuleCodes,
 ] as const;
 export type RuleCode = (typeof RuleCodes)[number];
 

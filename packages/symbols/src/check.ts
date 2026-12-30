@@ -137,6 +137,12 @@ export function checkSymbolDefinition(def: SymbolDefinition, connectionGrid: num
     if (!ids.has(a) || !ids.has(b)) p.push(`${at} Durchgang: unbekannter Anschluss ${a}/${b}`);
     if (a === b) p.push(`${at} Durchgang: Quelle = Ziel ${a}`);
   }
+  // ADR 0090: Kontaktart je Durchgang nur mit ausdrücklichen Durchgängen gleicher Zahl.
+  if (
+    def.pathContactKinds !== undefined &&
+    def.pathContactKinds.length !== def.potentialPaths?.length
+  )
+    p.push(`${at} Kontaktart je Durchgang passt nicht zu den Durchgängen`);
   const keys = new Set<string>();
   for (const s of def.textSlots) {
     if (!new RegExp(SymbolTextSlotKeyPattern).test(s.key))

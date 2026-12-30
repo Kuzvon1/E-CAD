@@ -90,6 +90,13 @@ import {
   checkArticleCabinetMaterialAmbiguous,
   checkArticleCabinetMaterialWithoutArticle,
 } from './articleCabinetMaterial';
+import {
+  checkArticleConnectionNameUnknown,
+  checkArticleContactKindMismatch,
+  checkArticleContactsExceeded,
+  checkArticleDuplicateConnectionName,
+  checkArticleWithoutFunctions,
+} from './articleFunctions';
 
 /** Eine Prüffunktion je Code (vollständig, der Typ erzwingt es). */
 export const RuleCheckFunctions: Readonly<Record<RuleCode, RuleCheckFunction>> = Object.freeze({
@@ -124,6 +131,11 @@ export const RuleCheckFunctions: Readonly<Record<RuleCode, RuleCheckFunction>> =
   'article.unusedProjectArticle': checkArticleUnusedProjectArticle,
   'article.cabinetMaterialWithoutArticle': checkArticleCabinetMaterialWithoutArticle,
   'article.cabinetMaterialAmbiguous': checkArticleCabinetMaterialAmbiguous,
+  'article.contactsExceeded': checkArticleContactsExceeded,
+  'article.connectionNameUnknown': checkArticleConnectionNameUnknown,
+  'article.contactKindMismatch': checkArticleContactKindMismatch,
+  'article.duplicateConnectionName': checkArticleDuplicateConnectionName,
+  'article.withoutFunctions': checkArticleWithoutFunctions,
   'plc.duplicateAddress': checkPlcDuplicateAddress,
   'plc.channelUsedTwice': checkPlcChannelUsedTwice,
   'plc.typeMismatch': checkPlcTypeMismatch,

@@ -69,6 +69,27 @@ describe('Schlüssellisten', () => {
   });
 });
 
+describe('Funktionen am Artikel (M14)', () => {
+  it('upsert reicht fehlende, leere und gefüllte Angaben unverändert durch', () => {
+    const coil = { kind: 'coil', contactKind: null, circuit: null, poles: [['A1', 'A2']] };
+    for (const functions of [undefined, [], [coil]]) {
+      const r = v['article-library:upsert']({
+        records: [{ ...article, functions }],
+        mode: 'addNew',
+      });
+      const record = r.ok ? r.value.records[0] : undefined;
+      expect(record?.functions).toEqual(functions);
+      expect('functions' in (record ?? {})).toBe(functions !== undefined);
+    }
+    const bad = { ...article, functions: [{ ...coil, poles: [['A;1', 'A2']] }] };
+    expect(v['article-library:upsert']({ records: [bad], mode: 'addNew' })).toMatchObject(failed);
+  });
+
+  it('suggest ist bis zur Umsetzung geschlossen', () => {
+    expect(v['article-library:suggest']({ required: [] })).toMatchObject(failed);
+  });
+});
+
 describe('article-library:upsert', () => {
   it('prüft jeden Datensatz mit core und lehnt Stamm-Metadaten ab', () => {
     expect(v['article-library:upsert']({ records: [article], mode: 'addNew' })).toMatchObject({

@@ -49,6 +49,7 @@ export const PlcFieldRoles: PlcFieldRoleTable = Object.freeze({
   powerContactNO: null,
   // Meldekontakt des Überlastschutzes, ein Hilfskontakt.
   thermalContactNC: digitalIn,
+  thermalContactNO: digitalIn,
   // Handbetätigt
   pushbuttonNO: digitalIn,
   pushbuttonNC: digitalIn,

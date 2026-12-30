@@ -152,7 +152,7 @@ describe('validateMacroFile', () => {
   });
 
   it('meldet neuere Versionen und fremde Formate', () => {
-    expect(reason({ ...mutable(), formatVersion: 2 })).toBe('macroTooNew');
+    expect(reason({ ...mutable(), formatVersion: 3 })).toBe('macroTooNew');
     expect(reason({ ...mutable(), formatVersion: 0 })).toBe('macroInvalid');
     expect(reason({ ...mutable(), format: 'other' })).toBe('macroInvalid');
     for (const raw of [null, 1, 'x', [], {}]) expect(reason(raw)).toBe('macroInvalid');

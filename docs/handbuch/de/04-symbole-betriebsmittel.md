@@ -1,5 +1,5 @@
 ---
-menu: edit.renumberDevices, tools, tools.symbolEditor, tools.importSymbolLibrary, tools.exportSymbolLibrary, tools.updateSymbolsFromLibrary
+menu: insert.device, edit.renumberDevices, tools, tools.symbolEditor, tools.importSymbolLibrary, tools.exportSymbolLibrary, tools.updateSymbolsFromLibrary
 features:
   - Symbolformat mit Anschlusspunkten und Varianten
   - Symbolbibliothek IEC 60617 (≥150 Symbole)
@@ -17,7 +17,7 @@ Ein **Betriebsmittel** ist das wirkliche Gerät, etwa das Schütz -K1. Es kann m
 
 ## Symbole setzen
 
-Links im Reiter `Symbole`: Bibliothek wählen, Kategorie wählen oder suchen, Symbol doppelklicken oder mit `Platzieren`, dann klicken. Auch Ziehen aus der Liste auf das Blatt geht. `Einfügen › Symbol …` (`Strg+I`, auf der Zeichenfläche Taste `I`) öffnet den Reiter.
+Links im Reiter `Symbole`: Bibliothek wählen, Kategorie wählen oder suchen, Symbol doppelklicken oder mit `Platzieren`, dann klicken. Auch Ziehen aus der Liste auf das Blatt geht. `Einfügen › Symbol …` (`Strg+I`, auf der Zeichenfläche Taste `I`) öffnet den Reiter. `Einfügen › Gerät …` ist noch nicht verfügbar und ausgegraut.
 
 ![Die Symbolbibliothek mit Suche](../bilder/symbole-bibliothek.png)
 

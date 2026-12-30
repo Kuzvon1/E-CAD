@@ -112,14 +112,23 @@ describe('Revisionsstand packen und entpacken (ADR 0060)', () => {
       Object.fromEntries(Object.entries(value).filter(([key]) => !keys.includes(key)));
     const old = {
       ...without(snapshot, QualityDataKeys),
-      settings: without(snapshot.settings, ['ruleCheck', 'revisions', 'languages']),
+      settings: {
+        ...without(snapshot.settings, ['ruleCheck', 'revisions', 'languages']),
+        crossReferences: without(snapshot.settings.crossReferences, ['contactMirrorFreeContacts']),
+      },
     };
     const stored = forged(
       canonicalJson({ documentVersion: 9, content: { name: 'P', description: '', snapshot: old } }),
     );
     const before = stored.packed.slice();
     expect(content(stored)).toMatchObject({
-      snapshot: { translations: [], settings: { languages: { source: 'de' } } },
+      snapshot: {
+        translations: [],
+        settings: {
+          languages: { source: 'de' },
+          crossReferences: { contactMirrorFreeContacts: false },
+        },
+      },
     });
     expect(stored.packed).toEqual(before);
   });

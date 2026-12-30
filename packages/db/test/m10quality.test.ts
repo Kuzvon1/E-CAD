@@ -25,6 +25,7 @@ import {
   memoryLogger,
   removeDir,
   snapshotBeforeSchema10,
+  snapshotBeforeSchema12,
   storeOptions,
   type LogEntry,
 } from './helpers';
@@ -118,34 +119,40 @@ function dump(path: string): Map<string, Record<string, unknown>[]> {
 describe('Schema v10 (M10, ADR 0064)', () => {
   it('Neu: aktueller Stand, Standardeinstellungen, keine Entitäten aus M10', async () => {
     const session = await create();
-    expect(session.getSchemaVersion()).toBe(11);
+    expect(session.getSchemaVersion()).toBe(12);
     const snap = await loaded(session);
     expect(snap.settings).toEqual(DefaultProjectSettings);
     for (const k of QualityKeys) expect(snap[k]).toEqual([]);
   });
 
-  it('Fixture schema-v10 (eingefroren): nach Migration 11 entspricht der Snapshot-JSON', async () => {
+  it('Fixture schema-v10 (eingefroren): nach der Migration entspricht der Snapshot-JSON', async () => {
     const path = await copyFixture('schema-v10.ecad');
     const original = await readFile(path);
     const { session, migration } = await open(path);
-    expect(migration).toMatchObject({ fromVersion: 10, toVersion: 11 });
-    const expected = JSON.parse(
-      await readFile(join(fixtures, 'schema-v10.snapshot.json'), 'utf8'),
-    ) as DocumentSnapshot;
+    expect(migration).toMatchObject({ fromVersion: 10, toVersion: 12 });
+    const expected = snapshotBeforeSchema12(
+      JSON.parse(
+        await readFile(join(fixtures, 'schema-v10.snapshot.json'), 'utf8'),
+      ) as DocumentSnapshot,
+    );
     expect(normalized(await loaded(session))).toBe(normalized(expected));
     for (const k of QualityKeys) expect(expected[k].length).toBeGreaterThan(0);
     await session.close();
     expect(await readFile(path)).toEqual(original);
   });
 
-  it('v9 -> v10 ist rein additiv: jede alte Zeile und Spalte bleibt, nur drei Einstellungen neu', async () => {
+  it('v9 -> v10 ist rein additiv: jede alte Zeile und Spalte bleibt, nur drei Einstellungsgruppen neu', async () => {
     const path = await copyFixture('schema-v9.ecad');
     const before = dump(path);
     const { session, migration } = await open(path);
     expect(migration).toMatchObject({
       fromVersion: 9,
-      toVersion: 11,
-      applied: [{ version: 10, name: 'quality_and_collaboration' }, { version: 11 }],
+      toVersion: 12,
+      applied: [
+        { version: 10, name: 'quality_and_collaboration' },
+        { version: 11 },
+        { version: 12 },
+      ],
     });
     const saved = await session.save();
     if (!saved.ok) throw new Error(JSON.stringify(saved.error));
@@ -177,7 +184,7 @@ describe('Schema v10 (M10, ADR 0064)', () => {
       const path = await copyFixture(`schema-v${String(version)}.ecad`, 'alt.ecad');
       const original = await readFile(path);
       const { session, migration } = await open(path);
-      expect(migration).toMatchObject({ fromVersion: version, toVersion: 11 });
+      expect(migration).toMatchObject({ fromVersion: version, toVersion: 12 });
       const first = await loaded(session);
       for (const k of QualityKeys) expect(first[k]).toEqual([]);
       expect(await readFile(path)).toEqual(original);
@@ -186,7 +193,7 @@ describe('Schema v10 (M10, ADR 0064)', () => {
       expect(saved.ok && saved.value.backupPath).toBe(backup);
       expect(await readFile(backup)).toEqual(original);
       await session.close();
-      expect(inspectDb(path)).toMatchObject({ userVersion: 11, integrity: 'ok' });
+      expect(inspectDb(path)).toMatchObject({ userVersion: 12, integrity: 'ok' });
       const again = await open(path);
       expect(again.migration).toBeNull();
       expect(normalized(await loaded(again.session))).toBe(normalized(first));

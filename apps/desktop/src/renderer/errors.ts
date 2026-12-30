@@ -60,6 +60,7 @@ export const ReasonKeys: Readonly<Record<string, string>> = {
   cellTooLong: 'errorReasons.cellTooLong',
   invalidNumber: 'errorReasons.invalidNumber',
   writeFailed: 'errorReasons.writeFailed',
+  articleLibraryTooNew: 'errorReasons.articleLibraryTooNew',
   jsonNotAProject: 'errorReasons.jsonNotAProject',
   jsonTooNew: 'errorReasons.jsonTooNew',
   jsonTooOld: 'errorReasons.jsonTooOld',

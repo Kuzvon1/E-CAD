@@ -142,6 +142,7 @@ const articles: EcadArticleApi = {
   importApply: (request) => ipcRenderer.invoke(ArticleIpcInvokeChannels.importApply, request),
   importDiscard: (token) => ipcRenderer.invoke(ArticleIpcInvokeChannels.importDiscard, { token }),
   openDatasheet: (url) => ipcRenderer.invoke(ArticleIpcInvokeChannels.openDatasheet, { url }),
+  suggest: (required) => ipcRenderer.invoke(ArticleIpcInvokeChannels.suggest, { required }),
 };
 
 const reportTemplates: EcadReportTemplateApi = {

@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/unbound-method -- vi.fn()-Mocks */
 import {
+  ArticleFunctionMenuCommands,
   ArticleMenuCommands,
   AutoConnectDefault,
   DrawingAidsMenuCommands,
@@ -450,6 +451,30 @@ describe('buildMenuTemplate', () => {
       expect(act.editorCommand).toHaveBeenLastCalledWith(command);
     }
     expect(find(tpl, 'tools.findReplace')?.accelerator).toBe('CmdOrCtrl+Shift+F');
+  });
+
+  it('M14: Gerät, Vorschlag und Tausch stehen im Menü und sind noch ausgegraut', () => {
+    const i18n = createMainI18n('de');
+    const act = actions();
+    const tpl = buildMenuTemplate({
+      t: i18n.t,
+      language: 'de',
+      hasProject: true,
+      actions: act,
+      isDev: false,
+      platform: 'win32',
+    });
+    const ids = [
+      ['insert.device', 'insertDevice', 'Gerät …'],
+      ['tools.suggestArticle', 'suggestArticle', 'Artikel vorschlagen …'],
+      ['tools.swapArticle', 'swapArticle', 'Artikel tauschen …'],
+    ] as const;
+    expect(ids.map(([, c]) => c)).toEqual([...ArticleFunctionMenuCommands]);
+    for (const [id, command, label] of ids) {
+      expect(find(tpl, id)).toMatchObject({ label, enabled: false });
+      find(tpl, id)?.click?.();
+      expect(act.editorCommand).toHaveBeenLastCalledWith(command);
+    }
   });
 
   it('M7: SPS-Befehle lösen alle PlcMenuCommands aus', () => {
