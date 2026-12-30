@@ -53,6 +53,7 @@ import {
   type EcadRendererApiM3,
   type EcadRendererApiM6,
   type EcadRendererApiM15,
+  type ReportPageSet,
   type EcadRendererApiM7,
   type EcadRendererApiM9,
   type EcadReportTemplateApi,
@@ -121,6 +122,7 @@ import {
   nameWithLanguage,
   outputDocument,
   outputReportPages,
+  type OutputDocument,
 } from './translations/outputDocument';
 import { OutputLanguageDialog } from './translations/OutputLanguageDialog';
 import { TranslationsHost } from './translations/TranslationsHost';
@@ -1830,6 +1832,19 @@ export function App({ api: windowApi }: AppProps) {
     ];
   };
 
+  /** Berichtsseiten für Exporte und Druck, vollständig berechnet. */
+  const computeOutputReportPages = (
+    output: OutputDocument,
+  ): ReportPageSet | null | Promise<ReportPageSet | null> => {
+    // Ohne Sprachwahl der Dienst der App, sonst die Seiten der Sprachsicht.
+    if (output.code !== null) {
+      const { connectivity } = adapter;
+      return connectivity === null ? null : outputReportPages(output, connectivity);
+    }
+    // In Stücken, damit das Fenster bei vielen Blättern nicht steht.
+    return freshReportPages(reportPages);
+  };
+
   const contextItems = (): ContextMenuItem[] => {
     const info = controller?.selectionInfo();
     const has = (info?.count ?? 0) > 0;
@@ -3188,15 +3203,7 @@ export function App({ api: windowApi }: AppProps) {
           <ExchangeHost
             api={hostApi as unknown as EcadRendererApiM9}
             source={adapter}
-            computeReportPages={(output) => {
-              // Ohne Sprachwahl der Dienst der App, sonst die Seiten der Sprachsicht.
-              if (output.code !== null) {
-                const { connectivity } = adapter;
-                return connectivity === null ? null : outputReportPages(output, connectivity);
-              }
-              // In Stücken, damit das Fenster bei vielen Blättern nicht steht.
-              return freshReportPages(reportPages);
-            }}
+            computeReportPages={computeOutputReportPages}
             getProjectInfo={() => projectInfo}
             getCurrentPageId={() => currentPageId}
             execute={execute}
@@ -3300,7 +3307,15 @@ export function App({ api: windowApi }: AppProps) {
           describe={describe}
           onMessage={setMessage}
         />
-        <PrintHost api={windowApi} controller={controller} />
+        <PrintHost
+          api={windowApi}
+          controller={controller}
+          source={adapter}
+          getProjectInfo={() => projectInfo}
+          computeReportPages={computeOutputReportPages}
+          describe={describe}
+          onMessage={setMessage}
+        />
         <LibraryHost api={windowApi} controller={controller} />
         <MacroWorkshopHost api={windowApi} controller={controller} />
       </div>

@@ -4676,7 +4676,30 @@
     "reason": {
       "exportBusy": "Es läuft bereits eine Ausgabe. Bitte warten Sie, bis sie fertig ist.",
       "exportExpired": "Der Druckauftrag ist abgelaufen. Bitte starten Sie das Drucken neu."
-    }
+    },
+    "scale": "Maßstab",
+    "target": "Ausgabe",
+    "sides": "Seitendruck",
+    "unscaled": "100 % – wird nicht verkleinert",
+    "shrunk": "wird verkleinert auf {{factor}} %",
+    "paperTray": "Papier im Drucker",
+    "pageSize": "Seitengröße der Datei",
+    "paperCount_one": "{{paper}} ({{count}} Bogen)",
+    "paperCount_other": "{{paper}} ({{count}} Bogen)",
+    "trayHint": "Legen Sie dieses Papier ein. Welche Formate der Drucker führt, meldet er nicht.",
+    "submit": "Drucken",
+    "submitFile": "Datei speichern …",
+    "previewSheet": "Blatt {{index}} von {{count}}",
+    "previous": "Voriges Blatt",
+    "next": "Nächstes Blatt",
+    "nothing": "Keine Seite ausgewählt.",
+    "preparing": "Die Blätter werden vorbereitet …",
+    "progress": "{{done}} von {{total}} Blättern vorbereitet",
+    "fileDone_one": "PDF-Datei geschrieben: {{count}} Blatt",
+    "fileDone_other": "PDF-Datei geschrieben: {{count}} Blätter",
+    "sent_one": "An den Drucker gesendet: {{count}} Blatt",
+    "sent_other": "An den Drucker gesendet: {{count}} Blätter",
+    "cancelled": "Drucken abgebrochen. Was schon beim Drucker ist, wird dort weiter gedruckt."
   },
   "templateEditor": {
     "title": "Schriftfeld bearbeiten",

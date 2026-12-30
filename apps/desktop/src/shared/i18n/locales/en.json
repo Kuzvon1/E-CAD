@@ -4676,7 +4676,30 @@
     "reason": {
       "exportBusy": "Another output is in progress. Please wait until it is finished.",
       "exportExpired": "The print job has expired. Please start printing again."
-    }
+    },
+    "scale": "Scale",
+    "target": "Output",
+    "sides": "Sides",
+    "unscaled": "100 % – not reduced",
+    "shrunk": "reduced to {{factor}} %",
+    "paperTray": "Paper in the printer",
+    "pageSize": "Page size of the file",
+    "paperCount_one": "{{paper}} ({{count}} sheet)",
+    "paperCount_other": "{{paper}} ({{count}} sheets)",
+    "trayHint": "Load this paper. The printer does not report which formats it holds.",
+    "submit": "Print",
+    "submitFile": "Save file …",
+    "previewSheet": "Sheet {{index}} of {{count}}",
+    "previous": "Previous sheet",
+    "next": "Next sheet",
+    "nothing": "No page selected.",
+    "preparing": "Preparing sheets …",
+    "progress": "{{done}} of {{total}} sheets prepared",
+    "fileDone_one": "PDF file written: {{count}} sheet",
+    "fileDone_other": "PDF file written: {{count}} sheets",
+    "sent_one": "Sent to the printer: {{count}} sheet",
+    "sent_other": "Sent to the printer: {{count}} sheets",
+    "cancelled": "Printing cancelled. What has already reached the printer is still printed there."
   },
   "templateEditor": {
     "title": "Edit title block",

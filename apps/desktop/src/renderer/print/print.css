@@ -1,0 +1,93 @@
+.modal.wide:has(.print-columns) {
+  width: 820px;
+}
+
+.print-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 440px;
+  gap: 16px;
+  align-items: start;
+}
+
+.print-settings,
+.print-side,
+.print-printer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.print-choice {
+  margin: 0;
+}
+
+.print-choice label,
+.print-list label,
+.print-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5em;
+  margin: 0.25em 0;
+}
+
+.print-list {
+  max-height: 20vh;
+  overflow-y: auto;
+  margin: 0;
+  padding-left: 1.25em;
+  list-style: none;
+}
+
+/* Fester Platz, damit die Knöpfe beim Blättern nicht wandern. */
+.print-paper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 336px;
+  background: #cfd6de;
+  border-radius: 4px;
+}
+
+.print-preview-canvas {
+  display: block;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 35%);
+}
+
+.print-preview-canvas.print-gray {
+  filter: grayscale(1);
+}
+
+.print-paging {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.print-source {
+  margin: 0;
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.print-summary {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 10px;
+  margin: 0;
+}
+
+.print-summary dt {
+  color: #52606d;
+}
+
+.print-summary dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.print-side .hint {
+  margin: 0;
+}
