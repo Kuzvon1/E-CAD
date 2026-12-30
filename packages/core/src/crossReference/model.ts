@@ -5,6 +5,7 @@ import type {
   CrossReferenceModel,
   CrossReferenceTarget,
   DeviceCrossReference,
+  FreeContactMirrorEntry,
   GetObjectReferencePoint,
   ObjectCrossReferences,
   PagePathLayout,
@@ -15,6 +16,7 @@ import type {
 import type { SymbolInstanceObject } from '../contracts/device';
 import type { EntityId, PageObject } from '../contracts/document';
 import type { Point } from '../contracts/geometry';
+import { computeDeviceOccupancy } from '../deviceFunctions/occupancy';
 import { resolveContactPoles } from '../rules/contactPoles';
 import { getPageDiscipline, isElectricalPage } from '../rules/discipline';
 import { computePagePaths, formatPathReference, getPathAt } from '../rules/pagePaths';
@@ -30,7 +32,8 @@ import { getOrderedPages } from '../titleblock/pageOrder';
  * - Unterbrechungsstellen: gleiche Bezeichnung (nach Trimmen).
  * - Potenzialverbinder: gleiche Potenzialdefinition.
  * Die Anzeige eines Objekts hängt nur von seiner Gruppe, den Pfadeinteilungen, der Seitenreihenfolge,
- * der Struktur und den Einstellungen ab. Letztere vier ändern nur Seiten-, Struktur-, Vorlagen- und
+ * der Struktur und den Einstellungen ab, mit freien Kontakten im Spiegel (ADR 0091) auch von den Artikeln des
+ * Betriebsmittels. Letztere vier ändern nur Seiten-, Struktur-, Vorlagen- und
  * Einstellungsänderungen (→ Engine rechnet alles neu).
  */
 
@@ -203,8 +206,43 @@ function limited(
   return { objectId, kind, targets: shown, overflow: targets.length - shown.length, contactMirror };
 }
 
+/** Zeigt der Kontaktspiegel freie Kontakte der Artikel (ADR 0091)? Nur in der Darstellung „Tabelle“. */
+export function showsFreeContacts(state: DocumentState): boolean {
+  const s = state.settings.crossReferences;
+  return s.contactMirrorFreeContacts && s.contactMirror === 'table';
+}
+
+/**
+ * Nicht gezeichnete Kontakte der zugeordneten Artikel in der Reihenfolge des Vorrats. Der Vorrat zählt nur elektrische
+ * Darstellungen (ADR 0086); an einer Hauptdarstellung auf einer anderen Seite stünde sonst jeder Kontakt als frei.
+ */
+function freeContacts(
+  ctx: PageContext,
+  deviceId: EntityId,
+  mainPageId: EntityId,
+): FreeContactMirrorEntry[] {
+  if (!showsFreeContacts(ctx.state) || !isElectricalPage(ctx.state, mainPageId)) return [];
+  const out: FreeContactMirrorEntry[] = [];
+  for (const p of computeDeviceOccupancy(ctx.state, deviceId)?.free ?? []) {
+    if (p.contactKind === null || p.circuit === null) continue;
+    const { circuit } = p;
+    if (p.contactKind === 'CO') {
+      // Schreibweise des Artikels: gemeinsam, Öffner, Schließer.
+      const [common = '', nc = '', no = ''] = p.names;
+      out.push(
+        { kind: 'NO', circuit, changeover: true, connectionNames: [common, no] },
+        { kind: 'NC', circuit, changeover: true, connectionNames: [common, nc] },
+      );
+    } else {
+      out.push({ kind: p.contactKind, circuit, changeover: false, connectionNames: p.names });
+    }
+  }
+  return out;
+}
+
 function buildMirror(
   ctx: PageContext,
+  deviceId: EntityId,
   fromPageId: EntityId,
   reps: readonly RepresentationReference[],
 ): ContactMirror | null {
@@ -248,6 +286,8 @@ function buildMirror(
       }
     }
   }
+  const free = freeContacts(ctx, deviceId, fromPageId);
+  if (free.length > 0) return { main, auxiliary, free };
   return count === 0 ? null : { main, auxiliary };
 }
 
@@ -306,7 +346,7 @@ export function displayOf(
               others
                 .filter((r) => r.poles.length === 0)
                 .map((r) => targetOf(ctx, r.location, o.pageId)),
-              buildMirror(ctx, o.pageId, others),
+              buildMirror(ctx, o.deviceId, o.pageId, others),
             );
         }
         return null;
@@ -571,6 +611,26 @@ function sameEntries(a: readonly ContactMirrorEntry[], b: readonly ContactMirror
   return true;
 }
 
+function sameFree(
+  a: readonly FreeContactMirrorEntry[] = [],
+  b: readonly FreeContactMirrorEntry[] = [],
+): boolean {
+  return (
+    a.length === b.length &&
+    a.every((x, i) => {
+      const y = b[i];
+      return (
+        y !== undefined &&
+        x.kind === y.kind &&
+        x.circuit === y.circuit &&
+        x.changeover === y.changeover &&
+        x.connectionNames.length === y.connectionNames.length &&
+        x.connectionNames.every((n, j) => n === y.connectionNames[j])
+      );
+    })
+  );
+}
+
 /** Inhaltsgleichheit zweier Anzeigen (Texte, Ziele, Spiegel). */
 export function sameObjectReferences(
   a: ObjectCrossReferences | null,
@@ -593,6 +653,7 @@ export function sameObjectReferences(
     sameEntries(m.main.no, n.main.no) &&
     sameEntries(m.main.nc, n.main.nc) &&
     sameEntries(m.auxiliary.no, n.auxiliary.no) &&
-    sameEntries(m.auxiliary.nc, n.auxiliary.nc)
+    sameEntries(m.auxiliary.nc, n.auxiliary.nc) &&
+    sameFree(m.free, n.free)
   );
 }

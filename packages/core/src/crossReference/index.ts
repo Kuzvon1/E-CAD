@@ -8,11 +8,13 @@ export {
 } from './model';
 export { createCrossReferenceEngine, requiresFullUpdate } from './engine';
 export {
+  FreeContactText,
   MirrorTextPadding,
   OverflowText,
   contactMirrorColumnWidth,
   contactMirrorEntryText,
   crossReferenceTextSlot,
+  freeContactMirrorEntryText,
   hitTestCrossReference,
   layoutCrossReferences,
 } from './layout';
