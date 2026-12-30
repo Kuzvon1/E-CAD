@@ -11,7 +11,7 @@ import type {
 import { buildReportPageDisplayList, displayListToJson } from '@ecad/render';
 import { ReportPreviewCanvas } from './ReportPreviewCanvas';
 import { hashText } from './hashText';
-import { reportSceneContext } from './reportPipeline';
+import { reportSceneContext, screenPage } from './reportPipeline';
 import { useRegionFocus } from '../ui/useRegionFocus';
 import { usePageKeyClaim } from '../navigation/pageKeys';
 import './reports.css';
@@ -43,14 +43,16 @@ export function ReportPageViewer(props: ReportPageViewerProps) {
     () =>
       layout === null
         ? null
-        : buildReportPageDisplayList(
-            layout,
-            reportSceneContext({
-              state: props.state,
-              projectInfo: props.projectInfo,
-              language: props.language,
-              translate: props.translate,
-            }),
+        : screenPage(
+            buildReportPageDisplayList(
+              layout,
+              reportSceneContext({
+                state: props.state,
+                projectInfo: props.projectInfo,
+                language: props.language,
+                translate: props.translate,
+              }),
+            ),
           ),
     [layout, props.state, props.projectInfo, props.language, props.translate],
   );

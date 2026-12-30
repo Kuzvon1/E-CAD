@@ -14,7 +14,7 @@ import { expect, test, type ElectronApplication, type Page } from '@playwright/t
 import { buildPageTree, type PageTreeNode } from '@ecad/core';
 import type { DocumentState, XlsxSheet } from '@ecad/core/contracts';
 import { readXlsxFile, writeXlsx } from '@ecad/io';
-import { latin1, parsePdf, streamOf, type ParsedPdf } from '../../../packages/io/test/helpers';
+import { latin1, streamOf, type ParsedPdf } from '../../../packages/io/test/helpers';
 import {
   clickMenu,
   closeApp,
@@ -28,6 +28,7 @@ import {
 } from './helpers';
 import { createCabinetFixture } from './m8-cabinet.fixture';
 import { createDrawingFixture, EmptyPageId, showFunctionTextAtCoil } from './m9-exchange.fixture';
+import { parsePdf } from './m15-links.parse';
 
 /**
  * M9 E2E G1 bis G4 (docs/plans/M9.md, T6): Projekt-PDF, DXF-Roundtrip, Beschriftungen über Excel und

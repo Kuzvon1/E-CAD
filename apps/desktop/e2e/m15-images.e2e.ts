@@ -184,6 +184,10 @@ test('Bild in PDF, SVG, PNG und Druckdatei; DXF nennt die Zahl; ersetzen', async
   const before = (await imagesOfFile(saved)).objects[0];
   await stubOpenPath(app, await logoFile(page, 400, 400));
   await page.getByTestId('replace-image-button').click();
+  // Quadratisches Bild: Breite wird gleich der Höhe.
+  await expect(page.getByTestId('prop-geometry.width')).toHaveValue(
+    await page.getByTestId('prop-geometry.height').inputValue(),
+  );
   await clickMenu(app, 'file.save');
   await expect.poll(async () => (await imagesOfFile(saved)).objects[0]?.image.pixelWidth).toBe(400);
   const after = (await imagesOfFile(saved)).objects[0];

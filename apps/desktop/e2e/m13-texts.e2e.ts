@@ -14,7 +14,7 @@ import type {
   PageObject,
   Point,
 } from '@ecad/core/contracts';
-import { latin1, parsePdf, streamOf } from '../../../packages/io/test/helpers';
+import { latin1, streamOf } from '../../../packages/io/test/helpers';
 import {
   clickMenu,
   closeApp,
@@ -28,6 +28,7 @@ import {
   waitForRender,
 } from './helpers';
 import { createTextProject, type TextProject } from './m13-texts.fixture';
+import { parsePdf } from './m15-links.parse';
 
 interface Session {
   readonly app: ElectronApplication;

@@ -253,9 +253,15 @@ function* displayListSteps(
   const pages: PageDisplayList[] = [];
   for (const page of layouts) {
     yield;
-    pages.push(buildReportPageDisplayList(page, scene));
+    pages.push(screenPage(buildReportPageDisplayList(page, scene)));
   }
   return pages;
+}
+
+/** Display-Liste ohne Sprünge: Am Bildschirm gibt es keine; das PDF baut seine Seiten aus den Layouts. */
+export function screenPage(page: PageDisplayList): PageDisplayList {
+  const { links: _links, ...shown } = page;
+  return shown;
 }
 
 /** Modell der M5-Arten; mit den mitgelieferten Erzeugern in Schritten. */
@@ -410,8 +416,10 @@ export function buildPdfExportRequest(
     project === null || project === ''
       ? preview.table.title
       : `${preview.table.title} – ${project}`;
+  const scene = reportSceneContext(input);
   return {
-    pages: preview.pages,
+    // M15: mit Sprüngen, anders als die Vorschau.
+    pages: preview.layouts.map((layout) => buildReportPageDisplayList(layout, scene)),
     title: title.slice(0, ReportExportLimits.titleMaxLength),
     bookmarks: reportBookmarks(input, preview),
     suggestedName: suggestedReportName(preview.table, project),

@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test';
 import type { DocumentState, SymbolInstanceObject, WireObject } from '@ecad/core/contracts';
-import { latin1, parsePdf } from '../../../packages/io/test/helpers';
+import { latin1 } from '../../../packages/io/test/helpers';
 import {
   clickMenu,
   closeApp,
@@ -17,6 +17,7 @@ import {
   waitForRender,
 } from './helpers';
 import { createSourceProject } from './m11-macros.fixture';
+import { parsePdf } from './m15-links.parse';
 
 /**
  * M11 E2E G2 (docs/plans/M11.md, T8): Übersichtsplan mit -Q1 und -M1 aus dem Stromlaufplan, Doppelklick

@@ -14,7 +14,6 @@ import {
   type ArticleFunction,
 } from '@ecad/core';
 import type { ArticleData, DocumentState } from '@ecad/core/contracts';
-import { parsePdf } from '../../../packages/io/test/helpers';
 import {
   clickMenu,
   clickPage,
@@ -30,6 +29,7 @@ import {
   waitForRender,
 } from './helpers';
 import { createProject, librarySource } from './m13-accept.fixture';
+import { parsePdf } from './m15-links.parse';
 
 const article = (orderNumber: string, functions?: readonly ArticleFunction[]): ArticleData => ({
   manufacturer: 'Beispiel AG',
