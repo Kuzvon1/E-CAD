@@ -292,6 +292,18 @@ describe('EditorController: Reiter (ADR 0099)', () => {
     expect(s.controller.pageId).toBe(s.first);
   });
 
+  it('nach der letzten Seite bleibt kein Reiter; Rückgängig zeigt sie wieder', async () => {
+    const s = await setup();
+    for (const id of getOrderedPages(s.state()).map((page) => page.id)) {
+      s.controller.run(deletePage(id));
+    }
+    expect(s.open()).toEqual([]);
+    expect(s.controller.pageId).toBeNull();
+    s.controller.undo();
+    expect(s.controller.pageId).not.toBeNull();
+    expect(s.open()).toEqual([s.controller.pageId]);
+  });
+
   it('eine neu angelegte und wieder zurückgenommene Seite verlässt ihren Reiter', async () => {
     const s = await setup();
     const result = s.adapter.execute(createPage({}));

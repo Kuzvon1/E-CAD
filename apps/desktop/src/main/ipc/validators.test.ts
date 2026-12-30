@@ -132,3 +132,22 @@ describe('Menüzustand (M14)', () => {
     expect(check({ ...state, canSwapArticles: true }).ok).toBe(false);
   });
 });
+
+describe('Menüzustand (M15)', () => {
+  const check = documentSendValidators['editor:menu-state'];
+  const state = {
+    canUndo: false,
+    canRedo: false,
+    undoLabelKey: null,
+    redoLabelKey: null,
+    hasSelection: false,
+    gridVisible: true,
+    snapEnabled: true,
+  };
+
+  it('nimmt Seite und Ziel als wahlfreie Wahrheitswerte an', () => {
+    expect(check({ ...state, hasPage: false, menuTarget: true }).ok).toBe(true);
+    expect(check({ ...state, hasPage: 'nein' }).ok).toBe(false);
+    expect(check({ ...state, menuTarget: 1 }).ok).toBe(false);
+  });
+});

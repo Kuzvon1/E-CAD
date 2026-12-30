@@ -4739,6 +4739,7 @@
     }
   },
   "tabs": {
+    "label": "Open pages",
     "close": "Close",
     "closeOthers": "Close others",
     "openInNew": "Open in new tab",

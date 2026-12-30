@@ -2672,6 +2672,12 @@ export class EditorController {
     const previous = this.#previousState ?? undefined;
     this.#previousState = state;
     const pageId = this.#pageId;
+    // M15: Kommt in ein Projekt ohne Seite wieder eine, wird sie gezeigt (Reiter sind nur ohne Seiten leer).
+    if (pageId === null && state.pages.size > 0) {
+      this.#pruneTabs(state);
+      this.#showPage(this.#tabs.activePageId);
+      return;
+    }
     if (origin === 'reset' || pageId === null) {
       this.#crossReferenceHits.clear();
       this.#rebuildDisplay();

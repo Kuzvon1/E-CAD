@@ -102,7 +102,7 @@ export function PageTabsBar({ controller, state }: PageTabsBarProps) {
         ref={list}
         className="page-tabs"
         role="tablist"
-        aria-label={t('navigator.title')}
+        aria-label={t('tabs.label')}
         data-testid="page-tabs"
         onKeyDown={onKeyDown}
         onWheel={(event) => {

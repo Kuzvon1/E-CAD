@@ -1192,6 +1192,13 @@ export function App({ api: windowApi }: AppProps) {
           target.handle(command);
           return;
         }
+        // M15: Das Ziel ging eben, das Menü wusste es noch nicht: Gemeint war Speichern, auch über einem Dialog.
+        if (command === 'save') {
+          void api.project.save().then((result) => {
+            if (!result.ok && result.error.code !== 'CANCELLED') showError(result.error);
+          });
+          return;
+        }
         if (document.querySelector('[role="dialog"]') !== null) return;
         switch (command) {
           case 'undo':
@@ -1566,8 +1573,12 @@ export function App({ api: windowApi }: AppProps) {
       };
       // M15: Solange ein Ziel oben liegt, folgen die Menüpunkte ihm.
       const override = menuTarget();
-      const published: EditorMenuState =
-        override === null ? next : { ...next, ...TargetMenuDefaults, ...override.menuState?.() };
+      const published: EditorMenuState = {
+        ...next,
+        ...(override === null ? {} : { ...TargetMenuDefaults, ...override.menuState?.() }),
+        hasPage: (controller?.pageId ?? null) !== null,
+        menuTarget: override !== null,
+      };
       // Main verwirft den Menüzustand bei jedem Sitzungswechsel: neuer Editor = neu senden.
       let editorKey = editorKeys.get(editor ?? emptyKey);
       if (editorKey === undefined) {

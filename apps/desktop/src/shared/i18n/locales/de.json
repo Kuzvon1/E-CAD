@@ -4739,6 +4739,7 @@
     }
   },
   "tabs": {
+    "label": "Offene Seiten",
     "close": "Schließen",
     "closeOthers": "Andere schließen",
     "openInNew": "In neuem Reiter öffnen",

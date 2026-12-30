@@ -19,8 +19,9 @@
  * );
  * ```
  *
- * Eingabefelder behalten Rückgängig, Zwischenablage, `Entf` und „Alles auswählen“ für sich. `Strg+S` fängt der
- * Verteiler selbst ab, weil Speichern sonst ohne den Renderer in Main das Projekt speichert.
+ * Eingabefelder behalten Rückgängig, Zwischenablage, `Entf` und „Alles auswählen“ für sich. „Datei › Speichern“ kommt
+ * als `save` beim Ziel an, „Speichern unter“ ist ausgegraut. `Strg+S` und `Strg+Umschalt+S` fängt der Verteiler schon
+ * im Fenster ab, auch bevor das Menü vom Ziel weiß.
  */
 import type {
   EcadDocumentApi,
@@ -29,7 +30,8 @@ import type {
   Unsubscribe,
 } from '@ecad/core/contracts';
 
-export type MenuTargetCommand = EditorMenuCommand | 'save';
+/** `save` kommt von `Strg+S` und von „Datei › Speichern“. */
+export type MenuTargetCommand = EditorMenuCommand;
 
 export interface MenuTarget {
   /** Zeigt das Ziel selbst eine Rückfrage, lässt es die Befehle liegen. */

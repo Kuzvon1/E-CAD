@@ -127,6 +127,8 @@ export const EditorMenuCommands = [
   ...ArticleFunctionMenuCommands,
   // M15 (Integration nach outputModel.ts)
   ...OutputMenuCommands,
+  // M15: „Datei › Speichern“, solange ein Ziel Vorrang hat (ADR 0098); sonst speichert Main selbst.
+  'save',
 ] as const;
 export type EditorMenuCommand = (typeof EditorMenuCommands)[number];
 
@@ -164,6 +166,10 @@ export interface EditorMenuState extends EditorMenuStateM13 {
   readonly canSuggestArticle?: boolean | undefined;
   /** M14: genau ein Gerät mit zugeordnetem Artikel gewählt („Artikel tauschen“). */
   readonly canSwapArticle?: boolean | undefined;
+  /** M15: `false` ohne angezeigte Seite (Drucken und Bild einfügen sind dann ausgegraut). */
+  readonly hasPage?: boolean | undefined;
+  /** M15: Ein Ziel (Makro-Werkstatt) nimmt die Befehle; „Speichern“ gilt ihm, „Speichern unter“ ruht. */
+  readonly menuTarget?: boolean | undefined;
 }
 
 export type DocumentIpcInvokeChannel =

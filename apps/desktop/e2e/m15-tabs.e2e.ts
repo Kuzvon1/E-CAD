@@ -73,6 +73,7 @@ test('zwei Reiter mit eigener Lage, Tasten, Mittelklick, Kontextmenü, Löschen 
     // Mittelklick im Seitenbaum: neuer Reiter.
     await navPage(page, 0).click({ button: 'middle' });
     await expectTabs(page, [two, one], one);
+    await expect(page.getByRole('tablist', { name: 'Offene Seiten' })).toBeVisible();
 
     // Seite 1 vergrößern und verschieben; ihr Reiter behält die Sicht.
     await waitForRender(page);
@@ -137,6 +138,22 @@ test('zwei Reiter mit eigener Lage, Tasten, Mittelklick, Kontextmenü, Löschen 
     await expect(page.getByTestId('nav-page')).toHaveCount(2);
     await expect(page.getByTestId('page-tabs')).toHaveCount(0);
     await expect(navPage(page, 1)).toHaveAttribute('aria-current', 'page');
+
+    // Ohne Seite gibt es nichts zu drucken und nichts, worauf ein Bild käme.
+    const enabled = async (id: string): Promise<boolean | undefined> =>
+      (await menuItem(app, id))?.enabled;
+    await expect.poll(() => enabled('file.print')).toBe(true);
+    for (const rest of [1, 0]) {
+      await navPage(page, 0).click();
+      await page.getByTestId('nav-delete').click();
+      await page.getByTestId('dialog-ok').click();
+      await expect(page.getByTestId('nav-page')).toHaveCount(rest);
+    }
+    await expect.poll(() => enabled('file.print')).toBe(false);
+    await expect.poll(() => enabled('insert.image')).toBe(false);
+    await clickMenu(app, 'edit.undo');
+    await expect.poll(() => enabled('file.print')).toBe(true);
+    await expect.poll(() => enabled('insert.image')).toBe(true);
   } finally {
     await closeApp(app);
   }

@@ -283,6 +283,8 @@ const MenuStateFlagsM13 = [
   'canSwapArticle',
 ] as const;
 
+const MenuStateFlagsM15 = ['hasPage', 'menuTarget'] as const;
+
 function validateMenuState(payload: unknown): EcadResult<EditorMenuState> {
   if (!isPlainObject(payload)) return invalid('expected object');
   const keys = [
@@ -303,6 +305,7 @@ function validateMenuState(payload: unknown): EcadResult<EditorMenuState> {
     'canNavigateForward',
     'electricalPage',
     ...MenuStateFlagsM13,
+    ...MenuStateFlagsM15,
   ];
   const extra = unknownKey(payload, keys);
   if (extra !== null) return invalid(`unknown field ${extra}`);
@@ -326,6 +329,7 @@ function validateMenuState(payload: unknown): EcadResult<EditorMenuState> {
     'canNavigateForward',
     'electricalPage',
     ...MenuStateFlagsM13,
+    ...MenuStateFlagsM15,
   ]) {
     const value = payload[key];
     if (value !== undefined && typeof value !== 'boolean') return invalid(`${key} must be boolean`);

@@ -791,3 +791,59 @@ describe('M15: Ausgabe, Bilder, Reiter', () => {
     expect(find(tpl, 'file.print')?.accelerator).toBe('CmdOrCtrl+P');
   });
 });
+
+describe('M15: Ziel mit Vorrang und Zustand ohne Seite', () => {
+  const state = (patch: Partial<EditorMenuState>): EditorMenuState => ({
+    canUndo: false,
+    canRedo: false,
+    undoLabelKey: null,
+    redoLabelKey: null,
+    hasSelection: false,
+    gridVisible: true,
+    snapEnabled: true,
+    ...patch,
+  });
+  const build = (patch: Partial<EditorMenuState>, a = actions(), hasProject = true) =>
+    buildMenuTemplate({
+      t: createMainI18n('de').t,
+      language: 'de',
+      hasProject,
+      editorState: state(patch),
+      actions: a,
+      isDev: false,
+    });
+
+  it('mit Ziel geht „Speichern“ an das Ziel und auf keinen Speicherweg des Projekts', () => {
+    const a = actions();
+    const tpl = build({ menuTarget: true }, a);
+    find(tpl, 'file.save')?.click?.();
+    expect(a.editorCommand).toHaveBeenCalledExactlyOnceWith('save');
+    expect(a.save).not.toHaveBeenCalled();
+    expect(a.saveAs).not.toHaveBeenCalled();
+    expect(find(tpl, 'file.saveAs')?.enabled).toBe(false);
+    expect(find(build({ menuTarget: true }, a, false), 'file.save')?.enabled).toBe(true);
+  });
+
+  it('ohne Ziel speichert Main wie bisher', () => {
+    const a = actions();
+    const tpl = build({ menuTarget: false }, a);
+    find(tpl, 'file.save')?.click?.();
+    find(tpl, 'file.saveAs')?.click?.();
+    expect(a.save).toHaveBeenCalledTimes(1);
+    expect(a.saveAs).toHaveBeenCalledTimes(1);
+    expect(a.editorCommand).not.toHaveBeenCalled();
+    expect(find(tpl, 'file.saveAs')?.enabled).toBe(true);
+    expect(find(build({}, a, false), 'file.save')?.enabled).toBe(false);
+  });
+
+  it('ohne Seite sind Drucken und Bild einfügen ausgegraut', () => {
+    for (const [hasPage, enabled] of [
+      [false, false],
+      [true, true],
+    ] as const) {
+      const tpl = build({ hasPage });
+      expect(find(tpl, 'file.print')?.enabled).toBe(enabled);
+      expect(find(tpl, 'insert.image')?.enabled).toBe(enabled);
+    }
+  });
+});

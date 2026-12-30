@@ -53,6 +53,8 @@ function accelerator(id: string): string {
 export function buildMenuTemplate(input: MenuInput): MenuItemConstructorOptions[] {
   const { t, actions } = input;
   const platform = input.platform ?? process.platform;
+  const targeted = input.editorState?.menuTarget === true;
+  const hasPage = input.editorState?.hasPage !== false;
   const file: MenuItemConstructorOptions = {
     id: 'file',
     label: t('menu.file.label'),
@@ -85,16 +87,18 @@ export function buildMenuTemplate(input: MenuInput): MenuItemConstructorOptions[
         id: 'file.save',
         label: t('menu.file.save'),
         accelerator: accelerator('file.save'),
-        enabled: input.hasProject,
+        enabled: input.hasProject || targeted,
         click: () => {
-          actions.save();
+          // M15: Mit einem Ziel speichert der Klick dessen Dokument und nie das Projekt.
+          if (targeted) actions.editorCommand('save');
+          else actions.save();
         },
       },
       {
         id: 'file.saveAs',
         label: t('menu.file.saveAs'),
         accelerator: accelerator('file.saveAs'),
-        enabled: input.hasProject,
+        enabled: input.hasProject && !targeted,
         click: () => {
           actions.saveAs();
         },
@@ -153,7 +157,7 @@ export function buildMenuTemplate(input: MenuInput): MenuItemConstructorOptions[
         id: 'file.print',
         label: t('menu.file.print'),
         accelerator: accelerator('file.print'),
-        enabled: input.hasProject,
+        enabled: input.hasProject && hasPage,
         click: () => {
           actions.editorCommand('print');
         },
@@ -401,7 +405,7 @@ export function buildMenuTemplate(input: MenuInput): MenuItemConstructorOptions[
         // M15: an der Freigabesperre fragt das Einsetzen selbst nach, wie bei Symbolen.
         id: 'insert.image',
         label: t('menu.insert.image'),
-        enabled: active,
+        enabled: active && state?.hasPage !== false,
         click: command('insertImage'),
       },
       {
