@@ -8,11 +8,7 @@ import {
 } from '@ecad/core';
 import type { DeviceTreeNode, DocumentState, EntityId, SymbolCatalog } from '@ecad/core/contracts';
 import { openAssignArticle } from '../articles/articlesUi';
-import {
-  deviceFunctions,
-  functionLabel,
-  type DeviceFunctions,
-} from '../deviceInsert/functionSteps';
+import { deviceFunctions, type DeviceFunctions } from '../deviceInsert/functionSteps';
 import { pageLabelMap } from '../flows/pageLabels';
 import { setDraggedFunction } from '../symbols/dragState';
 import { ArticleGroup } from './ArticleGroup';
@@ -43,14 +39,9 @@ function hasStock(state: DocumentState, deviceId: EntityId): boolean {
   const relevant = state.getAssignmentIds({ kind: 'device', id: deviceId }).some((id) => {
     const assignment = state.articleAssignments.get(id);
     const article = assignment === undefined ? undefined : state.articles.get(assignment.articleId);
-    return article !== undefined && (article.functions ?? article.accessories).length > 0;
+    return (article?.functions?.length ?? 0) > 0 || (article?.accessories.length ?? 0) > 0;
   });
   return relevant && getDeviceStock(state, deviceId) !== null;
-}
-
-interface FunctionCache {
-  readonly stock: Map<EntityId, boolean>;
-  readonly functions: Map<EntityId, DeviceFunctions | null>;
 }
 
 /** Betriebsmittelbaum: nach Struktur (=/+) oder flach, mit Filter; Doppelklick springt zur Darstellung. */
@@ -66,27 +57,40 @@ export const DeviceNavigator = memo(function DeviceNavigator(props: DeviceNaviga
   const [toggled, toggle] = useToggleSet();
 
   const { catalog } = props;
-  // Vorrat und Belegung gelten je Stand und werden erst für aufgeklappte Geräte gerechnet.
-  const cache = useMemo<FunctionCache>(
-    () => ({ stock: new Map(), functions: new Map() }),
+  // Ob ein Gerät einen Vorrat hat, ändert sich beim Zeichnen nicht: nur nach Artikeln und Einstellungen neu fragen.
+  const stockCache = useMemo(
+    () => new Map<EntityId, boolean>(),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- andere Daten = neuer Zwischenspeicher
+    [
+      state?.articles,
+      state?.articleAssignments,
+      state?.settings,
+      state?.terminalStrips,
+      state?.cables,
+      state?.plcModules,
+    ],
+  );
+  // Die Belegung gilt je Stand und wird erst für aufgeklappte Geräte gerechnet.
+  const functionCache = useMemo(
+    () => new Map<EntityId, DeviceFunctions | null>(),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- neuer Stand = neuer Zwischenspeicher
     [state, catalog],
   );
   const stocked = (deviceId: EntityId): boolean => {
     if (state === null || catalog === undefined) return false;
-    let known = cache.stock.get(deviceId);
+    let known = stockCache.get(deviceId);
     if (known === undefined) {
       known = hasStock(state, deviceId);
-      cache.stock.set(deviceId, known);
+      stockCache.set(deviceId, known);
     }
     return known;
   };
   const functionsOf = (deviceId: EntityId): DeviceFunctions | null => {
     if (state === null || catalog === undefined || !stocked(deviceId)) return null;
-    let known = cache.functions.get(deviceId);
+    let known = functionCache.get(deviceId);
     if (known === undefined) {
       known = deviceFunctions(state, deviceId, catalog);
-      cache.functions.set(deviceId, known);
+      functionCache.set(deviceId, known);
     }
     return known;
   };
