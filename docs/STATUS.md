@@ -1,15 +1,16 @@
 # Status
 
-Stand: 2026-12-30 – M13 abgeschlossen, Reviewer-Freigabe im dritten Gang. Ergebnis des Gesamtlaufs: siehe „Was M13 liefert“.
+Stand: 2026-12-30 – M13 abgeschlossen und auf GitHub, M14 in Arbeit (Aufgabe T1).
 
 ## Aktueller Meilenstein
-Keiner in Arbeit. M14 und M15 sind beauftragt (Anwender, 2026-12-29), umgesetzt ist davon noch nichts.
+**M14 – Artikel mit Funktionen**, in Arbeit auf dem Branch `m14` (von `origin/main`). Der lokale Branch `main` trägt die alte Historie und wird nicht mehr benutzt.
+- Fertig: Plan `docs/plans/M14.md`, Contracts, ADR 0085–0091. Der Anwender hat am 2026-12-29 alle drei Entscheidungen wie empfohlen bestätigt (Stand 12, mehrere Artikel zählen zusammen, nur melden).
+- Angehalten am 2026-12-30 in Aufgabe T1, Branch `m14-t1`, Worktree `.claude/worktrees/m14-t1`. Eingefrorene Fixtures, Formatprüfung, Migration 12, Stamm Stand 2 und Makro Version 2 sind committet, der Rest liegt als wip-Commit vor. Einzelheiten und Rotes: `tmp/m14/T1-STAND.md` (nicht in Git).
 
 ## Nächster Schritt
-**M14 – Artikel mit Funktionen**, in einer eigenen Session mit `/milestone M14` und der Vorgabe `docs/plans/M13-M15-VORGABE.md` (Abschnitt M14).
-- Davor, Anwender: M13 ausprobieren, am besten mit dem Probeprojekt; Störendes in `docs/PROBEPROJEKT.md` notieren.
-- Zu Beginn, vor der Umsetzung: dem Anwender die drei Entscheidungen zu M14 vorlegen, vor allem das neue Dateiformat (Stand 12). Danach öffnet die Fassung aus M13 solche Projekte nicht mehr.
-- Danach M15, in einer eigenen Session.
+1. T1 zu Ende bringen: neue Menüpunkte im Handbuch 04 und 08 nennen, fehlende Tests, dann typecheck, lint, format, Vitest, build und E2E. Klären, ob `ReportPageService.perf` schon vor T1 im Gesamtlauf über 50 ms lag.
+2. T1 in `m14` zusammenführen, danach Welle 2 (T2 und T3 parallel) und weiter nach Plan.
+3. M15 danach in einer eigenen Session.
 
 Unabhängig davon offen aus M12:
 1. Anwender: Prüfanleitung in `docs/AUSLIEFERUNG.md` auf einem zweiten PC abarbeiten (etwa 20 Minuten). Danach kann die Version 1.0.0 heißen.
