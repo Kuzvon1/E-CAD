@@ -4450,6 +4450,10 @@
       "changedMeanwhile": "The article library has changed in the meantime. Nothing was written; please check the list again."
     }
   },
+  "tree": {
+    "expand": "Expand {{name}}",
+    "collapse": "Collapse {{name}}"
+  },
   "articleMatch": {
     "suggestTitle": "Suggest article",
     "swapTitle": "Swap article",
@@ -4460,7 +4464,9 @@
     "uncovered": "not covered",
     "withoutFunctions": "No functions are recorded for this article. Nothing will be renamed.",
     "noneFound": "No article in the library covers all drawn contacts.",
-    "truncated": "Too many articles match. The list is incomplete; please narrow the search.",
+    "truncated": "Too many articles match, the list is incomplete. Choose “Article library” as the source above and search there.",
+    "noneOther": "No other article in the library covers all drawn contacts.",
+    "multiPole": "{{name}} {{count}}-pole",
     "missingAccessories": "Accessories are missing in the library, their contacts are not considered: {{names}}",
     "target": "Article on {{name}}",
     "chooseTarget": "– choose an article –",

@@ -182,6 +182,25 @@ button[aria-pressed='true'].row-button {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.tree-line {
+  position: relative;
+}
+.tree-expander {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: #323f4b;
+  font-size: 13px;
+  line-height: 1;
+}
+.tree-expander:hover:not(:disabled) {
+  background: #c3d5ec;
+}
 .tree-row.group {
   color: #52606d;
   font-style: italic;
@@ -259,26 +278,65 @@ button[aria-pressed='true'].row-button {
   font-size: 1.2rem;
   pointer-events: none;
 }
+/* Feste Höhe, unabhängig vom Inhalt: Bräche die Leiste um, schrumpfte die Zeichenfläche, und das Blatt spränge
+   unter dem Zeiger weg. Zu lange Texte werden gekürzt und stehen ganz im Tooltip. */
 .statusbar {
   display: flex;
-  flex-wrap: wrap;
+  align-items: center;
   gap: 1.2rem;
-  padding: 4px 12px;
+  box-sizing: border-box;
+  flex: none;
+  height: 25px;
+  padding: 0 12px;
+  overflow: hidden;
   border-top: 1px solid #d5dbe1;
   background: #e8ecf0;
   font-size: 12px;
 }
-/* M13: Hinweise beim Überfahren und Anfassen dürfen die Leiste nicht umbrechen – die Zeichenfläche
-   schrumpfte sonst und das Blatt spränge unter dem Zeiger weg. */
-.statusbar .shrinking {
-  flex: 1 1 0;
+.status-static,
+.status-context {
+  display: flex;
+  align-items: center;
+  gap: 1.2rem;
   min-width: 0;
+}
+/* Links, was immer da ist; rechts, was gerade geschieht. */
+.status-static {
+  flex: 1 1 0;
+  overflow: hidden;
+}
+.status-context {
+  flex: 0 1 auto;
+  max-width: 65%;
+}
+.status-static > *,
+.status-context > * {
+  flex: 0 1 auto;
+  min-width: 2.5em;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
+/* Angaben, die beim Zeichnen am wenigsten fehlen, weichen zuerst. */
+.status-static > .low,
+.status-context > .low {
+  flex-shrink: 50;
+}
+.statusbar button {
+  height: 22px;
+}
+.statusbar button.warning {
+  flex: none;
+}
+.statusbar button:focus-visible {
+  outline-offset: -2px;
+}
+@media (max-width: 1500px) {
+  .status-context > .wide-only {
+    display: none;
+  }
+}
 .statusbar .message {
-  margin-left: auto;
   padding: 0 8px;
   border: 0;
   background: transparent;
@@ -1314,14 +1372,30 @@ button[aria-pressed='true'].row-button {
   .toolbar .tools {
     gap: 2px;
   }
+  /* Zwei feste Zeilen; das Aktuelle zuerst, der Rest bleibt durch Rollen erreichbar. */
+  .statusbar {
+    flex-wrap: wrap;
+    align-content: flex-start;
+    gap: 0 1.2rem;
+    height: 49px;
+    overflow: auto;
+  }
+  .status-context {
+    order: -1;
+    max-width: 100%;
+    min-height: 24px;
+  }
+  .status-static {
+    flex: 1 1 auto;
+    flex-wrap: wrap;
+    max-width: 100%;
+    gap: 0 1.2rem;
+    line-height: 24px;
+  }
 }
 @media (max-height: 520px) {
   .toolbar {
     max-height: 30vh;
-    overflow: auto;
-  }
-  .statusbar {
-    max-height: 18vh;
     overflow: auto;
   }
   .right-column {
@@ -1344,6 +1418,7 @@ button[aria-pressed='true'].row-button {
 
 /* Die Zeigerlage ändert ihre Länge (auch beim Verlassen der Fläche): Knöpfe dahinter springen sonst. */
 .statusbar [data-testid='status-cursor'] {
+  flex: none;
   min-width: 25ch;
   font-variant-numeric: tabular-nums;
 }

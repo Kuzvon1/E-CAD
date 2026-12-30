@@ -1410,8 +1410,16 @@ export function App({ api: windowApi }: AppProps) {
           case 'manageArticleLibrary':
           case 'importArticles':
           case 'manageProjectArticles':
-          case 'assignArticles':
           case 'updateArticlesFromLibrary':
+            break;
+          // Das Fenster öffnet der `ArticleHost`; ohne Auswahl sagt eine Meldung, was fehlt.
+          case 'assignArticles':
+            if (
+              adapter.state !== null &&
+              ownersFromSelection(adapter.state, controller?.getSelectionIds() ?? []).length === 0
+            ) {
+              setMessage({ text: tRef.current('deviceInsert.selectOneDevice'), kind: 'info' });
+            }
             break;
           // M14: Das Menü ist nur bei passender Auswahl aktiv; sein Zustand kann aber kurz veraltet sein.
           case 'suggestArticle':
