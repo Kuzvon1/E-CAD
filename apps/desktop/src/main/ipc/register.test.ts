@@ -34,11 +34,8 @@ import {
   type DeliveryIpcHandlers,
 } from './register';
 import { deliveryRequestValidators } from './deliveryValidators';
-import {
-  outputChannels,
-  outputPlaceholderHandlers,
-  outputPlaceholderValidators,
-} from './outputHandlers';
+import { outputChannels, type OutputIpcHandlers } from './outputHandlers';
+import { outputRequestValidators } from './outputValidators';
 import {
   documentRequestValidators,
   documentSendValidators,
@@ -125,8 +122,10 @@ function setup(trusted = true) {
     extensionHandlers,
     deliveryHandlers,
     deliveryValidators: deliveryRequestValidators,
-    outputHandlers: outputPlaceholderHandlers,
-    outputValidators: outputPlaceholderValidators,
+    outputHandlers: Object.fromEntries(
+      outputChannels.map((channel) => [channel, () => Promise.resolve(ok(null))]),
+    ) as unknown as OutputIpcHandlers,
+    outputValidators: outputRequestValidators,
     sendHandlers: { 'log:write': logWrite },
     documentSendHandlers: { 'editor:menu-state': menuState },
     extensionValidators: extensionRequestValidators,

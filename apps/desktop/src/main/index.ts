@@ -20,6 +20,7 @@ import {
   IpcEventChannels,
   type EditorMenuState,
   type Language,
+  type PrintBackend,
   type ProjectState,
 } from '@ecad/core/contracts';
 import { createArticleImport } from './articles/articleImport';
@@ -35,7 +36,13 @@ import { createElectronDialogs } from './dialogs';
 import { createHelpActions } from './help/helpActions';
 import { createManualWindow } from './help/manualWindow';
 import { deliveryRequestValidators } from './ipc/deliveryValidators';
-import { outputPlaceholderHandlers, outputPlaceholderValidators } from './ipc/outputHandlers';
+import { createOutputHandlers } from './ipc/outputHandlers';
+import { outputRequestValidators } from './ipc/outputValidators';
+import { createImageService } from './images/imageService';
+import { createLibraryStore } from './libraries/libraryStore';
+import { createMacroDraftStore } from './macros/draftStore';
+import { createElectronPrintBackend } from './printing/backend';
+import { createPrintJobs } from './printing/printJobs';
 import { acceptProjectPath, createOpenQueue, projectPathFromArgv } from './open/openArgs';
 import { offerRecovery } from './recovery/recoveryFlow';
 import { removeOldSelfTestDirs, SelfTestDirPrefix } from './selfTest/cleanup';
@@ -318,7 +325,6 @@ async function start(): Promise<void> {
     logger: logger.child('flush'),
   });
   const dialogs = createElectronDialogs(() => win, i18n);
-  const titleBlockFiles = createTitleBlockFiles({ dialogs, logger: logger.child('title-block') });
   const symbolLibraryFiles = createSymbolLibraryFiles({
     dialogs,
     logger: logger.child('symbol-library'),
@@ -348,10 +354,27 @@ async function start(): Promise<void> {
       }),
   );
   const loadFont = createBundledFontLoader(import.meta.dirname);
+  // Bilder des offenen Projekts; `controller` entsteht weiter unten, gebraucht wird er erst bei Anfragen.
+  const images = createImageService({
+    dialogs,
+    io,
+    controller: {
+      getSessionId: () => controller.getSessionId(),
+      putImages: (assets, sessionId) => controller.putImages(assets, sessionId),
+      getImages: (hashes) => controller.getImages(hashes),
+    },
+    logger: logger.child('images'),
+  });
+  const titleBlockFiles = createTitleBlockFiles({
+    dialogs,
+    images,
+    logger: logger.child('title-block'),
+  });
   const reportFiles = createReportFiles({
     dialogs,
     io,
     loadFont,
+    images: (hashes) => images.available(hashes),
     logger: logger.child('report'),
   });
 
@@ -459,6 +482,7 @@ async function start(): Promise<void> {
     dialogs,
     io,
     loadFont,
+    images: (hashes) => images.available(hashes),
     logger: logger.child('export'),
   });
   const fileExchange = createFileExchange({ dialogs, io, logger: logger.child('exchange') });
@@ -640,6 +664,37 @@ async function start(): Promise<void> {
     logger: logger.child('help'),
   });
 
+  const electronPrint = createElectronPrintBackend({
+    listContents: () => (win === null || win.isDestroyed() ? null : win.webContents),
+    loadFont,
+    suppressPrinting: background,
+    logger: logger.child('print'),
+  });
+  // Nur E2E (nicht paketiert): Der Test ersetzt den Druckweg, nichts geht an einen Drucker.
+  const printBackend = (): PrintBackend =>
+    (app.isPackaged
+      ? undefined
+      : (globalThis as { ecadPrintBackend?: PrintBackend }).ecadPrintBackend) ?? electronPrint;
+  const printJobs = createPrintJobs({
+    backend: printBackend,
+    dialogs,
+    io,
+    images: (hashes) => images.available(hashes),
+    logger: logger.child('print'),
+  });
+  const libraries = createLibraryStore({
+    dir: join(userDataDir, 'symbol-libraries'),
+    io,
+    dialogs,
+    trash: (path) => shell.trashItem(path),
+    logger: logger.child('libraries'),
+  });
+  const drafts = createMacroDraftStore({
+    macroDir: join(userDataDir, 'macros'),
+    io,
+    logger: logger.child('macro-drafts'),
+  });
+
   registerIpc({
     ipcMain,
     deliveryHandlers: {
@@ -649,8 +704,8 @@ async function start(): Promise<void> {
       },
     },
     deliveryValidators: deliveryRequestValidators,
-    outputHandlers: outputPlaceholderHandlers,
-    outputValidators: outputPlaceholderValidators,
+    outputHandlers: createOutputHandlers({ images, print: printJobs, libraries, drafts }),
+    outputValidators: outputRequestValidators,
     handlers,
     documentHandlers,
     symbolHandlers,
@@ -707,7 +762,11 @@ async function start(): Promise<void> {
     background,
     hidden: selfTestTarget !== null,
   });
-  abortExportsWithRenderer(win.webContents, exportJobs);
+  abortExportsWithRenderer(win.webContents, {
+    abortAll: async () => {
+      await Promise.all([exportJobs.abortAll(), printJobs.abortAll()]);
+    },
+  });
   // Neuladen oder Absturz des Fensters: Niemand beantwortet mehr die Anfragen der Sandboxen.
   win.webContents.on('did-start-navigation', (details) => {
     if (details.isMainFrame && !details.isSameDocument) sandboxes.stopAll();
@@ -821,6 +880,7 @@ async function start(): Promise<void> {
         translate: (key) => i18n.t(key),
         createSandbox,
         hullSource,
+        printBackend: electronPrint,
         logger: logger.child('self-test'),
       }),
       app.getVersion(),
