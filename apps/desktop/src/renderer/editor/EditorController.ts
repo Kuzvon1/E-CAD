@@ -155,6 +155,7 @@ import {
   type DrawingToolKind,
   type ToolKind,
 } from './tools';
+import { devicePreviewTexts } from './previewTexts';
 import type { DraggedFunction } from '../symbols/dragState';
 import type { Point } from './types';
 import {
@@ -1293,7 +1294,7 @@ export class EditorController {
     rotation: SymbolRotation,
     mirrored: boolean,
   ): void {
-    const preview = this.#buildPreview(def, rotation, mirrored, request.previewNames);
+    const preview = this.#buildPreview(def, rotation, mirrored, request);
     this.#placement = { request, def, rotation, mirrored, preview, position: null };
   }
 
@@ -2670,6 +2671,7 @@ export class EditorController {
         (id) => state.pageObjects.has(id),
       );
     }
+    if (deviceIds.length > 0) this.#refreshGhostDevice();
     this.#crossReferenceHover = null;
     if (rebuild) {
       this.#rebuildDisplay();
@@ -3448,10 +3450,19 @@ export class EditorController {
     def: SymbolDefinition,
     rotation: SymbolRotation,
     mirrored: boolean,
-    names?: Readonly<Record<string, string>>,
+    request: PlacementRequest,
   ) {
-    const color = this.#state()?.layers.get(BuiltinIds.layers.symbols)?.color;
-    return buildSymbolPreview(withConnectionNames(def, names), { rotation, mirrored, color });
+    const state = this.#state();
+    const { device } = request;
+    return buildSymbolPreview(withConnectionNames(def, request.previewNames), {
+      rotation,
+      mirrored,
+      color: state?.layers.get(BuiltinIds.layers.symbols)?.color,
+      textValues:
+        device !== 'auto' && device.type === 'existing'
+          ? devicePreviewTexts(state, device.deviceId, this.#pageId, def)
+          : undefined,
+    });
   }
 
   #refreshPreview(placement: ActivePlacement): void {
@@ -3459,8 +3470,22 @@ export class EditorController {
       placement.def,
       placement.rotation,
       placement.mirrored,
-      placement.request.previewNames,
+      placement.request,
     );
+  }
+
+  /** Kennzeichen am Zeiger nachführen, wenn sich Betriebsmittel ändern (etwa durch die Rückfrage zum Kennzeichen). */
+  #refreshGhostDevice(): void {
+    const placement = this.#placement;
+    const device = placement?.request.device;
+    if (placement === null || device === undefined || device === 'auto') return;
+    if (device.type !== 'existing') return;
+    if (this.#state()?.devices.has(device.deviceId) === false) {
+      // Mit einem anderen Betriebsmittel zusammengelegt: Die Folge gehört jetzt dorthin.
+      const fresh = placement.request.sequence?.current?.();
+      if (fresh !== null && fresh !== undefined) placement.request = fresh;
+    }
+    this.#refreshPreview(placement);
   }
 
   #rotateGhost(): void {

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import {
   Fragment,
   useLayoutEffect,
@@ -16,6 +17,9 @@ const Overscan = 8;
 /** Höhe, solange nichts gemessen ist (Tests ohne Layout). */
 const DefaultViewport = 600;
 const TypeAheadMs = 600;
+/** Breite des Pfeils zum Auf- und Zuklappen, zugleich Einzug der ersten Ebene. */
+const ExpanderWidth = 24;
+const LevelIndent = 14;
 
 /** Eigenschaften, die die Zeile an ihr fokussierbares Element weitergibt. */
 export interface RowItemProps {
@@ -104,6 +108,7 @@ const searchText = (text: string): string => text.replace(/^[-=+]+/, '').toLocal
  */
 export function VirtualTree(props: VirtualTreeProps) {
   const { rows } = props;
+  const { t } = useTranslation();
   const kind = props.kind ?? 'tree';
   const ref = useRef<HTMLDivElement>(null);
   const [scroll, setScroll] = useState(0);
@@ -156,6 +161,8 @@ export function VirtualTree(props: VirtualTreeProps) {
   }
 
   const positions = siblingPositions(rows);
+  const indent =
+    kind === 'tree' && rows.some((row) => row.expanded !== undefined) ? ExpanderWidth : 8;
 
   const moveTo = (index: number): void => {
     const row = rows[index];
@@ -261,7 +268,7 @@ export function VirtualTree(props: VirtualTreeProps) {
       ...(kind === 'tree'
         ? {
             'aria-level': row.level,
-            style: { paddingLeft: `${String(8 + (row.level - 1) * 14)}px` },
+            style: { paddingLeft: `${String(indent + (row.level - 1) * LevelIndent)}px` },
           }
         : {}),
       'aria-posinset': position?.pos ?? 1,
@@ -274,6 +281,40 @@ export function VirtualTree(props: VirtualTreeProps) {
         setActiveId(row.id);
       },
     };
+  };
+
+  /**
+   * Pfeil neben der Zeile statt darin: Die Zeile ist selbst ein Knopf. So bleiben Auswahl, Doppelklick und Ziehen, wie
+   * sie sind. Ohne Tabstopp, denn mit der Tastatur klappen `←` und `→` um.
+   */
+  const withExpander = (index: number, row: TreeRow): ReactNode => {
+    const content = row.render(item(index, row));
+    if (kind !== 'tree' || row.expanded === undefined) return content;
+    const label = t(row.expanded ? 'tree.collapse' : 'tree.expand', { name: row.text });
+    return (
+      <div role="presentation" className="tree-line">
+        {content}
+        <button
+          type="button"
+          className="tree-expander"
+          data-testid="tree-expander"
+          tabIndex={-1}
+          aria-label={label}
+          title={label}
+          style={{ left: (row.level - 1) * LevelIndent, width: ExpanderWidth }}
+          onMouseDown={(event) => {
+            event.preventDefault();
+          }}
+          onClick={() => {
+            // Der Tastaturfokus liegt danach auf der Zeile, nicht auf einer verschwundenen Unterzeile.
+            moveTo(index);
+            row.onToggle?.();
+          }}
+        >
+          <span aria-hidden="true">{row.expanded ? '▾' : '▸'}</span>
+        </button>
+      </div>
+    );
   };
 
   // Zeilen und Platzhalter für ausgelassene Bereiche, danach nach Gruppen gebündelt.
@@ -299,7 +340,7 @@ export function VirtualTree(props: VirtualTreeProps) {
     previous = index;
     parts.push({
       group: row.group,
-      node: <Fragment key={row.id}>{row.render(item(index, row))}</Fragment>,
+      node: <Fragment key={row.id}>{withExpander(index, row)}</Fragment>,
     });
   }
   spacer(rows.length);

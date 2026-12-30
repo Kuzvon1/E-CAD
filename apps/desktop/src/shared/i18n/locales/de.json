@@ -4456,6 +4456,10 @@
       "changedMeanwhile": "Der Artikelstamm hat sich inzwischen geändert. Es wurde nichts geschrieben; bitte prüfen Sie die Liste noch einmal."
     }
   },
+  "tree": {
+    "expand": "{{name}} aufklappen",
+    "collapse": "{{name}} zuklappen"
+  },
   "articleMatch": {
     "suggestTitle": "Artikel vorschlagen",
     "swapTitle": "Artikel tauschen",
@@ -4466,7 +4470,9 @@
     "uncovered": "nicht abgedeckt",
     "withoutFunctions": "Zu diesem Artikel sind keine Funktionen erfasst. Es wird nichts umbenannt.",
     "noneFound": "Kein Artikel im Stamm deckt alle gezeichneten Kontakte ab.",
-    "truncated": "Zu viele Artikel kommen in Frage. Die Liste ist unvollständig; bitte grenzen Sie die Suche ein.",
+    "truncated": "Zu viele Artikel kommen in Frage, die Liste ist unvollständig. Wählen Sie oben als Quelle „Artikelstamm“ und suchen Sie dort gezielt.",
+    "noneOther": "Kein anderer Artikel im Stamm deckt alle gezeichneten Kontakte ab.",
+    "multiPole": "{{name}} {{count}}-polig",
     "missingAccessories": "Zubehör fehlt im Stamm, seine Kontakte sind nicht berücksichtigt: {{names}}",
     "target": "Artikel an {{name}}",
     "chooseTarget": "– Artikel wählen –",

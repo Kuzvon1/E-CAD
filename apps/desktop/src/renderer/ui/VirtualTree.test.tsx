@@ -94,6 +94,51 @@ describe('VirtualTree (M12 T6)', () => {
     window.removeEventListener('keydown', outside);
   });
 
+  it('klappt mit dem Pfeil um, ohne Auswahl und Doppelklick der Zeile auszulösen', () => {
+    const onToggle = vi.fn();
+    const onClick = vi.fn();
+    const onDoubleClick = vi.fn();
+    const clickable = (id: string, level: number, more: Partial<TreeRow> = {}): TreeRow =>
+      row(id, level, {
+        render: (item) => (
+          <button
+            {...item}
+            type="button"
+            data-id={id}
+            onClick={onClick}
+            onDoubleClick={onDoubleClick}
+          >
+            {id}
+          </button>
+        ),
+        ...more,
+      });
+    show([clickable('-K1', 1, { expanded: false, onToggle }), clickable('-M1', 1)]);
+    const arrows = host.querySelectorAll<HTMLElement>('[data-testid=tree-expander]');
+    expect(arrows).toHaveLength(1);
+    const [arrow] = arrows;
+    // Mit Namen, ohne eigenen Tabstopp; der Baum hat weiter genau eine Zeile in der Tab-Folge.
+    expect(arrow?.getAttribute('aria-label')).toContain('tree.expand');
+    expect(arrow?.tabIndex).toBe(-1);
+    act(() => {
+      for (const type of ['mousedown', 'mouseup', 'click', 'dblclick']) {
+        arrow?.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true }));
+      }
+    });
+    expect(onToggle).toHaveBeenCalledTimes(1);
+    expect(onClick).not.toHaveBeenCalled();
+    expect(onDoubleClick).not.toHaveBeenCalled();
+    // Danach gehen die Pfeiltasten von dieser Zeile aus weiter.
+    expect(focused()).toBe('-K1');
+    show([clickable('-K1', 1, { expanded: true, onToggle }), clickable('-M1', 1)]);
+    expect(host.querySelector('[data-testid=tree-expander]')?.getAttribute('aria-label')).toContain(
+      'tree.collapse',
+    );
+    // Listen und Bäume ohne Ebenen bleiben ohne Pfeil.
+    show([clickable('a', 1)]);
+    expect(host.querySelector('[data-testid=tree-expander]')).toBeNull();
+  });
+
   it('hängt bei langen Listen höchstens 200 Zeilen ein und erreicht trotzdem das Ende', () => {
     show(Array.from({ length: 30_000 }, (_, i) => row(`z${String(i)}`, 1)));
     expect(items().length).toBeLessThanOrEqual(VirtualThreshold);

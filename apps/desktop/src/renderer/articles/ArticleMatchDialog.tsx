@@ -14,13 +14,22 @@ import type {
   EcadError,
   EcadRendererApiM6,
   EntityId,
+  FunctionKind,
   Language,
 } from '@ecad/core/contracts';
 import { pageLabelMap } from '../flows/pageLabels';
 import { Field, Modal } from '../ui/Modal';
 import type { ArticleHostSource } from './ArticleHost';
 import { accessoryKeys, keyText, toArticleData } from './articleForm';
-import { assignmentOptions, countByKind, previewSwap, requiredFor, rowKey } from './articleMatch';
+import {
+  assignmentOptions,
+  countByKind,
+  freeFunctions,
+  previewSwap,
+  requiredFor,
+  rowKey,
+  withoutCurrent,
+} from './articleMatch';
 import { useDescribe } from './useDescribe';
 
 export interface ArticleMatchDialogProps {
@@ -184,6 +193,7 @@ export function ArticleMatchDialog({
   const incomplete = preview?.ok === true && preview.value.incomplete;
   const renames = plan?.rows.filter((r) => r.action === 'renamed') ?? [];
   const isOn = (key: string): boolean => toggled.get(key) ?? !incomplete;
+  const free = freeFunctions(plan?.freeAfter ?? []);
   const uncovered = plan?.rows.filter((r) => r.action === 'uncovered').length ?? 0;
 
   const submit = (): void => {
@@ -205,11 +215,15 @@ export function ArticleMatchDialog({
   };
 
   const response = found?.required === required ? found.response : null;
+  const currentId =
+    replaced === null ? undefined : state.articleAssignments.get(replaced)?.articleId;
+  const current = currentId === undefined ? undefined : state.articles.get(currentId);
+  const offered = response === null ? null : withoutCurrent(response, current);
   const lines: readonly Line[] =
     list === 'suggestions'
-      ? (response?.suggestions.map((s) => ({ article: s.article, suggestion: s })) ?? [])
+      ? (offered?.suggestions.map((s) => ({ article: s.article, suggestion: s })) ?? [])
       : (search?.items.map((r) => ({ article: toArticleData(r), suggestion: null })) ?? []);
-  const total = list === 'suggestions' ? (response?.total ?? 0) : (search?.total ?? 0);
+  const total = list === 'suggestions' ? (offered?.total ?? 0) : (search?.total ?? 0);
   const functionsText = (a: ArticleData): string =>
     a.functions === undefined
       ? t('articles.functions.notRecorded')
@@ -221,9 +235,16 @@ export function ArticleMatchDialog({
       .slice(0, MaxNamedAccessories)
       .map((k) => `${k.manufacturer} ${k.orderNumber}`)
       .join(', ') + (keys.length > MaxNamedAccessories ? ' …' : '');
+  const functionName = (kind: FunctionKind, poles: number): string =>
+    poles > 1
+      ? t('articleMatch.multiPole', { name: t(`functions.${kind}`), count: poles })
+      : t(`functions.${kind}`);
   const kinds = (poles: Parameters<typeof countByKind>[0]): string =>
     countByKind(poles)
-      .map(({ kind, count }) => `${String(count)} × ${t(`functions.${kind}`)}`)
+      .map(
+        ({ kind, poles: n, count }) =>
+          (count > 1 ? `${String(count)} × ` : '') + functionName(kind, n),
+      )
       .join(', ');
   const missing = (
     list === 'suggestions' ? (response?.missingAccessories ?? []) : (chosen?.missing ?? [])
@@ -328,7 +349,9 @@ export function ArticleMatchDialog({
                   ? t('articleMatch.nothingRequired')
                   : response === null
                     ? '…'
-                    : t('articleMatch.noneFound')}
+                    : t(
+                        current === undefined ? 'articleMatch.noneFound' : 'articleMatch.noneOther',
+                      )}
           </p>
         ) : (
           <>
@@ -513,11 +536,11 @@ export function ArticleMatchDialog({
             )}
             {plan.withoutFunctions || inactive ? null : (
               <p className="articles-info" data-testid="match-free">
-                {t('articleMatch.surplus', { count: plan.freeAfter.length })}
-                {plan.freeAfter.length === 0
+                {t('articleMatch.surplus', { count: free.length })}
+                {free.length === 0
                   ? ''
-                  : ` (${plan.freeAfter
-                      .map((p) => `${t(`functions.${p.kind}`)} ${p.names.join('/')}`)
+                  : ` (${free
+                      .map((f) => `${functionName(f.kind, f.names.length)} ${f.names.join(' ')}`)
                       .join(', ')})`}
               </p>
             )}

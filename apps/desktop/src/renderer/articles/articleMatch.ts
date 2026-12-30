@@ -9,6 +9,8 @@ import {
   swapArticle,
 } from '@ecad/core';
 import type {
+  ArticleKey,
+  ArticleSuggestResponse,
   ArticleSwapPlan,
   ArticleSwapRow,
   DocumentState,
@@ -16,9 +18,10 @@ import type {
   EcadResult,
   EntityId,
   FunctionKind,
+  StockPole,
   SwapArticleInput,
 } from '@ecad/core/contracts';
-import { accessoryKeys } from './articleForm';
+import { accessoryKeys, keyText } from './articleForm';
 
 /** Rechnungen des Dialogs „Vorschlag und Tausch“ (ADR 0089), ohne React. */
 
@@ -66,13 +69,61 @@ export function requiredFor(
   return getRequiredPoles(state, deviceId, keep);
 }
 
-/** Anzahl der Pole je Funktionsart, in der Reihenfolge des Auftretens. */
+/** Gleiche Kontakte: `poles` > 1 bei mehrpoligen Hauptkontakten eines Schaltzeichens. */
+export interface KindCount {
+  readonly kind: FunctionKind;
+  readonly poles: number;
+  readonly count: number;
+}
+
+/**
+ * Gezeichnete Kontakte je Funktionsart und Polzahl, in der Reihenfolge des Auftretens. Die Hauptkontakte eines
+ * Schaltzeichens zählen als ein Kontakt mit mehreren Polen.
+ */
 export function countByKind(
-  poles: readonly { readonly kind: FunctionKind }[],
-): readonly { readonly kind: FunctionKind; readonly count: number }[] {
-  const counts = new Map<FunctionKind, number>();
-  for (const p of poles) counts.set(p.kind, (counts.get(p.kind) ?? 0) + 1);
-  return [...counts].map(([kind, count]) => ({ kind, count }));
+  poles: readonly Pick<DrawnPole, 'kind' | 'objectId' | 'circuit'>[],
+): readonly KindCount[] {
+  const units = new Map<string, { readonly kind: FunctionKind; poles: number }>();
+  for (const [i, p] of poles.entries()) {
+    const id = p.circuit === 'main' ? `${p.objectId}/${p.kind}` : `#${String(i)}`;
+    const unit = units.get(id);
+    if (unit === undefined) units.set(id, { kind: p.kind, poles: 1 });
+    else unit.poles += 1;
+  }
+  const counts = new Map<string, KindCount>();
+  for (const { kind, poles: n } of units.values()) {
+    const id = `${kind}/${String(n)}`;
+    counts.set(id, { kind, poles: n, count: (counts.get(id)?.count ?? 0) + 1 });
+  }
+  return [...counts.values()];
+}
+
+/** Freie Pole nach Funktionen zusammengefasst, in der Reihenfolge des Vorrats. */
+export function freeFunctions(
+  poles: readonly StockPole[],
+): readonly { readonly kind: FunctionKind; readonly names: readonly string[] }[] {
+  const groups = new Map<string, { readonly kind: FunctionKind; readonly names: string[] }>();
+  for (const p of poles) {
+    const group = groups.get(p.functionKey);
+    const name = p.names.join('/');
+    if (group === undefined) groups.set(p.functionKey, { kind: p.kind, names: [name] });
+    else group.names.push(name);
+  }
+  return [...groups.values()];
+}
+
+/** Vorschläge ohne den Artikel, der getauscht werden soll. */
+export function withoutCurrent(
+  response: ArticleSuggestResponse,
+  current: ArticleKey | undefined,
+): Pick<ArticleSuggestResponse, 'suggestions' | 'total'> {
+  if (current === undefined) return response;
+  const key = keyText(current);
+  const suggestions = response.suggestions.filter((s) => keyText(s.article) !== key);
+  return {
+    suggestions,
+    total: response.total - (response.suggestions.length - suggestions.length),
+  };
 }
 
 export const rowKey = (row: Pick<ArticleSwapRow, 'drawn'>): string =>

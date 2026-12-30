@@ -673,8 +673,7 @@ scene('geraet-freie-kontakte', async (s) => {
   await withArticles(s);
   await contactorWithBlock(s);
   await s.page.getByTestId('tab-devices').click();
-  await s.page.getByTestId('device-row').first().click();
-  await s.page.keyboard.press('ArrowRight');
+  await s.page.getByTestId('device-tree').getByRole('button', { name: '-K1 aufklappen' }).click();
   await expect(s.page.getByTestId('device-free-function')).toHaveCount(2);
   const tree = await s.page.getByTestId('device-navigator').boundingBox();
   if (tree === null) throw new Error('Geräteliste');

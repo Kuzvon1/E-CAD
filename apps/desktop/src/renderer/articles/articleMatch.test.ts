@@ -17,7 +17,15 @@ import type {
 import { buildEmptySnapshot, createSequentialIdGenerator } from '@ecad/core/test-support';
 import { builtinLibrary } from '@ecad/symbols';
 import { describe, expect, it } from 'vitest';
-import { assignmentOptions, countByKind, previewSwap, requiredFor } from './articleMatch';
+import { createI18n } from '../../shared/i18n';
+import {
+  assignmentOptions,
+  countByKind,
+  freeFunctions,
+  previewSwap,
+  requiredFor,
+  withoutCurrent,
+} from './articleMatch';
 
 const newId = createSequentialIdGenerator('00000000-0000-4000-8000-');
 
@@ -109,17 +117,73 @@ function relay(b: Bench): EntityId {
   return k1;
 }
 
+describe('Anzeige von Vorschlag und Tausch (M14 T8b)', () => {
+  it('dreipolige Hauptkontakte sind ein Kontakt, zwei Schließer sind zwei', () => {
+    const b = new Bench();
+    const k1 = b.place('coil.contactor');
+    b.place('contactor.main.3p', k1);
+    b.place('contact.no', k1);
+    b.place('contact.no', k1);
+    expect(countByKind(requiredFor(b.state, k1, null))).toEqual([
+      { kind: 'contactorCoil', poles: 1, count: 1 },
+      { kind: 'powerContactNO', poles: 3, count: 1 },
+      { kind: 'contactNO', poles: 1, count: 2 },
+    ]);
+    const { plan } = b.preview({
+      deviceId: k1,
+      assignmentId: null,
+      article: article('X', 'Schützspule A1/A2; Haupt 1/2 3/4 5/6; Haupt 11/12 13/14 15/16'),
+    });
+    expect(freeFunctions(plan.freeAfter)).toEqual([
+      { kind: 'powerContactNO', names: ['11/12', '13/14', '15/16'] },
+    ]);
+    expect(createI18n('de').t('articleMatch.multiPole', { name: 'Hauptkontakt', count: 3 })).toBe(
+      'Hauptkontakt 3-polig',
+    );
+  });
+
+  it('der bisherige Artikel steht nicht unter den Vorschlägen und zählt nicht mit', () => {
+    const suggestion = (orderNumber: string) => ({
+      key: { manufacturer: 'Beispiel AG', orderNumber },
+      surplusContacts: 0,
+      surplusOther: 0,
+      renamed: 0,
+      article: article(orderNumber),
+    });
+    const response = {
+      suggestions: [suggestion('ALT'), suggestion('NEU')],
+      total: 12,
+      truncated: false,
+      missingAccessories: [],
+    };
+    const shown = withoutCurrent(response, article('ALT'));
+    expect(shown.suggestions.map((s) => s.key.orderNumber)).toEqual(['NEU']);
+    expect(shown.total).toBe(11);
+    expect(withoutCurrent(response, article('FREMD')).total).toBe(12);
+    expect(withoutCurrent(response, undefined).suggestions).toHaveLength(2);
+  });
+
+  it('zu viele Treffer: Der Hinweis nennt die Quelle, in der man suchen kann', () => {
+    for (const language of ['de', 'en'] as const) {
+      const { t } = createI18n(language);
+      expect(t('articleMatch.truncated')).toContain(t('articles.assign.sourceLibrary'));
+    }
+  });
+});
+
 describe('Bedarf', () => {
   it('zusätzlich: was die Artikel nicht haben; Tausch: ohne den ersetzten Artikel', () => {
     const b = new Bench();
     const k1 = relay(b);
     expect(countByKind(requiredFor(b.state, k1, null))).toEqual([
-      { kind: 'relayCoil', count: 1 },
-      { kind: 'contactNO', count: 1 },
-      { kind: 'contactNC', count: 1 },
+      { kind: 'relayCoil', poles: 1, count: 1 },
+      { kind: 'contactNO', poles: 1, count: 1 },
+      { kind: 'contactNC', poles: 1, count: 1 },
     ]);
     const base = b.assign(k1, article('R', 'Relaisspule A1/A2; S 13/14'));
-    expect(countByKind(requiredFor(b.state, k1, null))).toEqual([{ kind: 'contactNC', count: 1 }]);
+    expect(countByKind(requiredFor(b.state, k1, null))).toEqual([
+      { kind: 'contactNC', poles: 1, count: 1 },
+    ]);
     expect(requiredFor(b.state, k1, base)).toHaveLength(3);
   });
 
