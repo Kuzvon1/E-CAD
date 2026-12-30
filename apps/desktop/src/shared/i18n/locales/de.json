@@ -1342,7 +1342,10 @@
     "imageCmyk": "Bilder in CMYK werden nicht unterstützt. Speichern Sie das Bild als RGB.",
     "imageLimitReached": "Die Grenze für Bilder in einem Projekt ist erreicht.",
     "imageMissing": "Die Bilddaten fehlen.",
-    "notAvailable": "Diese Funktion ist noch nicht verfügbar."
+    "notAvailable": "Diese Funktion ist noch nicht verfügbar.",
+    "pageOrder": "Die Seiten der Datei passen nicht zur angekündigten Reihenfolge.",
+    "tooManyLinks": "Die Datei enthielte zu viele Verweise.",
+    "printFileUnreadable": "Die Druckdatei kann nicht gelesen werden."
   },
   "commandErrors": {
     "macroEmpty": "Die Auswahl enthält nichts, woraus ein Makro entstehen kann.",

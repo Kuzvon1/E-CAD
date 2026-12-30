@@ -1342,7 +1342,10 @@
     "imageCmyk": "CMYK images are not supported. Save the image as RGB.",
     "imageLimitReached": "The limit for images in a project has been reached.",
     "imageMissing": "The image data is missing.",
-    "notAvailable": "This function is not available yet."
+    "notAvailable": "This function is not available yet.",
+    "pageOrder": "The pages of the file do not match the announced order.",
+    "tooManyLinks": "The file would contain too many links.",
+    "printFileUnreadable": "The print file cannot be read."
   },
   "commandErrors": {
     "macroEmpty": "The selection contains nothing a macro can be made from.",
