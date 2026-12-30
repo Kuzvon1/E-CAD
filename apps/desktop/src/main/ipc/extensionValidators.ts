@@ -38,7 +38,7 @@ const scriptId = (value: unknown): string => {
 };
 const instanceId = (value: unknown): string => string(value, 'instanceId', 36);
 
-const macroIdValue = (value: unknown): string => {
+export const macroIdValue = (value: unknown): string => {
   const id = string(value, 'id', 36);
   return macroIdPattern.test(id) ? id : fail('id: invalid');
 };
@@ -47,8 +47,12 @@ const macroId = guard<{ readonly id: string }>((payload) => ({
   id: macroIdValue(strict(payload, 'request', ['id'])['id']),
 }));
 
-const macroSave = guard<{ readonly macro: Macro }>((payload) => {
-  const macro = strict(strict(payload, 'request', ['macro'])['macro'], 'macro', [
+/**
+ * Hülle eines Makros aus der Oberfläche; den Inhalt prüft die Ablage im Worker. Auch der Zwischenstand der Werkstatt
+ * (`macro-draft:save`) benutzt sie.
+ */
+export function macroEnvelope(value: unknown): Macro {
+  const macro = strict(value, 'macro', [
     'id',
     'name',
     'description',
@@ -69,8 +73,12 @@ const macroSave = guard<{ readonly macro: Macro }>((payload) => {
   array(macro['valueSets'], 'macro.valueSets', MacroLimits.maxValueSets);
   const content = object(macro['content'], 'macro.content');
   array(content['objects'], 'macro.content.objects', MacroLimits.maxObjects);
-  return { macro: macro as unknown as Macro };
-});
+  return macro as unknown as Macro;
+}
+
+const macroSave = guard<{ readonly macro: Macro }>((payload) => ({
+  macro: macroEnvelope(strict(payload, 'request', ['macro'])['macro']),
+}));
 
 const byPluginId = guard<{ readonly id: string }>((payload) => ({
   id: pluginId(strict(payload, 'request', ['id'])['id']),
