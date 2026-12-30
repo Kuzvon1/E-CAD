@@ -2,6 +2,7 @@ import {
   FunctionDefinitions,
   articleCommandFactories,
   createPage,
+  deviceFunctionCommandFactories,
   drawWire,
   getOrderedPages,
   ok,
@@ -430,5 +431,89 @@ describe('Ziel von Vorschlag und Tausch', () => {
     const assignment = s.state().getAssignmentIds({ kind: 'device', id: s.device() });
     s.run(articleCommandFactories.removeAssignments(assignment));
     expect(articleTarget(s.state(), ids)).toMatchObject({ canSuggest: true, canSwap: false });
+  });
+});
+
+/** Was dazwischenkommt, während die nächste Funktion am Zeiger hängt (M14 T9). */
+describe('Änderungen bei offener Folge', () => {
+  const placing = (s: Awaited<ReturnType<typeof setup>>) =>
+    s.controller.getStatus().placingFunction;
+  const assignmentOf = (s: Awaited<ReturnType<typeof setup>>): EntityId =>
+    s.state().getAssignmentIds({ kind: 'device', id: s.device() })[0] ?? '';
+
+  it('Undo beendet die Folge wie jedes Platzieren; die Liste setzt sie an der richtigen Stelle fort', async () => {
+    const s = await setup();
+    s.start(templateArticle('S', 'contactor3pNoNc'));
+    s.click(4000, 4000);
+    s.click(8000, 4000);
+    s.controller.undo();
+    expect(placing(s)).toBeNull();
+    s.click(8000, 4000);
+    expect(s.symbols()).toHaveLength(1);
+    const request = remainingRequest(s.ctx, s.device());
+    if (request === null) throw new Error('nichts frei');
+    s.controller.startPlacement(request);
+    expect(placing(s)).toEqual({ label: 'functions.powerContactNO 1/2 3/4 5/6', count: 3 });
+  });
+
+  it('Undo des Geräts beendet die Folge', async () => {
+    const s = await setup();
+    s.start(templateArticle('S', 'contactor3pNoNc'));
+    s.click(4000, 4000);
+    s.controller.undo();
+    expect(s.state().devices.size).toBe(0);
+    expect(placing(s)).toBeNull();
+    s.click(8000, 4000);
+    expect(s.symbols()).toHaveLength(0);
+    expect(s.errors).toEqual([]);
+  });
+
+  it('Tausch: Name und Zahl am Zeiger folgen dem neuen Artikel, Undo führt zurück', async () => {
+    const s = await setup();
+    s.start(templateArticle('H', 'auxContactor4No'));
+    s.click(4000, 4000);
+    expect(placing(s)).toEqual({ label: 'functions.contactNO 13/14', count: 4 });
+    s.run(
+      deviceFunctionCommandFactories.swapArticle({
+        deviceId: s.device(),
+        assignmentId: assignmentOf(s),
+        article: notationArticle('N', 'Schützspule A1/A2; S 53/54 63/64'),
+        accessories: [],
+      }),
+    );
+    expect(placing(s)).toEqual({ label: 'functions.contactNO 53/54', count: 2 });
+    s.click(8000, 4000);
+    expect(s.symbols().map(s.names)).toEqual(['A1 A2', '53 54']);
+    s.controller.undo();
+    s.controller.undo();
+    expect(s.free()).toHaveLength(4);
+  });
+
+  it('Artikel entfernt: Die Folge endet, nichts wird gesetzt', async () => {
+    const s = await setup();
+    s.start(templateArticle('H', 'auxContactor4No'));
+    s.click(4000, 4000);
+    s.run(articleCommandFactories.removeAssignments([assignmentOf(s)]));
+    expect(placing(s)).toBeNull();
+    expect(s.onFinished).not.toHaveBeenCalled();
+    s.click(8000, 4000);
+    expect(s.symbols()).toHaveLength(1);
+    expect(s.errors).toEqual([]);
+  });
+
+  it('eine einzelne Funktion am Zeiger weicht nie auf eine andere aus', async () => {
+    const s = await setup();
+    s.start(templateArticle('H', 'auxContactor4No'));
+    s.click(4000, 4000);
+    s.controller.cancel();
+    const key = deviceFunctions(s.state(), s.device(), catalog)?.steps[1]?.key ?? '';
+    const request = singleRequest(s.ctx, s.device(), key);
+    if (request === null) throw new Error('nicht frei');
+    s.controller.startPlacement(request);
+    expect(placing(s)?.label).toBe('functions.contactNO 23/24');
+    s.run(articleCommandFactories.removeAssignments([assignmentOf(s)]));
+    expect(placing(s)).toBeNull();
+    s.click(8000, 4000);
+    expect(s.symbols()).toHaveLength(1);
   });
 });

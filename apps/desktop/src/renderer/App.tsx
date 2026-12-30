@@ -1418,7 +1418,7 @@ export function App({ api: windowApi }: AppProps) {
               adapter.state !== null &&
               ownersFromSelection(adapter.state, controller?.getSelectionIds() ?? []).length === 0
             ) {
-              setMessage({ text: tRef.current('deviceInsert.selectOneDevice'), kind: 'info' });
+              setMessage({ text: tRef.current('deviceInsert.selectForAssign'), kind: 'info' });
             }
             break;
           // M14: Das Menü ist nur bei passender Auswahl aktiv; sein Zustand kann aber kurz veraltet sein.
