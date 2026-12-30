@@ -102,7 +102,7 @@ Ziel: Kontakte nummerieren, Texte schieben und Symbole in Leitungen setzen, ohne
   - A5 Bestand: v1- bis v11-Projekte öffnen unverändert, vorhandene Golden-Tests bleiben ohne neue Vorlagen grün
   - A6 Tempo: Vorschau auf der Seite mit 2 000 Symbolen und 3 000 Leitungen im bestehenden Budget für einen Schritt beim Ziehen
 
-## M14 – Artikel mit Funktionen
+## M14 – Artikel mit Funktionen ✅ (2026-12-30)
 Ziel: Artikel kennen ihre Kontakte, Anschlüsse und Symbole. Dateiformat Stand 12, Artikelstamm Stand 2.
 - Funktionen am Artikel (Funktionsart, Kontaktart, Anschlussbezeichnungen, Haupt-/Hilfsstrom, bevorzugtes Symbol)
 - Eingabe über Editor, neutrale Vorlagen, Anwenden auf mehrere Artikel und Importspalte „Funktionen“ (CSV, XLSX)
@@ -110,7 +110,7 @@ Ziel: Artikel kennen ihre Kontakte, Anschlüsse und Symbole. Dateiformat Stand 1
 - Kontakte aus dem Vorrat des Artikels, mehrere Artikel an einem Gerät zählen zusammen
 - Freie Kontakte im Kontaktspiegel (Projekteinstellung), vier neue Prüfregeln
 - Artikel vorschlagen und tauschen, mit Vorschau
-- Nur wenn das Übrige fertig ist: Klemmentyp mit Funktion je Ebene, Wahlschalter mit gemischten Kontakten
+- Klemmentyp mit Funktion je Ebene, Wahlschalter mit gemischten Kontakten
 - Migration 12, additiv, mit Umsetzschritten für JSON-Ordner, Revisionsstände und Makrodateien
 - **Abnahme:**
   - B1 Durchlauf: aus der Vorlage „Schütz 3-polig mit 1 S + 1 Ö“ ein Gerät einfügen und alle Kontakte setzen; Anschlussnamen, Querverweise, Kontaktspiegel und Stückliste stimmen ohne Handeingabe

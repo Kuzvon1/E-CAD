@@ -1,20 +1,35 @@
 # Status
 
-Stand: 2026-12-30 – M13 abgeschlossen und auf GitHub, M14 in Arbeit (Aufgabe T1).
+Stand: 2026-12-30 – M14 abgeschlossen, Reviewer-Freigabe im dritten Gang.
 
 ## Aktueller Meilenstein
-**M14 – Artikel mit Funktionen**, in Arbeit auf dem Branch `m14` (von `origin/main`). Der lokale Branch `main` trägt die alte Historie und wird nicht mehr benutzt.
-- Fertig: Plan `docs/plans/M14.md`, Contracts, ADR 0085–0091. Der Anwender hat am 2026-12-29 alle drei Entscheidungen wie empfohlen bestätigt (Stand 12, mehrere Artikel zählen zusammen, nur melden).
-- Angehalten am 2026-12-30 in Aufgabe T1, Branch `m14-t1`, Worktree `.claude/worktrees/m14-t1`. Eingefrorene Fixtures, Formatprüfung, Migration 12, Stamm Stand 2 und Makro Version 2 sind committet, der Rest liegt als wip-Commit vor. Einzelheiten und Rotes: `tmp/m14/T1-STAND.md` (nicht in Git).
+Keiner in Arbeit. M15 ist beauftragt (Anwender, 2026-12-29), umgesetzt ist davon noch nichts.
+
+Arbeit immer von `origin/main` abzweigen. Der alte lokale Branch `main` trägt die unbereinigte Historie und wird nie gepusht oder gemergt.
 
 ## Nächster Schritt
-1. T1 zu Ende bringen: neue Menüpunkte im Handbuch 04 und 08 nennen, fehlende Tests, dann typecheck, lint, format, Vitest, build und E2E. Klären, ob `ReportPageService.perf` schon vor T1 im Gesamtlauf über 50 ms lag.
-2. T1 in `m14` zusammenführen, danach Welle 2 (T2 und T3 parallel) und weiter nach Plan.
-3. M15 danach in einer eigenen Session.
+**M15 – Ausgabe, Vorlagen, Bibliotheken**, in einer eigenen Session mit `/milestone M15` und der Vorgabe `docs/plans/M13-M15-VORGABE.md` (Abschnitt M15).
+- Davor, Anwender: M14 ausprobieren (Handbuch 04, „Vom Artikel auf das Blatt“), am besten mit dem Probeprojekt; Störendes in `docs/PROBEPROJEKT.md` notieren.
+- Zu Beginn: dem Anwender die Entscheidungen zu M15 vorlegen, vor allem das Dateiformat Stand 13 wegen der Bilder.
 
 Unabhängig davon offen aus M12:
 1. Anwender: Prüfanleitung in `docs/AUSLIEFERUNG.md` auf einem zweiten PC abarbeiten (etwa 20 Minuten). Danach kann die Version 1.0.0 heißen.
 2. Anwender: Durchsicht der Fluid- und Verfahrenssymbole und des Wechslers, DXF im CAD-Programm, AR APC im SPS-Programm (`tmp/m9-beispiele/`, nicht in Git).
+
+## Was M14 liefert
+- **Funktionen am Artikel** (ADR 0085): Spule, Kontakte und Anschlüsse mit Bezeichnung. „Nicht erfasst“ und „hat keine“ sind verschieden. Eingabe über den Editor, 28 neutrale Vorlagen, Vorlage auf mehrere Artikel oder Importspalte „Funktionen“ in Kurzschreibweise (ADR 0088).
+- **Gerät aus dem Artikel einfügen:** Hauptsymbol setzen, danach die übrigen Funktionen nacheinander. Die Geräteliste zeigt gezeichnete und freie Funktionen, freie lassen sich auf das Blatt ziehen.
+- **Kontakte aus dem Vorrat** (ADR 0086, 0087): Neue Kontakte nehmen die nächste freie passende Funktion, mehrere Artikel und Zubehör zählen zusammen. Ohne Angabe am Artikel zählt das Programm wie in M13.
+- **Freie Kontakte im Kontaktspiegel** (Projekteinstellung, ab Werk aus) und fünf Prüfregeln (ADR 0091).
+- **Artikel vorschlagen und tauschen** (ADR 0089): mit Vorschau der Umbenennungen, ein Undo-Schritt. Verglichen werden nur Kontakte und Anschlüsse.
+- **Etagenklemmen** mit Funktion je Ebene, **Wahlschalter** mit gemischten Kontakten. Schaltzeichen für den Überlastkontakt 97/98.
+- **Bedienung:** Bäume lassen sich mit der Maus aufklappen, die Statuszeile hat eine feste Höhe.
+- **Persistenz** (ADR 0090): Dateistand 12, Artikelstamm Stand 2, Makros Version 2, je mit Sicherungskopie bzw. Lesen der alten Fassung. 0.13.0 öffnet nichts davon. Keine neuen Abhängigkeiten.
+- Abnahme: B1 und B2 `core/test/acceptance/m14/{flow,block}`, `desktop/test/m14Accept`, E2E `m14-insert`; B3 `core/test/rules/check/articleFunctions`; B4 `io/test/importFunctions`, E2E `m14-articles`; B5 `acceptance/m14/suggest` mit von Hand geschriebener Erwartung; B6 `db/test/{m14migration,articleLibraryV2}`, `desktop/test/m14Existing` (v1 bis v11 gleich wie vorher); B7 E2E `m12-load-perf` mit Funktionen an 13 250 Geräten, `core/test/deviceFunctions/perf`.
+- Review `docs/reviews/M14-review.md`: drei Gänge. Der erste fand vertauschte Anschlüsse an Netzteil, Motor und Sensor, der zweite Fehler, die durch die Korrekturen entstanden. Seitdem prüft `core/test/deviceFunctions/properties.test.ts` Eigenschaften über alle Vorlagen und Zufallsartikel.
+- Tests (2026-12-30): typecheck, lint, format und build grün; 8036 Vitest (dazu 3 übersprungen, Zeitbudget-Tests in einem eigenen Lauf) und 214 E2E gegen das gepackte Programm, davon 19 Leistungstests allein; 26 Bildläufe für das Handbuch laufen nur auf Aufruf.
+- Leistung im Lasttest mit Funktionen: Loslassen höchstens 75 ms (Budget 100), Ziehen höchstens 19 ms (Budget 33). Vorschlag aus 100 000 Artikeln rund 0,6 s.
+- Installer: `apps/desktop/release/ECAD Studio Setup 0.14.0.exe` (nicht in Git), SHA-256 `5331470399bb4e01090ef68bd5f983f1683ffc0903b6b339e0be7c22b3b526fb`, gebaut aus 4bd0528. Selbsttest des enthaltenen Programms 11 von 11; die Installation selbst wurde nicht ausgeführt.
 
 ## Was M13 liefert
 - **Kontakte nummerieren** (ADR 0081): Kommt ein Kontakt zu einem Betriebsmittel, erhält er die nächste freie Ordnungsziffer, beim Platzieren, Zuordnen, Einfügen, bei Makros und beim Duplizieren einer Seite. 95 bis 98 und mehrpolige Hauptkontakte zählen nie. Schon gezeichnete Kontakte ändern sich nicht.
@@ -300,13 +315,25 @@ Unabhängig davon offen aus M12:
   - Automatisch verbinden (13.4): ab Werk **aus**, mit gut sichtbarem Schalter („es soll ab werk aus sein“, Anwender, 2026-12-29); weicht von der Empfehlung der Vorgabe ab.
   - Zeitkontakt (13.1): Der anzugverzögerte Schließer heißt weiter 57/58 („wie in der bibliothek“). Die Tabellenzeile 17/18 → 27/28 gilt damit nicht als Vorgabe für das Bibliothekssymbol; welche Ziffer ein zweiter Zeitkontakt bekommt, legt die Planung von M13 fest und passt die Zeile für Abnahme A1 an. Festgelegt: 67/68 (ADR 0081).
 
+- M14-Entscheidungen (Anwender, 2026-12-29, „ja wie empfohlen“): Dateistand 12; mehrere Artikel an einem Gerät zählen zusammen; fehlende Kontakte werden nur gemeldet, nie gesperrt.
+- M14, Festlegungen des Orchestrators: Zubehör zählt beim Vorrat mit. Fehlt Zubehör im Projekt, gilt der Vorrat als unvollständig, damit keine falsche Warnung entsteht. Eine Preisliste ohne Funktionen löscht keine Funktionen.
+
 ## Offene Fragen an den Anwender
+- Vorlagen aus M14 fachlich durchsehen (nicht blockierend), `docs/reviews/M14-funktionen.md`: Bezeichnung des N-Pols an FI- und LS-Schaltern, Not-Halt mit zwei Öffnern erscheint mit zwei Pilzköpfen, Netzteil ohne PE, Zeitwechsler als anzugverzögert, Hilfskontaktblöcke ab 53/54, Hilfsschütz mit Kennbuchstabe KF.
 - Norm-Regeln fachlich durchsehen (nicht blockierend): Texte und Schwere der neuen Regeln, vor allem Motorschutz (nur Motorschutzschalter, Überlastrelais, thermischer Auslöser zählen), N-Farbe und Schutzleiterklemme. Grenze 50 V AC / 120 V DC nur über Sekundärquellen belegt (IEC 61140).
 - Potenziale in der Verdrahtungsliste (nicht blockierend): Standard ist die vorgeschlagene Kette, umschaltbar auf „wie gezeichnet“. Der Anwender hat sich dazu nicht geäußert.
 - Zählweise von `%IW` (nicht blockierend): Umgesetzt ist die Bytezählung (`%IW64` = Byte 64 und 65). Die Antwort „bits“ (2026-12-22) war nicht eindeutig; eine wortweise Zählung ließe sich als weitere Schreibweise ergänzen.
 - Kennbuchstaben gegen die Norm gegenprüfen (nicht blockierend): Die Zweibuchstaben-Codes der Schutzgeräte wurden vom Reviewer korrigiert (Überspannung FA, Fehlerstrom FB, Überstrom FC); LS-Schalter einbuchstabig Q, zweibuchstabig FC, Motorschutzschalter QA – uneinheitlich, aber vertretbar. Außerdem Zeitmarken und Vor-/Nacheilmarken der Kontakte (Fachprüfung H4–H6) und die Form des Lasttrennschalters (A7).
 
 ## Offene Punkte (nicht blockierend)
+### Aus M14 (Review `docs/reviews/M14-review.md`)
+- N7: Steht am Artikel nur eine allgemeine Spule, fehlt er im Vorschlag für ein gezeichnetes Zeitrelais. Die Kurzschreibweise hat dafür kein eigenes Wort, nur `@art`.
+- N8: Nicht abgedeckte Teile ohne Kontakt nennt nach einem Tausch nur der Dialog, nicht die Prüfung.
+- `properties.test.ts` tauscht nur an Geräten mit einem Artikel; Fälle mit zwei Artikeln und Zubehör ergänzen (der Reviewer rechnete 4 000 davon ohne Fehler).
+- Der Funktionseditor kennt eigene Projektsymbole nicht als bevorzugtes Schaltzeichen.
+- Das Eigenschaftenfenster nennt unter „Querverweise“ keine freien Kontakte. Die Geräteliste zeigt „Anschlüsse prüfen“ nicht.
+- Undo beendet eine laufende Einfügefolge; weiter geht es über „Freie Funktionen setzen“.
+
 ### Aus M13 (Review `docs/reviews/M13-review.md`)
 - N6: Ein selbst angelegtes Symbol mit einem Durchgang von einem Pol zum anderen kann beim Einsetzen in eine 24V- und eine 0V-Leitung ein Schaltglied zwischen beide legen. Netzliste stimmt; in der mitgelieferten Bibliothek gibt es kein solches Symbol.
 - Innerhalb einer Wende- oder Stern-Dreieck-Schaltung bleiben manche zulässigen Verbindungen offen (Handbuch 21). Neue, getrennte Abgänge sind nicht betroffen.
@@ -397,7 +424,7 @@ Unabhängig davon offen aus M12:
 - ✓ (M9) N8: PDF-Erzeugung blockiert Main – für M9 (große Projekte) einen Worker einplanen.
 - ✓ (M6) N10: README zur gebündelten Schrift ergänzen (OFL, Teilmengen-Einbettung).
 - Brücke zwischen Sicherungsklemme und normaler Klemme verbindet im Netz nicht (bewusst, ADR 0020 Nachtrag).
-- Gemischte Etagenklemme (z. B. PE + L) nicht abbildbar, weil ein Klemmentyp nur eine Funktion trägt.
+- ✓ (M14) Gemischte Etagenklemme (z. B. PE + L) nicht abbildbar, weil ein Klemmentyp nur eine Funktion trägt.
 - Kennbuchstaben X/XD bzw. W/WD gegen IEC 81346-2 (XF/XG, WF/WG für Signal/Daten) prüfen.
 - ✓ (M6) `AppSettings` um `csvDialect` erweitern, dann entfällt `report-preferences:*`.
 - i18n-Parameternamen der Abweichungsregeln (`number`/`numbers`) durch sprechende Namen ersetzen.
@@ -415,7 +442,7 @@ Unabhängig davon offen aus M12:
 - N12: Zeichenzeit mit Querverweisen steigt (Perf-Seite ohne LOD 13 → 21 ms); bei der LOD-Bündelung (M7) mitnehmen.
 - Feld „Strompfade“ im Seitendialog (P2) fehlt; `columnCount` nur über Vorlagendatei.
 - Reparierte Querverweis-Einstellungen werden erst beim nächsten Ändern zurückgeschrieben (Warnung bei jedem Öffnen).
-- Wahlschalter mit gemischten Polen (`contactKind` je Potenzialdurchgang) fehlt.
+- ✓ (M14) Wahlschalter mit gemischten Polen (`contactKind` je Potenzialdurchgang) fehlt.
 - Trefferradius für Querverweise 2 px statt 6 px (enge Spiegelzeilen); ggf. abstimmen.
 - Strg+Z bei Fokus in einem Eingabefeld des Eigenschaftenfensters wirkt dort statt im Dokument (vorhandenes Verhalten).
 ### Aus M3 (Review `docs/reviews/M3-review.md`)
