@@ -4287,7 +4287,9 @@
     "saveBack": "Save to macro",
     "changedMeanwhile": "The macro has been changed in the meantime.",
     "draftFound": "There is an unsaved draft. Continue editing?",
-    "discardDraft": "Discard draft"
+    "discardDraft": "Discard draft",
+    "bindingRemoved": "The binding “{{label}}” is dropped because its object was deleted ({{count}}).",
+    "defaultFollowed": "The default value of “{{label}}” was updated to match the change."
   },
   "plugins": {
     "window": {

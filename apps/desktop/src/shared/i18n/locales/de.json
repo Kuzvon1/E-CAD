@@ -4287,7 +4287,9 @@
     "saveBack": "In das Makro speichern",
     "changedMeanwhile": "Das Makro wurde inzwischen geändert.",
     "draftFound": "Es gibt einen ungespeicherten Zwischenstand. Weiterbearbeiten?",
-    "discardDraft": "Zwischenstand verwerfen"
+    "discardDraft": "Zwischenstand verwerfen",
+    "bindingRemoved": "Die Zuordnung „{{label}}“ entfällt, weil das zugehörige Objekt gelöscht wurde ({{count}}).",
+    "defaultFollowed": "Der Vorgabewert von „{{label}}“ wurde an die Änderung angepasst."
   },
   "plugins": {
     "window": {
