@@ -173,6 +173,11 @@ describe('Fehler: Grund, Stelle ab 1, Stück (Abnahme 2)', () => {
     expect(failure(text)).toBe(expected);
   });
 
+  it('kürzt das Stück auf 40 Zeichen, ohne ein Zeichen zu zerschneiden', () => {
+    expect(failure(`${'x'.repeat(39)}😀y 1/2`)).toBe(`unknownKeyword 1 ${'x'.repeat(39)}`);
+    expect(failure(`${'x'.repeat(38)}😀y 1/2`)).toBe(`unknownKeyword 1 ${'x'.repeat(38)}😀`);
+  });
+
   it('jeder Grund kommt vor', () => {
     const seen = new Set(cases.map(([, e]) => e.split(' ')[0]));
     expect([...FunctionNotationErrorReasons].filter((r) => !seen.has(r))).toEqual([]);

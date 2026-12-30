@@ -208,6 +208,8 @@ export interface ArticleImportRowError {
   /** M14, Spalte „Funktionen“: 1-basierte Stelle in der Zelle und genauer Grund. */
   readonly position?: number | undefined;
   readonly notation?: FunctionNotationErrorReason | undefined;
+  /** Das fehlerhafte Stück der Zelle, höchstens 40 Zeichen. Vorhanden genau dann, wenn `notation` vorhanden ist. */
+  readonly found?: string | undefined;
 }
 
 export interface ArticleImportPreview {

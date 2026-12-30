@@ -702,7 +702,13 @@ export function mapArticleRowsWith(
       } catch (e) {
         if (!(e instanceof RowError)) throw e;
         const at =
-          e.notation === null ? {} : { position: e.notation.position, notation: e.notation.reason };
+          e.notation === null
+            ? {}
+            : {
+                position: e.notation.position,
+                notation: e.notation.reason,
+                found: e.notation.found,
+              };
         addError({ row: r + 1, field: e.field, reason: e.reason, ...at });
       }
     }

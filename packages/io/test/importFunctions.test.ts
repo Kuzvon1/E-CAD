@@ -1,4 +1,5 @@
 /** M14 T3: Spalte „Funktionen“ in CSV und XLSX (ADR 0088), Abnahme 3, 5 und 6; Gesamtabnahme B4. */
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   ArticleFunctionBudget,
@@ -47,16 +48,16 @@ const Good = [
   'Relaisspule A1/A2\nW 11/12/14 21/22/24',
   '-',
 ];
-/** Grund, Stelle und Zelle: 8 Fälle, je fünfmal = 40 fehlerhafte Zeilen. */
-const Bad: readonly (readonly [string, number, string])[] = [
-  ['unknownKeyword', 10, 'S 13/14; Schließer 23/24'],
-  ['missingNames', 10, 'S 13/14; Ö'],
-  ['wrongNameCount', 3, 'W 11/12'],
-  ['invalidName', 6, 'S 13/12345678901234567'],
-  ['duplicateName', 13, 'Haupt 1/2 3/2'],
-  ['unclosedText', 9, 'S 13/14 "offen'],
-  ['textTooLong', 9, `S 13/14 "${'x'.repeat(61)}"`],
-  ['unexpectedText', 9, 'S 13/14;; Ö 21/22'],
+/** Grund, Stelle, Zelle und gemeldetes Stück: 8 Fälle, je fünfmal = 40 fehlerhafte Zeilen. */
+const Bad: readonly (readonly [string, number, string, string])[] = [
+  ['unknownKeyword', 10, 'S 13/14; Schließer 23/24', 'Schließer'],
+  ['missingNames', 10, 'S 13/14; Ö', 'Ö'],
+  ['wrongNameCount', 3, 'W 11/12', '11/12'],
+  ['invalidName', 6, 'S 13/12345678901234567', '12345678901234567'],
+  ['duplicateName', 13, 'Haupt 1/2 3/2', '2'],
+  ['unclosedText', 9, 'S 13/14 "offen', '"offen'],
+  ['textTooLong', 9, `S 13/14 "${'x'.repeat(61)}"`, `"${'x'.repeat(39)}`],
+  ['unexpectedText', 9, 'S 13/14;; Ö 21/22', ';'],
 ];
 
 /** 1 000 Zeilen, jede 25. fehlerhaft. */
@@ -73,6 +74,7 @@ const table = (() => {
         reason: 'invalidFunctions',
         position: bad[1],
         notation: bad[0],
+        found: bad[3],
       });
     }
   }
@@ -103,6 +105,25 @@ describe('1 000 Zeilen, 40 fehlerhaft (Abnahme 3)', () => {
       return performance.now() - started;
     }).sort((a, b) => a - b);
     expect(times[2]).toBeLessThan(ArticleFunctionBudget.import1000Ms);
+  });
+});
+
+describe('Meldungstexte', () => {
+  it.each(['de', 'en'])('%s: je Grund ein Text, jeder Platzhalter hat einen Wert', (language) => {
+    const file = `../../../apps/desktop/src/shared/i18n/locales/${language}.json`;
+    const locale = JSON.parse(readFileSync(new URL(file, import.meta.url), 'utf8')) as {
+      articles: { import: { notation: Record<string, string> } };
+    };
+    const texts = locale.articles.import.notation;
+    expect(Object.keys(texts).sort()).toEqual([...FunctionNotationErrorReasons].sort());
+    const errors = preview(csv(table.rows)).errors;
+    for (const text of Object.values(texts)) {
+      const names = [...text.matchAll(/\{\{(\w+)\}\}/g)].map((m) => m[1] ?? '');
+      expect(names).toEqual(['position', 'found']);
+      for (const e of errors) {
+        for (const n of names) expect(e[n as 'position' | 'found'], n).toBeTruthy();
+      }
+    }
   });
 });
 
@@ -145,6 +166,7 @@ describe('Angabe und keine Angabe', () => {
         reason: 'invalidFunctions',
         position: 6,
         notation: 'wrongNameCount',
+        found: '13',
       },
     ]);
   });
@@ -157,6 +179,7 @@ describe('Angabe und keine Angabe', () => {
         reason: 'invalidFunctions',
         position: 1,
         notation: 'unknownKeyword',
+        found: '13',
       },
     ]);
     expect(cell({ kind: 'error', value: '#NAME?' }).errors).toEqual([
@@ -164,7 +187,7 @@ describe('Angabe und keine Angabe', () => {
     ]);
   });
 
-  it('andere Spaltenfehler tragen weder Stelle noch Grund', () => {
+  it('andere Spaltenfehler tragen weder Stelle noch Grund noch Stück', () => {
     const p = preview(
       csv([
         [...Head, 'Einheit'],

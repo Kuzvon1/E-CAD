@@ -149,11 +149,18 @@ const Space = /\s/;
 const isLineBreak = (c: string): boolean => c === '\n' || c === '\r';
 const isControl = (c: string): boolean => c < ' ' || c === '\u007f';
 
+/** Kürzt für die Meldung, ohne ein Zeichen aus zwei Einheiten zu zerschneiden. */
+function clip(piece: string): string {
+  if (piece.length <= FoundMaxLength) return piece;
+  const last = piece.charCodeAt(FoundMaxLength - 1);
+  return piece.slice(0, last >= 0xd800 && last <= 0xdbff ? FoundMaxLength - 1 : FoundMaxLength);
+}
+
 class NotationFailure extends Error {
   readonly error: FunctionNotationError;
   constructor(reason: FunctionNotationErrorReason, index: number, found: string) {
     super(reason);
-    this.error = { reason, position: index + 1, found: found.slice(0, FoundMaxLength) };
+    this.error = { reason, position: index + 1, found: clip(found) };
   }
 }
 
@@ -301,7 +308,7 @@ export const parseFunctionNotation: ParseFunctionNotation = (text) => {
       error: {
         reason: 'tooMany',
         position: start + max + 1,
-        found: cell.slice(max, max + FoundMaxLength),
+        found: clip(cell.slice(max, max + FoundMaxLength + 1)),
       },
     };
   }

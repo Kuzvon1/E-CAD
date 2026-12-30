@@ -47,3 +47,9 @@ text     = '"' 1 bis 60 Zeichen außer " '"'
 - In CSV mit Semikolon muss die Zelle in Anführungszeichen stehen; Tabellenprogramme tun das selbst. Text in der Zelle verdoppelt dann seine Anführungszeichen.
 - Neue Wörter lassen sich ergänzen, vorhandene nie umdeuten.
 - **Preisliste ohne Spalte „Funktionen“ einlesen löscht keine Funktionen.** `upsert` schreibt ganze Datensätze; ohne Gegenmaßnahme wären alle von Hand gepflegten Funktionen weg. Main übernimmt deshalb vor dem Schreiben die vorhandenen Funktionen, wenn die Datei keine Angabe macht (Spalte fehlt oder Zelle leer). Löschen geht im Editor oder mit `-`. Der Editor selbst schreibt weiter genau, was er zeigt.
+
+## Nachtrag (M14 T3, 2026-12-30)
+- **`@art(-)`** = ausdrücklich ohne Kontaktart: `wort = … | "@" Funktionsart [ "(" ( NO|NC|CO "," main|auxiliary | "-" ) ")" ]`. Nötig, weil `@art` ohne Klammer die Kontaktart der Tabelle meint. Ein Sensor mit drei Leitern, `@proximitySensor(-) 1/4/3`, ließe sich sonst nicht schreiben. Der Schreiber lässt die Klammer weg, wenn die Angaben der Tabelle entsprechen.
+- **Zeilenumbrüche** (`\n`, `\r\n`, `\r`) dürfen sich häufen, am Ende und hinter einem `;` stehen; Leerzeilen zählen nicht als Eintrag. Ein `;` ohne Eintrag davor (`;;`, `;` am Anfang) bleibt ein Fehler (`unexpectedText`).
+- **Fehlerwert einer Zelle** (`#NAME?`) in der Spalte „Funktionen“ ist ein Zeilenfehler `invalidFunctions` ohne Stelle, Grund und Stück, keine leere Zelle. Tabellenprogramme lesen `@…` und `-…` leicht als Formel; die Angabe fehlte sonst ohne Meldung.
+- **Fehlerstück im Import:** `ArticleImportRowError.found` trägt das Stück aus `FunctionNotationError`, höchstens 40 Zeichen. `position`, `notation` und `found` sind immer zusammen vorhanden oder fehlen zusammen.
