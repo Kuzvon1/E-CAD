@@ -54,6 +54,13 @@ interface QueueItem {
   readonly changeSet: ChangeSet;
 }
 
+let activeAdapter: DocumentAdapter | null = null;
+
+/** M15: der Adapter dieses Fensters für die Hosts aus `App.tsx`, die nur `api` und `controller` bekommen. */
+export function activeDocumentAdapter(): DocumentAdapter | null {
+  return activeAdapter;
+}
+
 /**
  * Dokument-Adapter im Renderer (ADR 0013): hält Zustand, Editor (Undo/Redo) und Seitenabfragen,
  * schickt jedes abgeschlossene ChangeSet streng nacheinander an Main und lädt bei Abweichung neu.
@@ -105,6 +112,8 @@ export class DocumentAdapter {
 
   /** Verbindet die Ereignisse aus Main und lädt ein bereits offenes Projekt. */
   start(): void {
+    // eslint-disable-next-line @typescript-eslint/no-this-alias -- Anmeldung für `activeDocumentAdapter`
+    activeAdapter = this;
     const api = this.#options.api;
     this.#disposers.push(
       api.onReset((event) => {
@@ -118,6 +127,7 @@ export class DocumentAdapter {
   }
 
   dispose(): void {
+    if (activeAdapter === this) activeAdapter = null;
     for (const off of this.#disposers.splice(0)) off();
     this.#detach();
     this.#loadToken += 1;

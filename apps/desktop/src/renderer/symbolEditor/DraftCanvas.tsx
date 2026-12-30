@@ -21,6 +21,7 @@ import {
   snapToGrid,
 } from '@ecad/symbols';
 import { renderCommand } from '../symbols/SymbolPreviewSvg';
+import { svgPoint, zoomedView, type CanvasView } from './DraftCanvas.view';
 import {
   makeArc,
   makeCircle,
@@ -77,16 +78,10 @@ type Drag =
   | { readonly kind: 'box'; readonly from: Point; to: Point }
   | { readonly kind: 'pan'; readonly lastX: number; readonly lastY: number };
 
-interface View {
-  readonly cx: number;
-  readonly cy: number;
-  readonly zoom: number;
-}
-
 const NoPoints: readonly Point[] = [];
 const unit = (value: number, step: number): number => Math.round(value / step) * step;
 
-function fitView(current: SymbolDefinition): View {
+function fitView(current: SymbolDefinition): CanvasView {
   let minX = -800;
   let minY = -800;
   let maxX = 800;
@@ -114,7 +109,7 @@ function fitView(current: SymbolDefinition): View {
 export function DraftCanvas(props: DraftCanvasProps) {
   const { draft, connectionGrid, tool, options, selection, run } = props;
   const svgRef = useRef<SVGSVGElement>(null);
-  const [view, setView] = useState<View>({ cx: 0, cy: 0, zoom: 1 });
+  const [view, setView] = useState<CanvasView>({ cx: 0, cy: 0, zoom: 1 });
   const [cursor, setCursor] = useState<{ point: Point; kind: string } | null>(null);
   const [pendingState, setPendingState] = useState<{
     readonly tool: DraftTool;
@@ -139,16 +134,10 @@ export function DraftCanvas(props: DraftCanvasProps) {
   const height = BaseHeight / view.zoom;
   const viewBox = `${String(view.cx - width / 2)} ${String(view.cy - height / 2)} ${String(width)} ${String(height)}`;
 
-  const toLocal = useCallback((clientX: number, clientY: number): Point => {
-    const svg = svgRef.current;
-    const matrix = svg?.getScreenCTM();
-    if (svg === null || matrix === null || matrix === undefined) return { x: 0, y: 0 };
-    const point = svg.createSVGPoint();
-    point.x = clientX;
-    point.y = clientY;
-    const local = point.matrixTransform(matrix.inverse());
-    return { x: local.x, y: local.y };
-  }, []);
+  const toLocal = useCallback(
+    (clientX: number, clientY: number): Point => svgPoint(svgRef.current, clientX, clientY),
+    [],
+  );
 
   /** Pixel pro Einheit (für Fangradius und Klickschwelle). */
   const pixelsPerUnit = (): number => svgRef.current?.getScreenCTM()?.a ?? 0.1;
@@ -428,11 +417,7 @@ export function DraftCanvas(props: DraftCanvasProps) {
   const onWheel = (event: React.WheelEvent<SVGSVGElement>): void => {
     const p = toLocal(event.clientX, event.clientY);
     const factor = event.deltaY < 0 ? 1.2 : 1 / 1.2;
-    setView((v) => {
-      const zoom = Math.max(MinZoom, Math.min(MaxZoom, v.zoom * factor));
-      const f = zoom / v.zoom;
-      return { zoom, cx: p.x - (p.x - v.cx) / f, cy: p.y - (p.y - v.cy) / f };
-    });
+    setView((v) => zoomedView(v, p, factor, MinZoom, MaxZoom));
   };
 
   // --- Darstellung --------------------------------------------------------------------------

@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { DocumentState, EcadError, EntityId } from '@ecad/core/contracts';
+import { requestOutput } from '../output/outputHost';
 import { useCurrentError } from '../ui/staleError';
 import { Modal } from '../ui/Modal';
 
@@ -85,6 +86,18 @@ export function TemplatesDialog(props: TemplatesDialogProps) {
         />
       </div>
       <div className="row buttons">
+        <button
+          type="button"
+          data-testid="template-edit"
+          disabled={current === null}
+          onClick={() => {
+            if (current !== null) requestOutput({ type: 'editTemplate', templateId: current.id });
+          }}
+        >
+          {current !== null && current.builtinKey !== null
+            ? t('templateEditor.copyAndEdit')
+            : t('dialogs.templates.edit')}
+        </button>
         <button
           type="button"
           data-testid="template-import"

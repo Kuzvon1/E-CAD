@@ -1,0 +1,225 @@
+/* M15: Schriftfeld-Editor. Liegt über der Vorlagenverwaltung (gleiche Ebene, später im Dokument). */
+.te-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  padding: 16px;
+  background: rgba(31, 41, 51, 0.45);
+}
+/* Rückfrage zur Revision und Kürzelübersicht liegen auch über dem Editor. */
+.modal-backdrop:has([data-testid='revision-prompt']),
+.modal-backdrop:has([data-testid='shortcuts-dialog']) {
+  z-index: 65;
+}
+.te-window {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding: 10px 14px;
+  border-radius: 6px;
+  background: #ffffff;
+}
+.te-header,
+.te-viewbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding-bottom: 8px;
+}
+.te-header h2 {
+  margin: 0 12px 0 0;
+  font-size: 15px;
+}
+.te-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.te-name input {
+  width: 260px;
+}
+.te-spacer {
+  flex: 1;
+}
+.te-primary {
+  background: #1f5fbf;
+  border-color: #1f5fbf;
+  color: #ffffff;
+}
+.te-primary:hover:not(:disabled) {
+  background: #1a4f9e;
+}
+.te-body {
+  display: flex;
+  flex: 1;
+  gap: 10px;
+  min-height: 0;
+}
+.te-tools {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 190px;
+  min-height: 0;
+}
+.te-tools h3,
+.te-side h3 {
+  margin: 8px 0 4px;
+  font-size: 13px;
+}
+.te-hint {
+  margin: 4px 0;
+  color: #52606d;
+  font-size: 12px;
+}
+.te-field-source {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 4px;
+  font-size: 12px;
+  color: #52606d;
+}
+.te-field-source select,
+.te-row select,
+.te-row input:not([type='color']) {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+}
+.te-custom {
+  display: flex;
+  gap: 4px;
+  margin-top: 4px;
+}
+.te-custom input {
+  flex: 1;
+  min-width: 0;
+}
+.te-elements {
+  flex: 1;
+  min-height: 80px;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+.te-elements button {
+  width: 100%;
+  overflow: hidden;
+  border-color: transparent;
+  background: transparent;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.te-elements button.selected {
+  background: #d6e6fb;
+  border-color: #3b78c9;
+}
+.te-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.te-canvas {
+  cursor: default;
+}
+.te-canvas:not([data-tool='select']) {
+  cursor: crosshair;
+}
+.te-preview {
+  display: flex;
+  flex: 1;
+  gap: 16px;
+  min-height: 0;
+  padding: 12px;
+  border: 1px solid #77828e;
+  background: #eef1f4;
+}
+.te-preview figure {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+}
+/* A3 quer ist doppelt so breit wie A4 hoch. */
+.te-preview figure:last-child {
+  flex: 2;
+}
+.te-preview svg {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.3));
+}
+.te-side {
+  width: 270px;
+  min-height: 0;
+  padding-right: 4px;
+  overflow: auto;
+}
+.te-side section {
+  padding-bottom: 8px;
+  border-bottom: 1px solid #e4e7eb;
+}
+.te-side section h3 {
+  margin-top: 0;
+  padding-top: 6px;
+}
+.te-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: 6px;
+}
+.te-row > span:first-child {
+  color: #52606d;
+  font-size: 12px;
+}
+.te-grid2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 8px;
+}
+.te-check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.te-example {
+  margin: 0 0 6px;
+  color: #52606d;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.te-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  padding-top: 8px;
+}
+.te-usage .te-usage-lines {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 16px;
+}
+.te-usage-lines p {
+  margin: 0;
+}
+.te-error {
+  margin: 0;
+  color: #b42318;
+}
