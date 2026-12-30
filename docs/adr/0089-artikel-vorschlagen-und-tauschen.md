@@ -25,3 +25,8 @@ Oft steht die Zeichnung vor dem Artikel. Das Programm soll passende Artikel aus 
 ## Folgen
 - Vorschau und Befehl benutzen einen Plan und können nicht auseinanderlaufen.
 - Tausch über mehrere Geräte zugleich ist nicht Teil von M14.
+
+## Nachtrag aus der Umsetzung (2026-12-30)
+- Eine vorhandene Projektkopie bleibt beim Tausch; nur fehlende `functions` werden ergänzt. Das wirkt auch auf andere Geräte mit diesem Artikel, ändert dort aber keine Namen.
+- Ein Tausch in einer nicht aktiven Variante benennt nichts um. Ein zusätzlicher Artikel landet in der aktiven Variante, wenn das Gerät dort eigene Zuordnungen hat.
+- Ist der Vorrat unvollständig, sind Umbenennungen im Dialog zunächst abgewählt: Der Artikel ohne Angabe könnte die Kontakte haben.

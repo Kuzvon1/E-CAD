@@ -24,3 +24,6 @@ M13 zählt an fünf Stellen Ordnungsziffern: Platzieren, Zuordnen, Einfügen, Ma
 ## Folgen
 - Ein Kontakt, der von einem Gerät mit eigenen Bezeichnungen (`NO1/COM1`) zu einem anderen wechselt, behält sie als „von Hand“ und wird gemeldet. Lieber eine Meldung als ein verlorener Name.
 - Zeitkontakte heißen, wie der Artikel sie nennt (17/18 oder 57/58).
+
+## Nachtrag aus der Umsetzung (2026-12-30)
+Beim Platzieren gilt die Reihenfolge des Artikels, nicht die Vorgabe des Schaltzeichens (Artikel 11/12, 21/22: zuerst 11/12). Beim Zuordnen, Einfügen und Duplizieren zählt die Vorgabe als mitgebrachter Name.

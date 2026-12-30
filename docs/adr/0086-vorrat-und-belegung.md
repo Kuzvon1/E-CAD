@@ -32,3 +32,11 @@ Contract `deviceFunctions.ts`, Umsetzung `core/src/deviceFunctions/`.
 - Bei doppelten Namen ist nicht unterscheidbar, welches Stück belegt ist. Die Zahl stimmt.
 - Wechsler mit Anzug- und Abfallverzögerung sind nicht unterscheidbar, weil die Bibliothek beiden dieselbe Funktionsart gibt (Klasse `timed`).
 - Fehlendes Zubehör im Projekt trägt nichts bei; das meldet `article.accessoryMissing`.
+
+## Nachtrag aus der Umsetzung (2026-12-30)
+- Ein abgeschnittener Vorrat (über 50 Stück oder 1 000 Pole) gilt wie ein unvollständiger, damit keine falsche Meldung „mehr als vorhanden“ entsteht.
+- Eine zweite Darstellung derselben Spule oder Leuchte (gleiche Art, gleiche Namen) fordert keine zweite Funktion. Kontakte zählen immer einzeln.
+- Ein Öffner mit den Namen der Schließerhälfte eines Wechslers (11/14) passt nicht zur Kontaktart.
+- Hilfskontakte im Schaltzeichen des Überlastrelais gehören zur Klasse `overload`. Eine dreipolige Sicherung (Schaltzeichen ohne Kontaktart) belegt die ganze Funktion.
+- Übersichtssymbole ohne Anschlussnamen zählen nicht als gezeichnete Pole.
+- Schaltzeichen ohne Kontakte passen nur bei gleicher Anschlusszahl.
