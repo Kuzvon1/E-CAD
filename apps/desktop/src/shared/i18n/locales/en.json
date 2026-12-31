@@ -4636,6 +4636,8 @@
     "placeholder": "Loading image",
     "missing": "Image data missing",
     "omittedInDxf": "Images left out of the DXF: {{count}}",
+    "brokenInOutput": "{{count}} images could not be read; a crossed frame takes their place.",
+    "brokenInOutput_one": "1 image could not be read; a crossed frame takes its place.",
     "rotationApplied": "The rotation stored in the image file has been applied.",
     "reason": {
       "imageNotSupported": "This image format is not supported. PNG and JPEG work.",

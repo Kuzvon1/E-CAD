@@ -162,7 +162,8 @@ export interface PrintIpcInvokeMap {
   /** Erst hier geht etwas an den Drucker bzw. in die Datei. */
   'print:finish': {
     request: { readonly token: string };
-    response: { readonly printedSheets: number };
+    /** `brokenImages`: Bilder, an deren Stelle der Rahmen mit Kreuz steht. */
+    response: { readonly printedSheets: number; readonly brokenImages?: number };
   };
   'print:cancel': { request: { readonly token: string }; response: null };
 }

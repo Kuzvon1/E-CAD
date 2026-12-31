@@ -145,6 +145,12 @@ export function createIoTaskHandler(options: IoTaskOptions = {}): IoTaskHandler 
         }
         return ok(null);
       }
+      case 'findBrokenImages':
+        return ok(
+          request.input.images
+            .filter((asset) => !readImage(asset.bytes, imageCodecs).ok)
+            .map((asset) => asset.ref.hash),
+        );
       case 'buildPrintDocument':
         return ok(
           buildPrintDocument(request.input.job, request.input.pages, request.input.availableImages),

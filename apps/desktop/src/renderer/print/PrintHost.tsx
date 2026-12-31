@@ -143,10 +143,12 @@ export function PrintHost(props: PrintHostProps) {
     setView(null);
     const { onMessage, describe } = latest.current;
     if (outcome.status === 'done') {
-      onMessage({
-        text: t(toPrinter ? 'print.sent' : 'print.fileDone', { count: outcome.printedSheets }),
-        kind: 'info',
-      });
+      const sent = t(toPrinter ? 'print.sent' : 'print.fileDone', { count: outcome.printedSheets });
+      const broken =
+        outcome.brokenImages === undefined
+          ? ''
+          : ` ${t('images.brokenInOutput', { count: outcome.brokenImages })}`;
+      onMessage({ text: sent + broken, kind: 'info' });
     } else if (outcome.status === 'cancelled') {
       const sent = outcome.printedSheets;
       const text =

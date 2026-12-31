@@ -30,7 +30,13 @@ export interface ExportJob {
 
 export type ExportOutcome =
   /** `omittedImages`: Bilder, die im DXF fehlen (M15). */
-  | { readonly status: 'done'; readonly fileCount: number; readonly omittedImages?: number }
+  /** `brokenImages`: Bilder, an deren Stelle der Rahmen mit Kreuz steht. */
+  | {
+      readonly status: 'done';
+      readonly fileCount: number;
+      readonly omittedImages?: number;
+      readonly brokenImages?: number;
+    }
   /** `writtenCount`: schon geschriebene Dateien, die liegen bleiben (Seiten in einen Ordner). */
   | { readonly status: 'cancelled'; readonly writtenCount: number }
   | { readonly status: 'error'; readonly error: EcadError };
@@ -147,9 +153,11 @@ export async function runExportJob(
       bookmarks: job.target === 'pdf' ? job.bookmarks : [],
     });
     if (!finished.ok) return await abort({ status: 'error', error: finished.error });
+    const { fileCount, brokenImages } = finished.value;
     return {
       status: 'done',
-      fileCount: finished.value.fileCount,
+      fileCount,
+      ...(brokenImages === undefined ? {} : { brokenImages }),
       ...(omittedImages === 0 ? {} : { omittedImages }),
     };
   } catch (cause) {

@@ -18,6 +18,8 @@ import {
   type PrintIpcInvokeMap,
 } from '@ecad/core/contracts';
 import { pathExists, pickSaveTarget } from '../exchange/saveTarget';
+import { imageHashesOf } from '../images/imageService';
+import { usableImages } from '../images/usableImages';
 import { writeBytesAtomic } from '../reports/reportFiles';
 import { combinePrintDocuments } from './printDocuments';
 
@@ -63,6 +65,8 @@ interface Job {
   readonly path: string | null;
   /** Bilddaten, ab `begin` festgehalten; leer nach dem Ende. */
   images: Map<string, Uint8Array>;
+  /** Bilder der Blätter, an deren Stelle der Rahmen mit Kreuz steht. */
+  readonly broken: Set<string>;
   /** Blätter des noch unvollständigen Auftrags. */
   pages: PageDisplayList[];
   documents: string[];
@@ -224,6 +228,8 @@ export function createPrintJobs(deps: PrintJobsDeps): PrintJobs {
         if (total > PrintLimits.maxSheets) return invalid('tooManyPages', 'too many sheets');
         const assets = await deps.images(request.imageHashes);
         if (!assets.ok) return assets;
+        const readable = await usableImages(deps.io, assets.value);
+        if (!readable.ok) return readable;
         const { target } = request;
         let path: string | null = null;
         if (target.type === 'file') {
@@ -246,7 +252,8 @@ export function createPrintJobs(deps: PrintJobsDeps): PrintJobs {
           request,
           total,
           path,
-          images: new Map(assets.value.map((asset) => [asset.ref.hash, asset.bytes])),
+          images: new Map(readable.value.map((asset) => [asset.ref.hash, asset.bytes])),
+          broken: new Set(),
           pages: [],
           documents: [],
           received: 0,
@@ -269,6 +276,9 @@ export function createPrintJobs(deps: PrintJobsDeps): PrintJobs {
         }
         target.received += request.pages.length;
         for (const page of request.pages) target.pages.push(page);
+        for (const hash of imageHashesOf(request.pages)) {
+          if (!target.images.has(hash)) target.broken.add(hash);
+        }
         return build(target);
       });
     },
@@ -280,8 +290,10 @@ export function createPrintJobs(deps: PrintJobsDeps): PrintJobs {
         }
         const result =
           target.path === null ? await toPrinter(target) : await toFile(target, target.path);
-        if (result.ok) end(target);
-        return result;
+        if (!result.ok) return result;
+        const brokenImages = target.broken.size;
+        end(target);
+        return brokenImages === 0 ? result : ok({ ...result.value, brokenImages });
       });
     },
 

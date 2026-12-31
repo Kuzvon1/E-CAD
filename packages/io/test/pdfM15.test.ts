@@ -194,11 +194,13 @@ describe('Bilder im PDF (T2-6, T2-7)', () => {
     expect(same(without, frame)).toBe(true);
   });
 
-  it('kaputte Daten brechen mit Grund ab', () => {
-    const writer = createPdfWriter({ ...pdfInput([]), images: () => new Uint8Array(20) });
-    if (!writer.ok) throw new Error('writer');
-    const added = writer.value.addPage(page('p', [imageCommand()]));
-    expect(added.ok ? 'ok' : added.error.params?.['reason']).toBe('imageCorrupt');
+  it('kaputte Daten: Rahmen mit Kreuz, der Export läuft durch', () => {
+    const command = imageCommand();
+    const broken = write([page('p', [command])], {
+      assets: [{ ref: command.image, bytes: new Uint8Array(20) }],
+    });
+    const frame = write([page('p', [...imagePlaceholderCommands(command)])], { assets: [] });
+    expect(same(broken, frame)).toBe(true);
   });
 
   it('Lage in acht Stellungen: erst spiegeln, dann drehen, dann einpassen', () => {

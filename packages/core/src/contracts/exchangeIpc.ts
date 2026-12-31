@@ -84,7 +84,11 @@ export interface ProjectJsonExportResponse {
 export interface ExchangeIpcInvokeMap {
   'export:begin': { request: ExportBeginRequest; response: { readonly token: string } };
   'export:append': { request: ExportAppendRequest; response: null };
-  'export:finish': { request: ExportFinishRequest; response: { readonly fileCount: number } };
+  /** `brokenImages`: Bilder, an deren Stelle der Rahmen mit Kreuz steht. */
+  'export:finish': {
+    request: ExportFinishRequest;
+    response: { readonly fileCount: number; readonly brokenImages?: number };
+  };
   /** Auch nach Ablauf erfolgreich. */
   'export:cancel': { request: { readonly token: string }; response: null };
   'report:export-xlsx': {

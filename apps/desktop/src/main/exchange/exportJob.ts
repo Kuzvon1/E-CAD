@@ -12,6 +12,7 @@ import {
   type PageDisplayList,
 } from '@ecad/core/contracts';
 import { imageHashesOf } from '../images/imageService';
+import { usableImages } from '../images/usableImages';
 import { ReportPdfCreator, writeBytesAtomic, type ReportFontLoader } from '../reports/reportFiles';
 import type { MainIoClient } from '../worker/client';
 import { pathExists, pickSaveTarget, uniqueFileNames } from './saveTarget';
@@ -93,6 +94,10 @@ interface Job {
   readonly single: boolean;
   /** Bilddaten, ab `begin` festgehalten; nach dem Ende leer. */
   images: Map<string, ImageAsset>;
+  /** Prüfsummen der lesbaren Bilder; `null`: ohne Bildquelle nicht bekannt. */
+  readonly usable: ReadonlySet<string> | null;
+  /** Bilder der Seiten, an deren Stelle der Rahmen mit Kreuz steht. */
+  readonly broken: Set<string>;
   readonly release: () => void;
   received: number;
   written: number;
@@ -275,7 +280,9 @@ export function createExportJobs(deps: ExportJobDeps): ExportJobs {
         if (hashes.length > 0 && deps.images !== undefined) {
           const held = await deps.images(hashes);
           if (!held.ok) return held;
-          assets = held.value;
+          const readable = await usableImages(deps.io, held.value);
+          if (!readable.ok) return readable;
+          assets = readable.value;
         }
         const picked = await pickPaths(request);
         if (picked === null || own !== generation) return err(ecadError('CANCELLED'));
@@ -306,6 +313,8 @@ export function createExportJobs(deps: ExportJobDeps): ExportJobs {
           images: new Map(
             request.target === 'svg' ? assets.map((asset) => [asset.ref.hash, asset]) : [],
           ),
+          usable: deps.images === undefined ? null : new Set(assets.map((a) => a.ref.hash)),
+          broken: new Set(),
           release,
           received: 0,
           written: 0,
@@ -338,6 +347,11 @@ export function createExportJobs(deps: ExportJobDeps): ExportJobs {
             return invalid('exportImage', 'not an acceptable png');
           }
           return accept(target, request.images);
+        }
+        if ((format === 'pdf' || format === 'svg') && target.usable !== null) {
+          for (const hash of imageHashesOf(request.pages)) {
+            if (!target.usable.has(hash)) target.broken.add(hash);
+          }
         }
         if (format === 'pdf') {
           const added = await deps.io.run('pdfAppend', { pages: request.pages });
@@ -378,8 +392,9 @@ export function createExportJobs(deps: ExportJobDeps): ExportJobs {
           }
         }
         const fileCount = target.written;
+        const brokenImages = target.broken.size;
         await end(target);
-        return ok({ fileCount });
+        return ok(brokenImages === 0 ? { fileCount } : { fileCount, brokenImages });
       });
     },
 

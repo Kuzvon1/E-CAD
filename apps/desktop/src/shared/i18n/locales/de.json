@@ -4636,6 +4636,8 @@
     "placeholder": "Bild wird geladen",
     "missing": "Bilddaten fehlen",
     "omittedInDxf": "Bilder, die im DXF fehlen: {{count}}",
+    "brokenInOutput": "{{count}} Bilder konnten nicht gelesen werden; an ihrer Stelle steht ein Rahmen mit Kreuz.",
+    "brokenInOutput_one": "1 Bild konnte nicht gelesen werden; an seiner Stelle steht ein Rahmen mit Kreuz.",
     "rotationApplied": "Die Drehung aus der Bilddatei wurde übernommen.",
     "reason": {
       "imageNotSupported": "Dieses Bildformat wird nicht unterstützt. Möglich sind PNG und JPEG.",

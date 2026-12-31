@@ -46,6 +46,7 @@ const logger = {
   error: () => undefined,
 };
 
+const sheet = { items: [] } as never;
 const part = {
   paper: 'A4',
   orientation: 'landscape',
@@ -87,7 +88,7 @@ describe('Druckauftrag abbrechen', () => {
     const begun = await jobs.begin({ jobs: [part, part, part], target, imageHashes: [] });
     if (!begun.ok) throw new Error(begun.error.code);
     const { token } = begun.value;
-    await jobs.append({ token, pages: [{} as never, {} as never, {} as never] });
+    await jobs.append({ token, pages: [sheet, sheet, sheet] });
     const finishing = jobs.finish(token);
     await vi.waitFor(() => {
       expect(state.prints).toBe(2);
@@ -103,7 +104,7 @@ describe('Druckauftrag abbrechen', () => {
     state.succeed = 99;
     const again = await jobs.begin({ jobs: [part], target, imageHashes: [] });
     if (!again.ok) throw new Error(again.error.code);
-    await jobs.append({ token: again.value.token, pages: [{} as never] });
+    await jobs.append({ token: again.value.token, pages: [sheet] });
     expect(await jobs.finish(again.value.token)).toEqual({ ok: true, value: { printedSheets: 1 } });
   });
 });

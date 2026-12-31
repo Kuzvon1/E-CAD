@@ -138,6 +138,11 @@ export interface ImageWorkerTaskMap {
   readImage: { input: { readonly bytes: Uint8Array }; output: ReadImageOutcome };
   /** Bilder aus Zwischenablage, Makro oder Vorlage: Inhalt muss schon bereinigt sein und zum Schlüssel passen. */
   verifyImages: { input: { readonly images: readonly ImageAsset[] }; output: null };
+  /** Vor einer Ausgabe: Prüfsummen der Bilder, die sich nicht lesen lassen. */
+  findBrokenImages: {
+    input: { readonly images: readonly ImageAsset[] };
+    output: readonly string[];
+  };
 }
 
 // ---------------------------------------------------------------------------

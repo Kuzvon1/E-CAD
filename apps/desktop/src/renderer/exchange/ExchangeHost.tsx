@@ -191,10 +191,16 @@ export function ExchangeHost(props: ExchangeHostProps) {
     if (outcome.status === 'done') {
       const written = t('exchange.export.done', { total: outcome.fileCount });
       // M15: DXF trägt keine Bilder.
-      const done =
-        outcome.omittedImages === undefined
-          ? written
-          : `${written} ${t('images.omittedInDxf', { count: outcome.omittedImages })}`;
+      const notes = [
+        written,
+        ...(outcome.omittedImages === undefined
+          ? []
+          : [t('images.omittedInDxf', { count: outcome.omittedImages })]),
+        ...(outcome.brokenImages === undefined
+          ? []
+          : [t('images.brokenInOutput', { count: outcome.brokenImages })]),
+      ];
+      const done = notes.join(' ');
       info(
         code === null
           ? done

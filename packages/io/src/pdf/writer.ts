@@ -399,9 +399,14 @@ class Session implements PdfWriterSession {
       const bytes = this.imageBytes?.(hash) ?? null;
       index = null;
       if (bytes !== null) {
-        const image = preparePdfImage(bytes, this.deflate);
-        this.contentBytes += image.bytes.length + (image.mask?.bytes.length ?? 0);
-        index = this.images.push(image) - 1;
+        try {
+          const image = preparePdfImage(bytes, this.deflate);
+          this.contentBytes += image.bytes.length + (image.mask?.bytes.length ?? 0);
+          index = this.images.push(image) - 1;
+        } catch (e) {
+          // Ein unlesbares Bild darf nicht das ganze Dokument verhindern: Rahmen mit Kreuz.
+          if (!(e instanceof ImageFailure)) throw e;
+        }
       }
       this.imageByHash.set(hash, index);
     }
@@ -441,7 +446,6 @@ class Session implements PdfWriterSession {
       };
       raw = asciiBytes(buildPageContent(page, this.glyphs, FontResourceName, names));
     } catch (e) {
-      if (e instanceof ImageFailure) return fail(e.reason, e.message);
       return fontError(e);
     }
     const content = this.deflate ? this.deflate(raw) : raw;

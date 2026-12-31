@@ -13,6 +13,7 @@ import {
 } from '@ecad/core/contracts';
 import { serializeCsv } from '@ecad/io';
 import { imageHashesOf } from '../images/imageService';
+import { usableImages } from '../images/usableImages';
 import type { MainIoClient } from '../worker/client';
 
 export { reportDeflate } from '../worker/zlib';
@@ -136,7 +137,9 @@ export function createReportFiles(deps: {
       if (hashes.length > 0 && deps.images !== undefined) {
         const assets = await deps.images(hashes);
         if (!assets.ok) return assets;
-        images = assets.value;
+        const readable = await usableImages(deps.io, assets.value);
+        if (!readable.ok) return readable;
+        images = readable.value;
       }
       const linked = request.pages.some((page) => (page.links?.length ?? 0) > 0);
       const begun = await deps.io.run('pdfBegin', {

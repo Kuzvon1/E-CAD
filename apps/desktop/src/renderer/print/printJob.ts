@@ -18,7 +18,7 @@ export interface PrintRequest {
 }
 
 export type PrintOutcome =
-  | { readonly status: 'done'; readonly printedSheets: number }
+  | { readonly status: 'done'; readonly printedSheets: number; readonly brokenImages?: number }
   /** `printedSheets`: schon an den Drucker übergeben, nur wenn größer als 0. */
   | { readonly status: 'cancelled'; readonly printedSheets?: number }
   | { readonly status: 'error'; readonly error: EcadError };
@@ -109,7 +109,7 @@ export async function runPrint(
           : { status: 'cancelled' },
       );
     }
-    return { status: 'done', printedSheets: finished.value.printedSheets };
+    return { status: 'done', ...finished.value };
   } catch (cause) {
     return await abort({
       status: 'error',
