@@ -32,8 +32,9 @@ async function modelTexts(file: string): Promise<string[][]> {
       .getPageObjectIds(page.id)
       .flatMap(
         (id) =>
-          layoutCrossReferences(state, model, id, approximateTextMetrics)?.texts.map((t) => t.content) ??
-          [],
+          layoutCrossReferences(state, model, id, approximateTextMetrics)?.texts.map(
+            (t) => t.content,
+          ) ?? [],
       )
       .sort(),
   );

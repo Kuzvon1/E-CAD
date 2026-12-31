@@ -18,7 +18,10 @@ import {
   reportDefinitionCommandFactories,
 } from '@ecad/core';
 import type { DocumentState, EcadExchangeApi, PageDisplayList } from '@ecad/core/contracts';
-import { buildGoldenCrossReferenceDocument, createSequentialIdGenerator } from '@ecad/core/test-support';
+import {
+  buildGoldenCrossReferenceDocument,
+  createSequentialIdGenerator,
+} from '@ecad/core/test-support';
 import { createExportJobs } from '../src/main/exchange/exportJob';
 import { runExportJob } from '../src/renderer/exchange/exportJob';
 import { sheetInput } from '../src/renderer/exchange/fakeExchange.testkit';
@@ -175,7 +178,9 @@ describe('C2: Sprünge im Projekt-PDF', () => {
         const page = target?.pageId === null ? undefined : state.pages.get(target?.pageId ?? '');
         if (list !== undefined && page !== undefined && page.title !== '') {
           // Die Fläche deckt eine Zelle der Zeile; die Bezeichnung steht daneben in derselben Zeile.
-          expect(textIn(list, { ...link.box, minX: 0, maxX: list.sheetWidth })).toContain(page.title);
+          expect(textIn(list, { ...link.box, minX: 0, maxX: list.sheetWidth })).toContain(
+            page.title,
+          );
           rows++;
         }
         reached.add(to);

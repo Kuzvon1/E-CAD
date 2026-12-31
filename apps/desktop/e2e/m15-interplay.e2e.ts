@@ -170,6 +170,25 @@ test('offener Schriftfeld-Editor: Rückgängig aus dem Menü ändert das Projekt
   }
 });
 
+test('offener Schriftfeld-Editor: Strg+S speichert die Vorlage, nie das Projekt', async () => {
+  const { app, page, errors } = await start();
+  try {
+    const file = join(temp(), 'ziel.ecad');
+    await stubSavePath(app, file);
+    await page.getByTestId('open-templates').click();
+    await page.getByTestId('template-row').first().click();
+    await page.getByTestId('template-edit').click();
+    await expect(page.getByTestId('template-editor')).toBeVisible();
+    await page.keyboard.press('Control+s');
+    await expect(page.getByTestId('template-editor')).toHaveCount(0);
+    await expect(page.getByTestId('template-row')).toHaveCount(2);
+    expect(statSync(file, { throwIfNoEntry: false })).toBeUndefined();
+    expect(errors).toEqual([]);
+  } finally {
+    await closeApp(app);
+  }
+});
+
 test('gelöschtes Bild bleibt, solange ein abgelegter Stand es nennt', async () => {
   const { app, page, errors } = await start();
   try {
