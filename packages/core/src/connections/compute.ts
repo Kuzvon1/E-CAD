@@ -482,30 +482,46 @@ export function* computeConnectionsSteps(
   // Sortierung: Leitungsverbindungen nach (Seite der ersten Leitung, von, nach), dann Brücken.
   const firstRank = (d: Draft): number =>
     d.wires[0] === undefined ? Number.MAX_SAFE_INTEGER : (pageRank.get(d.wires[0].pageId) ?? 0);
-  yield;
-  drafts.sort((a, b) => {
-    if (a.bridgeSort === null || b.bridgeSort === null) {
-      if (a.bridgeSort !== null) return 1;
-      if (b.bridgeSort !== null) return -1;
-      return (
-        firstRank(a) - firstRank(b) ||
-        nat(a.fromKey, b.fromKey) ||
-        nat(a.toKey, b.toKey) ||
-        compareStrings(a.wires[0]?.id ?? '', b.wires[0]?.id ?? '')
-      );
+  // Je Seite sortieren und dazwischen abgeben (ADR 0076): dieselbe Reihenfolge wie in einem Stück.
+  const wireDrafts = new Map<number, Draft[]>();
+  const bridgeDrafts: { readonly draft: Draft; readonly sort: NonNullable<Draft['bridgeSort']> }[] =
+    [];
+  for (const draft of drafts) {
+    if (draft.bridgeSort !== null) {
+      bridgeDrafts.push({ draft, sort: draft.bridgeSort });
+      continue;
     }
-    return (
-      nat(a.bridgeSort[0], b.bridgeSort[0]) ||
-      a.bridgeSort[1] - b.bridgeSort[1] ||
-      a.bridgeSort[2] - b.bridgeSort[2] ||
-      compareStrings(a.bridgeId ?? '', b.bridgeId ?? '')
+    const rank = firstRank(draft);
+    const list = wireDrafts.get(rank);
+    if (list === undefined) wireDrafts.set(rank, [draft]);
+    else list.push(draft);
+  }
+  const sorted: Draft[] = [];
+  for (const rank of [...wireDrafts.keys()].sort((x, y) => x - y)) {
+    yield;
+    const list = wireDrafts.get(rank) ?? [];
+    list.sort(
+      (x, y) =>
+        nat(x.fromKey, y.fromKey) ||
+        nat(x.toKey, y.toKey) ||
+        compareStrings(x.wires[0]?.id ?? '', y.wires[0]?.id ?? ''),
     );
-  });
+    for (const draft of list) sorted.push(draft);
+  }
+  yield;
+  bridgeDrafts.sort(
+    (x, y) =>
+      nat(x.sort[0], y.sort[0]) ||
+      x.sort[1] - y.sort[1] ||
+      x.sort[2] - y.sort[2] ||
+      compareStrings(x.draft.bridgeId ?? '', y.draft.bridgeId ?? ''),
+  );
+  for (const { draft } of bridgeDrafts) sorted.push(draft);
 
   yield;
   // Attribute und Adern.
   const coreConflicts: { connectionIndex: number; coreIds: EntityId[] }[] = [];
-  const connections: DerivedConnection[] = drafts.map((d, index) => {
+  const connections: DerivedConnection[] = sorted.map((d, index) => {
     let number = '';
     let color: WireColor | null = null;
     let crossSection: CrossSection | null = null;

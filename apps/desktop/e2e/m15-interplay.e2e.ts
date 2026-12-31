@@ -149,7 +149,9 @@ test('offener Schriftfeld-Editor: Rückgängig aus dem Menü ändert das Projekt
   const { app, page, errors } = await start();
   try {
     await insertImage(app, page, await logoFile(page));
-    const label = (await menuItem(app, 'edit.undo'))?.label;
+    // Das Menü zieht mit kurzer Verzögerung nach.
+    const label = 'Rückgängig: Bild einfügen';
+    await expect.poll(async () => (await menuItem(app, 'edit.undo'))?.label).toBe(label);
     await page.getByTestId('open-templates').click();
     await page.getByTestId('template-row').first().click();
     await page.getByTestId('template-edit').click();
