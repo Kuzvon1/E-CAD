@@ -89,6 +89,18 @@ describe('assignTitleBlockTemplate', () => {
     expect(canon(editor.getState())).toBe(canon(before));
   });
 
+  it('Seiten ohne Rahmen bleiben ohne Rahmen', () => {
+    const editor = editorOf(prepared());
+    const bare = def([...editor.getState().pages.keys()][1]);
+    must(editor.execute(updatePage(bare, { templateId: null })));
+    expect(getAssignmentUsage(editor.getState(), Id).pageIds).not.toContain(bare);
+    must(editor.execute(assignTitleBlockTemplate(Id, { asDefault: true })));
+    expect(editor.getState().pages.get(bare)?.templateId).toBeNull();
+    expect([...editor.getState().pages.values()].filter((p) => p.templateId !== Id)).toHaveLength(
+      1,
+    );
+  });
+
   it('ohne Haken bleiben die Einstellungen', () => {
     const before = prepared();
     const editor = editorOf(before);

@@ -108,7 +108,8 @@ export function assignTitleBlockTemplate(
       if (t === undefined) return failResult('unknownTemplate', { id });
       const changes: EntityChange[] = [];
       for (const p of state.pages.values()) {
-        if (p.templateId !== id) {
+        // „Ohne Rahmen“ ist eine bewusste Wahl und bleibt.
+        if (p.templateId !== null && p.templateId !== id) {
           changes.push({ kind: 'page', id: p.id, before: p, after: { ...p, templateId: id } });
         }
       }

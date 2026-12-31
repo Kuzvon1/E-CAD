@@ -1207,7 +1207,7 @@
       "assignAll": "Allen Seiten zuweisen …",
       "assignTitle": "Allen Seiten zuweisen?",
       "assign": "Zuweisen",
-      "assignText": "Alle Seiten bekommen die Vorlage „{{name}}“.",
+      "assignText": "Alle Seiten mit Rahmen bekommen die Vorlage „{{name}}“. Seiten ohne Rahmen bleiben, wie sie sind.",
       "assignDefault": "Auch als Standard für neue Seiten und Berichte",
       "inUse_one": "in {{count}} Seite verwendet"
     },

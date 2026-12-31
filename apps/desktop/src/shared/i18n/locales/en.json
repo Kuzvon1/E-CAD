@@ -1207,7 +1207,7 @@
       "assignAll": "Assign to all pages …",
       "assignTitle": "Assign to all pages?",
       "assign": "Assign",
-      "assignText": "All pages get the template “{{name}}”.",
+      "assignText": "All pages with a frame get the template “{{name}}”. Pages without a frame stay as they are.",
       "assignDefault": "Also use as default for new pages and reports",
       "inUse_one": "used on {{count}} page"
     },

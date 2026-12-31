@@ -61,7 +61,9 @@ export function getAssignmentUsage(
   state: DocumentState,
   templateId: EntityId,
 ): Pick<TemplateUsage, 'pageIds' | 'changedPathPageIds' | 'numberedWires'> {
-  const pages = getOrderedPages(state).filter((p) => p.templateId !== templateId);
+  const pages = getOrderedPages(state).filter(
+    (p) => p.templateId !== null && p.templateId !== templateId,
+  );
   const after = {
     pages: new Map(pages.map((p) => [p.id, { ...p, templateId }])),
     titleBlockTemplates: state.titleBlockTemplates,

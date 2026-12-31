@@ -90,7 +90,7 @@ Schließen: das Kreuz am Reiter, die mittlere Maustaste, `Ansicht › Reiter sch
 
 Die mitgelieferte Vorlage `Standard` bleibt immer unverändert.
 
-**Allen Seiten zuweisen:** Das Programm fragt vorher zurück und nennt, wie viele Seiten die Vorlage neu bekommen, wie viele davon geänderte Strompfade haben und wie viele Leitungsnummern betroffen sind (diese ändern sich nicht). `Auch als Standard für neue Seiten und Berichte` ist angekreuzt. Dann gilt die Vorlage auch für neue Seiten und die Berichtsseiten; eine eigene Berichtsdefinition mit anderer `Rahmenvorlage` behält diese. Ein Schritt `Bearbeiten › Rückgängig` nimmt alles zurück. Passt die Vorlage auf ein benutztes Blatt nicht, ändert sich nichts und die Meldung nennt das Blatt.
+**Allen Seiten zuweisen:** Das Programm fragt vorher zurück und nennt, wie viele Seiten die Vorlage neu bekommen, wie viele davon geänderte Strompfade haben und wie viele Leitungsnummern betroffen sind (diese ändern sich nicht). Seiten ohne Rahmen bleiben ohne Rahmen. `Auch als Standard für neue Seiten und Berichte` ist angekreuzt. Dann gilt die Vorlage auch für neue Seiten und die Berichtsseiten; eine eigene Berichtsdefinition mit anderer `Rahmenvorlage` behält diese. Ein Schritt `Bearbeiten › Rückgängig` nimmt alles zurück. Passt die Vorlage auf ein benutztes Blatt nicht, ändert sich nichts und die Meldung nennt das Blatt.
 
 Welche Vorlage eine Seite benutzt, stellen Sie außerdem einzeln ein:
 
