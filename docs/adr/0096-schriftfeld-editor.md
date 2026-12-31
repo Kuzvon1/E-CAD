@@ -19,3 +19,9 @@ Vorlagen lassen sich nur in der JSON-Datei gestalten. Eine Vorlage bestimmt Stro
 - `labelKey`-Texte der mitgelieferten Vorlage folgen in Kopien weiter der Sprache, bis der Anwender den Text ändert.
 - Eine Änderung nach einer Freigabe erscheint im Revisionsvergleich als geänderte Seite, weil das Druckbild anders ist.
 - Der Rahmen lässt sich nur über Maße ändern, freie Grafik gibt es nur im Schriftfeld (Vorlagenformat).
+
+## Nachtrag Umsetzung (2026-12-31)
+- „Passt nicht“ gilt, wenn das Schriftfeld über die **äußere** Rahmenlinie ragt. Die mitgelieferte Vorlage ragt auf A4 hoch in den Beschriftungsstreifen; mit der inneren Linie wäre jede Kopie davon unbearbeitbar.
+- Dieselbe Prüfung gilt beim Import, bei der Wahl als Vorgabe oder Berichtsvorlage und beim Wechsel des Berichtsformats.
+- **„Allen Seiten zuweisen …“** im Vorlagenfenster setzt eine Vorlage in einem Undo-Schritt auf allen Seiten mit Rahmen ein, wahlweise auch als Vorgabe für neue Seiten und Berichte. Seiten ohne Rahmen bleiben ohne Rahmen.
+- Der ungespeicherte Entwurf samt neu eingesetzten Bildern liegt je Projekt im lokalen Speicher des Fensters und wird beim nächsten Öffnen angeboten.

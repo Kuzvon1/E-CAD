@@ -121,7 +121,7 @@ Ziel: Artikel kennen ihre Kontakte, Anschlüsse und Symbole. Dateiformat Stand 1
   - B6 Bestand: Projekte, Makros und Stammdateien aus M12 öffnen verlustfrei; ein Projekt ohne Funktionen sieht pixelgleich aus und meldet nichts Neues
   - B7 Tempo: Budgets des Lasttests aus M12 gelten weiter, mit Funktionen an allen Geräten
 
-## M15 – Ausgabe, Vorlagen, Bibliotheken
+## M15 – Ausgabe, Vorlagen, Bibliotheken ✅ (2026-12-31)
 Ziel: Drucken, PDF mit Sprüngen, Schriftfeld-Editor, dauerhafte Bibliotheken. Dateiformat Stand 13 (wegen der Bilder).
 - Drucken mit Vorschau (Seite, Auswahl, ganzes Projekt), wirkliche Größe oder an Papier angepasst
 - Anklickbare Verweise im PDF, nur innerhalb der Datei

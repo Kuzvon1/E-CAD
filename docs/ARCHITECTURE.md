@@ -30,7 +30,7 @@ Regel: Abhängigkeiten zeigen nur nach unten/zum Kern. `core` kennt weder UI noc
 - Alle Änderungen laufen über `Command`s, die Vorher/Nachher-`ChangeSet`s erzeugen; Undo = Inverse, Persistenz = dieselben ChangeSets (ADR 0009)
 
 ## Persistenz
-- Schema v13 (Migration 13, ADR 0095, M15 geplant): Tabellen `image_blob` (Bilddaten nach Prüfsumme) und `revision_state_image`; Seitenobjekt `image` und Bilder in Vorlagen nennen nur den Verweis. JSON-Ordner mit `images/`. Symbolbibliotheken liegen in `<userData>/symbol-libraries/`, nie im Projekt.
+- Schema v13 (Migration 13, ADR 0095, M15): Tabellen `image_blob` (Bilddaten nach Prüfsumme) und `revision_state_image`; Seitenobjekt `image` und Bilder in Vorlagen nennen nur den Verweis. JSON-Ordner mit `images/`. Symbolbibliotheken liegen in `<userData>/symbol-libraries/`, nie im Projekt.
 - Schema v12 (Migration 12, ADR 0090, M14): keine neuen Tabellen; `ArticleData.functions`, `TerminalType.levelFunctions`, `SymbolDefinition.pathContactKinds` im JSON, `ProjectSettings.crossReferences.contactMirrorFreeContacts`. Artikelstamm Stand 2 (Zählspalten für den Vorschlag), Makros `formatVersion` 2.
 - Schema v11 (Migration 11, ADR 0070, M11): keine neuen Tabellen, nur neuer Stand wegen neuer Seiten-, Funktions- und Darstellungsarten. Makros (`<userData>/macros/`), Plugins (`plugins/`) und Skripte (`scripts/`) liegen im Benutzerordner, nie im Projekt.
 - Schema v10 (Migration 10, ADR 0064): Tabellen `custom_rule`, `rule_exception`, `revision`, `translation`; `revision_state` (gepackte Stände, keine Entität); `ProjectSettings.ruleCheck`, `.revisions`, `.languages`. Ab hier gehört zu jeder Migration ein Umsetzschritt für JSON-Ordner und Stände (`upgradeProjectContent`).
@@ -379,7 +379,7 @@ Tausch     planArticleSwap ─► Vorschau und swapArticle (ein ChangeSet)
 ```
 - Nichts davon wird gespeichert außer den Funktionen am Artikel. Wechsler: Artikel 11/12/14, Pole 11/14/12, umgesetzt nur in `swapChangeoverOrder`.
 
-## Ausgabe, Vorlagen, Bibliotheken (M15, geplant, ADR 0092–0099)
+## Ausgabe, Vorlagen, Bibliotheken (M15, ADR 0092–0099)
 ```
 Druck      Blätter ─► core planPrint ─print:append (Display-Listen)─► Worker: render buildPrintDocument (HTML mit SVG)
            ─► unsichtbares Fenster, eigene Sitzung, ohne Skript ─► print (Drucker) | printToPDF (Druckdatei, Prüfweg)

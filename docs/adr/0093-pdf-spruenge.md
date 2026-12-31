@@ -24,3 +24,9 @@ Querverweise, Inhaltsverzeichnis und Seitenangaben sollen anklickbar sein. `layo
 - Reihenfolge fest, keine Zufallswerte: gleiche Eingabe, gleiche Bytes.
 - Der Satz „keine anklickbaren Querverweise“ in ADR 0051 entfällt.
 - Ein Betrachter kann die Vergrößerung übergehen, dann stimmt immer noch die Seite.
+
+## Nachtrag Umsetzung (2026-12-31)
+- Der **Kabelplan** hat keine Spalte mit Pfadangaben und bekommt deshalb keine Verweise.
+- Verweise werden **erst beim Abschluss** der Datei gepackt, nicht sofort: Das Ziel braucht die Höhe der Zielseite, und die ist erst bekannt, wenn diese Seite geschrieben ist. Bis dahin bleiben je Verweis acht Zahlen im Speicher.
+- Die Klickfläche in Berichten ist die ganze Zelle, nicht der enge Rahmen um den Text.
+- Der PDF-Schreiber entpackt PNG selbst (`io/src/image/inflate.ts`), weil `io` keine Node-Schnittstellen benutzt.
