@@ -866,15 +866,24 @@ scene('bild-seite', async (s) => {
   await save(s.page, 'bild-seite');
 });
 
-/** Kapitel 02: zwei Seiten in Reitern. */
+/** Kapitel 02: zwei Seiten in Reitern (Beispiel aus Kapitel 01 und eine zweite Seite). */
 scene('reiter', async (s) => {
-  const { buildGoldenTerminalCableDocument } = await import('@ecad/core/test-support');
-  await open(s, await projectFile(s.dir, 'Foerderband', buildGoldenTerminalCableDocument()));
+  await buildExample(s);
   await s.page.getByTestId('tab-pages').click();
   const pages = s.page.getByTestId('nav-page');
+  await s.page.getByTestId('nav-new-page').click();
+  await expect(pages).toHaveCount(2);
+  for (const [i, title] of ['Steuerung', 'Hauptstrom'].entries()) {
+    await pages.nth(i).click();
+    await s.page.getByTestId('nav-edit').click();
+    await s.page.getByTestId('page-title').fill(title);
+    await s.page.getByTestId('page-dialog').getByTestId('dialog-ok').click();
+    await expect(s.page.getByTestId('page-dialog')).toHaveCount(0);
+  }
   await pages.first().dblclick();
   await pages.nth(1).click({ modifiers: ['Control'] });
   await expect(s.page.getByTestId('page-tab')).toHaveCount(2);
+  await s.page.getByTestId('page-tab').first().click();
   await waitForRender(s.page);
   await save(s.page, 'reiter');
 });
