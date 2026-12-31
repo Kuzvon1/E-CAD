@@ -3,7 +3,12 @@
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createDocumentEditor, createDocumentState, updatePage } from '@ecad/core';
+import {
+  createDocumentEditor,
+  createDocumentState,
+  addTitleBlockTemplate,
+  updatePage,
+} from '@ecad/core';
 import { buildNewProjectSnapshot } from '@ecad/core/test-support';
 import type { EcadError } from '@ecad/core/contracts';
 import { createI18n } from '../../shared/i18n';
@@ -30,7 +35,19 @@ describe('TemplatesDialog, allen Seiten zuweisen', () => {
     if (!initial.ok) throw new Error(initial.error.code);
     const editor = createDocumentEditor(initial.value, { generateId, now: () => 0 });
     const [pageId] = initial.value.pages.keys();
-    editor.execute(updatePage(pageId ?? '', { templateId: null }));
+    // Die Seite benutzt eine andere Vorlage ohne Strompfade.
+    const [standard] = initial.value.titleBlockTemplates.values();
+    if (standard === undefined) throw new Error('no template');
+    const { definition } = standard;
+    const added = editor.execute(
+      addTitleBlockTemplate('Zweite', {
+        ...definition,
+        frame: { ...definition.frame, zones: null },
+      }),
+    );
+    if (!added.ok) throw new Error(added.error.detail);
+    const other = added.value.changes[0]?.id ?? '';
+    editor.execute(updatePage(pageId ?? '', { templateId: other }));
     const onAssign = vi
       .fn<(id: string, asDefault: boolean) => EcadError | null>()
       .mockReturnValueOnce({ code: 'INTERNAL', messageKey: 'errors.INTERNAL' })
@@ -57,7 +74,7 @@ describe('TemplatesDialog, allen Seiten zuweisen', () => {
     click('template-assign');
     const confirm = (): HTMLElement | null =>
       document.querySelector('[data-testid="template-assign-confirm"]');
-    const missing = [...editor.getState().pages.values()].filter((p) => p.templateId === null);
+    const missing = [...editor.getState().pages.values()].filter((p) => p.templateId === other);
     expect(missing).toHaveLength(1);
     expect(confirm()?.textContent).toContain('Wirkt auf: 1 Seite');
     expect(confirm()?.textContent).toContain('geänderten Strompfaden: 1');

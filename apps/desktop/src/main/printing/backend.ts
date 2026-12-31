@@ -68,10 +68,9 @@ const cancelledResult = (): EcadResult<never> => err(ecadError('CANCELLED'));
 export function createElectronPrintBackend(deps: ElectronPrintBackendDeps): PrintBackend {
   const queue = createQueue();
   let content: PrintContent | null = null;
-  let own: Session | null = null;
+  let own: Promise<Session> | null = null;
 
-  const printSession = async (): Promise<Session> => {
-    if (own !== null) return own;
+  const createPrintSession = async (): Promise<Session> => {
     // Ohne `persist:` nur im Arbeitsspeicher.
     const created = session.fromPartition(PrintPartition, { cache: false });
     hardenSession(created, undefined, deps.logger, (url) => printFile(content, url) !== null);
@@ -86,9 +85,14 @@ export function createElectronPrintBackend(deps: ElectronPrintBackendDeps): Prin
       proxyBypassRules: '<-loopback>',
     });
     created.protocol.handle(AppScheme, (request) => printResponse(content, request));
-    own = created;
     return created;
   };
+  /** Gemerkt wird das Versprechen: Nach einem Abbruch beim Einrichten richtet der nächste Auftrag nicht doppelt ein. */
+  const printSession = (): Promise<Session> =>
+    (own ??= createPrintSession().catch((cause: unknown) => {
+      own = null;
+      throw cause;
+    }));
 
   /**
    * Lädt das Dokument in ein neues Fenster, das danach wieder verschwindet. Nacheinander. Ein Abbruch wartet nicht

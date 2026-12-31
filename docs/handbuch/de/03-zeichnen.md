@@ -67,7 +67,7 @@ Gut zu wissen:
 - Ein Foto mit gespeicherter Drehung steht richtig herum. Das Programm meldet „Die Drehung aus der Bilddatei wurde übernommen.“
 - Dasselbe Bild liegt nur einmal in der Projektdatei, auch wenn es auf vielen Seiten steht. Zusatzangaben der Datei (Aufnahmeort, Gerät, Name, Farbprofil) werden nicht übernommen. Ihre Originaldatei bleibt unverändert.
 - Bilder lassen sich nicht aus dem Explorer auf die Seite ziehen und nicht aus anderen Programmen über die Zwischenablage einfügen. Speichern Sie das Bild als Datei.
-- Ein Rahmen mit Kreuz heißt: Die Bilddaten fehlen. Ersetzen Sie das Bild.
+- Ein Rahmen mit Kreuz heißt: Die Bilddaten fehlen oder sind nicht lesbar. Ersetzen Sie das Bild.
 
 Wird eine Datei abgelehnt, nennt das Programm den Grund:
 

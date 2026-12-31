@@ -99,7 +99,6 @@ Die Regelprüfung gibt Hinweise, keinen Nachweis der Normeinhaltung. Kennbuchsta
 - **Gelöschte Bilder** bleiben in der Projektdatei, bis Sie das Projekt das nächste Mal öffnen und danach speichern. So bleibt `Rückgängig` möglich. Geben Sie eine Datei weiter, aus der ein vertrauliches Bild verschwinden soll, dann speichern, schließen, neu öffnen und noch einmal speichern. Gespeicherte Revisionsstände behalten ihre Bilder.
 - **Leitungsnummern:** Ändern Sie die Strompfade einer Vorlage, bleiben vergebene Leitungsnummern mit Pfadangabe unverändert. Nummerieren Sie bei Bedarf neu.
 - Freie Grafik gibt es nur im Schriftfeld, nicht im übrigen Rahmen.
-- Das Schriftfeld weisen Sie vorhandenen Seiten einzeln zu; alle auf einmal geht nicht.
 - Reiter werden nicht gespeichert, höchstens 20 sind möglich, und zwei Seiten nebeneinander gibt es nicht.
 - Ältere Programmfassungen öffnen neue Dateien nicht. Siehe [PC und Laptop zusammen aktualisieren](20-installation-stoerungen.md#pc-und-laptop-zusammen-aktualisieren).
 

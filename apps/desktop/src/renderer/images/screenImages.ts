@@ -38,12 +38,17 @@ export function budgetedSize(size: ImageSize, count: number): ImageSize {
   };
 }
 
+/**
+ * Alle Ansichten zählen gemeinsam. Das Fenster ist größer als ihre Zahl, sonst verdrängten sie sich gegenseitig die
+ * Bilder und lüden ohne Ende neu.
+ */
+const RecentFrames = 8;
+
 export function createScreenImages(
   load: (hashes: readonly string[]) => Promise<readonly ImageAsset[]> = loadImageAssets,
   decode: DecodeImage = decodeImage,
 ): ImageCache {
-  // Nur was gerade gebraucht wird, teilt sich die Grenze; den Rest darf der Speicher aus render verdrängen. Gleiche
-  // Regel wie dort: gebraucht im laufenden oder vorigen Bild.
+  // Nur was gerade gebraucht wird, teilt sich die Grenze; den Rest darf der Speicher aus render verdrängen.
   const lastFrame = new Map<string, number>();
   let frame = 0;
   const note = (hash: string): void => {
@@ -52,7 +57,7 @@ export function createScreenImages(
   const neededCount = (): number => {
     let count = 0;
     for (const [hash, used] of lastFrame) {
-      if (used >= frame - 1) count++;
+      if (used > frame - RecentFrames) count++;
       else lastFrame.delete(hash);
     }
     return count;

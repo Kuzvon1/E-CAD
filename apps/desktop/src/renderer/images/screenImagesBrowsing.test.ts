@@ -37,3 +37,39 @@ it('50 Seiten mit je einem Bild: das zuletzt gezeigte bleibt so scharf wie das e
   }
   expect(widths.at(-1)).toBe(widths[0]);
 });
+
+it('drei Ansichten mit zusammen 21 großen Bildern: kommt zur Ruhe, statt endlos neu zu laden', async () => {
+  let decoded = 0;
+  const refs = Array.from({ length: 21 }, (_, i) => ref(i));
+  const cache = createScreenImages(
+    (hashes) =>
+      Promise.resolve(
+        hashes.map((h): ImageAsset => ({
+          ref: refs[parseInt(h, 16)] ?? ref(0),
+          bytes: new Uint8Array(1),
+        })),
+      ),
+    (_asset, size) => {
+      decoded++;
+      return Promise.resolve({ ...size, close: () => undefined } as unknown as DecodedImage);
+    },
+  );
+  const views = [refs.slice(0, 7), refs.slice(7, 14), refs.slice(14)];
+  let dirty = true;
+  cache.subscribe(() => {
+    dirty = true;
+  });
+  let rounds = 0;
+  while (dirty && rounds < 30) {
+    dirty = false;
+    rounds++;
+    for (const view of views) {
+      cache.beginFrame?.();
+      for (const r of view) cache.get(r);
+    }
+    await cache.preload([]);
+  }
+  expect(rounds).toBeLessThan(10);
+  expect(decoded).toBeLessThanOrEqual(refs.length * 3);
+  expect(cache.byteSize).toBeLessThanOrEqual(128 * 1024 * 1024);
+});

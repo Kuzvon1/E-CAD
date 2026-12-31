@@ -61,7 +61,7 @@ Eine Seite in einem neuen Reiter öffnen:
 - Im Seitenbaum: Klick mit der mittleren Maustaste, Klick mit `Strg` oder rechte Maustaste und `In neuem Reiter öffnen`.
 - Von einem Querverweis aus: Doppelklick mit `Strg`, oder rechte Maustaste auf das Objekt und `In neuem Reiter öffnen`.
 
-Ein normaler Klick im Seitenbaum ändert die Seite des aktiven Reiters. Ist die Seite schon offen, wird ihr Reiter gewählt.
+Ein Doppelklick im Seitenbaum ändert die Seite des aktiven Reiters. Ist die Seite schon offen, wird ihr Reiter gewählt.
 
 Wechseln: Klick auf den Reiter, `Ansicht › Nächster Reiter` (`Strg+Tab`) oder `Ansicht › Voriger Reiter` (`Strg+Umschalt+Tab`). Liegt der Fokus auf einem Reiter, wechseln auch die Pfeiltasten.
 
