@@ -1,14 +1,16 @@
 # Status
 
-Stand: 2026-12-31 – M15 abgeschlossen, Reviewer-Freigabe im zweiten Gang.
+Stand: 2026-12-31 – Führung beim ersten Start und Tutorial (0.16.0) fertig.
 
 ## Aktueller Meilenstein
-Keiner in Arbeit. M0 bis M15 sind umgesetzt; weitere Meilensteine sind nicht beauftragt.
+Keiner in Arbeit. M0 bis M15 und der Auftrag „Führung und Tutorial“ sind umgesetzt; weiteres ist nicht beauftragt.
 
 Arbeit immer von `origin/main` abzweigen. Der alte lokale Branch `main` trägt die unbereinigte Historie und wird nie gepusht oder gemergt.
 
 ## Nächster Schritt
-Anwender probiert M15 aus und meldet Störendes, am besten am Probeprojekt (`docs/PROBEPROJEKT.md`):
+Anwender startet 0.16.0 (die Führung erscheint einmal), arbeitet das Tutorial durch und meldet, wo es hakt.
+
+Aus M15 noch offen:
 - Aufbauplan in wirklicher Größe drucken und 100 mm mit dem Lineal nachmessen (höchstens 1 mm Abweichung). Auf einem echten Drucker ist noch nichts geprüft.
 - Im Projekt-PDF einmal auf einen Querverweis klicken.
 - Eigenes Logo in eine Kopie des Schriftfelds setzen und allen Seiten zuweisen (Handbuch 02).
@@ -18,6 +20,16 @@ Danach entscheidet er über das nächste Ziel. Vorschläge aus der Vorgabe: Ger�
 Unabhängig davon offen aus M12:
 1. Anwender: Prüfanleitung in `docs/AUSLIEFERUNG.md` auf einem zweiten PC abarbeiten (etwa 20 Minuten). Danach kann die Version 1.0.0 heißen.
 2. Anwender: Durchsicht der Fluid- und Verfahrenssymbole und des Wechslers, DXF im CAD-Programm, AR APC im SPS-Programm (`tmp/m9-beispiele/`, nicht in Git).
+
+## Was 0.16.0 liefert (Führung und Tutorial)
+Auftrag des Anwenders vom 2026-12-31, ohne eigenen Meilenstein, ADR 0100.
+- **Führung** (`renderer/tour`): 13 Schritte über alle Teile des Fensters, mit Maus oder Tastatur, deutsch und englisch. Erscheint einmal von selbst, auch nach einer Aktualisierung; danach über `Hilfe › Führung durch das Programm`.
+- **Tutorial** (`docs/handbuch/de/tutorial-*.md`, `Hilfe › Tutorial`): zehn Teile mit zwölf Bildern an einem Förderbandantrieb, von den Artikeln über Hauptstrom, Steuerung, Kabel, SPS und Schrank bis zu Stückliste, PDF, Revision und Makro. Nur deutsch.
+- **Fehler behoben:** Das Kabelfenster speicherte die Länge hundertfach zu groß (1/100 mm statt mm), Stückliste und Kabelplan zeigten 1200 m statt 12 m. Vorhandene Projekte ändern sich nicht von selbst, weil sich richtige und falsche Werte nicht unterscheiden lassen (Hinweis im Handbuch 07).
+- Dateistand bleibt 13, keine neuen Abhängigkeiten.
+- Tests: E2E `tour`; E2E `tutorial` spielt alle zehn Teile mit den Werten aus dem Text nach und prüft Netze, Adern, Stückliste und „ohne Befund“. typecheck, lint, format und build grün; 8467 Vitest (dazu 3 übersprungen) und 37 Zeitbudget-Tests im eigenen Lauf; 265 E2E gegen das gepackte Programm, davon 25 Leistungstests allein. Im ersten Lauf lag beim Lasttest eine einzelne Pause beim Loslassen bei 123 ms (Budget 100), die Wiederholung ergab höchstens 67 ms.
+- Installer: `apps/desktop/release/ECAD Studio Setup 0.16.0.exe` (nicht in Git), SHA-256 `63f155e5e5863ef04674ce1393468242a9bdd27164618488b0cb6179b86018fb`, gebaut aus 65c4088. Selbsttest des enthaltenen Programms 12 von 12; die Installation selbst wurde nicht ausgeführt.
+- Kein eigener Reviewer-Gang, der Umfang ist klein.
 
 ## Was M15 liefert
 - **Drucken** (ADR 0092): `Datei › Drucken …` (`Strg+P`) mit Vorschau, aktuelle, ausgewählte oder alle Seiten samt Berichten, wirkliche Größe oder an das Papier angepasst mit Faktor. Papier und Bogenzahl stehen im Dialog. Ausgabe auch in eine Datei, ohne Drucker.
