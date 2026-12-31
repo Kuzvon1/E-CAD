@@ -138,12 +138,15 @@ function scanHeader(
 
 /** Ende der entropiecodierten Daten: erstes `FF`, dem weder `00` noch eine Neustartmarke folgt. */
 function endOfScan(bytes: Uint8Array, from: number): number {
-  for (let at = bytes.indexOf(0xff, from); at >= 0; at = bytes.indexOf(0xff, at + 2)) {
+  let at = bytes.indexOf(0xff, from);
+  while (at >= 0) {
     let next = at + 1;
     while (bytes[next] === 0xff) next++;
     const marker = bytes[next];
     if (marker === undefined) break;
     if (marker !== 0x00 && (marker < 0xd0 || marker > 0xd7)) return at;
+    // Weiter hinter der ganzen Folge, nie wieder in ihr: sonst quadratisch.
+    at = bytes.indexOf(0xff, next + 1);
   }
   return corrupt('jpeg is truncated');
 }
