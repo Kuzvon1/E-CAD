@@ -7,10 +7,12 @@
  * `ECAD_LOAD_VARIANT=none|functions|freeContacts` (M14, Abnahme B7): Vorgabe `functions`, also Artikel mit Funktionen an
  * allen Betriebsmitteln; `freeContacts` zeigt dazu freie Kontakte im Spiegel, `none` ist der Aufbau bis M13.
  * `ECAD_LOAD_OUT=<Datei>`: Messwerte zusätzlich als JSON.
+ * M15 (C6): Das Projekt-PDF mit Berichten trägt Sprünge; Dauer, Größe und Speicher werden gemessen, die Ziele mit
+ * `m12-load-pdf` geprüft. `ECAD_LOAD_PDF=<Datei>` behält die Datei.
  */
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test';
@@ -26,6 +28,7 @@ import {
   waitForRender,
 } from './helpers';
 import { LoadVariants, writeLoadProject, type LoadProject } from './m12-load.fixture';
+import { checkLoadPdf, watchMemory } from './m12-load-pdf';
 import { measureGesture } from './perfGesture';
 
 const Pages = Number(process.env['ECAD_LOAD_PAGES'] ?? 500);
@@ -309,6 +312,7 @@ test(`Lasttest ${String(Pages)} Seiten`, async () => {
     const exportPdf = async (name: string): Promise<string> => {
       const pdf = join(root, `${name}.pdf`);
       await stubSavePath(app, pdf);
+      const memory = await watchMemory(app);
       const began = Date.now();
       let text = '';
       const blocked = await mainPause(app, async () => {
@@ -319,8 +323,17 @@ test(`Lasttest ${String(Pages)} Seiten`, async () => {
         await expect(message).toBeVisible(long);
         text = await message.innerText();
       });
+      const seconds = (Date.now() - began) / 1000;
+      record(`${name}: Speicher MB (Ausgang, Spitze)`, await memory());
       record(`${name}: Meldung`, text);
-      record(`${name}: Dauer (s)`, (Date.now() - began) / 1000);
+      record(`${name}: Dauer (s)`, seconds);
+      // M15 (C6): Budget für das Projekt-PDF mit allen Blättern und Sprüngen.
+      if (name === 'PDF mit Berichten' && Budgeted) {
+        expect.soft(seconds, `${name}: Dauer (s)`).toBeLessThanOrEqual(30);
+        expect
+          .soft(statSync(pdf).size / 1024 / 1024, `${name}: Größe (MB)`)
+          .toBeLessThanOrEqual(80);
+      }
       record(`${name}: längste Pause Main (ms)`, Math.round(blocked));
       record(`${name}: längste Aufgabe (ms)`, await longest(page));
       const size = statSync(pdf, { throwIfNoEntry: false })?.size ?? 0;
@@ -470,6 +483,14 @@ test(`Lasttest ${String(Pages)} Seiten`, async () => {
     await revisions.getByTestId('compare-run').click();
     await expect(revisions.getByTestId('compare-change').first()).toBeVisible(long);
     await expect(revisions.getByTestId('revision-states-missing')).toBeHidden();
+
+    // --- M15, C6: die Datei mit Berichten lesen und gegen das Modell prüfen (Stand wie beim Export) ---
+    const pdf = join(root, 'PDF mit Berichten.pdf');
+    const keep = process.env['ECAD_LOAD_PDF'];
+    if (keep !== undefined && keep !== '') copyFileSync(pdf, keep);
+    const copy = join(root, 'stand.ecad');
+    copyFileSync(join(root, 'gespeichert.ecad'), copy);
+    await checkLoadPdf(pdf, copy, record);
   } finally {
     await closeApp(again.app);
     rmSync(userDataDir, { recursive: true, force: true });
