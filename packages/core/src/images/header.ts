@@ -51,10 +51,8 @@ export function imageHeaderSize(bytes: Uint8Array): ImageHeaderSize | null {
 /** Kopf lesbar, gleich dem Verweis und innerhalb der Grenzen: nur dann darf entschlüsselt werden. */
 export function imageHeaderFits({ ref, bytes }: ImageAsset): boolean {
   const size = imageHeaderSize(bytes);
+  if (size?.width !== ref.pixelWidth || size.height !== ref.pixelHeight) return false;
   return (
-    size !== null &&
-    size.width === ref.pixelWidth &&
-    size.height === ref.pixelHeight &&
     size.width <= ImageLimits.maxEdgePixels &&
     size.height <= ImageLimits.maxEdgePixels &&
     size.width * size.height <= ImageLimits.maxPixels

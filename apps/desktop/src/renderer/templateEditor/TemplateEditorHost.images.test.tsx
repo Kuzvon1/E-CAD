@@ -47,7 +47,7 @@ const draft = {
   titleBlock: {
     ...template.definition.titleBlock,
     graphics: [
-      ...(template.definition.titleBlock?.graphics ?? []),
+      ...template.definition.titleBlock.graphics,
       graphic(present, 0),
       graphic(missing, 500),
     ],
