@@ -146,7 +146,9 @@ export function createIoTaskHandler(options: IoTaskOptions = {}): IoTaskHandler 
         return ok(null);
       }
       case 'buildPrintDocument':
-        return ok(buildPrintDocument(request.input.job, request.input.pages));
+        return ok(
+          buildPrintDocument(request.input.job, request.input.pages, request.input.availableImages),
+        );
       case 'readSymbolLibrary':
         return readSymbolLibraryBytes(request.input);
       case 'writeProjectJson':

@@ -149,7 +149,11 @@ export function createPrintJobs(deps: PrintJobsDeps): PrintJobs {
       const next = target.request.jobs[target.documents.length];
       if (next === undefined || target.pages.length < next.sheets.length) return ok(null);
       const pages = target.pages.splice(0, next.sheets.length);
-      const html = await deps.io.run('buildPrintDocument', { job: next, pages });
+      const html = await deps.io.run('buildPrintDocument', {
+        job: next,
+        pages,
+        availableImages: [...target.images.keys()],
+      });
       if (!html.ok) return html;
       if (target.dead) return expired();
       target.documents.push(html.value);

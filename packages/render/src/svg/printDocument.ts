@@ -25,8 +25,8 @@ const Forbidden =
   // eslint-disable-next-line no-control-regex
   /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\ufffe\uffff]|[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/g;
 
-function sheetSvg(page: PageDisplayList, sheet: PlannedPrintSheet): string {
-  const svg = createSvgBackend(printImageHref);
+function sheetSvg(page: PageDisplayList, sheet: PlannedPrintSheet, href: SvgImageHref): string {
+  const svg = createSvgBackend(href);
   svg.begin(page.sheetWidth, page.sheetHeight);
   for (const item of page.items) for (const command of item.commands) svg.draw(command);
   svg.end();
@@ -37,10 +37,14 @@ function sheetSvg(page: PageDisplayList, sheet: PlannedPrintSheet): string {
   return head + body.slice(body.indexOf('\n'));
 }
 
-export const buildPrintDocument: BuildPrintDocument = (job, pages) => {
+export const buildPrintDocument: BuildPrintDocument = (job, pages, availableImages) => {
   if (pages.length !== job.sheets.length || pages.length === 0) {
     throw new RangeError('buildPrintDocument: Blätter und Seiten passen nicht zusammen');
   }
+  // Ein Verweis ohne Daten bliebe beim Drucken einfach leer.
+  const available = availableImages === undefined ? null : new Set(availableImages);
+  const href: SvgImageHref = (image) =>
+    available === null || available.has(image.hash) ? printImageHref(image) : null;
   const format = PageFormats[job.paper];
   const landscape = job.orientation === 'landscape';
   const width = mm(landscape ? format.height : format.width);
@@ -58,7 +62,7 @@ export const buildPrintDocument: BuildPrintDocument = (job, pages) => {
   ];
   const sections = job.sheets.flatMap((sheet, i) => {
     const page = pages[i];
-    return page === undefined ? [] : [`<section>\n${sheetSvg(page, sheet)}</section>`];
+    return page === undefined ? [] : [`<section>\n${sheetSvg(page, sheet, href)}</section>`];
   });
   return [
     '<!DOCTYPE html>',

@@ -65,6 +65,8 @@ export type BuildPrintDocument = (
   job: PrintJob,
   /** Gleiche Reihenfolge wie `job.sheets`. */
   pages: readonly PageDisplayList[],
+  /** Prüfsummen der vorhandenen Bilder; die übrigen erscheinen als Rahmen mit Kreuz. Ohne Angabe gelten alle. */
+  availableImages?: readonly string[],
 ) => string;
 
 /** io: Maße aus einer Druckdatei (nur Prüfung in Tests und Selbsttest): Seitengrößen und Strecken in 1/100 mm. */
@@ -173,7 +175,11 @@ export type EcadPrintApi = {
 
 export interface PrintWorkerTaskMap {
   buildPrintDocument: {
-    input: { readonly job: PrintJob; readonly pages: readonly PageDisplayList[] };
+    input: {
+      readonly job: PrintJob;
+      readonly pages: readonly PageDisplayList[];
+      readonly availableImages?: readonly string[];
+    };
     output: string;
   };
 }
