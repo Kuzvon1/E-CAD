@@ -1,29 +1,48 @@
 # Status
 
-Stand: 2026-12-30 – M14 abgeschlossen, Reviewer-Freigabe im dritten Gang.
+Stand: 2026-12-31 – M15 abgeschlossen, Reviewer-Freigabe im zweiten Gang.
 
 ## Aktueller Meilenstein
-**M15 in Arbeit, angehalten am 2026-12-31 (PC aus).** Branch `m15`, nur lokal, noch nicht auf GitHub. Plan: `docs/plans/M15.md`, ADR 0092–0099. Dateistand 13 und `Strg+P` für Pläne sind nach den Empfehlungen der Vorgabe entschieden (Anwender, 2026-12-30: Empfehlungen gelten).
-
-Umgesetzt sind alle Aufgaben T1 bis T13 mit Handbuch. Der Review hat nach zwei Gängen freigegeben, sofern die drei letzten Punkte behoben und die Prüfungen grün sind; behoben sind sie. Letzter Gesamtlauf auf Version 0.15.0: typecheck, lint, format, build, Paket und 236 E2E grün, Vitest grün.
-
-**Offen, in dieser Reihenfolge:**
-1. Leistungstests allein wiederholen (abgebrochen bzw. ein Zeitbudget gerissen): `vitestperf` und `e2eperf` aus `tmp/m15/final/run1.sh` und `run2.sh`. Danach Budgets entscheiden: 20 Bibliotheken zu 1 MB (vorläufig 1,9–2,5 s statt 1,5 s), Druckdatei mit 100 vollen A3-Blättern (11–15 s statt 5 s), Projekt-PDF im Lasttest (31,7 s statt 30 s; 0.14.0 auf derselben Maschine 30,2 s).
-2. Doku: hier „Was M15 liefert“ und offene Punkte, ROADMAP, Hinweis unter der M15-Tabelle in FEATURES, `docs/reviews/M15-review.md`, Nachträge in ADR 0093 (Kabelplan ohne Sprünge, Verweise erst beim Abschluss gepackt) und 0096 („Allen Seiten zuweisen“).
-3. Installer 0.15.0 bauen, Selbsttest, SHA-256, Push nach `origin/main`, Vorabversion v0.15.0, Worktrees und Hilfsbranches aufräumen.
-
-Hinweise und Messwerte der Aufgaben: `tmp/m15/HINWEISE.md`, `tmp/m15/t12/` (nicht in Git).
+Keiner in Arbeit. M0 bis M15 sind umgesetzt; weitere Meilensteine sind nicht beauftragt.
 
 Arbeit immer von `origin/main` abzweigen. Der alte lokale Branch `main` trägt die unbereinigte Historie und wird nie gepusht oder gemergt.
 
 ## Nächster Schritt
-**M15 – Ausgabe, Vorlagen, Bibliotheken**, in einer eigenen Session mit `/milestone M15` und der Vorgabe `docs/plans/M13-M15-VORGABE.md` (Abschnitt M15).
-- Davor, Anwender: M14 ausprobieren (Handbuch 04, „Vom Artikel auf das Blatt“), am besten mit dem Probeprojekt; Störendes in `docs/PROBEPROJEKT.md` notieren.
-- Zu Beginn: dem Anwender die Entscheidungen zu M15 vorlegen, vor allem das Dateiformat Stand 13 wegen der Bilder.
+Anwender probiert M15 aus und meldet Störendes, am besten am Probeprojekt (`docs/PROBEPROJEKT.md`):
+- Aufbauplan in wirklicher Größe drucken und 100 mm mit dem Lineal nachmessen (höchstens 1 mm Abweichung). Auf einem echten Drucker ist noch nichts geprüft.
+- Im Projekt-PDF einmal auf einen Querverweis klicken.
+- Eigenes Logo in eine Kopie des Schriftfelds setzen und allen Seiten zuweisen (Handbuch 02).
+
+Danach entscheidet er über das nächste Ziel. Vorschläge aus der Vorgabe: Geräte- und Strukturkästen, änderbare Tastenkürzel.
 
 Unabhängig davon offen aus M12:
 1. Anwender: Prüfanleitung in `docs/AUSLIEFERUNG.md` auf einem zweiten PC abarbeiten (etwa 20 Minuten). Danach kann die Version 1.0.0 heißen.
 2. Anwender: Durchsicht der Fluid- und Verfahrenssymbole und des Wechslers, DXF im CAD-Programm, AR APC im SPS-Programm (`tmp/m9-beispiele/`, nicht in Git).
+
+## Was M15 liefert
+- **Drucken** (ADR 0092): `Datei › Drucken …` (`Strg+P`) mit Vorschau, aktuelle, ausgewählte oder alle Seiten samt Berichten, wirkliche Größe oder an das Papier angepasst mit Faktor. Papier und Bogenzahl stehen im Dialog. Ausgabe auch in eine Datei, ohne Drucker.
+- **PDF mit Sprüngen** (ADR 0093): Querverweise, Kontaktspiegel, Unterbrechungsstellen, Potenzialverbinder, Inhaltsverzeichnis und Seitenangaben in Berichten. Ziele nur innerhalb der Datei. Der Kabelplan hat keine Pfadspalte und keine Sprünge.
+- **Schriftfeld-Editor** (ADR 0096): Linien, Rechtecke, Texte, Felder und Bilder, Strompfade und Feldeinteilung, Vorschau, Wirkung vor dem Speichern, „Allen Seiten zuweisen …“ in einem Undo-Schritt.
+- **Logo und Bilder** (ADR 0094): PNG und JPEG auf Seiten und in Vorlagen, eigener Leser im Worker, Metadaten werden entfernt, gleiche Bilder einmal gespeichert. SVG und CMYK werden abgelehnt.
+- **Symbolbibliotheken** (ADR 0097) bleiben im Benutzerordner, mit Verwaltung und Speichern eigener Symbole. Beschädigte Dateien werden genannt, das Programm startet.
+- **Makros** (ADR 0098): Angaben ändern, Zeichnung in der Werkstatt bearbeiten, Zwischenstand übersteht einen Absturz. Speichern trifft nie das Projekt.
+- **Reiter** (ADR 0099): bis zu 20 Seiten mit eigener Lage, die Leiste erscheint ab zwei Seiten.
+- **Persistenz** (ADR 0095): Dateistand 13 mit Sicherungskopie. 0.14.0 öffnet neue Projekte und JSON-Ordner nicht. Makros und Vorlagen ohne Bild bleiben austauschbar. Keine neuen Abhängigkeiten.
+- Abnahme: C1 `desktop/test/m15Print`, E2E `m15-print` (100 mm ± 0,1 mm in der Druckdatei), Papier **offen (Anwender)**; C2 `desktop/test/m15Links`, E2E `m15-links`, Klick im PDF-Programm **offen (Anwender)**; C3 E2E `m15-c3`, `m15-assign`; C4 E2E `m15-libraries`; C5 `desktop/test/m15Images`, `io/test/image`, E2E `m15-images`; C6 E2E `m12-load-perf`; Bestand `desktop/test/m15Existing` (v1 bis v12 wie unter 0.14.0).
+- Review `docs/reviews/M15-review.md`: zwei Gänge, kein Datenverlust, fünf wichtige Befunde behoben.
+- Tests (2026-12-31): typecheck, lint, format und build grün; 8457 Vitest (dazu 3 übersprungen) und 37 Zeitbudget-Tests im eigenen Lauf; 261 E2E gegen das gepackte Programm, davon 25 Leistungstests allein; 32 E2E laufen nur auf Aufruf.
+- Installer: `apps/desktop/release/ECAD Studio Setup 0.15.0.exe` (nicht in Git), SHA-256 `52e4eac9a2a9f29d6c7df6623d6aa0b34ee423f59cd0297ac4d32827d806ea81`, gebaut aus 26a22e1. Selbsttest des enthaltenen Programms 12 von 12; die Installation selbst wurde nicht ausgeführt.
+
+| Leistung (2026-12-31) | gemessen | Budget |
+|---|---|---|
+| Projekt-PDF des Lasttests mit 6 180 Blättern und 147 020 Sprüngen (C6) | 19,9 s, 21 MB | 30 s, 80 MB |
+| Speicher aller Prozesse dabei, Spitze | 1,9 GB | – |
+| Lasttest: Loslassen, Ziehen, jeweils längstes | 62 ms, 21 ms | 100 ms, 33 ms |
+| Reiter wechseln, 500 Objekte | 14 ms | 100 ms |
+| Druckdatei mit 100 Blättern A3, je 500 Objekte | 9,8 s | 5 s (Annahme, **gerissen**) |
+| 20 eigene Bibliotheken zu 1 MB, bis die Liste steht | 1,9 s | 1,5 s (Annahme, **gerissen**) |
+
+Die beiden gerissenen Werte waren Annahmen der Planung und gelten als hinnehmbar: Der Druck zeigt seinen Fortschritt und lässt sich abbrechen, die Bibliotheken laden nach dem Start, ohne die Oberfläche aufzuhalten. Der Lasttest hat mit den heutigen Vorlagen 6 180 statt rund 8 500 Blätter.
 
 ## Was M14 liefert
 - **Funktionen am Artikel** (ADR 0085): Spule, Kontakte und Anschlüsse mit Bezeichnung. „Nicht erfasst“ und „hat keine“ sind verschieden. Eingabe über den Editor, 28 neutrale Vorlagen, Vorlage auf mehrere Artikel oder Importspalte „Funktionen“ in Kurzschreibweise (ADR 0088).
@@ -327,6 +346,9 @@ Unabhängig davon offen aus M12:
 - M14-Entscheidungen (Anwender, 2026-12-29, „ja wie empfohlen“): Dateistand 12; mehrere Artikel an einem Gerät zählen zusammen; fehlende Kontakte werden nur gemeldet, nie gesperrt.
 - M14, Festlegungen des Orchestrators: Zubehör zählt beim Vorrat mit. Fehlt Zubehör im Projekt, gilt der Vorrat als unvollständig, damit keine falsche Warnung entsteht. Eine Preisliste ohne Funktionen löscht keine Funktionen.
 
+- M15-Entscheidungen (Anwender, 2026-12-30, „setze deine empfehlungen durch“, während er weg war): Dateistand 13 wegen der Bilder; `Strg+P` druckt Pläne, im Handbuchfenster weiter das Kapitel.
+- M15, Festlegungen des Orchestrators: „Allen Seiten zuweisen“ ergänzt, weil ein Logo sonst Seite für Seite einzusetzen wäre; Seiten ohne Rahmen bleiben ohne Rahmen. Beim Drucken wird nie vergrößert.
+
 ## Offene Fragen an den Anwender
 - Vorlagen aus M14 fachlich durchsehen (nicht blockierend), `docs/reviews/M14-funktionen.md`: Bezeichnung des N-Pols an FI- und LS-Schaltern, Not-Halt mit zwei Öffnern erscheint mit zwei Pilzköpfen, Netzteil ohne PE, Zeitwechsler als anzugverzögert, Hilfskontaktblöcke ab 53/54, Hilfsschütz mit Kennbuchstabe KF.
 - Norm-Regeln fachlich durchsehen (nicht blockierend): Texte und Schwere der neuen Regeln, vor allem Motorschutz (nur Motorschutzschalter, Überlastrelais, thermischer Auslöser zählen), N-Farbe und Schutzleiterklemme. Grenze 50 V AC / 120 V DC nur über Sekundärquellen belegt (IEC 61140).
@@ -335,6 +357,15 @@ Unabhängig davon offen aus M12:
 - Kennbuchstaben gegen die Norm gegenprüfen (nicht blockierend): Die Zweibuchstaben-Codes der Schutzgeräte wurden vom Reviewer korrigiert (Überspannung FA, Fehlerstrom FB, Überstrom FC); LS-Schalter einbuchstabig Q, zweibuchstabig FC, Motorschutzschalter QA – uneinheitlich, aber vertretbar. Außerdem Zeitmarken und Vor-/Nacheilmarken der Kontakte (Fachprüfung H4–H6) und die Form des Lasttrennschalters (A7).
 
 ## Offene Punkte (nicht blockierend)
+### Aus M15 (Review `docs/reviews/M15-review.md`)
+- Berichtsseiten lassen sich im Druckdialog nicht einzeln wählen, nur mit „Alle Seiten“ oder über die Berichts-PDF.
+- Der Druckdialog merkt sich keine Einstellungen.
+- Berichts-PDF, PNG und DXF nennen die Zahl unlesbarer Bilder nicht (K3).
+- Die Passprüfung beim Zuweisen einer Vorlage prüft auch Blätter, die nicht betroffen sind (K4).
+- Die mitgelieferte Vorlage hat keinen freien Platz für ein Logo; das Schriftfeld muss dafür höher werden.
+- Ohne E2E: Konflikt im Angaben-Dialog der Makros, nichtelektrische Makros und eigene Bibliotheken in der Werkstatt.
+- `Strg+Tab` und `Strg+F4` als echte Tasten prüfen; im unsichtbaren Testfenster kommen Menükürzel nicht an.
+
 ### Aus M14 (Review `docs/reviews/M14-review.md`)
 - N7: Steht am Artikel nur eine allgemeine Spule, fehlt er im Vorschlag für ein gezeichnetes Zeitrelais. Die Kurzschreibweise hat dafür kein eigenes Wort, nur `@art`.
 - N8: Nicht abgedeckte Teile ohne Kontakt nennt nach einem Tausch nur der Dialog, nicht die Prüfung.
