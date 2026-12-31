@@ -373,7 +373,7 @@ test('Vorlagendatei mit Bild in ein leeres Projekt, nicht entschlüsselbares Bil
   }
 });
 
-test('JSON-Ordner mit nicht entschlüsselbarem Bild: Platzhalter, kein Absturz', async () => {
+test('JSON-Ordner mit nicht entschlüsselbarem Bild wird abgelehnt, kein Absturz', async () => {
   const { app, page, errors } = await start();
   try {
     const dir = temp();
@@ -415,23 +415,10 @@ test('JSON-Ordner mit nicht entschlüsselbarem Bild: Platzhalter, kein Absturz',
     await waitForRender(page);
     await stubOpenPath(app, folder);
     await clickMenu(app, 'file.import.json');
-    await expect(page.getByTestId('message')).toBeVisible();
-    // eslint-disable-next-line no-console -- Befund für die Übergabe
-    console.log('T12 JSON mit unlesbarem JPEG:', await page.getByTestId('message').innerText());
+    await expect(page.getByTestId('message')).toContainText('Die Bilddatei ist beschädigt.');
     await page.getByTestId('message').click();
     await waitForRender(page);
-    await shot(page, 't12-json-jpeg-nicht-entschluesselbar');
-    // eslint-disable-next-line no-console -- Befund für die Übergabe
-    console.log('T12 JSON Objekte:', await page.getByTestId('status-objects').innerText());
-    expect(await blue(page)).toBe(0);
-    const file = join(dir, 'jpeg.ecad');
-    await save(app, page, file);
-    const pdf = join(dir, 'jpeg.pdf');
-    await stubSavePath(app, pdf);
-    await clickMenu(app, 'file.export.projectPdf');
-    await expect(page.getByTestId('message')).toBeVisible({ timeout: 30_000 });
-    // eslint-disable-next-line no-console -- Befund für die Übergabe
-    console.log('T12 JSON, PDF:', await page.getByTestId('message').innerText());
+    await expect(page.getByTestId('status-objects')).toHaveText('Objekte: 0');
     expect(errors).toEqual([]);
   } finally {
     await closeApp(app);

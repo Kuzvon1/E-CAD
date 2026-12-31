@@ -26,7 +26,7 @@ import {
   waitForRender,
 } from './helpers';
 import { writeFullPagesProject } from './m15-tabs.fixture';
-import { addImages, noisyImages } from './m15-perf.fixture';
+import { addImages, noisyImages, writeEmptyPagesProject } from './m15-perf.fixture';
 import { measureGesture } from './perfGesture';
 
 let root = '';
@@ -106,17 +106,19 @@ const memory = (app: ElectronApplication): Promise<Record<string, number>> =>
     return sum;
   });
 
-/** Zahl der Bilder, die die Zeichenfläche in zwei Sekunden Ruhe zeichnet (0 = nichts lädt im Kreis). */
-const idleFrames = (page: Page): Promise<number> =>
-  page.evaluate(async () => {
-    const stats = () =>
-      (
-        globalThis as unknown as { __ECAD_RENDER_STATS__: () => { frames: number } }
-      ).__ECAD_RENDER_STATS__().frames;
-    const before = stats();
-    await new Promise((done) => setTimeout(done, 2000));
-    return stats() - before;
-  });
+/** Rechenlast des Fensters in zwei Sekunden Ruhe in Prozent (dauerndes Nachladen oder Zeichnen fiele auf). */
+async function idleCpu(app: ElectronApplication, page: Page): Promise<number> {
+  const read = () =>
+    app.evaluate(({ app: electronApp }) =>
+      electronApp
+        .getAppMetrics()
+        .filter((m) => m.type === 'Tab')
+        .reduce((sum, m) => sum + m.cpu.percentCPUUsage, 0),
+    );
+  await read();
+  await page.waitForTimeout(2000);
+  return round(await read());
+}
 
 test('Ziehen auf voller Seite mit 12-Megapixel-Bild und 20 Reitern', async () => {
   test.setTimeout(300_000);
@@ -217,9 +219,9 @@ test('50 große Bilder: Zwischenspeicher höchstens 128 MB, kein Nachladen im Kr
     };
     await page.waitForTimeout(3000);
     await sample();
-    record('50 auf einer Seite: Bildspeicher Bytes, Bilder in Ruhe', [
+    record('50 auf einer Seite: Bildspeicher Bytes, Last in Ruhe %', [
       await imageBytes(page),
-      await idleFrames(page),
+      await idleCpu(app, page),
     ]);
     const gesture = await measureGesture(page, false);
     record('50 auf einer Seite: Zoom/Verschieben', gesture.interval);
@@ -243,38 +245,42 @@ test('50 große Bilder: Zwischenspeicher höchstens 128 MB, kein Nachladen im Kr
       peakTab,
       (await memory(app))['Tab'],
     ]);
-    record('Bilder in Ruhe nach dem Blättern', await idleFrames(page));
+    record('Last in Ruhe nach dem Blättern %', await idleCpu(app, page));
     expect.soft(peakBytes).toBeLessThanOrEqual(128 * 1024 * 1024);
   } finally {
     await closeApp(app);
   }
 });
 
-test('100 Blätter A3 als Druckdatei', async () => {
-  test.setTimeout(300_000);
-  const { app, page } = await launchApp();
-  try {
-    await setContentSize(app, 1600, 1000);
-    await open(app, page, await writeFullPagesProject(root, 100));
-    await clickMenu(app, 'file.print');
-    await page.getByTestId('print-selection-all').check();
-    await page.getByTestId('print-target-file').check();
-    await expect(page.getByTestId('print-preview-label')).toContainText('Blatt 1 von 100');
-    const pdf = join(root, 'druck100.pdf');
-    await stubSavePath(app, pdf);
-    const began = Date.now();
-    await page.getByTestId('print-dialog').getByTestId('dialog-ok').click();
-    await expect(page.getByText('PDF-Datei geschrieben: 100 Blätter')).toBeVisible({
-      timeout: 240_000,
-    });
-    record('Druckdatei 100 Blätter A3 (je 500 Objekte): s, MB', [
-      (Date.now() - began) / 1000,
-      round(statSync(pdf).size / 1024 / 1024),
-    ]);
-  } finally {
-    await closeApp(app);
-  }
-});
+for (const [label, build] of [
+  ['je 500 Objekte', () => writeFullPagesProject(root, 100)],
+  ['nur Rahmen und Schriftfeld', () => writeEmptyPagesProject(root, 100)],
+] as const)
+  test(`100 Blätter A3 als Druckdatei (${label})`, async () => {
+    test.setTimeout(300_000);
+    const { app, page } = await launchApp();
+    try {
+      await setContentSize(app, 1600, 1000);
+      await open(app, page, await build());
+      await clickMenu(app, 'file.print');
+      await page.getByTestId('print-selection-all').check();
+      await page.getByTestId('print-target-file').check();
+      await expect(page.getByTestId('print-preview-label')).toContainText('Blatt 1 von 100');
+      const pdf = join(root, 'druck100.pdf');
+      await stubSavePath(app, pdf);
+      const began = Date.now();
+      await page.getByTestId('print-dialog').getByTestId('dialog-ok').click();
+      await expect(page.getByText('PDF-Datei geschrieben: 100 Blätter')).toBeVisible({
+        timeout: 240_000,
+      });
+      record(`Druckdatei 100 Blätter A3 (${label}): s, MB`, [
+        (Date.now() - began) / 1000,
+        round(statSync(pdf).size / 1024 / 1024),
+      ]);
+    } finally {
+      await closeApp(app);
+    }
+  });
 
 function library(id: string, symbols: number): string {
   const stroke = { width: null, lineType: null };
@@ -391,7 +397,7 @@ test('Startzeit', async () => {
   if (old !== undefined && old !== '') dirs.push(['vorher', old]);
   const values = new Map(dirs.map(([name]) => [name, [] as { window: number; page: number }[]]));
   await startup(process.cwd());
-  for (let i = 0; i < 8; i += 1) {
+  for (let i = 0; i < 15; i += 1) {
     for (const [name, dir] of i % 2 === 0 ? dirs : [...dirs].reverse()) {
       values.get(name)?.push(await startup(dir));
     }

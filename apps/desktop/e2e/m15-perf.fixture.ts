@@ -129,3 +129,37 @@ export async function addImages(
   if (!saved.ok) throw new Error(saved.error.code);
   await session.close();
 }
+
+/** Projekt mit `pages` leeren A3-Seiten (Rahmen und Schriftfeld). */
+export async function writeEmptyPagesProject(root: string, pages: number): Promise<string> {
+  const { createDocumentEditor, createDocumentState, createPage } = await import('@ecad/core');
+  const workDir = mkdtempSync(join(tmpdir(), 'ecad-empty-work-'));
+  const store = createProjectStore({ workDir, appVersion: '0.0.0', logger: silent });
+  const created = await store.createNew({ name: 'Leer' });
+  if (!created.ok) throw new Error(created.error.code);
+  const session = created.value;
+  const loaded = await session.loadDocument();
+  if (!loaded.ok) throw new Error(loaded.error.code);
+  const state = createDocumentState(loaded.value);
+  if (!state.ok) throw new Error(state.error.code);
+  let serial = 0;
+  const editor = createDocumentEditor(state.value, {
+    generateId: () => `ef000000-0000-4000-8000-${String((serial += 1)).padStart(12, '0')}`,
+    now: () => 0,
+  });
+  while (editor.getState().pages.size < pages) {
+    const changes = editor.execute(createPage({ title: 'Leer' }));
+    if (!changes.ok) throw new Error(changes.error.code);
+    const applied = await session.applyChanges({
+      sessionId: session.sessionId,
+      baseRevision: session.getRevision(),
+      changeSet: changes.value,
+    });
+    if (!applied.ok) throw new Error(applied.error.code);
+  }
+  const file = join(root, `leer-${String(pages)}.ecad`);
+  const saved = await session.saveAs(file);
+  if (!saved.ok) throw new Error(saved.error.code);
+  await session.close();
+  return file;
+}
