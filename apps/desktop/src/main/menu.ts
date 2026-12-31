@@ -21,6 +21,8 @@ export interface MenuActions {
   /** Bearbeiten-/Ansicht-Befehle, die der Renderer ausführt (Undo lebt dort, ADR 0013). */
   editorCommand(command: EditorMenuCommand): void;
   openManual(): void;
+  /** Öffnet das Handbuch beim Tutorial. */
+  openTutorial(): void;
   openLogs(): void;
   saveDiagnostics(): void;
   showLicenses(): void;
@@ -875,6 +877,10 @@ export function buildMenuTemplate(input: MenuInput): MenuItemConstructorOptions[
         }),
         accelerator: accelerator('help.manual'),
       },
+      action('help.tutorial', () => {
+        actions.openTutorial();
+      }),
+      action('help.tour', command('showTour')),
       {
         id: 'help.shortcuts',
         label: t('menu.help.shortcuts'),

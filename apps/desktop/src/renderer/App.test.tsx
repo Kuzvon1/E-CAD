@@ -131,6 +131,7 @@ describe('App', () => {
         userName: '',
         uiZoom: 100, // M12: T4
         autoConnect: false, // M13: T4
+        tourSeen: true,
       });
       return Promise.resolve();
     });

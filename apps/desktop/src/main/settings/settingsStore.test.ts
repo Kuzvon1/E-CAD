@@ -23,6 +23,7 @@ const defaults = {
   articleLibraryPath: null,
   userName: '',
   autoConnect: false,
+  tourSeen: false,
 } as const;
 
 describe('settingsStore', () => {
@@ -53,6 +54,7 @@ describe('settingsStore', () => {
       language: 'en',
       uiZoom: 100,
       autoConnect: false,
+      tourSeen: false,
     });
   });
 
@@ -67,6 +69,7 @@ describe('settingsStore', () => {
       userName: '',
       uiZoom: 100,
       autoConnect: false,
+      tourSeen: false,
     });
     const reloaded = createSettingsStore(path, logger());
     expect(reloaded.get().csvDialect).toBe('rfc4180');
@@ -88,6 +91,7 @@ describe('settingsStore', () => {
       userName: '',
       uiZoom: 100,
       autoConnect: false,
+      tourSeen: false,
     });
   });
   it('Stammpfad: speichern, laden, zurücksetzen; relative oder ungültige Pfade → Standard', () => {
@@ -118,6 +122,19 @@ describe('settingsStore', () => {
         autoConnect: AutoConnectDefault,
       });
     }
+  });
+
+  it('Führung: fehlt der Wert, gilt sie als nicht gesehen; danach dauerhaft gesehen', () => {
+    const path = file();
+    createSettingsStore(path, logger()).setLanguage('de');
+    expect(createSettingsStore(path, logger()).get().tourSeen).toBe(false);
+    expect(createSettingsStore(path, logger()).setTourSeen().tourSeen).toBe(true);
+    expect(createSettingsStore(path, logger()).get().tourSeen).toBe(true);
+    writeFileSync(path, '{"language":"en","tourSeen":"ja"}');
+    expect(createSettingsStore(path, logger()).get()).toMatchObject({
+      language: 'en',
+      tourSeen: false,
+    });
   });
 
   it('userName wird gespeichert; ein ungültiger Wert fällt auf leer', () => {

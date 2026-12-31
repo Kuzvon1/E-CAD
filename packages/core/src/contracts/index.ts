@@ -85,6 +85,7 @@ export * from './contactNumbering';
 export * from './placementWiring';
 export * from './textPlacement';
 export * from './drawingAids';
+export * from './tour';
 export * from './articleFunctions';
 export * from './deviceFunctions';
 export * from './articleFunctionAids';

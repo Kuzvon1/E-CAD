@@ -1,4 +1,5 @@
 import { DrawingAidsIpcChannels, type AppSettingsExtensionM13 } from './drawingAids';
+import { TourIpcChannels, type AppSettingsExtensionTour } from './tour';
 import type { AppSettingsExtensionM6 } from './articleIpc';
 import type { EcadResult } from './errors';
 import type { LogContext, LogLevel } from './logger';
@@ -36,6 +37,7 @@ export const IpcInvokeChannels = {
   settingsSetLanguage: 'settings:set-language',
   // M13 (Integration nach drawingAids.ts)
   settingsSetAutoConnect: DrawingAidsIpcChannels.setAutoConnect,
+  settingsSetTourSeen: TourIpcChannels.setSeen,
 } as const;
 
 /** Kanäle Renderer → Main ohne Antwort (`ipcRenderer.send` / `ipcMain.on`). */
@@ -86,7 +88,8 @@ export interface AppSettings
     AppSettingsExtensionM6,
     AppSettingsExtensionM10,
     AppSettingsExtensionM12,
-    AppSettingsExtensionM13 {
+    AppSettingsExtensionM13,
+    AppSettingsExtensionTour {
   readonly language: Language;
 }
 
@@ -129,6 +132,7 @@ export interface IpcInvokeMap {
   'settings:get': { request: EmptyPayload; response: AppSettings };
   'settings:set-language': { request: SetLanguageRequest; response: AppSettings };
   'settings:set-auto-connect': { request: boolean; response: AppSettings };
+  'settings:set-tour-seen': { request: EmptyPayload; response: AppSettings };
 }
 
 export interface IpcSendMap {
@@ -180,6 +184,8 @@ export interface EcadSettingsApi {
   setLanguage(language: Language): Promise<IpcResponse<'settings:set-language'>>;
   /** M13: „Automatisch verbinden“ (Knopf der Werkzeugleiste). */
   setAutoConnect(enabled: boolean): Promise<IpcResponse<'settings:set-auto-connect'>>;
+  /** Führung beendet oder übersprungen: Sie erscheint nicht mehr von selbst. */
+  setTourSeen(): Promise<IpcResponse<'settings:set-tour-seen'>>;
   onChanged(listener: (settings: AppSettings) => void): Unsubscribe;
 }
 

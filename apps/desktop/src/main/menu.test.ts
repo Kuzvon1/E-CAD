@@ -31,6 +31,7 @@ function actions(): MenuActions {
     setLanguage: vi.fn(),
     editorCommand: vi.fn(),
     openManual: vi.fn(),
+    openTutorial: vi.fn(),
     openLogs: vi.fn(),
     saveDiagnostics: vi.fn(),
     showLicenses: vi.fn(),
@@ -654,15 +655,24 @@ describe('M12: Kürzel, Hilfe, Zoom', () => {
   it('Menü „Hilfe“ ruft Main und den Renderer', () => {
     const a = actions();
     const tpl = template(100, 'win32', a);
-    const ids = ['manual', 'shortcuts', 'openLogs', 'diagnostics', 'licenses', 'about'];
+    const ids = ['manual', 'tutorial', 'shortcuts', 'openLogs', 'diagnostics', 'licenses', 'about'];
     for (const id of ids) find(tpl, `help.${id}`)?.click?.();
     for (const id of ['nextArea', 'previousArea']) find(tpl, `view.${id}`)?.click?.();
-    for (const run of [a.openManual, a.openLogs, a.saveDiagnostics, a.showLicenses, a.showAbout]) {
+    for (const run of [
+      a.openManual,
+      a.openTutorial,
+      a.openLogs,
+      a.saveDiagnostics,
+      a.showLicenses,
+      a.showAbout,
+    ]) {
       expect(run).toHaveBeenCalledTimes(1);
     }
     expect(vi.mocked(a.editorCommand).mock.calls.map(([c]) => c)).toEqual([
       ...DeliveryMenuCommands,
     ]);
+    find(tpl, 'help.tour')?.click?.();
+    expect(a.editorCommand).toHaveBeenLastCalledWith('showTour');
     expect(find(tpl, 'help')?.label).toBe('Hilfe');
   });
 

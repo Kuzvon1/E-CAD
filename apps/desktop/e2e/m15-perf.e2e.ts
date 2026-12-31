@@ -19,6 +19,7 @@ import {
   clickMenu,
   closeApp,
   launchApp,
+  prepareSettings,
   pagePoint,
   setContentSize,
   stubOpenPath,
@@ -374,7 +375,9 @@ async function startup(appDir: string): Promise<{ window: number; page: number }
   const env: Record<string, string> = {};
   for (const [key, value] of Object.entries(process.env)) if (value !== undefined) env[key] = value;
   delete env['ELECTRON_RUN_AS_NODE'];
-  env['ECAD_USER_DATA_DIR'] = mkdtempSync(join(root, 'start-'));
+  const userDataDir = mkdtempSync(join(root, 'start-'));
+  prepareSettings(userDataDir);
+  env['ECAD_USER_DATA_DIR'] = userDataDir;
   env['ECAD_E2E_WINDOW'] = 'background';
   const began = Date.now();
   const app = await electron.launch({ args: [appDir], env });

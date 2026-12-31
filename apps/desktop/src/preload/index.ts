@@ -84,6 +84,7 @@ const settings: EcadSettingsApi = {
     ipcRenderer.invoke(IpcInvokeChannels.settingsSetLanguage, { language }),
   setAutoConnect: (enabled) =>
     ipcRenderer.invoke(IpcInvokeChannels.settingsSetAutoConnect, enabled),
+  setTourSeen: () => ipcRenderer.invoke(IpcInvokeChannels.settingsSetTourSeen),
   onChanged: (listener) => subscribe<AppSettings>(IpcEventChannels.settingsChanged, listener),
 };
 

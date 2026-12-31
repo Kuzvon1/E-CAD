@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { _electron as electron, type ElectronApplication, type Page } from '@playwright/test';
@@ -16,13 +16,33 @@ export interface LaunchOptions {
    * `settings.json` hat.
    */
   readonly autoConnect?: boolean;
+  /** Wie beim ersten Start: die Führung erscheint. */
+  readonly tour?: boolean;
 }
 
-function enableAutoConnect(userDataDir: string): void {
+/**
+ * Einstellungen vor dem Start: Die Führung (ADR 0100) gilt als gesehen, sonst läge sie über dem Fenster jedes Tests.
+ * Eine vorhandene Datei behält ihren Inhalt; eine nicht lesbare bleibt, wie sie ist.
+ */
+export function prepareSettings(
+  userDataDir: string,
+  options: Pick<LaunchOptions, 'autoConnect'> = {},
+): void {
   const file = join(userDataDir, 'settings.json');
-  if (existsSync(file)) return;
   mkdirSync(userDataDir, { recursive: true });
-  writeFileSync(file, `${JSON.stringify({ language: 'de', autoConnect: true })}\n`, 'utf8');
+  let content: Record<string, unknown> = {
+    language: 'de',
+    ...(options.autoConnect === true ? { autoConnect: true } : {}),
+  };
+  if (existsSync(file)) {
+    try {
+      content = JSON.parse(readFileSync(file, 'utf8')) as Record<string, unknown>;
+    } catch {
+      return;
+    }
+  }
+  if ('tourSeen' in content) return;
+  writeFileSync(file, `${JSON.stringify({ ...content, tourSeen: true })}\n`, 'utf8');
 }
 
 /**
@@ -34,7 +54,7 @@ export async function launchApp(
   options: LaunchOptions = {},
 ): Promise<Launched> {
   const dir = userDataDir ?? mkdtempSync(join(tmpdir(), 'ecad-e2e-'));
-  if (options.autoConnect === true) enableAutoConnect(dir);
+  if (options.tour !== true) prepareSettings(dir, options);
   const env: Record<string, string> = {};
   for (const [key, value] of Object.entries(process.env)) {
     if (value !== undefined) env[key] = value;

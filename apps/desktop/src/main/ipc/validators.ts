@@ -153,6 +153,7 @@ export const requestValidators: IpcRequestValidators = {
   'settings:get': validateEmpty,
   'settings:set-language': validateSetLanguage,
   'settings:set-auto-connect': validateSetAutoConnect,
+  'settings:set-tour-seen': validateEmpty,
 };
 
 export const sendValidators: IpcSendValidators = {

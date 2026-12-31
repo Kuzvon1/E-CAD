@@ -35,8 +35,9 @@ Wenn Sie an mehreren Rechnern arbeiten, aktualisieren Sie alle zusammen: Ältere
 
 ## Erste Schritte
 
-Das Handbuch öffnet sich im Programm mit `F1`. Zum Lesen auf GitHub:
+Beim ersten Start zeigt eine kurze Führung das Programm. Danach hilft das Tutorial unter `Hilfe › Tutorial`. Das Handbuch öffnet sich im Programm mit `F1`. Zum Lesen auf GitHub:
 
+- [Tutorial: ein Motorantrieb vom leeren Blatt bis zum PDF](docs/handbuch/de/tutorial-01-projekt.md)
 - [Einstieg: der erste Schaltplan](docs/handbuch/de/01-einstieg.md)
 - [Symbole und Betriebsmittel](docs/handbuch/de/04-symbole-betriebsmittel.md)
 - [Drucken, Import und Export](docs/handbuch/de/12-import-export.md)

@@ -22,6 +22,7 @@ import {
   type Language,
   type PrintBackend,
   type ProjectState,
+  TutorialTopic,
 } from '@ecad/core/contracts';
 import { createArticleImport } from './articles/articleImport';
 import { createArticleLibraryService, defaultLibraryPath } from './articles/articleLibraryService';
@@ -282,6 +283,9 @@ async function start(): Promise<void> {
         openManual: () => {
           manual.open(null);
         },
+        openTutorial: () => {
+          manual.open(TutorialTopic);
+        },
         openLogs: () => void help.openLogs(),
         saveDiagnostics: () => void help.saveDiagnostics(),
         showLicenses: () => void help.showLicenses(),
@@ -536,6 +540,7 @@ async function start(): Promise<void> {
     'settings:get': () => Promise.resolve(ok(settings.get())),
     'settings:set-language': async (request) => ok(await changeLanguage(request.language)),
     'settings:set-auto-connect': (request) => Promise.resolve(ok(changeAutoConnect(request))),
+    'settings:set-tour-seen': () => Promise.resolve(ok(settings.setTourSeen())),
   };
 
   const documentHandlers: DocumentIpcHandlers = {

@@ -1,7 +1,9 @@
 ---
-menu: view.language, view.language.de, view.language.en, view.nextArea, view.previousArea, view.uiZoomIn, view.uiZoomOut, view.uiZoomReset, help, help.manual, help.shortcuts
+menu: view.language, view.language.de, view.language.en, view.nextArea, view.previousArea, view.uiZoomIn, view.uiZoomOut, view.uiZoomReset, help, help.manual, help.tutorial, help.tour, help.shortcuts
 features:
   - Electron-Shell (sicher konfiguriert), Menü Datei, i18n de/en, Logging
+  - Führung beim ersten Start
+  - Ausführliches Tutorial an einem Beispielprojekt
 ---
 # Einstellungen, Kürzel, Bedienhilfen
 
@@ -13,11 +15,17 @@ features:
 ## Hilfe
 
 - `Hilfe › Handbuch` (`F1`) öffnet dieses Handbuch. `F1` in einem Fenster oder Bereich öffnet das passende Kapitel, sonst das Inhaltsverzeichnis.
+- `Hilfe › Tutorial` öffnet das [Tutorial](tutorial-01-projekt.md): ein Beispielprojekt in zehn Teilen, vom leeren Blatt bis zum PDF.
+- `Hilfe › Führung durch das Programm` zeigt noch einmal die [Führung](#die-führung) vom ersten Start.
 - `Hilfe › Tastenkürzel …` (`Strg+F1`) zeigt die Übersicht. Die Kürzel sind fest und nicht änderbar.
+
+## Die Führung
+
+Beim ersten Start zeigt eine kurze Führung die Teile des Fensters. Mit `Weiter` und `Zurück` oder den Pfeiltasten gehen Sie durch die Schritte, `Esc` beendet sie. Ist kein Projekt offen, legt sie ein leeres an, damit etwas zu sehen ist. An einem offenen Projekt ändert sie nichts. Danach erscheint sie nur noch über `Hilfe › Führung durch das Programm`. Nach der Aktualisierung von einer Fassung ohne Führung erscheint sie ebenfalls einmal.
 
 ## Das Handbuchfenster
 
-Links stehen das Inhaltsverzeichnis und die Suche (`Strg+F`). `Kapitel drucken` (`Strg+P`) druckt das angezeigte Kapitel, `Zurück` und `Vor` (`Alt+←`, `Alt+→`) gehen im Verlauf, `Sprache` wechselt zwischen Deutsch und Englisch. Kapitel, die es englisch nicht gibt, erscheinen deutsch.
+Links stehen die Suche (`Strg+F`) und das Inhaltsverzeichnis, oben die Teile des Tutorials, darunter die Kapitel zum Nachschlagen. `Kapitel drucken` (`Strg+P`) druckt das angezeigte Kapitel, `Zurück` und `Vor` (`Alt+←`, `Alt+→`) gehen im Verlauf, `Sprache` wechselt zwischen Deutsch und Englisch. Kapitel, die es englisch nicht gibt, erscheinen deutsch.
 
 ## Drucken mit Strg+P
 

@@ -29,7 +29,11 @@ test('Handbuch: Inhalt, Suche, Anker, ohne Preload und ohne Netz', async () => {
     const manual = await openManual(app, () => clickMenu(app, 'help.manual'));
     expect(manual.url()).toBe('app://ecad/manual.html');
     await expect(manual.getByRole('heading', { level: 1, name: 'Einstieg' })).toBeVisible();
-    await expect(manual.getByTestId('manual-contents').locator(':scope > li')).toHaveCount(21);
+    // Zehn Teile Tutorial, darunter die Kapitel zum Nachschlagen.
+    const lists = manual.getByTestId('manual-contents').locator(':scope > ul');
+    await expect(lists).toHaveCount(2);
+    await expect(lists.first().locator(':scope > li')).toHaveCount(10);
+    await expect(lists.last().locator(':scope > li')).toHaveCount(21);
     expect(await manual.evaluate(() => typeof (window as { ecad?: unknown }).ecad)).toBe(
       'undefined',
     );

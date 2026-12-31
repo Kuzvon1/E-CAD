@@ -104,3 +104,4 @@ Eine überholte Entscheidung wird nicht gelöscht, sondern durch ein neues ADR m
 | [0097](0097-bibliotheken-im-benutzerordner.md) | Symbolbibliotheken im Benutzerordner | angenommen |
 | [0098](0098-makros-bearbeiten.md) | Makros bearbeiten in einer Werkstatt außerhalb des Projekts | angenommen |
 | [0099](0099-reiter.md) | Reiter: eine Zeichenfläche, mehrere Merkstellen | angenommen |
+| [0100](0100-fuehrung-und-tutorial.md) | Führung beim ersten Start und Tutorial im Handbuch | angenommen |

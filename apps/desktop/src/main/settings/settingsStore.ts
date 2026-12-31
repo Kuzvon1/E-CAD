@@ -27,6 +27,8 @@ export interface SettingsStore {
   setUiZoom(uiZoom: UiZoomLevel): AppSettings;
   /** „Automatisch verbinden“ (M13). App-Einstellung, nie Teil der Projektdatei. */
   setAutoConnect(autoConnect: boolean): AppSettings;
+  /** Führung beendet oder übersprungen (ADR 0100). */
+  setTourSeen(): AppSettings;
 }
 
 interface StoredSettings {
@@ -37,6 +39,7 @@ interface StoredSettings {
   readonly userName?: string;
   readonly uiZoom?: UiZoomLevel;
   readonly autoConnect?: boolean;
+  readonly tourSeen?: boolean;
 }
 
 /** Liest/schreibt `<userData>/settings.json`. Defekte Dateien fallen auf Standardwerte zurück. */
@@ -78,8 +81,13 @@ export function createSettingsStore(filePath: string, logger: Logger): SettingsS
           if (autoConnect !== undefined && typeof autoConnect !== 'boolean') {
             logger.warn('settings file has an invalid autoConnect, using default', { filePath });
           }
+          const tourSeen = 'tourSeen' in parsed ? parsed.tourSeen : undefined;
+          if (tourSeen !== undefined && typeof tourSeen !== 'boolean') {
+            logger.warn('settings file has an invalid tourSeen, using default', { filePath });
+          }
           return {
             language,
+            ...(typeof tourSeen === 'boolean' ? { tourSeen } : {}),
             ...(typeof autoConnect === 'boolean' ? { autoConnect } : {}),
             ...(uiZoom === undefined ? {} : { uiZoom }),
             ...(userNameValid ? { userName } : {}),
@@ -114,6 +122,7 @@ export function createSettingsStore(filePath: string, logger: Logger): SettingsS
     userName: stored.userName ?? '',
     uiZoom: stored.uiZoom ?? 100,
     autoConnect: stored.autoConnect ?? AutoConnectDefault,
+    tourSeen: stored.tourSeen ?? false,
   });
 
   return {
@@ -141,6 +150,11 @@ export function createSettingsStore(filePath: string, logger: Logger): SettingsS
     },
     setAutoConnect(autoConnect) {
       stored = { ...stored, autoConnect };
+      persist();
+      return view();
+    },
+    setTourSeen() {
+      stored = { ...stored, tourSeen: true };
       persist();
       return view();
     },

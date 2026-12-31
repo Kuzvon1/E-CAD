@@ -17,6 +17,7 @@ describe('requestValidators', () => {
     'project:save-as',
     'project:close',
     'settings:get',
+    'settings:set-tour-seen',
   ] as const)('%s akzeptiert nur leere Payloads', (channel) => {
     const validate = requestValidators[channel];
     expect(validate(undefined).ok).toBe(true);

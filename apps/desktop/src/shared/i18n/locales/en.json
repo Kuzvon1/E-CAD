@@ -10,6 +10,8 @@
     "forward": "Forward",
     "language": "Language",
     "germanOnly": "This chapter is available in German only.",
+    "tutorial": "Tutorial",
+    "reference": "Reference",
     "missingImage": "Picture: {{alt}}"
   },
   "app": {
@@ -157,6 +159,8 @@
     "help": {
       "label": "Help",
       "manual": "Manual",
+      "tutorial": "Tutorial (German)",
+      "tour": "Tour of the Program",
       "shortcuts": "Keyboard shortcuts …",
       "openLogs": "Open log folder",
       "diagnostics": "Save diagnostics package …",
@@ -4916,6 +4920,78 @@
     "save": "Save",
     "keyExists": "\"{{library}}\" already contains a symbol with the key \"{{key}}\". Replace it? Projects using it stay unchanged.",
     "saved": "Symbol saved to \"{{library}}\" (version {{version}})."
+  },
+  "tour": {
+    "progress": "Step {{step}} of {{total}}",
+    "start": "Start tour",
+    "next": "Next",
+    "back": "Back",
+    "done": "Done",
+    "skip": "Skip",
+    "end": "End tour",
+    "openTutorial": "Open tutorial",
+    "steps": {
+      "welcome": {
+        "title": "Welcome to ECAD Studio",
+        "text": "This short tour shows you where to find things. It takes about three minutes and does not change existing projects. If no project is open, an empty one is created.",
+        "tip": "Press Esc to stop at any time. Help › Tour of the Program starts it again."
+      },
+      "menu": {
+        "title": "The menus",
+        "text": "All commands are at the top of the window: File to open and save, Insert for symbols, wires and terminals, Tools for articles, cables, PLC and cabinet, Reports for lists.",
+        "tip": "Many commands have a keyboard shortcut. Ctrl+F1 shows the full list."
+      },
+      "toolbar": {
+        "title": "The toolbar",
+        "text": "Choose what a click on the sheet does: select, draw a wire, place a potential or draw graphics. Rest the mouse on a button to see how it works.",
+        "tip": "Esc always takes you back to selecting."
+      },
+      "autoConnect": {
+        "title": "Connect automatically",
+        "text": "When this switch is on, a new symbol is wired to pins that are exactly in line with it. Different potentials are never connected. It is off by default.",
+        "tip": "It is worth switching on when you draw circuit diagrams."
+      },
+      "pages": {
+        "title": "Pages",
+        "text": "The pages of your project are on the left, sorted by installation and location. The buttons create new ones, a double-click opens a page. Reports appear below them later."
+      },
+      "library": {
+        "title": "Symbols",
+        "text": "Search for a symbol in the Symbols tab and double-click it. It now follows the mouse. A click on the sheet places it, Esc ends placing.",
+        "tip": "Press R to rotate the symbol before you place it."
+      },
+      "devices": {
+        "title": "Devices",
+        "text": "A device is the real thing, such as contactor ‑K1. Its coil and contacts may be on different pages; here they are listed together. A double-click jumps to the place in the drawing."
+      },
+      "terminals": {
+        "title": "Terminals, cables and PLC",
+        "text": "The last two tabs list terminal strips, connectors and cables, and the PLC modules. You create them with the Insert and Tools menus."
+      },
+      "sheet": {
+        "title": "The sheet",
+        "text": "This is where you draw. The mouse wheel zooms, dragging with the middle mouse button moves the view. Ctrl+0 shows the whole page again.",
+        "tip": "Wrong click? Ctrl+Z takes back every step."
+      },
+      "properties": {
+        "title": "Properties and layers",
+        "text": "The right side shows the details of what you selected: designation, function text, cross-section or colour. With nothing selected you see the page and its title. Below, you show and hide layers."
+      },
+      "status": {
+        "title": "The status bar",
+        "text": "The bottom line shows whether the project is saved and where the mouse is, in millimetres. Messages and hints for the next step appear here too.",
+        "tip": "The tutorial gives positions on the sheet as X and Y. Read them here."
+      },
+      "output": {
+        "title": "Check and output",
+        "text": "When the drawing is finished, Tools › Check project (F8) checks it. Reports › Create standard reports produces the parts list, terminal plan and other lists. File › Export and File › Print output everything."
+      },
+      "finish": {
+        "title": "Your turn",
+        "text": "The best way to learn the program is an example. The tutorial takes you step by step from an empty project to finished drawings for a motor drive. It is available in German only.",
+        "tip": "Press F1 for help at any time. The tutorial is also under Help › Tutorial (German)."
+      }
+    }
   },
   "tabs": {
     "label": "Open pages",

@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Language } from '@ecad/core/contracts';
-import { imageName, linkTarget, locate, search, type Book, type Chapter } from './book';
+import { imageName, isTutorial, linkTarget, locate, search, type Book, type Chapter } from './book';
 import { plainText, type Block, type Inline } from './markdown';
 
 export interface ManualViewProps {
@@ -117,6 +117,37 @@ function BlockView({
   }
 }
 
+function Contents({
+  entries,
+  current,
+}: {
+  readonly entries: readonly Chapter[];
+  readonly current: Chapter;
+}) {
+  return (
+    <ul>
+      {entries.map((entry) => (
+        <li key={entry.id}>
+          <a href={`#${entry.id}`} aria-current={entry.id === current.id ? 'page' : undefined}>
+            {entry.title}
+          </a>
+          {entry.id === current.id ? (
+            <ul>
+              {entry.blocks.map((block) =>
+                block.type === 'heading' && block.level === 2 ? (
+                  <li key={block.id}>
+                    <a href={`#${entry.id}#${block.id}`}>{plainText(block.children)}</a>
+                  </li>
+                ) : null,
+              )}
+            </ul>
+          ) : null}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 /** Handbuchfenster: links Suche und Inhaltsverzeichnis, rechts ein Kapitel. Die Stelle steht in der Adresse. */
 export function ManualView({ book, images, language, onLanguage }: ManualViewProps) {
   const { t } = useTranslation();
@@ -127,6 +158,7 @@ export function ManualView({ book, images, language, onLanguage }: ManualViewPro
   const { chapter, anchor } = locate(book, language, hash);
   const hits = useMemo(() => search(book[language], query), [book, language, query]);
   const searching = query.trim() !== '';
+  const tutorial = book[language].filter(isTutorial);
 
   useEffect(() => {
     const onHash = (): void => {
@@ -223,26 +255,19 @@ export function ManualView({ book, images, language, onLanguage }: ManualViewPro
             ))}
           </select>
         </label>
-        <ul data-testid="manual-contents">
-          {book[language].map((entry) => (
-            <li key={entry.id}>
-              <a href={`#${entry.id}`} aria-current={entry.id === chapter.id ? 'page' : undefined}>
-                {entry.title}
-              </a>
-              {entry.id === chapter.id ? (
-                <ul>
-                  {entry.blocks.map((block) =>
-                    block.type === 'heading' && block.level === 2 ? (
-                      <li key={block.id}>
-                        <a href={`#${entry.id}#${block.id}`}>{plainText(block.children)}</a>
-                      </li>
-                    ) : null,
-                  )}
-                </ul>
-              ) : null}
-            </li>
-          ))}
-        </ul>
+        <div data-testid="manual-contents">
+          {tutorial.length === 0 ? null : (
+            <>
+              <h2>{t('manualWindow.tutorial')}</h2>
+              <Contents entries={tutorial} current={chapter} />
+              <h2>{t('manualWindow.reference')}</h2>
+            </>
+          )}
+          <Contents
+            entries={book[language].filter((entry) => !isTutorial(entry))}
+            current={chapter}
+          />
+        </div>
       </nav>
       <main ref={main} tabIndex={-1}>
         {searching ? (

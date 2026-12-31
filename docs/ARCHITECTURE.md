@@ -421,3 +421,7 @@ Selbsttest     ECAD Studio.exe --self-test=<Datei> ─► Ergebnis als JSON, Rü
 - db in Worker/Utility-Prozess auslagern (wenn synchrone SQLite-Zugriffe die UI spürbar blockieren)
 - Wiederherstellung nach Absturz: entschieden in ADR 0073
 - Paketierung und Fuses: entschieden in ADR 0071; Code-Signatur offen (kein Zertifikat); Aktualisierung: Konzept in ADR 0079
+
+## Führung und Tutorial (ADR 0100)
+- Führung: `renderer/tour` (`tourSteps.ts` Schritte und Lage der Karte, `TourHost.tsx` Ablauf). App-Einstellung `tourSeen`, Kanal `settings:set-tour-seen`, Menübefehl `showTour`; Contract `contracts/tour.ts`.
+- Tutorial: Kapitel `docs/handbuch/de/tutorial-*.md` im Handbuchfenster, von `e2e/tutorial.e2e.ts` vollständig nachgespielt.

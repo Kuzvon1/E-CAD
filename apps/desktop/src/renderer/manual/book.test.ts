@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildBook, imageName, linkTarget, locate, search } from './book';
+import { isTutorial, buildBook, imageName, linkTarget, locate, search } from './book';
 import { ManualBook } from './content';
 import type { Block, Inline } from './markdown';
 
@@ -23,7 +23,10 @@ describe('Handbuch als Buch', () => {
   const chapters = [...ManualBook.de, ...ManualBook.en];
 
   it('enthält alle Kapitel mit Titel', () => {
-    expect(ManualBook.de).toHaveLength(21);
+    // 21 Kapitel zum Nachschlagen und zehn Teile Tutorial.
+    expect(ManualBook.de.filter(isTutorial)).toHaveLength(10);
+    expect(ManualBook.de).toHaveLength(31);
+    expect(ManualBook.de[0]?.id, 'ohne Thema öffnet der Einstieg').toBe('01-einstieg');
     expect(ManualBook.en).toHaveLength(3);
     expect(chapters.filter((c) => c.title === c.id)).toEqual([]);
   });

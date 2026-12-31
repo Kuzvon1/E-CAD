@@ -6,6 +6,8 @@ features:
 
 This is a short version. The full manual is in German.
 
+On the first start, a short tour shows the parts of the window. `Help › Tour of the Program` shows it again. `Help › Tutorial (German)` opens a complete example project in ten parts, in German only.
+
 ECAD Studio draws circuit diagrams and derives device tags, cross references, parts lists and terminal plans from them.
 
 1. Choose `File › New` (`Ctrl+N`).

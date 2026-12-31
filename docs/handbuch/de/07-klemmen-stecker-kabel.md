@@ -26,7 +26,7 @@ Hat ein Klemmentyp mehrere Ebenen, wählen Sie unter `Funktion` den Eintrag `je 
 ## Kabel
 
 1. `Extras › Kabeltypen …` legt den Aufbau (Adern, Farben, Schirm) fest.
-2. `Extras › Kabel …` legt Kabel an und zeigt Adern und Ziele.
+2. `Extras › Kabel …` legt Kabel an und zeigt Adern und Ziele. Tragen Sie dort die `Länge (m)` ein. Damit sie in der Stückliste zählt, ordnen Sie dem Kabel einen Artikel in Metern zu und wählen als `Mengenart` `Je Kabellänge (Meter)`.
 3. `Einfügen › Kabeldefinitionslinie …`: Kabel wählen, Start- und Endpunkt quer über die Leitungen klicken. Die gekreuzten Leitungen erhalten freie Adern.
 4. Einzeln: Leitungen wählen, `Bearbeiten › Adern zuordnen …`.
 
@@ -35,5 +35,7 @@ Die Zuordnung geschieht nach Reihenfolge oder nach Farbe. Links im Reiter `Klemm
 ## Pläne
 
 Klemmenplan, Kabelplan und Verbindungsliste sind Berichte, siehe [Berichte](09-berichte.md).
+
+**Projekte aus Fassung 0.15.0 und älter:** Dort hat das Kabelfenster die eingegebene Länge hundertfach zu groß gespeichert, Stückliste und Kabelplan zeigten also zu viele Meter. Öffnen Sie in solchen Projekten `Extras › Kabel …` und tragen Sie die Längen neu ein. Das Programm ändert sie nicht von selbst.
 
 Typische Fehler: Eine Leitung kreuzt das Kabel, bekommt aber keine Ader. Dann hat der Kabeltyp zu wenige freie Adern.

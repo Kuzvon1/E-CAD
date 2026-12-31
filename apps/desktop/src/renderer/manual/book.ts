@@ -12,6 +12,9 @@ export interface Chapter {
   readonly blocks: readonly Block[];
 }
 
+/** Kapitel des Tutorials; das Inhaltsverzeichnis führt sie getrennt von den Kapiteln zum Nachschlagen. */
+export const isTutorial = (chapter: Chapter): boolean => chapter.id.startsWith('tutorial-');
+
 export type Book = Readonly<Record<Language, readonly Chapter[]>>;
 
 /** `sources`: Pfad der Datei (`…/de/01-einstieg.md`) → Inhalt. */

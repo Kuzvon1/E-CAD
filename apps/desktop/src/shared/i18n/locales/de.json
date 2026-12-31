@@ -10,6 +10,8 @@
     "forward": "Vor",
     "language": "Sprache",
     "germanOnly": "Dieses Kapitel gibt es nur auf Deutsch.",
+    "tutorial": "Tutorial",
+    "reference": "Nachschlagen",
     "missingImage": "Bild: {{alt}}"
   },
   "app": {
@@ -157,6 +159,8 @@
     "help": {
       "label": "Hilfe",
       "manual": "Handbuch",
+      "tutorial": "Tutorial",
+      "tour": "Führung durch das Programm",
       "shortcuts": "Tastenkürzel …",
       "openLogs": "Protokollordner öffnen",
       "diagnostics": "Diagnosepaket speichern …",
@@ -4916,6 +4920,78 @@
     "save": "Speichern",
     "keyExists": "„{{library}}“ enthält bereits ein Symbol mit dem Schlüssel „{{key}}“. Ersetzen? Projekte, die es benutzen, bleiben unverändert.",
     "saved": "Symbol in „{{library}}“ gespeichert (Version {{version}})."
+  },
+  "tour": {
+    "progress": "Schritt {{step}} von {{total}}",
+    "start": "Führung starten",
+    "next": "Weiter",
+    "back": "Zurück",
+    "done": "Fertig",
+    "skip": "Überspringen",
+    "end": "Führung beenden",
+    "openTutorial": "Tutorial öffnen",
+    "steps": {
+      "welcome": {
+        "title": "Willkommen bei ECAD Studio",
+        "text": "Diese kurze Führung zeigt Ihnen, wo Sie was finden. Sie dauert etwa drei Minuten und ändert nichts an vorhandenen Projekten. Ist kein Projekt offen, wird dafür ein leeres angelegt.",
+        "tip": "Sie können jederzeit mit Esc aufhören. Über Hilfe › Führung durch das Programm starten Sie sie wieder."
+      },
+      "menu": {
+        "title": "Die Menüs",
+        "text": "Ganz oben am Fenster stehen alle Befehle: Datei zum Öffnen und Speichern, Einfügen für Symbole, Leitungen und Klemmen, Extras für Artikel, Kabel, SPS und Schaltschrank, Berichte für Listen.",
+        "tip": "Hinter vielen Befehlen steht ein Tastenkürzel. Die ganze Liste zeigt Strg+F1."
+      },
+      "toolbar": {
+        "title": "Die Werkzeugleiste",
+        "text": "Hier wählen Sie, was ein Klick auf das Blatt tut: auswählen, eine Leitung ziehen, ein Potenzial setzen oder etwas zeichnen. Bleiben Sie mit der Maus auf einem Knopf stehen, erklärt er sich.",
+        "tip": "Mit Esc kehren Sie immer zur Auswahl zurück."
+      },
+      "autoConnect": {
+        "title": "Automatisch verbinden",
+        "text": "Ist dieser Schalter ein, verbindet das Programm ein neues Symbol von selbst mit Anschlüssen, die genau in einer Linie liegen. Verschiedene Potenziale verbindet es nie. Ab Werk steht er auf Aus.",
+        "tip": "Zum Zeichnen von Stromlaufplänen lohnt es sich, ihn einzuschalten."
+      },
+      "pages": {
+        "title": "Seiten",
+        "text": "Links stehen die Seiten Ihres Projekts, geordnet nach Anlage und Einbauort. Mit den Knöpfen legen Sie neue an, ein Doppelklick öffnet eine Seite. Darunter erscheinen später die Berichte."
+      },
+      "library": {
+        "title": "Symbole",
+        "text": "Im Reiter Symbole suchen Sie ein Schaltzeichen, zum Beispiel „Schließer“. Doppelklicken Sie es, dann hängt es an der Maus. Ein Klick auf das Blatt setzt es ab, Esc beendet.",
+        "tip": "Mit R drehen Sie das Symbol vor dem Absetzen."
+      },
+      "devices": {
+        "title": "Betriebsmittel",
+        "text": "Ein Betriebsmittel ist das wirkliche Gerät, etwa das Schütz ‑K1. Spule und Kontakte dürfen auf verschiedenen Seiten liegen, hier stehen sie zusammen. Ein Doppelklick springt zur Stelle im Plan."
+      },
+      "terminals": {
+        "title": "Klemmen, Kabel und SPS",
+        "text": "In den beiden letzten Reitern finden Sie Klemmenleisten, Stecker und Kabel sowie die Baugruppen der SPS. Angelegt werden sie über die Menüs Einfügen und Extras."
+      },
+      "sheet": {
+        "title": "Das Blatt",
+        "text": "Hier zeichnen Sie. Das Mausrad vergrößert und verkleinert, mit gedrückter mittlerer Maustaste verschieben Sie den Ausschnitt. Strg+0 zeigt wieder die ganze Seite.",
+        "tip": "Falsch geklickt? Strg+Z nimmt jeden Schritt zurück."
+      },
+      "properties": {
+        "title": "Eigenschaften und Layer",
+        "text": "Rechts stehen die Angaben zu dem, was Sie gewählt haben: Kennzeichen, Funktionstext, Querschnitt oder Farbe. Ist nichts gewählt, sehen Sie die Seite mit ihrem Titel. Darunter blenden Sie Layer ein und aus."
+      },
+      "status": {
+        "title": "Die Statuszeile",
+        "text": "Unten sehen Sie, ob das Projekt gespeichert ist und an welcher Stelle in Millimetern die Maus steht. Hier erscheinen auch Meldungen und Hinweise zum nächsten Schritt.",
+        "tip": "Das Tutorial nennt Stellen auf dem Blatt mit X und Y. Sie lesen sie hier ab."
+      },
+      "output": {
+        "title": "Prüfen und ausgeben",
+        "text": "Ist der Plan fertig, prüft ihn Extras › Projekt prüfen (F8). Berichte › Standardberichte anlegen erzeugt Stückliste, Klemmenplan und weitere Listen. Datei › Exportieren und Datei › Drucken geben alles aus."
+      },
+      "finish": {
+        "title": "Jetzt sind Sie dran",
+        "text": "Am besten lernen Sie das Programm an einem Beispiel. Das Tutorial führt Sie Schritt für Schritt vom leeren Projekt bis zum fertigen Plan für einen Motorantrieb.",
+        "tip": "Hilfe gibt es jederzeit mit F1. Das Tutorial finden Sie auch unter Hilfe › Tutorial."
+      }
+    }
   },
   "tabs": {
     "label": "Offene Seiten",

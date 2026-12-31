@@ -1,5 +1,6 @@
 import { ArticleFunctionMenuCommands } from './articleFunctionAids';
 import { DrawingAidsMenuCommands, type EditorMenuStateM13 } from './drawingAids';
+import { TourMenuCommands } from './tour';
 import type { ApplyChangesRequest, ApplyChangesResult } from './documentPersistence';
 import type { DocumentSnapshot } from './document';
 import type { EcadResult } from './errors';
@@ -127,6 +128,8 @@ export const EditorMenuCommands = [
   ...ArticleFunctionMenuCommands,
   // M15 (Integration nach outputModel.ts)
   ...OutputMenuCommands,
+  // Führung durch das Programm (Integration nach tour.ts)
+  ...TourMenuCommands,
   // M15: „Datei › Speichern“, solange ein Ziel Vorrang hat (ADR 0098); sonst speichert Main selbst.
   'save',
 ] as const;

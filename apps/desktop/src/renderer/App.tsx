@@ -97,6 +97,7 @@ import {
 import { StructureDialog } from './dialogs/StructureDialog';
 import { SymbolEditorDialog } from './symbolEditor/SymbolEditorDialog';
 import { TemplatesDialog } from './dialogs/TemplatesDialog';
+import { TourHost } from './tour/TourHost';
 import { ClipboardStore } from './clipboard/ClipboardStore';
 import { DocumentAdapter } from './document/DocumentAdapter';
 import type {
@@ -352,6 +353,7 @@ export function App({ api: windowApi }: AppProps) {
   const [plcExchange, setPlcExchange] = useState<PlcExchangeKind | null>(null);
   const [message, setMessage] = useState<Message | null>(null);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [tourRequested, setTourRequested] = useState(false);
   const [leftTab, setLeftTab] = useState<LeftTab>('pages');
   const [libraryFocus, setLibraryFocus] = useState(0);
   const [assignTarget, setAssignTarget] = useState<AssignTarget | null>(null);
@@ -1208,6 +1210,9 @@ export function App({ api: windowApi }: AppProps) {
         }
         if (document.querySelector('[role="dialog"]') !== null) return;
         switch (command) {
+          case 'showTour':
+            setTourRequested(true);
+            break;
           case 'undo':
             controller?.undo();
             break;
@@ -3158,6 +3163,17 @@ export function App({ api: windowApi }: AppProps) {
           }}
         />
         {renderDialog()}
+        <TourHost
+          api={api}
+          projectOpen={open}
+          tab={leftTab}
+          onTab={setLeftTab}
+          requested={tourRequested}
+          onClosed={() => {
+            setTourRequested(false);
+          }}
+          onError={showError}
+        />
         {!shortcutsOpen ? null : (
           <ShortcutsDialog
             onClose={() => {

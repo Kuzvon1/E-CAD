@@ -115,6 +115,7 @@ Die Stückliste bleibt leer, solange keine Artikel zugeordnet sind. Wie das geht
 
 ## Weiter
 
+- [Tutorial](tutorial-01-projekt.md): ein vollständiger Motorantrieb in zehn Teilen, mit Artikeln, Kabel, SPS, Schaltschrank und Stückliste
 - [Projekt, Struktur, Seiten](02-projekt-struktur-seiten.md)
 - [Einstellungen, Kürzel, Bedienhilfen](19-einstellungen-kuerzel.md)
 - [Grenzen und Annahmen](21-grenzen-annahmen.md)
