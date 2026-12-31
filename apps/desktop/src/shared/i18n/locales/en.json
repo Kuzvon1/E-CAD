@@ -1351,6 +1351,7 @@
     "printerUnknown": "The printer is no longer available. Please choose another one.",
     "printFailed": "The printer did not accept the job.",
     "printFailedWithCount": "The printer did not accept the job. Sheets already sent to the printer: {{count}}.",
+    "printFileFailed": "The PDF file could not be created. Try again, with fewer pages if necessary.",
     "libraryChanged": "The library has been changed in the meantime. Please try again.",
     "libraryUnknown": "This library no longer exists.",
     "libraryTooMany": "The maximum number of custom libraries has been reached.",

@@ -59,6 +59,7 @@ export const ReasonKeys: Readonly<Record<string, string>> = {
   notAvailable: 'errorReasons.notAvailable',
   printerUnknown: 'errorReasons.printerUnknown',
   printFailed: 'errorReasons.printFailed',
+  printFileFailed: 'errorReasons.printFileFailed',
   libraryChanged: 'errorReasons.libraryChanged',
   libraryUnknown: 'errorReasons.libraryUnknown',
   libraryTooMany: 'errorReasons.libraryTooMany',

@@ -133,7 +133,8 @@ export function createPrintJobs(deps: PrintJobsDeps): PrintJobs {
       } catch (cause) {
         deps.logger.error('print step failed', { cause });
         end(target);
-        return err(ecadError('INTERNAL', { reason: 'printFailed' }, 'print step failed'));
+        const reason = target.path === null ? 'printFailed' : 'printFileFailed';
+        return err(ecadError('INTERNAL', { reason }, 'print step failed'));
       } finally {
         startTimer(target);
       }

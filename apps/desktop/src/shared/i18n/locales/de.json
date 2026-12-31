@@ -1351,6 +1351,7 @@
     "printerUnknown": "Der Drucker ist nicht mehr vorhanden. Bitte wählen Sie einen anderen.",
     "printFailed": "Der Drucker hat den Auftrag nicht angenommen.",
     "printFailedWithCount": "Der Drucker hat den Auftrag nicht angenommen. Bereits an den Drucker gesendete Blätter: {{count}}.",
+    "printFileFailed": "Die PDF-Datei konnte nicht erzeugt werden. Versuchen Sie es noch einmal, gegebenenfalls mit weniger Seiten.",
     "libraryChanged": "Die Bibliothek wurde inzwischen geändert. Bitte versuchen Sie es erneut.",
     "libraryUnknown": "Diese Bibliothek gibt es nicht mehr.",
     "libraryTooMany": "Die Höchstzahl eigener Bibliotheken ist erreicht.",

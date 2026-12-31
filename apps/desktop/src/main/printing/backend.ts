@@ -57,8 +57,11 @@ export interface ElectronPrintBackendDeps {
   readonly logger: Logger;
 }
 
-const failed = (detail: string): EcadResult<never> =>
-  err(ecadError('INTERNAL', { reason: 'printFailed' }, detail));
+/** `printFileFailed`: die PDF-Ausgabe, bei der kein Drucker beteiligt ist. */
+type FailureReason = 'printFailed' | 'printFileFailed';
+
+const failed = (detail: string, reason: FailureReason = 'printFailed'): EcadResult<never> =>
+  err(ecadError('INTERNAL', { reason }, detail));
 
 const cancelledResult = (): EcadResult<never> => err(ecadError('CANCELLED'));
 
@@ -95,6 +98,7 @@ export function createElectronPrintBackend(deps: ElectronPrintBackendDeps): Prin
     html: string,
     images: ImageBytesProvider,
     signal: PrintAbortSignal | undefined,
+    reason: FailureReason,
     use: (contents: WebContents) => Promise<EcadResult<T>>,
   ): Promise<EcadResult<T>> =>
     queue(async () => {
@@ -143,7 +147,7 @@ export function createElectronPrintBackend(deps: ElectronPrintBackendDeps): Prin
         return await Promise.race([work(), aborted]);
       } catch (cause) {
         deps.logger.warn('print window failed', { cause });
-        return failed('print window failed');
+        return failed('print window failed', reason);
       } finally {
         over = true;
         signal?.removeEventListener('abort', abort);
@@ -170,6 +174,7 @@ export function createElectronPrintBackend(deps: ElectronPrintBackendDeps): Prin
         html,
         images,
         signal,
+        'printFailed',
         (contents) =>
           new Promise((resolve) => {
             const timer = setTimeout(() => {
@@ -192,7 +197,7 @@ export function createElectronPrintBackend(deps: ElectronPrintBackendDeps): Prin
 
     toPdf(_job, html, images, signal) {
       // Das Papiermaß steht im Dokument (`@page`), auch für verschiedene Blätter.
-      return withWindow<Uint8Array>(html, images, signal, async (contents) =>
+      return withWindow<Uint8Array>(html, images, signal, 'printFileFailed', async (contents) =>
         ok(
           new Uint8Array(
             await contents.printToPDF({
