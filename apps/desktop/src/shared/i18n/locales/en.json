@@ -1338,12 +1338,12 @@
     "scriptTooMany": "Too many scripts are saved.",
     "articleLibraryTooNew": "The article library was created with a newer program version (file version {{fileVersion}}, this version supports up to {{appVersion}}). Please update ECAD Studio. The file was not changed.",
     "imageNotSupported": "This image format is not supported. PNG and JPEG work.",
-    "imageTooLarge": "The image file is too large.",
-    "imageTooManyPixels": "The image has too many pixels.",
+    "imageTooLarge": "The image file is too large. The limits are {{sourceMb}} MB per chosen file and {{storedMb}} MB per stored image, and {{embeddedMb}} MB in total in a macro or template file. Reduce the size of the image.",
+    "imageTooManyPixels": "The image has too many pixels. The limits are {{megapixels}} million pixels and {{edge, number}} per edge. Reduce the size of the image.",
     "imageCorrupt": "The image file is damaged.",
     "imageCmyk": "CMYK images are not supported. Save the image as RGB.",
-    "imageLimitReached": "The limit for images in a project has been reached.",
-    "imageMissing": "The image data is missing.",
+    "imageLimitReached": "The limit for images in a project has been reached: at most {{maxImages}} images with {{totalMb}} MB in total. Images that are no longer used disappear when you save the project and open it again.",
+    "imageMissing": "The image data is missing. Replace or delete the affected image.",
     "notAvailable": "This function is not available yet.",
     "pageOrder": "The pages of the file do not match the announced order.",
     "tooManyLinks": "The file would contain too many links.",
@@ -1753,7 +1753,7 @@
     "forbiddenCharacter": "The text contains a character that is not allowed.",
     "pathsMissing": "Contact types per path require defined paths.",
     "lengthMismatch": "The number of entries does not match.",
-    "imageMissing": "The image data is missing.",
+    "imageMissing": "The image data is missing. Replace or delete the affected image.",
     "templateChanged": "The template has been changed in the meantime.",
     "templateDoesNotFit": "The template does not fit all sheet sizes in use."
   },
@@ -4639,16 +4639,7 @@
     "omittedInDxf": "Images left out of the DXF: {{count}}",
     "brokenInOutput": "{{count}} images could not be read; a crossed frame takes their place.",
     "brokenInOutput_one": "1 image could not be read; a crossed frame takes its place.",
-    "rotationApplied": "The rotation stored in the image file has been applied.",
-    "reason": {
-      "imageNotSupported": "This image format is not supported. PNG and JPEG work.",
-      "imageTooLarge": "The image file is too large.",
-      "imageTooManyPixels": "The image has too many pixels.",
-      "imageCorrupt": "The image file is damaged.",
-      "imageCmyk": "CMYK images are not supported. Save the image as RGB.",
-      "imageLimitReached": "The limit for images in a project has been reached.",
-      "imageMissing": "The image data is missing."
-    }
+    "rotationApplied": "The rotation stored in the image file has been applied."
   },
   "print": {
     "title": "Print",

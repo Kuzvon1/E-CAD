@@ -1,3 +1,4 @@
+import { ImageLimits } from '@ecad/core';
 import type { EcadError } from '@ecad/core/contracts';
 
 type Translate = (key: string, params?: Record<string, string | number | boolean>) => string;
@@ -56,6 +57,7 @@ export const ReasonKeys: Readonly<Record<string, string>> = {
   imageCorrupt: 'errorReasons.imageCorrupt',
   imageCmyk: 'errorReasons.imageCmyk',
   imageLimitReached: 'errorReasons.imageLimitReached',
+  imageMissing: 'errorReasons.imageMissing',
   notAvailable: 'errorReasons.notAvailable',
   printerUnknown: 'errorReasons.printerUnknown',
   printFailed: 'errorReasons.printFailed',
@@ -153,6 +155,19 @@ export const ReasonKeys: Readonly<Record<string, string>> = {
   scriptTooMany: 'errorReasons.scriptTooMany',
 };
 
+const megabytes = (bytes: number): number => bytes / 1024 / 1024;
+
+/** Die Grenzen, die die Bildmeldungen nennen. */
+const imageLimitParams = {
+  sourceMb: megabytes(ImageLimits.maxSourceBytes),
+  storedMb: megabytes(ImageLimits.maxStoredBytes),
+  embeddedMb: megabytes(ImageLimits.maxEmbeddedBytes),
+  totalMb: megabytes(ImageLimits.maxTotalBytes),
+  megapixels: ImageLimits.maxPixels / 1_000_000,
+  edge: ImageLimits.maxEdgePixels,
+  maxImages: ImageLimits.maxImages,
+};
+
 function textParams(error: EcadError): Record<string, string | number | boolean> {
   const params: Record<string, string | number | boolean> = {};
   for (const [name, value] of Object.entries(error.params ?? {})) {
@@ -177,7 +192,8 @@ export function describeError(t: Translate, exists: Exists, error: EcadError): s
       // Nennt Main die Zahl der schon geschriebenen Dateien, gehört sie in die Meldung.
       const counted = `${key}WithCount`;
       const hasCount = typeof error.params?.['count'] === 'number' && exists(counted);
-      return t(hasCount ? counted : key, textParams(error));
+      const limits = reason.startsWith('image') ? imageLimitParams : {};
+      return t(hasCount ? counted : key, { ...limits, ...textParams(error) });
     }
     const commandKey = `commandErrors.${reason}`;
     // M15: Passt eine Vorlage nicht, nennt die Meldung das Blatt und was keinen Platz hat.

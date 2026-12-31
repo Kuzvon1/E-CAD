@@ -1338,12 +1338,12 @@
     "scriptTooMany": "Es sind zu viele Skripte gespeichert.",
     "articleLibraryTooNew": "Der Artikelstamm wurde mit einer neueren Programmversion erstellt (Dateiversion {{fileVersion}}, diese Version unterstützt bis {{appVersion}}). Bitte aktualisieren Sie ECAD Studio. Die Datei wurde nicht verändert.",
     "imageNotSupported": "Dieses Bildformat wird nicht unterstützt. Möglich sind PNG und JPEG.",
-    "imageTooLarge": "Die Bilddatei ist zu groß.",
-    "imageTooManyPixels": "Das Bild hat zu viele Bildpunkte.",
+    "imageTooLarge": "Die Bilddatei ist zu groß. Möglich sind höchstens {{sourceMb}} MB je gewählter Datei und {{storedMb}} MB je gespeichertem Bild, in einer Makro- oder Vorlagendatei zusammen {{embeddedMb}} MB. Verkleinern Sie das Bild.",
+    "imageTooManyPixels": "Das Bild hat zu viele Bildpunkte. Möglich sind höchstens {{megapixels}} Millionen Bildpunkte und {{edge, number}} je Kante. Verkleinern Sie das Bild.",
     "imageCorrupt": "Die Bilddatei ist beschädigt.",
     "imageCmyk": "Bilder in CMYK werden nicht unterstützt. Speichern Sie das Bild als RGB.",
-    "imageLimitReached": "Die Grenze für Bilder in einem Projekt ist erreicht.",
-    "imageMissing": "Die Bilddaten fehlen.",
+    "imageLimitReached": "Die Grenze für Bilder in einem Projekt ist erreicht: höchstens {{maxImages}} Bilder mit zusammen {{totalMb}} MB. Nicht mehr benutzte Bilder verschwinden, wenn Sie das Projekt speichern und erneut öffnen.",
+    "imageMissing": "Die Bilddaten fehlen. Ersetzen Sie das betroffene Bild oder löschen Sie es.",
     "notAvailable": "Diese Funktion ist noch nicht verfügbar.",
     "pageOrder": "Die Seiten der Datei passen nicht zur angekündigten Reihenfolge.",
     "tooManyLinks": "Die Datei enthielte zu viele Verweise.",
@@ -1753,7 +1753,7 @@
     "forbiddenCharacter": "Der Text enthält ein nicht erlaubtes Zeichen.",
     "pathsMissing": "Kontaktarten je Durchgang brauchen festgelegte Durchgänge.",
     "lengthMismatch": "Die Zahl der Einträge passt nicht.",
-    "imageMissing": "Die Bilddaten fehlen.",
+    "imageMissing": "Die Bilddaten fehlen. Ersetzen Sie das betroffene Bild oder löschen Sie es.",
     "templateChanged": "Die Vorlage wurde inzwischen geändert.",
     "templateDoesNotFit": "Die Vorlage passt nicht auf alle benutzten Blattgrößen."
   },
@@ -4639,16 +4639,7 @@
     "omittedInDxf": "Bilder, die im DXF fehlen: {{count}}",
     "brokenInOutput": "{{count}} Bilder konnten nicht gelesen werden; an ihrer Stelle steht ein Rahmen mit Kreuz.",
     "brokenInOutput_one": "1 Bild konnte nicht gelesen werden; an seiner Stelle steht ein Rahmen mit Kreuz.",
-    "rotationApplied": "Die Drehung aus der Bilddatei wurde übernommen.",
-    "reason": {
-      "imageNotSupported": "Dieses Bildformat wird nicht unterstützt. Möglich sind PNG und JPEG.",
-      "imageTooLarge": "Die Bilddatei ist zu groß.",
-      "imageTooManyPixels": "Das Bild hat zu viele Bildpunkte.",
-      "imageCorrupt": "Die Bilddatei ist beschädigt.",
-      "imageCmyk": "Bilder in CMYK werden nicht unterstützt. Speichern Sie das Bild als RGB.",
-      "imageLimitReached": "Die Grenze für Bilder in einem Projekt ist erreicht.",
-      "imageMissing": "Die Bilddaten fehlen."
-    }
+    "rotationApplied": "Die Drehung aus der Bilddatei wurde übernommen."
   },
   "print": {
     "title": "Drucken",
