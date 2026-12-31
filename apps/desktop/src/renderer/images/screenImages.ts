@@ -4,7 +4,7 @@
  * nur bei „fehlt“; `ImageHost` leert dann.
  *
  * Grenze 128 MB auch dann, wenn viele große Bilder gleichzeitig sichtbar sind (die dürfte der Speicher aus render
- * nicht verdrängen): Ab neun verschiedenen Bildern wird jedes entsprechend kleiner entschlüsselt.
+ * nicht verdrängen): Ab neun gleichzeitig gebrauchten Bildern wird jedes entsprechend kleiner entschlüsselt.
  */
 import type { EcadRendererApiM15, ImageAsset } from '@ecad/core/contracts';
 import {
@@ -42,26 +42,50 @@ export function createScreenImages(
   load: (hashes: readonly string[]) => Promise<readonly ImageAsset[]> = loadImageAssets,
   decode: DecodeImage = decodeImage,
 ): ImageCache {
-  const seen = new Set<string>();
+  // Nur was gerade gebraucht wird, teilt sich die Grenze; den Rest darf der Speicher aus render verdrängen. Gleiche
+  // Regel wie dort: gebraucht im laufenden oder vorigen Bild.
+  const lastFrame = new Map<string, number>();
+  let frame = 0;
+  const note = (hash: string): void => {
+    lastFrame.set(hash, frame);
+  };
+  const neededCount = (): number => {
+    let count = 0;
+    for (const [hash, used] of lastFrame) {
+      if (used >= frame - 1) count++;
+      else lastFrame.delete(hash);
+    }
+    return count;
+  };
   const cache = createImageCache({
-    // Gezählt wird vor dem Entschlüsseln, damit schon das erste Bild einer Ladung passt.
-    load: (hashes) => {
-      for (const hash of hashes) seen.add(hash);
-      return load(hashes);
-    },
-    decode: (asset, size) => decode(asset, budgetedSize(size, seen.size)),
+    load,
+    decode: (asset, size) => decode(asset, budgetedSize(size, neededCount())),
   });
   // Zu Beginn größer entschlüsselte Bilder: einmal neu, dann passt alles in die Grenze.
   cache.subscribe(() => {
-    if (cache.byteSize > ImageCacheDefaults.maxBytes && seen.size > FullSizeImages) cache.clear();
+    if (cache.byteSize > ImageCacheDefaults.maxBytes && neededCount() > FullSizeImages) {
+      cache.clear();
+    }
   });
   return {
     ...cache,
+    get(ref) {
+      note(ref.hash);
+      return cache.get(ref);
+    },
+    preload(refs) {
+      for (const ref of refs) note(ref.hash);
+      return cache.preload(refs);
+    },
+    beginFrame() {
+      frame++;
+      cache.beginFrame?.();
+    },
     get byteSize() {
       return cache.byteSize;
     },
     clear() {
-      seen.clear();
+      lastFrame.clear();
       cache.clear();
     },
   };
