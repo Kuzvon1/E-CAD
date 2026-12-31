@@ -7,6 +7,7 @@ import {
   clickMenu,
   closeApp,
   launchApp,
+  menuItem,
   stateOfFile,
   stubSavePath,
   waitForRender,
@@ -19,10 +20,10 @@ test('Allen Seiten zuweisen: Rückfrage, Standardvorlage, ein Undo', async () =>
     await waitForRender(page);
     const file = join(mkdtempSync(join(tmpdir(), 'ecad-e2e-zuweisen-')), 'zuweisen.ecad');
     await stubSavePath(app, file);
+    const state = page.getByTestId('status-state');
     const save = async () => {
       await clickMenu(app, 'file.save');
-      await expect(page.getByTestId('status-file')).toContainText('zuweisen.ecad');
-      await expect(page.getByTestId('status-file')).not.toContainText('*');
+      await expect(state).toHaveText('gespeichert', { ignoreCase: true });
       return stateOfFile(file);
     };
     const before = await save();
@@ -44,7 +45,11 @@ test('Allen Seiten zuweisen: Rückfrage, Standardvorlage, ein Undo', async () =>
       [...before.pages.values()].map(() => copy),
     );
 
+    await expect
+      .poll(async () => (await menuItem(app, 'edit.undo'))?.label)
+      .toBe('Rückgängig: Schriftfeldvorlage allen Seiten zuweisen');
     await clickMenu(app, 'edit.undo');
+    await expect(state).not.toHaveText('gespeichert', { ignoreCase: true });
     const undone = await save();
     expect(undone.settings.defaultTemplateId).toBe(before.settings.defaultTemplateId);
     expect([...undone.pages.values()].map((p) => p.templateId)).toEqual(
