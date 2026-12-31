@@ -19,6 +19,10 @@ features:
 
 Links stehen das Inhaltsverzeichnis und die Suche (`Strg+F`). `Kapitel drucken` (`Strg+P`) druckt das angezeigte Kapitel, `Zurück` und `Vor` (`Alt+←`, `Alt+→`) gehen im Verlauf, `Sprache` wechselt zwischen Deutsch und Englisch. Kapitel, die es englisch nicht gibt, erscheinen deutsch.
 
+## Drucken mit Strg+P
+
+Im Hauptfenster öffnet `Strg+P` den [Druckdialog](12-import-export.md#drucken) für die Pläne. Im Handbuchfenster druckt `Strg+P` das Kapitel.
+
 ## Bedienen ohne Maus
 
 `Ansicht › Nächster Bereich` (`F6`) und `Ansicht › Vorheriger Bereich` (`Umschalt+F6`) springen zwischen den Bereichen des Fensters. Auf der Zeichenfläche wählen `N` und `Umschalt+N` das nächste oder vorige Objekt; die Statuszeile nennt es. Danach verschieben, drehen oder löschen Sie es mit den Tasten. Freies Zeichnen ohne Maus ist nicht möglich. Ein Bildschirmvorleser wurde nicht erprobt.
@@ -91,3 +95,17 @@ Beim Absetzen eines Symbols oder Makros ohne Maus bewegen die Pfeiltasten die Vo
 | `Umschalt+N` | voriges Objekt wählen |
 | `←` `→` `↑` `↓` | bei gewähltem Text: Text um 0,5 mm verschieben |
 | `Umschalt+←` `Umschalt+→` `Umschalt+↑` `Umschalt+↓` | bei gewähltem Text: Text um 2,5 mm verschieben |
+
+### Im Schriftfeld-Editor
+
+| Tasten | Aktion |
+| --- | --- |
+| `Strg+S` | Vorlage speichern |
+| `Strg+Z`, `Strg+Y` | zurück, wiederholen |
+| `Strg+A` | alle Elemente wählen |
+| `Entf` | gewählte Elemente löschen |
+| `←` `→` `↑` `↓` | um einen Schritt des Fangrasters verschieben, mit `Umschalt` um zehn |
+| `Eingabe` | bei gewähltem Werkzeug: Element in die Mitte der Ansicht setzen |
+| `Esc` | erst Werkzeug, dann Auswahl aufheben, dann schließen |
+
+In der [Makro-Werkstatt](16-makros.md#zeichnung-eines-makros-bearbeiten) speichert `Strg+S` nur das Makro, nie das Projekt.

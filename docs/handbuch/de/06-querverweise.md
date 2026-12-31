@@ -56,10 +56,21 @@ Freie Kontakte stehen unter den gezeichneten, mit einem Strich statt der Seite: 
 - `Bearbeiten › Querverweis folgen` tut dasselbe für die Auswahl.
 - `Bearbeiten › Zurück` (`Alt+←`) und `Bearbeiten › Vor` (`Alt+→`) gehen im Verlauf.
 
+## Springen im PDF
+
+Auch im PDF-Programm sind Querverweise anklickbar. Ein Klick führt auf die Seite des Ziels:
+
+- an Kontakten zur Spule und vom Kontaktspiegel zu den Kontakten,
+- an Unterbrechungsstellen in beide Richtungen und an Potenzialverbindern,
+- im Inhaltsverzeichnis zur Seite,
+- in Betriebsmittel-, Klemmen-, Verbindungs- und SPS-Listen an den Pfadangaben.
+
+Ein Sprung entsteht nur, wenn die Zielseite in derselben PDF-Datei liegt. Für alle Sprünge nehmen Sie [`Projekt als PDF`](12-import-export.md#pdf-mit-anklickbaren-verweisen). Manche PDF-Programme vergrößern die Zielstelle nicht; die Seite stimmt trotzdem.
+
 ## Einstellungen
 
 In `Datei › Projekteigenschaften …` unter Querverweise: an der Spule `Kontaktspiegel`, `Liste` oder `Aus`, ob Kontakte den Ort der Spule zeigen, wie Unterbrechungsstellen und Potenzialverbinder verweisen und wie viele Ziele je Text erscheinen.
 
-Die Spaltenzahl der Strompfade legt die Schriftfeld-Vorlage fest; im Seitendialog lässt sie sich nicht einstellen.
+Die Spaltenzahl der Strompfade legt die Schriftfeld-Vorlage fest. Sie ändern sie im [Schriftfeld-Editor](02-projekt-struktur-seiten.md#schriftfeld-bearbeiten); im Seitendialog lässt sie sich nicht einstellen.
 
 Typische Fehler: Die Spule meldet bei der Prüfung „Spule ohne gezeichneten Kontakt“. Dann haben die Kontakte ein anderes Kennzeichen; ordnen Sie sie zu.

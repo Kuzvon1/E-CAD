@@ -21,18 +21,18 @@ Neue Fassungen installieren Sie von Hand mit der neuen Installationsdatei. Proje
 
 ### PC und Laptop zusammen aktualisieren
 
-**Fassung 0.13.0 und ältere öffnen nicht, was diese Fassung speichert.** Arbeiten Sie an mehreren Rechnern, dann installieren Sie die neue Fassung überall, bevor Sie Dateien austauschen. Das betrifft:
+**Fassung 0.14.0 und ältere öffnen keine Projekte und JSON-Ordner, die diese Fassung speichert.** Das gilt auch für Projekte ohne Bilder. Arbeiten Sie an mehreren Rechnern, dann installieren Sie die neue Fassung überall, bevor Sie Dateien austauschen.
 
 | Datei | Wann sie umgestellt wird | Alter Stand |
 | --- | --- | --- |
 | Projekt (`.ecad`) | beim ersten Speichern mit der neuen Fassung | Sicherung `<Name>.v<Zahl>-backup.ecad` daneben |
-| Artikelstamm | schon beim ersten Öffnen mit der neuen Fassung | Sicherung `<Dateiname>.bak-v1` daneben |
-| Makros | nur neu gespeicherte | ältere Makros bleiben, wie sie sind |
 | JSON-Ordner | beim Exportieren | – |
+| Makros und Vorlagendateien mit Bildern | beim Speichern bzw. Exportieren | ohne Bilder bleiben sie austauschbar |
+| Artikelstamm, Symbolbibliotheken | nicht durch diese Fassung | – |
 
 - Die neue Fassung liest alle älteren Dateien. Dabei geht nichts verloren.
-- Die alte Fassung lehnt eine neue Datei ab und ändert sie nicht. Beim Artikelstamm spricht sie dabei irrtümlich von einem „Projekt“. Gemeint ist der Stamm.
-- Liegt der Artikelstamm auf einem gemeinsamen Laufwerk, gilt das für alle, die ihn benutzen.
+- Die alte Fassung lehnt eine neue Datei ab und ändert sie nicht.
+- Kommen Sie von Fassung 0.13.0 oder älter, stellt schon das erste Öffnen den Artikelstamm um; eine Sicherung `<Dateiname>.bak-v1` liegt daneben. Die alte Fassung nennt ihn dann irrtümlich „Projekt“. Liegt der Stamm auf einem gemeinsamen Laufwerk, gilt das für alle.
 - Wer zur alten Fassung zurück muss, arbeitet mit den Sicherungen weiter. Änderungen aus der neuen Fassung fehlen darin.
 
 Deinstallieren: in den Windows-Einstellungen unter Apps. Ihre Daten im Ordner `%APPDATA%\ECAD Studio` bleiben erhalten.
@@ -40,7 +40,7 @@ Deinstallieren: in den Windows-Einstellungen unter Apps. Ihre Daten im Ordner `%
 ## Sichern
 
 - Ihre Projekte sind die `.ecad`-Dateien; sichern Sie sie wie andere Dokumente.
-- Makros, Plugins, Einstellungen und der Standardartikelstamm liegen in `%APPDATA%\ECAD Studio`. Einen selbst angelegten Artikelstamm sichern Sie zusätzlich.
+- Makros, eigene Symbolbibliotheken, Plugins, Einstellungen und der Standardartikelstamm liegen in `%APPDATA%\ECAD Studio`. Einen selbst angelegten Artikelstamm sichern Sie zusätzlich.
 
 ## Nach einem Absturz
 

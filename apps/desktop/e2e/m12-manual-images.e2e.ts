@@ -138,6 +138,10 @@ async function open(s: Scene, file: string): Promise<void> {
   await waitForRender(s.page);
 }
 
+/** Zusätzlicher Streifen unten im Schriftfeld und die Lage des Logos darin (mm), wie in Kapitel 02 beschrieben. */
+const LogoFrame = { x: '0', y: '56', width: '180', height: '20', line: '0,5' };
+const LogoBox = { x: '2', y: '58', width: '48' };
+
 /** Projektdatei aus einem Stand der Testdaten. */
 async function projectFile(dir: string, name: string, target: DocumentSnapshot): Promise<string> {
   const { createProjectStore } = await import('@ecad/db');
@@ -751,4 +755,226 @@ scene('artikel-tausch', async (s) => {
   await expect(s.page.getByTestId('match-plan')).toBeVisible();
   await s.page.getByTestId('match-free').scrollIntoViewIfNeeded();
   await save(s.page, 'artikel-tausch', s.page.getByTestId('article-match-dialog'));
+});
+
+// --- M15: Ausgabe, Vorlagen, Bibliotheken ------------------------------------------------------
+
+/** Frei erfundenes Zeichen (schräge Balken, Punkt) und Schriftzug, ohne Vorbild. */
+async function logoFile(s: Scene): Promise<string> {
+  const url = await s.page.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 900;
+    canvas.height = 300;
+    const ctx = canvas.getContext('2d');
+    if (ctx === null) throw new Error('canvas');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, 900, 300);
+    const bar = (x: number, color: string): void => {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(x, 240);
+      ctx.lineTo(x + 70, 60);
+      ctx.lineTo(x + 115, 60);
+      ctx.lineTo(x + 45, 240);
+      ctx.fill();
+    };
+    bar(30, '#0f766e');
+    bar(95, '#14b8a6');
+    ctx.fillStyle = '#b45309';
+    ctx.beginPath();
+    ctx.arc(232, 215, 26, 0, 2 * Math.PI);
+    ctx.fill();
+    ctx.fillStyle = '#111827';
+    ctx.font = 'bold 118px sans-serif';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('MUSTER', 300, 125);
+    ctx.font = '62px sans-serif';
+    ctx.fillText('Elektrotechnik', 304, 232);
+    return canvas.toDataURL('image/png');
+  });
+  const file = join(s.dir, 'logo.png');
+  writeFileSync(file, Buffer.from(url.slice(url.indexOf(',') + 1), 'base64'));
+  return file;
+}
+
+async function newProject(s: Scene): Promise<void> {
+  await clickMenu(s.app, 'file.new');
+  await waitForRender(s.page);
+}
+
+async function commitField(page: Page, id: string, value: string): Promise<void> {
+  const input = page.getByTestId(id);
+  await input.fill(value);
+  await input.press('Enter');
+}
+
+/** Kapitel 02: Kopie der Standardvorlage mit Logo im Editor, danach die Seite damit. */
+scene('schriftfeld-editor', async (s) => {
+  await newProject(s);
+  const logo = await logoFile(s);
+  await s.page.getByTestId('open-templates').click();
+  await s.page.getByTestId('template-row').first().click();
+  await save(s.page, 'vorlagen-fenster', s.page.getByTestId('templates-dialog'));
+  await s.page.getByTestId('template-edit').click();
+  await expect(s.page.getByTestId('template-editor')).toBeVisible();
+  await commitField(s.page, 'te-name', 'Standard mit Logo');
+  await commitField(s.page, 'te-tb-height', '76');
+  await s.page.getByTestId('te-tool-rectangle').click();
+  await s.page.getByTestId('te-canvas').focus();
+  await s.page.keyboard.press('Enter');
+  await commitField(s.page, 'te-x', LogoFrame.x);
+  await commitField(s.page, 'te-y', LogoFrame.y);
+  await commitField(s.page, 'te-width', LogoFrame.width);
+  await commitField(s.page, 'te-boxheight', LogoFrame.height);
+  await commitField(s.page, 'te-linewidth', LogoFrame.line);
+  await stubOpenPath(s.app, logo);
+  await s.page.getByTestId('te-tool-image').click();
+  await expect(s.page.getByTestId('te-element')).toHaveAttribute('data-kind', 'image');
+  await commitField(s.page, 'te-x', LogoBox.x);
+  await commitField(s.page, 'te-y', LogoBox.y);
+  await commitField(s.page, 'te-width', LogoBox.width);
+  await s.page.getByTestId('te-fit').click();
+  await save(s.page, 'schriftfeld-editor');
+  await s.page.getByTestId('te-save').click();
+  await expect(s.page.getByTestId('template-editor')).toHaveCount(0);
+  await s.page.getByTestId('templates-dialog').getByTestId('dialog-cancel').click();
+  await s.page.getByTestId('tab-pages').click();
+  await s.page.getByTestId('nav-page').first().click();
+  await s.page.getByTestId('nav-edit').click();
+  await s.page.getByTestId('page-template').selectOption({ label: 'Standard mit Logo' });
+  await s.page.getByTestId('page-title').fill('Motorsteuerung');
+  await s.page.getByTestId('dialog-ok').click();
+  await expect(s.page.getByTestId('page-dialog')).toHaveCount(0);
+  await waitForRender(s.page);
+  await saveSheet(s.page, 'schriftfeld-logo', [230, 210], [420, 297], 2);
+});
+
+/** Kapitel 03: Bild auf der Seite, ausgewählt mit Eckgriffen. */
+scene('bild-seite', async (s) => {
+  await newProject(s);
+  const logo = await logoFile(s);
+  await stubOpenPath(s.app, logo);
+  await clickMenu(s.app, 'insert.image');
+  const at = await pagePoint(s.page, 120, 80);
+  // Das Bild hängt erst nach dem Lesen am Zeiger.
+  await expect(async () => {
+    await s.page.mouse.move(at.x + 1, at.y);
+    await s.page.mouse.click(at.x, at.y);
+    await expect(s.page.getByTestId('replace-image-button')).toBeVisible({ timeout: 1000 });
+  }).toPass();
+  await waitForRender(s.page);
+  await save(s.page, 'bild-seite');
+});
+
+/** Kapitel 02: zwei Seiten in Reitern. */
+scene('reiter', async (s) => {
+  const { buildGoldenTerminalCableDocument } = await import('@ecad/core/test-support');
+  await open(s, await projectFile(s.dir, 'Foerderband', buildGoldenTerminalCableDocument()));
+  await s.page.getByTestId('tab-pages').click();
+  const pages = s.page.getByTestId('nav-page');
+  await pages.first().dblclick();
+  await pages.nth(1).click({ modifiers: ['Control'] });
+  await expect(s.page.getByTestId('page-tab')).toHaveCount(2);
+  await waitForRender(s.page);
+  await save(s.page, 'reiter');
+});
+
+/** Kapitel 12: Druckdialog mit ersetztem Drucker. */
+scene('druckdialog', async (s) => {
+  await open(s, await createCabinetFixture(s.dir, false));
+  await s.app.evaluate(() => {
+    const g = globalThis as unknown as { ecadPrintBackend: unknown };
+    g.ecadPrintBackend = {
+      printers: () => Promise.resolve([{ name: 'buero', displayName: 'Bürodrucker' }]),
+      print: () => Promise.resolve({ ok: true, value: null }),
+      toPdf: () => Promise.resolve({ ok: false, error: { code: 'INTERNAL' } }),
+    };
+  });
+  await s.page.getByTestId('tab-pages').click();
+  await s.page.getByTestId('nav-page').last().dblclick();
+  await waitForRender(s.page);
+  await clickMenu(s.app, 'file.print');
+  const dialog = s.page.getByTestId('print-dialog');
+  await expect(dialog.getByTestId('print-preview-label')).toBeVisible();
+  await save(s.page, 'druckdialog', dialog);
+});
+
+/** Kapitel 04: eine importierte eigene Bibliothek im Verwaltungsfenster. */
+scene('bibliotheken', async (s) => {
+  const file = join(s.dir, 'werkstatt.ecadlib.json');
+  writeFileSync(
+    file,
+    JSON.stringify({
+      format: 'ecad-studio.symbol-library',
+      formatVersion: 1,
+      libraryId: 'user.werkstatt',
+      version: '1.0.0',
+      name: { de: 'Werkstatt Muster', en: 'Sample workshop' },
+      license: 'LicenseRef-User-Defined',
+      connectionGrid: 400,
+      categories: [
+        { id: 'custom', parentId: null, name: { de: 'Eigene', en: 'Own' }, sortOrder: 10 },
+      ],
+      symbols: [
+        {
+          key: 'muster.kasten',
+          revision: 1,
+          name: { de: 'Prüfkasten', en: 'Test box' },
+          description: { de: 'Beispiel', en: 'Example' },
+          keywords: [],
+          categoryId: 'custom',
+          functionKind: 'resistor',
+          representation: 'multiLine',
+          graphics: [
+            {
+              kind: 'rectangle',
+              origin: { x: -200, y: -400 },
+              width: 400,
+              height: 800,
+              filled: false,
+              stroke: { width: null, lineType: null },
+            },
+          ],
+          connections: [
+            {
+              id: '1',
+              defaultName: '1',
+              position: { x: 0, y: -400 },
+              direction: 'up',
+              nameLabel: null,
+            },
+          ],
+          textSlots: [],
+        },
+      ],
+    }),
+  );
+  await newProject(s);
+  await clickMenu(s.app, 'tools.symbolLibraries');
+  const window = s.page.getByTestId('library-manager');
+  await expect(s.page.getByTestId('library-loading')).toHaveCount(0);
+  await stubOpenPath(s.app, file);
+  await window.getByTestId('library-import').click();
+  await expect(window.getByTestId('library-entry')).toHaveCount(1);
+  await save(s.page, 'bibliotheken', window);
+});
+
+/** Kapitel 16: ein Makro in der Werkstatt. */
+scene('makro-werkstatt', async (s) => {
+  await open(s, await createSourceProject(s.dir));
+  await clickMenu(s.app, 'edit.selectAll');
+  await clickMenu(s.app, 'edit.createMacro');
+  const create = s.page.getByTestId('macro-create');
+  await create.getByTestId('macro-name').fill('Motorabgang Direktstart');
+  await create.getByTestId('macro-category').fill('Antriebe');
+  await create.getByTestId('dialog-ok').click();
+  await expect(create).toBeHidden();
+  await clickMenu(s.app, 'insert.macro');
+  const library = s.page.getByTestId('macro-library');
+  await library.locator('[data-testid=macro-item]').first().click();
+  await expect(library.getByTestId('macro-preview')).toBeVisible();
+  await library.getByTestId('macro-edit-drawing').click();
+  await expect(s.page.getByTestId('macro-workshop')).toBeVisible();
+  await s.page.getByTestId('ws-zoom-fit').click();
+  await save(s.page, 'makro-werkstatt');
 });

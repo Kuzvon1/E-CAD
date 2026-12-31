@@ -2,6 +2,8 @@
 menu: file.export.pages, file.print, file.export.labels, file.export.json, file.import, file.import.dxf, file.import.labels, file.import.json
 features:
   - PDF-Export (vektor, Bookmarks)
+  - PDF mit anklickbaren Verweisen
+  - Pläne drucken mit Vorschau
   - DXF Import/Export
   - AutomationML/CAEX
   - Excel-Roundtrip
@@ -11,16 +13,71 @@ features:
 
 ## Exportieren
 
-- `Datei › Exportieren › Projekt als PDF …`: alle Seiten samt Berichtsseiten in einer PDF-Datei mit Lesezeichen.
+- `Datei › Exportieren › Projekt als PDF …`: alle Seiten samt Berichtsseiten in einer PDF-Datei mit Lesezeichen und [anklickbaren Verweisen](#pdf-mit-anklickbaren-verweisen).
 - `Datei › Exportieren › Seiten als DXF/Bild …`: alle oder ausgewählte Seiten als PDF, DXF, SVG oder PNG (mit Auflösung). Zusätzlich die Montagefläche in wirklicher Größe (1:1).
 - `Datei › Exportieren › Beschriftungen (Excel) …`: Texte wie Funktionstexte und Seitentitel als Excel-Datei.
 - `Datei › Exportieren › JSON-Ordner …`: das Projekt als Ordner mit Textdateien, gut vergleichbar. Gespeicherte Revisionsstände sind nicht enthalten.
 
 Ein Projekt-PDF fasst höchstens 20 000 Blätter, eine Excel-Datei 99 999 Zeilen je Blatt und 1 Million Zellen. Große Exporte dauern Minuten; das Fortschrittsfenster beim Export des Projekts und der Seiten hat `Abbrechen`.
 
+## PDF mit anklickbaren Verweisen
+
+Querverweise, Inhaltsverzeichnis und Pfadangaben in Listen sind im PDF anklickbar. Das gilt für:
+
+- `Datei › Exportieren › Projekt als PDF …`: alle Sprünge,
+- `Datei › Exportieren › Seiten als DXF/Bild …` mit Format PDF: nur Sprünge zu den gewählten Seiten,
+- die Berichts-PDF (`Berichte › Bericht als PDF exportieren …`, `Berichtsseiten als PDF exportieren …`): nur Sprünge zu Blättern derselben Datei, also nicht in den Schaltplan.
+
+Welche Stellen springen, steht unter [Springen im PDF](06-querverweise.md#springen-im-pdf). DXF, SVG, PNG und der Ausdruck auf Papier haben keine Sprünge.
+
+**Bilder** stehen in PDF, SVG, PNG und im Ausdruck. Im DXF fehlen sie; die Fertigmeldung nennt die Zahl („Bilder, die im DXF fehlen: …“). Der JSON-Ordner legt sie im Unterordner `images` ab.
+
 ## Drucken
 
-`Datei › Drucken …` ist in dieser Fassung noch ausgegraut.
+`Datei › Drucken …` (`Strg+P`) druckt die Pläne. Dazu muss eine Seite offen sein. Drucken geht auch bei einer freigegebenen Revision und ändert nichts. Hat das Projekt Übersetzungen, wählen Sie zuerst die Ausgabesprache.
+
+![Der Druckdialog mit Vorschau](../bilder/druckdialog.png)
+
+1. **Blätter:** `Aktuelle Seite`, `Ausgewählte Seiten` (ankreuzen) oder `Alle Seiten`. `Alle Seiten` enthält auch die Berichtsseiten. Einzelne Berichtsseiten lassen sich nicht wählen; nutzen Sie dafür die Berichts-PDF.
+2. **Maßstab:** `Wirkliche Größe` ist voreingestellt. `An das Papier anpassen (nur verkleinern)` verkleinert auf das gewählte `Papier`, zum Beispiel A3 auf A4. Vergrößert wird nie.
+3. **Ausgabe:** `Drucker` oder `In eine PDF-Datei ausgeben`.
+4. Beim Drucker: `Drucker`, `Exemplare`, `Seitendruck` (einseitig oder doppelseitig) und `Farbe`.
+5. Unter der Vorschau steht bei `Papier im Drucker`, welches Format Sie einlegen müssen und wie viele Bogen es werden, bei `Maßstab`, ob verkleinert wird. Blättern Sie mit den Pfeilen.
+6. `Drucken` bzw. `Datei speichern …`.
+
+Der Dialog merkt sich keine Einstellungen. Welche Papierformate ein Drucker führt, weiß das Programm nicht. Fehlt ein Format, verkleinert oder beschneidet der Druckertreiber das Blatt.
+
+Haben Sie keinen Drucker eingerichtet, steht das im Dialog, und die Ausgabe geht in eine PDF-Datei. Höchstens 1 000 Blätter je Druck; für mehr nehmen Sie `Projekt als PDF`. `Abbrechen` während der Vorbereitung beendet den Druck; was schon beim Drucker ist, druckt er zu Ende.
+
+## Maßstab prüfen
+
+Prüfen Sie einmal je Drucker, ob er in wirklicher Größe druckt. Ein falscher Maßstab sieht auf dem Papier richtig aus.
+
+Wichtig: „Wirkliche Größe“ meint das **Blatt**. Auf einer Aufbauplan-Seite im Maßstab 1 : 5 sind 100 mm auf dem Papier 500 mm im Schrank.
+
+### 1. Prüfstrecken zeichnen
+
+1. Öffnen Sie die Aufbauplan-Seite, die Sie drucken wollen.
+2. Wählen Sie das Werkzeug `Linie`. Klicken Sie auf X 200, Y 160 und dann auf X 300, Y 160. Die Koordinaten stehen unten in der Statuszeile.
+3. Klicken Sie auf X 200, Y 160 und dann auf X 200, Y 260. Drücken Sie `Esc`.
+
+Damit haben Sie 100 mm waagerecht und 100 mm senkrecht.
+
+### 2. Drucken und messen
+
+1. Drücken Sie `Strg+P`. Lassen Sie `Aktuelle Seite` und `Wirkliche Größe` gewählt.
+2. Legen Sie das Papier ein, das bei `Papier im Drucker` steht, zum Beispiel A3.
+3. Klicken Sie auf `Drucken`.
+4. Messen Sie beide Strecken mit einem Stahllineal. Sie müssen 100 mm lang sein, höchstens 1 mm Abweichung.
+5. Nehmen Sie die Prüfstrecken mit `Strg+Z` wieder heraus.
+
+### 3. Wenn es nicht stimmt
+
+1. **Falsches Papier:** Liegt wirklich das genannte Format im Drucker, und zwar im richtigen Fach? Liegt A4 statt A3 darin, passt der Treiber das Blatt an.
+2. **Druckertreiber skaliert:** Öffnen Sie in den Windows-Einstellungen bei Ihrem Drucker die Druckeinstellungen. Schalten Sie Optionen wie „An Seite anpassen“, „Randlos“ oder eine Verkleinerung in Prozent aus. Drucken und messen Sie erneut.
+3. **Ausweg über eine Datei:** Wählen Sie im Druckdialog `In eine PDF-Datei ausgeben` und `Datei speichern …`. Öffnen Sie die Datei in einem PDF-Programm und drucken Sie dort mit „Tatsächliche Größe“ oder 100 %. Messen Sie nach.
+
+Stimmt auch das nicht, liegt es am Drucker. Verwenden Sie die Maße im Plan, nicht den Ausdruck als Schablone.
 
 ## Importieren
 

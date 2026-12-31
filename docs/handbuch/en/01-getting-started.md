@@ -31,6 +31,20 @@ An article can know its functions: coil, main contacts, normally open (NO) and n
 
 In an import table, a `Functions` column holds the same data in short notation, for example `ContactorCoil A1/A2; Main 1/2 3/4 5/6; NO 13/14; NC 21/22`. An empty cell keeps existing functions, `-` means the article has no electrical function.
 
+## Printing, PDF, images
+
+- `File › Print …` (`Ctrl+P`) prints the drawings, by default at actual size. The dialog names the paper to load. Without a printer the output goes to a PDF file.
+- **Check the scale once per printer:** draw two lines of 100 mm, print at actual size and measure with a ruler. If they are wrong, check the paper and switch off scaling in the printer driver, or print the PDF file at 100 %.
+- In exported PDF files cross references, the table of contents and path columns in lists are clickable, as long as the target page is in the same file.
+- `Insert › Image …` places a PNG or JPEG image. CMYK and SVG are not accepted. DXF files contain no images.
+
+## Company logo, tabs, libraries, macros
+
+- Logo: `Templates …` in the toolbar, select `Standard`, `Copy and edit`, then the tool `Image`. Assign the copy in the page properties of each page and as default template in the project properties.
+- Tabs: middle-click a page in the tree or `Ctrl`+click it. `Ctrl+Tab` switches, `Ctrl+F4` closes a tab.
+- `Tools › Symbol libraries …` keeps your own libraries permanently. In the symbol editor, `Save to library …` adds a symbol.
+- `Insert › Macro …` offers `Edit drawing` and `Edit details …`. Editing a macro never changes your project.
+
 ## Offline
 
 The program works offline and does not send data anywhere.

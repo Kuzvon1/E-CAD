@@ -11,6 +11,7 @@ features:
   - Kontakte automatisch nummerieren
   - Gerät aus dem Artikel einfügen
   - Kontakte aus dem Vorrat des Artikels
+  - Symbolbibliotheken dauerhaft und eigene Bibliotheken
 ---
 # Symbole und Betriebsmittel
 
@@ -164,14 +165,36 @@ Rechts tragen Sie Funktionstext, Technische Daten und Bemerkung ein.
 
 ## Symbol-Editor
 
-`Extras › Symbol-Editor …`: `Neues Symbol`, ein vorhandenes Projektsymbol oder eine Kopie eines Bibliothekssymbols. Zeichnen Sie Linien, Rechtecke, Kreise und Bögen, setzen Sie `Anschlusspunkt` (nur auf dem Anschlussraster) und Textplatzhalter für das Kennzeichen, dann `Im Projekt speichern`. Vorher zeigt die Prüfung, was fehlt. Speichern ändert alle gesetzten Instanzen dieses Symbols.
+`Extras › Symbol-Editor …`: `Neues Symbol`, ein vorhandenes Projektsymbol oder eine Kopie eines Bibliothekssymbols. Zeichnen Sie Linien, Rechtecke, Kreise und Bögen, setzen Sie `Anschlusspunkt` (nur auf dem Anschlussraster) und Textplatzhalter für das Kennzeichen, dann `Im Projekt speichern`. Vorher zeigt die Prüfung, was fehlt. Speichern ändert alle gesetzten Instanzen dieses Symbols. Mit `In Bibliothek speichern …` legen Sie es zusätzlich in eine [eigene Bibliothek](#ein-symbol-in-die-eigene-bibliothek-speichern), damit Sie es in anderen Projekten haben.
 
 **Wahlschalter mit Öffner und Schließer:** Wählen Sie unter `Kontaktart` den Eintrag `je Durchgang verschieden` und legen Sie darunter für jeden Kontakt Schließer oder Öffner fest. Ein Durchgang entsteht zwischen einem Anschluss nach oben und einem nach unten; neue Anschlusspaare erscheinen von selbst in der Liste. Teilen sich Öffner und Schließer einen Anschluss, passt dazu am Artikel ein Wechsler, nicht zwei getrennte Kontakte.
 
 ## Bibliotheken
 
-`Extras › Symbolbibliotheken …` ist in dieser Fassung noch ausgegraut.
+Eigene Symbolbibliotheken bleiben dauerhaft. Sie gehören Ihnen und nicht einem Projekt. Jedes Projekt behält zusätzlich eine eigene Kopie der Symbole, die es benutzt.
 
-- `Extras › Projektsymbole exportieren …` speichert Ihre eigenen Symbole als Bibliotheksdatei.
-- `Extras › Symbolbibliothek importieren …` lädt eine solche Datei. Sie steht **nur bis zum Beenden** zur Verfügung. Benutzte Symbole bleiben im Projekt erhalten.
-- `Extras › Symbole aus Bibliothek aktualisieren` übernimmt neuere Fassungen der mitgelieferten Symbole in das Projekt.
+`Extras › Symbolbibliotheken …` (auch ohne offenes Projekt) oder `Bibliotheken verwalten …` im Reiter `Symbole` öffnet das Fenster `Symbolbibliotheken`:
+
+![Das Fenster Symbolbibliotheken mit einer eigenen Bibliothek](../bilder/bibliotheken.png)
+
+- `Bibliothek importieren …` (oder `Extras › Symbolbibliothek importieren …`) übernimmt eine Bibliotheksdatei. Sie ist auch nach dem Neustart da.
+- `Exportieren …` gibt eine eigene Bibliothek als Datei weiter, zum Beispiel an den Laptop.
+- `Entfernen` legt ihre Datei nach Rückfrage in den Papierkorb. Benutzte Symbole bleiben im Projekt.
+
+**Eine Bibliothek gibt es schon?** Vor dem Ersetzen fragt das Programm und sagt, ob die Datei neuer oder älter ist oder bei gleicher Version einen anderen Inhalt hat. `Ersetzen` legt die alte Fassung in den Papierkorb. Ist dieselbe Fassung schon vorhanden, gibt es nichts zu ersetzen.
+
+**Nicht geladene Dateien:** Kann eine Bibliotheksdatei nicht gelesen werden, erscheint nach dem Start ein Hinweis mit `Anzeigen`. Im Fenster steht der Grund. Die Datei bleibt liegen, das Programm startet trotzdem.
+
+### Ein Symbol in die eigene Bibliothek speichern
+
+1. Öffnen Sie `Extras › Symbol-Editor …` und zeichnen Sie das Symbol oder öffnen Sie ein vorhandenes. Die Prüfung darf nichts Fehlendes melden.
+2. Klicken Sie auf `In Bibliothek speichern …`.
+3. Wählen Sie unter `Bibliothek` eine vorhandene oder `Neue Bibliothek` mit einem Namen.
+4. Klicken Sie auf `Speichern`. Gibt es den Schlüssel dort schon, fragt das Programm, ob Sie ihn ersetzen wollen.
+
+Eine neue Bibliothek beginnt bei Version 1.0.0, jedes Speichern erhöht die letzte Stelle. Das Speichern in die Bibliothek ändert Ihr Projekt nicht. Dafür gibt es `Im Projekt speichern`.
+
+### Projekte auf den neuen Stand bringen
+
+- `Extras › Symbole aus Bibliothek aktualisieren` übernimmt neuere Fassungen der Symbole in das offene Projekt, aus mitgelieferten und eigenen Bibliotheken. Ohne diesen Befehl ändert sich ein Projekt nie.
+- `Extras › Projektsymbole exportieren …` speichert die im Projekt selbst gezeichneten Symbole als Bibliotheksdatei.

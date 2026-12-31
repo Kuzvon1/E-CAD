@@ -8,6 +8,7 @@ features:
   - Kopieren/Einfügen über Seiten, Spiegeln, Drehen
   - Suchen/Ersetzen über das Projekt
   - Navigator, Eigenschaftenfenster
+  - Firmenlogo und Bilder (PNG, JPEG)
 ---
 # Zeichnen und Bearbeiten
 
@@ -46,7 +47,38 @@ Grafik ist keine Verdrahtung: Nur Leitungen (siehe [Leitungen und Potenziale](05
 
 ## Bilder
 
-`Einfügen › Bild …` ist in dieser Fassung noch ausgegraut.
+Fotos, Skizzen und Logos setzen Sie als PNG- oder JPEG-Datei auf eine Seite. Für das Logo im Schriftfeld gibt es eine [eigene Anleitung](02-projekt-struktur-seiten.md#firmenlogo-ins-schriftfeld).
+
+1. Wählen Sie `Einfügen › Bild …` und die Datei.
+2. Das Bild hängt am Mauszeiger. `R` oder `Leertaste` dreht es um 90 Grad, `Esc` bricht ab.
+3. Klicken Sie auf die Stelle der linken oberen Ecke.
+
+![Ein ausgewähltes Bild mit seinen Eigenschaften](../bilder/bild-seite.png)
+
+- **Größe:** Wählen Sie das Bild und ziehen Sie an einer der vier Ecken. Das Seitenverhältnis bleibt. Oder tragen Sie rechts `Breite (mm)` oder `Höhe (mm)` ein; das andere Maß folgt.
+- **Lage:** verschieben wie andere Objekte, oder rechts `Ecke X (mm)` und `Ecke Y (mm)`.
+- **Drehen und spiegeln:** `Bearbeiten › Drehen`, `Waagerecht spiegeln`, `Senkrecht spiegeln`.
+- **Ersetzen:** rechts `Bild ersetzen …` oder rechte Maustaste auf das Bild. Lage und Drehung bleiben, das neue Bild wird in das alte Rechteck eingepasst.
+- **Kopieren:** wie andere Objekte, auch in ein anderes Projekt.
+
+Gut zu wissen:
+
+- Ein neues Bild ist höchstens 80 mm breit oder hoch.
+- Ein Foto mit gespeicherter Drehung steht richtig herum. Das Programm meldet „Die Drehung aus der Bilddatei wurde übernommen.“
+- Dasselbe Bild liegt nur einmal in der Projektdatei, auch wenn es auf vielen Seiten steht. Zusatzangaben der Datei (Aufnahmeort, Gerät, Name, Farbprofil) werden nicht übernommen. Ihre Originaldatei bleibt unverändert.
+- Bilder lassen sich nicht aus dem Explorer auf die Seite ziehen und nicht aus anderen Programmen über die Zwischenablage einfügen. Speichern Sie das Bild als Datei.
+- Ein Rahmen mit Kreuz heißt: Die Bilddaten fehlen. Ersetzen Sie das Bild.
+
+Wird eine Datei abgelehnt, nennt das Programm den Grund:
+
+| Meldung | Was tun |
+| --- | --- |
+| Dieses Bildformat wird nicht unterstützt. | Als PNG oder JPEG speichern. SVG, TIFF und WebP gehen nicht. |
+| Bilder in CMYK werden nicht unterstützt. | In einem Bildprogramm als RGB speichern. |
+| Die Bilddatei ist zu groß. | Datei verkleinern. Höchstens 20 MB, bereinigt höchstens 10 MB. |
+| Das Bild hat zu viele Bildpunkte. | Höchstens 25 Megapixel und 10 000 Punkte je Kante. |
+| Die Bilddatei ist beschädigt. | Neu speichern oder eine andere Datei nehmen. |
+| Die Grenze für Bilder in einem Projekt ist erreicht. | Höchstens 500 Bilder und zusammen 100 MB. |
 
 ## Layer
 

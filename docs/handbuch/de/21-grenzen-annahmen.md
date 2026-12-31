@@ -49,7 +49,6 @@ Die Regelprüfung gibt Hinweise, keinen Nachweis der Normeinhaltung. Kennbuchsta
 
 - Keine gleichzeitige Arbeit mehrerer Personen und keine Benutzerrechte.
 - DXF-Import liefert keine Leitungen.
-- Importierte Symbolbibliotheken gelten nur bis zum Beenden.
 - Kein Verschnitt und keine Zuschnittliste für Schienen und Kanäle; je Profil ein Fabrikat pro Projekt.
 - Kabel zählen nicht in den Kanalfüllgrad.
 - Kein 3D-Schaltschrank.
@@ -87,6 +86,22 @@ Die Regelprüfung gibt Hinweise, keinen Nachweis der Normeinhaltung. Kennbuchsta
 - Zeitrelais: Steht am Artikel nur eine allgemeine `Spule` oder `Relaisspule`, schlägt das Programm ihn für ein gezeichnetes Zeitrelais nicht vor. Wählen Sie im Funktionseditor als Funktionsart `Zeitrelais, anzugsverzögert` oder `Zeitrelais, abfallverzögert` oder ordnen Sie den Artikel von Hand zu.
 - Deckt der neue Artikel nach einem Tausch ein Teil ohne Kontakt nicht ab (etwa eine dreipolige Sicherung), nennt das nur der Tausch-Dialog, nicht `Projekt prüfen`.
 - Einen Export der Artikel als Tabelle gibt es nicht.
+
+## Drucken, PDF, Bilder und Vorlagen
+
+- **Papier im Drucker:** Welche Formate ein Drucker führt, meldet er nicht. Legt der Treiber ein anderes Papier ein oder skaliert er, stimmt der Maßstab nicht, auch wenn der Ausdruck richtig aussieht. Der Ausdruck auf echten Druckern ist nicht erprobt. [Messen Sie einmal nach](12-import-export.md#maßstab-prüfen).
+- Beim Drucken wird nie vergrößert, und es gibt nur ein Blatt je Papierseite. Höchstens 1 000 Blätter je Druck, 99 Exemplare.
+- Einzelne Berichtsseiten lassen sich nicht zum Drucken auswählen.
+- Sprünge im PDF gibt es nur zu Seiten derselben Datei, keine Netzadressen oder Datenblatt-Links, keine aus dem Vergleichsbericht. Der Kabelplan hat keine Pfadangaben und deshalb keine Sprünge.
+- **CMYK:** Bilder in CMYK werden abgelehnt. Speichern Sie sie als RGB.
+- **Farbprofile:** Sie werden beim Übernehmen verworfen. Farben eines Fotos können dadurch leicht abweichen. Logos in Bildschirmfarben sind nicht betroffen.
+- **Keine SVG-Bilder**, auch kein TIFF oder WebP. Bilder lassen sich nicht zuschneiden, nicht in Symbole setzen und nur in Vierteldrehungen drehen.
+- **Gelöschte Bilder** bleiben in der Projektdatei, bis Sie das Projekt das nächste Mal öffnen und danach speichern. So bleibt `Rückgängig` möglich. Geben Sie eine Datei weiter, aus der ein vertrauliches Bild verschwinden soll, dann speichern, schließen, neu öffnen und noch einmal speichern. Gespeicherte Revisionsstände behalten ihre Bilder.
+- **Leitungsnummern:** Ändern Sie die Strompfade einer Vorlage, bleiben vergebene Leitungsnummern mit Pfadangabe unverändert. Nummerieren Sie bei Bedarf neu.
+- Freie Grafik gibt es nur im Schriftfeld, nicht im übrigen Rahmen.
+- Das Schriftfeld weisen Sie vorhandenen Seiten einzeln zu; alle auf einmal geht nicht.
+- Reiter werden nicht gespeichert, höchstens 20 sind möglich, und zwei Seiten nebeneinander gibt es nicht.
+- Ältere Programmfassungen öffnen neue Dateien nicht. Siehe [PC und Laptop zusammen aktualisieren](20-installation-stoerungen.md#pc-und-laptop-zusammen-aktualisieren).
 
 ## Große Projekte
 
