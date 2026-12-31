@@ -3,7 +3,16 @@
 Stand: 2026-12-30 – M14 abgeschlossen, Reviewer-Freigabe im dritten Gang.
 
 ## Aktueller Meilenstein
-**M15 in Arbeit** auf Branch `m15` seit 2026-12-30. Plan: `docs/plans/M15.md`, ADR 0092–0099. Aufgaben laufen in Worktrees `.claude/worktrees/m15-<id>`. Dateistand 13 und `Strg+P` für Pläne sind nach den Empfehlungen der Vorgabe entschieden (Anwender abwesend, 2026-12-30: Empfehlungen gelten).
+**M15 in Arbeit, angehalten am 2026-12-31 (PC aus).** Branch `m15`, nur lokal, noch nicht auf GitHub. Plan: `docs/plans/M15.md`, ADR 0092–0099. Dateistand 13 und `Strg+P` für Pläne sind nach den Empfehlungen der Vorgabe entschieden (Anwender, 2026-12-30: Empfehlungen gelten).
+
+Umgesetzt sind alle Aufgaben T1 bis T13 mit Handbuch. Der Review hat nach zwei Gängen freigegeben, sofern die drei letzten Punkte behoben und die Prüfungen grün sind; behoben sind sie. Letzter Gesamtlauf auf Version 0.15.0: typecheck, lint, format, build, Paket und 236 E2E grün, Vitest grün.
+
+**Offen, in dieser Reihenfolge:**
+1. Leistungstests allein wiederholen (abgebrochen bzw. ein Zeitbudget gerissen): `vitestperf` und `e2eperf` aus `tmp/m15/final/run1.sh` und `run2.sh`. Danach Budgets entscheiden: 20 Bibliotheken zu 1 MB (vorläufig 1,9–2,5 s statt 1,5 s), Druckdatei mit 100 vollen A3-Blättern (11–15 s statt 5 s), Projekt-PDF im Lasttest (31,7 s statt 30 s; 0.14.0 auf derselben Maschine 30,2 s).
+2. Doku: hier „Was M15 liefert“ und offene Punkte, ROADMAP, Hinweis unter der M15-Tabelle in FEATURES, `docs/reviews/M15-review.md`, Nachträge in ADR 0093 (Kabelplan ohne Sprünge, Verweise erst beim Abschluss gepackt) und 0096 („Allen Seiten zuweisen“).
+3. Installer 0.15.0 bauen, Selbsttest, SHA-256, Push nach `origin/main`, Vorabversion v0.15.0, Worktrees und Hilfsbranches aufräumen.
+
+Hinweise und Messwerte der Aufgaben: `tmp/m15/HINWEISE.md`, `tmp/m15/t12/` (nicht in Git).
 
 Arbeit immer von `origin/main` abzweigen. Der alte lokale Branch `main` trägt die unbereinigte Historie und wird nie gepusht oder gemergt.
 
