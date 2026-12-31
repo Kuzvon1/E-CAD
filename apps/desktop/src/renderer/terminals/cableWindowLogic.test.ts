@@ -4,8 +4,10 @@ import type { CableCore } from '@ecad/core/contracts';
 import { describe, expect, it } from 'vitest';
 import {
   cableTypeChoices,
+  formatCableLength,
   newCore,
   nextCoreDesignation,
+  parseCableLength,
   presetOf,
   stepCores,
 } from './cableWindowLogic';
@@ -21,6 +23,18 @@ const core = (designation: string, role: CableCore['role'] = 'conductor'): Cable
 });
 
 describe('cableWindowLogic', () => {
+  it('Kabellänge: Meter im Fenster sind Millimeter im Modell, wie Stückliste und Kabelplan rechnen', () => {
+    expect(parseCableLength('12')).toBe(12_000);
+    expect(parseCableLength('2,5 m')).toBe(2_500);
+    expect(parseCableLength('10000')).toBe(10_000_000);
+    expect(parseCableLength('')).toBeNull();
+    for (const bad of ['0', '-3', 'zwölf', '10001']) expect(parseCableLength(bad)).toBeUndefined();
+    expect(formatCableLength(12_000, 'de')).toBe('12');
+    expect(formatCableLength(2_500, 'de')).toBe('2,5');
+    expect(formatCableLength(2_500, 'en')).toBe('2.5');
+    expect(formatCableLength(null, 'de')).toBe('');
+  });
+
   it('Typauswahl: Projekttypen zuerst, dann nur fehlende Vorlagen', () => {
     const created = createDocumentState(buildGoldenTerminalCable().snapshot);
     if (!created.ok) throw new Error(created.error.code);

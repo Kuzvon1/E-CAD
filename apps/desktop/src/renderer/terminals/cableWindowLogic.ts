@@ -4,22 +4,39 @@ import {
   createdEntityIds,
   naturalCompareDesignation,
 } from '@ecad/core';
-import type {
-  CableCore,
-  CableTypeCore,
-  CableTypePreset,
-  ChangeSet,
-  Command,
-  EcadResult,
-  DocumentState,
-  EcadError,
-  EntityId,
+import {
+  CableLimits,
+  type CableCore,
+  type CableTypeCore,
+  type CableTypePreset,
+  type ChangeSet,
+  type Command,
+  type EcadResult,
+  type DocumentState,
+  type EcadError,
+  type EntityId,
 } from '@ecad/core/contracts';
 
 /**
  * Logik der Kabelfenster ohne React: Typauswahl (Projekttypen plus noch nicht vorhandene Vorlagen),
  * nächste Aderbezeichnung, Umordnen der Adern.
  */
+
+/** Kabellänge in m mit dem Dezimaltrennzeichen der Sprache; das Modell führt ganze Millimeter. */
+export function formatCableLength(value: number | null, language: 'de' | 'en'): string {
+  if (value === null) return '';
+  const text = String(value / 1000);
+  return language === 'de' ? text.replace('.', ',') : text;
+}
+
+/** Eingabe in m → Millimeter; leer = keine Länge, `undefined` = ungültig. */
+export function parseCableLength(text: string): number | null | undefined {
+  const cleaned = text.trim().replace(/\s*m$/u, '').replace(',', '.');
+  if (cleaned === '') return null;
+  if (!/^\d+(?:\.\d+)?$/.test(cleaned)) return undefined;
+  const value = Math.round(Number(cleaned) * 1000);
+  return value > 0 && value <= CableLimits.maxLength ? value : undefined;
+}
 
 /** Eintrag der Typauswahl: vorhandener Typ (`type:<id>`) oder Vorlage (`preset:<name>`). */
 export interface CableTypeChoice {

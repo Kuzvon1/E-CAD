@@ -29,7 +29,14 @@ import { pageLabelMap } from '../flows/pageLabels';
 import { formatCrossSection, isWireColor, parseCrossSection } from '../panels/wireValues';
 import { Modal } from '../ui/Modal';
 import { CommitInput } from './CommitInput';
-import { cableTypeChoices, newCore, resolveCableTypeChoice, stepCores } from './cableWindowLogic';
+import {
+  cableTypeChoices,
+  newCore,
+  resolveCableTypeChoice,
+  stepCores,
+  formatCableLength,
+  parseCableLength,
+} from './cableWindowLogic';
 
 export interface CableWindowProps {
   readonly state: DocumentState;
@@ -41,21 +48,6 @@ export interface CableWindowProps {
   readonly initialCableId?: EntityId | null | undefined;
   readonly onReveal: (pageId: EntityId, objectId: EntityId) => void;
   readonly onClose: () => void;
-}
-
-/** Länge in m (Modell 1/100 mm) mit Dezimaltrennzeichen der Sprache. */
-function formatLength(value: number | null, language: 'de' | 'en'): string {
-  if (value === null) return '';
-  const text = String(value / 100_000);
-  return language === 'de' ? text.replace('.', ',') : text;
-}
-
-function parseLength(text: string): number | null | undefined {
-  const cleaned = text.trim().replace(/\s*m$/u, '').replace(',', '.');
-  if (cleaned === '') return null;
-  if (!/^\d+(?:\.\d+)?$/.test(cleaned)) return undefined;
-  const value = Math.round(Number(cleaned) * 100_000);
-  return value > 0 && value <= CableLimits.maxLength ? value : undefined;
 }
 
 /** Fenster „Kabel“: Kabel links, Adern des gewählten Kabels rechts (Bezeichnung, Farbe, Querschnitt, Rolle). */
@@ -210,9 +202,9 @@ export function CableWindow(props: CableWindowProps) {
                     testId="cable-length"
                     label={t('cables.length')}
                     inputMode="decimal"
-                    value={formatLength(cable.length, language)}
+                    value={formatCableLength(cable.length, language)}
                     onCommit={(text) => {
-                      const length = parseLength(text);
+                      const length = parseCableLength(text);
                       if (length === undefined) setError(t('cables.invalidLength'));
                       else run(updateCable(cable.id, { length }));
                     }}
