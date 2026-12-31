@@ -846,7 +846,7 @@ scene('schriftfeld-editor', async (s) => {
   await s.page.getByTestId('dialog-ok').click();
   await expect(s.page.getByTestId('page-dialog')).toHaveCount(0);
   await waitForRender(s.page);
-  await saveSheet(s.page, 'schriftfeld-logo', [230, 210], [420, 297], 2);
+  await saveSheet(s.page, 'schriftfeld-logo', [224, 210], [420, 297], 2);
 });
 
 /** Kapitel 03: Bild auf der Seite, ausgewählt mit Eckgriffen. */

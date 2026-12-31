@@ -58,10 +58,10 @@ Wichtig: „Wirkliche Größe“ meint das **Blatt**. Auf einer Aufbauplan-Seite
 ### 1. Prüfstrecken zeichnen
 
 1. Öffnen Sie die Aufbauplan-Seite, die Sie drucken wollen.
-2. Wählen Sie das Werkzeug `Linie`. Klicken Sie auf X 200, Y 160 und dann auf X 300, Y 160. Die Koordinaten stehen unten in der Statuszeile.
-3. Klicken Sie auf X 200, Y 160 und dann auf X 200, Y 260. Drücken Sie `Esc`.
+2. Wählen Sie das Werkzeug `Linie`. Klicken Sie auf X 48, Y 40 und dann auf X 148, Y 40. Die Koordinaten stehen unten in der Statuszeile.
+3. Klicken Sie auf X 48, Y 40 und dann auf X 48, Y 140. Drücken Sie `Esc`.
 
-Damit haben Sie 100 mm waagerecht und 100 mm senkrecht.
+Damit haben Sie 100 mm waagerecht und 100 mm senkrecht. Liegen dort schon Teile des Plans, zeichnen Sie die Strecken an einer freien Stelle.
 
 ### 2. Drucken und messen
 
@@ -69,7 +69,7 @@ Damit haben Sie 100 mm waagerecht und 100 mm senkrecht.
 2. Legen Sie das Papier ein, das bei `Papier im Drucker` steht, zum Beispiel A3.
 3. Klicken Sie auf `Drucken`.
 4. Messen Sie beide Strecken mit einem Stahllineal. Sie müssen 100 mm lang sein, höchstens 1 mm Abweichung.
-5. Nehmen Sie die Prüfstrecken mit `Strg+Z` wieder heraus.
+5. Nehmen Sie die Prüfstrecken mit zweimal `Strg+Z` wieder heraus.
 
 ### 3. Wenn es nicht stimmt
 

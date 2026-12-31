@@ -5,11 +5,15 @@
  *
  * M14 T8: ebenso das Beispiel „Vom Artikel auf das Blatt“ aus `04-symbole-betriebsmittel.md` (Abnahme B1 und B2): Artikel
  * aus Vorlagen, Schütz einfügen, alle Kontakte setzen, Hilfskontaktblock ergänzen, prüfen, ein Kontakt zu viel.
+ *
+ * M15 T11: ebenso „Firmenlogo ins Schriftfeld“ (Kapitel 02) und „Maßstab prüfen“ (Kapitel 12).
  */
-import { mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { inflateSync } from 'node:zlib';
 import { expect, test, type Page } from '@playwright/test';
+import { measurePrintFile } from '@ecad/io';
 import {
   clickMenu,
   clickPage,
@@ -21,9 +25,11 @@ import {
   pagePoint,
   setContentSize,
   stateOfFile,
+  stubOpenPath,
   stubSavePath,
   waitForRender,
 } from './helpers';
+import { createCabinetFixture } from './m8-cabinet.fixture';
 
 const readChapter = (name: string): string =>
   readFileSync(resolve(import.meta.dirname, '../../../docs/handbuch/de', name), 'utf8').replace(
@@ -510,5 +516,157 @@ test('Handbuch „Vom Artikel auf das Blatt“: Schütz aus der Vorlage, alle Ko
   } finally {
     await closeApp(app);
     rmSync(root, { recursive: true, force: true });
+  }
+});
+
+/** Abschnitt unter „## <Titel>“ bis zur nächsten Überschrift zweiter Ebene. */
+function section(text: string, title: string): string {
+  const part = text.split(/^(?=## )/m).find((s) => s.startsWith(`## ${title}\n`));
+  if (part === undefined) throw new Error(`Abschnitt fehlt: ${title}`);
+  return part;
+}
+
+test('Firmenlogo ins Schriftfeld: Werte aus Kapitel 02 ergeben die zugewiesene Vorlage', async () => {
+  const guide = section(readChapter('02-projekt-struktur-seiten.md'), 'Firmenlogo ins Schriftfeld');
+  const name = /zum Beispiel `([^`]+)` ein/.exec(guide)?.[1] ?? '';
+  const height = /`Höhe \(mm\)` den Wert `(\d+)`/.exec(guide)?.[1] ?? '';
+  const values = (line: string): Record<string, string> =>
+    Object.fromEntries(
+      [...line.matchAll(/`(X|Y|Breite|Höhe|Linienbreite) \(mm\)` ([\d,]+)/g)].map((m) => [
+        m[1] ?? '',
+        (m[2] ?? '').replace(/,$/, ''),
+      ]),
+    );
+  const [frame, logo] = items(guide)
+    .filter((line) => line.includes('Tragen Sie rechts ein'))
+    .map(values);
+  expect(
+    [name, height, frame?.['Y'], logo?.['Breite']].every((v) => v !== undefined && v !== ''),
+  ).toBe(true);
+
+  const { app, page } = await launchApp();
+  try {
+    await setContentSize(app, 1600, 1000);
+    await clickMenu(app, 'file.new');
+    await waitForRender(page);
+    const dir = mkdtempSync(join(tmpdir(), 'ecad-handbuch-logo-'));
+    // 3:1 wie ein übliches Logo.
+    const url = await page.evaluate(() => {
+      const canvas = document.createElement('canvas');
+      canvas.width = 600;
+      canvas.height = 200;
+      canvas.getContext('2d')?.fillRect(20, 20, 200, 160);
+      return canvas.toDataURL('image/png');
+    });
+    const image = join(dir, 'logo.png');
+    writeFileSync(image, Buffer.from(url.slice(url.indexOf(',') + 1), 'base64'));
+    const commit = async (id: string, value: string): Promise<void> => {
+      await page.getByTestId(id).fill(value);
+      await page.getByTestId(id).press('Enter');
+    };
+
+    await page.getByRole('button', { name: 'Vorlagen …' }).click();
+    await page.getByTestId('template-row').filter({ hasText: 'Standard' }).click();
+    await page.getByRole('button', { name: 'Kopieren und bearbeiten' }).click();
+    await commit('te-name', name);
+    await commit('te-tb-height', height);
+    await page.getByTestId('te-tool-rectangle').click();
+    await page.getByTestId('te-canvas').focus();
+    await page.keyboard.press('Enter');
+    await commit('te-x', frame?.['X'] ?? '');
+    await commit('te-y', frame?.['Y'] ?? '');
+    await commit('te-width', frame?.['Breite'] ?? '');
+    await commit('te-boxheight', frame?.['Höhe'] ?? '');
+    await commit('te-linewidth', frame?.['Linienbreite'] ?? '');
+    await stubOpenPath(app, image);
+    await page.getByTestId('te-tool-image').click();
+    await expect(page.getByTestId('te-element')).toHaveAttribute('data-kind', 'image');
+    await commit('te-x', logo?.['X'] ?? '');
+    await commit('te-y', logo?.['Y'] ?? '');
+    await commit('te-width', logo?.['Breite'] ?? '');
+    await expect(page.getByTestId('te-boxheight')).toHaveValue('16');
+    await page.getByTestId('te-save').click();
+    await expect(page.getByTestId('template-editor')).toHaveCount(0);
+    await page.getByTestId('templates-dialog').getByTestId('dialog-cancel').click();
+
+    await clickMenu(app, 'file.projectProperties');
+    await page.getByTestId('project-template').selectOption({ label: name });
+    await page.getByTestId('project-dialog').getByTestId('dialog-ok').click();
+    await expect(page.getByTestId('project-dialog')).toHaveCount(0);
+    await clickMenu(app, 'edit.pageProperties');
+    await page.getByTestId('page-template').selectOption({ label: name });
+    await page.getByTestId('page-dialog').getByTestId('dialog-ok').click();
+    await expect(page.getByTestId('page-dialog')).toHaveCount(0);
+
+    const file = join(dir, 'logo.ecad');
+    await stubSavePath(app, file);
+    await clickMenu(app, 'file.saveAs');
+    await expect
+      .poll(() => statSync(file, { throwIfNoEntry: false })?.size ?? 0)
+      .toBeGreaterThan(0);
+    await expect(page.getByTestId('status-file')).toContainText('logo.ecad');
+    const state = await stateOfFile(file);
+    const template = [...state.titleBlockTemplates.values()].find((t) => t.name === name);
+    expect(template?.definition.titleBlock.height).toBe(Number(height) * 100);
+    expect(state.settings.defaultTemplateId).toBe(template?.id);
+    expect([...state.pages.values()].map((p) => p.templateId)).toEqual([template?.id]);
+  } finally {
+    await closeApp(app);
+  }
+});
+
+test('Maßstab prüfen: die Strecken aus Kapitel 12 messen in der Druckdatei 100 mm', async () => {
+  const guide = section(readChapter('12-import-export.md'), 'Maßstab prüfen');
+  const clicks = [...guide.matchAll(/X (\d+), Y (\d+)/g)].map(
+    (m) => [Number(m[1]), Number(m[2])] as const,
+  );
+  expect(clicks).toHaveLength(4);
+  const dir = mkdtempSync(join(tmpdir(), 'ecad-handbuch-druck-'));
+  const file = await createCabinetFixture(dir, false);
+  const { app, page } = await launchApp();
+  try {
+    await setContentSize(app, 1600, 1000);
+    await stubOpenPath(app, file);
+    await clickMenu(app, 'file.open');
+    await waitForRender(page);
+    await page.getByTestId('nav-page').last().dblclick();
+    await waitForRender(page);
+    // Kein Drucker: Es geht in eine Datei, nie an ein Gerät.
+    await app.evaluate(({ BrowserWindow }) => {
+      const contents = BrowserWindow.getAllWindows()[0]?.webContents;
+      if (contents) contents.getPrintersAsync = () => Promise.resolve([]);
+    });
+    await page.getByRole('button', { name: 'Linie', exact: true }).click();
+    for (const [x, y] of clicks) await clickPage(page, x, y);
+    await page.keyboard.press('Escape');
+    await clickMenu(app, 'file.print');
+    await expect(page.getByTestId('print-mode-actual')).toBeChecked();
+    await expect(page.getByTestId('print-selection-current')).toBeChecked();
+    const output = join(dir, 'massstab.pdf');
+    await stubSavePath(app, output);
+    await page.getByTestId('print-dialog').getByTestId('dialog-ok').click();
+    await expect(page.getByText('PDF-Datei geschrieben: 1 Blatt')).toBeVisible({ timeout: 30_000 });
+    const measured = measurePrintFile(
+      new Uint8Array(readFileSync(output)),
+      (data, max) => new Uint8Array(inflateSync(data, { maxOutputLength: max })),
+    );
+    if (!measured.ok) throw new Error(measured.error.code);
+    const [first, second, , fourth] = clicks;
+    const lines = measured.value[0]?.lines ?? [];
+    for (const [from, to] of [
+      [first, second],
+      [first, fourth],
+    ]) {
+      const found = lines.some(
+        (l) =>
+          Math.abs(l.x1 - (from?.[0] ?? 0) * 100) < 50 &&
+          Math.abs(l.y1 - (from?.[1] ?? 0) * 100) < 50 &&
+          Math.abs(l.x2 - (to?.[0] ?? 0) * 100) < 10 + 50 &&
+          Math.abs(l.y2 - (to?.[1] ?? 0) * 100) < 50,
+      );
+      expect(found, `${String(from)} → ${String(to)}`).toBe(true);
+    }
+  } finally {
+    await closeApp(app);
   }
 });
