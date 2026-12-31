@@ -54,7 +54,10 @@ export function putImages(db: DatabaseSync, assets: readonly ImageAsset[]): Ecad
        pixel_width = excluded.pixel_width,
        pixel_height = excluded.pixel_height,
        data = excluded.data
-     WHERE image_blob.data IS NOT excluded.data`,
+     WHERE image_blob.data IS NOT excluded.data
+       OR image_blob.format IS NOT excluded.format
+       OR image_blob.pixel_width IS NOT excluded.pixel_width
+       OR image_blob.pixel_height IS NOT excluded.pixel_height`,
   );
   db.exec('BEGIN IMMEDIATE');
   try {
