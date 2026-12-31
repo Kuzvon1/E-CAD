@@ -47,7 +47,7 @@ Welche Stellen springen, steht unter [Springen im PDF](06-querverweise.md#spring
 
 Der Dialog merkt sich keine Einstellungen. Welche Papierformate ein Drucker führt, weiß das Programm nicht. Fehlt ein Format, verkleinert oder beschneidet der Druckertreiber das Blatt.
 
-Haben Sie keinen Drucker eingerichtet, steht das im Dialog, und die Ausgabe geht in eine PDF-Datei. Höchstens 1 000 Blätter je Druck; für mehr nehmen Sie `Projekt als PDF`. `Abbrechen` während der Vorbereitung beendet den Druck; was schon beim Drucker ist, druckt er zu Ende.
+Haben Sie keinen Drucker eingerichtet, steht das im Dialog, und die Ausgabe geht in eine PDF-Datei. Höchstens 1 000 Blätter je Druck; für mehr nehmen Sie `Projekt als PDF`. `Abbrechen` beendet den Druck jederzeit; was schon beim Drucker ist, druckt er zu Ende. Das Programm nennt die Zahl der schon übergebenen Blätter. Lässt sich ein Bild nicht lesen, steht an seiner Stelle ein Rahmen mit Kreuz, und die Fertigmeldung nennt die Zahl.
 
 ## Maßstab prüfen
 
