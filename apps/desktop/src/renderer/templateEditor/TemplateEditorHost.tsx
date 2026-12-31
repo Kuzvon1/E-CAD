@@ -2,8 +2,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { templateImageRefs } from '@ecad/core';
-import type { EcadApi, EntityId } from '@ecad/core/contracts';
+import type { EcadApi, EcadError, EntityId } from '@ecad/core/contracts';
 import { activeDocumentAdapter } from '../document/DocumentAdapter';
+import { describeError } from '../errors';
 import { onOutputRequest, type OutputHostProps } from '../output/outputHost';
 import { Modal } from '../ui/Modal';
 import { useProjectState } from '../useProjectState';
@@ -18,7 +19,7 @@ type Prompt =
   | { readonly type: 'switched'; readonly name: string; readonly projectId: string };
 
 export function TemplateEditorHost({ api, controller }: OutputHostProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   // Die Hosts bekommen das ganze `window.ecad`, typisiert sind nur die M15-Teile.
   const project = useProjectState(api as unknown as EcadApi);
   const info = project.status === 'open' ? project.info : null;
@@ -91,10 +92,25 @@ export function TemplateEditorHost({ api, controller }: OutputHostProps) {
       projectId,
       templateImageRefs(stored.draft).map((ref) => ref.hash),
     );
-    if (images.length > 0) await api.images?.adoptImages({ images });
+    // Einzeln, damit ein abgelehntes Bild die übrigen nicht mitnimmt.
+    let failure: EcadError | null = null;
+    for (const image of images) {
+      const adopted = await api.images?.adoptImages({ images: [image] });
+      if (adopted !== undefined && !adopted.ok) failure ??= adopted.error;
+    }
     if (latest.current.projectId !== projectId) return;
+    const notice =
+      failure === null
+        ? {}
+        : {
+            notice: describeError(
+              (key, params) => t(key, params ?? {}),
+              (key) => i18n.exists(key),
+              failure,
+            ),
+          };
     setSessionKey(sessionKey + 1);
-    setSession({ ...stored, key: sessionKey + 1, projectId });
+    setSession({ ...stored, ...notice, key: sessionKey + 1, projectId });
   };
 
   const adapter = activeDocumentAdapter();

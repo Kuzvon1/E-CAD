@@ -67,6 +67,8 @@ export interface TemplateSession {
   readonly baseName: string;
   readonly base: TitleBlockDefinition;
   readonly draft: TitleBlockDefinition;
+  /** Meldung, mit der das Fenster öffnet (Fehler beim Wiederaufnehmen). */
+  readonly notice?: string;
 }
 
 export interface TemplateEditorDialogProps {
@@ -105,7 +107,7 @@ export function TemplateEditorDialog(props: TemplateEditorDialogProps) {
   const [tab, setTab] = useState<'edit' | 'preview'>('edit');
   const [long, setLong] = useState(false);
   const [confirm, setConfirm] = useState<Confirm>(null);
-  const [rawNotice, setNotice] = useState<string | null>(null);
+  const [rawNotice, setNotice] = useState<string | null>(session.notice ?? null);
   const notice = useCurrentError(rawNotice);
   const [fitSignal, setFitSignal] = useState(0);
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -183,11 +185,14 @@ export function TemplateEditorDialog(props: TemplateEditorDialogProps) {
   useEffect(() => {
     if (hashes === '' || imageApi === undefined) return;
     let active = true;
-    void imageApi.getImages({ hashes: hashes.split(' ') }).then((result) => {
-      if (active && result.ok) {
-        setImages(new Map(result.value.map((a) => [a.ref.hash, a.bytes])));
-      }
-    });
+    // Einzeln, damit ein fehlendes Bild nicht alle verdeckt.
+    void Promise.all(hashes.split(' ').map((hash) => imageApi.getImages({ hashes: [hash] }))).then(
+      (results) => {
+        if (!active) return;
+        const found = results.flatMap((r) => (r.ok ? r.value : []));
+        setImages(new Map(found.map((a) => [a.ref.hash, a.bytes])));
+      },
+    );
     return () => {
       active = false;
     };
