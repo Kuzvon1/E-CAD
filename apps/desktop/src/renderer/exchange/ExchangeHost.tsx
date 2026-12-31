@@ -200,7 +200,7 @@ export function ExchangeHost(props: ExchangeHostProps) {
           ? []
           : [t('images.brokenInOutput', { count: outcome.brokenImages })]),
       ];
-      const done = notes.join(' ');
+      const done = notes.join(' · ');
       info(
         code === null
           ? done

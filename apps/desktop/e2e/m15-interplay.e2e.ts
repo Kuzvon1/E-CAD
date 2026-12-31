@@ -268,9 +268,7 @@ test('beschädigtes Bild in der Projektdatei: öffnen, ausgeben, speichern ohne 
     await stubSavePath(app, pdf);
     await clickMenu(app, 'file.export.projectPdf');
     await expect(page.getByTestId('message')).toBeVisible({ timeout: 30_000 });
-    const message = await page.getByTestId('message').innerText();
-    // eslint-disable-next-line no-console -- Befund für die Übergabe
-    console.log('T12 beschädigtes Bild, Meldung beim PDF:', message);
+    await expect(page.getByTestId('message')).toContainText('1 Bild konnte nicht gelesen werden');
     expect(statSync(pdf).size).toBeGreaterThan(1000);
     expect(readFileSync(pdf).toString('latin1')).not.toContain('/Subtype /Image');
     const other = join(dir, 'kopie.ecad');

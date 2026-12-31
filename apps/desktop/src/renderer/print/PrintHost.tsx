@@ -147,7 +147,7 @@ export function PrintHost(props: PrintHostProps) {
       const broken =
         outcome.brokenImages === undefined
           ? ''
-          : ` ${t('images.brokenInOutput', { count: outcome.brokenImages })}`;
+          : ` · ${t('images.brokenInOutput', { count: outcome.brokenImages })}`;
       onMessage({ text: sent + broken, kind: 'info' });
     } else if (outcome.status === 'cancelled') {
       const sent = outcome.printedSheets;
