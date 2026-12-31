@@ -109,10 +109,12 @@ export function createElectronPrintBackend(deps: ElectronPrintBackendDeps): Prin
         };
       });
       signal?.addEventListener('abort', abort);
+      /** Als Funktion: Der Wert ändert sich, während gewartet wird. */
+      const stopped = (): boolean => over || signal?.aborted === true;
       const work = async (): Promise<EcadResult<T>> => {
         const font = await deps.loadFont();
         const own = await printSession();
-        if (over || signal?.aborted === true) return cancelledResult();
+        if (stopped()) return cancelledResult();
         content = { html, images, font };
         win = new BrowserWindow({
           show: false,
@@ -134,7 +136,7 @@ export function createElectronPrintBackend(deps: ElectronPrintBackendDeps): Prin
           },
         });
         await win.loadURL(PrintDocumentUrl);
-        if (over || signal?.aborted === true) return cancelledResult();
+        if (stopped()) return cancelledResult();
         return use(win.webContents);
       };
       try {

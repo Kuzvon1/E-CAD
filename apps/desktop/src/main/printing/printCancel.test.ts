@@ -2,6 +2,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { PrintBackend, PrintJob, PrintTarget } from '@ecad/core/contracts';
 import { createElectronPrintBackend } from './backend';
+import { createLogger, createMemorySink } from '../logging/logger';
 import { createPrintJobs } from './printJobs';
 
 const state = vi.hoisted(() => ({
@@ -39,12 +40,7 @@ vi.mock('electron', () => ({
 }));
 vi.mock('../window', () => ({ hardenSession: () => undefined }));
 
-const logger = {
-  debug: () => undefined,
-  info: () => undefined,
-  warn: () => undefined,
-  error: () => undefined,
-};
+const logger = createLogger({ sink: createMemorySink(), minLevel: 'error', scope: 'print' });
 
 const sheet = { items: [] } as never;
 const part = {

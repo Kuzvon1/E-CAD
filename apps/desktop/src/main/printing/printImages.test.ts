@@ -5,14 +5,10 @@ import type { ImageDrawCommand, PageDisplayList, PrintJob } from '@ecad/core/con
 import { brokenPng } from '../../../test/brokenImage';
 import { samplePng } from '@ecad/core/test-support';
 import { createInlineIoClient } from '../../../test/fakes/inlineIoClient';
+import { createLogger, createMemorySink } from '../logging/logger';
 import { createPrintJobs } from './printJobs';
 
-const logger = {
-  debug: () => undefined,
-  info: () => undefined,
-  warn: () => undefined,
-  error: () => undefined,
-};
+const logger = createLogger({ sink: createMemorySink(), minLevel: 'error', scope: 'print' });
 
 const present = samplePng(1, 40, 20);
 const missing = samplePng(2, 40, 20);
