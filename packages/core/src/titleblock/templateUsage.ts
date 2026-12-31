@@ -4,11 +4,16 @@ import {
   BuiltinIds,
   PageFormats,
   type EntityId,
+  type Page,
   type PageFormatId,
   type PageOrientation,
   type ProjectSettings,
 } from '../contracts/document';
-import type { TemplateEditorFunctions, TemplateFitProblem } from '../contracts/templateEditor';
+import type {
+  TemplateEditorFunctions,
+  TemplateFitProblem,
+  TemplateUsage,
+} from '../contracts/templateEditor';
 import type { ReportDefinition } from '../contracts/reportTemplates';
 import type { TitleBlockDefinition } from '../contracts/titleBlock';
 import { findFrameFitProblem, type FrameZone } from '../rules/frameLayout';
@@ -29,27 +34,13 @@ export const getTemplateUsage: TemplateEditorFunctions['getUsage'] = (state, tem
   const reportTemplate =
     reports.templateId ?? defaultTemplateId ?? BuiltinIds.defaultTitleBlockTemplate;
   const stored = state.titleBlockTemplates.get(templateId);
-  const changed: EntityId[] = [];
+  let changed: EntityId[] = [];
   if (stored !== undefined) {
     const after = {
       pages: state.pages,
       titleBlockTemplates: new Map([[templateId, { ...stored, definition: next }]]),
     };
-    for (const p of pages) {
-      const before = computePageFrameLayout(state, p.id)?.zones?.columns;
-      if (pathKey(before) !== pathKey(computePageFrameLayout(after, p.id)?.zones?.columns)) {
-        changed.push(p.id);
-      }
-    }
-  }
-  let numberedWires = 0;
-  if (state.settings.wires.numbering.template.includes('{column}')) {
-    for (const pageId of changed) {
-      for (const id of state.getPageObjectIds(pageId)) {
-        const o = state.pageObjects.get(id);
-        if (o?.kind === 'wire' && o.attributes.number !== '') numberedWires++;
-      }
-    }
+    changed = changedPathPages(state, after, pages);
   }
   return {
     pageIds: pages.map((p) => p.id),
@@ -58,9 +49,53 @@ export const getTemplateUsage: TemplateEditorFunctions['getUsage'] = (state, tem
       reportTemplate === templateId ||
       [...state.reportDefinitions.values()].some((d) => d.frameTemplateId === templateId),
     changedPathPageIds: changed,
-    numberedWires,
+    numberedWires: countNumberedWires(state, changed),
   };
 };
+
+/**
+ * Wirkung von `assignTitleBlockTemplate`: nur die Seiten, die die Vorlage noch nicht benutzen, mit den Seiten
+ * geänderter Strompfade und den Leitungsnummern darauf (wie `getTemplateUsage`).
+ */
+export function getAssignmentUsage(
+  state: DocumentState,
+  templateId: EntityId,
+): Pick<TemplateUsage, 'pageIds' | 'changedPathPageIds' | 'numberedWires'> {
+  const pages = getOrderedPages(state).filter((p) => p.templateId !== templateId);
+  const after = {
+    pages: new Map(pages.map((p) => [p.id, { ...p, templateId }])),
+    titleBlockTemplates: state.titleBlockTemplates,
+  };
+  const changed = changedPathPages(state, after, pages);
+  return {
+    pageIds: pages.map((p) => p.id),
+    changedPathPageIds: changed,
+    numberedWires: countNumberedWires(state, changed),
+  };
+}
+
+function changedPathPages(
+  before: DocumentState,
+  after: Parameters<typeof computePageFrameLayout>[0],
+  pages: readonly Page[],
+): EntityId[] {
+  const columns = (s: Parameters<typeof computePageFrameLayout>[0], id: EntityId): string =>
+    pathKey(computePageFrameLayout(s, id)?.zones?.columns);
+  return pages.filter((p) => columns(before, p.id) !== columns(after, p.id)).map((p) => p.id);
+}
+
+/** Leitungen mit Nummer auf diesen Seiten, wenn die Nummernvorlage `{column}` enthält. */
+function countNumberedWires(state: DocumentState, pageIds: readonly EntityId[]): number {
+  if (!state.settings.wires.numbering.template.includes('{column}')) return 0;
+  let count = 0;
+  for (const pageId of pageIds) {
+    for (const id of state.getPageObjectIds(pageId)) {
+      const o = state.pageObjects.get(id);
+      if (o?.kind === 'wire' && o.attributes.number !== '') count++;
+    }
+  }
+  return count;
+}
 
 const Formats: readonly PageFormatId[] = ['A4', 'A3', 'A2', 'A1', 'A0'];
 const Orientations: readonly PageOrientation[] = ['portrait', 'landscape'];

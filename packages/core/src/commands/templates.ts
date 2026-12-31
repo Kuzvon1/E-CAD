@@ -93,6 +93,52 @@ export const updateTitleBlockTemplate: TemplateEditorFunctions['updateTemplate']
 });
 
 /**
+ * Weist die Vorlage allen Seiten zu, die sie noch nicht benutzen (ein ChangeSet). `asDefault`: auch Vorgabe für
+ * neue Seiten; eine abweichende Berichtsvorlage entfällt, damit die Berichtsseiten der Vorgabe folgen. Passt die
+ * Vorlage auf ein benutztes Blatt nicht, ändert sich nichts.
+ */
+export function assignTitleBlockTemplate(
+  id: EntityId,
+  { asDefault }: { readonly asDefault: boolean },
+): Command {
+  return {
+    labelKey: 'commands.assignTitleBlockTemplate',
+    prepare({ state }) {
+      const t = state.titleBlockTemplates.get(id);
+      if (t === undefined) return failResult('unknownTemplate', { id });
+      const changes: EntityChange[] = [];
+      for (const p of state.pages.values()) {
+        if (p.templateId !== id) {
+          changes.push({ kind: 'page', id: p.id, before: p, after: { ...p, templateId: id } });
+        }
+      }
+      const { settings } = state;
+      const otherReports =
+        settings.reports.templateId !== null && settings.reports.templateId !== id;
+      if (asDefault && (settings.defaultTemplateId !== id || otherReports)) {
+        changes.push({
+          kind: 'settings',
+          id: ProjectSettingsId,
+          before: settings,
+          after: {
+            ...settings,
+            defaultTemplateId: id,
+            ...(otherReports ? { reports: { ...settings.reports, templateId: null } } : {}),
+          },
+        });
+      }
+      if (changes.length === 0) return ok({ changes });
+      const [problem] = checkTemplateFit(state, id, t.definition);
+      if (problem !== undefined) {
+        const { format, orientation, reason } = problem;
+        return failResult('templateDoesNotFit', { id, format, orientation, fit: reason });
+      }
+      return ok({ changes });
+    },
+  };
+}
+
+/**
  * Löscht eine eigene Vorlage. Seiten (und die Projekteinstellung), die sie verwenden, wechseln im selben
  * ChangeSet auf die mitgelieferte Standardvorlage; zeigt die Berichtsvorlage (`settings.reports.templateId`)
  * auf sie, wird diese `null` (= Standardvorlage, wie beim ladetoleranten Laden; M5 Review B2).

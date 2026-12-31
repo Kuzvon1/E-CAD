@@ -587,16 +587,11 @@ test('Firmenlogo ins Schriftfeld: Werte aus Kapitel 02 ergeben die zugewiesene V
     await expect(page.getByTestId('te-boxheight')).toHaveValue('16');
     await page.getByTestId('te-save').click();
     await expect(page.getByTestId('template-editor')).toHaveCount(0);
+    await page.getByRole('button', { name: `Allen Seiten zuweisen …: ${name}` }).click();
+    await expect(page.getByLabel('Auch als Standard für neue Seiten und Berichte')).toBeChecked();
+    await page.getByRole('button', { name: 'Zuweisen', exact: true }).click();
+    await expect(page.getByTestId('template-assign-confirm')).toHaveCount(0);
     await page.getByTestId('templates-dialog').getByTestId('dialog-cancel').click();
-
-    await clickMenu(app, 'file.projectProperties');
-    await page.getByTestId('project-template').selectOption({ label: name });
-    await page.getByTestId('project-dialog').getByTestId('dialog-ok').click();
-    await expect(page.getByTestId('project-dialog')).toHaveCount(0);
-    await clickMenu(app, 'edit.pageProperties');
-    await page.getByTestId('page-template').selectOption({ label: name });
-    await page.getByTestId('page-dialog').getByTestId('dialog-ok').click();
-    await expect(page.getByTestId('page-dialog')).toHaveCount(0);
 
     const file = join(dir, 'logo.ecad');
     await stubSavePath(app, file);

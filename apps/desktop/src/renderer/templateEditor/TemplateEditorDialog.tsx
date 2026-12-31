@@ -54,6 +54,7 @@ import {
 import { SourceSelect, TemplatePanel } from './TemplatePanel';
 import { TemplateCanvas } from './TemplateCanvas';
 import { TemplatePreview } from './TemplatePreview';
+import { UsageLines } from './UsageLines';
 import './templateEditor.css';
 
 export interface TemplateSession {
@@ -734,23 +735,5 @@ export function TemplateEditorDialog(props: TemplateEditorDialogProps) {
         </Modal>
       ) : null}
     </>
-  );
-}
-
-function UsageLines({ usage }: { readonly usage: ReturnType<typeof getTemplateUsage> }) {
-  const { t } = useTranslation();
-  return (
-    <div className="te-usage-lines">
-      <p>{t('templateEditor.usage', { count: usage.pageIds.length })}</p>
-      {usage.projectDefault ? <p>{t('templateEditor.usageDefault')}</p> : null}
-      {usage.reports ? <p>{t('templateEditor.usageReports')}</p> : null}
-      <p>{t('templateEditor.usagePaths', { count: usage.changedPathPageIds.length })}</p>
-      {usage.numberedWires > 0 ? (
-        <>
-          <p>{t('templateEditor.usageNumbers', { count: usage.numberedWires })}</p>
-          <p>{t('templateEditor.numberHint')}</p>
-        </>
-      ) : null}
-    </div>
   );
 }

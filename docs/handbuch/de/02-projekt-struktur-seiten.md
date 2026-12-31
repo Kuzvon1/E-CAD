@@ -83,13 +83,16 @@ Schließen: das Kreuz am Reiter, die mittlere Maustaste, `Ansicht › Reiter sch
 
 - `Kopieren und bearbeiten` (bei der mitgelieferten Vorlage) oder `Bearbeiten` (bei eigenen): öffnet den [Schriftfeld-Editor](#schriftfeld-bearbeiten),
 - `Kopieren`, `Umbenennen`, `Löschen`,
+- `Allen Seiten zuweisen …` (neben jeder Vorlage): setzt die Vorlage auf allen Seiten auf einmal ein,
 - `Importieren …` und `Exportieren …`, um Vorlagen an andere Projekte weiterzugeben. Bilder im Schriftfeld gehen mit.
 
 ![Das Fenster mit den Schriftfeld-Vorlagen](../bilder/vorlagen-fenster.png)
 
 Die mitgelieferte Vorlage `Standard` bleibt immer unverändert.
 
-Welche Vorlage eine Seite benutzt, stellen Sie an zwei Stellen ein:
+**Allen Seiten zuweisen:** Das Programm fragt vorher zurück und nennt, wie viele Seiten die Vorlage neu bekommen, wie viele davon geänderte Strompfade haben und wie viele Leitungsnummern betroffen sind (diese ändern sich nicht). `Auch als Standard für neue Seiten und Berichte` ist angekreuzt. Dann gilt die Vorlage auch für neue Seiten und die Berichtsseiten; eine eigene Berichtsdefinition mit anderer `Rahmenvorlage` behält diese. Ein Schritt `Bearbeiten › Rückgängig` nimmt alles zurück. Passt die Vorlage auf ein benutztes Blatt nicht, ändert sich nichts und die Meldung nennt das Blatt.
+
+Welche Vorlage eine Seite benutzt, stellen Sie außerdem einzeln ein:
 
 - **Für eine vorhandene Seite:** `Bearbeiten › Seiteneigenschaften …`, Feld `Schriftfeld-Vorlage`. Ohne Rahmen geht eine Seite mit „– ohne Rahmen –“.
 - **Für neue Seiten:** `Datei › Projekteigenschaften …`, Feld `Standardvorlage`. Sie gilt auch für die Berichtsseiten, solange dort keine andere `Rahmenvorlage` gewählt ist. Vorhandene Seiten ändern sich dadurch nicht.
@@ -152,14 +155,15 @@ Sie brauchen Ihr Logo als PNG- oder JPEG-Datei. Die mitgelieferte Vorlage `Stand
 
 1. Wählen Sie links `Bild` und die Logodatei.
 2. Tragen Sie rechts ein: `X (mm)` 2, `Y (mm)` 58, `Breite (mm)` 48. Die Höhe folgt dem Seitenverhältnis Ihres Bildes. Ist sie größer als 16, verringern Sie die Breite.
-3. Klicken Sie auf `Speichern`. Schließen Sie das Fenster `Schriftfeld-Vorlagen` mit `Schließen`.
+3. Klicken Sie auf `Speichern`.
 
 ### 4. Vorlage zuweisen
 
 Die Kopie wirkt erst, wenn sie zugewiesen ist.
 
-1. Für neue Seiten und Berichtsseiten: `Datei › Projekteigenschaften …`, bei `Standardvorlage` den Eintrag `Standard mit Logo` wählen, `OK`.
-2. Für jede vorhandene Seite: Seite öffnen, `Bearbeiten › Seiteneigenschaften …`, bei `Schriftfeld-Vorlage` den Eintrag `Standard mit Logo` wählen, `OK`.
+1. Klicken Sie im Fenster `Schriftfeld-Vorlagen` neben `Standard mit Logo` auf `Allen Seiten zuweisen …`.
+2. Lassen Sie `Auch als Standard für neue Seiten und Berichte` angekreuzt und klicken Sie auf `Zuweisen`.
+3. Schließen Sie das Fenster mit `Schließen`.
 
 ![Das Schriftfeld einer Seite mit Logo](../bilder/schriftfeld-logo.png)
 

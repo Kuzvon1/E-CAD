@@ -470,6 +470,14 @@ fieldset {
   overflow: auto;
   border: 1px solid #d5dbe1;
 }
+.template-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.template-item > :last-child {
+  flex: none;
+}
 .row-button {
   display: flex;
   width: 100%;

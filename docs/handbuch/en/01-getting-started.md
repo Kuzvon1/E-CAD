@@ -40,7 +40,7 @@ In an import table, a `Functions` column holds the same data in short notation, 
 
 ## Company logo, tabs, libraries, macros
 
-- Logo: `Templates …` in the toolbar, select `Standard`, `Copy and edit`, then the tool `Image`. Assign the copy in the page properties of each page and as default template in the project properties.
+- Logo: `Templates …` in the toolbar, select `Standard`, `Copy and edit`, then the tool `Image`. Next to the copy, click `Assign to all pages …` and keep `Also use as default for new pages and reports` checked, then click `Assign`. It is one undo step.
 - Tabs: middle-click a page in the tree or `Ctrl`+click it. `Ctrl+Tab` switches, `Ctrl+F4` closes a tab.
 - `Tools › Symbol libraries …` keeps your own libraries permanently. In the symbol editor, `Save to library …` adds a symbol.
 - `Insert › Macro …` offers `Edit drawing` and `Edit details …`. Editing a macro never changes your project.

@@ -552,7 +552,8 @@
     "applyFunctions": "Funktionen übernehmen",
     "placeImage": "Bild einfügen",
     "updateImage": "Bild ändern",
-    "updateTitleBlockTemplate": "Schriftfeldvorlage ändern"
+    "updateTitleBlockTemplate": "Schriftfeldvorlage ändern",
+    "assignTitleBlockTemplate": "Schriftfeldvorlage allen Seiten zuweisen"
   },
   "pageKinds": {
     "schematic": "Schaltplan",
@@ -1203,6 +1204,11 @@
       "copySuffix": "{{name}} (Kopie)",
       "newName": "Neuer Name",
       "edit": "Bearbeiten",
+      "assignAll": "Allen Seiten zuweisen …",
+      "assignTitle": "Allen Seiten zuweisen?",
+      "assign": "Zuweisen",
+      "assignText": "Alle Seiten bekommen die Vorlage „{{name}}“.",
+      "assignDefault": "Auch als Standard für neue Seiten und Berichte",
       "inUse_one": "in {{count}} Seite verwendet"
     },
     "confirm": "Bestätigen"

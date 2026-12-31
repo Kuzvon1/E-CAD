@@ -552,7 +552,8 @@
     "applyFunctions": "Apply functions",
     "placeImage": "Place image",
     "updateImage": "Change image",
-    "updateTitleBlockTemplate": "Change title block template"
+    "updateTitleBlockTemplate": "Change title block template",
+    "assignTitleBlockTemplate": "Assign title block template to all pages"
   },
   "pageKinds": {
     "schematic": "Schematic",
@@ -1203,6 +1204,11 @@
       "copySuffix": "{{name}} (copy)",
       "newName": "New name",
       "edit": "Edit",
+      "assignAll": "Assign to all pages …",
+      "assignTitle": "Assign to all pages?",
+      "assign": "Assign",
+      "assignText": "All pages get the template “{{name}}”.",
+      "assignDefault": "Also use as default for new pages and reports",
       "inUse_one": "used on {{count}} page"
     },
     "confirm": "Confirm"

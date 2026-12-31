@@ -10,6 +10,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import {
   addTitleBlockTemplate,
+  assignTitleBlockTemplate,
   FunctionDefinitions,
   assignCores,
   assignPlcSymbol,
@@ -2832,6 +2833,7 @@ export function App({ api: windowApi }: AppProps) {
             onCopy={(id, name) => execute(copyTitleBlockTemplate(id, name))}
             onRename={(id, name) => execute(renameTitleBlockTemplate(id, name))}
             onDelete={(id) => execute(deleteTitleBlockTemplate(id))}
+            onAssign={(id, asDefault) => execute(assignTitleBlockTemplate(id, { asDefault }))}
           />
         );
     }
