@@ -102,6 +102,8 @@ async function stubTrash(app: ElectronApplication): Promise<void> {
 
 async function start(userDataDir?: string): Promise<Launched> {
   const launched = await launchApp(userDataDir);
+  // Vorher hört noch niemand auf Menübefehle.
+  await expect(launched.page.getByTestId('workspace')).toBeVisible();
   await setContentSize(launched.app, 1500, 900);
   await stubTrash(launched.app);
   return launched;
