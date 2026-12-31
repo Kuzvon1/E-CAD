@@ -3,7 +3,7 @@
  * Zwischenspeicher lädt Fehlendes nach, entschlüsselt mit `createImageBitmap` (kein Netz, CSP unverändert) und
  * meldet sich dann, damit neu gezeichnet wird.
  */
-import type { ImageAsset, ImageRef } from '@ecad/core';
+import { imageHeaderFits, type ImageAsset, type ImageRef } from '@ecad/core';
 
 export type CanvasImageState =
   | { readonly status: 'ready'; readonly image: CanvasImageSource }
@@ -55,6 +55,8 @@ export function scaledImageSize(ref: ImageRef, maxEdge: number): ImageSize {
  */
 export async function decodeImage(asset: ImageAsset, size?: ImageSize): Promise<DecodedImage> {
   const { pixelWidth, pixelHeight, format } = asset.ref;
+  // Der Browser entschlüsselt erst in der Größe des Kopfs und verkleinert dann.
+  if (!imageHeaderFits(asset)) throw new Error('decodeImage: Bildkopf passt nicht zum Verweis');
   const blob = new Blob([asset.bytes as Uint8Array<ArrayBuffer>], { type: `image/${format}` });
   const resize = size !== undefined && (size.width !== pixelWidth || size.height !== pixelHeight);
   const bitmap = await globalThis.createImageBitmap(

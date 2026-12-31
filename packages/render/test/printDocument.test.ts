@@ -9,7 +9,7 @@ import type {
   PageDisplayList,
   PrintJob,
 } from '@ecad/core';
-import { buildGoldenDocument } from '@ecad/core/test-support';
+import { buildGoldenDocument, samplePng } from '@ecad/core/test-support';
 import {
   PrintContentSecurityPolicy,
   buildPageDisplayList,
@@ -162,7 +162,7 @@ describe('Druckdokument', () => {
     const printed = elements(buildPrintDocument(a3, [list]));
     expect(printed).toHaveLength(8);
     expect(printed).toEqual(
-      elements(displayListToSvg(list, { images: () => new Uint8Array([1]) })),
+      elements(displayListToSvg(list, { images: () => samplePng(1, 40, 20).bytes })),
     );
   });
 

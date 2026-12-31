@@ -7,7 +7,12 @@ import type {
   PageDisplayList,
   ResolvedStroke,
 } from '@ecad/core';
-import { LineTypePatterns, encodeBase64, imagePlaceholderCommands } from '@ecad/core';
+import {
+  LineTypePatterns,
+  encodeBase64,
+  imageHeaderFits,
+  imagePlaceholderCommands,
+} from '@ecad/core';
 import { CapHeightRatio, StandardFontFamily } from '../scene/constants';
 import { isCrossReferenceItem } from '../scene/crossReference';
 import { unrotatedImageSize } from '../scene/imagePlacement';
@@ -61,11 +66,15 @@ export interface SvgImageOptions {
 /** `data:`-Adressen aus den Bilddaten, je Bild einmal gebildet. */
 export function embeddedImageHref(images: ImageBytesProvider | undefined): SvgImageHref {
   const known = new Map<string, string | null>();
-  return ({ hash, format }) => {
+  return (ref) => {
+    const { hash, format } = ref;
     let href = known.get(hash);
     if (href === undefined) {
       const bytes = images?.(hash) ?? null;
-      href = bytes === null ? null : `data:image/${format};base64,${encodeBase64(bytes)}`;
+      href =
+        bytes === null || !imageHeaderFits({ ref, bytes })
+          ? null
+          : `data:image/${format};base64,${encodeBase64(bytes)}`;
       known.set(hash, href);
     }
     return href;

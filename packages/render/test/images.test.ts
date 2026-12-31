@@ -7,6 +7,7 @@ import type {
   ImageRef,
   PageDisplayList,
 } from '@ecad/core';
+import { samplePng } from '@ecad/core/test-support';
 import { decodeBase64, mirrorOrientation, rotateOrientation } from '@ecad/core';
 import {
   CommandPainter,
@@ -152,7 +153,7 @@ const list = (commands: DrawCommand[]): PageDisplayList => ({
   ],
 });
 
-const bytes = new Uint8Array([1, 2, 3, 4, 5]);
+const bytes = samplePng(1, 40, 20).bytes;
 const images = (h: string): Uint8Array | null => (h === hash ? bytes : null);
 
 describe('acht Lagen', () => {

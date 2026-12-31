@@ -3,7 +3,7 @@
  * ins Bild (CSP erlaubt `img-src data:`). Ohne Daten bleibt der Rahmen mit Kreuz.
  */
 import { createContext, useContext, type ReactNode } from 'react';
-import { imagePlaceholderCommands } from '@ecad/core';
+import { decodeBase64, imageHeaderFits, imagePlaceholderCommands } from '@ecad/core';
 import type { DrawCommand, EmbeddedImage, ImageDrawCommand } from '@ecad/core/contracts';
 
 const PreviewImages = createContext<ReadonlyMap<string, string>>(new Map());
@@ -12,7 +12,12 @@ export const imageDataUrls = (
   images: readonly EmbeddedImage[] | undefined,
 ): ReadonlyMap<string, string> =>
   new Map(
-    (images ?? []).map((i) => [i.ref.hash, `data:image/${i.ref.format};base64,${i.data}`] as const),
+    (images ?? [])
+      .filter((i) => {
+        const bytes = decodeBase64(i.data);
+        return bytes !== null && imageHeaderFits({ ref: i.ref, bytes });
+      })
+      .map((i) => [i.ref.hash, `data:image/${i.ref.format};base64,${i.data}`] as const),
   );
 
 export function PreviewImagesProvider({
