@@ -69,6 +69,8 @@ interface Job {
   received: number;
   timer: ReturnType<typeof setTimeout> | null;
   dead: boolean;
+  /** Bricht den laufenden Druck- oder PDF-Schritt ab. */
+  readonly abort: AbortController;
   queue: Promise<unknown>;
 }
 
@@ -93,6 +95,7 @@ export function createPrintJobs(deps: PrintJobsDeps): PrintJobs {
 
   const end = (target: Job): void => {
     target.dead = true;
+    target.abort.abort();
     stopTimer(target);
     target.images = new Map();
     target.pages = [];
@@ -162,8 +165,10 @@ export function createPrintJobs(deps: PrintJobsDeps): PrintJobs {
     const { documents, images } = target;
     for (const [i, part] of target.request.jobs.entries()) {
       // Abgebrochen: Was schon beim Drucker ist, bleibt dort; nichts Weiteres geht hinaus.
-      if (target.dead) return err(ecadError('CANCELLED'));
-      const sent = await deps.backend().print(part, documents[i] ?? '', provider(images), printer);
+      if (target.dead) return err(ecadError('CANCELLED', { count: printedSheets }));
+      const html = documents[i] ?? '';
+      const { signal } = target.abort;
+      const sent = await deps.backend().print(part, html, provider(images), printer, signal);
       if (!sent.ok) {
         return err({ ...sent.error, params: { ...sent.error.params, count: printedSheets } });
       }
@@ -182,9 +187,11 @@ export function createPrintJobs(deps: PrintJobsDeps): PrintJobs {
     const html = combinePrintDocuments(
       jobs.map((part, i) => ({ job: part, html: target.documents[i] ?? '' })),
     );
-    const pdf = await deps.backend().toPdf(first, html, provider(target.images));
+    const pdf = await deps
+      .backend()
+      .toPdf(first, html, provider(target.images), target.abort.signal);
     if (!pdf.ok) return pdf;
-    if (target.dead) return expired();
+    if (target.dead) return err(ecadError('CANCELLED'));
     try {
       await fs.writeBytes(path, pdf.value);
     } catch (cause) {
@@ -241,6 +248,7 @@ export function createPrintJobs(deps: PrintJobsDeps): PrintJobs {
           received: 0,
           timer: null,
           dead: false,
+          abort: new AbortController(),
           queue: Promise.resolve(),
         };
         startTimer(job);

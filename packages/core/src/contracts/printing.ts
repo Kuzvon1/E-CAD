@@ -103,6 +103,13 @@ export type PrintTarget =
     }
   | { readonly type: 'file'; readonly suggestedName: string };
 
+/** Abbruch eines laufenden Auftrags; passt zum `AbortSignal` der Laufzeit. */
+export interface PrintAbortSignal {
+  readonly aborted: boolean;
+  addEventListener(type: 'abort', listener: () => void): void;
+  removeEventListener(type: 'abort', listener: () => void): void;
+}
+
 /**
  * Main: einziger Ort, der `webContents.print` aufruft. Tests ersetzen ihn; kein Test schickt etwas an einen Drucker.
  * Beide Wege benutzen dasselbe Dokument, Papiermaß und Rand 0.
@@ -114,8 +121,14 @@ export interface PrintBackend {
     html: string,
     images: ImageBytesProvider,
     target: Extract<PrintTarget, { type: 'printer' }>,
+    signal?: PrintAbortSignal,
   ): Promise<EcadResult<null>>;
-  toPdf(job: PrintJob, html: string, images: ImageBytesProvider): Promise<EcadResult<Uint8Array>>;
+  toPdf(
+    job: PrintJob,
+    html: string,
+    images: ImageBytesProvider,
+    signal?: PrintAbortSignal,
+  ): Promise<EcadResult<Uint8Array>>;
 }
 
 export const PrintIpcInvokeChannels = {

@@ -1350,6 +1350,7 @@
     "printFileUnreadable": "Die Druckdatei kann nicht gelesen werden.",
     "printerUnknown": "Der Drucker ist nicht mehr vorhanden. Bitte wählen Sie einen anderen.",
     "printFailed": "Der Drucker hat den Auftrag nicht angenommen.",
+    "printFailedWithCount": "Der Drucker hat den Auftrag nicht angenommen. Bereits an den Drucker gesendete Blätter: {{count}}.",
     "libraryChanged": "Die Bibliothek wurde inzwischen geändert. Bitte versuchen Sie es erneut.",
     "libraryUnknown": "Diese Bibliothek gibt es nicht mehr.",
     "libraryTooMany": "Die Höchstzahl eigener Bibliotheken ist erreicht.",
@@ -4697,6 +4698,8 @@
     "fileDone_one": "PDF-Datei geschrieben: {{count}} Blatt",
     "sent_one": "An den Drucker gesendet: {{count}} Blatt",
     "cancelled": "Drucken abgebrochen. Was schon beim Drucker ist, wird dort weiter gedruckt.",
+    "cancelledWithCount": "Drucken abgebrochen. {{count}} Blätter waren schon an den Drucker übergeben und werden dort weiter gedruckt. Auch der gerade übertragene Teil kann noch ankommen.",
+    "cancelledWithCount_one": "Drucken abgebrochen. 1 Blatt war schon an den Drucker übergeben und wird dort weiter gedruckt. Auch der gerade übertragene Teil kann noch ankommen.",
     "paperCount": "{{paper}} ({{count}} Bogen)",
     "fileDone": "PDF-Datei geschrieben: {{count}} Blätter"
   },

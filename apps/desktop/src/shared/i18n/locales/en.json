@@ -1350,6 +1350,7 @@
     "printFileUnreadable": "The print file cannot be read.",
     "printerUnknown": "The printer is no longer available. Please choose another one.",
     "printFailed": "The printer did not accept the job.",
+    "printFailedWithCount": "The printer did not accept the job. Sheets already sent to the printer: {{count}}.",
     "libraryChanged": "The library has been changed in the meantime. Please try again.",
     "libraryUnknown": "This library no longer exists.",
     "libraryTooMany": "The maximum number of custom libraries has been reached.",
@@ -4697,6 +4698,8 @@
     "fileDone_one": "PDF file written: {{count}} sheet",
     "sent_one": "Sent to the printer: {{count}} sheet",
     "cancelled": "Printing cancelled. What has already reached the printer is still printed there.",
+    "cancelledWithCount": "Printing cancelled. {{count}} sheets had already been sent to the printer and will still be printed there. The part being transferred may arrive as well.",
+    "cancelledWithCount_one": "Printing cancelled. 1 sheet had already been sent to the printer and will still be printed there. The part being transferred may arrive as well.",
     "paperCount": "{{paper}} ({{count}} sheets)",
     "fileDone": "PDF file written: {{count}} sheets"
   },

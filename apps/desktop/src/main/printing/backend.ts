@@ -11,6 +11,7 @@ import {
   type ImageBytesProvider,
   type Logger,
   type PageFormatId,
+  type PrintAbortSignal,
   type PrintBackend,
   type PrintJob,
   type PrintTarget,
@@ -59,6 +60,8 @@ export interface ElectronPrintBackendDeps {
 const failed = (detail: string): EcadResult<never> =>
   err(ecadError('INTERNAL', { reason: 'printFailed' }, detail));
 
+const cancelledResult = (): EcadResult<never> => err(ecadError('CANCELLED'));
+
 export function createElectronPrintBackend(deps: ElectronPrintBackendDeps): PrintBackend {
   const queue = createQueue();
   let content: PrintContent | null = null;
@@ -84,22 +87,39 @@ export function createElectronPrintBackend(deps: ElectronPrintBackendDeps): Prin
     return created;
   };
 
-  /** Lädt das Dokument in ein neues Fenster, das danach wieder verschwindet. Nacheinander. */
+  /**
+   * Lädt das Dokument in ein neues Fenster, das danach wieder verschwindet. Nacheinander. Ein Abbruch wartet nicht
+   * auf Chromium: Er beendet das Fenster und gibt die Warteschlange frei.
+   */
   const withWindow = <T>(
     html: string,
     images: ImageBytesProvider,
+    signal: PrintAbortSignal | undefined,
     use: (contents: WebContents) => Promise<EcadResult<T>>,
   ): Promise<EcadResult<T>> =>
     queue(async () => {
+      if (signal?.aborted === true) return cancelledResult();
       let win: BrowserWindow | null = null;
-      try {
-        content = { html, images, font: await deps.loadFont() };
+      /** Ergebnis steht fest: die noch laufende Arbeit darf kein Fenster mehr anlegen. */
+      let over = false;
+      let abort = (): void => undefined;
+      const aborted = new Promise<EcadResult<T>>((resolve) => {
+        abort = () => {
+          resolve(cancelledResult());
+        };
+      });
+      signal?.addEventListener('abort', abort);
+      const work = async (): Promise<EcadResult<T>> => {
+        const font = await deps.loadFont();
+        const own = await printSession();
+        if (over || signal?.aborted === true) return cancelledResult();
+        content = { html, images, font };
         win = new BrowserWindow({
           show: false,
           focusable: false,
           skipTaskbar: true,
           webPreferences: {
-            session: await printSession(),
+            session: own,
             javascript: false,
             contextIsolation: true,
             nodeIntegration: false,
@@ -114,12 +134,19 @@ export function createElectronPrintBackend(deps: ElectronPrintBackendDeps): Prin
           },
         });
         await win.loadURL(PrintDocumentUrl);
-        return await use(win.webContents);
+        if (over || signal?.aborted === true) return cancelledResult();
+        return use(win.webContents);
+      };
+      try {
+        return await Promise.race([work(), aborted]);
       } catch (cause) {
         deps.logger.warn('print window failed', { cause });
         return failed('print window failed');
       } finally {
-        if (win !== null && !win.isDestroyed()) win.destroy();
+        over = true;
+        signal?.removeEventListener('abort', abort);
+        const open = win as BrowserWindow | null;
+        if (open !== null && !open.isDestroyed()) open.destroy();
         content = null;
       }
     });
@@ -132,7 +159,7 @@ export function createElectronPrintBackend(deps: ElectronPrintBackendDeps): Prin
       return printers.map(({ name, displayName }) => ({ name, displayName: displayName || name }));
     },
 
-    print(job, html, images, target) {
+    print(job, html, images, target, signal) {
       if (deps.suppressPrinting) {
         deps.logger.warn('print suppressed in test run', {});
         return Promise.resolve(err(ecadError('CANCELLED')));
@@ -140,13 +167,19 @@ export function createElectronPrintBackend(deps: ElectronPrintBackendDeps): Prin
       return withWindow<null>(
         html,
         images,
+        signal,
         (contents) =>
           new Promise((resolve) => {
             const timer = setTimeout(() => {
               resolve(failed('print timeout'));
             }, PrintTimeoutMs);
-            contents.print(printOptions(job, target), (success, reason) => {
+            const stop = (): void => {
               clearTimeout(timer);
+            };
+            signal?.addEventListener('abort', stop);
+            contents.print(printOptions(job, target), (success, reason) => {
+              stop();
+              signal?.removeEventListener('abort', stop);
               if (success) resolve(ok(null));
               else if (reason === 'cancelled') resolve(err(ecadError('CANCELLED')));
               else resolve(failed(reason));
@@ -155,9 +188,9 @@ export function createElectronPrintBackend(deps: ElectronPrintBackendDeps): Prin
       );
     },
 
-    toPdf(_job, html, images) {
+    toPdf(_job, html, images, signal) {
       // Das Papiermaß steht im Dokument (`@page`), auch für verschiedene Blätter.
-      return withWindow<Uint8Array>(html, images, async (contents) =>
+      return withWindow<Uint8Array>(html, images, signal, async (contents) =>
         ok(
           new Uint8Array(
             await contents.printToPDF({

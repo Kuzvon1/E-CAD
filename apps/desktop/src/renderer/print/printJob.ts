@@ -19,11 +19,14 @@ export interface PrintRequest {
 
 export type PrintOutcome =
   | { readonly status: 'done'; readonly printedSheets: number }
-  | { readonly status: 'cancelled' }
+  /** `printedSheets`: schon an den Drucker übergeben, nur wenn größer als 0. */
+  | { readonly status: 'cancelled'; readonly printedSheets?: number }
   | { readonly status: 'error'; readonly error: EcadError };
 
 export interface PrintRunOptions {
   readonly isCancelled: () => boolean;
+  /** Meldet den Abbruch, auch während Main schon druckt. */
+  readonly signal?: AbortSignal;
   readonly onProgress: (done: number, total: number) => void;
   /** Gibt die Oberfläche frei. */
   readonly pause?: () => Promise<void>;
@@ -39,7 +42,7 @@ export async function runPrint(
   request: PrintRequest,
   options: PrintRunOptions,
 ): Promise<PrintOutcome> {
-  const { isCancelled, onProgress, pause = nextTask } = options;
+  const { isCancelled, signal, onProgress, pause = nextTask } = options;
   const indices = request.jobs.flatMap((job) => job.sheets.map((sheet) => sheet.index));
   const total = indices.length;
   const begun = await api.beginPrint({
@@ -78,18 +81,32 @@ export async function runPrint(
         pages.push(page);
       }
       const appended = await api.appendPrint({ token, pages });
-      if (!appended.ok) return await abort({ status: 'error', error: appended.error });
+      if (!appended.ok) {
+        return await abort(
+          isCancelled() ? { status: 'cancelled' } : { status: 'error', error: appended.error },
+        );
+      }
       done += pages.length;
       onProgress(done, total);
     }
     await pause();
     if (isCancelled()) return await abort({ status: 'cancelled' });
-    const finished = await api.finishPrint({ token });
+    const stop = (): void => {
+      void api.cancelPrint({ token });
+    };
+    signal?.addEventListener('abort', stop);
+    const finished = await api.finishPrint({ token }).finally(() => {
+      signal?.removeEventListener('abort', stop);
+    });
     if (!finished.ok) {
+      if (finished.error.code !== 'CANCELLED') {
+        return await abort({ status: 'error', error: finished.error });
+      }
+      const count = finished.error.params?.['count'];
       return await abort(
-        finished.error.code === 'CANCELLED'
-          ? { status: 'cancelled' }
-          : { status: 'error', error: finished.error },
+        typeof count === 'number' && count > 0
+          ? { status: 'cancelled', printedSheets: count }
+          : { status: 'cancelled' },
       );
     }
     return { status: 'done', printedSheets: finished.value.printedSheets };

@@ -60,16 +60,16 @@ export function PrintHost(props: PrintHostProps) {
   const [view, setView] = useState<View | null>(null);
   const latest = useLatest(props);
   const busy = useRef(false);
-  const cancelled = useRef(false);
+  const cancel = useRef(new AbortController());
   /** Als Funktion: „Abbrechen“ setzt den Wert, während gewartet wird. */
-  const wasCancelled = (): boolean => cancelled.current;
+  const wasCancelled = (): boolean => cancel.current.signal.aborted;
 
   const open = async (state: DocumentState, choice: LanguageCode | null): Promise<void> => {
     const { getProjectInfo, computeReportPages, source, onMessage } = latest.current;
     const api = latest.current.api.print;
     if (api === undefined || busy.current) return;
     busy.current = true;
-    cancelled.current = false;
+    cancel.current = new AbortController();
     setView({ type: 'progress', done: 0, total: 0, sending: false });
     try {
       const output = outputDocument(
@@ -122,7 +122,7 @@ export function PrintHost(props: PrintHostProps) {
   ): Promise<void> => {
     if (busy.current) return;
     busy.current = true;
-    cancelled.current = false;
+    cancel.current = new AbortController();
     const toPrinter = request.target.type === 'printer';
     const total = request.jobs.reduce((sum, job) => sum + job.sheets.length, 0);
     setView({ type: 'progress', done: 0, total, sending: false });
@@ -131,7 +131,10 @@ export function PrintHost(props: PrintHostProps) {
       { ...request, imageHashes: projectImageHashes(state) },
       {
         isCancelled: wasCancelled,
+        signal: cancel.current.signal,
         onProgress: (done) => {
+          // Nach „Abbrechen“ bleibt das Fenster zu.
+          if (wasCancelled()) return;
           setView({ type: 'progress', done, total, sending: toPrinter && done === total });
         },
       },
@@ -145,7 +148,10 @@ export function PrintHost(props: PrintHostProps) {
         kind: 'info',
       });
     } else if (outcome.status === 'cancelled') {
-      onMessage({ text: t('print.cancelled'), kind: 'info' });
+      const sent = outcome.printedSheets;
+      const text =
+        sent === undefined ? t('print.cancelled') : t('print.cancelledWithCount', { count: sent });
+      onMessage({ text, kind: 'info' });
     } else {
       const reason = outcome.error.params?.['reason'];
       // Die Texte des Exports sprächen vom Export.
@@ -223,7 +229,8 @@ export function PrintHost(props: PrintHostProps) {
       title={t('print.title')}
       testId="print-progress"
       onClose={() => {
-        cancelled.current = true;
+        cancel.current.abort();
+        close();
       }}
       cancelLabel={t('dialogs.cancel')}
     >
