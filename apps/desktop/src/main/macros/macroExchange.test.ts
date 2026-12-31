@@ -80,7 +80,7 @@ describe('Makroimport', () => {
     expect((await t.importPaths(next)).importedIds).toEqual([m.id]);
     expect(await t.names()).toEqual(['Neu', 'Neu']);
     // Die ersetzte Fassung liegt im Papierkorb; überspringen und kopieren legen nichts weg.
-    expect(t.trashed).toEqual([join(t.dir, `${m.id}.ecadmacro.json`)]);
+    expect(t.trashed).toEqual([join(t.dir, `${m.id}.ecadmacro.json.old`)]);
   });
 
   it('lässt die alte Fassung stehen, wenn der Papierkorb nicht geht', async () => {

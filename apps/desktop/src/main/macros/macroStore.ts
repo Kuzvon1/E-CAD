@@ -4,7 +4,7 @@
  * wird im Worker geprüft. Überschrieben wird nur, was gelesen wurde und dieselbe ID trägt.
  */
 import { randomUUID } from 'node:crypto';
-import { lstat, mkdir, readdir, rename, rm } from 'node:fs/promises';
+import { copyFile, lstat, mkdir, readdir, rename, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { ecadError, err, ok } from '@ecad/core';
 import {
@@ -23,8 +23,10 @@ import { serializeMacro } from './serialize';
 export interface MacroStore {
   list(): Promise<EcadResult<MacroLibraryListing>>;
   get(id: string): Promise<EcadResult<Macro>>;
-  /** Anlegen oder ersetzen (gleiche ID). Der Inhalt wird erneut geprüft. */
-  /** `trashPrevious`: die ersetzte Fassung zuerst in den Papierkorb legen statt sie zu überschreiben. */
+  /**
+   * Anlegen oder ersetzen (gleiche ID). Der Inhalt wird erneut geprüft. Geschrieben wird daneben und dann umbenannt.
+   * `trashPrevious`: vorher eine Kopie der ersetzten Fassung in den Papierkorb legen.
+   */
   save(macro: Macro, options?: { readonly trashPrevious?: boolean }): Promise<EcadResult<null>>;
   remove(id: string): Promise<EcadResult<null>>;
 }
@@ -269,20 +271,25 @@ export function createMacroStore(deps: MacroStoreDeps): MacroStore {
         if (present === undefined && cache.size >= MacroLimits.maxLibraryFiles) {
           return failed('macroTooMany');
         }
-        if (options?.trashPrevious === true && present !== undefined) {
-          try {
-            // Schlägt der Papierkorb fehl, bleibt die alte Fassung unverändert.
-            await deps.trash(join(dir, present));
-            cache.delete(present);
-          } catch (cause) {
-            logger.warn('macro replace failed', { cause });
-            return err(ecadError('SAVE_FAILED', { reason: 'macroDelete' }, 'trash failed'));
-          }
-        }
+        const temp = join(dir, `.${randomUUID()}.tmp`);
         try {
           await mkdir(dir, { recursive: true });
           const name = present ?? (await freeName(id));
-          await writeAtomic(join(dir, name), bytes);
+          await writeNewFile(temp, bytes);
+          if (options?.trashPrevious === true && present !== undefined) {
+            // Eine Kopie in den Papierkorb: Die gültige Datei verschwindet so zu keinem Zeitpunkt.
+            const old = join(dir, `${name}.old`);
+            await copyFile(join(dir, name), old);
+            try {
+              await deps.trash(old);
+            } catch (cause) {
+              await rm(old, { force: true }).catch(() => undefined);
+              await rm(temp, { force: true }).catch(() => undefined);
+              logger.warn('macro replace failed', { cause });
+              return err(ecadError('SAVE_FAILED', { reason: 'macroDelete' }, 'trash failed'));
+            }
+          }
+          await rename(temp, join(dir, name));
           const info = await lstat(join(dir, name));
           cache.set(name, {
             size: info.size,
@@ -291,6 +298,7 @@ export function createMacroStore(deps: MacroStoreDeps): MacroStore {
             reason: '',
           });
         } catch (cause) {
+          await rm(temp, { force: true }).catch(() => undefined);
           logger.warn('macro save failed', { cause });
           return err(ecadError('SAVE_FAILED', { reason: 'macroWrite' }, 'write failed'));
         }
@@ -313,16 +321,4 @@ export function createMacroStore(deps: MacroStoreDeps): MacroStore {
         return ok(null);
       }),
   };
-
-  /** Daneben schreiben, auf den Datenträger bringen, umbenennen: ein Abbruch lässt die alte Fassung stehen. */
-  async function writeAtomic(path: string, content: Buffer): Promise<void> {
-    const temp = join(dir, `.${randomUUID()}.tmp`);
-    try {
-      await writeNewFile(temp, content);
-      await rename(temp, path);
-    } catch (cause) {
-      await rm(temp, { force: true }).catch(() => undefined);
-      throw cause;
-    }
-  }
 }
