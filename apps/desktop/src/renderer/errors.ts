@@ -58,6 +58,8 @@ export const ReasonKeys: Readonly<Record<string, string>> = {
   imageCmyk: 'errorReasons.imageCmyk',
   imageLimitReached: 'errorReasons.imageLimitReached',
   imageMissing: 'errorReasons.imageMissing',
+  imageMissingOnPage: 'errorReasons.imageMissingOnPage',
+  imageMissingInTemplate: 'errorReasons.imageMissingInTemplate',
   notAvailable: 'errorReasons.notAvailable',
   printerUnknown: 'errorReasons.printerUnknown',
   printFailed: 'errorReasons.printFailed',

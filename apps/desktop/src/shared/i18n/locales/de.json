@@ -1344,6 +1344,8 @@
     "imageCmyk": "Bilder in CMYK werden nicht unterstützt. Speichern Sie das Bild als RGB.",
     "imageLimitReached": "Die Grenze für Bilder in einem Projekt ist erreicht: höchstens {{maxImages}} Bilder mit zusammen {{totalMb}} MB. Nicht mehr benutzte Bilder verschwinden, wenn Sie das Projekt speichern und erneut öffnen.",
     "imageMissing": "Die Bilddaten fehlen. Ersetzen Sie das betroffene Bild oder löschen Sie es.",
+    "imageMissingOnPage": "Auf Seite {{page}} fehlen die Daten eines Bilds. Ersetzen Sie das Bild oder löschen Sie es und exportieren Sie erneut.",
+    "imageMissingInTemplate": "In der Schriftfeld-Vorlage „{{template}}“ fehlen die Daten eines Bilds. Ersetzen Sie das Bild in der Vorlage oder löschen Sie es und exportieren Sie erneut.",
     "notAvailable": "Diese Funktion ist noch nicht verfügbar.",
     "pageOrder": "Die Seiten der Datei passen nicht zur angekündigten Reihenfolge.",
     "tooManyLinks": "Die Datei enthielte zu viele Verweise.",

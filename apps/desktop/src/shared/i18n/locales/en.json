@@ -1344,6 +1344,8 @@
     "imageCmyk": "CMYK images are not supported. Save the image as RGB.",
     "imageLimitReached": "The limit for images in a project has been reached: at most {{maxImages}} images with {{totalMb}} MB in total. Images that are no longer used disappear when you save the project and open it again.",
     "imageMissing": "The image data is missing. Replace or delete the affected image.",
+    "imageMissingOnPage": "The data of an image on page {{page}} is missing. Replace or delete the image and export again.",
+    "imageMissingInTemplate": "The data of an image in the title block template “{{template}}” is missing. Replace or delete the image in the template and export again.",
     "notAvailable": "This function is not available yet.",
     "pageOrder": "The pages of the file do not match the announced order.",
     "tooManyLinks": "The file would contain too many links.",

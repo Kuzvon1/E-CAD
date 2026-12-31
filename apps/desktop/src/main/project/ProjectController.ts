@@ -1,5 +1,5 @@
 import { basename, resolve } from 'node:path';
-import { collectImageRefs, diffSnapshots, ecadError, err, ok } from '@ecad/core';
+import { collectImageRefs, diffSnapshots, ecadError, err, ok, templateImageRefs } from '@ecad/core';
 import {
   ProjectJsonDocumentVersion,
   type ApplyChangesRequest,
@@ -95,6 +95,32 @@ function samePath(a: string, b: string): boolean {
   return normal(a) === normal(b);
 }
 
+/** Zum fehlenden Bild den Ort für die Meldung suchen: erste Seite, sonst erste Vorlage. */
+async function locateMissingImage(
+  session: ProjectDocumentSession,
+  snapshot: DocumentSnapshot,
+  failure: EcadResult<never>,
+): Promise<EcadResult<never>> {
+  const missing = new Set<string>();
+  for (const { hash } of collectImageRefs(snapshot)) {
+    if (!(await session.getImages([hash])).ok) missing.add(hash);
+  }
+  for (const object of snapshot.pageObjects) {
+    if (object.kind !== 'image' || !missing.has(object.image.hash)) continue;
+    const page = snapshot.pages.find((p) => p.id === object.pageId);
+    if (page === undefined) continue;
+    const label = page.title === '' ? String(page.number) : `${page.number} (${page.title})`;
+    const params = { reason: 'imageMissingOnPage', page: label };
+    return err(ecadError('VALIDATION_FAILED', params, 'image data is missing'));
+  }
+  const template = snapshot.titleBlockTemplates.find((t) =>
+    templateImageRefs(t.definition).some((ref) => missing.has(ref.hash)),
+  );
+  if (template === undefined) return failure;
+  const params = { reason: 'imageMissingInTemplate', template: template.name };
+  return err(ecadError('VALIDATION_FAILED', params, 'image data is missing'));
+}
+
 /**
  * Steuert den Projektlebenszyklus gegen den `ProjectStore`-Contract (ADR 0003):
  * Neu/Öffnen/Speichern/Speichern unter/Schließen/Beenden inklusive Rückfragen.
@@ -166,7 +192,11 @@ export class ProjectController {
           titleBlockTemplates: snapshot.value.titleBlockTemplates,
         }).map((r) => r.hash),
       );
-      if (!images.ok) return images;
+      if (!images.ok) {
+        return images.error.params?.['reason'] === 'imageMissing'
+          ? locateMissingImage(session, snapshot.value, images)
+          : images;
+      }
       return ok({
         name,
         description,
